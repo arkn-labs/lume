@@ -59,7 +59,7 @@ function legacy(connections: LegacyConnection[], task: AiTaskKey): Outcome {
     const fallback = active.find(item => item.key);
     return fallback ? { connectionId: fallback.id, modelId: DEFAULT_CHAT_MODEL[fallback.provider], provider: fallback.provider } : undefined;
   };
-  const accepted = (resolved: { provider: AiProvider }, effort: string) => supportsReasoningEffort(resolved.provider) ? effort : null;
+  const accepted = (resolved: { provider: AiProvider; modelId: string }, effort: string) => supportsReasoningEffort(resolved.provider, resolved.modelId) ? effort : null;
   const outcome = (resolved: ReturnType<typeof profile>, effort: string): Outcome =>
     resolved ? { connectionId: resolved.connectionId, modelId: resolved.modelId, effort: accepted(resolved, effort) } : 'not_found';
   if (task === 'agent.chat') return outcome(profile('chat'), 'xhigh');
@@ -166,6 +166,10 @@ test('a task takes its group, then the group\'s parents; model and effort are in
   await set(db, admin, { scope: 'group', target: 'extraction', model: explicit(go.id, 'gemini-2.5-pro'), effort: inherit });
   const unsupported = await plan('classification.injection_guard');
   assert.ok(unsupported.status === 'ready' && unsupported.provider === 'google' && unsupported.effort === null && unsupported.effortNote === 'unsupported');
+  // Anthropic decides per model: Sonnet 4.5 takes no effort, so none is kept or reported for it.
+  await set(db, admin, { scope: 'group', target: 'extraction', model: explicit(an.id, 'claude-sonnet-4-5'), effort: inherit });
+  const older = await plan('classification.injection_guard');
+  assert.ok(older.status === 'ready' && older.provider === 'anthropic' && older.effort === null && older.effortNote === 'unsupported');
 
   // Provider default at the task level beats every effort above it.
   await set(db, admin, { scope: 'task', target: 'agent.chat', model: inherit, effort: { mode: 'provider_default' } });
@@ -223,6 +227,9 @@ test('assignments are validated against the task\'s kind, the provider\'s effort
   await assert.rejects(set(db, admin, { scope: 'group', target: 'transcription', model: explicit(gg.id, 'gemini-2.5-flash'), effort: { mode: 'explicit', value: 'low' } }), invalid(/não usa esforço/));
   await assert.rejects(set(db, admin, { scope: 'group', target: 'agent', model: { mode: 'disabled' }, effort: inherit }), invalid(/não pode ser desativada/));
   await assert.rejects(set(db, admin, { scope: 'group', target: 'agent', model: explicit(gg.id, 'gemini-2.5-pro'), effort: { mode: 'explicit', value: 'high' } }), invalid(/esforço padrão/));
+  const an = await createAiConnection(db, key, admin, { name: 'Anthropic', provider: 'anthropic', apiKey: 'sk-an' });
+  await assert.rejects(set(db, admin, { scope: 'group', target: 'agent', model: explicit(an.id, 'claude-sonnet-4-5'), effort: { mode: 'explicit', value: 'high' } }), invalid(/esforço padrão/));
+  await set(db, admin, { scope: 'group', target: 'agent', model: explicit(an.id, 'claude-sonnet-5'), effort: { mode: 'explicit', value: 'high' } });
 
   // Inheriting both removes the row, and every change is audited without secrets.
   await set(db, admin, { scope: 'task', target: 'summary.email_thread', model: explicit(oa.id, 'gpt-6-luna'), effort: { mode: 'explicit', value: 'minimal' } });

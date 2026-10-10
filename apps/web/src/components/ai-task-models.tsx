@@ -46,7 +46,7 @@ function PlanSummary({ plan, level, root }: { plan: TaskModelPlan; level: Level;
     : origin.scope === "default" ? (root === "transcription" ? "segue o provider do Agente" : "padrão do Lume: primeira conexão ativa")
     : `herdado de ${labelOf(origin)}`;
   const effort = plan.effort ? `esforço ${reasoningEffortLabels[plan.effort].toLowerCase()}` : "esforço padrão do provider";
-  const effortWhy = plan.effortNote === "unsupported" ? "o provider não recebe esforço"
+  const effortWhy = plan.effortNote === "unsupported" ? "o modelo não recebe esforço"
     : plan.effortNote === "other_provider" ? `o esforço de ${labelOf(plan.effortOrigin as Level)} foi escolhido para outro provider`
     : from(plan.effortOrigin);
   return <div className="grid gap-0.5 text-sm">
@@ -118,10 +118,11 @@ function Editor({ level, item, overview, catalogs, assignments, onSaved, onCance
   const transcription = group.execution === "transcription";
   const suggestions = connection ? (transcription ? catalogs.transcription : catalogs.chat)[connection.provider] : [];
   const listed = suggestions.includes(draft.modelId) ? draft.modelId : "custom";
-  // The provider the effort will apply to: the chosen connection's, or the one inherited from above.
+  // The model the effort will apply to: the chosen one, or the one inherited from above.
   const parentPlan = parent ? overview.groups.find(entry => entry.key === parent.target)?.plan : undefined;
   const provider = draft.model === "explicit" ? connection?.provider : parentPlan?.status === "ready" ? parentPlan.provider : undefined;
-  const effortAccepted = provider === undefined || supportsReasoningEffort(provider);
+  const modelId = draft.model === "explicit" ? draft.modelId.trim() || undefined : parentPlan?.status === "ready" ? parentPlan.modelId : undefined;
+  const effortAccepted = provider === undefined || supportsReasoningEffort(provider, modelId);
   const inheritLabel = parent ? `Herdar de ${labelOf(parent)}` : group.key === "transcription" ? "Seguir o provider do Agente" : "Padrão do Lume (primeira conexão ativa)";
 
   async function save(event: React.FormEvent) {
@@ -188,7 +189,7 @@ function Editor({ level, item, overview, catalogs, assignments, onSaved, onCance
               {REASONING_EFFORTS.map(effort => <SelectItem key={effort} value={effort} disabled={!effortAccepted}>{reasoningEffortLabels[effort]}</SelectItem>)}
             </SelectContent>
           </Select>
-          {!effortAccepted && <p className="text-muted-foreground text-xs">Este provider não recebe esforço; ele usa o próprio padrão.</p>}
+          {!effortAccepted && <p className="text-muted-foreground text-xs">Este modelo não recebe esforço; ele usa o padrão do provider.</p>}
         </div>}
       <Reach level={level} assignments={assignments} />
       <div className="flex flex-wrap items-center gap-2 sm:col-span-2">

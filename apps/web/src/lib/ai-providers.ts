@@ -8,7 +8,7 @@ import { createGateway } from '@ai-sdk/gateway';
 import { createOpenRouter } from '@openrouter/ai-sdk-provider';
 import { PROVIDER_REGISTRY, type MastraModelConfig } from '@mastra/core/llm';
 import { AI_PROVIDERS, providerLabels, type AiProvider } from './ai-provider-names';
-import { supportsReasoningEffort, type ReasoningEffort } from './ai-tasks';
+import { anthropicEffort, supportsReasoningEffort, type ReasoningEffort } from './ai-tasks';
 
 export { providerLabels };
 /** `session` names the conversation for CLIProxyAPI; other providers never receive it. */
@@ -17,24 +17,8 @@ type RouterModel = { providerId: string; modelId: string; apiKey: string };
 
 export const CLIPROXYAPI_BASE_URL = 'https://api.lume.software/v1';
 
-type AnthropicEffort = 'low' | 'medium' | 'high' | 'xhigh';
 /** Options keyed by provider, as the AI SDK takes them: JSON values only. */
 type ProviderOptions = Record<string, Record<string, string | boolean | Record<string, string>>>;
-
-/**
- * The effort a Claude model accepts, or null when it takes none. Sonnet 4.5, Haiku 4.5 and older
- * reject the parameter; xhigh arrived with Opus 4.7; Anthropic has no minimal level.
- */
-export function anthropicEffort(modelId: string, effort: ReasoningEffort): AnthropicEffort | null {
-  const match = /^claude-(opus|sonnet|haiku|fable|mythos)-(\d+)(?:-(\d))?(?!\d)/.exec(modelId);
-  if (!match) return null;
-  const [, family, major, minor] = match;
-  const version = Number(major) + Number(minor ?? 0) / 10;
-  const level: AnthropicEffort = effort === 'minimal' ? 'low' : effort;
-  if (family === 'fable' || family === 'mythos' || version >= 4.7) return level;
-  if (version >= 4.6 || (family === 'opus' && version >= 4.5)) return level === 'xhigh' ? 'high' : level;
-  return null;
-}
 
 /**
  * Provider options of one request. `promptCache` asks Anthropic to cache the prompt up to its last
@@ -43,11 +27,11 @@ export function anthropicEffort(modelId: string, effort: ReasoningEffort): Anthr
  */
 export function modelProviderOptions(provider: AiProvider, effort: ReasoningEffort | null | undefined,
   options: { modelId?: string; promptCache?: boolean } = {}): ProviderOptions | undefined {
-  const reasoning = effort && supportsReasoningEffort(provider) ? { reasoningEffort: effort } : undefined;
+  const reasoning = effort && supportsReasoningEffort(provider, options.modelId) ? { reasoningEffort: effort } : undefined;
 
   if (provider === 'cliproxyapi') return { openai: { ...reasoning, store: false } };
   if (provider === 'anthropic') {
-    const level = effort && options.modelId && supportsReasoningEffort(provider) ? anthropicEffort(options.modelId, effort) : null;
+    const level = effort && options.modelId ? anthropicEffort(options.modelId, effort) : null;
     const anthropic = { ...(level ? { effort: level } : {}), ...(options.promptCache ? { cacheControl: { type: 'ephemeral' as const } } : {}) };
     return Object.keys(anthropic).length ? { anthropic } : undefined;
   }
