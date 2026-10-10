@@ -208,7 +208,8 @@ describe('salvamento de documentos', { session: 'admin' }, () => {
     await browser.forward();
     await expect(editor(screen)).toContainText('Rascunho preservado no histórico');
     data.recover();
-    await screen.getByRole('button', 'Tentar salvar novamente').tap();
+    // Coming back may already retry the save on its own and remove the retry button, so save from the editor.
+    await editor(screen).press('ControlOrMeta+s');
     await expect.poll(() => data.artifact.content).toContain('Rascunho preservado no histórico');
   });
 });
