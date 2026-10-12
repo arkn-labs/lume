@@ -47,7 +47,7 @@ html.dark:has([data-office-accent="violet"]) { --brand-ink: #D1BCF1; --brand-sof
   --foreground: #1C1B19;
   --canvas: #F3F2EE;          /* the ground under the working surface, in the sidebar's tone */
   --pane: #FAFAF8;            /* the Lume's floating panel */
-  --panel: #EAE9E4;           /* a flat grey block (landing, halftone silhouettes) */
+  --panel: #EAE9E4;           /* a flat grey block */
   --panel-foreground: #1C1B19;
   --card: #FFFFFF;
   --card-foreground: #1C1B19;
@@ -145,18 +145,6 @@ html.dark:has([data-office-accent="violet"]) { --brand-ink: #D1BCF1; --brand-sof
   --sidebar-ring: #E08A6B;
   --shadow-float: 0 1px 2px rgb(0 0 0 / .4), 0 16px 40px rgb(0 0 0 / .45);
 }
-
-/* Halftone field (src/components/halftone.tsx): pixels stay square when the canvas scales. */
-.halftone-canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
-
-/* A slow, endless strip of names on the landing. Paused under reduced motion (see below). */
-@keyframes marquee { to { transform: translateX(-50%); } }
-.marquee-track { animation: marquee 38s linear infinite; }
-.marquee:hover .marquee-track { animation-play-state: paused; }
-
-/* Decorative landing fields fade in without delaying the hero text. */
-@keyframes fade-in { from { opacity: 0; transform: translateY(16px); } }
-.fade-in { animation: fade-in 1s var(--ease) both; animation-delay: var(--delay, 0s); }
 
 /* Desktop menu: the preference restored in the head sets the width before the first paint. */
 @media (min-width: 768px) {
@@ -296,6 +284,13 @@ html[data-agent-list-open="1"] .agent-chat-history { display: flex; }
   svg.lucide {
     stroke-width: 1.5;
   }
+}
+
+/* The landing and the auth screens set every face in Lora, mono included.
+   On :root so dialogs and menus portaled into body follow. */
+:root:has(.type-lora) {
+  --font-geist: var(--font-lora);
+  --font-geist-mono: var(--font-lora);
 }
 
 /* Display voice: the grotesque set large and tight, for the auth heading and the landing. */

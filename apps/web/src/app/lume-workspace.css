@@ -14,7 +14,10 @@
   .lume-workspace { background: var(--canvas); }
   .lume-icon-phone { display: none; }
   /* The bar's Lume side is as wide as the panel under it, and shrinks to its buttons while the panel is folded. */
-  .lume-bar-lume { width: clamp(360px, 33.333%, 500px); }
+  /* --lume-panel-width is the width the person dragged to; the canvas always keeps 460px. */
+  .lume-bar-lume, .lume-panel-slot { width: min(var(--lume-panel-width, clamp(360px, 33.333%, 500px)), max(360px, calc(100% - 460px))); }
+  .lume-workspace:is([data-mode="focused"], [data-mode="collapsed"]) .lume-panel-resize { display: none; }
+  .lume-workspace[data-mode="collapsed"] .lume-canvas { margin-left: 10px; }
   .lume-workspace[data-mode="focused"] .lume-panel-slot { width: auto; flex: 1 1 0%; margin-right: 10px; }
   .lume-workspace[data-mode="focused"] .lume-canvas { display: none; }
   .lume-workspace[data-mode="focused"] .agent-chat { width: 100%; max-width: 760px; align-self: center; }
@@ -32,8 +35,19 @@
   .lume-panel .lume-open-canvas { display: none; }
   .lume-composer-wrap { background: var(--background); padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
 }
-.lume-mark-animation { display: none; filter: invert(1); mix-blend-mode: multiply; }
-.dark .lume-mark-animation { filter: none; mix-blend-mode: screen; }
+/* The animation is a light mark on a transparent ground: inverted on the light theme, as is in the dark. */
+.lume-mark-animation { display: none; filter: invert(1); }
+.dark .lume-mark-animation { filter: none; }
+/* While the Lume works, a band of ink runs through the status words, left to right every 2s.
+   The words stay muted under reduced motion. */
+@keyframes lume-working-band { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  .lume-working-label {
+    background: linear-gradient(90deg, var(--muted-foreground) 40%, var(--foreground) 50%, var(--muted-foreground) 60%) 0 0 / 250% 100%;
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    animation: lume-working-band 2s linear infinite;
+  }
+}
 @media (prefers-reduced-motion: no-preference) {
   .smart-options:is(:hover, :focus-visible, [data-busy]) .lume-mark-still,
   .lume-live-mark:is([data-state="working"], [data-state="attention"]) .lume-mark-still { display: none; }
@@ -47,3 +61,7 @@
   .vault-file-list [role="listitem"] > :nth-child(2) { display: flex; }
   .vault-file-list [role="listitem"] > :last-child { top: 50%; transform: translateY(-50%); }
 }
+
+/* While a destination loads, its skeleton takes the canvas and the view being left steps aside.
+   The view stays mounted, so a failed navigation shows it again as it was. */
+.lume-canvas-content:has(> .canvas-loading) > :not(.canvas-loading) { display: none !important; }

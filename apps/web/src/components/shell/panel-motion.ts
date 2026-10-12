@@ -4,8 +4,16 @@ import gsap from 'gsap';
 import { useLayoutEffect, useRef, type RefObject } from 'react';
 import type { PanelMode } from '@/lib/lume-workspace';
 
-/** The panel's computer width and its gap to the window's edge, as in `office-shell.tsx`. */
-const panelWidth = (row: number) => Math.min(500, Math.max(360, row / 3));
+/**
+ * The panel's computer width and its gap to the window's edge, as `.lume-panel-slot` in
+ * `lume-workspace.css` sizes it: the width the person dragged to, or a third of the row, and
+ * never so wide that the canvas falls under 460px.
+ */
+function panelWidth(rowElement: HTMLElement) {
+  const row = rowElement.clientWidth;
+  const chosen = parseFloat(rowElement.closest<HTMLElement>('.lume-workspace')?.style.getPropertyValue('--lume-panel-width') ?? '');
+  return Math.min(Number.isFinite(chosen) ? chosen : Math.min(500, Math.max(360, row / 3)), Math.max(360, row - 460));
+}
 const GAP = 10;
 const DURATION = 0.5;
 
@@ -34,7 +42,7 @@ export function usePanelMotion(mode: PanelMode, mobile: boolean, refs: PanelMoti
     if (!row || !slot || !panel || !bar || !toggle || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
     const opening = mode === 'floating';
-    const width = panelWidth(row.clientWidth);
+    const width = panelWidth(row);
     // The bar's side as wide as the panel, and as narrow as its buttons.
     bar.style.setProperty('width', 'auto');
     const narrow = bar.offsetWidth;

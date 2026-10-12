@@ -37,7 +37,9 @@ function CanvasSlot({ leaf, active }: { leaf: CanvasLeaf; active: boolean }) {
     const main = document.getElementById('main-content');
     const node = element.current;
     const savedScroll = scroll.current;
-    const rememberScroll = () => { if (main) scroll.current = main.scrollTop; };
+    // A destination's skeleton hides this view and the browser drops the scroll to 0; that is not
+    // where the person left it, so the view keeps the position it had before.
+    const rememberScroll = () => { if (main && !main.querySelector(':scope > .canvas-loading')) scroll.current = main.scrollTop; };
     const frame = requestAnimationFrame(() => {
       if (main) main.scrollTop = savedScroll;
       main?.addEventListener('scroll', rememberScroll, { passive: true });

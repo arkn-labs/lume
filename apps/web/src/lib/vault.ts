@@ -255,6 +255,28 @@ export async function vaultCasePeople(officeId: string, caseId: string, db: Tran
     ORDER BY u.name, u.id`).all<{ id: string; name: string; email: string }>(officeId, officeId, caseId);
 }
 
+/**
+ * The people of many cases in one query, for the case list. A case the viewer neither owns nor
+ * participates in is left out, as `caseAccess` would refuse it; the list asks for one round trip
+ * instead of two per case.
+ */
+export async function vaultCasesPeople(userId: string, caseIds: readonly string[], db: Transaction = database) {
+  const people: Record<string, { id: string; name: string; email: string }[]> = Object.fromEntries(caseIds.map(id => [id, []]));
+  if (!caseIds.length) return people;
+  const rows = await db.prepare(`WITH visible AS (
+      SELECT c.id, c.office_id FROM vault_case c
+      WHERE c.id = ANY(?::text[]) AND c.deleted_at IS NULL
+        AND (EXISTS(SELECT 1 FROM office_member m WHERE m.office_id=c.office_id AND m.user_id=?)
+          OR EXISTS(SELECT 1 FROM case_participant p WHERE p.case_id=c.id AND p.office_id=c.office_id AND p.user_id=? AND p.revoked_at IS NULL)))
+    SELECT v.id AS "caseId", u.id, u.name, u.email FROM visible v
+    JOIN LATERAL (SELECT user_id FROM office_member WHERE office_id = v.office_id
+      UNION SELECT user_id FROM case_participant WHERE office_id = v.office_id AND case_id = v.id AND revoked_at IS NULL) member ON true
+    JOIN "user" u ON u.id = member.user_id
+    ORDER BY v.id, u.name, u.id`).all<{ caseId: string; id: string; name: string; email: string }>([...caseIds], userId, userId);
+  for (const { caseId, ...person } of rows) people[caseId]?.push(person);
+  return people;
+}
+
 async function cleanAccess(officeId: string, caseId: string, creator: string, access: FolderAccess, db: Transaction = database) {
   if (!["public", "private", "restricted"].includes(access.visibility)) throw new VaultHttpError(400, "Escolha quem pode ver a pasta.");
   if (access.visibility !== "restricted") return { visibility: access.visibility, memberIds: [] };

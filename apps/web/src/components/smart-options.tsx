@@ -11,14 +11,14 @@ export function SmartMark({ className, ...props }: React.SVGProps<SVGSVGElement>
   return <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" stroke="none"
     aria-hidden="true" focusable="false" className={cn("smart-mark", className)} {...props}>
     <LumeMark className="lume-mark-still" width="24" height="24" />
-    <svg className="lume-mark-animation" viewBox="153 136 360 368" width="24" height="24"><image href="/lume-reflexo.gif" width="640" height="640" /></svg>
+    <svg className="lume-mark-animation" viewBox="153 136 360 368" width="24" height="24"><image href="/lume-reflexo.webp" width="640" height="640" /></svg>
   </svg>;
 }
 
-/** The animation accompanies the actual working status. */
+/** The animation accompanies the actual working status, and a light band runs through its words. */
 export function SmartWorking({ children, className }: { children: React.ReactNode; className?: string }) {
   return <p role="status" className={cn("flex items-center gap-3 text-sm text-muted-foreground", className)}>
-    <span className="smart-options grid size-6 shrink-0 place-items-center text-module-lume" data-busy><SmartMark width={18} height={18} /></span>{children}
+    <span className="smart-options grid size-6 shrink-0 place-items-center text-module-lume" data-busy><SmartMark width={18} height={18} /></span><span className="lume-working-label">{children}</span>
   </p>;
 }
 

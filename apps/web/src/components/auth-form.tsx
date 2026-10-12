@@ -3,11 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { ArrowRight, CircleAlert, Eye, EyeOff, LoaderCircle } from "lucide-react";
-import { LumeMark } from "@/components/lume-mark";
-import { ThemeSwitch } from "@/components/theme-provider";
+import { CircleAlert, Eye, EyeOff, LoaderCircle } from "lucide-react";
+import { AuthShell } from "@/components/auth-shell";
 import { InstallApp } from "@/components/pwa-provider";
-import { Halftone } from "@/components/halftone";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -24,13 +22,10 @@ export function AuthForm({ mode, invite, messageClaim, challengeKey }: { mode: "
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [passwordFocus, setPasswordFocus] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [challengeToken, setChallengeToken] = useState("");
   const [challengeReset, setChallengeReset] = useState(0);
   const challenge = isSignUp && challengeKey ? challengeKey : undefined;
-  // The light answers the form: it gathers while the password is typed, flares on submit, cools on an error.
-  const mood = error ? "error" : pending ? "submit" : passwordFocus ? "focus" : "idle";
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -98,30 +93,27 @@ export function AuthForm({ mode, invite, messageClaim, challengeKey }: { mode: "
   }
 
   function fieldProps(name: string) {
-    // 44px on touch, like every other field in the app (DESIGN.md); unchanged from md up.
-    return { id: name, name, className: "h-11 md:h-8", "aria-invalid": !!fieldErrors[name], "aria-describedby": fieldErrors[name] ? `${name}-error` : undefined };
+    // 44px at every width: the access card is the one place in the product with only a form in it.
+    return { id: name, name, className: "h-11 text-[15px] md:text-[15px]", "aria-invalid": !!fieldErrors[name], "aria-describedby": fieldErrors[name] ? `${name}-error` : undefined };
   }
 
+  const query = invite ? `?invite=${encodeURIComponent(invite)}` : messageClaim ? `?messageClaim=${encodeURIComponent(messageClaim)}` : "";
+  const title = sentTo ? "Confira seu e-mail" : isSignUp ? "Crie sua conta" : "Entre no Lume";
+  const subtitle = sentTo ? undefined : isSignUp ? "Abra o seu escritório e comece pelo primeiro caso." : "Os casos, documentos e prazos do seu escritório.";
+  const footer = sentTo ? undefined : <>
+    <p className="text-muted-foreground">
+      {isSignUp ? "Já tem uma conta?" : "Ainda não tem uma conta?"}{" "}
+      <Link href={`${isSignUp ? "/sign-in" : "/sign-up"}${query}`} className="font-medium text-foreground underline decoration-foreground/30 underline-offset-4 transition-colors hover:decoration-current">{isSignUp ? "Entrar" : "Criar conta"}</Link>
+    </p>
+    <InstallApp label="Instalar o Lume" />
+  </>;
+
   return (
-    <main className="grid min-h-dvh grid-rows-[auto_auto_1fr] bg-background md:grid-cols-[minmax(420px,1fr)_minmax(0,1fr)] md:grid-rows-[auto_1fr]">
-      <header className="flex h-[calc(3.75rem+env(safe-area-inset-top))] items-stretch border-b border-line pt-[env(safe-area-inset-top)] md:col-span-2">
-        <Link href="/" aria-label="Lume" className="group relative grid w-15 shrink-0 place-items-center text-foreground outline-none">
-          <span aria-hidden="true" className="absolute inset-2 rounded-md transition-colors group-hover:bg-accent group-focus-visible:ring-2 group-focus-visible:ring-ring" />
-          <LumeMark width={22} height={22} className="relative" />
-        </Link>
-        <p className="self-center px-5 text-lg font-medium tracking-[-0.04em]">Lume</p>
-        <div className="ml-auto flex items-center gap-1 border-l border-line px-3"><InstallApp /><ThemeSwitch /></div>
-      </header>
-      {/* The field answers the form: it tightens while the password is typed, flares on submit, stills on an error. */}
-      <Halftone mood={mood} mark={{ x: .5, y: .56, size: .49 }} markTone="brand" seed={isSignUp ? 5 : 2} className="h-36 border-b border-line md:order-last md:h-auto md:border-b-0 md:border-l" />
-      <div className="flex min-w-0 flex-col px-6 pt-8 pb-[calc(1.5rem+env(safe-area-inset-bottom))] md:px-12 md:py-10 lg:px-16">
-      <section className="w-full max-w-[420px] md:my-auto" aria-labelledby="auth-title">
-        <p className="label-mono mb-5 flex items-center gap-2.5 text-muted-foreground"><span className="square-dot" aria-hidden="true" />{isSignUp ? "Novo escritório" : "Acesso"}</p>
-        <h1 id="auth-title" className="display mb-8 text-[44px] md:mb-10 md:text-[64px]">{sentTo ? "Confira seu e-mail" : isSignUp ? "Crie sua conta" : "Entre no Lume"}</h1>
-        {sentTo ? <div className="grid gap-4 text-base leading-relaxed" role="status">
+    <AuthShell title={title} subtitle={subtitle} footer={footer}>
+        {sentTo ? <div className="grid gap-4 text-[15px] leading-relaxed" role="status">
           <p>Enviamos um link de confirmação para <strong className="break-all font-medium">{sentTo}</strong>. Abra o link em até 24 horas para entrar no Lume.</p>
-          <p className="text-sm text-muted-foreground">Se a mensagem não chegar em alguns minutos, confira a caixa de spam. Ao tentar entrar com o e-mail ainda não confirmado, enviamos um novo link.</p>
-          <Link href={`/sign-in${invite ? `?invite=${encodeURIComponent(invite)}` : messageClaim ? `?messageClaim=${encodeURIComponent(messageClaim)}` : ''}`} className="inline-flex min-h-11 w-fit items-center text-sm font-medium underline underline-offset-4">Ir para o acesso</Link>
+          <p className="text-sm text-muted-foreground">Se a mensagem não chegar em alguns minutos, confira a caixa de spam. Se você tentar entrar antes de confirmar, enviamos um novo link.</p>
+          <Button asChild className="mt-2 h-11 w-full text-[15px]"><Link href={`/sign-in${query}`}>Ir para o acesso</Link></Button>
         </div> : <>
         <form onSubmit={submit} noValidate aria-busy={pending}>
           <fieldset disabled={pending} className="flex min-w-0 flex-col gap-4">
@@ -145,14 +137,14 @@ export function AuthForm({ mode, invite, messageClaim, challengeKey }: { mode: "
             <div className="grid gap-1.5">
               <Label htmlFor="password">Senha</Label>
               <div className="relative">
-                <Input {...fieldProps("password")} onFocus={() => setPasswordFocus(true)} onBlur={() => setPasswordFocus(false)} type={showPassword ? "text" : "password"} autoComplete={isSignUp ? "new-password" : "current-password"} placeholder={isSignUp ? "Pelo menos 8 caracteres" : "Sua senha"} required maxLength={128} className="h-11 pr-11 md:h-8" />
+                <Input {...fieldProps("password")} type={showPassword ? "text" : "password"} autoComplete={isSignUp ? "new-password" : "current-password"} placeholder={isSignUp ? "Pelo menos 8 caracteres" : "Sua senha"} required maxLength={128} className="h-11 pr-11 text-[15px] md:text-[15px]" />
                 <Button type="button" variant="ghost" size="icon" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"} aria-pressed={showPassword}
                   className="absolute inset-y-1 right-1 h-auto text-muted-foreground hover:bg-transparent hover:text-foreground">
                   {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                 </Button>
               </div>
               {fieldError("password")}
-              {!isSignUp && <Link href="/recover-password" className="inline-flex min-h-11 w-fit items-center text-sm underline underline-offset-4">Esqueci minha senha</Link>}
+              {!isSignUp && <Link href="/recover-password" className="-mb-2 inline-flex min-h-11 w-fit items-center text-sm text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground">Esqueci minha senha</Link>}
             </div>
             {isSignUp && <div className="grid gap-1.5">
               <Label htmlFor="confirmPassword">Confirmar senha</Label>
@@ -168,25 +160,20 @@ export function AuthForm({ mode, invite, messageClaim, challengeKey }: { mode: "
                   {" e a "}<Link href="/politica-privacidade" target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">Política de privacidade<span className="sr-only"> (abre em nova aba)</span></Link>.</span>
               </label>
               {fieldError("acceptTerms")}
-            </div> : <p className="text-sm leading-relaxed text-muted-foreground">
+            </div> : null}
+            {challenge && <TurnstileWidget siteKey={challenge} action="sign-up" resetKey={challengeReset} onToken={setChallengeToken} onError={setError} />}
+            <Button type="submit" size="lg" className="mt-2 h-11 w-full gap-2 text-[15px] md:h-11">
+              {pending && <LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
+              {pending ? (isSignUp ? "Criando conta…" : "Entrando…") : (isSignUp ? "Criar conta" : "Entrar")}
+            </Button>
+            {!isSignUp && <p className="text-center text-[13px] leading-relaxed text-muted-foreground">
               {"Consulte os "}
               <Link href="/termos-de-uso" target="_blank" rel="noopener noreferrer" className="text-foreground underline underline-offset-4">Termos de uso<span className="sr-only"> (abre em nova aba)</span></Link>
               {" e a "}<Link href="/politica-privacidade" target="_blank" rel="noopener noreferrer" className="text-foreground underline underline-offset-4">Política de privacidade<span className="sr-only"> (abre em nova aba)</span></Link>.
             </p>}
-            {challenge && <TurnstileWidget siteKey={challenge} action="sign-up" resetKey={challengeReset} onToken={setChallengeToken} onError={setError} />}
-            <Button type="submit" size="lg" className="mt-3 h-12 w-full justify-between px-4 text-[15px] md:h-12">
-              {pending ? (isSignUp ? "Criando conta…" : "Entrando…") : (isSignUp ? "Criar conta" : "Entrar")}
-              {pending ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : <ArrowRight className="size-4" aria-hidden="true" />}
-            </Button>
           </fieldset>
         </form>
-        <p className="mt-6 text-muted-foreground text-sm">
-          {isSignUp ? "Já tem uma conta?" : "Ainda não tem uma conta?"}{" "}
-          <Link href={`${isSignUp ? '/sign-in' : '/sign-up'}${invite ? `?invite=${encodeURIComponent(invite)}` : messageClaim ? `?messageClaim=${encodeURIComponent(messageClaim)}` : ''}`} className="font-medium text-foreground underline decoration-foreground/30 underline-offset-4 transition-colors duration-300 hover:decoration-current">{isSignUp ? "Entrar" : "Criar conta"}</Link>
-        </p>
         </>}
-      </section>
-      </div>
-    </main>
+    </AuthShell>
   );
 }

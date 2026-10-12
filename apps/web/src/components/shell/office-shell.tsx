@@ -11,6 +11,7 @@ import type { LauncherAccess } from './launcher';
 import { usePanelMotion, type PanelMotionRefs } from './panel-motion';
 import { PhoneBar, PhonePill } from './phone-canvas';
 import { SearchDialog } from './search-dialog';
+import { ResizeHandle, useStoredWidth } from '@/components/ui/resize-handle';
 import { ShellContext } from './shell-context';
 import { useLogout, useQueryOpener, useSessionWatch, useUnreadNotifications } from './use-office-chrome';
 import { useRedesignShellState } from '@/components/lume/redesign-shell-state';
@@ -49,6 +50,16 @@ export function OfficeShell({ officeName, person, platformAdmin, whatsappEnabled
   const row = useRef<HTMLDivElement>(null), slot = useRef<HTMLDivElement>(null), aside = useRef<HTMLElement>(null), bar = useRef<HTMLDivElement>(null), toggle = useRef<HTMLButtonElement>(null);
   const motion = useMemo<PanelMotionRefs>(() => ({ row, slot, panel: aside, bar, toggle }), []);
   usePanelMotion(state.mode, mobile, motion);
+  // The panel's width on a computer, once the person drags the line between it and the canvas.
+  const [panelWidth, setPanelWidth] = useStoredWidth('lume-panel');
+  const [rowWidth, setRowWidth] = useState(1280);
+  useEffect(() => {
+    const node = row.current;
+    if (!node) return;
+    const observer = new ResizeObserver(() => setRowWidth(node.clientWidth));
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
   const { navigate, controller } = useLumeWorkspace();
   function interceptLink(event: MouseEvent<HTMLDivElement>) {
     if (event.defaultPrevented || event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
@@ -93,7 +104,8 @@ export function OfficeShell({ officeName, person, platformAdmin, whatsappEnabled
 
   return (
     <ShellContext value={shell}>
-      <div onClickCapture={interceptLink} data-lume-shell data-mode={state.mode} data-mobile-surface={state.mobile} className="lume-workspace relative flex h-dvh min-h-0 flex-col overflow-hidden bg-background text-foreground">
+      <div onClickCapture={interceptLink} data-lume-shell data-mode={state.mode} data-mobile-surface={state.mobile} className="lume-workspace relative flex h-dvh min-h-0 flex-col overflow-hidden bg-background text-foreground"
+        style={panelWidth ? { ['--lume-panel-width' as string]: `${panelWidth}px` } : undefined}>
         <a href="#main-content" onClick={event => {
           event.preventDefault();
           if (controller.getSnapshot().mode === 'focused') controller.dispatch({ type: 'mode', mode: 'floating' });
@@ -105,14 +117,17 @@ export function OfficeShell({ officeName, person, platformAdmin, whatsappEnabled
           lumeRef={bar} toggleRef={toggle}
           account={<AccountMenu person={person} officeName={officeName} pending={pending} onFeedback={openFeedback} onLogout={() => void logout()} />} />
         <div ref={row} className="relative flex min-h-0 flex-1 md:pb-2.5">
-          <div ref={slot} className="lume-panel-slot relative z-[2] flex h-full w-full flex-none md:ml-2.5 md:w-[clamp(360px,33.333%,500px)]">
+          <div ref={slot} className="lume-panel-slot relative z-[2] flex h-full w-full flex-none md:ml-2.5">
             <aside ref={aside} id="lume-panel" aria-label="Lume" tabIndex={-1} inert={shell.panel === 'collapsed'}
               className="lume-panel relative flex h-full w-full flex-none flex-col overflow-hidden bg-background outline-none md:rounded-xl md:border md:border-border md:bg-pane md:shadow-[var(--shadow-float)]">
               {lume}
             </aside>
           </div>
+          <ResizeHandle label="Largura do painel do Lume" className="lume-panel-resize hidden w-2.5 md:flex"
+            min={320} max={Math.max(360, Math.min(rowWidth * 0.6, rowWidth - 460))} value={panelWidth}
+            measure={() => slot.current?.getBoundingClientRect().width ?? 0} onResize={setPanelWidth} onReset={() => setPanelWidth(null)} />
           <section tabIndex={-1} aria-label="Canvas do escritório"
-            className="lume-canvas relative flex h-full min-w-0 flex-1 flex-col overflow-hidden bg-background outline-none md:mx-2.5 md:rounded-xl md:border md:border-border">
+            className="lume-canvas relative flex h-full min-w-0 flex-1 flex-col overflow-hidden bg-background outline-none md:mr-2.5 md:rounded-xl md:border md:border-border">
             <PhoneBar access={access} unread={unread} pending={pending} onSearch={() => setSearch(true)}
               onNotifications={openNotifications} onFeedback={openFeedback} onLogout={() => void logout()} />
             {error && <p role="alert" className="border-b border-border px-4 py-2 text-[13px] text-destructive">{error}</p>}
