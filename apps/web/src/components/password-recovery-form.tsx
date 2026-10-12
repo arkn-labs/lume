@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
+import { AuthShell } from '@/components/auth-shell';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -61,31 +62,46 @@ export function PasswordRecoveryForm(props: Props) {
   }
 
   function fieldProps(name: string) {
-    return { id: `recovery-${name}`, name, className: 'min-h-11', 'aria-invalid': !!fieldErrors[name],
+    return { id: `recovery-${name}`, name, 'aria-invalid': !!fieldErrors[name],
       'aria-describedby': fieldErrors[name] ? `recovery-${name}-error` : undefined };
   }
   function fieldError(name: string) {
     return fieldErrors[name] && <p id={`recovery-${name}-error`} className="text-xs text-destructive">{fieldErrors[name]}</p>;
   }
 
-  return <main className="mx-auto w-full max-w-xl min-w-0 px-5 py-10 md:px-10 md:py-16">
-    <h1 className="page-title mb-6">{props.mode === 'recover' ? 'Recupere sua senha' : props.mode === 'reset' ? 'Defina uma nova senha' : 'Link indisponível'}</h1>
-    {props.mode === 'invalid' ? <p className="text-sm">Solicite um novo link para redefinir sua senha.</p> : <form onSubmit={submit} noValidate aria-busy={pending} className="grid gap-5">
+  const title = props.mode === 'recover' ? 'Recupere sua senha' : props.mode === 'reset' ? 'Defina uma nova senha' : 'Link indisponível';
+  const office = props.audience === 'office';
+  const field = office ? 'h-11 text-[15px] md:text-[15px]' : 'min-h-11';
+  const form = props.mode === 'invalid' ? <p className="text-sm">Solicite um novo link para redefinir sua senha.</p> : <form onSubmit={submit} noValidate aria-busy={pending} className="grid gap-5">
       <fieldset disabled={pending} className="grid min-w-0 gap-4">
         {props.mode === 'recover' ? <div className="grid gap-1.5">
-          <Label htmlFor="recovery-email">E-mail</Label><Input {...fieldProps('email')} type="email" required maxLength={254} autoComplete="email" />{fieldError('email')}
+          <Label htmlFor="recovery-email">E-mail</Label><Input {...fieldProps('email')} className={field} type="email" required maxLength={254} autoComplete="email" />{fieldError('email')}
         </div> : <>
-          <div className="grid gap-1.5"><Label htmlFor="recovery-password">Nova senha</Label><Input {...fieldProps('password')} type="password" required minLength={8} maxLength={128} autoComplete="new-password" />{fieldError('password')}</div>
-          <div className="grid gap-1.5"><Label htmlFor="recovery-confirmPassword">Confirmar nova senha</Label><Input {...fieldProps('confirmPassword')} type="password" required minLength={8} maxLength={128} autoComplete="new-password" />{fieldError('confirmPassword')}</div>
+          <div className="grid gap-1.5"><Label htmlFor="recovery-password">Nova senha</Label><Input {...fieldProps('password')} className={field} type="password" required minLength={8} maxLength={128} autoComplete="new-password" />{fieldError('password')}</div>
+          <div className="grid gap-1.5"><Label htmlFor="recovery-confirmPassword">Confirmar nova senha</Label><Input {...fieldProps('confirmPassword')} className={field} type="password" required minLength={8} maxLength={128} autoComplete="new-password" />{fieldError('confirmPassword')}</div>
         </>}
-        <Button type="submit" className="min-h-11 justify-self-start">{pending ? 'Aguarde…' : props.mode === 'recover' ? 'Solicitar recuperação' : 'Salvar nova senha'}</Button>
+        <Button type="submit" className={office ? 'mt-1 h-11 w-full text-[15px]' : 'min-h-11 justify-self-start'}>{pending ? 'Aguarde…' : props.mode === 'recover' ? 'Solicitar recuperação' : 'Salvar nova senha'}</Button>
       </fieldset>
-    </form>}
+    </form>;
+  const messages = <>
     {error && <p role="alert" className="mt-4 text-sm text-destructive">{error}</p>}
     {notice && <p role="status" className="mt-4 text-sm">{notice}</p>}
-    <div className="mt-5 grid justify-items-start gap-2 text-sm">
-      {props.mode !== 'recover' && <Link className="inline-flex min-h-11 items-center underline" href={recoveryHref}>Solicitar novo link</Link>}
-      <Link className="inline-flex min-h-11 items-center underline" href={signInHref}>Voltar para entrar</Link>
-    </div>
+  </>;
+  const links = <>
+    {props.mode !== 'recover' && <Link className="inline-flex min-h-11 items-center underline underline-offset-4" href={recoveryHref}>Solicitar novo link</Link>}
+    <Link className="inline-flex min-h-11 items-center underline underline-offset-4" href={signInHref}>Voltar para entrar</Link>
+  </>;
+
+  if (office) {
+    const subtitle = props.mode === 'recover' ? 'Informe o e-mail da conta. Enviaremos um link para você criar uma nova senha.'
+      : props.mode === 'reset' ? 'Use pelo menos 8 caracteres.' : 'Este link de recuperação não vale mais.';
+    return <AuthShell title={title} subtitle={subtitle} footer={<div className="flex flex-wrap justify-center gap-x-6 text-muted-foreground">{links}</div>}>{form}{messages}</AuthShell>;
+  }
+
+  return <main className="mx-auto w-full max-w-xl min-w-0 px-5 py-10 md:px-10 md:py-16">
+    <h1 className="page-title mb-6">{title}</h1>
+    {form}
+    {messages}
+    <div className="mt-5 grid justify-items-start gap-2 text-sm">{links}</div>
   </main>;
 }

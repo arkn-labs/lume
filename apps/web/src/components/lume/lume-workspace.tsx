@@ -8,6 +8,7 @@ import { Columns2, Maximize2, Minimize2, PanelLeftClose } from 'lucide-react';
 import { AgentChat, clearIdentityChatCache } from '@/components/agent-chat';
 import { AiDataNotice } from '@/components/legal-gate';
 import { LumeMark } from '@/components/lume-mark';
+import { CanvasLoading } from './canvas-loading';
 import { useDocumentDrafts } from '@/components/document/document-drafts-provider';
 import { authClient } from '@/lib/auth-client';
 import type { Modalities } from '@/lib/ai-modalities';
@@ -65,7 +66,9 @@ export function LumeWorkspace({ identity, aiNoticeAccepted, modalities, children
     completion.current = null;
     resolve?.(success);
   }, []);
-  const [loading, setLoading] = useState(false);
+  // The destination being opened. Until it is authorized and the open document saved, the view
+  // being left stays usable under a quiet "Abrindo…"; then its skeleton takes the canvas.
+  const [loading, setLoading] = useState<{ href: string; opening: boolean } | false>(false);
   const [expired, setExpired] = useState(false);
   const expiredRef = useRef(false);
   const sender = useRef<((text: string) => void) | null>(null);
@@ -130,6 +133,35 @@ export function LumeWorkspace({ identity, aiNoticeAccepted, modalities, children
     return result.status === 'authorized' ? result.resource : null;
   }, [controller, clearRevokedDrafts, router]);
 
+  /** Asks the server again about open tabs and selected sources, and drops what it now denies. */
+  const pruneRevoked = useCallback(async (tabs: readonly { href: string }[]) => {
+    const denied = (cause: unknown) => cause instanceof CanvasResourceReadError && (cause.status === 403 || cause.status === 404);
+    try {
+      await Promise.all(tabs.map(async tab => {
+        try { await resolveResource(tab.href, false); }
+        catch (cause) { if (!denied(cause)) throw cause; }
+      }));
+      const selected = controller.getSnapshot().sources;
+      const documents = await Promise.all(selected.documentIds.map(async id => {
+        try { return await resolveResource(`/app/vault/files/${encodeURIComponent(id)}`, false) ? id : null; }
+        catch (cause) { if (denied(cause)) return null; throw cause; }
+      }));
+      let references = selected.researchReferenceIds;
+      if (selected.caseId && references.length) {
+        const response = await fetch(`/api/research/cases/${encodeURIComponent(selected.caseId)}/references`, {cache:'no-store'});
+        if (response.ok) {
+          const body = await response.json() as {references:{id:string}[]};
+          references = references.filter(id => body.references.some(item => item.id === id));
+        } else if (response.status === 403 || response.status === 404) references = [];
+        else return;
+      }
+      // Sources the person changed meanwhile are newer than this check and stay as they are.
+      if (controller.getSnapshot().sources === selected) controller.dispatch({type:'sources',sources:{...selected,documentIds:documents.filter((id): id is string => id !== null),researchReferenceIds:references}});
+    } catch {
+      // A network or server failure keeps the tabs and sources; the next navigation checks again.
+    }
+  }, [controller, resolveResource]);
+
   const activate = useCallback(async (requested: string, navigation?: number, replace = false) => {
     finishNavigation(false);
     const requestSerial = ++serial.current;
@@ -184,7 +216,7 @@ export function LumeWorkspace({ identity, aiNoticeAccepted, modalities, children
     }
     const nonce = crypto.randomUUID();
     intent.current = { href: canonical ?? requested, nonce, serial: requestSerial };
-    setLoading(true);
+    setLoading({ href: canonical ?? requested, opening: false });
     const started = navigation ?? origin.navigation;
     const canContinue = () => {
       const current = controller.getSnapshot();
@@ -197,32 +229,15 @@ export function LumeWorkspace({ identity, aiNoticeAccepted, modalities, children
         if (requestSerial === serial.current) { intent.current = null; setLoading(false); }
         return false;
       }
-      await Promise.all(origin.tabs.filter(tab => resourceKey(tab) !== resourceKey(resource)).map(async tab => {
-        try { await resolveResource(tab.href, false); }
-        catch (cause) { if (!(cause instanceof CanvasResourceReadError && (cause.status === 403 || cause.status === 404))) throw cause; }
-      }));
-      const selected = controller.getSnapshot().sources;
-      const documents = await Promise.all(selected.documentIds.map(async id => {
-        try { return await resolveResource(`/app/vault/files/${encodeURIComponent(id)}`, false) ? id : null; }
-        catch (cause) { if (cause instanceof CanvasResourceReadError && (cause.status === 403 || cause.status === 404)) return null; throw cause; }
-      }));
-      let references = selected.researchReferenceIds;
-      if (selected.caseId && references.length) {
-        const response = await fetch(`/api/research/cases/${encodeURIComponent(selected.caseId)}/references`, {cache:'no-store'});
-        if (response.ok) {
-          const body = await response.json() as {references:{id:string}[]};
-          references = references.filter(id => body.references.some(item => item.id === id));
-        } else if (response.status === 403 || response.status === 404) references = [];
-        else throw new CanvasResourceReadError(response.status);
-      }
-      if (requestSerial !== serial.current) return false;
-      const latestSources = controller.getSnapshot().sources;
-      if (latestSources === selected) controller.dispatch({type:'sources',sources:{...selected,documentIds:documents.filter((id): id is string => id !== null),researchReferenceIds:references}});
+      // The other tabs and the selected sources are checked again in the background: a denial still
+      // closes its tab and drops its source (the controller ignores results older than a newer
+      // authorization), but the destination no longer waits one round trip per tab before opening.
+      void pruneRevoked(origin.tabs.filter(tab => resourceKey(tab) !== resourceKey(resource)));
       if (!await saveOpen()) throw new Error('Salve ou resolva o conflito do documento antes de abrir outro recurso.');
       if (requestSerial !== serial.current || !canContinue()) { if (requestSerial === serial.current) { intent.current = null; setLoading(false); } return false; }
       setError('');
       intent.current = { href: resource.href, nonce, serial: requestSerial, access: controller.captureResourceAccess(resource) };
-      setLoading(true);
+      setLoading({ href: resource.href, opening: true });
       const target = new URL(resource.href, window.location.origin);
       for (const key of ['conversationId', 'lume', 'feedback', 'notificacoes']) {
         const value = requestedUrl.searchParams.get(key);
@@ -249,7 +264,7 @@ export function LumeWorkspace({ identity, aiNoticeAccepted, modalities, children
       }
       return false;
     }
-  }, [controller, finishNavigation, resolveResource, router, saveOpen]);
+  }, [controller, finishNavigation, pruneRevoked, resolveResource, router, saveOpen]);
   const navigate = useCallback((requested: string) => activate(requested), [activate]);
   useEffect(() => registerWorkspaceNavigator(navigate), [navigate]);
   const loadFailed = useCallback(() => {
@@ -426,7 +441,8 @@ export function LumeWorkspace({ identity, aiNoticeAccepted, modalities, children
       <div hidden={leaves.length > 0} aria-hidden={leaves.length > 0}>{children}</div>
       <CanvasHost leaves={leaves} active={state.revokedHref === state.href ? null : activeView} />
       {state.revokedHref === state.href && <p className="px-5 py-4 text-sm">Este recurso não está mais disponível. Abra outro destino no canvas.</p>}
-      {loading && <p role="status" className="pointer-events-none absolute bottom-4 right-4 text-[13px] text-muted-foreground">Abrindo…</p>}
+      {loading && (loading.opening ? <CanvasLoading href={loading.href} />
+        : <p role="status" className="pointer-events-none absolute bottom-4 right-4 text-[13px] text-muted-foreground">Abrindo…</p>)}
     </OfficeShell>
     {error && <p className="fixed bottom-4 right-4 z-50 rounded-lg border bg-popover p-4 text-sm text-destructive" role="alert">{error}</p>}
   </CanvasFailure></CanvasRegistry></WorkspaceContext>;

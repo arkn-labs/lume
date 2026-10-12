@@ -151,13 +151,16 @@ export function InstallHelp({ open, onOpenChange, onCloseFocus }: { open: boolea
   </Dialog>;
 }
 
-export function InstallApp({ className }: { className?: string }) {
+/** An icon button, or with `label` a secondary button that names the action. */
+export function InstallApp({ className, label }: { className?: string; label?: string }) {
   const { installed, install } = useInstallApp();
   const [help, setHelp] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   if (installed) return null;
   return <>
-    <Button ref={button} variant="ghost" size="icon" onClick={() => { void install().then(setHelp); }} aria-label="Instalar Lume" title="Instalar Lume" className={cn("size-11 text-muted-foreground hover:text-foreground md:size-9", className)}><Download aria-hidden="true" /></Button>
+    {label
+      ? <Button ref={button} variant="secondary" onClick={() => { void install().then(setHelp); }} className={cn("h-11 gap-2 px-4 text-[14px] md:h-10", className)}><Download aria-hidden="true" />{label}</Button>
+      : <Button ref={button} variant="ghost" size="icon" onClick={() => { void install().then(setHelp); }} aria-label="Instalar Lume" title="Instalar Lume" className={cn("size-11 text-muted-foreground hover:text-foreground md:size-9", className)}><Download aria-hidden="true" /></Button>}
     <InstallHelp open={help} onOpenChange={setHelp} onCloseFocus={() => button.current?.focus()} />
   </>;
 }

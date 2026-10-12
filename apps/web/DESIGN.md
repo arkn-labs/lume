@@ -12,7 +12,7 @@ The reference is the prototype: `Main.dc.html` (computer), `Celular.dc.html` (ph
 2. **Cases are spaces.** A case is a place with its people, its sections and its items drawn as previews, not a folder in a drive. Each case opens in its own canvas tab, and the Lume reads the open case as the subject of the conversation.
 3. **Ink plus one orange.** Hierarchy comes from size, weight and the ink ramp. `brand` appears only where the Lume acts or where something needs the person. Modules have no color, and icons are strokes in the text color.
 4. **Real data only.** Every name, figure and sentence on screen comes from the office's records or the Lume's work. The empty panel builds its day sentence from the agenda, and its suggestions offer only what the Lume can do from the open view. No view ships sample content, and the landing never invents numbers or clients.
-5. **Quiet states.** Empty, loading and error states are one short pt-BR sentence in `muted-foreground`, with "Tentar novamente" where a retry helps. No illustrations and no colored alert boxes.
+5. **Quiet states.** Empty and error states are one short pt-BR sentence in `muted-foreground`, with "Tentar novamente" where a retry helps. Loading shows the shape of what is coming in static `muted` blocks. No illustrations and no colored alert boxes.
 
 ## One workspace, one conversation
 
@@ -48,7 +48,7 @@ Set in `:root` and `.dark` in `globals.css` and used through Tailwind classes su
 | `destructive` | `#B3261E` | `#FF9C94` | Error text and the destructive button |
 | `overlay` | `#1C1B19` | `#000000` | The dim behind dialogs and sheets, at 25% (50% in dark) |
 | `canvas` | `#F3F2EE` | `#0E0D0C` | The office's ground on a computer, under the bar, the panel and the canvas. The sidebar tokens repeat its value |
-| `panel` | `#EAE9E4` | `#2A2927` | Landing blocks and the halftone silhouettes |
+| `panel` | `#EAE9E4` | `#2A2927` | Flat grey blocks |
 | `--shadow-float` | `0 1px 2px` and `0 12px 32px`, ink at 5% and 9% | `0 1px 2px` and `0 16px 40px`, black at 40% and 45% | What floats: the panel, the phone pill, menus, dialogs, the scroll-to-latest button |
 | `--ease` | `cubic-bezier(.16, 1, .3, 1)` | same | Expo out, for every transition: `ease-(--ease)` |
 
@@ -68,7 +68,7 @@ On `Sistema.dc.html`, `background` is "Canvas", `pane` is "Painel do Lume", `car
 
 ## Type
 
-Geist (`--font-geist`) is the only face. `font-serif` and `font-heading` resolve to it. The body is `text-sm` (14px) with `letter-spacing: -0.006em`, and `h1` to `h3` take -0.02em. `text-xs` and `text-sm` set line-height 1.45, the prototype's value for every small size. Weights are 400, 500 for emphasis and 600 for titles.
+Geist (`--font-geist`) is the office's only face. `font-serif` and `font-heading` resolve to it. The landing and the auth screens (sign-in, sign-up, password recovery) set everything in Lora (`--font-lora`), mono roles included: a `type-lora` element on the page swaps `--font-geist` and `--font-geist-mono` on `:root`, so portaled dialogs and menus follow. The body is `text-sm` (14px) with `letter-spacing: -0.006em`, and `h1` to `h3` take -0.02em. `text-xs` and `text-sm` set line-height 1.45, the prototype's value for every small size. Weights are 400, 500 for emphasis and 600 for titles.
 
 | Role | Size | Where |
 | --- | --- | --- |
@@ -83,7 +83,7 @@ Geist (`--font-geist`) is the only face. `font-serif` and `font-heading` resolve
 
 Icons are lucide, drawn with a 1.5 stroke (`svg.lucide` in `globals.css`): 16px in rows and buttons, 14px in tabs and chips, 18px in the phone bars. Icons take the text color or `muted-foreground`.
 
-The utilities `display`, `page-title`, `label-mono` and `square-dot` serve the auth screens, the landing and the sidebar shell. Canvas views don't use them.
+The utilities `display`, `page-title`, `label-mono` and `square-dot` serve the legal pages, invitations and the sidebar shell. Canvas views, the landing and the access screens don't use them.
 
 ## Radius
 
@@ -103,7 +103,7 @@ The utilities `display`, `page-title`, `label-mono` and `square-dot` serve the a
 
 `OfficeShell` fills the viewport (`h-dvh`) on `canvas`. A skip link, "Ir para o conteúdo", comes first, then the office bar and, under it, two regions side by side:
 
-- `aside#lume-panel` ("Lume"): the panel, mounted once and kept while collapsed. From `md` it sits in a slot 10px from the left and bottom edges, `clamp(360px, 33.333%, 500px)` wide, on `pane`, with 16px corners, a `border` hairline and `--shadow-float`.
+- `aside#lume-panel` ("Lume"): the panel, mounted once and kept while collapsed. From `md` it sits in a slot 10px from the left and bottom edges, `clamp(360px, 33.333%, 500px)` wide until the person drags the line between it and the canvas (`ResizeHandle`, kept per browser, arrows from the keyboard, a double click restores the default; the canvas never falls under 460px), on `pane`, with 16px corners, a `border` hairline and `--shadow-float`.
 - The canvas section ("Canvas do escritório"): a card on `background`, 10px from the panel and from the right and bottom edges, with 16px corners and a `border` hairline. It holds `main#main-content`, `.canvas-scroll`, the one scrolling region. Views with scroll regions of their own (E-mails, Mensagens, WhatsApp) fill it instead.
 
 ### Collapsed
@@ -137,7 +137,8 @@ Over the canvas are the tabs (`nav` "Abas do canvas"), starting at the canvas's 
 - Places outside the modules (Perfil, Plano, Integrações, Tutorial, Personalizar Lume, Administração) share one extra tab at the end, with a close button ("Fechar aba …"). Closing it returns to the module the person came from.
 - A tab is 32px with 8px corners: a 14px icon and the title in 13px medium. The open tab takes `selected`, and the others are `muted-foreground` with an `accent` hover. When the tabs outgrow the bar they scroll and fade out at its end. The open tab is always scrolled into view.
 - While the Lume works on a place a tab holds, or in the conversation's case, that tab shows the live mark in place of its icon. Casos keeps the mark while the Lume waits on the person in a case.
-- Moving to a place whose canvas is mounted happens in the client. The canvas shows at once, with no "Abrindo…", and the address and the window title follow. It then refreshes in place from the server, keeping its state, and access to the place is checked again: a revoked place closes with "Não foi possível abrir este recurso.". The panel and its conversation never reload. Reloading the place on screen and the places the Lume opens still go through the server first.
+- Opening a place that is not mounted shows its shape. While the destination is checked and an open document saves, the view being left stays usable under "Abrindo…"; once it opens, after 150ms the canvas trades that view for quiet blocks (`canvas-loading.tsx`), a board of cards for a module or lines of text for a document, announced as "Abrindo…". The view keeps the scroll it had. Only the destination's own access check holds the navigation; the open tabs and selected sources are checked again in the background, and a denial still closes its tab.
+- Moving to a place whose canvas is mounted happens in the client. The canvas shows at once, with no skeleton, and the address and the window title follow. It then refreshes in place from the server, keeping its state, and access to the place is checked again: a revoked place closes with "Não foi possível abrir este recurso.". The panel and its conversation never reload. Reloading the place on screen and the places the Lume opens still go through the server first.
 - The open places persist per person and office in `localStorage` (`lume:canvas:v1:<user>:<office>`) and are validated on read.
 - A view names its place and sets the canvas subject with `<CanvasMeta title subject />`. The composer's context chip shows the subject.
 - A plain click opens a place through `useShell().open(href, title)` (or `CanvasLink`). A modified click keeps the browser's own behavior.
@@ -371,7 +372,7 @@ After the Lume changes the document, each changed block carries the 2px `brand` 
 
 **Pesquisa** (`/app/research`) lists past searches as stacked rows under "Nova pesquisa" (Jurisprudência or Marca). A search and a reader open under a `CanvasTrail` back to "Pesquisa", with actions such as "Atualizar estado", "Fonte oficial" and "Ver na WIPO", icon-only on a phone. A judgment shows "Ementa" and "Inteiro teor" side by side from `lg`. Trademark searches use the WIPO Global Brand Database, and no match never certifies availability. Histories are private to the person.
 
-**Mensagens, WhatsApp and E-mails** list conversations as stacked rows, with unread as the urgent dot. A conversation opens under a trail in a 720px column. The person's messages are `muted` bubbles, the others have none, and the composer matches the panel's. E-mails filters folders with chips (Recebidos, Com estrela, Enviados, Rascunhos, Todos). A message's HTML renders in a sandboxed frame (`email-frame.tsx`): no scripts or forms, links in a new tab, a white page in both themes and remote images blocked until "Mostrar imagens". The mailbox's Opções inteligentes (`SmartOptions`, the mark with no text) offer summaries and replies. Nothing is sent without the person.
+**Mensagens, WhatsApp and E-mails** list conversations as stacked rows, with unread as the urgent dot. A conversation opens under a trail in a 720px column. The person's messages are `muted` bubbles, the others have none, and the composer matches the panel's. E-mails filters folders with chips on a phone (Recebidos, Com estrela, Enviados, Rascunhos, Todos). From `lg` it has three columns: the folders (rounded 32px rows, the open one on `selected`), the list (rounded rows, the search icon inside the field) and the message. The folders fold into a 56px icon rail with "Recolher pastas", and the folder and list columns resize from the hairline after them, kept per browser like the panel. A message's HTML renders in a sandboxed frame (`email-frame.tsx`): no scripts or forms, links in a new tab, a white page in both themes and remote images blocked until "Mostrar imagens". The mailbox's Opções inteligentes (`SmartOptions`, the mark with no text) offer summaries and replies. Nothing is sent without the person.
 
 **Administração** (`/app/admin`) is a `wide` page for platform administrators. The eyebrow reads "Só administradores da plataforma veem esta área". The Lume strip shows while the Lume works outside a case. Tabs: Feedback, Clientes, Financeiro, IA, Execuções, Credenciais, Auditoria. Each section is built from `admin-blocks.tsx`, filter chips, KPIs and `DataTable`s with pills in the status columns. A broken model choice is a red line with the reason, never a silent fallback. Auditoria lists the newest first, with "Mais antigos →".
 
@@ -395,7 +396,7 @@ Motion says what the Lume is doing. Nothing animates its way onto the page. The 
 | `working` | The panel header, the working line, a case's tab and strip | The supplied Reflexo GIF |
 | `attention` | Anywhere an approval waits | The supplied Reflexo GIF with a written approval status |
 
-Hovering Opções inteligentes runs one band through a still mark. Two other signals stay because they are state too: the spinner on a running step or a busy button, and the 2px rule on changed document blocks, which fades over 6 seconds. Hover and focus change color only, over Tailwind's 150ms, with `ease-(--ease)`. No fill sweeps or rises. Radix overlays fade through `tw-animate-css`.
+Hovering Opções inteligentes runs one band through a still mark. The working line's words carry a band of ink that runs left to right every 2 seconds (`.lume-working-label`), so a turn that shows no step yet still reads as alive. Two other signals stay because they are state too: the spinner on a running step or a busy button, and the 2px rule on changed document blocks, which fades over 6 seconds. Hover and focus change color only, over Tailwind's 150ms, with `ease-(--ease)`. No fill sweeps or rises. Radix overlays fade through `tw-animate-css`.
 
 The panel is the one surface that moves (`panel-motion.ts`, GSAP). On a computer, collapsing folds it into the Lume's button on the bar: it scales and fades toward the button while the canvas widens into its place and the bar's Lume side shrinks to its buttons. Opening unfolds it from the button. The tween takes 0.5s with `expo.out`, the `--ease` curve. CSS already holds the state being entered, so the tween runs from the state being left and then clears its inline styles. The focused mode and the phone switch at once.
 
@@ -445,12 +446,15 @@ Light is the default for everyone. `ThemeProvider` (`src/components/theme-provid
 
 ## Logo
 
-The mark uses the PNG supplied by the product owner, at `public/lume-mark.png`. `LumeMark` renders its alpha mask in currentColor. `LiveLumeMark` shows the supplied `public/lume-reflexo.gif` while working or awaiting confirmation; reduced motion keeps the still mark. The icon assets retain this supplied identity.
+The mark uses the PNG supplied by the product owner, at `public/lume-mark.png`. `LumeMark` renders its alpha mask in currentColor. `LiveLumeMark` shows `public/lume-reflexo.webp` while working: the supplied GIF with its dark ground turned into transparency, a light mark the light theme inverts or awaiting confirmation; reduced motion keeps the still mark. The icon assets retain this supplied identity.
 
-## Halftone, sign-in and landing
+## Landing, access screens and Lume Labs
 
-`<Halftone />` (`src/components/halftone.tsx`) is the product's one image: square ink pixels, ordered-dithered over slow noise, with a few brand pixels in the mid-tones and optionally the mark cut out of it. Where text sits over the field, the mark is a `panel` silhouette. Where it stands alone, it is a `brand` vector over a paper cut-out. The field leans toward the pointer, is `aria-hidden`, pauses off screen and in hidden tabs, draws one still frame under reduced motion and caps itself near 60 thousand pixels per frame. It appears on sign-in and the landing, never in the office.
+The landing and the access screens speak the office's language in Lora: warm paper, hairlines, rounded cards, ink buttons and no orange outside the mark. Headings are Lora at weight 400 with -0.025em, body text 16px to 17px in `muted-foreground`. Hover and focus change color only; nothing enters with an animation.
 
-Sign-in (`src/components/auth-form.tsx`) is a header row under a `line`, then two cells. The left cell has a mono label, the `display` heading and the form with a full-width ink submit. The right cell is the halftone with the mark, and on a phone it is a 144px strip. The field answers the form: it tightens while the password has focus, flashes on submit and pales on an error.
+**Access screens** (`src/components/auth-shell.tsx`) frame sign-in, sign-up and the office's password recovery. On `canvas`, the left column holds the mark and "Lume" over the theme switch, then a centred heading (40px, 52px from `sm`, 60px from `lg`), a one-line subtitle and the form in one `card` with 24px corners and a hairline. Fields and the full-width ink submit are 44px at every width. Under the card sit the switch between "Entrar" and "Criar conta" and "Instalar o Lume" while the app is not installed. From `lg` the right column is the access video in a 16px frame, 24px from the edges. The screen splits in two equal halves; the frame keeps the video's 9:16 at the full height of the screen and sits centred in the right half (narrower when the half is too narrow). The video is the first five seconds of the source cut without re-encoding (`public/media/acesso.mp4`, 720x1280), muted and looping, with `acesso.jpg` as its first frame. Only a wide screen loads it, reduced motion holds the first frame, and it is `aria-hidden`. The client portal keeps its own layout.
 
-The landing (`/`, `src/app/page.tsx`) keeps the previous identity's grid of cells split by `line` rules and its `display` type until it gets its own redesign. Its scroll effects (`data-rise`, `data-fade`, `data-wipe`) and the module strip are the only motion outside the mark, and they stop under reduced motion.
+**Landing** (`/`, `src/app/page.tsx`) is one centred column up to 1152px under a sticky header with a hairline: the mark and "Lume", "Como funciona" and "Módulos" from `lg`, "Portal do cliente" from `md`, the theme switch, "Entrar" (ghost) and "Criar conta" (ink). The hero is a centred heading, a paragraph and the two actions over `LandingPreview` (`src/components/landing/landing-preview.tsx`): the office drawn in its own parts, the bar with module tabs, the panel with "Por onde começamos?" and the composer, and the canvas with case cards. Its rows are grey bars, so the landing never shows sample clients or figures. Then "Como funciona" (three numbered cards), "Módulos" (cards on `canvas` with the module's lucide icon), "O que sai do Lume" (four facts over hairlines), a closing card with the mark and the actions, and a footer of quiet links.
+
+**Lume Labs** (`/labs`, served at labs.lume.software by `src/lib/labs-host.ts`) is its own dark page in Lora, outside the light and dark themes. `Lume Labs` set bold and uppercase spans the viewport in one line over `<LabsSunset />` (`src/components/labs/labs-sunset.tsx`): a low grainy sun behind a grassy hill with a walker on the crest, drawn as vector and decorative (`aria-hidden`).
+

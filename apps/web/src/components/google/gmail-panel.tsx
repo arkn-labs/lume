@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { ArrowLeft, ChevronLeft, ChevronRight, File, Inbox, Mails, Paperclip, PenLine, Search, Send, Star, type LucideIcon } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, ChevronRight, File, Inbox, Mails, PanelLeftClose, PanelLeftOpen, Paperclip, PenLine, Search, Send, Star, type LucideIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -13,6 +13,7 @@ import type { CapabilityOutput } from '@/lib/capabilities/contracts';
 import type { EmailTriageItem, EmailTriageResult } from '@/lib/google/gmail/triage-contracts';
 import type { DigestPeriod, EmailDigest, ThreadInsight } from '@/lib/google/gmail/insights-contracts';
 import { cn } from '@/lib/utils';
+import { ResizeHandle, useStoredLayout, useStoredWidth } from '@/components/ui/resize-handle';
 import { googleCall, GoogleClientError, GoogleConnectionNotice, type GoogleStatus, useGoogleAction } from './client';
 import { EmailFrame } from './email-frame';
 import { DigestView, periodNames, requestInsight, ThreadInsightView, type Pending } from './email-smart';
@@ -50,7 +51,8 @@ const listDate = (value: string | null) => {
     ? date.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
     : date.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' }).replace('.', '');
 };
-const selectClass = 'mt-1 h-11 w-full border border-input bg-background px-2 text-sm text-foreground md:h-9';
+const selectClass = 'mt-1 h-11 w-full rounded-md border border-input bg-background px-2 text-sm text-foreground md:h-9';
+const fieldSelect = 'h-11 rounded-md border border-input bg-background px-3 text-sm md:h-9';
 
 /** The reader's thread comes from its own route, which adds each message's HTML for the sandboxed frame. */
 async function fetchThread(threadId: string): Promise<Thread> {
@@ -104,6 +106,14 @@ export function GmailPanel({ initialThreadId, initialDraftId }: { initialThreadI
   const smartRequests = useRef(new Map<string, AbortController>());
   const listScroller = useRef<HTMLDivElement>(null);
   const detailScroller = useRef<HTMLDivElement>(null);
+  // The columns as the person left them: folders folded into a rail, and the widths they dragged to.
+  const navColumn = useRef<HTMLElement>(null);
+  const listColumn = useRef<HTMLDivElement>(null);
+  const [navWidth, setNavWidth] = useStoredWidth('email-folders');
+  const [listWidth, setListWidth] = useStoredWidth('email-list');
+  const [folded, storeFolded] = useStoredLayout('email-folders-folded');
+  const navFolded = folded === '1';
+  const foldNav = (next: boolean) => storeFolded(next ? '1' : null);
   const detailHeading = useRef<HTMLHeadingElement>(null);
   const hadMobileDetail = useRef(false);
   const detailVisible = Boolean(thread || editor || detailLoading || digestPeriod);
@@ -372,8 +382,8 @@ export function GmailPanel({ initialThreadId, initialDraftId }: { initialThreadI
     const active = folder === item && !digestPeriod;
     const button = <button key={item} type="button" aria-current={folder === item ? 'page' : undefined} aria-label={rail ? labels[item] : undefined}
       onClick={() => chooseFolder(item)}
-      className={cn('hover-rise flex h-10 w-full items-center gap-3 text-sm transition-colors duration-500 ease-(--ease) hover:text-brand-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
-        rail ? 'justify-center' : 'px-4', active ? 'bg-foreground font-medium text-background before:hidden' : 'text-muted-foreground')}>
+      className={cn('flex h-8 shrink-0 items-center gap-2.5 rounded-md text-[13.5px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring',
+        rail ? 'w-8 justify-center' : 'w-full px-2.5', active ? 'bg-selected font-medium text-foreground' : 'text-muted-foreground hover:bg-accent hover:text-foreground')}>
       <Icon aria-hidden="true" className="size-4 shrink-0" />{!rail && labels[item]}
     </button>;
     return rail ? <Tooltip key={item}><TooltipTrigger asChild>{button}</TooltipTrigger><TooltipContent side="right">{labels[item]}</TooltipContent></Tooltip> : button;
@@ -393,30 +403,41 @@ export function GmailPanel({ initialThreadId, initialDraftId }: { initialThreadI
     {loading && !status ? <p className="px-5 py-8 text-sm text-muted-foreground md:px-10">Carregando conexão…</p> : null}
     {failure && <p role="alert" className="shrink-0 px-5 py-2 text-sm text-destructive md:px-10">{failure}</p>}
     {notice && <p role="status" className="shrink-0 px-5 py-2 text-sm text-muted-foreground md:px-10">{notice}</p>}
-    {enabled && <div className="flex min-h-0 flex-1 overflow-hidden">
-      {/* Gmail-like folder column: labels from xl, an icon rail on narrower desktops, a strip on phones. */}
-      <TooltipProvider delayDuration={300}><aside aria-label="Caixa de e-mail" className="hidden w-14 shrink-0 flex-col border-r border-line lg:flex xl:w-56">
-        <div className="flex items-center gap-1 border-b p-2 max-xl:flex-col">
-          <><Tooltip><TooltipTrigger asChild><Button type="button" size="icon" aria-label="Escrever" className="xl:hidden" onClick={compose}><PenLine aria-hidden="true" /></Button></TooltipTrigger>
-            <TooltipContent side="right">Escrever</TooltipContent></Tooltip>
-            <Button type="button" className="hidden flex-1 justify-start xl:flex" onClick={compose}><PenLine aria-hidden="true" />Escrever</Button></>
+    {enabled && <div className="flex min-h-0 flex-1 overflow-hidden" style={{
+      ...(navWidth ? { ['--email-nav-width' as string]: `${navWidth}px` } : {}),
+      ...(listWidth ? { ['--email-list-width' as string]: `${listWidth}px` } : {}) }}>
+      {/* The folder column, from lg: labels, or an icon rail once folded to give the message more room. A strip on phones. */}
+      <TooltipProvider delayDuration={300}><aside ref={navColumn} aria-label="Caixa de e-mail"
+        className={cn('hidden shrink-0 flex-col border-r border-line lg:flex', navFolded ? 'lg:w-14' : 'lg:w-[var(--email-nav-width,14rem)]')}>
+        <div className={cn('flex gap-1 p-2', navFolded ? 'flex-col items-center' : 'items-center')}>
+          {navFolded ? <>
+            <Tooltip><TooltipTrigger asChild><Button type="button" variant="ghost" size="icon" aria-label="Mostrar pastas" aria-expanded={false} onClick={() => foldNav(false)}><PanelLeftOpen aria-hidden="true" /></Button></TooltipTrigger>
+              <TooltipContent side="right">Mostrar pastas</TooltipContent></Tooltip>
+            <Tooltip><TooltipTrigger asChild><Button type="button" size="icon" aria-label="Escrever" onClick={compose}><PenLine aria-hidden="true" /></Button></TooltipTrigger>
+              <TooltipContent side="right">Escrever</TooltipContent></Tooltip>
+          </> : <Button type="button" className="min-w-0 flex-1 justify-start" onClick={compose}><PenLine aria-hidden="true" />Escrever</Button>}
           <SmartOptions options={mailboxOptions} onSelect={onMailboxOption} busy={digestBusy || triageBusy} />
+          {!navFolded && <Tooltip><TooltipTrigger asChild><Button type="button" variant="ghost" size="icon" aria-label="Recolher pastas" aria-expanded onClick={() => foldNav(true)}><PanelLeftClose aria-hidden="true" /></Button></TooltipTrigger>
+            <TooltipContent side="right">Recolher pastas</TooltipContent></Tooltip>}
         </div>
-        <nav aria-label="Pastas de e-mail" className="py-2">
-          <div className="xl:hidden">{(Object.keys(labels) as Folder[]).map(item => folderButton(item, true))}</div>
-          <div className="hidden xl:block">{(Object.keys(labels) as Folder[]).map(item => folderButton(item, false))}</div>
+        <nav aria-label="Pastas de e-mail" className={cn('flex flex-col gap-0.5 px-2 py-1', navFolded && 'items-center')}>
+          {(Object.keys(labels) as Folder[]).map(item => folderButton(item, navFolded))}
         </nav>
       </aside></TooltipProvider>
-      <div className={cn('min-h-0 min-w-0 flex-1 flex-col lg:flex lg:w-80 lg:flex-none lg:border-r lg:border-line xl:w-96', detailVisible ? 'max-lg:hidden' : 'flex')}>
+      {!navFolded && <ResizeHandle label="Largura das pastas" className="-mx-1 hidden w-2 lg:flex" min={176} max={320} value={navWidth}
+        measure={() => navColumn.current?.getBoundingClientRect().width ?? 224} onResize={setNavWidth} onReset={() => setNavWidth(null)} />}
+      <div ref={listColumn} className={cn('min-h-0 min-w-0 flex-1 flex-col lg:flex lg:w-[var(--email-list-width,20rem)] lg:flex-none lg:border-r lg:border-line xl:w-[var(--email-list-width,24rem)]', detailVisible ? 'max-lg:hidden' : 'flex')}>
         <nav aria-label="Pastas de e-mail" className="flex shrink-0 gap-1 overflow-x-auto border-b px-3 py-2 lg:hidden">
           {(Object.keys(labels) as Folder[]).map(item => { const Icon = folderIcons[item]; return <Button key={item} variant="ghost" type="button" aria-current={folder === item ? 'page' : undefined}
-            className={folder === item ? 'bg-foreground text-background hover:bg-foreground hover:text-background' : 'text-muted-foreground'} onClick={() => chooseFolder(item)}>
+            className={folder === item ? 'bg-selected text-foreground hover:bg-selected' : 'text-muted-foreground'} onClick={() => chooseFolder(item)}>
             <Icon aria-hidden="true" />{labels[item]}</Button>; })}
         </nav>
         {folder !== 'DRAFT' && <form onSubmit={(event: FormEvent) => { event.preventDefault(); invalidateTriage(); if (listScroller.current) listScroller.current.scrollTop = 0; setListLoading(true); setSearch(query.trim()); setPageToken(undefined); setPrevious([]); setRevision(current => current + 1); }}
-          className="flex shrink-0 gap-2 border-b px-4 py-3"><Input aria-label="Buscar e-mails" placeholder="Buscar no Gmail" value={query}
-            onChange={event => setQuery(event.target.value)} maxLength={500} />
-          <Button type="submit" variant="outline" size="icon" aria-label="Buscar"><Search aria-hidden="true" /></Button></form>}
+          role="search" className="shrink-0 border-b px-3 py-2.5"><div className="relative">
+            <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input aria-label="Buscar e-mails" placeholder="Buscar no Gmail" value={query} enterKeyHint="search"
+              onChange={event => setQuery(event.target.value)} maxLength={500} className="pl-9" />
+            <Button type="submit" variant="ghost" className="sr-only">Buscar</Button></div></form>}
         {folder !== 'DRAFT' && (triageBusy || triageMessage || visibleTriage.length > 0) && <div className="shrink-0 border-b px-4 py-3">
           {triageBusy && <p role="status" className="text-xs text-muted-foreground">Classificando esta página…</p>}
           {triageMessage && <p role="status" className="text-xs text-muted-foreground">{triageMessage}</p>}
@@ -438,18 +459,18 @@ export function GmailPanel({ initialThreadId, initialDraftId }: { initialThreadI
         </div>}
         <div ref={listScroller} tabIndex={0} role="region" aria-label="Lista de e-mails" className="min-h-0 flex-1 overflow-y-auto overscroll-contain outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
         {listLoading ? <p className="px-4 py-6 text-sm text-muted-foreground">Carregando e-mails…</p>
-          : folder === 'DRAFT' ? drafts.length ? <div>{drafts.map(item => <button key={item.id} type="button"
-            onClick={() => void openDraft(item.id)} className={cn('block w-full border-b px-4 py-4 text-left hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring', editor?.draftId === item.id && 'bg-accent')}>
+          : folder === 'DRAFT' ? drafts.length ? <div className="flex flex-col gap-0.5 p-1.5">{drafts.map(item => <button key={item.id} type="button"
+            onClick={() => void openDraft(item.id)} className={cn('block w-full rounded-md px-3 py-3 text-left outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring', editor?.draftId === item.id && 'bg-selected hover:bg-selected')}>
             <span className="block truncate text-sm font-medium">{item.subject || '(sem assunto)'}</span>
             <span className="block truncate text-xs text-muted-foreground">{item.to.join(', ') || 'Sem destinatário'} · {item.snippet}</span>
           </button>)}</div> : <p className="px-4 py-6 text-sm text-muted-foreground">Nenhum rascunho.</p>
-            : threads.length ? visibleThreads.length ? <div>{visibleThreads.map(item => <button key={item.id} type="button"
+            : threads.length ? visibleThreads.length ? <div className="flex flex-col gap-0.5 p-1.5">{visibleThreads.map(item => <button key={item.id} type="button"
               aria-current={thread?.id === item.id ? 'true' : undefined}
-              onClick={() => void openThread(item.id)} className={cn('relative block w-full border-b px-4 py-4 text-left hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
-                thread?.id === item.id && 'bg-accent before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-foreground')}>
+              onClick={() => void openThread(item.id)} className={cn('relative block w-full rounded-md px-3 py-3 text-left outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring',
+                thread?.id === item.id && 'bg-selected hover:bg-selected')}>
               <span className="flex items-baseline justify-between gap-3">
-                <span className={cn('min-w-0 truncate text-sm', item.unread ? 'font-semibold' : 'text-muted-foreground')}>{item.from.replace(/<[^<>]*>/g, '').replace(/"/g, '').trim() || item.from}</span>
-                <span className="label-mono shrink-0 text-subtle-foreground">{listDate(item.date)}</span>
+                <span className={cn('flex min-w-0 items-center gap-1.5 truncate text-sm', item.unread ? 'font-semibold' : 'text-muted-foreground')}>{item.unread && <span className="size-1.5 shrink-0 rounded-full bg-foreground" aria-hidden="true" />}{item.from.replace(/<[^<>]*>/g, '').replace(/"/g, '').trim() || item.from}</span>
+                <span className="shrink-0 text-xs tabular-nums text-subtle-foreground">{listDate(item.date)}</span>
               </span>
               <span className={cn('mt-0.5 block truncate text-sm', item.unread ? 'font-semibold' : 'font-medium')}>{item.subject || '(sem assunto)'}</span>
               <span className="block truncate text-xs text-muted-foreground">{item.snippet}{item.hasAttachments ? ' · Anexo' : ''}</span>
@@ -465,6 +486,8 @@ export function GmailPanel({ initialThreadId, initialDraftId }: { initialThreadI
             onClick={() => { invalidateTriage(); if (listScroller.current) listScroller.current.scrollTop = 0; setListLoading(true); setPrevious(items => [...items, pageToken]); setPageToken(nextToken ?? undefined); }}><ChevronRight /></Button>
         </div>
       </div>
+      <ResizeHandle label="Largura da lista de e-mails" className="-mx-1 hidden w-2 lg:flex" min={260} max={640} value={listWidth}
+        measure={() => listColumn.current?.getBoundingClientRect().width ?? 384} onResize={setListWidth} onReset={() => setListWidth(null)} />
       <section className={cn('min-h-0 min-w-0 flex-1 flex-col px-5 lg:flex lg:px-8', detailVisible ? 'flex' : 'max-lg:hidden')} aria-label="Mensagem selecionada">
         {detailVisible && <Button type="button" variant="ghost" className="my-2 shrink-0 self-start lg:hidden" onClick={resetDetail}>
           <ArrowLeft aria-hidden="true" />Voltar à lista</Button>}
@@ -491,7 +514,7 @@ export function GmailPanel({ initialThreadId, initialDraftId }: { initialThreadI
               <p className="mb-2 text-sm font-medium">Anexos</p>
               <div className="mb-3 grid max-w-sm gap-1.5"><Label htmlFor={`email-case-${mail.id}`}>Importar para o caso</Label>
                 <select id={`email-case-${mail.id}`} value={selectedCase} onChange={event => setSelectedCase(event.target.value)}
-                  className="h-11 border border-input bg-background px-3 text-sm md:h-9">
+                  className={fieldSelect}>
                   <option value="">Escolha um caso</option>{cases.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
                 <p className="text-xs text-muted-foreground">A cópia passa a seguir as permissões e a retenção do Cofre.</p></div>
               {mail.attachments.map(file => <div key={file.partId} className="flex min-h-11 items-center justify-between gap-3 border-b py-2 text-sm">
@@ -519,18 +542,18 @@ export function GmailPanel({ initialThreadId, initialDraftId }: { initialThreadI
                 <span className="truncate">{ref.name}</span><Button type="button" variant="ghost" onClick={() => setEditor({ ...editor,
                   attachments: editor.attachments.filter((_, i) => i !== index) })}>Remover</Button></div>)}</div>}
             <div className="flex flex-wrap items-center gap-2">
-              <Label htmlFor="mail-upload" className="inline-flex h-9 cursor-pointer items-center gap-2 border border-input px-3 text-sm hover:bg-accent">
+              <Label htmlFor="mail-upload" className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-md border border-input px-3 text-sm transition-colors hover:bg-accent md:h-9">
                 <Paperclip aria-hidden="true" className="size-4" />Anexar arquivo</Label>
               <Input id="mail-upload" type="file" className="sr-only" onChange={event => { const file = event.target.files?.[0]; if (file) void upload(file); event.target.value = ''; }} />
               <Button type="button" variant="outline" onClick={() => setShowVault(value => !value)}>Anexar do Cofre</Button>
             </div>
             {showVault && <div className="grid max-w-lg gap-3 border-t pt-4">
               <div className="grid gap-1.5"><Label htmlFor="mail-vault-case">Caso</Label>
-                <select id="mail-vault-case" className="h-11 border border-input bg-background px-3 text-sm md:h-9"
+                <select id="mail-vault-case" className={fieldSelect}
                   value={selectedCase} onChange={event => { setSelectedCase(event.target.value); setVaultDocumentId(''); }}>
                   <option value="">Escolha um caso</option>{cases.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></div>
               <div className="grid gap-1.5"><Label htmlFor="mail-vault-document">Documento</Label>
-                <select id="mail-vault-document" className="h-11 border border-input bg-background px-3 text-sm md:h-9"
+                <select id="mail-vault-document" className={fieldSelect}
                   value={vaultDocumentId} onChange={event => setVaultDocumentId(event.target.value)}>
                   <option value="">Escolha um documento</option>{vaultDocuments.filter(item => item.status === 'ready').map(item =>
                     <option key={item.id} value={item.id}>{item.name}</option>)}</select></div>

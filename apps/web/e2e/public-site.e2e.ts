@@ -46,14 +46,14 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 
   test(`a página inicial funciona pelo teclado e nos dois temas em ${viewport.width}px`, async ({ app, screen, browser }) => {
     await browser.setViewport(viewport);
     await app.open('/');
-    await expect(screen.getByRole('heading', { level: 1 })).toHaveText('Lume');
+    await expect(screen.getByRole('heading', { level: 1 })).toHaveText('Peça ao Lume. Ele lê o caso e prepara a minuta.');
     await browser.keyboard.press('Tab');
     await expect(screen.getByRole('link', 'Ir para o conteúdo')).toBeFocused();
     await browser.keyboard.press('Enter');
     expect(new URL(await browser.url()).hash).toBe('#conteudo');
     for (const label of ['Usar tema escuro', 'Usar tema claro']) {
       await screen.getByRole('button', label).tap();
-      for (const id of ['hero-title', 'modulos-title', 'escritorio-title', 'comecar-title']) {
+      for (const id of ['hero-title', 'como-funciona-title', 'modulos-title', 'entregas-title', 'comecar-title']) {
         const section = browser.locator(`#${id}`);
         await section.scrollIntoView();
         await expect(section).toBeVisible();
@@ -61,7 +61,8 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 
       }
     }
     await app.open('/');
-    const portal = screen.getByRole('banner').getByRole('link', 'Portal do cliente');
+    // The header keeps it from md; the footer always has it.
+    const portal = screen.getByRole(viewport.width < 768 ? 'contentinfo' : 'banner').getByRole('link', 'Portal do cliente');
     await expect(portal).toBeVisible();
     await expect(portal).toHaveAttribute('href', '/client');
     expect(await browser.evaluate(overflowsHorizontally)).toBe(false);
