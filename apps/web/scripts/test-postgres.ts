@@ -1,5 +1,6 @@
 import EmbeddedPostgres from 'embedded-postgres';
 import { randomBytes } from 'node:crypto';
+import pg from 'pg';
 import { mkdtempSync, readdirSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -24,6 +25,9 @@ if (!url) {
   await postgres.start();
   url = `postgresql://postgres:${password}@127.0.0.1:${port}/postgres`;
 }
+// The schemas of this run share its id, so the run can drop them together at the end; see
+// tests/postgres-fixture.ts for why a file does not drop its own while others are running.
+const run = randomBytes(4).toString('hex');
 let exitCode = 1;
 try {
   const files=process.argv.slice(2);
@@ -31,9 +35,18 @@ try {
   if (!Number.isInteger(concurrency) || concurrency < 1 || concurrency > 8) throw new Error('K5_TEST_CONCURRENCY deve estar entre 1 e 8.');
   const child=spawn(process.execPath,['--import','tsx','--test',`--test-concurrency=${concurrency}`,
     ...(files.length?files:readdirSync('tests').filter(file=>file.endsWith('.test.ts')).map(file=>`tests/${file}`))],
-    {stdio:'inherit',windowsHide:true,env:{...process.env,TEST_DATABASE_URL:url}});
+    {stdio:'inherit',windowsHide:true,env:{...process.env,TEST_DATABASE_URL:url,K5_TEST_RUN:run}});
   exitCode=await new Promise<number>((resolve,reject)=>{child.on('error',reject);child.on('exit',code=>resolve(code??1));});
 } finally {
+  // A fresh embedded server is discarded whole; a shared one loses only this run's schemas.
+  if (!postgres) {
+    const client = new pg.Client({ connectionString: url });
+    await client.connect();
+    try {
+      const { rows } = await client.query<{ name: string }>("SELECT nspname AS name FROM pg_namespace WHERE nspname LIKE $1", [String.raw`k5\_test\_` + run + String.raw`\_%`]);
+      for (const { name } of rows) await client.query(`DROP SCHEMA "${name}" CASCADE`);
+    } finally { await client.end(); }
+  }
   await postgres?.stop();
   if (testDirectory) {
     // Windows can retain file handles briefly after PostgreSQL's process tree exits.

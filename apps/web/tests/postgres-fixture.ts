@@ -7,7 +7,11 @@ import { migratePostgres } from '../src/lib/db/migrate';
 export async function postgresFixture({ seedDefaults = true } = {}) {
   const url = process.env.TEST_DATABASE_URL;
   if (!url) throw new Error('Execute pnpm test (ou configure TEST_DATABASE_URL para um PostgreSQL de testes).');
-  const schema = `k5_test_${randomUUID().replaceAll('-','')}`;
+  // Under `pnpm test` the schemas carry the run's id and the runner drops them once every file has
+  // finished. Dropping one while another file runs broke Better Auth's schema check, which reads the
+  // tables of every schema on the server ("schema k5_test_… does not exist").
+  const run = process.env.K5_TEST_RUN;
+  const schema = `k5_test_${run ? `${run}_` : ''}${randomUUID().replaceAll('-','')}`;
   const admin = createPostgresPool(url,{ max:1,idleTimeoutMillis:100 });
   await admin.query("SELECT pg_advisory_lock(hashtext('k5-test-extensions'))");
   try { await admin.query('CREATE EXTENSION IF NOT EXISTS pg_trgm WITH SCHEMA public'); }
@@ -20,7 +24,7 @@ export async function postgresFixture({ seedDefaults = true } = {}) {
     if (closed) return;
     closed = true;
     await pool.end();
-    try { await admin.query(`DROP SCHEMA "${schema}" CASCADE`); }
+    try { if (!run) await admin.query(`DROP SCHEMA "${schema}" CASCADE`); }
     finally { await admin.end(); }
   };
   after(() => db.close());

@@ -362,10 +362,11 @@ test("approval: concurrent decisions cannot overwrite the first transition", asy
     approvalsService.approveProposal(lawyer, proposal.id),
   ]);
 
-  assert.equal(rejected.status, "fulfilled");
-  assert.equal(approved.status, "rejected");
-  assert.ok(approved.status === "rejected" && approved.reason instanceof CapabilityError && approved.reason.code === "CONFLICT");
-  assert.equal((await approvalsService.getApprovalProposal(lawyer, proposal.id)).status, "rejected");
+  // Either decision may reach the row first; the other must fail with CONFLICT and leave it as is.
+  assert.equal([rejected, approved].filter(result => result.status === "fulfilled").length, 1);
+  const loser = rejected.status === "fulfilled" ? approved : rejected;
+  assert.ok(loser.status === "rejected" && loser.reason instanceof CapabilityError && loser.reason.code === "CONFLICT");
+  assert.equal((await approvalsService.getApprovalProposal(lawyer, proposal.id)).status, rejected.status === "fulfilled" ? "rejected" : "approved");
 });
 
 test("publication: no adapter may offer a capability marked unpublished", () => {
