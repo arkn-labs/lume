@@ -8,7 +8,7 @@ import { createGateway } from '@ai-sdk/gateway';
 import { createOpenRouter } from '@openrouter/ai-sdk-provider';
 import { PROVIDER_REGISTRY, type MastraModelConfig } from '@mastra/core/llm';
 import { AI_PROVIDERS, providerLabels, type AiProvider } from './ai-provider-names';
-import { supportsReasoningEffort, type ReasoningEffort } from './ai-tasks';
+import { anthropicEffort, supportsReasoningEffort, type ReasoningEffort } from './ai-tasks';
 
 export { providerLabels };
 /** `session` names the conversation for CLIProxyAPI; other providers never receive it. */
@@ -17,10 +17,24 @@ type RouterModel = { providerId: string; modelId: string; apiKey: string };
 
 export const CLIPROXYAPI_BASE_URL = 'https://api.lume.software/v1';
 
-export function modelProviderOptions(provider: AiProvider, effort: ReasoningEffort | null | undefined) {
-  const reasoning = effort && supportsReasoningEffort(provider) ? { reasoningEffort: effort } : undefined;
+/** Options keyed by provider, as the AI SDK takes them: JSON values only. */
+type ProviderOptions = Record<string, Record<string, string | boolean | Record<string, string>>>;
+
+/**
+ * Provider options of one request. `promptCache` asks Anthropic to cache the prompt up to its last
+ * block, which pays off when the same prefix is sent again, as in the steps of an agent turn; a
+ * one-shot call would only pay the cache write.
+ */
+export function modelProviderOptions(provider: AiProvider, effort: ReasoningEffort | null | undefined,
+  options: { modelId?: string; promptCache?: boolean } = {}): ProviderOptions | undefined {
+  const reasoning = effort && supportsReasoningEffort(provider, options.modelId) ? { reasoningEffort: effort } : undefined;
 
   if (provider === 'cliproxyapi') return { openai: { ...reasoning, store: false } };
+  if (provider === 'anthropic') {
+    const level = effort && options.modelId ? anthropicEffort(options.modelId, effort) : null;
+    const anthropic = { ...(level ? { effort: level } : {}), ...(options.promptCache ? { cacheControl: { type: 'ephemeral' as const } } : {}) };
+    return Object.keys(anthropic).length ? { anthropic } : undefined;
+  }
   return reasoning ? { openai: reasoning } : undefined;
 }
 

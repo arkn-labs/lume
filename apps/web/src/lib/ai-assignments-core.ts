@@ -142,7 +142,7 @@ function planLevels(levels: Level[], snapshot: AssignmentSnapshot): TaskModelPla
       return { ...base, effort: null, effortOrigin: level, effortNote: "other_provider" };
     }
   }
-  if (!supportsReasoningEffort(model.connection.provider)) return { ...base, effort: null, effortOrigin: level, effortNote: "unsupported" };
+  if (!supportsReasoningEffort(model.connection.provider, model.modelId)) return { ...base, effort: null, effortOrigin: level, effortNote: "unsupported" };
   return { ...base, effort: row.reasoning_effort, effortOrigin: level };
 }
 
@@ -225,7 +225,7 @@ export async function resolveLegacyRunModel(db: Database, key: MasterKey, task: 
   if (!row?.encrypted_api_key) throw new AiConnectionError("unavailable", RUN_UNAVAILABLE);
   return {
     task, provider: row.provider, modelId, apiKey: readSecret(row.encrypted_api_key, key), connectionId: row.id,
-    effort: supportsReasoningEffort(row.provider) ? "xhigh" : null, modelSource: "run:legacy", effortSource: "run:legacy",
+    effort: supportsReasoningEffort(row.provider, modelId) ? "xhigh" : null, modelSource: "run:legacy", effortSource: "run:legacy",
   };
 }
 
@@ -301,7 +301,7 @@ export async function updateModelAssignment(db: Database, actorUserId: string, i
     // Judged against the model this level ends up with, with the new row in place.
     const simulated = planLevels(level.levels, { ...snapshot, rows: [...snapshot.rows.filter(row => row !== before), next] });
     if (simulated.status !== "ready") throw new AiConnectionError("invalid", "Escolha um modelo disponível antes de definir o esforço.");
-    if (!supportsReasoningEffort(simulated.provider)) throw new AiConnectionError("invalid", "Este provider usa o próprio esforço padrão. Escolha “Padrão do provider”.");
+    if (!supportsReasoningEffort(simulated.provider, simulated.modelId)) throw new AiConnectionError("invalid", "Este modelo usa o próprio esforço padrão. Escolha “Padrão do provider”.");
   }
 
   const details = { scope: level.scope, target: level.target, before: rowSummary(before), after: next.model_mode === "inherit" && next.effort_mode === "inherit" ? null : rowSummary(next) };

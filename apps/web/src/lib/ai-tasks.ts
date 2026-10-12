@@ -82,9 +82,31 @@ export const reasoningEffortLabels: Record<ReasoningEffort, string> = {
  * Providers whose request carries an explicit reasoning effort. Elsewhere the provider's own
  * default applies, and an explicit effort cannot be saved.
  */
-const EFFORT_PROVIDERS: ReadonlySet<AiProvider> = new Set<AiProvider>(["openai", "cliproxyapi"]);
+const EFFORT_PROVIDERS: ReadonlySet<AiProvider> = new Set<AiProvider>(["openai", "cliproxyapi", "anthropic"]);
 
-export function supportsReasoningEffort(provider: AiProvider): boolean {
+export type AnthropicEffort = "low" | "medium" | "high" | "xhigh";
+
+/**
+ * The effort a Claude model accepts, or null when it takes none. Sonnet 4.5, Haiku 4.5 and older
+ * reject the parameter; xhigh arrived with Opus 4.7; Anthropic has no minimal level.
+ */
+export function anthropicEffort(modelId: string, effort: ReasoningEffort): AnthropicEffort | null {
+  const match = /^claude-(opus|sonnet|haiku|fable|mythos)-(\d+)(?:-(\d))?(?!\d)/.exec(modelId);
+  if (!match) return null;
+  const [, family, major, minor] = match;
+  const version = Number(major) + Number(minor ?? 0) / 10;
+  const level: AnthropicEffort = effort === "minimal" ? "low" : effort;
+  if (family === "fable" || family === "mythos" || version >= 4.7) return level;
+  if (version >= 4.6 || (family === "opus" && version >= 4.5)) return level === "xhigh" ? "high" : level;
+  return null;
+}
+
+/**
+ * Whether a request to this model carries an explicit effort. Anthropic decides per model, so an
+ * Anthropic model that is not known yet takes none.
+ */
+export function supportsReasoningEffort(provider: AiProvider, modelId: string | undefined): boolean {
+  if (provider === "anthropic") return modelId !== undefined && anthropicEffort(modelId, "low") !== null;
   return EFFORT_PROVIDERS.has(provider);
 }
 
