@@ -435,7 +435,8 @@ export async function runChatTurn(turn: ChatTurn, writer: UIMessageStreamWriter,
         } catch (error) { if (!signal.aborted) captureOperationalError(error, 'chat.citations'); }
       } catch (error) {
         const aborted = signal.aborted;
-        if (!aborted) captureOperationalError(error, 'chat.stream');
+        // Same trace as agent_trace.sentry_trace_id, so Administração → Execuções and Sentry meet.
+        if (!aborted) captureOperationalError(error, 'chat.stream', { stage: 'stream', provider: config.provider, model: config.modelId, error_class: errorClass(error), step: String(trace.steps + 1) });
         status = aborted ? 'cancelled' : 'failed';
         failure = aborted ? undefined : error;
         const message = aborted ? '\n[Resposta interrompida.]' : '\n[Não foi possível concluir a resposta. Tente novamente.]';
@@ -458,7 +459,7 @@ export async function runChatTurn(turn: ChatTurn, writer: UIMessageStreamWriter,
         ];
         if (!await releaseTurn(owner, id, lease, [...messages, { id: messageId, role: 'assistant', metadata: { contentPolicy: await privateGenerationPolicy(context) }, parts }])) trace.event('fenced', null, {});
         released = true;
-        await trace.close(status, usage, failure);
+        await trace.close(status, usage, failure, failure === undefined ? undefined : errorClass(failure));
       }
       writer.write({ type: 'text-end', id: partId });
       writer.write({ type: 'finish' });

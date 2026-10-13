@@ -1,0 +1,103 @@
+# Plano: troca de ferramentas, contexto das consultas, Sentry e consumo no chat
+
+Aberto em 12 de outubro de 2026, a partir de uma falha em produção (lume.software). A pessoa pediu
+para revisar a minuta mais recente com fontes da web e apagar a antiga. O turno selecionou as
+ferramentas e falhou ("Não foi possível concluir a resposta. Tente novamente."). O "tente novamente"
+selecionou as ferramentas, listou 6 documentos e falhou da mesma forma. O compositor mostrava
+"conversa 0 · saldo 850", e o Sentry não registrou nenhum dos dois erros.
+
+Cada frente tem um commit próprio no mesmo pull request. A ordem de entrega seguiu o diagnóstico:
+primeiro o Sentry, que dá visibilidade, depois o bloqueio, o escopo, o consumo e o reaproveitamento.
+
+## Frente 4 — Sentry nas execuções em segundo plano
+
+### Situação anterior
+
+`LumeChatRun.start()` instala a execução e retorna; o turno continua numa promessa solta
+(`src/workers/chat-runs.ts`). Nos logs do Cloudflare, a chamada `start` de 12/10 às 21:42 UTC durou
+140 ms, e nenhuma linha `operational_error` apareceu em 4 dias. O `@sentry/cloudflare` 10.75 chama
+`flushAndDispose` quando o método do Durable Object termina. O `dispose()` do cliente faz
+`this._transport = undefined`, e daí em diante `sendEnvelope` descarta tudo sem aviso: erros e spans
+do turno, inclusive o span raiz que `agent_trace.sentry_trace_id` aponta. `LumeTrademarkRun` tinha o
+mesmo formato.
+
+O erro também chegava pobre: `errorClass` reduzia a falha a `http_400`, e o evento `chat.stream` não
+levava provedor, modelo nem etapa.
+
+### Feito
+
+- `src/workers/observe-run.ts`: `observeBackgroundRun` dá à execução um cliente Sentry próprio
+  (`wrapRequestHandler`, API pública), esvaziado quando o trabalho termina. Se o Sentry falhar antes
+  de começar, o trabalho roda sem ele. Usado pelo chat e pela pesquisa de marcas.
+- `errorClass` acrescenta o tipo do erro do provedor, de uma lista fechada, e `thinking_signature`
+  quando a API recusa um bloco de raciocínio reenviado. Exemplo:
+  `http_400:invalid_request_error:thinking_signature`. Texto do provedor nunca vira tag.
+- O evento `chat.stream` leva `provider`, `model`, `stage`, `step` e `error_class`, dentro do span do
+  turno. Por isso tem o mesmo trace de `agent_trace.sentry_trace_id`. A impressão digital ganhou a
+  etapa, e esses eventos abrem um issue novo em vez de cair num antigo.
+- `agent_trace.error` guarda o nome e a classificação, por exemplo
+  `AI_APICallError (http_400:invalid_request_error:thinking_signature)`. Administração → Execuções
+  mostra a causa sem abrir o Sentry.
+- Teste: `tests/observability.test.ts` (classificação com nomes conhecidos apenas).
+
+### Pendente
+
+- Confirmar em produção, depois do deploy, que uma falha controlada aparece em Administração →
+  Execuções e no Sentry com o mesmo trace. Não há credencial do Sentry nesta máquina.
+
+### Decisões
+
+- Não usar alarme do Durable Object para a execução. Ele teria cliente próprio, mas perderia o turno
+  se a instância fosse despejada entre `start` e o alarme. O cliente por execução resolve o mesmo
+  problema sem mudar o ciclo de vida.
+
+## Frente 1 — Troca de ferramentas no Anthropic
+
+### Situação anterior
+
+O chat mostra as ferramentas por módulo: a cada passo, `prepareStep` devolve `activeTools`, e
+`k5_tools_select_modules` muda essa lista no meio do turno. Fable 5.1, Opus 5.5, Sonnet 5.5 e
+Haiku 5.5 só aceitam um bloco de raciocínio reenviado enquanto `system`, `tools` e as mensagens
+anteriores não mudam. Assim, o passo seguinte a uma seleção falhava com 400
+``Invalid `signature` in `thinking` block``. Repetir a mesma requisição não resolve. O histórico
+entre turnos é texto (`lastMessages: false`), então o problema acontece só entre passos de um turno.
+
+### Feito
+
+Pendente.
+
+## Frente 2 — Consultas restritas ao contexto
+
+### Situação anterior
+
+`k5_artifacts_list` devolvia os documentos da conversa e os mais recentes da pessoa, sem caso nem
+seleção ("Consultou os documentos · 6 documento(s)"). `k5_vault_list_documents` só forçava o caso em
+`caseScope`, que o chat não define. O modelo escolheu "a mais recente" comparando datas de documentos
+sem relação ("Só olhei a data de atualização de cada documento").
+
+### Feito
+
+Pendente.
+
+## Frente 5 — Consumo e saldo durante a execução
+
+### Situação anterior
+
+O compositor consulta `/api/conversation-credits` a cada 5 s e mostra os créditos descontados na
+conversa e o saldo. Só turnos concluídos são cobrados (`recordUsage`), uma vez, no fim. Um turno que
+falha mostra 0, embora os passos concluídos tenham custo calculado, e uma conta isenta nunca vê o uso.
+
+### Feito
+
+Pendente.
+
+## Frente 3 — Resultados reaproveitados entre mensagens
+
+### Situação anterior
+
+O histórico de um turno anterior chega ao modelo como `[ferramenta] Consultou os documentos`, sem os
+identificadores. Por isso o "tente novamente" teve de listar tudo de novo.
+
+### Feito
+
+Pendente.

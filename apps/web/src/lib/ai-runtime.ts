@@ -151,7 +151,20 @@ export function errorClass(error: unknown): string {
   if (name === 'ZodError') return 'invalid_output';
   const status = (error as { statusCode?: unknown; status?: unknown } | null);
   const code = typeof status?.statusCode === 'number' ? status.statusCode : typeof status?.status === 'number' ? status.status : undefined;
-  return code ? `http_${code}` : 'error';
+  return code ? [`http_${code}`, ...providerErrorDetail(error)].join(':') : 'error';
+}
+
+const providerErrorTypes = new Set(['invalid_request_error', 'authentication_error', 'permission_error', 'not_found_error', 'request_too_large', 'rate_limit_error', 'api_error', 'overloaded_error']);
+
+/**
+ * The provider's error type and, for a replayed thinking block the API refused, that cause. Only
+ * names from these lists leave this function: the message itself may quote the prompt.
+ */
+function providerErrorDetail(error: unknown): string[] {
+  const body = (error as { data?: { error?: { type?: unknown; message?: unknown } } } | null)?.data?.error;
+  const type = typeof body?.type === 'string' && providerErrorTypes.has(body.type) ? body.type : undefined;
+  const message = typeof body?.message === 'string' ? body.message : error instanceof Error ? error.message : '';
+  return [...(type ? [type] : []), ...(/Invalid `signature` in `thinking` block/.test(message) ? ['thinking_signature'] : [])];
 }
 
 export type UsageDetails = {

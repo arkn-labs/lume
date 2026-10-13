@@ -8,6 +8,7 @@ import { executeChatRun, followable, nextRun, type ChatRun } from '../lib/chat-r
 import type { ChatTurn } from '../lib/chat-turn';
 import { withWhatsAppEnvironment, type WhatsAppEnvironment } from '../lib/whatsapp/environment';
 import { withTrademarkEnvironment } from '../lib/research/trademarks/environment';
+import { observeBackgroundRun, type RunContext } from './observe-run';
 
 type ChatRunEnv = CloudflareEnv & WhatsAppEnvironment & { HYPERDRIVE: { connectionString: string } };
 
@@ -27,9 +28,10 @@ class ChatRunObject extends DurableObject<ChatRunEnv> {
       throw error;
     });
     if (!run) { await pool.end().catch(() => undefined); return; }
-    void withPostgres(pool, () => withTrademarkEnvironment(this.env, () => withWhatsAppEnvironment(this.env, () => executeChatRun(run, turn))))
-      .catch(error => captureOperationalError(error, 'chat.run'))
-      .finally(() => pool.end().catch(() => undefined));
+    void observeBackgroundRun('chat', serverOptions('web-chat', this.env), this.ctx as RunContext, () =>
+      withPostgres(pool, () => withTrademarkEnvironment(this.env, () => withWhatsAppEnvironment(this.env, () => executeChatRun(run, turn))))
+        .catch(error => captureOperationalError(error, 'chat.run'))
+        .finally(() => pool.end().catch(() => undefined)));
   }
 
   follow(lastMessageId?: string) {
