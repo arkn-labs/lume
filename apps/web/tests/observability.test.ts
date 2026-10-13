@@ -1,3 +1,4 @@
+import './server-only-fixture';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { postgresFixture } from './postgres-fixture';
