@@ -463,8 +463,8 @@ export function toolSummary(name: string, result: unknown, failed: boolean): str
     k5_vault_plan_annexes: 'Propôs a separação dos anexos',
     k5_vault_generate_annexes: 'Gerou os anexos da petição',
     k5_vault_delete_folder: 'Removeu uma pasta do caso',
-    k5_vault_list_documents: 'Consultou documentos do Cofre',
-    k5_vault_get_document: 'Consultou um documento',
+    k5_vault_list_documents: 'Listou documentos do Cofre',
+    k5_vault_get_document: 'Consultou um documento do Cofre',
     k5_vault_update_document: 'Atualizou um documento',
     k5_vault_delete_document: 'Removeu um documento do Cofre',
     k5_vault_add_document_version: 'Adicionou versão a documento',
@@ -494,8 +494,8 @@ export function toolSummary(name: string, result: unknown, failed: boolean): str
     k5_case_pages_restore: 'Restaurou a página compartilhada',
     k5_case_pages_export: 'Preparou a exportação da página',
     k5_artifacts_edit: 'Alterou o documento',
-    k5_artifacts_list: 'Consultou os documentos',
-    k5_artifacts_get: 'Leu um documento',
+    k5_artifacts_list: 'Listou documentos do Lume',
+    k5_artifacts_get: 'Leu o documento',
     k5_artifacts_update: 'Salvou uma nova versão do documento',
     k5_artifacts_list_versions: 'Consultou histórico de versões',
     k5_artifacts_restore_version: 'Restaurou versão de documento',
@@ -571,6 +571,8 @@ export function toolSummary(name: string, result: unknown, failed: boolean): str
   return detail ? `${label}: ${detail}` : label;
 }
 
+const distinct = (items: unknown[]) => new Set(items.map(item => item && typeof item === 'object' && 'id' in item ? String(item.id) : item)).size;
+
 function describe(name: string, result: unknown): string {
   if (!result || typeof result !== 'object') return '';
   const value = result as Record<string, unknown>;
@@ -605,9 +607,16 @@ function describe(name: string, result: unknown): string {
   if (Array.isArray(value.activities)) return `${value.activities.length} atividade(s)`;
   if (Array.isArray(value.clients)) return `${value.clients.length} cliente(s)`;
   if (Array.isArray(value.folders)) return `${value.folders.length} pasta(s)`;
-  if (Array.isArray(value.documents)) return `${value.documents.length} documento(s)`;
+  // Listings count distinct documents and say how far they reached (vault-service, artifacts-service).
+  if (Array.isArray(value.documents)) {
+    const where = value.context === 'selection' ? ' selecionados' : value.context === 'case' ? ' do caso' : '';
+    return `${distinct(value.documents)} documento(s)${where}`;
+  }
   if (Array.isArray(value.runs)) return `${value.runs.length} tarefa(s)`;
-  if (Array.isArray(value.artifacts)) return `${value.artifacts.length} documento(s)`;
+  if (Array.isArray(value.artifacts)) {
+    const outside = typeof value.outsideContext === 'number' && value.outsideContext ? ` · ${value.outsideContext} fora dele` : '';
+    return `${distinct(value.artifacts)} documento(s)${value.context === 'context' ? ' no contexto' : ''}${outside}`;
+  }
   if (value.artifact && typeof value.artifact === 'object' && value.citations && typeof value.citations === 'object') {
     const title = String((value.artifact as { title?: string }).title ?? '');
     const toReview = Number((value.citations as { toReview?: number }).toReview ?? 0);

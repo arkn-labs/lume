@@ -144,14 +144,20 @@ async function storedNamesForCase(officeId: string, caseId: string, db: Transact
 }
 
 export async function listDocuments(context: WorkspaceContext, input: CapabilityInput<'k5_vault_list_documents'>): Promise<CapabilityOutput<'k5_vault_list_documents'>> {
+  // A guest's case is a boundary; the chat's context only narrows what is listed by default.
+  const scope = context.caseScope || input.everywhere ? undefined : context.listingScope;
+  const within = scope?.documentIds.length ? 'selection' as const : scope?.caseId ? 'case' as const : undefined;
   if (context.caseScope) input = { ...input, caseId: context.caseScope.caseId, scope: 'case' };
-  const filters = { lumeOnly: Boolean(context.invocation), scope: input.scope ?? null, caseId: input.caseId ?? null, ...(input.folderId === undefined ? {} : { folderId: input.folderId }) };
+  else if (within === 'case') input = { ...input, caseId: scope!.caseId, scope: 'case' };
+  const filters = within === 'selection' ? { lumeOnly: Boolean(context.invocation), ids: scope!.documentIds }
+    : { lumeOnly: Boolean(context.invocation), scope: input.scope ?? null, caseId: input.caseId ?? null, ...(input.folderId === undefined ? {} : { folderId: input.folderId }) };
 
   return documentTransaction(context, async tx => {
     const documents = await listVaultDocuments(context.officeId, context.userId, { ...filters, limit: input.limit ?? 20, offset: input.offset ?? 0 }, tx);
     const policies = [];
     for (const document of documents) policies.push((await observeVaultFile(context.userId, document.id, tx)).policy);
-    return exposeContent({ documents, total: await countVaultDocuments(context.officeId, context.userId, filters, tx) }, policies);
+    return exposeContent({ documents, total: await countVaultDocuments(context.officeId, context.userId, filters, tx),
+      ...(context.listingScope ? { context: within ?? 'all' } : {}) }, policies);
   });
 }
 

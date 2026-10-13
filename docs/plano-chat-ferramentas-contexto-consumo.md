@@ -103,7 +103,29 @@ sem relação ("Só olhei a data de atualização de cada documento").
 
 ### Feito
 
-Pendente.
+- `WorkspaceContext.listingScope` guarda o contexto do turno, como `authorizeMessageScope` o
+  autorizou: o caso, os documentos do Cofre selecionados e o documento do Lume aberto. Vale só no
+  chat; o adaptador HTTP lista como antes.
+- `k5_artifacts_list`, com contexto: o documento aberto, os desta conversa, os ligados ao caso (pela
+  política de conteúdo ou por uma cópia no Cofre, com `caseArtifacts`) e os derivados das fontes
+  selecionadas. Nunca pelo título. Cada item diz por que entrou (`relation`), e `outsideContext`
+  conta os demais. `everywhere: true` inclui os recentes da pessoa.
+- `k5_vault_list_documents`, com contexto: só os documentos selecionados, ou só os do caso. Um
+  `caseId` diferente não sai do contexto sem `everywhere`. A pasta continua livre dentro do caso.
+- O plano do Lume separa "Listou documentos do Lume/Cofre" de "Leu o documento" e conta documentos
+  distintos, com o alcance: "2 documento(s) no contexto · 4 fora dele", "2 documento(s) do caso".
+- Instrução do agente: procurar fora do contexto só quando a pessoa pedir, e dizer que procurou.
+  Não deduzir que dois documentos são versões um do outro por título ou data; havendo mais de um
+  candidato para editar ou excluir, perguntar.
+- Teste: `tests/listing-scope.test.ts`. Com duas minutas do caso e quatro fora dele, a listagem
+  devolve as duas, e o mesmo vale para o Cofre, a seleção e o documento aberto.
+
+### Decisões
+
+- A seleção de documentos prevalece sobre o caso na listagem do Cofre, por ser o pedido mais
+  estreito. Para ver o caso inteiro com documentos selecionados, o modelo usa `everywhere` com o
+  `caseId`.
+- Os documentos criados na conversa contam como contexto, mesmo sem vínculo com o caso.
 
 ## Frente 5 — Consumo e saldo durante a execução
 

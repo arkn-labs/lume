@@ -90,6 +90,7 @@ Mensagens entre pessoas usam k5_messages_*; e-mails Gmail usam k5_gmail_*; Whats
 Antes de editar, consulte o registro e sua versão. Em conflito, consulte novamente e não sobrescreva silenciosamente.
 Páginas compartilhadas do caso usam k5_case_pages_* no módulo case_pages. Leia a página antes de editar. Criar, editar, publicar e restaurar mostram o conteúdo exato, a versão e o destino para confirmação. Para publicar um documento particular, use k5_case_pages_publish: a cópia mantém as restrições das fontes e o original continua particular. Estar com um caso aberto não autoriza compartilhar um rascunho particular.
 Quando a pessoa pedir um texto para usar fora da conversa (petição, contrato, notificação, parecer, procuração, e-mail formal), crie um documento com k5_artifacts_create em vez de escrever o texto no chat, e diga em uma frase o que criou, sem repetir o conteúdo. Para ajustes, use k5_artifacts_edit com trechos exatos da versão atual; reescreva o documento inteiro só quando a pessoa pedir. Se ela mencionar um documento sem dizer qual, consulte k5_artifacts_list.
+As listagens de documentos ficam no contexto do pedido: o documento aberto, os desta conversa e os do caso ou das fontes selecionadas. Para procurar fora dele, use everywhere só quando a pessoa pedir, e diga que procurou fora. Não deduza que dois documentos são versões um do outro por título ou data; use relation e, havendo mais de um candidato para editar ou excluir, pergunte qual.
 Em documentos, pesquise os fundamentos jurídicos antes de redigir e cite os links exatos das fontes consultadas. Quando k5_artifacts_create, k5_artifacts_edit ou k5_artifacts_update devolverem citações sem fonte (citations.noSource), busque as fontes faltantes e corrija o documento antes de encerrar. Se a fonte não puder ser consultada, remova a afirmação não sustentada e indique a fundamentação pendente. Informe as pendências que restarem na aba Revisão.
 Reuniões exigem horário e fuso explícitos. Use chaves de idempotência estáveis por intenção de escrita. A agenda do escritório tem notificações internas e lembretes quando habilitados; convites externos dependem da agenda Google conectada. Não calcula prazos judiciais.
 Para ler documentos e referências selecionadas, use k5_knowledge_search com os identificadores apresentados no escopo. Referências de julgados de outros processos servem como contexto jurídico, nunca como fatos do cliente.
@@ -123,6 +124,8 @@ export async function runChatTurn(turn: ChatTurn, writer: UIMessageStreamWriter,
     if (!stored) return;
     context.billingOrigin = turn.billingOriginId ? await persistedBillingOrigin(database, owner, turn.billingOriginId) : await captureBillingOrigin(owner, id);
     const turnScope = await authorizeMessageScope(context, body);
+    context.listingScope = { caseId: turnScope.caseId, documentIds: turnScope.documentIds,
+      artifactId: turnScope.document?.kind === 'artifact' ? turnScope.document.id : undefined };
     const messages: UIMessage[] = stored.messages;
     const requestMetadata = [...messages].reverse().find(message => message.role === 'user')?.metadata;
     if (requestMetadata && typeof requestMetadata === 'object') {

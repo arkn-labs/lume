@@ -19,6 +19,12 @@ export type WorkspaceContext = {
   /** Selected by the person for this chat turn; model tools cannot enlarge this public-source scope. */
   allowedResearchCaseId?: string;
   allowedResearchReferenceIds?: string[];
+  /**
+   * What the person's chat turn is about, as authorizeMessageScope resolved it: the case, the
+   * selected Cofre documents and the open Lume document. Listings stay inside it unless the model
+   * asks for `everywhere`, so a document of another case never joins a comparison unannounced.
+   */
+  listingScope?: { caseId?: string; documentIds: string[]; artifactId?: string };
   /** The chat conversation of this turn, set by the chat route; decides which documents are the agent's own. */
   conversationId?: string;
   billingOrigin?: import('@/lib/billing/origin').BillingOrigin | null;

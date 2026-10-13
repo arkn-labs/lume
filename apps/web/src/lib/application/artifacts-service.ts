@@ -6,6 +6,7 @@ import { applyEdits, editFailureMessage } from '@/lib/artifact-edits';
 import { reviewArtifactCitations } from '@/lib/citations/artifact-review';
 import { ownedArtifact, publicArtifact, type ArtifactRow } from '@/lib/ai-store';
 import { CapabilityError } from '@/lib/capabilities/errors';
+import { caseArtifacts } from '@/lib/case-artifacts';
 import type { CapabilityInput, CapabilityOutput } from '@/lib/capabilities/contracts';
 import type { WorkspaceContext } from './context';
 
@@ -77,21 +78,44 @@ export async function editArtifact(context: WorkspaceContext, input: CapabilityI
 }
 
 /** This conversation's documents first, then the person's most recent ones. */
+type Relation = NonNullable<CapabilityOutput<'k5_artifacts_list'>['artifacts'][number]['relation']>;
+
+/**
+ * Within the turn's context (listingScope): the open document, this conversation's, then those tied
+ * to the case or derived from the selected sources, through their content policy or a Cofre copy.
+ * Never by title. Without a context, or with `everywhere`, the person's most recent ones follow.
+ */
 export async function listArtifacts(context: WorkspaceContext, input: CapabilityInput<'k5_artifacts_list'>): Promise<CapabilityOutput<'k5_artifacts_list'>> {
-  const inConversation = context.conversationId
-    ? await database.prepare(`SELECT ${summaryColumns} FROM ai_artifact WHERE office_id=? AND user_id=? AND conversation_id=? ORDER BY updated_at DESC LIMIT ?`)
-      .all(context.officeId, context.userId, context.conversationId, input.limit) as SummaryRow[]
-    : [];
-  const recent = await database.prepare(`SELECT ${summaryColumns} FROM ai_artifact WHERE office_id=? AND user_id=? ORDER BY updated_at DESC LIMIT ?`)
-    .all(context.officeId, context.userId, input.limit) as SummaryRow[];
-  const rows = [...inConversation, ...recent.filter(row => !inConversation.some(item => item.id === row.id))].slice(0, input.limit);
-  const visible: SummaryRow[] = [];
+  const scope = input.everywhere ? undefined : context.listingScope;
+  const scoped = Boolean(scope && (scope.artifactId || scope.caseId || scope.documentIds.length));
+  const rows = new Map<string, SummaryRow & { relation: Relation }>();
+  const add = (list: SummaryRow[], relation: Relation) => { for (const row of list) if (!rows.has(row.id)) rows.set(row.id, { ...row, relation }); };
+  const byIds = async (ids: string[]) => ids.length ? await database.prepare(`SELECT ${summaryColumns} FROM ai_artifact WHERE office_id=? AND user_id=? AND id=ANY(?::text[]) ORDER BY updated_at DESC`)
+    .all(context.officeId, context.userId, ids) as SummaryRow[] : [];
+
+  if (scope?.artifactId) add(await byIds([scope.artifactId]), 'open');
+  if (context.conversationId) add(await database.prepare(`SELECT ${summaryColumns} FROM ai_artifact WHERE office_id=? AND user_id=? AND conversation_id=? ORDER BY updated_at DESC LIMIT ?`)
+    .all(context.officeId, context.userId, context.conversationId, input.limit) as SummaryRow[], 'conversation');
+  if (scope?.caseId) add(await byIds((await caseArtifacts(owner(context), scope.caseId)).filter(item => item.place === 'private').map(item => item.id)), 'case');
+  if (scope?.documentIds.length) add(await database.prepare(`SELECT ${summaryColumns} FROM ai_artifact a WHERE office_id=? AND user_id=? AND EXISTS (
+      SELECT 1 FROM jsonb_array_elements(a.content_policy->'guards') g WHERE g->>'kind'='document' AND g->>'id'=ANY(?::text[])) ORDER BY updated_at DESC LIMIT ?`)
+    .all(context.officeId, context.userId, scope.documentIds, input.limit) as SummaryRow[], 'source');
+  if (!scoped) add(await database.prepare(`SELECT ${summaryColumns} FROM ai_artifact WHERE office_id=? AND user_id=? ORDER BY updated_at DESC LIMIT ?`)
+    .all(context.officeId, context.userId, input.limit) as SummaryRow[], 'recent');
+
+  const visible: Array<SummaryRow & { relation: Relation }> = [];
   const policies: ContentPolicy[] = [];
-  for (const row of rows) {
+  for (const row of [...rows.values()].slice(0, input.limit)) {
     try { const policy = await artifactPolicy(context, row.id, database, row.version); await assertPolicyAccess(context.userId, policy); visible.push(row); policies.push(policy); }
     catch (error) { if (!(error instanceof CapabilityError && error.code === 'NOT_FOUND')) throw error; }
   }
-  return exposeContent({ artifacts: visible.map(({ conversationId, ...row }) => ({ ...row, inThisConversation: !!conversationId && conversationId === context.conversationId })) }, policies);
+  const outside = scoped ? Number((await database.prepare('SELECT count(*) AS n FROM ai_artifact WHERE office_id=? AND user_id=? AND NOT (id=ANY(?::text[]))')
+    .get<{ n: string }>(context.officeId, context.userId, [...rows.keys()]))?.n ?? 0) : 0;
+  return exposeContent({
+    artifacts: visible.map(({ conversationId, ...row }) => ({ ...row, inThisConversation: !!conversationId && conversationId === context.conversationId })),
+    ...(context.listingScope ? { context: scoped ? 'context' as const : 'all' as const } : {}),
+    ...(scoped ? { outsideContext: outside } : {}),
+  }, policies);
 }
 
 export async function listArtifactVersions(context: WorkspaceContext, input: CapabilityInput<'k5_artifacts_list_versions'>): Promise<CapabilityOutput<'k5_artifacts_list_versions'>> {
