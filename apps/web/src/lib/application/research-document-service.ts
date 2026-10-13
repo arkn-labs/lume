@@ -23,7 +23,7 @@ import { unavailableResearchResult } from '@/lib/research/citation';
 import {
   RESEARCH_DOCUMENT_LIMITS as limits,startResearchInputSchema,documentSourceSchema,inputSectionSchema,documentPlanSchema,
   documentResearchStateSchema,confirmResearchDocumentSchema,cancelResearchDocumentSchema,retryResearchDocumentSchema,
-  resolveResearchCriteria,resolvedCriteriaSchema,criteriaFilters,researchResultSchema,documentFitSchema,publicResearchPassageSchema,
+  resolveResearchCriteria,resolvedCriteriaSchema,criteriaFilters,searchFiltersSchema,researchResultSchema,documentFitSchema,publicResearchPassageSchema,
   type ResearchDocumentSource,type ResearchDocumentPlan,type ResearchEvidenceSpan,type ResearchSearchView,type ResearchResult,type SearchPage,type SearchHistoryItem,type DocumentFit,
 } from '@/lib/research/contracts';
 
@@ -56,7 +56,7 @@ async function runFor(context:WorkspaceContext,id:string,db:Transaction,lock=fal
   if(!row)throw new CapabilityError('NOT_FOUND','Pesquisa não encontrada.');
   return {...row,fence:Number(row.fence)};
 }
-async function sourceAccess(context:WorkspaceContext,row:RunRow,db:Transaction) {
+async function sourceAccess(context:WorkspaceContext,row:Pick<RunRow,'source'|'content_policy'>,db:Transaction) {
   const source=documentSourceSchema.parse(row.source);
   if(source.kind==='editor'&&source.ref.kind==='artifact') {
     const exists=await db.prepare('SELECT 1 FROM ai_artifact WHERE id=? AND office_id=? AND user_id=?').get(source.ref.id,context.officeId,context.userId);
@@ -190,9 +190,28 @@ export async function getResearchDocument(context:WorkspaceContext,id:string,opt
   });
 }
 export async function documentResearchHistory(context:WorkspaceContext):Promise<SearchHistoryItem[]> {
-  const rows=await database.prepare(`${selectRun} WHERE s.office_id=? AND s.user_id=? ORDER BY s.created_at DESC,s.id DESC LIMIT 100`).all<RunRow>(context.officeId,context.userId);
-  const views=await Promise.all(rows.map(row=>getResearchDocument(context,row.search_id)));
-  return views.map(view=>contentResult({id:view.id,kind:'document',theme:view.theme,filters:view.filters,status:view.status,createdAt:view.createdAt,pageCount:view.pageCount},view.status==='restricted'?[]:[parsePolicy(rows.find(row=>row.search_id===view.id)?.content_policy)]));
+  return aclReadTransaction(async tx=>{
+    await assertCapabilityAllowed(context,'k5_research_get_search',tx);
+    const rows=await tx.prepare(`SELECT r.search_id,r.source,r.content_policy,r.state,s.theme,s.filters_json,s.created_at,
+      r.snapshot->>'title' AS source_title,v.plan->'criteria' AS criteria,p.page_count
+      FROM research_document_run r JOIN research_search s ON s.id=r.search_id
+      LEFT JOIN research_document_revision v ON v.search_id=r.search_id AND v.revision=r.revision
+      LEFT JOIN LATERAL (SELECT COUNT(*)::integer AS page_count FROM research_search_page
+        WHERE search_id=r.search_id AND page_number>=r.revision*10 AND page_number<(r.revision+1)*10) p ON true
+      WHERE s.office_id=? AND s.user_id=? ORDER BY s.created_at DESC,s.id DESC LIMIT 100`)
+      .all<Pick<RunRow,'search_id'|'source'|'content_policy'|'state'|'theme'|'filters_json'|'created_at'>&{source_title:string|null;criteria:unknown;page_count:number}>(context.officeId,context.userId);
+    const summaries:SearchHistoryItem[]=[];
+    for(const row of rows){
+      try{await sourceAccess(context,row,tx);}catch(error){
+        if(!(error instanceof CapabilityError))throw error;
+        summaries.push(contentResult({id:row.search_id,kind:'document',theme:'Pesquisa indisponível',filters:{},status:'restricted',createdAt:row.created_at,pageCount:0},[]));continue;
+      }
+      const state=documentResearchStateSchema.parse(row.state);
+      const filters=row.criteria?criteriaFilters(resolvedCriteriaSchema.parse(row.criteria)):searchFiltersSchema.parse(JSON.parse(row.filters_json));
+      summaries.push(contentResult({id:row.search_id,kind:'document',theme:row.source_title??row.theme,filters,status:state.kind,createdAt:row.created_at,pageCount:row.page_count},[parsePolicy(row.content_policy)]));
+    }
+    return summaries;
+  });
 }
 export async function listResearchDocumentOptions(context:WorkspaceContext,query='') {
   return aclReadTransaction(async tx=>{
@@ -289,6 +308,8 @@ async function saveDocumentPage(tx:Transaction,row:RunRow,results:ResearchResult
 export async function requestResearchDocumentPage(context:WorkspaceContext,id:string,cursor?:string):Promise<SearchPage> {
   return aclReadTransaction(async tx=>{
     const row=await runFor(context,id,tx,true);await sourceAccess(context,row,tx);
+    const state=documentResearchStateSchema.parse(row.state);
+    if(state.kind!=='ready'&&state.kind!=='partial')throw new CapabilityError('CONFLICT','Os resultados desta revisão ainda não estão disponíveis.');
     const results=await savedResults(row,row.revision,tx);
     const token=z.object({searchId:z.string(),revision:z.number().int(),offset:z.number().int().nonnegative().max(limits.candidates),digest:z.string()});
     let offset=0;

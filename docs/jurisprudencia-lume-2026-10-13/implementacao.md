@@ -1,6 +1,6 @@
 # Implementação da jurisprudência
 
-As etapas 1–3 do desenho escolhido estão integradas e verificadas no código desta branch. A suíte completa passou com 1.138 testes. A última correção de autorização de páginas de caso passou nos 35 testes documentais/HTTP, no typecheck, no lint direcionado e no build. Os três e2e afetados passaram. Fontes externas documentais, DOC legado, anexos de conversa e expansão nacional continuam na etapa 4.
+As etapas 1–3 do desenho escolhido estão integradas e verificadas no código desta branch. Após as correções de revisão, a suíte completa passou com 1.146 testes, junto com lint, typecheck e build. Os três e2e afetados passaram na integração inicial; o e2e documental foi repetido nesta revisão e passou em desktop e 390 px. Fontes externas documentais, DOC legado, anexos de conversa e expansão nacional continuam na etapa 4.
 
 ## Contratos e pesquisa direta
 
@@ -50,8 +50,8 @@ O client [TypeSafe](../../apps/web/src/lib/typesafe/client.ts) coordena resposta
 | Typecheck | PASS após encerrar a instância de navegador, no código final |
 | Lint | PASS, zero erros; um warning preexistente em `judicial/connectors/transport.ts`. Usado heap Node de 8 GiB após esgotar o limite padrão |
 | Build | PASS com Turbopack, setup prévio no banco temporário e ambiente isolado. Avisos de tracing em storage preexistente |
-| Suíte completa | PASS, 1.138/1.138. Depois da última alteração de ordem da autorização, repetidos os 35 testes documentais/HTTP com PASS |
-| E2e desktop/390 px | PASS, 3/3: documental, troca de caso durante resposta atrasada e aprovação/perfil restrito. Rotas frias foram compiladas antes da repetição dos testes existentes |
+| Suíte completa | PASS, 1.146/1.146 após as correções de revisão, incluindo os sete novos testes. A rodada anterior passou com 1.138 testes, antes da correção de autorização de páginas de caso |
+| E2e desktop/390 px | PASS, 3/3 na integração inicial: documental, troca de caso durante resposta atrasada e aprovação/perfil restrito. Após a revisão, PASS 1/1 no e2e documental, repetido sem cache |
 
 A [suíte documental](../../apps/web/tests/research-document.test.ts) usa PostgreSQL real isolado, Cofre/extrator reais, PDF e DOCX sintéticos e transporte de IA controlado. Cobre privacidade, versões, recorte, sessão, revisão, páginas, quotes, off/shadow/enabled, orçamento, cancelamento, workers concorrentes, fence, despacho incerto, reconciliação de commit e recibo incompatível. Não usa provedor pago.
 
@@ -81,9 +81,17 @@ O e2e usa somente banco descartável. Os testes existentes também recebem a cha
 
 Capturas do corpus sintético: [desktop](evidencias/documento-desktop.png) e [celular](evidencias/documento-mobile.png). Elas demonstram a interface e persistência desse cenário, sem qualificar corpus ou modelo de produção.
 
-As três instâncias usadas na verificação/build, seus processos, bancos e arquivos temporários com segredos foram removidos por `verify-lume down`. O arquivo gerado `next-env.d.ts` e o service worker foram restaurados ao estado anterior. Os bancos separados das suítes foram removidos por seus runners, inclusive nas rodadas que falharam. Nenhum processo, banco ou artefato preexistente foi apagado.
+As quatro instâncias usadas na verificação/build, seus processos, bancos e arquivos temporários com segredos foram removidos por `verify-lume down`. O arquivo gerado `next-env.d.ts` e o service worker foram restaurados ao estado anterior. Os bancos separados das suítes foram removidos por seus runners, inclusive nas rodadas que falharam. Nenhum processo, banco ou artefato preexistente foi apagado.
 
 A revisão automática recusou as remoções restantes com a mensagem literal `blocked by policy`, sem motivo adicional. Não houve tentativa de contornar a recusa por outro programa. Permanecem fora do Git os diretórios `.next-research-qa`, `.next-agent-verify`, `.next-verify`, `.e2e/verify/20261013T191147-48aef3`, `.e2e/verify/20261013T193059-6ae213`, o diretório vazio `.e2e/verify/20261013T204854-1342b3`, o cache temporário `lume-juris-turbo-20261013` e três screenshots do navegador sob `.t3/userdata/browser-artifacts`. As duas capturas acima são evidências deliberadamente conservadas na documentação. Atributos Git preservam os bytes das capturas REA; 49 arquivos no índice foram comparados ao original por SHA-256, sem divergência.
+
+## Correções após revisão
+
+A revisão posterior confirmou os sete grupos de comentários. A paginação documental agora valida o estado e exige uma revisão pronta ou parcial antes de carregar o pool e salvar páginas. O upsert conserva tipo, tipo nativo, versão do mapeamento e publicação judicial quando a coleta omite esses campos. A composição compartilhada foi versionada e renormaliza os pesos das dimensões disponíveis; a avaliação documental conserva notas desconhecidas como `null` e registra adequação parcial.
+
+O caminho de completion do TypeSafe classifica 401/403 como falha de credencial e aplica o registro operacional, os contadores e o circuito às falhas elegíveis. Cancelamento, mudança de configuração, recusa de transporte e `invalid_response` explícito ficam fora dessa contabilização. O histórico usa uma consulta limitada a cem resumos, conta as páginas da revisão atual e conserva as verificações de fonte e política por item, sem carregar pools ou materiais. A síntese e os documentos da Jusfy distinguem a investigação histórica da implementação posterior.
+
+Sete novos testes passaram na suíte completa de 1.146 testes. Lint completo e direcionado, typecheck após encerrar a instância, setup e build isolados também passaram. O e2e documental repetiu preparação, revisão, pesquisa, histórico e cópia em desktop e 390 px. Foram conferidos 19 documentos, 226 links locais e 13 JSONs, sem erros. A CLI CodeRabbit não estava disponível no ambiente e sua revisão opcional não foi executada. A remoção dos artefatos desta rodada em `.e2e/verify/20261013T231354-b36b44` também foi recusada com `blocked by policy`; o banco, os processos e os segredos da instância foram removidos.
 
 ## Limites de liberação
 

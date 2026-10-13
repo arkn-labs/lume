@@ -104,7 +104,14 @@ export async function evaluate(
     await database.prepare('UPDATE typesafe_platform_connection SET failures=0,circuit_until=0 WHERE id=1 AND version=?').run(config.version);
   } catch (error) {
     if(options.completion) {
-      status='unavailable';reason=error instanceof EvaluationConfigurationChanged?'configuration_changed':transport.denied?'denied':signal.aborted?'cancelled_or_timeout':'invalid_or_unavailable';response=undefined;
+      const configurationChanged=error instanceof EvaluationConfigurationChanged||transport.denial instanceof EvaluationConfigurationChanged;
+      const httpStatus=typeof error==='object'&&error!==null&&'status' in error?Number(error.status):0;
+      status='unavailable';reason=configurationChanged?'configuration_changed':transport.denied?'denied':signal.aborted?'cancelled_or_timeout':httpStatus===401||httpStatus===403?'credential':'invalid_or_unavailable';response=undefined;
+      if(!configurationChanged&&!transport.denied&&!signal.aborted&&!options.signal?.aborted&&!(error instanceof Error&&error.message==='invalid_response')) {
+        captureOperationalError(error,'typesafe.evaluate',{purpose,reason});
+        await database.prepare(`UPDATE typesafe_platform_connection SET failures=failures+1,circuit_until=CASE WHEN failures>=2 THEN ? ELSE circuit_until END,
+          enabled=CASE WHEN ? THEN 0 ELSE enabled END WHERE id=1 AND version=?`).run(Date.now()+30000,Number(reason==='credential'),config.version);
+      }
     } else {
     if (error instanceof EvaluationConfigurationChanged || transport.denial instanceof EvaluationConfigurationChanged) {
       await database.prepare("UPDATE typesafe_evaluation SET status='unavailable',reason='configuration_changed',reserved_tokens=CASE WHEN ? THEN reserved_tokens ELSE 0 END,duration_ms=? WHERE id=?")

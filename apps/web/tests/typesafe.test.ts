@@ -99,6 +99,49 @@ test('typesafe: one platform credential serves every office and provider failure
   const audits = (await testDb.prepare('SELECT * FROM typesafe_evaluation WHERE office_id=?').all(b.officeId));
   assert.ok(!JSON.stringify(audits).includes('Texto de teste privado'));
 });
+
+function completion() {
+  return {evaluationId:randomUUID(),onDispatch:async()=>{},complete:async()=> 'accepted' as const};
+}
+
+test('typesafe completion: credential failures disable the connection and persist the classification',async()=>{
+  const context=await fixture();
+  for(const status of [401,403]) {
+    await configure(context);const result=await evaluate(context,'rag',request,{completion:completion(),send:async()=>{throw Object.assign(new Error('private provider response'),{status});}});
+    assert.equal(result.status,'unavailable');assert.equal(result.reason,'credential');assert.equal((await connectionView()).enabled,false);
+    const connection=await testDb.prepare('SELECT failures FROM typesafe_platform_connection WHERE id=1').get<{failures:number}>();assert.equal(connection?.failures,1);
+    const recorded=await testDb.prepare('SELECT reason,status FROM typesafe_evaluation WHERE id=?').get(result.evaluationId);assert.deepEqual(recorded,{reason:'credential',status:'unavailable'});
+    assert.ok(!JSON.stringify(result).includes('private provider response'));
+  }
+});
+
+test('typesafe completion: eligible provider failures open the circuit after three attempts',async()=>{
+  const context=await fixture();await configure(context);let calls=0;
+  for(let i=0;i<3;i++)await evaluate(context,'rag',request,{completion:completion(),send:async()=>{calls++;throw Object.assign(new Error('provider unavailable'),{status:503});}});
+  const result=await evaluate(context,'rag',request,{completion:completion(),send:async()=>{calls++;throw new Error('must not call');}});
+  assert.equal(result.reason,'temporarily_unavailable');assert.equal(calls,3);
+  const connection=await testDb.prepare('SELECT failures,circuit_until,enabled FROM typesafe_platform_connection WHERE id=1').get<{failures:number;circuit_until:number;enabled:number}>();
+  assert.equal(connection?.failures,3);assert.equal(connection?.enabled,1);assert.ok(Number(connection?.circuit_until)>Date.now());
+});
+
+test('typesafe completion: cancellation, configuration changes, admission denials and explicit invalid responses do not count as provider failures',async()=>{
+  const context=await fixture();
+  for(const kind of ['cancellation','configuration','denial','invalid_response'] as const) {
+    await configure(context);const controller=new AbortController();let dispatched=false;
+    const admission=contentAdmission(context,request,[personPolicy('',JSON.stringify(request))]);
+    const result=await evaluateProtected(context,'rag',request,{completion:{...completion(),onDispatch:async()=>{dispatched=true;}},signal:controller.signal,
+      admission:kind==='denial'?{...admission,admit:async()=>{throw new Error('permission denied');}}:admission,
+      send:async(_key,payload)=>{
+        if(kind==='cancellation'){controller.abort();throw controller.signal.reason;}
+        if(kind==='configuration')await configure(context);
+        return {...response(payload),model:kind==='invalid_response'?'unexpected-model':payload.model};
+      }});
+    assert.equal(result.status,'unavailable');assert.equal(result.reason,kind==='cancellation'?'cancelled_or_timeout':kind==='configuration'?'configuration_changed':kind==='denial'?'denied':'invalid_or_unavailable');
+    assert.equal(dispatched,kind!=='denial');
+    const connection=await testDb.prepare('SELECT failures,circuit_until,enabled FROM typesafe_platform_connection WHERE id=1').get();
+    assert.deepEqual(connection,{failures:0,circuit_until:0,enabled:1});
+  }
+});
 test('typesafe: concurrent reservations bound spend and attempted cancellation remains charged', async () => {
   const context = (await fixture()); await configure(context, { concurrency: 1 });
   let release!: () => void;

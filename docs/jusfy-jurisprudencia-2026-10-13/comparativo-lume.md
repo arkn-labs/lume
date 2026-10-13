@@ -2,13 +2,13 @@
 
 A Jusfy apresenta mais controles na pesquisa direta e mais informação na lista de resultados. O Lume já implementa pesquisa, leitura, histórico, avaliação de pertinência e referências versionadas que entram no trabalho de casos e minutas. A evolução deve ampliar essa base, com atenção à cobertura das fontes.
 
-Esta comparação usa a página da Jusfy observada em 13/10/2026 e o código atual do Lume. Inclui um envio de PDF sintético à Jusfy. Não houve ensaio do Lume em produção ou medição de seu acervo. Os recursos de outros módulos da Jusfy não foram investigados.
+Esta comparação histórica usa a página da Jusfy observada em 13/10/2026 e o código do Lume anterior à implementação documental dessa data. A coluna do Lume e as prioridades abaixo descrevem essa base histórica. As etapas 1–3 foram depois integradas e verificadas, incluindo busca por identificador, filtros e pesquisa por documento; o estado posterior está no [registro da implementação](../jurisprudencia-lume-2026-10-13/implementacao.md). Inclui um envio de PDF sintético à Jusfy. Não houve ensaio do Lume em produção ou medição de seu acervo. Os recursos de outros módulos da Jusfy não foram investigados.
 
 A [segunda rodada](implementacao-jusfy.md) recuperou o frontend da Jusfy. Ela confirmou o pipeline por documento e corrigiu a interpretação do histórico: a Jusfy repassa o termo, sem restaurar os filtros salvos; o Lume restaura a pesquisa persistida com seus filtros. O [ensaio por peça](ensaio-documento.md) confirmou a execução e revelou três consultas e vinte julgados selecionados, com pool informado de quarenta candidatos.
 
 ## Recursos e diferenças
 
-| Recurso | Jusfy observada | Lume no código atual | Diferença prática |
+| Recurso | Jusfy observada | Lume antes da implementação de 13/10/2026 | Diferença prática naquela base |
 | --- | --- | --- | --- |
 | Pesquisa por tema | Campo único, consulta imediata e resultados | Pesquisa do acervo, com consulta opcional a fontes oficiais habilitadas | A base funcional existe |
 | Abrangência | Catálogo de 97 códigos de tribunal e resultados de vários tribunais na amostra | Acervo público admitido; consulta temática TJDFT habilitável e STJ por recursos ingeridos; busca web separada no agente | Falta medir cobertura, atualização e qualidade do Lume; o catálogo da Jusfy não prova completude |

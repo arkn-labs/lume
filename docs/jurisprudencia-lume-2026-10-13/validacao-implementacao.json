@@ -1,20 +1,24 @@
 {
-  "checked_at": "2026-10-13T20:54:55Z",
+  "checked_at": "2026-10-13T23:31:30Z",
   "scope": "implementation_stages_1_to_3",
   "application_code_written": true,
   "checks": {
     "lint": { "status": "passed", "preexisting_warnings": 1 },
     "typecheck": { "status": "passed" },
     "build": { "status": "passed", "database_setup": "isolated_postgresql", "compiler": "turbopack" },
-    "full_unit_suite": { "passed": 1138, "failed": 0, "note": "Before the final case-page ACL ordering fix." },
+    "full_unit_suite": { "passed": 1146, "failed": 0, "note": "After the case-page ACL fix and all seven review finding groups." },
+    "post_review_regression_tests": { "added": 7, "passed": 7, "failed": 0 },
     "post_acl_fix_document_and_http": { "passed": 35, "failed": 0 },
     "capabilities_and_citations_retest": { "passed": 31, "failed": 0 },
     "affected_e2e": { "passed": 3, "failed": 0, "mobile_width": 390 },
+    "post_review_document_e2e": { "passed": 1, "failed": 0, "mobile_width": 390, "cache": false },
+    "documentation": { "markdown_files": 19, "local_links": 226, "json_files": 13, "errors": 0 },
+    "optional_coderabbit_cli": { "status": "not_run", "reason": "command_unavailable" },
     "manual_browser": { "history_reopened": true, "native_clipboard": true, "mobile_horizontal_overflow": false },
     "rea_capture_staged_bytes": { "files": 49, "sha256_mismatches": 0 }
   },
   "cleanup": {
-    "verification_instances_stopped": 3,
+    "verification_instances_stopped": 4,
     "temporary_databases_removed": true,
     "temporary_secrets_removed": true,
     "preexisting_resources_preserved": true,

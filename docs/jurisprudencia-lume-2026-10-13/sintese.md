@@ -54,6 +54,6 @@ A leitura de comportamento está em [base-existente.md](base-existente.md). O de
 
 ## Riscos definidos e próximo passo
 
-Limites e qualidade precisam dos ensaios de [validação](validacao.md). Primeiro construir contrato/filtros/identificadores e snapshots de resultados; depois a operação documental com autoridade e completion pago, antes de ligar IA. Esse é o próximo trabalho autorizado por uma solicitação de implementação futura; esta entrega permanece documental.
+As etapas 1–3 estão integradas e verificadas, conforme o [registro da implementação](implementacao.md). Os ensaios de [validação](validacao.md) continuam orientando a qualificação do corpus e dos modelos em produção. Fontes externas documentais, DOC legado, anexos de conversa e expansão nacional permanecem como trabalho futuro na etapa 4.
 
 Os contratos finais estão em [README](README.md), [contratos](contratos.md) e [execução](execucao.md). Eles prevalecem sobre as alternativas arquivadas.

@@ -25,6 +25,9 @@ import { ingestUpload,addDocumentVersion } from '../src/lib/application/vault-se
 import { processDocument } from '../src/lib/vault';
 import { creditBalance,postCredits } from '../src/lib/billing/credits';
 import { runCapability } from '../src/lib/agent-tools';
+import { documentAssessmentFit } from '../src/lib/research/document-assessment';
+import type { ResearchQuestion } from '../src/lib/research/contracts';
+import type { Evaluation } from '../src/lib/typesafe/contracts';
 
 async function actor():Promise<WorkspaceContext> {
   const officeId=randomUUID(),userId=randomUUID();
@@ -64,7 +67,7 @@ async function reach(context:WorkspaceContext,id:string,kind:string,options:Rese
   assert.equal((await getResearchSearch(context,id)).document?.state.kind,kind);return getResearchSearch(context,id);
 }
 function confirmation(view:ResearchSearchView,criteria=defaultResearchCriteria) {
-  assert.equal(view.document?.state.kind,'review');const plan=view.document?.plan;assert.ok(plan);
+  assert.ok(view.document&&['review','ready','partial'].includes(view.document.state.kind));const plan=view.document?.plan;assert.ok(plan);
   return {searchId:view.id,expectedRevision:plan.revision,questions:plan.questions.map(({id,wording,thesis,queries})=>({id,wording,thesis,queries})),criteria,sources:{kind:'corpus' as const},idempotencyKey:randomUUID()};
 }
 async function typesafe(context:WorkspaceContext,mode:'off'|'shadow'|'enabled',dailyTokens=2_000_000) {
@@ -194,6 +197,51 @@ test('cursor de corpus rejeita outro filtro e datas inclusive ordenam antes do l
   const fixture=await corpus('permitido',25);const filters={installations:[fixture.source.id],courts:[fixture.source.courtCode],decisionTypes:['acordao' as const],order:'judgment_date' as const,fromDate:'2026-10-01',toDate:'2026-10-25'};
   const first=await searchCorpus({theme:'atraso voo',filters});assert.equal(first.results.length,20);assert.equal(first.results[0].decisionDate,'2026-10-25');assert.equal(first.total,25);assert.ok(first.nextCursor);
   await assert.rejects(searchCorpus({theme:'atraso voo',filters:{...filters,order:'relevance'},cursor:first.nextCursor}));
+});
+
+test('paginação documental só publica páginas de revisões prontas ou parciais',async()=>{
+  const owner=await actor(),fixture=await corpus('permitido',1);await typesafe(owner,'off');const created=await start(owner,fixture.criteria);
+  await assert.rejects(requestResearchPage(owner,created.view.id),{code:'CONFLICT'});
+  const review=await reach(owner,created.view.id,'review');await assert.rejects(requestResearchPage(owner,review.id),{code:'CONFLICT'});
+  await confirmResearchDocumentQueries(owner,confirmation(review,fixture.criteria));await assert.rejects(requestResearchPage(owner,review.id),{code:'CONFLICT'});
+  assert.equal((await testDb.prepare('SELECT COUNT(*) AS n FROM research_search_page WHERE search_id=?').get<{n:number}>(review.id))?.n,0);
+  const ready=await reach(owner,review.id,'ready');assert.equal((await requestResearchPage(owner,ready.id)).results.length,1);
+  await confirmResearchDocumentQueries(owner,confirmation(ready,fixture.criteria));await assert.rejects(requestResearchPage(owner,ready.id),{code:'CONFLICT'});
+  await cancelResearchDocument(owner,{searchId:ready.id,idempotencyKey:randomUUID()});
+  await assert.rejects(requestResearchPage(owner,ready.id),{code:'CONFLICT'});
+});
+
+test('histórico usa resumos e conta apenas páginas da revisão atual sem carregar resultados',async()=>{
+  const owner=await actor(),fixture=await corpus('permitido',1);await typesafe(owner,'off');const created=await start(owner,fixture.criteria),review=await reach(owner,created.view.id,'review');
+  await confirmResearchDocumentQueries(owner,confirmation(review,fixture.criteria));const ready=await reach(owner,review.id,'ready');
+  const criteria={...fixture.criteria,order:'judgment_date' as const};const next=await confirmResearchDocumentQueries(owner,confirmation(ready,criteria));
+  await testDb.prepare("UPDATE research_document_checkpoint SET value='{}'::jsonb WHERE search_id=? AND checkpoint='results'").run(ready.id);
+  const history=(await listResearchHistory(owner)).find(item=>item.id===ready.id);assert.ok(history);
+  assert.equal(history.pageCount,0);assert.equal(history.status,'retrieving');assert.equal(history.theme,next.theme);assert.deepEqual(history.filters,next.filters);
+  await cancelResearchDocument(owner,{searchId:ready.id,idempotencyKey:randomUUID()});
+});
+
+test('upsert conserva metadados judiciais omitidos e substitui valores fornecidos',async()=>{
+  const fixture=await corpus('permitido',1),stored=fixture.records[0];
+  await upsertSourceJudgment(fixture.source,{...stored.record,nativeDecisionType:'AC',typeMappingVersion:'mapping-v1'});
+  const omitted={...stored.record,decisionType:undefined,judicialPublicationDate:undefined};
+  await upsertSourceJudgment(fixture.source,omitted);
+  const fields='SELECT decision_type,native_decision_type,type_mapping_version,judicial_publication_date FROM research_judgment WHERE id=?';
+  assert.deepEqual(await testDb.prepare(fields).get(stored.id),{decision_type:'acordao',native_decision_type:'AC',type_mapping_version:'mapping-v1',judicial_publication_date:'2026-10-12'});
+  await upsertSourceJudgment(fixture.source,{...stored.record,decisionType:'decisao',nativeDecisionType:'D',typeMappingVersion:'mapping-v2',judicialPublicationDate:'2026-10-13'});
+  assert.deepEqual(await testDb.prepare(fields).get(stored.id),{decision_type:'decisao',native_decision_type:'D',type_mapping_version:'mapping-v2',judicial_publication_date:'2026-10-13'});
+});
+
+test('comparação parcial renormaliza pesos sem atribuir notas a dimensões desconhecidas',()=>{
+  const question:ResearchQuestion={id:randomUUID(),wording:'Cabe indenização?',origin:'person_reviewed',basis:[],facts:[],proceduralContext:null,thesis:null,gaps:[],queries:[{id:randomUUID(),text:'indenização',purpose:'main'}]};
+  const score=(value:number)=>({type:'score' as const,score:value,confidence:1,probabilities:{}});
+  const base:Evaluation={status:'evaluated',mode:'enabled',response:{model:'synthetic',answers:{legal:score(3),adequacy:{type:'choice',choice:'adequate',confidence:1,probabilities:{}}},usage:{input_tokens:0,output_tokens:0}}};
+  const cases:Array<[Partial<Record<'factual'|'procedural',ReturnType<typeof score>>>,number]>=[[{},0.75],[{factual:score(1)},0.5],[{procedural:score(0)},0.5]];
+  for(const [dimensions,expected] of cases) {
+    assert.ok(base.response);const fit=documentAssessmentFit(question,{...base,response:{...base.response,answers:{...base.response.answers,...dimensions}}},[]);
+    assert.equal(fit.kind,'assessed');if(fit.kind!=='assessed')throw new Error('Expected assessment');
+    assert.equal(fit.composite,expected);assert.equal(fit.adequacy,'partial');assert.equal(fit.factual,dimensions.factual?.score??null);assert.equal(fit.procedural,dimensions.procedural?.score??null);
+  }
 });
 test('PDF e DOCX do Cofre aguardam extração real, preservam origem e não refazem OCR',async()=>{
   const owner=await actor();const {PDFDocument}=await import('pdf-lib'),{Document,Packer,Paragraph}=await import('docx');

@@ -45,7 +45,7 @@ export async function upsertSourceJudgment(installation: InstallationRef, record
   const judgment = await database.prepare('SELECT id,metadata_revision,status FROM research_judgment WHERE installation_id=? AND source_judgment_id=?')
     .get<JudgmentRow>(installation.id, record.sourceJudgmentId);
   if (!judgment) throw new Error('Falha ao persistir julgado.');
-  await database.prepare('UPDATE research_judgment SET decision_type=?,native_decision_type=?,type_mapping_version=?,judicial_publication_date=? WHERE id=?')
+  await database.prepare('UPDATE research_judgment SET decision_type=COALESCE(?,decision_type),native_decision_type=COALESCE(?,native_decision_type),type_mapping_version=COALESCE(?,type_mapping_version),judicial_publication_date=COALESCE(?,judicial_publication_date) WHERE id=?')
     .run(record.decisionType??null,record.nativeDecisionType??null,record.typeMappingVersion??null,record.judicialPublicationDate??null,judgment.id);
   const aliases=[{kind:'native' as const,value:record.sourceJudgmentId,sourceField:'source_judgment_id'},...(record.caseNumber?[{kind:/^(?:\d{20}|\d{7}-\d{2}\.\d{4}\.\d\.\d{2}\.\d{4})$/.test(record.caseNumber)?'cnj' as const:'native' as const,value:record.caseNumber,sourceField:'case_number'}]:[]),...(record.identifiers??[])];
   for(const alias of aliases) {
