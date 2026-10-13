@@ -1,0 +1,9 @@
+{
+  "kind": "correction",
+  "asOf": "2025-03-01",
+  "entries": [{ "description": "Excesso documentado", "dueOn": "2025-01-01", "amountCents": 10000 }],
+  "payments": [],
+  "index": "none",
+  "interest": { "kind": "none" },
+  "penaltyPercent": "0"
+}

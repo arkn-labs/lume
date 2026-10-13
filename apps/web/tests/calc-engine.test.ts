@@ -61,7 +61,7 @@ test('invalid inputs and spreadsheet formulas cannot silently become valid finan
   assert.equal(calculationInput.safeParse({ ...debt, entries: [{ ...debt.entries[0], dueOn: '2025-02-30' }] }).success, false);
   assert.equal(calculationInput.safeParse({ ...debt, payments: [{ installment: 2, paidOn: '2025-02-01', amountCents: 1 }] }).success, false);
   const input = { ...debt, entries: [{ ...debt.entries[0], description: '=HYPERLINK("bad")' }] };
-  const csv = calculationCsv({ id: 'example', title: '+Formula', version: 1, latestVersion: 1, clientId: null, caseId: null, notes: '', input, result: calculate(input), createdAt: '2025-03-01T00:00:00Z' });
+  const csv = calculationCsv({ id: 'example', title: '+Formula', version: 1, latestVersion: 1, clientId: null, caseId: null, notes: '', input, result: calculate(input), provenance: [], createdAt: '2025-03-01T00:00:00Z' });
   assert.match(csv, /'\+Formula/);
   assert.ok(csv.startsWith('\uFEFF'));
 });

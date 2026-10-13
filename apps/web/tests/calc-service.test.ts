@@ -2,11 +2,12 @@ import { testDb } from './test-setup';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { randomUUID } from 'node:crypto';
-import { saveCalculation, getCalculation, listCalculations, calculatePreview } from '../src/lib/calc/service';
+import { saveCalculation, getCalculation, listCalculations, calculatePreview, generateInstallments } from '../src/lib/calc/service';
 import { saveFeeQuote, billFeeQuote, listFeeQuotes, getFeeQuote } from '../src/lib/honorarios/quotes';
 import { getHonorario } from '../src/lib/honorarios/service';
 import { priceFees, type FeeTerms } from '../src/lib/honorarios/pricing';
 import type { CalculationInput } from '../src/lib/calc/contracts';
+import { familyExamples } from './fixtures/calc-families';
 
 async function fixture() {
   const userId = randomUUID(); const officeId = randomUUID(); const clientId = randomUUID();
@@ -100,4 +101,27 @@ test('official index transport rejects incomplete data, caches complete series a
   await testDb.prepare("UPDATE legal_index_observation SET fetched_at='2025-01-01T00:00:00.000Z' WHERE series='selic'").run();
   await assert.rejects(calculatePreview(owner.context, { input: tax }), /Nenhum índice foi estimado/);
   assert.deepEqual((await getCalculation(owner.context, { id: saved.id })).result.observations, saved.result.observations);
+});
+
+test('generation keeps partial payments and reports removal as a domain validation error', async () => {
+  const owner = await fixture();
+  const generation = { firstMonth: '2025-01', lastMonth: '2025-03', dueDay: 1, periods: [{ fromMonth: '2025-01', untilMonth: '2025-03', base: { kind: 'fixed', amountCents: 100000 }, floorCents: 0, unemployedAmountCents: 0, unemployed: false }], minimumWages: [], thirteenth: { kind: 'none' } } satisfies NonNullable<Extract<CalculationInput, { kind: 'pension' }>['generation']>;
+  const initial = await generateInstallments(owner.context, { kind: 'pension', generation, entries: [], payments: [] });
+  const payments = [{ installment: 1, paidOn: '2025-02-01', amountCents: 50000 }];
+  const next = await generateInstallments(owner.context, { kind: 'pension', generation, entries: initial.entries, payments });
+  assert.deepEqual(next.payments, payments);
+  await assert.rejects(generateInstallments(owner.context, { kind: 'pension', generation: { ...generation, firstMonth: '2025-03' }, entries: initial.entries, payments }), { code: 'INVALID', message: 'Uma parcela com pagamento foi retirada do período. Realoque ou remova o pagamento explicitamente antes de regenerar.' });
+});
+
+test('all additional families persist real memories privately and preserve typed outcomes', async t => {
+  const owner = await fixture(); const other = await fixture();
+  t.mock.method(globalThis, 'fetch', async () => new Response(JSON.stringify(Array.from({ length: 12 }, (_, i) => ({ data: `01/${String(i + 1).padStart(2, '0')}/2025`, valor: '0' })))));
+  for (const input of familyExamples) {
+    const saved = await saveCalculation(owner.context, { title: `Memória ${input.kind}`, expectedVersion: 0, input, idempotencyKey: randomUUID() });
+    const original = await getCalculation(owner.context, { id: saved.id, version: 1 });
+    assert.deepEqual(original.result, saved.result);
+    assert.equal(original.input.kind, input.kind);
+    await assert.rejects(getCalculation(other.context, { id: saved.id }), { code: 'NOT_FOUND' });
+  }
+  assert.equal((await listCalculations(owner.context, {})).total, 9);
 });

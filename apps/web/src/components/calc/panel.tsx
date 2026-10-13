@@ -16,16 +16,21 @@ import { useDebouncedValue } from '@/lib/use-debounced-value';
 import { calculators, calculationsList, savedCalculation, type CalculationKind, type SavedCalculation } from '@/lib/calc/contracts';
 import { CalcBack, CalcForm, calcCall } from './form';
 import { CalcResult } from './result';
+import { CalcFamilyForm } from './family-form';
+import { CalcDocuments, journeyCall } from './journeys';
+import { draft, draftList, type CalcDraft } from '@/lib/calc/journey-contracts';
+import { resultDescription } from '@/lib/calc/export';
 import { useCanvasRevision, useCanvasActive } from '../lume/canvas-host';
 
 const PAGE = 50;
-type View = { kind: 'list' } | { kind: 'edit'; calculator: CalculationKind; seed?: SavedCalculation; key: number } | { kind: 'detail'; value: SavedCalculation };
+type View = { kind: 'list' } | { kind: 'edit'; calculator: CalculationKind; seed?: SavedCalculation; initialDraft?: CalcDraft; key: number } | { kind: 'detail'; value: SavedCalculation };
 
 /** Cálculos as a canvas module: the calculators as cards, then the saved calculations as rows. */
 export function CalcPanel() {
   const canvasRevision = useCanvasRevision(), active = useCanvasActive();
   const [view, setView] = useState<View>({ kind: 'list' });
   const [list, setList] = useState<z.infer<typeof calculationsList> | null>(null);
+  const [drafts, setDrafts] = useState<z.infer<typeof draftList> | null>(null);
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
   const search = useDebouncedValue(query);
@@ -37,6 +42,7 @@ export function CalcPanel() {
   useEffect(() => {
     const controller = new AbortController();
     void calcCall('list', { query: search, offset }, calculationsList, controller.signal).then(value => { if (!controller.signal.aborted) { setList(value); setError(''); } }).catch(cause => { if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : 'Não foi possível carregar os cálculos.'); });
+    void journeyCall('draft-list', {}, draftList, controller.signal).then(value => { if (!controller.signal.aborted) setDrafts(value); }).catch(cause => { if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : 'Não foi possível carregar os rascunhos.'); });
     return () => controller.abort();
   }, [search, offset, revision, canvasRevision, active]);
   async function open(id: string, version?: number) {
@@ -46,10 +52,22 @@ export function CalcPanel() {
     finally { setBusy(false); }
   }
   const back = () => { setView({ kind: 'list' }); setRevision(value => value + 1); };
+  async function resume(id: string) {
+    setBusy(true); setError('');
+    try {
+      const value = await journeyCall('draft-get', { id }, draft);
+      const reference = z.object({ id: z.uuid(), version: z.number().int().positive() }).safeParse(value.snapshot.seed);
+      const seed = reference.success ? await calcCall('get', reference.data, savedCalculation) : undefined;
+      setView({ kind: 'edit', calculator: value.kind, seed, initialDraft: value, key: revision });
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Não foi possível abrir o rascunho.'); }
+    finally { setBusy(false); }
+  }
   const title = <span className="inline-flex flex-wrap items-center gap-3">Cálculos<BetaLabel /></span>;
 
   if (view.kind === 'edit') return <CanvasPage className="gap-5 md:gap-6">
-    <CalcForm key={view.key} kind={view.calculator} seed={view.seed} saved={value => { setView({ kind: 'detail', value }); setRevision(current => current + 1); }} back={back} />
+    {['correction', 'pension', 'rent', 'revision', 'labor', 'consumer', 'tax'].includes(view.calculator)
+      ? <CalcForm key={view.key} kind={view.calculator} seed={view.seed} initialDraft={view.initialDraft} saved={value => { setView({ kind: 'detail', value }); setRevision(current => current + 1); }} back={back} />
+      : <CalcFamilyForm key={view.key} kind={view.calculator} seed={view.seed} initialDraft={view.initialDraft} saved={value => { setView({ kind: 'detail', value }); setRevision(current => current + 1); }} back={back} />}
   </CanvasPage>;
 
   if (view.kind === 'detail') {
@@ -71,10 +89,11 @@ export function CalcPanel() {
         {busy && <span role="status" className="text-[13px] text-muted-foreground">Abrindo versão…</span>}
       </div>}
       <CalcResult result={value.result} saved={value} />
-      {value.result.totalCents > 0 && <Link className="inline-flex min-h-11 items-center self-start rounded-sm text-[13.5px] text-foreground underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring md:min-h-8" href={`/app/honorarios/propostas?calculationId=${value.id}&version=${value.version}`}>Usar resultado como base de honorários</Link>}
+      <CalcDocuments key={`${value.id}:${value.version}`} value={value} />
+      {value.result.totalCents > 0 && value.input.kind !== 'dosimetry' && value.input.kind !== 'progression' && <Link className="inline-flex min-h-11 items-center self-start rounded-sm text-[13.5px] text-foreground underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring md:min-h-8" href={`/app/honorarios/propostas?calculationId=${value.id}&version=${value.version}`}>Usar resultado como base de honorários</Link>}
       <CanvasSection title="Observações">
         <p className="max-w-[68ch] text-[14.5px] leading-relaxed whitespace-pre-wrap text-muted-foreground">{value.notes || 'Sem observações.'}</p>
-        {value.version > 1 && <Comparison id={value.id} version={value.version - 1} current={value.result.totalCents} />}
+        {value.version > 1 && <Comparison id={value.id} version={value.version - 1} current={value.result} />}
       </CanvasSection>
     </CanvasPage>;
   }
@@ -89,13 +108,14 @@ export function CalcPanel() {
         </CanvasCard>)}
       </div>
     </CanvasSection>
+    {drafts && drafts.items.length > 0 && <CanvasSection title="Rascunhos privados"><div className="grid gap-1">{drafts.items.map(item => <CanvasRow key={item.id} title={item.title} detail={`Revisão ${item.revision} · ${new Date(item.updatedAt).toLocaleDateString('pt-BR')}`} label={`Retomar rascunho ${item.title}`} onClick={busy ? undefined : () => void resume(item.id)} />)}</div></CanvasSection>}
     <CanvasSection title="Meus cálculos">
       <SearchField label="Buscar cálculos" value={query} onChange={value => { setQuery(value); setOffset(0); }} className="max-md:w-full" />
       {error && <div className="flex flex-wrap items-center gap-3"><Failure message={error} /><Button variant="outline" onClick={() => { setList(null); setRevision(value => value + 1); }}>Tentar novamente</Button></div>}
       {!list ? !error && <RowsLoading label="Carregando cálculos" rows={3} />
         : list.items.length === 0 ? <EmptyRows>{search ? 'Nenhum cálculo salvo para esta busca.' : 'Nenhum cálculo salvo ainda.'}</EmptyRows>
         : <div className="flex flex-col gap-0.5">{list.items.map(item => <CanvasRow key={item.id} stacked icon={<Calculator />} title={item.title}
-          detail={`Versão ${item.version} · atualizado em ${new Date(item.updatedAt).toLocaleDateString('pt-BR')}`} meta={money(item.totalCents)}
+          detail={`Versão ${item.version} · atualizado em ${new Date(item.updatedAt).toLocaleDateString('pt-BR')}`} meta={item.kind === 'progression' || item.kind === 'dosimetry' ? 'Memória penal' : money(item.totalCents)}
           onClick={busy ? undefined : () => void open(item.id)} label={item.title} />)}</div>}
       {list && list.total > PAGE && <div className="flex items-center justify-between gap-3 pt-2">
         <span className="font-mono text-[12.5px] text-muted-foreground">{offset + 1}–{Math.min(offset + PAGE, list.total)} de {list.total}</span>
@@ -105,9 +125,9 @@ export function CalcPanel() {
   </CanvasPage>;
 }
 
-function Comparison({ id, version, current }: { id: string; version: number; current: number }) {
-  const [previous, setPrevious] = useState<number | null>(null);
+function Comparison({ id, version, current }: { id: string; version: number; current: SavedCalculation['result'] }) {
+  const [previous, setPrevious] = useState<SavedCalculation['result'] | null>(null);
   const [error, setError] = useState('');
-  useEffect(() => { const controller = new AbortController(); void calcCall('get', { id, version }, savedCalculation, controller.signal).then(value => setPrevious(value.result.totalCents)).catch(() => { if (!controller.signal.aborted) setError('Não foi possível comparar as versões.'); }); return () => controller.abort(); }, [id, version]);
-  return <p className="text-[13.5px] text-muted-foreground">{error || (previous === null ? 'Carregando comparação…' : <>Versão {version}: <span className="font-mono text-[12.5px] text-foreground">{money(previous)}</span>. Diferença desta versão: <span className="font-mono text-[12.5px] text-foreground">{money(current - previous)}</span>.</>)}</p>;
+  useEffect(() => { const controller = new AbortController(); void calcCall('get', { id, version }, savedCalculation, controller.signal).then(value => setPrevious(value.result)).catch(() => { if (!controller.signal.aborted) setError('Não foi possível comparar as versões.'); }); return () => controller.abort(); }, [id, version]);
+  return <p className="text-[13.5px] text-muted-foreground">{error || (previous === null ? 'Carregando comparação…' : previous.outcome || current.outcome ? <>Versão {version}: {resultDescription(previous)} Versão atual: {resultDescription(current)}</> : <>Versão {version}: <span className="font-mono text-[12.5px] text-foreground">{money(previous.totalCents)}</span>. Diferença desta versão: <span className="font-mono text-[12.5px] text-foreground">{money(current.totalCents - previous.totalCents)}</span>.</>)}</p>;
 }

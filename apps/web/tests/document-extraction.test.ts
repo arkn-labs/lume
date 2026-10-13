@@ -41,14 +41,14 @@ test('a new version of a scanned PDF is read by OCR again, charged once per vers
 
   // The second version is another scan: an image-only page with different words.
   const { createCanvas } = await import('@napi-rs/canvas');
-  const canvas = createCanvas(900, 200);
+  const canvas = createCanvas(1200, 200);
   const graphics = canvas.getContext('2d');
-  graphics.fillStyle = '#ffffff'; graphics.fillRect(0, 0, 900, 200);
+  graphics.fillStyle = '#ffffff'; graphics.fillRect(0, 0, 1200, 200);
   graphics.fillStyle = '#111111'; graphics.font = '48px sans-serif';
   graphics.fillText('Protocolar recurso em 30/10/2026', 30, 120);
   const { PDFDocument } = await import('pdf-lib');
   const scan = await PDFDocument.create();
-  scan.addPage([900, 200]).drawImage(await scan.embedPng(canvas.toBuffer('image/png')), { x: 0, y: 0, width: 900, height: 200 });
+  scan.addPage([1200, 200]).drawImage(await scan.embedPng(canvas.toBuffer('image/png')), { x: 0, y: 0, width: 1200, height: 200 });
   const second = await createUploadRef(context, new File([Buffer.from(await scan.save())], 'tarefas.pdf', { type: 'application/pdf' }));
   assert.equal((await addDocumentVersion(context, { documentId, uploadRef: second.id })).version, 2);
   await processDocument(documentId, context.officeId);
