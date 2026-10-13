@@ -6,7 +6,7 @@ import { Mastra } from '@mastra/core';
 import { noopLogger } from '@mastra/core/logger';
 import { RequestContext } from '@mastra/core/request-context';
 import type { MastraMemory } from '@mastra/core/memory';
-import type { OutputProcessor } from '@mastra/core/processors';
+import type { InputProcessor, OutputProcessor } from '@mastra/core/processors';
 import { createTool } from '@mastra/core/tools';
 import { z } from 'zod';
 import { database, withTransaction } from './database';
@@ -25,8 +25,11 @@ import { captureOperationalError, traceAgentTurn } from './observability/report'
 
 export { modelFor, type ModelCredential, RequestContext };
 export type { ResolvedTaskModel };
-/** Optional Mastra features: the chat adds working memory and the guard over third-party tool results. */
-export type AgentFeatures = { memory?: MastraMemory; outputProcessors?: OutputProcessor[] };
+/**
+ * Optional Mastra features: the chat adds working memory, the guard over third-party tool results
+ * and, on Claude models that take them, the mid-conversation tool changes.
+ */
+export type AgentFeatures = { memory?: MastraMemory; inputProcessors?: InputProcessor[]; outputProcessors?: OutputProcessor[] };
 type EffortCredential = ModelCredential & { effort?: ReasoningEffort | null };
 
 function agentFor(config: EffortCredential, instructions: string, tools?: Record<string, unknown>, features: AgentFeatures = {}, protectedFetch?: typeof fetch) {
@@ -51,6 +54,7 @@ function agentFor(config: EffortCredential, instructions: string, tools?: Record
     },
     ...(tools ? { tools: tools as never } : {}),
     ...(features.memory ? { memory: features.memory } : {}),
+    ...(features.inputProcessors?.length ? { inputProcessors: features.inputProcessors } : {}),
     ...(features.outputProcessors?.length ? { outputProcessors: features.outputProcessors } : {}),
   });
 

@@ -46,6 +46,7 @@ import { resolveTaskModel } from '@/lib/ai-connections';
 import { webSearchLinks } from '@/lib/research/jurisprudence-score';
 import { ToolBudget } from '@/lib/agent-budget';
 import { moduleToolSelection } from '@/lib/agent-tools/selection';
+import { anthropicToolChanges, deferLoading, toolChangesProcessor } from '@/lib/agent-tools/tool-changes';
 import { recordedWebSources, webStepSources } from '@/lib/citations/web-step';
 import { citationMarkdown, type WebReference } from '@/lib/citations/web-references';
 
@@ -191,6 +192,10 @@ export async function runChatTurn(turn: ChatTurn, writer: UIMessageStreamWriter,
     const availableTools = { ...officeTools, ...webSearchFor(provider) };
     const selection = moduleToolSelection(new Set(Object.keys(availableTools)));
     const tools = { ...availableTools, k5_tools_select_modules: selection.tool };
+    // Changing `tools` between steps voids the thinking these models signed in earlier steps (400
+    // "Invalid signature in thinking block"): they keep one tool list and see the modules change.
+    const toolChanges = provider === 'anthropic' && anthropicToolChanges(chatModel.modelId);
+    if (toolChanges) deferLoading(tools, selection.activeFor([]));
     const guard = new UntrustedToolResultGuard(injectionDetector(() => resolveTaskModel('classification.injection_guard'),
       (guardModel, call) => recordUsage(owner.officeId, owner.userId, guardModel, guardModel.task, call.status, call.usage,
         { billingOrigin: context.billingOrigin, durationMs: call.durationMs, errorClass: call.error === undefined ? undefined : errorClass(call.error), signals: call.signals })),
@@ -221,7 +226,8 @@ export async function runChatTurn(turn: ChatTurn, writer: UIMessageStreamWriter,
         ...(documentFocus ? [documentFocus] : []),
       ].join('\n\n'),
       tools,
-      { memory: historyRevoked ? undefined : await agentMemory(async () => { await recordProvenance(context, 'conversation', id, { complete: false, dependencies: [] }); }), outputProcessors: [guard] },
+      { memory: historyRevoked ? undefined : await agentMemory(async () => { await recordProvenance(context, 'conversation', id, { complete: false, dependencies: [] }); }), outputProcessors: [guard],
+        ...(toolChanges ? { inputProcessors: [toolChangesProcessor(selection)] } : {}) },
     );
 
     await traceAgentTurn({ task: 'chat', provider: config.provider, modelId: config.modelId }, async span => {
@@ -318,7 +324,7 @@ export async function runChatTurn(turn: ChatTurn, writer: UIMessageStreamWriter,
           // Every step resends the same system prompt, tools and history: Anthropic caches them between steps.
           requestContext: requestContextFor({ ...config, session: conversationSession(owner, historyRevoked ? `${id}:${lease.token}` : id) }, { promptCache: true }),
           maxSteps: MAX_STEPS,
-          prepareStep: () => ({ activeTools: selection.activeTools() }),
+          ...(toolChanges ? {} : { prepareStep: () => ({ activeTools: selection.activeTools() }) }),
           modelSettings: { maxOutputTokens: MAX_STEP_OUTPUT_TOKENS },
           abortSignal: AbortSignal.any([signal, AbortSignal.timeout(180_000), controller.signal]),
           memory: historyRevoked ? undefined : { thread: id, resource: memoryResource(owner) },

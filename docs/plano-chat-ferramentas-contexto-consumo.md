@@ -64,7 +64,33 @@ entre turnos é texto (`lastMessages: false`), então o problema acontece só en
 
 ### Feito
 
-Pendente.
+- `src/lib/agent-tools/tool-changes.ts`: nos modelos Claude que aceitam trocas de ferramenta no meio
+  da conversa (`anthropicToolChanges`), o turno declara todas as ferramentas em todos os passos. As
+  que não são pontos de entrada vão com `deferLoading`. Depois de cada seleção bem-sucedida, um
+  processador `processLLMRequest` insere uma mensagem de sistema com `tool_addition` e
+  `tool_removal`, logo antes do próximo turno do assistente. A posição é derivada só do prompt, então
+  cada passo reconstrói as mesmas mensagens no mesmo lugar: a conversa continua só acrescentando, os
+  blocos assinados continuam válidos e o cache do prompt continua acertando. O SDK
+  `@ai-sdk/anthropic` 4.0.22 envia `mid-conversation-tool-changes-2026-07-01` sozinho.
+- Os demais provedores e modelos seguem com `activeTools`, como antes.
+- Teste: `tests/anthropic-tool-changes.test.ts` roda o agente Mastra com o provedor Anthropic real
+  contra um `fetch` simulado, em três passos com raciocínio assinado. Confere que `tools` não muda,
+  que os adiados vão com `defer_loading`, que a mudança vem depois do `tool_result`, que a terceira
+  requisição começa exatamente pela segunda e que `sig-1` e `sig-2` são reenviados. Sem o
+  processador, o teste falha.
+
+### Pendente
+
+- Reproduzir em produção depois do deploy: Documentos, Cofre e Conhecimento, busca na web e revisão
+  sem erro de assinatura.
+
+### Decisões
+
+- `prefix_mismatch_behavior: "drop_block"` não foi usado. Ele evita o erro descartando o raciocínio
+  de quase todos os passos depois de uma seleção, e o SDK instalado não o envia.
+- Uma tentativa interrompida não duplica alterações por mecanismos que já existem:
+  `k5_artifacts_edit` e `k5_artifacts_update` exigem a versão lida e recusam a gravação se o
+  documento mudou, e exclusões pedem confirmação.
 
 ## Frente 2 — Consultas restritas ao contexto
 
