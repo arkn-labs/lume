@@ -10,7 +10,9 @@ const codes: Record<Series, number> = { ipca: 433, inpc: 188, selic: 4390, legal
 const bcbRows = z.array(z.object({ data: z.string().regex(/^\d{2}\/\d{2}\/\d{4}$/), valor: z.string().regex(/^-?\d+(\.\d+)?$/) })).max(1300);
 
 export async function loadObservations(input: CalculationInput): Promise<Observation[]> {
-  const required = requiredObservations(input);
+  let required: ReturnType<typeof requiredObservations>;
+  try { required = requiredObservations(input); }
+  catch (error) { throw new CapabilityError('INVALID', error instanceof Error ? error.message : 'Confira os períodos e as fontes.'); }
   const result: Observation[] = [];
   const currentMonth = new Date().toISOString().slice(0, 7);
   for (const series of [...new Set(required.map(item => item.series))]) {

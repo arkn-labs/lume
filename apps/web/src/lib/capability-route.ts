@@ -13,6 +13,7 @@ export async function handleCapability(
   request: Request,
   name: CapabilityName,
   extra: Record<string, unknown> = {},
+  errorResponse: typeof apiError = apiError,
 ) {
   try {
     const write = capabilities[name].effect === 'write';
@@ -31,7 +32,7 @@ export async function handleCapability(
       headers: { 'Cache-Control': 'private, no-store' },
     });
   } catch (error) {
-    const response = apiError(error);
+    const response = errorResponse(error);
     response.headers.set('Cache-Control', 'private, no-store');
     return response;
   }
