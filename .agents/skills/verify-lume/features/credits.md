@@ -10,6 +10,7 @@ Each office has a balance of credits that pays for the Lume's AI and for pages r
 - `credits-blocked`: with no credits left, the chat, background runs, voice notes and OCR are refused with "Seus créditos acabaram…".
 - `credits-admin-grant`: Administração → Clientes → a client → "Créditos": amount, "Motivo" and "Adicionar créditos".
 - `credits-mobile`: the Plano page fits 390px.
+- `credits-conversation`: the composer shows "conversa <n>" and "saldo <n>" beside the microphone. While a turn runs it adds "+<n>" ("+<n>…" while a step is still being priced) and "saldo ≈<n>"; an exempt account reads "uso <n>" and "isento · saldo <n>".
 
 ## How to get to it (user POV)
 
@@ -20,6 +21,7 @@ Each office has a balance of credits that pays for the Lume's AI and for pages r
 ## Driving it with e2e
 
 Test: `apps/web/e2e/credits.e2e.ts`
+Test: `apps/web/e2e/conversation-credits.e2e.ts`
 
 Preconditions: none from the instance. The test signs up its own account over HTTP (`ApiSession`), so its balance starts at the initial 500 credits.
 
@@ -30,6 +32,7 @@ Preconditions: none from the instance. The test signs up its own account over HT
 
 - Buying a package, AI use, the blocked state and the admin grant cannot be driven here: the instance has no AbacatePay key, no AI connection and no platform administrator. They are covered by `apps/web/tests/credits.test.ts` and `apps/web/tests/billing.test.ts`.
 - Entries below 0,1 credit show "< 0,1".
+- A running turn's usage reaches the composer as the `lume:turn-usage` window event, from the chat's streamed `data-usage` parts. With no AI connection, `conversation-credits.e2e.ts` dispatches that event; the server side is covered by `apps/web/tests/credits.test.ts`.
 
 - **Revisão de fonte; sem execução nesta etapa:** Teste cobre saldo inicial/extrato/interface. Checkout, webhook, esgotamento e concessão administrativa precisam de provas próprias.
 - [Grafo e roteiro por subitem](../coverage/README.md). Consultar as dependências do cenário antes de bloquear a funcionalidade inteira.

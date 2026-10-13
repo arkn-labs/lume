@@ -7,6 +7,7 @@ import { captureOperationalError } from '../lib/observability/report';
 import { serverOptions } from '../lib/observability/options';
 import { pendingTrademarkTasks, processTrademarkTask } from '../lib/research/trademarks/worker';
 import { createWipoBrowser } from '../lib/research/trademarks/wipo';
+import { observeBackgroundRun } from './observe-run';
 
 type TrademarkState = {
   storage: { get<T>(key: string): Promise<T | undefined>; put(key: string, value: string): Promise<void>; setAlarm(time: number): Promise<void>; deleteAlarm(): Promise<void> };
@@ -25,7 +26,7 @@ class TrademarkRunObject extends DurableObject<CloudflareEnv> {
     if (this.running) return;
     await this.state.storage.setAlarm(Date.now() + 60_000);
     const pool = createPostgresPool(this.env.HYPERDRIVE.connectionString, { max: 3, idleTimeoutMillis: 0 });
-    this.running = withPostgres(pool, async () => {
+    this.running = observeBackgroundRun('trademarks', serverOptions('web-trademarks', this.env), this.state, () => withPostgres(pool, async () => {
       for (let step = 0; step < 3; step++) {
         if (!await processTrademarkTask(searchId, () => createWipoBrowser(this.env.BROWSER))) break;
       }
@@ -34,7 +35,7 @@ class TrademarkRunObject extends DurableObject<CloudflareEnv> {
       .then(async pending => {
         if (pending) await this.state.storage.setAlarm(Date.now() + 60_000);
         else await this.state.storage.deleteAlarm();
-      }).finally(async () => { await pool.end(); this.running = undefined; });
+      })).finally(async () => { await pool.end(); this.running = undefined; });
     this.state.waitUntil(this.running);
   }
 

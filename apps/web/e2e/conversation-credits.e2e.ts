@@ -11,8 +11,8 @@ test('créditos da conversa usam leitura autenticada e cabem junto ao microfone'
   const response = await api.request(`/api/conversation-credits?conversationId=${conversation.id}`);
   expect(response.headers.get('cache-control')).toContain('no-store');
   expect(response.headers.get('set-cookie')).toBe(null);
-  const credits = await response.json() as {used:number;balance:number;trackingStartedAt:string};
-  expect(credits.used).toBe(0); expect(credits.balance).toBe(500000);
+  const credits = await response.json() as {used:number;calculated:number;exempt:boolean;balance:number;trackingStartedAt:string};
+  expect(credits.used).toBe(0); expect(credits.calculated).toBe(0); expect(credits.exempt).toBe(false); expect(credits.balance).toBe(500000);
   expect((await other.request(`/api/conversation-credits?conversationId=${conversation.id}`)).status).toBe(404);
   await signInWithSession({app,screen,browser},api);
   await app.open(`/app/command-center?conversationId=${conversation.id}`);
@@ -27,6 +27,29 @@ test('créditos da conversa usam leitura autenticada e cabem junto ao microfone'
     expect(await browser.evaluate(overflowsHorizontally)).toBe(false);
     await app.screenshot(`creditos-conversa-${width}`);
   }
+  // A running turn: the chat forwards each streamed data-usage part as this event (agent-chat.tsx).
+  // The instance has no AI connection, so the event stands in for the model's stream here.
+  const usage = (detail: {calculated:number;exempt:boolean;running:boolean;settled?:boolean}) =>
+    browser.evaluate(({id, data}) => { window.dispatchEvent(new CustomEvent('lume:turn-usage', { detail: { conversationId: id, usage: data } })); return null; }, {id: conversation.id, data: detail});
+  await usage({calculated:1500,exempt:false,running:true});
+  await expect(browser.locator('[aria-label="Créditos usados nesta conversa: 0, mais 1,5 desta resposta em andamento"]')).toBeVisible();
+  await expect(screen.getByText('conversa 0 +1,5…')).toBeVisible();
+  await expect(browser.locator('[aria-label="Saldo de créditos: 500, cerca de 498,5 ao concluir"]')).toBeVisible();
+  await expect(screen.getByText('saldo ≈498,5')).toBeVisible();
+  const live = (await browser.locator('[aria-label="Créditos usados nesta conversa: 0, mais 1,5 desta resposta em andamento"]').boundingBox())!;
+  const mic = (await screen.getByRole('button','Gravar áudio',{exact:true}).boundingBox())!;
+  expect(live.x+live.width).toBeLessThanOrEqual(mic.x);
+  expect(await browser.evaluate(overflowsHorizontally)).toBe(false);
+  await app.screenshot('creditos-conversa-em-andamento-320');
+  await usage({calculated:2100,exempt:false,running:false});
+  await expect(screen.getByText('conversa 0 +2,1')).toBeVisible();
+  // Recorded: the totals carry the turn now, so the live amount goes away instead of counting twice.
+  await usage({calculated:2100,exempt:false,running:false,settled:true});
+  await expect(browser.locator('[aria-label="Créditos usados nesta conversa: 0"]')).toBeVisible();
+  await expect(browser.locator('[aria-label="Saldo de créditos: 500"]')).toBeVisible();
+  // Another conversation's turn never shows here.
+  await browser.evaluate(() => { window.dispatchEvent(new CustomEvent('lume:turn-usage', { detail: { conversationId: 'outra', usage: { calculated: 900, exempt: false, running: true } } })); return null; });
+  await expect(browser.locator('[aria-label="Créditos usados nesta conversa: 0"]')).toBeVisible();
   await browser.route('**/api/conversation-credits?**', route => route.abort());
   await browser.evaluate(() => { window.dispatchEvent(new Event('lume:credits-changed')); return null; });
   await expect(browser.locator('[aria-label="Créditos usados nesta conversa: indisponíveis"]')).toBeVisible();

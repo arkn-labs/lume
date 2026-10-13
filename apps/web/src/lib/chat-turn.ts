@@ -29,7 +29,8 @@ import { assertCapabilityAllowed, assertSourcesAdmitted } from '@/lib/applicatio
 import { chatHearsAudio, modelModalities, modelReadsPdf } from '@/lib/ai-modalities';
 import { chatPromptMessages } from '@/lib/chat-prompt';
 import { takeApproval, toolOutcome } from '@/lib/chat-tool-outcome';
-import { CHECKING_CITATIONS, THINKING, WRITING, toolStatus, type ChatStatus } from '@/lib/chat-status';
+import { CHECKING_CITATIONS, THINKING, WRITING, toolStatus, type ChatStatus, type TurnUsage } from '@/lib/chat-status';
+import { usageMeter } from '@/lib/billing/credits';
 import { capabilities, type Capability } from '@/lib/capabilities/contracts';
 import { clockContext } from '@/lib/chat-clock';
 import { moduleResource } from '@/lib/lume-workspace';
@@ -46,8 +47,10 @@ import { resolveTaskModel } from '@/lib/ai-connections';
 import { webSearchLinks } from '@/lib/research/jurisprudence-score';
 import { ToolBudget } from '@/lib/agent-budget';
 import { moduleToolSelection } from '@/lib/agent-tools/selection';
+import { anthropicToolChanges, deferLoading, toolChangesProcessor } from '@/lib/agent-tools/tool-changes';
 import { recordedWebSources, webStepSources } from '@/lib/citations/web-step';
 import { citationMarkdown, type WebReference } from '@/lib/citations/web-references';
+import { referenceScope, toolReferences, type ToolReference } from '@/lib/chat-references';
 
 export type ChatTurn = {
   workspace: Pick<WorkspaceContext, 'userId' | 'officeId' | 'sessionId'>;
@@ -87,8 +90,10 @@ Honorários, parcelas, recebimentos, saldos e estornos usam exclusivamente k5_ho
 Reutilize os resultados já consultados no turno. Não repita uma consulta idêntica sem uma escrita interveniente; após resultado vazio, mude apenas um filtro relevante ou informe a ausência. Não percorra módulos sem relação com o pedido. Copie identificadores exatamente como retornados pelas ferramentas, sem abreviar, reconstruir ou trocar IDs de recursos diferentes.
 Mensagens entre pessoas usam k5_messages_*; e-mails Gmail usam k5_gmail_*; WhatsApp usa k5_whatsapp_*. Equipe, associados, convites e participantes usam k5_collaboration_*. Notificações usam k5_notifications_*. Preferências, regras de escrita e conhecimento do Lume usam k5_agent_settings_*. Envio de mensagens, compartilhamentos e alteração de acessos exigem o botão Confirmar. Você não administra conexões, credenciais de integrações, assinatura ou pagamentos do Plano.
 Antes de editar, consulte o registro e sua versão. Em conflito, consulte novamente e não sobrescreva silenciosamente.
+O histórico guarda os identificadores que as ferramentas devolveram nas respostas anteriores deste mesmo contexto, também nas que falharam. Use-os para chegar ao recurso sem listar de novo. A versão indicada é a da consulta: leia a atual antes de editar ou excluir.
 Páginas compartilhadas do caso usam k5_case_pages_* no módulo case_pages. Leia a página antes de editar. Criar, editar, publicar e restaurar mostram o conteúdo exato, a versão e o destino para confirmação. Para publicar um documento particular, use k5_case_pages_publish: a cópia mantém as restrições das fontes e o original continua particular. Estar com um caso aberto não autoriza compartilhar um rascunho particular.
 Quando a pessoa pedir um texto para usar fora da conversa (petição, contrato, notificação, parecer, procuração, e-mail formal), crie um documento com k5_artifacts_create em vez de escrever o texto no chat, e diga em uma frase o que criou, sem repetir o conteúdo. Para ajustes, use k5_artifacts_edit com trechos exatos da versão atual; reescreva o documento inteiro só quando a pessoa pedir. Se ela mencionar um documento sem dizer qual, consulte k5_artifacts_list.
+As listagens de documentos ficam no contexto do pedido: o documento aberto, os desta conversa e os do caso ou das fontes selecionadas. Para procurar fora dele, use everywhere só quando a pessoa pedir, e diga que procurou fora. Não deduza que dois documentos são versões um do outro por título ou data; use relation e, havendo mais de um candidato para editar ou excluir, pergunte qual.
 Em documentos, pesquise os fundamentos jurídicos antes de redigir e cite os links exatos das fontes consultadas. Quando k5_artifacts_create, k5_artifacts_edit ou k5_artifacts_update devolverem citações sem fonte (citations.noSource), busque as fontes faltantes e corrija o documento antes de encerrar. Se a fonte não puder ser consultada, remova a afirmação não sustentada e indique a fundamentação pendente. Informe as pendências que restarem na aba Revisão.
 Reuniões exigem horário e fuso explícitos. Use chaves de idempotência estáveis por intenção de escrita. A agenda do escritório tem notificações internas e lembretes quando habilitados; convites externos dependem da agenda Google conectada. Não calcula prazos judiciais.
 Para ler documentos e referências selecionadas, use k5_knowledge_search com os identificadores apresentados no escopo. Referências de julgados de outros processos servem como contexto jurídico, nunca como fatos do cliente.
@@ -122,6 +127,8 @@ export async function runChatTurn(turn: ChatTurn, writer: UIMessageStreamWriter,
     if (!stored) return;
     context.billingOrigin = turn.billingOriginId ? await persistedBillingOrigin(database, owner, turn.billingOriginId) : await captureBillingOrigin(owner, id);
     const turnScope = await authorizeMessageScope(context, body);
+    context.listingScope = { caseId: turnScope.caseId, documentIds: turnScope.documentIds,
+      artifactId: turnScope.document?.kind === 'artifact' ? turnScope.document.id : undefined };
     const messages: UIMessage[] = stored.messages;
     const requestMetadata = [...messages].reverse().find(message => message.role === 'user')?.metadata;
     if (requestMetadata && typeof requestMetadata === 'object') {
@@ -191,6 +198,10 @@ export async function runChatTurn(turn: ChatTurn, writer: UIMessageStreamWriter,
     const availableTools = { ...officeTools, ...webSearchFor(provider) };
     const selection = moduleToolSelection(new Set(Object.keys(availableTools)));
     const tools = { ...availableTools, k5_tools_select_modules: selection.tool };
+    // Changing `tools` between steps voids the thinking these models signed in earlier steps (400
+    // "Invalid signature in thinking block"): they keep one tool list and see the modules change.
+    const toolChanges = provider === 'anthropic' && anthropicToolChanges(chatModel.modelId);
+    if (toolChanges) deferLoading(tools, selection.activeFor([]));
     const guard = new UntrustedToolResultGuard(injectionDetector(() => resolveTaskModel('classification.injection_guard'),
       (guardModel, call) => recordUsage(owner.officeId, owner.userId, guardModel, guardModel.task, call.status, call.usage,
         { billingOrigin: context.billingOrigin, durationMs: call.durationMs, errorClass: call.error === undefined ? undefined : errorClass(call.error), signals: call.signals })),
@@ -221,7 +232,8 @@ export async function runChatTurn(turn: ChatTurn, writer: UIMessageStreamWriter,
         ...(documentFocus ? [documentFocus] : []),
       ].join('\n\n'),
       tools,
-      { memory: historyRevoked ? undefined : await agentMemory(async () => { await recordProvenance(context, 'conversation', id, { complete: false, dependencies: [] }); }), outputProcessors: [guard] },
+      { memory: historyRevoked ? undefined : await agentMemory(async () => { await recordProvenance(context, 'conversation', id, { complete: false, dependencies: [] }); }), outputProcessors: [guard],
+        ...(toolChanges ? { inputProcessors: [toolChangesProcessor(selection)] } : {}) },
     );
 
     await traceAgentTurn({ task: 'chat', provider: config.provider, modelId: config.modelId }, async span => {
@@ -238,7 +250,8 @@ export async function runChatTurn(turn: ChatTurn, writer: UIMessageStreamWriter,
       // Kept outside the stream so a turn that fails or is cancelled still records the steps it finished.
       const stepUsages: unknown[] = [];
       let webSearches = 0;
-      const steps: Array<{ callId: string; name: string; summary: string; state: 'running' | 'completed' | 'failed' | 'awaiting_approval' | 'interrupted'; href?: string; canvasAction?: 'open' | 'touch' }> = [];
+      const steps: Array<{ callId: string; name: string; summary: string; state: 'running' | 'completed' | 'failed' | 'awaiting_approval' | 'interrupted'; href?: string; canvasAction?: 'open' | 'touch';
+        refs?: ToolReference[]; scope?: string }> = [];
       const confirmations: AgentApprovalPart[] = [];
       const webPages: RecordedSource[] = [];
       const webReferences = new Map<string, WebReference>();
@@ -256,12 +269,17 @@ export async function runChatTurn(turn: ChatTurn, writer: UIMessageStreamWriter,
         working = label;
         writer.write({ type: 'data-status', data: { label } satisfies ChatStatus, transient: true });
       };
+      // Pricing must never stop a turn: without it, the composer just shows the usage at the end.
+      const meter = await usageMeter(config.modelId, owner.userId).catch(error => { captureOperationalError(error, 'chat.usage'); return null; });
+      const publishUsage = (running: boolean, settled = false) => {
+        if (meter) writer.write({ type: 'data-usage', data: { calculated: meter.millicredits(stepUsages.map(callUsage), webSearches), exempt: meter.exempt, running, settled } satisfies TurnUsage, transient: true });
+      };
       writer.write({ type: 'start', messageId });
       writer.write({ type: 'data-scope', data: { label: turnScope.label, canvasHref: turnScope.canvasHref }, transient: true });
       writer.write({ type: 'text-start', id: partId });
       announce(THINKING);
       try {
-        const history = await chatPromptMessages(owner,id,messages,modelModalities(config.provider,config.modelId).image,context.contentSources);
+        const history = await chatPromptMessages(owner,id,messages,modelModalities(config.provider,config.modelId).image,context.contentSources,referenceScope(context.listingScope));
 
         const modalities = modelModalities(config.provider, config.modelId);
         const currentMessageFiles: Array<{ type: 'file'; data: string; mediaType: string }> = [];
@@ -318,7 +336,7 @@ export async function runChatTurn(turn: ChatTurn, writer: UIMessageStreamWriter,
           // Every step resends the same system prompt, tools and history: Anthropic caches them between steps.
           requestContext: requestContextFor({ ...config, session: conversationSession(owner, historyRevoked ? `${id}:${lease.token}` : id) }, { promptCache: true }),
           maxSteps: MAX_STEPS,
-          prepareStep: () => ({ activeTools: selection.activeTools() }),
+          ...(toolChanges ? {} : { prepareStep: () => ({ activeTools: selection.activeTools() }) }),
           modelSettings: { maxOutputTokens: MAX_STEP_OUTPUT_TOKENS },
           abortSignal: AbortSignal.any([signal, AbortSignal.timeout(180_000), controller.signal]),
           memory: historyRevoked ? undefined : { thread: id, resource: memoryResource(owner) },
@@ -337,11 +355,12 @@ export async function runChatTurn(turn: ChatTurn, writer: UIMessageStreamWriter,
 
         for await (const chunk of response.fullStream) {
           if (chunk.type === 'error') throw chunk.payload.error;
-          if (chunk.type === 'step-start') { trace.stepStarted(); continue; }
+          if (chunk.type === 'step-start') { trace.stepStarted(); publishUsage(true); continue; }
           if (chunk.type === 'step-finish') {
             trace.stepFinished({ reason: chunk.payload.stepResult.reason, usage: chunk.payload.output.usage, text: chunk.payload.output.text });
             stepUsages.push(chunk.payload.output.usage);
             lastStepReason = chunk.payload.stepResult.reason;
+            publishUsage(false);
             continue;
           }
           if (chunk.type === 'tool-call') {
@@ -383,7 +402,10 @@ export async function runChatTurn(turn: ChatTurn, writer: UIMessageStreamWriter,
               writer.write({ type: 'data-approval', id: request.approvalId, data: confirmation });
             } else {
               const href = failed ? undefined : resourceHref(name, result);
-              const step = { callId, name, summary: toolSummary(name, result, failed), state: failed ? 'failed' as const : 'completed' as const, ...(href ? { href } : {}) };
+              // What it found stays with the step, for a later turn of this same context (chat-references.ts).
+              const refs = failed || isWithheld(result) ? [] : toolReferences(result);
+              const step = { callId, name, summary: toolSummary(name, result, failed), state: failed ? 'failed' as const : 'completed' as const, ...(href ? { href } : {}),
+                ...(refs.length ? { refs, scope: referenceScope(context.listingScope) } : {}) };
               const index = steps.findIndex(item => item.callId === callId);
               if (index < 0) steps.push(step); else steps[index] = step;
               const command = canvasCommandFor(step, (capabilities as Partial<Record<string, Capability>>)[name]?.effect);
@@ -418,6 +440,7 @@ export async function runChatTurn(turn: ChatTurn, writer: UIMessageStreamWriter,
         usage = await response.usage;
         await recordUsage(owner.officeId, owner.userId, config, config.task, 'completed', usage,
           { billingOrigin: context.billingOrigin, durationMs: performance.now() - started, calls: stepUsages, webSearchCalls: webSearches });
+        publishUsage(false, true);
         span.setAttributes({
           'gen_ai.usage.input_tokens': usage?.inputTokens ?? 0, 'gen_ai.usage.output_tokens': usage?.outputTokens ?? 0,
           'lume.tool_calls': budget.total, 'lume.guard.withheld': guard.withheld.size, 'lume.outcome': status,
@@ -435,7 +458,8 @@ export async function runChatTurn(turn: ChatTurn, writer: UIMessageStreamWriter,
         } catch (error) { if (!signal.aborted) captureOperationalError(error, 'chat.citations'); }
       } catch (error) {
         const aborted = signal.aborted;
-        if (!aborted) captureOperationalError(error, 'chat.stream');
+        // Same trace as agent_trace.sentry_trace_id, so Administração → Execuções and Sentry meet.
+        if (!aborted) captureOperationalError(error, 'chat.stream', { stage: 'stream', provider: config.provider, model: config.modelId, error_class: errorClass(error), step: String(trace.steps + 1) });
         status = aborted ? 'cancelled' : 'failed';
         failure = aborted ? undefined : error;
         const message = aborted ? '\n[Resposta interrompida.]' : '\n[Não foi possível concluir a resposta. Tente novamente.]';
@@ -444,6 +468,7 @@ export async function runChatTurn(turn: ChatTurn, writer: UIMessageStreamWriter,
         if (stepUsages.length) usage = totalUsage(stepUsages.map(callUsage));
         await recordUsage(owner.officeId, owner.userId, config, config.task, status, undefined,
           { billingOrigin: context.billingOrigin, durationMs: performance.now() - started, errorClass: aborted ? 'aborted' : errorClass(error), calls: stepUsages, webSearchCalls: webSearches });
+        publishUsage(false, true);
       } finally {
         for (const step of steps) if (step.state === 'running') {
           step.state = 'interrupted'; step.summary = 'A chamada terminou sem resultado confirmado.';
@@ -458,7 +483,7 @@ export async function runChatTurn(turn: ChatTurn, writer: UIMessageStreamWriter,
         ];
         if (!await releaseTurn(owner, id, lease, [...messages, { id: messageId, role: 'assistant', metadata: { contentPolicy: await privateGenerationPolicy(context) }, parts }])) trace.event('fenced', null, {});
         released = true;
-        await trace.close(status, usage, failure);
+        await trace.close(status, usage, failure, failure === undefined ? undefined : errorClass(failure));
       }
       writer.write({ type: 'text-end', id: partId });
       writer.write({ type: 'finish' });

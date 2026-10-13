@@ -41,7 +41,8 @@ import { attachmentPart, MAX_CHAT_ATTACHMENTS, MAX_CHAT_FILE_BYTES, MAX_CHAT_IMA
 import type { CitationItem } from "@/lib/citations/verdict";
 import { citationLabel, sourceHref, toReview } from "@/lib/citations/labels";
 import { SmartWorking } from "@/components/smart-options";
-import { THINKING, toolModule, type ChatStatus } from "@/lib/chat-status";
+import { THINKING, toolModule, type ChatStatus, type TurnUsage } from "@/lib/chat-status";
+import type { TurnUsageEvent } from "./lume-panel/conversation-credits";
 import { applyApprovalDecisions, approvalDecision, type ApprovalDecision } from "@/lib/chat-approval-state";
 import { citationMarkdown, webReference } from "@/lib/citations/web-references";
 
@@ -449,6 +450,7 @@ function RuntimeThread({ conversationId, identityKey, messages, onFilesSent, too
         if (parsed.success) setActivityHref(parsed.data.href);
       }
       if (part.type === 'data-status') setWorking((part.data as ChatStatus).label);
+      if (part.type === 'data-usage') window.dispatchEvent(new CustomEvent<TurnUsageEvent>('lume:turn-usage', { detail: { conversationId, usage: part.data as TurnUsage } }));
       if (part.type === 'data-scope' && part.data && typeof part.data === 'object' && 'label' in part.data) {
         setRunTarget(String(part.data.label));
         setRunHref('canvasHref' in part.data && typeof part.data.canvasHref === 'string' ? part.data.canvasHref : undefined);

@@ -102,14 +102,16 @@ export class AgentTrace {
     return this.writing;
   }
 
-  async close(status: TraceStatus, usage: Usage, error?: unknown) {
+  /** `errorClass` is the application's classification of the failure (ai-runtime.ts), the one Sentry is tagged with. */
+  async close(status: TraceStatus, usage: Usage, error?: unknown, errorClass?: string) {
     this.stepSpan?.end();
     for (const call of this.calls.values()) call.span?.end();
-    if (error) this.event('error', error instanceof Error ? error.name : null, { message: error instanceof Error ? error.message.slice(0, 2000) : String(error).slice(0, 2000) });
+    if (error) this.event('error', error instanceof Error ? error.name : null, { errorClass, message: error instanceof Error ? error.message.slice(0, 2000) : String(error).slice(0, 2000) });
     await this.flush();
+    const name = error ? (error instanceof Error ? error.name : 'Error') : null;
     await this.safely(database.prepare(`UPDATE agent_trace SET status=?, steps=?, tool_calls=?, input_tokens=?, output_tokens=?, error=?, finished_at=CURRENT_TIMESTAMP WHERE id=?`)
       .run(status, this.steps, this.toolCalls, usage?.inputTokens ?? null, usage?.outputTokens ?? null,
-        error ? (error instanceof Error ? error.name : 'Error') : null, this.id));
+        name && errorClass ? `${name} (${errorClass})` : name, this.id));
   }
 }
 

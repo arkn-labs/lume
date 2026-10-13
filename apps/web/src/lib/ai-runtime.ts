@@ -6,7 +6,7 @@ import { Mastra } from '@mastra/core';
 import { noopLogger } from '@mastra/core/logger';
 import { RequestContext } from '@mastra/core/request-context';
 import type { MastraMemory } from '@mastra/core/memory';
-import type { OutputProcessor } from '@mastra/core/processors';
+import type { InputProcessor, OutputProcessor } from '@mastra/core/processors';
 import { createTool } from '@mastra/core/tools';
 import { z } from 'zod';
 import { database, withTransaction } from './database';
@@ -25,8 +25,11 @@ import { captureOperationalError, traceAgentTurn } from './observability/report'
 
 export { modelFor, type ModelCredential, RequestContext };
 export type { ResolvedTaskModel };
-/** Optional Mastra features: the chat adds working memory and the guard over third-party tool results. */
-export type AgentFeatures = { memory?: MastraMemory; outputProcessors?: OutputProcessor[] };
+/**
+ * Optional Mastra features: the chat adds working memory, the guard over third-party tool results
+ * and, on Claude models that take them, the mid-conversation tool changes.
+ */
+export type AgentFeatures = { memory?: MastraMemory; inputProcessors?: InputProcessor[]; outputProcessors?: OutputProcessor[] };
 type EffortCredential = ModelCredential & { effort?: ReasoningEffort | null };
 
 function agentFor(config: EffortCredential, instructions: string, tools?: Record<string, unknown>, features: AgentFeatures = {}, protectedFetch?: typeof fetch) {
@@ -51,6 +54,7 @@ function agentFor(config: EffortCredential, instructions: string, tools?: Record
     },
     ...(tools ? { tools: tools as never } : {}),
     ...(features.memory ? { memory: features.memory } : {}),
+    ...(features.inputProcessors?.length ? { inputProcessors: features.inputProcessors } : {}),
     ...(features.outputProcessors?.length ? { outputProcessors: features.outputProcessors } : {}),
   });
 
@@ -151,7 +155,20 @@ export function errorClass(error: unknown): string {
   if (name === 'ZodError') return 'invalid_output';
   const status = (error as { statusCode?: unknown; status?: unknown } | null);
   const code = typeof status?.statusCode === 'number' ? status.statusCode : typeof status?.status === 'number' ? status.status : undefined;
-  return code ? `http_${code}` : 'error';
+  return code ? [`http_${code}`, ...providerErrorDetail(error)].join(':') : 'error';
+}
+
+const providerErrorTypes = new Set(['invalid_request_error', 'authentication_error', 'permission_error', 'not_found_error', 'request_too_large', 'rate_limit_error', 'api_error', 'overloaded_error']);
+
+/**
+ * The provider's error type and, for a replayed thinking block the API refused, that cause. Only
+ * names from these lists leave this function: the message itself may quote the prompt.
+ */
+function providerErrorDetail(error: unknown): string[] {
+  const body = (error as { data?: { error?: { type?: unknown; message?: unknown } } } | null)?.data?.error;
+  const type = typeof body?.type === 'string' && providerErrorTypes.has(body.type) ? body.type : undefined;
+  const message = typeof body?.message === 'string' ? body.message : error instanceof Error ? error.message : '';
+  return [...(type ? [type] : []), ...(/Invalid `signature` in `thinking` block/.test(message) ? ['thinking_signature'] : [])];
 }
 
 export type UsageDetails = {

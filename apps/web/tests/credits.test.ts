@@ -1,6 +1,6 @@
 import { testDb } from './test-setup';
 import { captureBillingOrigin, restoreBillingOrigin } from '../src/lib/billing/origin';
-import { conversationCredits } from '../src/lib/billing/credits';
+import { conversationCredits, usageMeter } from '../src/lib/billing/credits';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
@@ -222,6 +222,37 @@ test('conversation charges are owned, integer, deduplicated and survive deletion
   const rejected = await testDb.prepare("SELECT conversation_id,billing_origin_id FROM credit_entry WHERE reference='ocr:other-document:1'").get();
   assert.equal(rejected!.conversation_id,null);
   assert.equal(rejected!.billing_origin_id,null);
+});
+
+test('a conversation shows what its turns cost beside what was charged, and the live meter prices a turn as its charge', async () => {
+  const owner = await office();
+  const id = randomUUID();
+  await testDb.prepare('INSERT INTO ai_conversation(id,office_id,user_id,title) VALUES(?,?,?,?)').run(id,owner.officeId,owner.userId,'Conversa com falha');
+  const billingOrigin = await captureBillingOrigin(owner,id);
+  const calls = [{ inputTokens: 100_000, outputTokens: 1_000 }, { inputTokens: 100_000, outputTokens: 1_000 }];
+  await recordUsage(owner.officeId, owner.userId, luna(owner.officeId), 'agent.chat', 'failed', undefined, { billingOrigin, calls, webSearchCalls: 1, errorClass: 'http_400' });
+  // The failed turn is not charged, yet its steps cost US$ 0,031 and the composer says so.
+  const failed = await conversationCredits(owner, id);
+  assert.deepEqual([failed.used, failed.calculated, failed.exempt], [0, millicreditsForUsd(0.031, settings), false]);
+  const meter = await usageMeter('gpt-6-luna', owner.userId);
+  assert.equal(meter.exempt, false);
+  assert.equal(meter.millicredits(calls, 1), failed.calculated, 'what the turn showed while running is what it is charged');
+  await recordUsage(owner.officeId, owner.userId, luna(owner.officeId), 'agent.chat', 'completed', undefined, { billingOrigin, calls, webSearchCalls: 1 });
+  const charged = await conversationCredits(owner, id);
+  assert.equal(charged.used, failed.calculated);
+  assert.ok(Math.abs(charged.calculated - 2 * failed.calculated) <= 1);
+
+  // An exempt account loses no balance and still sees what it used.
+  const adminId = await admin();
+  const adminOffice = (await testDb.prepare('SELECT office_id FROM office_member WHERE user_id=?').get<{ office_id: string }>(adminId))!.office_id;
+  const adminOwner = { officeId: adminOffice, userId: adminId };
+  const adminConversation = randomUUID();
+  await testDb.prepare('INSERT INTO ai_conversation(id,office_id,user_id,title) VALUES(?,?,?,?)').run(adminConversation,adminOffice,adminId,'Conversa isenta');
+  const before = await creditBalance(adminOffice);
+  await recordUsage(adminOffice, adminId, luna(adminOffice), 'agent.chat', 'completed', undefined, { billingOrigin: await captureBillingOrigin(adminOwner, adminConversation), calls, webSearchCalls: 1 });
+  const exempt = await conversationCredits(adminOwner, adminConversation);
+  assert.deepEqual([exempt.used, exempt.calculated, exempt.exempt, exempt.balance], [0, failed.calculated, true, before]);
+  assert.equal((await usageMeter('gpt-6-luna', adminId)).exempt, true);
 });
 
 test('conversation selection cannot transfer a captured job charge and historical debits remain unattributed', async () => {

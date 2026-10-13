@@ -105,6 +105,8 @@ export const citationSummaryDto = z.object({
 export const artifactSummaryDto = z.object({
   id: z.string(), title: z.string(), version: z.number(), kind: z.enum(['draft', 'chronology', 'document']),
   updatedAt: z.string(), inThisConversation: z.boolean(),
+  relation: z.enum(['open', 'conversation', 'case', 'source', 'recent']).optional()
+    .describe('Por que entrou na lista: o documento aberto, um desta conversa, ligado ao caso, derivado das fontes selecionadas, ou só recente.'),
 });
 
 export const judicialSourceDto = z.object({
@@ -214,15 +216,16 @@ export const capabilities = {
   },
   k5_vault_list_documents: { exposure: 'document',
     module: 'vault', effect: 'read',
-    description: 'Lista documentos do Cofre com metadados e estado de processamento. Não devolve o conteúdo; para conteúdo use k5_knowledge_search.',
+    description: 'Lista documentos do Cofre com metadados e estado de processamento. Com documentos selecionados no pedido, lista só eles; com um caso, só os do caso. Não devolve o conteúdo; para conteúdo use k5_knowledge_search.',
     input: z.object({
       scope: z.enum(['library', 'case']).optional().describe('Filtra por biblioteca ou por casos.'),
       caseId: identifier.optional().describe('Identificador de um caso listado por k5_vault_list_cases.'),
       folderId: identifier.nullish().describe('Subpasta do caso; null lista apenas a raiz do caso.'),
       limit: z.number().int().min(1).max(50).default(20),
       offset: z.number().int().min(0).default(0).describe('Quantidade de documentos já listados. Aumente pelo limit para consultar a próxima página até alcançar total.'),
+      everywhere: z.boolean().optional().describe('Lista fora do contexto do pedido (o caso e os documentos selecionados), com caseId e scope livres. Use só quando a pessoa pedir outros documentos do Cofre, e diga que procurou fora.'),
     }),
-    output: z.object({ documents: z.array(documentDto), total: z.number() }),
+    output: z.object({ documents: z.array(documentDto), total: z.number(), context: z.enum(['selection', 'case', 'all']).optional() }),
   },
   k5_vault_get_document: { exposure: 'document',
     module: 'vault', effect: 'read',
@@ -433,9 +436,12 @@ export const capabilities = {
   k5_artifacts_list: { exposure: 'artifact',
     module: 'artifacts', effect: 'read',
     publish: ['agent'],
-    description: 'Lista os documentos desta conversa e os mais recentes da pessoa, sem o texto. Use para achar o documento de que a pessoa fala.',
-    input: z.object({ limit: z.number().int().min(1).max(30).default(10) }),
-    output: z.object({ artifacts: z.array(artifactSummaryDto) }),
+    description: 'Lista documentos do Lume, sem o texto. Com um caso, fontes ou documento no contexto do pedido, lista só o documento aberto, os desta conversa e os ligados a esse contexto; outsideContext conta os demais. Sem contexto, inclui os mais recentes da pessoa. Use para achar o documento de que a pessoa fala.',
+    input: z.object({
+      limit: z.number().int().min(1).max(30).default(10),
+      everywhere: z.boolean().optional().describe('Inclui os documentos recentes da pessoa fora do contexto do pedido. Use só quando a pessoa pedir documentos fora dele, e diga que procurou fora.'),
+    }),
+    output: z.object({ artifacts: z.array(artifactSummaryDto), context: z.enum(['context', 'all']).optional(), outsideContext: z.number().int().optional() }),
   },
   k5_artifacts_get: { exposure: 'artifact',
     module: 'artifacts', effect: 'read',

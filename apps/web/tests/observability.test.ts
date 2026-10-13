@@ -1,3 +1,4 @@
+import './server-only-fixture';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { postgresFixture } from './postgres-fixture';
@@ -68,4 +69,16 @@ test('breadcrumbs and traces discard console content, SQL literals and AI prompt
   assert.equal(safe.transaction, 'GET /app/documents/[id]');
   assert.equal(safe.spans?.[0].description, 'db.query');
   assert.deepEqual(safe.spans?.[0].data, { 'gen_ai.usage.input_tokens': 15 });
+});
+
+test('a provider failure is classified by known names only, the refused thinking signature included', async () => {
+  const { APICallError } = await import('ai');
+  const { errorClass } = await import('../src/lib/ai-runtime');
+  const refused = (type: string, message: string) => new APICallError({ message, url: 'https://api.anthropic.com/v1/messages', requestBodyValues: {}, statusCode: 400,
+    data: { type: 'error', error: { type, message } } });
+  assert.equal(errorClass(refused('invalid_request_error', 'messages.3.content.0: Invalid `signature` in `thinking` block. The block is bound to a different conversation. The `tools` list changed.')),
+    'http_400:invalid_request_error:thinking_signature');
+  assert.equal(errorClass(refused('invalid_request_error', 'max_tokens: too large')), 'http_400:invalid_request_error');
+  // A type the provider made up, or one that echoes the prompt, never becomes a tag.
+  assert.equal(errorClass(refused('Resuma o contrato do cliente', 'Resuma o contrato do cliente')), 'http_400');
 });

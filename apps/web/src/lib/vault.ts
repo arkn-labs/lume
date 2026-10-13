@@ -402,16 +402,17 @@ export function publicDocument(row: DocumentRow): VaultDocument {
 export async function listVaultDocuments(
   officeId: string,
   viewer: Viewer,
-  filters: { scope?: string | null; caseId?: string | null; folderId?: string | null; lumeOnly?: boolean; limit?: number; offset?: number } = {},
+  filters: { scope?: string | null; caseId?: string | null; folderId?: string | null; lumeOnly?: boolean; ids?: string[]; limit?: number; offset?: number } = {},
   db: Transaction = database,
 ): Promise<VaultDocument[]> {
 
   const visible = viewer === null ? { sql: "TRUE", values: [] } : { sql: "lume_vault_visible(d.id, ?)", values: [viewer] };
   const where = ["d.office_id = ?", "d.deleted_at IS NULL", visible.sql];
-  const values: (string | number | null)[] = [officeId, ...visible.values];
+  const values: (string | number | null | string[])[] = [officeId, ...visible.values];
   if (filters.lumeOnly) where.push("(d.case_id IS NULL OR EXISTS(SELECT 1 FROM vault_case c WHERE c.id=d.case_id AND c.deleted_at IS NULL AND c.lume_enabled))");
   if (filters.scope === "library" || filters.scope === "case") { where.push("d.scope = ?"); values.push(filters.scope); }
   if (filters.caseId) { where.push("d.case_id = ?"); values.push(filters.caseId); }
+  if (filters.ids) { where.push("d.id = ANY(?::text[])"); values.push(filters.ids); }
 
   if (filters.folderId === null) where.push("d.folder_id IS NULL");
   else if (filters.folderId) { where.push("d.folder_id = ?"); values.push(filters.folderId); }
@@ -421,13 +422,14 @@ export async function listVaultDocuments(
     .all(...values, limit, offset)).map((row) => publicDocument(mapDocument(row)));
 }
 
-export async function countVaultDocuments(officeId: string, viewer: Viewer, filters: { scope?: string | null; caseId?: string | null; folderId?: string | null; lumeOnly?: boolean } = {}, db: Transaction = database): Promise<number> {
+export async function countVaultDocuments(officeId: string, viewer: Viewer, filters: { scope?: string | null; caseId?: string | null; folderId?: string | null; lumeOnly?: boolean; ids?: string[] } = {}, db: Transaction = database): Promise<number> {
   const visible = viewer === null ? { sql: "TRUE", values: [] } : { sql: "lume_vault_visible(id, ?)", values: [viewer] };
   const where = ["office_id = ?", "deleted_at IS NULL", visible.sql];
-  const values: (string | null)[] = [officeId, ...visible.values];
+  const values: (string | null | string[])[] = [officeId, ...visible.values];
   if (filters.lumeOnly) where.push("(case_id IS NULL OR EXISTS(SELECT 1 FROM vault_case c WHERE c.id=vault_document.case_id AND c.deleted_at IS NULL AND c.lume_enabled))");
   if (filters.scope === "library" || filters.scope === "case") { where.push("scope = ?"); values.push(filters.scope); }
   if (filters.caseId) { where.push("case_id = ?"); values.push(filters.caseId); }
+  if (filters.ids) { where.push("id = ANY(?::text[])"); values.push(filters.ids); }
   if (filters.folderId === null) where.push("folder_id IS NULL");
   else if (filters.folderId) { where.push("folder_id = ?"); values.push(filters.folderId); }
   return Number(await (await db.prepare(`SELECT count(*) AS n FROM vault_document WHERE ${where.join(" AND ")}`).get(...values))?.n ?? 0);
