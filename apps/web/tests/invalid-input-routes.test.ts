@@ -40,6 +40,17 @@ async function fixture() {
 
 const bodyOf = async (response: Response) => ({ status: response.status, body: await response.json() });
 
+test('Calc generation rejects an untrusted origin before reading the body and accepts a trusted request', async () => {
+  const { call } = await fixture();
+  const { POST } = await import('../src/app/api/calc/generate/route');
+  for (const requestOrigin of ['https://untrusted.example', '']) {
+    assert.deepEqual(await bodyOf(await call('/api/calc/generate', { method: 'POST', headers: { origin: requestOrigin, 'content-type': 'application/json' }, body: '{invalid' }, POST)), { status: 403, body: { error: 'Origem não autorizada.' } });
+  }
+  assert.equal((await call('/api/calc/generate', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{invalid' }, POST)).status, 400);
+  const generated = await bodyOf(await call('/api/calc/generate', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ kind: 'pension', entries: [], payments: [], generation: { firstMonth: '2025-01', lastMonth: '2025-01', dueDay: 1, periods: [{ fromMonth: '2025-01', untilMonth: '2025-01', base: { kind: 'fixed', amountCents: 100000 }, floorCents: 0, unemployed: false, unemployedAmountCents: 100000 }], minimumWages: [], thirteenth: { kind: 'none' } } }) }, POST));
+  assert.deepEqual(generated, { status: 200, body: { entries: [{ key: '2025-01:regular', description: 'Pensão 2025-01', dueOn: '2025-01-01', amountCents: 100000 }], payments: [], observations: [] } });
+});
+
 test('uploads answer 400 instead of 500 to a body that is not multipart and still accept a form', async () => {
   const { owner, call } = await fixture();
   const attachments = await import('../src/app/api/chat/attachments/route');

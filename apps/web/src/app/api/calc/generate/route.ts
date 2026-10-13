@@ -6,7 +6,7 @@ import { generateInstallments } from '@/lib/calc/service';
 
 export async function POST(request: Request) {
   try {
-    const workspace = await apiWorkspace(request, false);
+    const workspace = await apiWorkspace(request, true);
     const input = generateInput.parse(await limitedJson(request));
     return Response.json(await generateInstallments(workspaceContext(workspace), input), { headers: { 'Cache-Control': 'private, no-store' } });
   } catch (error) { return calcApiError(error); }

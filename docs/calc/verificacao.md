@@ -34,3 +34,9 @@ Os números e resultados finais dos comandos ficam nas últimas linhas de `decis
 Na rodada 6, Claude Opus 5.5 confirmou os passes finais, a rota de produção e a remoção das instâncias e dos auxiliares. Encontrou um cache dos tutoriais gerado pelo typecheck desta execução; ele foi removido após a revisão, com correção aditiva no registro. O código permaneceu igual após os checks; a conversa estava ativa para conferir as evidências.
 
 Permanecem a divergência registrada sobre perguntar antes de iniciar instâncias locais e a limitação de não ter exercitado a extração com um provedor real. O teste completo começou antes de ajustes posteriores em componentes de tela; nenhum teste unitário importa esses componentes, e lint, tipos, build e navegador posteriores os verificaram.
+
+## Correções de revisão do PR 55
+
+Os três apontamentos foram confirmados no código atual. A geração exige origem confiável antes de ler o corpo, o cliente usa a mensagem localizada para respostas de erro sem JSON, e o aluguel manual aplica o percentual anual até cada vencimento também no motor avançado. Parcelas geradas mantêm o reajuste que já contêm.
+
+Nesta rodada, passaram `pnpm lint`, `pnpm typecheck` e 22 testes de `calc-client.test.ts`, `calc-advanced.test.ts` e `calc-engine.test.ts`. O lint mantém um aviso preexistente em `judicial/connectors/transport.ts:416`. A regressão autenticada de origem foi adicionada a `invalid-input-routes.test.ts`; ela será executada no CI. O usuário recusou iniciar PostgreSQL temporário, e2e e build localmente e pediu o envio direto ao PR. Esses checks não foram executados novamente nesta rodada. A documentação do CodeRabbit foi consultada; a revisão local opcional não foi executada porque o CLI não está disponível.

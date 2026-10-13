@@ -62,9 +62,32 @@ test('rent contract adjustment precedes arrears and respects the anniversary', (
   const generation = { firstMonth: '2025-01', lastMonth: '2025-02', dueDay: 1, contractStart: '2024-01-01', baseCents: 100000, firstAdjustment: '2025-02-01', intervalMonths: 12, adjustment: { kind: 'fixed', percent: '10' } } satisfies NonNullable<Extract<CalculationInput, { kind: 'rent' }>['generation']>;
   const entries = generateRent(generation);
   assert.deepEqual(entries.map(entry => entry.amountCents), [100000, 110000]);
-  const input = { ...debt, kind: 'rent', generation, entries, contractBasis: 'Contrato reajusta em fevereiro', annualAdjustmentPercent: '0', anniversary: '2025-02-01', interest: { kind: 'none' } } satisfies CalculationInput;
-  assert.equal(calculate(input).totalCents, 210000);
+  const input = { ...debt, kind: 'rent', generation, entries, contractBasis: 'Contrato reajusta em fevereiro', annualAdjustmentPercent: '10', anniversary: '2025-02-01', interest: { kind: 'none' } } satisfies CalculationInput;
+  const result = calculate(input);
+  assert.equal(result.totalCents, 210000);
+  assert.deepEqual(result.rows.filter(row => row.label.endsWith(' · principal')).map(row => row.principalCents), [100000, 110000]);
+  assert.ok(result.notes.some(note => note.includes('já compõe a origem')));
   assert.throws(() => generateRent({ ...generation, adjustment: { kind: 'index', index: 'ipca', negative: 'apply' } }), /indisponível/);
+});
+test('manual advanced rent compounds only anniversaries through each due date and rounds once', () => {
+  const input = { ...debt, kind: 'rent', interest: { kind: 'none' }, contractBasis: 'Reajuste fixo anual do aluguel-base', annualAdjustmentPercent: '10', anniversary: '2024-12-01', advanced: { correctionPeriods: [], interestPeriods: [], expenses: [], charges: [] } } satisfies CalculationInput;
+  for (const [dueOn, expected] of [['2024-11-30', 100001], ['2024-12-01', 110001], ['2025-11-30', 110001], ['2025-12-01', 121001]] as const) {
+    const scenario = { ...input, asOf: dueOn, entries: [{ description: 'Aluguel-base', dueOn, amountCents: 100001 }] };
+    const result = calculate(scenario);
+    assert.equal(result.totalCents, expected, dueOn);
+    assert.equal(result.rows[0].principalCents, expected);
+    assert.equal(legacyCalculate(scenario).totalCents, expected);
+    assert.deepEqual(reproduce(scenario, result), result);
+    assert.ok(result.notes.some(note => note.includes('aluguel-base anterior ao primeiro aniversário')));
+    assert.ok(!result.notes.some(note => note.includes('já compõe a origem')));
+  }
+  assert.equal(calculate({ ...input, annualAdjustmentPercent: '50', asOf: '2025-12-01', entries: [{ description: 'Arredondamento', dueOn: '2025-12-01', amountCents: 101 }] }).totalCents, 227);
+});
+test('manual advanced rent applies arrears and partial payments to the adjusted principal', () => {
+  const input = { ...debt, kind: 'rent', contractBasis: 'Reajuste fixo anual do aluguel-base', annualAdjustmentPercent: '10', anniversary: '2025-01-01', advanced: { correctionPeriods: [], interestPeriods: [], expenses: [], charges: [] }, payments: [{ installment: 1, paidOn: '2025-02-01', amountCents: 56100 }] } satisfies CalculationInput;
+  // 110,000 adjusted principal + 1,100 January interest - 56,100 payment
+  // leaves 55,000 principal; February interest is 550 cents.
+  assert.equal(calculate(input).totalCents, 55550);
 });
 test('generated legacy installments retain partial payments and an explicit future interest start', () => {
   const generation = { firstMonth: '2025-01', lastMonth: '2025-01', dueDay: 1, periods: [{ fromMonth: '2025-01', untilMonth: '2025-01', base: { kind: 'fixed', amountCents: 100000 }, floorCents: 0, unemployed: false, unemployedAmountCents: 100000 }], minimumWages: [], thirteenth: { kind: 'none' } } satisfies NonNullable<Extract<CalculationInput, { kind: 'pension' }>['generation']>;

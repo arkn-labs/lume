@@ -32,6 +32,11 @@ export function monetaryCalculation(input: MonetaryInput, observations: Observat
   let principalBase = 0, interestBase = 0;
   for (const [i, entry] of input.entries.entries()) {
     let principal = new D(entry.amountCents).times(input.kind === 'consumer' && input.restitution === 'double' ? 2 : 1);
+    if (input.kind === 'rent' && !input.generation) {
+      let anniversaries = 0;
+      for (let year = Number(input.anniversary.slice(0, 4)); year <= Number(entry.dueOn.slice(0, 4)); year++) if (`${year}${input.anniversary.slice(4)}` <= entry.dueOn) anniversaries++;
+      principal = new D(cents(principal.times(new D(1).plus(new D(input.annualAdjustmentPercent).div(100)).pow(anniversaries))));
+    }
     let interest = new D(0), penalty = new D(0);
     let last = entry.dueOn;
     let penalized = false;
@@ -92,7 +97,9 @@ export function monetaryCalculation(input: MonetaryInput, observations: Observat
     result.totalCents += total;
   }
   if (input.kind === 'pension') result.notes.push(input.basis);
-  if (input.kind === 'rent') result.notes.push(input.contractBasis, 'O reajuste contratual já compõe a origem de cada parcela. A atualização por atraso é calculada a partir de cada vencimento.');
+  if (input.kind === 'rent') result.notes.push(input.contractBasis, input.generation
+    ? 'O reajuste contratual já compõe a origem de cada parcela. A atualização por atraso é calculada a partir de cada vencimento.'
+    : `Reajuste de ${input.annualAdjustmentPercent.replace('.', ',')}% a cada aniversário desde ${input.anniversary}, arredondado em centavos após acumular os aniversários até o vencimento. Cada valor informado é o aluguel-base anterior ao primeiro aniversário. A atualização por atraso é calculada a partir de cada vencimento.`);
   if (input.kind === 'consumer') result.notes.push(input.legalBasis);
   result.sources = [...new Set(observations.map(item => item.source))];
   return result;

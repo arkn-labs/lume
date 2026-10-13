@@ -28,6 +28,8 @@ O dia de vencimento é limitado ao último dia do mês, inclusive 29/02. Regener
 
 O reajuste contratual é separado da atualização em atraso. O gerador acumula IPCA/INPC no intervalo anterior ao aniversário ou aplica percentual fixo, com periodicidade mínima de 12 meses. Variação negativa pode ser aplicada ou limitada a zero se a cláusula permitir. O novo aluguel é arredondado em cada aniversário e compõe o principal da parcela. Mora começa no vencimento. A geração preserva pagamentos por competência. Fontes: [Lei 10.192, art. 2º](https://planalto.gov.br/ccivil_03/leis/leis_2001/l10192.htm), [Lei 8.245](https://www.planalto.gov.br/ccivil_03/leis/l8245.htm) e cláusula contratual.
 
+Sem geração, cada valor informado é o aluguel-base anterior ao primeiro aniversário. O percentual anual é acumulado até o vencimento da parcela e o principal resultante é arredondado uma vez em centavos, inclusive no fluxo avançado. Parcelas produzidas pelo gerador já contêm o reajuste e não recebem esse percentual novamente.
+
 ## Revisional
 
 O regime suportado é mensal fixo, Price ou SAC. Encargos financiados integram o capital de cada cenário; encargos mensais são somados às prestações. Carência desloca vencimentos e só capitaliza se essa escolha estiver expressa. Não suporta indexação de saldo, calendário irregular, mora ou refinanciamento. Pagamentos são discriminados no cronograma, sem simular amortização extraordinária. A diferença nominal não é conclusão de abusividade nem CET.
