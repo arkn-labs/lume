@@ -82,17 +82,36 @@ export async function creditBalance(officeId: string) {
   return withTransaction(tx => account(tx, officeId));
 }
 
+/**
+ * What the conversation was charged (`used`), what its model calls cost in credits whether charged
+ * or not (`calculated`: a failed turn and an exempt account pay nothing but still used the models),
+ * and the office's balance.
+ */
 export async function conversationCredits(owner: { officeId: string; userId: string }, conversationId: string) {
   return withTransaction(async tx => {
     if (!await tx.prepare('SELECT id FROM ai_conversation WHERE id=? AND office_id=? AND user_id=? FOR SHARE').get(conversationId, owner.officeId, owner.userId)) throw new ApiError(404, 'Conversa não encontrada.');
     const balance = await account(tx, owner.officeId, true);
-    const row = await tx.prepare(`SELECT COALESCE(-sum(amount),0)::text AS used FROM credit_entry WHERE office_id=? AND user_id=? AND conversation_id=? AND kind IN ('usage','ocr')`)
-      .get<{ used: string }>(owner.officeId, owner.userId, conversationId);
+    const row = await tx.prepare(`SELECT COALESCE(-sum(amount),0)::text AS used, COALESCE(-sum(amount) FILTER (WHERE kind='ocr'),0)::text AS ocr
+      FROM credit_entry WHERE office_id=? AND user_id=? AND conversation_id=? AND kind IN ('usage','ocr')`)
+      .get<{ used: string; ocr: string }>(owner.officeId, owner.userId, conversationId);
     const tracking = await tx.prepare('SELECT started_at AS "startedAt" FROM conversation_credit_tracking WHERE singleton=true').get<{ startedAt: string }>();
+    const cost = await tx.prepare(`SELECT COALESCE(sum(cost_usd),0)::float8 AS usd FROM ai_usage WHERE office_id=? AND user_id=? AND conversation_id=? AND created_at>=?`)
+      .get<{ usd: number }>(owner.officeId, owner.userId, conversationId, tracking!.startedAt);
     const used = Number(row!.used);
     if (!Number.isSafeInteger(balance) || !Number.isSafeInteger(used)) throw new ApiError(503, 'O saldo está indisponível no momento.');
-    return { used, balance, trackingStartedAt: tracking!.startedAt };
+    // OCR is charged as it reads; model calls are priced from their recorded cost, charged or not.
+    const calculated = Math.max(used, Number(row!.ocr) + millicreditsForUsd(Number(cost?.usd ?? 0), await creditSettings(tx)));
+    return { used, calculated, exempt: await isCreditExempt(owner.userId, tx), balance, trackingStartedAt: tracking!.startedAt };
   });
+}
+
+/**
+ * Prices a turn's model calls as they finish, without charging them: the chat shows the running
+ * usage while the turn works. The turn is still charged once, at the end (recordUsage).
+ */
+export async function usageMeter(modelId: string, userId: string | null) {
+  const [price, settings, exempt] = await Promise.all([modelPrice(modelId), creditSettings(), isCreditExempt(userId)]);
+  return { exempt, millicredits: (calls: CallUsage[], webSearchCalls = 0) => millicreditsForUsd(usageCostUsd(price, calls, webSearchCalls), settings) };
 }
 
 /**

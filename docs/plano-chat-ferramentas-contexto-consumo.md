@@ -137,7 +137,29 @@ falha mostra 0, embora os passos concluídos tenham custo calculado, e uma conta
 
 ### Feito
 
-Pendente.
+- Uso calculado, créditos descontados e saldo separados. `conversationCredits` devolve `used` (o
+  descontado), `calculated` (OCR descontado mais o custo registrado em `ai_usage`, cobrado ou não) e
+  `exempt`. A migração `0097_ai_usage_conversation.sql` indexa a consulta, feita a cada 5 s.
+- Durante o turno, `usageMeter` precifica cada etapa concluída como a cobrança final, e o chat envia
+  uma parte transitória `data-usage` (`TurnUsage`) no início e no fim de cada etapa. O run guarda as
+  partes, então recarregar a página ou reconectar recupera o valor acumulado. Depois de
+  `recordUsage`, uma parte `settled` avisa que os totais já incluem o turno, para não contá-lo duas
+  vezes enquanto as citações são conferidas.
+- O compositor mostra "conversa 1,2 +0,3" enquanto a resposta trabalha ("+0,3…" com uma etapa em
+  cálculo) e "saldo ≈849,7", e explica no `title` que o desconto acontece ao concluir. Conta isenta:
+  "uso X" e "isento · saldo Y". Turnos que falharam: o `title` informa o uso calculado não cobrado.
+- A cobrança continua uma só, idempotente, no fim do turno; falhas e contas isentas seguem sem
+  desconto.
+- Teste: `tests/credits.test.ts`. Um turno que falhou mostra o custo calculado sem desconto, o
+  medidor ao vivo precifica igual à cobrança, e uma conta isenta vê o uso sem perder saldo.
+
+### Decisões
+
+- O saldo não cai a cada etapa. Descontar por etapa cobraria turnos que depois falham e exigiria
+  estornos, contra a regra de não cobrar falhas. O saldo exibido durante o turno é uma estimativa
+  (≈).
+- A persistência por etapa é o próprio log de partes do run, que a reconexão relê; não há escrita
+  no banco a cada etapa.
 
 ## Frente 3 — Resultados reaproveitados entre mensagens
 

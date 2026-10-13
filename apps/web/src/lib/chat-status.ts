@@ -6,6 +6,14 @@ import type { Capability } from '@/lib/capabilities/contracts';
  */
 export type ChatStatus = { label: string };
 
+/**
+ * The turn's usage so far, in millicredits, priced after each model call it finished. Sent as a
+ * transient part: a reconnecting page replays it from the run, and the charge itself still happens
+ * once, when the turn ends. `running` means a call is in flight and not counted yet; `settled`, that
+the turn was recorded and the conversation's totals already include it.
+ */
+export type TurnUsage = { calculated: number; exempt: boolean; running: boolean; settled?: boolean };
+
 /** The product area a tool works in: its capability's module, or the provider's own web search. */
 export type ToolModule = Capability['module'] | 'web';
 

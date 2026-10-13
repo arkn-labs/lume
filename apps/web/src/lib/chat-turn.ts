@@ -29,7 +29,8 @@ import { assertCapabilityAllowed, assertSourcesAdmitted } from '@/lib/applicatio
 import { chatHearsAudio, modelModalities, modelReadsPdf } from '@/lib/ai-modalities';
 import { chatPromptMessages } from '@/lib/chat-prompt';
 import { takeApproval, toolOutcome } from '@/lib/chat-tool-outcome';
-import { CHECKING_CITATIONS, THINKING, WRITING, toolStatus, type ChatStatus } from '@/lib/chat-status';
+import { CHECKING_CITATIONS, THINKING, WRITING, toolStatus, type ChatStatus, type TurnUsage } from '@/lib/chat-status';
+import { usageMeter } from '@/lib/billing/credits';
 import { capabilities, type Capability } from '@/lib/capabilities/contracts';
 import { clockContext } from '@/lib/chat-clock';
 import { moduleResource } from '@/lib/lume-workspace';
@@ -265,6 +266,11 @@ export async function runChatTurn(turn: ChatTurn, writer: UIMessageStreamWriter,
         working = label;
         writer.write({ type: 'data-status', data: { label } satisfies ChatStatus, transient: true });
       };
+      // Pricing must never stop a turn: without it, the composer just shows the usage at the end.
+      const meter = await usageMeter(config.modelId, owner.userId).catch(error => { captureOperationalError(error, 'chat.usage'); return null; });
+      const publishUsage = (running: boolean, settled = false) => {
+        if (meter) writer.write({ type: 'data-usage', data: { calculated: meter.millicredits(stepUsages.map(callUsage), webSearches), exempt: meter.exempt, running, settled } satisfies TurnUsage, transient: true });
+      };
       writer.write({ type: 'start', messageId });
       writer.write({ type: 'data-scope', data: { label: turnScope.label, canvasHref: turnScope.canvasHref }, transient: true });
       writer.write({ type: 'text-start', id: partId });
@@ -346,11 +352,12 @@ export async function runChatTurn(turn: ChatTurn, writer: UIMessageStreamWriter,
 
         for await (const chunk of response.fullStream) {
           if (chunk.type === 'error') throw chunk.payload.error;
-          if (chunk.type === 'step-start') { trace.stepStarted(); continue; }
+          if (chunk.type === 'step-start') { trace.stepStarted(); publishUsage(true); continue; }
           if (chunk.type === 'step-finish') {
             trace.stepFinished({ reason: chunk.payload.stepResult.reason, usage: chunk.payload.output.usage, text: chunk.payload.output.text });
             stepUsages.push(chunk.payload.output.usage);
             lastStepReason = chunk.payload.stepResult.reason;
+            publishUsage(false);
             continue;
           }
           if (chunk.type === 'tool-call') {
@@ -427,6 +434,7 @@ export async function runChatTurn(turn: ChatTurn, writer: UIMessageStreamWriter,
         usage = await response.usage;
         await recordUsage(owner.officeId, owner.userId, config, config.task, 'completed', usage,
           { billingOrigin: context.billingOrigin, durationMs: performance.now() - started, calls: stepUsages, webSearchCalls: webSearches });
+        publishUsage(false, true);
         span.setAttributes({
           'gen_ai.usage.input_tokens': usage?.inputTokens ?? 0, 'gen_ai.usage.output_tokens': usage?.outputTokens ?? 0,
           'lume.tool_calls': budget.total, 'lume.guard.withheld': guard.withheld.size, 'lume.outcome': status,
@@ -454,6 +462,7 @@ export async function runChatTurn(turn: ChatTurn, writer: UIMessageStreamWriter,
         if (stepUsages.length) usage = totalUsage(stepUsages.map(callUsage));
         await recordUsage(owner.officeId, owner.userId, config, config.task, status, undefined,
           { billingOrigin: context.billingOrigin, durationMs: performance.now() - started, errorClass: aborted ? 'aborted' : errorClass(error), calls: stepUsages, webSearchCalls: webSearches });
+        publishUsage(false, true);
       } finally {
         for (const step of steps) if (step.state === 'running') {
           step.state = 'interrupted'; step.summary = 'A chamada terminou sem resultado confirmado.';
