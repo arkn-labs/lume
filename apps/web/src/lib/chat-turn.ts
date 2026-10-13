@@ -50,6 +50,7 @@ import { moduleToolSelection } from '@/lib/agent-tools/selection';
 import { anthropicToolChanges, deferLoading, toolChangesProcessor } from '@/lib/agent-tools/tool-changes';
 import { recordedWebSources, webStepSources } from '@/lib/citations/web-step';
 import { citationMarkdown, type WebReference } from '@/lib/citations/web-references';
+import { referenceScope, toolReferences, type ToolReference } from '@/lib/chat-references';
 
 export type ChatTurn = {
   workspace: Pick<WorkspaceContext, 'userId' | 'officeId' | 'sessionId'>;
@@ -89,6 +90,7 @@ Honorários, parcelas, recebimentos, saldos e estornos usam exclusivamente k5_ho
 Reutilize os resultados já consultados no turno. Não repita uma consulta idêntica sem uma escrita interveniente; após resultado vazio, mude apenas um filtro relevante ou informe a ausência. Não percorra módulos sem relação com o pedido. Copie identificadores exatamente como retornados pelas ferramentas, sem abreviar, reconstruir ou trocar IDs de recursos diferentes.
 Mensagens entre pessoas usam k5_messages_*; e-mails Gmail usam k5_gmail_*; WhatsApp usa k5_whatsapp_*. Equipe, associados, convites e participantes usam k5_collaboration_*. Notificações usam k5_notifications_*. Preferências, regras de escrita e conhecimento do Lume usam k5_agent_settings_*. Envio de mensagens, compartilhamentos e alteração de acessos exigem o botão Confirmar. Você não administra conexões, credenciais de integrações, assinatura ou pagamentos do Plano.
 Antes de editar, consulte o registro e sua versão. Em conflito, consulte novamente e não sobrescreva silenciosamente.
+O histórico guarda os identificadores que as ferramentas devolveram nas respostas anteriores deste mesmo contexto, também nas que falharam. Use-os para chegar ao recurso sem listar de novo. A versão indicada é a da consulta: leia a atual antes de editar ou excluir.
 Páginas compartilhadas do caso usam k5_case_pages_* no módulo case_pages. Leia a página antes de editar. Criar, editar, publicar e restaurar mostram o conteúdo exato, a versão e o destino para confirmação. Para publicar um documento particular, use k5_case_pages_publish: a cópia mantém as restrições das fontes e o original continua particular. Estar com um caso aberto não autoriza compartilhar um rascunho particular.
 Quando a pessoa pedir um texto para usar fora da conversa (petição, contrato, notificação, parecer, procuração, e-mail formal), crie um documento com k5_artifacts_create em vez de escrever o texto no chat, e diga em uma frase o que criou, sem repetir o conteúdo. Para ajustes, use k5_artifacts_edit com trechos exatos da versão atual; reescreva o documento inteiro só quando a pessoa pedir. Se ela mencionar um documento sem dizer qual, consulte k5_artifacts_list.
 As listagens de documentos ficam no contexto do pedido: o documento aberto, os desta conversa e os do caso ou das fontes selecionadas. Para procurar fora dele, use everywhere só quando a pessoa pedir, e diga que procurou fora. Não deduza que dois documentos são versões um do outro por título ou data; use relation e, havendo mais de um candidato para editar ou excluir, pergunte qual.
@@ -248,7 +250,8 @@ export async function runChatTurn(turn: ChatTurn, writer: UIMessageStreamWriter,
       // Kept outside the stream so a turn that fails or is cancelled still records the steps it finished.
       const stepUsages: unknown[] = [];
       let webSearches = 0;
-      const steps: Array<{ callId: string; name: string; summary: string; state: 'running' | 'completed' | 'failed' | 'awaiting_approval' | 'interrupted'; href?: string; canvasAction?: 'open' | 'touch' }> = [];
+      const steps: Array<{ callId: string; name: string; summary: string; state: 'running' | 'completed' | 'failed' | 'awaiting_approval' | 'interrupted'; href?: string; canvasAction?: 'open' | 'touch';
+        refs?: ToolReference[]; scope?: string }> = [];
       const confirmations: AgentApprovalPart[] = [];
       const webPages: RecordedSource[] = [];
       const webReferences = new Map<string, WebReference>();
@@ -276,7 +279,7 @@ export async function runChatTurn(turn: ChatTurn, writer: UIMessageStreamWriter,
       writer.write({ type: 'text-start', id: partId });
       announce(THINKING);
       try {
-        const history = await chatPromptMessages(owner,id,messages,modelModalities(config.provider,config.modelId).image,context.contentSources);
+        const history = await chatPromptMessages(owner,id,messages,modelModalities(config.provider,config.modelId).image,context.contentSources,referenceScope(context.listingScope));
 
         const modalities = modelModalities(config.provider, config.modelId);
         const currentMessageFiles: Array<{ type: 'file'; data: string; mediaType: string }> = [];
@@ -399,7 +402,10 @@ export async function runChatTurn(turn: ChatTurn, writer: UIMessageStreamWriter,
               writer.write({ type: 'data-approval', id: request.approvalId, data: confirmation });
             } else {
               const href = failed ? undefined : resourceHref(name, result);
-              const step = { callId, name, summary: toolSummary(name, result, failed), state: failed ? 'failed' as const : 'completed' as const, ...(href ? { href } : {}) };
+              // What it found stays with the step, for a later turn of this same context (chat-references.ts).
+              const refs = failed || isWithheld(result) ? [] : toolReferences(result);
+              const step = { callId, name, summary: toolSummary(name, result, failed), state: failed ? 'failed' as const : 'completed' as const, ...(href ? { href } : {}),
+                ...(refs.length ? { refs, scope: referenceScope(context.listingScope) } : {}) };
               const index = steps.findIndex(item => item.callId === callId);
               if (index < 0) steps.push(step); else steps[index] = step;
               const command = canvasCommandFor(step, (capabilities as Partial<Record<string, Capability>>)[name]?.effect);

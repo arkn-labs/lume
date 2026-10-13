@@ -170,4 +170,24 @@ identificadores. Por isso o "tente novamente" teve de listar tudo de novo.
 
 ### Feito
 
-Pendente.
+- `src/lib/chat-references.ts`: cada etapa concluída guarda, na própria parte `data-tool` da
+  resposta, as referências que a ferramenta devolveu (documentos do Lume, do Cofre, páginas e
+  casos): id, título e versão, nunca o conteúdo. São até 12 por etapa, sem repetição, e etapas de
+  turnos que falharam também guardam.
+- `chatPromptMessages` reapresenta essas referências ao modelo como dados, com a ressalva de que a
+  versão é a da consulta, só enquanto o contexto do turno for o mesmo (`referenceScope`: caso,
+  seleção e documento aberto). Em outro contexto, o histórico mostra só o resumo da etapa.
+- Perda de permissão: a resposta inteira sai do histórico quando a política de conteúdo dela deixa
+  de passar (verificação que já existia), e as referências saem junto. Exclusão ou alteração: o
+  modelo lê a versão atual antes de editar, e a edição com versão antiga é recusada. Nada de
+  conteúdo antigo é reaproveitado.
+- Instrução do agente: usar os identificadores do histórico para chegar ao recurso sem listar de
+  novo, e ler a versão atual antes de editar ou excluir.
+- Teste: `tests/chat-references.test.ts`. O "tente novamente" recebe o id e a versão que o turno
+  que falhou listou; em outro caso, ou sem contexto, recebe só o resumo.
+
+### Decisões
+
+- O plano original previa guardar as consultas no servidor com filtros e resultados e reinseri-las
+  no contexto. Guardar só as referências na mensagem resolve o critério de aceite sem um segundo
+  cache para invalidar: o conteúdo é sempre lido de novo, e a permissão segue a da mensagem.

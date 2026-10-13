@@ -8,6 +8,7 @@ import { resolveChatAttachments, type ChatAttachmentRow } from './chat-attachmen
 import { MAX_CHAT_PROMPT_TEXT } from './chat-attachment-contract';
 import { DOCX_MIME, docxImages } from './docx-images';
 import { objectStorage } from './storage';
+import { referenceLine, type ToolReference } from './chat-references';
 
 const IMAGE_BUDGET=30*1024*1024;
 const attachmentIds=(message:UIMessage)=>message.parts.flatMap(part=>part.type==='data-attachment' && part.data && typeof part.data==='object' && 'id' in part.data && typeof part.data.id==='string'?[part.data.id]:[]);
@@ -15,7 +16,8 @@ const attachmentIds=(message:UIMessage)=>message.parts.flatMap(part=>part.type==
 type TextPart={type:'text';text:string};
 type FilePart={type:'file';data:string;mediaType:string};
 type ImagePart={type:'image';image:string;mimeType:string};
-export async function chatPromptMessages(owner:Owner,conversationId:string,messages:UIMessage[],vision:boolean,policies?:ContentPolicy[]) {
+/** `referenceScope` is this turn's context (chat-references.ts): earlier steps found in it bring their references back. */
+export async function chatPromptMessages(owner:Owner,conversationId:string,messages:UIMessage[],vision:boolean,policies?:ContentPolicy[],referenceScope?:string) {
   const history:Array<{role:'user'|'assistant';content:string|Array<TextPart|FilePart|ImagePart>}>=[];
   const recent: UIMessage[] = [];
   const legacy = await readProvenance(owner, 'conversation', conversationId);
@@ -54,7 +56,12 @@ export async function chatPromptMessages(owner:Owner,conversationId:string,messa
   for(const message of recent) {
     const text=message.parts.flatMap(part=>{
       if(part.type==='text') return [part.text];
-      if(part.type==='data-tool') {const data=part.data as {summary?:string};return data?.summary?[`[ferramenta] ${data.summary}`]:[];}
+      if(part.type==='data-tool') {
+        // The message passed its policy check above, so whoever wrote it may still see what it found.
+        const data=part.data as {summary?:string;refs?:ToolReference[];scope?:string};
+        if(!data?.summary) return [];
+        return [`[ferramenta] ${data.summary}`,...(data.refs?.length&&referenceScope!==undefined&&data.scope===referenceScope?[referenceLine(data.refs)]:[])];
+      }
       if(part.type==='data-jurisprudence') {
         // The list lives outside the text; the model gets titles and links to discuss follow-ups.
         const data=part.data as {results?:Array<{title?:string;court?:string;url?:string}>};
