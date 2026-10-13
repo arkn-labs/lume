@@ -1,6 +1,6 @@
 # Pesquisa e leitura de julgados
 
-Receita derivada do código para validação futura. Nenhum cenário desta revisão foi executado. ID estável: `research-jurisprudence`.
+Receita e teste derivados do código. Registrar cada execução e sua evidência separadamente. ID estável: `research-jurisprudence`.
 
 ## Sub-features
 
@@ -8,6 +8,7 @@ Receita derivada do código para validação futura. Nenhum cenário desta revis
 - `research-jurisprudence-02`: Consulta ao acervo e a fontes oficiais distingue resultados vazios, pendentes e falha de fonte.
 - `research-jurisprudence-03`: Carregar mais resultados não repete nem perde itens.
 - `research-jurisprudence-04`: Leitor apresenta ementa/inteiro teor e original quando disponível, com fonte oficial.
+- `research-jurisprudence-05`: Documento salvo prepara questões, permite revisão humana e confirma uma pesquisa privada com histórico e cópia da versão fixa.
 
 ## How to get to it (user POV)
 
@@ -16,7 +17,9 @@ Receita derivada do código para validação futura. Nenhum cenário desta revis
 
 ## Driving it with e2e
 
-Nenhum e2e dedicado mapeado. `drive research-jurisprudence` retorna `NO_TESTS`; executar o roteiro manual pelo navegador ou adicionar teste em uma tarefa de implementação.
+Test: `apps/web/e2e/research-document.e2e.ts`
+
+O teste cria a peça pela API pública do editor e dirige preparação, revisão, confirmação, resultado, histórico e cópia pela UI em desktop e 390px. O corpus público sintético é pré-condição. O worker real usa transporte controlado na fronteira de IA; o teste não injeta os estados privados que pretende comprovar. Para o harness, passar `K5_E2E_ISOLATED_DATABASE=1` no banco descartável desta instância. Os cenários temáticos e externos abaixo continuam exigindo prova própria.
 
 Preconditions: instância isolada saudável segundo `doctor`, contas descartáveis e dados do cenário. Preparar os resultados de [authentication](./authentication.md). Dependências adicionais de cenários: `research-sources`, `document-worker`. Consultar [o catálogo e o escopo das dependências](../coverage/README.md); elas não bloqueiam automaticamente os cenários locais.
 
@@ -27,7 +30,7 @@ Preconditions: instância isolada saudável segundo `doctor`, contas descartáve
 
 ## Gotchas
 
-- Sem e2e dedicado localizado nesta revisão; executar a receita manual e registrar evidência por subitem.
+- O teste documental não comprova cobertura nacional, consultas a tribunais externos nem qualidade jurídica de modelos de produção.
 - Resultado verde de arquivo de teste não aprova automaticamente todos os subitens; separar mocks, preparação por API e fluxo real.
 - Origem da receita: [apps/web/src/components/jurisprudence-workspace.tsx](../../../../apps/web/src/components/jurisprudence-workspace.tsx), [apps/web/src/components/research-reader.tsx](../../../../apps/web/src/components/research-reader.tsx), [apps/web/src/lib/research/runtime.ts](../../../../apps/web/src/lib/research/runtime.ts).
 - [Grafo, estados e prompt para o agente](../coverage/README.md).

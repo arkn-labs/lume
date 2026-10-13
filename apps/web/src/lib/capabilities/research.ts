@@ -1,31 +1,10 @@
 import { z } from 'zod';
 import { foundDecision, MAX_DECISIONS, reliabilityLevels } from '@/lib/research/jurisprudence-score-contract';
 import { trademarkLogoAnalysis, trademarkSearchInput, trademarkSearchView, trademarkHistoryItem, trademarkDetail } from '@/lib/research/trademarks/contracts';
+import { searchFiltersSchema as filters,judgmentSummarySchema as judgment,researchPageSchema as page,researchHistorySchema as historyItem,researchSearchViewSchema as searchView,researchStartSchema,confirmResearchDocumentSchema,cancelResearchDocumentSchema,retryResearchDocumentSchema,researchCatalogSchema,documentSourceSchema } from '@/lib/research/contracts';
 
 const identifier = z.string().min(1).max(128);
-const filters = z.object({
-  court: z.string().trim().max(40).optional(),
-  fromDate: z.iso.date().optional(),
-  toDate: z.iso.date().optional(),
-}).default({});
 const materialStatus = z.enum(['pending', 'fetching', 'processing', 'ready', 'unavailable', 'failed', 'restricted']);
-const judgment = z.object({
-  id: z.string(), installationId: z.string(), sourceJudgmentId: z.string(),
-  tribunal: z.string(), courtUnit: z.string().nullable(), caseNumber: z.string().nullable(),
-  title: z.string(), decisionDate: z.string().nullable(), sourceUrl: z.string().nullable(),
-  sourceStatus: z.enum(['candidate', 'active', 'unavailable', 'restricted']),
-  ementa: z.string().nullable(), ementaVersionId: z.string().nullable(),
-  fullTextStatus: materialStatus, fullTextVersionId: z.string().nullable(),
-});
-const result = judgment.extend({ resultId: z.string(), position: z.number(), origin: z.enum(['local', 'source']) });
-const progress = z.object({ ready: z.number(), pending: z.number(), unavailable: z.number(), failed: z.number(), cancelled: z.number() });
-const page = z.object({
-  id: z.string(), pageNumber: z.number(), status: z.enum(['queued', 'running', 'completed', 'partial', 'failed']),
-  results: z.array(result), nextCursor: z.string().nullable(), totalReported: z.number().nullable(),
-  progress, sourceError: z.string().nullable(),
-});
-const historyItem = z.object({ id: z.string(), theme: z.string(), filters, status: z.string(), createdAt: z.string(), pageCount: z.number() });
-const searchView = historyItem.extend({ includeSources: z.boolean(), pages: z.array(page) });
 const detail = judgment.extend({
   className: z.string().nullable(), rapporteur: z.string().nullable(), metadataRevision: z.number(),
   sourceUpdatedAt: z.string().nullable(), collectedAt: z.string(),
@@ -55,6 +34,11 @@ const webSearchView = webSearchItem.extend({
 });
 
 export const researchCapabilities = {
+  k5_research_filter_catalog:{module:'research',effect:'read',publish:['agent','webmcp'],description:'Lista os tribunais, tipos e fontes aptos do acervo admitido. Contagens não representam cobertura nacional.',input:z.object({}),output:researchCatalogSchema},
+  k5_research_document_options:{module:'research',contentResult:'owned',effect:'read',publish:['agent','webmcp'],description:'Lista peças PDF/DOCX autorizadas no Cofre e documentos salvos no editor, com versão e referências disponíveis. Não concede acesso por ID.',input:z.object({query:z.string().trim().max(180).default('')}),output:z.object({documents:z.array(z.object({source:documentSourceSchema,title:z.string(),status:z.string(),references:z.array(z.string())}))})},
+  k5_research_confirm_document_queries:{module:'research',idempotency:'domain',contentResult:'owned',effect:'write',publish:['agent','webmcp'],description:'Confirma a revisão exibida e busca com estas questões numa única ação. Preserva o resultado anterior. Tese exige consulta de contraponto ou distinção.',input:confirmResearchDocumentSchema,output:z.object({search:searchView})},
+  k5_research_cancel_document:{module:'research',idempotency:'domain',contentResult:'owned',effect:'write',publish:['agent','webmcp'],description:'Cancela a própria recomendação documental. Não cancela extração compartilhada do Cofre nem obtenções de outra pessoa.',input:cancelResearchDocumentSchema,output:z.object({search:searchView})},
+  k5_research_retry_document:{module:'research',idempotency:'domain',contentResult:'owned',effect:'write',publish:['agent','webmcp'],description:'Cria uma tentativa explícita com a sessão e acessos atuais. Após despacho incerto, a tentativa anterior pode ter consumido IA e gerar novamente pode consumir créditos.',input:retryResearchDocumentSchema,output:z.object({search:searchView})},
   k5_research_analyze_trademark_logo: { untrustedResult: true,
     module:'research',effect:'read',publish:['agent','webmcp'],
     description:'Analisa uma imagem de logotipo enviada na Pesquisa (kind upload, uploadId), no Cofre (kind document, documentId) ou anexada à conversa atual (kind attachment, attachmentId). Sugere códigos de Viena validados no catálogo e explica os elementos visuais. A sugestão não é classificação oficial nem prova de conflito e não executa uma pesquisa de marcas. Para pesquisar a imagem no Brand DB, use start_trademark_search com query.kind=logo e o uploadId de uma imagem enviada na Pesquisa; attachmentId e documentId não são uploadId.',
@@ -129,7 +113,7 @@ export const researchCapabilities = {
   k5_research_get_judgment: {
     module: 'research', contentResult: 'owned', effect: 'read',
     description: 'Lê um julgado público do acervo, seus materiais, versões e origem oficial. Material ausente fica indicado como ausente.',
-    input: z.object({ judgmentId: identifier }), output: z.object({ judgment: detail }),
+    input: z.object({ judgmentId: identifier,searchId:identifier.optional(),versionId:identifier.optional() }), output: z.object({ judgment: detail }),
     publish: ['agent', 'webmcp'],
   },
   k5_research_list_history: {
@@ -140,15 +124,17 @@ export const researchCapabilities = {
   k5_research_get_search: {
     module: 'research', contentResult: 'owned', effect: 'read', publish: ['agent', 'webmcp'],
     description: 'Lê uma pesquisa e seu progresso sem consultar fontes externas.',
-    input: z.object({ searchId: identifier }), output: z.object({ search: searchView }),
+    input: z.object({ searchId: identifier,revision:z.number().int().nonnegative().optional() }), output: z.object({ search: searchView }),
   },
   k5_research_start_search: {
+    idempotency:'domain',
     module: 'research', contentResult: 'owned', effect: 'write', publish: ['agent', 'webmcp'],
-    description: 'Inicia pesquisa por tema no acervo e, quando solicitado, nas fontes habilitadas.',
-    input: z.object({ theme: z.string().trim().min(2).max(300), filters, includeSources: z.boolean().default(false), refreshSources: z.boolean().optional(), idempotencyKey, approvalId: z.uuid().optional() }),
+    description: 'Inicia pesquisa por tema, identificador exato ou documento autorizado. Tema e número consultam diretamente o acervo. Documento fixa a versão, prepara questões para revisão e cria um único histórico pessoal. Não há cobertura nacional presumida.',
+    input: researchStartSchema,
     output: z.object({ search: searchView }),
   },
   k5_research_request_page: {
+    idempotency:'domain',
     module: 'research', contentResult: 'owned', effect: 'write', publish: ['agent', 'webmcp'],
     description: 'Solicita uma página adicional de uma pesquisa já criada.',
     input: z.object({ searchId: identifier, cursor: z.string().max(200).optional(), idempotencyKey, approvalId: z.uuid().optional() }),

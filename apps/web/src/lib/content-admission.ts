@@ -53,7 +53,8 @@ export function contentAdmission(context: WorkspaceContext, input: unknown, poli
 }
 
 /** One latch per invocation, shared by first dispatch, retries and schema repair requests. */
-export function admissionTransport(admission: ContentAdmission, downstream: typeof fetch = globalThis.fetch) {
+export function admissionTransport(admission: ContentAdmission, downstream: typeof fetch = globalThis.fetch,
+  options: {dispatchOnce?:boolean;onDispatch?:(wireDigest:string)=>Promise<void>} = {}) {
   let denied = false;
   let denial: unknown;
   let attempted = false;
@@ -73,7 +74,9 @@ export function admissionTransport(admission: ContentAdmission, downstream: type
     if (body !== null && typeof body !== 'string' && !(body instanceof Uint8Array)) throw new Error('Unsupported protected wire body.');
     const wireDigest = createHash('sha256').update(body ?? '').digest('hex');
     await admit(init?.signal ?? (input instanceof Request ? input.signal : undefined) ?? undefined);
+    if(options.dispatchOnce && attempted) throw new CapabilityError('CONFLICT','Esta tentativa já foi enviada. Uma nova chamada exige repetição explícita.');
     attempted = true;
+    await options.onDispatch?.(wireDigest);
     wireDigests.push(wireDigest);
     const response = await downstream(input, { ...init, redirect: 'manual' });
     if (response.type === 'opaqueredirect' || response.status >= 300 && response.status < 400) {

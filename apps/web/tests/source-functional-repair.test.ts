@@ -112,7 +112,11 @@ test('catalog result returning to the real agent tool denies permission_ai while
   const tool=agentTools({...f.context,invocation:'agent'}).k5_research_get_judgment;
   await assert.rejects(async()=>tool.execute!({judgmentId:material.judgmentId},{observe:noopObserve}),{code:'NOT_FOUND'});
   await assert.rejects(runCapability({...f.context,invocation:'webmcp'},'k5_research_get_judgment',{judgmentId:material.judgmentId}),{code:'NOT_FOUND'});
-  await assert.rejects(runCapability({...f.context,invocation:'agent'},'k5_research_get_search',{searchId:search.id}),{code:'NOT_FOUND'});
+  const projected = await runCapability({...f.context,invocation:'agent'},'k5_research_get_search',{searchId:search.id}) as {search: Awaited<ReturnType<typeof getResearchSearch>>};
+  const results = projected.search.pages.flatMap(page => page.results);
+  assert.equal(results.length, 1);
+  assert.equal(results[0].availability?.kind, 'restricted');
+  assert.doesNotMatch(JSON.stringify(results), /CATALOG_PRIVATE_BYTES/);
   await assert.rejects(runCapability({...f.context,invocation:'webmcp'},'k5_research_search_corpus',{theme:'CATALOG_PRIVATE_BYTES',filters:{}}),{code:'NOT_FOUND'});
 });
 

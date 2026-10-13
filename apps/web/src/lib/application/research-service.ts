@@ -9,16 +9,21 @@ import { searchInputSchema, ResearchError, type CorpusPage, type CorpusQuery, ty
   type WebSearchMode, type WebSearchResult, type WebSearchView } from '@/lib/research/contracts';
 import { exaApiKey, exaSearch, type WebPage } from '@/lib/agent-web-search';
 import { canUseResearchSource, supportsDirectResearchMaterial } from '@/lib/research/policy';
-import { findResearchJudgment, findResearchMaterialVersion, RESEARCH_PAGE_SIZE, searchCorpus,
+import { findResearchJudgment, findResearchMaterialVersion, RESEARCH_PAGE_SIZE, searchCorpus,materialPolicy,
   toJudgmentSummary } from '@/lib/research/retrieval';
 import { cancelPendingResearchDownloads, enqueueResearchJob } from '@/lib/research/jobs';
 import { assertResearchStorageRuntime, assertResearchWritableRuntime } from '@/lib/research/runtime';
 import { rerankResearchResults } from '@/lib/typesafe/research-rerank';
 import type { DecisionTransport } from '@/lib/typesafe/client';
-import { privateGenerationPolicy, uncertainPolicy, assertPolicyAccess, parsePolicy, policyUnavailable, combinePolicy } from '@/lib/content-policy';
+import { privateGenerationPolicy, uncertainPolicy, assertPolicyAccess, parsePolicy, policyUnavailable, combinePolicy,personPolicy } from '@/lib/content-policy';
 import { contentResult, mapContentResult } from '@/lib/content-result';
 import { contentAdmission, admissionTransport } from '@/lib/content-admission';
 import { exposedPolicies } from '@/lib/content-policy';
+import { startResearchInputSchema,criteriaFilters,resolveResearchCriteria,resultCitationSnapshotSchema,researchCatalogSchema,resolvedCriteriaSchema,requestedPeriodSchema } from '@/lib/research/contracts';
+import { z } from 'zod';
+import { payloadDigest } from '@/lib/content-result';
+import { projectResearchSnapshot,unavailableResearchResult } from '@/lib/research/citation';
+import { startResearchDocument,getResearchDocument,documentResearchHistory,requestResearchDocumentPage } from './research-document-service';
 import { CapabilityError } from '@/lib/capabilities/errors';
 
 /** An agent writes only with the approval runCapability consumed before calling here; the interface needs none. */
@@ -36,7 +41,7 @@ async function authorize(context: WorkspaceContext, write = false, approvalId?: 
 }
 
 type SearchRow = { id: string; office_id: string; user_id: string; theme: string; filters_json: string;
-  include_sources: number; status: string; created_at: string;content_policy:unknown };
+  include_sources: number; status: string; created_at: string;content_policy:unknown;kind:'topic'|'identifier'|'document';canonical_request:unknown };
 type PageRow = { id: string; page_number: number; source_cursor: string | null; next_cursor: string | null;
   status: SearchPage['status']; total_reported: number | null; source_error: string | null };
 type ResultRow = {
@@ -46,6 +51,7 @@ type ResultRow = {
   status: string; ementa: string | null; ementa_version_id: string | null; ementa_sha256: string | null;
   full_text_status: string | null; full_text_version_id: string | null; permission_documents: string;
   source_kind: string; source_court_code: string; metadata_revision: number;
+  snapshot:unknown;
 };
 
 async function findSearch(context: WorkspaceContext, searchId: string): Promise<SearchRow> {
@@ -57,7 +63,7 @@ async function findSearch(context: WorkspaceContext, searchId: string): Promise<
 }
 
 async function pageView(context: WorkspaceContext, page: PageRow, search: SearchRow): Promise<SearchPage> {
-  const rows = await database.prepare(`SELECT r.id,r.position,r.origin,j.id AS id_judgment,j.installation_id,
+  const rows = await database.prepare(`SELECT r.id,r.position,r.origin,r.snapshot,j.id AS id_judgment,j.installation_id,
     j.source_judgment_id,j.tribunal,j.court_unit,j.case_number,j.title,j.decision_date,j.source_url,j.status,j.metadata_revision,
     ev.text_content AS ementa,ev.id AS ementa_version_id,ev.sha256 AS ementa_sha256,fm.status AS full_text_status,
     fm.current_version_id AS full_text_version_id,i.permission_documents,
@@ -68,13 +74,18 @@ async function pageView(context: WorkspaceContext, page: PageRow, search: Search
     LEFT JOIN research_material_version ev ON ev.id=em.current_version_id AND ev.published_at IS NOT NULL
     LEFT JOIN research_material fm ON fm.judgment_id=j.id AND fm.kind='full_text'
     WHERE r.page_id=? AND r.search_id IN (SELECT id FROM research_search WHERE office_id=? AND user_id=?)
-      AND j.status='active' AND i.enabled=1 AND i.auth_kind='none' AND i.permission_query='permitido'
-      AND i.permission_cache='permitido' AND i.permission_redistribution='permitido'
     ORDER BY r.position LIMIT ?`).all<ResultRow>(page.id,context.officeId,context.userId,RESEARCH_PAGE_SIZE);
-  const results: ResearchResult[] = rows.map(row => {
+  const results: ResearchResult[] = [];
+  for(const row of rows) {
+    const pinned=row.snapshot?resultCitationSnapshotSchema.parse(row.snapshot):null;
+    const identity={id:row.id_judgment,resultId:row.id,position:row.position,origin:row.origin};
+    const source=await findInstallation(row.installation_id);
+    if(row.status!=='active'||!source||!canUseResearchSource(source,'local_read')||pinned?.materialVersionId&&!await findResearchMaterialVersion(pinned.materialVersionId)){results.push(contentResult(unavailableResearchResult(identity,'unavailable'),[]));continue;}
+    if(context.invocation&&!canUseResearchSource(source,'send_to_ai')){results.push(contentResult(unavailableResearchResult(identity,'restricted'),[]));continue;}
     const summary = toJudgmentSummary({ ...row, id: row.id_judgment });
-    return mapContentResult({ ...summary, resultId: row.id, position: row.position, origin: row.origin }, summary);
-  });
+    const value=pinned?projectResearchSnapshot(summary,pinned):{...summary,snapshot:undefined};
+    results.push(pinned?contentResult({...value,resultId:row.id,position:row.position,origin:row.origin},[{...personPolicy('',JSON.stringify(pinned)),guards:[{kind:'research-judgment',id:row.id_judgment}]},...pinned.materialVersionId?[materialPolicy(pinned.materialVersionId,pinned.materialDigest??'',pinned.ementa??'')]:[]]):mapContentResult({ ...value, resultId: row.id, position: row.position, origin: row.origin }, summary));
+  }
   const progress: SearchProgress = { ready: 0, pending: 0, unavailable: 0, failed: 0, cancelled: 0 };
   const materialJobs = await database.prepare(`SELECT m.judgment_id,j.status FROM research_job j
     JOIN research_material m ON m.id=j.material_id WHERE j.page_id=? AND j.kind='fetch_material'
@@ -99,7 +110,7 @@ async function pageView(context: WorkspaceContext, page: PageRow, search: Search
   const status = active?.count ? (page.status === 'queued' ? 'queued' : 'running')
     : page.status === 'queued' || page.status === 'running' ? terminalFailed ? 'partial' : 'completed' : page.status;
   return mapContentResult({ id: page.id, pageNumber: page.page_number, status, results, nextCursor: page.next_cursor,
-    totalReported: page.total_reported, sourceError: page.source_error, progress }, contentResult({},[search.content_policy ? parsePolicy(search.content_policy) : uncertainPolicy(context.userId)]), ...results);
+    totalReported: search.include_sources?null:page.total_reported, sourceError: page.source_error??(search.include_sources?'Cobertura externa limitada às páginas recebidas. Filtros verificados por página não estabelecem total filtrado ou ordem global.':null), progress }, contentResult({},[search.content_policy ? parsePolicy(search.content_policy) : uncertainPolicy(context.userId)]), ...results);
 }
 
 /** A search's state comes from its jobs and pages; research_search.status stays at its default. */
@@ -115,8 +126,9 @@ async function loadSearch(context: WorkspaceContext, search: SearchRow): Promise
   const jobs = await database.prepare(`SELECT status FROM research_job WHERE search_id=? AND office_id=? AND user_id=?`)
     .all<{ status: string }>(search.id,context.officeId,context.userId);
   const status = searchStatus(jobs,pages);
-  return mapContentResult({ id: search.id, theme: search.theme, filters: JSON.parse(search.filters_json), status,
-    createdAt: search.created_at, pageCount: pages.length, pages, includeSources: search.include_sources === 1 }, contentResult({},[search.content_policy ? parsePolicy(search.content_policy) : uncertainPolicy(context.userId)]), ...pages);
+  const canonical=z.object({criteria:z.object({period:requestedPeriodSchema}),resolvedCriteria:resolvedCriteriaSchema}).safeParse(search.canonical_request);
+  return mapContentResult({ id: search.id,kind:search.kind, theme: search.theme, filters: JSON.parse(search.filters_json), status,
+    createdAt: search.created_at, pageCount: pages.length, pages, includeSources: search.include_sources === 1,...canonical.success?{criteria:canonical.data.resolvedCriteria,requestedPeriod:canonical.data.criteria.period}:{} }, contentResult({},[search.content_policy ? parsePolicy(search.content_policy) : uncertainPolicy(context.userId)]), ...pages);
 }
 
 async function addLocalPage(context: WorkspaceContext, search: SearchRow, pageNumber: number,
@@ -129,7 +141,8 @@ async function addLocalPage(context: WorkspaceContext, search: SearchRow, pageNu
     excludeSearchId: search.id,candidateLimit:30 });
   let selected=local.results;
   const sourceRefs=await Promise.all([...new Set(local.results.map((item)=>item.installationId))].map(findInstallation));
-  if (selected.length && sourceRefs.every((item)=>item && canUseResearchSource(item,'send_to_ai'))) {
+  const filters=JSON.parse(search.filters_json) as import('@/lib/research/contracts').SearchFilters;
+  if (search.kind==='topic'&&filters.order!=='judgment_date'&&selected.length && sourceRefs.every((item)=>item && canUseResearchSource(item,'send_to_ai'))) {
     try {
       const candidates=selected.map((item)=>({id:item.id,text:item.ementa ?? item.title,
         versionFingerprint:item.ementaVersionId ?? item.fullTextVersionId ?? item.sourceJudgmentId,item}));
@@ -143,14 +156,14 @@ async function addLocalPage(context: WorkspaceContext, search: SearchRow, pageNu
   const pageId = `${digest.slice(0,8)}-${digest.slice(8,12)}-${digest.slice(12,16)}-${digest.slice(16,20)}-${digest.slice(20,32)}`;
   const requestedSourcePage = search.include_sources && externalPage !== null ? String(externalPage) : null;
   const sources = requestedSourcePage !== null ? (await listInstallations({ purpose: 'jurisprudence', enabledOnly: true }))
-    .filter((source) => canUseResearchSource(source,'search_source') && (!JSON.parse(search.filters_json).court || JSON.parse(search.filters_json).court===source.courtCode)) : [];
+    .filter((source) => canUseResearchSource(source,'search_source') && (!filters.court || filters.court===source.courtCode)&&(!filters.courts||filters.courts.includes(source.courtCode))&&(!filters.installations||filters.installations.includes(source.id))) : [];
   const external = sources.filter((source) => source.kind==='jurisprudence_api' && source.courtCode==='TJDFT');
   const sourceUnavailable = requestedSourcePage !== null && external.length===0;
   const sourcePage = external.length ? requestedSourcePage : null;
   const hasLocalMore=local.total>selected.length;
   const nextCursor = hasLocalMore || sourcePage !== null
     ? Buffer.from(JSON.stringify({ searchId:search.id,afterPage:pageNumber,local: hasLocalMore ? 'more' : null,
-      source: sourcePage !== null ? externalPage! + 1 : null })).toString('base64url')
+      source: sourcePage !== null ? externalPage! + 1 : null,binding:createHash('sha256').update(search.filters_json).digest('hex') })).toString('base64url')
     : null;
   const statements = [database.prepare(`INSERT INTO research_search_page
     (id,search_id,page_number,source_cursor,request_cursor,next_cursor,status,source_error) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING`)
@@ -159,8 +172,8 @@ async function addLocalPage(context: WorkspaceContext, search: SearchRow, pageNu
   for (let position=0; position<selected.length; position++) {
     const result = selected[position];
     statements.push(database.prepare(`INSERT INTO research_search_result
-      (id,search_id,page_id,judgment_id,position,origin,version_seen_id) VALUES(?,?,?,?,?,'local',?) ON CONFLICT DO NOTHING`)
-      .bind(randomUUID(),search.id,pageId,result.id,position,result.ementaVersionId));
+      (id,search_id,page_id,judgment_id,position,origin,version_seen_id,snapshot) VALUES(?,?,?,?,?,'local',?,?::jsonb) ON CONFLICT DO NOTHING`)
+      .bind(randomUUID(),search.id,pageId,result.id,position,result.ementaVersionId,JSON.stringify(result.snapshot??null)));
     if (result.fullTextStatus === 'pending') {
       const material = await database.prepare(`SELECT m.id,m.status,j.installation_id FROM research_material m
         JOIN research_judgment j ON j.id=m.judgment_id WHERE m.judgment_id=? AND m.kind='full_text'`)
@@ -207,7 +220,30 @@ export async function startResearchSearch(context: WorkspaceContext, input: Sear
   options: {rerankSend?:DecisionTransport} = {}): Promise<ResearchSearchView> {
   await assertResearchWritableRuntime();
   await authorize(context,true,input.approvalId);
-  const parsed = searchInputSchema.parse(input);
+  let canonical:unknown=null,kind:'topic'|'identifier'='topic';
+  let directInput=input;
+  if('kind' in input) {
+    const value=startResearchInputSchema.parse(input);
+    if(value.kind==='document')return startResearchDocument(context,value);
+    const pinned=await database.prepare('SELECT * FROM research_search WHERE office_id=? AND user_id=? AND idempotency_key=?').get<SearchRow>(context.officeId,context.userId,value.idempotencyKey);
+    if(pinned) {
+      const previous=startResearchInputSchema.safeParse(pinned.canonical_request);
+      if(!previous.success||payloadDigest(previous.data)!==payloadDigest(value))throw new ResearchError('conflict','Esta chave já pertence a outro pedido.');
+      const first=await database.prepare('SELECT 1 FROM research_search_page WHERE search_id=? LIMIT 1').get(pinned.id);if(!first)await addLocalPage(context,pinned,0,pinned.include_sources?0:null,null,options);
+      return loadSearch(context,pinned);
+    }
+    const criteria=resolveResearchCriteria(value.criteria);
+    kind=value.kind;canonical={...value,resolvedCriteria:criteria,schemaVersion:2};
+    directInput={theme:value.kind==='topic'?value.query:value.identifier.value,filters:{...criteriaFilters(criteria),...(value.kind==='identifier'?{identifier:value.identifier}:{})},includeSources:value.sources.kind==='official',idempotencyKey:value.idempotencyKey};
+    if(value.sources.kind==='official') {
+      if(value.kind==='identifier'||value.criteria.decisionTypes.kind==='selected'||value.criteria.order==='judgment_date'||value.criteria.tribunals.kind==='selected'&&value.criteria.tribunals.values.length>1)
+        throw new ResearchError('unsupported','A fonte externa não aplica estes critérios ao conjunto completo. Use o acervo local.');
+      const installations=value.criteria.installations.kind==='selected'?value.sources.installations.filter(id=>value.criteria.installations.kind==='selected'&&value.criteria.installations.values.includes(id)):value.sources.installations;
+      if(!installations.length)throw new ResearchError('invalid_input','As fontes escolhidas não correspondem ao filtro de fonte.');
+      directInput.filters={...directInput.filters,installations};
+    }
+  }
+  const parsed = searchInputSchema.parse(directInput);
   if (parsed.refreshSources && !parsed.includeSources) throw new ResearchError('invalid_input','Atualizar fontes exige consulta externa.');
   const filters = JSON.stringify(parsed.filters);
   const policy=await privateGenerationPolicy(context);
@@ -215,8 +251,8 @@ export async function startResearchSearch(context: WorkspaceContext, input: Sear
     const existing = await database.prepare(`SELECT * FROM research_search WHERE office_id=? AND user_id=? AND idempotency_key=?`)
       .get<SearchRow>(context.officeId,context.userId,parsed.idempotencyKey);
     if (existing) {
-      if (existing.theme !== parsed.theme || existing.filters_json !== filters || existing.include_sources !== (parsed.includeSources?1:0)) {
-        throw new ResearchError('invalid_input','Chave de repetição usada com outra pesquisa.');
+      if (existing.kind!==kind||existing.theme !== parsed.theme || existing.filters_json !== filters || existing.include_sources !== (parsed.includeSources?1:0)) {
+        throw new ResearchError('conflict','Chave de repetição usada com outra pesquisa.');
       }
       const first=await database.prepare('SELECT 1 FROM research_search_page WHERE search_id=? LIMIT 1').get(existing.id);
       if (!first) await addLocalPage(context,existing,0,existing.include_sources?0:null,null,options);
@@ -225,8 +261,8 @@ export async function startResearchSearch(context: WorkspaceContext, input: Sear
   }
   if (!parsed.refreshSources) {
     const recent = await database.prepare(`SELECT * FROM research_search WHERE office_id=? AND user_id=? AND theme=?
-      AND filters_json=? AND include_sources=? AND created_at>=(CURRENT_TIMESTAMP - INTERVAL '15 minutes') ORDER BY created_at DESC LIMIT 1`)
-      .get<SearchRow>(context.officeId,context.userId,parsed.theme,filters,parsed.includeSources?1:0);
+      AND kind=? AND filters_json=? AND include_sources=? AND created_at>=(CURRENT_TIMESTAMP - INTERVAL '15 minutes') ORDER BY created_at DESC LIMIT 1`)
+      .get<SearchRow>(context.officeId,context.userId,parsed.theme,kind,filters,parsed.includeSources?1:0);
     if (recent) {
       const first=await database.prepare('SELECT 1 FROM research_search_page WHERE search_id=? LIMIT 1').get(recent.id);
       if (!first) await addLocalPage(context,recent,0,recent.include_sources?0:null,null,options);
@@ -235,15 +271,15 @@ export async function startResearchSearch(context: WorkspaceContext, input: Sear
   }
   const id = randomUUID();
   await database.prepare(`INSERT INTO research_search
-    (id,office_id,user_id,theme,filters_json,include_sources,idempotency_key,content_policy) VALUES(?,?,?,?,?,?,?,?::jsonb)
+    (id,office_id,user_id,theme,filters_json,include_sources,idempotency_key,content_policy,kind,schema_version,canonical_request) VALUES(?,?,?,?,?,?,?,?::jsonb,?,2,?::jsonb)
     ON CONFLICT DO NOTHING`)
-    .run(id,context.officeId,context.userId,parsed.theme,filters,parsed.includeSources?1:0,parsed.idempotencyKey ?? null,JSON.stringify(policy));
+    .run(id,context.officeId,context.userId,parsed.theme,filters,parsed.includeSources?1:0,parsed.idempotencyKey ?? null,JSON.stringify(policy),kind,JSON.stringify(canonical));
   const actual = parsed.idempotencyKey ? await database.prepare(`SELECT id FROM research_search
     WHERE office_id=? AND user_id=? AND idempotency_key=?`).get<{id:string}>(context.officeId,context.userId,parsed.idempotencyKey) : null;
   const search = await findSearch(context,actual?.id ?? id);
   if (search.id !== id) {
-    if (search.theme !== parsed.theme || search.filters_json !== filters || search.include_sources !== (parsed.includeSources?1:0)) {
-      throw new ResearchError('invalid_input','Chave de repetição usada com outra pesquisa.');
+    if (search.kind!==kind||search.theme !== parsed.theme || search.filters_json !== filters || search.include_sources !== (parsed.includeSources?1:0)) {
+      throw new ResearchError('conflict','Chave de repetição usada com outra pesquisa.');
     }
     const first=await database.prepare('SELECT 1 FROM research_search_page WHERE search_id=? LIMIT 1').get(search.id);
     if (!first) await addLocalPage(context,search,0,search.include_sources?0:null,null,options);
@@ -257,6 +293,8 @@ export async function requestResearchPage(context: WorkspaceContext, searchId: s
   options: {rerankSend?:DecisionTransport;approvalId?:string} = {}): Promise<SearchPage> {
   await assertResearchWritableRuntime();
   await authorize(context,true,options.approvalId);
+  const document=await database.prepare("SELECT 1 FROM research_search WHERE id=? AND kind='document' AND office_id=? AND user_id=?").get(searchId,context.officeId,context.userId);
+  if(document)return requestResearchDocumentPage(context,searchId,cursor);
   const search = await findSearch(context,searchId);
   if (cursor) {
     const replay=await database.prepare(`SELECT * FROM research_search_page WHERE search_id=? AND request_cursor=?`)
@@ -269,10 +307,10 @@ export async function requestResearchPage(context: WorkspaceContext, searchId: s
   const token = cursor;
   if (!token) return pageView(context,pages,search);
   if (cursor !== pages.next_cursor) throw new ResearchError('invalid_input','Cursor fora de sequência.');
-  let decoded: { searchId?:string;afterPage?:number;local?: string | null; source?: number | null };
+  let decoded: { searchId?:string;afterPage?:number;local?: string | null; source?: number | null;binding?:string };
   try { decoded = JSON.parse(Buffer.from(token,'base64url').toString('utf8')); }
   catch { throw new ResearchError('invalid_input','Cursor inválido.'); }
-  if (decoded.searchId!==search.id || decoded.afterPage!==pages.page_number ||
+  if (decoded.searchId!==search.id || decoded.binding!==createHash('sha256').update(search.filters_json).digest('hex')||decoded.afterPage!==pages.page_number ||
       (decoded.source !== null && decoded.source !== undefined && decoded.source !== pages.page_number+1)) {
     throw new ResearchError('invalid_input','Cursor inválido.');
   }
@@ -280,15 +318,17 @@ export async function requestResearchPage(context: WorkspaceContext, searchId: s
   return pageView(context,next,search);
 }
 
-export async function getResearchSearch(context: WorkspaceContext, searchId: string): Promise<ResearchSearchView> {
+export async function getResearchSearch(context: WorkspaceContext, searchId: string,options:{revision?:number}={}): Promise<ResearchSearchView> {
   await authorize(context);
+  const document=await database.prepare("SELECT 1 FROM research_search WHERE id=? AND kind='document' AND office_id=? AND user_id=?").get(searchId,context.officeId,context.userId);
+  if(document)return getResearchDocument(context,searchId,options);
   return loadSearch(context,await findSearch(context,searchId));
 }
 export async function listResearchHistory(context: WorkspaceContext): Promise<SearchHistoryItem[]> {
   await authorize(context);
   const rows = await database.prepare(`SELECT s.id,s.theme,s.filters_json,s.created_at,s.content_policy,COUNT(p.id) AS pages
     FROM research_search s LEFT JOIN research_search_page p ON p.search_id=s.id
-    WHERE s.office_id=? AND s.user_id=? GROUP BY s.id ORDER BY s.created_at DESC,s.id DESC LIMIT 100`)
+    WHERE s.office_id=? AND s.user_id=? AND s.kind<>'document' GROUP BY s.id ORDER BY s.created_at DESC,s.id DESC LIMIT 100`)
     .all<{ id:string;theme:string;filters_json:string;created_at:string;pages:number;content_policy:unknown }>(context.officeId,context.userId);
   const ids=rows.map((row)=>row.id);
   const jobs=await database.prepare(`SELECT search_id,status FROM research_job WHERE office_id=? AND user_id=? AND search_id=ANY(?::text[])`)
@@ -302,7 +342,19 @@ export async function listResearchHistory(context: WorkspaceContext): Promise<Se
     const status=searchStatus(jobs.filter((job)=>job.search_id===row.id),pages.filter((page)=>page.search_id===row.id));
     visible.push(contentResult({id:row.id,theme:row.theme,filters:JSON.parse(row.filters_json),status,createdAt:row.created_at,pageCount:row.pages},[policy]));
   }
+  visible.push(...await documentResearchHistory(context));
+  visible.sort((a,b)=>b.createdAt.localeCompare(a.createdAt)||b.id.localeCompare(a.id));
   return mapContentResult(visible,...visible);
+}
+
+export async function getResearchFilterCatalog(context:WorkspaceContext) {
+  await authorize(context);
+  const rows=await database.prepare(`SELECT i.id,i.court_code AS tribunal,i.court_name AS name,i.kind,COUNT(j.id) AS materials,MAX(j.collected_at) AS last_collected_at
+    FROM judicial_source_installation i LEFT JOIN research_judgment j ON j.installation_id=i.id AND j.status='active'
+    WHERE i.purpose='jurisprudence' AND i.auth_kind='none' AND i.enabled=1 AND i.discovery_status<>'suspended' AND i.permission_query='permitido' AND i.permission_cache='permitido' AND i.permission_redistribution='permitido'
+    GROUP BY i.id ORDER BY i.court_code,i.id`).all<{id:string;tribunal:string;name:string;kind:string;materials:number;last_collected_at:string|null}>();
+  const types=await database.prepare(`SELECT DISTINCT COALESCE(j.decision_type,'unknown') AS type FROM research_judgment j WHERE j.installation_id=ANY(?::text[]) AND j.status='active' ORDER BY type`).all<{type:string}>(rows.map(row=>row.id));
+  return researchCatalogSchema.parse({tribunals:[...new Set(rows.map(row=>row.tribunal))],decisionTypes:types.map(row=>row.type),installations:rows.map(row=>({id:row.id,tribunal:row.tribunal,name:row.name,materials:Number(row.materials),lastCollectedAt:row.last_collected_at,filters:'corpus',coverage:'Materiais admitidos no acervo local; cobertura nacional desconhecida.',externalSearch:row.kind==='jurisprudence_api'&&row.tribunal==='TJDFT'}))});
 }
 export async function searchResearchCorpus(context: WorkspaceContext, input: CorpusQuery): Promise<CorpusPage> {
   await authorize(context);
@@ -310,10 +362,25 @@ export async function searchResearchCorpus(context: WorkspaceContext, input: Cor
   const result=await searchCorpus(input);
   return mapContentResult(result,result,contentResult({},[policy]));
 }
-export async function getResearchJudgment(context: WorkspaceContext, judgmentId: string): Promise<JudgmentDetail> {
+export async function getResearchJudgment(context: WorkspaceContext, judgmentId: string,options:{searchId?:string;versionId?:string}={}): Promise<JudgmentDetail> {
   await authorize(context);
   const judgment = await findResearchJudgment(judgmentId);
   if (!judgment) throw new ResearchError('not_found','Julgado não encontrado no acervo.');
+  if(options.searchId) {
+    const search=await getResearchSearch(context,options.searchId);
+    const result=search.pages.flatMap(page=>page.results).find(value=>value.id===judgmentId&&(!options.versionId||value.snapshot?.materialVersionId===options.versionId));
+    if(!result)throw new ResearchError('not_found','Este resultado não está disponível nesta pesquisa.');
+    if(result.availability)throw new ResearchError('not_found',result.availability.reason);
+    if(!result.snapshot)return mapContentResult({...judgment,snapshot:undefined},judgment);
+    const versionId=result.snapshot.materialVersionId;
+    const version=versionId?await findResearchMaterialVersion(versionId):null;
+    if(versionId&&!version)throw new ResearchError('not_found','A versão que sustentou este resultado ficou indisponível.');
+    const pinned=version?await database.prepare('SELECT judgment_id,kind,id FROM research_material WHERE id=?').get<{judgment_id:string;kind:'ementa'|'full_text';id:string}>(version.materialId):null;
+    if(pinned&&pinned.judgment_id!==judgmentId)throw new ResearchError('conflict','A versão não pertence ao julgado desta pesquisa.');
+    const chunks=version?await database.prepare('SELECT id,material_version_id AS "materialVersionId",ordinal,text_content AS "textContent",reference FROM research_chunk WHERE material_version_id=? ORDER BY ordinal').all<import('@/lib/research/contracts').ResearchChunk>(version.id):[];
+    const materials=judgment.materials.map(material=>material.kind===pinned?.kind?{...material,currentVersionId:version?.id??null,version,chunks}:{...material,currentVersionId:null,version:null,chunks:[],status:'unavailable' as const,unavailableReason:'Material fora da versão fixada desta pesquisa.'});
+    return mapContentResult({...judgment,...projectResearchSnapshot(judgment,result.snapshot),ementa:result.snapshot.ementa,className:null,rapporteur:null,metadataRevision:version?.metadataRevision??0,materials},judgment);
+  }
   return judgment;
 }
 export async function getResearchMaterialVersion(context: WorkspaceContext, versionId: string) {

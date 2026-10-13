@@ -177,6 +177,7 @@ export const centralApprovalCapabilities = [
   'k5_calendar_discard_pending', 'k5_calendar_unshare_event',
   'k5_research_save_profile', 'k5_research_add_reference', 'k5_research_update_reference', 'k5_research_remove_reference',
   'k5_research_start_search', 'k5_research_request_page', 'k5_research_request_material',
+  'k5_research_confirm_document_queries','k5_research_cancel_document','k5_research_retry_document',
   'k5_collaboration_change', 'k5_messages_share', 'k5_messages_revoke_share',
 ] as const;
 export function centrallyConfirmed(name: string): name is (typeof centralApprovalCapabilities)[number] {

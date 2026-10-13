@@ -6,6 +6,11 @@ export const TJDFT_PARSER_VERSION = 'tjdft-api-v1.1';
 const ENDPOINT = '/api/v1/pesquisa';
 
 export type SourceJudgment = {
+  decisionType?:'acordao'|'decisao'|'sentenca'|'sumula'|'outros';
+  nativeDecisionType?:string;
+  typeMappingVersion?:string;
+  judicialPublicationDate?:string|null;
+  identifiers?:Array<{kind:'cnj'|'native';value:string;sourceField:string}>;
   sourceJudgmentId: string;
   tribunal: string;
   courtUnit: string | null;

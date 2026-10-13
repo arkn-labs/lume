@@ -1,0 +1,16 @@
+[
+  {
+    "url": "https://jusfy-jurisprudencia.jusfy.com.br/jurisprudencia/assets/index-CeEyyyg8.js",
+    "path": "C:/Users/douglas.araujo/Documents/dgstack/k5/docs/jusfy-jurisprudencia-2026-10-13/evidencias/frontend-2/jurisprudencia/index-CeEyyyg8.js",
+    "bytes": 597454,
+    "sourceMapDeclared": null,
+    "source": "Debugger.getScriptSource for observed external module"
+  },
+  {
+    "url": "https://app.jusfy.com.br/static/js/main.973812d9.js",
+    "path": "C:/Users/douglas.araujo/Documents/dgstack/k5/docs/jusfy-jurisprudencia-2026-10-13/evidencias/frontend-2/plataforma/main.973812d9.js",
+    "bytes": 4006489,
+    "sourceMapDeclared": "main.973812d9.js.map",
+    "source": "Debugger.getScriptSource for already-loaded parent platform bundle"
+  }
+]

@@ -6,6 +6,10 @@ import tseslint from "typescript-eslint";
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
+  {files:['src/**/*.ts','src/**/*.tsx'],rules:{'no-restricted-syntax':['error',
+    {selector:"ImportDeclaration[source.value=/research-document-service/] ImportSpecifier[imported.name='processNextResearchDocumentRun']",message:'A entrada de execução documental pertence somente ao worker Node e aos harnesses de teste.'},
+    {selector:"ImportExpression[source.value=/research-document-service/]",message:'Importe somente as operações públicas de Pesquisa; o executor não pode entrar em adaptadores HTTP.'},
+  ]}},
 
   {
     files: ["src/**/*.ts", "src/**/*.tsx", "scripts/**/*.ts", "tests/**/*.ts", "e2e/**/*.ts", "e2e.config.ts"],

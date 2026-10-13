@@ -14,6 +14,21 @@ import { documentKey } from '../src/lib/document-ref';
 const caseA: CanvasResource = { kind: 'case', caseId: 'case-a', folderId: null, href: '/app/vault/cases/case-a', title: 'Caso A' };
 const caseB: CanvasResource = { kind: 'case', caseId: 'case-b', folderId: null, href: '/app/vault/cases/case-b', title: 'Caso B' };
 
+test('a background restore of a new research canvas cannot invalidate the newer history destination', async () => {
+  const workspace = new LumeWorkspaceController('/app/research', 'canvas');
+  const prior: CanvasResource = { kind: 'module', slug: 'research', href: '/app/research?mode=jurisprudence', title: 'Pesquisa' };
+  const selected = { ...prior, href: '/app/research?mode=jurisprudence&search=personal-search' };
+  const oldRead = Promise.withResolvers<CanvasResource>(), newRead = Promise.withResolvers<CanvasResource>();
+  const restore = workspace.resolveResource(prior.href, () => oldRead.promise, false);
+  const navigation = workspace.resolveResource(selected.href, () => newRead.promise, false);
+  oldRead.resolve(prior);
+  const restored = await restore;
+  if (restored.status === 'authorized') workspace.dispatch({ type: 'tab', resource: restored.resource });
+  newRead.resolve(selected);
+  assert.deepEqual(restored, { status: 'stale' });
+  assert.deepEqual(await navigation, { status: 'authorized', resource: selected });
+});
+
 test('shared page send freezes namespaced document and selection; a late result cannot replace the new canvas', async () => {
   const document = { kind: 'case-page' as const, caseId: 'case-a', id: 'same-id' };
   const page: CanvasResource = { kind: 'document', document, href: '/app/vault/cases/case-a/pages/same-id', title: 'Página' };

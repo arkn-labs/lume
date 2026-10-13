@@ -1,0 +1,23 @@
+{
+  "scope": "historical_design_only_snapshot",
+  "checked_at": "2026-10-13T17:57:58.003Z",
+  "markdown_files": 18,
+  "local_links": 198,
+  "final_design_documents": 6,
+  "archived_candidates": 3,
+  "application_code_written": false,
+  "application_tests_run": false,
+  "diagram_previews": [
+    {
+      "width": 728,
+      "appearance": "light",
+      "console_errors": 0
+    },
+    {
+      "width": 360,
+      "appearance": "dark",
+      "console_errors": 0
+    }
+  ],
+  "errors": []
+}

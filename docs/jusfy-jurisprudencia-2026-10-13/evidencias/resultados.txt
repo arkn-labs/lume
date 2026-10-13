@@ -1,0 +1,631 @@
+- img "Jusfy Logo"
+- button:
+- generic: Início
+- button:
+- generic: Processos
+- button:
+- generic: Clientes
+- button:
+- generic: Jusfy Pay
+- button:
+- generic: IA da Jusfy
+- button:
+- generic: Jurisprudência
+- button:
+- generic: Meu Drive
+- button "Perfil":
+- iframe [active]:
+  - region "Notifications alt+T"
+  - main:
+    - paragraph: Jurisprudência
+    - heading "Pesquisa de jurisprudência" [level=2]
+    - button "Fazer sugestão":
+      - text: Fazer sugestão
+    - button "Voltar":
+      - text: Voltar
+    - textbox "Pesquise por tese, tema, palavra-chave ou número do processo": dano moral negativação indevida
+    - button "Buscar":
+      - text: Buscar
+    - button "Filtros":
+      - text: Filtros
+    - 'button "Tipo de julgado: Todos"':
+      - generic: "Tipo de julgado: Todos"
+    - 'button "Tribunal: Todos"':
+      - generic: "Tribunal: Todos"
+    - 'button "Período: Em qualquer data"':
+      - generic: "Período: Em qualquer data"
+    - heading "Jurisprudência sobre dano moral negativação indevida" [level=3]
+    - paragraph: Mostrando 20 de 1.735.550 resultados
+    - article:
+      - generic: TJSP
+      - generic: Acórdão
+      - text: "Publicação: 14/02/2025"
+      - text: "Julgado: 14/02/2025"
+      - heading "Acórdão — Apelação Cível / Bancários" [level=4]
+      - text: "Encontrado em: ementa"
+      - paragraph:
+        - text: AÇÃO DE INDENIZAÇÃO POR
+        - mark: DANO
+        - mark: MORAL
+        - text: .
+        - mark: NEGATIVAÇÃO
+        - mark: INDEVIDA
+        - text: . Sentença de improcedência. Apelação do autor. Comprovação de
+        - mark: negativação
+        - text: . Reconhecimento.
+        - mark: Dano
+        - mark: moral
+        - text: . Fixação em R$ 2.000,00.
+      - button "Ver ementa completa"
+      - paragraph: "(TJSP - Acórdão: 1001574-26.2023.8.26.0587, Relator: Rui Porto Dias, Data de Julgamento: 14/02/2025, Núcleo 4.0-T. V (DP2), Data de Publicação: 14/02/2025)"
+      - button "Copiar ementa":
+      - generic: Copiar ementa
+      - link "Inteiro teor":
+        - /url: https://esaj.tjsp.jus.br/cjsg/getArquivo.do?cdAcordao=18883551&cdForo=0&casChecked=true
+        - text: Inteiro teor
+    - article:
+      - generic: TJSP
+      - generic: Acórdão
+      - text: "Publicação: 13/02/2025"
+      - text: "Julgado: 13/02/2025"
+      - heading "Acórdão — Apelação Cível / Bancários" [level=4]
+      - text: "Encontrado em: ementa"
+      - paragraph:
+        - text: DECLARATÓRIA DE INEXISTÊNCIA DE DÉBITO E INDENIZAÇÃO POR
+        - mark: DANO
+        - mark: MORAL
+        - text: –
+        - mark: Negativação
+        - mark: indevida
+        - text: – Dívida declarada inexigível – Nada obstante, dever de indenizar ausente – Ocorrência de
+        - mark: negativação
+        - text: pretérita
+      - paragraph:
+        - text: – Súmula 385 do STJ –
+        - mark: Dano
+        - mark: moral
+        - text: não configurado – Recurso provido.
+      - button "Ver ementa completa"
+      - paragraph: "(TJSP - Acórdão: 1018247-76.2024.8.26.0032, Relator: Vicentini Barroso, Data de Julgamento: 13/02/2025, 15ª Câmara de Direito Privado, Data de Publicação: 13/02/2025)"
+      - button "Copiar ementa":
+      - generic: Copiar ementa
+      - link "Inteiro teor":
+        - /url: https://esaj.tjsp.jus.br/cjsg/getArquivo.do?cdAcordao=18877134&cdForo=0&casChecked=true
+        - text: Inteiro teor
+    - article:
+      - generic: TJSP
+      - generic: Acórdão
+      - text: "Publicação: 25/09/2024"
+      - text: "Julgado: 25/09/2024"
+      - heading "Acórdão — Apelação Cível / Responsabilidade Civil" [level=4]
+      - text: "Encontrado em: ementa"
+      - paragraph:
+        - mark: DANO
+        - mark: MORAL
+        - text: –
+        - mark: Negativação
+        - mark: indevida
+        - text: "- Não comprovação da relação jurídica entre as partes –"
+        - mark: Dano
+        - mark: moral
+        - text: caracterizado- Indenização bem fixada -Recurso desprovido.
+      - button "Ver ementa completa"
+      - paragraph: "(TJSP - Acórdão: 1001208-27.2023.8.26.0024, Relator: Alcides Leopoldo, Data de Julgamento: 25/09/2024, 4ª Câmara de Direito Privado, Data de Publicação: 25/09/2024)"
+      - button "Copiar ementa":
+      - generic: Copiar ementa
+      - link "Inteiro teor":
+        - /url: https://esaj.tjsp.jus.br/cjsg/getArquivo.do?cdAcordao=18380787&cdForo=0&casChecked=true
+        - text: Inteiro teor
+    - article:
+      - generic: TJMG
+      - generic: Acórdão
+      - text: "Publicação: 08/05/2024"
+      - text: "Julgado: 08/05/2024"
+      - heading "Acórdão — Apelação Cível" [level=4]
+      - text: "Encontrado em: ementa"
+      - paragraph:
+        - text: AÇÃO DECLARATÓRIA DE INEXISTÊNCIA DE DÉBITO C/C INDENIZAÇÃO POR
+        - mark: DANO
+        - mark: MORAL
+        - text: .
+        - mark: NEGATIVAÇÃO
+        - mark: INDEVIDA
+        - text: .
+        - mark: DANO
+        - mark: MORAL
+        - text: . PESSOA JURÍDICA. CONFIGURAÇÃO. FIXAÇÃO DO QUANTUM INDENIZATÓRIO.
+      - paragraph:
+        - text: A pessoa jurídica pode ter sua honra objetiva maculada pela
+        - mark: negativação
+        - mark: indevida
+        - text: de seu nome, que derrui a sua imagem perante a coletividade, razão pela qual há
+        - mark: dano
+        - mark: moral
+        - text: indenizável.
+      - button "Ver ementa completa"
+      - paragraph: "(TJMG - Acórdão: 5009992-10.2023.8.13.0145, Relator: Des.(a) Amauri Pinto Ferreira, Data de Julgamento: 08/05/2024, 17ª CÂMARA CÍVEL, Data de Publicação: 08/05/2024)"
+      - button "Copiar ementa":
+      - generic: Copiar ementa
+      - link "Inteiro teor":
+        - /url: https://www5.tjmg.jus.br/jurisprudencia/relatorioEspelhoAcordao.do?ano=23&codigoOrigem=0000&numero=080076&sequencial=002&sequencialAcordao=0&ttriCodigo=1&inteiroTeor=true
+        - text: Inteiro teor
+    - article:
+      - generic: TJPI
+      - generic: Acórdão
+      - text: "Publicação: 23/01/2023"
+      - text: "Julgado: 23/01/2023"
+      - heading "Acórdão — RECURSO INOMINADO CÍVEL / Inclusão Indevida em Cadastro de Inadimplentes" [level=4]
+      - text: "Encontrado em: ementa"
+      - paragraph:
+        - text: AÇÃO DE DESCONSTITUIÇÃO DE DÉBITO E INDENIZAÇÃO POR
+        - mark: DANO
+        - mark: MORAL
+        - text: .
+        - mark: NEGATIVAÇÃO
+        - mark: INDEVIDA
+        - text: . DÉBITO
+        - mark: INDEVIDO
+        - text: . RESPONSABILIDADE OBJETIVA DA REQUERIDA. DECLARAÇÃO DE INEXISTÊNCIA DO DÉBITO.
+      - paragraph:
+        - mark: DANOS
+        - text: MORAIS CONFIGURADOS.
+        - mark: DANOS
+        - text: IN RE IPSA. RECURSO CONHECIDO E IMPROVIDO.
+      - text: "Encontrado em: classe/assunto"
+      - paragraph:
+        - text: RECURSO INOMINADO CÍVEL / Inclusão
+        - mark: Indevida
+        - text: em Cadastro de Inadimplentes
+      - button "Ver ementa completa"
+      - paragraph: "(TJPI - Acórdão: 0800598-44.2020.8.18.0162, Relator: LUIZ DE MOURA CORREIA, Data de Julgamento: 23/01/2023, 3ª Turma Recursal, Data de Publicação: 23/01/2023)"
+      - button "Copiar ementa":
+      - generic: Copiar ementa
+      - link "Inteiro teor":
+        - /url: https://jurisprudencia.tjpi.jus.br/jurisprudences/9170414/public
+        - text: Inteiro teor
+    - article:
+      - generic: TJRJ
+      - generic: Acórdão
+      - text: "Publicação: 26/10/2023"
+      - text: "Julgado: 24/10/2023"
+      - heading "Acórdão — APELAÇÃO" [level=4]
+      - text: "Encontrado em: ementa"
+      - paragraph:
+        - mark: DANO
+        - mark: MORAL
+        - text: .
+        - mark: NEGATIVAÇÃO
+        - mark: INDEVIDA
+        - text: . SENTENÇA PARCIALMENTE PROCEDENTE. APELOS. FALHAS NOS SERVIÇOS. QUANTUM FIXADO EM VALOR IRRISÓRIO. MAJORAÇÃO. POSSIBILIDADE. CARÁTER DÚPLICE DO
+        - mark: DANO
+        - mark: MORAL
+        - text: .
+      - paragraph:
+        - text: APELO DO RÉU IMPROVIDO, DANDO-SE PROVIMENTO AO APELO DA AUTORA A FIM DE MAJORAR O
+        - mark: DANO
+        - mark: MORAL
+        - text: .
+      - button "Ver ementa completa"
+      - paragraph: "(TJRJ - Acórdão: 0047704-19.2019.8.19.0008, Relator: Des(a). LUIZ UMPIERRE DE MELLO SERRA, Data de Julgamento: 24/10/2023, VIGESIMA PRIMEIRA CAMARA DE DIREITO PRIVADO (ANTIGA 19ª CÂMARA CÍVEL), Data de Publicação: 26/10/2023)"
+      - button "Copiar ementa":
+      - generic: Copiar ementa
+      - link "Inteiro teor":
+        - /url: https://www3.tjrj.jus.br/gedcacheweb/default.aspx?UZIP=1&GEDID=00044F555A3C265646C55D6ED3C70E44B7D3C5153E194006
+        - text: Inteiro teor
+    - article:
+      - generic: TJPI
+      - generic: Acórdão
+      - text: "Publicação: 03/08/2023"
+      - text: "Julgado: 03/08/2023"
+      - heading "Acórdão — RECURSO INOMINADO CÍVEL / Inclusão Indevida em Cadastro de Inadimplentes" [level=4]
+      - text: "Encontrado em: ementa"
+      - paragraph:
+        - text: AÇÃO DE INDENIZAÇÃO POR
+        - mark: DANO
+        - mark: MORAL
+        - text: .
+        - mark: NEGATIVAÇÃO
+        - mark: INDEVIDA
+        - text: . RESPONSABILIDADE OBJETIVA DA REQUERIDA. DECLARAÇÃO DE INEXISTÊNCIA DO DÉBITO.
+        - mark: DANOS
+        - text: MORAIS CONFIGURADOS.
+        - mark: DANOS
+        - text: IN RE IPSA.
+      - text: "Encontrado em: classe/assunto"
+      - paragraph:
+        - text: RECURSO INOMINADO CÍVEL / Inclusão
+        - mark: Indevida
+        - text: em Cadastro de Inadimplentes
+      - button "Ver ementa completa"
+      - paragraph: "(TJPI - Acórdão: 0800680-55.2022.8.18.0146, Relator: LITELTON VIEIRA DE OLIVEIRA, Data de Julgamento: 03/08/2023, 1ª Turma Recursal, Data de Publicação: 03/08/2023)"
+      - button "Copiar ementa":
+      - generic: Copiar ementa
+      - link "Inteiro teor":
+        - /url: https://jurisprudencia.tjpi.jus.br/jurisprudences/11569619/public
+        - text: Inteiro teor
+    - article:
+      - generic: TJPI
+      - generic: Acórdão
+      - text: "Publicação: 23/01/2023"
+      - text: "Julgado: 23/01/2023"
+      - heading "Acórdão — RECURSO INOMINADO CÍVEL / Inclusão Indevida em Cadastro de Inadimplentes" [level=4]
+      - text: "Encontrado em: ementa"
+      - paragraph:
+        - text: AÇÃO DECLARATÓRIA DE INEXISTÊNCIA DÉBITO COM INDENIZAÇÃO POR
+        - mark: DANO
+        - mark: MORAL
+        - text: .
+        - mark: NEGATIVAÇÃO
+        - mark: INDEVIDA
+        - text: . CONTRATAÇÃO NÃO REALIZADA. DÉBITO
+        - mark: INDEVIDO
+        - text: . RESPONSABILIDADE OBJETIVA DA REQUERIDA.
+      - paragraph:
+        - mark: DANOS
+        - text: MORAIS CONFIGURADOS.
+        - mark: DANOS
+        - text: IN RE IPSA. RECURSO CONHECIDO E IMPROVIDO.
+      - text: "Encontrado em: classe/assunto"
+      - paragraph:
+        - text: RECURSO INOMINADO CÍVEL / Inclusão
+        - mark: Indevida
+        - text: em Cadastro de Inadimplentes
+      - button "Ver ementa completa"
+      - paragraph: "(TJPI - Acórdão: 0800026-18.2019.8.18.0132, Relator: LUIZ DE MOURA CORREIA, Data de Julgamento: 23/01/2023, 3ª Turma Recursal, Data de Publicação: 23/01/2023)"
+      - button "Copiar ementa":
+      - generic: Copiar ementa
+      - link "Inteiro teor":
+        - /url: https://jurisprudencia.tjpi.jus.br/jurisprudences/9093395/public
+        - text: Inteiro teor
+    - article:
+      - generic: TJES
+      - generic: Acórdão
+      - heading "Acórdão — Recurso Inominado Cível" [level=4]
+      - text: "Encontrado em: ementa"
+      - paragraph:
+        - text: AÇÃO DE INDENIZAÇÃO POR
+        - mark: DANO
+        - mark: MORAL
+        - text: .
+        - mark: NEGATIVAÇÃO
+        - mark: INDEVIDA
+        - text: . JULGAMENTO PARCIALMENTE PROCEDENTE. CONDENAÇÃO EM
+        - mark: DANOS
+        - text: MORAIS NO IMPORTE DE R$2.000,00. RECURSO CONHECIDO E PARCIALMENTE PROVIDO.
+      - paragraph:
+        - text: MAJORAÇÃO DO
+        - mark: DANO
+        - mark: MORAL
+        - text: PARA O IMPORTE DE R$5.000,00. SEM CONDENAÇÃO EM CUSTAS E HONORÁRIOS.
+      - button "Ver ementa completa"
+      - paragraph: "(TJES - Acórdão: 5000432-84.2020.8.08.0049, Relator: SAMUEL MIRANDA GONCALVES SOARES, Turma Recursal - 5ª Turma)"
+      - button "Copiar ementa":
+      - generic: Copiar ementa
+      - link "Inteiro teor":
+        - /url: https://sistemas.tjes.jus.br/consulta-jurisprudencia
+        - text: Inteiro teor
+    - article:
+      - generic: TJES
+      - generic: Acórdão
+      - heading "Acórdão — Recurso Inominado Cível" [level=4]
+      - text: "Encontrado em: ementa"
+      - paragraph:
+        - text: AÇÃO DE DECLARAÇÃO DE INEXISTÊNCIA DE DÉBITOS E INDENIZAÇÃO POR
+        - mark: DANO
+        - mark: MORAL
+        - text: .
+        - mark: NEGATIVAÇÃO
+        - mark: INDEVIDA
+        - text: . JULGAMENTO PARCIALMENTE PROCEDENTE. CONDENAÇÃO EM
+        - mark: DANOS
+        - text: MORAIS NO IMPORTE DE R$3.000,00.
+      - paragraph:
+        - text: MAJORAÇÃO DO
+        - mark: DANO
+        - mark: MORAL
+        - text: PARA O IMPORTE DE R$10.000,00. SEM CONDENAÇÃO EM CUSTAS E HONORÁRIOS.
+      - button "Ver ementa completa"
+      - paragraph: "(TJES - Acórdão: 5006549-74.2021.8.08.0011, Relator: SAMUEL MIRANDA GONCALVES SOARES, Turma Recursal - 5ª Turma)"
+      - button "Copiar ementa":
+      - generic: Copiar ementa
+      - link "Inteiro teor":
+        - /url: https://sistemas.tjes.jus.br/consulta-jurisprudencia
+        - text: Inteiro teor
+    - article:
+      - generic: TJMG
+      - generic: Acórdão
+      - text: "Publicação: 27/05/2025"
+      - text: "Julgado: 23/05/2025"
+      - heading "Acórdão — Apelação Cível" [level=4]
+      - text: "Encontrado em: ementa"
+      - paragraph:
+        - text: "EMENTA: APELAÇÃO CÍVEL -"
+        - mark: DANO
+        - mark: MORAL
+        - text: "-"
+        - mark: NEGATIVAÇÃO
+        - mark: INDEVIDA
+        - text: "- VALOR DA INDENIZAÇÃO - PARÂMETROS DE FIXAÇÃO - RAZOABILIDADE E PROPORCIONALIDADE - MAJORAÇÃO - PROVIMENTO."
+      - paragraph:
+        - text: Não existe parâmetro objetivo para quantificar o
+        - mark: dano
+        - mark: moral
+        - text: ", devendo o valor da indenização ser fixado com base nas particularidades do caso concreto, de modo a não ser irrisório a ponto de nada representar"
+      - paragraph:
+        - text: Levando-se em conta o
+        - mark: dano
+        - mark: moral
+        - text: presumido decorrente de
+        - mark: negativação
+        - mark: indevida
+        - text: ", o valor da indenização deve ser majorado, como medida razoável e proporcional à ofensa."
+      - button "Ver ementa completa"
+      - paragraph: "(TJMG - Acórdão: 5000351-96.2022.8.13.0738, Relator: Des.(a) Marco Aurelio Ferenzini, Data de Julgamento: 23/05/2025, 14ª CÂMARA CÍVEL, Data de Publicação: 27/05/2025)"
+      - button "Copiar ementa":
+      - generic: Copiar ementa
+      - link "Inteiro teor":
+        - /url: https://www5.tjmg.jus.br/jurisprudencia/relatorioEspelhoAcordao.do?ano=25&codigoOrigem=0000&numero=086316&sequencial=001&sequencialAcordao=0&ttriCodigo=1&inteiroTeor=true
+        - text: Inteiro teor
+    - article:
+      - generic: TJRJ
+      - generic: Acórdão
+      - text: "Publicação: 28/05/2025"
+      - text: "Julgado: 22/05/2025"
+      - heading "Acórdão — APELAÇÃO" [level=4]
+      - text: "Encontrado em: ementa"
+      - paragraph:
+        - mark: DANO
+        - mark: MORAL
+        - text: .
+        - mark: NEGATIVAÇÃO
+        - mark: INDEVIDA
+        - text: . SENTENÇA PROCEDENTE. APELOS. FALHA NOS SERVIÇOS. RESPONSABILIDADE OBJETIVA. FORTUITO INTERNO QUE NÃO AFASTA O DEVER DE INDENIZAR.
+      - button "Ver ementa completa"
+      - paragraph: "(TJRJ - Acórdão: 0811068-27.2024.8.19.0014, Relator: Des(a). LUIZ UMPIERRE DE MELLO SERRA, Data de Julgamento: 22/05/2025, VIGESIMA PRIMEIRA CAMARA DE DIREITO PRIVADO (ANTIGA 19ª CÂMARA CÍVEL), Data de Publicação: 28/05/2025)"
+      - button "Copiar ementa":
+      - generic: Copiar ementa
+      - link "Inteiro teor":
+        - /url: https://www3.tjrj.jus.br/gedcacheweb/default.aspx?UZIP=1&GEDID=000432FDA29B145E96ABD91F25CB54BBDEDDC51908154F1A
+        - text: Inteiro teor
+    - article:
+      - generic: TJRJ
+      - generic: Acórdão
+      - text: "Publicação: 20/06/2024"
+      - text: "Julgado: 18/06/2024"
+      - heading "Acórdão — APELAÇÃO" [level=4]
+      - text: "Encontrado em: ementa"
+      - paragraph:
+        - text: Ação declaratória de inexistência de débito c/c indenização por
+        - mark: dano
+        - mark: moral
+        - text: .
+        - mark: Negativação
+        - mark: indevida
+        - text: .
+        - mark: Dano
+        - mark: moral
+        - text: in re ipsa.
+      - paragraph:
+        - text: Indenização por
+        - mark: dano
+        - mark: moral
+        - text: arbitrada em R$ 8.000,00. Recurso conhecido e parcialmente provido.
+      - button "Ver ementa completa"
+      - paragraph: "(TJRJ - Acórdão: 0829628-27.2022.8.19.0001, Relator: Des(a). WAGNER CINELLI DE PAULA FREITAS, Data de Julgamento: 18/06/2024, OITAVA CAMARA DE DIREITO PRIVADO (ANTIGA 17ª CÂMARA CÍVEL), Data de Publicação: 20/06/2024)"
+      - button "Copiar ementa":
+      - generic: Copiar ementa
+      - link "Inteiro teor":
+        - /url: https://www3.tjrj.jus.br/gedcacheweb/default.aspx?UZIP=1&GEDID=0004EA070E93EE4487C9F127A60F7E9C169EC5170118311B
+        - text: Inteiro teor
+    - article:
+      - generic: TJES
+      - generic: Acórdão
+      - heading "Acórdão — Recurso Inominado Cível" [level=4]
+      - text: "Encontrado em: ementa"
+      - paragraph:
+        - text: AÇÃO DE DECLARAÇÃO DE INEXISTÊNCIA DE DÉBITOS E INDENIZAÇÃO POR
+        - mark: DANO
+        - mark: MORAL
+        - text: .
+        - mark: NEGATIVAÇÃO
+        - mark: INDEVIDA
+        - text: . JULGAMENTO PARCIALMENTE PROCEDENTE. CONDENAÇÃO EM
+        - mark: DANOS
+        - text: MORAIS NO IMPORTE DE R$3.000,00.
+      - paragraph:
+        - text: MAJORAÇÃO DO
+        - mark: DANO
+        - mark: MORAL
+        - text: PARA O IMPORTE DE R$10.000,00. SEM CONDENAÇÃO EM CUSTAS E HONORÁRIOS.
+      - button "Ver ementa completa"
+      - paragraph: "(TJES - Acórdão: 5017803-05.2021.8.08.0024, Relator: SAMUEL MIRANDA GONCALVES SOARES, Turma Recursal - 5ª Turma)"
+      - button "Copiar ementa":
+      - generic: Copiar ementa
+      - link "Inteiro teor":
+        - /url: https://sistemas.tjes.jus.br/consulta-jurisprudencia
+        - text: Inteiro teor
+    - article:
+      - generic: TJMG
+      - generic: Acórdão
+      - text: "Publicação: 14/03/2024"
+      - text: "Julgado: 03/03/2024"
+      - heading "Acórdão — Conflito de Competência" [level=4]
+      - text: "Encontrado em: ementa"
+      - paragraph:
+        - text: CONDENAÇÃO EM INDENIZAÇÃO POR
+        - mark: DANO
+        - mark: MORAL
+        - text: .
+        - mark: NEGATIVAÇÃO
+        - mark: INDEVIDA
+        - text: . APELAÇÃO ANTERIOR. AÇÃO DE INDENIZAÇÃO POR
+        - mark: DANO
+        - mark: MORAL
+        - text: . SERASA.
+        - mark: NEGATIVAÇÃO
+        - text: . AUSÊNCIA DE PRÉVIA NOTIFICAÇÃO.
+      - button "Ver ementa completa"
+      - paragraph: "(TJMG - Acórdão: 5037456-81.2021.8.13.0079, Relator: Des.(a) Alberto Vilas Boas, Data de Julgamento: 03/03/2024, 2ª Seção Cível, Data de Publicação: 14/03/2024)"
+      - button "Copiar ementa":
+      - generic: Copiar ementa
+      - link "Inteiro teor":
+        - /url: https://www5.tjmg.jus.br/jurisprudencia/relatorioEspelhoAcordao.do?ano=23&codigoOrigem=0000&numero=205043&sequencial=002&sequencialAcordao=0&ttriCodigo=1&inteiroTeor=true
+        - text: Inteiro teor
+    - article:
+      - generic: TJPB
+      - generic: Acórdão
+      - text: "Julgado: 14/03/2024"
+      - heading "Acórdão" [level=4]
+      - text: "Encontrado em: ementa"
+      - paragraph:
+        - text: "Processo nº: 0818994-02.2019.8.15.2001 Classe: APELAÇÃO CÍVEL (198) Assuntos: [Indenização por"
+        - mark: Dano
+        - mark: Moral
+        - text: ", Inclusão"
+        - mark: Indevida
+        - text: "em Cadastro de Inadimplentes] APELANTE: FUNDO DE INVESTIMENTO EM DIREITOS CREDITORIOS"
+      - paragraph:
+        - text: AÇÃO DECLARATÓRIA DE INEXISTÊNCIA DE DÉBITO CUMULADA COM REPARAÇÃO CIVIL POR
+        - mark: DANO
+        - mark: MORAL
+        - text: .
+        - mark: NEGATIVAÇÃO
+        - mark: INDEVIDA
+        - text: . ILEGALIDADE CONSTATADA. ...
+      - button "Ver ementa completa"
+      - paragraph: "(TJPB - Acórdão: 0818994-02.2019.8.15.2001, Relator: , Data de Julgamento: 14/03/2024, )"
+      - button "Copiar ementa":
+      - generic: Copiar ementa
+      - link "Inteiro teor":
+        - /url: https://pje-jurisprudencia.tjpb.jus.br/jurisprudencia/view/AY9VSr59IB8EPNNbhFT7
+        - text: Inteiro teor
+    - article:
+      - generic: TJRR
+      - generic: Acórdão
+      - text: "Publicação: 28/08/2023"
+      - text: "Julgado: 26/08/2023"
+      - heading "Acórdão — Recurso Inominado" [level=4]
+      - text: "Encontrado em: ementa"
+      - paragraph:
+        - text: AÇÃO DE REPARAÇÃO DE
+        - mark: DANO
+        - mark: MORAL
+        - text: .
+        - mark: NEGATIVAÇÃO
+        - mark: INDEVIDA
+        - text: . AUSÊNCIA DE REPASSE DE VALORES. EMPRÉSTIMO CONSIGNADO EM FOLHA DE PAGAMENTO.
+        - mark: DANO
+        - mark: MORAL
+        - text: CONFIGURADO. DEVER DE REPARAR.
+      - paragraph:
+        - text: VALOR DE R$ 5.000,00 (CINCO MIL REAIS) A TÍTULO DE REPARAÇÃO POR
+        - mark: DANO
+        - mark: MORAL
+        - text: . SENTENÇA DE ORIGEM MANTIDA POR SEUS TERMOS. ART. 46 DA LEI 9.099/95.
+      - button "Ver ementa completa"
+      - paragraph: "(TJRR - Acórdão: 0824723-14.2017.8.23.0010, Relator: PAULO CÉZAR DIAS MENEZES, Data de Julgamento: 26/08/2023, Turma Recursal, Data de Publicação: 28/08/2023)"
+      - button "Copiar ementa":
+      - generic: Copiar ementa
+      - link "Inteiro teor":
+        - /url: https://jurisprudencia.tjrr.jus.br/inteiroTeor.xhtml?id=85328
+        - text: Inteiro teor
+    - article:
+      - generic: TJSP
+      - generic: Acórdão
+      - text: "Publicação: 10/05/2024"
+      - text: "Julgado: 07/05/2024"
+      - heading "Acórdão — Apelação Cível / Bancários" [level=4]
+      - text: "Encontrado em: ementa"
+      - paragraph:
+        - text: DECLARATÓRIA DE INEXIGIBILIDADE DE DÉBITO E indenização por
+        - mark: dano
+        - mark: moraL
+        - text: –
+        - mark: Negativação
+        - mark: indevida
+        - text: – Responsabilidade civil da ré revelada –
+        - mark: Dano
+        - mark: moral
+        - text: in re ipsa – Indenização devida, com redução de valor
+      - button "Ver ementa completa"
+      - paragraph: "(TJSP - Acórdão: 1032022-85.2023.8.26.0100, Relator: Vicentini Barroso, Data de Julgamento: 07/05/2024, 15ª Câmara de Direito Privado, Data de Publicação: 10/05/2024)"
+      - button "Copiar ementa":
+      - generic: Copiar ementa
+      - link "Inteiro teor":
+        - /url: https://esaj.tjsp.jus.br/cjsg/getArquivo.do?cdAcordao=17880248&cdForo=0&casChecked=true
+        - text: Inteiro teor
+    - article:
+      - generic: TJPI
+      - generic: Acórdão
+      - text: "Publicação: 23/01/2023"
+      - text: "Julgado: 23/01/2023"
+      - heading "Acórdão — RECURSO INOMINADO CÍVEL / Inclusão Indevida em Cadastro de Inadimplentes" [level=4]
+      - text: "Encontrado em: ementa"
+      - paragraph:
+        - text: AÇÃO DECLARATÓRIA DE INEXISTÊNCIA DÉBITO COM INDENIZAÇÃO POR
+        - mark: DANO
+        - mark: MORAL
+        - text: .
+        - mark: NEGATIVAÇÃO
+        - mark: INDEVIDA
+        - text: . CONTRATAÇÃO NÃO REALIZADA. DÉBITO
+        - mark: INDEVIDO
+        - text: . RESPONSABILIDADE OBJETIVA DA REQUERIDA.
+      - paragraph:
+        - mark: DANOS
+        - text: MORAIS CONFIGURADOS.
+        - mark: DANOS
+        - text: IN RE IPSA. RECURSO CONHECIDO E IMPROVIDO.
+      - text: "Encontrado em: classe/assunto"
+      - paragraph:
+        - text: RECURSO INOMINADO CÍVEL / Inclusão
+        - mark: Indevida
+        - text: em Cadastro de Inadimplentes
+      - button "Ver ementa completa"
+      - paragraph: "(TJPI - Acórdão: 0800035-82.2020.8.18.0119, Relator: LUIZ DE MOURA CORREIA, Data de Julgamento: 23/01/2023, 3ª Turma Recursal, Data de Publicação: 23/01/2023)"
+      - button "Copiar ementa":
+      - generic: Copiar ementa
+      - link "Inteiro teor":
+        - /url: https://jurisprudencia.tjpi.jus.br/jurisprudences/9094405/public
+        - text: Inteiro teor
+    - article:
+      - generic: TJRJ
+      - generic: Acórdão
+      - text: "Publicação: 20/08/2024"
+      - text: "Julgado: 14/08/2024"
+      - heading "Acórdão — APELAÇÃO" [level=4]
+      - text: "Encontrado em: ementa"
+      - paragraph:
+        - text: Ação declaratória de inexistência de débito c/c indenização por
+        - mark: dano
+        - mark: moral
+        - text: .
+        - mark: Negativação
+        - mark: indevida
+        - text: por dívida inexistente.
+        - mark: Dano
+        - mark: moral
+        - text: in re ipsa.
+      - paragraph:
+        - text: Indenização por
+        - mark: dano
+        - mark: moral
+        - text: arbitrada em R$ 8.000,00. Recurso conhecido e parcialmente provido.
+      - button "Ver ementa completa"
+      - paragraph: "(TJRJ - Acórdão: 0815068-83.2023.8.19.0021, Relator: Des(a). WAGNER CINELLI DE PAULA FREITAS, Data de Julgamento: 14/08/2024, OITAVA CAMARA DE DIREITO PRIVADO (ANTIGA 17ª CÂMARA CÍVEL), Data de Publicação: 20/08/2024)"
+      - button "Copiar ementa":
+      - generic: Copiar ementa
+      - link "Inteiro teor":
+        - /url: https://www3.tjrj.jus.br/gedcacheweb/default.aspx?UZIP=1&GEDID=000413DD21943612BD338E0745E151BAA086C5172C5D5B05
+        - text: Inteiro teor
+    - navigation "Paginação":
+      - button "Primeira página" [disabled]:
+      - button "Página anterior" [disabled]:
+      - button "1"
+      - button "2"
+      - button "3"
+      - generic: …
+      - button "86.778"
+      - button "Próxima página":
+      - button "Última página":
+  - region "Notifications alt+T"

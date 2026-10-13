@@ -1,0 +1,38 @@
+- img "Jusfy Logo"
+- button:
+- generic: Início
+- button:
+- generic: Processos
+- button:
+- generic: Clientes
+- button:
+- generic: Jusfy Pay
+- button:
+- generic: IA da Jusfy
+- button:
+- generic: Jurisprudência
+- button:
+- generic: Meu Drive
+- button "Perfil":
+- iframe [active]:
+  - region "Notifications alt+T"
+  - main:
+    - paragraph: Jurisprudência
+    - heading "Pesquisa de jurisprudência" [level=2]
+    - button "Fazer sugestão":
+      - text: Fazer sugestão
+    - button "Voltar":
+      - text: Voltar
+    - textbox "Pesquise por tese, tema, palavra-chave ou número do processo": dano moral negativação indevida
+    - button "Buscar":
+      - text: Buscar
+    - button "Filtros":
+      - text: Filtros
+    - 'button "Tipo de julgado: Todos"':
+      - generic: "Tipo de julgado: Todos"
+    - 'button "Tribunal: Todos"':
+      - generic: "Tribunal: Todos"
+    - 'button "Período: Em qualquer data"':
+      - generic: "Período: Em qualquer data"
+    - paragraph: Buscando jurisprudências relevantes…
+  - region "Notifications alt+T"

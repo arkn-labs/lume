@@ -81,7 +81,7 @@ Cada arquivo tem H1, introdução e quatro H2: Sub-features; How to get to it (u
 ### Pesquisa
 
 - [Pesquisa de marcas](./research-trademarks.md) — `research-trademarks`; 4 itens; roteiro manual, sem e2e dedicado mapeado.
-- [Pesquisa e leitura de julgados](./research-jurisprudence.md) — `research-jurisprudence`; 4 itens; roteiro manual, sem e2e dedicado mapeado.
+- [Pesquisa e leitura de julgados](./research-jurisprudence.md) — `research-jurisprudence`; 5 itens; e2e documental mapeado, cenários temáticos e externos a conferir.
 - [Referências, avaliações e minutas](./research-casework.md) — `research-casework`; 5 itens; roteiro manual, sem e2e dedicado mapeado.
 - [Processos, publicações e alertas](./judicial-monitoring.md) — `judicial-monitoring`; 5 itens; roteiro manual, sem e2e dedicado mapeado.
 

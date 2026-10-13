@@ -1,7 +1,8 @@
 import 'server-only';
 import { createHash, randomUUID } from 'node:crypto';
 import { TypeSafeClient, type EntryType, type Questions } from '@typesafe-ai/sdk';
-import { database, withTransaction } from '@/lib/database';
+import { database, withTransaction,type Transaction } from '@/lib/database';
+import { aclReadTransaction } from '@/lib/acl-transaction';
 import { decryptCredential, parseCredentialKeyring } from '@/lib/platform-crypto';
 import { decisionResponse, type DecisionPurpose, type Evaluation } from './contracts';
 import { getConnection } from './config';
@@ -12,6 +13,7 @@ export type DecisionRequest = { state: EntryType; questions: Questions; model: s
 export type DecisionTransport = (key: string, request: DecisionRequest, signal: AbortSignal) => Promise<unknown>;
 export const fingerprint = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 export class EvaluationConfigurationChanged extends Error {}
+export type EvaluationCompletion={evaluationId:string;onDispatch(wireDigest:string):Promise<void>;complete(tx:Transaction,evaluation:Evaluation,dispatch:{attempted:boolean}):Promise<'accepted'|'discarded'|'failed'>;afterCommit?:()=>Promise<void>};
 
 /**
  * One platform connection serves every office; evaluations still record the office they ran for.
@@ -21,7 +23,7 @@ export async function evaluate(
   context: { officeId: string | null; userId: string | null },
   purpose: DecisionPurpose,
   requestInput: Omit<DecisionRequest, 'model'> & { questionVersion: string },
-  options: { signal?: AbortSignal; deadlineMs?: number; send?: DecisionTransport; test?: boolean; admission: ContentAdmission; expectedConfiguration?: { version: number; model: string } },
+  options: { signal?: AbortSignal; deadlineMs?: number; send?: DecisionTransport; test?: boolean; admission: ContentAdmission; expectedConfiguration?: { version: number; model: string };completion?:EvaluationCompletion },
 ): Promise<Evaluation> {
   const transport = admissionTransport({ applicationDigest: options.admission.applicationDigest, async admit(signal) {
     signal?.throwIfAborted();
@@ -31,7 +33,7 @@ export async function evaluate(
         options.expectedConfiguration && (current.version !== options.expectedConfiguration.version || current.model !== options.expectedConfiguration.model))
       throw new EvaluationConfigurationChanged();
     await options.admission.admit(signal);
-  } });
+  } },globalThis.fetch,{dispatchOnce:!!options.completion,onDispatch:options.completion?.onDispatch});
   const request = structuredClone(requestInput);
   options.signal?.throwIfAborted();
   let injectedAttempted = false;
@@ -50,7 +52,7 @@ export async function evaluate(
 
   const reserved = stateBytes + sizes.reduce((a, b) => a + b, 0) + sizes.length * 256 + 512;
   if (!sizes.length || stateBytes + Math.max(...sizes) > 28_000 || reserved > 60_000) return { status: 'budget_exceeded', mode, reason: 'context_limit' };
-  const id = randomUUID();
+  const id = options.completion?.evaluationId??randomUUID();
   const day = new Date(now).toISOString().slice(0, 10);
   const reservation = await withTransaction(async tx => {
 
@@ -61,7 +63,7 @@ export async function evaluate(
     const inserted = await tx.prepare(`INSERT INTO typesafe_evaluation(id,office_id,user_id,purpose,model,question_version,fingerprint,config_version,status,reserved_tokens,started_at,expires_at,day)
     SELECT ?,?,?,?,?,?,?,?,'running',?,?,?,? WHERE
     (SELECT coalesce(sum(reserved_tokens),0) FROM typesafe_evaluation WHERE day=?) + ? <= ?
-    AND (SELECT count(*) FROM typesafe_evaluation WHERE status='running' AND expires_at>?) < ?`)
+    AND (SELECT count(*) FROM typesafe_evaluation WHERE status='running' AND expires_at>?) < ? ON CONFLICT DO NOTHING`)
     .run(id, context.officeId, context.userId, purpose, config.model, request.questionVersion, fingerprint(request), config.version, reserved, now, now + deadline, day,
       day, reserved, config.daily_tokens, now, config.concurrency);
     return inserted.changes ? 'reserved' : 'platform_limit';
@@ -79,6 +81,7 @@ export async function evaluate(
     const raw = options.send ? await (async () => {
       await transport.admit(signal);
       injectedAttempted = true;
+      await options.completion?.onDispatch(fingerprint(payload));
       return options.send!(apiKey, payload, signal);
     })() : await new TypeSafeClient({ apiKey, baseURL: 'https://api.typesafe.ai', logLevel: 'off',
       retry: { maxRetries: 0 }, timeout: 10_000, fetch: transport.fetch }).systemOne(payload, { signal });
@@ -100,6 +103,9 @@ export async function evaluate(
     status = 'evaluated';
     await database.prepare('UPDATE typesafe_platform_connection SET failures=0,circuit_until=0 WHERE id=1 AND version=?').run(config.version);
   } catch (error) {
+    if(options.completion) {
+      status='unavailable';reason=error instanceof EvaluationConfigurationChanged?'configuration_changed':transport.denied?'denied':signal.aborted?'cancelled_or_timeout':'invalid_or_unavailable';response=undefined;
+    } else {
     if (error instanceof EvaluationConfigurationChanged || transport.denial instanceof EvaluationConfigurationChanged) {
       await database.prepare("UPDATE typesafe_evaluation SET status='unavailable',reason='configuration_changed',reserved_tokens=CASE WHEN ? THEN reserved_tokens ELSE 0 END,duration_ms=? WHERE id=?")
         .run(Number(transport.attempted || injectedAttempted), Date.now() - now, id);
@@ -124,9 +130,25 @@ export async function evaluate(
     response = undefined;
     await database.prepare(`UPDATE typesafe_platform_connection SET failures=failures+1,circuit_until=CASE WHEN failures>=2 THEN ? ELSE circuit_until END,
       enabled=CASE WHEN ? THEN 0 ELSE enabled END WHERE id=1 AND version=?`).run(Date.now() + 30000, Number(reason === 'credential'), config.version);
+    }
   }
-  await database.prepare('UPDATE typesafe_evaluation SET status=?,reason=?,input_tokens=?,output_tokens=?,duration_ms=? WHERE id=?')
+  const evaluation:Evaluation={status,mode,evaluationId:id,...(reason?{reason}:{}),...(response?{response}:{})};
+  const completion=options.completion;
+  if(completion) {
+    let committed=false,lastError:unknown,disposition:'accepted'|'discarded'|'failed'='failed';
+    for(let retry=0;retry<3&&!committed;retry++) {
+      try{disposition=await aclReadTransaction(async tx=>{
+        const attempted=transport.attempted||injectedAttempted;
+        const result=await completion.complete(tx,evaluation,{attempted});
+        await tx.prepare('UPDATE typesafe_evaluation SET status=?,reason=?,input_tokens=?,output_tokens=?,duration_ms=?,reserved_tokens=CASE WHEN ? THEN reserved_tokens ELSE 0 END WHERE id=?')
+          .run(status,reason??null,response?.usage.input_tokens??null,response?.usage.output_tokens??null,Date.now()-now,Number(attempted),id);
+        return result;
+      });await completion.afterCommit?.();committed=true;}catch(error){lastError=error;}
+    }
+    if(!committed)throw lastError;
+    if(disposition!=='accepted')throw new Error('Evaluation was not accepted.');
+  } else await database.prepare('UPDATE typesafe_evaluation SET status=?,reason=?,input_tokens=?,output_tokens=?,duration_ms=? WHERE id=?')
     .run(status, reason ?? null, response?.usage.input_tokens ?? null, response?.usage.output_tokens ?? null, Date.now() - now, id);
-
-  return { status, mode, evaluationId: id, ...(reason ? { reason } : {}), ...(response ? { response } : {}) };
+  if(!completion)transport.throwIfDenied();
+  return evaluation;
 }

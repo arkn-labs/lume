@@ -1,7 +1,10 @@
 import 'server-only';
+import { createHash } from 'node:crypto';
 import { database, type Transaction } from '@/lib/database';
 import { corpusQuerySchema, ResearchError, type CorpusPage, type JudgmentDetail, type JudgmentSummary,
   type ResearchMaterialVersion, type ResearchChunk, type ResearchMaterial, type SearchFilters } from './contracts';
+import { normalizeResearchIdentifier, decisionTypeSchema } from './contracts';
+import { safeResearchSnippet, projectResearchSnapshot } from './citation';
 import { aclReadTransaction } from '@/lib/acl-transaction';
 import { contentResult, mapContentResult, canonicalContent, payloadDigest } from '@/lib/content-result';
 import { personPolicy } from '@/lib/content-policy';
@@ -18,9 +21,11 @@ type SummaryRow = {
   status: string; ementa: string | null; ementa_version_id: string | null; ementa_sha256: string | null;
   full_text_status: string | null; full_text_version_id: string | null; permission_documents: string;
   source_kind: string; source_court_code: string; metadata_revision: number;
+  decision_type?:string|null;judicial_publication_date?:string|null;citation_metadata_json?:string|null;
+  snapshot_kind?:'ementa'|'full_text';matching_text?:string;matching_reference?:string;
 };
 const SUMMARY_COLUMNS = `j.id,j.installation_id,j.source_judgment_id,j.tribunal,j.court_unit,j.case_number,j.title,
-  j.decision_date,j.source_url,j.status,j.metadata_revision,v.text_content AS ementa,v.id AS ementa_version_id,v.sha256 AS ementa_sha256,
+  j.decision_date,j.source_url,j.status,j.metadata_revision,j.decision_type,j.judicial_publication_date,v.citation_metadata_json,v.text_content AS ementa,v.id AS ementa_version_id,v.sha256 AS ementa_sha256,
   fm.status AS full_text_status,fm.current_version_id AS full_text_version_id,i.permission_documents,
   i.kind AS source_kind,i.court_code AS source_court_code`;
 const SUMMARY_JOINS = `FROM research_judgment j
@@ -29,8 +34,8 @@ const SUMMARY_JOINS = `FROM research_judgment j
   LEFT JOIN research_material_version v ON v.id=em.current_version_id AND v.published_at IS NOT NULL
   LEFT JOIN research_material fm ON fm.judgment_id=j.id AND fm.kind='full_text'`;
 
-export function toJudgmentSummary(row: SummaryRow, excerpt = true): JudgmentSummary {
-  const value: JudgmentSummary = {
+export function toJudgmentSummary(row: SummaryRow, excerpt = true,query=''): JudgmentSummary {
+  let value: JudgmentSummary = {
     id: row.id, installationId: row.installation_id, sourceJudgmentId: row.source_judgment_id,
     tribunal: row.tribunal, courtUnit: row.court_unit, caseNumber: row.case_number, title: row.title,
     decisionDate: row.decision_date, sourceUrl: row.source_url,
@@ -42,7 +47,21 @@ export function toJudgmentSummary(row: SummaryRow, excerpt = true): JudgmentSumm
           !supportsDirectResearchMaterial({kind:row.source_kind,courtCode:row.source_court_code}) ? 'unavailable'
       : (row.full_text_status ?? 'unavailable') as JudgmentSummary['fullTextStatus'],
     fullTextVersionId: row.permission_documents !== 'permitido' ? null : row.full_text_version_id,
+    decisionType:decisionTypeSchema.parse(row.decision_type??'unknown'),judicialPublicationDate:row.judicial_publication_date??null,
   };
+  const raw:unknown=row.citation_metadata_json?JSON.parse(row.citation_metadata_json):null;
+  const citation=raw&&typeof raw==='object'?raw:null;
+  const historical=(key:string,fallback:string|null)=>citation&&key in citation ? Reflect.get(citation,key)??null : row.ementa_version_id?null:fallback;
+  const coherent=!!citation&&['tribunal','courtUnit','caseNumber','title','decisionDate','sourceUrl','sourceJudgmentId'].every(key=>Object.hasOwn(citation,key));
+  const nativeId=citation&&Reflect.get(citation,'sourceJudgmentId');
+  const digestMatches=!row.ementa_version_id||row.ementa!==null&&createHash('sha256').update(Buffer.from(row.ementa)).digest('hex')===row.ementa_sha256;
+  const identity=nativeId&&nativeId!==row.source_judgment_id||!digestMatches?'conflict':coherent?'consistent':'needs_review';
+  const snapshot={schemaVersion:2 as const,materialVersionId:row.ementa_version_id,materialDigest:row.ementa_sha256,
+    citation:{tribunal:historical('tribunal',row.tribunal)??'Tribunal não informado',courtUnit:historical('courtUnit',row.court_unit),caseNumber:historical('caseNumber',row.case_number),title:historical('title',row.title)??'Metadados históricos incompletos',decisionDate:historical('decisionDate',row.decision_date),judicialPublicationDate:historical('judicialPublicationDate',row.judicial_publication_date??null),sourceUrl:historical('sourceUrl',row.source_url),decisionType:historical('decisionType',row.decision_type??'unknown')??'unknown',sourceJudgmentId:row.source_judgment_id},
+    ementa:row.snapshot_kind==='full_text'?null:row.ementa,identity,snippet:safeResearchSnippet(row.matching_text??row.ementa??'',query,row.matching_reference??'ementa'),coverage:row.snapshot_kind==='full_text'?'full_text_excerpt' as const:row.ementa_version_id?'ementa' as const:'metadata' as const};
+  const validated=importSnapshot(snapshot);
+  value=projectResearchSnapshot(value,validated);
+  if(!excerpt)value={...value,ementa:row.ementa};
   const metadataDigest = payloadDigest(value);
   const metadataPolicy = { ...personPolicy('', canonicalContent(value)),
     guards: [{ kind: 'research-judgment' as const, id: row.id }],
@@ -51,6 +70,9 @@ export function toJudgmentSummary(row: SummaryRow, excerpt = true): JudgmentSumm
     [{ kind: 'research-judgment', id: row.id, version: row.metadata_revision, digest: metadataDigest },
       ...row.ementa_version_id ? [{ kind: 'research-material', id: row.ementa_version_id, version: row.ementa_version_id, digest: row.ementa_sha256 ?? '' }] : []]);
 }
+
+import { resultCitationSnapshotSchema } from './contracts';
+const importSnapshot=(value:unknown)=>resultCitationSnapshotSchema.parse(value);
 
 export function materialPolicy(versionId: string, sha256: string, text: string) {
   return { ...personPolicy('', text), guards: [{ kind: 'research-material' as const, id: versionId }],
@@ -62,11 +84,11 @@ function ftsQuery(theme: string): string {
   if (!terms.length) throw new ResearchError('invalid_input', 'Informe termos pesquisáveis.');
   return terms.map((term) => `'${term.replaceAll("'", "''")}'`).join(' | ');
 }
-function decodeOffset(cursor?: string): number {
+function decodeOffset(cursor:string|undefined,digest:string): number {
   if (!cursor) return 0;
   try {
-    const parsed = JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8')) as { offset?: number };
-    if (Number.isSafeInteger(parsed.offset) && parsed.offset! >= 0 && parsed.offset! <= 100_000) return parsed.offset!;
+    const parsed = JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8')) as { offset?: number;digest?:string };
+    if (parsed.digest===digest&&Number.isSafeInteger(parsed.offset) && parsed.offset! >= 0 && parsed.offset! <= 100_000) return parsed.offset!;
   } catch {  }
   throw new ResearchError('invalid_input', 'Cursor inválido.');
 }
@@ -76,18 +98,25 @@ export async function searchCorpus(input: { theme: string; filters?: SearchFilte
   excludeSearchId?: string; candidateLimit?: number }, db: Transaction = database): Promise<CorpusPage> {
   if (db === database) return aclReadTransaction(tx => searchCorpus(input, tx));
   const parsed = corpusQuerySchema.parse(input);
-  const offset = decodeOffset(parsed.cursor);
-  const limit = input.candidateLimit === 30 ? 30 : RESEARCH_PAGE_SIZE;
+  const digest=payloadDigest({theme:parsed.theme,filters:parsed.filters});
+  const offset = decodeOffset(parsed.cursor,digest);
+  const limit = Math.min(60,Math.max(1,input.candidateLimit??RESEARCH_PAGE_SIZE));
   const filters = parsed.filters;
   const conditions = [`j.status='active'`, ADMITTED];
   const params: unknown[] = [];
   if (filters.court) { conditions.push('j.tribunal=?'); params.push(filters.court); }
+  if(filters.courts){conditions.push('j.tribunal=ANY(?::text[])');params.push(filters.courts);}
+  if(filters.decisionTypes){conditions.push("COALESCE(j.decision_type,'unknown')=ANY(?::text[])");params.push(filters.decisionTypes);}
+  if(filters.installations){conditions.push('j.installation_id=ANY(?::text[])');params.push(filters.installations);}
+  if(filters.identifier?.tribunal){conditions.push('j.tribunal=?');params.push(filters.identifier.tribunal);}
   if (filters.fromDate) { conditions.push('j.decision_date>=?'); params.push(filters.fromDate); }
   if (filters.toDate) { conditions.push('j.decision_date<=?'); params.push(filters.toDate); }
   if (input.excludeSearchId) { conditions.push('j.id NOT IN (SELECT judgment_id FROM research_search_result WHERE search_id=?)'); params.push(input.excludeSearchId); }
   const where = conditions.join(' AND ');
-  const match = ftsQuery(parsed.theme);
-  const matched = `SELECT research_fts.judgment_id,MAX(ts_rank_cd(research_fts.search_vector,q)) AS score
+  const match = filters.identifier?normalizeResearchIdentifier(filters.identifier.kind,filters.identifier.value):ftsQuery(parsed.theme);
+  const matched = filters.identifier ? `SELECT DISTINCT j.id AS judgment_id,0 AS score FROM research_judgment_identifier alias
+    JOIN research_judgment j ON j.id=alias.judgment_id JOIN judicial_source_installation i ON i.id=j.installation_id
+    WHERE alias.normalized=? AND alias.scheme='${filters.identifier.kind}' AND ${where}` : `SELECT research_fts.judgment_id,MAX(ts_rank_cd(research_fts.search_vector,q)) AS score
     FROM research_fts CROSS JOIN to_tsquery('portuguese', ?) q
     JOIN research_judgment j ON j.id=research_fts.judgment_id
     JOIN judicial_source_installation i ON i.id=j.installation_id
@@ -100,14 +129,26 @@ export async function searchCorpus(input: { theme: string; filters?: SearchFilte
     GROUP BY research_fts.judgment_id`;
   const rows = await db.prepare(`WITH matched AS (${matched})
     SELECT ${SUMMARY_COLUMNS} ${SUMMARY_JOINS} JOIN matched m ON m.judgment_id=j.id
-    ORDER BY m.score DESC,j.decision_date DESC NULLS LAST,j.id ASC LIMIT ? OFFSET ?`)
+    ORDER BY ${filters.order==='judgment_date'?'':'m.score DESC,'}j.decision_date DESC NULLS LAST,j.id ASC LIMIT ? OFFSET ?`)
     .all<SummaryRow>(match, ...params, limit + 1, offset);
   const totalRow = await db.prepare(`WITH matched AS (${matched}) SELECT COUNT(*) AS total FROM matched`)
     .get<{ total: number }>(match, ...params);
   const hasMore = rows.length > limit;
-  const results = rows.slice(0, limit).map(row => toJudgmentSummary(row));
+  const results:JudgmentSummary[]=[];
+  for(const row of rows.slice(0,limit)) {
+    if(!filters.identifier) {
+      const hit=await db.prepare(`SELECT v.id,v.sha256,v.text_content,v.citation_metadata_json,m.kind,c.text_content AS matching_text,c.reference
+        FROM research_chunk c JOIN research_material_version v ON v.id=c.material_version_id AND v.published_at IS NOT NULL
+        JOIN research_material m ON m.id=v.material_id AND m.current_version_id=v.id AND m.status='ready'
+        CROSS JOIN to_tsquery('portuguese',?) q WHERE m.judgment_id=? AND to_tsvector('portuguese',c.text_content) @@ q
+        AND (m.kind='ementa' OR ?='permitido') ORDER BY ts_rank_cd(to_tsvector('portuguese',c.text_content),q) DESC,c.ordinal,c.id LIMIT 1`)
+        .get<{id:string;sha256:string;text_content:string;citation_metadata_json:string;kind:'ementa'|'full_text';matching_text:string;reference:string}>(match,row.id,row.permission_documents);
+      if(hit){const pinned={...row,ementa_version_id:hit.id,ementa_sha256:hit.sha256,ementa:hit.text_content,citation_metadata_json:hit.citation_metadata_json,snapshot_kind:hit.kind,matching_text:hit.matching_text,matching_reference:hit.reference};results.push(toJudgmentSummary(pinned,true,parsed.theme));continue;}
+    }
+    results.push(toJudgmentSummary(row,true,filters.identifier?'':parsed.theme));
+  }
   return mapContentResult({ results,
-    nextCursor: hasMore ? Buffer.from(JSON.stringify({ offset: offset + limit })).toString('base64url') : null,
+    nextCursor: hasMore ? Buffer.from(JSON.stringify({ offset: offset + limit,digest })).toString('base64url') : null,
     total: totalRow?.total ?? 0 }, ...results);
 }
 

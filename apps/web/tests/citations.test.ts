@@ -1,7 +1,7 @@
 import { fixtureSession } from './session-fixture';
 import { testDb } from './test-setup';
 import assert from 'node:assert/strict';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import test from 'node:test';
 import { candidateSources, findCitationSpans, type CitationSource } from '../src/lib/citations/detect';
 import { composeCitation } from '../src/lib/citations/verdict';
@@ -182,15 +182,15 @@ test('citations: Jev decides what is a citation and whether the consulted source
 
 test('citations: a corpus judgment the Lume read is a conversation source until its catalog is revoked', async () => {
   const owner = await fixture();
-  const installationId = randomUUID(), judgmentId = randomUUID(), materialId = randomUUID(), versionId = randomUUID();
+  const installationId = randomUUID(), judgmentId = randomUUID(), materialId = randomUUID(), versionId = randomUUID(), sourceJudgmentId = randomUUID();
   const ementa = 'Usucapião extraordinária. Art. 1.238 do Código Civil. Posse por quinze anos.';
   await testDb.prepare(`INSERT INTO judicial_source_installation(id,kind,court_code,court_name,degree,system,purpose,auth_kind,discovery_status,permission_query,permission_cache,permission_documents,permission_redistribution,permission_ai,enabled)
     VALUES(?,'jurisprudence_api',?,'STJ','second','proprietary','jurisprudence','none','pilot','permitido','permitido','permitido','permitido','permitido',1)`).run(installationId, installationId.slice(0, 8));
   await testDb.prepare(`INSERT INTO research_judgment(id,installation_id,source_judgment_id,tribunal,case_number,title,source_url,metadata_hash,collected_at,status)
-    VALUES(?,?,?,'STJ','1.234.567','REsp 1.234.567/SP','https://stj.jus.br/resp','fixture',CURRENT_TIMESTAMP,'active')`).run(judgmentId, installationId, randomUUID());
+    VALUES(?,?,?,'STJ','1.234.567','REsp 1.234.567/SP','https://stj.jus.br/resp','fixture',CURRENT_TIMESTAMP,'active')`).run(judgmentId, installationId, sourceJudgmentId);
   await testDb.prepare("INSERT INTO research_material(id,judgment_id,kind,status,current_version_id) VALUES(?,?,'ementa','ready',?)").run(materialId, judgmentId, versionId);
   await testDb.prepare(`INSERT INTO research_material_version(id,material_id,sha256,mime_type,byte_size,text_content,parser_version,citation_metadata_json,metadata_revision,collected_at,published_at)
-    VALUES(?,?,?,'text/plain',?,?,'fixture','{}'::jsonb,1,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)`).run(versionId, materialId, randomUUID().replaceAll('-', ''), ementa.length, ementa);
+    VALUES(?,?,?,'text/plain',?,?,'fixture',?::jsonb,1,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)`).run(versionId, materialId, createHash('sha256').update(ementa).digest('hex'), ementa.length, ementa, JSON.stringify({tribunal:'STJ',courtUnit:null,caseNumber:'1.234.567',title:'REsp 1.234.567/SP',decisionDate:null,sourceUrl:'https://stj.jus.br/resp',sourceJudgmentId}));
   const conversation = await createConversation(testDb, owner);
   await recordSources(owner, conversation.id, sourcesFromTool('k5_research_get_judgment', await runCapability(owner, 'k5_research_get_judgment', { judgmentId })));
   const [source] = await conversationSources(owner, conversation.id);

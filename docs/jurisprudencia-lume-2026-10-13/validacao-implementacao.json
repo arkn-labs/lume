@@ -1,0 +1,26 @@
+{
+  "checked_at": "2026-10-13T20:54:55Z",
+  "scope": "implementation_stages_1_to_3",
+  "application_code_written": true,
+  "checks": {
+    "lint": { "status": "passed", "preexisting_warnings": 1 },
+    "typecheck": { "status": "passed" },
+    "build": { "status": "passed", "database_setup": "isolated_postgresql", "compiler": "turbopack" },
+    "full_unit_suite": { "passed": 1138, "failed": 0, "note": "Before the final case-page ACL ordering fix." },
+    "post_acl_fix_document_and_http": { "passed": 35, "failed": 0 },
+    "capabilities_and_citations_retest": { "passed": 31, "failed": 0 },
+    "affected_e2e": { "passed": 3, "failed": 0, "mobile_width": 390 },
+    "manual_browser": { "history_reopened": true, "native_clipboard": true, "mobile_horizontal_overflow": false },
+    "rea_capture_staged_bytes": { "files": 49, "sha256_mismatches": 0 }
+  },
+  "cleanup": {
+    "verification_instances_stopped": 3,
+    "temporary_databases_removed": true,
+    "temporary_secrets_removed": true,
+    "preexisting_resources_preserved": true,
+    "remaining_cache_and_artifact_removal": "blocked_by_automatic_review",
+    "reported_reason": "blocked by policy"
+  },
+  "production_corpus_and_model_quality_qualified": false,
+  "future_stage_4": ["document_external_sources", "legacy_doc", "chat_attachments", "national_corpus_expansion"]
+}

@@ -1,0 +1,101 @@
+{
+  "submitted_at": "2026-10-13T16:41:58.638Z",
+  "file": "peticao-sintetica-investigacao.pdf",
+  "file_bytes": 2744,
+  "submit_clicks": 1,
+  "post_upload_count": 1,
+  "post_recommend_count": 1,
+  "statuses": [
+    {
+      "url": "https://api-jurisprudencias.jusfy.com.br/ai/upload",
+      "status": 200
+    },
+    {
+      "url": "https://api-jurisprudencias.jusfy.com.br/ai/recommend",
+      "status": 200
+    }
+  ],
+  "response_keys": [
+    "total",
+    "page",
+    "size",
+    "hits",
+    "ai"
+  ],
+  "total": 20,
+  "page": 0,
+  "size": 20,
+  "hits": 20,
+  "courts": {
+    "STJ": 20
+  },
+  "ai": {
+    "searches": 3,
+    "pool": 40,
+    "queries": [
+      "negativação indevida dano moral ônus da prova inexistência de débito",
+      "dano moral súmula 385 stj inscrição anterior legítima inexistência",
+      "ônus da prova contratação dívida tela de sistema negativação indevida"
+    ]
+  },
+  "capture_truncated": false,
+  "quota_debit_observed": false,
+  "storage_uri_redacted": true,
+  "link_registration_mismatches": [],
+  "recorded_at": "2026-10-13T16:45:23.641Z",
+  "case_registration_mismatches": [
+    {
+      "position": 5,
+      "case_number": "AgInt no REsp 1978383 / PB AGRAVO INTERNO NO RECURSO ESPECIAL 2022/0001143-0",
+      "case_embedded_registration": "202200011430",
+      "registration_number": "201600898689",
+      "cd_acordao": "201600898689",
+      "inteiro_teor_url": "https://scon.stj.jus.br/SCON/GetInteiroTeorDoAcordao?num_registro=201600898689&dt_publicacao=19/04/2023"
+    },
+    {
+      "position": 6,
+      "case_number": "AgInt no AREsp 2691161 / GO AGRAVO INTERNO NO AGRAVO EM RECURSO ESPECIAL 2024/0254086-2",
+      "case_embedded_registration": "202402540862",
+      "registration_number": "201700130350",
+      "cd_acordao": "201700130350",
+      "inteiro_teor_url": "https://scon.stj.jus.br/SCON/GetInteiroTeorDoAcordao?num_registro=201700130350&dt_publicacao=17/02/2025"
+    },
+    {
+      "position": 10,
+      "case_number": "AgInt no REsp 1993660 / MG AGRAVO INTERNO NO RECURSO ESPECIAL 2022/0085951-2",
+      "case_embedded_registration": "202200859512",
+      "registration_number": "202100092812",
+      "cd_acordao": "202100092812",
+      "inteiro_teor_url": "https://scon.stj.jus.br/SCON/GetInteiroTeorDoAcordao?num_registro=202100092812&dt_publicacao=28/09/2022"
+    },
+    {
+      "position": 14,
+      "case_number": "AgInt no AREsp 2214394 / MG AGRAVO INTERNO NO AGRAVO EM RECURSO ESPECIAL 2022/0298810-8",
+      "case_embedded_registration": "202202988108",
+      "registration_number": "202300593922",
+      "cd_acordao": "202300593922",
+      "inteiro_teor_url": "https://scon.stj.jus.br/SCON/GetInteiroTeorDoAcordao?num_registro=202300593922&dt_publicacao=13/09/2023"
+    }
+  ],
+  "publication_date_mismatches": [
+    {
+      "position": 5,
+      "case_number": "AgInt no REsp 1978383 / PB AGRAVO INTERNO NO RECURSO ESPECIAL 2022/0001143-0",
+      "publication_date": "2023-04-10",
+      "url_publication": "19/04/2023"
+    },
+    {
+      "position": 6,
+      "case_number": "AgInt no AREsp 2691161 / GO AGRAVO INTERNO NO AGRAVO EM RECURSO ESPECIAL 2024/0254086-2",
+      "publication_date": "2025-02-24",
+      "url_publication": "17/02/2025"
+    },
+    {
+      "position": 10,
+      "case_number": "AgInt no REsp 1993660 / MG AGRAVO INTERNO NO RECURSO ESPECIAL 2022/0085951-2",
+      "publication_date": "2022-08-19",
+      "url_publication": "28/09/2022"
+    }
+  ],
+  "unique_hit_ids": 20
+}

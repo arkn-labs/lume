@@ -10,7 +10,9 @@ import { ResearchError } from '@/lib/research/contracts';
 import {
   cancelResearchDownloads, getResearchJudgment, getResearchWebSearch, listResearchWebSearches, runResearchWebSearch, getResearchSearch, listResearchHistory,
   requestResearchMaterial, requestResearchPage, searchResearchCorpus, startResearchSearch,
+  getResearchFilterCatalog,
 } from './research-service';
+import {confirmResearchDocumentQueries,cancelResearchDocument,retryResearchDocument,listResearchDocumentOptions} from './research-document-service';
 import {
   getResearchCaseProfile, saveResearchCaseProfile, assessResearchCaseMaterial, getResearchCaseAssessment,
   listResearchCaseReferences, addResearchCaseReference, updateResearchCaseReference, removeResearchCaseReference,
@@ -23,7 +25,7 @@ async function operation<T>(work: () => Promise<T>): Promise<T> {
       if (error.code === 'unsupported') captureOperationalError(error,'research.unavailable');
       const codes = {
         forbidden: 'FORBIDDEN', not_found: 'NOT_FOUND', invalid_input: 'INVALID',
-        source_disabled: 'NOT_READY', budget_exceeded: 'RATE_LIMITED', unsupported: 'NOT_READY',
+        source_disabled: 'NOT_READY', budget_exceeded: 'RATE_LIMITED', unsupported: 'NOT_READY',conflict:'CONFLICT',
       } as const;
       throw new CapabilityError(codes[error.code], error.message);
     }
@@ -35,7 +37,7 @@ export const searchCorpus = (context: WorkspaceContext, input: CapabilityInput<'
   operation(() => searchResearchCorpus(context, input));
 export const getJudgment = (context: WorkspaceContext, input: CapabilityInput<'k5_research_get_judgment'>) =>
   operation(async () => {
-    const judgment = await getResearchJudgment(context, input.judgmentId);
+    const judgment = await getResearchJudgment(context, input.judgmentId,{searchId:input.searchId,versionId:input.versionId});
     return mapContentResult({ judgment: { ...judgment, materials: judgment.materials.map(material => ({ ...material,
       version: material.version ? { ...material.version, originalAvailable: !!material.version.storageKey } : null,
     })) } }, judgment);
@@ -49,9 +51,14 @@ export const getWebSearch = (context: WorkspaceContext, input: CapabilityInput<'
 export const listHistory = (context: WorkspaceContext) =>
   operation(async () => {const searches=await listResearchHistory(context);return mapContentResult({searches},searches);});
 export const getSearch = (context: WorkspaceContext, input: CapabilityInput<'k5_research_get_search'>) =>
-  operation(async () => { const search = await getResearchSearch(context, input.searchId); return mapContentResult({ search }, search); });
+  operation(async () => { const search = await getResearchSearch(context, input.searchId,{revision:input.revision}); return mapContentResult({ search }, search); });
 export const startSearch = (context: WorkspaceContext, input: CapabilityInput<'k5_research_start_search'>) =>
   operation(async () => { const search = await startResearchSearch(context, input); return mapContentResult({ search }, search); });
+export const filterCatalog=(context:WorkspaceContext)=>operation(()=>getResearchFilterCatalog(context));
+export const documentOptions=(context:WorkspaceContext,input:CapabilityInput<'k5_research_document_options'>)=>operation(()=>listResearchDocumentOptions(context,input.query));
+export const confirmDocument=(context:WorkspaceContext,input:CapabilityInput<'k5_research_confirm_document_queries'>)=>operation(async()=>{const search=await confirmResearchDocumentQueries(context,input);return mapContentResult({search},search);});
+export const cancelDocument=(context:WorkspaceContext,input:CapabilityInput<'k5_research_cancel_document'>)=>operation(async()=>{const search=await cancelResearchDocument(context,input);return mapContentResult({search},search);});
+export const retryDocument=(context:WorkspaceContext,input:CapabilityInput<'k5_research_retry_document'>)=>operation(async()=>{const search=await retryResearchDocument(context,input);return mapContentResult({search},search);});
 export const requestPage = (context: WorkspaceContext, input: CapabilityInput<'k5_research_request_page'>) =>
   operation(async () => { const page = await requestResearchPage(context, input.searchId, input.cursor, { approvalId: input.approvalId }); return mapContentResult({ page }, page); });
 export const requestMaterial = (context: WorkspaceContext, input: CapabilityInput<'k5_research_request_material'>) =>

@@ -36,7 +36,7 @@ async function fixture() {
   const chat = await createConversation(db, f.context);
   await db.prepare('INSERT INTO platform_admin(user_id) VALUES(?)').run(f.userId);
   await saveConnection(f.userId, connectionSettings.parse({ apiKey: 'synthetic-typesafe', enabled: true, documents: 'enabled', version: (await connectionView()).version }));
-  return { ...f, caseId, installationId, materialId, versionId, chunkId, referenceId, conversationId: chat.id };
+  return { ...f, caseId, installationId, judgmentId, materialId, versionId, chunkId, referenceId, conversationId: chat.id };
 }
 
 test('catalog knowledge -> source cache -> chat/artifact citation provider retains exact policy while public web remains admitted', async () => {
@@ -71,7 +71,7 @@ test('catalog knowledge -> source cache -> chat/artifact citation provider retai
   assert.equal((await conversationSources(f.context, f.conversationId)).length, 1);
 });
 
-test('generic catalog search replay retains historical material versions and denies later catalog revocation', async () => {
+test('catalog search replay retains historical versions and redacts a later revoked material', async () => {
   const f = await fixture();
   const input = { theme: 'REsp 1.234.567', includeSources: false, idempotencyKey: randomUUID() };
   const initial = await runCapability(f.context, 'k5_research_start_search', input);
@@ -79,7 +79,14 @@ test('generic catalog search replay retains historical material versions and den
   assert.deepEqual(retry, initial);
   assert.ok(exposedPolicies(retry)?.some(policy => policy.observed.some(pin => pin.version === f.versionId)));
   await db.prepare("UPDATE research_material SET status='restricted' WHERE id=?").run(f.materialId);
-  await assert.rejects(runCapability(f.context, 'k5_research_start_search', input), { code: 'NOT_FOUND' });
+  const revoked = await runCapability(f.context, 'k5_research_start_search', input) as { search: { pages: Array<{ results: Array<{ id: string; availability?: { kind: string }; snapshot?: unknown }> }> } };
+  const results = revoked.search.pages.flatMap(page => page.results);
+  assert.equal(results.length, 1);
+  assert.equal(results[0].id, f.judgmentId);
+  assert.equal(results[0].availability?.kind, 'unavailable');
+  assert.equal(results[0].snapshot, undefined);
+  assert.doesNotMatch(JSON.stringify(revoked), /CATALOG_REVOKED_BYTES|REsp 1\.234\.567\/SP/);
+  assert.ok(!exposedPolicies(revoked)?.some(policy => policy.observed.some(pin => pin.version === f.versionId)));
   assert.equal((await db.prepare('SELECT count(*)::int AS n FROM research_search WHERE office_id=?').get<{ n: number }>(f.officeId))?.n, 1);
 });
 

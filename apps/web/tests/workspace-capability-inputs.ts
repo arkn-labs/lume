@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { CapabilityName } from '../src/lib/capabilities/contracts';
+import { defaultResearchCriteria } from '../src/lib/research/contracts';
 
 const id = randomUUID();
 const calculation = { kind: 'correction', asOf: '2026-09-02', entries: [{ description: 'Parcela', dueOn: '2026-09-01', amountCents: 10000 }], payments: [], index: 'none', interest: { kind: 'none' }, penaltyPercent: '0' };
@@ -49,6 +50,10 @@ export const workspaceCapabilityInputs: Partial<Record<CapabilityName, Record<st
   k5_honorarios_reverse: { receiptId: id, reason: 'Duplicado', idempotencyKey: id }, k5_honorarios_cancel: { agreementId: id, reason: 'Encerrado', idempotencyKey: id },
   k5_research_web_search: { query: 'guarda compartilhada' }, k5_research_list_web_searches: {}, k5_research_get_web_search: { searchId: id },
   k5_research_list_history: {}, k5_research_get_search: { searchId: id }, k5_research_start_search: { theme: 'guarda compartilhada' },
+  k5_research_filter_catalog: {}, k5_research_document_options: { query: '' },
+  k5_research_confirm_document_queries: { searchId: id, expectedRevision: 1, questions: [{ id, wording: 'Quais critérios regem a guarda compartilhada?', thesis: null, queries: [{ id, text: 'guarda compartilhada', purpose: 'main' }] }], criteria: defaultResearchCriteria, sources: { kind: 'corpus' }, idempotencyKey: id },
+  k5_research_cancel_document: { searchId: id, idempotencyKey: id },
+  k5_research_retry_document: { searchId: id, expectedRevision: 1, idempotencyKey: id },
   k5_research_request_page: { searchId: id }, k5_research_request_material: { judgmentId: id, kind: 'ementa' }, k5_research_cancel_downloads: { searchId: id },
   k5_research_get_profile: { caseId: id },
   k5_research_save_profile: { caseId: id, expectedVersion: 0, legalQuestion: 'Guarda compartilhada', objective: 'Definir guarda', documentedFacts: [], allegedFacts: [], gaps: [], documentIds: [] },
