@@ -4,7 +4,7 @@ import { ApiSession, uniqueAccount } from './support/accounts';
 import { signInWithSession } from './support/sign-in';
 import { overflowsHorizontally } from './support/fixtures';
 
-test('créditos da conversa usam leitura autenticada e cabem junto ao microfone', {timeout:180_000}, async ({app,screen,browser}) => {
+test('créditos da conversa usam leitura autenticada e cabem sem sobrepor os controles', {timeout:180_000}, async ({app,screen,browser}) => {
   const api = await new ApiSession(app.baseUrl!).signIn(uniqueAccount('Créditos pessoais'));
   const other = await new ApiSession(app.baseUrl!).signIn(uniqueAccount('Outra cobrança'));
   const {conversation} = await api.json<{conversation:{id:string;title:string}}>('/api/conversations',{json:{title:'Conversa selecionada'}});
@@ -22,7 +22,8 @@ test('créditos da conversa usam leitura autenticada e cabem junto ao microfone'
     await expect(browser.locator('[aria-label="Saldo de créditos: 500"]')).toBeVisible();
     const used = (await browser.locator('[aria-label="Créditos usados nesta conversa: 0"]').boundingBox())!;
     const mic = (await screen.getByRole('button','Gravar áudio',{exact:true}).boundingBox())!;
-    expect(used.x+used.width).toBeLessThanOrEqual(mic.x);
+    if (width < 768) expect(used.y).toBeGreaterThanOrEqual(mic.y + mic.height);
+    else expect(used.x+used.width).toBeLessThanOrEqual(mic.x);
     if (width < 768) { expect(mic.width).toBeGreaterThanOrEqual(44); expect(mic.height).toBeGreaterThanOrEqual(44); }
     expect(await browser.evaluate(overflowsHorizontally)).toBe(false);
     await app.screenshot(`creditos-conversa-${width}`);
@@ -38,9 +39,28 @@ test('créditos da conversa usam leitura autenticada e cabem junto ao microfone'
   await expect(screen.getByText('saldo ≈498,5')).toBeVisible();
   const live = (await browser.locator('[aria-label="Créditos usados nesta conversa: 0, mais 1,5 desta resposta em andamento"]').boundingBox())!;
   const mic = (await screen.getByRole('button','Gravar áudio',{exact:true}).boundingBox())!;
-  expect(live.x+live.width).toBeLessThanOrEqual(mic.x);
+  expect(live.y).toBeGreaterThanOrEqual(mic.y+mic.height);
   expect(await browser.evaluate(overflowsHorizontally)).toBe(false);
   await app.screenshot('creditos-conversa-em-andamento-320');
+  const { client } = await api.json<{client:{id:string}}>('/api/agenda/clients/create', {json:{name:'Dhiogo e sócios da Lume Labs Inova Simples para ingresso societário'}});
+  await app.open(`/app/agenda/clients/${client.id}?conversationId=${conversation.id}`);
+  const context = browser.locator('[aria-label="Contexto da próxima mensagem"]');
+  await expect(context).toContainText('Dhiogo e sócios');
+  for (const width of [390,320]) {
+    await browser.setViewport({width,height:844});
+    await usage({calculated:22_262_000,exempt:false,running:true});
+    const usageLabel = browser.locator('[aria-label="Créditos usados nesta conversa: 0, mais 22.262 desta resposta em andamento"]');
+    await expect(usageLabel).toBeVisible();
+    const contextBox = (await context.boundingBox())!;
+    const micBox = (await screen.getByRole('button','Gravar áudio',{exact:true}).boundingBox())!;
+    const sendBox = (await screen.getByRole('button','Enviar mensagem',{exact:true}).boundingBox())!;
+    const creditsBox = (await usageLabel.boundingBox())!;
+    expect(contextBox.x+contextBox.width).toBeLessThanOrEqual(micBox.x);
+    expect(creditsBox.y).toBeGreaterThanOrEqual(sendBox.y+sendBox.height);
+    expect(sendBox.x+sendBox.width).toBeLessThanOrEqual(width);
+    expect(await browser.evaluate(overflowsHorizontally)).toBe(false);
+    await app.screenshot(`creditos-contexto-longo-${width}`);
+  }
   await usage({calculated:2100,exempt:false,running:false});
   await expect(screen.getByText('conversa 0 +2,1')).toBeVisible();
   // Recorded: the totals carry the turn now, so the live amount goes away instead of counting twice.

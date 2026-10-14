@@ -5,7 +5,7 @@ import { artifactPolicy, assertPolicyAccess, vaultPolicy, assertExternalDelivery
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { database, type Transaction } from '@/lib/database';
-import { assertCapabilityAllowed, assertWorkspaceSession, type WorkspaceContext } from '@/lib/application/context';
+import { assertCapabilityAllowed, assertWorkspaceSession, assertSourcesAdmitted, type WorkspaceContext } from '@/lib/application/context';
 import { CapabilityError } from '@/lib/capabilities/errors';
 import { objectStorage, storageKey } from '@/lib/storage';
 import { validatedFileName } from '@/lib/application/uploads-service';
@@ -173,6 +173,7 @@ async function storeFile(context: WorkspaceContext | ClientContext, input: { off
       if (input.sourceRef && !input.policy) throw missing();
       const policy = { ...input.policy ?? personPolicy('', ''), digest: hash };
       await assertExternalDelivery(input.userId, policy, tx);
+      if ('officeId' in context && context.invocation) await assertSourcesAdmitted(policy, tx);
       await tx.prepare(`INSERT INTO client_portal_file(id,office_id,client_id,kind,installment_id,name,mime_type,byte_size,storage_key,sha256,created_by,idempotency_key,source_ref,content_policy)
         VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?::jsonb) ON CONFLICT(office_id,client_id,created_by,idempotency_key) DO NOTHING`)
         .run(id, input.officeId, input.clientId, input.kind, input.installmentId, name.file, name.mimeType, bytes.length, key, hash, input.userId, input.idempotencyKey, input.sourceRef ?? null, JSON.stringify(policy));
@@ -182,6 +183,7 @@ async function storeFile(context: WorkspaceContext | ClientContext, input: { off
       await authorize(tx);
       if (input.authorization) await assertPolicyAccess(input.userId, input.authorization, tx);
       await assertExternalDelivery(input.userId, policy, tx);
+      if ('officeId' in context && context.invocation) await assertSourcesAdmitted(policy, tx);
       return row;
     });
     retained = result.id === id;
@@ -200,6 +202,7 @@ export async function publishPortalArtifact(context: WorkspaceContext, raw: unkn
   const template = await pinnedArtifactTemplate(context, artifact, true);
   const policy = combinePolicy('', '', [source, ...(template ? [template.policy] : [])], source.origin);
   await assertExternalDelivery(context.userId, policy);
+  if (context.invocation) await assertSourcesAdmitted(policy);
   const sourceRef = `artifact:${input.artifactId}:v${input.version}:template:${template ? JSON.stringify(template.identity) : 'none'}`;
   const replay = await database.prepare('SELECT id,source_ref FROM client_portal_file WHERE office_id=? AND client_id=? AND created_by=? AND idempotency_key=?')
     .get<{ id: string; source_ref: string | null }>(context.officeId, input.clientId, context.userId, input.idempotencyKey);

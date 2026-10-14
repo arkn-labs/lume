@@ -2,9 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import './test-setup';
+import { testStorageRoot } from './test-setup';
 import { postgresFixture } from './postgres-fixture';
 import { localObjectStorage, storageKey } from '../src/lib/storage';
 import { createCredentialKeyring, encryptCredential } from '../src/lib/platform-crypto';
@@ -14,7 +13,7 @@ const migrations = new URL('../db/postgres/', import.meta.url).pathname.replace(
 
 test('the restore check passes a faithful copy and names each missing original, changed byte, unreadable secret and unindexed document', async () => {
   const { db } = await postgresFixture();
-  const storage = localObjectStorage(mkdtempSync(join(tmpdir(), 'k5-restore-')));
+  const storage = localObjectStorage(mkdtempSync(join(testStorageRoot, 'restore-')));
   const key = randomBytes(32), keyring = createCredentialKeyring(key);
   const officeId = randomUUID(), userId = randomUUID();
   await db.prepare('INSERT INTO office(id,name) VALUES(?,?)').run(officeId, 'Restauração');

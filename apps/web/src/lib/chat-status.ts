@@ -44,6 +44,7 @@ const places: ReadonlyArray<readonly [prefix: string, place: string, module: Too
   ['k5_honorarios_', 'os honorários', 'honorarios'], ['k5_calc_', 'os cálculos', 'calc'],
   ['k5_messages_', 'as mensagens', 'messages'], ['k5_collaboration_', 'os associados e os convites', 'collaboration'],
   ['k5_notifications_', 'as notificações', 'notifications'], ['k5_agent_settings_', 'as preferências do Lume', 'agent_settings'],
+  ['k5_portal_', 'o Portal do cliente', 'portal'],
   ['k5_help_', 'a documentação do Lume', 'help'],
   ['k5_vault_', 'o Cofre', 'vault'], ['k5_knowledge_', 'os documentos do Cofre', 'knowledge'], ['k5_context_', 'as fontes da conversa', 'knowledge'],
   ['k5_agenda_', 'a Agenda', 'agenda'], ['k5_crm_', 'os clientes', 'agenda'], ['k5_artifacts_', 'os documentos', 'artifacts'],

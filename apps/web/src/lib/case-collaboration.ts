@@ -6,7 +6,7 @@ import { documentTransaction } from '@/lib/documents/service';
 import { assertCapabilityAllowed, assertWorkspaceSession, type WorkspaceContext } from '@/lib/application/context';
 import { caseAccess } from '@/lib/collaboration/access';
 import { CapabilityError } from '@/lib/capabilities/errors';
-import { observePage } from '@/lib/content-policy';
+import { observePage, exposeContent, personPolicy, vaultPolicy, parsePolicy, type ContentPolicy } from '@/lib/content-policy';
 import { findVaultDocument } from '@/lib/vault';
 import { listHonorarios } from '@/lib/honorarios/service';
 
@@ -54,11 +54,12 @@ export async function caseActivity(context: WorkspaceContext, caseId: string) {
     const access = await caseAccess(context.userId,caseId,tx);
     const base = '/app/vault/cases/'+encodeURIComponent(caseId);
     const activity: CaseActivity[] = [];
+    const policies: ContentPolicy[] = [{ ...personPolicy('', ''), guards: [{ kind: 'case', id: caseId }] }];
     const versions = await tx.prepare(`SELECT v.page_id,v.version,v.title,v.created_at,u.name FROM case_page_version v
       JOIN case_page p ON p.id=v.page_id JOIN "user" u ON u.id=v.user_id WHERE p.case_id=? AND p.office_id=? ORDER BY v.created_at DESC LIMIT 100`)
       .all<{ page_id: string; version: number; title: string; created_at: string; name: string }>(caseId,access.officeId);
     for (const row of versions) {
-      try { await observePage(context.userId,row.page_id,caseId,tx,row.version); }
+      try { policies.push((await observePage(context.userId,row.page_id,caseId,tx,row.version)).policy); }
       catch(error) { if (error instanceof CapabilityError && error.code==='NOT_FOUND') continue; throw error; }
       activity.push({ id:`page:${row.page_id}:${row.version}`,title:row.title, detail:`Página salva · versão ${row.version}`,
         at:String(row.created_at),actor:row.name,href:base+'/pages/'+encodeURIComponent(row.page_id) });
@@ -73,17 +74,21 @@ export async function caseActivity(context: WorkspaceContext, caseId: string) {
       .all<{ id: string; created_at: string }>(caseId,access.officeId);
     for (const row of files) {
       const file = await findVaultDocument(access.officeId,row.id,context.userId,tx);
-      if (file) activity.push({ id:'file:'+file.id,title:file.name,detail:'Arquivo adicionado',at:String(row.created_at),href:'/app/vault/files/'+encodeURIComponent(file.id) });
+      if (file) {
+        policies.push(await vaultPolicy(file.id, undefined, tx));
+        activity.push({ id:'file:'+file.id,title:file.name,detail:'Arquivo adicionado',at:String(row.created_at),href:'/app/vault/files/'+encodeURIComponent(file.id) });
+      }
     }
-    const tasks = await tx.prepare(`SELECT a.id,a.title,a.status,a.created_at,a.updated_at,u.name FROM agenda_activity a
+    const tasks = await tx.prepare(`SELECT a.id,a.title,a.status,a.created_at,a.updated_at,a.content_policy,u.name FROM agenda_activity a
       JOIN "user" u ON u.id=a.created_by WHERE a.case_id=? AND a.office_id=? AND a.visibility='case' AND lume_activity_visible(a.id,?)
-      ORDER BY a.updated_at DESC LIMIT 100`).all<{ id: string; title: string; status: string; created_at: string; updated_at: string; name: string }>(caseId,access.officeId,context.userId);
+      ORDER BY a.updated_at DESC LIMIT 100`).all<{ id: string; title: string; status: string; created_at: string; updated_at: string; content_policy: unknown; name: string }>(caseId,access.officeId,context.userId);
     const states: Record<string,string> = { pending:'Pendente',in_progress:'Em andamento',completed:'Concluída',cancelled:'Cancelada' };
     for (const row of tasks) {
+      policies.push(row.content_policy ? parsePolicy(row.content_policy) : personPolicy(row.title, ''));
       activity.push({ id:'task-created:'+row.id,title:row.title,detail:'Tarefa criada',at:String(row.created_at),actor:row.name,href:base+'?section=tasks&task='+encodeURIComponent(row.id) });
       if (row.updated_at !== row.created_at) activity.push({ id:'task-current:'+row.id,title:row.title,detail:'Estado atual · '+states[row.status],at:String(row.updated_at),href:base+'?section=tasks&task='+encodeURIComponent(row.id) });
     }
     activity.sort((a,b)=>b.at.localeCompare(a.at)||a.id.localeCompare(b.id));
-    return { activity:activity.slice(0,100) };
+    return exposeContent({ activity:activity.slice(0,100) }, policies);
   });
 }

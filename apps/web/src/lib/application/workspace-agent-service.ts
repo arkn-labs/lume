@@ -11,6 +11,7 @@ import * as messages from '@/lib/personal-chat/service';
 import * as shares from '@/lib/personal-chat/shares';
 import type { PersonContext } from '@/lib/personal-chat/auth';
 import * as notifications from '@/lib/notifications/repository';
+import { caseActivity } from '@/lib/case-collaboration';
 type CapabilityInput<N extends CapabilityName> = z.output<typeof capabilities[N]['input']>;
 
 async function person(context: WorkspaceContext): Promise<PersonContext> {
@@ -20,6 +21,7 @@ async function person(context: WorkspaceContext): Promise<PersonContext> {
 }
 
 export const collaborationGet = (context: WorkspaceContext, input: CapabilityInput<'k5_collaboration_get'>) => collaboration.collaborationOverview(context, input.caseId);
+export const caseHistory = (context: WorkspaceContext, input: CapabilityInput<'k5_collaboration_case_activity'>) => caseActivity(context, input.caseId);
 export async function collaborationChange(context: WorkspaceContext, { change }: CapabilityInput<'k5_collaboration_change'>) {
   if (change.action === 'invite') { const { id, ...result } = await collaboration.invite(context, change.invitation); return { success: true, invitationId: id, ...result }; }
   if (change.action === 'respond') return collaboration.respond(context, change.id, change.accept, change.token);
@@ -41,6 +43,12 @@ export const shareMessage = async (context: WorkspaceContext, input: CapabilityI
 export async function revokeMessageShare(context: WorkspaceContext, input: CapabilityInput<'k5_messages_revoke_share'>) { await shares.revokeDocumentShare(context, input.shareId); return { success: true }; }
 export const listNotifications = (context: WorkspaceContext, input: CapabilityInput<'k5_notifications_list'>) => notifications.listNotifications(context, { ...input, unreadOnly: input.unreadOnly ?? false, limit: input.limit ?? 25 });
 export const readNotification = async (context: WorkspaceContext, input: CapabilityInput<'k5_notifications_read'>) => ({ success: await notifications.markNotificationRead(context, input.notificationId) });
+export const readAllNotifications = async (context: WorkspaceContext, input: CapabilityInput<'k5_notifications_read_all'>) => ({ updated: await notifications.markAllNotificationsRead(context, input.cutoff) });
+export async function deleteAllNotifications(context: WorkspaceContext, input: CapabilityInput<'k5_notifications_delete_all'>) {
+  const { approvalId, ...proposal } = input;
+  await requireAgentApproval(context, 'k5_notifications_delete_all', approvalId, proposal, null, 'Confirme antes de limpar suas notificações.');
+  return { deleted: await notifications.deleteAllNotifications(context) };
+}
 export const archiveNotification = async (context: WorkspaceContext, input: CapabilityInput<'k5_notifications_archive'>) => ({ success: await notifications.archiveNotification(context, input.notificationId) });
 export const getPreferences = (context: WorkspaceContext) => notifications.getNotificationPreferences(context);
 export const updatePreferences = (context: WorkspaceContext, input: CapabilityInput<'k5_notifications_update_preferences'>) => notifications.updateNotificationPreferences(context, input);

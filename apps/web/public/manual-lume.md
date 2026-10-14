@@ -104,6 +104,8 @@ No cadastro do cliente em Escritório, o Portal gera um convite para o e-mail in
 
 Publique um PDF do computador ou uma versão salva de um documento do Lume. A publicação guarda uma cópia do PDF; edições posteriores da minuta não alteram o arquivo entregue. O cliente só consulta arquivos e cobranças publicados para ele. Pode enviar PDF, DOCX, PNG e JPG de até 20 MB e anexar comprovantes de pagamento. O advogado confere o comprovante e registra o recebimento em Honorários; o envio não quita a parcela automaticamente.
 
+O agente pode consultar o portal de um cliente, criar ou renovar seu convite, revogar o acesso, publicar uma minuta ou um PDF anexado na conversa, retirar um arquivo e publicar ou retirar uma cobrança já preparada. Cada alteração exige Confirmar com o cliente e o conteúdo identificados. Criar um convite devolve seu link; o agente não envia esse convite automaticamente.
+
 Na cobrança de uma parcela própria, use **Publicar cobrança no portal** para liberar instruções, saldo atual, PDF e boleto anexado. Retirar a cobrança remove essa publicação. Revogar o portal bloqueia novos downloads e anexos imediatamente. Um novo convite invalida o anterior e suspende o acesso existente até novo aceite. A recuperação de senha depende do remetente de e-mail configurado na instalação.
 
 ## Assinaturas de documentos
@@ -178,6 +180,8 @@ Uma publicação coletada não equivale automaticamente a intimação válida pa
 
 O Lume cria textos para uso fora da conversa como documentos no editor, em `/app/documents/[id]`. Isso inclui minutas, petições, contratos, pareceres e outros textos. Cronologias e minutas baseadas em fontes podem rodar em segundo plano. O chat informa a tarefa e permite acompanhar seu estado, cancelar ou tentar novamente quando a operação permitir.
 
+Você pode pedir ao Lume para buscar documentos pessoais pelo título e excluir uma minuta, cronologia ou artefato. A exclusão exige Confirmar, verifica a versão atual e apaga o documento com seu histórico. Cópias no Cofre ou publicadas para clientes têm exclusões próprias. Um título parecido não estabelece vínculo com um caso; o agente consulta essa relação antes de escolher o documento.
+
 O editor permite alterar texto, salvar versões, consultar o histórico, restaurar versão e exportar PDF ou DOCX. Exportar salva a edição atual antes de gerar o arquivo. Sem um modelo Word, o PDF usa o layout A4 do Lume com PDFcn. Quando há um modelo Word aplicado no editor, a exportação PDF preserva o timbrado pela conversão do DOCX. O agente também oferece a exportação PDFcn da versão salva, com layout próprio, sem aplicar o timbrado Word. Quando você pede ajustes, o assistente deve consultar a versão atual e editar os trechos necessários. Conflitos de versão exigem nova leitura, sem sobrescrever uma edição recente silenciosamente. Alterações em documentos existentes podem exigir confirmação no chat.
 
 O modelo Word define o timbrado e o formato de exportação. A seleção pessoal prevalece sobre a do escritório quando o documento não tem modelo próprio. Exportar não protocola o documento nem o envia a um tribunal ou destinatário.
@@ -231,6 +235,8 @@ Anexos e mídia disponíveis podem ser abertos pela interface; áudio e vídeo d
 ## Notificações
 
 O sino abre a caixa de notificações. Ela pode reunir atribuições e alterações de atividades, lembretes, resultados de processamento, verificações documentais e alertas judiciais. Notificações pertencem à pessoa no escritório. É possível marcar como lidas, arquivar e ajustar as preferências. O assistente também pode fazer essas operações a pedido.
+
+O agente também pode marcar todas como lidas até uma notificação consultada, mantendo novas chegadas não lidas, e limpar a caixa inteira com Confirmar. A limpeza preserva atividades, documentos e eventos do escritório.
 
 Preferências controlam categorias, fuso, horário de silêncio e ativação de push. Para receber no dispositivo, o navegador precisa autorizar notificações e o serviço precisa estar configurado. O agente não pode conceder essa permissão pelo usuário. Seguir um caso ativa o acompanhamento disponível para aquele acesso; deixar de seguir não exclui o caso.
 

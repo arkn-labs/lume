@@ -13,11 +13,26 @@ import { planTaskModel } from '@/lib/ai-connections';
 import { startChatRun } from '@/lib/chat-run';
 import { admitTurn, releaseTurn, TurnRefused, type TurnLease } from '@/lib/chat-lease';
 import { agendaEventStatement } from '@/lib/notifications/events';
+import { requireAgentApproval } from './approvals-service';
+import type { CapabilityInput } from '@/lib/capabilities/contracts';
 
 export const taskDelegationInput = z.object({ activityId: z.string().min(1).max(64), timeZone: z.string().max(80).optional() }).strict();
 
+export async function delegateAgentTask(context: WorkspaceContext, input: CapabilityInput<'k5_agenda_delegate_task'>) {
+  const identity = await database.prepare('SELECT visibility,case_id FROM agenda_activity WHERE id=?')
+    .get<{ visibility: string; case_id: string | null }>(input.activityId);
+  const personal = { ...context, officeId: context.caseScope?.homeOfficeId ?? context.officeId, caseScope: undefined };
+  const activity = identity?.visibility === 'case' && identity.case_id
+    ? (await getCaseTask(personal, { caseId: identity.case_id, activityId: input.activityId })).task
+    : (await getActivity(personal, { activityId: input.activityId })).activity;
+  if (activity.version !== input.version) throw new CapabilityError('CONFLICT', 'A tarefa mudou. Consulte a versão atual antes de delegar.');
+  const { approvalId, ...proposal } = input;
+  await requireAgentApproval(context, 'k5_agenda_delegate_task', approvalId, proposal, input.activityId, 'Confirme antes de iniciar outra conversa para executar esta tarefa.');
+  return delegateTask(context, { activityId: input.activityId, timeZone: input.timeZone }, { expectedVersion: input.version });
+}
+
 export async function delegateTask(context: WorkspaceContext, raw: unknown, options: {
-  ready?: () => Promise<boolean>; start?: typeof startChatRun;
+  ready?: () => Promise<boolean>; start?: typeof startChatRun; expectedVersion?: number;
 } = {}) {
   const input = taskDelegationInput.parse(raw);
   const identity = await database.prepare('SELECT visibility,case_id,office_id FROM agenda_activity WHERE id=?')
@@ -42,6 +57,8 @@ export async function delegateTask(context: WorkspaceContext, raw: unknown, opti
     const current = await tx.prepare('SELECT status,version,created_by FROM agenda_activity WHERE id=? AND office_id=? FOR UPDATE')
       .get<{ status: string; version: number; created_by: string }>(activity.id, taskOfficeId);
     if (!current) throw new CapabilityError('NOT_FOUND', 'Tarefa não encontrada.');
+    if (options.expectedVersion !== undefined && current.version !== options.expectedVersion)
+      throw new CapabilityError('CONFLICT', 'A tarefa mudou. Consulte a versão atual antes de delegar.');
     const existing = await tx.prepare(`SELECT c.id,c.messages FROM agenda_delegation d JOIN ai_conversation c ON c.id=d.conversation_id
       WHERE d.activity_id=? AND d.office_id=? AND d.user_id=? AND c.office_id=? AND c.user_id=?`)
       .get<{ id: string; messages: string }>(activity.id, authorized.officeId, authorized.userId, authorized.officeId, authorized.userId);

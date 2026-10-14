@@ -4,7 +4,11 @@ import { database } from '@/lib/database';
 import { apiWorkspace, apiError, ApiError, limitedJson } from '@/lib/workspace-api';
 import { ownedArtifact, publicArtifact } from '@/lib/ai-store';
 import { z } from 'zod';
+import { handleCapability } from '@/lib/capability-route';
 type Context = { params: Promise<{ id: string }> };
+export async function DELETE(request: Request, context: Context) {
+  return handleCapability(request, 'k5_artifacts_delete', { artifactId: (await context.params).id });
+}
 export async function GET(request: Request, context: Context) {
   try {
     const { office, user } = await apiWorkspace(request);

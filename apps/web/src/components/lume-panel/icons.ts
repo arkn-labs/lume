@@ -14,6 +14,7 @@ export const MODULE_ICONS: Record<ToolModule, LucideIcon> = {
   citations: Quote, ui: Sparkles, session: User, platform: Shield, judicial: Gavel, agenda: Calendar, research: Scale,
   google: Mail, whatsapp: MessageCircle, honorarios: Wallet, calc: Calculator, collaboration: Users, messages: MessageSquare,
   notifications: Bell, agent_settings: SlidersHorizontal, help: CircleHelp, web: Globe,
+  portal: User,
 };
 
 type SubjectChip = { label: string; icon: ComponentType<SVGProps<SVGSVGElement>> };
