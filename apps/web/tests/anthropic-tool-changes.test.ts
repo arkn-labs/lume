@@ -5,11 +5,14 @@ import { Agent } from '@mastra/core/agent';
 import { createTool } from '@mastra/core/tools';
 import { createAnthropic } from '@ai-sdk/anthropic';
 import { z } from 'zod';
+import { capabilities, publishedCapabilities, type Capability } from '../src/lib/capabilities/contracts';
+import { defaultResearchCriteria, researchStartSchema } from '../src/lib/research/contracts';
 import { moduleToolSelection } from '../src/lib/agent-tools/selection';
 import { anthropicToolChanges, deferLoading, toolChangesProcessor, withToolChanges } from '../src/lib/agent-tools/tool-changes';
 
 type Block = { type: string; [key: string]: unknown };
-type Body = { tools: Array<{ name: string; defer_loading?: boolean }>; messages: Array<{ role: string; content: Block[] | string }> };
+type SerializedTool = { name: string; defer_loading?: boolean; input_schema?: { type?: string; properties?: Record<string, unknown> } };
+type Body = { tools: SerializedTool[]; messages: Array<{ role: string; content: Block[] | string }> };
 
 /** One streamed Messages API response: a signed thinking block, then a tool call or the answer. */
 function streamed(step: number, call?: { name: string; input: unknown }) {
@@ -101,4 +104,122 @@ test('only a successful selection changes the tools, and only Claude models that
     assert.equal(anthropicToolChanges(id), true, id);
   for (const id of ['claude-sonnet-5', 'claude-opus-4-7', 'claude-sonnet-4-6', 'claude-haiku-4-5', 'claude-sonnet-4-20250514', 'gpt-5'])
     assert.equal(anthropicToolChanges(id), false, id);
+});
+
+test('every declared agent tool serializes an object-root input_schema for claude-sonnet-5-5', async () => {
+  const names = publishedCapabilities('agent').filter(name => capabilities[name].module !== 'whatsapp');
+  const selection = moduleToolSelection(new Set(names));
+  const tools: Record<string, unknown> = Object.fromEntries(names.map(name => {
+    const capability: Capability = capabilities[name];
+    return [name, createTool({
+      id: name,
+      description: capability.description,
+      inputSchema: capability.agentInput ?? capability.input,
+      outputSchema: capability.output,
+      execute: async () => ({}),
+    })];
+  }));
+  tools.k5_tools_select_modules = selection.tool;
+  deferLoading(tools, selection.activeFor([]));
+
+  const requests: Body[] = [];
+  const fetch = (async (_input: RequestInfo | URL, init?: RequestInit) => {
+    requests.push(JSON.parse(String(init?.body)) as Body);
+    return streamed(1);
+  }) as typeof globalThis.fetch;
+
+  const agent = new Agent({
+    id: 'all-agent-tools',
+    name: 'Lume',
+    instructions: 'Responda.',
+    model: createAnthropic({ apiKey: 'test-key', fetch })('claude-sonnet-5-5'),
+    tools: tools as never,
+    inputProcessors: [toolChangesProcessor(selection)],
+  });
+
+  const result = await agent.stream('Olá.', { maxSteps: 1 });
+  for await (const chunk of result.fullStream) if (chunk.type === 'error') throw chunk.payload.error;
+  assert.equal(requests.length, 1);
+
+  const serialized = requests[0].tools;
+  assert.ok(serialized.length > 83);
+  for (const [index, tool] of serialized.entries()) {
+    assert.equal(tool.input_schema?.type, 'object', `tools.${index} (${tool.name}) must have input_schema.type === "object"`);
+  }
+
+  const startSearch = serialized.find(tool => tool.name === 'k5_research_start_search');
+  assert.ok(startSearch);
+  assert.equal(startSearch.defer_loading, true);
+  assert.equal(startSearch.input_schema?.type, 'object');
+  for (const key of ['kind', 'query', 'identifier', 'sources', 'source', 'hint', 'criteria', 'theme', 'filters', 'includeSources', 'refreshSources', 'idempotencyKey', 'approvalId']) {
+    assert.ok(startSearch.input_schema?.properties && key in startSearch.input_schema.properties, `missing property ${key}`);
+  }
+});
+
+test('researchStartSchema preserves topic, identifier, document, and legacy validation with an object-root JSON schema', () => {
+  const json = z.toJSONSchema(researchStartSchema, { io: 'input' }) as { type?: string };
+  assert.equal(json.type, 'object');
+
+  const approvalId = '550e8400-e29b-41d4-a716-446655440000';
+  const topic = researchStartSchema.parse({
+    kind: 'topic',
+    query: '  guarda compartilhada  ',
+    sources: { kind: 'corpus' },
+    criteria: defaultResearchCriteria,
+    idempotencyKey: 'key-12345678',
+    approvalId,
+  });
+  assert.deepEqual(topic, {
+    kind: 'topic',
+    query: 'guarda compartilhada',
+    sources: { kind: 'corpus' },
+    criteria: defaultResearchCriteria,
+    idempotencyKey: 'key-12345678',
+    approvalId,
+  });
+
+  const identifier = researchStartSchema.parse({
+    kind: 'identifier',
+    identifier: { kind: 'cnj', value: ' 0001234-56.2024.8.26.0100 ', tribunal: 'TJSP' },
+    sources: { kind: 'corpus' },
+    criteria: defaultResearchCriteria,
+    idempotencyKey: 'key-12345678',
+  });
+  assert.deepEqual(identifier, {
+    kind: 'identifier',
+    identifier: { kind: 'cnj', value: '0001234-56.2024.8.26.0100', tribunal: 'TJSP' },
+    sources: { kind: 'corpus' },
+    criteria: defaultResearchCriteria,
+    idempotencyKey: 'key-12345678',
+  });
+
+  const document = researchStartSchema.parse({
+    kind: 'document',
+    source: { kind: 'vault', documentId: 'doc-1', expectedVersion: 2, scope: { kind: 'whole' } },
+    hint: '  foco em prescrição  ',
+    criteria: defaultResearchCriteria,
+    idempotencyKey: 'key-12345678',
+  });
+  assert.deepEqual(document, {
+    kind: 'document',
+    source: { kind: 'vault', documentId: 'doc-1', expectedVersion: 2, scope: { kind: 'whole' } },
+    hint: 'foco em prescrição',
+    criteria: defaultResearchCriteria,
+    idempotencyKey: 'key-12345678',
+  });
+
+  const legacy = researchStartSchema.parse({ theme: '  guarda compartilhada  ' });
+  assert.deepEqual(legacy, {
+    theme: 'guarda compartilhada',
+    filters: {},
+    includeSources: false,
+    refreshSources: false,
+  });
+  assert.equal('kind' in legacy, false);
+
+  assert.equal(researchStartSchema.safeParse({}).success, false);
+  assert.equal(researchStartSchema.safeParse({ kind: 'topic', query: 'guarda', sources: { kind: 'corpus' }, criteria: defaultResearchCriteria, idempotencyKey: 'curta' }).success, false);
+  assert.equal(researchStartSchema.safeParse({ kind: 'identifier', query: 'guarda', sources: { kind: 'corpus' }, criteria: defaultResearchCriteria, idempotencyKey: 'key-12345678' }).success, false);
+  assert.equal(researchStartSchema.safeParse({ kind: 'document', hint: 'ok', criteria: defaultResearchCriteria, idempotencyKey: 'key-12345678' }).success, false);
+  assert.equal(researchStartSchema.safeParse({ theme: 'guarda', filters: { fromDate: '2026-05-01', toDate: '2026-01-01' } }).success, false);
 });

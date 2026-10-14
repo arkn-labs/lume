@@ -151,12 +151,33 @@ export const documentSourceSchema=z.discriminatedUnion('kind',[
 export type ResearchDocumentSource=z.infer<typeof documentSourceSchema>;
 export const sourceIntentSchema=z.discriminatedUnion('kind',[z.object({kind:z.literal('corpus')}),z.object({kind:z.literal('official'),installations:z.array(opaqueId).min(1).max(30).refine(values=>new Set(values).size===values.length,'Fontes repetidas.')})]);
 const startCommon={criteria:researchCriteriaSchema,idempotencyKey:z.string().trim().min(8).max(120),approvalId:z.uuid().optional()};
+const identifierTargetSchema=z.object({kind:z.enum(['cnj','native']),value:z.string().trim().min(1).max(128),tribunal:z.string().max(40).nullable()});
 export const startResearchInputSchema=z.discriminatedUnion('kind',[
   z.object({kind:z.literal('topic'),query:z.string().trim().min(2).max(300),sources:sourceIntentSchema,...startCommon}),
-  z.object({kind:z.literal('identifier'),identifier:z.object({kind:z.enum(['cnj','native']),value:z.string().trim().min(1).max(128),tribunal:z.string().max(40).nullable()}),sources:sourceIntentSchema,...startCommon}),
+  z.object({kind:z.literal('identifier'),identifier:identifierTargetSchema,sources:sourceIntentSchema,...startCommon}),
   z.object({kind:z.literal('document'),source:documentSourceSchema,hint:z.string().trim().max(1000),...startCommon}),
 ]);
-export const researchStartSchema=z.union([startResearchInputSchema,searchInputSchema.extend({approvalId:z.uuid().optional()})]);
+const legacyResearchStartSchema=searchInputSchema.extend({approvalId:z.uuid().optional()});
+const researchStartUnionSchema=z.union([startResearchInputSchema,legacyResearchStartSchema]);
+export const researchStartSchema=z.object({
+  kind:z.enum(['topic','identifier','document']).optional(),
+  query:z.string().trim().min(2).max(300).optional(),
+  identifier:identifierTargetSchema.optional(),
+  sources:sourceIntentSchema.optional(),
+  source:documentSourceSchema.optional(),
+  hint:z.string().trim().max(1000).optional(),
+  criteria:researchCriteriaSchema.optional(),
+  theme:z.string().trim().min(2).max(300).optional(),
+  filters:searchFiltersSchema.optional(),
+  includeSources:z.boolean().optional(),
+  refreshSources:z.boolean().optional(),
+  idempotencyKey:z.string().trim().min(1).max(120).optional(),
+  approvalId:z.uuid().optional(),
+}).check(payload=>{
+  const parsed=('kind' in payload.value&&payload.value.kind!==undefined?startResearchInputSchema:legacyResearchStartSchema).safeParse(payload.value);
+  if(!parsed.success){payload.issues.push(...parsed.error.issues as never[]);return;}
+  payload.value=parsed.data;
+}) as unknown as typeof researchStartUnionSchema;
 export const inputSectionSchema=z.object({id:opaqueId,reference:z.string(),text:z.string()});
 export const evidenceSpanSchema=z.object({id:opaqueId,sectionId:opaqueId,reference:z.string(),utf16Start:z.number().int().nonnegative(),utf16End:z.number().int().positive(),quote:z.string(),textDigest:z.string()});
 export type ResearchEvidenceSpan=z.infer<typeof evidenceSpanSchema>;
