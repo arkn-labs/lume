@@ -314,7 +314,8 @@ exemplos de memória. Falhas da coleta não desfazem uma edição, seleção ou 
 A fila conserva até 250 candidatos sem conferência por tipo e mostra até 150 exemplos, priorizando
 os pendentes. O arquivo exportado contém apenas as conferências aprovadas, com as fontes e suas
 versões, o modelo solicitado, a versão das perguntas e uma divisão estável entre desenvolvimento
-e validação por conversa/documento ou entrada de pesquisa. Entradas repetidas são deduplicadas;
+e validação por conversa/documento ou questão e fatos da pesquisa. Julgados da mesma pesquisa
+ficam no mesmo grupo. Entradas repetidas são deduplicadas;
 respostas contraditórias ficam fora do arquivo e são contabilizadas. O conjunto é privado, e a
 exportação não envia conteúdo a provedores nem inicia treinamento automático.
 

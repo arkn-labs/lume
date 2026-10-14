@@ -26,7 +26,8 @@ async function example(context: WorkspaceContext, row: ExampleRow, tx: Transacti
     throw error;
   }
   if (!content || digest(content.input) !== row.input_digest) return null;
-  const group = source.kind === 'memory' ? source.conversationId : source.kind === 'chronology' ? source.artifactId : digest(content.input);
+  const group = source.kind === 'memory' ? source.conversationId : source.kind === 'chronology' ? source.artifactId
+    : 'question' in content.input ? digest([content.input.question, content.input.facts]) : digest(content.input);
   const base = { id: row.id, title: content.title, createdAt: row.created_at, inputDigest: row.input_digest,
     questionVersion: row.question_version, requestedModel: row.requested_model,
     split: parseInt(digest([context.officeId, context.userId, source.kind, group]).slice(0, 8), 16) % 5 === 0 ? 'validation' as const : 'development' as const,

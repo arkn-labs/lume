@@ -153,6 +153,27 @@ test('a shared-case selection belongs to the participant private office and disa
   assert.equal((await exportUsageDataset(guest.context)).examples.length, 0);
 });
 
+test('different judgments for the same question and facts stay in one evaluation split', async () => {
+  const owner = await fixture();
+  await saveResearchCaseProfile(owner.context, profileInput(owner));
+  await enableResearch(owner);
+  for (const suffix of ['Primeiro precedente.', 'Segundo precedente.']) {
+    const material = await publicMaterial(), text = `${material.text} ${suffix}`;
+    await testDb.prepare('UPDATE research_material_version SET text_content=? WHERE id=?').run(text, material.versionId);
+    await testDb.prepare('UPDATE research_chunk SET text_content=? WHERE id=?').run(text, material.chunkId);
+    const assessment = await assessResearchCaseMaterial(owner.context, { caseId: owner.caseId, materialVersionId: material.versionId });
+    await processNextResearchAssessment({ send: sendOpposes });
+    await addResearchCaseReference(owner.context, { caseId: owner.caseId, materialVersionId: material.versionId,
+      purpose: 'foundation', assessmentId: assessment.id });
+    const example = (await listUsageExamples(owner.context)).find(value => value.review.kind === 'pending')!;
+    await reviewUsageExample(owner.context, { id: example.id, kind: 'ranking', inputDigest: example.inputDigest, version: 0, label: 'relevant' });
+  }
+  const { examples } = await exportUsageDataset(owner.context);
+  assert.equal(examples.length, 2);
+  assert.notEqual(examples[0].inputDigest, examples[1].inputDigest);
+  assert.equal(new Set(examples.map(example => example.split)).size, 1, 'the same research context cannot enter both development and validation');
+});
+
 test('profile versions, per-fact evidence and office isolation', async () => {
   const a = (await fixture()), b = (await fixture());
   assert.equal(await getResearchCaseProfile(a.context, a.caseId), null);
