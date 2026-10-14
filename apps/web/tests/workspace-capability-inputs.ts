@@ -5,6 +5,19 @@ import { defaultResearchCriteria } from '../src/lib/research/contracts';
 const id = randomUUID();
 const calculation = { kind: 'correction', asOf: '2026-09-02', entries: [{ description: 'Parcela', dueOn: '2026-09-01', amountCents: 10000 }], payments: [], index: 'none', interest: { kind: 'none' }, penaltyPercent: '0' };
 export const workspaceCapabilityInputs: Partial<Record<CapabilityName, Record<string, unknown>>> = {
+  k5_artifacts_delete: { artifactId: id, version: 1 },
+  k5_agenda_delegate_task: { activityId: id, version: 1, idempotencyKey: id },
+  k5_collaboration_case_activity: { caseId: id },
+  k5_notifications_read_all: { cutoff: { createdAt: '2026-09-01T00:00:00Z', id } },
+  k5_notifications_delete_all: { idempotencyKey: id },
+  k5_portal_get: { clientId: id },
+  k5_portal_invite: { clientId: id, email: 'pessoa@example.test', version: 0, idempotencyKey: id },
+  k5_portal_revoke: { clientId: id, version: 1, idempotencyKey: id },
+  k5_portal_publish_artifact: { clientId: id, artifactId: id, version: 1, idempotencyKey: id },
+  k5_portal_publish_attachment: { clientId: id, attachmentId: id, idempotencyKey: id },
+  k5_portal_publish_charge: { clientId: id, installmentId: id, version: 1, idempotencyKey: id },
+  k5_portal_withdraw_charge: { clientId: id, installmentId: id, version: 1, idempotencyKey: id },
+  k5_portal_remove_file: { clientId: id, fileId: id, idempotencyKey: id },
   k5_case_tasks_list: { caseId: id }, k5_case_tasks_get: { caseId: id, activityId: id },
   k5_case_tasks_create: { caseId: id, title: 'Tarefa compartilhada', idempotencyKey: id },
   k5_case_tasks_update: { caseId: id, activityId: id, title: 'Tarefa revisada', version: 1 },

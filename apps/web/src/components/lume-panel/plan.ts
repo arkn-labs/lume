@@ -35,6 +35,7 @@ export const MODULE_LABELS: Record<ToolModule, string> = {
   agenda: "Agenda", research: "Pesquisa", google: "Google", whatsapp: "WhatsApp", honorarios: "Honorários",
   calc: "Cálculos", collaboration: "Equipe", messages: "Mensagens", notifications: "Notificações",
   agent_settings: "Preferências do Lume", help: "Ajuda", web: "Web",
+  portal: "Portal do cliente",
 };
 
 const text = (record: Record<string, unknown>, key: string) => typeof record[key] === "string" ? record[key] as string : undefined;

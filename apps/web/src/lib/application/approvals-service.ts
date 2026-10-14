@@ -185,6 +185,8 @@ export function centrallyConfirmed(name: string): name is (typeof centralApprova
 }
 
 export const agentConfirmedCapabilities = [
+  'k5_artifacts_delete', 'k5_notifications_delete_all', 'k5_agenda_delegate_task',
+  'k5_portal_invite', 'k5_portal_revoke', 'k5_portal_publish_artifact', 'k5_portal_publish_attachment', 'k5_portal_publish_charge', 'k5_portal_withdraw_charge', 'k5_portal_remove_file',
   'k5_case_tasks_create', 'k5_case_tasks_update',
   'k5_case_pages_create', 'k5_case_pages_update', 'k5_case_pages_publish', 'k5_case_pages_restore',
   ...centralApprovalCapabilities, 'k5_calendar_share_event', 'k5_agent_settings_change', 'k5_messages_send',

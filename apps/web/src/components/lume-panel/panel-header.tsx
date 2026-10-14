@@ -36,7 +36,7 @@ export function PanelHeader({ mark, status, historyOpen, onHistory, onNew, onCol
   onCollapse?: () => void;
 }) {
   return (
-    <header className="lume-panel-header flex h-[52px] shrink-0 items-center gap-2 pr-2.5 pl-3.5 max-md:h-14 max-md:border-b max-md:border-border max-md:pr-1.5 max-md:pl-4">
+    <header className="lume-panel-header flex h-[52px] min-w-0 shrink-0 items-center gap-2 pr-2.5 pl-3.5 max-md:h-14 max-md:gap-1 max-md:border-b max-md:border-border max-md:pr-1.5 max-md:pl-4">
       <LiveLumeMark state={mark} width={22} height={22} className="shrink-0 max-md:size-6" />
       <h2 className="text-[15px] font-semibold tracking-[-0.01em] max-md:text-base">Lume</h2>
       <span aria-live="polite" className="min-w-0 truncate text-[12.5px] text-muted-foreground">{status}</span>

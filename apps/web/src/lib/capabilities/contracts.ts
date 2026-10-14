@@ -13,13 +13,14 @@ import { googleCapabilities } from './google';
 import { whatsappCapabilities } from './whatsapp';
 import { workspaceCapabilities } from './workspace';
 import { agentSettingsCapabilities } from './agent-settings';
+import { portalCapabilities } from './portal';
 import { helpSearchInput, helpSearchOutput } from '@/lib/platform-help/contracts';
 import { AI_PROVIDERS } from '@/lib/ai-provider-names';
 
 export type CapabilitySurface = 'agent' | 'webmcp';
 
 export type Capability = {
-  module: 'case_pages' | 'case_tasks' | 'vault' | 'knowledge' | 'runs' | 'artifacts' | 'conversations' | 'memory' | 'citations' | 'ui' | 'session' | 'platform' | 'judicial' | 'agenda' | 'research' | 'google' | 'whatsapp' | 'honorarios' | 'calc' | 'collaboration' | 'messages' | 'notifications' | 'agent_settings' | 'help';
+  module: 'case_pages' | 'case_tasks' | 'vault' | 'knowledge' | 'runs' | 'artifacts' | 'conversations' | 'memory' | 'citations' | 'ui' | 'session' | 'platform' | 'judicial' | 'agenda' | 'research' | 'google' | 'whatsapp' | 'honorarios' | 'calc' | 'collaboration' | 'messages' | 'notifications' | 'agent_settings' | 'help' | 'portal';
   description: string;
   effect: 'read' | 'write';
   idempotency?:'cache'|'domain';
@@ -39,7 +40,7 @@ export const capabilityIdempotency: Record<Capability['module'], 'cache' | 'doma
   google: 'domain', whatsapp: 'domain', honorarios: 'domain', calc: 'domain',
   case_tasks: 'domain', case_pages: 'cache', vault: 'cache', knowledge: 'cache', runs: 'cache', artifacts: 'cache', conversations: 'cache',
   memory: 'cache', citations: 'cache', ui: 'cache', session: 'cache', platform: 'cache', judicial: 'cache', agenda: 'cache',
-  research: 'cache', collaboration: 'cache', messages: 'cache', notifications: 'cache', agent_settings: 'cache', help: 'cache',
+  research: 'cache', collaboration: 'cache', messages: 'cache', notifications: 'cache', agent_settings: 'cache', help: 'cache', portal: 'cache',
 };
 
 const identifier = z.string().min(1).max(64);
@@ -172,6 +173,7 @@ export const capabilities = {
     input: helpSearchInput, output: helpSearchOutput },
   ...workspaceCapabilities,
   ...agentSettingsCapabilities,
+  ...portalCapabilities,
   ...agendaCapabilities,
   ...honorariosCapabilities,
   ...calcCapabilities,
@@ -441,8 +443,16 @@ export const capabilities = {
     input: z.object({
       limit: z.number().int().min(1).max(30).default(10),
       everywhere: z.boolean().optional().describe('Inclui os documentos recentes da pessoa fora do contexto do pedido. Use só quando a pessoa pedir documentos fora dele, e diga que procurou fora.'),
+      query: z.string().trim().max(200).optional().describe('Busca pelo título, dentro do escopo escolhido.'),
+      offset: z.number().int().min(0).default(0).describe('Continue a busca com nextOffset quando houver mais documentos.'),
     }),
-    output: z.object({ artifacts: z.array(artifactSummaryDto), context: z.enum(['context', 'all']).optional(), outsideContext: z.number().int().optional() }),
+    output: z.object({ artifacts: z.array(artifactSummaryDto), context: z.enum(['context', 'all']).optional(), outsideContext: z.number().int().optional(), nextOffset: z.number().int().nullable().optional() }),
+  },
+  k5_artifacts_delete: {
+    module: 'artifacts', effect: 'write', exposure: 'none', idempotency: 'domain',
+    description: 'Exclui definitivamente um documento pessoal do Lume (minuta, cronologia ou artefato) e seu histórico. Leia o documento com k5_artifacts_get e informe a versão atual. Exige Confirmar, mesmo quando foi criado nesta conversa. Cópias publicadas ou salvas no Cofre têm operações próprias.',
+    input: z.object({ artifactId: identifier, version: z.number().int().positive(), approvalId: uuid.optional() }),
+    output: z.object({ success: z.boolean() }),
   },
   k5_artifacts_get: { exposure: 'artifact',
     module: 'artifacts', effect: 'read',

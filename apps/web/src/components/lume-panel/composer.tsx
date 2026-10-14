@@ -109,7 +109,7 @@ function AttachMenu({ modalities, uploading, onPickFiles, voice }: ComposerTools
 function ContextChip({ chip }: { chip: ComposerChip }) {
   const Icon = chip.icon;
   return (
-    <span title="O Lume vê o que está aberto no canvas" className="inline-flex h-[26px] max-w-[250px] min-w-0 items-center gap-1.5 rounded-sm bg-muted px-[9px] text-[12.5px] text-muted-foreground max-md:h-7 max-md:max-w-[190px] max-md:rounded-md">
+    <span title="O Lume vê o que está aberto no canvas" className="inline-flex h-[26px] max-w-full min-w-0 items-center gap-1.5 rounded-sm bg-muted px-[9px] text-[12.5px] text-muted-foreground max-md:h-7 max-md:rounded-md">
       <Icon className="size-3.5 shrink-0" aria-hidden="true" />
       <span className="truncate"><span className="sr-only">O Lume vê: </span>{chip.label}</span>
     </span>
@@ -203,7 +203,7 @@ export function Composer({ tools, chip }: { tools: ComposerToolsProps; chip?: Co
   // A phone gives the conversation the height: the composer starts at one line there.
   const phone = useSyncExternalStore(subscribePhone, () => window.matchMedia(PHONE).matches, () => false);
   return (
-    <ComposerPrimitive.Root className="relative flex flex-col gap-1.5 rounded-[14px] border border-border-strong bg-card pt-2.5 pr-2.5 pb-2 pl-3.5 transition-colors focus-within:border-ring max-md:rounded-[18px]">
+    <ComposerPrimitive.Root className="relative flex min-w-0 flex-col gap-1.5 rounded-[14px] border border-border-strong bg-card pt-2.5 pr-2.5 pb-2 pl-3.5 transition-colors focus-within:border-ring max-md:rounded-[18px] max-md:px-2.5">
       {activeMention && (
         <MentionMenu
           query={activeMention.query}
@@ -236,7 +236,7 @@ export function Composer({ tools, chip }: { tools: ComposerToolsProps; chip?: Co
         ref={inputRef}
         minRows={phone ? 1 : 2}
         maxRows={10}
-        placeholder="Pergunte ao Lume (digite @ para mencionar)"
+        placeholder="Pergunte ao Lume"
         aria-label="Pergunte ao Lume"
         onChange={(event) => {
           setCaretPos(event.currentTarget.selectionStart ?? event.currentTarget.value.length);
@@ -288,7 +288,7 @@ export function Composer({ tools, chip }: { tools: ComposerToolsProps; chip?: Co
         }}
         className="max-h-[25dvh] w-full resize-none bg-transparent py-0.5 text-[14.5px] leading-normal text-foreground outline-none placeholder:text-subtle-foreground max-md:text-base"
       />
-      <div className="flex items-center gap-1">
+      <div className="grid min-w-0 grid-cols-[auto_auto_minmax(0,1fr)_auto_auto] items-center gap-1 md:grid-cols-[auto_auto_minmax(0,1fr)_auto_auto_auto]">
         <AttachMenu {...tools} voice={voice} />
         {voice.state !== "recording" && (
           <button
@@ -302,9 +302,13 @@ export function Composer({ tools, chip }: { tools: ComposerToolsProps; chip?: Co
             <AtSign className="size-4" aria-hidden="true" />
           </button>
         )}
-        {voice.state === "recording" ? <VoiceLevel analyser={voice.analyser} seconds={voice.seconds} /> : <span aria-label="Contexto da próxima mensagem" className="min-w-0" title={tools.contextLabel}>{tools.contextReady && chip ? <ContextChip chip={chip} /> : <span className="text-xs text-muted-foreground">Carregando contexto do canvas…</span>}</span>}
-        <span className="flex-1" />
-        <ConversationCredits conversationId={tools.conversationId} />
+        <span className="col-start-3 row-start-1 min-w-0">
+          {voice.state === "recording" ? <VoiceLevel analyser={voice.analyser} seconds={voice.seconds} /> : <span aria-label="Contexto da próxima mensagem" className="block min-w-0" title={tools.contextLabel}>{tools.contextReady && chip ? <ContextChip chip={chip} /> : <span className="block truncate text-xs text-muted-foreground">Carregando contexto…</span>}</span>}
+        </span>
+        <span className="col-span-full col-start-1 row-start-2 min-w-0 px-1 md:col-span-1 md:col-start-4 md:row-start-1 md:px-0">
+          <ConversationCredits conversationId={tools.conversationId} />
+        </span>
+        <span className="col-start-4 row-start-1 md:col-start-5">
         {voice.state === "recording" ? (
           <button type="button" onClick={voice.cancel} aria-label="Descartar gravação" title="Descartar gravação" className={control}><Trash2 className="size-4" /></button>
         ) : (
@@ -312,6 +316,8 @@ export function Composer({ tools, chip }: { tools: ComposerToolsProps; chip?: Co
             <button type="button" onClick={() => void voice.start()} disabled={!tools.modalities.audio || voice.state !== "idle"} aria-label="Gravar áudio" title="Gravar áudio" className={control}><Mic className="size-4" /></button>
           </HintedControl>
         )}
+        </span>
+        <span className="col-start-5 row-start-1 md:col-start-6">
         {voice.state === "recording" ? (
           <button type="button" onClick={voice.finish} className={round} aria-label="Parar gravação e enviar" title="Parar gravação e enviar"><Square className="size-3.5 fill-current" /></button>
         ) : voice.state === "transcribing" ? (
@@ -324,6 +330,7 @@ export function Composer({ tools, chip }: { tools: ComposerToolsProps; chip?: Co
             <ComposerPrimitive.Send disabled={tools.uploading > 0 || !tools.contextReady} className={cn(round, "disabled:cursor-default", (tools.uploading > 0 || !tools.contextReady) && "opacity-40")} aria-label="Enviar mensagem"><ArrowUp className="size-4" /></ComposerPrimitive.Send>
           </AuiIf>
         </>}
+        </span>
       </div>
     </ComposerPrimitive.Root>
   );

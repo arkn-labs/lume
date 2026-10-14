@@ -14,6 +14,19 @@ const googleRoutes = Object.fromEntries<Route>(Object.entries(googleOperations).
   [name, { method: 'POST', path: () => googleOperationPath(operation as GoogleOperation), body: (i: Record<string, unknown>) => i } satisfies Route])) as Record<GoogleCapabilityName, Route>;
 
 const routes: Record<CapabilityName, Route> = {
+  k5_portal_get: { method: 'POST', path: () => '/api/capabilities/k5_portal_get', body: i => i },
+  k5_portal_invite: { method: 'POST', path: () => '/api/capabilities/k5_portal_invite', body: i => i },
+  k5_portal_revoke: { method: 'POST', path: () => '/api/capabilities/k5_portal_revoke', body: i => i },
+  k5_portal_publish_artifact: { method: 'POST', path: () => '/api/capabilities/k5_portal_publish_artifact', body: i => i },
+  k5_portal_publish_attachment: { method: 'POST', path: () => '/api/capabilities/k5_portal_publish_attachment', body: i => i },
+  k5_portal_publish_charge: { method: 'POST', path: () => '/api/capabilities/k5_portal_publish_charge', body: i => i },
+  k5_portal_withdraw_charge: { method: 'POST', path: () => '/api/capabilities/k5_portal_withdraw_charge', body: i => i },
+  k5_portal_remove_file: { method: 'POST', path: () => '/api/capabilities/k5_portal_remove_file', body: i => i },
+  k5_collaboration_case_activity: { method: 'POST', path: () => '/api/capabilities/k5_collaboration_case_activity', body: i => i },
+  k5_agenda_delegate_task: { method: 'POST', path: () => '/api/capabilities/k5_agenda_delegate_task', body: i => i },
+  k5_notifications_read_all: { method: 'POST', path: () => '/api/capabilities/k5_notifications_read_all', body: i => i },
+  k5_notifications_delete_all: { method: 'POST', path: () => '/api/capabilities/k5_notifications_delete_all', body: i => i },
+  k5_artifacts_delete: { method: 'DELETE', path: i => `/api/artifacts/${id(i.artifactId)}`, body: i => i },
   k5_case_tasks_list: {method:'GET',path:i=>'/api/cases/'+id(i.caseId)+'/tasks'},
   k5_case_tasks_get: {method:'GET',path:i=>'/api/cases/'+id(i.caseId)+'/tasks/'+id(i.activityId)},
   k5_case_tasks_create: {method:'POST',path:i=>'/api/cases/'+id(i.caseId)+'/tasks',body:i=>i},
@@ -181,7 +194,7 @@ const routes: Record<CapabilityName, Route> = {
   },
   k5_artifacts_create: { method: 'POST', path: () => '/api/artifacts', body: (i) => i },
   k5_artifacts_edit: { method: 'POST', path: (i) => `/api/artifacts/${id(i.artifactId)}/edits`, body: (i) => i },
-  k5_artifacts_list: { method: 'GET', path: i => i.limit ? `/api/artifacts?limit=${id(i.limit)}` : '/api/artifacts' },
+  k5_artifacts_list: { method: 'POST', path: () => '/api/capabilities/k5_artifacts_list', body: i => i },
   k5_artifacts_get: { method: 'GET', path: (i) => `/api/artifacts/${id(i.artifactId)}` },
   k5_artifacts_update: { method: 'PUT', path: (i) => `/api/artifacts/${id(i.artifactId)}`, body: (i) => i },
   k5_artifacts_list_versions: { method: 'GET', path: (i) => `/api/artifacts/${id(i.artifactId)}/versions` },

@@ -27,12 +27,15 @@ O catálogo de capabilities é a fonte das operações e permissões. Cada chama
 | Google conectado | Gmail, agenda, eventos compartilhados, arquivos autorizados do Drive e Docs; inclui excluir rascunho e descartar alteração pendente |
 | WhatsApp habilitado | Consultar caixa e conversa e enviar com confirmação |
 | Ajuda | Consultar o manual público versionado com fontes |
+| Portal do cliente | Consultar, convidar/renovar, revogar, publicar minuta/PDF da conversa, retirar arquivo e publicar/retirar cobrança preparada, com confirmação |
 
 Integrações e Plano não recebem ferramentas administrativas. Configuração OAuth, seleção inicial de arquivos pelo Google Picker, credenciais, cobrança da assinatura e administração global permanecem nas interfaces próprias. O agente usa serviços já conectados com as permissões existentes.
 
 Operar um módulo não cria operações que o produto não oferece: mensagens enviadas não são editáveis/excluíveis; honorários preservam histórico com estorno/cancelamento; clientes são arquivados e tarefas usam seus estados. O agente descreve esses limites e usa a operação disponível.
 
 O chat começa com ferramentas de consulta de entrada e `k5_tools_select_modules`. Esta última disponibiliza as ferramentas completas de até três módulos para os próximos passos. A seleção pode mudar durante o turno e nunca amplia as permissões. Isso mantém cada chamada abaixo do limite de ferramentas do provedor sem remover módulos do alcance do agente.
+
+A revisão de 14/10/2026 adiciona [13 operações ao toolkit](toolkit-lume-2026-10-14.md). O módulo `artifacts` inclui exclusão confirmada com versão e busca paginada por título. `agenda` inclui delegação de tarefa ao Lume, `collaboration` inclui histórico do caso e `notifications` inclui leitura em lote e limpeza confirmada. O agente seleciona o módulo pertinente antes de declarar que uma ferramenta está ausente.
 
 ## Confirmações
 

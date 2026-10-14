@@ -1,7 +1,8 @@
-import { before } from 'node:test';
+import { after, before } from 'node:test';
 import { postgresFixture } from './postgres-fixture';
 import { createRequire } from "node:module";
 import { mkdtempSync } from "node:fs";
+import { rm } from 'node:fs/promises';
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { randomBytes } from "node:crypto";
@@ -37,7 +38,8 @@ export const testDb = testDatabase;
 
 // Object storage under the test's own temporary root, so the traversal assertions exercise the
 // real adapter instead of a stub that cannot fail the way production would.
-export const testStorageRoot = mkdtempSync(resolve(tmpdir(), "k5-test-storage-"));
+export const testStorageRoot = mkdtempSync(resolve(process.env.K5_TEST_STORAGE_ROOT ?? tmpdir(), "k5-test-storage-"));
+after(() => rm(testStorageRoot, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
 process.env.VAULT_STORAGE_PATH = testStorageRoot;
 process.env.RESEARCH_STORAGE_PATH = resolve(testStorageRoot, 'research');
 process.env.K5_CREDENTIALS_KEY ??= randomBytes(32).toString("base64");

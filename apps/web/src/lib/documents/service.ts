@@ -132,3 +132,40 @@ export async function updatePrivateDocument(context: WorkspaceContext, input: Ar
   if ('proposalId' in outcome) throw new CapabilityError('APPROVAL_REQUIRED', `Confira a edição antes de salvar. Proposta registrada [id: ${outcome.proposalId}].`);
   return outcome.artifact;
 }
+
+export async function deletePrivateDocument(context: WorkspaceContext, input: { artifactId: string; version: number; approvalId?: string }) {
+  const proposalInput = { artifactId: input.artifactId, version: input.version };
+  const outcome = await documentTransaction(context, async tx => {
+    await assertCapabilityAllowed(context, 'k5_artifacts_delete', tx);
+    let approval: ApprovalRow | undefined;
+    if (input.approvalId) {
+      approval = await tx.prepare('SELECT * FROM capability_approval WHERE id=? AND office_id=? AND user_id=? FOR UPDATE')
+        .get<ApprovalRow>(input.approvalId, home(context), context.userId);
+      if (!approval || approval.capability_name !== 'k5_artifacts_delete' || approval.normalized_input !== canonicalInput(proposalInput))
+        throw new CapabilityError('FORBIDDEN', 'Esta aprovação não corresponde à exclusão.');
+      if (approval.status === 'consumed') return { success: true };
+      if (approval.status !== 'approved') throw new CapabilityError('APPROVAL_REQUIRED', 'Confirme a exclusão antes de continuar.');
+      if (approval.expires_at < Date.now()) throw new CapabilityError('CONFLICT', 'A confirmação expirou.');
+    }
+    const current = await tx.prepare('SELECT * FROM ai_artifact WHERE id=? AND office_id=? AND user_id=? FOR UPDATE')
+      .get<ArtifactRow>(input.artifactId, home(context), context.userId);
+    if (!current) throw new CapabilityError('NOT_FOUND', 'Documento não encontrado.');
+    const policy = await artifactPolicy(context, current.id, tx);
+    await assertPolicyAccess(context.userId, policy, tx);
+    if (context.invocation) await assertSourcesAdmitted(policy, tx);
+    if (current.version !== input.version) throw new CapabilityError('CONFLICT', 'O documento mudou. Leia a versão atual antes de excluir.');
+    if (context.invocation && !approval) {
+      const proposal = await createApprovalProposal(context, 'k5_artifacts_delete', proposalInput, current.id, current.version, 600_000, tx);
+      return { proposalId: proposal.id };
+    }
+    context.signal?.throwIfAborted();
+    await tx.prepare("DELETE FROM ai_source_provenance WHERE office_id=? AND user_id=? AND resource_kind='artifact' AND resource_id=?")
+      .run(home(context), context.userId, current.id);
+    await tx.prepare('DELETE FROM ai_artifact WHERE id=? AND office_id=? AND user_id=? AND version=?')
+      .run(current.id, home(context), context.userId, current.version);
+    if (approval) await tx.prepare("UPDATE capability_approval SET status='consumed',consumed_at=CURRENT_TIMESTAMP WHERE id=?").run(approval.id);
+    return { success: true };
+  });
+  if ('proposalId' in outcome) throw new CapabilityError('APPROVAL_REQUIRED', `Confirme a exclusão do documento e seu histórico. Proposta registrada [id: ${outcome.proposalId}].`);
+  return outcome;
+}

@@ -64,7 +64,7 @@ export function ConversationCredits({ conversationId }: { conversationId: string
     ...(!exempt && credits.calculated > credits.used ? [`Respostas que não terminaram não são cobradas (uso calculado: ${format(credits.calculated)}).`] : []),
   ].join(' ') : 'Créditos indisponíveis';
   const usedLabel = base === null ? 'indisponíveis' : `${format(base)}${turn ? `, mais ${format(extra)} desta resposta em andamento` : ''}`;
-  return <span className="shrink-0 text-right font-mono text-[9px] leading-3 text-muted-foreground md:text-[10px]" title={title}>
+  return <span className="flex min-w-0 flex-wrap justify-end gap-x-3 gap-y-0.5 text-right font-mono text-[11px] leading-4 text-muted-foreground md:block md:text-[10px] md:leading-3" title={title}>
     <span className="block" aria-label={`${exempt ? 'Uso calculado nesta conversa, conta isenta' : 'Créditos usados nesta conversa'}: ${usedLabel}`}>
       {exempt ? 'uso' : 'conversa'} {base === null ? '—' : format(base)}{running}
     </span>

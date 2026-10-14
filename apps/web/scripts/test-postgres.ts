@@ -28,6 +28,7 @@ if (!url) {
 // The schemas of this run share its id, so the run can drop them together at the end; see
 // tests/postgres-fixture.ts for why a file does not drop its own while others are running.
 const run = randomBytes(4).toString('hex');
+const artifactsDirectory = mkdtempSync(join(tmpdir(), 'k5-test-artifacts-'));
 let exitCode = 1;
 try {
   const files=process.argv.slice(2);
@@ -35,7 +36,7 @@ try {
   if (!Number.isInteger(concurrency) || concurrency < 1 || concurrency > 8) throw new Error('K5_TEST_CONCURRENCY deve estar entre 1 e 8.');
   const child=spawn(process.execPath,['--import','tsx','--test',`--test-concurrency=${concurrency}`,
     ...(files.length?files:readdirSync('tests').filter(file=>file.endsWith('.test.ts')).map(file=>`tests/${file}`))],
-    {stdio:'inherit',windowsHide:true,env:{...process.env,TEST_DATABASE_URL:url,K5_TEST_RUN:run}});
+    {stdio:'inherit',windowsHide:true,env:{...process.env,TEST_DATABASE_URL:url,K5_TEST_RUN:run,K5_TEST_STORAGE_ROOT:artifactsDirectory}});
   exitCode=await new Promise<number>((resolve,reject)=>{child.on('error',reject);child.on('exit',code=>resolve(code??1));});
 } finally {
   // A fresh embedded server is discarded whole; a shared one loses only this run's schemas.
@@ -48,6 +49,11 @@ try {
     } finally { await client.end(); }
   }
   await postgres?.stop();
+  const ownedArtifacts = relative(resolve(tmpdir()), resolve(artifactsDirectory));
+  if (isAbsolute(ownedArtifacts) || ownedArtifacts.startsWith('..') || !/^k5-test-artifacts-[\w-]+$/.test(ownedArtifacts)) {
+    throw new Error('Refusing to remove artifacts outside this test run.');
+  }
+  await rm(resolve(artifactsDirectory), { recursive:true, force:true, maxRetries:10, retryDelay:200 });
   if (testDirectory) {
     // Windows can retain file handles briefly after PostgreSQL's process tree exits.
     // Remove only the fresh directory created by this invocation, with bounded retries.

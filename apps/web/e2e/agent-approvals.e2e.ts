@@ -62,3 +62,45 @@ test('ações financeiras do agente esperam confirmação no chat, e o agente co
   expect(help.sources.some(source => /recebimento/.test(source.title))).toBe(true);
   expect((await api.request('/api/capabilities/k5_google_save_policy', { json: {} })).status).toBe(403);
 });
+
+test('excluir uma minuta pelo toolkit exige Confirmar, persiste e pode ser cancelado no celular', { timeout: 180_000 }, async ({ app, screen, browser }) => {
+  const account = uniqueAccount('Excluir minuta');
+  const api = await new ApiSession(app.baseUrl!).signIn(account);
+  const other = await new ApiSession(app.baseUrl!).signIn(uniqueAccount('Outra minuta'));
+  const { artifact } = await api.json<{ artifact: { id: string; title: string; version: number } }>('/api/artifacts', { json: { title: 'Minuta de ingresso de três sócios', content: '# Contrato\n\nTexto de validação.' } });
+  const { conversation } = await api.json<{ conversation: { id: string } }>('/api/conversations', { json: {} });
+  async function showProposal() {
+    const response = await api.request('/api/capabilities/k5_artifacts_delete', { json: { artifactId: artifact.id, version: artifact.version } });
+    const body = await response.json() as { code: string; error: string };
+    expect(body.code).toBe('APPROVAL_REQUIRED');
+    const approvalId = body.error.match(/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/)![0];
+    await setConversationMessages(account.email, conversation.id, [{ id: randomUUID(), role: 'assistant', parts: [{ type: 'data-approval', data: {
+      approvalId, capability: 'k5_artifacts_delete', summary: 'Excluir definitivamente a minuta de ingresso de três sócios e seu histórico (versão 1)', state: 'pending',
+    } }] }]);
+    await app.open(`/app/agents?conversationId=${conversation.id}`);
+    await expect(screen.getByRole('group', 'Confirmação')).toBeVisible();
+    return approvalId;
+  }
+  await signInWithSession({ app, screen, browser }, api);
+  await browser.setViewport({ width: 390, height: 844 });
+  await showProposal();
+  expect((await api.request(`/api/artifacts/${artifact.id}`)).status).toBe(200);
+  expect((await other.request(`/api/artifacts/${artifact.id}`)).status).toBe(404);
+  await screen.getByRole('button', 'Cancelar', { exact: true }).tap();
+  await expect(screen.getByRole('group', 'Confirmação')).toContainText('Cancelado');
+  expect((await api.request(`/api/artifacts/${artifact.id}`)).status).toBe(200);
+  expect(await browser.evaluate(overflowsHorizontally)).toBe(false);
+  await app.screenshot('exclusao-minuta-cancelada-mobile');
+  await browser.setViewport({ width: 1280, height: 844 });
+  const approvalId = await showProposal();
+  await screen.getByRole('button', 'Confirmar', { exact: true }).focus();
+  await browser.keyboard.press('Enter');
+  await expect(screen.getByRole('group', 'Confirmação')).toContainText('Confirmado');
+  expect((await api.request(`/api/artifacts/${artifact.id}`)).status).toBe(404);
+  await browser.reload();
+  await expect(screen.getByRole('button', 'Confirmar', { exact: true })).toHaveCount(0);
+  await expect(screen.getByRole('group', 'Confirmação')).toContainText('Confirmado');
+  const replay = await api.json<{ state: string }>(`/api/chat/approvals/${approvalId}`, { json: { decision: 'confirm', conversationId: conversation.id } });
+  expect(replay.state).toBe('confirmed');
+  await app.screenshot('exclusao-minuta-confirmada-teclado');
+});

@@ -8,6 +8,7 @@ import type { CapabilityName } from '@/lib/capabilities/contracts';
 import { findVaultCase, findVaultDocument, findVaultFolder } from '@/lib/vault';
 import { findCaseLink } from '@/lib/judicial/repositories/links';
 import { ownedArtifact } from '@/lib/ai-store';
+import { ownedChatAttachment } from '@/lib/chat-attachments';
 import { runCapability, toolSummary } from '@/lib/agent-tools';
 import { assertCapabilityAllowed, assertSourcesAdmitted, type WorkspaceContext } from './context';
 import { assertPolicyAccess, parsePolicy } from '@/lib/content-policy';
@@ -124,6 +125,42 @@ export async function describeAgentApproval(context: WorkspaceContext, capabilit
       return `Excluir a conversa${quoted(row?.title)}`;
     }
     case 'k5_artifacts_update': return `Salvar uma nova versão da minuta${quoted(text(input.title))}`;
+    case 'k5_artifacts_delete': {
+      const title = (await ownedArtifact(database, { officeId: context.officeId, userId: context.userId }, text(input.artifactId)))?.title;
+      return `Excluir definitivamente o documento${quoted(title)} e seu histórico (versão ${input.version})`;
+    }
+    case 'k5_notifications_delete_all': return 'Limpar todas as suas notificações deste escritório';
+    case 'k5_agenda_delegate_task': {
+      const row = await database.prepare("SELECT title FROM agenda_activity WHERE id=? AND ((office_id=? AND visibility<>'case') OR lume_activity_visible(id,?))")
+        .get<{ title: string }>(input.activityId, context.caseScope?.homeOfficeId ?? context.officeId, context.userId);
+      return `Iniciar uma conversa do Lume para executar a tarefa${quoted(row?.title)}`;
+    }
+    case 'k5_portal_invite':
+    case 'k5_portal_revoke':
+    case 'k5_portal_publish_artifact':
+    case 'k5_portal_publish_attachment':
+    case 'k5_portal_publish_charge':
+    case 'k5_portal_withdraw_charge':
+    case 'k5_portal_remove_file': {
+      const client = await database.prepare('SELECT name FROM crm_client WHERE office_id=? AND id=?').get<{ name: string }>(context.officeId, input.clientId);
+      const target = ` no Portal do cliente${quoted(client?.name)}`;
+      if (capability === 'k5_portal_invite') return `Criar ou renovar o convite${target} para ${text(input.email)}`;
+      if (capability === 'k5_portal_revoke') return `Revogar o acesso${target}`;
+      if (capability === 'k5_portal_publish_artifact') {
+        const artifact = await ownedArtifact(database, { officeId: context.officeId, userId: context.userId }, text(input.artifactId));
+        return `Publicar o documento${quoted(artifact?.title)}${target} (versão ${input.version})`;
+      }
+      if (capability === 'k5_portal_publish_attachment') {
+        const attachment = await ownedChatAttachment(context, text(input.attachmentId));
+        return `Publicar o PDF${quoted(attachment?.name)}${target}`;
+      }
+      if (capability === 'k5_portal_publish_charge' || capability === 'k5_portal_withdraw_charge') {
+        const row = await database.prepare('SELECT number FROM honorario_installment WHERE id=? AND office_id=?').get<{ number: number }>(input.installmentId, context.officeId);
+        return `${capability === 'k5_portal_publish_charge' ? 'Publicar' : 'Retirar'} a cobrança da parcela ${row?.number ?? text(input.installmentId)}${target}`;
+      }
+      const file = await database.prepare('SELECT name FROM client_portal_file WHERE id=? AND office_id=? AND client_id=?').get<{ name: string }>(input.fileId, context.officeId, input.clientId);
+      return `Remover o arquivo${quoted(file?.name)}${target}`;
+    }
     case 'k5_artifacts_edit': {
       const title = (await ownedArtifact(database, { officeId: context.officeId, userId: context.userId }, text(input.artifactId)))?.title;
       const edits = Array.isArray(input.edits) ? input.edits.length : 0;
@@ -177,6 +214,7 @@ export async function describeAgentApproval(context: WorkspaceContext, capabilit
 
 /** Where the person can see the result of an agent action. Only ids from the result, never from the model's text. */
 export function resourceHref(name: string, result: unknown): string | undefined {
+  if (name === 'k5_agenda_delegate_task' && result && typeof result === 'object' && 'url' in result && typeof result.url === 'string') return result.url;
   if (!result || typeof result !== 'object') return undefined;
   if (name === 'k5_ui_open_resource' && 'path' in result && typeof result.path === 'string') return canonicalCanvasHref(result.path) ?? undefined;
   if (name.startsWith('k5_honorarios_')) return '/app/honorarios';
