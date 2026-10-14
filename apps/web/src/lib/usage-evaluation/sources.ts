@@ -4,7 +4,7 @@ import type { Transaction } from '@/lib/database';
 import type { WorkspaceContext } from '@/lib/application/context';
 import { artifactPolicy, assertPolicyAccess, parsePolicy } from '@/lib/content-policy';
 import { readProvenance, sourceAccess } from '@/lib/case-pages/provenance';
-import { assertResearchCaseAccess } from '@/lib/research/case-profile';
+import { caseAccess } from '@/lib/collaboration/access';
 import { requireMaterialSnapshot } from '@/lib/research/case-material';
 import { chronologyChanges } from './chronology';
 import type { EvaluationSource, UsageExample } from './contracts';
@@ -62,10 +62,10 @@ export async function readExampleSource(context: WorkspaceContext, source: Evalu
     }
     case 'ranking': {
       const row = await tx.prepare(`SELECT a.input_snapshot,r.case_id,r.material_version_id FROM research_case_reference r JOIN research_case_assessment a ON a.id=r.assessment_id
-        WHERE r.id=? AND r.office_id=? AND r.created_by=? AND r.deleted_at IS NULL AND a.id=?`)
-        .get<{ input_snapshot: unknown; case_id: string; material_version_id: string }>(source.referenceId, context.officeId, context.userId, source.assessmentId);
+        WHERE r.id=? AND r.created_by=? AND r.deleted_at IS NULL AND a.id=?`)
+        .get<{ input_snapshot: unknown; case_id: string; material_version_id: string }>(source.referenceId, context.userId, source.assessmentId);
       if (!row) return null;
-      await assertResearchCaseAccess(context, row.case_id, tx);
+      await caseAccess(context.userId, row.case_id, tx);
       if (!(await requireMaterialSnapshot(row.material_version_id, tx)).aiAllowed) return null;
       const value = rankingInput(row.input_snapshot);
       if (!value) return null;

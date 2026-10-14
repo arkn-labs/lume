@@ -133,6 +133,26 @@ test('a manually selected judgment stays a pending private example until reviewe
   assert.equal((await exportUsageDataset(owner.context)).examples.length, 0);
 });
 
+test('a shared-case selection belongs to the participant private office and disappears after their access is revoked', async () => {
+  const owner = await fixture(), guest = await participant(owner), material = await publicMaterial();
+  await saveResearchCaseProfile(owner.context, profileInput(owner));
+  await enableResearch(owner);
+  const scoped = await contextForCase(guest.context, owner.caseId);
+  const assessment = await assessResearchCaseMaterial(scoped, { caseId: owner.caseId, materialVersionId: material.versionId });
+  await processNextResearchAssessment({ send: sendOpposes });
+  await addResearchCaseReference(scoped, { caseId: owner.caseId, materialVersionId: material.versionId,
+    purpose: 'foundation', assessmentId: assessment.id });
+  const [example] = await listUsageExamples(guest.context);
+  assert.ok(example);
+  assert.equal(example.kind, 'ranking');
+  assert.deepEqual(await listUsageExamples(owner.context), [], 'the case owner does not see the participant private review');
+  await reviewUsageExample(guest.context, { id: example.id, kind: 'ranking', inputDigest: example.inputDigest, version: 0, label: 'relevant' });
+  assert.equal((await exportUsageDataset(guest.context)).examples.length, 1);
+  await testDb.prepare('UPDATE case_participant SET revoked_at=CURRENT_TIMESTAMP WHERE case_id=? AND user_id=?').run(owner.caseId, guest.context.userId);
+  assert.deepEqual(await listUsageExamples(guest.context), []);
+  assert.equal((await exportUsageDataset(guest.context)).examples.length, 0);
+});
+
 test('profile versions, per-fact evidence and office isolation', async () => {
   const a = (await fixture()), b = (await fixture());
   assert.equal(await getResearchCaseProfile(a.context, a.caseId), null);

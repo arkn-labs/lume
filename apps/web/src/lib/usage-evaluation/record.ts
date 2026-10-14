@@ -9,7 +9,8 @@ import { CapabilityError } from '@/lib/capabilities/errors';
 import { questionVersion, type EvaluationSource } from './contracts';
 import { digest } from './chronology';
 
-export async function recordUsageExample(tx: Transaction, owner: Owner, source: EvaluationSource, input: unknown, requestedModel: string | null = null) {
+export async function recordUsageExample(tx: Transaction, scope: Owner & Pick<WorkspaceContext, 'caseScope'>, source: EvaluationSource, input: unknown, requestedModel: string | null = null) {
+  const owner = { userId: scope.userId, officeId: scope.caseScope?.homeOfficeId ?? scope.officeId };
   if (!await tx.prepare('SELECT 1 FROM office_member WHERE office_id=? AND user_id=? FOR SHARE').get(owner.officeId, owner.userId))
     throw new CapabilityError('FORBIDDEN', 'Seu acesso ao escritório foi removido.');
   const identity = source.kind === 'memory' ? { kind: source.kind, conversationId: source.conversationId, messageId: source.messageId } : source;
@@ -38,10 +39,11 @@ export async function captureUsageExamples(tx: Transaction, action: () => Promis
 
 export async function recordMemoryExample(context: WorkspaceContext, input: { conversationId: string; messageId: string; text: string; changed: boolean; requestedModel: string }) {
   const { messageText } = await import('./sources');
+  const officeId = context.caseScope?.homeOfficeId ?? context.officeId;
   await aclReadTransaction(async tx => {
     await assertWorkspaceSession(context, tx);
     const row = await tx.prepare('SELECT messages FROM ai_conversation WHERE id=? AND office_id=? AND user_id=?')
-      .get<{ messages: string }>(input.conversationId, context.officeId, context.userId);
+      .get<{ messages: string }>(input.conversationId, officeId, context.userId);
     const message = row && messageText(row.messages, input.messageId);
     if (message && message === input.text) await recordUsageExample(tx, context, { kind: 'memory', conversationId: input.conversationId, messageId: input.messageId, changed: input.changed }, { message }, input.requestedModel);
     await assertWorkspaceSession(context, tx);
