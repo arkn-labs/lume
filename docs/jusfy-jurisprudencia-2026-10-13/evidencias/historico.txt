@@ -1,0 +1,56 @@
+- img "Jusfy Logo"
+- button:
+- generic: Início
+- button:
+- generic: Processos
+- button:
+- generic: Clientes
+- button:
+- generic: Jusfy Pay
+- button:
+- generic: IA da Jusfy
+- button:
+- generic: Jurisprudência
+- button:
+- generic: Meu Drive
+- button "Perfil":
+- iframe [active]:
+  - region "Notifications alt+T"
+  - main:
+    - paragraph: Jurisprudência
+    - heading "Pesquisa de jurisprudência" [level=2]
+    - button "Fazer sugestão":
+      - text: Fazer sugestão
+    - button "Novidade IA que não alucina! Mais de 50 milhões de jurisprudências reais disponíveis na IA da Jusfy Começar agora":
+      - text: Novidade
+      - heading "IA que não alucina! Mais de 50 milhões de jurisprudências reais disponíveis na IA da Jusfy" [level=3]
+      - button "Começar agora"
+      - text: Pesquisa
+      - generic: Súmula
+      - generic: Acórdão
+      - generic: STJ
+      - generic: Precedente
+      - generic: Voto
+      - generic: Ementa
+    - button "Pesquisa por tema" [pressed]:
+      - text: Pesquisa por tema
+    - button "Busca pela sua peça Novidade":
+      - text: Busca pela sua peça
+      - text: Novidade
+    - heading "Encontre a jurisprudência que vai vencer seu caso" [level=3]
+    - paragraph: Pesquise por tese, tema, palavra-chave ou número de processo e descubra as decisões dos principais tribunais do país.
+    - textbox "Pesquise por tese, tema, palavra-chave ou número do processo"
+    - button "Buscar":
+      - text: Buscar
+    - button "Filtros":
+      - text: Filtros
+    - 'button "Tipo de julgado: Todos"':
+      - generic: "Tipo de julgado: Todos"
+    - 'button "Tribunal: Todos"':
+      - generic: "Tribunal: Todos"
+    - 'button "Período: Em qualquer data"':
+      - generic: "Período: Em qualquer data"
+    - heading "Histórico de buscas" [level=4]
+    - paragraph: Nenhuma busca por aqui ainda
+    - paragraph: Suas pesquisas recentes aparecerão aqui para você acessar rapidamente.
+  - region "Notifications alt+T"

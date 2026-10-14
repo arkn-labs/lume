@@ -1,0 +1,54 @@
+- img "Jusfy Logo"
+- button:
+- generic: Início
+- button:
+- generic: Processos
+- button:
+- generic: Clientes
+- button:
+- generic: Jusfy Pay
+- button:
+- generic: IA da Jusfy
+- button:
+- generic: Jurisprudência
+- button:
+- generic: Meu Drive
+- button "Perfil":
+- iframe [active]:
+  - region "Notifications alt+T"
+  - main:
+    - paragraph: Jurisprudência
+    - heading "Pesquisa de jurisprudência" [level=2]
+    - button "Fazer sugestão":
+      - text: Fazer sugestão
+    - button "Voltar":
+      - text: Voltar
+    - textbox "Pesquise por tese, tema, palavra-chave ou número do processo": 1001574-26.2023.8.26.0587
+    - button "Buscar" [active]:
+      - text: Buscar
+    - button "Filtros":
+      - text: Filtros
+    - 'button "Tipo de julgado: Todos"':
+      - generic: "Tipo de julgado: Todos"
+    - 'button "Tribunal: Todos"':
+      - generic: "Tribunal: Todos"
+    - 'button "Período: Em qualquer data"':
+      - generic: "Período: Em qualquer data"
+    - heading "Jurisprudência sobre 1001574-26.2023.8.26.0587" [level=3]
+    - paragraph: Mostrando 1 de 1 resultados
+    - article:
+      - generic: TJSP
+      - generic: Acórdão
+      - text: "Publicação: 14/02/2025"
+      - text: "Julgado: 14/02/2025"
+      - heading "Acórdão — Apelação Cível / Bancários" [level=4]
+      - paragraph:
+        - strong: "Ementa:"
+        - text: APELAÇÃO CÍVEL. AÇÃO DE INDENIZAÇÃO POR DANO MORAL. NEGATIVAÇÃO INDEVIDA. Sentença de improcedência. Apelação do autor. Comprovação de negativação. Reconhecimento. Dano moral. Fixação em R$ 2.000,00. SENTENÇA REFORMADA. RECURSO PARCIALMENTE PROVIDO.
+      - paragraph: "(TJSP - Acórdão: 1001574-26.2023.8.26.0587, Relator: Rui Porto Dias, Data de Julgamento: 14/02/2025, Núcleo 4.0-T. V (DP2), Data de Publicação: 14/02/2025)"
+      - button "Copiar ementa":
+      - generic: Copiar ementa
+      - link "Inteiro teor":
+        - /url: https://esaj.tjsp.jus.br/cjsg/getArquivo.do?cdAcordao=18883551&cdForo=0&casChecked=true
+        - text: Inteiro teor
+  - region "Notifications alt+T"

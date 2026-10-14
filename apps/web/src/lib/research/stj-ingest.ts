@@ -232,14 +232,14 @@ async function processRow(source: InstallationRef, resource: Resource, job: Rese
     const part = row as { documentId?: string; text?: string };
     if (!part.documentId || !part.text) { await quarantineId(job, index, part.documentId ?? '', 'invalid_zip_text'); return; }
     const target = await database.prepare(`SELECT l.judgment_id,l.last_published_data_date,
-      m.document_type,m.source_data_date,m.registration_number,
+      m.document_type,m.source_data_date,m.registration_number,m.publication_date,
       i.document_id AS mirror_document_id,i.registration_number AS mirror_registration
       FROM research_stj_fulltext_identity m
       LEFT JOIN research_stj_document_link l ON l.installation_id=m.installation_id AND l.document_id=m.document_id
       LEFT JOIN research_stj_mirror_identity i ON i.judgment_id=l.judgment_id AND i.installation_id=l.installation_id
       WHERE m.installation_id=? AND m.document_id=?`).get<{
         judgment_id: string | null; last_published_data_date: string | null;
-        document_type: string; source_data_date: string; registration_number: string | null;
+        document_type: string; source_data_date: string; registration_number: string | null;publication_date:string|null;
         mirror_document_id: string | null; mirror_registration: string | null;
       }>(source.id, part.documentId);
     if (!target || target.source_data_date !== resource.source_data_date) {
@@ -253,6 +253,7 @@ async function processRow(source: InstallationRef, resource: Resource, job: Rese
       await quarantineId(job, index, part.documentId, 'link_mismatch'); return;
     }
     if (target.last_published_data_date && target.last_published_data_date > resource.source_data_date) return;
+    await database.prepare('UPDATE research_judgment SET judicial_publication_date=? WHERE id=?').run(target.publication_date,target.judgment_id);
     const versionId = await publishMaterialText(source, target.judgment_id, 'full_text', part.text,
       'text/plain', new Date().toISOString(), url);
     if (!versionId) { await quarantineId(job, index, part.documentId, 'invalid_full_text'); return; }

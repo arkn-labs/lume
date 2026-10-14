@@ -10,6 +10,7 @@ import { requestCapability } from '@/lib/capabilities/http-client';
 import type { JudgmentDetail, ResearchMaterial, ResearchMaterialStatus } from '@/lib/research/contracts';
 import { researchSourceMessage } from '@/lib/research/messages';
 import { ResearchCaseLinker } from './research-case-linker';
+import { copyResearchEmenta } from '@/lib/research/citation';
 
 const formatDate = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
 function dateLabel(value: string | null) {
@@ -49,22 +50,22 @@ function ResearchReaderContent({ judgmentId, searchId }: { judgmentId: string; s
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
 
   const load = useCallback(async () => {
-    const response = await requestCapability('k5_research_get_judgment', { judgmentId });
+    const response = await requestCapability('k5_research_get_judgment', { judgmentId,...searchId?{searchId}:{} });
     if (!mounted.current) return;
     if (response.ok) { setJudgment((response.data as { judgment: JudgmentDetail }).judgment); setError(''); setPollBlocked(false); }
     else { setError(response.error); setPollBlocked(true); }
     setLoading(false);
-  }, [judgmentId]);
+  }, [judgmentId,searchId]);
   useEffect(() => {
     const controller = new AbortController();
-    void requestCapability('k5_research_get_judgment', { judgmentId }, controller.signal).then(response => {
+    void requestCapability('k5_research_get_judgment', { judgmentId,...searchId?{searchId}:{} }, controller.signal).then(response => {
       if (controller.signal.aborted) return;
       if (response.ok) setJudgment((response.data as { judgment: JudgmentDetail }).judgment);
       else { setError(response.error); setPollBlocked(true); }
       setLoading(false);
     });
     return () => controller.abort();
-  }, [judgmentId]);
+  }, [judgmentId,searchId]);
   useEffect(() => {
     if (!judgment || pollBlocked || !judgment.materials.some(item => ['fetching', 'processing'].includes(item.status) || (item.kind === requestedKind && item.status === 'pending'))) return;
     let cancelled = false;
@@ -73,14 +74,14 @@ function ResearchReaderContent({ judgmentId, searchId }: { judgmentId: string; s
     const timer = window.setInterval(async () => {
       if (running || document.visibilityState !== 'visible') return;
       running = true;
-      const response = await requestCapability('k5_research_get_judgment', { judgmentId: id });
+      const response = await requestCapability('k5_research_get_judgment', { judgmentId: id,...searchId?{searchId}:{} });
       running = false;
       if (cancelled || !mounted.current) return;
       if (response.ok) setJudgment((response.data as { judgment: JudgmentDetail }).judgment);
       else { setError(response.error); setPollBlocked(true); }
     }, 3500);
     return () => { cancelled = true; window.clearInterval(timer); };
-  }, [judgmentId, judgment, requestedKind, pollBlocked]);
+  }, [judgmentId, searchId, judgment, requestedKind, pollBlocked]);
 
   async function requestMaterial(kind: 'ementa' | 'full_text') {
     setBusy(true); setError('');
@@ -113,6 +114,9 @@ function ResearchReaderContent({ judgmentId, searchId }: { judgmentId: string; s
           <CanvasHeader eyebrow={[judgment.tribunal, judgment.courtUnit, dateLabel(judgment.decisionDate)].filter(Boolean).join(' · ')} title={judgment.title || 'Julgado'}
             actions={(judgment.ementaVersionId || judgment.fullTextVersionId) && <ResearchCaseLinker judgment={judgment} />} />
           {judgment.caseNumber && <p className="font-mono text-[12.5px] text-muted-foreground">Processo {judgment.caseNumber}</p>}
+          {searchId&&<p className="text-xs text-muted-foreground">{judgment.snapshot?'Leitura da versão fixada na pesquisa.':'Histórico legado sem snapshot completo; esta leitura usa o acervo atual.'}</p>}
+          {judgment.snapshot?.identity!=='consistent'&&<p className="text-xs text-muted-foreground">Identidade pendente de conferência.</p>}
+          {judgment.snapshot?.ementa&&<Button type="button" variant="ghost" className="self-start max-md:h-11" onClick={()=>{if(judgment.snapshot)void navigator.clipboard.writeText(copyResearchEmenta(judgment.snapshot)).catch(()=>setError('Não foi possível copiar. Selecione o texto no leitor.'));}}>Copiar ementa com citação</Button>}
         </div>
         <div className="grid gap-8 lg:grid-cols-2">
           <MaterialSection kind="ementa" material={ementa} fallback={judgment.ementa} busy={busy} onRequest={() => void requestMaterial('ementa')} />

@@ -249,7 +249,8 @@ export class LumeWorkspaceController {
         && (resource.kind !== 'case' || resource.folderId === destination.searchParams.get('folder'));
     };
     const known = this.value.tabs.find(matches) ?? (this.value.resource && matches(this.value.resource) ? this.value.resource : null);
-    const key = known ? resourceKey(known) : `href:${href}`;
+    const targetModule = moduleResource(href);
+    const key = known ? resourceKey(known) : targetModule ? resourceKey(targetModule) : `href:${href}`;
     const version = this.advanceResolution(key);
     try {
       const resource = await read();

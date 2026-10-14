@@ -24,6 +24,7 @@ function researchWhen(date: Date, now = new Date()) {
 /** A search's state in words; a finished one says nothing. */
 const states: Record<string, string> = {
   queued: 'na fila', running: 'pesquisando', partial: 'resultados parciais', blocked: 'não concluída', failed: 'não concluída', cancelled: 'cancelada',
+  preparing:'preparando peça',planning:'preparando questões',review:'aguarda revisão',retrieving:'recuperando julgados',assessing:'comparando candidatos',interrupted:'interrompida',restricted:'acesso indisponível',
 };
 
 type Entry = { id: string; kind: 'jurisprudence' | 'trademarks'; title: string; detail: string; date: Date };
@@ -31,7 +32,7 @@ type Entry = { id: string; kind: 'jurisprudence' | 'trademarks'; title: string; 
 function entries(judgments: readonly SearchHistoryItem[], trademarks: readonly TrademarkHistoryItem[]): Entry[] {
   const fromJudgments = judgments.map((item): Entry => ({
     id: item.id, kind: 'jurisprudence', title: item.theme, date: new Date(item.createdAt),
-    detail: [item.filters.court || 'Todos os tribunais', states[item.status]].filter(Boolean).join(' · '),
+    detail: [item.kind==='document'?'Por documento':item.kind==='identifier'?'Por número':'Por tema',item.filters.courts?.join(', ')||item.filters.court || 'Tribunais disponíveis', states[item.status]].filter(Boolean).join(' · '),
   }));
   const fromTrademarks = trademarks.map((item): Entry => {
     const country = trademarkCountries.find(entry => entry.code === item.input.country)?.name ?? item.input.country;

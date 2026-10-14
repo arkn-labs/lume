@@ -22,6 +22,7 @@ export type Capability = {
   module: 'case_pages' | 'case_tasks' | 'vault' | 'knowledge' | 'runs' | 'artifacts' | 'conversations' | 'memory' | 'citations' | 'ui' | 'session' | 'platform' | 'judicial' | 'agenda' | 'research' | 'google' | 'whatsapp' | 'honorarios' | 'calc' | 'collaboration' | 'messages' | 'notifications' | 'agent_settings' | 'help';
   description: string;
   effect: 'read' | 'write';
+  idempotency?:'cache'|'domain';
   input: z.ZodType;
   agentInput?: z.ZodType;
   exposure?: 'page' | 'artifact' | 'document' | 'none';

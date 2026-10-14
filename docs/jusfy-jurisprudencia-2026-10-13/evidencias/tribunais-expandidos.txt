@@ -1,0 +1,301 @@
+- img "Jusfy Logo"
+- button:
+- generic: Início
+- button:
+- generic: Processos
+- button:
+- generic: Clientes
+- button:
+- generic: Jusfy Pay
+- button:
+- generic: IA da Jusfy
+- button:
+- generic: Jurisprudência
+- button:
+- generic: Meu Drive
+- button "Perfil":
+- iframe [active]:
+  - region "Notifications alt+T"
+  - main:
+    - paragraph: Jurisprudência
+    - heading [level=2]: Pesquisa de jurisprudência
+    - button:
+      - text: Fazer sugestão
+    - button:
+      - text: Novidade
+      - heading [level=3]: IA que não alucina! Mais de 50 milhões de jurisprudências reais disponíveis na IA da Jusfy
+      - button: Começar agora
+      - text: Pesquisa
+      - generic: Súmula
+      - generic: Acórdão
+      - generic: STJ
+      - generic: Precedente
+      - generic: Voto
+      - generic: Ementa
+    - button [pressed]:
+      - text: Pesquisa por tema
+    - button:
+      - text: Busca pela sua peça
+      - text: Novidade
+    - heading [level=3]: Encontre a jurisprudência que vai vencer seu caso
+    - paragraph: Pesquise por tese, tema, palavra-chave ou número de processo e descubra as decisões dos principais tribunais do país.
+    - textbox:
+      - /placeholder: Pesquise por tese, tema, palavra-chave ou número do processo
+    - button:
+      - text: Buscar
+    - button:
+      - text: Filtros
+    - button:
+      - generic: "Tipo de julgado: Todos"
+    - button:
+      - generic: "Tribunal: Todos"
+    - button:
+      - generic: "Período: Em qualquer data"
+    - heading [level=4]: Histórico de buscas
+    - paragraph: Nenhuma busca por aqui ainda
+    - paragraph: Suas pesquisas recentes aparecerão aqui para você acessar rapidamente.
+  - region "Notifications alt+T"
+  - dialog "Filtros":
+    - button "Close":
+      - generic: Close
+    - heading "Filtros" [level=2]
+    - paragraph: Refine sua busca por tribunal, área, período e mais.
+    - generic: Tipo de julgado
+    - button "Todos os tipos":
+      - generic: Todos os tipos
+    - generic: Tribunal
+    - button "Todos os tribunais" [expanded]:
+      - generic: Todos os tribunais
+    - generic: Período
+    - combobox:
+      - generic: Em qualquer data
+    - generic: Ordem
+    - combobox:
+      - generic: Mais relevantes
+    - button "Limpar filtros"
+    - button "Aplicar filtros"
+    - dialog:
+      - checkbox "Todos os tribunais" [checked]:
+      - generic: Todos os tribunais
+      - checkbox "STF" [checked]:
+      - generic: STF
+      - checkbox "STJ" [checked]:
+      - generic: STJ
+      - checkbox "TST" [checked]:
+      - generic: TST
+      - button "Recolher":
+      - checkbox [checked]:
+      - button "TJs (Tribunais de Justiça)"
+      - checkbox "TJAC" [checked]:
+      - generic: TJAC
+      - checkbox "TJAC-TR" [checked]:
+      - generic: TJAC-TR
+      - checkbox "TJAL" [checked]:
+      - generic: TJAL
+      - checkbox "TJAL-TR" [checked]:
+      - generic: TJAL-TR
+      - checkbox "TJAM" [checked]:
+      - generic: TJAM
+      - checkbox "TJAM-TR" [checked]:
+      - generic: TJAM-TR
+      - checkbox "TJAP" [checked]:
+      - generic: TJAP
+      - checkbox "TJBA" [checked]:
+      - generic: TJBA
+      - checkbox "TJCE" [checked]:
+      - generic: TJCE
+      - checkbox "TJCE-TR" [checked]:
+      - generic: TJCE-TR
+      - checkbox "TJDFT" [checked]:
+      - generic: TJDFT
+      - checkbox "TJES" [checked]:
+      - generic: TJES
+      - checkbox "TJGO" [checked]:
+      - generic: TJGO
+      - checkbox "TJMA" [checked]:
+      - generic: TJMA
+      - checkbox "TJMG" [checked]:
+      - generic: TJMG
+      - checkbox "TJMS" [checked]:
+      - generic: TJMS
+      - checkbox "TJMS-TR" [checked]:
+      - generic: TJMS-TR
+      - checkbox "TJMT" [checked]:
+      - generic: TJMT
+      - checkbox "TJPA" [checked]:
+      - generic: TJPA
+      - checkbox "TJPB" [checked]:
+      - generic: TJPB
+      - checkbox "TJPE" [checked]:
+      - generic: TJPE
+      - checkbox "TJPI" [checked]:
+      - generic: TJPI
+      - checkbox "TJPR" [checked]:
+      - generic: TJPR
+      - checkbox "TJRJ" [checked]:
+      - generic: TJRJ
+      - checkbox "TJRN" [checked]:
+      - generic: TJRN
+      - checkbox [disabled]
+      - generic: TJRO — RondôniaEm breve
+      - checkbox "TJRR" [checked]:
+      - generic: TJRR
+      - checkbox "TJRS" [checked]:
+      - generic: TJRS
+      - checkbox "TJSC" [checked]:
+      - generic: TJSC
+      - checkbox "TJSE" [checked]:
+      - generic: TJSE
+      - checkbox "TJSP" [checked]:
+      - generic: TJSP
+      - checkbox "TJSP-TR" [checked]:
+      - generic: TJSP-TR
+      - checkbox "TJTO" [checked]:
+      - generic: TJTO
+      - button "Recolher":
+      - checkbox [checked]:
+      - button "TRFs (Tribunais Regionais Federais)"
+      - checkbox "TRF1" [checked]:
+      - generic: TRF1
+      - checkbox "TRF2" [checked]:
+      - generic: TRF2
+      - checkbox "TRF3" [checked]:
+      - generic: TRF3
+      - checkbox "TRF4" [checked]:
+      - generic: TRF4
+      - checkbox "TRF5" [checked]:
+      - generic: TRF5
+      - checkbox "TRF6" [checked]:
+      - generic: TRF6
+      - button "Recolher":
+      - checkbox [checked]:
+      - button "TRTs (Tribunais Regionais do Trabalho)"
+      - checkbox "TRT1" [checked]:
+      - generic: TRT1
+      - checkbox "TRT2" [checked]:
+      - generic: TRT2
+      - checkbox "TRT3" [checked]:
+      - generic: TRT3
+      - checkbox "TRT4" [checked]:
+      - generic: TRT4
+      - checkbox "TRT5" [checked]:
+      - generic: TRT5
+      - checkbox "TRT6" [checked]:
+      - generic: TRT6
+      - checkbox "TRT7" [checked]:
+      - generic: TRT7
+      - checkbox "TRT8" [checked]:
+      - generic: TRT8
+      - checkbox "TRT9" [checked]:
+      - generic: TRT9
+      - checkbox "TRT10" [checked]:
+      - generic: TRT10
+      - checkbox "TRT11" [checked]:
+      - generic: TRT11
+      - checkbox "TRT12" [checked]:
+      - generic: TRT12
+      - checkbox "TRT13" [checked]:
+      - generic: TRT13
+      - checkbox "TRT14" [checked]:
+      - generic: TRT14
+      - checkbox "TRT15" [checked]:
+      - generic: TRT15
+      - checkbox "TRT16" [checked]:
+      - generic: TRT16
+      - checkbox "TRT17" [checked]:
+      - generic: TRT17
+      - checkbox "TRT18" [checked]:
+      - generic: TRT18
+      - checkbox "TRT19" [checked]:
+      - generic: TRT19
+      - checkbox "TRT20" [checked]:
+      - generic: TRT20
+      - checkbox "TRT21" [checked]:
+      - generic: TRT21
+      - checkbox "TRT22" [checked]:
+      - generic: TRT22
+      - checkbox "TRT23" [checked]:
+      - generic: TRT23
+      - checkbox "TRT24" [checked]:
+      - generic: TRT24
+      - button "Recolher":
+      - checkbox [checked]:
+      - button "TREs (Tribunais Regionais Eleitorais)"
+      - checkbox "TRE-AC" [checked]:
+      - generic: TRE-AC
+      - checkbox "TRE-AL" [checked]:
+      - generic: TRE-AL
+      - checkbox "TRE-AM" [checked]:
+      - generic: TRE-AM
+      - checkbox "TRE-AP" [checked]:
+      - generic: TRE-AP
+      - checkbox "TRE-BA" [checked]:
+      - generic: TRE-BA
+      - checkbox "TRE-CE" [checked]:
+      - generic: TRE-CE
+      - checkbox "TRE-DF" [checked]:
+      - generic: TRE-DF
+      - checkbox "TRE-ES" [checked]:
+      - generic: TRE-ES
+      - checkbox "TRE-GO" [checked]:
+      - generic: TRE-GO
+      - checkbox "TRE-MA" [checked]:
+      - generic: TRE-MA
+      - checkbox "TRE-MG" [checked]:
+      - generic: TRE-MG
+      - checkbox "TRE-MS" [checked]:
+      - generic: TRE-MS
+      - checkbox "TRE-MT" [checked]:
+      - generic: TRE-MT
+      - checkbox "TRE-PA" [checked]:
+      - generic: TRE-PA
+      - checkbox "TRE-PB" [checked]:
+      - generic: TRE-PB
+      - checkbox "TRE-PE" [checked]:
+      - generic: TRE-PE
+      - checkbox "TRE-PI" [checked]:
+      - generic: TRE-PI
+      - checkbox "TRE-PR" [checked]:
+      - generic: TRE-PR
+      - checkbox "TRE-RJ" [checked]:
+      - generic: TRE-RJ
+      - checkbox "TRE-RN" [checked]:
+      - generic: TRE-RN
+      - checkbox "TRE-RO" [checked]:
+      - generic: TRE-RO
+      - checkbox "TRE-RR" [checked]:
+      - generic: TRE-RR
+      - checkbox "TRE-RS" [checked]:
+      - generic: TRE-RS
+      - checkbox "TRE-SC" [checked]:
+      - generic: TRE-SC
+      - checkbox "TRE-SE" [checked]:
+      - generic: TRE-SE
+      - checkbox "TRE-SP" [checked]:
+      - generic: TRE-SP
+      - checkbox "TRE-TO" [checked]:
+      - generic: TRE-TO
+      - button "Recolher":
+      - checkbox [checked]:
+      - button "TJMs (Justiça Militar Estadual)" [active]
+      - checkbox "TJMMG" [checked]:
+      - generic: TJMMG
+      - checkbox "TJMRS" [checked]:
+      - generic: TJMRS
+      - checkbox "TJMSP" [checked]:
+      - generic: TJMSP
+      - checkbox "CSJT" [checked]:
+      - generic: CSJT
+      - checkbox "TSE" [checked]:
+      - generic: TSE
+      - checkbox [disabled]
+      - generic: STM — Superior Tribunal MilitarEm breve
+      - checkbox [disabled]
+      - generic: CJF — Conselho da Justiça FederalEm breve
+      - checkbox [disabled]
+      - generic: CNJ — Conselho Nacional de JustiçaEm breve
+      - checkbox [disabled]
+      - generic: TNU — Turma Nacional de UniformizaçãoEm breve
+      - checkbox [disabled]
+      - generic: TCU — Tribunal de Contas da UniãoEm breve
+      - generic: Todos os tribunais

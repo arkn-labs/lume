@@ -1,0 +1,62 @@
+- banner:
+  - img "Jusfy"
+  - button "Abrir menu":
+- iframe [active]:
+  - region "Notifications alt+T"
+  - main:
+    - paragraph: Jurisprudência
+    - heading [level=2]: Pesquisa de jurisprudência
+    - button:
+      - text: Fazer sugestão
+    - button:
+      - text: Voltar
+    - textbox:
+      - /placeholder: Pesquise por tese, tema, palavra-chave ou número do processo
+      - text: 1001574-26.2023.8.26.0587
+    - button:
+      - text: Buscar
+    - button:
+      - text: Filtros
+    - button:
+      - generic: "Tipo de julgado: Todos"
+    - button:
+      - generic: "Tribunal: Todos"
+    - button:
+      - generic: "Período: Em qualquer data"
+    - heading [level=3]: Jurisprudência sobre 1001574-26.2023.8.26.0587
+    - paragraph: Mostrando 1 de 1 resultados
+    - article:
+      - generic: TJSP
+      - generic: Acórdão
+      - text: "Publicação: 14/02/2025"
+      - text: "Julgado: 14/02/2025"
+      - heading [level=4]: Acórdão — Apelação Cível / Bancários
+      - paragraph:
+        - strong: "Ementa:"
+        - text: APELAÇÃO CÍVEL. AÇÃO DE INDENIZAÇÃO POR DANO MORAL. NEGATIVAÇÃO INDEVIDA. Sentença de improcedência. Apelação do autor. Comprovação de negativação. Reconhecimento. Dano moral. Fixação em R$ 2.000,00. SENTENÇA REFORMADA. RECURSO PARCIALMENTE PROVIDO.
+      - paragraph: "(TJSP - Acórdão: 1001574-26.2023.8.26.0587, Relator: Rui Porto Dias, Data de Julgamento: 14/02/2025, Núcleo 4.0-T. V (DP2), Data de Publicação: 14/02/2025)"
+      - button:
+      - generic: Copiar ementa
+      - link:
+        - /url: https://esaj.tjsp.jus.br/cjsg/getArquivo.do?cdAcordao=18883551&cdForo=0&casChecked=true
+        - text: Inteiro teor
+  - region "Notifications alt+T"
+  - dialog "Filtros":
+    - button "Close" [active]:
+      - generic: Close
+    - heading "Filtros" [level=2]
+    - paragraph: Refine sua busca por tribunal, área, período e mais.
+    - generic: Tipo de julgado
+    - button "Todos os tipos":
+      - generic: Todos os tipos
+    - generic: Tribunal
+    - button "Todos os tribunais":
+      - generic: Todos os tribunais
+    - generic: Período
+    - combobox:
+      - generic: Em qualquer data
+    - generic: Ordem
+    - combobox:
+      - generic: Mais relevantes
+    - button "Limpar filtros"
+    - button "Aplicar filtros"

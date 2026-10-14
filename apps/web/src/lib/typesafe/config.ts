@@ -14,7 +14,7 @@ export type ConnectionRow = {
  * The single platform connection. Until one is saved, the most recently updated office connection
  * that holds a key is adopted as-is, so an existing key keeps working without being typed again.
  */
-export async function getConnection(db: Database = database) {
+export async function getConnection(db: Pick<Database,'prepare'> = database) {
   const row = await db.prepare('SELECT * FROM typesafe_platform_connection WHERE id=1').get<ConnectionRow>();
   if (row) return row;
   await db.prepare(`INSERT INTO typesafe_platform_connection(id,encrypted_api_key,key_hint,model,enabled,rag_mode,documents_mode,agenda_mode,research_mode,concurrency,adopted_from_office_id)

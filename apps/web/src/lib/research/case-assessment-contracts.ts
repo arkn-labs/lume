@@ -2,7 +2,7 @@ import type { Questions } from '@typesafe-ai/sdk';
 import type { DecisionResponse, DecisionMode } from '@/lib/typesafe/contracts';
 
 export const researchAssessmentQuestionVersion = 'research-case-pt-BR-v1';
-export const researchAssessmentCompositionVersion = 'research-case-weights-0.4-0.4-0.2-v1';
+export const researchAssessmentCompositionVersion = 'research-case-weights-0.4-0.4-0.2-available-v2';
 
 export function researchAssessmentQuestions(hasThesis: boolean): Questions {
   return {
@@ -53,6 +53,9 @@ export function composeResearchAssessment(answers: DecisionResponse['answers']):
   const adequacy = answers.adequacy;
   if (adequacy?.type !== 'choice' || adequacy.choice === 'insufficient') return null;
   const legal = answers.legal, factual = answers.factual, procedural = answers.procedural;
-  if (legal?.type !== 'score' || factual?.type !== 'score' || procedural?.type !== 'score') return null;
-  return Math.round(((legal.score / 4) * 0.4 + (factual.score / 4) * 0.4 + (procedural.score / 4) * 0.2) * 1000) / 1000;
+  if (legal?.type !== 'score') return null;
+  const weighted = (legal.score / 4) * 0.4 + (factual?.type === 'score' ? (factual.score / 4) * 0.4 : 0)
+    + (procedural?.type === 'score' ? (procedural.score / 4) * 0.2 : 0);
+  const weight = 0.4 + (factual?.type === 'score' ? 0.4 : 0) + (procedural?.type === 'score' ? 0.2 : 0);
+  return Math.round((weighted / weight) * 1000) / 1000;
 }

@@ -101,6 +101,11 @@ jobs:
       - name: Run e2e
         run: pnpm --filter @k5/web exec e2e run --workers 4 --reporter list,junit,markdown
 
+      - name: Verify email change under session pressure
+        env:
+          K5_E2E_SESSION_PRESSURE: '1'
+        run: pnpm --filter @k5/web exec e2e run e2e/profile.e2e.ts --grep 'troca de e-mail confirma' --workers 1 --retries 0 --no-cache --reporter list,junit,markdown --output .e2e/session-pressure
+
       - name: Publish e2e summary
         if: ${{ !cancelled() }}
         run: '[ -f apps/web/.e2e/summary.md ] && cat apps/web/.e2e/summary.md >> "$GITHUB_STEP_SUMMARY" || true'
@@ -115,6 +120,10 @@ jobs:
             apps/web/.e2e/summary.md
             apps/web/.e2e/failures
             apps/web/.e2e/logs
+            apps/web/.e2e/session-pressure/report.json
+            apps/web/.e2e/session-pressure/junit.xml
+            apps/web/.e2e/session-pressure/summary.md
+            apps/web/.e2e/session-pressure/failures
           if-no-files-found: warn
       - name: Upload e2e artifacts
         # Traces and screenshots of failed and retried attempts.
@@ -122,7 +131,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: e2e-artifacts
-          path: apps/web/.e2e/artifacts
+          path: |
+            apps/web/.e2e/artifacts
+            apps/web/.e2e/session-pressure/artifacts
           if-no-files-found: warn
           retention-days: 7
 

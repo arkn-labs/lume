@@ -88,6 +88,8 @@ export function normalizeStjMirror(value: unknown, index: number): StjMirror | S
     documentId: field(row, 'numeroDocumento'),
     registrationNumber: field(row, 'numeroRegistro'),
     judgment: {
+      decisionType:'acordao',nativeDecisionType:'espelhos-de-acordaos',typeMappingVersion:'stj-dataset-v1',
+      identifiers:[...(caseNumber?[{kind:'native' as const,value:caseNumber,sourceField:'numeroProcesso'}]:[]),...(field(row,'numeroRegistro')?[{kind:'native' as const,value:field(row,'numeroRegistro')??'',sourceField:'numeroRegistro'}]:[])],
       sourceJudgmentId: id, tribunal: 'STJ',
       courtUnit: field(row, 'nomeOrgaoJulgador', 'orgaoJulgador', 'orgao_julgador', 'ORGAO_JULGADOR'),
       caseNumber, className: className ?? classAbbreviation,

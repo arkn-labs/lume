@@ -2,7 +2,7 @@ import 'server-only';
 import { createHash, randomUUID } from 'node:crypto';
 import { database } from '@/lib/database';
 import type { InstallationRef } from '@/lib/judicial/contracts';
-import { ResearchError, type ResearchMaterialKind } from './contracts';
+import { ResearchError, normalizeResearchIdentifier, type ResearchMaterialKind } from './contracts';
 import { canUseResearchSource } from './policy';
 import { findInstallation } from '@/lib/judicial/repositories/installations';
 import type { SourceJudgment } from './sources/tjdft';
@@ -45,6 +45,15 @@ export async function upsertSourceJudgment(installation: InstallationRef, record
   const judgment = await database.prepare('SELECT id,metadata_revision,status FROM research_judgment WHERE installation_id=? AND source_judgment_id=?')
     .get<JudgmentRow>(installation.id, record.sourceJudgmentId);
   if (!judgment) throw new Error('Falha ao persistir julgado.');
+  await database.prepare('UPDATE research_judgment SET decision_type=COALESCE(?,decision_type),native_decision_type=COALESCE(?,native_decision_type),type_mapping_version=COALESCE(?,type_mapping_version),judicial_publication_date=COALESCE(?,judicial_publication_date) WHERE id=?')
+    .run(record.decisionType??null,record.nativeDecisionType??null,record.typeMappingVersion??null,record.judicialPublicationDate??null,judgment.id);
+  const aliases=[{kind:'native' as const,value:record.sourceJudgmentId,sourceField:'source_judgment_id'},...(record.caseNumber?[{kind:/^(?:\d{20}|\d{7}-\d{2}\.\d{4}\.\d\.\d{2}\.\d{4})$/.test(record.caseNumber)?'cnj' as const:'native' as const,value:record.caseNumber,sourceField:'case_number'}]:[]),...(record.identifiers??[])];
+  for(const alias of aliases) {
+    const normalized=normalizeResearchIdentifier(alias.kind,alias.value);
+    await database.prepare(`INSERT INTO research_judgment_identifier(judgment_id,scheme,original,normalized,source_field,provenance) VALUES(?,?,?,?,?,?::jsonb)
+      ON CONFLICT(judgment_id,scheme,normalized,source_field) DO UPDATE SET original=excluded.original,provenance=excluded.provenance`)
+      .run(judgment.id,alias.kind,alias.value,normalized,alias.sourceField,JSON.stringify({installationId:installation.id,sourceJudgmentId:record.sourceJudgmentId,collectedAt,mappingVersion:'identifier-v1'}));
+  }
 
   await ensureMaterial(judgment.id, 'ementa', record.ementa ? 'pending' : 'unavailable', null);
   await ensureMaterial(judgment.id, 'full_text', canUseResearchSource(currentSource, 'store_document') ? record.fullTextStatus : 'restricted', record.sourceJudgmentId);
@@ -96,14 +105,14 @@ export async function publishMaterialText(
   if (!currentSource || !canUseResearchSource(currentSource, kind === 'full_text' ? 'store_document' : 'store_public')) {
     throw new ResearchError('source_disabled', 'A fonte deixou de permitir este material.');
   }
-  const judgment = await database.prepare(`SELECT tribunal,court_unit,case_number,title,decision_date,source_url,source_updated_at,metadata_revision
+  const judgment = await database.prepare(`SELECT tribunal,court_unit,case_number,title,decision_date,source_url,source_updated_at,metadata_revision,decision_type,judicial_publication_date
     FROM research_judgment WHERE id=? AND installation_id=? AND status='active'`).get<{
       tribunal: string; court_unit: string | null; case_number: string | null; title: string; decision_date: string | null;
-      source_url: string | null; source_updated_at: string | null; metadata_revision: number;
+      source_url: string | null; source_updated_at: string | null; metadata_revision: number;decision_type:string|null;judicial_publication_date:string|null;
     }>(judgmentId, installation.id);
   if (!judgment) throw new ResearchError('not_found', 'Julgado não encontrado.');
   const citation = { tribunal: judgment.tribunal, courtUnit: judgment.court_unit, caseNumber: judgment.case_number,
-    title: judgment.title, decisionDate: judgment.decision_date, sourceUrl: judgment.source_url };
+    title: judgment.title, decisionDate: judgment.decision_date, sourceUrl: judgment.source_url,decisionType:judgment.decision_type??'unknown',judicialPublicationDate:judgment.judicial_publication_date,sourceJudgmentId:(await database.prepare('SELECT source_judgment_id FROM research_judgment WHERE id=?').get<{source_judgment_id:string}>(judgmentId))?.source_judgment_id };
   const versionId = randomUUID();
   await database.prepare(`INSERT INTO research_material_version
     (id,material_id,sha256,mime_type,byte_size,storage_key,text_content,parser_version,citation_metadata_json,metadata_revision,source_url,source_updated_at,collected_at,published_at)

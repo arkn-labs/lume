@@ -1,0 +1,115 @@
+- img "Jusfy Logo"
+- button:
+- generic: Início
+- button:
+- generic: Processos
+- button:
+- generic: Clientes
+- button:
+- generic: Jusfy Pay
+- button:
+- generic: IA da Jusfy
+- button:
+- generic: Jurisprudência
+- button:
+- generic: Meu Drive
+- button "Perfil":
+- iframe [active]:
+  - region "Notifications alt+T"
+  - main:
+    - paragraph: Jurisprudência
+    - heading [level=2]: Pesquisa de jurisprudência
+    - button:
+      - text: Fazer sugestão
+    - button:
+      - text: Novidade
+      - heading [level=3]: IA que não alucina! Mais de 50 milhões de jurisprudências reais disponíveis na IA da Jusfy
+      - button: Começar agora
+      - text: Pesquisa
+      - generic: Súmula
+      - generic: Acórdão
+      - generic: STJ
+      - generic: Precedente
+      - generic: Voto
+      - generic: Ementa
+    - button [pressed]:
+      - text: Pesquisa por tema
+    - button:
+      - text: Busca pela sua peça
+      - text: Novidade
+    - heading [level=3]: Encontre a jurisprudência que vai vencer seu caso
+    - paragraph: Pesquise por tese, tema, palavra-chave ou número de processo e descubra as decisões dos principais tribunais do país.
+    - textbox:
+      - /placeholder: Pesquise por tese, tema, palavra-chave ou número do processo
+    - button:
+      - text: Buscar
+    - button:
+      - text: Filtros
+    - button:
+      - generic: "Tipo de julgado: Todos"
+    - button:
+      - generic: "Tribunal: Todos"
+    - button:
+      - generic: "Período: Em qualquer data"
+    - heading [level=4]: Histórico de buscas
+    - paragraph: Nenhuma busca por aqui ainda
+    - paragraph: Suas pesquisas recentes aparecerão aqui para você acessar rapidamente.
+  - region "Notifications alt+T"
+  - dialog "Filtros":
+    - button "Close":
+      - generic: Close
+    - heading "Filtros" [level=2]
+    - paragraph: Refine sua busca por tribunal, área, período e mais.
+    - generic: Tipo de julgado
+    - button "Todos os tipos":
+      - generic: Todos os tipos
+    - generic: Tribunal
+    - button "Todos os tribunais" [expanded]:
+      - generic: Todos os tribunais
+    - generic: Período
+    - combobox:
+      - generic: Em qualquer data
+    - generic: Ordem
+    - combobox:
+      - generic: Mais relevantes
+    - button "Limpar filtros"
+    - button "Aplicar filtros"
+    - dialog:
+      - checkbox "Todos os tribunais" [checked] [active]:
+      - generic: Todos os tribunais
+      - checkbox "STF" [checked]:
+      - generic: STF
+      - checkbox "STJ" [checked]:
+      - generic: STJ
+      - checkbox "TST" [checked]:
+      - generic: TST
+      - button "Expandir":
+      - checkbox [checked]:
+      - button "TJs (Tribunais de Justiça)"
+      - button "Expandir":
+      - checkbox [checked]:
+      - button "TRFs (Tribunais Regionais Federais)"
+      - button "Expandir":
+      - checkbox [checked]:
+      - button "TRTs (Tribunais Regionais do Trabalho)"
+      - button "Expandir":
+      - checkbox [checked]:
+      - button "TREs (Tribunais Regionais Eleitorais)"
+      - button "Expandir":
+      - checkbox [checked]:
+      - button "TJMs (Justiça Militar Estadual)"
+      - checkbox "CSJT" [checked]:
+      - generic: CSJT
+      - checkbox "TSE" [checked]:
+      - generic: TSE
+      - checkbox [disabled]
+      - generic: STM — Superior Tribunal MilitarEm breve
+      - checkbox [disabled]
+      - generic: CJF — Conselho da Justiça FederalEm breve
+      - checkbox [disabled]
+      - generic: CNJ — Conselho Nacional de JustiçaEm breve
+      - checkbox [disabled]
+      - generic: TNU — Turma Nacional de UniformizaçãoEm breve
+      - checkbox [disabled]
+      - generic: TCU — Tribunal de Contas da UniãoEm breve
+      - generic: Todos os tribunais

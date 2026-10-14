@@ -1,0 +1,464 @@
+{
+  "source_path": "C:\\Users\\douglas.araujo\\Documents\\dgstack\\k5\\docs\\jusfy-jurisprudencia-2026-10-13\\evidencias\\frontend-2\\jurisprudencia\\index-CeEyyyg8.js",
+  "source_sha256": "eebe152d367033de17aa1131b90f7923d9f40e8c91ad323443f904d22c481afc",
+  "derivation": "Exact complete top-level statement slices selected by TypeScript AST, joined by LF. Never executed. Dependencies outside the selection remain unknown.",
+  "derived_sha256": "eeee308f55915e7f46587920e78d0f51f03730b6e36f3fb5788e4c13747494ee",
+  "missing_names": [],
+  "fragments": [
+    {
+      "names": [
+        "K1",
+        "dd"
+      ],
+      "utf16_start": 358783,
+      "utf16_end": 363556,
+      "byte_start": 358787,
+      "byte_end": 363560
+    },
+    {
+      "names": [
+        "C_"
+      ],
+      "utf16_start": 363556,
+      "utf16_end": 363610,
+      "byte_start": 363560,
+      "byte_end": 363614
+    },
+    {
+      "names": [
+        "I1"
+      ],
+      "utf16_start": 363610,
+      "utf16_end": 363695,
+      "byte_start": 363614,
+      "byte_end": 363699
+    },
+    {
+      "names": [
+        "So"
+      ],
+      "utf16_start": 363695,
+      "utf16_end": 363886,
+      "byte_start": 363699,
+      "byte_end": 363890
+    },
+    {
+      "names": [
+        "Z1"
+      ],
+      "utf16_start": 363886,
+      "utf16_end": 364595,
+      "byte_start": 363890,
+      "byte_end": 364599
+    },
+    {
+      "names": [
+        "Nl",
+        "Gm"
+      ],
+      "utf16_start": 364595,
+      "utf16_end": 364675,
+      "byte_start": 364599,
+      "byte_end": 364679
+    },
+    {
+      "names": [
+        "R_"
+      ],
+      "utf16_start": 364675,
+      "utf16_end": 364754,
+      "byte_start": 364679,
+      "byte_end": 364758
+    },
+    {
+      "names": [
+        "vi"
+      ],
+      "utf16_start": 364754,
+      "utf16_end": 364766,
+      "byte_start": 364758,
+      "byte_end": 364770
+    },
+    {
+      "names": [
+        "J1"
+      ],
+      "utf16_start": 364766,
+      "utf16_end": 364871,
+      "byte_start": 364770,
+      "byte_end": 364875
+    },
+    {
+      "names": [
+        "N_"
+      ],
+      "utf16_start": 364871,
+      "utf16_end": 364896,
+      "byte_start": 364875,
+      "byte_end": 364900
+    },
+    {
+      "names": [
+        "jl"
+      ],
+      "utf16_start": 364896,
+      "utf16_end": 365016,
+      "byte_start": 364900,
+      "byte_end": 365021
+    },
+    {
+      "names": [
+        "j_"
+      ],
+      "utf16_start": 365016,
+      "utf16_end": 365172,
+      "byte_start": 365021,
+      "byte_end": 365177
+    },
+    {
+      "names": [
+        "jp"
+      ],
+      "utf16_start": 365172,
+      "utf16_end": 365339,
+      "byte_start": 365177,
+      "byte_end": 365344
+    },
+    {
+      "names": [
+        "Ci"
+      ],
+      "utf16_start": 365339,
+      "utf16_end": 365691,
+      "byte_start": 365344,
+      "byte_end": 365696
+    },
+    {
+      "names": [
+        "W1"
+      ],
+      "utf16_start": 365691,
+      "utf16_end": 365853,
+      "byte_start": 365696,
+      "byte_end": 365858
+    },
+    {
+      "names": [
+        "__"
+      ],
+      "utf16_start": 365853,
+      "utf16_end": 366607,
+      "byte_start": 365858,
+      "byte_end": 366612
+    },
+    {
+      "names": [
+        "A_"
+      ],
+      "utf16_start": 366607,
+      "utf16_end": 366634,
+      "byte_start": 366612,
+      "byte_end": 366639
+    },
+    {
+      "names": [
+        "T_"
+      ],
+      "utf16_start": 366634,
+      "utf16_end": 366859,
+      "byte_start": 366639,
+      "byte_end": 366864
+    },
+    {
+      "names": [
+        "M_"
+      ],
+      "utf16_start": 366859,
+      "utf16_end": 367170,
+      "byte_start": 366864,
+      "byte_end": 367175
+    },
+    {
+      "names": [
+        "O_"
+      ],
+      "utf16_start": 367170,
+      "utf16_end": 367300,
+      "byte_start": 367175,
+      "byte_end": 367305
+    },
+    {
+      "names": [
+        "D_"
+      ],
+      "utf16_start": 367300,
+      "utf16_end": 367429,
+      "byte_start": 367305,
+      "byte_end": 367434
+    },
+    {
+      "names": [
+        "z_"
+      ],
+      "utf16_start": 367429,
+      "utf16_end": 367732,
+      "byte_start": 367434,
+      "byte_end": 367737
+    },
+    {
+      "names": [
+        "L_"
+      ],
+      "utf16_start": 367732,
+      "utf16_end": 367871,
+      "byte_start": 367737,
+      "byte_end": 367876
+    },
+    {
+      "names": [
+        "k_"
+      ],
+      "utf16_start": 367871,
+      "utf16_end": 368030,
+      "byte_start": 367876,
+      "byte_end": 368035
+    },
+    {
+      "names": [
+        "B_",
+        "ew",
+        "U_"
+      ],
+      "utf16_start": 368030,
+      "utf16_end": 368471,
+      "byte_start": 368035,
+      "byte_end": 368496
+    },
+    {
+      "names": [
+        "H_"
+      ],
+      "utf16_start": 368471,
+      "utf16_end": 368517,
+      "byte_start": 368496,
+      "byte_end": 368542
+    },
+    {
+      "names": [
+        "mm"
+      ],
+      "utf16_start": 368517,
+      "utf16_end": 368645,
+      "byte_start": 368542,
+      "byte_end": 368677
+    },
+    {
+      "names": [
+        "F_"
+      ],
+      "utf16_start": 368645,
+      "utf16_end": 369263,
+      "byte_start": 368677,
+      "byte_end": 369301
+    },
+    {
+      "names": [
+        "q_"
+      ],
+      "utf16_start": 369308,
+      "utf16_end": 369369,
+      "byte_start": 369346,
+      "byte_end": 369407
+    },
+    {
+      "names": [
+        "ni"
+      ],
+      "utf16_start": 369369,
+      "utf16_end": 369549,
+      "byte_start": 369407,
+      "byte_end": 369587
+    },
+    {
+      "names": [
+        "N5"
+      ],
+      "utf16_start": 526018,
+      "utf16_end": 526231,
+      "byte_start": 526071,
+      "byte_end": 526284
+    },
+    {
+      "names": [
+        "gE"
+      ],
+      "utf16_start": 526231,
+      "utf16_end": 526505,
+      "byte_start": 526284,
+      "byte_end": 526560
+    },
+    {
+      "names": [
+        "A5"
+      ],
+      "utf16_start": 527016,
+      "utf16_end": 527065,
+      "byte_start": 527078,
+      "byte_end": 527127
+    },
+    {
+      "names": [
+        "vE"
+      ],
+      "utf16_start": 527152,
+      "utf16_end": 527870,
+      "byte_start": 527216,
+      "byte_end": 527941
+    },
+    {
+      "names": [
+        "T5"
+      ],
+      "utf16_start": 527881,
+      "utf16_end": 529841,
+      "byte_start": 527952,
+      "byte_end": 529915
+    },
+    {
+      "names": [
+        "D5"
+      ],
+      "utf16_start": 532509,
+      "utf16_end": 532865,
+      "byte_start": 532591,
+      "byte_end": 532947
+    },
+    {
+      "names": [
+        "yE"
+      ],
+      "utf16_start": 532865,
+      "utf16_end": 538545,
+      "byte_start": 532947,
+      "byte_end": 538635
+    },
+    {
+      "names": [
+        "k5"
+      ],
+      "utf16_start": 544507,
+      "utf16_end": 546365,
+      "byte_start": 544636,
+      "byte_end": 546504
+    },
+    {
+      "names": [
+        "F5"
+      ],
+      "utf16_start": 548494,
+      "utf16_end": 548506,
+      "byte_start": 548644,
+      "byte_end": 548656
+    },
+    {
+      "names": [
+        "P5"
+      ],
+      "utf16_start": 548506,
+      "utf16_end": 549852,
+      "byte_start": 548656,
+      "byte_end": 550003
+    },
+    {
+      "names": [
+        "q5"
+      ],
+      "utf16_start": 549852,
+      "utf16_end": 550392,
+      "byte_start": 550003,
+      "byte_end": 550547
+    },
+    {
+      "names": [
+        "V5"
+      ],
+      "utf16_start": 550392,
+      "utf16_end": 551002,
+      "byte_start": 550547,
+      "byte_end": 551161
+    },
+    {
+      "names": [
+        "Y5"
+      ],
+      "utf16_start": 551002,
+      "utf16_end": 552002,
+      "byte_start": 551161,
+      "byte_end": 552162
+    },
+    {
+      "names": [
+        "wE",
+        "$5"
+      ],
+      "utf16_start": 552002,
+      "utf16_end": 552094,
+      "byte_start": 552162,
+      "byte_end": 552258
+    },
+    {
+      "names": [
+        "G5"
+      ],
+      "utf16_start": 552094,
+      "utf16_end": 552872,
+      "byte_start": 552258,
+      "byte_end": 553054
+    },
+    {
+      "names": [
+        "K5"
+      ],
+      "utf16_start": 553104,
+      "utf16_end": 560942,
+      "byte_start": 553286,
+      "byte_end": 561141
+    },
+    {
+      "names": [
+        "I5"
+      ],
+      "utf16_start": 563945,
+      "utf16_end": 566701,
+      "byte_start": 564145,
+      "byte_end": 566916
+    },
+    {
+      "names": [
+        "Z5"
+      ],
+      "utf16_start": 566701,
+      "utf16_end": 571347,
+      "byte_start": 566916,
+      "byte_end": 571579
+    },
+    {
+      "names": [
+        "J5"
+      ],
+      "utf16_start": 571347,
+      "utf16_end": 573764,
+      "byte_start": 571579,
+      "byte_end": 574004
+    },
+    {
+      "names": [
+        "W5"
+      ],
+      "utf16_start": 573764,
+      "utf16_end": 574528,
+      "byte_start": 574004,
+      "byte_end": 574768
+    }
+  ]
+}

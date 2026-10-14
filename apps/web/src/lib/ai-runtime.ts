@@ -9,7 +9,8 @@ import type { MastraMemory } from '@mastra/core/memory';
 import type { InputProcessor, OutputProcessor } from '@mastra/core/processors';
 import { createTool } from '@mastra/core/tools';
 import { z } from 'zod';
-import { database, withTransaction } from './database';
+import { database, withTransaction, type Transaction } from './database';
+import { aclReadTransaction } from './acl-transaction';
 import { assertCredits, chargeUsage, modelPrice } from './billing/credits';
 import { callUsage, totalUsage, usageCostUsd, type CallUsage } from './billing/credit-pricing';
 import { resolveTaskModel } from './ai-connections';
@@ -22,6 +23,7 @@ import type { AiTaskKey, ExecutionKind, ReasoningEffort } from './ai-tasks';
 import { isTranscriptionModel } from './ai-tasks';
 import { transcribeWithEndpoint } from './audio-transcription';
 import { captureOperationalError, traceAgentTurn } from './observability/report';
+import { CapabilityError } from './capabilities/errors';
 
 export { modelFor, type ModelCredential, RequestContext };
 export type { ResolvedTaskModel };
@@ -32,11 +34,11 @@ export type { ResolvedTaskModel };
 export type AgentFeatures = { memory?: MastraMemory; inputProcessors?: InputProcessor[]; outputProcessors?: OutputProcessor[] };
 type EffortCredential = ModelCredential & { effort?: ReasoningEffort | null };
 
-function agentFor(config: EffortCredential, instructions: string, tools?: Record<string, unknown>, features: AgentFeatures = {}, protectedFetch?: typeof fetch) {
+function agentFor(config: EffortCredential, instructions: string, tools?: Record<string, unknown>, features: AgentFeatures = {}, protectedFetch?: typeof fetch, dispatchOnce=false) {
   const agent = new Agent({
     id: 'k5',
     name: 'Lume',
-    ...(protectedFetch ? { maxRetries: 2 } : {}),
+    ...(protectedFetch ? { maxRetries: dispatchOnce ? 0 : 2 } : {}),
     instructions,
     defaultOptions: ({ requestContext }) => {
       const provider = (requestContext?.get('provider') as AiProvider | undefined) ?? config.provider;
@@ -188,14 +190,22 @@ type UsageConfig = ModelCredential & { connectionId: string; effort?: ReasoningE
  */
 export async function recordUsage(officeId: string, userId: string | null, config: UsageConfig, task: string, status: string,
   usage?: unknown, details: UsageDetails = {}) {
+  return withTransaction(tx=>recordUsageInTransaction(tx,randomUUID(),officeId,userId,config,task,status,usage,details));
+}
+
+/** Persisted operations supply the immutable attempt's usage UUID and commit their checkpoint in this transaction. */
+export async function recordUsageInTransaction(tx:Transaction,id:string,officeId:string,userId:string|null,config:UsageConfig,task:string,status:string,usage?:unknown,details:UsageDetails={}) {
   const calls: CallUsage[] = details.calls?.length ? details.calls.map(callUsage) : usage ? [callUsage(usage)] : [];
   const total = totalUsage(calls);
   const measured = Boolean(usage) || calls.length > 0;
-  const id = randomUUID();
-  await withTransaction(async tx => {
     const owner = await billingOwner(tx, { officeId, userId, billingOrigin: details.billingOrigin });
     officeId = owner.officeId;
     const origin = owner.billingOrigin;
+    const existing=await tx.prepare('SELECT office_id,user_id,task,status,model_id,billing_origin_id FROM ai_usage WHERE id=?').get<{office_id:string;user_id:string|null;task:string;status:string;model_id:string;billing_origin_id:string|null}>(id);
+    if(existing) {
+      if(existing.office_id!==officeId||existing.billing_origin_id!==(origin?.id??null)||existing.user_id!==userId || existing.task!==task || existing.status!==status || existing.model_id!==config.modelId)throw new Error('Conflicting usage receipt.');
+      return id;
+    }
     const charged = status === 'completed' && (calls.length || details.webSearchCalls)
       ? await chargeUsage(tx, { officeId, userId, billingOrigin: origin }, id, { modelId: config.modelId, calls, webSearchCalls: details.webSearchCalls })
       : null;
@@ -211,8 +221,16 @@ export async function recordUsage(officeId: string, userId: string | null, confi
         details.signals ? JSON.stringify(details.signals) : null,
         measured ? total.cachedInputTokens : null, measured ? total.cacheWriteTokens : null, measured ? total.reasoningTokens : null,
         details.webSearchCalls ?? null, costUsd, charged?.millicredits ?? null, origin?.conversationId ?? null, origin?.id ?? null);
-  });
+  return id;
 }
+
+export type StructuredCompletion<T> = {
+  usageId:string;
+  onDispatch(wireDigest:string):Promise<void>;
+  validate(output:T):void;
+  /** Reconciles the same output receipt before checking a live fence. Called only inside an ACL transaction. */
+  complete(tx:Transaction,result:{output:T|null;failure:string|null;usageId:string}):Promise<'accepted'|'discarded'|'failed'>;
+};
 
 export type StructuredOptions<T = unknown> = {
   billingOrigin?: import('./billing/origin').BillingOrigin | null;
@@ -222,47 +240,86 @@ export type StructuredOptions<T = unknown> = {
   images?: { bytes: Uint8Array; mimeType: string }[];
   /** Cheap quality signals computed from the answer, stored with the usage (for example, rejected citations). */
   signals?: (output: T) => Record<string, unknown>;
+  completion?:StructuredCompletion<T>;
+  /** Controlled provider transport for tests; never a public capability input. */
+  send?:(input:{prompt:string;signal:AbortSignal;dispatch:(digest:string)=>Promise<void>})=>Promise<{object:unknown;usage:unknown}>;
+  /** Internal fault seam: proves local reconciliation after a lost commit acknowledgment. */
+  afterCompletionCommit?:()=>Promise<void>;
 };
 
 export async function generateStructured<T extends z.ZodType>(officeId: string, userId: string, task: AiTaskKey | ResolvedTaskModel, prompt: string, schema: T,
   options: StructuredOptions<z.output<T>>): Promise<z.output<T>> {
   const owner = await billingOwner(database, {officeId,userId,billingOrigin:options.billingOrigin});
   officeId = owner.officeId;
-  const transport = admissionTransport(options.admission);
+  const transport = admissionTransport(options.admission,globalThis.fetch,{dispatchOnce:!!options.completion,onDispatch:options.completion?.onDispatch});
   const images = (options.images ?? (options.image ? [options.image] : [])).map(image => ({ bytes: Buffer.from(image.bytes), mimeType: image.mimeType }));
   const instructions = options.instructions ?? groundedInstructions;
   await assertCredits(officeId, userId);
   const config = typeof task === 'string' ? await resolveTaskModel(task) : task;
-  const agent = agentFor(config, instructions, undefined, {}, transport.fetch);
+  const agent = agentFor(config, instructions, undefined, {}, transport.fetch,!!options.completion);
   const timeout = AbortSignal.timeout(options.timeoutMs ?? 180_000);
   const started = performance.now();
   return traceAgentTurn({ task: config.task, provider: config.provider, modelId: config.modelId }, async span => {
     span.setAttribute('lume.reasoning_effort', config.effort ?? 'provider_default');
 
     let usage: unknown;
+    let completing=false;
+    const commit=async(output:z.output<T>|null,failure:string|null) => {
+      const completion=options.completion;
+      if(!completion)return;
+      completing=true;
+      const details={billingOrigin:options.billingOrigin,durationMs:performance.now()-started,errorClass:failure??undefined,signals:{applicationDigest:options.admission.applicationDigest,wireDigests:transport.wireDigests}};
+      let lastError:unknown;
+      for(let retry=0;retry<3;retry++) {
+        try {
+          const disposition=await aclReadTransaction(async tx=>{
+            const disposition=await completion.complete(tx,{output,failure,usageId:completion.usageId});
+            await recordUsageInTransaction(tx,completion.usageId,officeId,userId,config,config.task,disposition==='accepted'?'completed':'failed',usage,details);
+            return disposition;
+          });
+          await options.afterCompletionCommit?.();
+          return disposition;
+        }catch(error){lastError=error;}
+      }
+      throw lastError;
+    };
     try {
       const message = images.length ? [{ role: 'user' as const, content: [
         { type: 'text' as const, text: prompt },
         ...images.map(image => ({ type: 'image' as const, image: `data:${image.mimeType};base64,${Buffer.from(image.bytes).toString('base64')}`, mimeType: image.mimeType })),
       ] }] : prompt;
-      const result = await agent.generate(message, {
+      const signal=options.signal ? AbortSignal.any([timeout,options.signal]) : timeout;
+      let injectedDispatched=false;
+      const result = options.send ? await options.send({prompt,signal,dispatch:async digest=>{
+        await transport.admit(signal);
+        if(injectedDispatched)throw new Error('Attempt already dispatched.');
+        injectedDispatched=true;await options.completion?.onDispatch(digest);
+      }}) : await agent.generate(message, {
         requestContext: requestContextFor(config),
         // Mastra would throw on an invalid answer and drop its usage; the schema check below decides instead.
         structuredOutput: { schema, errorStrategy: 'warn' },
         maxSteps: 1,
-        abortSignal: options.signal ? AbortSignal.any([timeout, options.signal]) : timeout,
+        abortSignal: signal,
         modelSettings: { maxOutputTokens: options.maxOutputTokens ?? 12000 },
       });
       transport.throwIfDenied();
       usage = result.usage;
       const output = schema.parse(result.object);
+      options.completion?.validate(output);
       let signals: Record<string, unknown> | undefined;
       try { signals = options.signals?.(output); } catch (error) { captureOperationalError(error, 'ai.structured.signals'); }
-      await recordUsage(officeId, userId, config, config.task, 'completed', result.usage, { billingOrigin: options.billingOrigin, durationMs: performance.now() - started,
+      if(options.completion){const disposition=await commit(output,null);if(disposition!=='accepted')throw new Error('A resposta não foi aceita por esta pesquisa.');}
+      else await recordUsage(officeId, userId, config, config.task, 'completed', result.usage, { billingOrigin: options.billingOrigin, durationMs: performance.now() - started,
         signals: { ...signals, applicationDigest: options.admission.applicationDigest, wireDigests: transport.wireDigests } });
-      span.setAttributes({ 'gen_ai.usage.input_tokens': result.usage?.inputTokens ?? 0, 'gen_ai.usage.output_tokens': result.usage?.outputTokens ?? 0, 'lume.outcome': 'completed' });
+      const measured=callUsage(result.usage);
+      span.setAttributes({ 'gen_ai.usage.input_tokens': measured.inputTokens, 'gen_ai.usage.output_tokens': measured.outputTokens, 'lume.outcome': 'completed' });
       return output;
     } catch (error) {
+      if(options.completion) {
+        // A commit can have succeeded before its acknowledgment was lost. Never replace it with a failed usage.
+        if(!completing)await commit(null,error instanceof CapabilityError&&error.code==='INVALID'?'invalid_plan':errorClass(error));
+        throw error;
+      }
       if (transport.denied) {
         span.setAttribute('lume.outcome', 'denied');
         try { await recordUsage(officeId, userId, config, config.task, 'failed', usage,

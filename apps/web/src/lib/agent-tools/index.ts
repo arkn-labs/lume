@@ -125,6 +125,11 @@ const executors: { [N in CapabilityName]: Executor } = {
   k5_research_list_history: research.listHistory,
   k5_research_get_search: research.getSearch,
   k5_research_start_search: research.startSearch,
+  k5_research_filter_catalog:research.filterCatalog,
+  k5_research_document_options:research.documentOptions,
+  k5_research_confirm_document_queries:research.confirmDocument,
+  k5_research_cancel_document:research.cancelDocument,
+  k5_research_retry_document:research.retryDocument,
   k5_research_request_page: research.requestPage,
   k5_research_request_material: research.requestMaterial,
   k5_research_cancel_downloads: research.cancelDownloads,
@@ -291,7 +296,8 @@ export async function runCapability<N extends CapabilityName>(
   };
 
   const key = typeof input.idempotencyKey === 'string' ? input.idempotencyKey : undefined;
-  const result = capability.effect === 'write' && key && capabilityIdempotency[capability.module] === 'cache'
+  const strategy='idempotency' in capability?capability.idempotency:capabilityIdempotency[capability.module];
+  const result = capability.effect === 'write' && key && strategy === 'cache'
     ? await withIdempotency(authorized, name, key, input, execute,
       result => captureCapabilityReplay(authorized, capability, result),
       (result, binding) => replayCapabilityResult(authorized, result, binding)) : await execute();

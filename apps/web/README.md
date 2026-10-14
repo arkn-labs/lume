@@ -300,7 +300,14 @@ aplicativo continua exigindo salvar antes: rascunhos privados não são gravados
 
 ## Pesquisa de jurisprudência
 
-`/app/research` consulta o acervo de julgados por tema e pode solicitar páginas da fonte TJDFT
+`/app/research` consulta o acervo por tema, identificador exato ou peça salva no Cofre/editor. A
+pesquisa documental prepara até três questões para revisão e confirma a recuperação em uma
+ação. O worker `pnpm worker` processa planejamento e comparação; configure a tarefa
+`extraction.research_questions` em IA da plataforma. Sem modelo ou créditos, a operação registra
+falha explícita. Mais detalhes, limites e validações ficam na
+[nota de implementação documental](../../docs/jurisprudencia-lume-2026-10-13/implementacao.md).
+
+A busca por tema pode solicitar páginas da fonte TJDFT
 quando uma instalação apta estiver habilitada. A pesquisa, os jobs e o perfil do caso pertencem
 ao escritório e ao usuário; julgados e materiais oficiais admitidos formam o acervo público
 compartilhado. O advogado lê o acervo e pode iniciar coleta,

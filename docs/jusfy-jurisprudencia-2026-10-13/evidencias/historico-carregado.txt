@@ -1,0 +1,70 @@
+- img "Jusfy Logo"
+- button:
+- generic: Início
+- button:
+- generic: Processos
+- button:
+- generic: Clientes
+- button:
+- generic: Jusfy Pay
+- button:
+- generic: IA da Jusfy
+- button:
+- generic: Jurisprudência
+- button:
+- generic: Meu Drive
+- button "Perfil":
+- iframe [active]:
+  - region "Notifications alt+T"
+  - main:
+    - paragraph: Jurisprudência
+    - heading "Pesquisa de jurisprudência" [level=2]
+    - button "Fazer sugestão":
+      - text: Fazer sugestão
+    - button "Novidade IA que não alucina! Mais de 50 milhões de jurisprudências reais disponíveis na IA da Jusfy Começar agora":
+      - text: Novidade
+      - heading "IA que não alucina! Mais de 50 milhões de jurisprudências reais disponíveis na IA da Jusfy" [level=3]
+      - button "Começar agora"
+      - text: Pesquisa
+      - generic: Súmula
+      - generic: Acórdão
+      - generic: STJ
+      - generic: Precedente
+      - generic: Voto
+      - generic: Ementa
+    - button "Pesquisa por tema":
+      - text: Pesquisa por tema
+    - button "Busca pela sua peça Novidade" [active] [pressed]:
+      - text: Busca pela sua peça
+      - text: Novidade
+    - heading "Anexe a sua peça e receba a jurisprudência ideal para citar" [level=3]
+    - paragraph: Envie a sua petição ou peça jurídica — não o processo inteiro. A IA lê o seu documento e busca os precedentes mais fortes para fundamentar a sua tese.
+    - button "Arraste a sua peça ou clique para selecionar Sua peça em PDF, DOC ou DOCX — até 10MB Envie a sua petição — não o processo inteiro"
+    - heading "Arraste a sua peça ou clique para selecionar" [level=4]
+    - paragraph: Sua peça em PDF, DOC ou DOCX — até 10MB
+    - text: Envie a sua petição — não o processo inteiro
+    - generic: Contexto (opcional)
+    - 'textbox "O que você procura? Ex.: foco em dano moral in re ipsa"'
+    - button "Buscar jurisprudências para a minha peça" [disabled]:
+      - text: Buscar jurisprudências para a minha peça
+    - paragraph: A sua peça é analisada pela IA Jusfy, que cuida da curadoria das jurisprudências para você. Cada envio conta como uma conversa iniciada.
+    - heading "Histórico de buscas" [level=4]
+    - list:
+      - button "1001574-26.2023.8.26.0587 Hoje":
+        - generic: 1001574-26.2023.8.26.0587
+        - generic: Hoje
+      - button "zzreaobservacao20261013zz Hoje":
+        - generic: zzreaobservacao20261013zz
+        - generic: Hoje
+      - button "dano moral negativação indevida Hoje":
+        - generic: dano moral negativação indevida
+        - generic: Hoje
+      - button "dano moral negativação indevida Hoje":
+        - generic: dano moral negativação indevida
+        - generic: Hoje
+      - button "dano moral negativação indevida Hoje":
+        - generic: dano moral negativação indevida
+        - generic: Hoje
+    - button "Ver mais":
+      - text: Ver mais
+  - region "Notifications alt+T"

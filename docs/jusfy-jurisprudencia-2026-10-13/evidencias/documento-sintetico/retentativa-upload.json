@@ -1,0 +1,12 @@
+{
+  "recorded_at": "2026-10-13T16:38:00.617Z",
+  "action": "Retentativa autorizada pelo usuário após ajuste da configuração da extensão",
+  "file": "peticao-sintetica-investigacao.pdf",
+  "file_selected": false,
+  "submit_executed": false,
+  "error": "fileChooser.setFiles recusado: habilitar Allow access to file URLs na extensão ChatGPT do Chrome",
+  "ai_requests": [],
+  "capture_truncated": true,
+  "cursor_start": 1235,
+  "cursor_end": 1473
+}

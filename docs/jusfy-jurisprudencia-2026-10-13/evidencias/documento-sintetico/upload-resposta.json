@@ -1,0 +1,10 @@
+{
+  "documents": [
+    {
+      "filename": "peticao-sintetica-investigacao.pdf",
+      "gcs_uri": "gs://[REDACTED-BUCKET]/[REDACTED-OBJECT-1]",
+      "mime_type": "application/pdf",
+      "size": 2744
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "checked_at": "2026-10-13T16:51:39.185Z",
+  "markdown_files": 9,
+  "local_links": 113,
+  "source_fragments": 50,
+  "exact_fragment_reconstruction": true,
+  "sha256_checks": 7,
+  "har_files": 2,
+  "har_entries": 11,
+  "har_headers_and_cookies_omitted": true,
+  "live_submit_clicks": 1,
+  "live_post_counts": [
+    1,
+    1
+  ],
+  "live_capture_truncated": false,
+  "storage_reference_redacted_consistently": true,
+  "rea_bundles": [
+    {
+      "file": "rea-investigacao-2.json",
+      "bytes": 12817937,
+      "records": 9
+    },
+    {
+      "file": "documento-sintetico/rea-ensaio-documento.json",
+      "bytes": 12967679,
+      "records": 11
+    }
+  ],
+  "errors": []
+}

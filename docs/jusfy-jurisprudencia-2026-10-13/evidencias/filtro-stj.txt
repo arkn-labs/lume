@@ -1,0 +1,683 @@
+- img "Jusfy Logo"
+- button:
+- generic: Início
+- button:
+- generic: Processos
+- button:
+- generic: Clientes
+- button:
+- generic: Jusfy Pay
+- button:
+- generic: IA da Jusfy
+- button:
+- generic: Jurisprudência
+- button:
+- generic: Meu Drive
+- button "Perfil":
+- iframe [active]:
+  - region "Notifications alt+T"
+  - main:
+    - paragraph: Jurisprudência
+    - heading "Pesquisa de jurisprudência" [level=2]
+    - button "Fazer sugestão":
+      - text: Fazer sugestão
+    - button "Voltar":
+      - text: Voltar
+    - textbox "Pesquise por tese, tema, palavra-chave ou número do processo": dano moral negativação indevida
+    - button "Buscar":
+      - text: Buscar
+    - button "Filtros 4":
+      - text: Filtros
+      - generic: "4"
+    - 'button "Tipo de julgado: Acórdãos"':
+      - generic: "Tipo de julgado: Acórdãos"
+    - button "Restaurar Tipo de julgado":
+    - 'button "Tribunal: STJ"':
+      - generic: "Tribunal: STJ"
+    - button "Restaurar Tribunal":
+    - 'button "Período: Últimos 5 anos"':
+      - generic: "Período: Últimos 5 anos"
+    - button "Restaurar Período":
+    - button "Restaurar"
+    - heading "Jurisprudência sobre dano moral negativação indevida" [level=3]
+    - paragraph: Mostrando 20 de 1.286 resultados
+    - article:
+      - generic: STJ
+      - generic: Acórdão
+      - text: "Publicação: 06/07/2026"
+      - text: "Julgado: 30/06/2026"
+      - heading "Acórdão — REsp 2235001 / SP RECURSO ESPECIAL 2025/0368122-2" [level=4]
+      - text: "Encontrado em: ementa"
+      - paragraph:
+        - text: INDENIZAÇÃO POR
+        - mark: DANOS
+        - text: MORAIS E HONORÁRIOS ADVOCATÍCIOS SUCUMBENCIAIS. CABIMENTO DE HONORÁRIOS RECURSAIS EM RECURSO DO VENCEDOR DESPROVIDO. RECURSO ESPECIAL CONHECIDO E PARCIALMENTE PROVIDO. I.
+      - paragraph:
+        - text: A controvérsia envolve ação de reparação de
+        - mark: dano
+        - mark: moral
+        - text: por
+        - mark: negativação
+        - mark: indevida
+        - text: e discussão sobre honorários sucumbenciais. 3.
+      - paragraph:
+        - text: O Juízo de primeiro grau julgou procedente a quase totalidade do pedido, condenou a ré ao pagamento de
+        - mark: danos
+        - text: morais de R$ 5.000,00, determinou correção monetária desde a sentença e juros de mora desde
+      - button "Ver ementa completa"
+      - paragraph: "(STJ - Acórdão: REsp 2235001 / SP RECURSO ESPECIAL 2025/0368122-2, Relator: Ministro JOÃO OTÁVIO DE NORONHA (1123), Data de Julgamento: 30/06/2026, T4 - QUARTA TURMA, Data de Publicação: 06/07/2026)"
+      - button "Copiar ementa":
+      - generic: Copiar ementa
+      - link "Inteiro teor":
+        - /url: https://scon.stj.jus.br/SCON/GetInteiroTeorDoAcordao?num_registro=202503681222&dt_publicacao=06/07/2026
+        - text: Inteiro teor
+    - article:
+      - generic: STJ
+      - generic: Acórdão
+      - text: "Publicação: 06/07/2026"
+      - text: "Julgado: 30/06/2026"
+      - heading "Acórdão — AREsp 3055402 / PR AGRAVO EM RECURSO ESPECIAL 2025/0366155-6" [level=4]
+      - text: "Encontrado em: ementa"
+      - paragraph:
+        - text: AÇÃO DECLARATÓRIA DE INEXIGIBILIDADE DE DÉBITO C/C INDENIZAÇÃO POR
+        - mark: DANOS
+        - text: MORAIS.
+        - mark: DANO
+        - mark: MORAL
+        - text: IN RE IPSA EM PLATAFORMA DE RENEGOCIAÇÃO SEM
+        - mark: NEGATIVAÇÃO
+        - text: . AGRAVO EM RECURSO ESPECIAL DESPROVIDO. I.
+      - paragraph:
+        - text: "Há três questões em discussão: (i) saber se a fraude contratual e a cobrança"
+        - mark: indevida
+        - text: impõem o dever de indenizar por
+        - mark: dano
+        - mark: moral
+        - text: ", à luz dos arts. 186 e 927 do CC; (ii) saber se, como consumidor hipossuficiente"
+      - paragraph:
+        - text: Incide a Súmula n. 7 do STJ quando a pretensão demanda reexame de fatos e provas para reconhecer
+        - mark: dano
+        - mark: moral
+        - text: por cobrança em plataforma de renegociação sem
+        - mark: negativação
+        - text: . 2.
+      - button "Ver ementa completa"
+      - paragraph: "(STJ - Acórdão: AREsp 3055402 / PR AGRAVO EM RECURSO ESPECIAL 2025/0366155-6, Relator: Ministro JOÃO OTÁVIO DE NORONHA (1123), Data de Julgamento: 30/06/2026, T4 - QUARTA TURMA, Data de Publicação: 06/07/2026)"
+      - button "Copiar ementa":
+      - generic: Copiar ementa
+      - link "Inteiro teor":
+        - /url: https://scon.stj.jus.br/SCON/GetInteiroTeorDoAcordao?num_registro=202503661556&dt_publicacao=06/07/2026
+        - text: Inteiro teor
+    - article:
+      - generic: STJ
+      - generic: Acórdão
+      - text: "Publicação: 03/07/2026"
+      - text: "Julgado: 30/06/2026"
+      - heading "Acórdão — REsp 1954229 / RS RECURSO ESPECIAL 2021/0244464-2" [level=4]
+      - text: "Encontrado em: ementa"
+      - paragraph:
+        - text: COBRANÇA
+        - mark: INDEVIDA
+        - text: . DESCASO DA PARTE RÉ EM RELAÇÃO A SOLICITAÇÃO DE CANCELAMENTO.
+        - mark: DANO
+        - mark: MORAL
+        - text: CONFIGURADO. REVISÃO. IMPOSSIBILIDADE. SÚMULA 7/STJ. 1.
+      - paragraph:
+        - text: Segundo o entendimento do Superior Tribunal de Justiça, não há falar em
+        - mark: dano
+        - mark: moral
+        - text: in re ipsa em virtude de cobrança
+        - mark: indevida
+        - text: ", quando inexistente ato restritivo de crédito ou inscrição em cadastro de inadimplentes"
+      - paragraph:
+        - text: Hipótese, todavia, de configuração do
+        - mark: dano
+        - mark: moral
+        - text: em virtude do descaso da empresa de telefonia em atender aos pedidos de cancelamento dos descontos
+        - mark: indevidos
+        - text: realizados pela consumidora. 3.
+      - button "Ver ementa completa"
+      - paragraph: "(STJ - Acórdão: REsp 1954229 / RS RECURSO ESPECIAL 2021/0244464-2, Relator: Ministra MARIA ISABEL GALLOTTI (1145), Data de Julgamento: 30/06/2026, T4 - QUARTA TURMA, Data de Publicação: 03/07/2026)"
+      - button "Copiar ementa":
+      - generic: Copiar ementa
+      - link "Inteiro teor":
+        - /url: https://scon.stj.jus.br/SCON/GetInteiroTeorDoAcordao?num_registro=202102444642&dt_publicacao=03/07/2026
+        - text: Inteiro teor
+    - article:
+      - generic: STJ
+      - generic: Acórdão
+      - text: "Publicação: 06/07/2026"
+      - text: "Julgado: 30/06/2026"
+      - heading "Acórdão — AREsp 3099284 / PR AGRAVO EM RECURSO ESPECIAL 2025/0436776-5" [level=4]
+      - text: "Encontrado em: ementa"
+      - paragraph:
+        - mark: NEGATIVAÇÃO
+        - text: SEM NOTIFICAÇÃO POSTAL PRÉVIA E
+        - mark: DANO
+        - mark: MORAL
+        - text: . SUFICIÊNCIA DA COMUNICAÇÃO ELETRÔNICA E APLICAÇÃO DA SÚMULA N. 385 DO STJ. AGRAVO EM RECURSO ESPECIAL DESPROVIDO. I. CASO EM EXAME 1.
+      - paragraph:
+        - text: Incidem as Súmulas n. 7 e 83 do STJ, vedando o reexame do acervo probatório e mantendo a orientação consolidada de que a anotação irregular não gera
+        - mark: dano
+        - mark: moral
+        - text: quando há inscrição prévia legítima (Súmula
+      - paragraph:
+        - text: Incidem as Súmulas n. 7 e 83 do STJ, o que impede o reexame de provas e confirma a aplicação da Súmula n. 385 do STJ para afastar o
+        - mark: dano
+        - mark: moral
+        - text: quando há inscrição prévia legítima. 2.
+      - button "Ver ementa completa"
+      - paragraph: "(STJ - Acórdão: AREsp 3099284 / PR AGRAVO EM RECURSO ESPECIAL 2025/0436776-5, Relator: Ministro JOÃO OTÁVIO DE NORONHA (1123), Data de Julgamento: 30/06/2026, T4 - QUARTA TURMA, Data de Publicação: 06/07/2026)"
+      - button "Copiar ementa":
+      - generic: Copiar ementa
+      - link "Inteiro teor":
+        - /url: https://scon.stj.jus.br/SCON/GetInteiroTeorDoAcordao?num_registro=202504367765&dt_publicacao=06/07/2026
+        - text: Inteiro teor
+    - article:
+      - generic: STJ
+      - generic: Acórdão
+      - text: "Publicação: 03/07/2026"
+      - text: "Julgado: 30/06/2026"
+      - heading "Acórdão — AgInt no AREsp 3200519 / SP AGRAVO INTERNO NO AGRAVO EM RECURSO ESPECIAL 2026/0077963-0" [level=4]
+      - text: "Encontrado em: ementa"
+      - paragraph:
+        - text: AÇÃO DE COMPENSAÇÃO POR
+        - mark: DANOS
+        - text: MORAIS. FUNDAMENTAÇÃO. DEFICIENTE. DISSÍDIO JURISPRUDENCIAL. INDICAÇÃO DO DISPOSITIVO LEGAL VIOLADO. AUSENTE. SÚMULA 284/STF. 1.
+      - paragraph:
+        - text: Ação de compensação por
+        - mark: danos
+        - text: morais, ajuizada em razão de
+        - mark: negativação
+        - mark: indevida
+        - text: . 2. A ausência de fundamentação ou a sua deficiência importa no não conhecimento do recurso quanto ao tema. 3.
+      - button "Ver ementa completa"
+      - paragraph: "(STJ - Acórdão: AgInt no AREsp 3200519 / SP AGRAVO INTERNO NO AGRAVO EM RECURSO ESPECIAL 2026/0077963-0, Relator: Ministra NANCY ANDRIGHI (1118), Data de Julgamento: 30/06/2026, T3 - TERCEIRA TURMA, Data de Publicação: 03/07/2026)"
+      - button "Copiar ementa":
+      - generic: Copiar ementa
+      - link "Inteiro teor":
+        - /url: https://scon.stj.jus.br/SCON/GetInteiroTeorDoAcordao?num_registro=202600779630&dt_publicacao=03/07/2026
+        - text: Inteiro teor
+    - article:
+      - generic: STJ
+      - generic: Acórdão
+      - text: "Publicação: 03/07/2026"
+      - text: "Julgado: 30/06/2026"
+      - heading "Acórdão — REsp 2184020 / SP RECURSO ESPECIAL 2024/0439567-8" [level=4]
+      - text: "Encontrado em: ementa"
+      - paragraph:
+        - text: AÇÃO DECLARATÓRIA DE INEXISTÊNCIA DE RELAÇÃO JURÍDICA CUMULADA COM INDENIZAÇÃO POR
+        - mark: DANOS
+        - text: MATERIAIS E MORAIS. CONTRATOS DE EMPRÉSTIMO PESSOAL. AUSÊNCIA DE PROVA DA CONTRATAÇÃO.
+      - paragraph:
+        - text: DESCONTO
+        - mark: INDEVIDO
+        - text: EM CONTA CORRENTE.
+        - mark: DANO
+        - text: MATERIAL INDENIZÁVEL. REEXAME FÁTICO DOS AUTOS. SÚMULA N. 7 DO STJ. INEXISTÊNCIA DE
+        - mark: DANO
+        - mark: MORAL
+        - text: IN RE IPSA. AUSÊNCIA DE CIRCUNSTÂNCIAS AGRAVANTES. 1.
+      - paragraph:
+        - text: "\"A jurisprudência do STJ exige a presença de circunstâncias agravantes para a caracterização do"
+        - mark: dano
+        - mark: moral
+        - text: decorrente de fraude bancária ou descontos
+        - mark: indevidos
+        - text: "\" (AREsp n. 2.980.323/SC, relator Ministro"
+      - button "Ver ementa completa"
+      - paragraph: "(STJ - Acórdão: REsp 2184020 / SP RECURSO ESPECIAL 2024/0439567-8, Relator: Ministra MARIA ISABEL GALLOTTI (1145), Data de Julgamento: 30/06/2026, T4 - QUARTA TURMA, Data de Publicação: 03/07/2026)"
+      - button "Copiar ementa":
+      - generic: Copiar ementa
+      - link "Inteiro teor":
+        - /url: https://scon.stj.jus.br/SCON/GetInteiroTeorDoAcordao?num_registro=202404395678&dt_publicacao=03/07/2026
+        - text: Inteiro teor
+    - article:
+      - generic: STJ
+      - generic: Acórdão
+      - text: "Publicação: 03/07/2026"
+      - text: "Julgado: 30/06/2026"
+      - heading "Acórdão — AgInt no AREsp 3106776 / PB AGRAVO INTERNO NO AGRAVO EM RECURSO ESPECIAL 2025/0451229-1" [level=4]
+      - text: "Encontrado em: ementa"
+      - paragraph:
+        - text: AÇÃO DECLARATÓRIA DE INEXISTÊNCIA DE NEGÓCIO JURÍDICO CUMULADA COM REPETIÇÃO DE INDÉBITO E COM INDENIZAÇÃO POR
+        - mark: DANOS
+        - text: MORAIS. BENEFÍCIO PREVIDENCIÁRIO. DESCONTOS
+        - mark: INDEVIDOS
+        - text: .
+        - mark: DANO
+        - mark: MORAL
+        - text: IN RE IPSA.
+      - paragraph:
+        - text: A jurisprudência do STJ não reconhece a existência de
+        - mark: dano
+        - mark: moral
+        - text: in re ipsa em casos de fraude bancária ou de descontos
+        - mark: indevidos
+        - text: ", salvo quando há circunstâncias agravantes que demonstrem a efetiva violação"
+      - button "Ver ementa completa"
+      - paragraph: "(STJ - Acórdão: AgInt no AREsp 3106776 / PB AGRAVO INTERNO NO AGRAVO EM RECURSO ESPECIAL 2025/0451229-1, Relator: Ministra MARIA ISABEL GALLOTTI (1145), Data de Julgamento: 30/06/2026, T4 - QUARTA TURMA, Data de Publicação: 03/07/2026)"
+      - button "Copiar ementa":
+      - generic: Copiar ementa
+      - link "Inteiro teor":
+        - /url: https://scon.stj.jus.br/SCON/GetInteiroTeorDoAcordao?num_registro=202504512291&dt_publicacao=03/07/2026
+        - text: Inteiro teor
+    - article:
+      - generic: STJ
+      - generic: Acórdão
+      - text: "Publicação: 03/07/2026"
+      - text: "Julgado: 30/06/2026"
+      - heading "Acórdão — REsp 2261994 / SP RECURSO ESPECIAL 2026/0084232-2" [level=4]
+      - text: "Encontrado em: ementa"
+      - paragraph:
+        - text: AÇÃO DECLARATÓRIA DE INEXISTÊNCIA DE NEGÓCIO JURÍDICO C/C REPETIÇÃO DE INDÉBITO E INDENIZAÇÃO POR
+        - mark: DANOS
+        - text: MORAIS. DESCONTOS
+        - mark: INDEVIDOS
+        - text: EM BENEFÍCIO PREVIDENCIÁRIO. CONTRATAÇÃO NÃO COMPROVADA.
+      - paragraph:
+        - mark: DANOS
+        - text: MORAIS AFASTADOS. INEXISTÊNCIA DE
+        - mark: DANO
+        - mark: MORAL
+        - text: IN RE IPSA. NECESSIDADE DE DEMONSTRAÇÃO DE CIRCUNSTÂNCIAS EXCEPCIONAIS. ACÓRDÃO RECORRIDO EM CONSONÂNCIA COM A JURISPRUDÊNCIA DO STJ.
+      - paragraph:
+        - text: valores cobrados, não gera, por si só,
+        - mark: dano
+        - mark: moral
+        - text: in re ipsa, sendo necessária a demonstração, no caso concreto, de circunstâncias excepcionais aptas a evidenciar efetiva lesão a interesse extrapatrimonial
+      - button "Ver ementa completa"
+      - paragraph: "(STJ - Acórdão: REsp 2261994 / SP RECURSO ESPECIAL 2026/0084232-2, Relator: Ministra MARIA ISABEL GALLOTTI (1145), Data de Julgamento: 30/06/2026, T4 - QUARTA TURMA, Data de Publicação: 03/07/2026)"
+      - button "Copiar ementa":
+      - generic: Copiar ementa
+      - link "Inteiro teor":
+        - /url: https://scon.stj.jus.br/SCON/GetInteiroTeorDoAcordao?num_registro=202600842322&dt_publicacao=03/07/2026
+        - text: Inteiro teor
+    - article:
+      - generic: STJ
+      - generic: Acórdão
+      - text: "Publicação: 03/07/2026"
+      - text: "Julgado: 30/06/2026"
+      - heading "Acórdão — AREsp 3178261 / PB AGRAVO EM RECURSO ESPECIAL 2026/0044477-6" [level=4]
+      - text: "Encontrado em: ementa"
+      - paragraph:
+        - text: DESCONTOS
+        - mark: INDEVIDOS
+        - text: EM CONTA VINCULADA A BENEFÍCIO PREVIDENCIÁRIO. REPETIÇÃO DE INDÉBITO. PRESCRIÇÃO QUINQUENAL DO ART. 27 DO CDC.
+        - mark: DANO
+        - mark: MORAL
+        - text: IN RE IPSA. NÃO OCORRÊNCIA. REEXAME FÁTICO-PROBATÓRIO.
+      - paragraph:
+        - text: A questão recursal consiste em examinar se (i) cabe prazo decenal do art. 205 do CC ou o quinquenal do art. 27 do CDC para repetição de indébito por descontos
+        - mark: indevidos
+        - text: ; (ii) há
+        - mark: dano
+        - mark: moral
+        - text: in re ipsa por
+      - paragraph:
+        - text: A mera cobrança
+        - mark: indevida
+        - text: não configura, por si,
+        - mark: dano
+        - mark: moral
+        - text: presumido; a revisão das circunstâncias específicas demandaria reexame de provas, providência vedada pela Súmula 7/STJ. 5.
+      - button "Ver ementa completa"
+      - paragraph: "(STJ - Acórdão: AREsp 3178261 / PB AGRAVO EM RECURSO ESPECIAL 2026/0044477-6, Relator: Ministro MOURA RIBEIRO (1156), Data de Julgamento: 30/06/2026, T3 - TERCEIRA TURMA, Data de Publicação: 03/07/2026)"
+      - button "Copiar ementa":
+      - generic: Copiar ementa
+      - link "Inteiro teor":
+        - /url: https://scon.stj.jus.br/SCON/GetInteiroTeorDoAcordao?num_registro=202600444776&dt_publicacao=03/07/2026
+        - text: Inteiro teor
+    - article:
+      - generic: STJ
+      - generic: Acórdão
+      - text: "Publicação: 03/07/2026"
+      - text: "Julgado: 30/06/2026"
+      - heading "Acórdão — EDcl no AgInt no AREsp 2850842 / MS EMBARGOS DE DECLARAÇÃO NO AGRAVO INTERNO NO AGRAVO EM RECURSO ESPECIAL 2025/0040209-4" [level=4]
+      - text: "Encontrado em: ementa"
+      - paragraph:
+        - text: AÇÃO DECLARATÓRIA DE INEXISTÊNCIA DE DÉBITO C/C REPETIÇÃO DE INDÉBITO E INDENIZAÇÃO POR
+        - mark: DANOS
+        - text: MORAIS. MAJORAÇÃO DE HONORÁRIOS. OMISSÃO CONFIGURADA.
+        - mark: DANO
+        - mark: MORAL
+        - text: IN RE IPSA.
+      - paragraph:
+        - text: Controvérsia acerca da existência de
+        - mark: dano
+        - mark: moral
+        - text: presumido (in re ipsa) em razão de descontos
+        - mark: indevidos
+        - text: em benefício previdenciário e da adequação da fixação de honorários de sucumbência mínima ou recíproca
+      - paragraph:
+        - text: A Segunda Seção do Superior Tribunal de Justiça afetou ao rito dos recursos especiais repetitivos a controvérsia relativa à definição da existência de
+        - mark: dano
+        - mark: moral
+        - text: presumido (in re ipsa) na hipótese de descontos
+      - button "Ver ementa completa"
+      - paragraph: "(STJ - Acórdão: EDcl no AgInt no AREsp 2850842 / MS EMBARGOS DE DECLARAÇÃO NO AGRAVO INTERNO NO AGRAVO EM RECURSO ESPECIAL 2025/0040209-4, Relator: Ministro HUMBERTO MARTINS (1130), Data de Julgamento: 30/06/2026, T3 - TERCEIRA TURMA, Data de Publicação: 03/07/2026)"
+      - button "Copiar ementa":
+      - generic: Copiar ementa
+      - link "Inteiro teor":
+        - /url: https://scon.stj.jus.br/SCON/GetInteiroTeorDoAcordao?num_registro=202500402094&dt_publicacao=03/07/2026
+        - text: Inteiro teor
+    - article:
+      - generic: STJ
+      - generic: Acórdão
+      - text: "Publicação: 03/07/2026"
+      - text: "Julgado: 30/06/2026"
+      - heading "Acórdão — AREsp 3109042 / SP AGRAVO EM RECURSO ESPECIAL 2025/0451649-6" [level=4]
+      - text: "Encontrado em: ementa"
+      - paragraph:
+        - text: AÇÃO DECLARATÓRIA DE INEXISTÊNCIA DE DÉBITO C/C INDENIZAÇÃO POR
+        - mark: DANOS
+        - text: MORAIS E REPETIÇÃO DE INDÉBITO. SEGURO NÃO CONTRATADO. DESCONTOS
+        - mark: INDEVIDOS
+        - text: EM CONTA CORRENTE.
+      - paragraph:
+        - text: A questão recursal consiste em examinar se (i) houve negativa de prestação jurisdicional acerca da tese de inexistência de
+        - mark: dano
+        - mark: moral
+        - text: in re ipsa; (ii) os descontos
+        - mark: indevidos
+        - text: sem inscrição em cadastros
+      - paragraph:
+        - text: de inadimplentes afastariam, por si, o
+        - mark: dano
+        - mark: moral
+        - text: ; (iii) o dissídio jurisprudencial permitiria o processamento do recurso especial quando a controvérsia demanda revolvimento fático-probatório. 3.
+      - button "Ver ementa completa"
+      - paragraph: "(STJ - Acórdão: AREsp 3109042 / SP AGRAVO EM RECURSO ESPECIAL 2025/0451649-6, Relator: Ministro MOURA RIBEIRO (1156), Data de Julgamento: 30/06/2026, T3 - TERCEIRA TURMA, Data de Publicação: 03/07/2026)"
+      - button "Copiar ementa":
+      - generic: Copiar ementa
+      - link "Inteiro teor":
+        - /url: https://scon.stj.jus.br/SCON/GetInteiroTeorDoAcordao?num_registro=202504199141&dt_publicacao=29/06/2026
+        - text: Inteiro teor
+    - article:
+      - generic: STJ
+      - generic: Acórdão
+      - text: "Publicação: 03/07/2026"
+      - text: "Julgado: 30/06/2026"
+      - heading "Acórdão — AgInt no AREsp 3146616 / SP AGRAVO INTERNO NO AGRAVO EM RECURSO ESPECIAL 2025/0509530-2" [level=4]
+      - text: "Encontrado em: ementa"
+      - paragraph:
+        - text: INCLUSÃO
+        - mark: INDEVIDA
+        - text: DE GRAVAME.
+        - mark: DANO
+        - mark: MORAL
+        - text: PRESUMIDO AFASTADO. ÓBICES SUMULARES. DISSÍDIO JURISPRUDENCIAL PREJUDICADO. AGRAVO INTERNO DESPROVIDO. I. Caso em exame 1. O recurso.
+      - paragraph:
+        - text: ipsa pela mera inclusão
+        - mark: indevida
+        - text: de gravame; (iii) saber se a revisão das conclusões do Tribunal de origem acerca da existência de
+        - mark: dano
+        - text: indenizável encontra óbice na Súmula n. 7/STJ; e (iv) saber se o
+      - paragraph:
+        - text: O
+        - mark: dano
+        - mark: moral
+        - text: não é presumido pela mera inclusão
+        - mark: indevida
+        - text: de gravame; é indispensável a demonstração concreta de abalo extrapatrimonial para configurar o dever de indenizar.
+      - button "Ver ementa completa"
+      - paragraph: "(STJ - Acórdão: AgInt no AREsp 3146616 / SP AGRAVO INTERNO NO AGRAVO EM RECURSO ESPECIAL 2025/0509530-2, Relator: Ministro LUÍS CARLOS GAMBOGI (DESEMBARGADOR CONVOCADO DO TJMG) (8450), Data de Julgamento: 30/06/2026, T4 - QUARTA TURMA, Data de Publicação: 03/07/2026)"
+      - button "Copiar ementa":
+      - generic: Copiar ementa
+      - link "Inteiro teor":
+        - /url: https://scon.stj.jus.br/SCON/GetInteiroTeorDoAcordao?num_registro=202505095302&dt_publicacao=03/07/2026
+        - text: Inteiro teor
+    - article:
+      - generic: STJ
+      - generic: Acórdão
+      - text: "Publicação: 03/07/2026"
+      - text: "Julgado: 30/06/2026"
+      - heading "Acórdão — AgInt no AREsp 2927149 / SC AGRAVO INTERNO NO AGRAVO EM RECURSO ESPECIAL 2025/0160858-4" [level=4]
+      - text: "Encontrado em: ementa"
+      - paragraph:
+        - mark: DANO
+        - mark: MORAL
+        - text: DE PESSOA JURÍDICA. BLOQUEIO DE CONTA EM APLICATIVO. AGRAVO INTERNO IMPROVIDO. I. CASO EM EXAME 1.
+      - paragraph:
+        - text: Pretensão indenizatória por
+        - mark: danos
+        - text: morais decorrentes de bloqueio
+        - mark: indevido
+        - text: de conta comercial em aplicativo de mensagens, com alegação de abalo à credibilidade, cancelamentos contratuais e perdas de oportunidades
+      - paragraph:
+        - text: Debate-se, ainda, se o bloqueio
+        - mark: indevido
+        - text: de conta comercial em aplicativo caracteriza
+        - mark: dano
+        - mark: moral
+        - text: à pessoa jurídica por violação da honra objetiva e se é possível o reexame dos elementos fático-probatórios
+      - button "Ver ementa completa"
+      - paragraph: "(STJ - Acórdão: AgInt no AREsp 2927149 / SC AGRAVO INTERNO NO AGRAVO EM RECURSO ESPECIAL 2025/0160858-4, Relator: Ministro HUMBERTO MARTINS (1130), Data de Julgamento: 30/06/2026, T3 - TERCEIRA TURMA, Data de Publicação: 03/07/2026)"
+      - button "Copiar ementa":
+      - generic: Copiar ementa
+      - link "Inteiro teor":
+        - /url: https://scon.stj.jus.br/SCON/GetInteiroTeorDoAcordao?num_registro=202501608584&dt_publicacao=03/07/2026
+        - text: Inteiro teor
+    - article:
+      - generic: STJ
+      - generic: Acórdão
+      - text: "Publicação: 06/07/2026"
+      - text: "Julgado: 30/06/2026"
+      - heading "Acórdão — AREsp 3085517 / BA AGRAVO EM RECURSO ESPECIAL 2025/0416524-8" [level=4]
+      - text: "Encontrado em: ementa"
+      - paragraph:
+        - text: A controvérsia diz respeito a ação declaratória de inexistência de débito c/c indenização por
+        - mark: danos
+        - text: morais proposta para retirada de inscrição
+        - mark: indevida
+        - text: em cadastros de restrição ao crédito e condenação
+      - paragraph:
+        - text: por
+        - mark: danos
+        - text: morais. 3.
+      - paragraph:
+        - text: Reconheceu
+        - mark: indevida
+        - text: a
+        - mark: negativação
+        - text: por ausência de contrato e prova idônea; aplicou o art. 14 do Código de Defesa do Consumidor; e manteve o indeferimento de
+        - mark: danos
+        - text: morais com fundamento na Súmula n. 385
+      - button "Ver ementa completa"
+      - paragraph: "(STJ - Acórdão: AREsp 3085517 / BA AGRAVO EM RECURSO ESPECIAL 2025/0416524-8, Relator: Ministro JOÃO OTÁVIO DE NORONHA (1123), Data de Julgamento: 30/06/2026, T4 - QUARTA TURMA, Data de Publicação: 06/07/2026)"
+      - button "Copiar ementa":
+      - generic: Copiar ementa
+      - link "Inteiro teor":
+        - /url: https://scon.stj.jus.br/SCON/GetInteiroTeorDoAcordao?num_registro=202504165248&dt_publicacao=06/07/2026
+        - text: Inteiro teor
+    - article:
+      - generic: STJ
+      - generic: Acórdão
+      - text: "Publicação: 06/07/2026"
+      - text: "Julgado: 30/06/2026"
+      - heading "Acórdão — AREsp 2580345 / MG AGRAVO EM RECURSO ESPECIAL 2024/0066023-1" [level=4]
+      - text: "Encontrado em: ementa"
+      - paragraph:
+        - text: AÇÃO DECLARATÓRIA DE INEXISTÊNCIA DE DÉBITO C/C INDENIZAÇÃO POR
+        - mark: DANO
+        - mark: MORAL
+        - text: . JUNTADA EXTEMPORÂNEA DE DOCUMENTO ESSENCIAL EM APELAÇÃO. ÔNUS DA PROVA E CERCEAMENTO DE DEFESA.
+      - paragraph:
+        - text: A controvérsia diz respeito à ação declaratória de inexistência de débito c/c indenização por
+        - mark: dano
+        - mark: moral
+        - text: ", visando afastar a"
+        - mark: negativação
+        - text: ", reconhecer a inexistência do débito e obter compensação por"
+        - mark: danos
+      - paragraph:
+        - text: Na sentença, o Juízo de primeiro grau julgou procedentes os pedidos, declarou a inexistência do débito, determinou a retirada da
+        - mark: negativação
+        - text: e fixou indenização por
+        - mark: danos
+        - text: morais em R$ 15.000,00, com honorários
+      - button "Ver ementa completa"
+      - paragraph: "(STJ - Acórdão: AREsp 2580345 / MG AGRAVO EM RECURSO ESPECIAL 2024/0066023-1, Relator: Ministro JOÃO OTÁVIO DE NORONHA (1123), Data de Julgamento: 30/06/2026, T4 - QUARTA TURMA, Data de Publicação: 06/07/2026)"
+      - button "Copiar ementa":
+      - generic: Copiar ementa
+      - link "Inteiro teor":
+        - /url: https://scon.stj.jus.br/SCON/GetInteiroTeorDoAcordao?num_registro=202400660231&dt_publicacao=06/07/2026
+        - text: Inteiro teor
+    - article:
+      - generic: STJ
+      - generic: Acórdão
+      - text: "Publicação: 06/07/2026"
+      - text: "Julgado: 30/06/2026"
+      - heading "Acórdão — REsp 2238165 / RS RECURSO ESPECIAL 2025/0391335-3" [level=4]
+      - text: "Encontrado em: ementa"
+      - paragraph:
+        - text: DESCONTO
+        - mark: INDEVIDO
+        - text: EM FOLHA,
+        - mark: DANO
+        - mark: MORAL
+        - text: IN RE IPSA E RESTITUIÇÃO EM DOBRO. CONFIGURAÇÃO OU NÃO DO
+        - mark: DANO
+        - mark: MORAL
+        - text: PRESUMIDO EM VERBA ALIMENTAR. RECURSO ESPECIAL CONHECIDO EM PARTE E DESPROVIDO. I.
+      - paragraph:
+        - text: e sem demonstração do nexo causal; e (v) saber se foi demonstrado dissídio jurisprudencial pela alínea c, quanto à configuração do
+        - mark: dano
+        - mark: moral
+        - text: in re ipsa em descontos
+        - mark: indevidos
+        - text: sobre verba alimentar.
+      - paragraph:
+        - mark: moral
+        - text: . 8.
+      - button "Ver ementa completa"
+      - paragraph: "(STJ - Acórdão: REsp 2238165 / RS RECURSO ESPECIAL 2025/0391335-3, Relator: Ministro JOÃO OTÁVIO DE NORONHA (1123), Data de Julgamento: 30/06/2026, T4 - QUARTA TURMA, Data de Publicação: 06/07/2026)"
+      - button "Copiar ementa":
+      - generic: Copiar ementa
+      - link "Inteiro teor":
+        - /url: https://scon.stj.jus.br/SCON/GetInteiroTeorDoAcordao?num_registro=202402874300&dt_publicacao=06/07/2026
+        - text: Inteiro teor
+    - article:
+      - generic: STJ
+      - generic: Acórdão
+      - text: "Publicação: 06/07/2026"
+      - text: "Julgado: 30/06/2026"
+      - heading "Acórdão — AREsp 2454609 / MG AGRAVO EM RECURSO ESPECIAL 2023/0286811-2" [level=4]
+      - text: "Encontrado em: ementa"
+      - paragraph:
+        - mark: NEGATIVAÇÃO
+        - mark: INDEVIDA
+        - text: E
+        - mark: DANOS
+        - text: MORAIS. INCIDÊNCIA DA SÚMULA N. 7 DO STJ E PREJUDICIALIDADE DO DISSÍDIO. AGRAVO EM RECURSO ESPECIAL DESPROVIDO. I. CASO EM EXAME 1.
+      - paragraph:
+        - text: A controvérsia diz respeito a ação declaratória de inexistência de débito c/c indenização por
+        - mark: danos
+        - text: morais em razão de
+        - mark: negativação
+        - mark: indevida
+        - text: . 3.
+      - paragraph:
+        - mark: moral
+        - text: em R$ 5.000,00 contrariou os arts. 884 e 944 do CC por desproporcionalidade e enriquecimento sem causa; e (iv) saber se se comprovou dissídio jurisprudencial com o REsp 1.573.594/RJ, bem como a
+      - button "Ver ementa completa"
+      - paragraph: "(STJ - Acórdão: AREsp 2454609 / MG AGRAVO EM RECURSO ESPECIAL 2023/0286811-2, Relator: Ministro JOÃO OTÁVIO DE NORONHA (1123), Data de Julgamento: 30/06/2026, T4 - QUARTA TURMA, Data de Publicação: 06/07/2026)"
+      - button "Copiar ementa":
+      - generic: Copiar ementa
+      - link "Inteiro teor":
+        - /url: https://scon.stj.jus.br/SCON/GetInteiroTeorDoAcordao?num_registro=202302868112&dt_publicacao=06/07/2026
+        - text: Inteiro teor
+    - article:
+      - generic: STJ
+      - generic: Acórdão
+      - text: "Publicação: 03/07/2026"
+      - text: "Julgado: 30/06/2026"
+      - heading "Acórdão — AREsp 3175270 / MG AGRAVO EM RECURSO ESPECIAL 2026/0043060-2" [level=4]
+      - text: "Encontrado em: ementa"
+      - paragraph:
+        - text: MANUTENÇÃO
+        - mark: INDEVIDA
+        - text: DE INSCRIÇÃO EM CADASTRO DE INADIMPLENTES. FUNDAMENTOS. AUSÊNCIA DE IMPUGNAÇÃO. SÚMULA Nº 283/STF.
+        - mark: DANO
+        - mark: MORAL
+        - text: . CARACTERIZAÇÃO. REEXAME. SÚMULA Nº 7/STJ. VALOR INDENIZATÓRIO.
+      - paragraph:
+        - text: O recurso especial é inviável quando a modificação das conclusões do acórdão recorrido, acerca da ilicitude da conduta e da configuração do
+        - mark: dano
+        - mark: moral
+        - text: ", demanda o reexame do conjunto fático-probatório dos"
+      - paragraph:
+        - text: O Superior Tribunal de Justiça, afastando a incidência da Súmula nº 7/STJ, tem reexaminado o montante a título de
+        - mark: danos
+        - text: morais fixado pelas instâncias ordinárias apenas quando irrisório ou abusivo, circunstâncias
+      - button "Ver ementa completa"
+      - paragraph: "(STJ - Acórdão: AREsp 3175270 / MG AGRAVO EM RECURSO ESPECIAL 2026/0043060-2, Relator: Ministro RICARDO VILLAS BÔAS CUEVA (1147), Data de Julgamento: 30/06/2026, T3 - TERCEIRA TURMA, Data de Publicação: 03/07/2026)"
+      - button "Copiar ementa":
+      - generic: Copiar ementa
+      - link "Inteiro teor":
+        - /url: https://scon.stj.jus.br/SCON/GetInteiroTeorDoAcordao?num_registro=202600430602&dt_publicacao=03/07/2026
+        - text: Inteiro teor
+    - article:
+      - generic: STJ
+      - generic: Acórdão
+      - text: "Publicação: 30/07/2026"
+      - text: "Julgado: 30/06/2026"
+      - heading "Acórdão — AREsp 3193712 / SP AGRAVO EM RECURSO ESPECIAL 2026/0077737-8" [level=4]
+      - text: "Encontrado em: ementa"
+      - paragraph:
+        - mark: DANOS
+        - text: MORAIS AFASTADOS. SÚMULAS 7 E 83 DO STJ. DISSÍDIO JURISPRUDENCIAL PREJUDICADO ANTE A INCIDÊNCIA DOS ÓBICES SUMULARES. AGRAVO CONHECIDO. RECURSO ESPECIAL DESPROVIDO. 1.
+      - paragraph:
+        - text: A revisão do entendimento quanto à inexistência de
+        - mark: dano
+        - mark: moral
+        - text: e à legitimidade da
+        - mark: negativação
+        - text: ", assentada no acórdão recorrido como exercício regular de direito, também esbarra no óbice da Súmula 7/STJ."
+      - button "Ver ementa completa"
+      - paragraph: "(STJ - Acórdão: AREsp 3193712 / SP AGRAVO EM RECURSO ESPECIAL 2026/0077737-8, Relator: Ministro RAUL ARAÚJO (1143), Data de Julgamento: 30/06/2026, T4 - QUARTA TURMA, Data de Publicação: 30/07/2026)"
+      - button "Copiar ementa":
+      - generic: Copiar ementa
+      - link "Inteiro teor":
+        - /url: https://scon.stj.jus.br/SCON/GetInteiroTeorDoAcordao?num_registro=202600777378&dt_publicacao=30/07/2026
+        - text: Inteiro teor
+    - article:
+      - generic: STJ
+      - generic: Acórdão
+      - text: "Publicação: 06/07/2026"
+      - text: "Julgado: 30/06/2026"
+      - heading "Acórdão — REsp 2242284 / MG RECURSO ESPECIAL 2025/0428614-6" [level=4]
+      - text: "Encontrado em: ementa"
+      - paragraph:
+        - text: A controvérsia decorre de ação declaratória de inexistência de débito cumulada com indenização por
+        - mark: danos
+        - text: morais, fundada em
+        - mark: negativação
+        - mark: indevida
+        - text: . 3.
+      - paragraph:
+        - text: O Juízo de primeiro grau julgou procedentes os pedidos, declarou inexistentes os débitos e fixou indenização por
+        - mark: danos
+        - text: morais em R$ 20.000,00. 4.
+      - paragraph:
+        - text: A Corte de origem manteve a ilicitude das
+        - mark: negativações
+        - text: e reduziu a indenização para R$ 1.000,00, afirmando que negativas posteriores influenciam o quantum, com honorários em 10% sobre a condenação.
+      - button "Ver ementa completa"
+      - paragraph: "(STJ - Acórdão: REsp 2242284 / MG RECURSO ESPECIAL 2025/0428614-6, Relator: Ministro JOÃO OTÁVIO DE NORONHA (1123), Data de Julgamento: 30/06/2026, T4 - QUARTA TURMA, Data de Publicação: 06/07/2026)"
+      - button "Copiar ementa":
+      - generic: Copiar ementa
+      - link "Inteiro teor":
+        - /url: https://scon.stj.jus.br/SCON/GetInteiroTeorDoAcordao?num_registro=202504286146&dt_publicacao=06/07/2026
+        - text: Inteiro teor
+    - navigation "Paginação":
+      - button "Primeira página" [disabled]:
+      - button "Página anterior" [disabled]:
+      - button "1"
+      - button "2"
+      - button "3"
+      - generic: …
+      - button "65"
+      - button "Próxima página":
+      - button "Última página":
+  - region "Notifications alt+T"

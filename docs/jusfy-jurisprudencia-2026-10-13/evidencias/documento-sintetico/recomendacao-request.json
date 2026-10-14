@@ -1,0 +1,9 @@
+{
+  "documents": [
+    {
+      "gcs_uri": "gs://[REDACTED-BUCKET]/[REDACTED-OBJECT-1]",
+      "mime_type": "application/pdf"
+    }
+  ],
+  "hint": "Experimento com peça fictícia, sem cliente ou processo real. Priorizar STJ e distinguir casos com inscrição legítima anterior de casos sem inscrição anterior. Mostrar a fonte oficial de cada julgado."
+}
