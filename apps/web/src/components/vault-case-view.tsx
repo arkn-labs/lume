@@ -85,7 +85,10 @@ export function VaultCaseView({ vaultCase, folders, path, initialDocuments, init
   const [folderSeed, setFolderSeed] = useState(folders);
   const folderGeneration = useRef(0);
   useLayoutEffect(() => { ++folderGeneration.current; }, [folders]);
-  if (folderSeed !== folders) { setFolderSeed(folders); setAddedFolders([]); setAccessChanges({}); setAccessFolder(null); }
+  if (folderSeed !== folders) {
+    setFolderSeed(folders); setAddedFolders([]); setAccessChanges({});
+    setAccessFolder(current => current ? folders.find(folder => folder.id === current.id && folder.owned) ?? null : null);
+  }
   // Only this level's new folders, and only until the refreshed list from the server brings them.
   const shownFolders = [...folders, ...addedFolders.filter((added) => added.parentId === folderId && !folders.some((folder) => folder.id === added.id))]
     .map((folder) => ({ ...folder, ...accessChanges[folder.id] }));
