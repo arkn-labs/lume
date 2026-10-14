@@ -7,7 +7,9 @@ import { ApiSession, uniqueAccount } from './support/accounts';
 import { signInWithSession } from './support/sign-in';
 
 async function administrator(baseUrl: string) {
-  const account = uniqueAccount('Uso admin');
+  // The CI database keeps offices from earlier runs: the office name must be as unique as the email.
+  const base = uniqueAccount('Uso admin');
+  const account = { ...base, officeName: `Uso ${base.email.split('@')[0].replace('uso-admin-', '')} Advocacia` };
   const api = await new ApiSession(baseUrl).signIn(account);
   await promisify(execFile)(process.execPath, ['--import', 'tsx', 'scripts/platform-admin.ts', 'grant', '--email', account.email], { windowsHide: true });
   return { api, account };
