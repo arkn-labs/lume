@@ -13,7 +13,8 @@
       "outputs": ["dist/**", "build/**", ".next/**", "!.next/cache/**", "!.next/dev/**", "public/sw.js"]
     },
     "lint": {
-      "dependsOn": ["^lint"]
+      "dependsOn": ["^lint"],
+      "passThroughEnv": ["NODE_OPTIONS"]
     },
     "typecheck": {
       "dependsOn": ["^typecheck"]

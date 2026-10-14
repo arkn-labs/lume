@@ -93,10 +93,10 @@ test('chat mentions list, authorize and resolve artifacts, clients, cases, assoc
     .run(fileId);
   await db
     .prepare(
-      `INSERT INTO vault_document_chunk(id,office_id,document_id,case_id,chunk_index,content)
-       VALUES(?,?,?,?,0,'Texto extraído do arquivo mencionado.')`,
+      `INSERT INTO vault_document_chunk(id,office_id,document_id,ordinal,stable_reference,content)
+       VALUES(?,?,?,0,'parágrafo:1','Texto extraído do arquivo mencionado.')`,
     )
-    .run(randomUUID(), owner.context.officeId, fileId, caseId);
+    .run(randomUUID(), owner.context.officeId, fileId);
 
   // Empty query returns suggestions across categories
   const initialItems = await searchChatMentions(owner.context, '', { caseId });

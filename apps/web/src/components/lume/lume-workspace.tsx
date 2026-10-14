@@ -290,7 +290,9 @@ export function LumeWorkspace({ identity, aiNoticeAccepted, modalities, children
     }
   }, [activate, controller, drafts, resolveResource]);
   useLayoutEffect(() => {
-    if (leavesRef.current.length && href !== controller.getSnapshot().href && !intent.current) {
+    const pending = intent.current;
+    if (leavesRef.current.length && href !== controller.getSnapshot().href
+      && (!pending || pending.quiet && pending.href !== href)) {
       void activate(href, undefined, true);
     }
   }, [activate, controller, href]);
