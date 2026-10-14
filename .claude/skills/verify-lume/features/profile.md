@@ -33,7 +33,8 @@ Preconditions: no external e-mail delivery in the default isolated run. With del
 ## Gotchas
 
 - Changing the password with "Encerrar a sessão nos outros dispositivos" keeps the current tab signed in; other contexts of the same account are signed out.
-- An e-mail that belongs to another account answers like a success on the auth endpoint; the page re-reads the session; with e-mail confirmation configured, its message can be generic. Complete confirmation before expecting the new address.
+- An e-mail that belongs to another account answers like a success on the auth endpoint; the page re-reads the authenticated profile; with e-mail confirmation configured, its message can be generic. Complete confirmation before expecting the new address.
+- To reproduce a throttled session read, run `e2e/profile.e2e.ts` with `K5_E2E_SESSION_PRESSURE=1` and `--grep 'troca de e-mail confirma'` against an isolated instance. The test exhausts the real `/api/auth/get-session` quota and verifies that an e-mail change still confirms through the profile read. CI runs it separately after the main suite so the pressure does not affect other tests sharing the worker's client address.
 - E-mail lookups are limited to 60 per person every 10 minutes.
 - The wrong-password attempt logs one expected `400` console entry on `/app/profile`; the driver allows exactly that one.
 - "Salvar perfil" is disabled until something changes, so the driver writes a per-run suffix in Sobre.

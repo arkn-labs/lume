@@ -233,8 +233,8 @@ function EmailForm({ email, confirmation, onChanged }: { email: string; confirma
       const result = await authClient.$fetch('/change-email', { method: 'POST', body: { newEmail: next, currentPassword: password } });
       if (result.error) throw result.error;
       // An address that already has an account is answered like a success and left unchanged.
-      const session = await authClient.getSession({ query: { disableCookieCache: true } });
-      if (session.data?.user.email.toLowerCase() !== next) {
+      const currentProfile = await send('/api/profile', { cache: 'no-store' });
+      if (currentProfile.email.toLowerCase() !== next) {
         if (!confirmation) throw new Error('Este e-mail já está em uso por outra conta.');
         // The new address confirms the change; whether it belongs to another account stays private.
         setNewEmail(''); setPassword('');

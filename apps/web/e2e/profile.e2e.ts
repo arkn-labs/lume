@@ -92,3 +92,26 @@ test('perfil, foto, credenciais e convite de associado com o card do perfil', as
   await expect(card.getByText('Direito previdenciário')).toBeVisible();
   expect(await browser.evaluate(overflowsHorizontally)).toBe(false);
 });
+
+test('troca de e-mail confirma o perfil quando a leitura da sessão está limitada', { skip: process.env.K5_E2E_SESSION_PRESSURE !== '1' }, async ({ app, screen, browser, sql }) => {
+  const person = uniqueAccount('Email limitado');
+  const api = await new ApiSession(app.baseUrl!).signIn(person);
+  await signInWithSession({ app, screen, browser }, api);
+  await app.open('/app/profile');
+  const emailForm = browser.locator('form').filter({ has: screen.getByRole('heading', 'E-mail') });
+  await expect(emailForm.getByLabel('Novo e-mail')).toBeVisible();
+  const status = await browser.evaluate(async () => {
+    for (let attempt = 0; attempt < 105; attempt++) {
+      const response = await fetch('/api/auth/get-session?disableCookieCache=true');
+      if (response.status !== 200) return response.status;
+    }
+    return 200;
+  });
+  expect(status).toBe(429);
+  const changedEmail = person.email.replace('@', '-novo@');
+  await emailForm.getByLabel('Novo e-mail').fill(changedEmail);
+  await emailForm.getByLabel('Senha atual').fill(person.password);
+  await emailForm.getByRole('button', 'Alterar e-mail').tap();
+  await expect(emailForm.getByText(`Pronto. Agora você entra com ${changedEmail}.`)).toBeVisible();
+  expect(await sql('SELECT 1 AS found FROM "user" WHERE email=$1', [changedEmail])).toEqual([{ found: 1 }]);
+});
