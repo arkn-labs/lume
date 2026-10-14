@@ -11,6 +11,7 @@ import { findVaultCase } from './vault';
 import type { MessageScope, StoredMessageScope } from './lume-workspace';
 import { documentKey } from './document-ref';
 import { getPage } from './case-pages/service';
+import { authorizeChatMentions } from './chat-mentions';
 
 export async function authorizeMessageScope(context: WorkspaceContext, input: MessageScope): Promise<StoredMessageScope> {
   const resource = input.canvasHref ? await authorizedCanvasResource(context, input.canvasHref) : null;
@@ -22,6 +23,7 @@ export async function authorizeMessageScope(context: WorkspaceContext, input: Me
   if (input.researchReferenceIds.length && !caseId) throw new ApiError(400, 'Selecione o caso das referências.');
   await assertCapabilityAllowed(await scopeCapability(context, 'k5_knowledge_search', { caseId, documentIds }), 'k5_knowledge_search');
   if (input.researchReferenceIds.length) await selectedResearchSources(context, caseId!, input.researchReferenceIds);
+  const mentions = input.mentions?.length ? await authorizeChatMentions(context, input.mentions) : [];
   let label = resource?.title ?? 'Escritório';
   if (caseId && resource?.kind !== 'case' && resource?.kind !== 'file') {
     const access = await caseAccess(context.userId, caseId);
@@ -36,6 +38,8 @@ export async function authorizeMessageScope(context: WorkspaceContext, input: Me
   if (input.selection && (!document || documentKey(input.selection.document) !== documentKey(document))) throw new ApiError(400, 'Selecione um trecho do documento aberto.');
   const count = documentIds.length + input.researchReferenceIds.length;
   if (count) label += ` · ${count} fonte${count === 1 ? '' : 's'}`;
+  if (mentions.length) label += ` · ${mentions.length} ${mentions.length === 1 ? 'menção' : 'menções'}`;
   return { version: 2, label, canvasHref: resource?.href, caseId, documentIds, researchReferenceIds: [...input.researchReferenceIds], document,
-    ...(input.selection ? { selection: { ...input.selection } } : {}) };
+    ...(input.selection ? { selection: { ...input.selection } } : {}),
+    ...(mentions.length ? { mentions } : {}) };
 }

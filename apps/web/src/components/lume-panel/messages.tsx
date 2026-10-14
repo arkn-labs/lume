@@ -6,6 +6,7 @@ import { Copy, ExternalLink, RefreshCw } from "lucide-react";
 import { Markdown } from "@/components/markdown";
 import { SmartWorking } from "@/components/smart-options";
 import { ChatAttachmentView } from "@/components/chat-attachment";
+import { ChatMentionView } from "./chat-mention-view";
 import { THINKING } from "@/lib/chat-status";
 import type { CitationItem } from "@/lib/citations/verdict";
 import { citationLabel, sourceHref, toReview } from "@/lib/citations/labels";
@@ -19,7 +20,7 @@ export function UserMessage() {
   return (
     <MessagePrimitive.Root className="flex justify-end">
       <div className="max-w-[86%] rounded-[14px] bg-muted px-3.5 py-2.5 text-[14.5px] leading-[1.55] break-words whitespace-pre-wrap max-md:max-w-[88%] max-md:rounded-2xl max-md:text-[15px]">
-        <MessagePrimitive.Parts components={{ data: { by_name: { attachment: ChatAttachmentView } } }} />
+        <MessagePrimitive.Parts components={{ data: { by_name: { attachment: ChatAttachmentView, mention: ChatMentionView } } }} />
       </div>
     </MessagePrimitive.Root>
   );

@@ -22,4 +22,5 @@ export const chatRequestSchema = z.object({
   canvasHref: z.string().max(2048).optional(),
   document: messageScopeSchema.shape.document,
   selection: messageScopeSchema.shape.selection,
+  mentions: messageScopeSchema.shape.mentions,
 });

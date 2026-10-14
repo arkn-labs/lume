@@ -44,15 +44,31 @@ describe('folhas persistentes do canvas', { session: 'admin' }, () => {
       await browser.unroute('**/app/agenda*');
       await screen.getByRole('searchbox', 'Buscar tarefas').fill('Filtro que permanece');
       await browser.evaluate(() => { Reflect.set(window, 'canvasProofAgenda', document.querySelector('input[aria-label="Buscar tarefas"]')); return null; });
-      await browser.evaluate(() => { history.back(); return null; });
-      await expect(screen.getByLabel('Principal (R$)')).toBeVisible({ timeout: 30_000 });
-      await expect(screen.getByLabel('Principal (R$)')).toHaveValue('1.234,56');
-      expect(await browser.evaluate(() => Reflect.get(window, 'canvasProofInput') === document.querySelector('input[name="principal"]'))).toBe(true);
-      expect(await browser.evaluate(() => document.getElementById('main-content')!.scrollTop)).toBe(scroll);
-      await browser.evaluate(() => { history.forward(); return null; });
-      await expect(screen.getByRole('searchbox', 'Buscar tarefas')).toBeVisible();
-      await expect(screen.getByRole('searchbox', 'Buscar tarefas')).toHaveValue('Filtro que permanece');
-      expect(await browser.evaluate(() => Reflect.get(window, 'canvasProofAgenda') === document.querySelector('input[aria-label="Buscar tarefas"]'))).toBe(true);
+      let resumeRefresh!: () => void;
+      let refreshRequested!: () => void;
+      const heldRefresh = new Promise<void>(resolve => { resumeRefresh = resolve; });
+      const refreshStarted = new Promise<void>(resolve => { refreshRequested = resolve; });
+      await browser.route('**/app/calc*', async route => {
+        if (!new URL(route.request.url).searchParams.has('__canvas')) return route.continue();
+        refreshRequested();
+        await heldRefresh;
+        return route.continue();
+      });
+      try {
+        await browser.evaluate(() => { history.back(); return null; });
+        await expect(screen.getByLabel('Principal (R$)')).toBeVisible({ timeout: 30_000 });
+        await refreshStarted;
+        await expect(screen.getByLabel('Principal (R$)')).toHaveValue('1.234,56');
+        expect(await browser.evaluate(() => Reflect.get(window, 'canvasProofInput') === document.querySelector('input[name="principal"]'))).toBe(true);
+        expect(await browser.evaluate(() => document.getElementById('main-content')!.scrollTop)).toBe(scroll);
+        await browser.evaluate(() => { history.forward(); return null; });
+        await expect(screen.getByRole('searchbox', 'Buscar tarefas')).toBeVisible();
+        await expect(screen.getByRole('searchbox', 'Buscar tarefas')).toHaveValue('Filtro que permanece');
+        expect(await browser.evaluate(() => Reflect.get(window, 'canvasProofAgenda') === document.querySelector('input[aria-label="Buscar tarefas"]'))).toBe(true);
+      } finally {
+        resumeRefresh();
+        await browser.unroute('**/app/calc*');
+      }
       await screen.getByRole('button', width < 768 ? /^Mais opções(?:,|$)/ : 'Casos e módulos').tap();
       await screen.getByRole('navigation', 'Casos e módulos').getByRole('link', 'Todos os casos', { exact: true }).tap();
       await expect(screen.getByRole('heading', 'Casos', { exact: true })).toBeVisible();

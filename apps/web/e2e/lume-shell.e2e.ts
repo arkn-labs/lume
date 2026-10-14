@@ -110,6 +110,38 @@ test('contrato frontend: o transporte envia o caso visível e uma saída tardia 
   expect(requests[2].caseId).toBeUndefined();
 });
 
+test('contrato frontend: digitar @ no composer permite mencionar artefato, cliente, caso ou associado no contexto do pedido', { session: 'admin', tags: ['frontend-contract'] }, async ({ app, screen, browser }) => {
+  const api = await new ApiSession(app.baseUrl!).signIn(admin);
+  const stamp = Date.now();
+  const createdCase = await api.json<{ case: { id: string; name: string } }>('/api/vault/cases', { json: { name: `Caso Menção ${stamp}` } });
+  const { artifact } = await api.json<{ artifact: { id: string; title: string } }>('/api/artifacts', { json: { title: `Minuta Menção ${stamp}`, content: 'Texto da minuta mencionada.' } });
+  const conversationId = await emptyConversation(api);
+  const requests: Array<{ conversationId: string; mentions?: Array<{ kind: string; id: string; label?: string }> }> = [];
+  await browser.route('**/api/chat', async route => {
+    requests.push(JSON.parse(route.request.postData ?? '{}') as typeof requests[number]);
+    return route.fulfill(answer(`mention-answer-${requests.length}`));
+  });
+  await app.open(`/app/command-center?lume=1&conversationId=${conversationId}`);
+  const input = screen.getByRole('textbox', 'Pergunte ao Lume');
+  await expect(input).toBeVisible();
+  await input.fill(`Compare @Minuta Menção ${stamp}`);
+  const dialog = screen.getByRole('dialog', 'Mencionar no contexto');
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('option', new RegExp(`Minuta Menção ${stamp}`)).tap();
+  await expect(screen.getByLabel('Menções da próxima mensagem')).toContainText(`@${artifact.title}`);
+  await input.fill(`Compare @${artifact.title} com @Caso Menção ${stamp}`);
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('option', new RegExp(`Caso Menção ${stamp}`)).tap();
+  await expect(screen.getByLabel('Menções da próxima mensagem')).toContainText(`@${createdCase.case.name}`);
+  await screen.getByRole('button', 'Enviar mensagem').tap();
+  await expect.poll(() => requests.length).toBe(1);
+  expect(requests[0].mentions).toEqual([
+    expect.objectContaining({ kind: 'artifact', id: artifact.id, label: artifact.title }),
+    expect.objectContaining({ kind: 'case', id: createdCase.case.id, label: createdCase.case.name }),
+  ]);
+  await expect(screen.getByText('Pedido concluído.')).toBeVisible();
+});
+
 test('links privados canônicos e abas restauradas conservam autorização e rascunhos', { session: 'admin', timeout: 240_000 }, async ({ app, screen, browser }) => {
   const api = await new ApiSession(app.baseUrl!).signIn(admin);
   const { artifact } = await api.json<{ artifact: { id: string; title: string } }>('/api/artifacts', { json: { title: `Minuta do canvas ${Date.now()}`, content: 'Texto original.' } });

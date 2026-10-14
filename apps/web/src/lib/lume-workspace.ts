@@ -1,4 +1,5 @@
 import { documentKey, type DocumentRef } from './document-ref';
+import type { ChatMention, ChatMentionScopeItem } from './chat-mention-contract';
 import { adminNavigation, appNavigation, profileNavigation, tutorialNavigation, type NavSlug } from './navigation';
 
 export type PanelMode = 'floating' | 'focused' | 'collapsed';
@@ -17,8 +18,9 @@ export type MessageScope = {
   researchReferenceIds: string[];
   document?: DocumentRef;
   selection?: { document: DocumentRef; excerpt: string };
+  mentions?: ChatMentionScopeItem[];
 };
-export type StoredMessageScope = MessageScope & { version: 2; label: string };
+export type StoredMessageScope = Omit<MessageScope, 'mentions'> & { version: 2; label: string; mentions?: ChatMention[] };
 export type WorkspaceState = {
   tabs: CanvasResource[];
   href: string;

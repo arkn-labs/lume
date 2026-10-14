@@ -11,6 +11,7 @@ import { requestedMessageScope } from '@/lib/chat-scope';
 import { chatHearsAudio, modelModalities } from '@/lib/ai-modalities';
 import { resolveChatAttachments, claimChatAttachments, publicChatAttachment, createChatAttachment } from '@/lib/chat-attachments';
 import { attachmentPart } from '@/lib/chat-attachment-contract';
+import { mentionPart } from '@/lib/chat-mention-contract';
 import { planTaskModel } from '@/lib/ai-connections';
 import { captureBillingOrigin } from '@/lib/billing/origin';
 import { transcribeVoiceNote, TranscriptionError } from '@/lib/audio-transcription';
@@ -85,7 +86,7 @@ export async function POST(request: Request) {
       const submissionId = original && !priorSubmission ? undefined : await recordPersonRequest(context, id, body.message.id, normalizedText, scope, chatAttachments, { unsupportedAudio, continuationId: body.sharedProposalId });
       const priorGeneration = original?.metadata && typeof original.metadata === 'object' && 'generationId' in original.metadata ? String(original.metadata.generationId) : undefined;
       const generationId = body.trigger === 'regenerate-message' ? lease.token : priorGeneration ?? body.message.id;
-      const input: UIMessage = { id: body.message.id, role: 'user', metadata: { lumeScope: scope, submissionId, generationId }, parts: [{ type: 'text', text: [text, ...spoken.map(item => `[Áudio] ${item}`)].join('\n\n') },...chatAttachments.map(item=>attachmentPart(publicChatAttachment(item)))] };
+      const input: UIMessage = { id: body.message.id, role: 'user', metadata: { lumeScope: scope, submissionId, generationId }, parts: [{ type: 'text', text: [text, ...spoken.map(item => `[Áudio] ${item}`)].join('\n\n') }, ...chatAttachments.map(item => attachmentPart(publicChatAttachment(item))), ...((scope.mentions ?? []).map(mentionPart))] };
       const current = await conversation(database, owner, id);
       if (!current || !await writeTurnHistory(owner, id, lease, mergeHistory(current.messages, input))) throw new TurnFenced();
       await startChatRun({
@@ -95,6 +96,7 @@ export async function POST(request: Request) {
         lease,
         request: { documentIds: scope.documentIds, caseId: scope.caseId, researchReferenceIds: scope.researchReferenceIds,
           canvas: body.canvas, canvasHref: scope.canvasHref, document: scope.document, selection: scope.selection,
+          ...(scope.mentions?.length ? { mentions: scope.mentions } : {}),
           attachments: original ? [] : body.attachments.filter(item => !item.mediaType.startsWith('image/')), timeZone: body.timeZone },
       });
     } catch (error) {

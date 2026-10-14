@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type { UIMessage } from 'ai';
 import type { MessageScope } from './lume-workspace';
 import { documentRefSchema } from './document-ref';
+import { chatMentionSchema, chatMentionScopeSchema, MAX_CHAT_MENTIONS } from './chat-mention-contract';
 
 export const messageScopeSchema = z.object({
   canvasHref: z.string().max(2048).optional(),
@@ -10,6 +11,7 @@ export const messageScopeSchema = z.object({
   researchReferenceIds: z.array(z.string()).max(30),
   document: documentRefSchema.optional(),
   selection: z.object({ document: documentRefSchema, excerpt: z.string().trim().min(1).max(4000) }).optional(),
+  mentions: z.array(chatMentionScopeSchema).max(MAX_CHAT_MENTIONS).optional(),
 });
 const legacyScope = messageScopeSchema.omit({ document: true, selection: true }).extend({
   version: z.literal(1), label: z.string().max(1000), openDocumentId: z.string().optional(),
@@ -18,7 +20,7 @@ const legacyScope = messageScopeSchema.omit({ document: true, selection: true })
   ...(openDocumentId ? { document: { kind: 'artifact' as const, id: openDocumentId } } : {}),
   ...(selection ? { selection: { document: { kind: 'artifact' as const, id: selection.artifactId }, excerpt: selection.excerpt } } : {}),
 }));
-export const storedMessageScopeSchema = z.union([messageScopeSchema.extend({ version: z.literal(2), label: z.string().max(1000) }), legacyScope]);
+export const storedMessageScopeSchema = z.union([messageScopeSchema.extend({ version: z.literal(2), label: z.string().max(1000), mentions: z.array(chatMentionSchema).max(MAX_CHAT_MENTIONS).optional() }), legacyScope]);
 
 export function storedMessageScope(message: UIMessage | undefined) {
   const metadata = message?.metadata;
