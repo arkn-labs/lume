@@ -33,7 +33,7 @@ async function sendThroughBinding(binding: SendEmailBinding, from: string, input
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<'timeout'>(resolve => { timer = setTimeout(() => resolve('timeout'), 10_000); });
   try {
-    const sent = await Promise.race([binding.send({ from, ...input }), timeout]);
+    const sent = await Promise.race([binding.send({ from: { email: from, name: 'Lume' }, ...input }), timeout]);
     if (sent === 'timeout') return { state: 'unknown', code: 'timeout' };
     return { state: 'accepted', providerRef: sent.messageId ?? null };
   } catch (error) {
@@ -93,7 +93,7 @@ export async function sendPersonalEmail(input: { to: string; subject: string; te
       const response = await (transport.getStore() ?? fetch)(url, {
         method: 'POST', redirect: 'manual', cache: 'no-store',
         headers: { authorization: `Bearer ${settings.token}`, 'content-type': 'application/json' },
-        body: JSON.stringify({ from: settings.from, to: input.to, subject: input.subject, text: input.text, html: input.html }),
+        body: JSON.stringify({ from: { address: settings.from, name: 'Lume' }, to: input.to, subject: input.subject, text: input.text, html: input.html }),
         signal: controller.signal,
       });
       const parsed = responseSchema.safeParse(await readResponse(response));

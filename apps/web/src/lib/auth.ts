@@ -6,6 +6,7 @@ import { after } from 'next/server';
 import { personalEmailSettings, sendPersonalEmail } from './personal-chat/email-transport';
 import { captureOperationalError } from './observability/report';
 import { turnstileEnabled, verifyTurnstile } from './turnstile';
+import { verificationEmail } from './auth-email';
 
 const secret = process.env.BETTER_AUTH_SECRET;
 if (!secret || secret.length < 32) throw new Error('Configure BETTER_AUTH_SECRET com pelo menos 32 caracteres. Em dev, execute pnpm db:setup.');
@@ -16,20 +17,7 @@ const escapeHtml = (value: string) => value.replace(/&/g, '&amp;').replace(/</g,
 const settings = {
   emailVerification: { enabled: () => Boolean(personalEmailSettings()), send: async ({ user, url, change }: { user: { id: string; email: string }; url: string; change?: { previousEmail: string } }) => {
     after(async () => {
-      const link = escapeHtml(url);
-      const result = change
-        ? await sendPersonalEmail({ to: user.email, subject: 'Confirme seu novo e-mail no Lume',
-          text: `Para passar a entrar no Lume com este endereço, abra este link em até 24 horas:
-${url}
-
-Até lá, a conta continua com o e-mail anterior. Se você não pediu a troca, ignore esta mensagem.`,
-          html: `<p>Para passar a entrar no Lume com este endereço, use o link abaixo em até 24 horas.</p><p><a href="${link}">Confirmar novo e-mail</a></p><p>Se o botão não abrir, copie este endereço no navegador:<br>${link}</p><p>Até lá, a conta continua com o e-mail anterior. Se você não pediu a troca, ignore esta mensagem.</p>` })
-        : await sendPersonalEmail({ to: user.email, subject: 'Confirme seu e-mail no Lume',
-          text: `Para confirmar seu e-mail e entrar no Lume, abra este link em até 24 horas:
-${url}
-
-Se você não criou uma conta no Lume, ignore esta mensagem.`,
-          html: `<p>Para confirmar seu e-mail e entrar no Lume, use o link abaixo em até 24 horas.</p><p><a href="${link}">Confirmar e-mail</a></p><p>Se o botão não abrir, copie este endereço no navegador:<br>${link}</p><p>Se você não criou uma conta no Lume, ignore esta mensagem.</p>` });
+      const result = await sendPersonalEmail({ to: user.email, ...verificationEmail({ url, changeEmail: Boolean(change) }) });
       if (result.state !== 'accepted') captureOperationalError(new Error('Verification email was not accepted.'), 'auth.email-verification.delivery', { code: result.code });
       // The current address hears about the request, so a change nobody asked for is noticed.
       if (change) {

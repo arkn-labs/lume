@@ -16,7 +16,7 @@ export type PersonalChatEnvironment = Partial<Record<
 };
 
 export type SendEmailBinding = {
-  send(message: { from: string; to: string; subject: string; text: string; html: string }): Promise<{ messageId?: string }>;
+  send(message: { from: { email: string; name: string }; to: string; subject: string; text: string; html: string }): Promise<{ messageId?: string }>;
 };
 
 const environment = new AsyncLocalStorage<PersonalChatEnvironment>();

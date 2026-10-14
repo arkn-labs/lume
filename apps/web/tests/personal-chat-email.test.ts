@@ -34,6 +34,7 @@ test('external text is delivered once with an escaped body, authenticated claim 
     assert.equal(url.href, `https://api.cloudflare.com/client/v4/accounts/${env.CLOUDFLARE_ACCOUNT_ID}/email/sending/send`);
     assert.equal(init.redirect, 'manual');
     const payload = JSON.parse(String(init.body));
+    assert.deepEqual(payload.from, { address: env.TISES_MESSAGES_FROM, name: 'Lume' });
     assert.equal(payload.to, input.to);
     assert.ok(payload.text.includes(`https://tises.test/messages/claim/${f.token}`));
     assert.ok(payload.text.includes('Respostas por e-mail não entram na conversa.'));
@@ -112,7 +113,7 @@ test('the web Worker sends through its send_email binding, with only the sender 
   const message = { to: 'ana@example.test', subject: 'Confirme seu e-mail no Lume', text: 'texto', html: '<p>texto</p>' };
   const accepted = await withPersonalChatEnvironment({ EMAIL: binding, TISES_MESSAGES_FROM: 'nao-responda@notify.lume.software' }, () => sendPersonalEmail(message));
   assert.deepEqual(accepted, { state: 'accepted', providerRef: 'msg-1' });
-  assert.deepEqual(sent, [{ from: 'nao-responda@notify.lume.software', ...message }]);
+  assert.deepEqual(sent, [{ from: { email: 'nao-responda@notify.lume.software', name: 'Lume' }, ...message }]);
 
   const throttled = { send: async () => { throw Object.assign(new Error('rate'), { code: 'E_RATE_LIMIT_EXCEEDED' }); } };
   assert.deepEqual(await withPersonalChatEnvironment({ EMAIL: throttled, TISES_MESSAGES_FROM: 'nao-responda@notify.lume.software' }, () => sendPersonalEmail(message)),
