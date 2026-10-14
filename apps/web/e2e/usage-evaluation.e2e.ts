@@ -19,6 +19,7 @@ for (const width of [390, 1440]) {
     await signInWithSession(fixtures, api);
     try {
       if (width < 768) {
+        await screen.getByRole('button', 'Recolher o Lume', { exact: true }).tap();
         await screen.getByRole('button', /^Mais opções(?:,|$)/).tap();
         await screen.getByRole('button', 'Enviar feedback', { exact: true }).tap();
       } else {
@@ -27,7 +28,8 @@ for (const width of [390, 1440]) {
       }
       await screen.getByRole('button', 'Avaliar o Lume', { exact: true }).tap();
       await expect(screen.getByRole('heading', 'Avaliar o Lume')).toBeVisible();
-      await expect(screen.getByText('Prefiro minutas objetivas, com parágrafos curtos.', { exact: true })).toBeVisible();
+      await expect(browser.locator(`[data-evaluation-id="${examples[0].id}"] p.whitespace-pre-wrap`))
+        .toHaveText('Prefiro minutas objetivas, com parágrafos curtos.');
       expect(await browser.evaluate(overflowsHorizontally)).toBe(false);
       await screen.getByRole('button', 'Preferência duradoura', { exact: true }).tap();
       await expect(screen.getByText('Memória · Conferido', { exact: true })).toBeVisible();
