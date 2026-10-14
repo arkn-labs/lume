@@ -1,0 +1,42 @@
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+import { expect } from 'e2e';
+import { describe } from '@e2e-dev/web';
+import { test, overflowsHorizontally } from './support/fixtures';
+import { ApiSession, uniqueAccount } from './support/accounts';
+import { signInWithSession } from './support/sign-in';
+
+async function administrator(baseUrl: string) {
+  const account = uniqueAccount('Uso admin');
+  const api = await new ApiSession(baseUrl).signIn(account);
+  await promisify(execFile)(process.execPath, ['--import', 'tsx', 'scripts/platform-admin.ts', 'grant', '--email', account.email], { windowsHide: true });
+  return { api, account };
+}
+
+describe('uso da plataforma', () => {
+for (const width of [1280, 390]) {
+  test(`mostra consumo, recursos e falhas por cliente e período em ${width}px`, async ({ app, browser, screen }) => {
+    const { api, account } = await administrator(app.baseUrl!);
+    await browser.setViewport({ width, height: 844 });
+    await signInWithSession({ app, browser, screen }, api);
+    await app.open('/app/admin/usage');
+    await expect(screen.getByRole('link', 'Uso', { exact: true })).toHaveAttribute('aria-current', 'page');
+    for (const heading of ['Consumo por pessoa', 'Recursos mais usados', 'Tarefas de IA', 'Ferramentas do Lume', 'Falhas por origem', 'Falhas recentes']) {
+      await expect(screen.getByRole('heading', heading)).toBeVisible();
+    }
+    await screen.getByRole('button', 'Período: últimos 30 dias').focus();
+    await browser.keyboard.press('Enter');
+    await screen.getByRole('menuitem', 'Últimos 7 dias').tap();
+    await expect(browser).toHaveURL('/app/admin/usage?days=7');
+    await screen.getByRole('button', 'Cliente: Todos').tap();
+    await screen.getByRole('menuitem', account.officeName).tap();
+    await expect(screen.getByRole('button', `Cliente: ${account.officeName}`)).toBeVisible();
+    // A new office has used nothing yet: every block says so instead of showing zeros.
+    await expect(screen.getByText('Nenhuma chamada de IA no período.').first()).toBeVisible();
+    await expect(screen.getByText('Nenhum recurso usado no período.')).toBeVisible();
+    await expect(screen.getByText('Nenhuma falha registrada no período.').first()).toBeVisible();
+    expect(await browser.evaluate(overflowsHorizontally)).toBe(false);
+    await app.screenshot(`admin-usage-${width}`);
+  });
+}
+});

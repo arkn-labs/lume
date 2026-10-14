@@ -37,6 +37,7 @@ export const adminSections = [
   { slug: "feedback", label: "Feedback" },
   { slug: "clients", label: "Clientes" },
   { slug: "finance", label: "Financeiro" },
+  { slug: "usage", label: "Uso" },
   { slug: "ai", label: "IA" },
   { slug: "traces", label: "Execuções" },
   { slug: "credentials", label: "Credenciais" },
