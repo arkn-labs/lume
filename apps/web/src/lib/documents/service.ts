@@ -6,6 +6,8 @@ import { assertCapabilityAllowed, assertSourcesAdmitted, assertWorkspaceSession,
 import { canonicalInput, createApprovalProposal, type ApprovalRow } from '@/lib/application/approvals-service';
 import { artifactPolicy, assertPolicyAccess, combinePolicy, parsePolicy, privateGenerationPolicy, type ContentPolicy } from '@/lib/content-policy';
 import { CapabilityError } from '@/lib/capabilities/errors';
+import { chronologyChanges } from '@/lib/usage-evaluation/chronology';
+import { captureUsageExamples, recordUsageExample } from '@/lib/usage-evaluation/record';
 
 type ArtifactWrite = { id: string; title: string; content: string; version: number; snapshot?: boolean; restoreVersion?: number;
   approval?: { id?: string; name: 'k5_artifacts_edit' | 'k5_artifacts_update'; input: Record<string, unknown> } };
@@ -114,7 +116,9 @@ export async function updatePrivateDocument(context: WorkspaceContext, input: Ar
       await tx.prepare('UPDATE capability_approval SET content_policy=?::jsonb WHERE id=?').run(JSON.stringify(policy), proposal.id);
       return { proposalId: proposal.id };
     }
-    const snapshot = input.snapshot ?? true;
+    const changes = current.kind === 'chronology' && !context.invocation && !input.restoreVersion
+      ? chronologyChanges(current.content, input.content).slice(0, 20) : [];
+    const snapshot = changes.length > 0 || (input.snapshot ?? true);
     if (snapshot) await preserveUnsampledVersion(tx, current, base, context.userId);
     await tx.prepare(`INSERT INTO ai_artifact_version(artifact_id,version,title,content,user_id,content_policy)
       SELECT ?,?,?,?,?,?::jsonb WHERE ?::boolean OR NOT EXISTS(SELECT 1 FROM ai_artifact_version WHERE artifact_id=? AND created_at>CURRENT_TIMESTAMP-INTERVAL '5 minutes')`)
@@ -124,6 +128,12 @@ export async function updatePrivateDocument(context: WorkspaceContext, input: Ar
     await tx.prepare("UPDATE ai_artifact SET title=?,content=?,version=version+1,status='needs_review',content_policy=?::jsonb,updated_at=CURRENT_TIMESTAMP WHERE id=? AND version=?")
       .run(input.title, input.content, JSON.stringify(policy), current.id, current.version);
     await tx.prepare('INSERT INTO ai_artifact_policy(artifact_id,version,content_policy) VALUES(?,?,?::jsonb)').run(current.id, current.version + 1, JSON.stringify(policy));
+    if (changes.length) await captureUsageExamples(tx, async () => {
+      const run = current.run_id ? await tx.prepare('SELECT model_id FROM ai_run WHERE id=?').get<{ model_id: string | null }>(current.run_id) : null;
+      for (const change of changes) await recordUsageExample(tx, context, {
+        kind: 'chronology', artifactId: current.id, beforeVersion: current.version, afterVersion: current.version + 1, quoteDigest: change.quoteDigest,
+      }, change.input, run?.model_id ?? null);
+    });
     const result = { ...current, title: input.title, content: input.content, version: current.version + 1, status: 'needs_review' };
     if (approval) await tx.prepare("UPDATE capability_approval SET status='consumed',consumed_at=CURRENT_TIMESTAMP,content_result=?::jsonb WHERE id=?")
       .run(JSON.stringify(result), approval.id);

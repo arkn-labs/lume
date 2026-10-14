@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from './ui/dial
 import { Label } from './ui/label';
 import { Textarea } from './ui/textarea';
 import { cn } from '@/lib/utils';
+import { UsageEvaluationPanel } from './usage-evaluation-panel';
 import {
   authorStatusLabels, FEEDBACK_IMAGE_TYPES, MAX_FEEDBACK_IMAGE_BYTES, MAX_FEEDBACK_MESSAGE, moduleForPath, reportKindLabels, reportKinds,
   reportModuleLabels, reportModules, type AuthorTicket, type ReportKind, type TicketModule,
@@ -19,7 +20,7 @@ const kindChoices: Record<ReportKind, { Icon: typeof Bug; label: string; questio
   suggestion: { Icon: Lightbulb, label: 'Tenho uma ideia', question: 'O que você gostaria de fazer, e como isso ajudaria?', action: 'Enviar ideia' },
   question: { Icon: CircleHelp, label: 'Não entendi algo', question: 'O que você tentou entender, e onde ficou confuso?', action: 'Enviar dúvida' },
 };
-type View = 'form' | 'history';
+type View = 'form' | 'history' | 'evaluation';
 
 /** The bug icon beside Instalar; it only asks the shell to open the one feedback dialog. */
 export const FeedbackTrigger = forwardRef<HTMLButtonElement, { onOpen: (opener: HTMLElement) => void; className?: string }>(function FeedbackTrigger({ onOpen, className }, ref) {
@@ -176,8 +177,14 @@ export function FeedbackDialog({ open, onOpenChange, initialView = 'form', pathn
               {busy ? <><LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" />Enviando…</> : kindChoices[kind].action}
             </Button>
             <Button type="button" variant="ghost" size="lg" className="mx-auto md:h-9" onClick={showHistory}>Ver seus relatos</Button>
+            <Button type="button" variant="ghost" size="lg" className="mx-auto md:h-9" onClick={() => setView('evaluation')}>Avaliar o Lume</Button>
           </div>
         </form>}
+      </> : view === 'evaluation' ? <>
+        <div className="flex items-center gap-2 pr-8"><Button type="button" variant="ghost" size="icon" aria-label="Voltar ao novo relato" onClick={() => setView('form')} className="-ml-2"><ArrowLeft className="size-4" /></Button>
+          <DialogTitle className="font-sans text-base font-medium">Avaliar o Lume</DialogTitle>
+          <DialogDescription className="sr-only">Conferências privadas de exemplos do seu uso no escritório.</DialogDescription></div>
+        <UsageEvaluationPanel />
       </> : <>
         <div className="flex items-center gap-2 pr-8">
           <Button type="button" variant="ghost" size="icon" aria-label="Voltar ao novo relato" onClick={() => setView('form')} className="-ml-2"><ArrowLeft className="size-4" /></Button>
