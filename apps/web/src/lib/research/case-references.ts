@@ -12,6 +12,8 @@ import { assertResearchCaseAccess } from './case-profile';
 import { materialSnapshot, requireMaterialSnapshot, type MaterialSnapshot } from './case-material';
 import { getResearchCaseAssessment } from './case-assessment';
 import type { ResearchCaseAssessment } from './case-assessment-contracts';
+import { captureUsageExamples, recordUsageExample } from '@/lib/usage-evaluation/record';
+import { rankingInput } from '@/lib/usage-evaluation/sources';
 
 export const researchReferencePurpose = z.enum(['foundation', 'counterpoint', 'context']);
 export const addResearchCaseReferenceInput = z.object({
@@ -114,6 +116,12 @@ export async function addResearchCaseReference(context: WorkspaceContext, raw: A
   const row = (await tx.prepare(`SELECT * FROM research_case_reference WHERE office_id=? AND case_id=? AND material_version_id=? AND deleted_at IS NULL`)
     .get<ReferenceRow>(context.officeId, input.caseId, input.materialVersionId))!;
   const result = await referenceView(context, row, tx);
+  if (!context.invocation && row.id === id) await captureUsageExamples(tx, async () => {
+    const saved = await tx.prepare('SELECT input_snapshot,model FROM research_case_assessment WHERE id=? AND office_id=?')
+      .get<{ input_snapshot: unknown; model: string | null }>(row.assessment_id, context.officeId);
+    const value = saved && rankingInput(saved.input_snapshot);
+    if (value && saved && row.assessment_id) await recordUsageExample(tx, context, { kind: 'ranking', referenceId: row.id, assessmentId: row.assessment_id }, value.input, saved.model);
+  });
   if (prepared) await consumeResearchChange(prepared.approval,result,tx);
   return result;
   });

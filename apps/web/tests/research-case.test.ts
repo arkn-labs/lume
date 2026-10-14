@@ -14,6 +14,7 @@ import { citationCandidates } from '../src/lib/ai-policy';
 import { runCapability } from '../src/lib/agent-tools';
 import { contextForCase } from '../src/lib/collaboration/access';
 import { createVaultFolder } from '../src/lib/vault';
+import { exportUsageDataset, listUsageExamples, reviewUsageExample } from '../src/lib/usage-evaluation/service';
 
 test('trecho de jurisprudência selecionado pode ser citado sem palavra-chave no texto', () => {
   const text = 'Os cuidados cotidianos da avó asseguraram estabilidade à criança.';
@@ -102,6 +103,35 @@ async function enableResearch(f: Awaited<ReturnType<typeof fixture>>) {
   await saveConnection(f.context.userId, connectionSettings.parse({ apiKey: 'synthetic-key-not-secret', enabled: true,
     research: 'enabled', version: (await connectionView()).version }));
 }
+
+test('a manually selected judgment stays a pending private example until reviewed and obeys source revocation', async () => {
+  const owner = await fixture(), outsider = await fixture(), material = await publicMaterial();
+  await saveResearchCaseProfile(owner.context, profileInput(owner));
+  await enableResearch(owner);
+  const queued = await assessResearchCaseMaterial(owner.context, { caseId: owner.caseId, materialVersionId: material.versionId });
+  await processNextResearchAssessment({ send: sendOpposes });
+  const reference = await addResearchCaseReference(owner.context, { caseId: owner.caseId, materialVersionId: material.versionId,
+    purpose: 'counterpoint', assessmentId: queued.id });
+  const [example] = await listUsageExamples(owner.context);
+  assert.ok(example);
+  assert.equal(example.kind, 'ranking');
+  if (example.kind !== 'ranking') throw new Error('Expected a ranking example');
+  assert.equal(example.input.question, profileInput(owner).legalQuestion);
+  assert.equal(example.input.excerpt, material.text);
+  assert.equal(example.review.kind, 'pending');
+  assert.deepEqual(await listUsageExamples(outsider.context), []);
+  assert.equal((await exportUsageDataset(owner.context)).examples.length, 0, 'selecting a judgment is not a relevance label');
+  await reviewUsageExample(owner.context, { id: example.id, kind: 'ranking', inputDigest: example.inputDigest, version: 0, label: 'irrelevant' });
+  const exported = await exportUsageDataset(owner.context);
+  assert.equal(exported.examples[0].expected, 'irrelevant', 'a counterpoint can still be judged irrelevant by its owner');
+  assert.deepEqual(exported.examples[0].source, { kind: 'ranking', referenceId: reference.id, assessmentId: queued.id });
+  await testDb.prepare('UPDATE judicial_source_installation SET enabled=0 WHERE id=?').run(material.installationId);
+  assert.deepEqual(await listUsageExamples(owner.context), []);
+  assert.equal((await exportUsageDataset(owner.context)).examples.length, 0);
+  await testDb.prepare('UPDATE judicial_source_installation SET enabled=1 WHERE id=?').run(material.installationId);
+  await removeResearchCaseReference(owner.context, reference.id, reference.version);
+  assert.equal((await exportUsageDataset(owner.context)).examples.length, 0);
+});
 
 test('profile versions, per-fact evidence and office isolation', async () => {
   const a = (await fixture()), b = (await fixture());

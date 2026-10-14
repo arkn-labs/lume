@@ -3,7 +3,7 @@ import { Memory } from '@mastra/memory';
 import { PostgresStore } from '@mastra/pg';
 import type { Pool } from 'pg';
 import { z } from 'zod';
-import { authStore, database } from './database';
+import { authStore, database, withTransaction } from './database';
 import type { Owner } from './ai-store';
 import { forgetHoncho, forgetHonchoConversation, honchoCard } from './honcho-memory';
 
@@ -109,7 +109,11 @@ export async function describeMemory(owner: Owner) {
 
 /** Forgetting reaches both memories: the working memory row and the Honcho generation. */
 export async function clearMemory(owner: Owner) {
-  const result = await database.prepare('DELETE FROM mastra_resources WHERE id=?').run(memoryResource(owner));
+  const result = await withTransaction(async tx => {
+    const removed = await tx.prepare('DELETE FROM mastra_resources WHERE id=?').run(memoryResource(owner));
+    await tx.prepare("DELETE FROM usage_evaluation_example WHERE office_id=? AND user_id=? AND kind='memory'").run(owner.officeId, owner.userId);
+    return removed;
+  });
   await forgetHoncho(owner);
   return { cleared: result.changes > 0 };
 }

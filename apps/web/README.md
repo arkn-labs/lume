@@ -298,6 +298,26 @@ aplicativo continua exigindo salvar antes: rascunhos privados não são gravados
   recursos diferentes. Nenhuma fonte contata um tribunal antes de ser habilitada por um
   operador; veja [a nota de implementação](../../docs/infra-judicial-implementacao.md).
 
+## Exemplos privados de avaliação
+
+Em **Enviar feedback → Avaliar o Lume**, a pessoa confere candidatos coletados no uso normal:
+pedidos de conversas concluídas, correções de datas no editor de cronologias e julgados que ela
+adicionou manualmente a um caso. Uma edição ou seleção é uma pista; só a conferência explícita
+entra no JSON de exemplos aprovados. Conferir uma preferência não altera a memória da conversa.
+
+Os exemplos pertencem à pessoa e ao escritório atual. A coleta guarda referências, versões e
+hashes, sem copiar o texto original. A lista, a conferência e a exportação revalidam a sessão e o
+acesso às fontes; mensagens alteradas e fontes removidas ou inacessíveis deixam de aparecer.
+Excluir o documento ou a conversa remove seus exemplos. Esquecer a memória também apaga os
+exemplos de memória. Falhas da coleta não desfazem uma edição, seleção ou resposta concluída.
+
+A fila conserva até 250 candidatos sem conferência por tipo e mostra até 150 exemplos, priorizando
+os pendentes. O arquivo exportado contém apenas as conferências aprovadas, com as fontes e suas
+versões, o modelo solicitado, a versão das perguntas e uma divisão estável entre desenvolvimento
+e validação por conversa/documento ou entrada de pesquisa. Entradas repetidas são deduplicadas;
+respostas contraditórias ficam fora do arquivo e são contabilizadas. O conjunto é privado, e a
+exportação não envia conteúdo a provedores nem inicia treinamento automático.
+
 ## Pesquisa de jurisprudência
 
 `/app/research` consulta o acervo por tema, identificador exato ou peça salva no Cofre/editor. A

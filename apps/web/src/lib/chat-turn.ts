@@ -42,6 +42,7 @@ import { artifactProvenance, documentDependencies, mergeDependencies, readProven
 import { getPage } from '@/lib/case-pages/service';
 import { agentMemory, memoryInstructions, memoryResource, readMemory } from '@/lib/agent-memory';
 import { drainHonchoOutbox, honchoContext, queueMemoryChange } from '@/lib/honcho-memory';
+import { recordMemoryExample } from '@/lib/usage-evaluation/record';
 import { injectionDetector, isWithheld, UntrustedToolResultGuard } from '@/lib/agent-guard';
 import { webSearchFor, type WebPage } from '@/lib/agent-web-search';
 import { resolveTaskModel } from '@/lib/ai-connections';
@@ -120,6 +121,7 @@ export async function runChatTurn(turn: ChatTurn, writer: UIMessageStreamWriter,
   const owner = { officeId: workspace.officeId, userId: workspace.userId };
   const signal = AbortSignal.any([stop, AbortSignal.timeout(Math.max(0, lease.expiresAt - TURN_ABORT_MARGIN_MS - Date.now()))]);
   let released = false;
+  let memoryBefore = '';
   try {
     const consultedLinks = new Set<string>();
     const untrustedContent = { seen: false };
@@ -190,6 +192,7 @@ export async function runChatTurn(turn: ChatTurn, writer: UIMessageStreamWriter,
     const focusProvenance = focusedId ? await artifactProvenance(context, focusedId) : { complete: true, dependencies: [] };
     await sourceAccess(context.userId, focusProvenance.dependencies);
     const memory = await readMemory(owner);
+    memoryBefore = memory.memory;
     await recordProvenance(context, 'conversation', id, {
       complete: (previousProvenance?.complete ?? (messages.length === 1 && messages[0].role === 'user'))
         && focusProvenance.complete && !knowledge && !learned && !memory.memory && !writingRules
@@ -507,8 +510,16 @@ export async function runChatTurn(turn: ChatTurn, writer: UIMessageStreamWriter,
           ...confirmations.map(item => ({ type: 'data-approval' as const, id: item.approvalId, data: item })),
           ...(citations ? [{ type: 'data-citations' as const, id: `${messageId}-citations`, data: citations }] : []),
         ];
-        if (!await releaseTurn(owner, id, lease, [...messages, { id: messageId, role: 'assistant', metadata: { contentPolicy: await privateGenerationPolicy(context) }, parts }])) trace.event('fenced', null, {});
+        const saved = await releaseTurn(owner, id, lease, [...messages, { id: messageId, role: 'assistant', metadata: { contentPolicy: await privateGenerationPolicy(context) }, parts }]);
+        if (!saved) trace.event('fenced', null, {});
         released = true;
+        const userMessage = messages.findLast(message => message.role === 'user');
+        if (saved && userMessage && failure === undefined && !signal.aborted) {
+          try { await recordMemoryExample(context, { conversationId: id, messageId: userMessage.id,
+            text: userMessage.parts.flatMap(part => part.type === 'text' ? [part.text] : []).join('\n').trim(),
+            changed: memoryBefore !== (await readMemory(owner)).memory, requestedModel: config.modelId }); }
+          catch (error) { captureOperationalError(error, 'usage-evaluation.memory'); }
+        }
         await trace.close(status, usage, failure, failure === undefined ? undefined : errorClass(failure));
       }
       writer.write({ type: 'text-end', id: partId });
