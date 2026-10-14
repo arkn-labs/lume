@@ -182,7 +182,7 @@ for (const operation of ['save', 'versions', 'restore', 'export', 'read'] as con
     await expect(screen.getByText('Este recurso não está mais disponível. Abra outro destino no canvas.')).toBeVisible({ timeout: operation === 'export' ? 60_000 : 10_000 });
     await expect(editor).toHaveCount(0);
     await expect(browser.locator(`nav[aria-label="Abas do canvas"] a[title="Casos: ${fixture.document.title}"]`)).toHaveCount(0);
-    await expect(screen.getByLabel('Contexto da próxima mensagem')).toHaveText('Carregando contexto do canvas…');
+    await expect(screen.getByLabel('Contexto da próxima mensagem')).toHaveText('Carregando contexto…');
     expect(await browser.evaluate(overflowsHorizontally)).toBe(false);
     await app.screenshot(`acesso-removido-${operation}`);
     await openModules({ screen, browser });
