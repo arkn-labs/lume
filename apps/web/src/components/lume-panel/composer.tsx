@@ -1,16 +1,23 @@
 "use client";
 
-import { useRef, useState, useSyncExternalStore, type ComponentType, type SVGProps } from "react";
-import { AuiIf, ComposerPrimitive, useAui } from "@assistant-ui/react";
-import { ArrowUp, Camera, FileText, Image as ImageIcon, LoaderCircle, Mic, Plus, Square, Trash2 } from "lucide-react";
+import { useMemo, useRef, useState, useSyncExternalStore, type ComponentType, type SVGProps } from "react";
+import { AuiIf, ComposerPrimitive, useAui, useAuiState } from "@assistant-ui/react";
+import { ArrowUp, AtSign, Camera, FileText, Image as ImageIcon, LoaderCircle, Mic, Plus, Square, Trash2 } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { ConversationCredits } from "./conversation-credits";
 import { ChatCamera } from "@/components/chat-camera";
 import { ChatAttachmentView } from "@/components/chat-attachment";
+import { ChatMentionView, MentionMenu, useMentionSearch } from "./chat-mention-view";
 import { useVoiceRecorder, VoiceLevel } from "@/components/voice-recorder";
 import { DOCUMENT_ACCEPT, IMAGE_ACCEPT, type Modalities } from "@/lib/ai-modalities";
 import type { ChatAttachment } from "@/lib/chat-attachment-contract";
+import {
+  applyMentionSelection,
+  findActiveMention,
+  mentionKey,
+  type ChatMention,
+} from "@/lib/chat-mention-contract";
 import { cn } from "@/lib/utils";
 
 export type ComposerToolsProps = {
@@ -22,6 +29,10 @@ export type ComposerToolsProps = {
   onError: (message: string) => void;
   pendingFiles: ChatAttachment[];
   onRemoveFile: (id: string) => void;
+  pendingMentions: ChatMention[];
+  onAddMention: (mention: ChatMention) => void;
+  onRemoveMention: (key: string) => void;
+  activeCaseId: string | null;
   contextReady: boolean;
   contextLabel: string;
   runningTarget: string | null;
@@ -111,6 +122,72 @@ function ContextChip({ chip }: { chip: ComposerChip }) {
  */
 export function Composer({ tools, chip }: { tools: ComposerToolsProps; chip?: ComposerChip | null }) {
   const aui = useAui();
+  const composerText = useAuiState((state) => state.composer.text);
+  const inputRef = useRef<HTMLTextAreaElement | null>(null);
+  const [caretPos, setCaretPos] = useState<number | null>(null);
+  const [dismissedAt, setDismissedAt] = useState<number | null>(null);
+  const [highlightedIndex, setHighlightedIndex] = useState(0);
+
+  const effectiveCaret = caretPos !== null && caretPos <= composerText.length ? caretPos : composerText.length;
+  const activeDismissedAt = dismissedAt !== null && composerText[dismissedAt] === "@" ? dismissedAt : null;
+  const selectedLabels = useMemo(() => tools.pendingMentions.map((item) => item.label), [tools.pendingMentions]);
+  const activeMention = useMemo(
+    () => findActiveMention(composerText, effectiveCaret, selectedLabels, activeDismissedAt),
+    [composerText, effectiveCaret, selectedLabels, activeDismissedAt],
+  );
+  const mentionSearch = useMentionSearch({
+    open: Boolean(activeMention),
+    query: activeMention?.query ?? "",
+    caseId: tools.activeCaseId,
+  });
+  const safeHighlightIndex =
+    mentionSearch.items.length > 0 ? Math.min(highlightedIndex, mentionSearch.items.length - 1) : 0;
+
+  function selectMention(item: ChatMention) {
+    if (!activeMention) return;
+    const next = applyMentionSelection(composerText, activeMention, item.label);
+    tools.onAddMention(item);
+    aui.composer().setText(next.text);
+    setCaretPos(next.caret);
+    setDismissedAt(null);
+    setHighlightedIndex(0);
+    window.requestAnimationFrame(() => {
+      const input = inputRef.current;
+      if (input) {
+        input.focus();
+        input.setSelectionRange(next.caret, next.caret);
+      }
+    });
+  }
+
+  function triggerMentionButton() {
+    const current = aui.composer().getState().text;
+    const input = inputRef.current;
+    const pos = input?.selectionStart ?? current.length;
+    const before = current.slice(0, pos);
+    const after = current.slice(pos);
+    if (before.endsWith("@")) {
+      setDismissedAt(null);
+      setCaretPos(pos);
+      setHighlightedIndex(0);
+      input?.focus();
+      return;
+    }
+    const prefix = before.length > 0 && !/\s$/.test(before) ? `${before} @` : `${before}@`;
+    const nextText = `${prefix}${after}`;
+    const nextCaret = prefix.length;
+    setDismissedAt(null);
+    setHighlightedIndex(0);
+    aui.composer().setText(nextText);
+    setCaretPos(nextCaret);
+    window.requestAnimationFrame(() => {
+      if (inputRef.current) {
+        inputRef.current.focus();
+        inputRef.current.setSelectionRange(nextCaret, nextCaret);
+      }
+    });
+  }
+
   const voice = useVoiceRecorder({
     onError: tools.onError,
     conversationId: tools.conversationId,
@@ -126,16 +203,105 @@ export function Composer({ tools, chip }: { tools: ComposerToolsProps; chip?: Co
   // A phone gives the conversation the height: the composer starts at one line there.
   const phone = useSyncExternalStore(subscribePhone, () => window.matchMedia(PHONE).matches, () => false);
   return (
-    <ComposerPrimitive.Root className="flex flex-col gap-1.5 rounded-[14px] border border-border-strong bg-card pt-2.5 pr-2.5 pb-2 pl-3.5 transition-colors focus-within:border-ring max-md:rounded-[18px]">
+    <ComposerPrimitive.Root className="relative flex flex-col gap-1.5 rounded-[14px] border border-border-strong bg-card pt-2.5 pr-2.5 pb-2 pl-3.5 transition-colors focus-within:border-ring max-md:rounded-[18px]">
+      {activeMention && (
+        <MentionMenu
+          query={activeMention.query}
+          items={mentionSearch.items}
+          loading={mentionSearch.loading}
+          error={mentionSearch.error}
+          activeIndex={safeHighlightIndex}
+          selectedMentions={tools.pendingMentions}
+          onHighlight={setHighlightedIndex}
+          onSelect={selectMention}
+          onClose={() => setDismissedAt(activeMention.start)}
+        />
+      )}
+      {tools.pendingMentions.length > 0 && (
+        <div className="flex flex-wrap gap-1.5 pt-0.5" aria-label="Menções da próxima mensagem">
+          {tools.pendingMentions.map((item) => (
+            <ChatMentionView
+              key={mentionKey(item)}
+              data={item}
+              onRemove={() => tools.onRemoveMention(mentionKey(item))}
+            />
+          ))}
+        </div>
+      )}
       {tools.pendingFiles.length > 0 && <div className="flex flex-wrap gap-2 pt-1" aria-label="Anexos da próxima mensagem">{tools.pendingFiles.map((file) => <ChatAttachmentView key={file.id} data={file} onRemove={() => tools.onRemoveFile(file.id)} />)}</div>}
       {tools.uploading > 0 && <p role="status" className="text-xs text-muted-foreground">{tools.uploading === 1 ? "Preparando anexo…" : `Preparando ${tools.uploading} anexos…`}</p>}
       {voice.state === "transcribing" && <p role="status" className="flex items-center gap-2 text-xs text-muted-foreground"><LoaderCircle className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" />Transcrevendo áudio…</p>}
       {tools.runningTarget && <p role="status" className="text-xs text-muted-foreground">Pedido em andamento · {tools.runningTarget}</p>}
-      <ComposerPrimitive.Input minRows={phone ? 1 : 2} maxRows={10} placeholder="Pergunte ao Lume" aria-label="Pergunte ao Lume"
-        onKeyDownCapture={event => { if (event.key === 'Enter' && !event.shiftKey && !tools.contextReady) { event.preventDefault(); event.stopPropagation(); } }}
-        className="max-h-[25dvh] w-full resize-none bg-transparent py-0.5 text-[14.5px] leading-normal text-foreground outline-none placeholder:text-subtle-foreground max-md:text-base" />
+      <ComposerPrimitive.Input
+        ref={inputRef}
+        minRows={phone ? 1 : 2}
+        maxRows={10}
+        placeholder="Pergunte ao Lume (digite @ para mencionar)"
+        aria-label="Pergunte ao Lume"
+        onChange={(event) => {
+          setCaretPos(event.currentTarget.selectionStart ?? event.currentTarget.value.length);
+          setHighlightedIndex(0);
+        }}
+        onSelect={(event) => setCaretPos(event.currentTarget.selectionStart ?? event.currentTarget.value.length)}
+        onClick={(event) => setCaretPos(event.currentTarget.selectionStart ?? event.currentTarget.value.length)}
+        onKeyUp={(event) => {
+          if (event.key === "ArrowLeft" || event.key === "ArrowRight" || event.key === "Home" || event.key === "End") {
+            setCaretPos(event.currentTarget.selectionStart ?? event.currentTarget.value.length);
+          }
+        }}
+        onKeyDownCapture={(event) => {
+          if (activeMention) {
+            if (event.key === "Escape") {
+              event.preventDefault();
+              event.stopPropagation();
+              setDismissedAt(activeMention.start);
+              return;
+            }
+            if (mentionSearch.items.length > 0) {
+              if (event.key === "ArrowDown") {
+                event.preventDefault();
+                event.stopPropagation();
+                setHighlightedIndex((index) => (index + 1) % mentionSearch.items.length);
+                return;
+              }
+              if (event.key === "ArrowUp") {
+                event.preventDefault();
+                event.stopPropagation();
+                setHighlightedIndex((index) => (index - 1 + mentionSearch.items.length) % mentionSearch.items.length);
+                return;
+              }
+              if ((event.key === "Enter" || event.key === "Tab") && !event.shiftKey) {
+                const target = mentionSearch.items[safeHighlightIndex] ?? mentionSearch.items[0];
+                if (target) {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  selectMention(target);
+                  return;
+                }
+              }
+            }
+          }
+          if (event.key === "Enter" && !event.shiftKey && !tools.contextReady) {
+            event.preventDefault();
+            event.stopPropagation();
+          }
+        }}
+        className="max-h-[25dvh] w-full resize-none bg-transparent py-0.5 text-[14.5px] leading-normal text-foreground outline-none placeholder:text-subtle-foreground max-md:text-base"
+      />
       <div className="flex items-center gap-1">
         <AttachMenu {...tools} voice={voice} />
+        {voice.state !== "recording" && (
+          <button
+            type="button"
+            onClick={triggerMentionButton}
+            disabled={voice.state !== "idle"}
+            className={control}
+            aria-label="Mencionar no contexto"
+            title="Mencionar no contexto (@)"
+          >
+            <AtSign className="size-4" aria-hidden="true" />
+          </button>
+        )}
         {voice.state === "recording" ? <VoiceLevel analyser={voice.analyser} seconds={voice.seconds} /> : <span aria-label="Contexto da próxima mensagem" className="min-w-0" title={tools.contextLabel}>{tools.contextReady && chip ? <ContextChip chip={chip} /> : <span className="text-xs text-muted-foreground">Carregando contexto do canvas…</span>}</span>}
         <span className="flex-1" />
         <ConversationCredits conversationId={tools.conversationId} />

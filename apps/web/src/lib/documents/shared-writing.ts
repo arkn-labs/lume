@@ -13,6 +13,7 @@ import { generateStructured } from '@/lib/ai-runtime';
 import { canonicalInput } from '@/lib/application/approvals-service';
 import { artifactPolicy, assertExternalDelivery, bytesDigest, assertPolicyAccess, combinePolicy, contentDigest, observeDocument, observePage, observeResearch, parsePolicy, personPolicy, requireShareEligible, type ContentSource, type SubmittedImage } from '@/lib/content-policy';
 import type { StoredMessageScope } from '@/lib/lume-workspace';
+import { observeMentionedSources } from '@/lib/chat-mentions';
 import { DOCX_MIME, docxImages } from '@/lib/docx-images';
 import type { ChatAttachmentRow } from '@/lib/chat-attachments';
 import { MAX_CHAT_ATTACHMENTS, MAX_CHAT_FILE_BYTES } from '@/lib/chat-attachment-contract';
@@ -51,6 +52,9 @@ export async function recordPersonRequest(context: WorkspaceContext, conversatio
   if (scope.selection) {
     const source = inputs.at(-1);
     if (!source || !source.content.includes(scope.selection.excerpt)) throw new CapabilityError('CONFLICT', 'Salve o documento e selecione o trecho novamente antes de pedir ao Lume.');
+  }
+  if (scope.mentions?.length) {
+    inputs.push(...await observeMentionedSources(context, scope.mentions, new Set(scope.documentIds)));
   }
   for (const attachment of attachments) {
 
@@ -123,7 +127,10 @@ export async function prepareSharedWriting(context: WorkspaceContext, operation:
   await assertCapabilityAllowed(context, operation);
   const submission = await database.prepare('SELECT * FROM content_submission WHERE id=? AND office_id=? AND user_id=? AND conversation_id=?')
     .get<Submission>(context.submissionId, ownerOffice(context), context.userId, context.conversationId);
-  if (!submission || purpose.audience === 'case' && submission.scope.caseId !== (research?.caseId ?? target.caseId) || operation === 'k5_case_pages_update' && (submission.scope.document?.kind !== 'case-page' || submission.scope.document.id !== target.pageId))
+  const targetCaseId = research?.caseId ?? target.caseId;
+  const caseAllowed = submission && (submission.scope.caseId === targetCaseId || submission.scope.mentions?.some(m => m.caseId === targetCaseId || (m.kind === 'case' && m.id === targetCaseId)));
+  const pageAllowed = submission && ((submission.scope.document?.kind === 'case-page' && submission.scope.document.id === target.pageId) || submission.scope.mentions?.some(m => m.kind === 'page' && m.id === target.pageId));
+  if (!submission || (purpose.audience === 'case' && !caseAllowed) || (operation === 'k5_case_pages_update' && !pageAllowed))
     throw new CapabilityError('FORBIDDEN', 'O destino deve ser o caso ou a página do pedido enviado.');
   if (submission.input_format !== 2) throw new CapabilityError('NOT_READY', 'Envie o pedido novamente para registrar seus textos e anexos com a versão correta.');
   if (operation === 'k5_case_pages_update') {

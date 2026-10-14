@@ -56,6 +56,11 @@ export async function chatPromptMessages(owner:Owner,conversationId:string,messa
   for(const message of recent) {
     const text=message.parts.flatMap(part=>{
       if(part.type==='text') return [part.text];
+      if(part.type==='data-mention') {
+        const data=part.data as {kind?:string;id?:string;caseId?:string|null;label?:string;detail?:string};
+        if(!data?.id||!data?.label) return [];
+        return [`[Menção @${data.label} (${data.detail ?? data.kind ?? 'item'}): id=${data.id}${data.caseId?`, caseId=${data.caseId}`:''}]`];
+      }
       if(part.type==='data-tool') {
         // The message passed its policy check above, so whoever wrote it may still see what it found.
         const data=part.data as {summary?:string;refs?:ToolReference[];scope?:string};

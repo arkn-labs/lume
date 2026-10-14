@@ -38,6 +38,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { type Modalities } from "@/lib/ai-modalities";
 import { cn } from "@/lib/utils";
 import { attachmentPart, MAX_CHAT_ATTACHMENTS, MAX_CHAT_FILE_BYTES, MAX_CHAT_IMAGE_BYTES, type ChatAttachment } from '@/lib/chat-attachment-contract';
+import { MAX_CHAT_MENTIONS, mentionKey, mentionPart, type ChatMention } from '@/lib/chat-mention-contract';
 import type { CitationItem } from "@/lib/citations/verdict";
 import { citationLabel, sourceHref, toReview } from "@/lib/citations/labels";
 import { SmartWorking } from "@/components/smart-options";
@@ -403,11 +404,12 @@ function LumeThread({ tools }: { tools: ComposerToolsProps }) {
   </ThreadPrimitive.Root>;
 }
 
-function RuntimeThread({ conversationId, identityKey, messages, onFilesSent, tools, onFinish, onError, onSend, onAccessLost }: {
+function RuntimeThread({ conversationId, identityKey, messages, onFilesSent, onMentionsSent, tools, onFinish, onError, onSend, onAccessLost }: {
   conversationId: string;
   identityKey: string;
   messages: UIMessage[];
   onFilesSent: (ids: string[]) => void;
+  onMentionsSent: (keys: string[]) => void;
   tools: ComposerToolsProps;
   onFinish: () => void;
   onError: (message: string) => void;
@@ -479,18 +481,26 @@ function RuntimeThread({ conversationId, identityKey, messages, onFilesSent, too
   }), [decisions, setChatMessages, conversationId, identityKey]);
   const sendMessage: typeof chat.sendMessage = (message, options) => {
     // Copy before the SDK awaits anything. The stable transport only serializes this copy.
-    let scope: MessageScope;
-    try { scope = controller.takeScope(); }
+    let baseScope: MessageScope;
+    try { baseScope = controller.takeScope(); }
     catch (cause) { onError(chatErrorMessage(cause)); return Promise.resolve(); }
+    const scope: MessageScope = tools.pendingMentions.length
+      ? { ...baseScope, mentions: tools.pendingMentions }
+      : baseScope;
     onSend(controller.getSnapshot().navigation);
     setRunTarget(controller.getSnapshot().resource?.title ?? tools.contextLabel);
     setRunHref(scope.canvasHref);
     setActivityHref(undefined);
     const requestOptions = { ...options, body: { ...options?.body, sharedProposalId: selectedProposalRef.current, frozenScope: scope, canvas: { subject: resourceSubject(controller.getSnapshot().resource), tabs: controller.getSnapshot().tabs.filter(resource => isCanvasHref(resource.href)).slice(0, 16).map(resource => ({ href: resource.href, title: resource.title })) } } };
-    if (message && tools.pendingFiles.length) {
+    if (message && (tools.pendingFiles.length || tools.pendingMentions.length)) {
       const parts = 'parts' in message && message.parts ? message.parts : 'text' in message ? [{ type: 'text' as const, text: message.text ?? '' }] : [];
-      const sending = chat.sendMessage({ id: 'id' in message ? message.id : undefined, role: 'user', parts: [...parts, ...tools.pendingFiles.map(attachmentPart)] }, requestOptions);
-      onFilesSent(tools.pendingFiles.map(file => file.id));
+      const sending = chat.sendMessage({
+        id: 'id' in message ? message.id : undefined,
+        role: 'user',
+        parts: [...parts, ...tools.pendingFiles.map(attachmentPart), ...tools.pendingMentions.map(mentionPart)],
+      }, requestOptions);
+      if (tools.pendingFiles.length) onFilesSent(tools.pendingFiles.map(file => file.id));
+      if (tools.pendingMentions.length) onMentionsSent(tools.pendingMentions.map(mentionKey));
       return sending;
     }
     return chat.sendMessage(message, requestOptions);
@@ -556,6 +566,7 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
   const listOpen = useSyncExternalStore(subscribeListOpen, readListOpen, serverListOpen);
   const [uploading, setUploading] = useState(0);
   const [draftFiles, setDraftFiles] = useState<Record<string, ChatAttachment[]>>({});
+  const [draftMentions, setDraftMentions] = useState<Record<string, ChatMention[]>>({});
   const sendNavigation = useRef<{ conversationId: string; navigation: number } | undefined>(undefined);
   const intentId = useRef<string | null>(null);
   const [handledIntent, setHandledIntent] = useState(0);
@@ -570,8 +581,8 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
   const loseAccess = useCallback(() => {
     clearIdentityChatCache(identityKey);
     window.dispatchEvent(new Event('lume:session-ended'));
-    setMessages([]); setSelectedId(null); setConversations([]); setDraftFiles({});
-  }, [identityKey, setDraftFiles]);
+    setMessages([]); setSelectedId(null); setConversations([]); setDraftFiles({}); setDraftMentions({});
+  }, [identityKey, setDraftFiles, setDraftMentions]);
   const handledCalls = useRef(new Set<string>());
   const historyToggle = useRef<HTMLButtonElement>(null);
   function toggleList() {
@@ -717,6 +728,29 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
 
   const selectedCount = new Set([...context.documentIds, ...(workspace.resource?.kind === 'file' ? [workspace.resource.documentId] : [])]).size + context.researchReferenceIds.length;
 
+  const pendingMentions = selectedId ? draftMentions[selectedId] ?? [] : [];
+  function addDraftMention(mention: ChatMention) {
+    if (!selectedId) return;
+    setError("");
+    setDraftMentions((current) => {
+      const existing = current[selectedId] ?? [];
+      const key = mentionKey(mention);
+      if (existing.some((item) => mentionKey(item) === key)) return current;
+      if (existing.length >= MAX_CHAT_MENTIONS) {
+        setError(`Mencione até ${MAX_CHAT_MENTIONS} itens por mensagem.`);
+        return current;
+      }
+      return { ...current, [selectedId]: [...existing, mention] };
+    });
+  }
+  function removeDraftMention(key: string) {
+    if (!selectedId) return;
+    setDraftMentions((current) => ({
+      ...current,
+      [selectedId]: (current[selectedId] ?? []).filter((item) => mentionKey(item) !== key),
+    }));
+  }
+
   const composerTools: ComposerToolsProps = {
     conversationId: selectedId ?? null,
     modalities,
@@ -725,8 +759,12 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
     onError: setError,
     pendingFiles:selectedId?draftFiles[selectedId]??[]:[],
     onRemoveFile:id=>void removeDraftFile(id),
+    pendingMentions,
+    onAddMention: addDraftMention,
+    onRemoveMention: removeDraftMention,
+    activeCaseId: context.caseId,
     contextReady: workspace.resource !== null,
-    contextLabel: `${workspace.resource?.title ?? 'Carregando contexto'}${!visibleCase && context.caseId ? ` · ${context.caseLabel ?? 'Caso selecionado'}` : ''}${selectedCount ? ` · ${selectedCount} fonte${selectedCount === 1 ? '' : 's'}` : ''}`,
+    contextLabel: `${workspace.resource?.title ?? 'Carregando contexto'}${!visibleCase && context.caseId ? ` · ${context.caseLabel ?? 'Caso selecionado'}` : ''}${selectedCount ? ` · ${selectedCount} fonte${selectedCount === 1 ? '' : 's'}` : ''}${pendingMentions.length ? ` · ${pendingMentions.length} ${pendingMentions.length === 1 ? 'menção' : 'menções'}` : ''}`,
     runningTarget: null,
   };
 
@@ -790,6 +828,7 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
                 messages={visibleMessages}
                 identityKey={identityKey}
                 onFilesSent={ids=>setDraftFiles(current=>({...current,[selectedId]:(current[selectedId]??[]).filter(file=>!ids.includes(file.id))}))}
+                onMentionsSent={keys=>setDraftMentions(current=>({...current,[selectedId]:(current[selectedId]??[]).filter(item=>!keys.includes(mentionKey(item)))}))}
                 tools={composerTools}
                 onFinish={() => {
                   window.dispatchEvent(new Event('lume:credits-changed'));
