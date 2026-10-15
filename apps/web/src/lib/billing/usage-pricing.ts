@@ -63,9 +63,13 @@ export function usageCostUsd(price: ModelPrice, calls: CallUsage[], webSearchCal
   return usd;
 }
 
-/** Micro-USD for a dollar cost, rounded up so a call is never counted below what it cost. */
+/**
+ * Micro-USD for a dollar cost, rounded up so a call is never counted below what it cost. The
+ * product is first rounded to a millionth of a micro-USD: 0,41 × 1.000.000 is 410000.00000000006
+ * in floating point, and must count 410.000, not 410.001.
+ */
 export function microForUsd(usd: number): number {
-  return usd > 0 ? Math.ceil(usd * MICRO) : 0;
+  return usd > 0 ? Math.ceil(Math.round(usd * MICRO * MICRO) / MICRO) : 0;
 }
 
 /** Dollars for platform administrators, the only people who see what usage costs. */

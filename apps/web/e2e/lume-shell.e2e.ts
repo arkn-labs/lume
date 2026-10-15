@@ -8,7 +8,7 @@ import { openPlace } from './support/shell';
 async function module(screen: Screen, label: string, mobile = false) {
   if (mobile) {
     await screen.getByRole('button', 'Buscar', { exact: true }).tap();
-    await screen.getByRole('option', label, { exact: true }).tap();
+    await screen.getByRole('group', 'Módulos e conta').getByRole('option', label, { exact: true }).tap();
     return;
   }
   await screen.getByRole('button', 'Casos e módulos').tap();

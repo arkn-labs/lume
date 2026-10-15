@@ -42,7 +42,7 @@ describe('abas e controles do Lume', { session: 'admin' }, () => {
     await browser.setViewport({ width: 390, height: 844 });
 
     await screen.getByRole('button', 'Buscar', { exact: true }).tap();
-    await screen.getByRole('option', 'Cofre', { exact: true }).tap();
+    await screen.getByRole('group', 'Abas abertas').getByRole('option', 'Cofre', { exact: true }).tap();
     await screen.getByRole('button', 'Voltar ao Lume').tap();
     await expect(input).toHaveValue('Rascunho que continua aberto entre as abas');
     await expect(input).toHaveAttribute('data-tab-proof', 'mounted');
