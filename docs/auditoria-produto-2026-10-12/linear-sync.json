@@ -1,0 +1,561 @@
+{
+  "state": "verified",
+  "projectId": "P-LUM-1",
+  "projectUrl": "https://linear.app/lume-labs/project/lume-desenvolvimento-df60952546ff",
+  "model": "Escritórios pessoais, com colaboração entre associados por caso",
+  "document": {
+    "id": "4b20e79d-e8c4-4818-9e85-cf4455240b86",
+    "title": "Auditoria de produto — Lume para advogados e associados · 12/10/2026",
+    "url": "https://linear.app/lume-labs/document/auditoria-de-produto-lume-para-advogados-e-associados-12102026-fcc7c90846c2"
+  },
+  "newIssues": [
+    {
+      "key": "N01",
+      "id": "LUM-61",
+      "uuid": "3201b912-77fd-48da-9d97-6cc47d9c3acb",
+      "url": "https://linear.app/lume-labs/issue/LUM-61/validar-colaboracao-entre-2-e-15-advogados-associados-por-caso",
+      "title": "Validar colaboração entre 2 e 15 advogados associados por caso",
+      "stage": 2,
+      "state": "Backlog",
+      "priority": 2,
+      "area": "Escritório",
+      "kind": "Improvement",
+      "parent": null
+    },
+    {
+      "key": "N02",
+      "id": "LUM-62",
+      "uuid": "8455d218-f7f4-436f-992d-a7be422eb0b9",
+      "url": "https://linear.app/lume-labs/issue/LUM-62/mostrar-proximos-passos-dos-casos-proprios-e-compartilhados-no-inicio",
+      "title": "Mostrar próximos passos dos casos próprios e compartilhados no Início",
+      "stage": 3,
+      "state": "Backlog",
+      "priority": 3,
+      "area": "Escritório",
+      "kind": "Improvement",
+      "parent": null
+    },
+    {
+      "key": "N03",
+      "id": "LUM-63",
+      "uuid": "3cc5a296-2dcd-4ac7-b39e-14ec9625a64a",
+      "url": "https://linear.app/lume-labs/issue/LUM-63/permitir-busca-por-trechos-do-cofre-na-interface",
+      "title": "Permitir busca por trechos do Cofre na interface",
+      "stage": 3,
+      "state": "Backlog",
+      "priority": 3,
+      "area": "Cofre",
+      "kind": "Feature",
+      "parent": null
+    },
+    {
+      "key": "N04",
+      "id": "LUM-64",
+      "uuid": "4c95dcf7-f0ff-4067-aba0-048b8cdd1baa",
+      "url": "https://linear.app/lume-labs/issue/LUM-64/exigir-conferencia-registrada-das-citacoes-antes-de-exportar",
+      "title": "Exigir conferência registrada das citações antes de exportar",
+      "stage": 2,
+      "state": "Backlog",
+      "priority": 2,
+      "area": "Agente Lume",
+      "kind": "Improvement",
+      "parent": "LUM-17"
+    },
+    {
+      "key": "N05",
+      "id": "LUM-65",
+      "uuid": "3536a83a-3305-4960-864e-45bc00964c61",
+      "url": "https://linear.app/lume-labs/issue/LUM-65/ampliar-a-validacao-independente-dos-sete-calculos-e-seus-limites",
+      "title": "Ampliar a validação independente dos sete cálculos e seus limites",
+      "stage": 3,
+      "state": "Backlog",
+      "priority": 3,
+      "area": "Honorários e cálculos",
+      "kind": "Improvement",
+      "parent": null
+    },
+    {
+      "key": "N06",
+      "id": "LUM-66",
+      "uuid": "b5f8515a-caf9-468b-8da2-e7cf988c5b5e",
+      "url": "https://linear.app/lume-labs/issue/LUM-66/homologar-o-asaas-ou-restringir-sua-emissao-ate-a-validacao",
+      "title": "Homologar o Asaas ou restringir sua emissão até a validação",
+      "stage": 2,
+      "state": "Backlog",
+      "priority": 2,
+      "area": "Honorários e cálculos",
+      "kind": "Improvement",
+      "parent": null
+    },
+    {
+      "key": "N07",
+      "id": "LUM-67",
+      "uuid": "3de793d4-bf7f-4076-9e36-31f92ad2fcee",
+      "url": "https://linear.app/lume-labs/issue/LUM-67/atualizar-politicas-para-integracoes-posteriores-a-versao-11",
+      "title": "Atualizar políticas para integrações posteriores à versão 1.1",
+      "stage": 2,
+      "state": "Backlog",
+      "priority": 2,
+      "area": "Legal e LGPD",
+      "kind": "Improvement",
+      "parent": null
+    },
+    {
+      "key": "N08",
+      "id": "LUM-68",
+      "uuid": "34c20ca7-214b-4b95-a45d-570d8cd822e5",
+      "url": "https://linear.app/lume-labs/issue/LUM-68/homologar-o-piloto-de-whatsapp-com-envio-e-webhook-reais",
+      "title": "Homologar o piloto de WhatsApp com envio e webhook reais",
+      "stage": 3,
+      "state": "Backlog",
+      "priority": 3,
+      "area": "Escritório",
+      "kind": "Improvement",
+      "parent": null
+    },
+    {
+      "key": "N09",
+      "id": "LUM-69",
+      "uuid": "532308ad-bd1c-48cf-a5a1-f9a0baaf20bb",
+      "url": "https://linear.app/lume-labs/issue/LUM-69/entregar-convites-de-associacao-por-e-mail-com-rastreamento",
+      "title": "Entregar convites de associação por e-mail com rastreamento",
+      "stage": 3,
+      "state": "Backlog",
+      "priority": 3,
+      "area": "Escritório",
+      "kind": "Improvement",
+      "parent": null
+    },
+    {
+      "key": "N10",
+      "id": "LUM-70",
+      "uuid": "5d5eb3be-c603-448e-ad63-494d83465615",
+      "url": "https://linear.app/lume-labs/issue/LUM-70/preparar-importacao-revisavel-de-clientes-e-casos-por-csv",
+      "title": "Preparar importação revisável de clientes e casos por CSV",
+      "stage": 4,
+      "state": "Backlog",
+      "priority": 3,
+      "area": "Escritório",
+      "kind": "Feature",
+      "parent": null
+    },
+    {
+      "key": "N11",
+      "id": "LUM-71",
+      "uuid": "70a288d1-c3e4-4017-978d-fb8a6953a8f6",
+      "url": "https://linear.app/lume-labs/issue/LUM-71/explicar-o-orcamento-de-creditos-antes-de-tarefas-longas",
+      "title": "Explicar o orçamento de créditos antes de tarefas longas",
+      "stage": 2,
+      "state": "Backlog",
+      "priority": 3,
+      "area": "Plano e cobrança",
+      "kind": "Improvement",
+      "parent": null
+    },
+    {
+      "key": "N12",
+      "id": "LUM-72",
+      "uuid": "08734824-6c6d-4d23-b763-2c735e998a8b",
+      "url": "https://linear.app/lume-labs/issue/LUM-72/alinhar-manuais-ao-modelo-de-escritorios-pessoais-e-associados",
+      "title": "Alinhar manuais ao modelo de escritórios pessoais e associados",
+      "stage": 2,
+      "state": "Backlog",
+      "priority": 3,
+      "area": "Site e onboarding",
+      "kind": "Improvement",
+      "parent": null
+    },
+    {
+      "key": "N13",
+      "id": "LUM-73",
+      "uuid": "ee2aae74-40a5-4884-be1a-e8c428b3cc36",
+      "url": "https://linear.app/lume-labs/issue/LUM-73/validar-demanda-e-fontes-para-consultas-cadastrais-e-patrimoniais",
+      "title": "Validar demanda e fontes para consultas cadastrais e patrimoniais",
+      "stage": 4,
+      "state": "Backlog",
+      "priority": 4,
+      "area": "Pesquisa",
+      "kind": "Feature",
+      "parent": null
+    },
+    {
+      "key": "N14",
+      "id": "LUM-74",
+      "uuid": "1d9abeb4-ed77-48d6-80c1-41090d323d33",
+      "url": "https://linear.app/lume-labs/issue/LUM-74/avaliar-revisao-assistida-de-contratos-por-clausulas-e-fontes",
+      "title": "Avaliar revisão assistida de contratos por cláusulas e fontes",
+      "stage": 4,
+      "state": "Backlog",
+      "priority": 4,
+      "area": "Agente Lume",
+      "kind": "Feature",
+      "parent": null
+    }
+  ],
+  "updates": [
+    {
+      "id": "LUM-10",
+      "url": "https://linear.app/lume-labs/issue/LUM-10/montar-a-lista-do-beta-10-a-20-advogados-e-medir-a-ativacao",
+      "titleBefore": "Montar a lista do beta (10 a 20 advogados) e medir a ativação",
+      "titleAfter": "Montar a lista do beta (10 a 20 advogados) e medir a ativação",
+      "statusBefore": "Todo",
+      "assigneeBefore": "23250b2e-cb6e-4378-9179-7e8f7a21226a",
+      "criterionChanges": [],
+      "auditAdded": true
+    },
+    {
+      "id": "LUM-16",
+      "url": "https://linear.app/lume-labs/issue/LUM-16/definir-preco-por-advogado-e-pacotes-de-creditos-com-dados-do-beta",
+      "titleBefore": "Decidir o preço: R$ 199/mês contra Jusfy Ultimate (R$ 117)",
+      "titleAfter": "Definir preço por advogado e pacotes de créditos com dados do beta",
+      "statusBefore": "Backlog",
+      "assigneeBefore": "23250b2e-cb6e-4378-9179-7e8f7a21226a",
+      "criterionChanges": [],
+      "auditAdded": true,
+      "historicalContextChange": {
+        "id": "LUM-16",
+        "old_string": "Pendente da Frente 9. Enquanto publicações e prazos não existirem, R$ 199 fica acima do Jusfy Ultimate, que inclui monitoramento e calculadoras.",
+        "new_string": "Pendente da Frente 9. A comparação de preços do plano original é histórica e não foi revalidada em 12/10/2026. Calc e propostas já foram entregues em LUM-12; publicações e contagem processual permanecem no roadmap. A decisão de preço por advogado será baseada no escopo atual, nos custos e nos dados do beta."
+      }
+    },
+    {
+      "id": "LUM-14",
+      "url": "https://linear.app/lume-labs/issue/LUM-14/reservar-creditos-antes-da-chamada-de-ia-e-reconciliar-depois",
+      "titleBefore": "Reservar créditos antes da chamada de IA e reconciliar depois",
+      "titleAfter": "Reservar créditos antes da chamada de IA e reconciliar depois",
+      "statusBefore": "Backlog",
+      "assigneeBefore": null,
+      "criterionChanges": [],
+      "auditAdded": true
+    },
+    {
+      "id": "LUM-15",
+      "url": "https://linear.app/lume-labs/issue/LUM-15/comprovar-a-cobranca-real-no-abacatepay-de-ponta-a-ponta",
+      "titleBefore": "Comprovar a cobrança real no AbacatePay de ponta a ponta",
+      "titleAfter": "Comprovar a cobrança real no AbacatePay de ponta a ponta",
+      "statusBefore": "Backlog",
+      "assigneeBefore": null,
+      "criterionChanges": [],
+      "auditAdded": true
+    },
+    {
+      "id": "LUM-17",
+      "url": "https://linear.app/lume-labs/issue/LUM-17/conferir-tribunal-numero-data-e-trecho-antes-de-citar-jurisprudencia",
+      "titleBefore": "Conferir tribunal, número, data e trecho antes de citar jurisprudência",
+      "titleAfter": "Conferir tribunal, número, data e trecho antes de citar jurisprudência",
+      "statusBefore": "Backlog",
+      "assigneeBefore": null,
+      "criterionChanges": [
+        {
+          "old_string": "* Nenhuma citação sai sem conferir tribunal, número, data e trecho na fonte.",
+          "new_string": "* Nenhuma citação de autoridade jurídica é exportada/publicada sem conferência automática aceita ou conferência humana registrada da identidade (tribunal, número e data quando aplicáveis) e do trecho na fonte. Menções que não sejam autoridade podem ser reclassificadas com justificativa. A confirmação genérica de uma pendência não equivale à conferência."
+        }
+      ],
+      "auditAdded": true
+    },
+    {
+      "id": "LUM-23",
+      "url": "https://linear.app/lume-labs/issue/LUM-23/modelos-curados-10-a-20-modelos-do-segmento-piloto",
+      "titleBefore": "Modelos curados: 10 a 20 modelos do segmento piloto",
+      "titleAfter": "Modelos curados: 10 a 20 modelos do segmento piloto",
+      "statusBefore": "Backlog",
+      "assigneeBefore": null,
+      "criterionChanges": [],
+      "auditAdded": true
+    },
+    {
+      "id": "LUM-25",
+      "url": "https://linear.app/lume-labs/issue/LUM-25/homologar-o-djen-contra-producao-com-captura-por-oab",
+      "titleBefore": "Homologar o DJEN contra produção com captura por OAB",
+      "titleAfter": "Homologar o DJEN contra produção com captura por OAB",
+      "statusBefore": "Backlog",
+      "assigneeBefore": null,
+      "criterionChanges": [],
+      "auditAdded": true
+    },
+    {
+      "id": "LUM-28",
+      "url": "https://linear.app/lume-labs/issue/LUM-28/concluir-pedidos-no-portal-e-rastrear-assinatura-manual-por-versao",
+      "titleBefore": "Portal do cliente: checklist documental, pedidos e assinatura manual gov.br",
+      "titleAfter": "Concluir pedidos no portal e rastrear assinatura manual por versão",
+      "statusBefore": "Backlog",
+      "assigneeBefore": null,
+      "criterionChanges": [],
+      "auditAdded": true
+    },
+    {
+      "id": "LUM-29",
+      "url": "https://linear.app/lume-labs/issue/LUM-29/relatorios-basicos-de-honorarios-recebidos-vencidos-previsao-e-csv",
+      "titleBefore": "Relatórios básicos de honorários: recebidos, vencidos, previsão e CSV",
+      "titleAfter": "Relatórios básicos de honorários: recebidos, vencidos, previsão e CSV",
+      "statusBefore": "Backlog",
+      "assigneeBefore": null,
+      "criterionChanges": [],
+      "auditAdded": true
+    },
+    {
+      "id": "LUM-30",
+      "url": "https://linear.app/lume-labs/issue/LUM-30/primeiro-conector-de-andamentos-no-tribunal-piloto",
+      "titleBefore": "Primeiro conector de andamentos no tribunal piloto",
+      "titleAfter": "Primeiro conector de andamentos no tribunal piloto",
+      "statusBefore": "Backlog",
+      "assigneeBefore": null,
+      "criterionChanges": [],
+      "auditAdded": true
+    },
+    {
+      "id": "LUM-31",
+      "url": "https://linear.app/lume-labs/issue/LUM-31/homologar-fontes-e-expandir-a-pesquisa-com-acervo-seletivo",
+      "titleBefore": "Jurisprudência: busca federada nas fontes oficiais e acervo seletivo",
+      "titleAfter": "Homologar fontes e expandir a pesquisa com acervo seletivo",
+      "statusBefore": "Backlog",
+      "assigneeBefore": null,
+      "criterionChanges": [],
+      "auditAdded": true,
+      "historicalContextChange": {
+        "id": "LUM-31",
+        "old_string": "Lacuna 6 do plano competitivo. Hoje: 37 julgados próprios mais web, STJ e TJDFT.",
+        "new_string": "Lacuna 6 do plano competitivo. O registro original citava 37 julgados próprios mais web, STJ e TJDFT; o número é histórico e não foi recontado em 12/10/2026. A auditoria confirmou implementação de pesquisa/acervo e aponta homologação de fontes e expansão seletiva."
+      }
+    },
+    {
+      "id": "LUM-32",
+      "url": "https://linear.app/lume-labs/issue/LUM-32/despesas-por-caso-e-registro-manual-de-horas",
+      "titleBefore": "Despesas por caso e registro manual de horas",
+      "titleAfter": "Despesas por caso e registro manual de horas",
+      "statusBefore": "Backlog",
+      "assigneeBefore": null,
+      "criterionChanges": [],
+      "auditAdded": true
+    },
+    {
+      "id": "LUM-33",
+      "url": "https://linear.app/lume-labs/issue/LUM-33/crm-leve-origem-do-contato-proxima-acao-e-motivo-de-encerramento",
+      "titleBefore": "CRM leve: origem do contato, próxima ação e motivo de encerramento",
+      "titleAfter": "CRM leve: origem do contato, próxima ação e motivo de encerramento",
+      "statusBefore": "Backlog",
+      "assigneeBefore": null,
+      "criterionChanges": [],
+      "auditAdded": true
+    },
+    {
+      "id": "LUM-22",
+      "url": "https://linear.app/lume-labs/issue/LUM-22/concluir-a-verificacao-do-google-oauth-gmail-ou-ocultar-o-gmail",
+      "titleBefore": "Concluir a verificação do Google OAuth (Gmail) ou ocultar o Gmail",
+      "titleAfter": "Concluir a verificação do Google OAuth (Gmail) ou ocultar o Gmail",
+      "statusBefore": "Backlog",
+      "assigneeBefore": null,
+      "criterionChanges": [],
+      "auditAdded": true
+    },
+    {
+      "id": "LUM-19",
+      "url": "https://linear.app/lume-labs/issue/LUM-19/adicionar-mfa-ou-passkey-para-advogados-e-administradores-da",
+      "titleBefore": "MFA ou passkey para administradores",
+      "titleAfter": "Adicionar MFA ou passkey para advogados e administradores da plataforma",
+      "statusBefore": "Backlog",
+      "assigneeBefore": null,
+      "criterionChanges": [
+        {
+          "old_string": "P1 item 5, começando pelos administradores do escritório.",
+          "new_string": "P1 item 5. O modelo atual é um escritório pessoal por advogado, sem papéis de administrador de escritório. Oferecer MFA ou passkey aos donos de escritórios pessoais e à administração da plataforma."
+        }
+      ],
+      "auditAdded": true
+    },
+    {
+      "id": "LUM-7",
+      "url": "https://linear.app/lume-labs/issue/LUM-7/formalizar-dpa-com-a-honcho-e-o-mecanismo-de-transferencia",
+      "titleBefore": "Formalizar DPA com a Honcho e o mecanismo de transferência internacional",
+      "titleAfter": "Formalizar DPA com a Honcho e o mecanismo de transferência internacional",
+      "statusBefore": "In Progress",
+      "assigneeBefore": "23250b2e-cb6e-4378-9179-7e8f7a21226a",
+      "criterionChanges": [],
+      "auditAdded": true
+    }
+  ],
+  "verification": {
+    "errors": [],
+    "totalIssues": 70,
+    "newIssues": 14,
+    "updatedExisting": 16,
+    "preservedExisting": 56,
+    "statuses": {
+      "Backlog": 40,
+      "In Progress": 5,
+      "Done": 21,
+      "Todo": 4
+    },
+    "documentNormalizedEqual": true,
+    "checkedCriteria": 59,
+    "milestoneDatesPreserved": true,
+    "model": "Escritórios pessoais, com colaboração entre associados por caso",
+    "dependencyChecks": 21,
+    "verifiedAt": "2026-10-12 18:54:11 UTC",
+    "sourcePathsChecked": 134,
+    "sourcePathsMissing": 0,
+    "localLinksMissing": 0,
+    "review": {
+      "at": "2026-10-12T18:36:39Z",
+      "accepted": [
+        "LUM49 marco1",
+        "N04 subissue17 política coerente",
+        "revisão páginas compartilhadas",
+        "MFA atual",
+        "concorrência",
+        "N07 sem duplicata",
+        "N12 mensagem",
+        "fontes locais",
+        "N06 homologar/restringir"
+      ],
+      "rejected": [
+        "ausência exportação compartilhada"
+      ],
+      "model": "Claude Opus 5.5"
+    },
+    "publishedEvidence": "C:/Users/douglas.araujo/.t3/scratch/2026-10-12-voc-tem-acesso-ao-rea-8c851d1e/.audit/linear-final-verification-r2.json",
+    "preservedFields": [
+      "status",
+      "assignee",
+      "parent",
+      "milestone",
+      "labels",
+      "priority"
+    ],
+    "reviewRound2": {
+      "model": "claude-opus-5-5",
+      "status": "PASS",
+      "note": "Duplicata removida e trilha atualizada; limites da revisão e da validação documentados",
+      "taskId": "node:delegated-task:command%3Amcp%3A0ef3cef4-d924-44ab-9a95-27e5ff1bc147%3Adelegate-task%3Ak5-audit-20261012-independent-review-r2"
+    },
+    "milestoneConditionsPreserved": [
+      "beta gratuito por convite com 10-20 advogados",
+      "P0 encerrados e runtime publicado",
+      "restauração ensaiada",
+      "estabilidade e suporte"
+    ],
+    "previousSnapshot": "C:/Users/douglas.araujo/.t3/scratch/2026-10-12-voc-tem-acesso-ao-rea-8c851d1e/.audit/linear-final-verification.json"
+  },
+  "relations": [
+    {
+      "id": "LUM-61",
+      "parent": null,
+      "relatedTo": [
+        "LUM-10"
+      ],
+      "blockedBy": []
+    },
+    {
+      "id": "LUM-62",
+      "parent": null,
+      "relatedTo": [
+        "LUM-27",
+        "LUM-61"
+      ],
+      "blockedBy": []
+    },
+    {
+      "id": "LUM-63",
+      "parent": null,
+      "relatedTo": [
+        "LUM-42"
+      ],
+      "blockedBy": []
+    },
+    {
+      "id": "LUM-64",
+      "parent": "LUM-17",
+      "relatedTo": [
+        "LUM-17",
+        "LUM-49"
+      ],
+      "blockedBy": []
+    },
+    {
+      "id": "LUM-65",
+      "parent": null,
+      "relatedTo": [
+        "LUM-12"
+      ],
+      "blockedBy": []
+    },
+    {
+      "id": "LUM-66",
+      "parent": null,
+      "relatedTo": [
+        "LUM-15",
+        "LUM-54"
+      ],
+      "blockedBy": []
+    },
+    {
+      "id": "LUM-67",
+      "parent": null,
+      "relatedTo": [
+        "LUM-7",
+        "LUM-53"
+      ],
+      "blockedBy": []
+    },
+    {
+      "id": "LUM-68",
+      "parent": null,
+      "relatedTo": [],
+      "blockedBy": [
+        "LUM-67"
+      ]
+    },
+    {
+      "id": "LUM-69",
+      "parent": null,
+      "relatedTo": [
+        "LUM-61"
+      ],
+      "blockedBy": []
+    },
+    {
+      "id": "LUM-70",
+      "parent": null,
+      "relatedTo": [
+        "LUM-33"
+      ],
+      "blockedBy": []
+    },
+    {
+      "id": "LUM-71",
+      "parent": null,
+      "relatedTo": [
+        "LUM-24"
+      ],
+      "blockedBy": [
+        "LUM-14"
+      ]
+    },
+    {
+      "id": "LUM-72",
+      "parent": null,
+      "relatedTo": [
+        "LUM-61"
+      ],
+      "blockedBy": []
+    },
+    {
+      "id": "LUM-73",
+      "parent": null,
+      "relatedTo": [
+        "LUM-26",
+        "LUM-67"
+      ],
+      "blockedBy": []
+    },
+    {
+      "id": "LUM-74",
+      "parent": null,
+      "relatedTo": [
+        "LUM-23",
+        "LUM-17"
+      ],
+      "blockedBy": []
+    }
+  ]
+}

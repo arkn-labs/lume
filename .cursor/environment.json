@@ -1,5 +1,0 @@
-{
-  "name": "K5",
-  "install": "bash .cursor/cloud-agent-install.sh",
-  "start": "bash .cursor/cloud-agent-start.sh"
-}

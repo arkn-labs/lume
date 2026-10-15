@@ -1,0 +1,473 @@
+{
+  "model": "Escritórios pessoais, com colaboração entre associados por caso",
+  "new": [
+    {
+      "key": "N01",
+      "title": "Validar colaboração entre 2 e 15 advogados associados por caso",
+      "priority": 2,
+      "stage": 2,
+      "area": "Escritório",
+      "kind": "Improvement",
+      "why": "O modelo de escritórios pessoais foi confirmado pelo usuário. Há colaboração por caso, mas não foi demonstrada uma jornada completa de uma carteira com 2-15 associados.",
+      "accept": [
+        "Exercitar casos próprios e compartilhados com 2, 3, 5 e 15 participantes, incluindo convites, responsáveis e alterações concorrentes.",
+        "Conferir pastas públicas/privadas/restritas, referências, tarefas e honorários conforme acesso.",
+        "Editar página compartilhada, revisar citações e exportar PDF/DOCX com a versão exata e políticas de acesso; registrar o gap da aba de revisão oculta.",
+        "Retirar participante/encerrar associação e comprovar revogação nas próximas leituras sem expor dados pessoais ou perder registros autorizados.",
+        "Registrar evidência no runtime e lacunas; preservar CRM, agenda pessoal, memória e integrações de cada advogado."
+      ],
+      "sources": [
+        "apps/web/db/postgres/0059_associate_access.sql:3",
+        "apps/web/src/lib/case-tasks/service.ts:119",
+        "apps/web/tests/collaboration.test.ts:77",
+        "apps/web/src/components/document/document-workspace.tsx:365",
+        "apps/web/src/app/api/cases/[caseId]/pages/[pageId]/export/route.ts:8"
+      ],
+      "related": [
+        "LUM-10"
+      ],
+      "blockedBy": [],
+      "linear": {
+        "id": "LUM-61",
+        "url": "https://linear.app/lume-labs/issue/LUM-61/validar-colaboracao-entre-2-e-15-advogados-associados-por-caso"
+      },
+      "resolvedRelated": [
+        "LUM-10"
+      ],
+      "resolvedBlockedBy": []
+    },
+    {
+      "key": "N02",
+      "title": "Mostrar próximos passos dos casos próprios e compartilhados no Início",
+      "priority": 3,
+      "stage": 3,
+      "area": "Escritório",
+      "kind": "Improvement",
+      "why": "homeOverview considera tarefas pendentes com vencimento até hoje. O advogado precisa enxergar próximos vencimentos e o responsável nos casos a que tem acesso.",
+      "accept": [
+        "Exibir hoje, atrasadas e próximos sete dias com filtros de responsável/caso e ação para a tarefa.",
+        "Incluir casos próprios e compartilhados autorizados; não abrir a carteira inteira de associados.",
+        "Mostrar estados vazio/erro/carregamento e respeitar revogação de participante/fontes.",
+        "Verificar volumes representativos sem afirmar ganho de performance sem medição."
+      ],
+      "sources": [
+        "apps/web/src/lib/home-overview.ts:15",
+        "apps/web/src/lib/home-overview.ts:23"
+      ],
+      "related": [
+        "LUM-27",
+        "N01"
+      ],
+      "blockedBy": [],
+      "linear": {
+        "id": "LUM-62",
+        "url": "https://linear.app/lume-labs/issue/LUM-62/mostrar-proximos-passos-dos-casos-proprios-e-compartilhados-no-inicio"
+      },
+      "resolvedRelated": [
+        "LUM-27",
+        "LUM-61"
+      ],
+      "resolvedBlockedBy": []
+    },
+    {
+      "key": "N03",
+      "title": "Permitir busca por trechos do Cofre na interface",
+      "priority": 3,
+      "stage": 3,
+      "area": "Cofre",
+      "kind": "Feature",
+      "why": "A busca híbrida por conteúdo já existe para o Lume/API. A busca global da interface seleciona nomes/títulos; falta uma jornada explícita de busca por conteúdo.",
+      "accept": [
+        "Consultar conteúdo e mostrar trecho, documento, página/origem e contexto do caso.",
+        "Reusar retrieval existente e mostrar indexando/sem índice/falha, sem inventar resultados.",
+        "Comprovar isolamento, pastas privadas/restritas, filtros e revogação.",
+        "Abrir o documento/trecho autorizado pela seleção do resultado."
+      ],
+      "sources": [
+        "apps/web/src/lib/knowledge/retrieval.ts:22",
+        "apps/web/src/lib/office-search.ts:18"
+      ],
+      "related": [
+        "LUM-42"
+      ],
+      "blockedBy": [],
+      "linear": {
+        "id": "LUM-63",
+        "url": "https://linear.app/lume-labs/issue/LUM-63/permitir-busca-por-trechos-do-cofre-na-interface"
+      },
+      "resolvedRelated": [
+        "LUM-42"
+      ],
+      "resolvedBlockedBy": []
+    },
+    {
+      "key": "N04",
+      "title": "Exigir conferência registrada das citações antes de exportar",
+      "priority": 2,
+      "stage": 2,
+      "area": "Agente Lume",
+      "kind": "Improvement",
+      "why": "Há revisão por versão nos documentos pessoais, mas a exportação não exige resolução das pendências. Páginas compartilhadas exportam PDF/DOCX e ocultam a aba de revisão. Este item fecha a saída de conteúdo e é sub-issue de LUM-17.",
+      "accept": [
+        "Listar citações de autoridade não conferidas, sem fonte, fracas ou contraditórias na versão que será exportada/publicada, tanto em documento pessoal quanto em página compartilhada.",
+        "Exigir correção, remoção/reclassificação de menção que não seja autoridade, ou conferência humana documentada da identidade aplicável e do trecho na fonte. Uma confirmação genérica de pendência não libera uma citação não conferida.",
+        "Registrar fonte/trecho, versão, ator, data e resultado da conferência humana; distingui-la da conferência automática aceita. Mudança de versão exige nova avaliação do conteúdo afetado.",
+        "Não rotular como conferido quando TypeSafe estiver off, indisponível ou com cobertura parcial; expor o caminho de revisão humana quando a fonte puder ser conferida.",
+        "Verificar PDF/DOCX e publicação, acesso/revogação e alteração concorrente de versão. Aplicar o critério a citações de autoridade, sem bloquear qualquer documento que apenas não contenha citações."
+      ],
+      "sources": [
+        "apps/web/src/components/document/document-workspace.tsx:293",
+        "apps/web/src/app/api/artifacts/[id]/export/route.ts:11",
+        "apps/web/src/lib/citations/review.ts:14",
+        "apps/web/src/app/api/cases/[caseId]/pages/[pageId]/export/route.ts:8",
+        "apps/web/src/components/document/document-workspace.tsx:365"
+      ],
+      "related": [
+        "LUM-17",
+        "LUM-49"
+      ],
+      "blockedBy": [],
+      "parent": "LUM-17",
+      "linear": {
+        "id": "LUM-64",
+        "url": "https://linear.app/lume-labs/issue/LUM-64/exigir-conferencia-registrada-das-citacoes-antes-de-exportar"
+      },
+      "resolvedRelated": [
+        "LUM-17",
+        "LUM-49"
+      ],
+      "resolvedBlockedBy": []
+    },
+    {
+      "key": "N05",
+      "title": "Ampliar a validação independente dos sete cálculos e seus limites",
+      "priority": 3,
+      "stage": 3,
+      "area": "Honorários e cálculos",
+      "kind": "Improvement",
+      "why": "Calc foi entregue em LUM-12. A auditoria identificou sete ferramentas e testes existentes, sem reexecutar ou refazer a revisão. O próximo incremento é ampliar evidência numérica e limites de escopo.",
+      "accept": [
+        "Catalogar casos esperados calculados independentemente do engine, com fonte, revisor e versão.",
+        "Cobrir datas limite, ano bissexto, arredondamento, índices ausentes e pagamentos parciais nas ferramentas aplicáveis.",
+        "Reproduzir versão salva após mudança de série/regra e exportar memória verificável.",
+        "Explicitar limites de cada ferramenta, inclusive trabalhista assistida; novas séries/especialidades só depois de demanda e fonte confirmadas."
+      ],
+      "sources": [
+        "apps/web/src/lib/calc/contracts.ts:64",
+        "apps/web/src/lib/calc/engine.ts",
+        "apps/web/tests/calc-engine.test.ts",
+        "docs/analise-honorarios-calc-2026-10-04.md:129"
+      ],
+      "related": [
+        "LUM-12"
+      ],
+      "blockedBy": [],
+      "linear": {
+        "id": "LUM-65",
+        "url": "https://linear.app/lume-labs/issue/LUM-65/ampliar-a-validacao-independente-dos-sete-calculos-e-seus-limites"
+      },
+      "resolvedRelated": [
+        "LUM-12"
+      ],
+      "resolvedBlockedBy": []
+    },
+    {
+      "key": "N06",
+      "title": "Homologar o Asaas ou restringir sua emissão até a validação",
+      "priority": 2,
+      "stage": 2,
+      "area": "Honorários e cálculos",
+      "kind": "Improvement",
+      "why": "Emissão e webhooks estão implementados. O plano documenta testes simulados e homologação sandbox real pendente; AbacatePay cobre a assinatura Lume e não substitui essa prova.",
+      "accept": [
+        "Criar cobrança PIX/boleto na conta sandbox do advogado e comprovar referência idempotente e webhook autenticado.",
+        "Conciliar pagamento no honorário e no portal, inclusive evento duplicado/fora de ordem e criação sem resposta.",
+        "Conferir cancelamento, estorno/contestação e saldo parcial conforme limitações documentadas.",
+        "Registrar a evidência, separar fixtures de prova real e manter os endpoints de emissão fora do agente/WebMCP se essa for a política atual.",
+        "Antes de liberar emissão real: registrar homologação sandbox e controles de ativação, ou restringir explicitamente esse fluxo até homologação. Não presumir flag existente: sua implementação/validação faz parte da alternativa de restrição. Cobrança Asaas de honorários não bloqueia toda a assinatura SaaS."
+      ],
+      "sources": [
+        "docs/plano-integracao-asaas.md:123",
+        "apps/web/src/lib/asaas/charges.ts",
+        "apps/web/tests/asaas.test.ts"
+      ],
+      "related": [
+        "LUM-15",
+        "LUM-54"
+      ],
+      "blockedBy": [],
+      "linear": {
+        "id": "LUM-66",
+        "url": "https://linear.app/lume-labs/issue/LUM-66/homologar-o-asaas-ou-restringir-sua-emissao-ate-a-validacao"
+      },
+      "resolvedRelated": [
+        "LUM-15",
+        "LUM-54"
+      ],
+      "resolvedBlockedBy": []
+    },
+    {
+      "key": "N07",
+      "title": "Atualizar políticas para integrações posteriores à versão 1.1",
+      "priority": 2,
+      "stage": 2,
+      "area": "Legal e LGPD",
+      "kind": "Improvement",
+      "why": "Este incremento cobre integrações que entraram ou mudaram após a política v1.1, como Asaas e conexões de IA. O DPA Honcho e os suboperadores já pendentes na v1.1 continuam em LUM-7; não repetir sua revisão neste item.",
+      "accept": [
+        "Inventariar serviço, dados enviados, finalidade, retenção, local e vínculo contratual por configuração ativa.",
+        "Identificar o delta posterior à v1.1 em Asaas, WhatsApp/Zernio, Google, IA e demais serviços efetivamente usados; relacionar evidências e evitar duplicar pendências já registradas em LUM-7.",
+        "Fazer revisão jurídica, publicar somente o texto aplicável e versionar o aceite quando necessário.",
+        "Preservar exportação/exclusão e definir responsabilidades por fluxo novo; manter referências cruzadas com LUM-7, responsável pelas pendências contratuais da v1.1."
+      ],
+      "sources": [
+        "docs/documentos-legais.md",
+        "docs/plano-integracao-asaas.md",
+        "apps/web/src/lib/legal-version.ts"
+      ],
+      "related": [
+        "LUM-7",
+        "LUM-53"
+      ],
+      "blockedBy": [],
+      "linear": {
+        "id": "LUM-67",
+        "url": "https://linear.app/lume-labs/issue/LUM-67/atualizar-politicas-para-integracoes-posteriores-a-versao-11"
+      },
+      "resolvedRelated": [
+        "LUM-7",
+        "LUM-53"
+      ],
+      "resolvedBlockedBy": []
+    },
+    {
+      "key": "N08",
+      "title": "Homologar o piloto de WhatsApp com envio e webhook reais",
+      "priority": 3,
+      "stage": 3,
+      "area": "Escritório",
+      "kind": "Improvement",
+      "why": "Zernio, inbox e ferramentas com confirmação estão implementados atrás de flag; a configuração/homologação atual não foi comprovada. A unidade permanece o escritório pessoal do advogado.",
+      "accept": [
+        "Registrar conexão de um número autorizado, coexistência quando aplicável e mapeamento de IDs REST/webhook.",
+        "Testar entrada, mídia, envio após confirmação, duplicação e falha/expiração da conexão.",
+        "Conferir isolamento entre escritórios e impedir envio após perda de autorização.",
+        "Registrar condições do piloto e retenção; habilitar apenas escritórios homologados, sem exigir escritório centralizado."
+      ],
+      "sources": [
+        "apps/web/docs/integracao-whatsapp.md:72",
+        "apps/web/src/lib/whatsapp/rollout.ts:5"
+      ],
+      "related": [],
+      "blockedBy": [
+        "N07"
+      ],
+      "linear": {
+        "id": "LUM-68",
+        "url": "https://linear.app/lume-labs/issue/LUM-68/homologar-o-piloto-de-whatsapp-com-envio-e-webhook-reais"
+      },
+      "resolvedRelated": [],
+      "resolvedBlockedBy": [
+        "LUM-67"
+      ]
+    },
+    {
+      "key": "N09",
+      "title": "Entregar convites de associação por e-mail com rastreamento",
+      "priority": 3,
+      "stage": 3,
+      "area": "Escritório",
+      "kind": "Improvement",
+      "why": "O convite identifica o destinatário, mas o criador precisa compartilhar manualmente o link. A chegada ao parceiro pode ser mais clara mantendo esse caminho como alternativa.",
+      "accept": [
+        "Oferecer envio pelo serviço configurado, com confirmação de intenção e endereço do destinatário.",
+        "Manter token de uso limitado/hash, expiração de sete dias e vínculo ao e-mail autenticado.",
+        "Mostrar enviado/falhou/reenvio seguro sem invalidar silenciosamente um aceite em andamento.",
+        "Preservar copiar link e não conceder acesso a casos/arquivos só pelo aceite da associação."
+      ],
+      "sources": [
+        "docs/colaboracao.md:9",
+        "apps/web/src/lib/collaboration/service.ts:41",
+        "docs/mensagens.md"
+      ],
+      "related": [
+        "N01"
+      ],
+      "blockedBy": [],
+      "linear": {
+        "id": "LUM-69",
+        "url": "https://linear.app/lume-labs/issue/LUM-69/entregar-convites-de-associacao-por-e-mail-com-rastreamento"
+      },
+      "resolvedRelated": [
+        "LUM-61"
+      ],
+      "resolvedBlockedBy": []
+    },
+    {
+      "key": "N10",
+      "title": "Preparar importação revisável de clientes e casos por CSV",
+      "priority": 3,
+      "stage": 4,
+      "area": "Escritório",
+      "kind": "Feature",
+      "why": "A entrada de clientes/casos é individual. Importação de documentos CSV no Cofre não equivale à migração de CRM/carteira de quem chega de outro software.",
+      "accept": [
+        "Publicar esquema mínimo e oferecer prévia, validação por linha e detecção de duplicatas.",
+        "Importar somente para o escritório pessoal autenticado e vínculos próprios autorizados.",
+        "Preservar procedência, campos originais úteis e um resultado por linha; repetir o lote sem duplicar dados.",
+        "Não incluir associados nem publicar no portal automaticamente; medir adoção antes de ampliar formatos."
+      ],
+      "sources": [
+        "apps/web/src/lib/application/agenda-service.ts:64",
+        "apps/web/src/lib/application/vault-service.ts",
+        "apps/web/src/lib/application/uploads-service.ts:45"
+      ],
+      "related": [
+        "LUM-33"
+      ],
+      "blockedBy": [],
+      "linear": {
+        "id": "LUM-70",
+        "url": "https://linear.app/lume-labs/issue/LUM-70/preparar-importacao-revisavel-de-clientes-e-casos-por-csv"
+      },
+      "resolvedRelated": [
+        "LUM-33"
+      ],
+      "resolvedBlockedBy": []
+    },
+    {
+      "key": "N11",
+      "title": "Explicar o orçamento de créditos antes de tarefas longas",
+      "priority": 3,
+      "stage": 2,
+      "area": "Plano e cobrança",
+      "kind": "Improvement",
+      "why": "O ledger registra consumo e assertCredits verifica saldo, mas isso não dá uma estimativa compreensível antes de cronologia/minuta/OCR longa. Complementa, sem duplicar, a reserva de LUM-14.",
+      "accept": [
+        "Mostrar faixa estimada com hipóteses e saldo antes de enfileirar operações elegíveis.",
+        "Explicar OCR, fontes/modelos e o que ocorre quando o orçamento acaba.",
+        "Confrontar estimativa com uso efetivo e mostrar reconciliação, sem prometer custo exato de tarefa variável.",
+        "Garantir que UI não substitui limites/reservas do servidor e que cancelamento/falha não cria cobrança não justificada."
+      ],
+      "sources": [
+        "apps/web/src/lib/billing/credits.ts:103",
+        "apps/web/src/lib/billing/credit-pricing.ts",
+        "apps/web/src/lib/billing/origin.ts"
+      ],
+      "related": [
+        "LUM-24"
+      ],
+      "blockedBy": [
+        "LUM-14"
+      ],
+      "linear": {
+        "id": "LUM-71",
+        "url": "https://linear.app/lume-labs/issue/LUM-71/explicar-o-orcamento-de-creditos-antes-de-tarefas-longas"
+      },
+      "resolvedRelated": [
+        "LUM-24"
+      ],
+      "resolvedBlockedBy": [
+        "LUM-14"
+      ]
+    },
+    {
+      "key": "N12",
+      "title": "Alinhar manuais ao modelo de escritórios pessoais e associados",
+      "priority": 3,
+      "stage": 2,
+      "area": "Site e onboarding",
+      "kind": "Improvement",
+      "why": "O usuário reafirmou o modelo 1:1. Algumas páginas ainda mencionam papéis de escritório, equipe, administrador/revisor ou escritório ativo herdados de planos anteriores.",
+      "accept": [
+        "Revisar CONTEXT/README/manuais de colaboração, honorários, Google, WhatsApp, Ads e agenda contra o domínio atual.",
+        "Distinguir administrador da plataforma de dono de escritório e participante de caso.",
+        "Documentar dados pessoais versus conteúdo compartilhado, convite/revogação e limitações de prazo/cobertura.",
+        "Revisar hero, metadados e corpo da landing para distinguir prazos cadastrados de contagem processual automática e esclarecer escritórios pessoais/associados. Coordenar com as alterações atuais de feat/landing-auth-pages."
+      ],
+      "sources": [
+        "docs/colaboracao.md:3",
+        "docs/plano-tarefas-agenda.md",
+        "docs/honorarios.md:29",
+        "apps/web/docs/integracao-whatsapp.md"
+      ],
+      "related": [
+        "N01"
+      ],
+      "blockedBy": [],
+      "linear": {
+        "id": "LUM-72",
+        "url": "https://linear.app/lume-labs/issue/LUM-72/alinhar-manuais-ao-modelo-de-escritorios-pessoais-e-associados"
+      },
+      "resolvedRelated": [
+        "LUM-61"
+      ],
+      "resolvedBlockedBy": []
+    },
+    {
+      "key": "N13",
+      "title": "Validar demanda e fontes para consultas cadastrais e patrimoniais",
+      "priority": 4,
+      "stage": 4,
+      "area": "Pesquisa",
+      "kind": "Feature",
+      "why": "A comparação funcional anterior localizou consultas na oferta pública dos concorrentes; a busca limitada nos módulos de pesquisa e integrações não localizou serviço equivalente no Lume. A evidência não prova acesso a bases ou necessidade para o piloto. Primeiro validar essa demanda.",
+      "accept": [
+        "Levantar casos de uso do segmento piloto e distinguir dados cadastrais, patrimoniais e processuais.",
+        "Comparar fontes/fornecedores por cobertura, acesso autorizado, preço, tratamento de dados e disponibilidade.",
+        "Definir escopo mínimo e resultado verificável, com origem e data; não assumir acesso direto a bases por aparecerem em marketing.",
+        "Registrar go/no-go antes de implementação ou contratação, sem consultar dados de pessoas durante o discovery."
+      ],
+      "sources": [
+        "apps/web/src/lib/capabilities/research.ts",
+        "docs/documentos-legais.md"
+      ],
+      "related": [
+        "LUM-26",
+        "N07"
+      ],
+      "blockedBy": [],
+      "linear": {
+        "id": "LUM-73",
+        "url": "https://linear.app/lume-labs/issue/LUM-73/validar-demanda-e-fontes-para-consultas-cadastrais-e-patrimoniais"
+      },
+      "resolvedRelated": [
+        "LUM-26",
+        "LUM-67"
+      ],
+      "resolvedBlockedBy": []
+    },
+    {
+      "key": "N14",
+      "title": "Avaliar revisão assistida de contratos por cláusulas e fontes",
+      "priority": 4,
+      "stage": 4,
+      "area": "Agente Lume",
+      "kind": "Feature",
+      "why": "O chat já analisa documentos. Não foi localizado fluxo dedicado que extraia cláusulas/obrigações, indique trechos e apresente lacunas/riscos de forma estruturada; CLM corporativo não é objetivo deste item.",
+      "accept": [
+        "Validar demanda com advogados consultivos e definir um tipo de contrato piloto.",
+        "Construir amostra rotulada por advogado e critérios por cláusula, com trecho/página e não encontrado explícito.",
+        "Diferenciar análise assistida, revisão humana e gestão do ciclo contratual; não prometer parecer automático.",
+        "Registrar decisão de avanço e reaproveitar Cofre/versões/citações se o piloto for aprovado."
+      ],
+      "sources": [
+        "apps/web/src/lib/document-workflows.ts"
+      ],
+      "related": [
+        "LUM-23",
+        "LUM-17"
+      ],
+      "blockedBy": [],
+      "linear": {
+        "id": "LUM-74",
+        "url": "https://linear.app/lume-labs/issue/LUM-74/avaliar-revisao-assistida-de-contratos-por-clausulas-e-fontes"
+      },
+      "resolvedRelated": [
+        "LUM-23",
+        "LUM-17"
+      ],
+      "resolvedBlockedBy": []
+    }
+  ]
+}
