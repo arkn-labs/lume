@@ -450,11 +450,23 @@ The mark uses the PNG supplied by the product owner, at `public/lume-mark.png`. 
 
 ## Landing, access screens and Lume Labs
 
-The landing and the access screens speak the office's language in Lora: warm paper, hairlines, rounded cards, ink buttons and no orange outside the mark. Headings are Lora at weight 400 with -0.025em, body text 16px to 17px in `muted-foreground`. Hover and focus change color only; nothing enters with an animation.
+The landing and the access screens speak the office's language in Lora: warm paper, hairlines, rounded cards, ink buttons and no orange outside the mark, except the landing's heading accent. Headings are Lora at weight 400 with -0.025em, body text 16px to 17px in `muted-foreground`. Hover and focus change color only; nothing enters with an animation.
 
 **Access screens** (`src/components/auth-shell.tsx`) frame sign-in, sign-up and the office's password recovery. On `canvas`, the left column holds the mark and "Lume" over the theme switch, then a centred heading (40px, 52px from `sm`, 60px from `lg`), a one-line subtitle and the form in one `card` with 24px corners and a hairline. Fields and the full-width ink submit are 44px at every width. Under the card sit the switch between "Entrar" and "Criar conta" and "Instalar o Lume" while the app is not installed. From `lg` the right column is the access video in a 16px frame, 24px from the edges. The screen splits in two equal halves; the frame keeps the video's 9:16 at the full height of the screen and sits centred in the right half (narrower when the half is too narrow). The video is the first five seconds of the source cut without re-encoding (`public/media/acesso.mp4`, 720x1280), muted and looping, with `acesso.jpg` as its first frame. Only a wide screen loads it, reduced motion holds the first frame, and it is `aria-hidden`. The client portal keeps its own layout.
 
-**Landing** (`/`, `src/app/page.tsx`) is one centred column up to 1152px under a sticky header with a hairline: the mark and "Lume", "Como funciona" and "Módulos" from `lg`, "Portal do cliente" from `md`, the theme switch, "Entrar" (ghost) and "Criar conta" (ink). The hero is a centred heading, a paragraph and the two actions over `LandingPreview` (`src/components/landing/landing-preview.tsx`): the office drawn in its own parts, the bar with module tabs, the panel with "Por onde começamos?" and the composer, and the canvas with case cards. Its rows are grey bars, so the landing never shows sample clients or figures. Then "Como funciona" (three numbered cards), "Módulos" (cards on `canvas` with the module's lucide icon), "O que sai do Lume" (four facts over hairlines), a closing card with the mark and the actions, and a footer of quiet links.
+**Landing** (`/`, `src/app/page.tsx`) sits on `canvas`. Its content is a 1152px column framed by two vertical `line` guides from `md`, and every band starts with a full-width `line` hairline, so the page reads as a ruled grid. A sticky header carries the mark and "Lume", "Como funciona", "Módulos" and "Perguntas" from `lg`, "Portal do cliente" from `md`, the theme switch, "Entrar" (ghost) and "Criar conta" (ink). Dark bands and cards put `dark` on their element, so the tokens invert locally in both themes.
+
+- Hero: an eyebrow, a heading whose last phrase is the accent (Lora italic in `brand-ink`, the landing's only orange outside the mark, at most once per heading), a paragraph, the two actions and `LandingPreview` (`src/components/landing/landing-preview.tsx`), the office drawn in its own parts with grey bars for rows.
+- "Trabalha com o que o escritório já usa": formats and services the product works with, as plain words in a grid. No client logos.
+- A dark statement card: what the Lume is, beside `ApprovalFigure`.
+- "Como funciona": three cards with a mono number, the text and "Onde aparece" labels, plus a dark card with "Criar conta".
+- "O caso inteiro num só lugar" on a dark band: "O jeito de sempre" against "Com o Lume", each over a drawn figure.
+- "O que sai do Lume": the heading over a split, `DocumentFigure` on `panel` beside the four deliverables and "Criar conta".
+- "Módulos": cards with the module's lucide icon on a `muted` square.
+- "Perguntas frequentes": native `details` in one card, also sent as `FAQPage` JSON-LD. Answers state only what the product does.
+- A closing dark band with the mark, the heading and the actions, then a footer of link columns between the guides.
+
+The figures (`src/components/landing/landing-figures.tsx`) are decorative and `aria-hidden`: product words and grey bars, never sample clients, names or figures. Nothing animates in; the FAQ chevron turns, and stops under reduced motion.
 
 **Lume Labs** (`/labs`, served at labs.lume.software by `src/lib/labs-host.ts`) is its own dark page in Lora, outside the light and dark themes. `Lume Labs` set bold and uppercase spans the viewport in one line over `<LabsSunset />` (`src/components/labs/labs-sunset.tsx`): a low grainy sun behind a grassy hill with a walker on the crest, drawn as vector and decorative (`aria-hidden`).
 
