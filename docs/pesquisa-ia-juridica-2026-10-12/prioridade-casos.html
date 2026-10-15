@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Prazo e benefício dos especialistas</title>
+<style>
+html,body{margin:0;font-family:var(--font-sans,system-ui,sans-serif);color:var(--foreground);font-size:14px;line-height:1.5}h2{font-size:18px;font-weight:500;margin:0 0 8px}p{margin:8px 0}.muted{color:color-mix(in srgb,var(--foreground) 75%,var(--background));font-size:12px}a{color:var(--chart-1,var(--foreground));text-decoration:underline;text-underline-offset:3px}figure{margin:14px 0 10px}#priority-plot{width:100%;height:440px;display:block}.axis-label,.tick-label,.point-label{fill:var(--foreground);font-size:12px;font-family:var(--font-sans,system-ui,sans-serif)}.gridline{stroke:var(--border);stroke-width:1}.point{fill:color-mix(in srgb,var(--foreground) 60%,var(--background))}.point.selected{fill:var(--chart-1)}.whisker{stroke:var(--chart-1);stroke-width:1.5}.key{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 16px;margin:12px 0}.key button{border:0;background:transparent;font:inherit;color:var(--foreground);padding:5px 0;text-align:left;cursor:pointer;display:flex;gap:8px;align-items:baseline}.key button[aria-pressed="true"]{font-weight:500;text-decoration:underline;text-underline-offset:4px}.key .mark{font-variant-numeric:tabular-nums;display:inline-flex;width:24px;justify-content:center;flex-shrink:0;color:var(--foreground)}button:focus-visible,a:focus-visible{outline:2px solid var(--ring);outline-offset:3px}.selected-detail{border-top:1px solid var(--border);padding-top:12px;margin-top:12px}.selected-detail strong{font-weight:500}details{margin-top:14px}summary{cursor:pointer}.tooltip{position:absolute;pointer-events:none;background:var(--popover);color:var(--popover-foreground);border:1px solid var(--border);border-radius:var(--radius);padding:9px 12px;max-width:260px;font-size:12px;z-index:2}.chart-wrap{position:relative}.sources{display:flex;gap:14px;flex-wrap:wrap;margin:14px 0;font-size:12px}@media(max-width:480px){#priority-plot{height:420px}.key{grid-template-columns:1fr;gap:2px}.key button{min-height:40px}.tooltip{max-width:220px}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script></head><body><main id="priority-study">
+<h2>Prazo até piloto × benefício operacional potencial</h2>
+<p class="muted">Cenário ilustrativo: <strong>1.000 unidades/mês por caso</strong> e trabalho valorizado a <strong>R$150/h</strong>. Valor de capacidade liberada, antes dos custos de projeto e operação; não é lucro ou caixa garantido.</p>
+<div class="chart-wrap"><figure aria-labelledby="plot-caption"><svg id="priority-plot" role="img" aria-label="Comparação dos especialistas por dias úteis até piloto e valor mensal potencial do tempo operacional poupado"></svg><figcaption id="plot-caption" class="muted">Mais à esquerda: piloto mais rápido. Mais acima: maior benefício no cenário. Ponto = centro da faixa; barras do selecionado = cenários hipotéticos, sem probabilidades atribuídas.</figcaption></figure><div id="priority-tooltip" class="tooltip" role="tooltip" hidden></div></div>
+<div class="key" id="priority-key" aria-label="Selecionar caso e sua faixa"></div>
+<div class="selected-detail" id="priority-detail" aria-live="polite"></div>
+<details><summary>Hipóteses e limites da comparação</summary><p class="muted">Prazo estimado por nós para um piloto de modelo treinado, avaliado e integrado no Lume: um engenheiro, apoio jurídico e corpus autorizado disponível. Obter dados/licenças, API comercial e SLA ficam fora desse prazo. Não são benchmarks.</p><p class="muted">Minutos são hipóteses de preparação/retrabalho adicional evitado em relação ao baseline atual, mantendo a revisão jurídica necessária. As faixas incluem cenário sem ganho; um modelo pior também pode causar perdas não precificadas aqui. As unidades diferem por tarefa; o mesmo volume mensal é apenas um cenário comparativo. Não somar os benefícios de etapas que economizam o mesmo trabalho. Guardas de segurança não têm seu valor de risco precificado aqui.</p><p class="muted">Valor = unidades × minutos × R$/hora ÷60. Servir, treinar, anotar, avaliar e manter os modelos custa dinheiro; o TCO anterior deve ser aplicado depois. Converter tempo em caixa exige que a despesa realmente seja evitável. Embeddings usam consulta com ingestão alocada neste gráfico.</p></details>
+<div class="sources"><a href="https://developers.openai.com/api/docs/pricing" target="_blank" rel="noopener">API barata: tarifas oficiais</a><a href="https://fireworks.ai/pricing" target="_blank" rel="noopener">GPU dedicada: tarifas oficiais</a><span class="muted">Base: código e estudo do Lume de 12/10/2026. Prazo e minutos: estimativas próprias, incluindo ganho zero.</span></div>
+</main><script type="application/json" id="priority-data">{
+    "date":  "2026-10-12",
+    "status":  "Estimativas próprias de planejamento com cenário sem ganho; não benchmarks, cotações ou intervalos estatísticos. Ganho adicional versus baseline ainda não medido.",
+    "scenario":  {
+                     "unitsPerMonth":  1000,
+                     "workBrlPerHour":  150,
+                     "fxBrlPerUsd":  5.5
+                 },
+    "scope":  "Piloto de um especialista no Lume, com avaliação e integração; um engenheiro e apoio jurídico, corpus autorizado já disponível. Não inclui API comercial com SLA, obtenção de licenças ou cobertura nacional.",
+    "points":  [
+                   {
+                       "id":  "fields",
+                       "n":  1,
+                       "title":  "Extração de campos/fatos — piloto",
+                       "short":  "Campos e fatos",
+                       "days":  [
+                                    6,
+                                    10
+                                ],
+                       "minutes":  [
+                                       0,
+                                       8
+                                   ],
+                       "unit":  "Um documento textual/OCR, com partes, datas, valores, eventos e trechos de evidência",
+                       "inputTokens":  6000,
+                       "outputTokens":  500,
+                       "kind":  "generation",
+                       "basis":  "Recorte de extraction.chronology_facts; contrato estruturado e validação literal já existem. Evita inicialmente agregar várias fontes ou resolver divergências.",
+                       "whyTime":  "Uma família de documentos, um schema e evidência por campo/evento; avaliação de payload, OCR e ausência ainda necessária."
+                   },
+                   {
+                       "id":  "annex",
+                       "n":  2,
+                       "title":  "Planejamento de anexos",
+                       "short":  "Anexos",
+                       "days":  [
+                                    8,
+                                    14
+                                ],
+                       "minutes":  [
+                                       0,
+                                       10
+                                   ],
+                       "unit":  "Um PDF OCR e uma petição, com fronteiras e ordem sugeridas",
+                       "inputTokens":  20000,
+                       "outputTokens":  600,
+                       "kind":  "generation",
+                       "basis":  "extraction.annex_plan existente e recorte determinístico após revisão.",
+                       "whyTime":  "Rótulos de fronteira/menção são verificáveis; PDF ruim, páginas misturadas e documentação ausente ampliam o teste."
+                   },
+                   {
+                       "id":  "facts",
+                       "n":  3,
+                       "title":  "Cronologia completa e divergências",
+                       "short":  "Cronologia",
+                       "days":  [
+                                    10,
+                                    20
+                                ],
+                       "minutes":  [
+                                       0,
+                                       15
+                                   ],
+                       "unit":  "Um conjunto de oito trechos documentais, agregados em cronologia",
+                       "inputTokens":  48000,
+                       "outputTokens":  4000,
+                       "kind":  "generation",
+                       "basis":  "Extração/revisão já existem; produto envolve cobertura, datas parciais e divergências entre fontes.",
+                       "whyTime":  "Mais estado e validação cruzada que o piloto por documento; fatos repetidos e contradições exigem rubrica."
+                   },
+                   {
+                       "id":  "verify",
+                       "n":  4,
+                       "title":  "Verificação de evidência",
+                       "short":  "Verificação",
+                       "days":  [
+                                    12,
+                                    24
+                                ],
+                       "minutes":  [
+                                       0,
+                                       3
+                                   ],
+                       "unit":  "Um lote de quatro afirmações com suas evidências",
+                       "inputTokens":  4000,
+                       "outputTokens":  150,
+                       "kind":  "generation",
+                       "basis":  "Contratos TypeSafe e checklist existentes; falso suporte é um erro crítico.",
+                       "whyTime":  "Anotação/adjudicação e negativos difíceis; a revisão profissional não é dispensada."
+                   },
+                   {
+                       "id":  "rank",
+                       "n":  5,
+                       "title":  "Ranking de evidências/julgados",
+                       "short":  "Ranking",
+                       "days":  [
+                                    8,
+                                    16
+                                ],
+                       "minutes":  [
+                                       0,
+                                       1
+                                   ],
+                       "unit":  "Uma consulta com 24 candidatos",
+                       "inputTokens":  12500,
+                       "outputTokens":  400,
+                       "kind":  "generation",
+                       "basis":  "Reranking existente, mas precisa de labels e avaliação sobre busca híbrida real.",
+                       "whyTime":  "Negativos difíceis, precedentes contrários relevantes e latência; tempo pode cair se os pares já estiverem rotulados."
+                   },
+                   {
+                       "id":  "embedding",
+                       "n":  6,
+                       "title":  "Embeddings jurídicos",
+                       "short":  "Embeddings",
+                       "days":  [
+                                    10,
+                                    20
+                                ],
+                       "minutes":  [
+                                       0,
+                                       0.2
+                                   ],
+                       "unit":  "Uma consulta; ingestão alocada de 1,6 trechos de 400 tokens +50 tokens de consulta",
+                       "inputTokens":  690,
+                       "outputTokens":  0,
+                       "kind":  "embedding",
+                       "basis":  "Para este gráfico a unidade é uma consulta, diferente do lote de ingestão do painel anterior. Supõe oito trechos novos para cada cinco consultas.",
+                       "whyTime":  "Treino contrastivo, avaliação, transporte e reindexação. Não há ganho temporal presumido na ponta baixa."
+                   },
+                   {
+                       "id":  "precedent",
+                       "n":  7,
+                       "title":  "Pertinência de precedente",
+                       "short":  "Pertinência",
+                       "days":  [
+                                    15,
+                                    30
+                                ],
+                       "minutes":  [
+                                       0,
+                                       5
+                                   ],
+                       "unit":  "Um perfil de caso comparado a um julgado",
+                       "inputTokens":  8000,
+                       "outputTokens":  250,
+                       "kind":  "generation",
+                       "basis":  "Comparação jurídica/factual/processual existente, com avaliação profissional por dimensão.",
+                       "whyTime":  "Dados e revisão especializada; material incompleto, posição sobre a tese e comparabilidade não são sinônimos."
+                   },
+                   {
+                       "id":  "email",
+                       "n":  8,
+                       "title":  "Triagem e resposta de comunicação",
+                       "short":  "Comunicação",
+                       "days":  [
+                                    5,
+                                    12
+                                ],
+                       "minutes":  [
+                                       0,
+                                       2
+                                   ],
+                       "unit":  "Uma conversa de e-mail, triagem e sugestão de resposta",
+                       "inputTokens":  5000,
+                       "outputTokens":  500,
+                       "kind":  "generation",
+                       "basis":  "Triagem e summaries existentes; tarefa comum a muitos produtos e com alternativas baratas.",
+                       "whyTime":  "Contratos pequenos; avaliar urgência e exposição de dados. O envio mantém confirmação."
+                   },
+                   {
+                       "id":  "actions",
+                       "n":  9,
+                       "title":  "Agenda e parâmetros estruturados",
+                       "short":  "Agenda / parâmetros",
+                       "days":  [
+                                    4,
+                                    8
+                                ],
+                       "minutes":  [
+                                       0,
+                                       1.5
+                                   ],
+                       "unit":  "Uma solicitação curta convertida em proposta de preenchimento",
+                       "inputTokens":  800,
+                       "outputTokens":  120,
+                       "kind":  "generation",
+                       "basis":  "Agenda tipada existente; regras podem resolver parte dos pedidos. Premissas de cálculo são extensão.",
+                       "whyTime":  "Menor contexto e schema, mas alvo ambíguo, fuso e payload completo precisam de teste."
+                   },
+                   {
+                       "id":  "draft",
+                       "n":  10,
+                       "title":  "Redação fundamentada",
+                       "short":  "Redação",
+                       "days":  [
+                                    20,
+                                    40
+                                ],
+                       "minutes":  [
+                                       0,
+                                       20
+                                   ],
+                       "unit":  "Uma estrutura e cinco seções de minuta",
+                       "inputTokens":  72000,
+                       "outputTokens":  6000,
+                       "kind":  "generation",
+                       "basis":  "Workflow existente, porém avaliação de peça exige fontes, pedidos, omissões e revisão integral.",
+                       "whyTime":  "Rubrica ampla, múltiplas matérias e alto custo de erro; não equivale a um ajuste só de estilo."
+                   },
+                   {
+                       "id":  "guard",
+                       "n":  11,
+                       "title":  "Classificação de injeção",
+                       "short":  "Guarda de injeção",
+                       "days":  [
+                                    7,
+                                    14
+                                ],
+                       "minutes":  [
+                                       0,
+                                       0
+                                   ],
+                       "unit":  "Um texto de terceiro classificado antes de exposição ao agente",
+                       "inputTokens":  2000,
+                       "outputTokens":  40,
+                       "kind":  "generation",
+                       "basis":  "Valor principal é mitigação de risco, não minutos operacionais. Esse valor não está precificado neste gráfico.",
+                       "whyTime":  "Dataset adversarial, falsos bloqueios e ataques; jamais substitui autorização e isolamento."
+                   }
+               ]
+}</script>
+<script>
+(()=>{'use strict';const root=document.getElementById('priority-study');const dataset=JSON.parse(document.getElementById('priority-data').textContent);const points=dataset.points;const scenario=dataset.scenario;let selected='fields';const host=root.querySelector('.chart-wrap'),tooltip=root.querySelector('#priority-tooltip');const svg=d3.select(root.querySelector('#priority-plot'));const money=v=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0}).format(v);const num=v=>new Intl.NumberFormat('pt-BR',{maximumFractionDigits:1}).format(v);const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function value(min){return scenario.unitsPerMonth*min*scenario.workBrlPerHour/60;}function apiCost(p){const input=p.kind==='embedding'?.02:.1,output=p.kind==='embedding'?0:.5;return(p.inputTokens*input+p.outputTokens*output)/1e6*scenario.unitsPerMonth*scenario.fxBrlPerUsd;}
+function detail(){const p=points.find(p=>p.id===selected);root.querySelector('#priority-detail').innerHTML='<strong>'+p.n+'. '+esc(p.title)+'</strong><p>'+p.days[0]+'–'+p.days[1]+' dias úteis · '+num(p.minutes[0])+'–'+num(p.minutes[1])+' min operacionais evitados/unidade · '+money(value(p.minutes[0]))+'–'+money(value(p.minutes[1]))+'/mês no cenário.</p><p class="muted">Unidade: '+esc(p.unit)+'.</p><p class="muted">'+esc(p.whyTime)+'</p><p class="muted">Custo estimado de API base para 1.000 unidades: '+new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(apiCost(p))+'; '+(p.kind==='embedding'?'embedding a US$0,02/M input':'Luna Standard a US$0,10/M input e US$0,50/M output')+', câmbio hipotético R$5,50/US$. Não é economia líquida de um especialista.</p>';root.querySelectorAll('.key button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.case===selected)));}
+function choose(id){selected=id;tooltip.hidden=true;detail();draw();}
+root.querySelector('#priority-key').innerHTML=points.map(p=>'<button type="button" data-case="'+esc(p.id)+'" aria-pressed="'+(p.id===selected)+'"><span class="mark">'+p.n+'</span><span>'+esc(p.short)+'</span></button>').join('');root.querySelector('#priority-key').addEventListener('click',e=>{const b=e.target.closest('button');if(b)choose(b.dataset.case);});
+let geometry=null;function draw(){const width=root.querySelector('#priority-plot').getBoundingClientRect().width,height=width<481?420:440;const margin={left:68,right:18,top:35,bottom:62},bounds={left:margin.left,right:width-margin.right,top:margin.top,bottom:height-margin.bottom};svg.attr('viewBox','0 0 '+width+' '+height);svg.selectAll('*').remove();svg.append('title').text('Dias úteis para piloto e valor operacional potencial por caso');svg.append('desc').text('Estimativas de planejamento. Os números correspondem à lista de casos. Capacidade liberada não equivale automaticamente a dinheiro poupado.');
+const xExtent=d3.extent([0,...points.flatMap(p=>p.days)]),yExtent=d3.extent([0,...points.flatMap(p=>p.minutes.map(value))]);const x=d3.scaleLinear().domain([0,xExtent[1]*1.06]).nice(10).range([bounds.left+10,bounds.right-10]);const y=d3.scaleLinear().domain([0,Math.max(1,yExtent[1])*1.04]).nice(10).range([bounds.bottom-10,bounds.top+10]);
+svg.append('rect').attr('data-chart-frame','').attr('x',bounds.left).attr('y',bounds.top).attr('width',bounds.right-bounds.left).attr('height',bounds.bottom-bounds.top).attr('fill','none').attr('stroke','var(--border)');
+const xticks=x.ticks(width<481?3:6);xticks.forEach(v=>{svg.append('line').attr('class','gridline').attr('x1',x(v)).attr('x2',x(v)).attr('y1',bounds.top).attr('y2',bounds.bottom);svg.append('text').attr('class','tick-label').attr('x',x(v)).attr('y',bounds.bottom+22).attr('text-anchor','middle').text(v);});y.ticks(5).forEach(v=>{svg.append('line').attr('class','gridline').attr('x1',bounds.left).attr('x2',bounds.right).attr('y1',y(v)).attr('y2',y(v));svg.append('text').attr('class','tick-label').attr('x',bounds.left-8).attr('y',y(v)+4).attr('text-anchor','end').text(v===0?'0':num(v/1000)+' mil');});
+svg.append('text').attr('class','axis-label axis-title').attr('data-axis','y').attr('x',bounds.left).attr('y',18).text('Valor potencial (R$/mês)');svg.append('text').attr('class','axis-label axis-title').attr('data-axis','x').attr('x',(bounds.left+bounds.right)/2).attr('y',height-12).attr('text-anchor','middle').text('Desenvolvimento (dias úteis)');
+const current=points.find(p=>p.id===selected),cx=x(d3.mean(current.days)),cy=y(value(d3.mean(current.minutes)));svg.append('line').attr('class','whisker').attr('x1',x(current.days[0])).attr('x2',x(current.days[1])).attr('y1',cy).attr('y2',cy);svg.append('line').attr('class','whisker').attr('x1',cx).attr('x2',cx).attr('y1',y(value(current.minutes[0]))).attr('y2',y(value(current.minutes[1])));for(const xv of current.days){svg.append('line').attr('class','whisker').attr('x1',x(xv)).attr('x2',x(xv)).attr('y1',cy-4).attr('y2',cy+4);}for(const yv of current.minutes){svg.append('line').attr('class','whisker').attr('x1',cx-4).attr('x2',cx+4).attr('y1',y(value(yv))).attr('y2',y(value(yv)));}
+geometry={x,y,width,height,positions:points.map(p=>({p,x:x(d3.mean(p.days)),y:y(value(d3.mean(p.minutes)))})),bounds};const occupied=geometry.positions.map(z=>({x:z.x-7,y:z.y-7,width:14,height:14}));const labels=[...geometry.positions.filter(z=>z.p.id===selected),...geometry.positions.filter(z=>z.p.id!==selected)];geometry.positions.forEach(z=>{svg.append('circle').attr('class','point'+(z.p.id===selected?' selected':'')).attr('cx',z.x).attr('cy',z.y).attr('r',z.p.id===selected?7:5).append('title').text(z.p.n+'. '+z.p.title);});
+labels.forEach(z=>{const label=svg.append('text').attr('class','point-label').text(z.p.n);let placed=false;for(const [dx,dy,anchor] of [[10,-10,'start'],[-10,-10,'end'],[10,19,'start'],[-10,19,'end'],[0,-16,'middle'],[0,25,'middle']]){label.attr('x',z.x+dx).attr('y',z.y+dy).attr('text-anchor',anchor);const b=label.node().getBBox();if(b.x<bounds.left+2||b.x+b.width>bounds.right-2||b.y<bounds.top+2||b.y+b.height>bounds.bottom-2)continue;if(occupied.some(q=>b.x<q.x+q.width+4&&b.x+b.width+4>q.x&&b.y<q.y+q.height+4&&b.y+b.height+4>q.y))continue;occupied.push(b);placed=true;break;}if(!placed)label.remove();});
+svg.append('rect').attr('data-chart-hit','').attr('x',bounds.left).attr('y',bounds.top).attr('width',bounds.right-bounds.left).attr('height',bounds.bottom-bounds.top).attr('fill','transparent').on('pointermove',function(e){const [px,py]=d3.pointer(e,this);const [sx,sy]=d3.pointer(e,svg.node());let nearest=null,best=Infinity;for(const z of geometry.positions){const d=Math.hypot(sx-z.x,sy-z.y);if(d<best){best=d;nearest=z;}}if(best>30){tooltip.hidden=true;return;}const p=nearest.p;tooltip.innerHTML='<strong>'+esc(p.title)+'</strong><br>'+p.days[0]+'–'+p.days[1]+' dias · '+money(value(d3.mean(p.minutes)))+'/mês, centro do cenário';tooltip.hidden=false;const hr=host.getBoundingClientRect();tooltip.style.left=Math.min(width-tooltip.offsetWidth-4,Math.max(4,e.clientX-hr.left+12))+'px';tooltip.style.top=Math.max(0,e.clientY-hr.top-tooltip.offsetHeight-8)+'px';}).on('pointerleave',()=>{tooltip.hidden=true;}).on('click',function(e){const [sx,sy]=d3.pointer(e,svg.node());const nearest=d3.least(geometry.positions,z=>Math.hypot(sx-z.x,sy-z.y));if(nearest&&Math.hypot(sx-nearest.x,sy-nearest.y)<=36)choose(nearest.p.id);});
+}
+detail();draw();new ResizeObserver(draw).observe(root.querySelector('#priority-plot'));
+if(value(3)!==7500||value(8)!==20000)throw Error('Work value arithmetic failed');if(Math.abs(apiCost(points[0])-4.675)>1e-8)throw Error('API cost arithmetic failed');if(new Set(points.map(p=>p.id)).size!==points.length||points.length!==11)throw Error('Point identities failed');console.info('Priority checks passed:11 points; value and API arithmetic; responsive plot');window.__priorityStudy={points,scenario,value,apiCost,choose,draw,getGeometry:()=>geometry};
+})();
+</script></body></html>

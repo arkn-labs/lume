@@ -1,0 +1,36 @@
+{
+  "checkedAt": "2026-10-12",
+  "status": "Hipóteses de planejamento; nenhum workload ou throughput foi medido.",
+  "defaults": {
+    "jobs": 100000,
+    "fxBrlPerUsd": 5.5,
+    "gpuUsdPerHour": 8,
+    "gpuHours": 730,
+    "gpuCount": 1,
+    "allocationPercent": 100,
+    "monthlyOperationsUsd": 500,
+    "projectInvestmentUsd": 6000,
+    "amortizationMonths": 12,
+    "fallbackPercent": 10,
+    "apiRetryPercent": 0,
+    "apiDiscountPercent": 0,
+    "reviewUsdPerHour": 0,
+    "baselineReviewMinutes": 3,
+    "specialistReviewMinutes": 3,
+    "baselineAcceptedPercent": 95,
+    "specialistAcceptedPercent": 95,
+    "reasoningTokens": 0
+  },
+  "cases": [
+    {"id":"facts","title":"Extração factual / cronologia","kind":"generation","phase":"Primeiro piloto","unit":"Um conjunto de oito trechos documentais","calls":8,"inputTokens":48000,"outputTokens":4000,"model":"Gemma 4 E2B/E4B versus 12B, LoRA/QLoRA","value":"Fatos estruturados com datas, valores, fontes e lacunas; menos releitura e correção.","buyers":"Lume, Projuris, Jusfy e Jusbrasil: análise de documentos e preparo de peças.","gate":"Fidelidade dos campos, recall de eventos e citação literal; separar processos/templates no teste.","status":"Fluxo no código: extraction.chronology_facts e chronology_review.","note":"Estimativa agregada de tokens, não telemetria. A revisão cruzada pode exigir chamadas adicionais."},
+    {"id":"verify","title":"Verificação de evidência","kind":"generation","phase":"Primeiro piloto","unit":"Quatro afirmações com respectivas evidências","calls":1,"inputTokens":4000,"outputTokens":150,"model":"Classificador/cross-encoder pequeno versus Gemma E2B/E4B","value":"Identificar suporte, contradição ou insuficiência antes da revisão profissional.","buyers":"Todos: qualidade de peças, resumos e respostas com fontes.","gate":"Falsos suportes em negativos críticos, cobertura e calibração; nunca aprovar a peça automaticamente.","status":"Contrato TypeSafe existente; adaptador de modelo próprio ainda precisa ser feito.","note":"Comparação de preço com LLM é alternativa de implementação, não tarifa atual do TypeSafe."},
+    {"id":"rank","title":"Ranking de evidências / julgados","kind":"generation","phase":"Primeiro piloto ou alternativa","unit":"Uma consulta com 24 candidatos","calls":1,"inputTokens":12500,"outputTokens":400,"model":"Reranker pequeno treinado com labels jurídicos","value":"Menos documentos irrelevantes no contexto e melhor recuperação de evidência decisiva.","buyers":"Todos, especialmente buscadores e copilotos com acervo próprio.","gate":"nDCG, Recall e omissão de precedentes contrários relevantes; p95 dentro do orçamento.","status":"Reranking do Cofre/Pesquisa existe via TypeSafe.","note":"Custo representa julgamento equivalente por LLM; um encoder não gera estes tokens de saída."},
+    {"id":"embedding","title":"Embeddings jurídicos","kind":"embedding","phase":"Avaliar base antes de treinar","unit":"Indexar 1.000 trechos e fazer 200 consultas","calls":1200,"inputTokens":410000,"outputTokens":0,"model":"EmbeddingGemma 2 textual, 270M parâmetros","value":"Busca semântica especializada; possivelmente menor contexto e menos chamadas posteriores.","buyers":"Todos: pesquisa, RAG e deduplicação.","gate":"Recall/nDCG no híbrido real, negativos difíceis, direitos e custo de reindexação.","status":"Índice do Cofre existe; transporte para modelo próprio ainda não existe.","note":"1.000 trechos ×400 tokens +200 consultas ×50 tokens. Ganho em geração posterior e armazenamento não incluído."},
+    {"id":"annex","title":"Planejamento de anexos","kind":"generation","phase":"Segunda entrega","unit":"Um PDF com OCR e uma petição","calls":1,"inputTokens":20000,"outputTokens":600,"model":"Gemma E4B ou 12B sobre texto OCR","value":"Sugerir fronteiras e ordem; recorte continua no código após revisão.","buyers":"Lume, Projuris e Jusfy; outros sistemas de montagem de peças.","gate":"Páginas faltantes/extras, limites e menções da petição.","status":"extraction.annex_plan implementado.","note":"Estimativa textual; custo de OCR, armazenamento e PDF não incluído."},
+    {"id":"precedent","title":"Pertinência de precedente","kind":"generation","phase":"Segunda entrega","unit":"Um perfil de caso comparado a um julgado","calls":1,"inputTokens":8000,"outputTokens":250,"model":"Classificador jurídico / Gemma pequeno versus 12B","value":"Comparar questão, fatos, fase e tese, com insuficiência explícita.","buyers":"Todos: pesquisa e análise assistida.","gate":"Concordância por dimensão e erros graves; não é previsão de vitória.","status":"research/case-assessment existente via TypeSafe.","note":"Uma consulta com dez julgados contém dez unidades; não contar o conjunto como uma única comparação."},
+    {"id":"email","title":"Triagem e resposta de comunicação","kind":"generation","phase":"Segunda entrega","unit":"Uma conversa de e-mail e sugestão de resposta","calls":2,"inputTokens":5000,"outputTokens":500,"model":"Classificador pequeno + gerador E2B/E4B","value":"Priorizar mensagens e preparar resposta com fatos disponíveis.","buyers":"Lume e produtos de gestão/intake; utilidade para concorrentes é hipótese.","gate":"Recall de urgência, sigilo e resposta sem afirmação indevida.","status":"Triagem, summaries e WhatsApp assistido no código; envio confirmado.","note":"As duas etapas usam tarifa média de comparação; produção deve contabilizar cada modelo separadamente."},
+    {"id":"actions","title":"Agenda / parâmetros estruturados","kind":"generation","phase":"Segunda entrega","unit":"Uma solicitação de ação ou preenchimento","calls":1,"inputTokens":800,"outputTokens":120,"model":"Regras + classificador/gerador pequeno","value":"Converter linguagem em proposta revisável; reduzir preenchimento.","buyers":"Lume e sistemas de gestão jurídica.","gate":"Todos os campos, ambiguidade, data/fuso e confirmação; matemática permanece determinística.","status":"Agenda tipada e motor de cálculos existentes; extração de parâmetros é extensão.","note":"Pode ser mais barato resolver por regras. Nenhum cálculo processual autônomo é presumido."},
+    {"id":"draft","title":"Redação fundamentada","kind":"generation","phase":"Posterior aos pilotos","unit":"Uma estrutura e cinco seções de minuta","calls":6,"inputTokens":72000,"outputTokens":6000,"model":"Gemma 4 12B versus 31B e APIs","value":"Fidelidade, estrutura e estilo; maior impacto potencial em trabalho humano.","buyers":"Todos: minutas, contratos e peças revisáveis.","gate":"Revisão profissional integral, fontes e omissões críticas; teste do artefato quantizado.","status":"drafting.outline e drafting.section implementados.","note":"72k é soma de seis prompts, não um prompt longo. A peça real pode exigir muito mais/menos contexto."},
+    {"id":"guard","title":"Classificação de injeção","kind":"generation","phase":"Complementar","unit":"Um texto de terceiro antes de exposição","calls":1,"inputTokens":2000,"outputTokens":40,"model":"Classificador de segurança pt-BR","value":"Camada adicional para conteúdo não confiável.","buyers":"Todos; mercado genérico e concorrido.","gate":"Escape e falso bloqueio; não substitui ACL, autorização ou limites de ferramentas.","status":"classification.injection_guard implementado.","note":"Vantagem jurídica específica ainda precisa ser demonstrada."}
+  ]
+}

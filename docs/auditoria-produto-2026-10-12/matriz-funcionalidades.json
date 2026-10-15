@@ -1,0 +1,338 @@
+[
+  {
+    "id": "F01",
+    "feature": "Conta e escritório pessoal",
+    "status": "Implementado",
+    "present": "Conta, sessão, isolamento e provisionamento de um escritório por advogado.",
+    "evidence": "apps/web/src/lib/session.ts:10; apps/web/src/lib/offices.ts:5; apps/web/db/postgres/0059_associate_access.sql:3",
+    "gap": "Modelo escolhido; escritório compartilhado não é gap."
+  },
+  {
+    "id": "F02",
+    "feature": "Associados e convites",
+    "status": "Implementado",
+    "present": "Associação mútua, convite por e-mail identificado e link manual, expiração e revogação.",
+    "evidence": "apps/web/src/lib/collaboration/service.ts:41; docs/colaboracao.md:5",
+    "gap": "Entrega automática de convite não implementada."
+  },
+  {
+    "id": "F03",
+    "feature": "Casos e permissões de pastas",
+    "status": "Implementado",
+    "present": "Dono e participantes; pastas públicas, privadas e restritas; revogação de acesso.",
+    "evidence": "apps/web/db/postgres/0059_associate_access.sql:38; docs/colaboracao.md:11",
+    "gap": "Preservar privacidade e propriedade individual."
+  },
+  {
+    "id": "F04",
+    "feature": "Páginas e tarefas compartilhadas do caso",
+    "status": "Implementado",
+    "present": "Páginas, responsáveis, versões, confirmações e avisos ligados ao caso.",
+    "evidence": "apps/web/src/lib/case-tasks/service.ts:119; apps/web/db/postgres/0090_case_collaboration.sql",
+    "gap": "Validar jornadas e carteira com 2-15 associados."
+  },
+  {
+    "id": "F05",
+    "feature": "Clientes e CRM",
+    "status": "Parcial",
+    "present": "Contatos, endereço, áreas jurídicas, etapas e vínculos com casos.",
+    "evidence": "apps/web/src/lib/application/agenda-service.ts:36; apps/web/src/lib/capabilities/agenda.ts",
+    "gap": "Faltam origem do contato, próxima ação e motivo de encerramento. LUM-33."
+  },
+  {
+    "id": "F06",
+    "feature": "Tarefas e agenda",
+    "status": "Implementado",
+    "present": "Tarefas, calendário, reuniões e datas manuais; agenda pessoal e tarefas compartilhadas do caso são distintas.",
+    "evidence": "apps/web/src/lib/application/agenda-service.ts:107; apps/web/src/lib/case-tasks/contracts.ts:20",
+    "gap": "Não equivale a cálculo de prazo processual."
+  },
+  {
+    "id": "F07",
+    "feature": "Início e próximos passos",
+    "status": "Parcial",
+    "present": "Lista documentos/casos acessíveis e tarefas vencidas até hoje.",
+    "evidence": "apps/web/src/lib/home-overview.ts:15; apps/web/src/lib/home-overview.ts:23",
+    "gap": "Consolidar próximos vencimentos de casos acessíveis sem acesso à carteira privada de terceiros."
+  },
+  {
+    "id": "F08",
+    "feature": "Prazos processuais",
+    "status": "Ausente no escopo pesquisado",
+    "present": "Há datas manuais; não foi encontrado motor de contagem processual.",
+    "evidence": "docs/manual-lume.md:91; apps/web/src/lib/capabilities/agenda.ts:139",
+    "gap": "LUM-27; motor determinístico e calendário por tribunal, com confirmação."
+  },
+  {
+    "id": "F09",
+    "feature": "Publicações DJEN",
+    "status": "Parcial / homologação",
+    "present": "Conector, filas, scheduler, vínculos e alertas.",
+    "evidence": "apps/web/src/lib/judicial/connectors/djen.ts:187; docs/infra-judicial-implementacao.md:21",
+    "gap": "Captura por OAB/UF e produção conciliada não comprovadas. LUM-25."
+  },
+  {
+    "id": "F10",
+    "feature": "Revisão de publicações",
+    "status": "Parcial",
+    "present": "Componentes/alertas existentes; o ciclo revisada/gerou tarefa não está concluído.",
+    "evidence": "apps/web/src/components/judicial-inbox.tsx:49; apps/web/src/components/vault-case-view.tsx:243",
+    "gap": "Completar fluxo com LUM-25/LUM-27 sem confundir alerta com revisão."
+  },
+  {
+    "id": "F11",
+    "feature": "Andamentos judiciais",
+    "status": "Ausente no escopo pesquisado",
+    "present": "Há base e tabelas, sem produtor/adaptador homologado de andamentos.",
+    "evidence": "docs/infra-judicial-implementacao.md:81",
+    "gap": "LUM-26 e LUM-30; escolher tribunal piloto."
+  },
+  {
+    "id": "F12",
+    "feature": "Cofre e OCR",
+    "status": "Implementado / configuração",
+    "present": "Upload, pastas, versões, PDF/DOCX/EML/XLSX/CSV/TXT/imagens e OCR assíncrono.",
+    "evidence": "apps/web/src/lib/application/uploads-service.ts:45; apps/web/src/lib/document-extraction.ts:36",
+    "gap": "Requer workers; limites de expansão/cota LUM-18 e OCR de chat LUM-43."
+  },
+  {
+    "id": "F13",
+    "feature": "Busca por conteúdo",
+    "status": "Parcial",
+    "present": "Busca híbrida por conteúdo via agente/API; busca global da UI usa nomes e títulos.",
+    "evidence": "apps/web/src/lib/knowledge/retrieval.ts:22; apps/web/src/lib/office-search.ts:18",
+    "gap": "Falta experiência explícita de busca de trechos na UI."
+  },
+  {
+    "id": "F14",
+    "feature": "Assistente e ferramentas",
+    "status": "Implementado",
+    "present": "Chat, anexos, voz, ferramentas, confirmações e limites de execução.",
+    "evidence": "apps/web/src/lib/ai-tasks.ts:61; apps/web/src/lib/application/approvals-service.ts:176",
+    "gap": "Há bugs/validações em LUM-43/LUM-49/LUM-51; não reabrir Done sem reprodução."
+  },
+  {
+    "id": "F15",
+    "feature": "Memória e modelos",
+    "status": "Implementado / configuração",
+    "present": "Memória pessoal e modelos por tarefa administrados na plataforma; Honcho opcional.",
+    "evidence": "apps/web/src/lib/agent-profile.ts:50; apps/web/src/lib/ai-tasks.ts:20; apps/web/README.md",
+    "gap": "Memória compartilhada global não é requisito; contrato Honcho em LUM-7."
+  },
+  {
+    "id": "F16",
+    "feature": "Cronologia e minutas",
+    "status": "Implementado",
+    "present": "Cronologia com trechos/fontes e minutas com informação faltante explícita e revisão humana.",
+    "evidence": "apps/web/src/lib/document-workflows.ts:117; apps/web/src/lib/document-workflows.ts:135",
+    "gap": "Limites de cobertura devem ficar visíveis; biblioteca curada em LUM-23."
+  },
+  {
+    "id": "F17",
+    "feature": "Editor, versões e exportação",
+    "status": "Implementado",
+    "present": "Editor, versões e PDF/DOCX de documentos pessoais e páginas de caso; estilo do modelo selecionado.",
+    "evidence": "apps/web/src/components/document/document-workspace.tsx:293; apps/web/src/app/api/artifacts/[id]/export/route.ts:11; apps/web/src/app/api/cases/[caseId]/pages/[pageId]/export/route.ts:8",
+    "gap": "Há controles de versão/acesso; falta exigir conferência registrada das citações de autoridade antes da saída."
+  },
+  {
+    "id": "F18",
+    "feature": "Citações e sustentação",
+    "status": "Parcial / configuração",
+    "present": "Origem/status de citações, checklist por versão e revisão por TypeSafe.",
+    "evidence": "apps/web/src/lib/citations/review.ts:14; apps/web/src/lib/typesafe/contracts.ts:9; apps/web/src/lib/document-human-review.ts:12; apps/web/src/components/document/document-workspace.tsx:365",
+    "gap": "Fonte vinculada não prova conteúdo conferido. Aba de revisão oculta em páginas compartilhadas. LUM-17/LUM-49."
+  },
+  {
+    "id": "F19",
+    "feature": "Pesquisa de jurisprudência",
+    "status": "Parcial / configuração",
+    "present": "Web/provedor/Exa, fontes STJ/TJDFT habilitadas por operador, acervo e histórico pessoal.",
+    "evidence": "apps/web/src/lib/research/jurisprudence-score.ts:56; apps/web/src/lib/application/research-service.ts:291",
+    "gap": "Cobertura, identidade e trecho precisam ser medidos. LUM-31."
+  },
+  {
+    "id": "F20",
+    "feature": "Referências nos casos",
+    "status": "Implementado",
+    "present": "Julgados fixados no caso com versões, finalidade e acesso conforme fontes/participação.",
+    "evidence": "apps/web/src/lib/research/case-references.ts:76; CONTEXT.md",
+    "gap": "Histórico pessoal continua pessoal, por decisão do modelo."
+  },
+  {
+    "id": "F21",
+    "feature": "Pesquisa de marcas",
+    "status": "Implementado / homologação",
+    "present": "WIPO por nome/logotipo com execução externa; INPI legado removido.",
+    "evidence": "docs/implementacao-pesquisa-marcas.md:39; apps/web/README.md:5",
+    "gap": "Revalidar fluxo publicado e condições operacionais da fonte; não prometer disponibilidade de marca."
+  },
+  {
+    "id": "F22",
+    "feature": "Cálculos jurídicos",
+    "status": "Implementado em beta",
+    "present": "Sete tipos, aritmética decimal, índices, histórico, versões e PDF/CSV/JSON.",
+    "evidence": "apps/web/src/lib/calc/contracts.ts:64; apps/web/src/lib/calc/service.ts:15; apps/web/src/lib/calc/engine.ts",
+    "gap": "LUM-12 já Done. Ampliar corpus/limites; não reconstruir módulo nem afirmar cálculo completo de toda especialidade."
+  },
+  {
+    "id": "F23",
+    "feature": "Honorários e recebimentos",
+    "status": "Implementado",
+    "present": "Parcelas, recebimentos parciais, saldo, correções, cancelamento e idempotência.",
+    "evidence": "apps/web/src/lib/honorarios/service.ts:80; apps/web/src/lib/honorarios/service.ts:170",
+    "gap": "Financeiro pessoal com consulta autorizada de valores vinculados a caso."
+  },
+  {
+    "id": "F24",
+    "feature": "Propostas de honorários",
+    "status": "Implementado",
+    "present": "Composição, versões, referências OAB PE/RS, contratação/êxito e criação explícita de parcelas.",
+    "evidence": "apps/web/src/lib/honorarios/quotes.ts; apps/web/src/lib/honorarios/catalog.ts:45; docs/honorarios.md:15",
+    "gap": "Não equivale a assinatura ou gestão completa de contratos."
+  },
+  {
+    "id": "F25",
+    "feature": "Cobrança de clientes Asaas",
+    "status": "Implementado / homologação",
+    "present": "Conexão por escritório, emissão, cancelamento, reconciliação e webhooks.",
+    "evidence": "apps/web/src/lib/asaas/charges.ts; docs/plano-integracao-asaas.md:123",
+    "gap": "Fluxo real sandbox/público não foi comprovado nesta auditoria; separar de AbacatePay."
+  },
+  {
+    "id": "F26",
+    "feature": "Relatórios financeiros",
+    "status": "Ausente no escopo pesquisado",
+    "present": "Lista e totais existem; relatório por recebimento/período e CSV gerencial não encontrados.",
+    "evidence": "apps/web/src/lib/honorarios/service.ts:97; docs/honorarios.md:37",
+    "gap": "LUM-29; distinguir próprios/compartilhados e vencimento/recebimento."
+  },
+  {
+    "id": "F27",
+    "feature": "Despesas e horas",
+    "status": "Ausente no escopo pesquisado",
+    "present": "Proposta admite componentes, mas não é registro operacional de despesas/timesheet.",
+    "evidence": "apps/web/src/lib/honorarios/pricing.ts; docs/honorarios.md:21",
+    "gap": "LUM-32."
+  },
+  {
+    "id": "F28",
+    "feature": "Portal do cliente",
+    "status": "Implementado",
+    "present": "Convite/login próprio, arquivos publicados, uploads, comprovantes e cobranças escolhidas.",
+    "evidence": "apps/web/src/lib/client-portal/service.ts:66; apps/web/src/lib/client-portal/service.ts:111",
+    "gap": "Sem acesso a documentos internos automaticamente."
+  },
+  {
+    "id": "F29",
+    "feature": "Pedidos e assinatura manual rastreada",
+    "status": "Parcial",
+    "present": "Orientação gov.br, envio/devolução de PDF e conferência pelo advogado.",
+    "evidence": "apps/web/src/components/client-portal/portal.tsx:49; apps/web/docs/portal-cliente.md:15",
+    "gap": "Faltam checklist/pedidos e estados por versão. LUM-28; assinatura integrada não existe."
+  },
+  {
+    "id": "F30",
+    "feature": "Google",
+    "status": "Implementado / homologação",
+    "present": "Calendar pessoal, Gmail, Drive e Docs com OAuth/worker e ações controladas.",
+    "evidence": "docs/integracao-google.md:1; apps/web/src/lib/google",
+    "gap": "LUM-22; configuração, verificação e homologação atual não revalidadas."
+  },
+  {
+    "id": "F31",
+    "feature": "WhatsApp",
+    "status": "Implementado / piloto",
+    "present": "Zernio, caixa e ferramentas atrás de Flagship por escritório.",
+    "evidence": "apps/web/src/lib/whatsapp/rollout.ts:5; apps/web/docs/integracao-whatsapp.md:72",
+    "gap": "Homologar piloto real sem pressupor escritório com múltiplos membros."
+  },
+  {
+    "id": "F32",
+    "feature": "Mensagens e e-mail externo",
+    "status": "Implementado / configuração",
+    "present": "Compartilhar versões e conversar; e-mail de saída com serviço configurado.",
+    "evidence": "docs/mensagens.md:9; docs/mensagens.md:39",
+    "gap": "Resposta recebida por e-mail não é importada."
+  },
+  {
+    "id": "F33",
+    "feature": "Notificações",
+    "status": "Implementado / configuração",
+    "present": "Caixa in-app, lembretes e Web Push respeitando autorização e revogação.",
+    "evidence": "apps/web/src/lib/notifications/worker.ts:66; apps/web/src/lib/notifications/contracts.ts",
+    "gap": "Requer worker/chaves VAPID. LUM-52."
+  },
+  {
+    "id": "F34",
+    "feature": "Plano SaaS e créditos",
+    "status": "Implementado / homologação",
+    "present": "AbacatePay, créditos, registros de uso, pacotes e administração.",
+    "evidence": "apps/web/src/lib/billing/credits.ts:103; apps/web/src/lib/billing/office-billing.ts; docs/validacao-abacatepay.md:3",
+    "gap": "LUM-14/LUM-15/LUM-16; reserva prévia e cobrança real pendentes de comprovação."
+  },
+  {
+    "id": "F35",
+    "feature": "Autogestão da assinatura",
+    "status": "Parcial",
+    "present": "Tela de plano/checkout; recorrência/cancelamento dependem da administração.",
+    "evidence": "apps/web/src/components/billing-panel.tsx:76; apps/web/src/lib/billing/platform-billing.ts:50",
+    "gap": "Definir UX comercial e regra de uso/inadimplência sem confundir saldo pré-pago com validade do plano."
+  },
+  {
+    "id": "F36",
+    "feature": "Segurança e legal",
+    "status": "Parcial / validação",
+    "present": "Sessões, isolamento, rate limit, verificação/Turnstile condicionais, termos, exportação e exclusão.",
+    "evidence": "apps/web/src/lib/auth-core.ts:36; apps/web/src/lib/office-export.ts; apps/web/src/lib/office-deletion.ts",
+    "gap": "LUM-5/7/9/18/19/57. MFA e política atualizada dos serviços precisam de trabalho."
+  },
+  {
+    "id": "F37",
+    "feature": "Infraestrutura e operação",
+    "status": "Implementado / validação",
+    "present": "Cloudflare, PostgreSQL, armazenamento, filas, CI, monitoramento e runbooks.",
+    "evidence": "docs/observability-readiness-2026-09-29.md; docs/processadores-cloudflare.md; .github/workflows",
+    "gap": "Existência não prova estabilidade atual, restauração ou homologação de todas as integrações."
+  },
+  {
+    "id": "F38",
+    "feature": "Onboarding e suporte",
+    "status": "Implementado",
+    "present": "Tour, vídeos, tutorial e feedback com estado visível.",
+    "evidence": "docs/onboarding.md:3; apps/web/src/lib/onboarding.ts",
+    "gap": "LUM-10 deve medir ativação e retenção com associados."
+  },
+  {
+    "id": "F39",
+    "feature": "WebMCP e capabilities",
+    "status": "Implementado",
+    "present": "Operações do navegador autenticado e ferramentas do agente com sessão/origem/permissão.",
+    "evidence": "apps/web/src/lib/webmcp/adapter.ts:28; apps/web/src/app/api/capabilities/[name]/route.ts:15",
+    "gap": "Não é API pública externa com chaves nem conector MCP remoto."
+  },
+  {
+    "id": "F40",
+    "feature": "Anúncios",
+    "status": "Parcial / piloto",
+    "present": "Conexão/validação OpenAI Ads atrás de flag.",
+    "evidence": "apps/web/src/lib/ads/rollout.ts:4; apps/web/docs/integracao-anuncios.md:15",
+    "gap": "Não há gestão completa de campanhas; expansão depende de piloto/demanda."
+  },
+  {
+    "id": "F41",
+    "feature": "Revisão estruturada de contratos",
+    "status": "Ausente no escopo pesquisado",
+    "present": "O chat pode analisar documentos, mas não foi localizado fluxo dedicado de cláusulas/riscos/obrigações.",
+    "evidence": "apps/web/src/lib/document-workflows.ts",
+    "gap": "Evolução opcional; catálogo local não versionado é planejamento, não implementação."
+  },
+  {
+    "id": "F42",
+    "feature": "Consultas cadastrais/patrimoniais e peticionamento",
+    "status": "Ausente no escopo pesquisado",
+    "present": "Sem integração homologada para consultas CPF/CNPJ patrimoniais, score ou protocolo automático.",
+    "evidence": "docs/infra-judicial-implementacao.md; docs/documentos-legais.md",
+    "gap": "Discovery de demanda/fontes para consultas; não confundir anexos PJe com protocolo."
+  }
+]

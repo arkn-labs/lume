@@ -1,0 +1,77 @@
+{
+    "competitors":  "\u003cdiv class=\"table-wrap\"\u003e\u003ctable\u003e\u003cthead\u003e\u003ctr\u003e\u003cth\u003eProduto / fonte\u003c/th\u003e\u003cth\u003eRecursos anunciados e paralelo com Lume\u003c/th\u003e\u003cth\u003eEtapas candidatas a API\u003c/th\u003e\u003c/tr\u003e\u003c/thead\u003e\u003ctbody\u003e\u003ctr\u003e\u003ctd\u003e\u003ca href=\"https://www.projuris.com.br/adv/\" target=\"_blank\" rel=\"noopener\"\u003eProjuris ADV / Empresas\u003c/a\u003e\u003c/td\u003e\u003ctd\u003eGestão de escritório/processos, IA para peças e resumos, classificação de andamentos. Lume tem Cofre, documentos, pesquisa, Agenda e integrações.\u003c/td\u003e\u003ctd\u003eExtração factual, classificação de publicações, verificação e redação com evidências. O programa de \u003ca href=\"https://www.projuris.com.br/parcerias/\" target=\"_blank\" rel=\"noopener\"\u003eparcerias\u003c/a\u003e documenta canais de integração, sem provar intenção de compra.\u003c/td\u003e\u003c/tr\u003e\u003ctr\u003e\u003ctd\u003e\u003ca href=\"https://help.jusfy.com.br/manual-de-uso-da-jusgpt\" target=\"_blank\" rel=\"noopener\"\u003eJusfy / IA da Jusfy\u003c/a\u003e\u003c/td\u003e\u003ctd\u003eAssistência jurídica e documentos; \u003ca href=\"https://help.jusfy.com.br/manual-de-uso-juscalc-f%C3%A1cil-da-jusfy\" target=\"_blank\" rel=\"noopener\"\u003eJusCalc Fácil\u003c/a\u003e separa extração por IA de cálculo determinístico. Lume tem minutas e cálculos beta com motor versionado.\u003c/td\u003e\u003ctd\u003eExtração de premissas, fatos, anexos, revisão e triagem. Não treinar um gerador para substituir matemática ou índices oficiais.\u003c/td\u003e\u003c/tr\u003e\u003ctr\u003e\u003ctd\u003e\u003ca href=\"https://ia.jusbrasil.com.br/\" target=\"_blank\" rel=\"noopener\"\u003eJusbrasil / Jus IA\u003c/a\u003e\u003c/td\u003e\u003ctd\u003ePesquisa e elaboração com anexos e corpus próprio. Lume já tem pesquisa, referências e documentos fundamentados; não foi demonstrada paridade de acervo/cobertura.\u003c/td\u003e\u003ctd\u003eRanking e verificação sobre corpus do comprador, extração de autos e sínteses. A \u003ca href=\"https://conteudo.jusbrasil.com.br/api\" target=\"_blank\" rel=\"noopener\"\u003eFAQ da API\u003c/a\u003e diz que ela não inclui jurisprudência nem Jus IA.\u003c/td\u003e\u003c/tr\u003e\u003c/tbody\u003e\u003c/table\u003e\u003c/div\u003e\u003ch2\u003eOnde o Lume pode validar primeiro\u003c/h2\u003e\u003cul class=\"list\"\u003e\u003cli\u003eReuso do Cofre em cronologias, minutas, anexos e verificação: etapas delimitadas com fontes e revisão por versão.\u003c/li\u003e\u003cli\u003ePesquisa com pertinência separada da posição sobre a tese, sem prometer chance de vitória.\u003c/li\u003e\u003cli\u003eAgenda, e-mail e cálculos: modelos propõem campos; regras, matemática, permissões e confirmação ficam no sistema.\u003c/li\u003e\u003c/ul\u003e\u003cp class=\"note\"\u003eLimites atuais: fontes judiciais habilitadas não garantem cobertura nacional; não há cálculo automático de prazo processual; Asaas/WhatsApp e avaliações automáticas dependem da configuração. Inventário de código, sem homologação ao vivo nesta pesquisa.\u003c/p\u003e\u003cdiv class=\"notice\"\u003e\u003ch3\u003eBarreira de homologação: Projuris Empresas\u003c/h3\u003e\u003cp\u003eA Central de Confiança publicada declara sem treino com dados de clientes e lista OpenAI, Google e Anthropic via OpenRouter, com bloqueio de outros provedores. É política declarada, não auditoria nossa. Integrar Fireworks/modelo próprio exigiria homologação e eventual revisão dessa política; não extrapolar para todos os produtos.\u003c/p\u003e\u003cp\u003e\u003ca href=\"https://projurishelp.atlassian.net/wiki/spaces/PE/pages/739246104/Central%2Bde%2BConfian%2Ba%2BProjuris%2BIA\" target=\"_blank\" rel=\"noopener\"\u003eCentral de Confiança\u003c/a\u003e\u003c/p\u003e\u003c/div\u003e",
+    "sources":  [
+                    {
+                        "title":  "Projuris ADV · recursos",
+                        "url":  "https://www.projuris.com.br/adv/"
+                    },
+                    {
+                        "title":  "Projuris · parcerias e integração",
+                        "url":  "https://www.projuris.com.br/parcerias/"
+                    },
+                    {
+                        "title":  "Jusfy · manual JusGPT",
+                        "url":  "https://help.jusfy.com.br/manual-de-uso-da-jusgpt"
+                    },
+                    {
+                        "title":  "Jusfy · extração e cálculo determinístico",
+                        "url":  "https://help.jusfy.com.br/manual-de-uso-juscalc-f%C3%A1cil-da-jusfy"
+                    },
+                    {
+                        "title":  "Jusbrasil · Jus IA",
+                        "url":  "https://ia.jusbrasil.com.br/"
+                    },
+                    {
+                        "title":  "Jusbrasil · escopo da API",
+                        "url":  "https://conteudo.jusbrasil.com.br/api"
+                    },
+                    {
+                        "title":  "OAB · recomendação final IA001/2024",
+                        "url":  "https://s.oab.org.br/arquivos/2024/11/80a03f8d-e4cb-4bac-a3ea-357009f77d3f.pdf"
+                    },
+                    {
+                        "title":  "DataJud · Portaria374/2026 integral",
+                        "url":  "https://www.stj.jus.br/internet_docs/biblioteca/clippinglegislacao/Prt_374_2026_CNJ.pdf"
+                    },
+                    {
+                        "title":  "CNJ · Resolução615 consolidada",
+                        "url":  "https://atos.cnj.jus.br/atos/detalhar/6001"
+                    },
+                    {
+                        "title":  "ANPD · normas e transferência",
+                        "url":  "https://www.gov.br/anpd/pt-br/acesso-a-informacao/institucional/atos-normativos/regulamentacoes_anpd"
+                    },
+                    {
+                        "title":  "PL2338 · situação legislativa",
+                        "url":  "https://www.camara.leg.br/proposicoesWeb/fichadetramitacao?idProposicao=2487262"
+                    },
+                    {
+                        "title":  "OpenAI · uso de outputs no treinamento",
+                        "url":  "https://openai.com/policies/services-agreement/"
+                    },
+                    {
+                        "title":  "Anthropic · termos comerciais",
+                        "url":  "https://www.anthropic.com/legal/commercial-terms"
+                    },
+                    {
+                        "title":  "xAI · política de uso",
+                        "url":  "https://x.ai/legal/acceptable-use-policy"
+                    },
+                    {
+                        "title":  "DeepSeek · termos da API",
+                        "url":  "https://cdn.deepseek.com/policies/en-US/deepseek-open-platform-terms-of-service.html"
+                    },
+                    {
+                        "title":  "Gemma4 · treino Unsloth",
+                        "url":  "https://unsloth.ai/docs/models/gemma-4/train"
+                    },
+                    {
+                        "title":  "Colab · limites e privacidade",
+                        "url":  "https://research.google.com/colaboratory/faq.html"
+                    },
+                    {
+                        "title":  "Projuris Empresas · provedores e dados",
+                        "url":  "https://projurishelp.atlassian.net/wiki/spaces/PE/pages/739246104/Central%2Bde%2BConfian%2Ba%2BProjuris%2BIA"
+                    }
+                ]
+}

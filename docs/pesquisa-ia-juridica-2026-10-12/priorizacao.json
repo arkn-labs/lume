@@ -1,0 +1,232 @@
+{
+    "date":  "2026-10-12",
+    "status":  "Estimativas próprias de planejamento com cenário sem ganho; não benchmarks, cotações ou intervalos estatísticos. Ganho adicional versus baseline ainda não medido.",
+    "scenario":  {
+                     "unitsPerMonth":  1000,
+                     "workBrlPerHour":  150,
+                     "fxBrlPerUsd":  5.5
+                 },
+    "scope":  "Piloto de um especialista no Lume, com avaliação e integração; um engenheiro e apoio jurídico, corpus autorizado já disponível. Não inclui API comercial com SLA, obtenção de licenças ou cobertura nacional.",
+    "points":  [
+                   {
+                       "id":  "fields",
+                       "n":  1,
+                       "title":  "Extração de campos/fatos — piloto",
+                       "short":  "Campos e fatos",
+                       "days":  [
+                                    6,
+                                    10
+                                ],
+                       "minutes":  [
+                                       0,
+                                       8
+                                   ],
+                       "unit":  "Um documento textual/OCR, com partes, datas, valores, eventos e trechos de evidência",
+                       "inputTokens":  6000,
+                       "outputTokens":  500,
+                       "kind":  "generation",
+                       "basis":  "Recorte de extraction.chronology_facts; contrato estruturado e validação literal já existem. Evita inicialmente agregar várias fontes ou resolver divergências.",
+                       "whyTime":  "Uma família de documentos, um schema e evidência por campo/evento; avaliação de payload, OCR e ausência ainda necessária."
+                   },
+                   {
+                       "id":  "annex",
+                       "n":  2,
+                       "title":  "Planejamento de anexos",
+                       "short":  "Anexos",
+                       "days":  [
+                                    8,
+                                    14
+                                ],
+                       "minutes":  [
+                                       0,
+                                       10
+                                   ],
+                       "unit":  "Um PDF OCR e uma petição, com fronteiras e ordem sugeridas",
+                       "inputTokens":  20000,
+                       "outputTokens":  600,
+                       "kind":  "generation",
+                       "basis":  "extraction.annex_plan existente e recorte determinístico após revisão.",
+                       "whyTime":  "Rótulos de fronteira/menção são verificáveis; PDF ruim, páginas misturadas e documentação ausente ampliam o teste."
+                   },
+                   {
+                       "id":  "facts",
+                       "n":  3,
+                       "title":  "Cronologia completa e divergências",
+                       "short":  "Cronologia",
+                       "days":  [
+                                    10,
+                                    20
+                                ],
+                       "minutes":  [
+                                       0,
+                                       15
+                                   ],
+                       "unit":  "Um conjunto de oito trechos documentais, agregados em cronologia",
+                       "inputTokens":  48000,
+                       "outputTokens":  4000,
+                       "kind":  "generation",
+                       "basis":  "Extração/revisão já existem; produto envolve cobertura, datas parciais e divergências entre fontes.",
+                       "whyTime":  "Mais estado e validação cruzada que o piloto por documento; fatos repetidos e contradições exigem rubrica."
+                   },
+                   {
+                       "id":  "verify",
+                       "n":  4,
+                       "title":  "Verificação de evidência",
+                       "short":  "Verificação",
+                       "days":  [
+                                    12,
+                                    24
+                                ],
+                       "minutes":  [
+                                       0,
+                                       3
+                                   ],
+                       "unit":  "Um lote de quatro afirmações com suas evidências",
+                       "inputTokens":  4000,
+                       "outputTokens":  150,
+                       "kind":  "generation",
+                       "basis":  "Contratos TypeSafe e checklist existentes; falso suporte é um erro crítico.",
+                       "whyTime":  "Anotação/adjudicação e negativos difíceis; a revisão profissional não é dispensada."
+                   },
+                   {
+                       "id":  "rank",
+                       "n":  5,
+                       "title":  "Ranking de evidências/julgados",
+                       "short":  "Ranking",
+                       "days":  [
+                                    8,
+                                    16
+                                ],
+                       "minutes":  [
+                                       0,
+                                       1
+                                   ],
+                       "unit":  "Uma consulta com 24 candidatos",
+                       "inputTokens":  12500,
+                       "outputTokens":  400,
+                       "kind":  "generation",
+                       "basis":  "Reranking existente, mas precisa de labels e avaliação sobre busca híbrida real.",
+                       "whyTime":  "Negativos difíceis, precedentes contrários relevantes e latência; tempo pode cair se os pares já estiverem rotulados."
+                   },
+                   {
+                       "id":  "embedding",
+                       "n":  6,
+                       "title":  "Embeddings jurídicos",
+                       "short":  "Embeddings",
+                       "days":  [
+                                    10,
+                                    20
+                                ],
+                       "minutes":  [
+                                       0,
+                                       0.2
+                                   ],
+                       "unit":  "Uma consulta; ingestão alocada de 1,6 trechos de 400 tokens +50 tokens de consulta",
+                       "inputTokens":  690,
+                       "outputTokens":  0,
+                       "kind":  "embedding",
+                       "basis":  "Para este gráfico a unidade é uma consulta, diferente do lote de ingestão do painel anterior. Supõe oito trechos novos para cada cinco consultas.",
+                       "whyTime":  "Treino contrastivo, avaliação, transporte e reindexação. Não há ganho temporal presumido na ponta baixa."
+                   },
+                   {
+                       "id":  "precedent",
+                       "n":  7,
+                       "title":  "Pertinência de precedente",
+                       "short":  "Pertinência",
+                       "days":  [
+                                    15,
+                                    30
+                                ],
+                       "minutes":  [
+                                       0,
+                                       5
+                                   ],
+                       "unit":  "Um perfil de caso comparado a um julgado",
+                       "inputTokens":  8000,
+                       "outputTokens":  250,
+                       "kind":  "generation",
+                       "basis":  "Comparação jurídica/factual/processual existente, com avaliação profissional por dimensão.",
+                       "whyTime":  "Dados e revisão especializada; material incompleto, posição sobre a tese e comparabilidade não são sinônimos."
+                   },
+                   {
+                       "id":  "email",
+                       "n":  8,
+                       "title":  "Triagem e resposta de comunicação",
+                       "short":  "Comunicação",
+                       "days":  [
+                                    5,
+                                    12
+                                ],
+                       "minutes":  [
+                                       0,
+                                       2
+                                   ],
+                       "unit":  "Uma conversa de e-mail, triagem e sugestão de resposta",
+                       "inputTokens":  5000,
+                       "outputTokens":  500,
+                       "kind":  "generation",
+                       "basis":  "Triagem e summaries existentes; tarefa comum a muitos produtos e com alternativas baratas.",
+                       "whyTime":  "Contratos pequenos; avaliar urgência e exposição de dados. O envio mantém confirmação."
+                   },
+                   {
+                       "id":  "actions",
+                       "n":  9,
+                       "title":  "Agenda e parâmetros estruturados",
+                       "short":  "Agenda / parâmetros",
+                       "days":  [
+                                    4,
+                                    8
+                                ],
+                       "minutes":  [
+                                       0,
+                                       1.5
+                                   ],
+                       "unit":  "Uma solicitação curta convertida em proposta de preenchimento",
+                       "inputTokens":  800,
+                       "outputTokens":  120,
+                       "kind":  "generation",
+                       "basis":  "Agenda tipada existente; regras podem resolver parte dos pedidos. Premissas de cálculo são extensão.",
+                       "whyTime":  "Menor contexto e schema, mas alvo ambíguo, fuso e payload completo precisam de teste."
+                   },
+                   {
+                       "id":  "draft",
+                       "n":  10,
+                       "title":  "Redação fundamentada",
+                       "short":  "Redação",
+                       "days":  [
+                                    20,
+                                    40
+                                ],
+                       "minutes":  [
+                                       0,
+                                       20
+                                   ],
+                       "unit":  "Uma estrutura e cinco seções de minuta",
+                       "inputTokens":  72000,
+                       "outputTokens":  6000,
+                       "kind":  "generation",
+                       "basis":  "Workflow existente, porém avaliação de peça exige fontes, pedidos, omissões e revisão integral.",
+                       "whyTime":  "Rubrica ampla, múltiplas matérias e alto custo de erro; não equivale a um ajuste só de estilo."
+                   },
+                   {
+                       "id":  "guard",
+                       "n":  11,
+                       "title":  "Classificação de injeção",
+                       "short":  "Guarda de injeção",
+                       "days":  [
+                                    7,
+                                    14
+                                ],
+                       "minutes":  [
+                                       0,
+                                       0
+                                   ],
+                       "unit":  "Um texto de terceiro classificado antes de exposição ao agente",
+                       "inputTokens":  2000,
+                       "outputTokens":  40,
+                       "kind":  "generation",
+                       "basis":  "Valor principal é mitigação de risco, não minutos operacionais. Esse valor não está precificado neste gráfico.",
+                       "whyTime":  "Dataset adversarial, falsos bloqueios e ataques; jamais substitui autorização e isolamento."
+                   }
+               ]
+}

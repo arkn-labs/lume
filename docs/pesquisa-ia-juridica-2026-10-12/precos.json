@@ -1,0 +1,441 @@
+{
+  "checkedAt": "2026-10-12",
+  "prices": [
+    {
+      "id": "openai-luna",
+      "provider": "OpenAI",
+      "model": "gpt-6-luna",
+      "inputUsdPerMillion": 0.1,
+      "outputUsdPerMillion": 0.5,
+      "kind": "generation",
+      "source": "https://developers.openai.com/api/docs/pricing",
+      "notes": "Standard, contexto curto. Cache US$0,01; escrita US$0,125/M. Longo US$0,20/0,75. Batch metade."
+    },
+    {
+      "id": "openai-sol",
+      "provider": "OpenAI",
+      "model": "gpt-6.1-sol",
+      "inputUsdPerMillion": 2,
+      "outputUsdPerMillion": 10,
+      "kind": "generation",
+      "source": "https://developers.openai.com/api/docs/pricing",
+      "notes": "Standard, contexto curto. Cache US$0,10; escrita US$2,50/M. Longo US$4/15. Batch metade."
+    },
+    {
+      "id": "openai-astra",
+      "provider": "OpenAI",
+      "model": "gpt-6-astra",
+      "inputUsdPerMillion": 10,
+      "outputUsdPerMillion": 50,
+      "kind": "generation",
+      "source": "https://developers.openai.com/api/docs/pricing",
+      "notes": "Standard, contexto curto. Cache US$1; escrita US$12,50/M. Longo US$20/75. Batch metade."
+    },
+    {
+      "id": "openai-mini-legacy",
+      "provider": "OpenAI",
+      "model": "gpt-5-mini",
+      "inputUsdPerMillion": 0.25,
+      "outputUsdPerMillion": 2,
+      "kind": "generation",
+      "source": "https://developers.openai.com/api/docs/models/gpt-5-mini",
+      "notes": "Deprecated; referência histórica ainda documentada. Cache US$0,025/M."
+    },
+    {
+      "id": "openai-nano-legacy",
+      "provider": "OpenAI",
+      "model": "gpt-5-nano",
+      "inputUsdPerMillion": 0.05,
+      "outputUsdPerMillion": 0.4,
+      "kind": "generation",
+      "source": "https://developers.openai.com/api/docs/models/gpt-5-nano",
+      "notes": "Deprecated; referência histórica ainda documentada. Cache US$0,005/M."
+    },
+    {
+      "id": "anthropic-haiku",
+      "provider": "Anthropic",
+      "model": "claude-haiku-5-5",
+      "inputUsdPerMillion": 0.1,
+      "outputUsdPerMillion": 0.5,
+      "kind": "generation",
+      "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "notes": "Prompt até 100k. Cache US$0,01; escrita5min US$0,125/M. Batch metade."
+    },
+    {
+      "id": "anthropic-haiku-long",
+      "provider": "Anthropic",
+      "model": "claude-haiku-5-5, prompt >100k",
+      "inputUsdPerMillion": 0.5,
+      "outputUsdPerMillion": 2.5,
+      "kind": "generation",
+      "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "notes": "Longo inclui cache no limiar. Cache US$0,05; escrita5min US$0,625/M. Batch metade."
+    },
+    {
+      "id": "anthropic-sonnet",
+      "provider": "Anthropic",
+      "model": "claude-sonnet-5-5",
+      "inputUsdPerMillion": 2,
+      "outputUsdPerMillion": 10,
+      "kind": "generation",
+      "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "notes": "Cache US$0,10; escrita5min US$2,50/M. Batch metade."
+    },
+    {
+      "id": "anthropic-opus",
+      "provider": "Anthropic",
+      "model": "claude-opus-5-5",
+      "inputUsdPerMillion": 4,
+      "outputUsdPerMillion": 20,
+      "kind": "generation",
+      "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "notes": "Cache US$0,20; escrita5min US$5/M. Batch metade."
+    },
+    {
+      "id": "anthropic-fable",
+      "provider": "Anthropic",
+      "model": "claude-fable-5-1",
+      "inputUsdPerMillion": 10,
+      "outputUsdPerMillion": 50,
+      "kind": "generation",
+      "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "notes": "Batch US$5/25."
+    },
+    {
+      "id": "xai-build",
+      "provider": "xAI",
+      "model": "grok-build-0.1",
+      "inputUsdPerMillion": 1,
+      "outputUsdPerMillion": 2,
+      "kind": "generation",
+      "source": "https://docs.x.ai/developers/pricing",
+      "notes": "Especializado em desenvolvimento; avaliar adequação jurídica. Cache US$0,20/M; ≥200k US$2/4."
+    },
+    {
+      "id": "xai-grok43",
+      "provider": "xAI",
+      "model": "grok-4.3",
+      "inputUsdPerMillion": 1.25,
+      "outputUsdPerMillion": 2.5,
+      "kind": "generation",
+      "source": "https://docs.x.ai/developers/pricing",
+      "notes": "Cache US$0,20/M; ≥200k US$2,50/5. Batch desconto20%."
+    },
+    {
+      "id": "xai-grok47",
+      "provider": "xAI",
+      "model": "grok-4.7",
+      "inputUsdPerMillion": 2,
+      "outputUsdPerMillion": 6,
+      "kind": "generation",
+      "source": "https://docs.x.ai/developers/pricing",
+      "notes": "Cache US$0,50/M; ≥200k US$4/12. Sem desconto batch listado. US +10%."
+    },
+    {
+      "id": "deepseek-flash-peak",
+      "provider": "DeepSeek",
+      "model": "deepseek-flash / V4.1-Flash, pico",
+      "inputUsdPerMillion": 0.3,
+      "outputUsdPerMillion": 1.2,
+      "kind": "generation",
+      "source": "https://api-docs.deepseek.com/quick_start/pricing/",
+      "notes": "Cache US$0,006/M. Pico01–04 e06–10UTC dias úteis; exceto feriados chineses."
+    },
+    {
+      "id": "deepseek-flash-offpeak",
+      "provider": "DeepSeek",
+      "model": "deepseek-flash / V4.1-Flash, fora do pico",
+      "inputUsdPerMillion": 0.15,
+      "outputUsdPerMillion": 0.6,
+      "kind": "generation",
+      "source": "https://api-docs.deepseek.com/quick_start/pricing/",
+      "notes": "Cache US$0,003/M. Restante do horário, finais de semana e feriados chineses."
+    },
+    {
+      "id": "deepseek-pro-peak",
+      "provider": "DeepSeek",
+      "model": "deepseek-v4-pro / V4-Pro-0813, pico",
+      "inputUsdPerMillion": 1.32,
+      "outputUsdPerMillion": 3.96,
+      "kind": "generation",
+      "source": "https://api-docs.deepseek.com/quick_start/pricing/",
+      "notes": "Cache US$0,044/M."
+    },
+    {
+      "id": "deepseek-pro-offpeak",
+      "provider": "DeepSeek",
+      "model": "deepseek-v4-pro / V4-Pro-0813, fora do pico",
+      "inputUsdPerMillion": 0.66,
+      "outputUsdPerMillion": 1.98,
+      "kind": "generation",
+      "source": "https://api-docs.deepseek.com/quick_start/pricing/",
+      "notes": "Cache US$0,022/M."
+    },
+    {
+      "id": "google-lite31",
+      "provider": "Google",
+      "model": "gemini-3.1-flash-lite",
+      "inputUsdPerMillion": 0.25,
+      "outputUsdPerMillion": 1.5,
+      "kind": "generation",
+      "source": "https://ai.google.dev/gemini-api/docs/pricing",
+      "notes": "Texto. Cache US$0,025/M + armazenamento; batch metade."
+    },
+    {
+      "id": "google-lite35",
+      "provider": "Google",
+      "model": "gemini-3.5-flash-lite",
+      "inputUsdPerMillion": 0.3,
+      "outputUsdPerMillion": 2.5,
+      "kind": "generation",
+      "source": "https://ai.google.dev/gemini-api/docs/pricing",
+      "notes": "Cache US$0,03/M + armazenamento; batch metade."
+    },
+    {
+      "id": "google-flash38",
+      "provider": "Google",
+      "model": "gemini-3.8-flash",
+      "inputUsdPerMillion": 0.75,
+      "outputUsdPerMillion": 3.75,
+      "kind": "generation",
+      "source": "https://ai.google.dev/gemini-api/docs/pricing",
+      "notes": "Promoção até31/12/2026. 01/01/2027 US$1,50/7,50. Cache US$0,075/M; batch metade."
+    },
+    {
+      "id": "google-pro31",
+      "provider": "Google",
+      "model": "gemini-3.1-pro-preview",
+      "inputUsdPerMillion": 2,
+      "outputUsdPerMillion": 12,
+      "kind": "generation",
+      "source": "https://ai.google.dev/gemini-api/docs/pricing",
+      "notes": "≤200k prompt. >200k US$4/18; cache US$0,20/0,40/M. Batch metade."
+    },
+    {
+      "id": "fireworks-lightning",
+      "provider": "Fireworks",
+      "model": "Nemotron 3.5 Lightning 30B A3B",
+      "inputUsdPerMillion": 0.05,
+      "outputUsdPerMillion": 0.2,
+      "kind": "generation",
+      "source": "https://docs.fireworks.ai/serverless/pricing",
+      "notes": "Standard. Cache US$0,01/M; batch metade."
+    },
+    {
+      "id": "fireworks-glm-flash",
+      "provider": "Fireworks",
+      "model": "GLM 5.3 Flash",
+      "inputUsdPerMillion": 0.15,
+      "outputUsdPerMillion": 0.5,
+      "kind": "generation",
+      "source": "https://docs.fireworks.ai/serverless/pricing",
+      "notes": "Standard. Cache US$0,03/M; batch metade."
+    },
+    {
+      "id": "fireworks-gptoss",
+      "provider": "Fireworks",
+      "model": "gpt-oss-120b",
+      "inputUsdPerMillion": 0.15,
+      "outputUsdPerMillion": 0.6,
+      "kind": "generation",
+      "source": "https://docs.fireworks.ai/serverless/pricing",
+      "notes": "Standard. Cache US$0,015/M; batch metade."
+    },
+    {
+      "id": "fireworks-qwenmax",
+      "provider": "Fireworks",
+      "model": "Qwen 3.8 Max",
+      "inputUsdPerMillion": 2,
+      "outputUsdPerMillion": 6,
+      "kind": "generation",
+      "source": "https://docs.fireworks.ai/serverless/pricing",
+      "notes": "Standard. Cache US$0,25/M; batch metade."
+    },
+    {
+      "id": "fireworks-deepseekflash",
+      "provider": "Fireworks",
+      "model": "DeepSeek V4.1 Flash",
+      "inputUsdPerMillion": 0.3,
+      "outputUsdPerMillion": 1.2,
+      "kind": "generation",
+      "source": "https://docs.fireworks.ai/serverless/pricing",
+      "notes": "Docs de preços atuais; catálogo comercial mostrou valores divergentes. Cache US$0,006/M."
+    },
+    {
+      "id": "openai-embedding-small",
+      "provider": "OpenAI",
+      "model": "text-embedding-3-small",
+      "inputUsdPerMillion": 0.02,
+      "outputUsdPerMillion": null,
+      "kind": "embedding",
+      "source": "https://developers.openai.com/api/docs/models/text-embedding-3-small",
+      "notes": "Cobrança só entrada."
+    },
+    {
+      "id": "openai-embedding-large",
+      "provider": "OpenAI",
+      "model": "text-embedding-3-large",
+      "inputUsdPerMillion": 0.13,
+      "outputUsdPerMillion": null,
+      "kind": "embedding",
+      "source": "https://developers.openai.com/api/docs/models/text-embedding-3-large",
+      "notes": "Cobrança só entrada."
+    },
+    {
+      "id": "google-embedding2",
+      "provider": "Google",
+      "model": "gemini-embedding-2",
+      "inputUsdPerMillion": 0.2,
+      "outputUsdPerMillion": null,
+      "kind": "embedding",
+      "source": "https://ai.google.dev/gemini-api/docs/pricing",
+      "notes": "Texto. Imagem/áudio/vídeo têm tarifas próprias; batch texto US$0,10/M."
+    },
+    {
+      "id": "fireworks-qwenembed8",
+      "provider": "Fireworks",
+      "model": "qwen3-embedding-8b",
+      "inputUsdPerMillion": 0.1,
+      "outputUsdPerMillion": null,
+      "kind": "embedding",
+      "source": "https://docs.fireworks.ai/guides/querying-embeddings-models",
+      "notes": "Serverless40k; só entrada."
+    },
+    {
+      "id": "custom-gemma12",
+      "provider": "Especialista próprio",
+      "model": "Gemma 4 12B ajustado, custo ainda não medido",
+      "inputUsdPerMillion": null,
+      "outputUsdPerMillion": null,
+      "kind": "generation",
+      "source": "https://ai.google.dev/gemma/docs/core/model_card_4",
+      "notes": "Sem tarifa por token verificada; calcular pela implantação e capacidade real."
+    },
+    {
+      "id": "custom-embeddinggemma2",
+      "provider": "Especialista próprio",
+      "model": "EmbeddingGemma 2 ajustado, custo ainda não medido",
+      "inputUsdPerMillion": null,
+      "outputUsdPerMillion": null,
+      "kind": "embedding",
+      "source": "https://ai.google.dev/gemma/docs/embeddinggemma/model_card_2",
+      "notes": "Sem tarifa por token verificada; medir custo da infraestrutura."
+    }
+  ],
+  "deployment": [
+    {
+      "id": "fireworks-h100",
+      "gpuUsdPerHour": 8,
+      "source": "https://fireworks.ai/pricing",
+      "notes": "Por GPU80GB. GPU-segundo; startup sem cobrança. Região restrita+50%."
+    },
+    {
+      "id": "fireworks-h200",
+      "gpuUsdPerHour": 8,
+      "source": "https://fireworks.ai/pricing",
+      "notes": "Por GPU141GB. Quantidade depende da deployment shape."
+    },
+    {
+      "id": "fireworks-b200",
+      "gpuUsdPerHour": 13,
+      "source": "https://fireworks.ai/pricing",
+      "notes": "Por GPU180GB."
+    },
+    {
+      "id": "fireworks-b300",
+      "gpuUsdPerHour": 15,
+      "source": "https://fireworks.ai/pricing",
+      "notes": "Por GPU288GB."
+    },
+    {
+      "id": "fireworks-gb300",
+      "gpuUsdPerHour": 20,
+      "source": "https://fireworks.ai/pricing",
+      "notes": "Por GPU288GB."
+    },
+    {
+      "id": "fireworks-a100",
+      "gpuUsdPerHour": null,
+      "source": "https://docs.fireworks.ai/guides/ondemand-deployments",
+      "notes": "Tipo permitido, tarifa pública não confirmada."
+    },
+    {
+      "id": "colab-a10080",
+      "gpuUsdPerHour": null,
+      "source": "https://research.google.com/colaboratory/faq.html",
+      "notes": "Sem US$/hora estável verificado; medir compute units e faturamento."
+    }
+  ],
+  "compatibility": [
+    {
+      "id": "gemma31-fireworks",
+      "provider": "Fireworks",
+      "model": "Gemma 4 31B IT",
+      "inference": "on-demand confirmado",
+      "fineTuning": "confirmado",
+      "serverless": false,
+      "source": "https://fireworks.ai/models/fireworks/gemma-4-31b-it",
+      "notes": "Texto/imagem e function calling publicados; conferir shape."
+    },
+    {
+      "id": "gemma26-fireworks",
+      "provider": "Fireworks",
+      "model": "Gemma 4 26B A4B IT",
+      "inference": "on-demand confirmado",
+      "fineTuning": "confirmado",
+      "serverless": false,
+      "source": "https://fireworks.ai/models/fireworks/gemma-4-26b-a4b-it",
+      "notes": "Texto/imagem; não confundir parâmetros ativos com total."
+    },
+    {
+      "id": "gemmae4-fireworks",
+      "provider": "Fireworks",
+      "model": "Gemma 4 E4B pre-trained",
+      "inference": "on-demand confirmado",
+      "fineTuning": "não suportado no catálogo",
+      "serverless": false,
+      "source": "https://fireworks.ai/models/fireworks/gemma-4-e4b",
+      "notes": "Não IT; function calling/image input: Not supported no campo funcional."
+    },
+    {
+      "id": "gemma12-fireworks",
+      "provider": "Fireworks",
+      "model": "Gemma 4 12B",
+      "inference": "não confirmado",
+      "fineTuning": "não confirmado",
+      "serverless": null,
+      "source": "https://fireworks.ai/models",
+      "notes": "Ausência de prova não prova indisponibilidade; validar com fornecedor."
+    },
+    {
+      "id": "embeddinggemma2-fireworks",
+      "provider": "Fireworks",
+      "model": "EmbeddingGemma 2",
+      "inference": "não confirmado",
+      "fineTuning": "não confirmado",
+      "serverless": null,
+      "source": "https://docs.fireworks.ai/guides/querying-embeddings-models",
+      "notes": "Upload embedding genérico não prova suporte à arquitetura específica."
+    },
+    {
+      "id": "lora-fireworks",
+      "provider": "Fireworks",
+      "model": "LoRA treinado ou importado",
+      "inference": "apenas on-demand",
+      "fineTuning": "por modelo",
+      "serverless": false,
+      "source": "https://docs.fireworks.ai/fine-tuning/deploying-loras",
+      "notes": "Multi-LoRA só BF16; FP8/FP4 via merge único e quantização posterior."
+    },
+    {
+      "id": "embeddinggemma2-sentence",
+      "provider": "Runtime próprio",
+      "model": "EmbeddingGemma 2",
+      "inference": "Sentence Transformers oficial",
+      "fineTuning": "tutorial oficial",
+      "serverless": null,
+      "source": "https://ai.google.dev/gemma/docs/embeddinggemma/fine-tuning-embeddinggemma-with-sentence-transformers",
+      "notes": "Exportar módulos/pooling/projeção/prefixos; reindexar corpus ao mudar versão."
+    }
+  ]
+}
