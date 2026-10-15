@@ -23,7 +23,7 @@ import type { DecisionTransport } from '../src/lib/typesafe/client';
 import { createUploadRef } from '../src/lib/application/uploads-service';
 import { ingestUpload,addDocumentVersion } from '../src/lib/application/vault-service';
 import { processDocument } from '../src/lib/vault';
-import { creditBalance,postCredits } from '../src/lib/billing/credits';
+import { postUsage,usageStatus } from '../src/lib/billing/usage';
 import { runCapability } from '../src/lib/agent-tools';
 import { documentAssessmentFit } from '../src/lib/research/document-assessment';
 import type { ResearchQuestion } from '../src/lib/research/contracts';
@@ -150,7 +150,7 @@ test('cancelamento durante chamada impede checkpoint tardio e não cobra sucesso
   const owner=await actor(),created=await start(owner);let sends=0;
   await processNextResearchDocumentRun({model,planSend:async input=>{sends++;const answer=await planSend(input);await cancelResearchDocument(owner,{searchId:created.view.id,idempotencyKey:randomUUID()});return answer;}});
   const view=await getResearchSearch(owner,created.view.id);assert.equal(view.document?.state.kind,'cancelled');assert.equal(view.document?.plan,null);assert.equal(sends,1);
-  const usage=await testDb.prepare('SELECT status,credits FROM ai_usage WHERE office_id=?').all<{status:string;credits:number|null}>(owner.officeId);assert.equal(usage.length,1);assert.equal(usage[0].status,'failed');assert.equal(usage[0].credits,null);
+  const usage=await testDb.prepare('SELECT status,charged_usd_micro AS charged FROM ai_usage WHERE office_id=?').all<{status:string;charged:number|null}>(owner.officeId);assert.equal(usage.length,1);assert.equal(usage[0].status,'failed');assert.equal(usage[0].charged,null);
 });
 test('lease expirado após despacho fica incerto e somente retry explícito envia novamente',async()=>{
   const owner=await actor(),created=await start(owner);let sends=0;
@@ -261,8 +261,8 @@ test('PDF e DOCX do Cofre aguardam extração real, preservam origem e não refa
     await cancelResearchDocument(owner,{searchId:prepared.id,idempotencyKey:randomUUID()});
   }
 });
-test('saldo esgotado falha antes do despacho e não registra sucesso ou débito',async()=>{
-  const owner=await actor(),balance=await creditBalance(owner.officeId);await withTransaction(tx=>postCredits(tx,{officeId:owner.officeId,kind:'usage',amount:-balance,reference:`exhaust:${randomUUID()}`}));
+test('limite de uso esgotado falha antes do despacho e não registra sucesso ou débito',async()=>{
+  const owner=await actor(),{limitMicro}=await usageStatus(owner.officeId);await withTransaction(tx=>postUsage(tx,{officeId:owner.officeId,kind:'usage',amount:-limitMicro,reference:`exhaust:${randomUUID()}`}));
   const created=await start(owner);let sends=0;await processNextResearchDocumentRun({model,planSend:async input=>{sends++;return planSend(input);}});
   const view=await getResearchSearch(owner,created.view.id);assert.equal(view.document?.state.kind,'failed');if(view.document?.state.kind==='failed')assert.equal(view.document.state.reason,'insufficient_credits');assert.equal(sends,0);
   assert.equal((await testDb.prepare('SELECT COUNT(*) AS n FROM ai_usage WHERE office_id=?').get<{n:number}>(owner.officeId))?.n,0);

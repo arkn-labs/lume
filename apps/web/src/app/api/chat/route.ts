@@ -16,7 +16,7 @@ import { planTaskModel } from '@/lib/ai-connections';
 import { captureBillingOrigin } from '@/lib/billing/origin';
 import { transcribeVoiceNote, TranscriptionError } from '@/lib/audio-transcription';
 import { chatRunResponse, followChatRun, startChatRun } from '@/lib/chat-run';
-import { assertCredits } from '@/lib/billing/credits';
+import { assertUsage } from '@/lib/billing/usage';
 import { recordPersonRequest } from '@/lib/documents/shared-writing';
 
 export const runtime = 'nodejs';
@@ -55,7 +55,7 @@ export async function POST(request: Request) {
     const config = await planTaskModel('agent.chat');
     if (config.status !== 'ready') throw new ApiError(503, 'O Lume está indisponível no momento. Peça ao administrador para conferir a configuração de IA.');
     // Checked before the message is stored, so a refused turn leaves no unanswered message behind.
-    await assertCredits(owner.officeId, owner.userId);
+    await assertUsage(owner.officeId, owner.userId);
 
     const lease = await withTransaction(tx => admitTurn(tx, owner, id));
     try {

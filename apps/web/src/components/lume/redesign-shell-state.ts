@@ -78,7 +78,7 @@ export function useRedesignShellState(access: LauncherAccess): ShellState {
     if (by === 'person' && !controller.getSnapshot().tabs.some(tab => tab.href === href)) { void navigate(href); return; }
     void openResource(href);
   }, [controller, navigate, openResource]);
-  // A tab leads to the place it holds. Once there, it leads back to its module's start: from a case to Casos.
+  // A tab leads to the place it holds. Once there, it leads back to its module's start: from a case to Cofre.
   const go = useCallback((tab: StripTab) => {
     const here = controller.getSnapshot().href;
     void navigate(tab.id !== EXTRA_TAB && here === tab.href && here !== tab.root ? tab.root : tab.href);

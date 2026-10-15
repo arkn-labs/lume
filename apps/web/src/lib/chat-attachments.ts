@@ -4,7 +4,7 @@ import { database, withTransaction } from './database';
 import { objectStorage, storageKey } from './storage';
 import { validatedFileName } from './application/uploads-service';
 import { extractDocumentSections, OcrRequiredError } from './document-extraction';
-import { assertCredits, chargeOcrPages, creditSettings, InsufficientCreditsError } from './billing/credits';
+import { assertUsage, chargeOcrPages, usageSettings, UsageLimitError } from './billing/usage';
 import { CapabilityError } from './capabilities/errors';
 import { captureOperationalError } from './observability/report';
 import { imageMatchesType } from './image-signature';
@@ -39,11 +39,11 @@ export async function createChatAttachment(owner: Owner, conversationId: string,
   let ocrPages=0;
   if (!mimeType.startsWith('image/')) {
     // Scanned pages are charged like in the Cofre, but only once the attachment exists: one that fails costs nothing.
-    const {ocrPageMillicredits}=await creditSettings();
-    const onOcrPage=async()=>{await assertCredits(owner.officeId,owner.userId,ocrPages*ocrPageMillicredits);ocrPages++;};
+    const {ocrPageMicro}=await usageSettings();
+    const onOcrPage=async()=>{await assertUsage(owner.officeId,owner.userId,ocrPages*ocrPageMicro);ocrPages++;};
     try { extracted=(await extractDocumentSections(bytes,mimeType,name,null,{onOcrPage})).map(part=>`${part.reference}: ${part.content}`).join('\n\n'); }
     catch(error) {
-      if (error instanceof InsufficientCreditsError) throw error;
+      if (error instanceof UsageLimitError) throw error;
       if (error instanceof OcrRequiredError) throw new CapabilityError('INVALID',`${error.message} Para uma página, envie uma foto ou imagem.`);
       captureOperationalError(error,'chat.attachment.extract');
       throw new CapabilityError('INVALID','Não foi possível ler este arquivo. Para uma página escaneada, envie uma foto ou imagem.');

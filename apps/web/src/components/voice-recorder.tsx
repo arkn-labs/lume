@@ -77,7 +77,6 @@ export function useVoiceRecorder({ onText, onError, conversationId }: { conversa
       } catch (error) {
         callbacks.current.onError(error instanceof Error ? error.message : "Não foi possível transcrever o áudio.");
       } finally {
-        window.dispatchEvent(new Event('lume:credits-changed'));
         setState("idle");
       }
     };

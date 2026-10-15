@@ -11,8 +11,8 @@ import { createTool } from '@mastra/core/tools';
 import { z } from 'zod';
 import { database, withTransaction, type Transaction } from './database';
 import { aclReadTransaction } from './acl-transaction';
-import { assertCredits, chargeUsage, modelPrice } from './billing/credits';
-import { callUsage, totalUsage, usageCostUsd, type CallUsage } from './billing/credit-pricing';
+import { assertUsage, chargeUsage, modelPrice } from './billing/usage';
+import { callUsage, totalUsage, usageCostUsd, type CallUsage } from './billing/usage-pricing';
 import { resolveTaskModel } from './ai-connections';
 import { AiConnectionError, type AiProvider } from './ai-connections-core';
 import type { ResolvedTaskModel } from './ai-assignments-core';
@@ -213,14 +213,14 @@ export async function recordUsageInTransaction(tx:Transaction,id:string,officeId
       : calls.length || details.webSearchCalls ? usageCostUsd(await modelPrice(config.modelId, tx), calls, details.webSearchCalls) : null;
     await tx.prepare(`INSERT INTO ai_usage(id,office_id,user_id,connection_id,provider,model_id,task,status,input_tokens,output_tokens,
         reasoning_effort,model_source,effort_source,duration_ms,error_class,signals,cached_input_tokens,cache_write_tokens,reasoning_tokens,
-        web_search_calls,cost_usd,credits,conversation_id,billing_origin_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
+        web_search_calls,cost_usd,charged_usd_micro,conversation_id,billing_origin_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
       .run(id, officeId, userId, config.connectionId, config.provider, config.modelId, task, status,
         measured ? total.inputTokens : null, measured ? total.outputTokens : null,
         config.effort ?? null, config.modelSource ?? null, config.effortSource ?? null,
         details.durationMs === undefined ? null : Math.round(details.durationMs), details.errorClass ?? null,
         details.signals ? JSON.stringify(details.signals) : null,
         measured ? total.cachedInputTokens : null, measured ? total.cacheWriteTokens : null, measured ? total.reasoningTokens : null,
-        details.webSearchCalls ?? null, costUsd, charged?.millicredits ?? null, origin?.conversationId ?? null, origin?.id ?? null);
+        details.webSearchCalls ?? null, costUsd, charged?.chargedMicro ?? null, origin?.conversationId ?? null, origin?.id ?? null);
   return id;
 }
 
@@ -254,7 +254,7 @@ export async function generateStructured<T extends z.ZodType>(officeId: string, 
   const transport = admissionTransport(options.admission,globalThis.fetch,{dispatchOnce:!!options.completion,onDispatch:options.completion?.onDispatch});
   const images = (options.images ?? (options.image ? [options.image] : [])).map(image => ({ bytes: Buffer.from(image.bytes), mimeType: image.mimeType }));
   const instructions = options.instructions ?? groundedInstructions;
-  await assertCredits(officeId, userId);
+  await assertUsage(officeId, userId);
   const config = typeof task === 'string' ? await resolveTaskModel(task) : task;
   const agent = agentFor(config, instructions, undefined, {}, transport.fetch,!!options.completion);
   const timeout = AbortSignal.timeout(options.timeoutMs ?? 180_000);

@@ -43,7 +43,7 @@ export const canvasModules = {
   tarefas: { href: '/app/agenda?view=tasks', title: 'Tarefas' },
   agenda: { href: '/app/agenda?view=calendar', title: 'Agenda' },
   clientes: { href: '/app/agenda?view=clients', title: 'Clientes' },
-  casos: { href: '/app/vault', title: 'Casos' },
+  casos: { href: '/app/vault', title: 'Cofre' },
   biblioteca: { href: '/app/vault/library', title: 'Biblioteca' },
   honorarios: { href: '/app/honorarios', title: 'Honorários' },
   propostas: { href: '/app/honorarios/propostas', title: 'Propostas' },

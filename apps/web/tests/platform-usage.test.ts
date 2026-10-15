@@ -13,7 +13,7 @@ async function office() {
 }
 
 async function usage(officeId: string, userId: string | null, task: string, status: string, input: number, output: number, daysAgo = 0, errorClass: string | null = null) {
-  await testDb.prepare(`INSERT INTO ai_usage(id,office_id,user_id,connection_id,provider,model_id,task,status,input_tokens,output_tokens,cost_usd,credits,error_class,created_at)
+  await testDb.prepare(`INSERT INTO ai_usage(id,office_id,user_id,connection_id,provider,model_id,task,status,input_tokens,output_tokens,cost_usd,charged_usd_micro,error_class,created_at)
     VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP - make_interval(days => ?))`)
     .run(randomUUID(), officeId, userId, 'connection', 'openai', 'gpt-test', task, status, input, output, 0.5, 2000, errorClass, daysAgo);
 }
@@ -43,7 +43,7 @@ test('usage analytics sums tokens per person, ranks features and lists failures 
 
   const result = await platformUsage(testDb, { days: 30, officeId: client.officeId });
   assert.deepEqual({ ...result.summary }, {
-    calls: 4, failed: 1, people: 1, offices: 1, inputTokens: 1550, outputTokens: 501, cachedTokens: 0, costUsd: 2, millicredits: 8000,
+    calls: 4, failed: 1, people: 1, offices: 1, inputTokens: 1550, outputTokens: 501, cachedTokens: 0, costUsd: 2, chargedMicro: 8000,
   });
   const person = result.people.find(row => row.userId === client.userId)!;
   assert.equal(person.inputTokens + person.outputTokens, 2010);

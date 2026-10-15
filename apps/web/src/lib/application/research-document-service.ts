@@ -10,7 +10,7 @@ import { artifactPolicy,assertPolicyAccess,combinePolicy,observeDocument,observe
 import { managedFile } from '@/lib/documents/managed-file';
 import { contentAdmission } from '@/lib/content-admission';
 import { restoreBillingOrigin } from '@/lib/billing/origin';
-import { InsufficientCreditsError } from '@/lib/billing/credits';
+import { UsageLimitError } from '@/lib/billing/usage';
 import { generateStructured,type StructuredOptions,type StructuredCompletion } from '@/lib/ai-runtime';
 import { resolveTaskModel } from '@/lib/ai-connections';
 import { evaluate,type DecisionTransport } from '@/lib/typesafe/client';
@@ -581,7 +581,7 @@ export async function processNextResearchDocumentRun(options:ResearchDocumentWor
       if(!current||current.lease_token!==token||current.generation!==lease.generation||Number(current.fence)!==lease.fence)return;
       const pending=await tx.prepare("SELECT 1 FROM research_document_attempt WHERE search_id=? AND generation=? AND status='dispatched'").get(row.search_id,lease.generation);
       let state:unknown={kind:'failed',reason:'storage_failure'};
-      if(error instanceof InsufficientCreditsError)state={kind:'failed',reason:'insufficient_credits'};
+      if(error instanceof UsageLimitError)state={kind:'failed',reason:'insufficient_credits'};
       if(pending)state={kind:'interrupted',reason:'dispatch_uncertain',resumable:true};
       else if(error instanceof DocumentPreparationError)state=error.reason==='source_changed'?{kind:'interrupted',reason:'source_changed',resumable:false}:{kind:'failed',reason:error.reason};
       else if(error instanceof CapabilityError){state=error.code==='UNAUTHENTICATED'?{kind:'interrupted',reason:'session_ended',resumable:true}:error.code==='CONFLICT'?{kind:'interrupted',reason:'source_changed',resumable:true}:error.code==='SCOPE_REQUIRED'?{kind:'failed',reason:'needs_scope'}:error.code==='INVALID'?{kind:'failed',reason:'invalid_plan'}:{kind:'restricted'};}

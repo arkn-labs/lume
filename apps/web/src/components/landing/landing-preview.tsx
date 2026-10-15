@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 
 const tabs = [
   { title: "Início", Icon: House },
-  { title: "Casos", Icon: Layers },
+  { title: "Cofre", Icon: Layers },
   { title: "Pesquisa", Icon: Scale },
   { title: "Escritório", Icon: SquareCheck },
   { title: "Honorários", Icon: Wallet },
@@ -59,7 +59,7 @@ export function LandingPreview({ className }: { className?: string }) {
               <p className="h-10 text-[14px] text-subtle-foreground">Peça algo ao Lume</p>
               <div className="flex items-center gap-2 text-muted-foreground">
                 <Plus className="size-4" />
-                <span className="truncate rounded-sm bg-muted px-2 py-1 text-[12px]">O Lume vê: Casos</span>
+                <span className="truncate rounded-sm bg-muted px-2 py-1 text-[12px]">O Lume vê: Cofre</span>
                 <Mic className="ml-auto size-4" />
                 <span className="grid size-7 place-items-center rounded-full bg-primary text-primary-foreground"><ArrowUp className="size-3.5" /></span>
               </div>
@@ -68,7 +68,7 @@ export function LandingPreview({ className }: { className?: string }) {
         </div>
         <div className="hidden min-w-0 flex-1 rounded-xl border bg-background px-8 pt-8 md:block">
           <Bar className="w-24" />
-          <p className="mt-3 text-[24px] font-semibold tracking-[-0.02em]">Casos</p>
+          <p className="mt-3 text-[24px] font-semibold tracking-[-0.02em]">Cofre</p>
           <div className="mt-6 grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-3">
             {Array.from({ length: 6 }, (_, index) => (
               <div key={index} className="flex h-36 flex-col gap-3 rounded-lg border bg-card p-4">

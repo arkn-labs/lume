@@ -24,7 +24,7 @@ function matches(item: VaultCase, query: string) {
 }
 
 /**
- * Casos (`v.casos`): every case the person can open, as cards or rows, and the office library
+ * Cofre (`v.casos`): every case the person can open, as cards or rows, and the office library
  * for files that belong to no case. A case opens as its own canvas tab.
  */
 export function VaultBrowser({ initialCases, libraryCount, ownCaseIds, people }: {
@@ -62,7 +62,7 @@ export function VaultBrowser({ initialCases, libraryCount, ownCaseIds, people }:
   return (
     <CanvasPage width="wide" className="md:gap-6 md:pt-9">
       <header className="flex flex-wrap items-center gap-3">
-        <h1 className="min-w-0 flex-1 text-[24px] leading-[1.45] font-semibold tracking-[-0.02em] md:text-[26px]">Casos</h1>
+        <h1 className="min-w-0 flex-1 text-[24px] leading-[1.45] font-semibold tracking-[-0.02em] md:text-[26px]">Cofre</h1>
         <ViewToggle view={view} onChange={setView} />
         <label className="flex h-11 items-center gap-2 rounded-md border border-border-strong px-2.5 text-muted-foreground focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring max-md:order-last max-md:w-full md:h-[34px] md:w-60">
           <Search aria-hidden="true" className="size-3.5 shrink-0" />

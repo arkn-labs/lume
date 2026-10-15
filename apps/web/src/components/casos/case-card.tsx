@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import { PeopleStack, type CasePerson } from "./people-stack";
 
 /**
- * A case on the Casos board (`v.casos`): a 248px raised card with the name over a hairline, the
+ * A case on the Cofre board (`v.casos`): a 248px raised card with the name over a hairline, the
  * client and the summary, and a quiet line with the counts and the people. The name is the link
  * and stretches over the card, so a menu can sit on top of it.
  */

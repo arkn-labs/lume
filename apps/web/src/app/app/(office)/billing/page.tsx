@@ -3,7 +3,8 @@ import { requireWorkspace } from '@/lib/session';
 import { billingOverview, billingSettings, syncPendingCheckouts } from '@/lib/billing/office-billing';
 import { BillingPanel } from '@/components/billing-panel';
 import { subscriptionsForOffice, syncOfficeSubscriptions } from '@/lib/billing/subscriptions';
-import { creditOverview, isCreditExempt } from '@/lib/billing/credits';
+import { usageMeter, usageSettings } from '@/lib/billing/usage';
+import { EXTRA_USAGE_PERCENTS, extraUsageMicro, extraUsagePriceCents } from '@/lib/billing/usage-pricing';
 
 export const metadata = { title: 'Plano' };
 
@@ -17,8 +18,10 @@ async function BillingPage({ searchParams }: Props) {
   if (billingSettings().configured) await syncOfficeSubscriptions(office.officeId).catch(() => undefined);
   const overview = await billingOverview(office.officeId);
   const { pagamento } = await searchParams;
-  const [subscriptions, credits, exempt] = await Promise.all([subscriptionsForOffice(office.officeId), creditOverview(office.officeId), isCreditExempt(user.id)]);
-  return <BillingPanel overview={overview} credits={credits} exempt={exempt} hasSubscription={subscriptions.some(item => item.status === 'ACTIVE')} returned={pagamento === 'concluido'} />;
+  const [subscriptions, meter, settings] = await Promise.all([subscriptionsForOffice(office.officeId), usageMeter(office.officeId, user.id), usageSettings()]);
+  // Only the share of the limit and the price reach the page; what usage costs in dollars stays here.
+  const extraUsage = EXTRA_USAGE_PERCENTS.map(percent => ({ percent, priceCents: extraUsagePriceCents(extraUsageMicro(percent, settings), settings) }));
+  return <BillingPanel overview={overview} meter={meter} extraUsage={extraUsage} hasSubscription={subscriptions.some(item => item.status === 'ACTIVE')} returned={pagamento === 'concluido'} />;
 }
 
 export default officePage('/app/billing', BillingPage);

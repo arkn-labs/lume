@@ -129,14 +129,14 @@ Over the canvas are the tabs (`nav` "Abas do canvas"), starting at the canvas's 
 
 ### Tabs
 
-`module-tabs.ts` in `src/components/shell/` holds the model. The bar has one tab per module, in the order of `appNavigation`: Início, Casos, Pesquisa, Escritório, Honorários, Cálculos, E-mails and Mensagens, plus WhatsApp and Anúncios where the office has them. Module tabs never close.
+`module-tabs.ts` in `src/components/shell/` holds the model. The bar has one tab per module, in the order of `appNavigation`: Início, Cofre, Pesquisa, Escritório, Honorários, Cálculos, E-mails and Mensagens, plus WhatsApp and Anúncios where the office has them. Module tabs never close.
 
-- Everything a module opens shows in its tab: a case, a Cofre file or a document in Casos, a client or a view in Escritório. The tab names its module, and its tooltip names the place it holds ("Casos: Silva vs. Construtora").
-- A tab leads to the place it holds. Clicking the open tab again leads back to the module's start: from a case to Casos, from Agenda to Tarefas.
+- Everything a module opens shows in its tab: a case, a Cofre file or a document in Cofre, a client or a view in Escritório. The tab names its module, and its tooltip names the place it holds ("Cofre: Silva vs. Construtora"). The module that holds the cases is named Cofre everywhere: its tab, its page title and the way back from a case; each item in it is still "um caso".
+- A tab leads to the place it holds. Clicking the open tab again leads back to the module's start: from a case to Cofre, from Agenda to Tarefas.
 - Each module keeps its three latest places mounted. Returning to one of them through a link, the browser's back button or search is instant and keeps its state. Older places close.
 - Places outside the modules (Perfil, Plano, Integrações, Tutorial, Personalizar Lume, Administração) share one extra tab at the end, with a close button ("Fechar aba …"). Closing it returns to the module the person came from.
 - A tab is 32px with 8px corners: a 14px icon and the title in 13px medium. The open tab takes `selected`, and the others are `muted-foreground` with an `accent` hover. When the tabs outgrow the bar they scroll and fade out at its end. The open tab is always scrolled into view.
-- While the Lume works on a place a tab holds, or in the conversation's case, that tab shows the live mark in place of its icon. Casos keeps the mark while the Lume waits on the person in a case.
+- While the Lume works on a place a tab holds, or in the conversation's case, that tab shows the live mark in place of its icon. Cofre keeps the mark while the Lume waits on the person in a case.
 - Opening a place that is not mounted shows its shape. While the destination is checked and an open document saves, the view being left stays usable under "Abrindo…"; once it opens, after 150ms the canvas trades that view for quiet blocks (`canvas-loading.tsx`), a board of cards for a module or lines of text for a document, announced as "Abrindo…". The view keeps the scroll it had. Only the destination's own access check holds the navigation; the open tabs and selected sources are checked again in the background, and a denial still closes its tab.
 - Moving to a place whose canvas is mounted happens in the client. The canvas shows at once, with no skeleton, and the address and the window title follow. It then refreshes in place from the server, keeping its state, and access to the place is checked again: a revoked place closes with "Não foi possível abrir este recurso.". The panel and its conversation never reload. Reloading the place on screen and the places the Lume opens still go through the server first.
 - The open places persist per person and office in `localStorage` (`lume:canvas:v1:<user>:<office>`) and are validated on read.
@@ -343,11 +343,11 @@ Overlays dim and never blur. `backdrop-filter` breaks stacking in some Safari ve
 
 **Início** (`/app/command-center`, `src/components/inicio/`) is a `default` page. The eyebrow is the date and the title is "Hoje", with no actions: the panel greets. The day comes first, as rows with no heading. Tasks lead with their checkbox. Meetings, fees and court deadlines lead with an icon. Each row ends with its mono time, and urgent items carry the dot. After eight rows, "Mais N no Escritório" links on. "Casos recentes" (172px cards in columns of at least 220px, "Ver todos") and "O que o Lume fez hoje" (the mark, a sentence, a mono time) follow and are hidden on a phone. An empty day reads "Nada para hoje.".
 
-**Casos** (`/app/vault`) is a `wide` page: "Casos", a grid or list toggle, "Buscar casos" and "Novo caso". The grid holds `CaseCard`s, 248px tall in columns of at least 260px. A card shows the name over a hairline, the client, a summary, "N arquivos · atualizado …", the people and a "•••" menu. The last card is "Biblioteca do escritório". The list view uses stacked rows.
+**Cofre** (`/app/vault`) is a `wide` page: "Cofre", a grid or list toggle, "Buscar casos" and "Novo caso". The grid holds `CaseCard`s, 248px tall in columns of at least 260px. A card shows the name over a hairline, the client, a summary, "N arquivos · atualizado …", the people and a "•••" menu. The last card is "Biblioteca do escritório". The list view uses stacked rows.
 
 A case (`/app/vault/cases/<id>`) is a space:
 
-- The header has the way back to "Casos", the name, "cliente · área", the mono process number with the court, the people (30px avatars), "Compartilhar" and a "•••" menu: Editar caso, Conversar sobre o caso, Tarefas e Agenda, Importar do Google Drive, Excluir caso. On a phone, Compartilhar and the menu move to the canvas header.
+- The header has the way back to "Cofre", the name, "cliente · área", the mono process number with the court, the people (30px avatars), "Compartilhar" and a "•••" menu: Editar caso, Conversar sobre o caso, Tarefas e Agenda, Importar do Google Drive, Excluir caso. On a phone, Compartilhar and the menu move to the canvas header.
 - The Lume strip (`CaseStrip`) shows only while the Lume works in the case or waits on the person: `brand-soft`, the live mark, "O Lume está trabalhando neste caso." and "Acompanhar" when the panel is collapsed.
 - Sections are tabs with mono counts: Tudo, Páginas, Arquivos, Tarefas, Honorários, Processos, Referências, Anexos. A case shared from another office hides Tarefas, Honorários and Processos. "Nova pasta" and "Enviar arquivos" end the row.
 - Items are cards (`ItemGrid`, columns of at least 210px) with a 118px preview: a page's first lines, a sheet of paper, image tiles or a folder. Items the Lume wrote carry its mark. On a phone items are rows with a 36px tile. Folders open in place under a trail.
@@ -378,8 +378,9 @@ After the Lume changes the document, each changed block carries the 2px `brand` 
 
 The smaller views follow the same parts:
 
-- **Plano**: the plan's end date in the eyebrow, "Pagar um mês" as the action, KPIs, "Créditos" and the payments table.
-- **Perfil**: a `wide` page with a heading column from `lg`: "Sobre você", "Como os outros veem", "Acesso" and "Seus dados".
+- **Plano**: the plan's end date in the eyebrow, "Pagar um mês" as the action, KPIs, "Uso" (the usage meter and the extra usage to buy, as "+25% do limite" with its price) and the payments table.
+- **Uso** (`usage-meter.tsx`): one bar with `role="meter"`, the window's name ("Uso do mês do plano" or "Uso inicial"), "N% usado" in mono and when it renews. The fill is ink on `muted`, and `brand` from 90%. It never shows amounts, credits or dollars. Perfil and Plano show it; the composer shows no usage.
+- **Perfil**: a `wide` page with a heading column from `lg`: "Sobre você", "Como os outros veem", "Uso", "Acesso" and "Seus dados".
 - **Tutoriais**: videos per module as rows, with the duration in mono.
 - **Personalizar Lume**: the rules, the knowledge and the Word template.
 - **Notificações**: the tabs "Novas" and "Arquivadas", "Arquivar todas", and rows with a title, a two-line summary and a time. Opening or archiving one moves it to Arquivadas. `?notificacoes=1` opens it.
@@ -450,11 +451,23 @@ The mark uses the PNG supplied by the product owner, at `public/lume-mark.png`. 
 
 ## Landing, access screens and Lume Labs
 
-The landing and the access screens speak the office's language in Lora: warm paper, hairlines, rounded cards, ink buttons and no orange outside the mark. Headings are Lora at weight 400 with -0.025em, body text 16px to 17px in `muted-foreground`. Hover and focus change color only; nothing enters with an animation.
+The landing and the access screens speak the office's language in Lora: warm paper, hairlines, rounded cards, ink buttons and no orange outside the mark, except the landing's heading accent. Headings are Lora at weight 400 with -0.025em, body text 16px to 17px in `muted-foreground`. Hover and focus change color only; nothing enters with an animation.
 
 **Access screens** (`src/components/auth-shell.tsx`) frame sign-in, sign-up and the office's password recovery. On `canvas`, the left column holds the mark and "Lume" over the theme switch, then a centred heading (40px, 52px from `sm`, 60px from `lg`), a one-line subtitle and the form in one `card` with 24px corners and a hairline. Fields and the full-width ink submit are 44px at every width. Under the card sit the switch between "Entrar" and "Criar conta" and "Instalar o Lume" while the app is not installed. From `lg` the right column is the access video in a 16px frame, 24px from the edges. The screen splits in two equal halves; the frame keeps the video's 9:16 at the full height of the screen and sits centred in the right half (narrower when the half is too narrow). The video is the first five seconds of the source cut without re-encoding (`public/media/acesso.mp4`, 720x1280), muted and looping, with `acesso.jpg` as its first frame. Only a wide screen loads it, reduced motion holds the first frame, and it is `aria-hidden`. The client portal keeps its own layout.
 
-**Landing** (`/`, `src/app/page.tsx`) is one centred column up to 1152px under a sticky header with a hairline: the mark and "Lume", "Como funciona" and "Módulos" from `lg`, "Portal do cliente" from `md`, the theme switch, "Entrar" (ghost) and "Criar conta" (ink). The hero is a centred heading, a paragraph and the two actions over `LandingPreview` (`src/components/landing/landing-preview.tsx`): the office drawn in its own parts, the bar with module tabs, the panel with "Por onde começamos?" and the composer, and the canvas with case cards. Its rows are grey bars, so the landing never shows sample clients or figures. Then "Como funciona" (three numbered cards), "Módulos" (cards on `canvas` with the module's lucide icon), "O que sai do Lume" (four facts over hairlines), a closing card with the mark and the actions, and a footer of quiet links.
+**Landing** (`/`, `src/app/page.tsx`) sits on `canvas`. Its content is a 1152px column framed by two vertical `line` guides from `md`, and every band starts with a full-width `line` hairline, so the page reads as a ruled grid. A sticky header carries the mark and "Lume", "Como funciona", "Módulos" and "Perguntas" from `lg`, "Portal do cliente" from `md`, the theme switch, "Entrar" (ghost) and "Criar conta" (ink). Dark bands and cards put `dark` on their element, so the tokens invert locally in both themes.
+
+- Hero: an eyebrow, a heading whose last phrase is the accent (Lora italic in `brand-ink`, the landing's only orange outside the mark, at most once per heading), a paragraph, the two actions and `LandingPreview` (`src/components/landing/landing-preview.tsx`), the office drawn in its own parts with grey bars for rows.
+- "Trabalha com o que o escritório já usa": formats and services the product works with, as plain words in a grid. No client logos.
+- A dark statement card: what the Lume is, beside `ApprovalFigure`.
+- "Como funciona": three cards with a mono number, the text and "Onde aparece" labels, plus a dark card with "Criar conta".
+- "O caso inteiro num só lugar" on a dark band: "O jeito de sempre" against "Com o Lume", each over a drawn figure.
+- "O que sai do Lume": the heading over a split, `DocumentFigure` on `panel` beside the four deliverables and "Criar conta".
+- "Módulos": cards with the module's lucide icon on a `muted` square.
+- "Perguntas frequentes": native `details` in one card, also sent as `FAQPage` JSON-LD. Answers state only what the product does.
+- A closing dark band with the mark, the heading and the actions, then a footer of link columns between the guides.
+
+The figures (`src/components/landing/landing-figures.tsx`) are decorative and `aria-hidden`: product words and grey bars, never sample clients, names or figures. Nothing animates in; the FAQ chevron turns, and stops under reduced motion.
 
 **Lume Labs** (`/labs`, served at labs.lume.software by `src/lib/labs-host.ts`) is its own dark page in Lora, outside the light and dark themes. `Lume Labs` set bold and uppercase spans the viewport in one line over `<LabsSunset />` (`src/components/labs/labs-sunset.tsx`): a low grainy sun behind a grassy hill with a walker on the crest, drawn as vector and decorative (`aria-hidden`).
 

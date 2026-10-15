@@ -6,7 +6,7 @@ import { requirePlatformPage } from '@/lib/platform';
 import { listOfficesForPlatform } from '@/lib/ai-connections-core';
 import { AI_TASK_DEFINITIONS, isAiTaskKey } from '@/lib/ai-tasks';
 import { traceStatusLabels } from '@/lib/agent-trace-format';
-import { formatCredits } from '@/lib/billing/credit-pricing';
+import { formatUsd } from '@/lib/billing/usage-pricing';
 import { platformUsage, USAGE_PERIODS, type UsageError, type UsageErrorSource, type UsageFeature, type UsageFilters, type UsagePeriod } from '@/lib/platform-usage';
 import { DataTable, Kpi, KpiRow, Pill } from '@/components/canvas/canvas-controls';
 import { AdminBar, AdminBlock, AdminBlockHead, AdminFooter, AdminGrid, AdminNote, adminFooterLink, adminLink } from '@/components/admin/admin-blocks';
@@ -86,7 +86,7 @@ async function PlatformUsagePage({ searchParams }: PageProps<'/app/admin/usage'>
           <Kpi label="Tokens de entrada" value={tokens(summary.inputTokens)} />
           <Kpi label="Tokens de saída" value={tokens(summary.outputTokens)} />
           <Kpi label="Custo estimado" value={usdFormat.format(summary.costUsd)} />
-          <Kpi label="Créditos cobrados" value={formatCredits(summary.millicredits)} />
+          <Kpi label="Cobrado dos limites" value={formatUsd(summary.chargedMicro)} />
         </KpiRow>
         <AdminFooter>
           {countFormat.format(summary.people)} {summary.people === 1 ? 'pessoa' : 'pessoas'} em {countFormat.format(summary.offices)} {summary.offices === 1 ? 'escritório' : 'escritórios'}
@@ -108,7 +108,7 @@ async function PlatformUsagePage({ searchParams }: PageProps<'/app/admin/usage'>
             { header: 'Entrada', width: '76px', align: 'end', mono: true, phone: false, cell: row => tokens(row.inputTokens) },
             { header: 'Saída', width: '76px', align: 'end', mono: true, phone: false, cell: row => tokens(row.outputTokens) },
             { header: 'Custo', width: '84px', align: 'end', mono: true, cell: row => usdFormat.format(row.costUsd) },
-            { header: 'Créditos', width: '76px', align: 'end', mono: true, phone: false, cell: row => formatCredits(row.millicredits) },
+            { header: 'Cobrado', width: '88px', align: 'end', mono: true, phone: false, cell: row => formatUsd(row.chargedMicro) },
             { header: 'Último uso', width: '96px', align: 'end', mono: true, phone: false, cell: row => when(row.lastUsedAt) },
           ]} />
       </AdminBlock>

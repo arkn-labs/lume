@@ -71,7 +71,7 @@ describe('folhas persistentes do canvas', { session: 'admin' }, () => {
       }
       await screen.getByRole('button', width < 768 ? /^Mais opções(?:,|$)/ : 'Casos e módulos').tap();
       await screen.getByRole('navigation', 'Casos e módulos').getByRole('link', 'Todos os casos', { exact: true }).tap();
-      await expect(screen.getByRole('heading', 'Casos', { exact: true })).toBeVisible();
+      await expect(screen.getByRole('heading', 'Cofre', { exact: true })).toBeVisible();
       await browser.evaluate(() => { history.back(); return null; });
       await expect(screen.getByRole('searchbox', 'Buscar tarefas')).toBeVisible();
       await expect(screen.getByRole('searchbox', 'Buscar tarefas')).toHaveValue('Filtro que permanece');

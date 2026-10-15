@@ -101,7 +101,8 @@ export type PlatformAuditGroup = 'credits' | 'billing' | 'ai' | 'credentials' | 
 
 export const platformAuditFilters = [
   { slug: '', label: 'Tudo' },
-  { slug: 'credits', label: 'Créditos' },
+  // The slug stays from when the group held credit grants; it now also covers extra usage.
+  { slug: 'credits', label: 'Uso' },
   { slug: 'billing', label: 'Pagamentos' },
   { slug: 'ai', label: 'IA' },
   { slug: 'typesafe', label: 'TypeSafe' },
@@ -111,12 +112,13 @@ export const platformAuditFilters = [
 
 /** The action prefixes each filter covers in `platform_audit_log`. */
 export const platformAuditGroups: Record<PlatformAuditGroup, readonly string[]> = {
-  credits: ['credits.'], billing: ['billing.'], ai: ['ai_connection.', 'ai_assignment.'],
+  credits: ['credits.', 'usage.'], billing: ['billing.'], ai: ['ai_connection.', 'ai_assignment.'],
   credentials: ['credentials.'], whatsapp: ['whatsapp.'], typesafe: ['typesafe.'],
 };
 
 const platformActions: Record<string, string> = {
   'credits.granted': 'Adicionou créditos',
+  'usage.granted': 'Adicionou uso extra',
   'billing.checkout_created': 'Abriu um pagamento',
   'billing.refund_requested': 'Pediu um reembolso',
   'billing.cancel_requested': 'Pediu o cancelamento de uma assinatura',

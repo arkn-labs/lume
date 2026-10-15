@@ -13,7 +13,7 @@ import { resolveDocumentTemplateId } from '@/lib/agent-profile';
 import { instructionsPrompt } from '@/lib/agent-instructions';
 import { knowledgePrompt, DRAFT_ALWAYS_BUDGET } from '@/lib/agent-knowledge';
 import { assertLumeAdmission, assertSourcesAdmitted, type WorkspaceContext } from './context';
-import { assertCredits } from '@/lib/billing/credits';
+import { assertUsage } from '@/lib/billing/usage';
 import { billingOwner } from '@/lib/billing/origin';
 
 const owner = (context: WorkspaceContext) => ({ officeId: context.officeId, userId: context.userId });
@@ -70,7 +70,7 @@ export async function startRun(context: WorkspaceContext, raw: StartRunInput) {
   const running = Number(await (await database.prepare("SELECT count(*) AS n FROM ai_run WHERE office_id=? AND status IN ('queued','running')").get(context.officeId))?.n);
   if (running >= 5) throw new CapabilityError('RATE_LIMITED', 'Seu escritório já tem cinco tarefas em andamento.');
   const financialOwner = await billingOwner(database, context);
-  await assertCredits(financialOwner.officeId, financialOwner.userId);
+  await assertUsage(financialOwner.officeId, financialOwner.userId);
 
   let plan;
   try { plan = pinRunModelPlan(await loadAssignmentSnapshot(database), RUN_TASKS[input.kind]); }

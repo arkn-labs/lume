@@ -5,7 +5,6 @@ import { AuiIf, ComposerPrimitive, useAui, useAuiState } from "@assistant-ui/rea
 import { ArrowUp, AtSign, Camera, FileText, Image as ImageIcon, LoaderCircle, Mic, Plus, Square, Trash2 } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { ConversationCredits } from "./conversation-credits";
 import { ChatCamera } from "@/components/chat-camera";
 import { ChatAttachmentView } from "@/components/chat-attachment";
 import { ChatMentionView, MentionMenu, useMentionSearch } from "./chat-mention-view";
@@ -288,7 +287,7 @@ export function Composer({ tools, chip }: { tools: ComposerToolsProps; chip?: Co
         }}
         className="max-h-[25dvh] w-full resize-none bg-transparent py-0.5 text-[14.5px] leading-normal text-foreground outline-none placeholder:text-subtle-foreground max-md:text-base"
       />
-      <div className="grid min-w-0 grid-cols-[auto_auto_minmax(0,1fr)_auto_auto] items-center gap-1 md:grid-cols-[auto_auto_minmax(0,1fr)_auto_auto_auto]">
+      <div className="grid min-w-0 grid-cols-[auto_auto_minmax(0,1fr)_auto_auto] items-center gap-1">
         <AttachMenu {...tools} voice={voice} />
         {voice.state !== "recording" && (
           <button
@@ -305,10 +304,7 @@ export function Composer({ tools, chip }: { tools: ComposerToolsProps; chip?: Co
         <span className="col-start-3 row-start-1 min-w-0">
           {voice.state === "recording" ? <VoiceLevel analyser={voice.analyser} seconds={voice.seconds} /> : <span aria-label="Contexto da próxima mensagem" className="block min-w-0" title={tools.contextLabel}>{tools.contextReady && chip ? <ContextChip chip={chip} /> : <span className="block truncate text-xs text-muted-foreground">Carregando contexto…</span>}</span>}
         </span>
-        <span className="col-span-full col-start-1 row-start-2 min-w-0 px-1 md:col-span-1 md:col-start-4 md:row-start-1 md:px-0">
-          <ConversationCredits conversationId={tools.conversationId} />
-        </span>
-        <span className="col-start-4 row-start-1 md:col-start-5">
+        <span className="col-start-4 row-start-1">
         {voice.state === "recording" ? (
           <button type="button" onClick={voice.cancel} aria-label="Descartar gravação" title="Descartar gravação" className={control}><Trash2 className="size-4" /></button>
         ) : (
@@ -317,7 +313,7 @@ export function Composer({ tools, chip }: { tools: ComposerToolsProps; chip?: Co
           </HintedControl>
         )}
         </span>
-        <span className="col-start-5 row-start-1 md:col-start-6">
+        <span className="col-start-5 row-start-1">
         {voice.state === "recording" ? (
           <button type="button" onClick={voice.finish} className={round} aria-label="Parar gravação e enviar" title="Parar gravação e enviar"><Square className="size-3.5 fill-current" /></button>
         ) : voice.state === "transcribing" ? (

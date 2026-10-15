@@ -42,8 +42,7 @@ import { MAX_CHAT_MENTIONS, mentionKey, mentionPart, type ChatMention } from '@/
 import type { CitationItem } from "@/lib/citations/verdict";
 import { citationLabel, sourceHref, toReview } from "@/lib/citations/labels";
 import { SmartWorking } from "@/components/smart-options";
-import { THINKING, toolModule, type ChatStatus, type TurnUsage } from "@/lib/chat-status";
-import type { TurnUsageEvent } from "./lume-panel/conversation-credits";
+import { THINKING, toolModule, type ChatStatus } from "@/lib/chat-status";
 import { applyApprovalDecisions, approvalDecision, type ApprovalDecision } from "@/lib/chat-approval-state";
 import { citationMarkdown, webReference } from "@/lib/citations/web-references";
 
@@ -452,7 +451,6 @@ function RuntimeThread({ conversationId, identityKey, messages, onFilesSent, onM
         if (parsed.success) setActivityHref(parsed.data.href);
       }
       if (part.type === 'data-status') setWorking((part.data as ChatStatus).label);
-      if (part.type === 'data-usage') window.dispatchEvent(new CustomEvent<TurnUsageEvent>('lume:turn-usage', { detail: { conversationId, usage: part.data as TurnUsage } }));
       if (part.type === 'data-scope' && part.data && typeof part.data === 'object' && 'label' in part.data) {
         setRunTarget(String(part.data.label));
         setRunHref('canvasHref' in part.data && typeof part.data.canvasHref === 'string' ? part.data.canvasHref : undefined);
@@ -617,7 +615,6 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
         problems.push(accepted.length>1?`${file.name}: ${reason}`:reason);
       } finally {
         setUploading(count=>count-1);
-        window.dispatchEvent(new Event('lume:credits-changed'));
       }
     }));
     report();
@@ -831,7 +828,6 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
                 onMentionsSent={keys=>setDraftMentions(current=>({...current,[selectedId]:(current[selectedId]??[]).filter(item=>!keys.includes(mentionKey(item)))}))}
                 tools={composerTools}
                 onFinish={() => {
-                  window.dispatchEvent(new Event('lume:credits-changed'));
                   void loadConversations().catch(() => undefined);
                   void fetch(`/api/conversations/${encodeURIComponent(selectedId)}`)
                     .then(async (response) => {
