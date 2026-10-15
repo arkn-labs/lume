@@ -3,7 +3,7 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useDocumentDrafts } from '@/components/document/document-drafts-provider';
 import { useLumeState, useLumeWorkspace } from './workspace-context';
-import { resourceKey, type CanvasResource } from '@/lib/lume-workspace';
+import { canvasViewKey, resourceKey, type CanvasResource } from '@/lib/lume-workspace';
 import type { CanvasSubject, LumeActivity, Shell } from '@/components/shell/shell-context';
 import type { LauncherAccess } from '@/components/shell/launcher';
 import { EXTRA_TAB, followModules, initialFollow, moduleOf, modulePlaces, moduleTabs, type ModuleTab } from '@/components/shell/module-tabs';
@@ -80,8 +80,8 @@ export function useRedesignShellState(access: LauncherAccess): ShellState {
   }, [controller, navigate, openResource]);
   // A tab leads to the place it holds. Once there, it leads back to its module's start: from a case to Cofre.
   const go = useCallback((tab: StripTab) => {
-    const here = controller.getSnapshot().href;
-    void navigate(tab.id !== EXTRA_TAB && here === tab.href && here !== tab.root ? tab.root : tab.href);
+    const here = canvasViewKey(controller.getSnapshot().href);
+    void navigate(tab.id !== EXTRA_TAB && here === canvasViewKey(tab.href) && here !== canvasViewKey(tab.root) ? tab.root : tab.href);
   }, [controller, navigate]);
   // Closing the extra tab closes every place it holds, not only the one it shows.
   const close = useCallback((tab: StripTab) => {

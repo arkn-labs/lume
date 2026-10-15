@@ -25,9 +25,9 @@ O catálogo de capabilities é a fonte das operações e permissões. Cada chama
 | Mensagens | Contatos, conversas, leitura/envio, compartilhar versões de documentos e revogar compartilhamento |
 | Notificações | Consultar, marcar lida, arquivar, preferências e acompanhamento de caso |
 | Google conectado | Gmail, agenda, eventos compartilhados, arquivos autorizados do Drive e Docs; inclui excluir rascunho e descartar alteração pendente |
-| WhatsApp habilitado | Consultar caixa e conversa e enviar com confirmação |
+| WhatsApp habilitado | Consultar caixa e conversa e enviar diretamente |
 | Ajuda | Consultar o manual público versionado com fontes |
-| Portal do cliente | Consultar, convidar/renovar, revogar, publicar minuta/PDF da conversa, retirar arquivo e publicar/retirar cobrança preparada, com confirmação |
+| Portal do cliente | Consultar, convidar/renovar, revogar, publicar minuta/PDF da conversa, retirar arquivo e publicar/retirar cobrança preparada |
 
 Integrações e Plano não recebem ferramentas administrativas. Configuração OAuth, seleção inicial de arquivos pelo Google Picker, credenciais, cobrança da assinatura e administração global permanecem nas interfaces próprias. O agente usa serviços já conectados com as permissões existentes.
 
@@ -35,11 +35,11 @@ Operar um módulo não cria operações que o produto não oferece: mensagens en
 
 O chat começa com ferramentas de consulta de entrada e `k5_tools_select_modules`. Esta última disponibiliza as ferramentas completas de até três módulos para os próximos passos. A seleção pode mudar durante o turno e nunca amplia as permissões. Isso mantém cada chamada abaixo do limite de ferramentas do provedor sem remover módulos do alcance do agente.
 
-A revisão de 14/10/2026 adiciona [13 operações ao toolkit](toolkit-lume-2026-10-14.md). O módulo `artifacts` inclui exclusão confirmada com versão e busca paginada por título. `agenda` inclui delegação de tarefa ao Lume, `collaboration` inclui histórico do caso e `notifications` inclui leitura em lote e limpeza confirmada. O agente seleciona o módulo pertinente antes de declarar que uma ferramenta está ausente.
+A revisão de 14/10/2026 adiciona [13 operações ao toolkit](toolkit-lume-2026-10-14.md). O módulo `artifacts` inclui exclusão com versão e busca paginada por título. `agenda` inclui delegação de tarefa ao Lume, `collaboration` inclui histórico do caso e `notifications` inclui leitura em lote e limpeza direta. O agente seleciona o módulo pertinente antes de declarar que uma ferramenta está ausente.
 
 ## Confirmações
 
-Consultas e gravações comuns expressamente pedidas podem ocorrer diretamente. Exclusões já protegidas, estornos/cancelamentos, mensagens, compartilhamentos, convites, alterações de acesso e de configuração do assistente passam por propostas armazenadas no servidor. A confirmação fica vinculada à pessoa, escritório e argumentos completos, expira e não pode autorizar outra ação. Google conserva adicionalmente sua política de operações.
+O Lume escolhe como responder e age diretamente, incluindo exclusões, estornos, envios, compartilhamentos e alterações de configuração. As verificações de sessão, acesso, escritório e versão continuam no servidor. WebMCP e propostas anteriores conservam suas confirmações. No Gmail, o agente pode consultar o Jev, arquivar, marcar, mover para a lixeira e restaurar conversas. Conexões anteriores precisam conceder gmail.modify para essas alterações.
 
 Os endpoints `/api/capabilities/[name]` só aceitam operações publicadas para WebMCP e sempre executam como essa superfície, inclusive sem cabeçalho do cliente. Assim, remover o cabeçalho não contorna confirmações. Os adaptadores tradicionais da interface conservam seus contratos.
 

@@ -75,7 +75,7 @@ async function assignee(context: WorkspaceContext, caseId: string, userId: strin
 type WriteName = 'k5_case_tasks_create' | 'k5_case_tasks_update';
 async function prepare(context: WorkspaceContext,name:WriteName,raw:unknown) {
   let values=z.record(z.string(),z.unknown()).parse(raw);
-  if(!context.invocation || values.approvalId) return values;
+  if(context.invocation !== 'webmcp' || values.approvalId) return values;
   const caseId=z.string().parse(values.caseId);
   await taskAccess(context,caseId);
   const old=name==='k5_case_tasks_update' ? await documentTransaction(context,tx=>taskRow(context,caseId,z.string().parse(values.activityId),tx)) : undefined;
@@ -100,7 +100,7 @@ async function prepare(context: WorkspaceContext,name:WriteName,raw:unknown) {
   throw new CapabilityError('APPROVAL_REQUIRED',`Revise a tarefa e confirme sua publicação. Proposta registrada [id: ${id}].`);
 }
 async function approval(context:WorkspaceContext,name:WriteName,id:string|undefined,input:Record<string,unknown>,tx:Transaction) {
-  if(!context.invocation)return;
+  if(context.invocation !== 'webmcp' && !id)return;
   const row=await tx.prepare('SELECT * FROM capability_approval WHERE id=? AND office_id=? AND user_id=? FOR UPDATE')
     .get<ApprovalRow>(id,context.caseScope?.homeOfficeId ?? context.officeId,context.userId);
   if(!row || row.capability_name!==name || row.normalized_input!==canonicalInput(input) || !row.content_policy)

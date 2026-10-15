@@ -9,6 +9,8 @@ import { CapabilityError } from '@/lib/capabilities/errors';
 import { caseArtifacts } from '@/lib/case-artifacts';
 import type { CapabilityInput, CapabilityOutput } from '@/lib/capabilities/contracts';
 import type { WorkspaceContext } from './context';
+import { reviewIssue } from '@/lib/document-human-review-contract';
+import { z } from 'zod';
 
 const owner = (context: WorkspaceContext) => ({ officeId: context.officeId, userId: context.userId });
 
@@ -23,7 +25,7 @@ async function requireArtifact(context: WorkspaceContext, artifactId: string): P
 /** The stored references keep source ids and quotes; the agent gets the text and the open issues. */
 function view(row: ArtifactRow): CapabilityOutput<'k5_artifacts_get'>['artifact'] {
   const artifact = publicArtifact(row);
-  const issues = Array.isArray(artifact.validationIssues) ? artifact.validationIssues.map((issue: unknown) => String(issue)) : [];
+  const issues = z.array(reviewIssue).parse(artifact.validationIssues);
   return { id: artifact.id, title: artifact.title, content: artifact.content, version: artifact.version, status: artifact.status, validationIssues: issues };
 }
 
@@ -34,10 +36,11 @@ export async function getArtifact(context: WorkspaceContext, input: CapabilityIn
 export const deleteArtifact = (context: WorkspaceContext, input: CapabilityInput<'k5_artifacts_delete'>) => deletePrivateDocument(context, input);
 
 export async function saveArtifact(context: WorkspaceContext, input: CapabilityInput<'k5_artifacts_update'>): Promise<CapabilityOutput<'k5_artifacts_update'>> {
-  const replay = await consumedArtifactResult(context, input.approvalId, 'k5_artifacts_update', { artifactId: input.artifactId, title: input.title, content: input.content, version: input.version });
+  const replay = await consumedArtifactResult(context, input.approvalId, 'k5_artifacts_update', { artifactId: input.artifactId, title: input.title, content: input.content, version: input.version, validationIssues: input.validationIssues });
   if (replay) return exposeContent({ artifact: view(replay) }, [await artifactPolicy(context, replay.id, database, replay.version)]);
   const updated = await updatePrivateDocument(context, { id: input.artifactId, title: input.title, content: input.content, version: input.version,
-    approval: { id: input.approvalId, name: 'k5_artifacts_update', input: { artifactId: input.artifactId, title: input.title, content: input.content, version: input.version } } });
+    issues: input.validationIssues,
+    approval: { id: input.approvalId, name: 'k5_artifacts_update', input: { artifactId: input.artifactId, title: input.title, content: input.content, version: input.version, validationIssues: input.validationIssues } } });
   if (!updated) throw new CapabilityError('CONFLICT', 'O documento mudou desde a leitura. Leia a versão atual antes de salvar.');
   return { artifact: view(updated), ...await checkAgentWrite(context, updated) };
 }
@@ -57,7 +60,7 @@ const summaryColumns = 'id, title, version, kind, updated_at AS "updatedAt", con
 
 /** A document written in the conversation. It starts as the agent's, so the agent may keep refining it. */
 export async function createArtifact(context: WorkspaceContext, input: CapabilityInput<'k5_artifacts_create'>): Promise<CapabilityOutput<'k5_artifacts_create'>> {
-  const created = await createPrivateDocument(context, input);
+  const created = await createPrivateDocument(context, { ...input, issues: input.validationIssues });
   return { artifact: view(created), ...await checkAgentWrite(context, created) };
 }
 
@@ -66,15 +69,16 @@ export async function createArtifact(context: WorkspaceContext, input: Capabilit
  * other document is the person's work, and changing it goes through the Confirmar button.
  */
 export async function editArtifact(context: WorkspaceContext, input: CapabilityInput<'k5_artifacts_edit'>): Promise<CapabilityOutput<'k5_artifacts_edit'>> {
-  const replay = await consumedArtifactResult(context, input.approvalId, 'k5_artifacts_edit', { artifactId: input.artifactId, version: input.version, edits: input.edits, title: input.title });
+  const replay = await consumedArtifactResult(context, input.approvalId, 'k5_artifacts_edit', { artifactId: input.artifactId, version: input.version, edits: input.edits, title: input.title, validationIssues: input.validationIssues });
   if (replay) return exposeContent({ artifact: view(replay) }, [await artifactPolicy(context, replay.id, database, replay.version)]);
   const current = await requireArtifact(context, input.artifactId);
   const own = current.created_by_agent && !!current.conversation_id && current.conversation_id === context.conversationId;
   const applied = current.version === input.version ? applyEdits(current.content, input.edits) : { content: '' };
   if ('failure' in applied) throw new CapabilityError('INVALID', editFailureMessage(applied.failure));
   const updated = await updatePrivateDocument(context, { id: input.artifactId, title: input.title ?? current.title, content: applied.content, version: input.version,
+    issues: input.validationIssues,
     ...(!own || input.approvalId ? { approval: { id: input.approvalId, name: 'k5_artifacts_edit' as const,
-      input: { artifactId: input.artifactId, version: input.version, edits: input.edits, title: input.title } } } : {}) });
+      input: { artifactId: input.artifactId, version: input.version, edits: input.edits, title: input.title, validationIssues: input.validationIssues } } } : {}) });
   if (!updated) throw new CapabilityError('CONFLICT', 'O documento mudou durante a edição. Leia a versão atual antes de editar.');
   return { artifact: view(updated), ...await checkAgentWrite(context, updated) };
 }

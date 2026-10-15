@@ -58,9 +58,9 @@ export async function getResearchCaseProfile(context: WorkspaceContext, caseId: 
 
 export async function saveResearchCaseProfile(context: WorkspaceContext, raw: SaveResearchCaseProfileInput, db: Transaction = database): Promise<ProfileView> {
   const command = raw as SaveResearchCaseProfileInput & { change?: ResearchTextChange };
-  if (context.invocation && ['legalQuestion','objective','thesis','documentedFacts','allegedFacts','gaps'].some(field => field in command))
+  if (context.invocation === 'webmcp' && ['legalQuestion','objective','thesis','documentedFacts','allegedFacts','gaps'].some(field => field in command))
     throw new CapabilityError('FORBIDDEN', 'O texto compartilhado deve vir do pedido registrado.');
-  const prepared = context.invocation ? await prepareResearchChange(context, 'k5_research_save_profile', { caseId: command.caseId, expectedVersion: command.expectedVersion },
+  const prepared = context.invocation && command.change?.kind !== 'person' && !('legalQuestion' in command) ? await prepareResearchChange(context, 'k5_research_save_profile', { caseId: command.caseId, expectedVersion: command.expectedVersion },
     { kind: 'profile', caseId: command.caseId, expectedVersion: command.expectedVersion }, command.approvalId, command.change) : undefined;
   if (db === database) return documentTransaction(context, tx => saveProfileInTransaction(context, command, prepared, tx));
   return saveProfileInTransaction(context, command, prepared, db);

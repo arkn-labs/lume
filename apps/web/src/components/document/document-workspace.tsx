@@ -403,8 +403,8 @@ function DocumentEditor({ resource }: { resource: DocumentRef }) {
       )}
       {tab === "review" && (
         <div id="document-review" role="tabpanel" aria-labelledby="document-tab-review" className="flex min-h-0 flex-1 flex-col">
-          <DocumentReview artifactId={artifact.id} version={artifact.version} dirty={saveState !== "saved"} status={artifact.status} issues={issues} references={artifact.references ?? []}
-            citations={citations} rechecking={rechecking} onRecheck={() => void recheckCitations()} onPendingChange={onHumanPendingChange} />
+          <DocumentReview artifactId={artifact.id} version={artifact.version} dirty={saveState !== "saved"} references={artifact.references ?? []}
+            rechecking={rechecking} onRecheck={() => void recheckCitations()} onPendingChange={onHumanPendingChange} />
         </div>
       )}
     </div>

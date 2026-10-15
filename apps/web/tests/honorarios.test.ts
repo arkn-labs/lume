@@ -41,11 +41,11 @@ test('agent can find the second installment and register its receipt without edi
   assert.equal(paid.agreement.id, created.agreement.id);
 });
 
-test('agent reversals and cancellation wait for confirmation of the exact financial record', async () => {
+test('WebMCP reversals and cancellation wait for confirmation of the exact financial record', async () => {
   const f = await fixture();
   const initial = await create(f, 5000);
   const paid = await receive(f, initial, 5000);
-  const context = { ...f.context, invocation: 'agent' as const };
+  const context = { ...f.context, invocation: 'webmcp' as const };
   async function proposal(call: Promise<unknown>) {
     try { await call; } catch (error) {
       assert.ok(error instanceof CapabilityError); assert.equal(error.code, 'APPROVAL_REQUIRED');

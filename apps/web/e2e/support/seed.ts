@@ -38,12 +38,12 @@ export async function preserveModelAssignment(scope: 'group' | 'task', target: s
 }
 
 /** A Lume document owned by the account, as a finished draft run leaves it. */
-export function seedArtifact(email: string, title: string, content: string) {
+export function seedArtifact(email: string, title: string, content: string, validationIssues: { title: string; reason: string; details?: string }[] = []) {
   return withClient(async client => {
     const { user_id, office_id } = await owner(client, email);
     const runId = randomUUID(), artifactId = randomUUID();
     await client.query("INSERT INTO ai_run(id,office_id,user_id,kind,input,status) VALUES($1,$2,$3,'draft','{}','completed')", [runId, office_id, user_id]);
-    await client.query('INSERT INTO ai_artifact(id,office_id,user_id,run_id,title,content) VALUES($1,$2,$3,$4,$5,$6)', [artifactId, office_id, user_id, runId, title, content]);
+    await client.query('INSERT INTO ai_artifact(id,office_id,user_id,run_id,title,content,validation_issues) VALUES($1,$2,$3,$4,$5,$6,$7)', [artifactId, office_id, user_id, runId, title, content, JSON.stringify(validationIssues)]);
     return artifactId;
   });
 }

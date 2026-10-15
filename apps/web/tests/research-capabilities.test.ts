@@ -28,10 +28,12 @@ test('pesquisa publica operações autorizadas de leitura e escrita', async () =
   assert.ok(publishedCapabilities('agent').includes('k5_research_score_jurisprudence'));
 });
 
-test('agente solicita confirmação para pesquisa externa e operação exige vínculo ativo', async () => {
+test('agente pesquisa diretamente, WebMCP pede confirmação e a operação exige vínculo ativo', async () => {
   const lawyer = (await actor());
+  const result = capabilities.k5_research_start_search.output.parse(await runCapability({ ...lawyer, invocation: 'agent' }, 'k5_research_start_search', { theme: 'guarda da avó', includeSources: false }));
+  assert.ok(result.search.id);
   await assert.rejects(
-    runCapability({ ...lawyer, invocation: 'agent' }, 'k5_research_start_search', { theme: 'guarda da avó', includeSources: false }),
+    runCapability({ ...lawyer, invocation: 'webmcp' }, 'k5_research_start_search', { theme: 'guarda da avó', includeSources: false }),
     { code: 'APPROVAL_REQUIRED' },
   );
   await assert.rejects(

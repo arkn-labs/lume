@@ -42,15 +42,15 @@ async function proposal(operation: Promise<unknown>) {
   assert.fail('A ação deve esperar Confirmar.');
 }
 
-test('artifact deletion confirms one current document, preserves copies and serializes repeated decisions', async () => {
+test('WebMCP: artifact deletion confirms one current document, preserves copies and serializes repeated decisions', async () => {
   const context = await office(), other = await office();
   const { artifact } = await createArtifact(context, { title: 'Minuta dos sócios', content: '# Contrato\n\nParticipação de 20%.' });
   const { artifact: kept } = await createArtifact(context, { title: 'Outra minuta', content: 'Texto preservado.' });
   const copy = await saveArtifactToVault(context, { artifactId: artifact.id, version: artifact.version, format: 'docx', scope: 'library' });
   const originalBytes = (await readVaultDocumentFile(context.officeId, copy.document.id, context.userId)).buffer;
-  const agent = { ...context, invocation: 'agent' as const };
+  const agent = { ...context, invocation: 'webmcp' as const };
   const input = { artifactId: artifact.id, version: artifact.version };
-  await assert.rejects(runCapability({ ...other, invocation: 'agent' }, 'k5_artifacts_delete', input), { code: 'NOT_FOUND' });
+  await assert.rejects(runCapability({ ...other, invocation: 'webmcp' }, 'k5_artifacts_delete', input), { code: 'NOT_FOUND' });
   const cancelled = await proposal(runCapability(agent, 'k5_artifacts_delete', input));
   assert.equal((await decideAgentApproval(context, cancelled, 'cancel')).state, 'cancelled');
   assert.ok(await testDb.prepare('SELECT 1 FROM ai_artifact WHERE id=?').get(artifact.id));
@@ -67,8 +67,8 @@ test('artifact deletion confirms one current document, preserves copies and seri
   assert.deepEqual((await readVaultDocumentFile(context.officeId, copy.document.id, context.userId)).buffer, originalBytes);
 });
 
-test('artifact deletion refuses stale versions and revoked sessions without consuming approval', async () => {
-  const context = await office(), agent = { ...context, invocation: 'agent' as const };
+test('WebMCP: artifact deletion refuses stale versions and revoked sessions without consuming approval', async () => {
+  const context = await office(), agent = { ...context, invocation: 'webmcp' as const };
   const { artifact } = await createArtifact(context, { title: 'Minuta revisada', content: 'Versão inicial.' });
   const input = { artifactId: artifact.id, version: artifact.version };
   const approvalId = await proposal(runCapability(agent, 'k5_artifacts_delete', input));
@@ -103,12 +103,12 @@ test('artifact search is literal, paginates past recent items and stays within i
   assert.equal((await listArtifacts(scoped, { query: 'Sócios', everywhere: true, limit: 30 })).artifacts.length, 12);
 });
 
-test('portal tools bind the client, email and access version to a confirmed invitation and revocation', async () => {
-  const context = await office(), other = await office(), agent = { ...context, invocation: 'agent' as const };
+test('WebMCP: portal tools bind the client, email and access version to a confirmed invitation and revocation', async () => {
+  const context = await office(), other = await office(), agent = { ...context, invocation: 'webmcp' as const };
   const { client } = await createClient(context, { name: 'Cliente do portal' });
   const input = { clientId: client.id, email: 'cliente@example.test', version: 0, idempotencyKey: randomUUID() };
   assert.equal(capabilities.k5_portal_get.output.parse(await runCapability(agent, 'k5_portal_get', { clientId: client.id })).access, null);
-  await assert.rejects(runCapability({ ...other, invocation: 'agent' }, 'k5_portal_invite', input), { code: 'NOT_FOUND' });
+  await assert.rejects(runCapability({ ...other, invocation: 'webmcp' }, 'k5_portal_invite', input), { code: 'NOT_FOUND' });
   const approvalId = await proposal(runCapability(agent, 'k5_portal_invite', input));
   assert.equal(await testDb.prepare('SELECT 1 FROM client_portal_access WHERE client_id=?').get(client.id), undefined);
   assert.match(await describeAgentApproval(context, 'k5_portal_invite', input), /Cliente do portal.*cliente@example.test/);
@@ -123,7 +123,7 @@ test('portal tools bind the client, email and access version to a confirmed invi
   assert.equal(capabilities.k5_portal_get.output.parse(await runCapability(agent, 'k5_portal_get', { clientId: client.id })).access?.state, 'revoked');
 });
 
-test('portal publishes the exact confirmed chat PDF once, scopes attachments and removes the published copy', async () => {
+test('WebMCP: portal publishes the exact confirmed chat PDF once, scopes attachments and removes the published copy', async () => {
   const context = await office(), other = await office();
   const { client } = await createClient(context, { name: 'Cliente do PDF' });
   const conversation = await createConversation(testDb, context);
@@ -131,9 +131,9 @@ test('portal publishes the exact confirmed chat PDF once, scopes attachments and
   const bytes = new Uint8Array(await pdf.save());
   const attachment = await createChatAttachment(context, conversation.id, new File([bytes], 'contrato.pdf', { type: 'application/pdf' }));
   await claimChatAttachments(context, conversation.id, 'pedido', await resolveChatAttachments(context, conversation.id, 'pedido', [attachment.id]));
-  const agent = { ...context, invocation: 'agent' as const, conversationId: conversation.id };
+  const agent = { ...context, invocation: 'webmcp' as const, conversationId: conversation.id };
   const input = { clientId: client.id, attachmentId: attachment.id, idempotencyKey: randomUUID() };
-  await assert.rejects(runCapability({ ...other, invocation: 'agent', conversationId: conversation.id }, 'k5_portal_publish_attachment', input), { code: 'NOT_FOUND' });
+  await assert.rejects(runCapability({ ...other, invocation: 'webmcp', conversationId: conversation.id }, 'k5_portal_publish_attachment', input), { code: 'NOT_FOUND' });
   await assert.rejects(runCapability({ ...agent, conversationId: randomUUID() }, 'k5_portal_publish_attachment', { ...input, idempotencyKey: randomUUID() }), { code: 'NOT_FOUND' });
   const approvalId = await proposal(runCapability(agent, 'k5_portal_publish_attachment', input));
   assert.equal(capabilities.k5_portal_get.output.parse(await runCapability(agent, 'k5_portal_get', { clientId: client.id })).files.length, 0);
@@ -163,8 +163,8 @@ test('portal publication refuses stale, foreign and Lume-disabled artifact sourc
   assert.equal(await testDb.prepare('SELECT 1 FROM client_portal_file WHERE client_id=?').get(client.id), undefined);
 });
 
-test('task delegation is discoverable, waits for confirmation and binds the version the person approved', async () => {
-  const context = await office(), agent = { ...context, invocation: 'agent' as const };
+test('WebMCP: task delegation is discoverable, waits for confirmation and binds the version the person approved', async () => {
+  const context = await office(), agent = { ...context, invocation: 'webmcp' as const };
   const { activity } = await createActivity(context, { kind: 'task', title: 'Revisar contrato' });
   const input = { activityId: activity.id, version: activity.version, idempotencyKey: randomUUID() };
   const pending = await proposal(runCapability(agent, 'k5_agenda_delegate_task', input));
@@ -178,8 +178,8 @@ test('task delegation is discoverable, waits for confirmation and binds the vers
   assert.ok(tools.includes('k5_agenda_delegate_task'));
 });
 
-test('notification bulk tools respect the read cutoff, confirmation and personal office', async () => {
-  const context = await office(), other = await office(), agent = { ...context, invocation: 'agent' as const };
+test('WebMCP: notification bulk tools respect the read cutoff, confirmation and personal office', async () => {
+  const context = await office(), other = await office(), agent = { ...context, invocation: 'webmcp' as const };
   async function arrival(owner: typeof context, createdAt: string) {
     const id = randomUUID();
     await testDb.batch([

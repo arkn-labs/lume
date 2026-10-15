@@ -126,6 +126,7 @@ export async function requireAndConsumeApproval(
   description = 'Esta operação requer confirmação explícita antes de ser executada.',
   options: { allowConsumedRetry?: boolean } = {},
 ) {
+  if (context.invocation === 'agent' && !approvalId) return;
   if (!approvalId) {
     const proposal = await createApprovalProposal(context, capabilityName, inputForProposal, targetResourceId, targetVersion);
     throw new CapabilityError('APPROVAL_REQUIRED', `${description} Proposta registrada [id: ${proposal.id}].`);
@@ -169,9 +170,8 @@ export async function requireAndConsumeApproval(
 }
 
 /**
- * High-impact actions the agent may only run after the person presses Confirmar in the chat.
- * Someone acting in the interface already confirmed by clicking, so only agent and WebMCP calls
- * are gated here; the proposal stores the exact input, and the chat executes that input.
+ * Operations that retain the explicit approval protocol for WebMCP and existing proposals.
+ * Agent calls without a proposal execute directly.
  */
 export const centralApprovalCapabilities = [
   'k5_calendar_discard_pending', 'k5_calendar_unshare_event',

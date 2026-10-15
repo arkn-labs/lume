@@ -16,7 +16,9 @@ Receita derivada do código para validação futura. Nenhum cenário desta revis
 
 ## Driving it with e2e
 
-Nenhum e2e dedicado mapeado. `drive google-mail` retorna `NO_TESTS`; executar o roteiro manual pelo navegador ou adicionar teste em uma tarefa de implementação.
+Test: `apps/web/e2e/email-lume-actions.e2e.ts`
+
+O teste verifica o menu com Resumo e Classificar, a escolha posterior de período e a largura de 390px. Exige Gmail autorizado na conta e2e; sem essa conexão, registra skip. A classificação pelo Jev e as alterações no Gmail têm cobertura de serviço com transporte externo simulado em `tests/google-email-triage.test.ts` e `tests/google-gmail.test.ts`.
 
 Preconditions: instância isolada saudável segundo `doctor`, contas descartáveis e dados do cenário. Preparar os resultados de [google-integration](./google-integration.md). Dependências adicionais de cenários: `google-test`, `integration-worker`. Consultar [o catálogo e o escopo das dependências](../coverage/README.md); elas não bloqueiam automaticamente os cenários locais.
 
@@ -27,7 +29,7 @@ Preconditions: instância isolada saudável segundo `doctor`, contas descartáve
 
 ## Gotchas
 
-- Sem e2e dedicado localizado nesta revisão; executar a receita manual e registrar evidência por subitem.
+- O teste do menu não comprova entrega, exclusão ou restauração em uma conta Google real; executar os cenários correspondentes com conta descartável autorizada.
 - Resultado verde de arquivo de teste não aprova automaticamente todos os subitens; separar mocks, preparação por API e fluxo real.
 - Origem da receita: [apps/web/src/components/google/gmail-panel.tsx](../../../../apps/web/src/components/google/gmail-panel.tsx), [apps/web/src/components/google/email-smart.tsx](../../../../apps/web/src/components/google/email-smart.tsx), [apps/web/src/lib/google/gmail/service.ts](../../../../apps/web/src/lib/google/gmail/service.ts).
 - [Grafo, estados e prompt para o agente](../coverage/README.md).

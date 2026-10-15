@@ -10,6 +10,7 @@ export const googleOperations = {
   'event-discard': 'k5_calendar_discard_pending', 'event-share': 'k5_calendar_share_event', 'event-unshare': 'k5_calendar_unshare_event',
   'shared-events': 'k5_calendar_list_shared',
   threads: 'k5_gmail_list_threads', thread: 'k5_gmail_get_thread', drafts: 'k5_gmail_list_drafts', draft: 'k5_gmail_get_draft',
+  'threads-classify': 'k5_gmail_classify_threads', 'thread-modify': 'k5_gmail_modify_thread',
   'draft-save': 'k5_gmail_save_draft', 'draft-delete': 'k5_gmail_delete_draft', send: 'k5_gmail_send', 'attachment-import': 'k5_gmail_import_attachment',
   'drive-register': 'k5_drive_register_files', 'drive-files': 'k5_drive_list_files', 'drive-file-refresh': 'k5_drive_refresh_file',
   'drive-import': 'k5_drive_import_file', 'drive-imports': 'k5_drive_list_imports', 'drive-rename': 'k5_drive_rename_file',

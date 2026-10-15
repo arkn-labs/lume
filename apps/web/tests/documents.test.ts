@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { CommentRangeEnd, CommentRangeStart, CommentReference, Document, FootnoteReferenceRun, Header, Packer, Paragraph, TextRun } from "docx";
 import PizZip from "pizzip";
-import { citationCandidates, legalMentionsWithoutSource, quoteIsPresent, unauthorizedLegalPassages, type SourceChunk } from "../src/lib/ai-policy";
+import { citationCandidates, quoteIsPresent, type SourceChunk } from "../src/lib/ai-policy";
 import {
   assembleDraftSection, chronologyEvents, composeChronology, composeDraft, validateDivergences, type Extraction,
 } from "../src/lib/document-composition";
@@ -14,7 +14,7 @@ const contract: SourceChunk = { id: hex(1), documentId: "doc-a", sourceLabel: "c
 const email: SourceChunk = { id: hex(2), documentId: "doc-b", sourceLabel: "email.eml — mensagem:1", text: "Conforme combinado, o contrato foi assinado em 10/06/2023 pelas partes Ana e Bruno. Pagamento pendente. Pagamento da parcela 1 realizado pelas partes na data acordada." };
 const notes: SourceChunk = { id: hex(3), documentId: "doc-c", sourceLabel: "notas.docx — parágrafo:2", text: "Houve reunião entre as partes em maio de 2023 para tratar da entrega." };
 
-test("policy: legal citation candidates, literal quotes and invented authorities", () => {
+test("references: citation candidates and literal quote matching", () => {
   const candidates = citationCandidates([contract, email]);
   assert.equal(candidates.length, 1);
   assert.match(candidates[0].text, /art\. 186/);
@@ -25,13 +25,7 @@ test("policy: legal citation candidates, literal quotes and invented authorities
   assert.equal(quoteIsPresent("assinado em", contract.text), false, "quotes shorter than 12 chars are rejected");
   assert.equal(quoteIsPresent("o contrato foi rescindido em 2024", contract.text), false);
 
-  assert.deepEqual(unauthorizedLegalPassages("A parte autora pagou a parcela.", []), []);
-  assert.equal(unauthorizedLegalPassages("Conforme Súmula 999 do STJ, o pedido procede.", []).length, 1, "invented citation is blocked");
-  assert.equal(unauthorizedLegalPassages("Aplica-se o art. 927 do CPC.", candidates).length, 1, "authority outside the approved set is blocked");
-  assert.deepEqual(unauthorizedLegalPassages(`> ${candidates[0].text}`, candidates), [], "verbatim approved passage is allowed");
 
-  assert.deepEqual(legalMentionsWithoutSource("Com base no art. 186 do Código Civil.", contract.text), []);
-  assert.deepEqual(legalMentionsWithoutSource("Com base na Lei n. 8.078/90.", contract.text), ["Lei n. 8.078/90"]);
 });
 
 const extraction = (source: SourceChunk, events: Extraction["events"], gaps: string[] = []): Extraction => ({ sourceId: source.id, sourceLabel: source.sourceLabel, events, gaps });
@@ -106,18 +100,17 @@ test("composition: compatible dates consolidate, uncited sources stay out, model
   ], 2), [{ kind: "data", events: [0, 1], origin: "revisão" }]);
 });
 
-test("composition: chronology blocks invented legal mentions and markdown injection", () => {
+test("composition: chronology preserves model descriptions and escapes markdown structure", () => {
   const result = composeChronology([extraction(contract, [
     { date: "2023-05-10", description: "**Assinatura** conforme Súmula 7 do STJ", quote: "O contrato foi assinado em 10/05/2023" },
     { date: "2023-05-11", description: "1. Dever de indenizar pelo art. 186 do Código Civil", quote: "Nos termos do art. 186 do Código Civil" },
   ])], [contract]);
-  assert.doesNotMatch(result.content, /Súmula 7/);
-  assert.match(result.content, /Descrição omitida/);
+  assert.match(result.content, /Súmula 7/);
   assert.match(result.content, /^1\\\. Dever de indenizar/m, "leading list markers are escaped");
-  assert.ok(result.issues.some(i => /referência jurídica/.test(i)));
+  assert.ok(!result.content.includes("Descrição omitida"));
 });
 
-test("composition: draft paragraphs require verifiable evidence; missing references become pending", () => {
+test("composition: draft keeps model prose and records evidence gaps for review", () => {
   const section = assembleDraftSection("Dos fatos", 0, {
     paragraphs: [
       { text: "As partes assinaram o contrato.", evidence: [{ sourceId: contract.id, quote: "O contrato foi assinado em 10/05/2023" }, { sourceId: email.id, quote: "Pagamento pendente." }] },
@@ -131,22 +124,24 @@ test("composition: draft paragraphs require verifiable evidence; missing referen
   }, [contract, email]);
   assert.match(section.markdown, /^## Dos fatos/);
   assert.match(section.markdown, /As partes assinaram o contrato\.\n\nFontes: contrato\.pdf — página 3; email\.eml — mensagem 1/);
-  assert.equal(section.markdown.match(/\[PENDENTE DE INFORMAÇÃO: parágrafo sem evidência verificável\]/g)?.length, 3);
-  assert.match(section.markdown, /\[FUNDAMENTAÇÃO PENDENTE DE SELEÇÃO\]/);
+  assert.match(section.markdown, /O réu confessou a dívida/);
+  assert.match(section.markdown, /Houve dano moral/);
+  assert.match(section.markdown, /Nos termos do art\. 186/);
+  assert.ok(section.issues.some(issue => issue.includes("Conferir as fontes")));
   assert.match(section.markdown, /\[PENDENTE DE INFORMAÇÃO\] valor do dano\./);
   assert.doesNotMatch(section.markdown, /[0-9a-f]{64}/);
   assert.deepEqual(section.refs.map(r => r.id), [contract.id, email.id]);
   assert.ok(section.issues.includes("Falta comprovante de pagamento."));
 
   const legalHeading = assembleDraftSection("Do art. 186 do Código Civil", 1, { paragraphs: [], gaps: [] }, [contract]);
-  assert.match(legalHeading.markdown, /^## Seção 2/);
+  assert.match(legalHeading.markdown, /^## Do art\. 186 do Código Civil/);
 
   const approved = citationCandidates([contract]);
   const draft = composeDraft("Petição inicial", [section], approved);
   assert.match(draft.content, /^# Petição inicial/);
   assert.match(draft.content, /Fonte fornecida: contrato\.pdf — página 3\. Sem verificação externa\./);
   assert.ok(draft.refs.some(r => r.id === approved[0].id && r.excerpt.includes("art. 186")));
-  assert.match(composeDraft("Súmula 7 do STJ", [section], []).content, /^# Minuta documental[\s\S]*\[FUNDAMENTAÇÃO JURÍDICA PENDENTE DE SELEÇÃO\]$/);
+  assert.match(composeDraft("Súmula 7 do STJ", [section], []).content, /^# Súmula 7 do STJ/);
 });
 
 const markdown = "# Petição\n\nTexto com **negrito** e _itálico_ & <tag> \"aspas\" R$&1.\nSegunda linha\n\n## Dos fatos\n\n- primeiro **item**\n- segundo\n\n3. terceiro\n4. quarto\n\n> citação literal";

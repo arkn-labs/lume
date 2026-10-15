@@ -1,6 +1,6 @@
 // Deterministic composition of chronology and draft artifacts. No database or server-only
 // imports: every function here is pure and unit tested (tests/documents.test.ts).
-import { legalMentionsWithoutSource, normalizeEvidence, quoteIsPresent, unauthorizedLegalPassages, type CitationCandidate, type SourceChunk } from './ai-policy';
+import { normalizeEvidence, quoteIsPresent, type CitationCandidate, type SourceChunk } from './ai-policy';
 
 export type ExtractedEvent = { date: string | null; description: string; quote: string };
 export type Extraction = { events: ExtractedEvent[]; gaps: string[]; sourceId: string; sourceLabel: string };
@@ -119,14 +119,7 @@ export function composeChronology(extracted: Extraction[], sources: SourceChunk[
   const { merged, divergences } = detectDateDivergences(events);
   const issues: string[] = [];
   const refs = new Map<string, SourceRef>();
-  const description = (e: ChronologyEvent) => {
-    const text = sources.find(s => s.id === e.sourceId)?.text ?? '';
-    if (legalMentionsWithoutSource(e.description, text).length) {
-      issues.push(`Descrição com referência jurídica sem origem omitida (${readableLabel(e.sourceLabel)}).`);
-      return '[Descrição omitida: referência jurídica sem origem no trecho. Confira a citação literal.]';
-    }
-    return escapeMarkdown(e.description);
-  };
+  const description = (event: ChronologyEvent) => escapeMarkdown(event.description);
   // Consolidated entries: non-conflicting groups merge; conflicting events stay separate at their own dates.
   const entries = [...merged, ...divergences.flatMap(d => d.events.map(i => [i]))].map(members => {
     const ordered = members.map(i => events[i]).sort((a, b) => dateInfo(b.date).key.length - dateInfo(a.date).key.length || a.index - b.index);
@@ -156,9 +149,7 @@ export function composeChronology(extracted: Extraction[], sources: SourceChunk[
 
   const gapLines = [
     `- Trechos analisados: ${extracted.length} de ${sources.length}.`,
-    ...extracted.flatMap(r => r.gaps.map(g => unauthorizedLegalPassages(g, []).length
-      ? `- ${escapeMarkdown(readableLabel(r.sourceLabel))}: lacuna com referência jurídica omitida; confira a fonte.`
-      : `- ${escapeMarkdown(readableLabel(r.sourceLabel))}: ${escapeMarkdown(g)}`)),
+    ...extracted.flatMap(r => r.gaps.map(g => `- ${escapeMarkdown(readableLabel(r.sourceLabel))}: ${escapeMarkdown(g)}`)),
     ...entries.filter(e => e.date.kind !== 'full').map(e => `- ${e.date.kind === 'partial' ? `Data parcial (${e.date.label})` : 'Sem data documentada'}: ${escapeMarkdown(clip(e.first.description, 160))} (${escapeMarkdown(readableLabel(e.first.sourceLabel))}).`),
     ...notes.map(n => `- ${escapeMarkdown(n)}`),
   ];
@@ -183,14 +174,13 @@ export function composeChronology(extracted: Extraction[], sources: SourceChunk[
 export function assembleDraftSection(heading: string, index: number, result: { paragraphs: DraftParagraph[]; gaps: string[] }, sources: SourceChunk[]): DraftSection {
   const issues: string[] = [];
   const refs = new Map<string, SourceRef>();
-  const safeHeading = unauthorizedLegalPassages(heading, []).length ? `Seção ${index + 1}` : oneLine(heading);
+  const safeHeading = oneLine(heading) || `Seção ${index + 1}`;
   const paragraphs = result.paragraphs.map(paragraph => {
-    if (unauthorizedLegalPassages(paragraph.text, []).length) { issues.push(`Fundamentação removida da seção ${safeHeading}; selecione a fonte jurídica.`); return '[FUNDAMENTAÇÃO PENDENTE DE SELEÇÃO]'; }
     const valid = paragraph.evidence.length > 0 && paragraph.evidence.every(e => {
       const source = sources.find(s => s.id === e.sourceId);
       return !!source && source.sourceType !== 'research' && quoteIsPresent(e.quote, source.text);
     });
-    if (!valid && !paragraph.text.includes('[PENDENTE')) { issues.push(`Parágrafo sem evidência verificável em ${safeHeading}.`); return '[PENDENTE DE INFORMAÇÃO: parágrafo sem evidência verificável]'; }
+    if (!valid) issues.push(`Conferir as fontes do parágrafo em ${safeHeading}: ${paragraph.text}`);
     if (!valid) return paragraph.text;
     const labels = [...new Set(paragraph.evidence.map(e => readableLabel(sources.find(s => s.id === e.sourceId)!.sourceLabel)))];
     for (const e of paragraph.evidence) collectRef(refs, sources, e.sourceId, sources.find(s => s.id === e.sourceId)!.sourceLabel, e.quote);
@@ -201,7 +191,7 @@ export function assembleDraftSection(heading: string, index: number, result: { p
 }
 
 export function composeDraft(outlineTitle: string, sections: DraftSection[], approved: CitationCandidate[]) {
-  const title = unauthorizedLegalPassages(outlineTitle, []).length ? 'Minuta documental' : oneLine(outlineTitle) || 'Minuta documental';
+  const title = oneLine(outlineTitle) || 'Minuta documental';
   const refs = new Map<string, SourceRef>();
   for (const ref of sections.flatMap(s => s.refs)) if (!refs.has(ref.id)) refs.set(ref.id, ref);
   for (const c of approved) refs.set(c.id, { id: c.id, documentId: c.documentId, sourceType: c.sourceType,
@@ -210,6 +200,6 @@ export function composeDraft(outlineTitle: string, sections: DraftSection[], app
     sourceLabel: readableLabel(c.sourceLabel), excerpt: clip(c.text, 300) });
   const legal = approved.length
     ? `## Fundamentação selecionada pelo advogado\n\n${approved.map(c => `${escapeMarkdown(c.text)}\n\nFonte fornecida: ${escapeMarkdown(readableLabel(c.sourceLabel))}. Sem verificação externa.`).join('\n\n')}`
-    : '[FUNDAMENTAÇÃO JURÍDICA PENDENTE DE SELEÇÃO]';
+    : '';
   return { title, content: `# ${title}\n\n${[...sections.map(s => s.markdown), legal].join('\n\n')}`, issues: sections.flatMap(s => s.issues), refs: [...refs.values()] };
 }

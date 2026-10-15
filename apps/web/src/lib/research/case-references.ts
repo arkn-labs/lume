@@ -91,7 +91,7 @@ export async function getResearchCaseReference(context: WorkspaceContext, refere
 
 export async function addResearchCaseReference(context: WorkspaceContext, raw: AddResearchCaseReferenceInput): Promise<ResearchCaseReference> {
   const input = addResearchCaseReferenceInput.parse(raw);
-  if (context.invocation && input.notes !== undefined) throw new CapabilityError('FORBIDDEN', 'A anotação deve vir do pedido registrado.');
+  if (context.invocation === 'webmcp' && input.notes !== undefined) throw new CapabilityError('FORBIDDEN', 'A anotação deve vir do pedido registrado.');
   const target = { caseId: input.caseId, materialVersionId: input.materialVersionId, purpose: input.purpose, assessmentId: input.assessmentId, bypassEvaluation: input.bypassEvaluation };
   const prepared = context.invocation && input.change ? await prepareResearchChange(context,'k5_research_add_reference',target,
     { kind: 'notes', caseId: input.caseId, expectedVersion: 0 },input.approvalId,input.change) : undefined;
@@ -129,7 +129,7 @@ export async function addResearchCaseReference(context: WorkspaceContext, raw: A
 
 export async function updateResearchCaseReference(context: WorkspaceContext, raw: UpdateResearchCaseReferenceInput): Promise<ResearchCaseReference> {
   const input = updateResearchCaseReferenceInput.parse(raw);
-  if (context.invocation && input.notes !== undefined) throw new CapabilityError('FORBIDDEN', 'A anotação deve vir do pedido registrado.');
+  if (context.invocation === 'webmcp' && input.notes !== undefined) throw new CapabilityError('FORBIDDEN', 'A anotação deve vir do pedido registrado.');
   const base = await database.prepare('SELECT case_id FROM research_case_reference WHERE id=? AND office_id=? AND deleted_at IS NULL').get<{ case_id: string }>(input.referenceId,context.officeId);
   if (!base) throw new CapabilityError('NOT_FOUND', 'Referência não encontrada.');
   const target = { referenceId: input.referenceId, expectedVersion: input.expectedVersion, ...(input.purpose ? { purpose: input.purpose } : {}), ...(input.materialVersionId ? { materialVersionId: input.materialVersionId, assessmentId: input.assessmentId, bypassEvaluation: input.bypassEvaluation } : {}) };

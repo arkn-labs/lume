@@ -37,7 +37,7 @@ async function authorize(context: WorkspaceContext, write = false, approvalId?: 
   }
   const membership = await database.prepare('SELECT 1 FROM office_member WHERE office_id=? AND user_id=?').get(context.officeId,context.userId);
   if (!membership) throw new ResearchError('forbidden', 'Acesso ao escritório removido.');
-  if (write && context.invocation && !approvalId) throw new ResearchError('forbidden', 'Esta ação exige a interface humana.');
+  if (write && context.invocation === 'webmcp' && !approvalId) throw new ResearchError('forbidden', 'Esta ação exige a interface humana.');
 }
 
 type SearchRow = { id: string; office_id: string; user_id: string; theme: string; filters_json: string;

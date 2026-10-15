@@ -74,7 +74,7 @@ Referências: [SDK JavaScript](https://docs.typesafe.ai/sdk/javascript),
 
 | Módulo | Escopos |
 | --- | --- |
-| Gmail | `gmail.readonly`, `gmail.compose` |
+| Gmail | `gmail.readonly`, `gmail.compose`, `gmail.modify` |
 | Agenda | `calendar.calendarlist.readonly`, `calendar.events` |
 | Drive e Docs | `drive.file` |
 
@@ -136,9 +136,7 @@ pnpm integrations:admin --email operador@exemplo.com --office ID_DO_ESCRITORIO -
 
 Em **Integrações**, cada integrante seleciona módulos e conecta sua própria conta. O
 administrador define bloqueio, confirmação ou execução automática por ação, sem acesso a
-caixas de entrada, conteúdo, destinatários ou tokens dos demais. Novas regras começam com
-confirmação para escritas. Os limites automáticos podem ser ultrapassados somente após
-revisão da operação; bloqueios, papéis, permissões Google e limites técnicos são absolutos.
+caixas de entrada, conteúdo, destinatários ou tokens dos demais. O agente executa diretamente, inclusive quando uma regra pedia confirmação. Bloqueios explícitos, permissões Google e limites técnicos continuam ativos. WebMCP e operações manuais conservam suas regras de confirmação.
 
 ## Cloudflare e processadores
 

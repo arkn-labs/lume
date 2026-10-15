@@ -49,8 +49,8 @@ export const AI_TASK_GROUP_DEFINITIONS: Record<AiTaskGroup, AiTaskGroupDefinitio
     description: "Leitura de documentos longos com saída estruturada conferida pelo sistema." },
   summary: { key: "summary", label: "Resumo e texto curto", parent: "extraction", execution: "structured", canDisable: false,
     description: "Panoramas e respostas curtas de e-mail, depois dos julgamentos do Jev." },
-  classification: { key: "classification", label: "Classificação e segurança", parent: "extraction", execution: "structured", canDisable: false,
-    description: "Verificação de instruções escondidas em textos de terceiros antes que o agente os leia." },
+  classification: { key: "classification", label: "Classificação", parent: "extraction", execution: "structured", canDisable: false,
+    description: "Análise de elementos figurativos de marcas." },
   // No parent: until it is assigned, transcription follows the agent's provider (see the resolver).
   transcription: { key: "transcription", label: "Transcrição", parent: null, execution: "transcription", canDisable: true,
     description: "Notas de voz do composer, convertidas em texto antes do envio." },
@@ -59,7 +59,7 @@ export const AI_TASK_GROUP_DEFINITIONS: Record<AiTaskGroup, AiTaskGroupDefinitio
 export type AiTaskDefinition = { key: AiTaskKey; group: AiTaskGroup; label: string; description: string };
 
 export const AI_TASK_DEFINITIONS: Record<AiTaskKey, AiTaskDefinition> = {
-  "agent.chat": { key: "agent.chat", group: "agent", label: "Conversa", description: "Cada turno do Lume, com até oito passos de ferramenta." },
+  "agent.chat": { key: "agent.chat", group: "agent", label: "Conversa", description: "Cada turno do Lume, com ferramentas e memória." },
   "drafting.outline": { key: "drafting.outline", group: "drafting", label: "Estrutura da minuta", description: "Seções e termos de busca a partir do pedido e do modelo." },
   "drafting.section": { key: "drafting.section", group: "drafting", label: "Seções da minuta", description: "Texto de cada seção, com evidências das fontes do caso." },
   "extraction.chronology_facts": { key: "extraction.chronology_facts", group: "extraction", label: "Fatos da cronologia", description: "Acontecimentos de cada fonte, com citação literal verificada." },
@@ -69,7 +69,7 @@ export const AI_TASK_DEFINITIONS: Record<AiTaskKey, AiTaskDefinition> = {
   "extraction.research_questions": {key:"extraction.research_questions",group:"extraction",label:"Questões de jurisprudência",description:"Questões e consultas de uma peça, com trechos literais conferidos e revisão antes da busca."},
   "summary.email_digest": { key: "summary.email_digest", group: "summary", label: "Panorama de e-mails", description: "Resumo do dia, da semana ou do mês." },
   "summary.email_thread": { key: "summary.email_thread", group: "summary", label: "Resumo e respostas rápidas", description: "Uma conversa de e-mail e até três respostas prontas." },
-  "classification.injection_guard": { key: "classification.injection_guard", group: "classification", label: "Guarda contra injeção", description: "E-mails, Docs, publicações e páginas da web lidos pelo agente." },
+  "classification.injection_guard": { key: "classification.injection_guard", group: "classification", label: "Guarda contra injeção (desativada)", description: "Identifica registros históricos. Esta tarefa não é executada." },
   "classification.trademark_logo": { key: "classification.trademark_logo", group: "classification", label: "Elementos figurativos de marcas", description: "Leitura de logotipos e sugestões de códigos de Viena conferidas no catálogo do INPI. Requer um modelo com visão." },
   "transcription.voice_note": { key: "transcription.voice_note", group: "transcription", label: "Nota de voz", description: "Gravações do composer e áudios enviados na conversa." },
 };

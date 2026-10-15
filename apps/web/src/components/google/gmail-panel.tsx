@@ -16,7 +16,7 @@ import { cn } from '@/lib/utils';
 import { ResizeHandle, useStoredLayout, useStoredWidth } from '@/components/ui/resize-handle';
 import { googleCall, GoogleClientError, GoogleConnectionNotice, type GoogleStatus, useGoogleAction } from './client';
 import { EmailFrame } from './email-frame';
-import { DigestView, periodNames, requestInsight, ThreadInsightView, type Pending } from './email-smart';
+import { DigestView, requestInsight, ThreadInsightView, type Pending } from './email-smart';
 import { useVaultDocumentOptions, VaultDocumentOptionsMore } from '@/components/vault-document-options';
 
 type ThreadSummary = CapabilityOutput<'k5_gmail_list_threads'>['threads'][number];
@@ -97,6 +97,7 @@ export function GmailPanel({ initialThreadId, initialDraftId }: { initialThreadI
   const [sortOrder, setSortOrder] = useState<'recent' | 'priority'>('recent');
   // Smart options: results live only while the page is open; nothing generated is stored.
   const [digestPeriod, setDigestPeriod] = useState<DigestPeriod | null>(null);
+  const [digestOpen, setDigestOpen] = useState(false);
   const [digests, setDigests] = useState<Partial<Record<DigestPeriod, Pending<EmailDigest>>>>({});
   const [insights, setInsights] = useState<Record<string, Pending<ThreadInsight>>>({});
   const [insightOpen, setInsightOpen] = useState<string | null>(null);
@@ -116,7 +117,7 @@ export function GmailPanel({ initialThreadId, initialDraftId }: { initialThreadI
   const foldNav = (next: boolean) => storeFolded(next ? '1' : null);
   const detailHeading = useRef<HTMLHeadingElement>(null);
   const hadMobileDetail = useRef(false);
-  const detailVisible = Boolean(thread || editor || detailLoading || digestPeriod);
+  const detailVisible = Boolean(thread || editor || detailLoading || digestOpen);
   const pageKey = JSON.stringify([folder, search, pageToken ?? '', revision]);
   const visibleTriage = useMemo(() => triage?.pageKey === pageKey ? triage.items : [], [triage, pageKey]);
   const triageById = useMemo(() => new Map(visibleTriage.map(item => [item.threadId, item])), [visibleTriage]);
@@ -177,7 +178,7 @@ export function GmailPanel({ initialThreadId, initialDraftId }: { initialThreadI
   const resetDetail = () => {
     detailRequest.current += 1;
     if (detailScroller.current) detailScroller.current.scrollTop = 0;
-    setDetailLoading(false); setThread(null); setEditor(null); setDigestPeriod(null); setInsightOpen(null);
+    setDetailLoading(false); setThread(null); setEditor(null); setDigestPeriod(null); setDigestOpen(false); setInsightOpen(null);
   };
   const chooseFolder = (value: Folder) => {
     invalidateTriage(); resetDetail();
@@ -190,7 +191,7 @@ export function GmailPanel({ initialThreadId, initialDraftId }: { initialThreadI
   const openThread = useCallback(async (id: string) => {
     const request = ++detailRequest.current;
     if (detailScroller.current) detailScroller.current.scrollTop = 0;
-    setDetailLoading(true); setThread(null); setEditor(null); setDigestPeriod(null); setInsightOpen(null); setFailure('');
+    setDetailLoading(true); setThread(null); setEditor(null); setDigestPeriod(null); setDigestOpen(false); setInsightOpen(null); setFailure('');
     try { const value = await fetchThread(id);
       if (request === detailRequest.current) setThread(value); }
     catch (error) { if (request === detailRequest.current) setFailure(message(error)); }
@@ -199,7 +200,7 @@ export function GmailPanel({ initialThreadId, initialDraftId }: { initialThreadI
   const openDraft = async (id: string) => {
     const request = ++detailRequest.current;
     if (detailScroller.current) detailScroller.current.scrollTop = 0;
-    setDetailLoading(true); setThread(null); setEditor(null); setDigestPeriod(null); setFailure('');
+    setDetailLoading(true); setThread(null); setEditor(null); setDigestPeriod(null); setDigestOpen(false); setFailure('');
     try {
       const { draft } = await googleCall<{ draft: Draft }>('draft', { draftId: id });
       if (request !== detailRequest.current) return;
@@ -248,10 +249,9 @@ export function GmailPanel({ initialThreadId, initialDraftId }: { initialThreadI
       if (!controller.signal.aborted) setDigests(current => ({ ...current, [period]: { status: 'failed', error: message(error) } }));
     }).finally(() => { if (smartRequests.current.get(key) === controller) smartRequests.current.delete(key); });
   };
-  const openDigest = (period: DigestPeriod) => {
+  const openDigest = () => {
     resetDetail(); setFailure(''); setNotice('');
-    setDigestPeriod(period);
-    loadDigest(period);
+    setDigestOpen(true);
     requestAnimationFrame(() => detailHeading.current?.focus());
   };
   const loadInsight = (threadId: string, force = false) => {
@@ -271,15 +271,13 @@ export function GmailPanel({ initialThreadId, initialDraftId }: { initialThreadI
   };
   const digestBusy = Object.values(digests).some(item => item?.status === 'loading');
   const mailboxOptions: SmartOption[] = [
-    ...(Object.keys(periodNames) as DigestPeriod[]).map(period => ({ id: `digest-${period}`,
-      label: { day: 'Resumo do dia', week: 'Resumo da semana', month: 'Resumo do mês' }[period],
-      description: { day: 'O que chegou nas últimas 24 horas e o que pede ação.', week: 'Os últimos 7 dias, por assunto.', month: 'Os últimos 30 dias, por assunto.' }[period] })),
-    ...(folder !== 'DRAFT' ? [{ id: 'triage', label: 'Classificar esta página', disabled: triageBusy || listLoading || !threads.length,
-      description: 'Categoria e prioridade pelo TypeSafe AI, a partir de assunto, remetente e trecho. Não altera o Gmail.' }] : []),
+    { id: 'digest', label: 'Resumo', description: 'Escolha o período para resumir seus e-mails.' },
+    { id: 'triage', label: 'Classificar', disabled: folder === 'DRAFT' || triageBusy || listLoading || !threads.length,
+      description: 'Organize esta página por assunto e prioridade.' },
   ];
   const onMailboxOption = (id: string) => {
     if (id === 'triage') void classifyPage();
-    else openDigest(id.replace('digest-', '') as DigestPeriod);
+    else openDigest();
   };
   const threadBusy = thread ? insights[thread.id]?.status === 'loading' : false;
   const threadOptions: SmartOption[] = thread ? [{ id: 'insight', label: 'Resumo e respostas rápidas',
@@ -498,8 +496,8 @@ export function GmailPanel({ initialThreadId, initialDraftId }: { initialThreadI
         {editor && <h2 ref={detailHeading} tabIndex={-1} className="shrink-0 border-b py-4 text-lg font-medium outline-none">{editor.draftId ? 'Editar rascunho' : editor.replyToMessageId ? 'Responder' : 'Novo e-mail'}</h2>}
         <div ref={detailScroller} tabIndex={0} role="region" aria-label="Conteúdo do e-mail" className="min-h-0 flex-1 overflow-y-auto overscroll-contain outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
         {detailLoading && <p className="py-6 text-sm text-muted-foreground">Carregando mensagem…</p>}
-        {digestPeriod && <DigestView period={digestPeriod} state={digests[digestPeriod]} headingRef={detailHeading}
-          onPeriod={period => { setDigestPeriod(period); loadDigest(period); }} onRetry={() => loadDigest(digestPeriod, true)}
+        {digestOpen && <DigestView period={digestPeriod} state={digestPeriod ? digests[digestPeriod] : undefined} headingRef={detailHeading}
+          onPeriod={period => { setDigestPeriod(period); loadDigest(period); }} onRetry={() => { if (digestPeriod) loadDigest(digestPeriod, true); }}
           onOpenThread={id => void openThread(id)} onClose={resetDetail} />}
         {thread && <div className="pb-10">
           {insightOpen === thread.id && insights[thread.id] && <ThreadInsightView state={insights[thread.id]}

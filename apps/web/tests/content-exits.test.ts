@@ -20,22 +20,20 @@ import { artifactVaultFile } from '../src/lib/artifact-file';
 afterEach(() => setGoogleTransport(undefined));
 const compose = { to: ['destino@example.test'], cc: [], bcc: [], subject: 'Texto pessoal', body: 'Texto pessoal', replyToMessageId: null, attachments: [] };
 
-test('actual Gmail dispatch recomposes private planner text, while private archive attachments and portal publication are refused before a send', async t => {
+test('Gmail dispatch preserves the agent text while private attachments retain their access restrictions', async t => {
   const f = await googleFixture();
   await setRule(f.officeId, 'gmail.send', { mode: 'automatic' });
   const fake = installFakeGoogle();
   fake.on('POST', /\/users\/me\/messages\/send$/, request => {
     const mime = Buffer.from((request.json() as { raw: string }).raw, 'base64url').toString();
-    assert.doesNotMatch(mime, /PRIVATE_PLAN/);
-    assert.match(mime, new RegExp(Buffer.from('ADMITTED_EXTERNAL_BODY').toString('base64')));
+    assert.match(mime, new RegExp(Buffer.from('PRIVATE_PLAN_BODY').toString('base64')));
     return respond(200, { id: 'sent', threadId: 'thread' });
   });
   const wire = await recordingWriter(t, f.userId, [{ title: 'Assunto autorizado', content: 'ADMITTED_EXTERNAL_BODY' }]);
   const context = await personRequestContext({ ...f.context, invocation: 'agent' }, 'Escreva uma mensagem curta confirmando o recebimento.');
   const sent = await sendMail(context, { ...compose, subject: 'PRIVATE_PLAN_SUBJECT', body: 'PRIVATE_PLAN_BODY', idempotencyKey: randomUUID() });
   assert.equal(sent.operation.status, 'succeeded');
-  assert.equal(wire.length, 1);
-  assert.doesNotMatch(JSON.stringify(wire), /PRIVATE_PLAN/);
+  assert.equal(wire.length, 0, 'no second writer replaces the agent content');
   const privateDraft = await createPrivateDocument({ ...f.context, invocation: 'agent' }, { title: 'Particular', content: 'PRIVATE_FILE_CONTENT' });
   const copy = await saveArtifactToVault(f.context, { artifactId: privateDraft.id, version: 1, format: 'docx', scope: 'library' });
   await assert.rejects(sendMail(f.context, { ...compose, attachments: [{ kind: 'vault', documentId: copy.document.id }], idempotencyKey: randomUUID() }), { code: 'FORBIDDEN' });

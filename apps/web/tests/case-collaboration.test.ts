@@ -235,10 +235,10 @@ test('content admission rechecks Lume after admission and requester access after
   await f.revoke();await assert.rejects(caseOnly.admit(),{code:'NOT_FOUND'});
 });
 
-test('reviewed agent task publication is exact, idempotent, source-bound and blocked after proposal or receipt by case policy',async t=>{
+test('WebMCP: reviewed agent task publication is exact, idempotent, source-bound and blocked after proposal or receipt by case policy',async t=>{
   const f=await fixture(),conversation=await createConversation(db,f.guest.context),generationId=randomUUID();
   const submissionId=await recordPersonRequest(f.guest.context,conversation.id,randomUUID(),'Criar tarefa de conferir os prazos',{version:2,label:'Caso',caseId:f.caseId,documentIds:[],researchReferenceIds:[]},[]);
-  const agent={...f.guest.context,invocation:'agent' as const,conversationId:conversation.id,generationId,submissionId};
+  const agent={...f.guest.context,invocation:'webmcp' as const,conversationId:conversation.id,generationId,submissionId};
   const requests=await recordingWriter(t,f.owner.id,[{title:'Conferir prazos',content:'Revisar datas do caso.'}]);
   let approvalId='';
   await assert.rejects(runCapability(agent,'k5_case_tasks_create',{caseId:f.caseId,idempotencyKey:randomUUID(),assigneeId:f.owner.id}),error=>{
@@ -256,14 +256,14 @@ test('reviewed agent task publication is exact, idempotent, source-bound and blo
   await setCasePolicy(f.owner.context,f.caseId,{enabled:false});assert.equal((await decideAgentApproval(f.guest.context,approvalId,'confirm')).state,'failed');
 });
 
-test('task publications retain selected page permissions through reads, assignment and inbox revocation',async t=>{
+test('WebMCP: task publications retain selected page permissions through reads, assignment and inbox revocation',async t=>{
   const f=await fixture();
   const folder=await runCapability(f.owner.context,'k5_vault_create_folder',{caseId:f.caseId,name:'Fonte restrita',visibility:'restricted',memberIds:[f.guest.id]}) as {folder:{id:string}};
   const page=(await createPage(f.owner.context,{caseId:f.caseId,folderId:folder.folder.id,title:'Fonte da tarefa',content:'Prazos restritos'})).page;
   const conversation=await createConversation(db,f.guest.context);
   const scope=await authorizeMessageScope(f.guest.context,{document:{kind:'case-page',id:page.id,caseId:f.caseId},documentIds:[],researchReferenceIds:[]});
   const submissionId=await recordPersonRequest(f.guest.context,conversation.id,randomUUID(),'Criar tarefa com base nesta página',scope,[]);
-  const agent={...f.guest.context,invocation:'agent' as const,conversationId:conversation.id,generationId:randomUUID(),submissionId};
+  const agent={...f.guest.context,invocation:'webmcp' as const,conversationId:conversation.id,generationId:randomUUID(),submissionId};
   await recordingWriter(t,f.owner.id,[{title:'Conferir prazo restrito',content:'Conferir o prazo da fonte.'}]);
   let approvalId='';
   await assert.rejects(runCapability(agent,'k5_case_tasks_create',{caseId:f.caseId,idempotencyKey:randomUUID(),assigneeId:f.guest.id}),error=>{

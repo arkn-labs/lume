@@ -56,7 +56,7 @@ test('chat import copies the original, serializes retries, validates source and 
 
 test('human decisions persist separately, reject stale concurrent writes and require new review after editing',async()=>{
   const context=await owner();
-  const created=await createArtifact(context,{title:'Contrato',content:'As partes devem conferir percentuais e aportes.'});
+  const created=await createArtifact(context,{title:'Contrato',content:'As partes devem conferir percentuais e aportes.',validationIssues:[{title:'Conferir aporte',reason:'Valor final em aberto.'}]});
   const artifact=await ownedArtifact(db,context,created.artifact.id);
   assert.ok(artifact);
   const checklist=await humanChecklist(context,artifact), item=checklist.items[0];
@@ -64,6 +64,8 @@ test('human decisions persist separately, reject stale concurrent writes and req
   await decideHumanReview(context,artifact,input);
   assert.equal((await humanChecklist(context,artifact)).items[0].decision,'confirmed');
   await assert.rejects(decideHumanReview(context,artifact,input),/outra aba/);
+  await decideHumanReview(context,artifact,{...input,decision:'in_review',revision:1});
+  assert.equal((await humanChecklist(context,artifact)).items[0].decision,'in_review');
   assert.equal(await ownedArtifact(db,{...context,userId:randomUUID()},artifact.id),undefined);
   const updated=await updateArtifact(db,context,artifact.id,artifact.title,'Texto com participação alterada.',artifact.version);
   assert.ok(updated);

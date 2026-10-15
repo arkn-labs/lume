@@ -5,13 +5,11 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { registerHooks } from 'node:module';
 import { authStore, withPostgres } from '../src/lib/database';
 import { requestHeaders } from './support/request-headers';
-import { createConversation, conversation } from '../src/lib/ai-store';
+import { createConversation } from '../src/lib/ai-store';
 import { createAiConnection } from '../src/lib/ai-connections-core';
 import { updateModelAssignment } from '../src/lib/ai-assignments-core';
 import { saveInstruction } from '../src/lib/agent-instructions';
 import { memoryResource } from '../src/lib/agent-memory';
-import { approvalPreview } from '../src/lib/case-pages/service';
-import { decideAgentApproval } from '../src/lib/application/agent-approvals';
 import { LEGAL_VERSION } from '../src/lib/legal-version';
 
 process.env.BETTER_AUTH_SECRET = randomBytes(48).toString('base64url');
@@ -35,7 +33,7 @@ function streamed(step: number, call?: { name: string; input: unknown }) {
   return new Response(events.map(event => `data: ${JSON.stringify(event)}\n\n`).join('') + 'data: [DONE]\n\n', { headers: { 'content-type': 'text/event-stream' } });
 }
 
-test('authenticated HTTP: authenticated voice instruction reaches the shared provider request', async t => {
+test('authenticated HTTP: voice and memory reach the model and its chosen content executes directly', async t => {
   const pool = await authStore();
   (globalThis as typeof globalThis & { k5Postgres?: { database: typeof db; store: typeof pool } }).k5Postgres = { database: db, store: pool };
   const { auth } = await import('../src/lib/auth');
@@ -92,30 +90,18 @@ test('authenticated HTTP: authenticated voice instruction reaches the shared pro
   }))));
   assert.equal(response.status, 200);
   const stream = await response.text();
-  assert.match(stream, /data-approval/);
+  assert.doesNotMatch(stream, /data-approval/);
   const privateRequest = JSON.stringify(wire.find(item => item.body.stream)?.body);
   assert.match(privateRequest, /PERSON_AUDIO_SENTINEL/);
   assert.match(privateRequest, /PRIVATE_TRANSCRIPT_SENTINEL/);
   assert.match(privateRequest, /PRIVATE_MEMORY_SENTINEL/);
   assert.match(privateRequest, /PRIVATE_SETTING_SENTINEL/);
   assert.doesNotMatch(privateRequest, /PRIVATE_PREVIEW_SENTINEL/);
-  const writer = wire.filter(item => !item.body.stream);
-  assert.equal(writer.length, 1);
-  assert.ok(JSON.stringify(writer[0].body).includes(png.toString('base64')), 'The final shared provider request retains the inline image bytes');
+  assert.equal(wire.filter(item => !item.body.stream).length, 0, 'the model output is not replaced by a separate writer');
+  assert.ok(privateRequest.includes(png.toString('base64')), 'the model receives the inline image bytes');
   const submission = await db.prepare('SELECT request_text FROM content_submission WHERE conversation_id=?').get<{ request_text: string }>(id);
-  console.log(JSON.stringify({ audioReachedPrivate: privateRequest.includes('PERSON_AUDIO_SENTINEL'), audioCapturedSubmission: submission!.request_text.includes('PERSON_AUDIO_SENTINEL'), audioReachedSharedWriter: JSON.stringify(writer[0].body).includes('PERSON_AUDIO_SENTINEL') }));
-  assert.equal(JSON.stringify(writer[0].body).includes('PERSON_AUDIO_SENTINEL'), true, 'The shared writer must receive the actual authenticated voice instruction');
-  assert.match(JSON.stringify(writer[0].body), /PERSON_HTTP_SENTINEL/);
-  assert.match(JSON.stringify(writer[0].body), /ELIGIBLE_STYLE_SENTINEL/);
-  assert.doesNotMatch(JSON.stringify(writer[0].body), /PRIVATE_|previous_response_id|item_reference/);
-  assert.deepEqual(writer[0].body.tools ?? [], []);
-  assert.equal(writer[0].body.store, false);
-  assert.match(writer[0].session!, /^lume-task-/);
-  const stored = await conversation(db, owner, id);
-  const part = stored!.messages.at(-1)!.parts.find(p => p.type === 'data-approval')!;
-  const approvalId = (part as { data: { approvalId: string } }).data.approvalId;
-  assert.equal((await approvalPreview(owner, approvalId)).content, 'EXACT_HTTP_PROPOSAL');
-  assert.equal((await decideAgentApproval(owner, approvalId, 'confirm')).state, 'confirmed');
+  assert.ok(submission?.request_text.includes('PERSON_AUDIO_SENTINEL'));
   const page = await db.prepare('SELECT content FROM case_page WHERE case_id=?').get<{ content: string }>(caseId);
-  assert.equal(page!.content, 'EXACT_HTTP_PROPOSAL');
+  assert.equal(page!.content, 'PRIVATE_PLAN_SENTINEL');
+
 });

@@ -122,14 +122,14 @@ test('keyed reference replay suppresses revoked nested assessment excerpts', asy
   assert.equal(leaked, false);
 });
 
-test('private planner profile text never reaches an independent case participant', async () => {
+test('WebMCP: private planner profile text never reaches an independent case participant', async () => {
   const a = await fixture(), guest = await participant(a);
   const { createConversation } = await import('../src/lib/ai-store');
   const { id: conversationId } = await createConversation(testDb, a.context);
   const input = { ...profileInput(a), allegedFacts: ['PRIVATE_PLANNER_PROFILE_BYTES'], documentedFacts: [], documentIds: [] };
   let caught: unknown;
   try {
-    await runCapability({ ...a.context, invocation: 'agent', conversationId, generationId: randomUUID() }, 'k5_research_save_profile', input);
+    await runCapability({ ...a.context, invocation: 'webmcp', conversationId, generationId: randomUUID() }, 'k5_research_save_profile', input);
   } catch (error) { caught = error; }
   const profile = await getResearchCaseProfile(await contextForCase(guest.context, a.caseId), a.caseId);
   const leaked = JSON.stringify(profile).includes('PRIVATE_PLANNER_PROFILE_BYTES');
@@ -222,7 +222,7 @@ test('selected research chunks, citation identity and policies remain paired wit
   const after=await selectedResearchSources(a.context,a.caseId,[reference.id]);assert.deepEqual(after.map(chunk=>chunk.text),selected.map(chunk=>chunk.text));
 });
 
-test('agent profile prepares once from actual submission, reviews exact content and consumes that stored proposal',async t => {
+test('WebMCP: agent profile prepares once from actual submission, reviews exact content and consumes that stored proposal',async t => {
   const a=await fixture(),guest=await participant(a);
   const {createConversation}=await import('../src/lib/ai-store');
   const {createPage}=await import('../src/lib/case-pages/service');
@@ -236,7 +236,7 @@ test('agent profile prepares once from actual submission, reviews exact content 
   const page=(await createPage(a.context,{caseId:a.caseId,folderId:folder.id,title:'Pedido original',content:'ONLY_ADMITTED_PERSON_SOURCE'})).page;
   const scope=await authorizeMessageScope(a.context,{caseId:a.caseId,document:{kind:'case-page',id:page.id,caseId:a.caseId},documentIds:[],researchReferenceIds:[]});
   const submissionId=await recordPersonRequest(a.context,conversation.id,randomUUID(),'Prepare um perfil conforme a página selecionada.',scope,[]);
-  const context={...a.context,invocation:'agent' as const,conversationId:conversation.id,submissionId,generationId:randomUUID()};
+  const context={...a.context,invocation:'webmcp' as const,conversationId:conversation.id,submissionId,generationId:randomUUID()};
   const output={...profileInput(a),documentedFacts:[],documentIds:[]};
   const wire=await recordingWriter(t,a.context.userId,[output]);
   let approvalId='';
@@ -257,7 +257,7 @@ test('agent profile prepares once from actual submission, reviews exact content 
   await assert.rejects(runCapability(context,'k5_research_save_profile',confirmed),{code:'NOT_FOUND'});assert.equal(wire.length,1);
 });
 
-test('notes preparation reviews one stored output, purpose changes retain it, and revocation withholds replay',async t=>{
+test('WebMCP: notes preparation reviews one stored output, purpose changes retain it, and revocation withholds replay',async t=>{
   const a=await fixture(),guest=await participant(a),material=await publicMaterial();await saveResearchCaseProfile(a.context,profileInput(a));
   const assessment=await assessResearchCaseMaterial(a.context,{caseId:a.caseId,materialVersionId:material.versionId});
   const reference=await addResearchCaseReference(a.context,{caseId:a.caseId,materialVersionId:material.versionId,purpose:'context',assessmentId:assessment.id,bypassEvaluation:true,notes:'Anotação inicial independente.'});
@@ -269,7 +269,7 @@ test('notes preparation reviews one stored output, purpose changes retain it, an
   const folder=await createVaultFolder(a.context.officeId,guest.context.userId,a.caseId,'Fonte das notas',null,{visibility:'public'},await contextForCase(guest.context,a.caseId));
   const page=(await createPage(a.context,{caseId:a.caseId,folderId:folder.id,title:'Fonte',content:'NOTES_EXACT_SOURCE'})).page;
   const submissionId=await recordPersonRequest(a.context,conversation.id,randomUUID(),'Prepare uma anotação usando a página selecionada.',await authorizeMessageScope(a.context,{caseId:a.caseId,document:{kind:'case-page',id:page.id,caseId:a.caseId},documentIds:[],researchReferenceIds:[]}),[]);
-  const context={...a.context,invocation:'agent' as const,conversationId:conversation.id,submissionId,generationId:randomUUID()};
+  const context={...a.context,invocation:'webmcp' as const,conversationId:conversation.id,submissionId,generationId:randomUUID()};
   const wire=await recordingWriter(t,a.context.userId,[{notes:'Anotação preparada com a fonte admitida.'}]);
   let approvalId='';await assert.rejects(runCapability(context,'k5_research_update_reference',{referenceId:reference.id,expectedVersion:reference.version,change:{kind:'request'}}),error=>{approvalId=(error as Error).message.match(/\[id: ([\w-]+)\]/)?.[1]??'';return (error as {code:string}).code==='APPROVAL_REQUIRED'&&!!approvalId;});
   assert.equal((await getResearchCaseReference(a.context,reference.id)).notes,'Anotação inicial independente.');

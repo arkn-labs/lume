@@ -93,12 +93,12 @@ test('multipart sends exact immutable bytes once and keeps authorized local prev
   }));
 });
 
-test('agent approval binds the attachment digest, filename, type, bytes and admitted caption', async t => {
+test('WebMCP approval binds the attachment digest, filename, type, bytes and admitted caption', async t => {
   const fixture = await whatsappFixture(), provider = new FakeWhatsApp(fixture);
   await provider.run(async () => {
     const uploaded = await uploadWhatsAppAttachment(fixture.context, fixture.threadId, file()); assert.ok(uploaded.id);
     const input = { threadId: fixture.threadId, text: 'Legenda aprovada', attachmentId: uploaded.id, idempotencyKey: randomUUID() };
-    const agent = await personRequestContext({ ...fixture.context, invocation: 'agent' as const },'Encaminhe a imagem com a legenda aprovada.');
+    const agent = await personRequestContext({ ...fixture.context, invocation: 'webmcp' as const },'Encaminhe a imagem com a legenda aprovada.');
     const wire=await recordingWriter(t,fixture.userId,[{title:'Mensagem',content:'Legenda aprovada'}]);
     let approvalId = '';
     try { await sendWhatsAppText(agent, input); assert.fail('human approval required'); }

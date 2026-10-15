@@ -34,11 +34,11 @@ function remote(id:string,summary='Original',etag='"1"') {
     end:{dateTime:'2026-09-23T11:00:00-03:00',timeZone:'America/Sao_Paulo'},
     attendees:[{email:'guest@example.com',responseStatus:'accepted'}]};
 }
-test('actual Calendar capability reviews exact writer bytes before approval and consumed retries never regenerate', async t => {
+test('WebMCP Calendar capability reviews exact writer bytes before approval and consumed retries never regenerate', async t => {
   const f = await fixture();
   const eventId = await event(f, { title: 'PRIVATE_EVENT_SENTINEL' });
   const wire = await recordingWriter(t, f.userId, [{ title: 'EXACT_WRITER_TITLE', content: 'EXACT_WRITER_NOTES', location: 'EXACT_WRITER_LOCATION' }]);
-  const context = await personRequestContext({ ...f.context, invocation: 'agent' }, 'PERSON_CALENDAR_INSTRUCTION: compartilhe minha disponibilidade.');
+  const context = await personRequestContext({ ...f.context, invocation: 'webmcp' }, 'PERSON_CALENDAR_INSTRUCTION: compartilhe minha disponibilidade.');
   await assert.rejects(runCapability(context, 'k5_calendar_share_event', { eventId, title: 'PRIVATE_PLANNER_TITLE', notes: 'PRIVATE_PLANNER_NOTES', location: 'PRIVATE_PLANNER_LOCATION' }), { code: 'APPROVAL_REQUIRED' });
   const approval = await testDb.prepare("SELECT id FROM capability_approval WHERE user_id=? AND capability_name='k5_calendar_share_event'").get<{ id: string }>(f.userId);
   const prepared = (await getApprovalProposal(f.context, approval!.id)).calendar_share_payload;
@@ -54,9 +54,9 @@ test('actual Calendar capability reviews exact writer bytes before approval and 
   assert.equal(wire.length, 1);
 });
 
-test('Calendar writer failure and cancelled exact proposal leave destination and approval outcome unchanged', async t => {
+test('WebMCP Calendar writer failure and cancelled exact proposal leave destination and approval outcome unchanged', async t => {
   const f = await fixture(), eventId = await event(f);
-  const context = await personRequestContext({ ...f.context, invocation: 'agent' }, 'Compartilhe minha disponibilidade.');
+  const context = await personRequestContext({ ...f.context, invocation: 'webmcp' }, 'Compartilhe minha disponibilidade.');
   const outputs = [{ title: 'Revisar', content: 'Texto exato.' }];
   const wire = await recordingWriter(t, f.userId, outputs);
   await assert.rejects(runCapability(context, 'k5_calendar_share_event', { eventId, title: 'Planner' }), { code: 'APPROVAL_REQUIRED' });

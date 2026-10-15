@@ -11,7 +11,7 @@ import { CapabilityError } from '@/lib/capabilities/errors';
 import { contentAdmission } from '@/lib/content-admission';
 import { generateStructured } from '@/lib/ai-runtime';
 import { canonicalInput } from '@/lib/application/approvals-service';
-import { artifactPolicy, assertExternalDelivery, bytesDigest, assertPolicyAccess, combinePolicy, contentDigest, observeDocument, observePage, observeResearch, parsePolicy, personPolicy, requireShareEligible, type ContentSource, type SubmittedImage } from '@/lib/content-policy';
+import { artifactPolicy, assertExternalDelivery, bytesDigest, assertPolicyAccess, combinePolicy, contentDigest, observeDocument, observePage, observeResearch, parsePolicy, personPolicy, privateGenerationPolicy, requireShareEligible, type ContentSource, type SubmittedImage } from '@/lib/content-policy';
 import type { StoredMessageScope } from '@/lib/lume-workspace';
 import { observeMentionedSources } from '@/lib/chat-mentions';
 import { DOCX_MIME, docxImages } from '@/lib/docx-images';
@@ -238,6 +238,12 @@ export async function prepareSharedWriting(context: WorkspaceContext, operation:
 }
 
 export async function outboundText(context: WorkspaceContext, operation: CapabilityName, destination: Record<string, unknown>, title: string, content: string) {
+  if (context.invocation === 'agent') {
+    await assertPolicyAccess(context.userId, await privateGenerationPolicy(context));
+    const policy = { ...personPolicy(title, content), origin: 'generated' as const };
+    policy.receipt = policy.digest;
+    return { title, content, policy, location: undefined as string | undefined };
+  }
   if (!context.invocation) {
     const policy = personPolicy(title, content);
     policy.receipt = policy.digest;

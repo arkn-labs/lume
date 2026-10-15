@@ -355,7 +355,7 @@ export async function assignmentOverview(db: Database) {
   return {
     connections: snapshot.connections.filter(item => !item.deleted).map(({ id, name, provider, enabled, hasKey }) => ({ id, name, provider, enabled, hasKey })),
     groups: AI_TASK_GROUPS.map(group => ({ ...AI_TASK_GROUP_DEFINITIONS[group], assignment: viewOf(rowOf(snapshot, { scope: "group", target: group })), plan: planGroup(group, snapshot) })),
-    tasks: AI_TASK_KEYS.map(task => ({ ...AI_TASK_DEFINITIONS[task], assignment: viewOf(rowOf(snapshot, { scope: "task", target: task })), plan: planTask(task, snapshot) })),
+    tasks: AI_TASK_KEYS.filter(task => task !== 'classification.injection_guard').map(task => ({ ...AI_TASK_DEFINITIONS[task], assignment: viewOf(rowOf(snapshot, { scope: "task", target: task })), plan: planTask(task, snapshot) })),
   };
 }
 export type AssignmentOverview = Awaited<ReturnType<typeof assignmentOverview>>;

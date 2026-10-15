@@ -45,7 +45,7 @@ function ThreadRow({ thread, detail, onOpen }: { thread: DigestThread; detail?: 
 }
 
 export function DigestView({ period, state, onPeriod, onOpenThread, onRetry, onClose, headingRef }: {
-  period: DigestPeriod; state: Pending<EmailDigest> | undefined; onPeriod: (period: DigestPeriod) => void;
+  period: DigestPeriod | null; state: Pending<EmailDigest> | undefined; onPeriod: (period: DigestPeriod) => void;
   onOpenThread: (id: string) => void; onRetry: () => void; onClose: () => void; headingRef?: React.Ref<HTMLHeadingElement>;
 }) {
   const digest = state?.status === 'ready' ? state.value : null;
@@ -60,10 +60,11 @@ export function DigestView({ period, state, onPeriod, onOpenThread, onRetry, onC
         className={cn('h-9 min-w-20 px-4 text-sm transition-colors duration-300 ease-(--ease) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring max-md:h-11 [&+&]:border-l [&+&]:border-input',
           period === value ? 'bg-foreground text-background' : 'hover:bg-accent')}>{periodNames[value]}</button>)}
     </div>
-    {(!state || state.status === 'loading') && <Working>Lendo seus e-mails {periodSpan[period]}…</Working>}
+    {!period && <p className="py-6 text-sm text-muted-foreground">Escolha o período do resumo.</p>}
+    {period && (!state || state.status === 'loading') && <Working>Lendo seus e-mails {periodSpan[period]}…</Working>}
     {state?.status === 'failed' && <div className="py-8"><p role="alert" className="text-sm text-destructive">{state.error}</p>
       <Button type="button" variant="outline" className="mt-3" onClick={onRetry}><RotateCcw aria-hidden="true" />Tentar novamente</Button></div>}
-    {digest && <div className="mt-6">
+    {digest && period && <div className="mt-6">
       <p className="border-l-2 border-brand pl-4 text-base leading-7">{digest.headline}</p>
       {digest.attention.length > 0 && <div className="mt-8">
         <p className="label-mono mb-1 flex items-center gap-2 text-subtle-foreground"><span className="square-dot text-brand" aria-hidden="true" />Pedem atenção</p>

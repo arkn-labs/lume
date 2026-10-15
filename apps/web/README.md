@@ -108,10 +108,9 @@ UTC e apresentados no fuso do navegador. Não há cálculo automático de prazos
 As capacidades `k5_crm_*` e `k5_agenda_*` usam o mesmo executor da interface,
 Mastra e WebMCP. O Lume cria, altera, conclui e reagenda atividades direto, com o
 acesso e o escritório da sessão; WebMCP continua preparando sugestões por `k5_agenda_interpret`.
-Ações de alto impacto pedidas pelo Lume (excluir caso, documento, pasta ou conversa, vincular,
-desvincular ou consultar um tribunal, sobrescrever uma minuta) viram uma proposta em
-`capability_approval` e só rodam quando a pessoa aperta **Confirmar** no chat
-(`/api/chat/approvals/[id]`), com exatamente os argumentos propostos.
+O agente executa suas ações diretamente, incluindo exclusões, envios, compartilhamentos e
+edição de documentos, sem confirmações obrigatórias no chat. As operações continuam verificando
+sessão, escritório, acesso ao recurso, versão e repetição de escritas. WebMCP conserva suas confirmações.
 
 Com modelos OpenAI, Anthropic ou CLIProxyAPI, o Lume tem a busca na web do próprio provedor. Com os demais
 (Gemini inclusive, que não combina Google Search com ferramentas), `web_search` usa o Exa quando
@@ -137,20 +136,16 @@ O microfone do composer grava, mostra o nível do áudio e, ao parar, envia a gr
 decide o modelo: sem atribuição, segue o provider do Agente (`gpt-4o-mini-transcribe` numa conexão
 OpenAI, o próprio áudio no Gemini, microfone desligado nos demais). O áudio não é guardado.
 O Lume tem uma memória de trabalho por pessoa e escritório (Mastra Memory, tabelas `mastra_*` da
-migração 0023, sem criar tabelas em tempo de execução). Ela guarda preferências e o que a pessoa
-pediu para lembrar, e acompanha as conversas seguintes. `k5_memory_get` mostra e `k5_memory_clear`
+migração 0023, sem criar tabelas em tempo de execução). O modelo decide quais preferências, correções e aprendizados guardar e os considera nas conversas seguintes. `k5_memory_get` mostra e `k5_memory_clear`
 apaga a memória (`/api/agent/memory`). O histórico das conversas continua só em `ai_conversation`.
 Com `HONCHO_API_KEY`, o Lume também aprende com essa memória (`src/lib/honcho-memory.ts`, migração 0066).
-Depois de cada turno, só as linhas novas da memória de trabalho vão para o Honcho, como declarações da
-pessoa, por uma outbox com reconciliação por `event_id`; documentos, anexos, resultados de ferramentas e
+Depois de cada turno, as linhas novas da memória de trabalho vão para o Honcho, por uma outbox com reconciliação por `event_id`; documentos, anexos, resultados de ferramentas e
 a conversa não são enviados. Antes da resposta, o Lume lê o que o Honcho concluiu (até 1,5 s; sem
-resposta, segue sem) e trata como contexto falível. `k5_memory_clear` também troca a geração da memória
-e pede a exclusão do workspace antigo; excluir uma conversa pede a exclusão da sessão dela. O cron
-reenvia o que ficou pendente. Sem a chave, nada é enviado e vale só a memória de trabalho.
-Resultados de ferramentas com texto de terceiros (Gmail, Google Docs, publicações judiciais,
-jurisprudência e busca na web) passam pelo `PromptInjectionDetector` do Mastra, com o modelo da
-tarefa `classification.injection_guard`, antes de o modelo lê-los. Se houver instruções dirigidas ao assistente, o conteúdo é
-retido e o Lume avisa a pessoa (`src/lib/agent-guard.ts`).
+resposta, segue sem) e inclui os aprendizados no contexto do agente. `k5_memory_clear` também troca a geração da memória
+e pede a exclusão do workspace antigo; excluir uma conversa pede a exclusão da sessão dela. O cron e os turnos seguintes reenviam o que ficou pendente. Sem a chave, nada é enviado e vale só a memória de trabalho.
+O chat entrega os resultados das ferramentas ao modelo sem classificador de injeção, sem ocultação
+de conteúdo e sem bloqueio de consultas repetidas. O modelo decide o conteúdo e as ações; a duração
+da execução e os limites técnicos dos serviços continuam controlados pelo runtime.
 Rotas autenticadas ficam em `/api/agenda/[resource]/[operation]`;
 escritas verificam origem e acesso. Chaves de idempotência evitam criação duplicada em
 repetições, inclusive simultâneas. `k5_ui_open_resource` abre no canvas do escritório um caso, uma página do
@@ -644,3 +639,19 @@ O advogado pode usar **Delegar ao Lume** em uma tarefa aberta. A ação cria uma
 Os panoramas por período e os resumos com sugestões de resposta são persistidos por conexão Google, geração de autorização e versão da análise. Cada pedido confere o conteúdo atual no Gmail. Sem mudanças, reutiliza a análise, inclusive depois de recarregar a página. Marcar como lido atualiza a apresentação sem chamar a IA.
 
 Quando chegam mensagens, o panorama usa a análise anterior e somente as conversas novas ou alteradas. Conversas removidas da caixa ou do período saem das referências. O resumo individual usa o resumo anterior e as novas mensagens; remoções exigem reconstrução do resumo. Permanecem os limites de 30, 50 e 80 conversas para dia, semana e mês, e a indicação de resultados limitados. Uma solicitação simultânea recebe uma orientação para aguardar; falhas não substituem o último resultado salvo. A autorização é verificada antes de qualquer leitura do cache.
+
+
+## Autonomia, revisão e organização de e-mails
+
+A aba Revisão dos artefatos mostra um kanban com Para revisão, Em revisão e Revisado. Cada card
+abre motivo, trecho, fontes e observações. A decisão persiste por versão; o resultado automático
+continua disponível no detalhe. A migração 0103 adiciona o estado Em revisão sem alterar decisões anteriores.
+O agente pode registrar apontamentos estruturados em `validationIssues` ao criar ou editar um artefato.
+A composição de minutas e cronologias preserva o conteúdo do modelo e registra lacunas para revisão.
+
+No Gmail, as opções são Resumo e Classificar. Resumo abre a escolha do período antes de chamar a IA.
+`k5_gmail_classify_threads` consulta o Jev e `k5_gmail_modify_thread` arquiva, marca, move para a lixeira
+ou restaura conversas. O modelo decide como usar a classificação. Operações ficam em `google_operation`
+e resultados incertos são reconciliados antes de repetir uma escrita. Excluir move para a lixeira do Gmail.
+Conexões anteriores continuam lendo e enviando, mas precisam reconectar para conceder `gmail.modify`
+antes de organizar ou excluir mensagens. Veja [escopos do Gmail](https://developers.google.com/workspace/gmail/api/auth/scopes).

@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { Check, Plus, Wallet, X } from 'lucide-react';
 import { honorariosListDto, type HonorarioInstallment, type HonorariosList } from '@/lib/honorarios/contracts';
 import { CanvasHeader, CanvasPage, CanvasRow } from '@/components/canvas/canvas-page';
+import { BetaLabel } from '@/components/ads/beta-label';
 import { Chip } from '@/components/canvas/canvas-controls';
 import { EmptyRows, RowsLoading } from '@/components/agenda-rows';
 import { FilterMenu, SearchField } from '@/components/agenda-filters';
@@ -119,7 +120,7 @@ export function HonorariosPanel() {
 
   return <CanvasPage className="gap-5 md:gap-5">
     <CanvasHeader eyebrow={eyebrow || <span aria-hidden="true">&nbsp;</span>}
-      title={<span ref={titleRef} tabIndex={-1} className="outline-none">Honorários</span>}
+      title={<span ref={titleRef} tabIndex={-1} className="inline-flex items-center gap-3 outline-none">Honorários<BetaLabel /></span>}
       actions={<>
         <Button asChild variant="ghost" size="lg" className="text-muted-foreground max-md:h-11"><Link href="/app/honorarios/propostas">Propostas e tabelas OAB</Link></Button>
         <Button variant="outline" size="lg" className="max-md:h-11 [&_svg]:size-3.5" onClick={event => { opener.current = event.currentTarget; setDialog({ kind: 'create' }); }}><Plus aria-hidden="true" />Novo honorário</Button>

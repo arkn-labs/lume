@@ -13,7 +13,7 @@ export const moduleLabels: Record<GoogleModule, string> = {
 
 /** Minimal scopes per module, as listed in the plan. Docs edits use drive.file on files the person picked. */
 export const moduleScopes: Record<GoogleModule, readonly string[]> = {
-  gmail: ['https://www.googleapis.com/auth/gmail.readonly', 'https://www.googleapis.com/auth/gmail.compose'],
+  gmail: ['https://www.googleapis.com/auth/gmail.readonly', 'https://www.googleapis.com/auth/gmail.compose', 'https://www.googleapis.com/auth/gmail.modify'],
   calendar: ['https://www.googleapis.com/auth/calendar.calendarlist.readonly', 'https://www.googleapis.com/auth/calendar.events'],
   drive: ['https://www.googleapis.com/auth/drive.file'],
   docs: ['https://www.googleapis.com/auth/drive.file'],
@@ -21,9 +21,15 @@ export const moduleScopes: Record<GoogleModule, readonly string[]> = {
 export const identityScopes = ['openid', 'email'] as const;
 export const pickerScope = 'https://www.googleapis.com/auth/drive.file';
 
-export function modulesForScopes(granted: readonly string[]): GoogleModule[] {
+export function hasModuleScopes(module: GoogleModule, granted: readonly string[]): boolean {
   const set = new Set(granted);
-  return googleModules.filter(module => moduleScopes[module].every(scope => set.has(scope)));
+  if (module === 'gmail') return set.has('https://mail.google.com/') || set.has('https://www.googleapis.com/auth/gmail.modify')
+    || moduleScopes.gmail.filter(scope => !scope.endsWith('/gmail.modify')).every(scope => set.has(scope));
+  return moduleScopes[module].every(scope => set.has(scope));
+}
+
+export function modulesForScopes(granted: readonly string[]): GoogleModule[] {
+  return googleModules.filter(module => hasModuleScopes(module, granted));
 }
 
 export type GoogleOAuthConfig = { clientId: string; clientSecret: string; redirectUri: string };

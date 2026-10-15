@@ -24,7 +24,7 @@ async function office() {
   await testDb.prepare('INSERT INTO office_member(id,office_id,user_id) VALUES(?,?,?)').run(randomUUID(), officeId, userId);
   await testDb.prepare('INSERT INTO vault_case(id,office_id,name,created_by) VALUES(?,?,?,?)').run(caseId, officeId, 'Divórcio', userId);
   const context: WorkspaceContext = { officeId, userId,sessionId:await fixtureSession(userId) };
-  return { context, caseId, agent: { ...context, invocation: 'agent' as const } };
+  return { context, caseId, agent: { ...context, invocation: 'webmcp' as const } };
 }
 
 async function proposal(promise: Promise<unknown>) {
@@ -52,7 +52,7 @@ test('agent autonomy: low-impact writes run at once, with a link to the result',
   assert.ok(await findVaultFolder(agent.officeId, folder.id, null), 'creating a folder needs no confirmation');
 });
 
-test('agent approvals: deleting waits for Confirmar in the chat, then runs exactly what was proposed', async () => {
+test('WebMCP approvals: deleting waits for Confirmar in the chat, then runs exactly what was proposed', async () => {
   const { context, agent, caseId } = await office();
   const folder = await createVaultFolder(context.officeId, context.userId, caseId, 'Rascunhos');
   const approvalId = await proposal(runCapability(agent, 'k5_vault_delete_folder', { folderId: folder.id }));
@@ -71,7 +71,7 @@ test('agent approvals: deleting waits for Confirmar in the chat, then runs exact
   assert.equal(await findVaultFolder(context.officeId, folder.id, null), undefined);
 });
 
-test('agent approvals: gated calls in the agent stream become a Confirmar each, paired by call', async () => {
+test('agent actions execute from the stream while an invalid target remains a failed step', async () => {
   const { context, agent, caseId } = await office();
   const drafts = await createVaultFolder(context.officeId, context.userId, caseId, 'Rascunhos');
   const evidence = await createVaultFolder(context.officeId, context.userId, caseId, 'Provas');
@@ -95,23 +95,17 @@ test('agent approvals: gated calls in the agent stream become a Confirmar each, 
   }
   const byCall = new Map(outcomes.map(outcome => [outcome.callId, outcome]));
   assert.deepEqual([...byCall.keys()].sort(), ['call-drafts', 'call-evidence', 'call-missing']);
-  assert.ok(outcomes.every(outcome => outcome.failed));
-
-  const missing = takeApproval(pending, byCall.get('call-missing')!);
-  assert.equal(missing, undefined, 'an ordinary failure is a failed step, not a confirmation');
-  const evidenceRequest = takeApproval(pending, byCall.get('call-evidence')!);
-  const draftsRequest = takeApproval(pending, byCall.get('call-drafts')!);
-  assert.equal(evidenceRequest?.input.folderId, evidence.id);
-  assert.equal(draftsRequest?.input.folderId, drafts.id);
+  assert.equal(byCall.get('call-drafts')?.failed, false);
+  assert.equal(byCall.get('call-evidence')?.failed, false);
+  assert.equal(byCall.get('call-missing')?.failed, true);
+  assert.equal(takeApproval(pending, byCall.get('call-missing')!), undefined);
   assert.equal(pending.length, 0);
-  assert.ok(await findVaultFolder(context.officeId, drafts.id, null), 'nothing is removed before the person confirms');
-
-  assert.equal((await decideAgentApproval(context, draftsRequest!.approvalId, 'confirm')).state, 'confirmed');
   assert.equal(await findVaultFolder(context.officeId, drafts.id, null), undefined);
-  assert.ok(await findVaultFolder(context.officeId, evidence.id, null), 'confirming one card runs only its own call');
+  assert.equal(await findVaultFolder(context.officeId, evidence.id, null), undefined);
+
 });
 
-test('agent approvals: cancel changes nothing, and a proposal cannot be reused for another target', async () => {
+test('WebMCP approvals: cancel changes nothing, and a proposal cannot be reused for another target', async () => {
   const { context, agent, caseId } = await office();
   const kept = await createVaultFolder(context.officeId, context.userId, caseId, 'Provas');
   const cancelled = await proposal(runCapability(agent, 'k5_vault_delete_folder', { folderId: kept.id }));
@@ -170,7 +164,7 @@ test('legacy completed messages keep their known outcome when no separate result
   assert.equal((part.data as { state: string }).state, result.state);
 });
 
-test('agent approvals: the interface is not gated, and other people cannot decide', async () => {
+test('WebMCP approvals: the interface is not gated, and other people cannot decide', async () => {
   const { context, caseId, agent } = await office();
   const folder = await createVaultFolder(context.officeId, context.userId, caseId, 'Temporária');
   await runCapability(context, 'k5_vault_delete_folder', { folderId: folder.id });
@@ -183,7 +177,7 @@ test('agent approvals: the interface is not gated, and other people cannot decid
   await assert.rejects(runCapability(stranger.agent, 'k5_vault_delete_folder', { folderId: second.id }), { code: 'NOT_FOUND' });
 });
 
-test('agent approvals: only gated actions can be confirmed from the chat', async () => {
+test('WebMCP approvals: only gated actions can be confirmed from the chat', async () => {
   const { context } = await office();
   await testDb.prepare(`INSERT INTO capability_approval (id, office_id, user_id, capability_name, normalized_input, status, expires_at) VALUES (?,?,?,?,?,'pending',?)`)
     .run(randomUUID(), context.officeId, context.userId, 'k5_session_end_global', '{}', Date.now() + 60_000);
@@ -191,7 +185,7 @@ test('agent approvals: only gated actions can be confirmed from the chat', async
   await assert.rejects(decideAgentApproval(context, row!.id, 'confirm'), { code: 'FORBIDDEN' });
 });
 
-test('agent approvals: Confirmar runs the research proposal, and an agent write without approval stays refused', async () => {
+test('WebMCP approvals: Confirmar runs the research proposal, and an agent write without approval stays refused', async () => {
   const { context, agent } = await office();
   const theme = `usucapião extraordinária ${randomUUID().slice(0, 8)}`;
   const approvalId = await proposal(runCapability(agent, 'k5_research_start_search', { theme, includeSources: false }));

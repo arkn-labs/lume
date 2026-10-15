@@ -131,7 +131,7 @@ function capture(source:ResearchDocumentSource,read:Awaited<ReturnType<typeof re
 export async function startResearchDocument(context:WorkspaceContext,raw:z.input<typeof startResearchInputSchema>):Promise<ResearchSearchView> {
   const input=startResearchInputSchema.parse(raw);
   if(input.kind!=='document')throw new CapabilityError('INVALID','Escolha uma peça para esta pesquisa.');
-  if(context.invocation&&!input.approvalId)throw new CapabilityError('APPROVAL_REQUIRED','Confirme a peça antes de iniciar a análise.');
+  if(context.invocation==='webmcp'&&!input.approvalId)throw new CapabilityError('APPROVAL_REQUIRED','Confirme a peça antes de iniciar a análise.');
   const canonical={...input,resolvedCriteria:resolveResearchCriteria(input.criteria),schemaVersion:2,limits:limits.version};
   const searchId=await aclReadTransaction(async tx=>{
     await assertCapabilityAllowed(context,'k5_research_start_search',tx);

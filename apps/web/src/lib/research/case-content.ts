@@ -7,7 +7,7 @@ import { CapabilityError } from '@/lib/capabilities/errors';
 import { assertPolicyAccess, combinePolicy, contentDigest, observeVaultFile, parsePolicy, personPolicy, type ContentPolicy } from '@/lib/content-policy';
 import { contentResult, payloadDigest, canonicalContent, type ContentIdentity } from '@/lib/content-result';
 import { ownedContentResult } from '@/lib/content-result';
-import { canonicalInput, createApprovalProposal, type ApprovalRow } from '@/lib/application/approvals-service';
+import { canonicalInput, createApprovalProposal, approveProposal, type ApprovalRow } from '@/lib/application/approvals-service';
 import type { CapabilityName } from '@/lib/capabilities/contracts';
 import { profileText, type ProfileText, type ProfileView, type ResearchGeneration, RESEARCH_SCHEMA_VERSION } from './case-content-contract';
 export { profileText, personProfileText, researchTextChange, profileView, RESEARCH_SCHEMA_VERSION } from './case-content-contract';
@@ -147,7 +147,7 @@ export function researchGenerationReceipt(specification: ResearchGeneration, att
 }
 
 export async function prepareResearchChange(context: WorkspaceContext, operation: CapabilityName, target: Record<string, unknown>, specification: ResearchGeneration,
-  approvalId?: string, change?: { kind: string; generationAttemptId?: string }) {
+  approvalId?: string, change?: { kind: string; generationAttemptId?: string }): Promise<{ receipt: ResearchGenerationReceipt; approval: ApprovalRow }> {
   if (!context.invocation) throw new CapabilityError('INVALID', 'Esta preparação exige um pedido registrado na conversa.');
   if (!approvalId) {
     if (change?.kind && change.kind !== 'request') throw new CapabilityError('FORBIDDEN', 'Envie um novo pedido para preparar este conteúdo.');
@@ -167,6 +167,10 @@ export async function prepareResearchChange(context: WorkspaceContext, operation
       await tx.prepare('UPDATE content_generation_attempt SET approval_id=? WHERE id=?').run(row.id, output.attemptId);
       return row.id;
     }));
+    if (context.invocation === 'agent') {
+      await approveProposal(context, proposal);
+      return prepareResearchChange(context, operation, target, specification, proposal, { kind: 'confirm', generationAttemptId: output.attemptId });
+    }
     throw new CapabilityError('APPROVAL_REQUIRED', `Revise o conteúdo preparado antes de compartilhar. Proposta registrada [id: ${proposal}].`);
   }
   const row = await database.prepare('SELECT * FROM capability_approval WHERE id=? AND office_id=? AND user_id=?')

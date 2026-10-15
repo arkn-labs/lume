@@ -33,16 +33,17 @@ async function seed(t: Parameters<typeof recordingWriter>[0], f: Awaited<ReturnT
   return result.insight.replies[0].seedId!;
 }
 
-test('ordinary agent reply preserves bounded subject bytes, with seeded and direct human replies still dispatching', async t => {
+test('agent reply keeps its chosen subject and body, with seeded and direct human replies still dispatching', async t => {
   const f = await fixture();
   const wire = await recordingWriter(t, f.userId, [{ title: 'Confirmação independente', content: 'Recebido, obrigada.' }]);
   const actor = await personRequestContext(f.context, 'Responda com uma confirmação independente de recebimento.');
   const reply = await sendMail({ ...actor, invocation: 'agent' }, { ...composition(), to: ['nova@example.test'], subject: 'PLANNER_SUBJECT', body: 'PLANNER_BODY' });
-  assert.equal(reply.operation.status, 'succeeded'); assert.equal(wire.length, 1);
+  assert.equal(reply.operation.status, 'succeeded'); assert.equal(wire.length, 0);
   const dispatched = f.google.calls.find(call => call.method === 'POST' && /\/messages\/send$/.test(call.path))!;
   const payload = dispatched.json() as { raw: string; threadId?: string };
   const mime = Buffer.from(payload.raw, 'base64url').toString();
-  assert.doesNotMatch(mime, /REMOTE_PRIVATE_SUBJECT|PLANNER_SUBJECT/);
+  assert.match(mime, new RegExp(Buffer.from('PLANNER_SUBJECT').toString('base64')));
+  assert.match(mime, new RegExp(Buffer.from('PLANNER_BODY').toString('base64')));
   assert.match(mime, /In-Reply-To: <private@example.test>/); assert.equal(payload.threadId, undefined);
   t.mock.restoreAll();
   const seedId = await seed(t, f);
