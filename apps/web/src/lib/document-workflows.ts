@@ -22,14 +22,14 @@ import { claimRun, type RunRow } from './ai-store';
 import { searchKnowledgeEngine } from './knowledge/retrieval';
 import { enqueueVerification } from './typesafe/verification';
 import type { VerificationUnit } from './typesafe/verification-contracts';
-import { assertCredits, InsufficientCreditsError } from './billing/credits';
+import { assertUsage, UsageLimitError } from './billing/usage';
 
 export const RUN_TASKS: Record<RunRow['kind'], AiTaskKey[]> = {
   chronology: ['extraction.chronology_facts', 'extraction.chronology_review'],
   draft: ['drafting.outline', 'drafting.section'],
 };
 
-const configurationFailures = new WeakMap<RunRow, AiConnectionError | InsufficientCreditsError>();
+const configurationFailures = new WeakMap<RunRow, AiConnectionError | UsageLimitError>();
 const executions = new WeakMap<RunRow, { context: WorkspaceContext; admission: ContentAdmission }>();
 function runExecution(run: RunRow) {
   const execution = executions.get(run);
@@ -40,10 +40,10 @@ async function runModel(run: RunRow, task: AiTaskKey) {
   try {
 
     const owner = await billingOwner(database, { officeId: run.office_id, userId: run.user_id, billingOrigin: runExecution(run).context.billingOrigin });
-    await assertCredits(owner.officeId, owner.userId);
+    await assertUsage(owner.officeId, owner.userId);
     return await resolveRunTaskModel(run, task);
   } catch (error) {
-    if (error instanceof AiConnectionError || error instanceof InsufficientCreditsError) configurationFailures.set(run, error);
+    if (error instanceof AiConnectionError || error instanceof UsageLimitError) configurationFailures.set(run, error);
     throw error;
   }
 }
@@ -282,13 +282,13 @@ async function executeRun(run: RunRow) {
   const result = await instance.start({ inputData: { runId: run.id } });
   if (result.status !== 'success') {
     const cause = configurationFailures.get(run) ?? (result as { error?: unknown }).error;
-    if (cause instanceof AiConnectionError || cause instanceof InsufficientCreditsError) throw cause;
+    if (cause instanceof AiConnectionError || cause instanceof UsageLimitError) throw cause;
     throw new Error('Não foi possível concluir o documento. Confira a conexão e as fontes.');
   }
 }
 
 function runFailureMessage(error: unknown) {
-  if (error instanceof InsufficientCreditsError) return error.message;
+  if (error instanceof UsageLimitError) return error.message;
   return error instanceof AiConnectionError && (error.code === 'unavailable' || error.code === 'task_disabled')
     ? error.message
     : 'Não foi possível concluir. Confira fontes, permissões e conexão de IA antes de tentar novamente.';

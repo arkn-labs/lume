@@ -7,8 +7,8 @@ import { CanvasHeader, CanvasPage, CanvasSection } from '@/components/canvas/can
 import { CanvasMeta } from '@/components/shell/shell-context';
 import { Button } from '@/components/ui/button';
 import type { BillingCheckoutRow } from '@/lib/billing/office-billing';
-import type { CreditOverview } from '@/lib/billing/credits';
-import { CreditsSection } from '@/components/credits-section';
+import type { UsageMeter } from '@/lib/billing/usage';
+import { UsageSection, type ExtraUsageOption } from '@/components/usage-section';
 
 type Overview = { configured: boolean; price: number; paidUntil: string | null; active: boolean; checkouts: BillingCheckoutRow[] };
 
@@ -22,7 +22,7 @@ const statuses: Record<BillingCheckoutRow['status'], string> = {
 const paymentColumns: DataColumn<BillingCheckoutRow>[] = [
   { header: 'Data', width: '96px', mono: true, cell: checkout => shortDay(checkout.paidAt ?? checkout.createdAt) },
   { header: 'Situação', width: 'minmax(0, 1fr)', cell: checkout => statuses[checkout.status],
-    sub: checkout => checkout.kind === 'CREDITS' ? `${checkout.credits?.toLocaleString('pt-BR')} créditos`
+    sub: checkout => checkout.kind === 'CREDITS' ? 'Uso extra'
       : checkout.status === 'PAID' && checkout.periodEnd ? `Até ${shortDay(checkout.periodEnd)}` : null },
   { header: 'Valor', width: '120px', align: 'end', mono: true, cell: checkout => money(checkout.amount) },
   { header: 'Ações', width: '120px', align: 'end', interactive: true, cell: checkout =>
@@ -30,8 +30,8 @@ const paymentColumns: DataColumn<BillingCheckoutRow>[] = [
       : checkout.status === 'PENDING' ? <RowLink href={checkout.url}>Continuar</RowLink> : null },
 ];
 
-/** Plano: the office's plan in one line of tiles, the one action that pays for a month, the credits and the payments. */
-export function BillingPanel({ overview, credits, exempt = false, returned, hasSubscription = false }: { overview: Overview; credits: CreditOverview; exempt?: boolean; returned: boolean; hasSubscription?: boolean }) {
+/** Plano: the office's plan in one line of tiles, the one action that pays for a month, the usage and the payments. */
+export function BillingPanel({ overview, meter, extraUsage, returned, hasSubscription = false }: { overview: Overview; meter: UsageMeter; extraUsage: ExtraUsageOption[]; returned: boolean; hasSubscription?: boolean }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const { configured, price, paidUntil, active, checkouts } = overview;
@@ -63,7 +63,7 @@ export function BillingPanel({ overview, credits, exempt = false, returned, hasS
         {returned && (
           <p role="status" className="text-[13.5px]">
             {latestStatus === 'PAID' ? 'Pagamento confirmado. Obrigado!' : latestStatus === 'PENDING'
-              ? 'Aguardando a confirmação do pagamento. Atualize a página para conferir o novo prazo e os créditos.'
+              ? 'Aguardando a confirmação do pagamento. Atualize a página para conferir o novo prazo e o uso.'
               : 'Nenhum novo pagamento confirmado. Confira a situação nos pagamentos abaixo.'}
           </p>
         )}
@@ -72,14 +72,14 @@ export function BillingPanel({ overview, credits, exempt = false, returned, hasS
             <Kpi label={active ? 'Ativo até' : paidUntil ? 'Venceu em' : 'Prazo'} value={paidUntil ? shortDay(paidUntil) : '—'} />
             <Kpi label="Mensalidade por escritório" value={money(price)} />
           </KpiRow>
-          <p className="text-[13.5px] text-muted-foreground">Cada pagamento soma um mês ao prazo e {credits.planMonthlyCredits.toLocaleString('pt-BR')} créditos ao saldo. PIX ou cartão, na página segura da AbacatePay.</p>
+          <p className="text-[13.5px] text-muted-foreground">Cada pagamento soma um mês ao prazo, e cada mês do plano tem seu próprio limite de uso da IA. PIX ou cartão, na página segura da AbacatePay.</p>
           {hasSubscription && <p className="text-[13.5px]">Assinatura mensal ativa, com renovação automática. Para gerenciar ou cancelar, fale com a administração do Lume. Um pagamento avulso adiciona um mês além da assinatura.</p>}
           {!configured && <p className="text-[13.5px] text-muted-foreground">Os pagamentos ainda não foram configurados neste ambiente.</p>}
           {error && <p role="alert" className="flex items-center gap-2 text-[13.5px] text-destructive"><CircleAlert className="size-3.5 shrink-0" aria-hidden="true" />{error}</p>}
         </section>
       </div>
 
-      <CreditsSection credits={credits} configured={configured} exempt={exempt} />
+      <UsageSection meter={meter} options={extraUsage} configured={configured} />
 
       <CanvasSection title="Pagamentos" label="Pagamentos">
         <DataTable label="Pagamentos" columns={paymentColumns} rows={checkouts} rowKey={checkout => checkout.id}

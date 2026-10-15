@@ -25,12 +25,12 @@ function scope({ days, officeId }: UsageFilters): Scope {
 
 export type UsageSummary = {
   calls: number; failed: number; people: number; offices: number;
-  inputTokens: number; outputTokens: number; cachedTokens: number; costUsd: number; millicredits: number;
+  inputTokens: number; outputTokens: number; cachedTokens: number; costUsd: number; chargedMicro: number;
 };
 
 export type PersonUsage = {
   userId: string | null; name: string | null; email: string | null; officeId: string; officeName: string | null;
-  calls: number; failed: number; inputTokens: number; outputTokens: number; costUsd: number; millicredits: number; lastUsedAt: string;
+  calls: number; failed: number; inputTokens: number; outputTokens: number; costUsd: number; chargedMicro: number; lastUsedAt: string;
 };
 
 export type TaskUsage = { task: string; calls: number; failed: number; people: number; inputTokens: number; outputTokens: number; costUsd: number };
@@ -47,12 +47,12 @@ export type UsageError = {
 const totals = `COALESCE(sum(u.input_tokens),0)::float8 AS "inputTokens", COALESCE(sum(u.output_tokens),0)::float8 AS "outputTokens",
   COALESCE(sum(u.cost_usd),0)::float8 AS "costUsd"`;
 
-/** AI calls, tokens, cost and credits charged in the period. */
+/** AI calls, tokens, cost and usage charged to the offices in the period. */
 export async function usageSummary(db: Database, filters: UsageFilters): Promise<UsageSummary> {
   const s = scope(filters);
   const row = await db.prepare(`SELECT count(*)::int AS calls, count(*) FILTER (WHERE u.status='failed')::int AS failed,
       count(DISTINCT u.user_id)::int AS people, count(DISTINCT u.office_id)::int AS offices, ${totals},
-      COALESCE(sum(u.cached_input_tokens),0)::float8 AS "cachedTokens", COALESCE(sum(u.credits),0)::float8 AS millicredits
+      COALESCE(sum(u.cached_input_tokens),0)::float8 AS "cachedTokens", COALESCE(sum(u.charged_usd_micro),0)::float8 AS "chargedMicro"
     FROM ai_usage u WHERE ${s.where('u')}`).get<UsageSummary>(...s.params());
   return row!;
 }
@@ -62,7 +62,7 @@ export async function usageByPerson(db: Database, filters: UsageFilters, limit =
   const s = scope(filters);
   return db.prepare(`SELECT u.user_id AS "userId", p.name, p.email, u.office_id AS "officeId", o.name AS "officeName",
       count(*)::int AS calls, count(*) FILTER (WHERE u.status='failed')::int AS failed, ${totals},
-      COALESCE(sum(u.credits),0)::float8 AS millicredits, max(u.created_at) AS "lastUsedAt"
+      COALESCE(sum(u.charged_usd_micro),0)::float8 AS "chargedMicro", max(u.created_at) AS "lastUsedAt"
     FROM ai_usage u LEFT JOIN "user" p ON p.id=u.user_id LEFT JOIN office o ON o.id=u.office_id
     WHERE ${s.where('u')}
     GROUP BY u.user_id, p.name, p.email, u.office_id, o.name

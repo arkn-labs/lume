@@ -1,13 +1,13 @@
 /**
- * The arithmetic of credits, with no I/O: what a model call cost in dollars, and how many
- * millicredits that is once margin, taxes, the payment fee and the dollar are applied.
+ * The arithmetic of usage, with no I/O: what a model call cost in dollars at the provider's list
+ * price, in micro-USD (millionths of a dollar), and what extra usage costs in reais.
  */
 
-export const MILLI = 1000;
+export const MICRO = 1_000_000;
 
-export type CreditSettings = {
-  creditPriceCents: number; margin: number; taxRate: number; feeRate: number; usdBrl: number;
-  planMonthlyCredits: number; initialCredits: number; ocrPageMillicredits: number;
+export type UsageSettings = {
+  margin: number; taxRate: number; feeRate: number; usdBrl: number;
+  planUsageMicro: number; initialUsageMicro: number; ocrPageMicro: number;
 };
 
 export type ModelPrice = {
@@ -63,23 +63,28 @@ export function usageCostUsd(price: ModelPrice, calls: CallUsage[], webSearchCal
   return usd;
 }
 
-/** The reais a credit may cost the platform: its price less margin, taxes and the payment fee. */
-export function creditCostBrl(settings: CreditSettings): number {
-  return settings.creditPriceCents / 100 * (1 - settings.margin - settings.taxRate - settings.feeRate);
+/** Micro-USD for a dollar cost, rounded up so a call is never counted below what it cost. */
+export function microForUsd(usd: number): number {
+  return usd > 0 ? Math.ceil(usd * MICRO) : 0;
 }
 
-/** Millicredits for a dollar cost, rounded up so a call is never sold below cost. */
-export function millicreditsForUsd(usd: number, settings: CreditSettings): number {
-  if (!(usd > 0)) return 0;
-  return Math.ceil(usd * settings.usdBrl / creditCostBrl(settings) * MILLI);
+/** Dollars for platform administrators, the only people who see what usage costs. */
+export function formatUsd(micro: number): string {
+  const usd = micro / MICRO;
+  return usd.toLocaleString('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: Math.abs(usd) < 1 ? 4 : 2 });
 }
 
-/** Credits for people, to one decimal and never more than there is: 12.480 millicredits read 12,4. */
-export function formatCredits(millicredits: number): string {
-  return (Math.floor(millicredits / 100) / 10).toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+/** Extra usage sold on the Plano page, as a share of the plan's monthly limit. */
+export const EXTRA_USAGE_PERCENTS = [25, 50, 100] as const;
+export type ExtraUsagePercent = (typeof EXTRA_USAGE_PERCENTS)[number];
+export const isExtraUsagePercent = (value: unknown): value is ExtraUsagePercent => EXTRA_USAGE_PERCENTS.includes(value as ExtraUsagePercent);
+
+/** The usage a package adds, in micro-USD. */
+export function extraUsageMicro(percent: ExtraUsagePercent, settings: Pick<UsageSettings, 'planUsageMicro'>): number {
+  return Math.round(settings.planUsageMicro * percent / 100);
 }
 
-/** Packages sold on the Plano page; each costs its credits at the credit price. */
-export const CREDIT_PACKAGES = [500, 1000, 2500] as const;
-export type CreditPackage = (typeof CREDIT_PACKAGES)[number];
-export const isCreditPackage = (value: unknown): value is CreditPackage => CREDIT_PACKAGES.includes(value as CreditPackage);
+/** What a package costs in centavos: its provider cost in reais, grossed up by margin, taxes and the payment fee. */
+export function extraUsagePriceCents(micro: number, settings: UsageSettings): number {
+  return Math.ceil(micro / MICRO * settings.usdBrl / (1 - settings.margin - settings.taxRate - settings.feeRate) * 100);
+}

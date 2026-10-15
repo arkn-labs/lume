@@ -11,7 +11,8 @@ import {objectStorage} from '../src/lib/storage';
 import type {UIMessage} from 'ai';
 import {PDFDocument} from 'pdf-lib';
 import {CapabilityError} from '../src/lib/capabilities/errors';
-import {creditBalance,creditSettings,InsufficientCreditsError} from '../src/lib/billing/credits';
+import {postUsage,usageSettings,usageStatus,UsageLimitError} from '../src/lib/billing/usage';
+import {withTransaction} from '../src/lib/database';
 
 test('chat files persist with their message, remain private and never enter the Vault',async()=>{
   const officeId=randomUUID(),userId=randomUUID();
@@ -61,21 +62,22 @@ test('chat files (LUM-43): a scanned PDF is read by OCR as in the Cofre, and onl
   const scan=new File([await readFile(new URL('./fixtures/ocr-task-list.pdf',import.meta.url))],'tarefas.pdf',{type:'application/pdf'});
   const attachment=await createChatAttachment(owner,chat.id,scan);
   assert.match((await ownedChatAttachment(owner,attachment.id))!.extracted_text,/Revisar documentos em 25\/09\/2026/i);
-  assert.deepEqual(await ocrCharges(),[-(await creditSettings()).ocrPageMillicredits],'one page, charged once');
+  assert.deepEqual(await ocrCharges(),[-(await usageSettings()).ocrPageMicro],'one page, charged once');
 });
 
-test('chat files: a scan stops at the page the credits no longer cover, and the refused attachment costs nothing',async()=>{
+test('chat files: a scan stops at the page the usage limit no longer covers, and the refused attachment costs nothing',async()=>{
   const officeId=randomUUID(),userId=randomUUID();
   await db.prepare('INSERT INTO office(id,name) VALUES(?,?)').run(officeId,'Teste de saldo do OCR');
   await db.prepare('INSERT INTO user(id,email,name) VALUES(?,?,?)').run(userId,`${userId}@example.test`,'Teste');
   const owner={officeId,userId};
   const chat=await createConversation(db,owner);
-  const {ocrPageMillicredits}=await creditSettings();
-  await creditBalance(officeId);
-  await db.prepare('UPDATE credit_account SET balance=? WHERE office_id=?').run(ocrPageMillicredits,officeId);
+  const {ocrPageMicro}=await usageSettings();
+  // Leave exactly one page of the limit.
+  const {limitMicro}=await usageStatus(officeId);
+  await withTransaction(tx=>postUsage(tx,{officeId,kind:'usage',amount:-(limitMicro-ocrPageMicro),reference:`leave-one-page:${officeId}`}));
   const scan=await PDFDocument.create();scan.addPage();scan.addPage();
-  await assert.rejects(createChatAttachment(owner,chat.id,new File([Buffer.from(await scan.save())],'duas.pdf',{type:'application/pdf'})),InsufficientCreditsError);
-  assert.equal(await creditBalance(officeId),ocrPageMillicredits);
+  await assert.rejects(createChatAttachment(owner,chat.id,new File([Buffer.from(await scan.save())],'duas.pdf',{type:'application/pdf'})),UsageLimitError);
+  assert.equal((await usageStatus(officeId)).usedMicro,limitMicro-ocrPageMicro);
 });
 
 test('chat files: documents up to 25 MB, images up to 10 MB',async()=>{

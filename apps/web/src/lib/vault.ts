@@ -9,7 +9,7 @@ import { assertCapabilityAllowed, type WorkspaceContext } from '@/lib/applicatio
 import { documentTransaction } from "@/lib/documents/service";
 import { assertPolicyAccess, parsePolicy, type ContentPolicy } from "@/lib/content-policy";
 import { caseAccess } from "@/lib/collaboration/access";
-import { chargeOcrPage } from "@/lib/billing/credits";
+import { chargeOcrPage } from "@/lib/billing/usage";
 import { type OfficeMembership } from "@/lib/offices";
 
 /**

@@ -17,6 +17,8 @@ import { Avatar } from './avatar';
 import { ProfileSummary } from './person-card';
 import { DataSection, type DeletionRequest } from './data-section';
 import { ProfileSectionHead } from './section-head';
+import { UsageMeter } from '@/components/usage-meter';
+import type { UsageMeter as Meter } from '@/lib/billing/usage';
 
 type Fields = ProfileInput;
 const fieldsOf = (profile: ProfileCard): Fields => ({ name: profile.name, headline: profile.headline, oab: profile.oab, location: profile.location, bio: profile.bio });
@@ -75,7 +77,7 @@ function authMessage(error: { status?: number; code?: string } | null | undefine
 }
 
 /** `emailConfirmation`: a new address must open a link before it replaces the current one. */
-export function ProfilePage({ initial, deletion, emailConfirmation = false }: { initial: ProfileCard; deletion: DeletionRequest | null; emailConfirmation?: boolean }) {
+export function ProfilePage({ initial, deletion, meter, emailConfirmation = false }: { initial: ProfileCard; deletion: DeletionRequest | null; meter: Meter; emailConfirmation?: boolean }) {
   const router = useRouter();
   const [profile, setProfile] = useState(initial);
   const [fields, setFields] = useState<Fields>(() => fieldsOf(initial));
@@ -186,6 +188,14 @@ export function ProfilePage({ initial, deletion, emailConfirmation = false }: { 
       <section aria-labelledby="profile-card" className="grid gap-5 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-10">
         <ProfileSectionHead id="profile-card" title="Como os outros veem">Quem pesquisa seu e-mail para convidar você a um caso ou como associado vê este resumo.</ProfileSectionHead>
         <div className="max-w-sm rounded-lg border border-border bg-card p-4"><ProfileSummary profile={preview} /></div>
+      </section>
+
+      <section aria-labelledby="profile-usage" className="grid gap-5 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-10">
+        <ProfileSectionHead id="profile-usage" title="Uso">Quanto do seu limite de uso da IA do Lume já foi usado.</ProfileSectionHead>
+        <div className="grid max-w-xl content-start gap-4">
+          <UsageMeter meter={meter} />
+          <Button asChild variant="outline" className="justify-self-start"><Link href="/app/billing">Ver plano</Link></Button>
+        </div>
       </section>
 
       <Access email={profile.email} emailConfirmation={emailConfirmation} onEmailChanged={email => { setProfile(current => ({ ...current, email })); router.refresh(); }} />

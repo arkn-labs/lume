@@ -26,7 +26,7 @@ export type ExtractionOptions = {
   onProgress?: (done: number) => Promise<void> | void;
   /**
    * Called before a page or picture is read by OCR, with its reference (`página:3`, `imagem:1`).
-   * The caller charges or checks the credits there, and throwing stops the extraction. A page
+   * The caller charges or checks the usage limit there, and throwing stops the extraction. A page
    * restored from a checkpoint was already read and is not reported again.
    */
   onOcrPage?: (reference: string) => Promise<void>;

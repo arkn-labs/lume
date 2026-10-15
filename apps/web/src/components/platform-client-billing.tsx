@@ -4,7 +4,7 @@ import { useRouter } from '@/components/lume/canvas-navigation';
 import { useState } from 'react';
 import { CircleAlert, History, Info } from 'lucide-react';
 import type { ClientBilling, FinancePayment } from '@/lib/billing/platform-billing';
-import type { CreditOverview } from '@/lib/billing/credits';
+import type { UsageAdminOverview } from '@/lib/billing/usage';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel } from './ui/alert-dialog';
@@ -15,9 +15,9 @@ import {
 } from './admin/admin-blocks';
 import { PlatformPayments, PAYMENTS_PER_PAGE, formatMoney, formatDate } from './platform-payments';
 import { PlatformClientWhatsApp } from './platform-client-whatsapp';
-import { PlatformClientCredits } from './platform-client-credits';
+import { PlatformClientUsage } from './platform-client-usage';
 
-type Confirmation = { action: 'refund' | 'cancel'; targetId: string; amount: number; sandbox: boolean; credits?: boolean };
+type Confirmation = { action: 'refund' | 'cancel'; targetId: string; amount: number; sandbox: boolean; extraUsage?: boolean };
 const subscriptionStatuses: Record<string,string> = { PENDING: 'Aguardando adesão', ACTIVE: 'Ativa', CANCELLED: 'Cancelada', EXPIRED: 'Expirada' };
 const actionStatuses: Record<string,string> = { REQUESTED: 'Solicitada', SUCCEEDED: 'Confirmada', FAILED: 'Recusada', UNCERTAIN: 'Aguardando confirmação' };
 
@@ -31,7 +31,7 @@ function NoticeLine({ notice, place }: { notice: Notice | null; place: Place }) 
   return <p role="alert" className="flex items-start gap-2 text-[13.5px] text-destructive"><CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />{notice.text}</p>;
 }
 
-export function PlatformClientBilling({ data, credits }: { data: ClientBilling; credits: CreditOverview }) {
+export function PlatformClientBilling({ data, usage }: { data: ClientBilling; usage: UsageAdminOverview }) {
   const router = useRouter();
   const [memberId,setMemberId] = useState(data.members[0]?.id ?? '');
   const [recurring,setRecurring] = useState(false);
@@ -70,7 +70,7 @@ export function PlatformClientBilling({ data, credits }: { data: ClientBilling; 
     return <>
       {payment.status === 'PENDING' && <button type="button" className={adminQuietAction} onClick={()=>void copy(payment.url, 'payments')}>Copiar link</button>}
       {payment.status === 'PAID' && payment.kind !== 'SUBSCRIPTION' && !payment.actionStatus && <button type="button" disabled={busy} className={adminQuietAction}
-        onClick={()=>setConfirmation({ action: 'refund',targetId: payment.id,amount: payment.amount,sandbox: payment.devMode,credits: payment.kind === 'CREDITS' })}>Reembolsar</button>}
+        onClick={()=>setConfirmation({ action: 'refund',targetId: payment.id,amount: payment.amount,sandbox: payment.devMode,extraUsage: payment.kind === 'CREDITS' })}>Reembolsar</button>}
     </>;
   }
   const unconfigured = !data.overview.configured && <AdminNote icon={Info}>Os pagamentos ainda não foram configurados neste ambiente.</AdminNote>;
@@ -94,7 +94,7 @@ export function PlatformClientBilling({ data, credits }: { data: ClientBilling; 
         <NoticeLine notice={notice} place="plan" />
       </AdminBlock>
 
-      <PlatformClientCredits officeId={data.office.id} credits={credits} />
+      <PlatformClientUsage officeId={data.office.id} usage={usage} />
 
       <AdminBlock half card labelledBy="new-payment">
         <AdminBlockHead id="new-payment" level={3} title="Gerar cobrança" sub={recurring
@@ -152,7 +152,7 @@ export function PlatformClientBilling({ data, credits }: { data: ClientBilling; 
     </AdminGrid>
 
     <AlertDialog open={Boolean(confirmation)} onOpenChange={open=>{ if (!open && !busy) { setConfirmation(null); setNotice(null); } }}><AlertDialogContent>
-      <AlertDialogHeader><AlertDialogTitle>{confirmation?.action === 'refund' ? 'Confirmar reembolso integral' : 'Cancelar renovação mensal'}</AlertDialogTitle><AlertDialogDescription>{data.office.name} · {formatMoney(confirmation?.amount ?? 0)}{confirmation?.sandbox ? ' · Pagamento de teste' : ''}. {confirmation?.action === 'refund' ? (confirmation.credits ? 'O valor integral será devolvido e os créditos do pacote serão retirados do saldo, mesmo que já tenham sido usados. Esta ação não pode ser desfeita.' : 'O valor integral será devolvido, e o mês correspondente e seus créditos serão retirados. Esta ação não pode ser desfeita.') : 'Nenhuma nova cobrança será feita nesta assinatura. O período já pago será preservado. Para voltar, o cliente precisará concluir uma nova adesão.'}</AlertDialogDescription></AlertDialogHeader>
+      <AlertDialogHeader><AlertDialogTitle>{confirmation?.action === 'refund' ? 'Confirmar reembolso integral' : 'Cancelar renovação mensal'}</AlertDialogTitle><AlertDialogDescription>{data.office.name} · {formatMoney(confirmation?.amount ?? 0)}{confirmation?.sandbox ? ' · Pagamento de teste' : ''}. {confirmation?.action === 'refund' ? (confirmation.extraUsage ? 'O valor integral será devolvido e o uso extra será retirado do limite, mesmo que já tenha sido usado. Esta ação não pode ser desfeita.' : 'O valor integral será devolvido, e o mês correspondente deixa de contar como mês do plano, com seu limite de uso. Esta ação não pode ser desfeita.') : 'Nenhuma nova cobrança será feita nesta assinatura. O período já pago será preservado. Para voltar, o cliente precisará concluir uma nova adesão.'}</AlertDialogDescription></AlertDialogHeader>
       <NoticeLine notice={notice} place="dialog" />
       <AlertDialogFooter><AlertDialogCancel disabled={busy}>Voltar</AlertDialogCancel><Button disabled={busy} onClick={()=>confirmation && void command({ action: confirmation.action,targetId: confirmation.targetId }, confirmation.action === 'refund' ? 'payments' : 'subscriptions', 'dialog')}>{busy ? 'Aguarde…' : confirmation?.action === 'refund' ? 'Confirmar reembolso' : 'Confirmar cancelamento'}</Button></AlertDialogFooter>
     </AlertDialogContent></AlertDialog>

@@ -6,7 +6,7 @@ import { isTranscriptionModel } from './ai-tasks';
 import { createAgent, errorClass, recordUsage, requestContextFor } from './ai-runtime';
 import { billingOwner, type BillingOwner } from './billing/origin';
 import { database } from './database';
-import { assertCredits } from './billing/credits';
+import { assertUsage } from './billing/usage';
 
 type Audio = { mediaType: string; bytes: Buffer };
 
@@ -42,7 +42,7 @@ const MAX_VOICE_BYTES = 20 * 1024 * 1024;
 export async function transcribeVoiceNote(owner: BillingOwner & { userId: string }, audio: Audio, signal?: AbortSignal) {
   if (!audio.bytes.length || audio.bytes.length > MAX_VOICE_BYTES) throw new TranscriptionError('size');
   const financialOwner = await billingOwner(database, owner);
-  await assertCredits(financialOwner.officeId, financialOwner.userId);
+  await assertUsage(financialOwner.officeId, financialOwner.userId);
   let config;
   try { config = await resolveTaskModel('transcription.voice_note'); } catch (error) {
     if (error instanceof AiConnectionError && (error.code === 'task_disabled' || error.code === 'not_found')) throw new TranscriptionError('unsupported');

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import type { FinancePayment } from '@/lib/billing/platform-billing';
+import { formatUsd } from '@/lib/billing/usage-pricing';
 import { DataTable, Pill, type DataColumn } from './canvas/canvas-controls';
 import { adminLink, adminQuietAction } from './admin/admin-blocks';
 
@@ -12,7 +13,7 @@ const paymentPills: Record<FinancePayment['status'], string> = { PENDING: 'Aguar
 export const PAYMENTS_PER_PAGE = 25;
 
 const kindLabel = (payment: FinancePayment) =>
-  `${payment.kind === 'SUBSCRIPTION' ? 'Assinatura mensal' : payment.kind === 'CREDITS' ? `Pacote de ${payment.credits} créditos` : 'Um mês avulso'}${payment.devMode ? ' · Teste' : ''}`;
+  `${payment.kind === 'SUBSCRIPTION' ? 'Assinatura mensal' : payment.kind === 'CREDITS' ? `Uso extra (${formatUsd(payment.extraUsageMicro ?? 0)})` : 'Um mês avulso'}${payment.devMode ? ' · Teste' : ''}`;
 const refundPending = (payment: FinancePayment) => Boolean(payment.actionStatus && payment.actionStatus !== 'SUCCEEDED');
 
 /**

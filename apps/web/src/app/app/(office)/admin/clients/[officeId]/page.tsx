@@ -4,13 +4,13 @@ import { notFound } from 'next/navigation';
 import { requirePlatformPage } from '@/lib/platform';
 import { platformClientBilling } from '@/lib/billing/platform-billing';
 import { BillingError } from '@/lib/billing/office-billing';
-import { creditOverview } from '@/lib/billing/credits';
+import { usageAdminOverview } from '@/lib/billing/usage';
 import { PlatformClientBilling } from '@/components/platform-client-billing';
 import { AdminMeta } from '@/components/admin/admin-meta';
 
 export const metadata = { title: 'Cliente · Administração' };
 
-/** One client office: WhatsApp, plan, credits, charges, subscriptions and payments. */
+/** One client office: WhatsApp, plan, usage, charges, subscriptions and payments. */
 async function ClientPage({ params, searchParams }: PageProps<'/app/admin/clients/[officeId]'>) {
   if (!await requirePlatformPage()) notFound();
   const { officeId } = await params;
@@ -20,10 +20,10 @@ async function ClientPage({ params, searchParams }: PageProps<'/app/admin/client
     if (error instanceof BillingError && error.status === 404) notFound();
     throw error;
   });
-  const credits = await creditOverview(officeId, 10);
+  const usage = await usageAdminOverview(officeId, 10);
   return <>
     <AdminMeta title={data.office.name} />
-    <PlatformClientBilling data={data} credits={credits} />
+    <PlatformClientBilling data={data} usage={usage} />
   </>;
 }
 

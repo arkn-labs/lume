@@ -378,8 +378,9 @@ After the Lume changes the document, each changed block carries the 2px `brand` 
 
 The smaller views follow the same parts:
 
-- **Plano**: the plan's end date in the eyebrow, "Pagar um mês" as the action, KPIs, "Créditos" and the payments table.
-- **Perfil**: a `wide` page with a heading column from `lg`: "Sobre você", "Como os outros veem", "Acesso" and "Seus dados".
+- **Plano**: the plan's end date in the eyebrow, "Pagar um mês" as the action, KPIs, "Uso" (the usage meter and the extra usage to buy, as "+25% do limite" with its price) and the payments table.
+- **Uso** (`usage-meter.tsx`): one bar with `role="meter"`, the window's name ("Uso do mês do plano" or "Uso inicial"), "N% usado" in mono and when it renews. The fill is ink on `muted`, and `brand` from 90%. It never shows amounts, credits or dollars. Perfil and Plano show it; the composer shows no usage.
+- **Perfil**: a `wide` page with a heading column from `lg`: "Sobre você", "Como os outros veem", "Uso", "Acesso" and "Seus dados".
 - **Tutoriais**: videos per module as rows, with the duration in mono.
 - **Personalizar Lume**: the rules, the knowledge and the Word template.
 - **Notificações**: the tabs "Novas" and "Arquivadas", "Arquivar todas", and rows with a title, a two-line summary and a time. Opening or archiving one moves it to Arquivadas. `?notificacoes=1` opens it.

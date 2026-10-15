@@ -107,7 +107,7 @@ export async function describeAgentApproval(context: WorkspaceContext, capabilit
     }
     case 'k5_research_confirm_document_queries':return `Buscar com as questões e consultas exibidas da revisão ${input.expectedRevision}, usando os critérios escolhidos e o acervo local.`;
     case 'k5_research_cancel_document':return 'Cancelar esta recomendação documental, preservando a peça e a extração compartilhada do Cofre.';
-    case 'k5_research_retry_document':return 'Gerar novamente com seus acessos atuais. A tentativa anterior pode ter consumido IA e esta nova tentativa pode consumir créditos.';
+    case 'k5_research_retry_document':return 'Gerar novamente com seus acessos atuais. A tentativa anterior pode ter consumido IA e esta nova tentativa também conta no seu limite de uso.';
     case 'k5_research_request_page': return `Obter a próxima página da pesquisa ${text(input.searchId)}`;
     case 'k5_research_request_material': return `Obter ${input.kind === 'full_text' ? 'o inteiro teor' : 'a ementa'} do julgado ${text(input.judgmentId)}`;
     case 'k5_research_add_reference': return `Vincular o material ${text(input.materialVersionId)} ao caso${quoted((await findVaultCase(context.officeId, text(input.caseId), context.userId))?.name)}${input.bypassEvaluation ? ', dispensando a avaliação de pertinência' : ''}. ${text(input.notes)}`;
