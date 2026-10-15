@@ -13,7 +13,7 @@ export const HOME_HREF = '/app/command-center';
 const label = (slug: string) => appNavigation.find((item) => item.slug === slug)?.label ?? 'Página';
 
 const sections: Record<string, { title: string; icon: PlaceIcon }> = {
-  vault: { title: 'Casos', icon: Layers },
+  vault: { title: 'Cofre', icon: Layers },
   research: { title: label('research'), icon: Scale },
   honorarios: { title: label('honorarios'), icon: Wallet },
   calc: { title: 'Cálculos', icon: Calculator },

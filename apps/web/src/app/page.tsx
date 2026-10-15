@@ -40,7 +40,7 @@ const steps = [
 ];
 
 const modules = [
-  { name: "Casos", Icon: Layers, text: "Cada caso reúne documentos, páginas, tarefas, honorários e as pessoas que trabalham nele. O Lume lê os arquivos inteiros, inclusive PDFs escaneados." },
+  { name: "Cofre", Icon: Layers, text: "Cada caso reúne documentos, páginas, tarefas, honorários e as pessoas que trabalham nele. O Lume lê os arquivos inteiros, inclusive PDFs escaneados." },
   { name: "Pesquisa", Icon: Scale, text: "Pesquise jurisprudência na web com busca rápida ou profunda. Salve a decisão no caso com o link da fonte ou comece uma peça a partir dela." },
   { name: "Escritório", Icon: SquareCheck, text: "Clientes, tarefas, reuniões e os prazos que você cadastra ficam num só calendário, com aviso no celular." },
   { name: "Honorários", Icon: Wallet, text: "Divida o honorário em parcelas e registre cada recebimento, inclusive os parciais. O saldo a receber muda a cada registro." },

@@ -8,7 +8,7 @@ import { openPlace } from './support/shell';
 async function module(screen: Screen, label: string, mobile = false) {
   if (mobile) {
     await screen.getByRole('button', 'Buscar', { exact: true }).tap();
-    await screen.getByRole('option', label === 'Cofre' ? 'Casos' : label, { exact: true }).tap();
+    await screen.getByRole('option', label, { exact: true }).tap();
     return;
   }
   await screen.getByRole('button', 'Casos e módulos').tap();
@@ -97,7 +97,7 @@ test('contrato frontend: o transporte envia o caso visível e uma saída tardia 
     await expect(screen.getByRole('status').filter({ hasText: `Pedido em andamento · ${first.case.name}` })).toBeVisible();
   } finally { release.resolve(); }
   await expect(screen.getByText('Pedido concluído.')).toBeVisible();
-  await expect(browser.locator(`nav[aria-label="Abas do canvas"] a[title="Casos: ${artifact.title}"]`)).toBeVisible();
+  await expect(browser.locator(`nav[aria-label="Abas do canvas"] a[title="Cofre: ${artifact.title}"]`)).toBeVisible();
   await expect(browser).toHaveURL(`/app/vault/cases/${second.case.id}`);
   await input.fill('Agora resuma o segundo caso');
   await screen.getByRole('button', 'Enviar mensagem').tap();
@@ -192,7 +192,7 @@ test('a revogação real de um caso remove a aba, o conteúdo e o contexto sem a
   expect((await guest.request(`/api/canvas/resource?href=${encodeURIComponent(href)}`)).status).toBe(404);
   await openPlace({ screen, browser }, record.name);
   await expect(screen.getByRole('alert').filter({ hasText: 'Não foi possível abrir este recurso' })).toBeVisible();
-  await expect(browser.locator(`nav[aria-label="Abas do canvas"] a[title="Casos: ${record.name}"]`)).toHaveCount(0);
+  await expect(browser.locator(`nav[aria-label="Abas do canvas"] a[title="Cofre: ${record.name}"]`)).toHaveCount(0);
   await expect(screen.getByRole('heading', record.name, { exact: true })).toHaveCount(0);
   await expect(browser.locator('[aria-label="Contexto da próxima mensagem"]')).not.toContainText(record.name);
   await expect(input).toHaveValue('Pedido privado ainda não enviado');

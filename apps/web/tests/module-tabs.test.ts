@@ -36,7 +36,7 @@ test('the modules follow the navigation order and the office flags', () => {
   const ids = (whatsappEnabled: boolean) => moduleTabs({ whatsappEnabled, adsEnabled: false, platformAdmin: false }).map(tab => tab.id);
   assert.deepEqual(ids(false), ['inicio', 'vault', 'research', 'agenda', 'honorarios', 'calc', 'email', 'messages']);
   assert.ok(ids(true).includes('whatsapp'));
-  assert.equal(moduleTabs({ whatsappEnabled: false, adsEnabled: false, platformAdmin: false })[1].title, 'Casos');
+  assert.equal(moduleTabs({ whatsappEnabled: false, adsEnabled: false, platformAdmin: false })[1].title, 'Cofre');
 });
 
 test('a module tab shows its latest place and keeps the few before it mounted', () => {
