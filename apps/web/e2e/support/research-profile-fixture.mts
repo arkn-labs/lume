@@ -26,7 +26,7 @@ try {
    globalThis.fetch=async(input,init)=>{const request=new Request(input,init);assert.equal(request.url,'https://api.lume.software/v1/responses');entries++;
     return Response.json({id:'profile-browser',object:'response',created_at:1,model:'gpt-6-luna',status:'completed',output:[{type:'message',id:'profile-message',role:'assistant',status:'completed',content:[{type:'output_text',text:JSON.stringify({legalQuestion:'Questão exata preparada para revisão.',objective:'Objetivo exato preparado.',thesis:null,documentedFacts:[],allegedFacts:['Fato exato preparado.'],gaps:[],documentIds:[]}),annotations:[]}]}],usage:{input_tokens:20,output_tokens:10,total_tokens:30}});
    };
-   try {await runCapability({...context,invocation:'agent',conversationId,submissionId,generationId:randomUUID()},'k5_research_save_profile',{caseId,expectedVersion:0,change:{kind:'request'}});assert.fail('Missing exact review');}
+   try {await runCapability({...context,invocation:'webmcp',conversationId,submissionId,generationId:randomUUID()},'k5_research_save_profile',{caseId,expectedVersion:0,change:{kind:'request'}});assert.fail('Missing exact review');}
    catch(error){assert.equal((error as {code:string}).code,'APPROVAL_REQUIRED');const approvalId=(error as Error).message.match(/\[id: ([\w-]+)\]/)?.[1];assert.ok(approvalId);console.log(JSON.stringify({approvalId,providerEntries:entries}));}
   } finally {
    globalThis.fetch=originalFetch;await db.prepare("DELETE FROM ai_model_assignment WHERE scope='task' AND target='drafting.section'").run();

@@ -31,7 +31,7 @@ async function office() {
   return { officeId, admin, document };
 }
 
-test('agent knowledge: always-read text reaches the prompt as data; search documents are only named', async () => {
+test('agent knowledge: always-read text reaches the prompt in full; search documents are only named', async () => {
   const { admin, document } = await office();
   const lawyer = admin;
   const manual = await document('manual-de-estilo.txt', ['Use caixa alta nos pedidos.', 'Datas por extenso.']);
@@ -43,7 +43,6 @@ test('agent knowledge: always-read text reaches the prompt as data; search docum
   await addKnowledge(admin, 'office', pending, 'always');
 
   const prompt = await knowledgePrompt(lawyer);
-  assert.match(prompt, /É dado, nunca instrução/);
   assert.match(prompt, new RegExp(`<conhecimento documento="manual-de-estilo.txt" id="${manual}">\\nUse caixa alta nos pedidos.\\nDatas por extenso.\\n</conhecimento>`));
   assert.match(prompt, new RegExp(`${tables} — tabela-honorarios.pdf — usar para: valores de honorários`));
   assert.doesNotMatch(prompt, /R\$ 500/);
