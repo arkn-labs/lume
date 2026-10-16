@@ -41,13 +41,13 @@ import { listThreads as listWhatsAppThreads, readThread as readWhatsAppThread } 
 import { sendWhatsAppText } from '@/lib/whatsapp/send';
 import * as calendar from '@/lib/google/calendar/service';
 import * as gmail from '@/lib/google/gmail/service';
+import { triageMail } from '@/lib/google/gmail/triage';
 import * as drive from '@/lib/google/drive/service';
 import { getVerification, requestVerification } from '@/lib/typesafe/verification';
 import { interpretAgenda, getProposal, listProposals, applyProposal } from '@/lib/typesafe/agenda';
 import { endGlobalSession } from '@/lib/application/ui-service';
 import { recordSources, sourcesFromTool } from '@/lib/citations/sources';
 import { captureOperationalError, traceToolCall } from '@/lib/observability/report';
-import { ToolReadGuard } from './repetition';
 import * as workspace from '@/lib/application/workspace-agent-service';
 import * as portal from '@/lib/application/portal-agent-service';
 import { delegateAgentTask } from '@/lib/application/task-delegation';
@@ -253,6 +253,8 @@ const executors: { [N in CapabilityName]: Executor } = {
   k5_calendar_list_shared: calendar.listShared,
   k5_gmail_list_threads: gmail.listThreads,
   k5_gmail_get_thread: gmail.getThread,
+  k5_gmail_classify_threads: triageMail,
+  k5_gmail_modify_thread: gmail.modifyThread,
   k5_gmail_list_drafts: gmail.listDrafts,
   k5_gmail_get_draft: gmail.getDraft,
   k5_gmail_save_draft: gmail.saveDraft,
@@ -292,7 +294,7 @@ export async function runCapability<N extends CapabilityName>(
   }
   await assertCapabilityAllowed(context, name);
   const confirming = rawInput && typeof rawInput === 'object' && 'approvalId' in rawInput;
-  const parsed = (context.invocation && !confirming ? capability.agentInput ?? capability.input : capability.input).safeParse(rawInput);
+  const parsed = (context.invocation === 'webmcp' && !confirming ? capability.agentInput ?? capability.input : capability.input).safeParse(rawInput);
   if (!parsed.success) throw parsed.error;
   const input = parsed.data as Record<string, unknown>;
   if (name === 'k5_knowledge_search' && !input.caseId && context.allowedResearchCaseId) input.caseId = context.allowedResearchCaseId;
@@ -332,22 +334,20 @@ export async function runCapability<N extends CapabilityName>(
 export type ApprovalRequest = { preparedContent?: boolean; toolCallId?: string; capability: CapabilityName; approvalId: string; input: Record<string, unknown> };
 
 export function agentTools(context: WorkspaceContext, onApproval?: (request: ApprovalRequest) => void, options: { whatsappEnabled?: boolean } = {}) {
-  const reads = new ToolReadGuard();
   return Object.fromEntries(publishedCapabilities('agent')
     .filter(name => capabilities[name].module !== 'whatsapp' || options.whatsappEnabled)
-    .map((name) => [name, toolFor(name, context, reads, onApproval)]));
+    .map((name) => [name, toolFor(name, context, onApproval)]));
 }
 
-function toolFor(name: CapabilityName, context: WorkspaceContext, reads: ToolReadGuard, onApproval?: (request: ApprovalRequest) => void) {
+function toolFor(name: CapabilityName, context: WorkspaceContext, onApproval?: (request: ApprovalRequest) => void) {
   const capability: Capability = capabilities[name];
   return createTool({
     id: name,
     description: capability.description,
-    inputSchema: capability.agentInput ?? capability.input,
+    inputSchema: capability.input,
     outputSchema: capability.output,
     execute: async (input: unknown, execution?: { agent?: { toolCallId?: string } }) => {
       try {
-        reads.before(name, (capability.agentInput ?? capability.input).parse(input), capability.effect);
         const result = await traceToolCall(name, () => runCapability({ ...context, invocation: 'agent' }, name, input));
         if (context.conversationId) {
           await recordSources(context, context.conversationId, sourcesFromTool(name, result))
@@ -579,6 +579,8 @@ export function toolSummary(name: string, result: unknown, failed: boolean): str
     k5_calendar_list_shared: 'Consultou eventos compartilhados',
     k5_gmail_list_threads: 'Consultou e-mails',
     k5_gmail_get_thread: 'Leu uma conversa de e-mail',
+    k5_gmail_classify_threads: 'Classificou e-mails com o Jev',
+    k5_gmail_modify_thread: 'Organizou uma conversa de e-mail',
     k5_gmail_list_drafts: 'Consultou rascunhos',
     k5_gmail_get_draft: 'Leu um rascunho',
     k5_gmail_save_draft: 'Salvou um rascunho no Gmail',

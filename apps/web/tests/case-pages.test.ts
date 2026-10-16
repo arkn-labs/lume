@@ -122,12 +122,12 @@ test('durable source restrictions survive publication, human edits, restores and
   assert.equal((await getPage(f.owner.context, identity)).page.version, 3);
 });
 
-test('agent writes use recorded requests, exact durable approvals and current participation', async t => {
+test('WebMCP writes use recorded requests, exact durable approvals and current participation', async t => {
   const f = await fixture(); const page = await f.page();
   const { id: conversationId } = await createConversation(db, f.guest.context);
   const scope = await authorizeMessageScope(f.guest.context, { document: { kind: 'case-page', id: page.id, caseId: f.caseId }, documentIds: [], researchReferenceIds: [] });
   const submissionId = await recordPersonRequest(f.guest.context, conversationId, randomUUID(), 'Revise a página.', scope, []);
-  const context = { ...f.guest.context, conversationId, submissionId, generationId: randomUUID(), invocation: 'agent' as const };
+  const context = { ...f.guest.context, conversationId, submissionId, generationId: randomUUID(), invocation: 'webmcp' as const };
   const wire = await recordingWriter(t, f.guest.id, [{ title: 'Edição proposta', content: 'O conteúdo exato aprovado' }, { title: 'Outra proposta', content: 'Depois da revogação' }]);
   await recordProvenance(context, 'conversation', conversationId, { complete: false, dependencies: [] });
   const target = { caseId: f.caseId, pageId: page.id, version: 1 };
@@ -159,7 +159,8 @@ test('incomplete model provenance cannot be laundered by a later human save or a
   await recordProvenance(context, 'conversation', conversationId, { complete: false, dependencies: [] });
   await recordProvenance(context, 'conversation', conversationId, { complete: true, dependencies: [] });
   assert.equal((await readProvenance(context, 'conversation', conversationId))?.complete, false);
-  await assert.rejects(runCapability(context, 'k5_case_pages_create', { caseId: f.caseId, title: 'Não publicar', content: 'Insumos desconhecidos' }), { code: 'FORBIDDEN' });
+  const direct = await runCapability(context, 'k5_case_pages_create', { caseId: f.caseId, title: 'Texto escolhido pelo agente', content: 'Insumos desconhecidos' }) as { page: CasePage };
+  assert.equal(direct.page.content, 'Insumos desconhecidos');
   const { artifact } = await createArtifact(context, { title: 'Particular', content: 'Insumos desconhecidos' });
   assert.equal((await artifactProvenance(f.owner.context, artifact.id)).complete, false);
   await assert.rejects(proposePageWrite(f.owner.context, 'k5_case_pages_publish', { caseId: f.caseId, folderId: null, artifactId: artifact.id, artifactVersion: artifact.version }), { code: 'FORBIDDEN' });

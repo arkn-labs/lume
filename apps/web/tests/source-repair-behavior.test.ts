@@ -177,18 +177,18 @@ test('actual artifact list and historical version exposures persist restrictions
   for (const id of [derivative.id, historyDerivative.id]) await assert.rejects(assertPolicyAccess(f.userId, await artifactPolicy(f.context, id)), { code: 'NOT_FOUND' });
 });
 
-test('consumed private edit replays exact A2 through actual approval execution after unrelated A3 revocation', async () => {
+test('WebMCP: consumed private edit replays exact A2 through actual approval execution after unrelated A3 revocation', async () => {
   const f = await fixture();
   const original = await createPrivateDocument(f.context, { title: 'Documento', content: 'A1 original' });
   const input = { artifactId: original.id, version: 1, edits: [{ find: 'A1', replace: 'A2' }] };
-  const context = { ...f.context, invocation: 'agent' as const, conversationId: f.conversationId, contentSources: [] };
+  const context = { ...f.context, invocation: 'webmcp' as const, conversationId: f.conversationId, contentSources: [] };
   await assert.rejects(runCapability(context, 'k5_artifacts_edit', input), { code: 'APPROVAL_REQUIRED' });
   const approval = await db.prepare("SELECT id FROM capability_approval WHERE user_id=? AND capability_name='k5_artifacts_edit'").get<{ id: string }>(f.userId);
   assert.equal((await decideAgentApproval(f.context, approval!.id, 'confirm')).state, 'confirmed');
   const before = (await getApprovalProposal(f.context, approval!.id)).content_result;
   const source = (await createPage(f.context, { caseId: f.caseId, title: 'S', content: 'Restricted S' })).page;
   const policy = (await observePage(f.userId, source.id, f.caseId)).policy;
-  await updatePrivateDocument({ ...f.context, invocation: 'agent', conversationId: f.conversationId, contentSources: [policy] }, { id: original.id, version: 2, title: 'A3', content: 'A3 uses S' });
+  await updatePrivateDocument({ ...f.context, invocation: 'webmcp', conversationId: f.conversationId, contentSources: [policy] }, { id: original.id, version: 2, title: 'A3', content: 'A3 uses S' });
   await db.prepare('UPDATE vault_case SET deleted_at=CURRENT_TIMESTAMP WHERE id=?').run(f.caseId);
   assert.equal((await decideAgentApproval(f.context, approval!.id, 'confirm')).state, 'confirmed');
   assert.deepEqual((await getApprovalProposal(f.context, approval!.id)).content_result, before);

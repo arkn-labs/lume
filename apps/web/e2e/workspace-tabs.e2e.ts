@@ -153,10 +153,10 @@ test('as abas dos módulos trocam o canvas sem carregamento nem remontagem e o L
   await app.open('/app/vault/cases/' + record.id);
   await expect(screen.getByRole('heading', record.name, { exact: true })).toBeVisible();
   const tabs = screen.getByRole('navigation', 'Abas do canvas');
-  for (const name of ['Início', 'Cofre', 'Pesquisa', 'Escritório', 'Honorários']) await expect(tabs.getByRole('link', name, { exact: true })).toBeVisible();
+  for (const name of ['Início', 'Cofre', 'Pesquisa BETA', 'Escritório', 'Honorários BETA']) await expect(tabs.getByRole('link', name, { exact: true })).toBeVisible();
   await expect(tabs.getByRole('link', 'Cofre', { exact: true })).toHaveAttribute('title', 'Cofre: ' + record.name);
-  await tabs.getByRole('link', 'Honorários', { exact: true }).tap();
-  await expect(screen.getByRole('heading', 'Honorários', { level: 1 })).toBeVisible({ timeout: 30_000 });
+  await tabs.getByRole('link', 'Honorários BETA', { exact: true }).tap();
+  await expect(screen.getByRole('heading', 'Honorários BETA', { level: 1 })).toBeVisible({ timeout: 30_000 });
   await browser.evaluate(() => {
     Reflect.set(window, 'caseCanvas', document.querySelector('[data-canvas-view^="/app/vault/cases/"]'));
     Reflect.set(window, 'openingShown', false);
@@ -166,7 +166,7 @@ test('as abas dos módulos trocam o canvas sem carregamento nem remontagem e o L
   await tabs.getByRole('link', 'Cofre', { exact: true }).tap();
   await expect(browser).toHaveURL('/app/vault/cases/' + record.id);
   await expect(screen.getByRole('heading', record.name, { exact: true })).toBeVisible();
-  await tabs.getByRole('link', 'Honorários', { exact: true }).tap();
+  await tabs.getByRole('link', 'Honorários BETA', { exact: true }).tap();
   await expect(browser).toHaveURL('/app/honorarios');
   await tabs.getByRole('link', 'Cofre', { exact: true }).tap();
   await expect(screen.getByRole('heading', record.name, { exact: true })).toBeVisible();

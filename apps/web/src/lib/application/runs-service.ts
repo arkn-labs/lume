@@ -110,7 +110,7 @@ export function startChronology(context: WorkspaceContext, input: CapabilityInpu
 }
 
 export function startDraft(context: WorkspaceContext, input: CapabilityInput<'k5_documents_start_draft'>) {
-  if (context.invocation && input.researchReferenceIds?.length)
+  if (context.invocation === 'webmcp' && input.researchReferenceIds?.length)
     throw new CapabilityError('APPROVAL_REQUIRED', 'Selecione as referências e as citações na interface de minutas.');
   return startRun(context, { kind: 'draft', documentIds: input.documentIds, instructions: input.instructions,
     templateId: input.templateId, caseId: input.caseId, researchReferenceIds: input.researchReferenceIds });

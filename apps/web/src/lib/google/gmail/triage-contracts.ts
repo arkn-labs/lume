@@ -10,7 +10,5 @@ export const emailTriageItem = z.object({
   analyzedAt: z.string(),
 });
 export type EmailTriageItem = z.infer<typeof emailTriageItem>;
-export type EmailTriageResult = {
-  status: 'evaluated' | 'partial' | 'disabled' | 'unavailable' | 'budget_exceeded';
-  items: EmailTriageItem[];
-};
+export const emailTriageResult = z.object({ status: z.enum(['evaluated', 'partial', 'disabled', 'unavailable', 'budget_exceeded']), items: z.array(emailTriageItem) });
+export type EmailTriageResult = z.infer<typeof emailTriageResult>;

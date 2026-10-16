@@ -9,7 +9,7 @@ async function fixture(mode:string,email:string,caseId:string,conversationId:str
  const output=await new Promise<string>((resolve,reject)=>{const child=spawn(process.execPath,['--import','tsx','e2e/support/research-profile-fixture.mts',mode,email,caseId,conversationId],{windowsHide:true,env:process.env});let stdout='',stderr='';child.stdout.on('data',chunk=>{stdout+=chunk;});child.stderr.on('data',chunk=>{stderr+=chunk;});child.on('error',reject);child.on('exit',code=>code===0?resolve(stdout):reject(Error(stderr)));});
  return JSON.parse(output.trim()) as {approvalId:string;providerEntries:number;judgmentId:string;referenceId:string};
 }
-test('perfil e anotação restritos preservam bytes; conteúdo preparado tem uma revisão exata',async({app,screen,browser,sql})=>{
+test('perfil e anotação restritos preservam bytes; proposta WebMCP tem uma revisão exata',async({app,screen,browser,sql})=>{
  const account=uniqueAccount('Perfil admitido'),api=await new ApiSession(app.baseUrl!).signIn(account);
  const {case:record}=await api.json<{case:{id:string}}>('/api/vault/cases',{json:{name:'Perfil e notas restritos'}});
  const {conversation}=await api.json<{conversation:{id:string}}>('/api/conversations',{json:{}});

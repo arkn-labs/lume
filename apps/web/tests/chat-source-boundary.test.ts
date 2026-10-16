@@ -5,13 +5,11 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { registerHooks } from 'node:module';
 import { authStore, withPostgres } from '../src/lib/database';
 import { requestHeaders } from './support/request-headers';
-import { createConversation, conversation } from '../src/lib/ai-store';
+import { conversation, createConversation } from '../src/lib/ai-store';
 import { createAiConnection } from '../src/lib/ai-connections-core';
 import { updateModelAssignment } from '../src/lib/ai-assignments-core';
 import { saveInstruction } from '../src/lib/agent-instructions';
 import { memoryResource } from '../src/lib/agent-memory';
-import { approvalPreview } from '../src/lib/case-pages/service';
-import { decideAgentApproval } from '../src/lib/application/agent-approvals';
 import { PDFDocument } from 'pdf-lib';
 import { createUploadRef } from '../src/lib/application/uploads-service';
 import { createVaultDocument } from '../src/lib/vault';
@@ -39,7 +37,7 @@ function streamed(step: number, call?: { name: string; input: unknown }) {
   return new Response(events.map(event => `data: ${JSON.stringify(event)}\n\n`).join('') + 'data: [DONE]\n\n', { headers: { 'content-type': 'text/event-stream' } });
 }
 
-test('authenticated HTTP chat keeps personalization privately and creates an exact bounded proposal through the real tool and provider runtime', async t => {
+test('authenticated HTTP chat considers personalization and executes the content chosen by the model', async t => {
   const pool = await authStore();
   (globalThis as typeof globalThis & { k5Postgres?: { database: typeof db; store: typeof pool } }).k5Postgres = { database: db, store: pool };
   const { auth } = await import('../src/lib/auth');
@@ -89,27 +87,15 @@ test('authenticated HTTP chat keeps personalization privately and creates an exa
   }))));
   assert.equal(response.status, 200);
   const stream = await response.text();
-  assert.match(stream, /data-approval/);
+  assert.doesNotMatch(stream, /data-approval/);
   const privateRequest = JSON.stringify(wire.find(item => item.body.stream)?.body);
   assert.match(privateRequest, /PRIVATE_TRANSCRIPT_SENTINEL/);
   assert.match(privateRequest, /PRIVATE_MEMORY_SENTINEL/);
   assert.match(privateRequest, /PRIVATE_SETTING_SENTINEL/);
   assert.doesNotMatch(privateRequest, /PRIVATE_PREVIEW_SENTINEL/);
-  const writer = wire.filter(item => !item.body.stream);
-  assert.equal(writer.length, 1);
-  assert.match(JSON.stringify(writer[0].body), /PERSON_HTTP_SENTINEL/);
-  assert.match(JSON.stringify(writer[0].body), /ELIGIBLE_STYLE_SENTINEL/);
-  assert.doesNotMatch(JSON.stringify(writer[0].body), /PRIVATE_|previous_response_id|item_reference/);
-  assert.deepEqual(writer[0].body.tools ?? [], []);
-  assert.equal(writer[0].body.store, false);
-  assert.match(writer[0].session!, /^lume-task-/);
-  const stored = await conversation(db, owner, id);
-  const part = stored!.messages.at(-1)!.parts.find(p => p.type === 'data-approval')!;
-  const approvalId = (part as { data: { approvalId: string } }).data.approvalId;
-  assert.equal((await approvalPreview(owner, approvalId)).content, 'EXACT_HTTP_PROPOSAL');
-  assert.equal((await decideAgentApproval(owner, approvalId, 'confirm')).state, 'confirmed');
+  assert.equal(wire.filter(item => !item.body.stream).length, 0, 'there is no second writer overriding the model');
   const page = await db.prepare('SELECT content FROM case_page WHERE case_id=?').get<{ content: string }>(caseId);
-  assert.equal(page!.content, 'EXACT_HTTP_PROPOSAL');
+  assert.equal(page!.content, 'PRIVATE_PLAN_SENTINEL');
   const { DELETE } = await import('../src/app/api/conversations/[id]/route');
   const removed = await withPostgres(pool, () => requestHeaders.run(headers, () => DELETE(new Request(`${origin}/api/conversations/${id}`, { method: 'DELETE', headers }), { params: Promise.resolve({ id }) })));
   assert.equal(removed.status, 204);

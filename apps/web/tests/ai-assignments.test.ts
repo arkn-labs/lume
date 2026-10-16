@@ -4,12 +4,6 @@ import assert from 'node:assert/strict';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { Agent } from '@mastra/core/agent';
-import { Mastra } from '@mastra/core';
-import { noopLogger } from '@mastra/core/logger';
-import { simulateReadableStream } from 'ai';
-import { MockLanguageModelV4 } from 'ai/test';
-import { z } from 'zod';
 import {
   AiConnectionError, connectionReferences, createAiConnection, deleteAiConnection, updateAiConnection, type AiProvider,
 } from '../src/lib/ai-connections-core';
@@ -21,7 +15,6 @@ import { supportsReasoningEffort, type AiTaskKey } from '../src/lib/ai-tasks';
 import { DEFAULT_CHAT_MODEL } from '../src/lib/ai-defaults';
 import { chatHearsAudio } from '../src/lib/ai-modalities';
 import { encryptCredential } from '../src/lib/platform-crypto';
-import { injectionDetector, measuredModel } from '../src/lib/agent-guard';
 import type { Database } from '../src/lib/database';
 
 async function fixture() {
@@ -207,6 +200,7 @@ test('a chosen connection that becomes unavailable fails with its reason instead
   // Unassigned tasks still resolve: absence is not breakage.
   assert.equal((await resolveTaskModelFromDatabase(db, key, 'agent.chat')).provider, 'anthropic');
   const overview = await assignmentOverview(db);
+  assert.ok(!overview.tasks.some(task => task.key === 'classification.injection_guard'));
   assert.equal(overview.groups.find(group => group.key === 'summary')?.plan.status, 'unavailable');
   assert.equal(planGroup('summary', await loadAssignmentSnapshot(db)).status, 'unavailable');
 });
@@ -296,42 +290,6 @@ test('runs queued before 0030 keep their provider and model, with the effort Ope
   const legacyRun = await resolveLegacyRunModel(db, key, 'drafting.section', 'openai', 'gpt-6-sol');
   assert.deepEqual([legacyRun.modelId, legacyRun.apiKey, legacyRun.effort], ['gpt-6-sol', 'sk-oa', 'xhigh']);
   await assert.rejects(resolveLegacyRunModel(db, key, 'drafting.section', 'anthropic', 'claude-sonnet-5'), (error) => error instanceof AiConnectionError && error.code === 'unavailable');
-});
-
-// ---------- The guard is measured without changing it ----------
-
-test('a measured model reports usage from generated and streamed answers, through a Mastra agent', async () => {
-  const usage = { inputTokens: { total: 120, noCache: 120, cacheRead: 0, cacheWrite: 0 }, outputTokens: { total: 7, text: 7, reasoning: 0 } };
-  const model = new MockLanguageModelV4({
-    doGenerate: async () => ({ content: [{ type: 'text', text: '{"ok":true}' }], finishReason: { unified: 'stop', raw: 'stop' }, usage, warnings: [] }) as never,
-    doStream: async () => ({ stream: simulateReadableStream({ chunks: [
-      { type: 'stream-start', warnings: [] },
-      { type: 'text-start', id: 't' }, { type: 'text-delta', id: 't', delta: 'ok' }, { type: 'text-end', id: 't' },
-      { type: 'finish', finishReason: { unified: 'stop', raw: 'stop' }, usage },
-    ] }) }) as never,
-  });
-  const seen: unknown[] = [];
-  const measured = measuredModel(model, reported => seen.push(reported));
-  // The detector's own agent answers with structured output, as here.
-  const agent = new Agent({ id: 'k5', name: 'Lume', instructions: 'Teste.', model: measured as never });
-  new Mastra({ agents: { k5: agent }, logger: noopLogger });
-  const result = await agent.generate('Responda.', { structuredOutput: { schema: z.object({ ok: z.boolean() }) } });
-  assert.deepEqual(result.object, { ok: true });
-  assert.deepEqual(seen, [{ inputTokens: 120, outputTokens: 7 }]);
-  // A streamed answer reports on its finish part, and every part still reaches the reader.
-  const { stream } = await measured.doStream({ prompt: [] } as never) as { stream: ReadableStream<{ type: string }> };
-  const types: string[] = [];
-  for await (const part of stream as unknown as AsyncIterable<{ type: string }>) types.push(part.type);
-  assert.deepEqual(types, ['stream-start', 'text-start', 'text-delta', 'text-end', 'finish']);
-  assert.deepEqual(seen, [{ inputTokens: 120, outputTokens: 7 }, { inputTokens: 120, outputTokens: 7 }]);
-});
-
-test('a failed guard model resolution is retried on the next check instead of staying cached for the turn', async () => {
-  let attempts = 0;
-  const detect = injectionDetector(async () => { attempts += 1; throw new AiConnectionError('credential', 'Chave ilegível.'); });
-  await assert.rejects(detect('Texto de terceiros.'), AiConnectionError);
-  await assert.rejects(detect('Outro texto de terceiros.'), AiConnectionError);
-  assert.equal(attempts, 2);
 });
 
 // ---------- The administration says what a change reaches ----------

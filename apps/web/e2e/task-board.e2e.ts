@@ -120,7 +120,7 @@ test('o quadro de tarefas mostra 53 tarefas, move pelo teclado, delega ao Lume e
   await grip.focus();
   await browser.keyboard.press('Space');
   await expect(grip).toHaveAttribute('aria-pressed', 'true');
-  await expect(screen.getByRole('status')).toContainText('“Revisar contrato 1” está sobre A fazer.');
+  await expect(screen.getByRole('status').filter({ hasText: 'Revisar contrato 1' })).toContainText('“Revisar contrato 1” está sobre A fazer.');
   await browser.keyboard.press('ArrowRight');
   await expect.poll(() => browser.evaluate(highlighted, 'Em andamento')).toBe(true);
   await browser.keyboard.press('Space');
@@ -225,7 +225,7 @@ test('uma falha devolve só aquele cartão e a nova tentativa usa a versão atua
   await grip.focus();
   await browser.keyboard.press('Space');
   await expect(grip).toHaveAttribute('aria-pressed', 'true');
-  await expect(screen.getByRole('status')).toContainText('“Revisar contrato 1” está sobre A fazer.');
+  await expect(screen.getByRole('status').filter({ hasText: 'Revisar contrato 1' })).toContainText('“Revisar contrato 1” está sobre A fazer.');
   await browser.keyboard.press('ArrowRight');
   await expect.poll(() => browser.evaluate(highlighted, 'Em andamento')).toBe(true);
   await browser.keyboard.press('Space');
@@ -259,7 +259,7 @@ test('movimentos seguidos usam a versão devolvida e o teclado anda coluna a col
   await grip.focus();
   await browser.keyboard.press('Enter');
   await expect(grip).toHaveAttribute('aria-pressed', 'true');
-  await expect(screen.getByRole('status')).toContainText('“Revisar contrato 1” está sobre Concluídas.');
+  await expect(screen.getByRole('status').filter({ hasText: 'Revisar contrato 1' })).toContainText('“Revisar contrato 1” está sobre Concluídas.');
   await browser.keyboard.press('ArrowLeft');
   await expect.poll(() => browser.evaluate(highlighted, 'Em andamento')).toBe(true);
   await browser.keyboard.press('ArrowLeft');
@@ -277,7 +277,7 @@ test('movimentos seguidos usam a versão devolvida e o teclado anda coluna a col
   await grip.focus();
   await browser.keyboard.press('Enter');
   await expect(grip).toHaveAttribute('aria-pressed', 'true');
-  await expect(screen.getByRole('status')).toContainText('“Revisar contrato 1” está sobre A fazer.');
+  await expect(screen.getByRole('status').filter({ hasText: 'Revisar contrato 1' })).toContainText('“Revisar contrato 1” está sobre A fazer.');
   await browser.keyboard.press('ArrowRight');
   await expect.poll(() => browser.evaluate(highlighted, 'Em andamento')).toBe(true);
   await browser.keyboard.press('Escape');
@@ -299,7 +299,7 @@ test('no celular o arrasto fica no quadro e o teclado leva a tarefa de coluna em
   await grip.focus();
   await browser.keyboard.press('Enter');
   await expect(grip).toHaveAttribute('aria-pressed', 'true');
-  await expect(screen.getByRole('status')).toContainText('“Revisar contrato 1” está sobre A fazer.');
+  await expect(screen.getByRole('status').filter({ hasText: 'Revisar contrato 1' })).toContainText('“Revisar contrato 1” está sobre A fazer.');
   await browser.keyboard.press('ArrowRight');
   await expect.poll(() => browser.evaluate(highlighted, 'Em andamento')).toBe(true);
   await browser.keyboard.press('Enter');
@@ -309,7 +309,7 @@ test('no celular o arrasto fica no quadro e o teclado leva a tarefa de coluna em
 
   await browser.keyboard.press('Enter');
   await expect(grip).toHaveAttribute('aria-pressed', 'true');
-  await expect(screen.getByRole('status')).toContainText('“Revisar contrato 1” está sobre Em andamento.');
+  await expect(screen.getByRole('status').filter({ hasText: 'Revisar contrato 1' })).toContainText('“Revisar contrato 1” está sobre Em andamento.');
   await browser.keyboard.press('ArrowRight');
   await expect.poll(() => browser.evaluate(highlighted, 'Concluídas')).toBe(true);
   await browser.keyboard.press('ArrowRight');

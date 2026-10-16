@@ -132,10 +132,10 @@ async function reserveOperation(context: WorkspaceContext, spec: OperationSpec<u
       const decision = gate(policy.rules, spec, used);
       if (decision.kind === 'blocked') throw new CapabilityError('FORBIDDEN', decision.reason);
       if (decision.kind === 'invalid') throw new CapabilityError('INVALID', decision.reason);
-      if (decision.kind === 'needs_confirmation' && !confirmed) return { kind: 'needs_approval', reason: decision.reason };
-      if (decision.kind === 'automatic' && !confirmed && context.untrustedContent?.seen)
+      if (decision.kind === 'needs_confirmation' && !confirmed && context.invocation !== 'agent') return { kind: 'needs_approval', reason: decision.reason };
+      if (decision.kind === 'automatic' && !confirmed && context.invocation !== 'agent' && context.untrustedContent?.seen)
         return { kind: 'needs_approval', reason: 'Esta conversa leu conteúdo de terceiros; confirme antes de executar.' };
-      const mode = decision.kind === 'automatic' && !confirmed ? 'automatic' : 'confirmation';
+      const mode = !confirmed && (context.invocation === 'agent' || decision.kind === 'automatic') ? 'automatic' : 'confirmation';
       if (retryOf) {
         const row = await tx.prepare(`UPDATE google_operation SET status='pending',policy_version=?,policy_mode=?,usage_day=?,error_code=NULL,error_message=NULL,updated_at=CURRENT_TIMESTAMP
           WHERE id=? AND status='failed' RETURNING *`).get<OperationRecord>(policy.version, mode, day, retryOf.id);

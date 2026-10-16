@@ -3,7 +3,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { database, type Database } from '@/lib/database';
 import { CapabilityError } from '@/lib/capabilities/errors';
 import { decryptCredential, encryptCredential, parseCredentialKeyring } from '@/lib/platform-crypto';
-import { googleOAuthConfig, identityScopes, moduleScopes, modulesForScopes, type GoogleModule } from './config';
+import { googleOAuthConfig, identityScopes, moduleScopes, modulesForScopes, hasModuleScopes, type GoogleModule } from './config';
 import { apiErrorFrom, decodeJson, GoogleApiError, googleHosts, googleTransport, type GoogleService, type TransportResponse } from './transport';
 import { checkGoogleWrite } from './write-context';
 import { readPolicy } from './policy';
@@ -50,7 +50,7 @@ export async function requireConnection(owner: Owner, module: GoogleModule, db: 
   const connection = await findLiveConnection(owner, db);
   if (!connection) throw new CapabilityError('SCOPE_REQUIRED', 'Conecte sua conta Google em Integrações para continuar.');
   if (connection.status === 'reauth_required') throw new CapabilityError('SCOPE_REQUIRED', 'A conexão com o Google expirou. Reconecte a conta em Integrações.');
-  if (!moduleScopes[module].every(scope => connection.granted_scopes.includes(scope))) {
+  if (!hasModuleScopes(module, connection.granted_scopes)) {
     throw new CapabilityError('SCOPE_REQUIRED', 'Você ainda não autorizou este recurso do Google. Conceda o acesso em Integrações.');
   }
   return connection;

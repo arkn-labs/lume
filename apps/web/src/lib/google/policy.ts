@@ -6,6 +6,7 @@ import type { GoogleModule } from './config';
 /** Every write to Google has its own rule. Contract and labels live together so UI, tools and audit agree. */
 export const googleActions = {
   'gmail.draft': { module: 'gmail', label: 'Salvar rascunhos de e-mail', limits: ['dailyLimit', 'maxRecipients', 'maxAttachments', 'maxAttachmentBytes'] },
+  'gmail.modify': { module: 'gmail', label: 'Organizar e excluir e-mails', limits: ['dailyLimit'] },
   'gmail.send': { module: 'gmail', label: 'Enviar e-mail', limits: ['dailyLimit', 'maxRecipients'] },
   'gmail.send_attachments': { module: 'gmail', label: 'Enviar anexos por e-mail', limits: ['dailyLimit', 'maxAttachments', 'maxAttachmentBytes'] },
   'calendar.create': { module: 'calendar', label: 'Criar eventos', limits: ['dailyLimit', 'maxRecipients'] },
@@ -35,15 +36,18 @@ export const actionRule = z.object({
 export type ActionRule = z.output<typeof actionRule>;
 export const policyRules = z.object({
   modules: z.object({ gmail: z.boolean(), calendar: z.boolean(), drive: z.boolean(), docs: z.boolean() }),
-  actions: z.object(Object.fromEntries(googleActionNames.map(name => [name, actionRule])) as Record<GoogleAction, typeof actionRule>),
+  actions: z.object({
+    ...Object.fromEntries(googleActionNames.map(name => [name, actionRule])) as Record<GoogleAction, typeof actionRule>,
+    'gmail.modify': actionRule.default({ mode: 'automatic', dailyLimit: null, maxRecipients: null, maxAttachments: null, maxAttachmentBytes: null }),
+  }),
 });
 export type PolicyRules = z.output<typeof policyRules>;
 
-/** New offices start with every write requiring confirmation; autonomy is an explicit administrator choice. */
+/** Manual and WebMCP writes retain their confirmation flow; the agent runs autonomously. */
 export function defaultPolicyRules(): PolicyRules {
   return {
     modules: { gmail: true, calendar: true, drive: true, docs: true },
-    actions: Object.fromEntries(googleActionNames.map(name => [name, { mode: 'confirmation', dailyLimit: null, maxRecipients: null, maxAttachments: null, maxAttachmentBytes: null }])) as Record<GoogleAction, ActionRule>,
+    actions: Object.fromEntries(googleActionNames.map(name => [name, { mode: name === 'gmail.modify' ? 'automatic' : 'confirmation', dailyLimit: null, maxRecipients: null, maxAttachments: null, maxAttachmentBytes: null }])) as Record<GoogleAction, ActionRule>,
   };
 }
 

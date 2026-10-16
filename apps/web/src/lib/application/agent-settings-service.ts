@@ -26,7 +26,7 @@ export async function changeAgentSettings(context: WorkspaceContext, input: Capa
   const outcome = await documentTransaction(context, async tx => {
     await assertCapabilityAllowed(context, 'k5_agent_settings_change', tx);
     let approval: ApprovalRow & { content_policy: unknown } | undefined;
-    if (context.invocation) {
+    if (context.invocation === 'webmcp' || approvalId) {
       if (!approvalId) {
         const policy = await privateGenerationPolicy(context, tx);
         await assertPolicyAccess(context.userId, policy, tx);

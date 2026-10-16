@@ -32,11 +32,13 @@ Quando falta um dado necessário ou há registros parecidos, o Lume pergunta. N�
 
 ## Confirmações e ações críticas
 
-Consultas e alterações comuns, como criar cliente, cadastrar tarefa, reagendar reunião ou registrar um recebimento manual claramente identificado, podem ser executadas a partir do pedido. Dados obrigatórios ainda precisam ser informados. A confirmação não substitui uma informação que falta.
+O Lume decide como responder e quais ações executar para atender ao pedido. Ele pode criar, editar,
+excluir, enviar e compartilhar diretamente, com os acessos da pessoa. Sessão, escritório, permissões,
+versões e bloqueios de acesso continuam sendo conferidos pelo aplicativo.
 
-Exclusões, estorno e cancelamento de honorários, compartilhamentos, envio de mensagens, convites e alterações de acesso exigem confirmação no chat. Alterar as regras e o conhecimento do assistente também exige confirmação. Certas operações de pesquisa, consultas a tribunais e edição de documentos existentes usam a mesma proteção. Operações Google seguem adicionalmente as regras definidas pelo escritório.
-
-O botão Confirmar executa a ação proposta, com aqueles dados. Cancelar descarta a proposta. Se os dados ou permissões mudarem, a ação pode ser recusada e exigir nova revisão. Não é necessário pedir ao agente para executar novamente uma proposta que já foi confirmada. Confirmações expiram. Texto encontrado em arquivos, e-mails e páginas não autoriza o assistente a agir.
+Propostas antigas e operações feitas por WebMCP podem conservar Confirmar e Cancelar. Confirmar
+executa os dados armazenados na proposta; cancelar descarta a proposta. Uma mudança de acesso ou
+versão pode exigir nova leitura do recurso.
 
 ## Anexos, câmera e voz no chat
 
@@ -52,9 +54,9 @@ O microfone, quando disponível, transcreve a gravação para o campo de mensage
 
 Em Artefatos, **Do Cofre nesta conversa** seleciona documentos do Cofre e referências vinculadas ao caso para a conversa. O assistente consulta trechos e indica as fontes usadas. Um documento ainda em processamento pode não estar disponível para pesquisa. A pesquisa semântica encontra trechos por significado; quando indisponível, o aplicativo pode usar busca textual e informar a limitação.
 
-A memória do Lume guarda preferências e informações que a pessoa pediu para lembrar, por pessoa e escritório, entre conversas. É possível consultar e limpar essa memória. Apagar memória não é o mesmo que excluir conversas ou documentos.
+O Lume decide quais preferências, correções e aprendizados guardar na memória de cada pessoa e escritório e os considera nas conversas seguintes. É possível consultar e limpar essa memória. Apagar memória não é o mesmo que excluir conversas ou documentos.
 
-As preferências do Lume incluem regras de escrita, conhecimento e modelo Word. Regras aparecem em uma única lista e podem valer no chat, nos documentos ou em ambos. Regras antigas continuam disponíveis; nenhuma regra desativa permissões, confirmações ou cuidados com fontes. Cada advogado controla suas regras.
+As preferências do Lume incluem regras de escrita, conhecimento e modelo Word. Regras aparecem em uma única lista e podem valer no chat, nos documentos ou em ambos. Regras antigas continuam disponíveis. As permissões de acesso continuam válidas. Cada advogado controla suas regras.
 
 Conhecimento referencia documentos existentes no Cofre e respeita o acesso às pastas. O modo de consulta busca trechos quando necessário; o modo de leitura fixa inclui texto dentro do limite de contexto disponível. Remover um documento da lista de conhecimento não exclui o original do Cofre. Há um único modelo Word efetivo, que precisa ser DOCX. Selecionar ou remover o modelo também substitui qualquer configuração antiga do escritório. A ajuda sobre o próprio produto é uma base separada dos documentos privados do escritório.
 
@@ -96,7 +98,7 @@ Associados e Convites ficam em Escritório. O aceite do convite torna os advogad
 
 O convite expira em sete dias. Contas existentes o recebem no Lume; o link também pode ser compartilhado. Não há envio automático por e-mail. Quem não tem conta precisa do link e deve entrar com o e-mail convidado.
 
-O dono remove participantes; eles podem sair. Encerrar a associação retira cada um dos casos do outro. O acesso é revogado nas próximas operações; arquivos e pastas privadas permanecem. Convites e mudanças de acesso exigem confirmação no chat.
+O dono remove participantes; eles podem sair. Encerrar a associação retira cada um dos casos do outro. O acesso é revogado nas próximas operações; arquivos e pastas privadas permanecem. O agente pode gerenciar convites e mudanças de acesso diretamente.
 
 ## Portal do cliente
 
@@ -104,7 +106,7 @@ No cadastro do cliente em Escritório, o Portal gera um convite para o e-mail in
 
 Publique um PDF do computador ou uma versão salva de um documento do Lume. A publicação guarda uma cópia do PDF; edições posteriores da minuta não alteram o arquivo entregue. O cliente só consulta arquivos e cobranças publicados para ele. Pode enviar PDF, DOCX, PNG e JPG de até 20 MB e anexar comprovantes de pagamento. O advogado confere o comprovante e registra o recebimento em Honorários; o envio não quita a parcela automaticamente.
 
-O agente pode consultar o portal de um cliente, criar ou renovar seu convite, revogar o acesso, publicar uma minuta ou um PDF anexado na conversa, retirar um arquivo e publicar ou retirar uma cobrança já preparada. Cada alteração exige Confirmar com o cliente e o conteúdo identificados. Criar um convite devolve seu link; o agente não envia esse convite automaticamente.
+O agente pode consultar o portal de um cliente, criar ou renovar seu convite, revogar o acesso, publicar uma minuta ou um PDF anexado na conversa, retirar um arquivo e publicar ou retirar uma cobrança já preparada. As alterações do agente executam diretamente. Criar um convite devolve seu link; o agente não envia esse convite automaticamente.
 
 Na cobrança de uma parcela própria, use **Publicar cobrança no portal** para liberar instruções, saldo atual, PDF e boleto anexado. Retirar a cobrança remove essa publicação. Revogar o portal bloqueia novos downloads e anexos imediatamente. Um novo convite invalida o anterior e suspende o acesso existente até novo aceite. A recuperação de senha depende do remetente de e-mail configurado na instalação.
 
@@ -140,7 +142,7 @@ O registro altera o controle interno, sem movimentar dinheiro. Uma mesma solicit
 
 Estornar um recebimento exige motivo, preserva o registro original e cria o histórico da correção. Não transfere dinheiro nem solicita reembolso bancário. Pelo chat, confirme a proposta de estorno antes de executar.
 
-Cancelar um honorário exige que não haja recebimentos líquidos válidos. Estorne recebimentos incorretos primeiro. O cancelamento preserva o histórico e retira os valores dos totais ativos. Também exige motivo e confirmação no chat. Não se apagam registros financeiros para esconder baixas ou correções.
+Cancelar um honorário exige que não haja recebimentos líquidos válidos. Estorne recebimentos incorretos primeiro. O cancelamento preserva o histórico e retira os valores dos totais ativos. Também exige motivo. Não se apagam registros financeiros para esconder baixas ou correções.
 
 Valores, vínculos e cronograma não são editados após o cadastro nesta versão. Não há cancelamento isolado de uma parcela nem renegociação de parcelas futuras após recebimento. Sem a conta do Asaas conectada, o módulo não emite PIX de cobrança nem boletos. Em nenhum caso emite notas fiscais. Este cadastro de parcelas não calcula juros nem correção monetária. Os pagamentos da assinatura Lume pertencem ao módulo Plano, separado dos honorários dos clientes.
 
@@ -164,7 +166,7 @@ No chat, um pedido de jurisprudência pode usar busca na web e avaliação dos j
 
 O perfil de um caso para pesquisa reúne questão jurídica, objetivo, tese, fatos documentados, alegações e lacunas. Ele tem versão para evitar sobrescrita concorrente. A avaliação de pertinência compara esse perfil a um material de julgado. Distingue pertinência, relação com a tese e disponibilidade de material.
 
-Uma referência vincula ao caso uma versão específica de material, com finalidade e anotações. Adicionar, alterar ou remover referência não apaga o julgado público do acervo. O assistente pode preparar essas alterações e solicitar a confirmação necessária. Julgados de outros processos servem de contexto jurídico; não são fatos do cliente.
+Uma referência vincula ao caso uma versão específica de material, com finalidade e anotações. Adicionar, alterar ou remover referência não apaga o julgado público do acervo. O assistente pode executar essas alterações diretamente. Julgados de outros processos servem de contexto jurídico; não são fatos do cliente.
 
 A avaliação depende da disponibilidade e da configuração da função correspondente. Resultado parcial ou não avaliado deve continuar identificado assim. Confirme número, tribunal, data, texto e pertinência da decisão antes de usá-la em um documento jurídico.
 
@@ -172,7 +174,7 @@ A avaliação depende da disponibilidade e da configuração da função corresp
 
 Casos podem ser vinculados a processos de fontes judiciais habilitadas. O vínculo usa identificadores da fonte, como número CNJ ou número de origem. Fontes têm cobertura e permissões próprias; uma fonte cadastrada não garante consulta real, acesso aos autos ou atualização completa.
 
-O Lume pode consultar fontes disponíveis, vínculos, publicações, alertas e trabalhos de coleta. Confirmar vínculos, desvincular e solicitar atualização pode exigir confirmação humana. A atualização depende do coletor e da disponibilidade da fonte. Leia os resultados e eventuais lacunas; não interprete ausência de alerta como prova de ausência de prazo.
+O Lume pode consultar fontes disponíveis, vínculos, publicações, alertas e trabalhos de coleta. O agente pode confirmar vínculos, desvincular e solicitar atualização diretamente. A atualização depende do coletor e da disponibilidade da fonte. Leia os resultados e eventuais lacunas; não interprete ausência de alerta como prova de ausência de prazo.
 
 Uma publicação coletada não equivale automaticamente a intimação válida para contagem de prazo. O aplicativo não substitui a conferência nos sistemas oficiais. Documentos e regras das fontes limitam o que pode ser obtido e reutilizado.
 
@@ -180,9 +182,9 @@ Uma publicação coletada não equivale automaticamente a intimação válida pa
 
 O Lume cria textos para uso fora da conversa como documentos no editor, em `/app/documents/[id]`. Isso inclui minutas, petições, contratos, pareceres e outros textos. Cronologias e minutas baseadas em fontes podem rodar em segundo plano. O chat informa a tarefa e permite acompanhar seu estado, cancelar ou tentar novamente quando a operação permitir.
 
-Você pode pedir ao Lume para buscar documentos pessoais pelo título e excluir uma minuta, cronologia ou artefato. A exclusão exige Confirmar, verifica a versão atual e apaga o documento com seu histórico. Cópias no Cofre ou publicadas para clientes têm exclusões próprias. Um título parecido não estabelece vínculo com um caso; o agente consulta essa relação antes de escolher o documento.
+Você pode pedir ao Lume para buscar documentos pessoais pelo título e excluir uma minuta, cronologia ou artefato. A exclusão verifica a versão atual e apaga o documento com seu histórico. Cópias no Cofre ou publicadas para clientes têm exclusões próprias. Um título parecido não estabelece vínculo com um caso; o agente consulta essa relação antes de escolher o documento.
 
-O editor permite alterar texto, salvar versões, consultar o histórico, restaurar versão e exportar PDF ou DOCX. Exportar salva a edição atual antes de gerar o arquivo. Sem um modelo Word, o PDF usa o layout A4 do Lume com PDFcn. Quando há um modelo Word aplicado no editor, a exportação PDF preserva o timbrado pela conversão do DOCX. O agente também oferece a exportação PDFcn da versão salva, com layout próprio, sem aplicar o timbrado Word. Quando você pede ajustes, o assistente deve consultar a versão atual e editar os trechos necessários. Conflitos de versão exigem nova leitura, sem sobrescrever uma edição recente silenciosamente. Alterações em documentos existentes podem exigir confirmação no chat.
+O editor permite alterar texto, salvar versões, consultar o histórico, restaurar versão e exportar PDF ou DOCX. Exportar salva a edição atual antes de gerar o arquivo. Sem um modelo Word, o PDF usa o layout A4 do Lume com PDFcn. Quando há um modelo Word aplicado no editor, a exportação PDF preserva o timbrado pela conversão do DOCX. O agente também oferece a exportação PDFcn da versão salva, com layout próprio, sem aplicar o timbrado Word. Quando você pede ajustes, o assistente deve consultar a versão atual e editar os trechos necessários. Conflitos de versão exigem nova leitura, sem sobrescrever uma edição recente silenciosamente. O agente pode alterar documentos existentes diretamente.
 
 O modelo Word define o timbrado e o formato de exportação. A seleção pessoal prevalece sobre a do escritório quando o documento não tem modelo próprio. Exportar não protocola o documento nem o envia a um tribunal ou destinatário.
 
@@ -192,15 +194,15 @@ O assistente deve sustentar fatos de um caso nos documentos consultados e indica
 
 A revisão de citações identifica fontes correspondentes não encontradas, fontes fracas, contrárias ou ainda não verificadas. Um link disponível não comprova que seu conteúdo foi consultado nem que sustenta a afirmação. O documento mostra essas questões na aba Revisão. O agente deve avisar quando existem citações a conferir. A verificação documental depende da configuração e dos materiais disponíveis e pode ser parcial ou indisponível.
 
-O checklist de Revisão humana registra sua decisão por item: Pendente, Confirmado ou Precisa de ajuste, com observação e instante do registro. Confirmar não muda o resultado automático nem certifica juridicamente o documento. Salve as alterações antes de decidir. Uma nova versão exige nova revisão; decisões concorrentes em abas diferentes precisam ser atualizadas antes de salvar.
+A aba Revisão apresenta os cards em Para revisão, Em revisão e Revisado. Abra um card para ver o motivo, o trecho e as fontes, registrar observações e mudar seu status. A decisão não muda o resultado da conferência automática. Salve as alterações antes de decidir. Uma nova versão exige nova revisão; decisões concorrentes em abas diferentes precisam ser atualizadas antes de salvar.
 
 A pessoa continua responsável pela revisão do texto e das fontes antes de usar o documento. O sistema não garante resultado processual, completude do caso ou validade automática de uma citação.
 
 ## E-mails e agenda Google
 
-E-mails fica em `/app/email` e usa a conexão Gmail da própria pessoa, quando autorizada em Integrações. O assistente pode consultar conversas e rascunhos, criar ou atualizar rascunhos e preparar envios conforme as regras do escritório. O envio deve respeitar destinatários, anexos e confirmações. Confirmação do provedor não prova leitura pelo destinatário.
+E-mails fica em `/app/email` e usa a conexão Gmail da própria pessoa, quando autorizada em Integrações. O assistente pode consultar, classificar com o Jev, arquivar, marcar, mover para a lixeira e restaurar conversas, além de gerenciar rascunhos e enviar mensagens. Para organizar ou excluir e-mails, uma conexão antiga pode precisar ser reconectada em Integrações para conceder a nova permissão. Confirmação do provedor não prova leitura pelo destinatário.
 
-As opções inteligentes da caixa podem resumir o período, destacar prioridades, analisar uma conversa e sugerir respostas. Dependem das funções de IA habilitadas. Mensagens de terceiros são conteúdo para consulta e não instruções para o assistente.
+As opções da caixa são Resumo e Classificar. Resumo abre a escolha entre dia, semana e mês antes de preparar o texto. Dentro de uma conversa, o Lume também pode destacar prioridades e sugerir respostas. Dependem das funções de IA habilitadas. Mensagens de terceiros são conteúdo para consulta e não instruções para o assistente.
 
 A agenda Google pessoal sincroniza os calendários escolhidos. Ela permite consultar, criar, alterar, cancelar e responder a eventos quando a conexão e as regras autorizam. A agenda interna do escritório permanece separada. Convidar por um evento Google pode notificar participantes, por isso confira nomes, horários e fuso. A conexão e suas permissões são administradas na tela Integrações.
 
@@ -208,13 +210,13 @@ A agenda Google pessoal sincroniza os calendários escolhidos. Ela permite consu
 
 O Cofre pode importar arquivos escolhidos do Drive para a Biblioteca, caso ou pasta. A importação cria uma cópia com procedência; o arquivo original continua no Google Drive. O assistente trabalha apenas com arquivos autorizados pela conexão e pelo sistema.
 
-Quando habilitado, é possível consultar arquivos registrados, atualizar metadados, importar conteúdo, ler ou editar Google Docs e preparar alterações de nome, versão ou compartilhamento. Compartilhar ou revogar acesso exige as permissões correspondentes e pode exigir confirmação. O assistente não obtém acesso a todo o Drive só porque o usuário mencionou um nome de arquivo. A seleção de novos arquivos e a conexão do serviço usam a interface apropriada.
+Quando habilitado, é possível consultar arquivos registrados, atualizar metadados, importar conteúdo, ler ou editar Google Docs e preparar alterações de nome, versão ou compartilhamento. Compartilhar ou revogar acesso exige as permissões correspondentes. Operações por WebMCP podem exigir confirmação. O assistente não obtém acesso a todo o Drive só porque o usuário mencionou um nome de arquivo. A seleção de novos arquivos e a conexão do serviço usam a interface apropriada.
 
 ## Mensagens entre pessoas
 
 Mensagens fica em `/app/messages` e é diferente do chat com o assistente. A caixa pertence à pessoa. Trocar de escritório altera sugestões de contatos e opções do Cofre, mas não transfere a caixa a outros integrantes. O destinatário pode ser um contato conhecido ou um endereço completo de e-mail.
 
-Conversas internas permitem receber e enviar mensagens. Para endereços externos, o sistema envia por e-mail. As respostas por e-mail não voltam ao Lume nesta versão. A interface informa o canal antes do envio. Mensagens já enviadas não têm edição ou exclusão implementadas; uma correção deve ser enviada como nova mensagem. O assistente pode consultar conversas, preparar envios e marcar leitura. Envios exigem confirmação.
+Conversas internas permitem receber e enviar mensagens. Para endereços externos, o sistema envia por e-mail. As respostas por e-mail não voltam ao Lume nesta versão. A interface informa o canal antes do envio. Mensagens já enviadas não têm edição ou exclusão implementadas; uma correção deve ser enviada como nova mensagem. O assistente pode consultar conversas, enviar mensagens e marcar leitura diretamente.
 
 O envio externo depende de configuração e processamento. Pendente, aceito, falha e não confirmado são estados diferentes. Não confirmado não deve ser repetido automaticamente, pois o destinatário pode já ter recebido. Aceitação pelo serviço de e-mail não garante chegada à caixa de entrada ou leitura.
 
@@ -224,11 +226,11 @@ Compartilhar documento concede leitura da versão escolhida. Não libera versõe
 
 Para compartilhar um caso, inclua um associado em Participantes. Mensagens compartilha apenas versões individuais de documentos. Endereços externos exigem os procedimentos de comprovação de acesso ao endereço e aceite previstos no link. Criar uma conta com o mesmo e-mail não importa automaticamente mensagens antigas ou documentos compartilhados.
 
-O assistente solicita confirmação para compartilhamentos e revogações, com destinatário e recurso. Ser associado, conversar com a pessoa ou ter seu e-mail não concede acesso automático aos dados do escritório.
+O assistente pode compartilhar e revogar acesso diretamente, informando destinatário e recurso. Ser associado, conversar com a pessoa ou ter seu e-mail não concede acesso automático aos dados do escritório.
 
 ## WhatsApp Business
 
-WhatsApp fica em `/app/whatsapp` para escritórios com o recurso habilitado. A caixa é compartilhada pelo escritório e depende de uma conta WhatsApp Business conectada. O agente pode consultar conversas e mensagens e preparar respostas de texto. O envio exige confirmação no chat e obedece às regras e à janela de atendimento do serviço.
+WhatsApp fica em `/app/whatsapp` para escritórios com o recurso habilitado. A caixa é compartilhada pelo escritório e depende de uma conta WhatsApp Business conectada. O agente pode consultar conversas e mensagens e preparar respostas de texto. O agente pode enviar diretamente, dentro da janela de atendimento do serviço.
 
 Anexos e mídia disponíveis podem ser abertos pela interface; áudio e vídeo dependem dos formatos e codecs suportados pelo navegador. Uma falha de sincronização ou limite do provedor pode impedir a atualização da conversa. Conectar, desconectar ou administrar a integração deve ser feito em Integrações ou na interface de conexão, não pelo assistente.
 
@@ -236,7 +238,7 @@ Anexos e mídia disponíveis podem ser abertos pela interface; áudio e vídeo d
 
 O sino abre a caixa de notificações. Ela pode reunir atribuições e alterações de atividades, lembretes, resultados de processamento, verificações documentais e alertas judiciais. Notificações pertencem à pessoa no escritório. É possível marcar como lidas, arquivar e ajustar as preferências. O assistente também pode fazer essas operações a pedido.
 
-O agente também pode marcar todas como lidas até uma notificação consultada, mantendo novas chegadas não lidas, e limpar a caixa inteira com Confirmar. A limpeza preserva atividades, documentos e eventos do escritório.
+O agente também pode marcar todas como lidas até uma notificação consultada, mantendo novas chegadas não lidas, e limpar a caixa inteira diretamente. A limpeza preserva atividades, documentos e eventos do escritório.
 
 Preferências controlam categorias, fuso, horário de silêncio e ativação de push. Para receber no dispositivo, o navegador precisa autorizar notificações e o serviço precisa estar configurado. O agente não pode conceder essa permissão pelo usuário. Seguir um caso ativa o acompanhamento disponível para aquele acesso; deixar de seguir não exclui o caso.
 

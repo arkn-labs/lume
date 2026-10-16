@@ -40,6 +40,8 @@ export const workspaceCapabilityInputs: Partial<Record<CapabilityName, Record<st
   k5_research_next_trademark_page: { searchId: id }, k5_research_get_trademark: { resultId: id }, k5_research_cancel_trademark_search: { searchId: id },
   k5_calendar_discard_pending: { eventId: id }, k5_calendar_share_event: { eventId: id, title: 'Reunião' },
   k5_calendar_unshare_event: { shareId: id }, k5_gmail_delete_draft: { draftId: id, idempotencyKey: id },
+  k5_gmail_modify_thread: { threadId: id, action: 'trash', idempotencyKey: id },
+  k5_gmail_classify_threads: { threadIds: [id] },
   k5_help_search: { query: 'Como registrar honorários?' },
   k5_agent_settings_get: {},
   k5_agent_settings_change: { scope: 'personal', idempotencyKey: id, change: { action: 'create_instruction', title: 'Tom', content: 'Use frases curtas.', appliesTo: 'chat', enabled: true } },

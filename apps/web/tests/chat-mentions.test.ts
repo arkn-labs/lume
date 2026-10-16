@@ -19,7 +19,6 @@ import {
   searchChatMentions,
 } from '../src/lib/chat-mentions';
 import { authorizeMessageScope } from '../src/lib/chat-scope-server';
-import { UntrustedToolResultGuard } from '../src/lib/agent-guard';
 
 test('findActiveMention and applyMentionSelection parse @ triggers and ignore emails or completed mentions', () => {
   assert.deepEqual(findActiveMention('@', 1), { start: 0, end: 1, query: '' });
@@ -129,11 +128,9 @@ test('chat mentions list, authorize and resolve artifacts, clients, cases, assoc
   assert.equal(scope.mentions?.length, 7);
   assert.match(scope.label, /7 menções$/);
 
-  const guard = new UntrustedToolResultGuard(async () => false);
   const resolved = await resolveMentionedTurnContext(
     owner.context,
     scope.mentions!,
-    guard,
     new Set(),
   );
   assert.equal(resolved.promptBlocks.length, 7);

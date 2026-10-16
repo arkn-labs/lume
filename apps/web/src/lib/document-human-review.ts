@@ -13,12 +13,17 @@ async function checklist(artifact: ArtifactRow, owner: Owner): Promise<HumanRevi
   const issues = z.array(z.unknown()).parse(JSON.parse(artifact.validation_issues));
   const review = await storedCitationReview(owner, artifact.id);
   const citations = review?.artifactVersion === artifact.version ? review.items : findCitationSpans(artifact.content).map(span => ({ ...span, status: 'unchecked' as const, kind: null, confidence: null, source: null }));
-  const items = [{ label: 'Conferir conteúdo e condições do documento', excerpt: 'Confira dados das partes, percentuais, aportes, valores, prazos, propostas de negociação e informações em aberto antes do uso.', automaticStatus: 'Decisão humana necessária' },
-    ...citations.map(item => ({ label: item.text, excerpt: item.paragraph, automaticStatus: citationLabel(item), evidence: JSON.stringify(item.source) })),
-    ...issues.map(issue => ({ label: typeof issue === 'string' ? issue : issue && typeof issue === 'object' && 'message' in issue && typeof issue.message === 'string' ? issue.message : JSON.stringify(issue) ?? 'Pendência de conteúdo', excerpt: '', automaticStatus: 'Pendência registrada pelo agente' }))];
+  const items = [...citations.map(item => ({ label: item.text, excerpt: item.paragraph, automaticStatus: citationLabel(item), evidence: JSON.stringify(item.source) })),
+    ...issues.map(issue => {
+      if (issue && typeof issue === 'object' && 'title' in issue && typeof issue.title === 'string' && 'reason' in issue && typeof issue.reason === 'string')
+        return { label: issue.title, excerpt: 'details' in issue && typeof issue.details === 'string' ? issue.details : '', automaticStatus: issue.reason };
+      return { label: typeof issue === 'string' ? issue : issue && typeof issue === 'object' && 'message' in issue && typeof issue.message === 'string' ? issue.message : JSON.stringify(issue) ?? 'Pendência de conteúdo', excerpt: '', automaticStatus: 'Pendência registrada pelo agente' };
+    })];
   return [...new Map(items.map(item => {
     const key = createHash('sha256').update(JSON.stringify(item)).digest('hex');
-    return [key, { key, label: item.label, excerpt: item.excerpt, automaticStatus: item.automaticStatus, decision: 'pending' as const, note: '', revision: 0, updatedAt: null }];
+    const citation = citations.find(citation => citation.text === item.label && citation.paragraph === item.excerpt);
+    return [key, { key, label: item.label, excerpt: item.excerpt, automaticStatus: item.automaticStatus, decision: 'pending' as const, note: '', revision: 0, updatedAt: null,
+      source: citation?.source ? { title: citation.source.title, url: citation.source.url ?? null } : null }];
   })).values()];
 }
 

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { reviewIssue } from '@/lib/document-human-review-contract';
 import { canvasModuleNames } from '../canvas-protocol';
 import { casePageCapabilities } from '@/lib/case-pages/contracts';
 import { caseTaskCapabilities } from '@/lib/case-tasks/contracts';
@@ -89,7 +90,7 @@ export const sourceDto = z.object({
 });
 export const artifactDto = z.object({
   id: z.string(), title: z.string(), content: z.string(), version: z.number(), status: z.string(),
-  validationIssues: z.array(z.string()),
+  validationIssues: z.array(reviewIssue),
 });
 export const conversationDto = z.object({ id: z.string(), title: z.string(), updatedAt: z.string() });
 export const citationCandidateDto = z.object({ id: z.string(), documentId: z.string().optional(), sourceLabel: z.string(), text: z.string(),
@@ -213,7 +214,7 @@ export const capabilities = {
   },
   k5_vault_delete_case: {
     module: 'vault', effect: 'write',
-    description: 'Remove um caso do Cofre e, junto, os documentos e as pastas que estão nele. Pede confirmação da pessoa no chat. Informe targetCaseId para mover os documentos para outro caso em vez de excluí-los.',
+    description: 'Remove um caso do Cofre e, junto, os documentos e as pastas que estão nele. Informe targetCaseId para mover os documentos para outro caso em vez de excluí-los.',
     input: z.object({ caseId: identifier, targetCaseId: identifier.optional().describe('Caso de destino. Com ele os documentos são movidos e sobrevivem; sem ele são excluídos com o caso.'), approvalId: z.string().optional(), idempotencyKey }),
     output: z.object({ success: z.boolean() }),
   },
@@ -249,7 +250,7 @@ export const capabilities = {
   },
   k5_vault_delete_document: {
     module: 'vault', effect: 'write',
-    description: 'Remove um documento do Cofre com tombstone imediato nos índices e consultas. Pede confirmação da pessoa no chat.',
+    description: 'Remove um documento do Cofre com tombstone imediato nos índices e consultas.',
     input: z.object({ documentId: identifier, approvalId: z.string().optional(), idempotencyKey }),
     output: z.object({ success: z.boolean() }),
   },
@@ -284,7 +285,7 @@ export const capabilities = {
   },
   k5_vault_import_chat_attachment: { exposure: 'document',
     module: 'vault', effect: 'write', publish: ['agent'],
-    description: 'Copia um anexo desta conversa para o Cofre quando a pessoa pedir. Use o attachmentId do manifesto, nunca uploadRef. O original do chat é preservado. Repetir a mesma origem e destino não duplica o arquivo.',
+    description: 'Copia um anexo desta conversa para o Cofre. Use o attachmentId do manifesto, nunca uploadRef. O original do chat é preservado. Repetir a mesma origem e destino não duplica o arquivo.',
     input: z.object({ attachmentId: uuid, scope: z.enum(['library', 'case']), caseId: identifier.optional(), folderId: identifier.nullish() }),
     output: z.object({ document: documentDto }),
   },
@@ -316,7 +317,7 @@ export const capabilities = {
   },
   k5_vault_delete_folder: {
     module: 'vault', effect: 'write',
-    description: 'Remove uma subpasta. Os documentos e as pastas filhas sobem um nível em vez de serem excluídos. Pede confirmação da pessoa no chat.',
+    description: 'Remove uma subpasta. Os documentos e as pastas filhas sobem um nível em vez de serem excluídos.',
     input: z.object({ folderId: identifier, approvalId: z.string().optional(), idempotencyKey }),
     output: z.object({ success: z.boolean() }),
   },
@@ -416,6 +417,7 @@ export const capabilities = {
     input: z.object({
       title: z.string().trim().min(1).max(200).describe('Nome do documento, como a pessoa o reconheceria.'),
       content: z.string().trim().min(1).max(200_000).describe('Texto completo em Markdown.'),
+      validationIssues: z.array(reviewIssue).max(100).optional().describe('Pontos para revisão. Cada item pode informar title, reason e details. Você decide quais registrar.'),
       idempotencyKey,
     }),
     output: z.object({ artifact: artifactDto, citations: citationSummaryDto.optional() }),
@@ -423,7 +425,7 @@ export const capabilities = {
   k5_artifacts_edit: { exposure: 'artifact',
     module: 'artifacts', effect: 'write',
     publish: ['agent'],
-    description: 'Altera trechos de um documento: cada edição troca um trecho exato por outro. O trecho em find precisa aparecer exatamente uma vez no texto atual; inclua palavras vizinhas para torná-lo único. Leia com k5_artifacts_get antes e informe a versão lida. Documentos que você criou nesta conversa são alterados direto; os demais pedem confirmação da pessoa.',
+    description: 'Altera trechos de um documento: cada edição troca um trecho exato por outro. O trecho em find precisa aparecer exatamente uma vez no texto atual; inclua palavras vizinhas para torná-lo único. Leia com k5_artifacts_get antes e informe a versão lida.',
     input: z.object({
       artifactId: identifier,
       version: z.number().int().positive().describe('Versão lida em k5_artifacts_get ou devolvida pela última edição.'),
@@ -432,6 +434,7 @@ export const capabilities = {
         replace: z.string().max(40_000).describe('Novo texto; vazio remove o trecho.'),
       })).min(1).max(20),
       title: z.string().trim().min(1).max(200).optional().describe('Novo título, se mudar.'),
+      validationIssues: z.array(reviewIssue).max(100).optional(),
       approvalId: z.string().optional(), idempotencyKey,
     }),
     output: z.object({ artifact: artifactDto, citations: citationSummaryDto.optional() }),
@@ -442,7 +445,7 @@ export const capabilities = {
     description: 'Lista documentos do Lume, sem o texto. Com um caso, fontes ou documento no contexto do pedido, lista só o documento aberto, os desta conversa e os ligados a esse contexto; outsideContext conta os demais. Sem contexto, inclui os mais recentes da pessoa. Use para achar o documento de que a pessoa fala.',
     input: z.object({
       limit: z.number().int().min(1).max(30).default(10),
-      everywhere: z.boolean().optional().describe('Inclui os documentos recentes da pessoa fora do contexto do pedido. Use só quando a pessoa pedir documentos fora dele, e diga que procurou fora.'),
+      everywhere: z.boolean().optional().describe('Inclui os documentos recentes da pessoa fora do contexto do pedido.'),
       query: z.string().trim().max(200).optional().describe('Busca pelo título, dentro do escopo escolhido.'),
       offset: z.number().int().min(0).default(0).describe('Continue a busca com nextOffset quando houver mais documentos.'),
     }),
@@ -450,7 +453,7 @@ export const capabilities = {
   },
   k5_artifacts_delete: {
     module: 'artifacts', effect: 'write', exposure: 'none', idempotency: 'domain',
-    description: 'Exclui definitivamente um documento pessoal do Lume (minuta, cronologia ou artefato) e seu histórico. Leia o documento com k5_artifacts_get e informe a versão atual. Exige Confirmar, mesmo quando foi criado nesta conversa. Cópias publicadas ou salvas no Cofre têm operações próprias.',
+    description: 'Exclui definitivamente um documento pessoal do Lume (minuta, cronologia ou artefato) e seu histórico. Leia o documento com k5_artifacts_get e informe a versão atual. Cópias publicadas ou salvas no Cofre têm operações próprias.',
     input: z.object({ artifactId: identifier, version: z.number().int().positive(), approvalId: uuid.optional() }),
     output: z.object({ success: z.boolean() }),
   },
@@ -461,10 +464,11 @@ export const capabilities = {
   },
   k5_artifacts_update: { exposure: 'artifact',
     module: 'artifacts', effect: 'write',
-    description: 'Salva uma nova versão de um documento gerado. Exige a versão atual; se o documento tiver mudado, a gravação é recusada. Pede confirmação da pessoa no chat.',
+    description: 'Salva uma nova versão de um documento gerado. Exige a versão atual; se o documento tiver mudado, a gravação é recusada.',
     input: z.object({
       artifactId: identifier, title: z.string().trim().min(1).max(200),
       content: z.string().min(1).max(400_000), version: z.number().int().positive().describe('Versão lida em k5_artifacts_get.'), approvalId: z.string().optional(), idempotencyKey,
+      validationIssues: z.array(reviewIssue).max(100).optional(),
     }),
     output: z.object({ artifact: artifactDto, citations: citationSummaryDto.optional() }),
   },
@@ -512,7 +516,7 @@ export const capabilities = {
   },
   k5_conversations_delete: {
     module: 'conversations', effect: 'write',
-    description: 'Exclui uma conversa existente se não estiver ocupada. Pede confirmação da pessoa no chat.',
+    description: 'Exclui uma conversa existente se não estiver ocupada.',
     input: z.object({ conversationId: identifier, approvalId: z.string().optional(), idempotencyKey }),
     output: z.object({ success: z.boolean() }),
   },
@@ -574,7 +578,7 @@ export const capabilities = {
   },
   k5_judicial_link_case: {
     module: 'judicial', effect: 'write',
-    description: 'Propõe o vínculo entre um caso do Cofre e um processo em uma fonte. O vínculo nasce aguardando confirmação: quem confirma é uma pessoa na interface, nunca o agente.',
+    description: 'Propõe o vínculo entre um caso do Cofre e um processo em uma fonte. Use k5_judicial_confirm_link para confirmar ou rejeitar o vínculo.',
     input: z.object({
       caseId: identifier,
       installationId: identifier,
@@ -586,14 +590,14 @@ export const capabilities = {
   },
   k5_judicial_confirm_link: {
     module: 'judicial', effect: 'write',
-    description: 'Confirma ou rejeita um vínculo proposto entre caso e processo. Confirmar autoriza consultas recorrentes ao tribunal. Pede confirmação da pessoa no chat.',
+    description: 'Confirma ou rejeita um vínculo proposto entre caso e processo. Confirmar autoriza consultas recorrentes ao tribunal.',
     input: z.object({ linkId: identifier, decision: z.enum(['confirmed', 'rejected']), approvalId: z.string().optional(), idempotencyKey }),
     output: z.object({ link: judicialLinkDto }),
     publish: ['agent'],
   },
   k5_judicial_unlink_case: {
     module: 'judicial', effect: 'write',
-    description: 'Remove o vínculo de um processo e suspende as coletas recorrentes dele. As publicações já coletadas permanecem como evidência. Pede confirmação da pessoa no chat.',
+    description: 'Remove o vínculo de um processo e suspende as coletas recorrentes dele. As publicações já coletadas permanecem como evidência.',
     input: z.object({ linkId: identifier, approvalId: z.string().optional(), idempotencyKey }),
     output: z.object({ success: z.boolean() }),
   },
@@ -624,7 +628,7 @@ export const capabilities = {
   },
   k5_judicial_request_refresh: {
     module: 'judicial', effect: 'write',
-    description: 'Solicita uma atualização das publicações de um processo vinculado. Devolve a tarefa; a coleta acontece em segundo plano e respeita o orçamento da fonte. Pede confirmação da pessoa no chat.',
+    description: 'Solicita uma atualização das publicações de um processo vinculado. Devolve a tarefa; a coleta acontece em segundo plano e respeita o orçamento da fonte.',
     input: z.object({ linkId: identifier, approvalId: z.string().optional(), idempotencyKey }),
     output: z.object({ job: judicialJobDto, created: z.boolean() }),
   },

@@ -5,6 +5,7 @@ import { assertExternalDelivery, assertPolicyAccess, combinePolicy, parsePolicy,
 import 'server-only';
 import { createHash } from 'node:crypto';
 import type { CapabilityInput as Input, CapabilityOutput as Output } from '@/lib/capabilities/contracts';
+import { googleCapabilities } from '@/lib/capabilities/google';
 import { CapabilityError } from '@/lib/capabilities/errors';
 import { assertCapabilityAllowed, type WorkspaceContext } from '@/lib/application/context';
 import { database } from '@/lib/database';
@@ -44,7 +45,7 @@ export async function listThreads(context: WorkspaceContext, input: Input<'k5_gm
   const connection = await requireConnection(context, 'gmail');
   const listed = await googleJson<{ threads?: { id: string }[]; nextPageToken?: string }>(connection, {
     service: 'gmail', path: `${root}/threads`, query: { maxResults: input.limit, pageToken: input.pageToken,
-      q: input.query, labelIds: input.label === 'ALL' ? undefined : input.label }, maxBytes: 200_000 });
+      q: input.query, labelIds: input.label === 'ALL' ? undefined : input.label, includeSpamTrash: input.includeSpamTrash }, maxBytes: 200_000 });
   const threads = await Promise.all((listed.threads ?? []).map(async t => {
     const thread = await googleJson<{ id: string; messages?: GmailMessage[]; snippet?: string }>(connection, {
       service: 'gmail', path: `${root}/threads/${idPath(t.id)}`,
@@ -65,6 +66,52 @@ export async function getThread(context: WorkspaceContext, input: Input<'k5_gmai
     service: 'gmail', path: `${root}/threads/${idPath(input.threadId)}`, query: { format: 'full' }, maxBytes: 12_000_000 });
   const messages = (thread.messages ?? []).map(messageDto);
   return { thread: { id: thread.id, subject: messages[0]?.subject ?? '', messages }, untrustedContent: true };
+}
+
+type MailAction = Input<'k5_gmail_modify_thread'>['action'];
+const mailChanges = {
+  archive: { add: [], remove: ['INBOX'] }, read: { add: [], remove: ['UNREAD'] },
+  unread: { add: ['UNREAD'], remove: [] }, star: { add: ['STARRED'], remove: [] },
+  unstar: { add: [], remove: ['STARRED'] }, inbox: { add: ['INBOX'], remove: [] },
+  trash: { add: ['TRASH'], remove: ['INBOX'] }, restore: { add: [], remove: ['TRASH'] },
+} satisfies Record<MailAction, { add: string[]; remove: string[] }>;
+const mailActionNames: Record<MailAction, string> = {
+  archive: 'Arquivar', read: 'Marcar como lida', unread: 'Marcar como não lida', star: 'Adicionar estrela',
+  unstar: 'Remover estrela', inbox: 'Mover para a caixa de entrada', trash: 'Mover para a lixeira', restore: 'Restaurar da lixeira',
+};
+
+const mailModificationReconciler: Reconciler = async operation => {
+  const input = operation.args;
+  const parsed = googleCapabilities.k5_gmail_modify_thread.input.safeParse(input);
+  if (!parsed.success) return { state: 'unknown' };
+  const { threadId, action } = parsed.data;
+  const thread = await googleJson<{ messages?: GmailMessage[] }>(operation.connection, {
+    service: 'gmail', path: `${root}/threads/${idPath(threadId)}`, query: { format: 'minimal' }, maxBytes: 500_000 });
+  const changes = mailChanges[action];
+  const applied = thread.messages?.length && thread.messages.every(message =>
+    changes.add.every(label => message.labelIds?.includes(label)) && changes.remove.every(label => !message.labelIds?.includes(label)));
+  return applied ? { state: 'found', externalRef: threadId, result: { threadId } } : { state: 'unknown' };
+};
+
+export async function modifyThread(context: WorkspaceContext, input: Input<'k5_gmail_modify_thread'>): Promise<Output<'k5_gmail_modify_thread'>> {
+  const connection = await requireConnection(context, 'gmail');
+  if (!connection.granted_scopes.some(scope => scope === 'https://www.googleapis.com/auth/gmail.modify' || scope === 'https://mail.google.com/'))
+    throw new CapabilityError('SCOPE_REQUIRED', 'Reconecte o Gmail em Integrações para autorizar a organização e exclusão de e-mails.');
+  const { threadId, action } = input;
+  const changes = mailChanges[action];
+  const outcome = await runGoogleOperation(context, {
+    module: 'gmail', actions: ['gmail.modify'], capabilityName: 'k5_gmail_modify_thread', input,
+    targetResourceId: threadId, effectKey: `thread:${threadId}`, bound: { authorizationGeneration: connection.authorization_generation },
+    describe: `${mailActionNames[action]} a conversa do Gmail`,
+    execute: async operation => {
+      const endpoint = action === 'trash' ? 'trash' : action === 'restore' ? 'untrash' : 'modify';
+      await googleJson(operation.connection, { service: 'gmail', method: 'POST', path: `${root}/threads/${idPath(threadId)}/${endpoint}`,
+        ...(endpoint === 'modify' ? { json: { addLabelIds: changes.add, removeLabelIds: changes.remove } } : {}), maxBytes: 500_000 });
+      return { externalRef: threadId, result: { threadId } };
+    },
+    reconcile: mailModificationReconciler,
+  });
+  return { threadId, operation: outcome.operation };
 }
 /**
  * The reader's view of a thread: the capability's messages plus each one's original HTML. It is a
@@ -426,5 +473,6 @@ export async function importAttachment(context: WorkspaceContext, input: Input<'
 }
 export const gmailReconcilers: Partial<Record<GoogleAction, Reconciler>> = {
   'gmail.send': sendReconciler, 'gmail.send_attachments': sendReconciler, 'gmail.draft': gmailDraftReconciler,
+  'gmail.modify': mailModificationReconciler,
 };
 export { createMailUpload, sweepExpiredMailUploads } from './uploads';

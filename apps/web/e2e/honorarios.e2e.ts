@@ -26,7 +26,7 @@ test('honorários pela interface: parcelamento, baixas integral e parcial, corre
   await signInWithSession({ app, screen, browser }, api);
 
   await app.open('/app/honorarios');
-  await expect(screen.getByRole('heading', 'Honorários')).toBeAttached();
+  await expect(screen.getByRole('heading', /^Honorários\s*BETA$/)).toBeAttached();
   await expect(screen.getByText('Nenhuma parcela a receber para estes filtros.')).toBeVisible();
   expect((await list()).summary).toEqual({ totalCents: 0, receivedCents: 0, pendingCents: 0, overdueCents: 0 });
 
@@ -122,7 +122,7 @@ test('honorários pela interface: parcelamento, baixas integral e parcial, corre
   await expect(screen.getByRole('button', /^Abrir Acompanhamento processual,/).first()).toBeVisible();
   await noOverflow('lista celular');
   await openModules({ screen, browser });
-  await expect(screen.getByRole('navigation', 'Casos e módulos').getByRole('link', 'Honorários')).toBeVisible();
+  await expect(screen.getByRole('navigation', 'Casos e módulos').getByRole('link', 'Honorários BETA')).toBeVisible();
   await browser.keyboard.press('Escape');
   const create = screen.getByRole('button', 'Novo honorário');
   await create.tap();

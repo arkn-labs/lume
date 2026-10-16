@@ -10,7 +10,6 @@ import { simulateReadableStream } from 'ai';
 import { MockLanguageModelV4 } from 'ai/test';
 import { agentTools, runCapability } from '../src/lib/agent-tools';
 import { moduleToolSelection } from '../src/lib/agent-tools/selection';
-import { ToolReadGuard } from '../src/lib/agent-tools/repetition';
 import { capabilities, publishedCapabilities } from '../src/lib/capabilities/contracts';
 import { helpContent, searchHelp } from '../src/lib/platform-help/search';
 import { approvalIdFromMessage } from '../src/lib/application/approvals-service';
@@ -20,12 +19,12 @@ import { toolOutcome, type ToolOutcome } from '../src/lib/chat-tool-outcome';
 import type { WorkspaceContext } from '../src/lib/application/context';
 import {personRequestContext,recordingWriter} from './shared-writing-fixture';
 
-async function fixture(): Promise<WorkspaceContext & { invocation: 'agent' }> {
+async function fixture(): Promise<WorkspaceContext & { invocation: 'webmcp' }> {
   const officeId = randomUUID(), userId = randomUUID();
   await testDb.prepare('INSERT INTO user(id,email,name) VALUES(?,?,?)').run(userId, `${userId}@example.test`, 'Pessoa');
   await testDb.prepare('INSERT INTO office(id,name) VALUES(?,?)').run(officeId, 'Escritório');
   await testDb.prepare('INSERT INTO office_member(id,office_id,user_id) VALUES(?,?,?)').run(randomUUID(), officeId, userId);
-  return { officeId, userId,sessionId:await fixtureSession(userId), invocation: 'agent' as const };
+  return { officeId, userId,sessionId:await fixtureSession(userId), invocation: 'webmcp' as const };
 }
 async function proposal(call: Promise<unknown>) {
   try { await call; } catch (error) {
@@ -50,19 +49,14 @@ test('help uses the versioned public manual, validates semantic IDs and survives
   assert.deepEqual(await searchHelp({ query: 'recebimento honorários' }, async () => ['old-version-id']), lexical);
 });
 
-test('repeated reads compare normalized input, refresh after writes and allow job polling', () => {
-  const guard = new ToolReadGuard();
-  guard.before('k5_honorarios_list', { query: 'Maria', view: 'pending' }, 'read');
-  assert.throws(() => guard.before('k5_honorarios_list', { view: 'pending', query: 'Maria' }, 'read'), { code: 'CONFLICT' });
-  guard.before('k5_honorarios_list', { query: 'Maria', view: 'received' }, 'read');
-  guard.before('k5_honorarios_receive', {}, 'write');
-  guard.before('k5_honorarios_list', { query: 'Maria', view: 'pending' }, 'read');
-  guard.before('k5_runs_get', { runId: 'pending' }, 'read');
-  guard.before('k5_runs_get', { runId: 'pending' }, 'read');
-  for (const name of ['k5_research_get_trademark_search', 'k5_research_get_trademark']) {
-    guard.before(name, { id: 'pending' }, 'read');
-    guard.before(name, { id: 'pending' }, 'read');
-  }
+test('the agent can repeat reads while deciding what to do', async () => {
+  const context = await fixture();
+  const tools = agentTools(context);
+  const read = tools.k5_honorarios_options;
+  assert.ok(read?.execute);
+  const first = await read.execute({}, {} as never);
+  const second = await read.execute({}, {} as never);
+  assert.deepEqual(second, first);
 });
 
 test('module selection exposes the requested authorized tools in the next real agent step', async () => {
@@ -96,9 +90,10 @@ test('module selection exposes the requested authorized tools in the next real a
   const maxModules = Object.values(capabilities).reduce<Record<string, number>>((counts, capability) => { counts[capability.module] = (counts[capability.module] ?? 0) + 1; return counts; }, {});
   assert.ok(Object.values(maxModules).sort((a, b) => b - a).slice(0, 3).reduce((a, b) => a + b, 0) + 22 < 128);
   assert.ok(publishedCapabilities('agent').includes('k5_honorarios_receive'));
+  assert.ok(publishedCapabilities('agent').includes('k5_honorarios_quote_bill'));
 });
 
-test('settings wait for confirmation, bind the full edit and keep each lawyer to their own office', async () => {
+test('WebMCP settings wait for confirmation, bind the full edit and keep each lawyer to their own office', async () => {
   const context = await fixture();
   const input = { scope: 'personal', idempotencyKey: randomUUID(), change: { action: 'create_instruction', title: 'Estilo', content: 'Use frases curtas.', appliesTo: 'chat', enabled: true } };
   const id = await proposal(runCapability(context, 'k5_agent_settings_change', input));
@@ -115,7 +110,7 @@ test('settings wait for confirmation, bind the full edit and keep each lawyer to
   assert.equal(capabilities.k5_agent_settings_get.output.parse(await runCapability(context, 'k5_agent_settings_get', {})).instructions.office.length, 0);
 });
 
-test('personal message tools send only after confirmation and reject another person reading the thread', async t => {
+test('WebMCP message tools send only after confirmation and reject another person reading the thread', async t => {
   const sender = await personRequestContext(await fixture(),'Envie uma mensagem de confirmação independente.');
   await recordingWriter(t,sender.userId,[{title:'Mensagem',content:'Mensagem de teste local.'}]);
   const peer = randomUUID();
@@ -142,7 +137,7 @@ test('each lawyer manages their own notification preferences without changing an
   await assert.rejects(runCapability(context, 'k5_notifications_get_preferences', {}), { code: 'FORBIDDEN' });
 });
 
-test('collaboration tools invite, accept and include a participant through separate confirmations', async () => {
+test('WebMCP collaboration invites and manages participants with confirmations', async () => {
   const owner = await fixture(), peer = await fixture();
   const invitation = { change: { action: 'invite', invitation: { email: `${peer.userId}@example.test` } } };
   const id = await proposal(runCapability(owner, 'k5_collaboration_change', invitation));

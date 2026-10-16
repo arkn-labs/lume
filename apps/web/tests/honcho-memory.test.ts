@@ -105,9 +105,9 @@ test('a send whose answer was lost is reconciled by its event id instead of bein
   assert.equal((await outbox(context))[1].state, 'delivered');
 });
 
-test('the learned context is fallible, bounded in time and absent without a key', async () => {
+test('the learned context reaches the agent, is bounded in time and absent without a key', async () => {
   const context = await owner();
-  assert.match(await honchoContext(context), /podem estar erradas[\s\S]*- Prefere respostas curtas[\s\S]*direito societário/);
+  assert.match(await honchoContext(context), /Aprendizados sobre esta pessoa[\s\S]*- Prefere respostas curtas[\s\S]*direito societário/);
   assert.deepEqual((await describeMemory(context)).inferred, ['Prefere respostas curtas']);
   contextDelay = 2_500;
   const started = Date.now();

@@ -213,7 +213,7 @@ While the turn runs and no plan card shows it, the answer ends in one working li
 
 ### Approval card
 
-The Lume asks before it sends, deletes, reaches a court, overwrites a draft or moves money. `ApprovalCard` (`approval-card.tsx`) is the only shape that question takes. It is never a modal and never a chip.
+The Lume executes agent actions directly. Existing approvals and WebMCP can still ask for confirmation. `ApprovalCard` (`approval-card.tsx`) is the only shape that question takes. It is never a modal and never a chip.
 
 - A 12px `card` with 14px padding, outlined in `brand` while it waits and in `border` after.
 - A 13px context line with the module icon ("Enviar para Felipe no WhatsApp"), then the content itself at 14px.
@@ -471,3 +471,15 @@ The figures (`src/components/landing/landing-figures.tsx`) are decorative and `a
 
 **Lume Labs** (`/labs`, served at labs.lume.software by `src/lib/labs-host.ts`) is its own dark page in Lora, outside the light and dark themes. `Lume Labs` set bold and uppercase spans the viewport in one line over `<LabsSunset />` (`src/components/labs/labs-sunset.tsx`): a low grainy sun behind a grassy hill with a walker on the crest, drawn as vector and decorative (`aria-hidden`).
 
+
+
+## Artifact review
+
+The document's Revisão tab is a board with three columns: Para revisão, Em revisão and Revisado.
+Cards show a title and a short reason. Opening a card reveals its context, sources, notes and status.
+Use the existing Dialog, keyboard focus and 44px controls. On phones the columns stack without
+horizontal page overflow. Loading uses static muted column shapes; empty columns say Nenhum item.
+Honorários and Pesquisa carry BetaLabel alongside their names, through the shared navigation model.
+
+The Gmail Lume menu has two actions: Resumo and Classificar. Resumo opens the period selector;
+no summary request runs until the person chooses Dia, Semana or Mês.

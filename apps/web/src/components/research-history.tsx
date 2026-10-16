@@ -1,5 +1,6 @@
 import { Scale, Search } from 'lucide-react';
 import { CanvasHeader, CanvasPage, CanvasRow } from '@/components/canvas/canvas-page';
+import { BetaLabel } from '@/components/ads/beta-label';
 import { CanvasMeta } from '@/components/shell/shell-context';
 import type { SearchHistoryItem } from '@/lib/research/contracts';
 import { trademarkCountries, type TrademarkHistoryItem } from '@/lib/research/trademarks/contracts';
@@ -49,7 +50,7 @@ export function ResearchHistory({ judgments, trademarks }: { judgments: readonly
   return (
     <CanvasPage className="md:gap-6">
       <CanvasMeta title="Pesquisa" subject={{ kind: 'module', slug: 'research', title: 'Pesquisa' }} />
-      <CanvasHeader eyebrow="Jurisprudência e marcas" title="Pesquisa" actions={<NewResearchMenu />} />
+      <CanvasHeader eyebrow="Jurisprudência e marcas" title={<span className="inline-flex items-center gap-3">Pesquisa<BetaLabel /></span>} actions={<NewResearchMenu />} />
       {rows.length ? (
         <div role="list" aria-label="Pesquisas recentes" className="flex flex-col gap-0.5">
           {rows.map(row => (

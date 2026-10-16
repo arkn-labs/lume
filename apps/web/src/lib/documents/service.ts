@@ -8,8 +8,9 @@ import { artifactPolicy, assertPolicyAccess, combinePolicy, parsePolicy, private
 import { CapabilityError } from '@/lib/capabilities/errors';
 import { chronologyChanges } from '@/lib/usage-evaluation/chronology';
 import { captureUsageExamples, recordUsageExample } from '@/lib/usage-evaluation/record';
+import type { ReviewIssue } from '@/lib/document-human-review-contract';
 
-type ArtifactWrite = { id: string; title: string; content: string; version: number; snapshot?: boolean; restoreVersion?: number;
+type ArtifactWrite = { id: string; title: string; content: string; version: number; snapshot?: boolean; restoreVersion?: number; issues?: ReviewIssue[];
   approval?: { id?: string; name: 'k5_artifacts_edit' | 'k5_artifacts_update'; input: Record<string, unknown> } };
 const home = (context: WorkspaceContext) => context.caseScope?.homeOfficeId ?? context.officeId;
 
@@ -44,7 +45,7 @@ export async function documentTransaction<T>(context: WorkspaceContext, action: 
 }
 
 export async function createPrivateDocument(context: WorkspaceContext, input: { title: string; content: string; id?: string; runId?: string; runLease?: string;
-  refs?: unknown[]; issues?: string[]; templateId?: string | null; kind?: 'document' | 'draft' | 'chronology'; sources?: ContentPolicy[]; seedId?: string }) {
+  refs?: unknown[]; issues?: ReviewIssue[]; templateId?: string | null; kind?: 'document' | 'draft' | 'chronology'; sources?: ContentPolicy[]; seedId?: string }) {
   return documentTransaction(context, async tx => {
     await assertCapabilityAllowed(context, 'k5_artifacts_create', tx);
     if (input.runId) {
@@ -111,7 +112,7 @@ export async function updatePrivateDocument(context: WorkspaceContext, input: Ar
     const policy = combinePolicy(input.title, input.content, sources, context.invocation ? 'uncertain' : 'person');
     await assertPolicyAccess(context.userId, policy, tx);
     if (context.invocation) await assertSourcesAdmitted(policy, tx);
-    if (context.invocation && input.approval && !approval) {
+    if (context.invocation === 'webmcp' && input.approval && !approval) {
       const proposal = await createApprovalProposal(context, name, input.approval.input, current.id, current.version, 600_000, tx);
       await tx.prepare('UPDATE capability_approval SET content_policy=?::jsonb WHERE id=?').run(JSON.stringify(policy), proposal.id);
       return { proposalId: proposal.id };
@@ -125,8 +126,8 @@ export async function updatePrivateDocument(context: WorkspaceContext, input: Ar
       .run(current.id, current.version + 1, input.title, input.content, context.userId, JSON.stringify(policy), snapshot, current.id);
     context.signal?.throwIfAborted();
     await assertCapabilityAllowed(context, name, tx);
-    await tx.prepare("UPDATE ai_artifact SET title=?,content=?,version=version+1,status='needs_review',content_policy=?::jsonb,updated_at=CURRENT_TIMESTAMP WHERE id=? AND version=?")
-      .run(input.title, input.content, JSON.stringify(policy), current.id, current.version);
+    await tx.prepare("UPDATE ai_artifact SET title=?,content=?,version=version+1,status='needs_review',content_policy=?::jsonb,validation_issues=COALESCE(?,validation_issues),updated_at=CURRENT_TIMESTAMP WHERE id=? AND version=?")
+      .run(input.title, input.content, JSON.stringify(policy), input.issues === undefined ? null : JSON.stringify(input.issues), current.id, current.version);
     await tx.prepare('INSERT INTO ai_artifact_policy(artifact_id,version,content_policy) VALUES(?,?,?::jsonb)').run(current.id, current.version + 1, JSON.stringify(policy));
     if (changes.length) await captureUsageExamples(tx, async () => {
       const run = current.run_id ? await tx.prepare('SELECT model_id FROM ai_run WHERE id=?').get<{ model_id: string | null }>(current.run_id) : null;
@@ -134,7 +135,7 @@ export async function updatePrivateDocument(context: WorkspaceContext, input: Ar
         kind: 'chronology', artifactId: current.id, beforeVersion: current.version, afterVersion: current.version + 1, quoteDigest: change.quoteDigest,
       }, change.input, run?.model_id ?? null);
     });
-    const result = { ...current, title: input.title, content: input.content, version: current.version + 1, status: 'needs_review' };
+    const result = { ...current, title: input.title, content: input.content, version: current.version + 1, status: 'needs_review', validation_issues: input.issues === undefined ? current.validation_issues : JSON.stringify(input.issues) };
     if (approval) await tx.prepare("UPDATE capability_approval SET status='consumed',consumed_at=CURRENT_TIMESTAMP,content_result=?::jsonb WHERE id=?")
       .run(JSON.stringify(result), approval.id);
     return { artifact: result };
@@ -164,7 +165,7 @@ export async function deletePrivateDocument(context: WorkspaceContext, input: { 
     await assertPolicyAccess(context.userId, policy, tx);
     if (context.invocation) await assertSourcesAdmitted(policy, tx);
     if (current.version !== input.version) throw new CapabilityError('CONFLICT', 'O documento mudou. Leia a versão atual antes de excluir.');
-    if (context.invocation && !approval) {
+    if (context.invocation === 'webmcp' && !approval) {
       const proposal = await createApprovalProposal(context, 'k5_artifacts_delete', proposalInput, current.id, current.version, 600_000, tx);
       return { proposalId: proposal.id };
     }

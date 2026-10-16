@@ -28,8 +28,8 @@ import { CapabilityError } from './capabilities/errors';
 export { modelFor, type ModelCredential, RequestContext };
 export type { ResolvedTaskModel };
 /**
- * Optional Mastra features: the chat adds working memory, the guard over third-party tool results
- * and, on Claude models that take them, the mid-conversation tool changes.
+ * Optional Mastra features: the chat adds working memory and, on Claude models that take them,
+ * the mid-conversation tool changes.
  */
 export type AgentFeatures = { memory?: MastraMemory; inputProcessors?: InputProcessor[]; outputProcessors?: OutputProcessor[] };
 type EffortCredential = ModelCredential & { effort?: ReasoningEffort | null };

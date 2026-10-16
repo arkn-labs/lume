@@ -49,6 +49,7 @@ const judicialActions: Record<string, string> = {
 };
 
 const googleLines: Record<GoogleAction, string> = {
+  'gmail.modify': 'organizou e-mails',
   'gmail.draft': 'salvou um rascunho de e-mail',
   'gmail.send': 'enviou um e-mail',
   'gmail.send_attachments': 'enviou anexos por e-mail',

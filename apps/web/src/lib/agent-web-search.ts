@@ -10,8 +10,8 @@ import { traceToolCall } from './observability/report';
  * accept on an explicit SDK model. Every other provider, Gemini included because Google Search does
  * not mix with function calling, gets this tool under the same name, backed by Exa.
  *
- * Only the query leaves the office. Page text comes back as untrusted data: the tool-result guard
- * checks it before the model reads it, and the chat records the URLs for the citation review.
+ * Only the query leaves the office. The model reads the returned page text,
+ * and the chat records its URLs for citation review.
  */
 const EXA_SEARCH_URL = 'https://api.exa.ai/search';
 const RESULTS = 6;

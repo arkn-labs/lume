@@ -161,7 +161,21 @@ test('WhatsApp send: a known rejection needs a new user intent, while changed te
   });
 });
 
-const invocations: NonNullable<WorkspaceContext['invocation']>[] = ['agent', 'webmcp'];
+test('WhatsApp send: the agent dispatches its chosen text directly and replays one receipt', async () => {
+  const fixture = await whatsappFixture(), provider = new FakeWhatsApp(fixture);
+  const context = { ...fixture.context, invocation: 'agent' as const, untrustedContent: { seen: true } };
+  const input = intent(fixture, 'Texto escolhido pelo modelo.');
+  await provider.run(async () => {
+    const result = await sendWhatsAppText(context, input);
+    assert.equal(result.status, 'accepted');
+    assert.deepEqual(provider.sends[0]?.body, { accountId: fixture.accountId, message: input.text });
+    assert.deepEqual(await sendWhatsAppText(context, input), result);
+    assert.equal(provider.sends.length, 1);
+    assert.equal(await testDb.prepare('SELECT 1 FROM capability_approval WHERE office_id=?').get(fixture.officeId), undefined);
+  });
+});
+
+const invocations: NonNullable<WorkspaceContext['invocation']>[] = ['webmcp'];
 for (const invocation of invocations) {
   test(`WhatsApp send: ${invocation} waits for the person's exact text, recipient and intent approval`, async t => {
     const fixture = await whatsappFixture();
@@ -193,11 +207,11 @@ for (const invocation of invocations) {
   });
 }
 
-test('WhatsApp send: reconnecting the same account invalidates approvals from the previous generation', async t => {
+test('WhatsApp send: reconnecting the same account invalidates WebMCP approvals from the previous generation', async t => {
   const fixture = await whatsappFixture();
   const provider = new FakeWhatsApp(fixture);
   const input = intent(fixture);
-  const agent = await personRequestContext({ ...fixture.context, invocation: 'agent' }, 'Envie uma confirmação.');
+  const agent = await personRequestContext({ ...fixture.context, invocation: 'webmcp' }, 'Envie uma confirmação.');
   await recordingWriter(t, fixture.userId, [{ title: 'Confirmação', content: input.text }]);
   await provider.run(async () => {
     const oldApproval = await proposal(sendWhatsAppText(agent, input));

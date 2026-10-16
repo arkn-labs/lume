@@ -4,13 +4,64 @@ import { randomUUID } from 'node:crypto';
 import { testDb } from './test-setup';
 import { googleFixture, installFakeGoogle, respond, setRule } from './google-fixture';
 import { setGoogleTransport } from '../src/lib/google/transport';
-import { createMailUpload, deleteDraft, getThread, importAttachment, listThreads, saveDraft, sendMail } from '../src/lib/google/gmail/service';
+import { createMailUpload, deleteDraft, getThread, importAttachment, listThreads, modifyThread, saveDraft, sendMail } from '../src/lib/google/gmail/service';
+import { runCapability } from '../src/lib/agent-tools';
+import { reconcileOperationById } from '../src/lib/google/operations';
+import { gmailReconcilers } from '../src/lib/google/gmail/service';
 import { decodeHeaderWords, gmailHeader, htmlAsText, messageText, mimeMessage } from '../src/lib/google/gmail/mime';
 
 afterEach(() => setGoogleTransport(undefined));
 const empty = { to: [], cc: [], bcc: [], subject: '', body: '', replyToMessageId: null, attachments: [] };
 const encoded = (value: string) => Buffer.from(value, 'utf8').toString('base64url');
 const headers = (...rows: [string, string][]) => rows.map(([name, value]) => ({ name, value }));
+
+test('o agente organiza e exclui conversas diretamente, com auditoria e replay sem duplicar', async () => {
+  const owner = await googleFixture();
+  await setRule(owner.officeId, 'gmail.modify', { mode: 'confirmation' });
+  const fake = installFakeGoogle();
+  fake.on('POST', /\/threads\/newsletter\/trash$/, () => respond(200, { id: 'newsletter' }));
+  fake.on('POST', /\/threads\/newsletter\/untrash$/, () => respond(200, { id: 'newsletter' }));
+  fake.on('POST', /\/threads\/newsletter\/modify$/, request => {
+    assert.deepEqual(request.json(), { addLabelIds: [], removeLabelIds: ['INBOX'] });
+    return respond(200, { id: 'newsletter' });
+  });
+  const context = { ...owner.context, invocation: 'agent' as const, untrustedContent: { seen: true } };
+  const input = { threadId: 'newsletter', action: 'trash' as const, idempotencyKey: randomUUID() };
+  const first = await runCapability(context, 'k5_gmail_modify_thread', input);
+  const second = await runCapability(context, 'k5_gmail_modify_thread', input);
+  assert.deepEqual(second, first);
+  assert.equal(fake.count('POST', /\/threads\/newsletter\/trash$/), 1);
+  const audit = await testDb.prepare("SELECT status,policy_mode FROM google_operation WHERE office_id=? AND action='gmail.modify'").get<{ status: string; policy_mode: string }>(owner.officeId);
+  assert.deepEqual(audit, { status: 'succeeded', policy_mode: 'automatic' });
+  assert.equal((await modifyThread(context, { threadId: 'newsletter', action: 'restore' })).operation.status, 'succeeded');
+  assert.equal((await modifyThread(context, { threadId: 'newsletter', action: 'archive' })).operation.status, 'succeeded');
+  await assert.rejects(modifyThread({ ...context, userId: randomUUID() }, input), { code: 'FORBIDDEN' });
+  await setRule(owner.officeId, 'gmail.modify', { mode: 'blocked' });
+  await assert.rejects(modifyThread(context, { ...input, idempotencyKey: randomUUID() }), { code: 'FORBIDDEN' });
+});
+
+test('uma conexão antiga continua lendo e pede nova autorização para excluir', async () => {
+  const owner = await googleFixture();
+  await testDb.prepare("UPDATE google_connection SET granted_scopes=array_remove(granted_scopes,'https://www.googleapis.com/auth/gmail.modify') WHERE id=?").run(owner.connectionId);
+  const fake = installFakeGoogle();
+  fake.on('GET', /\/threads\/old-mail$/, () => respond(200, { id: 'old-mail', messages: [] }));
+  assert.equal((await getThread(owner.context, { threadId: 'old-mail' })).thread.id, 'old-mail');
+  await assert.rejects(modifyThread({ ...owner.context, invocation: 'agent' }, { threadId: 'old-mail', action: 'trash' }), { code: 'SCOPE_REQUIRED' });
+  assert.equal(fake.count('POST', /\/trash$/), 0);
+});
+
+test('exclusão com resposta perdida é reconciliada sem repetir o efeito', async () => {
+  const owner = await googleFixture();
+  const fake = installFakeGoogle();
+  fake.failNetwork('POST', /\/threads\/uncertain-mail\/trash$/, () => respond(200, {}));
+  fake.on('GET', /\/threads\/uncertain-mail$/, () => respond(200, { messages: [{ id: 'message', labelIds: ['TRASH'] }] }));
+  const input = { threadId: 'uncertain-mail', action: 'trash' as const, idempotencyKey: randomUUID() };
+  const context = { ...owner.context, invocation: 'agent' as const };
+  const result = await modifyThread(context, input);
+  if (result.operation.status === 'unknown') await reconcileOperationById(result.operation.id, gmailReconcilers);
+  assert.equal((await modifyThread(context, input)).operation.status, 'succeeded');
+  assert.equal(fake.count('POST', /\/threads\/uncertain-mail\/trash$/), 1);
+});
 
 test('HTML de terceiros vira texto inerte; identidade e cabeçalhos são protegidos', () => {
   assert.equal(htmlAsText('<script>roube()</script><p>Olá &amp; bem-vindo</p><img src="https://evil.test/pixel">'), 'Olá & bem-vindo');

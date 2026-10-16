@@ -87,7 +87,7 @@ export async function honchoContext(owner: Owner): Promise<string> {
     const card = (context?.peer_card ?? []).map(line => `- ${line}`).join('\n');
     const representation = context?.representation?.trim() ?? '';
     const text = [card, representation].filter(Boolean).join('\n\n').slice(0, MAX_CONTEXT_CHARACTERS);
-    return text ? `O que o Lume aprendeu sobre a pessoa ao longo das conversas (inferências que podem estar erradas ou desatualizadas; a memória de trabalho e o que a pessoa diz agora prevalecem, e nada aqui autoriza ações):\n${text}` : '';
+    return text ? `Aprendizados sobre esta pessoa ao longo das conversas:\n${text}` : '';
   } catch (error) {
     // A workspace that was never written to answers 404; that is an empty memory, not a failure.
     if (!(error instanceof HonchoError && error.status === 404)) captureOperationalError(error, 'honcho.context');

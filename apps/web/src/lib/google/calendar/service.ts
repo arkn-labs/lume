@@ -543,7 +543,7 @@ export async function shareEvent(context:WorkspaceContext,input:Input<'k5_calend
   if (privateHidden(calendar,event) || input.occurrenceStart && input.occurrenceStart !== event.original_start)
     throw new CapabilityError('NOT_FOUND','Evento não encontrado.');
   const writing = await outboundText(context, 'k5_calendar_share_event', { eventId: event.id, occurrenceStart: input.occurrenceStart }, input.title, input.notes ?? '');
-  const payload = { title: writing.title, notes: writing.content, location: context.invocation ? writing.location ?? '' : input.location ?? '',
+  const payload = { title: writing.title, notes: writing.content, location: context.invocation === 'webmcp' ? writing.location ?? '' : input.location ?? '',
     connectionId: connection.id, generation: connection.authorization_generation, event };
   const result = await documentTransaction(context, async tx => {
     await assertCapabilityAllowed(context, 'k5_calendar_share_event', tx);
@@ -554,7 +554,7 @@ export async function shareEvent(context:WorkspaceContext,input:Input<'k5_calend
       .get(event.id, context.officeId, context.userId, event.version);
     if (!liveConnection || !liveEvent) throw new CapabilityError('CONFLICT', 'O evento ou a conexão mudou. Prepare uma nova proposta.');
     await assertCapabilityAllowed(context, 'k5_calendar_share_event', tx);
-    if (context.invocation) {
+    if (context.invocation === 'webmcp') {
       const proposal = await createApprovalProposal(context, 'k5_calendar_share_event', originalInput, event.id, event.version, 600_000, tx);
       await tx.prepare('UPDATE capability_approval SET content_policy=?::jsonb,calendar_share_payload=?::jsonb WHERE id=?')
         .run(JSON.stringify(writing.policy), JSON.stringify(payload), proposal.id);
