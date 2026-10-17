@@ -15,7 +15,7 @@ Cada frente segue o mesmo formato:
 | --- | --- |
 | Regras da landing no `DESIGN.md` | Feito |
 | Acesso na página inicial | Feito |
-| Landing nova com placeholders | Pendente |
+| Landing nova com placeholders | Feito; mídias reais pendentes |
 | Testes e roteiros | Pendente |
 
 ## A referência
@@ -77,9 +77,50 @@ A seção da landing no `DESIGN.md` foi reescrita para a nova estrutura, e as pr
 
 ## Landing nova com placeholders
 
+### Situação anterior
+
+Hero com título, parágrafo, dois botões e o escritório desenhado (`LandingPreview`), seguido de faixas claras e escuras: formatos, uma declaração, "Como funciona", "O caso inteiro num só lugar", "O que sai do Lume", módulos, perguntas e um fechamento escuro. Tudo entre as linhas-guia, com o seletor de tema no cabeçalho.
+
+### Feito
+
+A página segue a estrutura da referência, seção por seção:
+
+| Referência | Lume |
+| --- | --- |
+| Cabeçalho com "Sign Up" | `LandingHeader`: a marca, "Entrar" e "Criar conta". Aparece depois do céu do hero |
+| Hero com vídeo e cadastro | O vídeo de acesso com o balão "Lume, redija uma petição para este caso." e "Saiba mais"; à direita, "Lume", o `h1` e o `AccessCard`, sobre a atmosfera `dawn` |
+| Carrossel do agente | `TaskCarousel`: seis telas em perspectiva, cada uma com um pedido que o painel do Lume sugere de verdade, barra de progresso e botão de pausa |
+| Vídeo de apresentação | `#apresentacao`: o escritório desenhado sobre a atmosfera `dusk` |
+| Make everyday easier | "O dia a dia do escritório, mais leve" |
+| Consider it handled | "Deixe com o Lume" |
+| Secured by hark | "Nada sai sem você" |
+| Tap it off your list | "Risque da lista", com as sugestões do painel |
+| Thanks, it's custom | "Tudo parte do caso", com os módulos |
+| Epic Capability. Enterprise Security. | "Faz o trabalho. Guarda o sigilo." |
+| Manifesto | "No Lume, construímos o software jurídico que trabalha ao lado do advogado, e não no lugar dele." |
+| (sem equivalente) | Perguntas frequentes, mantidas pelo SEO |
+| Sign up for Hark | "Crie sua conta no Lume" sobre o arco de horizonte |
+| Rodapé | Marca, Produto, Conta, Legal, "Instalar o Lume" e "© 2026 Lume" |
+
+`LandingMotion` revela as seções ao rolar. `LoopingVideo` (`src/components/looping-video.tsx`) passou a servir o hero e as telas de recuperação. As figuras antigas (`landing-figures.tsx`) saíram; `LandingPreview` ficou como placeholder da apresentação.
+
 ### Pendente
 
-A página inteira na estrutura da referência, com o conteúdo do Lume.
+As mídias reais. Cada lugar está marcado com `PLACEHOLDER` no código:
+
+| Lugar | Hoje | Substituir por |
+| --- | --- | --- |
+| Hero | `acesso.mp4` (720x1280), recortado no quadro | O vídeo definitivo, de preferência em retrato |
+| Carrossel, seis telas | Desenhos em `landing-media.tsx` (`DraftScreen`, `CitationsScreen`, `DeadlinesScreen`, `AnnexesScreen`, `ResearchScreen`, `InstallmentsScreen`) | Capturas 4:3 de cada tela com o Lume trabalhando |
+| Apresentação | `LandingPreview` | O vídeo de apresentação, incorporado com `strict-origin-when-cross-origin` |
+| Cinco blocos | `ConversationMedia`, `HandoffMedia`, `ApprovalMedia`, `SuggestionsMedia`, `ModulesMedia` | Capturas recortadas para caber no cartão 4:3,2 |
+| Logos de serviços | Ícones do lucide nas sugestões | Logos de Gmail, PJe e outros, se fizer sentido |
+
+### Decisões
+
+- Os pedidos do carrossel e as sugestões de "Risque da lista" são as sugestões reais do painel do Lume (`src/components/lume-panel/empty-state.tsx`), mais a divisão de anexos para o PJe.
+- As duas pílulas das declarações apontam para `/politica-privacidade`, com nomes que dizem o destino.
+- O cabeçalho fica escondido enquanto o céu do hero ocupa o topo, como na referência; o hero já tem a marca e o acesso.
 
 ## Testes e roteiros
 

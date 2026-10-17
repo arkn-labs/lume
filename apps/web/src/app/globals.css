@@ -368,6 +368,8 @@ html[data-agent-list-open="1"] .agent-chat-history { display: flex; }
 @utility horizon-arc {
   background: radial-gradient(ellipse 50% 100% at 50% 100%, #FDFDFB 0%, #FDFDFB 38%, #EEE3EC 66%, #DCD8EE 78%, #F2C3AA 90%, rgb(242 195 170 / 0) 100%);
 }
+/* The carousel's progress under the view in front (TaskCarousel). */
+@keyframes carousel-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @utility glass {
   background: color-mix(in srgb, var(--card) 74%, transparent);
   border: 1px solid rgb(255 255 255 / .7);
