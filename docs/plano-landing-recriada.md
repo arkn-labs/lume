@@ -14,7 +14,7 @@ Cada frente segue o mesmo formato:
 | Frente | Estado |
 | --- | --- |
 | Regras da landing no `DESIGN.md` | Feito |
-| Acesso na página inicial | Pendente |
+| Acesso na página inicial | Feito |
 | Landing nova com placeholders | Pendente |
 | Testes e roteiros | Pendente |
 
@@ -57,11 +57,13 @@ A seção da landing no `DESIGN.md` foi reescrita para a nova estrutura, e as pr
 
 `/sign-in` e `/sign-up` eram telas próprias (`AuthShell` com `AuthForm`): um cartão com todos os campos e, no computador, o vídeo de acesso ao lado. Convites (`?invite=`) e resgates de mensagem (`?messageClaim=`) chegavam a essas telas, e cerca de 25 arquivos apontavam para elas: sessão expirada, recuperação de senha, a tela de convite, notificações, os roteiros de gravação e o teste sintético de observabilidade. A landing só tinha links para as duas telas.
 
-### Pendente
+### Feito
 
-- Um cartão de acesso na landing, com a alternância "Criar conta / Entrar". Ele pede o e-mail primeiro e, em "Continuar", abre os outros campos.
-- `/sign-in` e `/sign-up` passam a redirecionar para a landing, levando os parâmetros.
-- Os pontos do código que mandam para o acesso passam a usar o endereço novo.
+- `AccessCard` (`src/components/landing/access-card.tsx`) substitui o `AuthForm`. As abas "Criar conta" e "Entrar" ficam sobre o e-mail e "Continuar", que abre os outros campos do modo escolhido. A validação, o Turnstile, o aceite dos termos, a confirmação por e-mail e os destinos de convite e resgate são os mesmos do formulário anterior. O formulário fica desabilitado até o React carregar, para que um envio antes disso não leve os campos no endereço.
+- Os links "Entrar" e "Criar conta" da página apontam para o cartão (`#acesso` com `data-access`) e trocam o modo dele.
+- `/sign-in` e `/sign-up` redirecionam para `/?acesso=entrar` e `/?acesso=criar`, com os parâmetros. `accessPath` e `SIGN_IN_PATH` (`src/lib/access-paths.ts`) montam o endereço, e os redirecionamentos de sessão encerrada, a recuperação de senha, a tela de convite, o resgate de mensagem, as notificações e as páginas legais passaram a usá-los.
+- A landing é renderizada a cada requisição: ela lê o modo e os tokens no endereço, a sessão e a chave do Turnstile, que vem das variáveis do ambiente em produção. Com um token no endereço, a página não envia referrer, como as telas de acesso faziam.
+- `.light` restaura os tokens claros sob um `html` escuro, e a variante `dark:` não vale dentro dele.
 
 ### Decisões
 
@@ -70,6 +72,8 @@ A seção da landing no `DESIGN.md` foi reescrita para a nova estrutura, e as pr
 - O endereço do acesso é `/?acesso=entrar` ou `/?acesso=criar`, com `invite`, `messageClaim` e `returnTo` quando houver. `/sign-in` e `/sign-up` continuam existindo só como redirecionamentos, para os links já enviados por e-mail e para quem os tiver salvos.
 - Quem já está conectado vê "Abrir o Lume" no lugar do formulário.
 - O portal do cliente (`/client/sign-in`) e a recuperação de senha não mudam.
+- `returnTo` continua sendo ignorado depois do login, como antes; ele só atravessa o redirecionamento.
+- A landing deixa de ser estática. Sem o cookie de sessão, a consulta da sessão não chega ao banco. Medir o PageSpeed depois do deploy.
 
 ## Landing nova com placeholders
 

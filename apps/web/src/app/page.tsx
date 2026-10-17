@@ -1,4 +1,9 @@
 import type { Metadata } from "next";
+import { parseMessageClaimToken } from "@/components/messaging/claim-token";
+import { AccessCard } from "@/components/landing/access-card";
+import { parseAccessMode } from "@/lib/access-paths";
+import { getSession } from "@/lib/session";
+import { turnstileSiteKey } from "@/lib/turnstile";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { ArrowRight, Calculator, ChevronDown, Layers, Mail, Scale, SquareCheck, Wallet } from "lucide-react";
@@ -14,7 +19,9 @@ const title = "Lume | Software jurídico para advogados e escritórios";
 const description = "Organize documentos por caso, prepare minutas com IA e acompanhe clientes, tarefas, prazos e honorários. Para advogados autônomos e pequenos escritórios.";
 const siteUrl = "https://lume.software/";
 
-export const metadata: Metadata = {
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+const metadata: Metadata = {
   title: { absolute: title },
   description,
   alternates: { canonical: siteUrl },
@@ -30,6 +37,19 @@ export const metadata: Metadata = {
   },
   twitter: { card: "summary", title, description, images: [`${siteUrl}icons/icon-512.png`] },
 };
+
+/** An invitation or a message claim carries a token in the address; no referrer may take it along. */
+export async function generateMetadata({ searchParams }: { searchParams: SearchParams }): Promise<Metadata> {
+  const { invite, messageClaim } = await searchParams;
+  return invite || messageClaim ? { ...metadata, referrer: "no-referrer" } : metadata;
+}
+
+/** The access card's starting state, from the address and the session. */
+async function access(searchParams: SearchParams) {
+  const params = await searchParams;
+  const invite = typeof params.invite === "string" && /^[A-Za-z0-9_-]{43}$/.test(params.invite) ? params.invite : undefined;
+  return { initialMode: parseAccessMode(params.acesso), invite, messageClaim: parseMessageClaimToken(params.messageClaim), signedIn: Boolean(await getSession()), challengeKey: turnstileSiteKey() };
+}
 
 const formats = ["Word (DOCX)", "PDF escaneado", "PJe", "Gmail", "Google Drive", "WhatsApp"];
 
@@ -96,13 +116,14 @@ function Accent({ children }: { children: ReactNode }) {
 function Actions({ className }: { className?: string }) {
   return (
     <div className={cn("flex flex-wrap items-center justify-center gap-3", className)}>
-      <Button asChild className="h-11 px-5 text-[15px]"><Link prefetch={false} href="/sign-up">Criar conta</Link></Button>
-      <Button asChild variant="outline" className="h-11 px-5 text-[15px]"><Link prefetch={false} href="/sign-in">Entrar</Link></Button>
+      <Button asChild className="h-11 px-5 text-[15px]"><Link prefetch={false} href="#acesso" data-access="criar">Criar conta</Link></Button>
+      <Button asChild variant="outline" className="h-11 px-5 text-[15px]"><Link prefetch={false} href="#acesso" data-access="entrar">Entrar</Link></Button>
     </div>
   );
 }
 
-export default function Landing() {
+export default async function Landing({ searchParams }: { searchParams: SearchParams }) {
+  const card = await access(searchParams);
   return (
     <div className="type-lora min-h-dvh bg-canvas text-foreground">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(website).replace(/</g, "\\u003c") }} />
@@ -122,20 +143,20 @@ export default function Landing() {
           <div className="ml-auto flex items-center gap-1 sm:gap-2">
             <Link prefetch={false} href="/client" className={cn("hidden h-9 items-center md:inline-flex", quietLink)}>Portal do cliente</Link>
             <ThemeSwitch />
-            <Button asChild variant="ghost" className="h-11 px-3 text-[15px] md:h-9"><Link prefetch={false} href="/sign-in">Entrar</Link></Button>
-            <Button asChild className="h-11 px-3.5 text-[15px] md:h-9"><Link prefetch={false} href="/sign-up">Criar conta</Link></Button>
+            <Button asChild variant="ghost" className="h-11 px-3 text-[15px] md:h-9"><Link prefetch={false} href="#acesso" data-access="entrar">Entrar</Link></Button>
+            <Button asChild className="h-11 px-3.5 text-[15px] md:h-9"><Link prefetch={false} href="#acesso" data-access="criar">Criar conta</Link></Button>
           </div>
         </div>
       </header>
 
       <main id="conteudo">
-        <section aria-labelledby="hero-title" className="md:px-8">
+        <section id="acesso" aria-labelledby="hero-title" className="scroll-mt-16 md:px-8">
           <div className="mx-auto max-w-6xl border-line px-5 pt-16 pb-16 md:border-x md:px-12 md:pt-24 md:pb-20">
             <div className="mx-auto flex max-w-3xl flex-col items-center text-center">
               <p className="text-[15px] text-muted-foreground">Para advogados autônomos e pequenos escritórios</p>
               <h1 id="hero-title" className="mt-4 text-[44px] leading-[1.04] font-normal tracking-[-0.035em] text-balance sm:text-[60px] md:text-[80px]">Peça ao Lume. Ele lê o caso e <Accent>prepara a minuta.</Accent></h1>
               <p className="mt-6 max-w-xl text-[17px] leading-relaxed text-muted-foreground text-balance md:text-[19px]">Documentos, prazos, tarefas e honorários de cada caso num só lugar. Minutas com a fonte de cada citação, e nada sai do escritório sem você.</p>
-              <Actions className="mt-9" />
+              <AccessCard anchor="acesso" {...card} className="mt-9" />
             </div>
             <LandingPreview className="mt-14 md:mt-20" />
           </div>
@@ -185,7 +206,7 @@ export default function Landing() {
                 <h3 className="text-[24px] leading-tight font-normal tracking-[-0.02em]">Comece pelo primeiro caso</h3>
                 <p className="text-[16px] leading-relaxed text-muted-foreground">Crie a conta, abra um caso e envie os documentos. Depois peça a primeira minuta.</p>
               </div>
-              <Button asChild className="h-11 justify-between px-4 text-[15px]"><Link prefetch={false} href="/sign-up">Criar conta<ArrowRight aria-hidden="true" /></Link></Button>
+              <Button asChild className="h-11 justify-between px-4 text-[15px]"><Link prefetch={false} href="#acesso" data-access="criar">Criar conta<ArrowRight aria-hidden="true" /></Link></Button>
             </li>
           </ol>
         </Band>
@@ -223,7 +244,7 @@ export default function Landing() {
                   </div>
                 ))}
               </dl>
-              <Button asChild className="mt-10 h-11 self-start px-5 text-[15px]"><Link prefetch={false} href="/sign-up">Criar conta<ArrowRight aria-hidden="true" /></Link></Button>
+              <Button asChild className="mt-10 h-11 self-start px-5 text-[15px]"><Link prefetch={false} href="#acesso" data-access="criar">Criar conta<ArrowRight aria-hidden="true" /></Link></Button>
             </div>
           </div>
         </Band>
@@ -257,7 +278,7 @@ export default function Landing() {
                 </details>
               ))}
             </div>
-            <p className="border-t bg-pane px-5 py-4 text-center text-[15px] text-muted-foreground md:px-7">Já tem conta? <Link prefetch={false} href="/sign-in" className="rounded-sm text-foreground underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring">Entrar</Link></p>
+            <p className="border-t bg-pane px-5 py-4 text-center text-[15px] text-muted-foreground md:px-7">Já tem conta? <Link prefetch={false} href="#acesso" data-access="entrar" className="rounded-sm text-foreground underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring">Entrar</Link></p>
           </div>
         </Band>
 
@@ -278,14 +299,14 @@ export default function Landing() {
           </div>
           {[
             { label: "Produto", links: [["#como-funciona", "Como funciona"], ["#modulos", "Módulos"], ["#perguntas", "Perguntas"]] },
-            { label: "Conta", links: [["/sign-up", "Criar conta"], ["/sign-in", "Entrar"], ["/client", "Portal do cliente"]] },
+            { label: "Conta", links: [["#acesso", "Criar conta"], ["#acesso", "Entrar"], ["/client", "Portal do cliente"]] },
             { label: "Legal", links: [["/termos-de-uso", "Termos de uso"], ["/politica-privacidade", "Privacidade"]] },
           ].map(({ label, links }) => (
             <nav key={label} aria-label={label} className="flex flex-col border-t border-line px-5 py-10 sm:border-l md:px-8 lg:border-t-0">
               <p className="text-[13px] text-muted-foreground">{label}</p>
               <ul className="-mx-3 mt-3 flex flex-col">
                 {links.map(([href, text]) => (
-                  <li key={href}>{href.startsWith("#") ? <a href={href} className={cn("inline-flex h-11 items-center md:h-9", quietLink)}>{text}</a> : <Link prefetch={false} href={href} className={cn("inline-flex h-11 items-center md:h-9", quietLink)}>{text}</Link>}</li>
+                  <li key={text}>{href.startsWith("#") ? <a href={href} className={cn("inline-flex h-11 items-center md:h-9", quietLink)}>{text}</a> : <Link prefetch={false} href={href} className={cn("inline-flex h-11 items-center md:h-9", quietLink)}>{text}</Link>}</li>
                 ))}
               </ul>
             </nav>

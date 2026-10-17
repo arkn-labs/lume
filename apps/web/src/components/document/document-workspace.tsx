@@ -1,5 +1,6 @@
 "use client";
 
+import { SIGN_IN_PATH } from "@/lib/access-paths";
 import { useCanvasActive } from '@/components/lume/canvas-host';
 
 import Link from "next/link";
@@ -116,7 +117,7 @@ function DocumentEditor({ resource }: { resource: DocumentRef }) {
     if (!draft.isValid(read)) throw new DOMException('Recurso invalidado.', 'AbortError');
     const response = await fetch(url, init);
     if (!draft.isValid(read)) throw new DOMException('Recurso invalidado.', 'AbortError');
-    if (response.status === 401) { window.dispatchEvent(new Event('lume:session-ended')); router.replace('/sign-in'); router.refresh(); throw new CanvasResourceReadError(401); }
+    if (response.status === 401) { window.dispatchEvent(new Event('lume:session-ended')); router.replace(SIGN_IN_PATH); router.refresh(); throw new CanvasResourceReadError(401); }
     if (shared && (response.status === 403 || response.status === 404)) {
       workspace.invalidateResource(access);
       throw new CanvasResourceReadError(response.status);

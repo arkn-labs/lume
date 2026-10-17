@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { SIGN_IN_PATH } from '@/lib/access-paths';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { AuthShell } from '@/components/auth-shell';
@@ -19,7 +20,7 @@ export function PasswordRecoveryForm(props: Props) {
   const [notice, setNotice] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const prefix = props.audience === 'client' ? '/client' : '';
-  const signInHref = `${prefix}/sign-in`;
+  const signInHref = prefix ? `${prefix}/sign-in` : SIGN_IN_PATH;
   const recoveryHref = `${prefix}/recover-password`;
 
   async function submit(event: FormEvent<HTMLFormElement>) {

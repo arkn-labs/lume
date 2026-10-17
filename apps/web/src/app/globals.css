@@ -25,7 +25,8 @@
     max-height: min(576px, calc(100dvh - 68px));
   }
 }
-@custom-variant dark (&:is(.dark *));
+/* `.light` (the landing) keeps the light tokens and drops the dark variants under a dark html. */
+@custom-variant dark (&:is(.dark *):where(:not(.light, .light *)));
 
 html:has([data-office-accent="blue"]) { --brand: #8BB7E8; --brand-foreground: #172635; --brand-ink: #245E96; --brand-soft: rgb(139 183 232 / .14); --ring: #528AC5; }
 html:has([data-office-accent="green"]) { --brand: #91C5A8; --brand-foreground: #172D21; --brand-ink: #286444; --brand-soft: rgb(145 197 168 / .14); --ring: #498C65; }
@@ -39,7 +40,7 @@ html.dark:has([data-office-accent="violet"]) { --brand-ink: #D1BCF1; --brand-sof
    corners; one orange that appears only where the Lume acts or something needs the person.
    The shadcn tokens carry the palette, so every ui/* component inherits it. Rules: apps/web/DESIGN.md.
    --------------------------------------------------------------------------- */
-:root {
+:root, .light {
   color-scheme: light;
 
   /* Surfaces: the working surface sits on the ground (canvas); cards and popovers lift to white. */
@@ -333,6 +334,46 @@ html[data-agent-list-open="1"] .agent-chat-history { display: flex; }
 /* Clears the mobile tab bar and the home indicator. */
 @utility pb-dock {
   padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
+}
+
+/* ---------------------------------------------------------------------------
+   The landing's atmospheres: soft skies in the brand's warm range, behind its media and the
+   hero. Only the landing uses them (DESIGN.md, Landing). Glass is the card that sits on them.
+   --------------------------------------------------------------------------- */
+@utility atmosphere-dawn {
+  background:
+    radial-gradient(42% 28% at 18% 22%, rgb(255 255 255 / .62), transparent 70%),
+    radial-gradient(38% 24% at 78% 14%, rgb(255 255 255 / .5), transparent 70%),
+    radial-gradient(55% 30% at 62% 58%, rgb(255 255 255 / .38), transparent 72%),
+    radial-gradient(70% 40% at 92% 96%, rgb(224 138 107 / .22), transparent 70%),
+    linear-gradient(180deg, #B9CCE0 0%, #D3DCE5 34%, #EAE4DD 70%, #FDFDFB 100%);
+}
+@utility atmosphere-dusk {
+  background:
+    radial-gradient(60% 40% at 30% 18%, rgb(255 255 255 / .12), transparent 70%),
+    linear-gradient(180deg, #4D5F80 0%, #7D84A0 42%, #C59C8A 78%, #E2B394 100%);
+}
+@utility atmosphere-ember {
+  background:
+    radial-gradient(50% 36% at 22% 16%, rgb(255 255 255 / .16), transparent 70%),
+    linear-gradient(165deg, #7A84B3 0%, #A895B4 42%, #D99A9A 74%, #E9897C 100%);
+}
+@utility atmosphere-mist {
+  background:
+    radial-gradient(48% 30% at 26% 18%, rgb(255 255 255 / .45), transparent 70%),
+    radial-gradient(40% 26% at 80% 42%, rgb(255 255 255 / .32), transparent 70%),
+    linear-gradient(180deg, #86AAD0 0%, #B2CAE0 46%, #D3DCE0 82%, #DADDDB 100%);
+}
+/* The closing dome: paper in the middle, a warm rim fading into the page. */
+@utility horizon-arc {
+  background: radial-gradient(ellipse 50% 100% at 50% 100%, #FDFDFB 0%, #FDFDFB 38%, #EEE3EC 66%, #DCD8EE 78%, #F2C3AA 90%, rgb(242 195 170 / 0) 100%);
+}
+@utility glass {
+  background: color-mix(in srgb, var(--card) 74%, transparent);
+  border: 1px solid rgb(255 255 255 / .7);
+  box-shadow: var(--shadow-float);
+  backdrop-filter: blur(20px) saturate(1.15);
+  -webkit-backdrop-filter: blur(20px) saturate(1.15);
 }
 
 /* A definite shell height keeps the chat viewport, composer and mobile dock together. */

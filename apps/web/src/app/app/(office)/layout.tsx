@@ -1,3 +1,4 @@
+import { SIGN_IN_PATH } from "@/lib/access-paths";
 import { cache } from "react";
 import { LumeWorkspace } from '@/components/lume/lume-workspace';
 import { WebMCPProvider } from "@/components/webmcp-provider";
@@ -23,7 +24,7 @@ const platformAdminFor = cache((userId: string) => isPlatformAdmin(database, use
 
 export default async function OfficeLayout({ children }: { children: React.ReactNode }) {
   const session = await getSession();
-  if (!session) redirect('/sign-in');
+  if (!session) redirect(SIGN_IN_PATH);
   const userId = session.user.id;
   const [workspace, accepted, anyAccepted] = await Promise.all([
     requireWorkspace(),

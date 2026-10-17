@@ -1,5 +1,6 @@
 'use client';
 
+import { SIGN_IN_PATH } from "@/lib/access-paths";
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { usePathname, useRouter, useSearchParams } from '@/components/lume/canvas-navigation';
 import { Grid2X2, LogOut, ShieldCheck } from 'lucide-react';
@@ -100,7 +101,7 @@ export function WorkspaceMenu({ officeName, person, platformAdmin, whatsappEnabl
     try {
       const result = await authClient.signOut();
       if (result.error) throw new Error('logout');
-      router.replace('/sign-in'); router.refresh();
+      router.replace(SIGN_IN_PATH); router.refresh();
     } catch { setError('Não foi possível sair. Tente novamente.'); setPending(false); setAccountOpen(true); }
   }
   function go(href: string) { setOpen(false); setAccountOpen(false); void navigate(href); }

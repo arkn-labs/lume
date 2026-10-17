@@ -1,5 +1,6 @@
 import "server-only";
 import { cache } from "react";
+import { SIGN_IN_PATH } from "./access-paths";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { auth } from "./auth";
@@ -10,7 +11,7 @@ export const getSession = cache(async () => auth.api.getSession({ headers: await
 
 export const requireWorkspace = cache(async () => {
   const session = await getSession();
-  if (!session) redirect("/sign-in");
+  if (!session) redirect(SIGN_IN_PATH);
   if (session.user.accountKind === 'client' && !await findOfficeForUser(database, session.user.id)) redirect('/client');
   const office = await ensureOfficeForUser(database, session.user);
   // The session id travels with the context so a privileged step taken later in a long turn can
