@@ -16,7 +16,7 @@ Cada frente segue o mesmo formato:
 | Regras da landing no `DESIGN.md` | Feito |
 | Acesso na página inicial | Feito |
 | Landing nova com placeholders | Feito; mídias reais pendentes |
-| Testes e roteiros | Pendente |
+| Testes e roteiros | Feito; execução local pendente |
 
 ## A referência
 
@@ -124,6 +124,24 @@ As mídias reais. Cada lugar está marcado com `PLACEHOLDER` no código:
 
 ## Testes e roteiros
 
+### Situação anterior
+
+Os e2e abriam `/sign-in` e `/sign-up` como telas, preenchiam e-mail e senha juntos e conferiam os títulos "Entre no Lume" e "Crie sua conta". O e2e do site público esperava `200` e `noindex` nas duas telas e alternava os temas da landing. O teste sintético de observabilidade e os roteiros de gravação entravam pelo formulário antigo.
+
+### Feito
+
+- `tests/access-paths.test.ts`: os endereços do acesso e os parâmetros que atravessam o redirecionamento.
+- `e2e/auth-screens.e2e.ts`: os redirecionamentos, o e-mail primeiro, a troca de aba, o convite e a recuperação com o vídeo.
+- `e2e/landing.e2e.ts`: o hero com o cartão, as seções, a pausa do carrossel, as perguntas e o cabeçalho que troca o modo do cartão.
+- `e2e/public-site.e2e.ts`: `/sign-in` e `/sign-up` redirecionam, a página inicial continua canônica com `?acesso=`, fica no tema claro mesmo com o tema escuro salvo e leva ao portal do cliente pelo rodapé.
+- `e2e/support/sign-in.ts`, `e2e/editor-repair.e2e.ts` e `e2e/password-recovery.e2e.ts` seguem o fluxo novo.
+- O teste sintético (`src/lib/observability/browser-journeys.ts`) espera o formulário ser habilitado, preenche o e-mail, continua e envia a senha pelo `#access-form`.
+- `scripts/tutorial-account.ts`, `tutorial-colleague.ts`, `verify-sentry-browser.ts` e `record-system-live.ts` entram pelo cartão. O roteiro do tutorial passou a marcar o aceite dos termos, que o cadastro exige.
+- `README.md` e o manual descrevem o acesso na página inicial.
+
+Executados: `pnpm lint` (sem erros; dois avisos anteriores), `pnpm typecheck` e os testes unitários sem banco (`access-paths`, `labs-host`, `security-headers`, `pwa`).
+
 ### Pendente
 
-Os e2e da landing, das telas de acesso e do site público, o login pelo formulário usado pelos outros e2e, o teste sintético de observabilidade e os roteiros de gravação.
+- `pnpm test` completo, os e2e afetados e `pnpm build`, que dependem de banco e servidor locais.
+- A conferência visual no computador e no celular.

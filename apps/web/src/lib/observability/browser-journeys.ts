@@ -203,20 +203,20 @@ export async function runBrowserJourneys(browser: Browser, credentials: {
       await stage('sign_in', async () => {
         let step: 'page' | 'interactive' | 'submit' | 'redirect' = 'page';
         try {
-        await go(currentPage, origin, '/sign-in');
+        // The access lives on the landing: the hero's card, in "Entrar", asks for the e-mail first.
+        await go(currentPage, origin, '/?acesso=entrar');
         await currentPage.waitForNetworkIdle({ idleTime: 500, timeout: ACTION_TIMEOUT_MS });
         step = 'interactive';
-        // Wait for a real React interaction before entering credentials in a server-rendered form.
-        await clickButton(currentPage, 'Mostrar senha');
-        await currentPage.waitForSelector('#password[type="text"]');
-        await clickButton(currentPage, 'Ocultar senha');
-        await currentPage.waitForSelector('#password[type="password"]');
+        // The form stays disabled until React runs, so an enabled fieldset is a hydrated form.
+        await currentPage.waitForSelector('#access-form fieldset:not([disabled])');
         await fill(currentPage, '#email', credentials.email);
+        await currentPage.click('#access-form button[type="submit"]');
+        await currentPage.waitForSelector('#password[type="password"]');
         await fill(currentPage, '#password', credentials.password);
         step = 'submit';
         const [response] = await Promise.all([
           currentPage.waitForResponse(response => new URL(response.url()).pathname === '/api/auth/sign-in/email' && response.request().method() === 'POST'),
-          currentPage.click('form button[type="submit"]'),
+          currentPage.click('#access-form button[type="submit"]'),
         ]);
         if (!response.ok()) throw new Error('synthetic_sign_in_failed');
         step = 'redirect';

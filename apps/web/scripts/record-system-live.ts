@@ -98,18 +98,19 @@ async function main() {
     // -------------------------------------------------------------
     // STEP 1: Authentication
     // -------------------------------------------------------------
-    console.log('\n>>> Step 1: Authentication at /sign-in');
-    await page.goto(`${BASE_URL}/sign-in`, { waitUntil: 'networkidle' });
+    console.log('\n>>> Step 1: Authentication on the landing');
+    await page.goto(`${BASE_URL}/?acesso=entrar`, { waitUntil: 'networkidle' });
     await sleep(1500);
 
-    await page.fill('input[name="email"]', USER_EMAIL);
+    await page.fill('#email', USER_EMAIL);
+    await page.click('#access-form button[type="submit"]');
     await sleep(600);
-    await page.fill('input[name="password"]', USER_PASSWORD);
+    await page.fill('#password', USER_PASSWORD);
     await sleep(1200);
 
     await saveScreenshot('step1_login_filled.png');
 
-    await page.click('button[type="submit"]');
+    await page.click('#access-form button[type="submit"]');
     await page.waitForURL((url) => url.pathname.startsWith('/app'), { timeout: 20000 });
     await sleep(2500); // Allow dashboard animations and data hydration
 
@@ -221,7 +222,7 @@ async function main() {
     await sleep(1000);
     await logoutBtn.click();
 
-    await page.waitForURL((url) => url.pathname.includes('/sign-in'), { timeout: 15000 });
+    await page.waitForURL((url) => url.searchParams.get('acesso') === 'entrar', { timeout: 15000 });
     await sleep(2500);
 
     await saveScreenshot('step7_logged_out.png');

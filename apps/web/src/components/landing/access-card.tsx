@@ -221,7 +221,6 @@ export function AccessCard({ anchor, fieldPrefix = "", initialMode, invite, mess
                 </Button>
               </div>
               {fieldError("password")}
-              {!isSignUp && <Link prefetch={false} href="/recover-password" className="-mb-2 inline-flex min-h-11 w-fit items-center px-4 text-sm text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground">Esqueci minha senha</Link>}
             </div>
             {isSignUp && <>
               <div className="grid gap-1.5">
@@ -246,6 +245,7 @@ export function AccessCard({ anchor, fieldPrefix = "", initialMode, invite, mess
             {pending && <LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
             {step === "email" ? "Continuar" : pending ? (isSignUp ? "Criando conta…" : "Entrando…") : (isSignUp ? "Criar conta" : "Entrar")}
           </Button>
+          {!isSignUp && <Link prefetch={false} href="/recover-password" className="-my-1 inline-flex min-h-11 items-center justify-center self-center px-4 text-sm text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground">Esqueci minha senha</Link>}
         </fieldset>
       </form>
       {!(isSignUp && step === "details") && <p className="mt-4 px-2 text-center text-[13px] leading-relaxed text-muted-foreground">

@@ -17,13 +17,15 @@ try {
       if (request.url().includes('ingest.us.sentry.io')) envelopes.push(request.postData() || '');
     });
     await page.goto(`${baseURL}/sign-in?private=private-query-sentry-test`);
-    await visible(page.getByRole('button', { name: 'Entrar', exact: true }));
+    const access = page.locator('#access-form');
+    await visible(access.getByRole('button', { name: 'Continuar', exact: true }));
     await until(() => page.locator('meta[name="sentry-trace"]').getAttribute('content'), value => /^[a-f0-9]{32}-[a-f0-9]{16}(?:-[01])?$/.test(value ?? ''), 'atributo ' + 'content');
     const serverTrace = (await page.locator('meta[name="sentry-trace"]').getAttribute('content'))!.split('-')[0];
-    await page.locator('input[type="email"]').fill('private-form-sentry-test@example.com');
-    await page.locator('input[type="password"]').fill('private-password-sentry-test');
-    await page.getByRole('button', { name: 'Entrar', exact: true }).focus();
-    await until(() => page.getByRole('button', { name: 'Entrar', exact: true }).evaluate(element => element === document.activeElement), Boolean, 'foco no botão Entrar');
+    await page.locator('#email').fill('private-form-sentry-test@example.com');
+    await access.getByRole('button', { name: 'Continuar', exact: true }).click();
+    await page.locator('#password').fill('private-password-sentry-test');
+    await access.getByRole('button', { name: 'Entrar', exact: true }).focus();
+    await until(() => access.getByRole('button', { name: 'Entrar', exact: true }).evaluate(element => element === document.activeElement), Boolean, 'foco no botão Entrar');
     const response = page.waitForResponse(response => response.url().includes('ingest.us.sentry.io') &&
       (response.request().postData() || '').includes(check), { timeout: 30_000 });
     // A page script throws normally, so this exercises the SDK's global error handler.

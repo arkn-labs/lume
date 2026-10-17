@@ -301,6 +301,6 @@ test('um save com sessão encerrada retorna ao acesso em vez de invalidar como r
   await expect(editor).toContainText('Conteúdo da versão dois.');
   await client.json('/api/auth/sign-out', { json: {} });
   await editor.fill('Texto após encerramento da sessão.');
-  await expect(browser).toHaveURL('/sign-in');
-  await expect(screen.getByRole('heading', 'Entre no Lume')).toBeVisible();
+  await expect(browser).toHaveURL(/\/\?acesso=entrar$/);
+  await expect(browser.locator('#tab-entrar')).toHaveAttribute('aria-selected', 'true');
 });

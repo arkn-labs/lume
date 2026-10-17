@@ -14,7 +14,7 @@ pnpm install
 pnpm dev
 ```
 
-Abra http://localhost:3000. A raiz é a página pública do Lume; o acesso fica em `/sign-in`.
+Abra http://localhost:3000. A raiz é a página pública do Lume e também o acesso: o cartão do topo entra e cria contas (`/?acesso=entrar` ou `/?acesso=criar`).
 `pnpm dev` prepara o PostgreSQL e gera `apps/web/.env.local` com um segredo aleatório,
 caso ainda não exista configuração. Não sobrescreve dados nem segredos existentes.
 No primeiro acesso, escolha **Criar conta** para cadastrar seu escritório.
@@ -82,8 +82,8 @@ Recursos, configuração privada e escopo estão em [docs/previews.md](docs/prev
 
 | Rota | Tela |
 | --- | --- |
-| `/sign-in` | Entrar |
-| `/sign-up` | Criar conta |
+| `/` | Página pública, com o acesso: entrar e criar conta |
+| `/sign-in`, `/sign-up` | Redirecionam para o acesso na página inicial |
 | `/app` | Redireciona para o Início |
 | `/app/command-center` | Início: resumo do escritório e ações rápidas |
 | `/app/agents` | Lume, assistente do escritório |

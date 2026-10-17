@@ -12,6 +12,8 @@ for (const { prefix, width } of [{ prefix: '', width: 1280 }, { prefix: '/client
       requests.push(JSON.parse(route.request.postData ?? '{}'));
       return route.fulfill(delivered ? { json: { status: true, message: 'Success' } } : { status: 503, json: { code: 'PASSWORD_RESET_UNAVAILABLE', message: 'Unavailable' } });
     });
+    // The office signs in on the landing; the client portal keeps its own screen.
+    const signIn = prefix ? new RegExp(`${prefix}/sign-in$`) : /\/\?acesso=entrar$/;
     await app.open(`${prefix}/sign-in`);
     await screen.getByRole('link', 'Esqueci minha senha').tap();
     await expect(browser).toHaveURL(new RegExp(`${prefix}/recover-password$`));
@@ -41,7 +43,7 @@ for (const { prefix, width } of [{ prefix: '', width: 1280 }, { prefix: '/client
     expect(submitted).toEqual([]);
     await screen.getByLabel('Confirmar nova senha').fill('Nova-senha-segura-2026!');
     await screen.getByRole('button', 'Salvar nova senha').tap();
-    await expect(browser).toHaveURL(new RegExp(`${prefix}/sign-in$`));
+    await expect(browser).toHaveURL(signIn);
     expect(submitted).toEqual([{ token: 'recovery-fixture', newPassword: 'Nova-senha-segura-2026!' }]);
   });
 }

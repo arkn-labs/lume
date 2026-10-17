@@ -18,23 +18,28 @@ writeFileSync(credentialsFile, JSON.stringify(credentials, null, 2), { mode: 0o6
 const browser = await chromium.launch();
 try {
   const page = await browser.newPage();
-  await page.goto(`${baseURL}/sign-in`);
-  await page.getByLabel('E-mail', { exact: true }).fill(credentials.email);
-  await page.getByLabel('Senha', { exact: true }).fill(credentials.password);
-  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+  // The access lives on the landing: the hero's card asks for the e-mail, then the rest.
+  const access = page.locator('#access-form');
+  await page.goto(`${baseURL}/?acesso=entrar`);
+  await page.locator('#email').fill(credentials.email);
+  await access.getByRole('button', { name: 'Continuar', exact: true }).click();
+  await page.locator('#password').fill(credentials.password);
+  await access.getByRole('button', { name: 'Entrar', exact: true }).click();
   const login = await Promise.race([
     page.waitForURL('**/app/**', { timeout: 60_000, waitUntil: 'domcontentloaded' }).then(() => true),
-    page.locator('form').getByRole('alert').waitFor({ timeout: 60_000 }).then(() => false),
+    access.getByRole('alert').waitFor({ timeout: 60_000 }).then(() => false),
   ]);
   if (!login) {
-    if (existingAccount) throw new Error(`Não foi possível entrar na conta demo existente: ${await page.locator('form').getByRole('alert').innerText()}`);
-    await page.goto(`${baseURL}/sign-up`);
-    await page.getByLabel('Nome completo', { exact: true }).fill(credentials.name);
-    await page.getByLabel('Nome do escritório', { exact: true }).fill(credentials.officeName);
-    await page.getByLabel('E-mail', { exact: true }).fill(credentials.email);
-    await page.getByLabel('Senha', { exact: true }).fill(credentials.password);
-    await page.getByLabel('Confirmar senha', { exact: true }).fill(credentials.password);
-    await page.getByRole('button', { name: 'Criar conta', exact: true }).click();
+    if (existingAccount) throw new Error(`Não foi possível entrar na conta demo existente: ${await access.getByRole('alert').innerText()}`);
+    await page.goto(`${baseURL}/?acesso=criar`);
+    await page.locator('#email').fill(credentials.email);
+    await access.getByRole('button', { name: 'Continuar', exact: true }).click();
+    await page.locator('#name').fill(credentials.name);
+    await page.locator('#officeName').fill(credentials.officeName);
+    await page.locator('#password').fill(credentials.password);
+    await page.locator('#confirmPassword').fill(credentials.password);
+    await page.locator('#acceptTerms').check();
+    await access.getByRole('button', { name: 'Criar conta', exact: true }).click();
     await page.waitForURL('**/app/**', { timeout: 60_000 });
   }
   await page.getByRole('button', { name: 'Agora não', exact: true }).click({ timeout: 15_000 });

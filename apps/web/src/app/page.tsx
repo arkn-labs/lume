@@ -234,7 +234,7 @@ export default async function Landing({ searchParams }: { searchParams: SearchPa
           <div aria-hidden="true" className="horizon-arc absolute inset-x-[-20%] bottom-0 -z-10 h-[78%] sm:inset-x-0 sm:h-[86%]" />
           <div className="flex flex-col items-center text-center">
             <h2 id="cadastro-title" className="text-[40px] leading-[1.1] font-normal tracking-[-0.025em] text-balance lg:text-[52px]">Crie sua conta no Lume</h2>
-            <AccessCard anchor="cadastro" fieldPrefix="cadastro-" {...card} className="mt-10" />
+            <AccessCard anchor="cadastro" fieldPrefix="cadastro-" {...card} initialMode="criar" className="mt-10" />
           </div>
         </section>
       </main>
