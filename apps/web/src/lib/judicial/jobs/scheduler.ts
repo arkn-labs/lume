@@ -11,6 +11,7 @@ import {
 import { overlappingWindow, nowIso } from '../normalization/dates';
 import { ConnectorError } from '../contracts';
 import { enqueueJob } from './queue';
+import { scheduleOabSubscription } from '../oab-service';
 
 /**
  * Turns due subscriptions into queued jobs. Section 7 step 2: the scheduler is the place that
@@ -58,6 +59,14 @@ export async function scheduleDueSubscriptions(now = Date.now(), limit = 20): Pr
     if (!installation || !installation.enabled) {
       await setSubscriptionStatus(subscription.officeId, subscription.id, 'suspended', 'A fonte foi desabilitada.');
       outcome.skipped.push({ subscriptionId: subscription.id, reason: 'installation_disabled' });
+      continue;
+    }
+
+    if (subscription.targetKind === 'publications_by_oab') {
+      const created=await scheduleOabSubscription(subscription,now);
+      await deferSubscription(subscription.id,subscription.intervalMinutes*60_000,now);
+      if (created) outcome.queued+=1;
+      else outcome.skipped.push({subscriptionId:subscription.id,reason:'already_pending'});
       continue;
     }
 

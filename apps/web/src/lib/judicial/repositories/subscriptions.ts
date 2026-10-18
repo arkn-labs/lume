@@ -14,7 +14,7 @@ export type Subscription = {
   installationId: string;
   connectionId: string | null;
   linkId: string | null;
-  targetKind: 'case' | 'publications_by_case' | 'jurisprudence_collection';
+  targetKind: 'case' | 'publications_by_case' | 'jurisprudence_collection' | 'publications_by_oab';
   filters: Record<string, unknown>;
   intervalMinutes: number;
   dailyRequestBudget: number;

@@ -35,6 +35,7 @@ export type SyncJob = {
   errorMessage: string | null;
   createdAt: string;
   completedAt: string | null;
+  totalReported: number | null;
 };
 
 type JobRow = {
@@ -43,7 +44,7 @@ type JobRow = {
   window_from: string | null; window_to: string | null; cursor: string | null;
   attempts: number; status: string; pages_fetched: number; records_accepted: number;
   records_rejected: number; error_code: string | null; error_message: string | null;
-  created_at: string; completed_at: string | null;
+  created_at: string; completed_at: string | null; total_reported: number | null;
 };
 
 function toJob(row: JobRow): SyncJob {
@@ -70,6 +71,7 @@ function toJob(row: JobRow): SyncJob {
     errorMessage: row.error_message,
     createdAt: row.created_at,
     completedAt: row.completed_at,
+    totalReported: row.total_reported,
   };
 }
 
@@ -257,6 +259,13 @@ export async function completeJob(jobId: string, leaseOwner: string): Promise<bo
         error_code = NULL, error_message = NULL, updated_at = CURRENT_TIMESTAMP
     WHERE id = ? AND lease_owner = ?
   `).run(jobId, leaseOwner)).changes > 0;
+}
+
+/** A successful page checkpoint continues independently of transient failure attempts. */
+export async function continueJob(jobId: string, leaseOwner: string): Promise<boolean> {
+  return (await database.prepare(`UPDATE judicial_sync_job SET status='queued',attempts=0,
+    lease_owner=NULL,lease_until=0,run_after=0,error_code=NULL,error_message=NULL,updated_at=CURRENT_TIMESTAMP
+    WHERE id=? AND lease_owner=? AND status='running'`).run(jobId,leaseOwner)).changes>0;
 }
 
 /** Exponential backoff with jitter, so a source coming back does not meet every worker at once. */

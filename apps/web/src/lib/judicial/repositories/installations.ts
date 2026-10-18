@@ -1,6 +1,6 @@
 import 'server-only';
 import { randomUUID } from 'node:crypto';
-import { database } from '@/lib/database';
+import { database, type Transaction } from '@/lib/database';
 import {
   installationRefSchema,
   type AuthKind,
@@ -97,8 +97,8 @@ export function toInstallationRef(row: InstallationRow): InstallationRef {
   });
 }
 
-export async function findInstallation(id: string): Promise<InstallationRef | undefined> {
-  const row = await database.prepare(`SELECT ${SELECT_COLUMNS} FROM judicial_source_installation WHERE id = ?`).get(id) as InstallationRow | undefined;
+export async function findInstallation(id: string, db: Transaction = database, locked=false): Promise<InstallationRef | undefined> {
+  const row = await db.prepare(`SELECT ${SELECT_COLUMNS} FROM judicial_source_installation WHERE id = ?${locked?' FOR SHARE':''}`).get(id) as InstallationRow | undefined;
   return row ? toInstallationRef(row) : undefined;
 }
 

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { OabIdentity } from './oab-contracts';
 
 /**
  * Normalized vocabulary shared by every judicial connector, the services above them and the
@@ -273,6 +274,7 @@ export type ListChangesRequest = {
   cursor?: string | null;
   /** Restricts the sweep to proceedings the office already linked. */
   cnjNumbers?: string[];
+  oab?: OabIdentity;
   maxPages?: number;
   credential?: string;
   onRawPayload?: (payload: { contentType: string; body: string }) => void | Promise<void>;

@@ -140,7 +140,7 @@ async function addLocalPage(context: WorkspaceContext, search: SearchRow, pageNu
   const local = await searchCorpus({ theme: search.theme, filters: JSON.parse(search.filters_json),
     excludeSearchId: search.id,candidateLimit:30 });
   let selected=local.results;
-  const sourceRefs=await Promise.all([...new Set(local.results.map((item)=>item.installationId))].map(findInstallation));
+  const sourceRefs=await Promise.all([...new Set(local.results.map((item)=>item.installationId))].map(id => findInstallation(id)));
   const filters=JSON.parse(search.filters_json) as import('@/lib/research/contracts').SearchFilters;
   if (search.kind==='topic'&&filters.order!=='judgment_date'&&selected.length && sourceRefs.every((item)=>item && canUseResearchSource(item,'send_to_ai'))) {
     try {

@@ -229,6 +229,7 @@ export async function listJudicialPublications(
   const publications = await listPublications(context.officeId, {
     caseId: input.caseId, linkId: input.linkId, installationId: input.installationId,
     limit: input.limit ?? 20,
+    aiOnly: Boolean(context.invocation),
   });
   return { publications: publications.map(toPublicationDto), untrustedContent: true };
 }
@@ -244,6 +245,8 @@ export async function getJudicialPublication(
 ): Promise<CapabilityOutput<'k5_judicial_get_publication'>> {
   const publication = await findPublication(context.officeId, input.publicationId);
   if (!publication) throw new CapabilityError('NOT_FOUND', 'Publicação não encontrada neste escritório.');
+  if (context.invocation && !permits((await requireInstallation(publication.installationId)).permissions,'ai'))
+    throw new CapabilityError('FORBIDDEN','Esta fonte não autoriza o envio da publicação à IA.');
 
   await recordAudit({
     officeId: context.officeId, userId: context.userId, actor: 'user',

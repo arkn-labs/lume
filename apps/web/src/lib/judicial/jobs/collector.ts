@@ -6,10 +6,14 @@ import { findInstallation } from '../repositories/installations';
 import { ingestPublications, persistSnapshot, recordSyncFailureAlert } from '../repositories/evidence';
 import { findSubscriptionById, recordSubscriptionSuccess, subscriptionStillAuthorized, setSubscriptionStatus } from '../repositories/subscriptions';
 import { recordAudit } from '../repositories/audit';
+import { oabRequestSchema } from '../oab-contracts';
+import { authorizeOabJob, commitOabCollection, OabAuthorityError } from '../oab-service';
+import { database } from '@/lib/database';
 import {
   checkpointJob,
   claimJob,
   completeJob,
+  continueJob,
   failJob,
   renewLease,
   reserveRequestBudget,
@@ -48,8 +52,14 @@ export async function processNextJudicialJob(now = Date.now()): Promise<CollectO
   const { job, leaseOwner } = claimed;
 
   try {
-    return await runJob(job, leaseOwner, now);
+    return await runJob(job, leaseOwner);
   } catch (error) {
+    if (error instanceof OabAuthorityError) {
+      await database.prepare(`UPDATE judicial_sync_job SET status='cancelled',lease_owner=NULL,lease_until=0,
+        completed_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP,error_code='human_action_required',error_message=?
+        WHERE id=? AND lease_owner=?`).run(error.message,job.id,leaseOwner);
+      return {jobId:job.id,status:'skipped',inserted:0,duplicates:0,alerts:0,detail:error.message};
+    }
     captureOperationalError(error, 'judicial.collect');
     const connectorError = asConnectorError(error);
     const { owned, retrying, terminalStatus } = await failJob(job.id, leaseOwner, {
@@ -96,7 +106,8 @@ export async function processNextJudicialJob(now = Date.now()): Promise<CollectO
 
     // A gap only becomes visible if it is recorded. A silent failure looks exactly like a court
     // that published nothing.
-    if (!retrying) await recordSyncFailureAlert(job.officeId, job.linkId, job.id, `Coleta interrompida: ${connectorError.message}`);
+    if (!retrying && job.request.kind !== 'oab_search')
+      await recordSyncFailureAlert(job.officeId, job.linkId, job.id, `Coleta interrompida: ${connectorError.message}`);
     await recordAudit({
       officeId: job.officeId,
       actor: 'worker',
@@ -116,7 +127,12 @@ export async function processNextJudicialJob(now = Date.now()): Promise<CollectO
   }
 }
 
-async function runJob(job: SyncJob, leaseOwner: string, now: number): Promise<CollectOutcome> {
+async function runJob(job: SyncJob, leaseOwner: string): Promise<CollectOutcome> {
+  const parsedOab=oabRequestSchema.safeParse(job.request);
+  const oabRequest=parsedOab.success?parsedOab.data:undefined;
+  if ((job.request.kind==='oab_search'||job.request.kind==='oab_watch')&&!oabRequest)
+    throw new ConnectorError('unsupported','Identidade OAB inválida na coleta.');
+  const retainAuthority=async()=>{if(oabRequest) await authorizeOabJob(job,oabRequest);};
   const retainLease = async () => {
     if (!await renewLease(job.id, leaseOwner, Date.now())) {
       throw new ConnectorError('partial', 'A coleta perdeu a posse da tarefa antes de concluir.');
@@ -138,11 +154,14 @@ async function runJob(job: SyncJob, leaseOwner: string, now: number): Promise<Co
   }
 
   await retainLease();
+  await retainAuthority();
 
   // The authorization is re-read here as well as in the scheduler: a job may sit in the queue
   // long enough for a membership or a link to be withdrawn after it was scheduled.
   if (job.subscriptionId) {
     const subscription = await findSubscriptionById(job.subscriptionId);
+    if (subscription?.targetKind==='publications_by_oab'&&!oabRequest)
+      throw new ConnectorError('unsupported','Identidade OAB ausente na assinatura.');
     if (!subscription || subscription.status !== 'active') {
       if (!await completeJob(job.id, leaseOwner)) {
         throw new ConnectorError('partial', 'A coleta perdeu a posse da tarefa antes de concluir.');
@@ -174,6 +193,7 @@ async function runJob(job: SyncJob, leaseOwner: string, now: number): Promise<Co
     async request(inst, path, init) {
       while (true) {
         await retainLease();
+        await retainAuthority();
         const budget = await reserveRequestBudget(job.officeId, inst, Date.now());
         if (budget.allowed) break;
         if (requestCount > 0 && budget.reason === 'rate_limit') {
@@ -188,7 +208,15 @@ async function runJob(job: SyncJob, leaseOwner: string, now: number): Promise<Co
         );
       }
       requestCount += 1;
-      return baseTransport.request(inst, path, init);
+      try {
+        const response=await baseTransport.request(inst,path,init);
+        await retainAuthority();
+        return response;
+      } catch (error) {
+        if (inst.kind==='djen'&&error instanceof ConnectorError&&error.code==='rate_limited')
+          throw new ConnectorError(error.code,error.message,Math.max(60,error.retryAfterSeconds??60));
+        throw error;
+      }
     },
   };
 
@@ -204,6 +232,7 @@ async function runJob(job: SyncJob, leaseOwner: string, now: number): Promise<Co
     windowTo: job.windowTo,
     cursor: job.cursor,
     cnjNumbers,
+    oab:oabRequest?{oabNumber:oabRequest.oabNumber,uf:oabRequest.uf}:undefined,
     onRawPayload: async (raw) => {
       await retainLease();
       await persistSnapshot({
@@ -225,6 +254,13 @@ async function runJob(job: SyncJob, leaseOwner: string, now: number): Promise<Co
   });
 
   await retainLease();
+
+  if (oabRequest) {
+    const outcome=await commitOabCollection(job,leaseOwner,oabRequest,installation,result);
+    return {jobId:job.id,status:result.cursor?'retrying':job.recordsRejected+result.coverage.rejected?'quarantined':result.coverage.truncated?'failed':'completed',
+      inserted:outcome.inserted,duplicates:outcome.duplicates,alerts:outcome.alerts,
+      detail:result.cursor?'Coleta parcial; a próxima página continua no próximo ciclo.':result.coverage.truncated?'Reduza o período da consulta.':'Consulta ao DJEN concluída.'};
+  }
 
   // The originals and the normalized rows commit together; the checkpoint moves only afterwards.
   const outcome = await ingestPublications({
@@ -249,8 +285,7 @@ async function runJob(job: SyncJob, leaseOwner: string, now: number): Promise<Co
   // A truncated sweep is not finished. Leaving the job queued with its cursor is what makes the
   // next pass resume instead of restarting the window.
   if (result.cursor) {
-    const failed = await failJob(job.id, leaseOwner, { code: 'partial', message: 'Varredura interrompida no limite de páginas; continua no próximo ciclo.' }, now);
-    if (!failed.owned) {
+    if (!await continueJob(job.id, leaseOwner)) {
       throw new ConnectorError('partial', 'A coleta perdeu a posse da tarefa antes de reagendar a continuação.');
     }
     await recordAudit({

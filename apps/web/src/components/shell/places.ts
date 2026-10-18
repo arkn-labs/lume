@@ -15,6 +15,8 @@ const label = (slug: string) => appNavigation.find((item) => item.slug === slug)
 const sections: Record<string, { title: string; icon: PlaceIcon }> = {
   vault: { title: 'Cofre', icon: Layers },
   research: { title: label('research'), icon: Scale },
+  publications: { title: label('publications'), icon: MailOpen },
+  'petition-models': { title: label('petition-models'), icon: FileText },
   honorarios: { title: label('honorarios'), icon: Wallet },
   calc: { title: 'Cálculos', icon: Calculator },
   email: { title: label('email'), icon: Mail },
