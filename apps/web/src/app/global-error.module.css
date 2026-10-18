@@ -11,7 +11,7 @@
   color-scheme: light dark;
   background: var(--background, Canvas);
   color: var(--foreground, CanvasText);
-  font-family: var(--font-geist, system-ui), sans-serif;
+  font-family: var(--font-lora, Georgia), serif;
   text-align: center;
 }
 

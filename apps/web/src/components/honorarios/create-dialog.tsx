@@ -60,7 +60,7 @@ export function CreateHonorarioDialog({ clientId: initialClientId, caseId: initi
             <Field label="Primeiro vencimento">{id => <Input id={id} className="max-md:h-11" required type="date" value={first} onChange={event => { setFirst(event.target.value); generate(total, count, event.target.value); }} />}</Field>
           </div>
           <section aria-labelledby="schedule-title" className="flex flex-col gap-1">
-            <h3 id="schedule-title" className="text-[15px] font-semibold">Parcelas</h3>
+            <h3 id="schedule-title" className="text-[17px] tracking-[-0.01em]">Parcelas</h3>
             <p className="text-xs text-muted-foreground">Ajuste os valores e vencimentos abaixo. Alterar o total, a quantidade ou o primeiro vencimento refaz a divisão mensal.</p>
             {installments.length ? <div className="mt-2">{installments.map((row, index) => <div key={index} className="grid min-w-0 grid-cols-2 gap-3 py-3">
               <Field label={`Parcela ${index + 1}: valor (R$)`}>{id => <Input id={id} className="max-md:h-11" required inputMode="decimal" value={row.amount} onChange={event => setInstallments(rows => rows.map((item, number) => number === index ? { ...item, amount: event.target.value } : item))} />}</Field>

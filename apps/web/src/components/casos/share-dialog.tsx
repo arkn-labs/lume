@@ -123,7 +123,7 @@ export function ShareDialog({ caseId, caseName, client, open, onOpenChange }: {
         {!data && !error && <p role="status" className="py-3 text-[13.5px] text-muted-foreground">Carregando…</p>}
         {members.map(({ person, owner }) => (
           <div key={person.id} className="flex min-h-12 items-center gap-3">
-            <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-[11.5px] font-semibold text-muted-foreground">{initials(person.name)}</span>
+            <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-[11.5px] font-medium text-muted-foreground">{initials(person.name)}</span>
             <span className="flex min-w-0 flex-1 flex-col gap-px">
               <span className="truncate text-sm">{person.name}{person.id === data?.viewerId && " (você)"}</span>
               <span className="truncate text-[12.5px] text-muted-foreground">{person.email}</span>

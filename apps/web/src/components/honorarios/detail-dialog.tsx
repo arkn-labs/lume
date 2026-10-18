@@ -54,7 +54,7 @@ export function DetailHonorarioDialog({ agreementId, today, close, changed }: { 
           <Kpi size="small" label={agreement.status === 'cancelled' ? 'Valor cancelado' : 'A receber'} value={money(agreement.status === 'cancelled' ? agreement.totalCents : agreement.pendingCents)} />
         </KpiRow>
         <section aria-labelledby={`${agreementId}-parcelas`} className="flex flex-col gap-1">
-          <h3 id={`${agreementId}-parcelas`} className="text-[15px] font-semibold">Parcelas</h3>
+          <h3 id={`${agreementId}-parcelas`} className="text-[17px] tracking-[-0.01em]">Parcelas</h3>
           <div className="flex flex-col">{detail.installments.map(row => <div key={row.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-2.5">
             <div className="min-w-0">
               <p className="flex flex-wrap items-baseline gap-x-2 text-sm">Parcela {row.number} de {row.installmentCount}<span className="font-mono text-[12.5px]">{money(row.amountCents)}</span></p>
@@ -68,7 +68,7 @@ export function DetailHonorarioDialog({ agreementId, today, close, changed }: { 
         </section>
         {agreement.pricing && <details className="text-[13.5px]"><summary className="cursor-pointer text-muted-foreground hover:text-foreground">Formação dos honorários</summary><div className="pt-3"><PricingSummary pricing={agreement.pricing} /></div></details>}
         <section aria-labelledby={`${agreementId}-recebimentos`} className="flex flex-col gap-1">
-          <h3 id={`${agreementId}-recebimentos`} className="text-[15px] font-semibold">Histórico de recebimentos</h3>
+          <h3 id={`${agreementId}-recebimentos`} className="text-[17px] tracking-[-0.01em]">Histórico de recebimentos</h3>
           {detail.receipts.length ? <div className="flex flex-col">{detail.receipts.map(receipt => <div key={receipt.id} className="py-2.5">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div><p className="text-sm"><span className="font-mono text-[12.5px]">{money(receipt.amountCents)}</span> · {methods[receipt.method]}</p><p className="text-[12.5px] text-muted-foreground">{dateLabel(receipt.receivedOn)} · Parcela {detail.installments.find(row => row.id === receipt.installmentId)?.number} · {receipt.createdByName}</p></div>
@@ -112,7 +112,7 @@ function MutationForm({ action, agreementId, today, back, busy, saved }: { actio
     }
   }
   return <form ref={form} className="grid gap-4" onSubmit={submit}>
-    <div className="grid gap-1"><h3 className="text-[15px] font-semibold">{heading}</h3>
+    <div className="grid gap-1"><h3 className="text-[17px] tracking-[-0.01em]">{heading}</h3>
     <p className="text-[13.5px] text-muted-foreground">{action.kind === 'receive' ? `Saldo da parcela: ${money(action.installment.pendingCents)}. Este registro é interno e não realiza uma cobrança.` : action.kind === 'reverse' ? `Corrija o registro de ${money(action.receipt.amountCents)}. O histórico será mantido. Esta ação não devolve dinheiro ao cliente.` : 'Todas as parcelas deste honorário serão canceladas. O histórico será mantido.'}</p></div>
     <fieldset disabled={mutation.pending} className="grid min-w-0 gap-4">
       {action.kind === 'receive' ? <>

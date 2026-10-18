@@ -45,11 +45,11 @@ export function LandingPreview({ className }: { className?: string }) {
         <div className="flex h-[420px] w-full flex-col rounded-xl border bg-pane shadow-(--shadow-float) md:h-[460px] md:w-[34%] md:shrink-0">
           <div className="flex h-12 items-center gap-2.5 border-b px-4">
             <LumeMark width={18} height={18} />
-            <span className="text-[15px] font-semibold">Lume</span>
+            <span className="text-[17px] tracking-[-0.01em]">Lume</span>
           </div>
           <div className="mt-auto flex flex-col gap-3 px-4 pb-3">
             <LumeMark width={32} height={32} className="text-brand" />
-            <p className="text-[19px] font-semibold tracking-[-0.02em]">Por onde começamos?</p>
+            <p className="text-[19px] font-medium tracking-[-0.02em]">Por onde começamos?</p>
             <div className="flex flex-col">
               {suggestions.map(({ text, Icon }) => (
                 <span key={text} className="flex h-9 items-center gap-2.5 rounded-md text-[13.5px] text-muted-foreground"><Icon className="size-4" />{text}</span>
@@ -68,7 +68,7 @@ export function LandingPreview({ className }: { className?: string }) {
         </div>
         <div className="hidden min-w-0 flex-1 rounded-xl border bg-background px-8 pt-8 md:block">
           <Bar className="w-24" />
-          <p className="mt-3 text-[24px] font-semibold tracking-[-0.02em]">Cofre</p>
+          <p className="mt-3 text-[28px] tracking-[-0.02em]">Cofre</p>
           <div className="mt-6 grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-3">
             {Array.from({ length: 6 }, (_, index) => (
               <div key={index} className="flex h-36 flex-col gap-3 rounded-lg border bg-card p-4">

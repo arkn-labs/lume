@@ -20,7 +20,7 @@ export function CanvasTrail({ back, icon, current, actions }: {
   current: ReactNode;
   actions?: ReactNode;
 }) {
-  const backClass = "flex h-11 shrink-0 items-center gap-1.5 rounded-sm px-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring md:h-7 [&_svg]:size-3.5";
+  const backClass = "flex h-11 shrink-0 items-center gap-1.5 rounded-full px-2 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring md:h-7 [&_svg]:size-3.5";
   const backBody = <><span aria-hidden="true" className="flex">{icon}</span>{back.label}</>;
   return (
     <div className="sticky top-0 z-[2] flex h-11 shrink-0 items-center gap-1.5 border-b border-border bg-background px-2 text-[13px] md:px-4">
@@ -46,7 +46,7 @@ export function Chip({ pressed = false, menu = false, className, children, ...pr
 }) {
   return (
     <button type="button" aria-pressed={menu ? undefined : pressed} className={cn(
-      "inline-flex h-[30px] shrink-0 items-center gap-1.5 rounded-md border px-2.5 text-[13px] max-md:h-11 whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50",
+      "inline-flex h-[30px] shrink-0 items-center gap-1.5 rounded-full border px-3 text-[13px] max-md:h-11 whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50",
       pressed ? "border-transparent bg-selected font-medium text-foreground" : "border-border text-muted-foreground hover:bg-accent",
       className)} {...props}>
       {children}

@@ -35,7 +35,7 @@ export function AgentRules({ initial }: { initial: RulesState }) {
 
   return (
     <section aria-labelledby="rules-heading" className="flex flex-col gap-1">
-      <h2 id="rules-heading" className="text-[15px] font-semibold">Regras de escrita</h2>
+      <h2 id="rules-heading" className="text-[17px] tracking-[-0.01em]">Regras de escrita</h2>
       <p className="text-[13.5px] text-muted-foreground">Como o Lume escreve: tom, forma, vocabulário. As regras não mudam o cuidado com fontes e citações jurídicas.</p>
       <p className="text-xs text-muted-foreground" aria-live="polite">Ativas: {used(entries.map(entry => entry.rule)).toLocaleString("pt-BR")} caracteres</p>
       <div className="mt-2 divide-y divide-border">

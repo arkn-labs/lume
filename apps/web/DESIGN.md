@@ -1,6 +1,8 @@
 # Lume design system
 
-The office is a bar across the top and two surfaces under it. The Lume panel floats on the left, and the canvas on the right shows the work: Início, cases, documents and modules, one tab per module. The person asks in the panel, the Lume acts, and the canvas shows what it touched. Everything is ink on warm paper, and the one orange belongs to the Lume.
+The office is a bar across the top and two surfaces under it, floating on a faint sky. The Lume panel is glass on the left, and the canvas on the right is paper that shows the work: Início, cases, documents and modules, one tab per module. The person asks in the panel, the Lume acts, and the canvas shows what it touched. Everything is ink on warm paper set in Lora, and the one orange belongs to the Lume.
+
+Since 18/10/2026 the office speaks the landing's language (`docs/plano-app-linguagem-landing.md`): Lora, a sky behind the surfaces, glass, pills and wide corners. The landing's own rules are under Landing below.
 
 The UI is built on [shadcn/ui](https://ui.shadcn.com) (Radix, `radix-nova` preset) with Tailwind v4. Primitives live in `src/components/ui/` and are ours to edit. The canvas page and its controls live in `src/components/canvas/`, the shell in `src/components/shell/` and the panel in `src/components/lume-panel/`. Tokens are set in `src/app/globals.css`. Style with Tailwind utilities and tokens, never with hex values.
 
@@ -27,7 +29,7 @@ Set in `:root` and `.dark` in `globals.css` and used through Tailwind classes su
 | Token | Light | Dark | Use |
 | --- | --- | --- | --- |
 | `background` | `#FDFDFB` | `#1A1918` | The canvas, and the shell ground and the panel on a phone |
-| `pane` | `#FAFAF8` | `#1E1D1B` | The floating panel on a computer |
+| `pane` | `#FAFAF8` | `#1E1D1B` | Sunken areas inside the panel; the panel itself is glass on a computer |
 | `card`, `popover` | `#FFFFFF` | `#222120` | Cards, KPI tiles, the plan and approval cards, the composer, menus and dialogs |
 | `muted`, `secondary` | `#EFEEEA` | `#2A2927` | Sunken fills: the person's message, the context chip, the muted `Pill`, avatars without a photo, `kbd` |
 | `foreground` | `#1C1B19` | `#E2E0DB` | Text |
@@ -47,10 +49,12 @@ Set in `:root` and `.dark` in `globals.css` and used through Tailwind classes su
 | `ring` | `#E08A6B` | `#E08A6B` | Focus rings and the composer's focus border |
 | `destructive` | `#B3261E` | `#FF9C94` | Error text and the destructive button |
 | `overlay` | `#1C1B19` | `#000000` | The dim behind dialogs and sheets, at 25% (50% in dark) |
-| `canvas` | `#F3F2EE` | `#0E0D0C` | The office's ground on a computer, under the bar, the panel and the canvas. The sidebar tokens repeat its value |
+| `canvas` | `#F3F2EE` | `#0E0D0C` | Flat ground for the recovery screens and the sidebar shell. The office's ground on a computer is `--office-sky`. The sidebar tokens repeat its value |
 | `panel` | `#EAE9E4` | `#2A2927` | Flat grey blocks |
 | `--shadow-float` | `0 1px 2px` and `0 12px 32px`, ink at 5% and 9% | `0 1px 2px` and `0 16px 40px`, black at 40% and 45% | What floats: the panel, the phone pill, menus, dialogs, the scroll-to-latest button |
 | `--ease` | `cubic-bezier(.16, 1, .3, 1)` | same | Expo out, for every transition: `ease-(--ease)` |
+| `--office-sky` | the landing's dawn, faint | a night sky over a low ember | The office's ground on a computer (`.lume-workspace`) |
+| `--glass-edge` | white at 70% | white at 8% | The hairline of `glass` and of the canvas |
 
 On `Sistema.dc.html`, `background` is "Canvas", `pane` is "Painel do Lume", `card` is "Cartão", `muted` is "Afundado", `muted-foreground` is "Texto secundário" and `canvas` is "Fundo do app". The token named `canvas` is not the canvas surface: it is the ground the canvas sits on.
 
@@ -68,43 +72,46 @@ On `Sistema.dc.html`, `background` is "Canvas", `pane` is "Painel do Lume", `car
 
 ## Type
 
-Geist (`--font-geist`) is the office's only face. `font-serif` and `font-heading` resolve to it. The landing (where the office signs in and signs up) and the password recovery screens set everything in Lora (`--font-lora`), mono roles included: a `type-lora` element on the page swaps `--font-geist` and `--font-geist-mono` on `:root`, so portaled dialogs and menus follow. The body is `text-sm` (14px) with `letter-spacing: -0.006em`, and `h1` to `h3` take -0.02em. `text-xs` and `text-sm` set line-height 1.45, the prototype's value for every small size. Weights are 400, 500 for emphasis and 600 for titles.
+Lora (`--font-lora`) is the office's face, as it is the landing's: `font-sans`, `font-serif` and `font-heading` all resolve to it. Geist Mono stays for the mono roles, so figures line up in columns. The landing and the password recovery screens set the mono roles in Lora too: a `type-lora` element on the page swaps `--font-geist-mono` on `:root`, so portaled dialogs and menus follow. The body is `text-sm` (14px) with no extra tracking, and `h1` to `h3` take -0.015em. `text-xs` and `text-sm` set line-height 1.45. Titles are set at 400, larger instead of heavier; 500 is for emphasis, and 600 is not used.
 
 | Role | Size | Where |
 | --- | --- | --- |
-| View title | 26px, 600, -0.02em (24px on a phone) | `CanvasHeader` |
-| Section | 15px, 600 | `CanvasSection`, "Lume" in the panel header |
-| Dialog title | 17px, 600, -0.01em | `DialogTitle` |
-| Greeting | 21px, 600 | The empty panel |
-| Conversation | 15px at 1.6 for the Lume, 14.5px at 1.55 for the person | The thread, at 15.5px and 15px on a phone |
+| View title | 34px, 400, -0.02em (28px on a phone) | `CanvasHeader`, the view titles that draw their own `h1`, `page-title` |
+| Section | 17px, 400, -0.01em | `CanvasSection`, profile sections |
+| Panel name | 19px, 400 | "Lume" in the panel header |
+| Dialog title | 20px, 400, -0.015em | `DialogTitle` |
+| Greeting | 28px, 400 | The empty panel |
+| Conversation | 15px at 1.6 for the Lume, 15px at 1.55 for the person | The thread, at 15.5px on a phone |
 | Interface | 14px for row titles, 13.5px in buttons, inputs and table cells | Rows, controls |
 | Meta | 12.5px to 13px in `muted-foreground` | Eyebrows (13px), row details, statuses |
 | Mono | Geist Mono, 12.5px (`font-mono text-[12.5px]`), never a sentence | Times, dates, deadlines, process numbers, values, counts |
 
 Icons are lucide, drawn with a 1.5 stroke (`svg.lucide` in `globals.css`): 16px in rows and buttons, 14px in tabs and chips, 18px in the phone bars. Icons take the text color or `muted-foreground`.
 
-The utilities `display`, `page-title`, `label-mono` and `square-dot` serve the legal pages, invitations and the sidebar shell. Canvas views, the landing and the access screens don't use them.
+The utilities `display`, `page-title`, `label-mono` and `square-dot` serve the legal pages, invitations, the AI notice and the sidebar shell. Canvas views and the landing don't use them.
 
 ## Radius
 
+Wide corners, and pills for whatever the person presses or types in. The steps are set in `@theme` in `globals.css`, so a class keeps its role when the value changes.
+
 | Step | Class | Use |
 | --- | --- | --- |
-| 6px | `rounded-sm` | Buttons, strip and icon buttons, the context chip |
-| 8px | `rounded-md` | Inputs and selects, rows, canvas tabs, filter `Chip`s, menu items |
-| 10px | `rounded-[10px]` | `CanvasRow` on a phone |
-| 12px | `rounded-lg` | Cards, KPI tiles, the plan and approval cards, menus, popovers, the launcher |
-| 14px | `rounded-[14px]` | The composer and the person's message (18px and 16px on a phone) |
-| 16px | `rounded-xl` | The floating panel, dialogs, search, bottom sheets, the notification and feedback panels |
-| Round | `rounded-full` | Avatars, dots, the send button, `Pill`, the phone pill |
+| 10px | `rounded-sm` | Small tags, `kbd` |
+| 12px | `rounded-md` | Rows, menu items, `CanvasRow` |
+| 18px | `rounded-lg` | Cards, KPI tiles, the plan and approval cards, menus, popovers, the launcher, text areas |
+| 24px | `rounded-xl` | Dialogs, search, bottom sheets, the notification and feedback panels, the composer |
+| 28px | `rounded-4xl` | The panel and the canvas on a computer |
+| 20px | `rounded-[20px]` | The person's message |
+| Round | `rounded-full` | Buttons, icon buttons, inputs, selects, pickers, filter `Chip`s, segmented toggles, canvas tabs, avatars, dots, `Pill`, the phone pill |
 
 ## Office shell
 
 ### Computer
 
-`OfficeShell` fills the viewport (`h-dvh`) on `canvas`. A skip link, "Ir para o conteúdo", comes first, then the office bar and, under it, two regions side by side:
+`OfficeShell` fills the viewport (`h-dvh`). From `md` its ground is the office sky (`--office-sky`): the landing's dawn, faint, and a night sky over a low ember in the dark theme. On a phone the ground stays `background`. A skip link, "Ir para o conteúdo", comes first, then the office bar and, under it, two regions side by side:
 
-- `aside#lume-panel` ("Lume"): the panel, mounted once and kept while collapsed. From `md` it sits in a slot 10px from the left and bottom edges, `clamp(360px, 33.333%, 500px)` wide until the person drags the line between it and the canvas (`ResizeHandle`, kept per browser, arrows from the keyboard, a double click restores the default; the canvas never falls under 460px), on `pane`, with 16px corners, a `border` hairline and `--shadow-float`.
-- The canvas section ("Canvas do escritório"): a card on `background`, 10px from the panel and from the right and bottom edges, with 16px corners and a `border` hairline. It holds `main#main-content`, `.canvas-scroll`, the one scrolling region. Views with scroll regions of their own (E-mails, Mensagens, WhatsApp) fill it instead.
+- `aside#lume-panel` ("Lume"): the panel, mounted once and kept while collapsed. From `md` it sits in a slot 10px from the left and bottom edges, `clamp(360px, 33.333%, 500px)` wide until the person drags the line between it and the canvas (`ResizeHandle`, kept per browser, arrows from the keyboard, a double click restores the default; the canvas never falls under 460px), in glass (`glass`: `card` at 74%, a blur, the `--glass-edge` hairline and `--shadow-float`) with 28px corners. The fold animation (`panel-motion.ts`) lands on the same 28px.
+- The canvas section ("Canvas do escritório"): paper on `background`, 10px from the panel and from the right and bottom edges, with 28px corners, the `--glass-edge` hairline and `--shadow-float`. It holds `main#main-content`, `.canvas-scroll`, the one scrolling region. Views with scroll regions of their own (E-mails, Mensagens, WhatsApp) fill it instead.
 
 ### Collapsed
 
@@ -298,7 +305,7 @@ A plain row is 44px (52px on a phone), and a `stacked` row is 56px. A row with `
 
 The controls in `src/components/canvas/canvas-controls.tsx` follow the prototype's `admBloco` and `admTabela`.
 
-**Chip is a filter control.** `Chip` is 30px (44px on a phone) with 8px corners and 13px text. Off, it shows a hairline and `muted-foreground` with an `accent` hover. On, it takes `selected` and medium weight, and sets `aria-pressed`. With `menu`, it opens a dropdown of options (`FilterMenu`), shows a 12px chevron and leaves `aria-pressed` to the options. A bar of chips scrolls sideways on a phone.
+**Chip is a filter control.** `Chip` is a 30px pill (44px on a phone) with 13px text. Off, it shows a hairline and `muted-foreground` with an `accent` hover. On, it takes `selected` and medium weight, and sets `aria-pressed`. With `menu`, it opens a dropdown of options (`FilterMenu`), shows a 12px chevron and leaves `aria-pressed` to the options. A bar of chips scrolls sideways on a phone.
 
 **Pill is a status, used only where the prototype uses one.** `Pill` is 22px, round, 12px medium. `muted` is the default (`muted` fill, `muted-foreground`). `accent` (`brand-soft`, `brand-ink`) marks a status that needs the person: a P0 ticket, a failed run, a pending payment. The prototype puts pills in the status columns of Administração's tables and in their detail facts. Everywhere else a status is plain text, such as `CanvasRow` `status`.
 
@@ -314,11 +321,11 @@ The controls in `src/components/canvas/canvas-controls.tsx` follow the prototype
 - On a phone each row stacks: the flexible column on top, the others on one quiet line. The header becomes screen-reader only, and columns with `phone: false` hide.
 - `empty` is one sentence.
 
-**`Button`** (`src/components/ui/button.tsx`) has 6px corners and 13.5px text. Sizes: `default` 32px, `sm` 28px, `xs` 24px, `lg` 34px, `icon` 32px, `icon-sm` 28px, `icon-lg` 36px. `default` is ink in medium weight, fading to 88% on hover. `outline` is drawn in `input`, and `outline`, `ghost` and `secondary` take an `accent` fill on hover. `destructive` is outlined in red with a faint red hover. A press moves the button down 1px. A leading action may put its arrow at the far end with `justify-between`.
+**`Button`** (`src/components/ui/button.tsx`) is a pill with 13.5px text. Sizes: `default` 32px, `sm` 28px, `xs` 24px, `lg` 34px, `icon` 32px, `icon-sm` 28px, `icon-lg` 36px. `default` is ink in medium weight, fading to 88% on hover. `outline` is drawn in `input`, and `outline`, `ghost` and `secondary` take an `accent` fill on hover. `destructive` is outlined in red with a faint red hover. A press moves the button down 1px. A leading action may put its arrow at the far end with `justify-between`.
 
-**Inputs** are 36px with 8px corners, outlined in `input`. A field's error is a 12px `destructive` line under it. A form-level error is an inline `CircleAlert` and red text, never a filled box. A form that needs a choice checks it itself (`noValidate`) and says what is missing under the field.
+**Inputs** are 36px pills, outlined in `input`, their text 16px in. Text areas take 18px corners. A field's error is a 12px `destructive` line under it. A form-level error is an inline `CircleAlert` and red text, never a filled box. A form that needs a choice checks it itself (`noValidate`) and says what is missing under the field.
 
-**Selects** look the same everywhere. A native `select`, `SelectTrigger` and `PickerTrigger` (`src/components/ui/picker-trigger.tsx`) are outlined in `input`, start their text 10px in and draw the chevron in `muted-foreground` 10px from the right. For native selects this is one unlayered rule in `globals.css`, so a component's `px-*` cannot move the text or the arrow. A select inside a sentence opts out with `data-inline`. A choice that needs searching uses one picker, never a search field beside a select.
+**Selects** look the same everywhere. A native `select`, `SelectTrigger` and `PickerTrigger` (`src/components/ui/picker-trigger.tsx`) are pills outlined in `input`, start their text 16px in and draw the chevron in `muted-foreground` 14px from the right. For native selects this is one unlayered rule in `globals.css`, so a component's `px-*` cannot move the text or the arrow. A select inside a sentence opts out with `data-inline`. A choice that needs searching uses one picker, never a search field beside a select.
 
 **Section tabs** share `sectionTab` and `sectionTabRow` (`src/components/section-tabs.ts`): 40px, 13.5px (14px on a phone), the active tab in medium weight over a 2px ink rule, the others in `muted-foreground`, all on one hairline. On a phone the row scrolls sideways. A case's sections look the same, with mono counts. The versions of a calculation or a proposal use them too (`VersionTabs`, `src/components/version-tabs.tsx`).
 
@@ -435,7 +442,7 @@ All UI text is pt-BR, in sentence case and plain words. A status is a word, neve
 - Tinted fills other than `brand-soft` for the Lume's own work and `muted` for sunken surfaces. No colored alert boxes.
 - Bullet lists in UI chrome. Use rows, a table or a sentence.
 - A bordered card inside a bordered card.
-- Gradients, glows, emoji and decorative icons beside headings. Use the supplied logo and animation. The landing has its own atmospheres; see below.
+- Gradients, glows, emoji and decorative icons beside headings. Use the supplied logo and animation. The only gradients are the office sky behind the surfaces and the landing's atmospheres.
 - A color per module, on icons, rules or anywhere else.
 - Entrance animations, sweeping or rising hover fills, and blurred overlays. The landing alone reveals its sections on scroll.
 - A chat, a second logo or a shortcut tile to the Lume inside a view.

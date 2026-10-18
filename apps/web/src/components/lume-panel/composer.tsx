@@ -202,7 +202,7 @@ export function Composer({ tools, chip }: { tools: ComposerToolsProps; chip?: Co
   // A phone gives the conversation the height: the composer starts at one line there.
   const phone = useSyncExternalStore(subscribePhone, () => window.matchMedia(PHONE).matches, () => false);
   return (
-    <ComposerPrimitive.Root className="relative flex min-w-0 flex-col gap-1.5 rounded-[14px] border border-border-strong bg-card pt-2.5 pr-2.5 pb-2 pl-3.5 transition-colors focus-within:border-ring max-md:rounded-[18px] max-md:px-2.5">
+    <ComposerPrimitive.Root className="relative flex min-w-0 flex-col gap-1.5 rounded-xl border border-border-strong bg-card pt-3 pr-2.5 pb-2 pl-4 shadow-(--shadow-float) transition-colors focus-within:border-ring max-md:px-3">
       {activeMention && (
         <MentionMenu
           query={activeMention.query}

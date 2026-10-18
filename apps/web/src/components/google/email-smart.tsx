@@ -36,7 +36,7 @@ function ThreadRow({ thread, detail, onOpen }: { thread: DigestThread; detail?: 
   return <button type="button" onClick={() => onOpen(thread.threadId)}
     className="group hover-rise block w-full border-b px-1 py-3 text-left transition-colors duration-500 ease-(--ease) hover:text-brand-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
     <span className="flex items-baseline justify-between gap-3">
-      <span className={cn('min-w-0 truncate text-sm', thread.unread ? 'font-semibold' : 'font-medium')}>{thread.subject}</span>
+      <span className={cn('min-w-0 truncate text-sm', thread.unread ? 'font-medium' : 'font-medium')}>{thread.subject}</span>
       <span className="label-mono shrink-0 text-subtle-foreground transition-colors duration-500 group-hover:text-brand-foreground">{when(thread.date)}</span>
     </span>
     <span className="mt-0.5 block truncate text-xs text-muted-foreground transition-colors duration-500 group-hover:text-brand-foreground">{sender(thread.from)}</span>

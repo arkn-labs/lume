@@ -20,7 +20,7 @@ export function CanvasHeader({ eyebrow, title, actions, className }: { eyebrow?:
     <header className={cn("flex flex-wrap items-end gap-3", className)}>
       <div className="flex min-w-0 flex-1 basis-64 flex-col gap-1 md:gap-1.5">
         {eyebrow && <p className="text-[13px] text-muted-foreground">{eyebrow}</p>}
-        <h1 className="text-[24px] leading-[1.45] font-semibold tracking-[-0.02em] md:text-[26px]">{title}</h1>
+        <h1 className="text-[28px] leading-[1.2] font-normal tracking-[-0.02em] md:text-[34px]">{title}</h1>
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </header>
@@ -32,7 +32,7 @@ export function CanvasSection({ title, action, label, className, children }: { t
   return (
     <section aria-label={label} className={cn("flex flex-col gap-3", className)}>
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="text-[15px] font-semibold">{title}</h2>
+        <h2 className="text-[17px] tracking-[-0.01em]">{title}</h2>
         {action}
       </div>
       {children}
@@ -43,7 +43,7 @@ export function CanvasSection({ title, action, label, className, children }: { t
 /** The quiet text action of a section header. */
 export function CanvasSectionLink({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <Link href={href} className="inline-flex h-7 items-center rounded-sm px-2 text-[13px] transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+    <Link href={href} className="inline-flex h-7 items-center rounded-full px-2.5 text-[13px] transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
       {children}
     </Link>
   );

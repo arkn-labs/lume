@@ -26,7 +26,7 @@ export function CaseDialog({ open, onOpenChange, title, description, className, 
         className={cn("top-4 flex max-h-[calc(100dvh-2rem)] w-[540px] translate-y-0 flex-col gap-[18px] overflow-y-auto rounded-xl border-border bg-card px-6 pt-[22px] pb-5 sm:max-w-[540px] md:top-24 md:max-h-[calc(100dvh-8rem)]", className)}>
         <div className="flex items-start gap-3">
           <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <DialogTitle className="text-[17px] leading-snug font-semibold tracking-[-0.01em] break-words">{title}</DialogTitle>
+            <DialogTitle className="text-[17px] leading-snug font-medium tracking-[-0.01em] break-words">{title}</DialogTitle>
             {description && <DialogDescription className="text-[13px] text-muted-foreground">{description}</DialogDescription>}
           </div>
           <DialogClose asChild>

@@ -25,12 +25,12 @@ export function AccountMenu({ person, officeName, pending, onFeedback, onLogout 
         <DropdownMenuTrigger asChild>
           <button ref={trigger} type="button" aria-label={`Conta de ${person.name}`}
             className="ml-1 grid size-7 shrink-0 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background">
-            <Avatar name={person.name} src={person.avatarUrl} className="size-7 text-[11px] font-semibold" />
+            <Avatar name={person.name} src={person.avatarUrl} className="size-7 text-[11px] font-medium" />
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" sideOffset={10} className="w-64">
           <div className="flex items-center gap-2.5 px-3 py-2">
-            <Avatar name={person.name} src={person.avatarUrl} className="size-8 text-[11px] font-semibold" />
+            <Avatar name={person.name} src={person.avatarUrl} className="size-8 text-[11px] font-medium" />
             <div className="min-w-0">
               <p className="truncate text-[13.5px] font-medium">{person.name}</p>
               <p className="truncate text-xs text-muted-foreground">{officeName}</p>

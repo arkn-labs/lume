@@ -62,7 +62,7 @@ export function ApprovalCard({ data }: { data: ApprovalData }) {
   }
 
   return (
-    <div role="group" aria-label="Confirmação" className={cn("flex flex-col gap-3 rounded-lg border bg-card p-3.5 max-md:rounded-[14px]", pending ? "border-brand" : "border-border")}>
+    <div role="group" aria-label="Confirmação" className={cn("flex flex-col gap-3 rounded-lg border bg-card p-4", pending ? "border-brand" : "border-border")}>
       <p className="flex items-start gap-2 text-[13px] leading-5 text-muted-foreground">
         <Icon className="mt-0.5 size-4 shrink-0" aria-hidden="true" /><span className="min-w-0 break-words">{context}</span>
       </p>

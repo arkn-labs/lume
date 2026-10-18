@@ -192,7 +192,7 @@ export function VaultCaseView({ vaultCase, folders, path, initialDocuments, init
     <div className="mt-3 flex flex-wrap items-start justify-between gap-4 pb-5" data-reveal>
       <div className="min-w-0">
         {/* The record's name stays whole on a phone (DESIGN.md, "Mobile"); one line from md up. */}
-        <h1 className="text-[24px] leading-[1.2] font-semibold tracking-[-0.02em] break-words md:text-[26px]">{vaultCase.name}</h1>
+        <h1 className="text-[28px] leading-[1.2] font-normal tracking-[-0.02em] break-words md:text-[34px]">{vaultCase.name}</h1>
         {vaultCase.description && <p className="mt-2 max-w-2xl text-sm text-muted-foreground">{vaultCase.description}</p>}
         {vaultCase.client.name && <p className="mt-2 text-sm text-muted-foreground">{vaultCase.client.name}</p>}
       </div>

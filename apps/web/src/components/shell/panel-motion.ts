@@ -50,7 +50,7 @@ export function usePanelMotion(mode: PanelMode, mobile: boolean, refs: PanelMoti
     const rowBox = row.getBoundingClientRect();
     const target = toggle.getBoundingClientRect();
     const origin = `${target.left + target.width / 2 - rowBox.left - GAP}px ${target.top + target.height / 2 - rowBox.top}px`;
-    const open = { slot: { width, marginLeft: GAP }, panel: { scale: 1, autoAlpha: 1, borderRadius: 16 }, bar: { width } };
+    const open = { slot: { width, marginLeft: GAP }, panel: { scale: 1, autoAlpha: 1, borderRadius: 28 }, bar: { width } };
     const folded = { slot: { width: 0, marginLeft: 0 }, panel: { scale: 0.04, autoAlpha: 0, borderRadius: 48 }, bar: { width: narrow } };
     const [start, end] = opening ? [folded, open] : [open, folded];
 

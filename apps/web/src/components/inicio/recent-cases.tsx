@@ -12,7 +12,7 @@ function People({ names }: { names: string[] }) {
       <span className="sr-only">Pessoas: {names.join(', ')}</span>
       {names.slice(0, AVATARS).map((name, index) => (
         <span key={`${name}-${index}`} aria-hidden="true"
-          className="-ml-1.5 inline-flex size-[22px] items-center justify-center rounded-full bg-muted text-[9.5px] font-semibold text-muted-foreground ring-2 ring-card first:ml-0">
+          className="-ml-1.5 inline-flex size-[22px] items-center justify-center rounded-full bg-muted text-[9.5px] font-medium text-muted-foreground ring-2 ring-card first:ml-0">
           {initials(name)}
         </span>
       ))}

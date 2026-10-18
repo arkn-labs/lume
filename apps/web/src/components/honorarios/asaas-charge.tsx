@@ -77,7 +77,7 @@ export function AsaasChargeSection({ installmentId, busy, changed }: { installme
   const active = charge?.active;
   const past = charge?.history.filter(payment => payment.id !== active?.id) ?? [];
   return <section aria-labelledby={`asaas-${installmentId}`} className="grid min-w-0 gap-3 border-y border-border py-4">
-    <h3 id={`asaas-${installmentId}`} className="text-[15px] font-semibold">Cobrança pelo Asaas</h3>
+    <h3 id={`asaas-${installmentId}`} className="text-[17px] tracking-[-0.01em]">Cobrança pelo Asaas</h3>
     {!charge ? <>{error ? <><Failure message={error} /><Button variant="outline" size="lg" className="max-md:h-11 justify-self-start" onClick={() => setRevision(value => value + 1)}>Tentar novamente</Button></> : <p role="status" className="text-[13.5px] text-muted-foreground">Carregando cobrança do Asaas…</p>}</>
       : !charge.connection ? <p className="text-[13.5px] text-muted-foreground">Para emitir PIX, boleto ou cartão pelo Lume, <Link className="underline underline-offset-4" href="/app/integrations">conecte a conta do Asaas em Integrações</Link>.</p>
       : <>
