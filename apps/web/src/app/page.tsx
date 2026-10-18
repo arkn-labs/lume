@@ -182,7 +182,7 @@ export default async function Landing({ searchParams }: { searchParams: SearchPa
             <div className="flex flex-col items-center justify-center px-2 pt-20 pb-10 lg:py-16">
               <AccessCard anchor="acesso" {...card} />
             </div>
-            <div aria-hidden="true" className="relative h-[480px] sm:h-[600px] lg:mr-10 lg:h-[min(80dvh,760px)] lg:self-center xl:mr-16">
+            <div aria-hidden="true" className="relative h-[520px] sm:h-[640px] lg:mr-10 lg:h-[min(90dvh,820px)] lg:self-center xl:mr-16">
               <LoopingVideo src="/media/acesso.mp4" poster="/media/acesso.jpg" focus="35% 70%" className="absolute inset-0 rounded-[28px]" />
             </div>
           </section>
