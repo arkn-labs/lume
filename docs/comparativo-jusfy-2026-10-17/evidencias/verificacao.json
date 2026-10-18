@@ -1,0 +1,25 @@
+{
+  "date": "2026-10-17",
+  "markdownFiles": 3,
+  "localLinks": 64,
+  "brokenLinks": [],
+  "trailingWhitespace": [],
+  "rea": [
+    {
+      "name": "contratos",
+      "records": 17,
+      "reaRecords": 17,
+      "hashMatches": true
+    },
+    {
+      "name": "processos",
+      "records": 6,
+      "reaRecords": 6,
+      "hashMatches": true
+    }
+  ],
+  "observations": 26,
+  "sensitivePatternHits": 0,
+  "applicationChecks": "Não executados; entrega documental",
+  "localTestResourcesStarted": false
+}

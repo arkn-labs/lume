@@ -1,0 +1,6 @@
+{
+  "records": 6,
+  "failures": [],
+  "observation": "OAB discovery completed initial listing of 164 processes; opened case still synchronizing; no state-changing action submitted; counts are UI values, not audited completeness",
+  "redaction": "Body strings and non-count numbers replaced before retention; URLs retain service identifiers; headers and request bodies omitted"
+}

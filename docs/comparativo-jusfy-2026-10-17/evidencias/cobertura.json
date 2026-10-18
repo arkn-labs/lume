@@ -1,0 +1,13 @@
+{
+  "date": "2026-10-17",
+  "entries": 17,
+  "failures": [
+    {
+      "id": "A2A17FE82D4A6C860F88B8090B24B4FA",
+      "url": "https://backend.jusfy.com.br/api/petitions/344269",
+      "error": "Error: No resource with given identifier found"
+    }
+  ],
+  "networkCoverage": "janelas entre cursores, com evicção parcial reportada; apenas contratos selecionados, sem credenciais",
+  "monitoring": "dados pessoais removidos; nomes dos campos e estados preservados"
+}

@@ -1,0 +1,144 @@
+{
+  "date": "2026-10-17",
+  "basis": "Conditional estimate using official Judit annual plan table and public monthly calculator; not a quotation",
+  "sources": [
+    "https://judit.io/planos-api/",
+    "https://judit.io/calculadora-api/"
+  ],
+  "assumptions": {
+    "captureUnit": 0.25,
+    "minimumIsPlatformAggregate": true,
+    "recurrence": "daily as described by monthly calculator; weekly discount unknown",
+    "newCaptures": "selected illustrative counts, not a measured churn or growth rate",
+    "infrastructureMonthlyReserveBRL": {
+      "pilot": 200,
+      "tenOffices": 400,
+      "hundredOffices": 1200
+    },
+    "infrastructureNote": "Planning reserves only, not provider prices or measured capacity; exclude existing app baseline, support and taxes",
+    "implementationDays": [
+      25,
+      40
+    ],
+    "illustrativeEngineeringDailyBRL": 1000
+  },
+  "tiers": [
+    {
+      "min": 1000,
+      "cnj": 1.5,
+      "oab": 15
+    },
+    {
+      "min": 3000,
+      "cnj": 1.13,
+      "oab": 15
+    },
+    {
+      "min": 5000,
+      "cnj": 1.02,
+      "oab": 12.5
+    },
+    {
+      "min": 10000,
+      "cnj": 0.9,
+      "oab": 12.5
+    },
+    {
+      "min": 20000,
+      "cnj": 0.68,
+      "oab": 10
+    },
+    {
+      "min": 35000,
+      "cnj": 0.45,
+      "oab": 10
+    }
+  ],
+  "scenarios": [
+    {
+      "offices": 1,
+      "oabs": 1,
+      "cnjs": 100,
+      "newCaptures": 5,
+      "tier": {
+        "min": 1000,
+        "cnj": 1.5,
+        "oab": 15
+      },
+      "cnj": 150,
+      "oab": 15,
+      "captures": 1.25,
+      "consumption": 166.25,
+      "billed": 1000,
+      "perOffice": 1000
+    },
+    {
+      "offices": 10,
+      "oabs": 10,
+      "cnjs": 1000,
+      "newCaptures": 50,
+      "tier": {
+        "min": 1000,
+        "cnj": 1.5,
+        "oab": 15
+      },
+      "cnj": 1500,
+      "oab": 150,
+      "captures": 12.5,
+      "consumption": 1662.5,
+      "billed": 1662.5,
+      "perOffice": 166.25
+    },
+    {
+      "offices": 100,
+      "oabs": 100,
+      "cnjs": 10000,
+      "newCaptures": 500,
+      "tier": {
+        "min": 10000,
+        "cnj": 0.9,
+        "oab": 12.5
+      },
+      "cnj": 9000,
+      "oab": 1250,
+      "captures": 125,
+      "consumption": 10375,
+      "billed": 10375,
+      "perOffice": 103.75
+    },
+    {
+      "offices": 1,
+      "oabs": 1,
+      "cnjs": 164,
+      "newCaptures": 8,
+      "tier": {
+        "min": 1000,
+        "cnj": 1.5,
+        "oab": 15
+      },
+      "cnj": 246,
+      "oab": 15,
+      "captures": 2,
+      "consumption": 263,
+      "billed": 1000,
+      "perOffice": 1000
+    },
+    {
+      "offices": 10,
+      "oabs": 10,
+      "cnjs": 1640,
+      "newCaptures": 80,
+      "tier": {
+        "min": 1000,
+        "cnj": 1.5,
+        "oab": 15
+      },
+      "cnj": 2460,
+      "oab": 150,
+      "captures": 20,
+      "consumption": 2630,
+      "billed": 2630,
+      "perOffice": 263
+    }
+  ]
+}

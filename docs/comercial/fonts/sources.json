@@ -1,0 +1,28 @@
+{
+  "specimen": "https://fonts.google.com/specimen/Lora",
+  "stylesheet": "https://fonts.googleapis.com/css?family=Lora:400,400i,700",
+  "license": "https://raw.githubusercontent.com/google/fonts/main/ofl/lora/OFL.txt",
+  "fonts": [
+    {
+      "file": "Lora-Italic.ttf",
+      "source": "https://fonts.gstatic.com/s/lora/v37/0QI8MX1D_JOuMw_hLdO6T2wV9KnW-MoFoq92mQ.ttf",
+      "weight": 400,
+      "style": "italic",
+      "bytes": 48772
+    },
+    {
+      "file": "Lora-Regular.ttf",
+      "source": "https://fonts.gstatic.com/s/lora/v37/0QI6MX1D_JOuGQbT0gvTJPa787weuxJBkqg.ttf",
+      "weight": 400,
+      "style": "normal",
+      "bytes": 47396
+    },
+    {
+      "file": "Lora-Bold.ttf",
+      "source": "https://fonts.gstatic.com/s/lora/v37/0QI6MX1D_JOuGQbT0gvTJPa787z5vBJBkqg.ttf",
+      "weight": 700,
+      "style": "normal",
+      "bytes": 47112
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "date": "2026-10-17",
+  "markdownFiles": 6,
+  "localLinks": 81,
+  "brokenLinks": [],
+  "trailingWhitespace": [],
+  "costChecks": [
+    {
+      "case": 0,
+      "pass": true,
+      "amountCents": 100000.0
+    },
+    {
+      "case": 1,
+      "pass": true,
+      "amountCents": 166250.0
+    },
+    {
+      "case": 2,
+      "pass": true,
+      "amountCents": 1037500.0
+    },
+    {
+      "case": 3,
+      "pass": true,
+      "amountCents": 100000.0
+    },
+    {
+      "case": 4,
+      "pass": true,
+      "amountCents": 263000.0
+    }
+  ],
+  "implementationDaysSum": [
+    25,
+    40
+  ],
+  "paidCallsMade": false,
+  "applicationCodeChanged": false,
+  "localTestResourcesStarted": false,
+  "applicationTests": "Não aplicáveis à entrega documental"
+}
