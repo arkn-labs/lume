@@ -74,7 +74,8 @@ test('modelos: carregamento, erro de consulta e recuperação preservam os contr
   await browser.goto('/app/petition-models', { waitUntil: 'domcontentloaded' });
   await expect(screen.getByRole('status', 'Carregando modelos')).toBeVisible();
   release();
-  await expect(screen.getByRole('alert')).toContainText('Não foi possível carregar os modelos.');
+  // Next's route announcer is an alert too, so look for the page's message itself.
+  await expect(screen.getByText('Não foi possível carregar os modelos.').first()).toBeVisible();
   await browser.unroute('**/api/petition-models?*');
   await screen.getByRole('button', 'Tentar novamente').tap();
   await expect(screen.getByRole('button', 'Abrir modelo Juntada de documentos')).toBeVisible();

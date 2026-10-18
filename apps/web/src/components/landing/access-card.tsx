@@ -68,6 +68,14 @@ export function AccessCard({ anchor, fieldPrefix = "", invite, messageClaim, sig
   const title = titleOf(step);
   const frameRef = useRef<HTMLDivElement>(null);
   const previousStep = useRef<Step | null>(null);
+  // The field to focus once its step has rendered and the fieldset is enabled again.
+  const focusNext = useRef<string | null>(null);
+  useEffect(() => {
+    const name = focusNext.current;
+    if (!name || pending) return;
+    focusNext.current = null;
+    (form.current?.elements.namedItem(name) as HTMLElement | null)?.focus();
+  }, [step, pending]);
 
   // When the step changes, the title swaps with a short rise and the fields of the new step come in
   // one after another. Reduced motion shows the change at once; the first render has nothing to animate.
@@ -77,8 +85,9 @@ export function AccessCard({ anchor, fieldPrefix = "", invite, messageClaim, sig
     if (before === null || before === step) return;
     const mm = gsap.matchMedia();
     mm.add("(prefers-reduced-motion: no-preference)", () => {
-      if (titleOf(before) !== titleOf(step)) gsap.fromTo("[data-title]", { autoAlpha: 0, y: 12, filter: "blur(6px)" }, { autoAlpha: 1, y: 0, filter: "blur(0px)", duration: .6, ease: "power3.out", clearProps: "filter,transform,opacity,visibility" });
-      gsap.fromTo("[data-enter]", { autoAlpha: 0, y: 10 }, { autoAlpha: 1, y: 0, duration: .5, ease: "power3.out", stagger: .06, clearProps: "transform,opacity,visibility" });
+      if (titleOf(before) !== titleOf(step)) gsap.fromTo("[data-title]", { opacity: 0, y: 12, filter: "blur(6px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: .6, ease: "power3.out", clearProps: "filter,transform,opacity" });
+      // Opacity, not visibility: the field that just appeared takes the focus while it comes in.
+      gsap.fromTo("[data-enter]", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: .5, ease: "power3.out", stagger: .06, clearProps: "transform,opacity" });
     });
     return () => mm.revert();
   }, { dependencies: [step], scope: frameRef });
@@ -123,9 +132,8 @@ export function AccessCard({ anchor, fieldPrefix = "", invite, messageClaim, sig
       }
       const next = result.data.exists ? "password" : "signup";
       setAddress(parsed.data);
+      focusNext.current = next === "password" ? "password" : "name";
       setStep(next);
-      // The next field appears with this render; focus it once it exists.
-      requestAnimationFrame(() => (form.current?.elements.namedItem(next === "password" ? "password" : "name") as HTMLElement | null)?.focus());
     } catch {
       setError("Não foi possível conectar. Confira sua conexão e tente novamente.");
     } finally {

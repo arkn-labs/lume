@@ -468,6 +468,10 @@ select[data-inline]:not([multiple], [size]):focus-visible { border-color: var(--
 .canvas-scroll:has([data-canvas-active="true"] :is(.agent-chat, .gmail-workspace, .whatsapp-workspace, .messaging-workspace)) { overflow: hidden; padding-bottom: 0; }
 /* Other canvas views grow with their page, so the bottom padding still clears the phone pill. */
 .canvas-scroll:not(:has([data-canvas-active="true"] :is(.agent-chat, .gmail-workspace, .whatsapp-workspace, .messaging-workspace))) > [data-canvas-view] { min-height: auto; }
+/* On a phone, what scrolls into view (a focused field, a button reached by keyboard or by a test)
+   stops above the "Pedir ao Lume" pill, which comes back over the page as soon as a field loses
+   the focus. */
+@media (width < 48rem) { .canvas-scroll { scroll-padding-bottom: 6rem; } }
 /* The phone's "Pedir ao Lume" pill steps aside for a page's own composer and while the person types. */
 .canvas-scroll:is(:has([data-canvas-active="true"] :is(.agent-chat, .gmail-workspace, .whatsapp-workspace, .messaging-workspace)), :has(input:focus, textarea:focus, select:focus, [contenteditable="true"]:focus)) ~ .lume-phone-pill { display: none; }
 /* No tab bar under the phone menu; on a computer the panels hang from the strip, under the bell. */

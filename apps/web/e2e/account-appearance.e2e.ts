@@ -63,13 +63,14 @@ describe('cor pessoal do escritório', { session: 'admin' }, () => {
     for (const label of ['Laranja','Azul','Verde','Violeta']) {
       await screen.getByRole('radio',label,{exact:true}).tap();
       await expect(screen.getByRole('radio',label,{exact:true})).toHaveAttribute('aria-disabled','false');
-      const light = await browser.evaluate(renderedContrast);
-      expect(light.brand).toBeGreaterThanOrEqual(4.5); expect(light.ink).toBeGreaterThanOrEqual(4.5);
-      await screen.getByRole('button','Usar tema escuro',{exact:true}).tap();
+      // The office opens on the night (dark); light is one click away.
       const dark = await browser.evaluate(renderedContrast);
       expect(dark.brand).toBeGreaterThanOrEqual(4.5); expect(dark.ink).toBeGreaterThanOrEqual(4.5);
       await app.screenshot('cor-'+label+'-escura');
       await screen.getByRole('button','Usar tema claro',{exact:true}).tap();
+      const light = await browser.evaluate(renderedContrast);
+      expect(light.brand).toBeGreaterThanOrEqual(4.5); expect(light.ink).toBeGreaterThanOrEqual(4.5);
+      await screen.getByRole('button','Usar tema escuro',{exact:true}).tap();
     }
     await browser.keyboard.press('Escape');
     await browser.setViewport({ width: 320, height: 900 });
