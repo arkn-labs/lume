@@ -171,8 +171,9 @@ export default async function Landing({ searchParams }: { searchParams: SearchPa
           {/* The access on the left and the video, a little narrower than half, on the right. */}
           <section id="acesso" aria-labelledby="hero-title" className="grid gap-3 p-3 lg:min-h-dvh lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
             <div className="flex flex-col items-center justify-center px-2 pt-16 pb-10 lg:py-16">
-              {/* Only the mark, in its Reflexo animation (still under reduced motion); the heading stays for search and screen readers. */}
-              <LiveLumeMark state="working" className="size-[72px] sm:size-20" />
+              {/* Only the mark, white over the sky, in its Reflexo animation (still under reduced motion); a faint shadow keeps
+                  it on the pale sky. The heading stays for search and screen readers. */}
+              <LiveLumeMark state="working" className="size-[72px] text-white drop-shadow-[0_2px_14px_rgb(28_27_25/0.16)] sm:size-20 [&_.lume-mark-animation]:filter-none!" />
               <h1 id="hero-title" className="sr-only">Lume: o software jurídico que lê o caso e prepara a minuta. Você pede, acompanha e decide.</h1>
               <AccessCard anchor="acesso" {...card} className="mt-10" />
             </div>
