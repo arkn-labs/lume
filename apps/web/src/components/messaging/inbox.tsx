@@ -6,6 +6,7 @@ import { Mail, MessageSquare, Plus } from 'lucide-react';
 import { z } from 'zod';
 import { sendMessageOutput, startThreadOutput, threadPageDto, type PersonalThread as Thread } from '@/lib/personal-chat/domain';
 import { CanvasHeader, CanvasPage, CanvasRow } from '@/components/canvas/canvas-page';
+import { EmptyHorizon } from '@/components/empty-horizon';
 import { CanvasMeta } from '@/components/shell/shell-context';
 import { Button } from '@/components/ui/button';
 import { Conversation, type SendAttempt } from './conversation';
@@ -129,7 +130,7 @@ export function MessagesInbox() {
           <Button id="new-message-conversation" type="button" variant="outline" size="lg" className="h-11 md:h-[34px]" onClick={() => setNewOpen(true)}><Plus className="size-3.5" aria-hidden="true" />Nova mensagem</Button>} />
         {!threads && !error && <p role="status" className={status}>Carregando conversas…</p>}
         {error && <div className="flex flex-wrap items-center gap-3"><p role="alert" className="text-[13.5px] text-destructive">{error}</p><Button type="button" variant="outline" size="lg" onClick={refresh} className="h-11 md:h-[34px]">Tentar novamente</Button></div>}
-        {threads?.threads.length === 0 && <p className={status}>Nenhuma conversa ainda. Escreva a um associado ou a alguém pelo e-mail.</p>}
+        {threads?.threads.length === 0 && <EmptyHorizon>Nenhuma conversa ainda. Escreva a um associado ou a alguém pelo e-mail.</EmptyHorizon>}
         {!!threads?.threads.length && <div role="list" aria-label="Conversas" className="flex flex-col gap-0.5">
           {threads.threads.map(thread => <div role="listitem" key={thread.id}>
             <ThreadRow thread={thread} />

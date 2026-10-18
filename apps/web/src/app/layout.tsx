@@ -28,7 +28,7 @@ export function generateMetadata(): Metadata {
 }
 
 // `resizes-content` keeps the docked composer above the on-screen keyboard.
-export const viewport: Viewport = { viewportFit: "cover", interactiveWidget: "resizes-content", themeColor: "#ffffff" };
+export const viewport: Viewport = { viewportFit: "cover", interactiveWidget: "resizes-content", themeColor: "#1A1918" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   // Google requires this tag in the initial head; vinext can stream route metadata into the body.

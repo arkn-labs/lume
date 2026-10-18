@@ -1,5 +1,6 @@
 import { Scale, Search } from 'lucide-react';
 import { CanvasHeader, CanvasPage, CanvasRow } from '@/components/canvas/canvas-page';
+import { EmptyHorizon } from '@/components/empty-horizon';
 import { BetaLabel } from '@/components/ads/beta-label';
 import { CanvasMeta } from '@/components/shell/shell-context';
 import type { SearchHistoryItem } from '@/lib/research/contracts';
@@ -62,7 +63,7 @@ export function ResearchHistory({ judgments, trademarks }: { judgments: readonly
           ))}
         </div>
       ) : (
-        <p className="text-[13.5px] text-muted-foreground">Nenhuma pesquisa ainda. Peça ao Lume ou comece por Nova pesquisa.</p>
+        <EmptyHorizon>Nenhuma pesquisa ainda. Peça ao Lume ou comece por Nova pesquisa.</EmptyHorizon>
       )}
     </CanvasPage>
   );

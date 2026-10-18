@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { CircleAlert, Folder, Layers, Plus, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { EmptyHorizon } from "@/components/empty-horizon";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { CanvasPage, CanvasRow } from "@/components/canvas/canvas-page";
 import { CaseDelete } from "@/components/vault-case-delete";
@@ -105,7 +106,7 @@ export function VaultBrowser({ initialCases, libraryCount, ownCaseIds, people }:
         </div>
       )}
 
-      {cases.length === 0 && <p className="text-[13.5px] text-muted-foreground">Nenhum caso ainda. Crie o primeiro para reunir os arquivos e o trabalho de um processo.</p>}
+      {cases.length === 0 && <EmptyHorizon>Nenhum caso ainda. Crie o primeiro para reunir os arquivos e o trabalho de um processo.</EmptyHorizon>}
       {cases.length > 0 && shown.length === 0 && (
         <p className="text-[13.5px] text-muted-foreground">
           Nenhum caso com “{query.trim()}”.{" "}

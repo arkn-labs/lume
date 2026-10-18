@@ -107,7 +107,9 @@ export function EmptyState({ userName, subject }: { userName: string; subject: C
   const suggestions = suggestionsFor(subject);
   return (
     <div className="flex flex-1 flex-col justify-end gap-[22px] pb-1">
-      <div className="flex flex-col gap-3">
+      <div className="relative isolate flex flex-col gap-3">
+        {/* A quiet sunrise behind the mark, as on the landing. */}
+        <div aria-hidden="true" className="horizon-soft pointer-events-none absolute inset-x-[-25%] -top-28 -z-10 h-52" />
         <LiveLumeMark state="idle" width={40} height={40} />
         <h2 suppressHydrationWarning className="text-[28px] leading-[1.15] font-normal tracking-[-0.025em]">
           {greeting(new Date().getHours())}{firstName ? `, ${firstName}` : ""}.

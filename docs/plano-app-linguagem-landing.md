@@ -9,6 +9,7 @@ Cada frente segue o mesmo formato: **Situação anterior**, **Feito**, **Pendent
 | Frente | Estado |
 | --- | --- |
 | Fundação: tipo, cantos, céu, vidro, pílulas, shell, painel e canvas | Feito; aguardando revisão |
+| Noite e nascer do sol no app | Feito; aguardando revisão |
 | Telas, uma a uma | Pendente |
 
 ## Decisões tomadas
@@ -37,6 +38,31 @@ Geist em tudo, títulos em peso 600, cantos de 6px a 16px, o escritório sobre `
 ### Pendente
 
 A revisão do dono do produto na instância.
+
+## Noite e nascer do sol no app
+
+### Situação anterior
+
+A landing passou a ser só noite, com o arco do nascer do sol como motivo (ver o [plano da landing](plano-landing-recriada.md)). O app abria no tema claro, e o céu escuro do escritório era azul sobre uma brasa baixa, sem o arco.
+
+### Feito
+
+- O app abre no tema escuro (`defaultTheme="dark"`); o claro continua no seletor e fica salvo para quem escolher. O manifesto e a primeira pintura usam o chão escuro (`#1A1918`). `ThemeColor` não mexe mais na cor da barra na landing.
+- `--office-sky`: no escuro, o azul da noite da landing; nos dois temas, o arco do nascer do sol baixo, atrás do painel, que o vidro deixa ver. As cores da borda viraram tokens por tema (`--horizon-1`, `--horizon-2`, `--horizon-3`).
+- `horizon-soft` (em `globals.css`): o arco discreto do escritório, só a borda sobre a superfície onde está, sumindo no pé.
+- O arco aparece atrás da marca na conversa vazia do painel e nas telas vazias, com `EmptyHorizon` (`src/components/empty-horizon.tsx`): Cofre sem casos, Pesquisa sem pesquisas, Mensagens sem conversas e "Casos recentes" do Início. As listas vazias dentro de uma tela continuam uma frase simples.
+- `DESIGN.md`: "Night by default", o céu, os tokens do arco e as telas vazias.
+
+### Pendente
+
+- A revisão do dono do produto na instância.
+- `pnpm test`, os e2e e `pnpm build`, que pedem aprovação para rodar.
+
+### Decisões
+
+- Noite como padrão, com o claro no seletor (escolha do dono do produto).
+- O arco fica no fundo e nos momentos vazios; o conteúdo de trabalho fica limpo (escolha do dono do produto).
+- O chão das superfícies continua o cinza quente do tema escuro; o azul da noite fica no céu atrás delas, como na landing, onde os cartões são quentes sobre a noite.
 
 ## Telas, uma a uma
 

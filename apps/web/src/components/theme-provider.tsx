@@ -10,6 +10,8 @@ const subscribe = () => () => {};
 function ThemeColor() {
   const { resolvedTheme } = useTheme();
   useEffect(() => {
+    // The landing keeps its own night in the browser's bar.
+    if (document.querySelector(".landing-night")) return;
     document.querySelector('meta[name="theme-color"]')?.setAttribute("content", resolvedTheme === "dark" ? "#1A1918" : "#FDFDFB");
   }, [resolvedTheme]);
   return null;
@@ -17,7 +19,7 @@ function ThemeColor() {
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   return (
-    <NextThemeProvider attribute="class" defaultTheme="light" storageKey="k5-theme" enableSystem disableTransitionOnChange>
+    <NextThemeProvider attribute="class" defaultTheme="dark" storageKey="k5-theme" enableSystem disableTransitionOnChange>
       <ThemeColor />
       {children}
     </NextThemeProvider>
