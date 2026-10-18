@@ -8,6 +8,7 @@ import { LandingHeader, LandingMotion } from "@/components/landing/landing-motio
 import { LandingPreview } from "@/components/landing/landing-preview";
 import { TaskCarousel } from "@/components/landing/task-carousel";
 import { LoopingVideo } from "@/components/looping-video";
+import { LiveLumeMark } from "@/components/live-lume-mark";
 import { LumeMark } from "@/components/lume-mark";
 import { parseMessageClaimToken } from "@/components/messaging/claim-token";
 import { InstallApp } from "@/components/pwa-provider";
@@ -167,19 +168,16 @@ export default async function Landing({ searchParams }: { searchParams: SearchPa
 
       <main id="conteudo">
         <div id="ceu" className="atmosphere-dawn pb-16 lg:pb-24">
-          <section id="acesso" aria-labelledby="hero-title" className="grid gap-3 p-3 lg:min-h-dvh lg:grid-cols-2">
-            <div className="relative order-2 h-[540px] sm:h-[680px] lg:order-1 lg:h-auto lg:min-h-[640px]">
-              <div aria-hidden="true" className="absolute inset-0">
-                <LoopingVideo src="/media/acesso.mp4" poster="/media/acesso.jpg" focus="35% 70%" className="size-full rounded-[28px]" />
-              </div>
-              <a href="#apresentacao" className={cn(pill, "absolute bottom-4 left-4 h-10 bg-foreground/80 px-4 text-background backdrop-blur-md hover:bg-foreground sm:bottom-6 sm:left-6")}>Saiba mais</a>
+          {/* The access on the left and the video, a little narrower than half, on the right. */}
+          <section id="acesso" aria-labelledby="hero-title" className="grid gap-3 p-3 lg:min-h-dvh lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+            <div className="flex flex-col items-center justify-center px-2 pt-16 pb-10 lg:py-16">
+              {/* Only the mark, in its Reflexo animation (still under reduced motion); the heading stays for search and screen readers. */}
+              <LiveLumeMark state="working" className="size-[72px] sm:size-20" />
+              <h1 id="hero-title" className="sr-only">Lume: o software jurídico que lê o caso e prepara a minuta. Você pede, acompanha e decide.</h1>
+              <AccessCard anchor="acesso" {...card} className="mt-10" />
             </div>
-            <div className="order-1 flex flex-col items-center justify-center px-2 pt-14 pb-10 text-center lg:order-2 lg:py-16">
-              <p aria-hidden="true" className="flex items-center gap-3 text-[56px] leading-none tracking-[-0.035em] sm:text-[68px]"><LumeMark width={44} height={44} />Lume</p>
-              <h1 id="hero-title" className="mt-6 max-w-[480px] text-[19px] leading-snug font-normal tracking-[-0.01em] text-balance sm:text-[21px]">
-                <span className="block">O software jurídico que lê o caso e prepara a minuta.</span> <span className="block">Você pede, acompanha e decide.</span>
-              </h1>
-              <AccessCard anchor="acesso" {...card} className="mt-8" />
+            <div aria-hidden="true" className="relative h-[540px] sm:h-[680px] lg:h-auto lg:min-h-[640px]">
+              <LoopingVideo src="/media/acesso.mp4" poster="/media/acesso.jpg" focus="35% 70%" className="absolute inset-0 rounded-[28px]" />
             </div>
           </section>
           <TaskCarousel className="mt-14 lg:mt-20" />

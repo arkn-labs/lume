@@ -55,7 +55,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 
   test(`a página inicial funciona pelo teclado e fica no tema claro em ${viewport.width}px`, async ({ app, screen, browser }) => {
     await browser.setViewport(viewport);
     await app.open('/');
-    await expect(screen.getByRole('heading', { level: 1 })).toHaveText('O software jurídico que lê o caso e prepara a minuta. Você pede, acompanha e decide.');
+    await expect(screen.getByRole('heading', { level: 1 })).toHaveText('Lume: o software jurídico que lê o caso e prepara a minuta. Você pede, acompanha e decide.');
     await browser.keyboard.press('Tab');
     await expect(screen.getByRole('link', 'Ir para o conteúdo')).toBeFocused();
     await browser.keyboard.press('Enter');
