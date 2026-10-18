@@ -121,7 +121,7 @@ As mídias reais. Cada lugar está marcado com `PLACEHOLDER` no código:
 - Os pedidos do carrossel e as sugestões de "Risque da lista" são as sugestões reais do painel do Lume (`src/components/lume-panel/empty-state.tsx`), mais a divisão de anexos para o PJe.
 - As duas pílulas das declarações apontam para `/politica-privacidade`, com nomes que dizem o destino.
 - O cabeçalho fica escondido enquanto o céu do hero ocupa o topo, como na referência; o hero já tem a marca e o acesso.
-- Hero mais enxuto, em 18/10/2026: o acesso à esquerda e o vídeo à direita, um pouco mais estreito que a metade da tela (1,3 : 1). Acima do cartão fica só a marca, com a animação Reflexo; o título e a proposta saíram da tela e ficam no `h1` só para busca e leitores de tela. O vídeo não tem nada por cima, nem "Saiba mais".
+- Hero mais enxuto, em 18/10/2026: o acesso à esquerda e o vídeo à direita, um pouco mais estreito que a metade da tela (1,3 : 1). A marca fica no canto superior esquerdo do hero, em tinta e parada (a versão branca e animada acima do cartão foi testada e descartada); o título e a proposta saíram da tela e ficam no `h1` só para busca e leitores de tela. O vídeo não tem nada por cima, nem "Saiba mais".
 
 ## Testes e roteiros
 
