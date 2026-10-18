@@ -2,7 +2,9 @@ import type { Metadata, Viewport } from "next";
 import type { ComponentType, ReactNode } from "react";
 import Link from "next/link";
 import { ChevronDown } from "lucide-react";
+import { BootScript } from "@/components/boot-script";
 import { AccessCard } from "@/components/landing/access-card";
+import { HeroSunrise, introScript } from "@/components/landing/hero-sunrise";
 import { ApprovalMedia, ConversationMedia, HandoffMedia, ModulesMedia, SuggestionsMedia } from "@/components/landing/landing-media";
 import { LandingHeader, LandingMotion } from "@/components/landing/landing-motion";
 import { LandingPreview } from "@/components/landing/landing-preview";
@@ -156,6 +158,7 @@ export default async function Landing({ searchParams }: { searchParams: SearchPa
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(website).replace(/</g, "\\u003c") }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faq).replace(/</g, "\\u003c") }} />
       <a href="#conteudo" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-full focus:border focus:bg-background focus:px-4 focus:py-2">Ir para o conteúdo</a>
+      <BootScript code={introScript} />
       <LandingMotion />
 
       <LandingHeader watch="ceu">
@@ -171,25 +174,27 @@ export default async function Landing({ searchParams }: { searchParams: SearchPa
       </LandingHeader>
 
       <main id="conteudo">
-        <div id="ceu" className="sunrise sky-warm relative pb-16 [--sun-h:100%] [--sun-w:260%] sm:[--sun-w:160%] lg:pb-24 lg:[--sun-w:110%]">
+        <div id="ceu" className="night-sky sky-warm relative isolate pb-16 lg:pb-24">
+          {/* The arc rises on a first visit and breathes after (HeroSunrise). */}
+          <HeroSunrise className="pointer-events-none absolute inset-0 -z-10 overflow-hidden" />
           {/* The sky sinks into the night of the page. */}
           <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-48 bg-linear-to-b from-transparent to-background" />
           {/* The access on the left and the video, a little narrower than half, on the right: shorter than the screen and away from its edge. */}
           <section id="acesso" aria-labelledby="hero-title" className="relative grid gap-3 p-3 lg:min-h-dvh lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
             {/* The mark and the name, still, in the top left corner. The heading stays for search and screen readers. */}
-            <div className="absolute top-6 left-6 z-10 flex items-center gap-2.5 sm:top-8 sm:left-8">
+            <div data-intro className="absolute top-6 left-6 z-10 flex items-center gap-2.5 sm:top-8 sm:left-8">
               <LumeMark width={32} height={32} aria-hidden="true" />
               <span className="text-[24px] font-medium tracking-[-0.02em]">Lume</span>
             </div>
             <h1 id="hero-title" className="sr-only">Lume: o software jurídico que lê o caso e prepara a minuta. Você pede, acompanha e decide.</h1>
-            <div className="flex flex-col items-center justify-center px-2 pt-20 pb-10 lg:py-16">
+            <div data-intro className="flex flex-col items-center justify-center px-2 pt-20 pb-10 lg:py-16">
               <AccessCard anchor="acesso" {...card} />
             </div>
-            <div aria-hidden="true" className="relative h-[520px] sm:h-[640px] lg:mr-10 lg:h-[min(90dvh,820px)] lg:self-center xl:mr-16">
+            <div data-intro aria-hidden="true" className="relative h-[520px] sm:h-[640px] lg:mr-10 lg:h-[min(90dvh,820px)] lg:self-center xl:mr-16">
               <LoopingVideo src="/media/acesso.mp4" poster="/media/acesso.jpg" focus="35% 70%" className="absolute inset-0 rounded-[28px]" />
             </div>
           </section>
-          <TaskCarousel className="mt-14 lg:mt-20" />
+          <div data-intro><TaskCarousel className="mt-14 lg:mt-20" /></div>
         </div>
 
         <section id="apresentacao" aria-labelledby="apresentacao-title" data-reveal className="scroll-mt-20 px-3 pt-20 sm:px-6 lg:pt-28">

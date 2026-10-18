@@ -19,6 +19,7 @@ Cada frente segue o mesmo formato:
 | Testes e roteiros | Feito; execução local pendente |
 | Noite e nascer do sol | Feito; aguardando revisão |
 | Título do acesso: Entrar e Cadastrar | Feito; aguardando revisão |
+| Arco do hero animado e entrada | Feito; aguardando revisão |
 
 ## A referência
 
@@ -194,3 +195,25 @@ O cartão de acesso não tinha título na etapa do e-mail. Depois do e-mail, mos
 
 - Pediu-se "Entrar" no primeiro formulário e "Cadastrar" quando o e-mail não existe. A etapa da senha também mostra "Entrar", já que a pessoa está entrando; o texto de boas-vindas saiu.
 - A animação usa GSAP, que já está no projeto (`reveal.tsx`), com o mesmo registro e a mesma checagem de movimento reduzido.
+
+## Arco do hero animado e entrada
+
+### Situação anterior
+
+O arco do hero era parte do fundo do céu (`sunrise`), parado, e a página aparecia de uma vez.
+
+### Feito
+
+- O céu do hero virou duas camadas: o céu (`night-sky` com `sky-warm`) e o arco (`hero-arc`), numa camada própria que o GSAP move (`HeroSunrise`, `src/components/landing/hero-sunrise.tsx`).
+- Na primeira visita da sessão, a página espera no escuro enquanto o arco nasce de baixo (1,8s); a partir de 1s, a marca, o cartão de acesso, o vídeo e o carrossel entram em sequência (`data-intro`). Um script que roda durante a leitura do HTML (`introScript`, pelo `BootScript`) esconde essas partes antes da primeira pintura; se ele não rodar, o CSS mostra tudo depois de 4s. A entrada espera a Lora carregar, no máximo 0,6s.
+- Depois da entrada, o arco respira devagar (7s, até 4% maior a partir do pé) enquanto o hero está na tela.
+- Recarregar na mesma sessão, voltar à landing por navegação do app e o movimento reduzido pulam a entrada; sob movimento reduzido o arco fica parado.
+
+### Pendente
+
+- A revisão do dono do produto na instância.
+- Medir o LCP depois do deploy: na primeira visita, o cartão de acesso aparece por volta de 1,5s a 2s depois da pintura.
+
+### Decisões
+
+- A entrada roda uma vez por sessão (`sessionStorage`), para não atrasar quem volta à página.

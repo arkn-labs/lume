@@ -378,6 +378,21 @@ html:has(.landing-night) { --background: #0B0E16; color-scheme: dark; }
     radial-gradient(40% 26% at 16% 8%, var(--sky-glow, rgb(120 140 200 / .16)), transparent 70%),
     linear-gradient(180deg, var(--sky-1, #121A2E) 0%, var(--sky-2, #0F1524) 55%, var(--sky-3, #0D1019) 100%);
 }
+/* The night sky alone, under an arc of its own (the hero, HeroSunrise). */
+@utility night-sky {
+  background:
+    radial-gradient(40% 26% at 16% 8%, var(--sky-glow, rgb(120 140 200 / .16)), transparent 70%),
+    linear-gradient(180deg, var(--sky-1, #121A2E) 0%, var(--sky-2, #0F1524) 55%, var(--sky-3, #0D1019) 100%);
+}
+/* The dome and its rim alone, filling its box, with no fade at the foot: the hero's arc, which moves. */
+@utility hero-arc {
+  background: radial-gradient(ellipse var(--sun-w, 85%) var(--sun-h, 100%) at var(--sun-x, 50%) 100%,
+    #0B0E16 0%, #0B0E16 40%, var(--sun-1, #2F2A57) 63%, var(--sun-2, #A8668A) 77%, var(--sun-3, #F0A27E) 88%, rgb(240 162 126 / 0) 100%);
+}
+/* A first visit waits in the dark for the hero's sunrise (HeroSunrise). Should the script never run,
+   the hero shows itself after a few seconds. */
+html[data-landing-intro] :is([data-intro], [data-hero-arc]) { opacity: 0; animation: landing-intro-fallback 0s 4s forwards; }
+@keyframes landing-intro-fallback { to { opacity: 1; } }
 /* The hero's sky: the warm grey of the dark theme's cards, as the access screens had it. */
 @utility sky-warm { --sky-glow: rgb(255 255 255 / .03); --sky-1: #222120; --sky-2: #1D1C1A; --sky-3: #121212; }
 /* The office's sunrise, for its empty moments: the rim alone, in the theme's quiet hues, over the
