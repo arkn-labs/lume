@@ -31,7 +31,7 @@ The browser and `BETTER_AUTH_URL` use `http://localhost:<port>`. Next.js normali
 
 ## Doctor
 
-`$L doctor` is read-only. Run it before driving and whenever something looks off. It checks status `ready`, supervisor and `next dev` alive, ports other than 3000/55432, `/sign-in` serving "Entre no Lume", and the verification account linked to its office in the database. `ok: false` (code `UNHEALTHY`) means do not drive. Each failed check carries its own `fix`.
+`$L doctor` is read-only. Run it before driving and whenever something looks off. It checks status `ready`, supervisor and `next dev` alive, ports other than 3000/55432, `/sign-in` leading to the access card on the landing, and the verification account linked to its office in the database. `ok: false` (code `UNHEALTHY`) means do not drive. Each failed check carries its own `fix`.
 
 ## Drive
 
@@ -43,7 +43,7 @@ Start from the map: `$L features` lists each feature's `id`, its recipe (`featur
 
 These are the tests CI runs on every pull request. To cover a feature with no tests (`NO_TESTS`), or a new screen, load the `e2e` skill, write `apps/web/e2e/<name>.e2e.ts` and add a `Test:` line for it to the recipe. Follow the existing files:
 
-- `{ session: 'admin' }` restores the signed-in account from `e2e/auth.setup.e2e.ts`, which signs in once through the real `/sign-in` form. A test that changes credentials signs up its own account with `uniqueAccount()` and `ApiSession` from `e2e/support/accounts.ts`.
+- `{ session: 'admin' }` restores the signed-in account from `e2e/auth.setup.e2e.ts`, which signs in once through the real access card on the landing. A test that changes credentials signs up its own account with `uniqueAccount()` and `ApiSession` from `e2e/support/accounts.ts`.
 - `test` from `e2e/support/fixtures.ts` adds `sql(query, params)`, a query inside a `READ ONLY` transaction.
 - Use roles and accessible names from the pt-BR UI (`screen.getByRole('button', 'Nova atividade')`, `screen.getByLabel('Título')`), not CSS classes or coordinates. Names match exactly by default.
 - Assertions wait 10 s against the instance. A route's first compile in `next dev` can take longer, so a cold first drive may need a rerun before you call it a failure.
