@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
+import gsap from "gsap";
+import { useGSAP } from "@gsap/react";
 import { CircleAlert, Eye, EyeOff, LoaderCircle } from "lucide-react";
 import { TurnstileWidget } from "@/components/turnstile-widget";
 import { Button } from "@/components/ui/button";
@@ -18,8 +20,14 @@ const labelClass = "px-4 text-[13.5px] font-normal text-muted-foreground";
 const legalLink = "underline underline-offset-4 transition-colors hover:text-foreground";
 const noop = () => () => {};
 
+// Registration wakes GSAP's ticker; Workers forbid timers during SSR imports (see reveal.tsx).
+if (typeof window !== "undefined") gsap.registerPlugin(useGSAP);
+
 /** The e-mail first; then the password when the address has an account, or the sign-up when it does not. */
 type Step = "email" | "password" | "signup";
+
+/** The card's title: "Entrar" while the address is the office's, "Cadastrar" when it is not. */
+const titleOf = (step: Step) => (step === "signup" ? "Cadastrar" : "Entrar");
 
 export type AccessCardProps = {
   /** The id of the section that holds the card; links to `#anchor` with `data-access` bring the person back to the e-mail. */
@@ -57,6 +65,23 @@ export function AccessCard({ anchor, fieldPrefix = "", invite, messageClaim, sig
   const challenge = step === "signup" && challengeKey ? challengeKey : undefined;
   const id = (name: string) => `${fieldPrefix}${name}`;
   const destination = invite ? `/invite/${encodeURIComponent(invite)}` : messageClaim ? `/messages/claim/${encodeURIComponent(messageClaim)}` : "/app";
+  const title = titleOf(step);
+  const frameRef = useRef<HTMLDivElement>(null);
+  const previousStep = useRef<Step | null>(null);
+
+  // When the step changes, the title swaps with a short rise and the fields of the new step come in
+  // one after another. Reduced motion shows the change at once; the first render has nothing to animate.
+  useGSAP(() => {
+    const before = previousStep.current;
+    previousStep.current = step;
+    if (before === null || before === step) return;
+    const mm = gsap.matchMedia();
+    mm.add("(prefers-reduced-motion: no-preference)", () => {
+      if (titleOf(before) !== titleOf(step)) gsap.fromTo("[data-title]", { autoAlpha: 0, y: 12, filter: "blur(6px)" }, { autoAlpha: 1, y: 0, filter: "blur(0px)", duration: .6, ease: "power3.out", clearProps: "filter,transform,opacity,visibility" });
+      gsap.fromTo("[data-enter]", { autoAlpha: 0, y: 10 }, { autoAlpha: 1, y: 0, duration: .5, ease: "power3.out", stagger: .06, clearProps: "transform,opacity,visibility" });
+    });
+    return () => mm.revert();
+  }, { dependencies: [step], scope: frameRef });
 
   // "Entrar" and "Criar conta" elsewhere on the page point here and bring the person to the e-mail.
   useEffect(() => {
@@ -188,10 +213,10 @@ export function AccessCard({ anchor, fieldPrefix = "", invite, messageClaim, sig
     );
   }
 
-  const title = step === "password" ? "Que bom ter você de volta." : step === "signup" ? "Crie sua conta no Lume." : null;
   return (
-    <div className={frame}>
+    <div ref={frameRef} className={frame}>
       {context && <p className="mb-4 text-center text-[14.5px] text-muted-foreground">{context}</p>}
+      <p data-title aria-live="polite" className="mb-5 text-center text-[26px] leading-none tracking-[-0.02em]">{title}</p>
       <form ref={form} id={id("access-form")} aria-label="Acesso ao Lume" onSubmit={submit} noValidate aria-busy={pending}>
         <fieldset disabled={pending || !hydrated} className="flex min-w-0 flex-col gap-3.5">
           {step === "email" ? (
@@ -201,9 +226,8 @@ export function AccessCard({ anchor, fieldPrefix = "", invite, messageClaim, sig
               {fieldError("email")}
             </div>
           ) : <>
-            <p className="px-1 text-center text-[17px] leading-snug tracking-[-0.01em]" aria-live="polite">{title}</p>
             {/* The address the server answered for; changing it starts over. */}
-            <div className="flex min-h-11 items-center gap-2 rounded-full bg-muted px-4 text-[14.5px]">
+            <div data-enter className="flex min-h-11 items-center gap-2 rounded-full bg-muted px-4 text-[14.5px]">
               <span className="min-w-0 flex-1 truncate" id={id("email-chosen")}>{address}</span>
               <button type="button" onClick={restart} className="-mr-2 inline-flex min-h-9 shrink-0 items-center rounded-full px-2 text-[13.5px] text-muted-foreground underline underline-offset-4 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring" aria-describedby={id("email-chosen")}>Alterar</button>
             </div>
@@ -211,19 +235,19 @@ export function AccessCard({ anchor, fieldPrefix = "", invite, messageClaim, sig
             <input type="email" name="username" autoComplete="username" value={address} readOnly hidden />
           </>}
           {step === "signup" && <>
-            <div className="grid gap-1.5">
+            <div data-enter className="grid gap-1.5">
               <Label htmlFor={id("name")} className={labelClass}>Nome completo</Label>
               <Input {...field("name")} autoComplete="name" placeholder="Seu nome completo" required maxLength={120} />
               {fieldError("name")}
             </div>
-            <div className="grid gap-1.5">
+            <div data-enter className="grid gap-1.5">
               <Label htmlFor={id("officeName")} className={labelClass}>Nome do escritório</Label>
               <Input {...field("officeName")} autoComplete="organization" placeholder="Seu escritório" required maxLength={160} />
               {fieldError("officeName")}
             </div>
           </>}
           {step !== "email" && (
-            <div className="grid gap-1.5">
+            <div data-enter className="grid gap-1.5">
               <Label htmlFor={id("password")} className={labelClass}>Senha</Label>
               <div className="relative">
                 <Input {...field("password")} type={showPassword ? "text" : "password"} autoComplete={step === "signup" ? "new-password" : "current-password"} placeholder={step === "signup" ? "Pelo menos 8 caracteres" : "Sua senha"} required maxLength={128} className={cn(fieldClass, "pr-12")} />
@@ -236,12 +260,12 @@ export function AccessCard({ anchor, fieldPrefix = "", invite, messageClaim, sig
             </div>
           )}
           {step === "signup" && <>
-            <div className="grid gap-1.5">
+            <div data-enter className="grid gap-1.5">
               <Label htmlFor={id("confirmPassword")} className={labelClass}>Confirmar senha</Label>
               <Input {...field("confirmPassword")} type={showPassword ? "text" : "password"} autoComplete="new-password" placeholder="Repita sua senha" required maxLength={128} />
               {fieldError("confirmPassword")}
             </div>
-            <div className="grid gap-1.5">
+            <div data-enter className="grid gap-1.5">
               <label className="flex min-h-11 cursor-pointer items-start gap-3 px-1 text-sm leading-relaxed">
                 <input id={id("acceptTerms")} name="acceptTerms" type="checkbox" className="mt-1 size-4 shrink-0 accent-foreground"
                   aria-invalid={!!fieldErrors.acceptTerms} aria-describedby={fieldErrors.acceptTerms ? id("acceptTerms-error") : undefined} />

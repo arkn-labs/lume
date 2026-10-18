@@ -176,12 +176,13 @@ export default async function Landing({ searchParams }: { searchParams: SearchPa
           <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-48 bg-linear-to-b from-transparent to-background" />
           {/* The access on the left and the video, a little narrower than half, on the right: shorter than the screen and away from its edge. */}
           <section id="acesso" aria-labelledby="hero-title" className="relative grid gap-3 p-3 lg:min-h-dvh lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-            {/* The mark, still, in the top left corner. The heading stays for search and screen readers. */}
-            <LumeMark width={32} height={32} aria-hidden="true" className="absolute top-6 left-6 sm:top-8 sm:left-8" />
+            {/* The mark and the name, still, in the top left corner. The heading stays for search and screen readers. */}
+            <div className="absolute top-6 left-6 z-10 flex items-center gap-2.5 sm:top-8 sm:left-8">
+              <LumeMark width={32} height={32} aria-hidden="true" />
+              <span className="text-[24px] font-medium tracking-[-0.02em]">Lume</span>
+            </div>
             <h1 id="hero-title" className="sr-only">Lume: o software jurídico que lê o caso e prepara a minuta. Você pede, acompanha e decide.</h1>
             <div className="flex flex-col items-center justify-center px-2 pt-20 pb-10 lg:py-16">
-              {/* Only the name, over the card. */}
-              <p className="mb-8 text-[28px] leading-none tracking-[-0.02em]">Lume</p>
               <AccessCard anchor="acesso" {...card} />
             </div>
             <div aria-hidden="true" className="relative h-[520px] sm:h-[640px] lg:mr-10 lg:h-[min(90dvh,820px)] lg:self-center xl:mr-16">

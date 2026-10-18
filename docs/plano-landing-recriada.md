@@ -18,6 +18,7 @@ Cada frente segue o mesmo formato:
 | Landing nova com placeholders | Feito; mídias reais pendentes |
 | Testes e roteiros | Feito; execução local pendente |
 | Noite e nascer do sol | Feito; aguardando revisão |
+| Título do acesso: Entrar e Cadastrar | Feito; aguardando revisão |
 
 ## A referência
 
@@ -171,3 +172,25 @@ A revisão do dono do produto na instância.
 - O céu noturno do tema escuro do app é o padrão da landing, e ela fica só no escuro, sem seletor de tema, como antes ficava só no claro.
 - O céu do hero, onde fica o acesso, é o cinza quente dos cartões do tema escuro (`sky-warm`, de `#222120` para baixo), como eram as telas de acesso, e não o azul da noite. O arco do hero é o maior da página: sobe de baixo do carrossel até o topo do hero, e o cartão de acesso fica sobre o brilho; o cinza quente sobra nos cantos de cima, e o pé do céu desce para a noite da página.
 - O arco do horizonte é o motivo da página. Nenhum título fica sobre a borda iluminada: os títulos ficam na noite acima dela, e o que fica sobre o brilho é vidro.
+
+## Título do acesso: Entrar e Cadastrar
+
+### Situação anterior
+
+O cartão de acesso não tinha título na etapa do e-mail. Depois do e-mail, mostrava "Que bom ter você de volta." (senha) ou "Crie sua conta no Lume." (cadastro), e o nome "Lume" ficava no canto, com a marca. Na primeira revisão da noite, o nome "Lume" foi para cima do cartão, sem a marca.
+
+### Feito
+
+- O cartão mostra um título em 26px, Lora, centralizado, que é "Entrar" enquanto o endereço tem conta e "Cadastrar" quando não tem. "Que bom ter você de volta." e "Crie sua conta no Lume." saíram do cartão.
+- Quando o título muda, ele entra com um movimento curto (subida e desfoque, GSAP, 0,6s), e os campos da nova etapa entram em sequência (`data-enter`, 60ms entre eles). Sob movimento reduzido, a troca é imediata. A animação só roda quando a etapa muda, não no carregamento.
+- O nome "Lume" saiu de cima do cartão e voltou ao canto superior esquerdo, ao lado da marca, em Lora peso 500 e 24px.
+
+### Pendente
+
+- A revisão do dono do produto na instância.
+- O título "Crie sua conta no Lume" continua como título da seção de cadastro, e o cartão de baixo mostra "Entrar" ou "Cadastrar" sob ele. Se preferir outra forma para a seção final, é uma mudança pequena.
+
+### Decisões
+
+- Pediu-se "Entrar" no primeiro formulário e "Cadastrar" quando o e-mail não existe. A etapa da senha também mostra "Entrar", já que a pessoa está entrando; o texto de boas-vindas saiu.
+- A animação usa GSAP, que já está no projeto (`reveal.tsx`), com o mesmo registro e a mesma checagem de movimento reduzido.
