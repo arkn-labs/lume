@@ -180,6 +180,8 @@ export default async function Landing({ searchParams }: { searchParams: SearchPa
             <LumeMark width={32} height={32} aria-hidden="true" className="absolute top-6 left-6 sm:top-8 sm:left-8" />
             <h1 id="hero-title" className="sr-only">Lume: o software jurídico que lê o caso e prepara a minuta. Você pede, acompanha e decide.</h1>
             <div className="flex flex-col items-center justify-center px-2 pt-20 pb-10 lg:py-16">
+              {/* Only the name, over the card. */}
+              <p className="mb-8 text-[28px] leading-none tracking-[-0.02em]">Lume</p>
               <AccessCard anchor="acesso" {...card} />
             </div>
             <div aria-hidden="true" className="relative h-[520px] sm:h-[640px] lg:mr-10 lg:h-[min(90dvh,820px)] lg:self-center xl:mr-16">
