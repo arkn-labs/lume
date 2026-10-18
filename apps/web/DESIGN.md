@@ -53,8 +53,8 @@ Set in `:root` and `.dark` in `globals.css` and used through Tailwind classes su
 | `panel` | `#EAE9E4` | `#2A2927` | Flat grey blocks |
 | `--shadow-float` | `0 1px 2px` and `0 12px 32px`, ink at 5% and 9% | `0 1px 2px` and `0 16px 40px`, black at 40% and 45% | What floats: the panel, the phone pill, menus, dialogs, the scroll-to-latest button |
 | `--ease` | `cubic-bezier(.16, 1, .3, 1)` | same | Expo out, for every transition: `ease-(--ease)` |
-| `--office-sky` | a faint dawn sky with a sunrise low on the left | the landing's night blue with the same sunrise | The office's ground on a computer (`.lume-workspace`) |
-| `--horizon-1/2/3` | lavender, rose, peach, faint | violet, rose, peach, faint | The rim of the office's sunrises (`--office-sky`, `horizon-soft` in the empty panel) |
+| `--office-sky` | a faint dawn sky | the landing's night blue | The office's ground on a computer (`.lume-workspace`) |
+| `--horizon-1/2/3` | lavender, rose, peach, faint | violet, rose, peach, faint | The rim of the sunrise in the Lume's chat (`horizon-soft`) |
 | `--glass-edge` | white at 70% | white at 8% | The hairline of `glass` and of the canvas |
 
 On `Sistema.dc.html`, `background` is "Canvas", `pane` is "Painel do Lume", `card` is "Cartão", `muted` is "Afundado", `muted-foreground` is "Texto secundário" and `canvas` is "Fundo do app". The token named `canvas` is not the canvas surface: it is the ground the canvas sits on.
@@ -109,7 +109,7 @@ Wide corners, and pills for whatever the person presses or types in. The steps a
 
 ### Computer
 
-`OfficeShell` fills the viewport (`h-dvh`). From `md` its ground is the office sky (`--office-sky`): a faint dawn sky in light, the landing's night blue in dark, each with the landing's sunrise rising low behind the panel, so the glass shows its glow. On a phone the ground stays `background`. A skip link, "Ir para o conteúdo", comes first, then the office bar and, under it, two regions side by side:
+`OfficeShell` fills the viewport (`h-dvh`). From `md` its ground is the office sky (`--office-sky`): a faint dawn sky in light, the landing's night blue in dark. The sunrise belongs to the Lume's chat only. On a phone the ground stays `background`. A skip link, "Ir para o conteúdo", comes first, then the office bar and, under it, two regions side by side:
 
 - `aside#lume-panel` ("Lume"): the panel, mounted once and kept while collapsed. From `md` it sits in a slot 10px from the left and bottom edges, `clamp(360px, 33.333%, 500px)` wide until the person drags the line between it and the canvas (`ResizeHandle`, kept per browser, arrows from the keyboard, a double click restores the default; the canvas never falls under 460px), in glass (`glass`: `card` at 74%, a blur, the `--glass-edge` hairline and `--shadow-float`) with 28px corners. The fold animation (`panel-motion.ts`) lands on the same 28px.
 - The canvas section ("Canvas do escritório"): paper on `background`, 10px from the panel and from the right and bottom edges, with 28px corners, the `--glass-edge` hairline and `--shadow-float`. It holds `main#main-content`, `.canvas-scroll`, the one scrolling region. Views with scroll regions of their own (E-mails, Mensagens, WhatsApp) fill it instead.
@@ -443,7 +443,7 @@ All UI text is pt-BR, in sentence case and plain words. A status is a word, neve
 - Tinted fills other than `brand-soft` for the Lume's own work and `muted` for sunken surfaces. No colored alert boxes.
 - Bullet lists in UI chrome. Use rows, a table or a sentence.
 - A bordered card inside a bordered card.
-- Gradients, glows, emoji and decorative icons beside headings. Use the supplied logo and animation. The only gradients are the office sky behind the surfaces, the office's quiet sunrise behind the empty panel (`horizon-soft`; never on canvas pages) and the landing's sunrises.
+- Gradients, glows, emoji and decorative icons beside headings. Use the supplied logo and animation. The only gradients are the office sky behind the surfaces, the quiet sunrise in the Lume's chat (`horizon-soft`; never on the office's ground or on canvas pages) and the landing's sunrises.
 - A color per module, on icons, rules or anywhere else.
 - Entrance animations, sweeping or rising hover fills, and blurred overlays. The landing alone reveals its sections on scroll.
 - A chat, a second logo or a shortcut tile to the Lume inside a view.

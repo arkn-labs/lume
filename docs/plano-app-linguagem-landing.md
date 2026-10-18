@@ -48,7 +48,7 @@ A landing passou a ser só noite, com o arco do nascer do sol como motivo (ver o
 ### Feito
 
 - O app abre no tema escuro (`defaultTheme="dark"`); o claro continua no seletor e fica salvo para quem escolher. O manifesto e a primeira pintura usam o chão escuro (`#1A1918`). `ThemeColor` não mexe mais na cor da barra na landing.
-- `--office-sky`: no escuro, o azul da noite da landing; nos dois temas, o arco do nascer do sol baixo, atrás do painel, que o vidro deixa ver. As cores da borda viraram tokens por tema (`--horizon-1`, `--horizon-2`, `--horizon-3`).
+- `--office-sky`: no escuro, o azul da noite da landing. ~~Nos dois temas, o arco baixo atrás do painel.~~ Revisto em 18/10/2026: o arco saiu do fundo também. As cores da borda viraram tokens por tema (`--horizon-1`, `--horizon-2`, `--horizon-3`), usados só no chat.
 - `horizon-soft` (em `globals.css`): o arco discreto do escritório, só a borda sobre a superfície onde está, sumindo no pé.
 - O arco aparece atrás da marca na conversa vazia do painel. ~~Também nas telas vazias do canvas (`EmptyHorizon`).~~ Revisto em 18/10/2026: o dono do produto não gostou do arco nas páginas do canvas; elas voltaram à frase simples, e o `EmptyHorizon` saiu.
 - `DESIGN.md`: "Night by default", o céu e os tokens do arco.
@@ -61,7 +61,7 @@ A landing passou a ser só noite, com o arco do nascer do sol como motivo (ver o
 ### Decisões
 
 - Noite como padrão, com o claro no seletor (escolha do dono do produto).
-- O arco fica só no fundo do escritório e no chat do Lume; as páginas do canvas não levam arco (escolha do dono do produto, revista depois de ver o arco nas telas vazias).
+- O sol fica só no chat do Lume: nem no fundo do escritório nem nas páginas do canvas (escolha do dono do produto, revista duas vezes depois de ver o arco nas telas vazias e no fundo).
 - O chão das superfícies continua o cinza quente do tema escuro; o azul da noite fica no céu atrás delas, como na landing, onde os cartões são quentes sobre a noite.
 
 ## Telas, uma a uma
