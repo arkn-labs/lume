@@ -367,9 +367,11 @@ html:has(.landing-night) { --background: #0B0E16; color-scheme: dark; }
   background:
     radial-gradient(ellipse var(--sun-w, 85%) var(--sun-h, 44%) at var(--sun-x, 50%) 100%,
       #0B0E16 0%, #0B0E16 40%, var(--sun-1, #2F2A57) 63%, var(--sun-2, #A8668A) 77%, var(--sun-3, #F0A27E) 88%, rgb(240 162 126 / 0) 100%),
-    radial-gradient(40% 26% at 16% 8%, rgb(120 140 200 / .16), transparent 70%),
-    linear-gradient(180deg, #121A2E 0%, #0F1524 55%, #0D1019 100%);
+    radial-gradient(40% 26% at 16% 8%, var(--sky-glow, rgb(120 140 200 / .16)), transparent 70%),
+    linear-gradient(180deg, var(--sky-1, #121A2E) 0%, var(--sky-2, #0F1524) 55%, var(--sky-3, #0D1019) 100%);
 }
+/* The hero's sky: the warm grey of the dark theme's cards, as the access screens had it. */
+@utility sky-warm { --sky-glow: rgb(255 255 255 / .03); --sky-1: #222120; --sky-2: #1D1C1A; --sky-3: #121212; }
 @utility sunrise-rose { --sun-1: #3A2C5E; --sun-2: #B86A8E; --sun-3: #EFA0A6; }
 @utility sunrise-gold { --sun-1: #3B2F52; --sun-2: #B87962; --sun-3: #F2BE7E; }
 @utility sunrise-tide { --sun-1: #1F3563; --sun-2: #5F84BE; --sun-3: #B9D3EE; }

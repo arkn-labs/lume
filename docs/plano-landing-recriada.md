@@ -169,4 +169,5 @@ A revisão do dono do produto na instância.
 ### Decisões
 
 - O céu noturno do tema escuro do app é o padrão da landing, e ela fica só no escuro, sem seletor de tema, como antes ficava só no claro.
+- O céu do hero, onde fica o acesso, é o cinza quente dos cartões do tema escuro (`sky-warm`, de `#222120` para baixo), como eram as telas de acesso, e não o azul da noite. O arco nasce nele e desce para a noite da página.
 - O arco do horizonte é o motivo da página. Nenhum título fica sobre a borda iluminada: os títulos ficam na noite acima dela, e o que fica sobre o brilho é vidro.

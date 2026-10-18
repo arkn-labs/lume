@@ -171,7 +171,7 @@ export default async function Landing({ searchParams }: { searchParams: SearchPa
       </LandingHeader>
 
       <main id="conteudo">
-        <div id="ceu" className="sunrise relative pb-16 [--sun-h:30%] [--sun-w:170%] sm:[--sun-w:110%] lg:pb-24 lg:[--sun-h:36%] lg:[--sun-w:72%]">
+        <div id="ceu" className="sunrise sky-warm relative pb-16 [--sun-h:30%] [--sun-w:170%] sm:[--sun-w:110%] lg:pb-24 lg:[--sun-h:36%] lg:[--sun-w:72%]">
           {/* The sky sinks into the night of the page. */}
           <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-48 bg-linear-to-b from-transparent to-background" />
           {/* The access on the left and the video, a little narrower than half, on the right. */}
