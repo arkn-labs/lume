@@ -174,7 +174,7 @@ export default async function Landing({ searchParams }: { searchParams: SearchPa
         <div id="ceu" className="sunrise sky-warm relative pb-16 [--sun-h:100%] [--sun-w:260%] sm:[--sun-w:160%] lg:pb-24 lg:[--sun-w:110%]">
           {/* The sky sinks into the night of the page. */}
           <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-48 bg-linear-to-b from-transparent to-background" />
-          {/* The access on the left and the video, a little narrower than half, on the right. */}
+          {/* The access on the left and the video, a little narrower than half, on the right: shorter than the screen and away from its edge. */}
           <section id="acesso" aria-labelledby="hero-title" className="relative grid gap-3 p-3 lg:min-h-dvh lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
             {/* The mark, still, in the top left corner. The heading stays for search and screen readers. */}
             <LumeMark width={32} height={32} aria-hidden="true" className="absolute top-6 left-6 sm:top-8 sm:left-8" />
@@ -182,7 +182,7 @@ export default async function Landing({ searchParams }: { searchParams: SearchPa
             <div className="flex flex-col items-center justify-center px-2 pt-20 pb-10 lg:py-16">
               <AccessCard anchor="acesso" {...card} />
             </div>
-            <div aria-hidden="true" className="relative h-[540px] sm:h-[680px] lg:h-auto lg:min-h-[640px]">
+            <div aria-hidden="true" className="relative h-[480px] sm:h-[600px] lg:mr-10 lg:h-[min(80dvh,760px)] lg:self-center xl:mr-16">
               <LoopingVideo src="/media/acesso.mp4" poster="/media/acesso.jpg" focus="35% 70%" className="absolute inset-0 rounded-[28px]" />
             </div>
           </section>
