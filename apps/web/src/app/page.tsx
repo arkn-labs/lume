@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import type { ComponentType, ReactNode } from "react";
 import Link from "next/link";
 import { ChevronDown } from "lucide-react";
@@ -18,6 +18,9 @@ import { cn } from "@/lib/utils";
 const title = "Lume | Software jurídico para advogados e escritórios";
 const description = "Organize documentos por caso, prepare minutas com IA e acompanhe clientes, tarefas, prazos e honorários. Para advogados autônomos e pequenos escritórios.";
 const siteUrl = "https://lume.software/";
+
+/** The browser's bar takes the night of the page. */
+export const viewport: Viewport = { viewportFit: "cover", interactiveWidget: "resizes-content", themeColor: "#0B0E16" };
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -51,7 +54,7 @@ async function access(searchParams: SearchParams) {
   return { invite, messageClaim: parseMessageClaimToken(params.messageClaim), signedIn: Boolean(await getSession()), challengeKey: turnstileSiteKey() };
 }
 
-const rows: { id: string; title: string; text: string[]; atmosphere: string; Media: ComponentType }[] = [
+const rows: { id: string; title: string; text: string[]; sky: string; Media: ComponentType }[] = [
   {
     id: "dia-a-dia",
     title: "O dia a dia do escritório, mais leve",
@@ -60,7 +63,7 @@ const rows: { id: string; title: string; text: string[]; atmosphere: string; Med
       "Ele guarda o que você ensina sobre o escritório, e as respostas seguem o seu jeito de trabalhar.",
       "No navegador do computador e do celular, ou instalado na tela inicial.",
     ],
-    atmosphere: "atmosphere-dusk",
+    sky: "sunrise sunrise-rose",
     Media: ConversationMedia,
   },
   {
@@ -70,7 +73,7 @@ const rows: { id: string; title: string; text: string[]; atmosphere: string; Med
       "O Lume lê os arquivos inteiros do caso, inclusive PDFs escaneados, e escreve a minuta no modelo do Word do escritório, com a fonte, as margens e o espaçamento dele.",
       "Enquanto trabalha, ele mostra o plano: o que já fez e o que está fazendo. O documento abre numa aba, com os trechos alterados marcados, e cada citação é comparada com a fonte.",
     ],
-    atmosphere: "atmosphere-dawn",
+    sky: "sunrise",
     Media: HandoffMedia,
   },
   {
@@ -80,7 +83,7 @@ const rows: { id: string; title: string; text: string[]; atmosphere: string; Med
       "Antes de enviar uma mensagem, apagar um arquivo, sobrescrever um rascunho ou falar com um tribunal, o Lume mostra o que vai fazer e espera a sua confirmação.",
       "Cada escritório acessa apenas os próprios casos e documentos. Pelo Portal do cliente, você compartilha com o cliente só o que escolher de cada caso.",
     ],
-    atmosphere: "atmosphere-mist",
+    sky: "sunrise sunrise-tide",
     Media: ApprovalMedia,
   },
   {
@@ -90,7 +93,7 @@ const rows: { id: string; title: string; text: string[]; atmosphere: string; Med
       "Com um caso ou um documento aberto, o painel do Lume sugere o que ele pode fazer dali: resumir o caso, redigir uma petição, pesquisar jurisprudência, conferir as citações.",
       "Escolha a sugestão e acompanhe cada passo no plano. O que sair do escritório continua passando por você.",
     ],
-    atmosphere: "atmosphere-ember",
+    sky: "sunrise sunrise-gold [--sun-x:30%]",
     Media: SuggestionsMedia,
   },
   {
@@ -100,7 +103,7 @@ const rows: { id: string; title: string; text: string[]; atmosphere: string; Med
       "Cofre, Pesquisa, Escritório, Honorários, Cálculos e E-mails usam os mesmos casos. Um prazo cadastrado no Escritório aparece no caso, e o Lume lê os documentos que você guardou nele.",
       "Divida o honorário em parcelas e registre cada recebimento. Salve uma decisão no caso com o link da fonte. Conecte o Gmail e leia os e-mails do escritório no Lume.",
     ],
-    atmosphere: "atmosphere-mist",
+    sky: "sunrise sunrise-tide [--sun-x:70%]",
     Media: ModulesMedia,
   },
 ];
@@ -133,12 +136,14 @@ const focusRing = "outline-none focus-visible:ring-2 focus-visible:ring-ring";
 const quietLink = cn("inline-flex min-h-11 items-center rounded-full px-3 text-[15px] text-foreground/80 transition-colors hover:text-foreground md:min-h-9", focusRing);
 const pill = cn("inline-flex h-11 items-center justify-center gap-2 rounded-full px-5 text-[15px] transition-colors", focusRing);
 
-function Statement({ id, children, href, action }: { id: string; children: ReactNode; href: string; action: string }) {
+function Statement({ id, children, href, action, sunrise }: { id: string; children: ReactNode; href: string; action: string; sunrise?: string }) {
   return (
-    <section aria-labelledby={id} data-reveal className="px-5 py-24 sm:py-32 lg:py-40">
+    <section aria-labelledby={id} data-reveal className="relative isolate overflow-hidden px-5 py-24 sm:py-32 lg:py-40">
+      {/* A sunrise rising behind the sentence. */}
+      {sunrise && <div aria-hidden="true" className={cn("horizon-arc absolute inset-x-[-40%] bottom-0 -z-10 h-[46%] sm:inset-x-[-10%] lg:inset-x-[8%]", sunrise)} />}
       <div className="mx-auto flex max-w-[960px] flex-col items-center text-center">
         <h2 id={id} className="text-[44px] leading-[1.06] font-normal tracking-[-0.03em] text-balance md:text-[64px] lg:text-[80px]">{children}</h2>
-        <Link prefetch={false} href={href} className={cn(pill, "mt-10 bg-secondary hover:bg-selected")}>{action}</Link>
+        <Link prefetch={false} href={href} className={cn(pill, "glass mt-10 hover:bg-selected")}>{action}</Link>
       </div>
     </section>
   );
@@ -147,7 +152,7 @@ function Statement({ id, children, href, action }: { id: string; children: React
 export default async function Landing({ searchParams }: { searchParams: SearchParams }) {
   const card = await access(searchParams);
   return (
-    <div className="light type-lora min-h-dvh bg-background text-foreground">
+    <div className="dark landing-night type-lora min-h-dvh bg-background text-foreground">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(website).replace(/</g, "\\u003c") }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faq).replace(/</g, "\\u003c") }} />
       <a href="#conteudo" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-full focus:border focus:bg-background focus:px-4 focus:py-2">Ir para o conteúdo</a>
@@ -166,10 +171,12 @@ export default async function Landing({ searchParams }: { searchParams: SearchPa
       </LandingHeader>
 
       <main id="conteudo">
-        <div id="ceu" className="atmosphere-dawn pb-16 lg:pb-24">
+        <div id="ceu" className="sunrise relative pb-16 [--sun-h:30%] [--sun-w:170%] sm:[--sun-w:110%] lg:pb-24 lg:[--sun-h:36%] lg:[--sun-w:72%]">
+          {/* The sky sinks into the night of the page. */}
+          <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-48 bg-linear-to-b from-transparent to-background" />
           {/* The access on the left and the video, a little narrower than half, on the right. */}
           <section id="acesso" aria-labelledby="hero-title" className="relative grid gap-3 p-3 lg:min-h-dvh lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-            {/* The mark in ink, still, in the top left corner. The heading stays for search and screen readers. */}
+            {/* The mark, still, in the top left corner. The heading stays for search and screen readers. */}
             <LumeMark width={32} height={32} aria-hidden="true" className="absolute top-6 left-6 sm:top-8 sm:left-8" />
             <h1 id="hero-title" className="sr-only">Lume: o software jurídico que lê o caso e prepara a minuta. Você pede, acompanha e decide.</h1>
             <div className="flex flex-col items-center justify-center px-2 pt-20 pb-10 lg:py-16">
@@ -185,27 +192,27 @@ export default async function Landing({ searchParams }: { searchParams: SearchPa
         <section id="apresentacao" aria-labelledby="apresentacao-title" data-reveal className="scroll-mt-20 px-3 pt-20 sm:px-6 lg:pt-28">
           <h2 id="apresentacao-title" className="sr-only">Apresentação do Lume</h2>
           {/* PLACEHOLDER: the presentation video replaces the drawn office here. */}
-          <div className="atmosphere-dusk mx-auto h-[420px] max-w-[1160px] overflow-hidden rounded-[28px] px-4 pt-10 sm:h-[560px] sm:px-12 sm:pt-16 lg:h-[680px] lg:px-20 lg:pt-20">
+          <div className="sunrise sunrise-rose mx-auto [--sun-h:62%] [--sun-w:130%] sm:[--sun-w:95%] h-[420px] max-w-[1160px] overflow-hidden rounded-[28px] px-4 pt-10 sm:h-[560px] sm:px-12 sm:pt-16 lg:h-[680px] lg:px-20 lg:pt-20">
             <LandingPreview className="mx-auto max-w-[980px] shadow-(--shadow-float)" />
           </div>
         </section>
 
         <div className="mx-auto max-w-[1240px] px-5 py-12 sm:px-8 lg:py-20">
-          {rows.map(({ id, title: heading, text, atmosphere, Media }, index) => (
+          {rows.map(({ id, title: heading, text, sky, Media }, index) => (
             <section key={id} id={id} aria-labelledby={`${id}-title`} data-reveal className="grid scroll-mt-20 items-center gap-10 py-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16 lg:py-16">
               <div className={cn("flex max-w-[460px] flex-col gap-4", index % 2 && "lg:order-2 lg:pl-6")}>
                 <h2 id={`${id}-title`} className="mb-2 text-[34px] leading-[1.1] font-normal tracking-[-0.025em] text-balance lg:text-[40px]">{heading}</h2>
                 {text.map((paragraph) => <p key={paragraph} className="text-[16px] leading-relaxed text-foreground/85">{paragraph}</p>)}
               </div>
               {/* PLACEHOLDER: a capture of the system replaces the drawn media (landing-media.tsx). */}
-              <div className={cn("flex min-h-[380px] items-center justify-center overflow-hidden rounded-[28px] px-5 py-10 sm:p-10 lg:aspect-[4/3.2] lg:min-h-0", atmosphere, index % 2 && "lg:order-1")}>
+              <div className={cn("flex min-h-[380px] items-center justify-center overflow-hidden rounded-[28px] px-5 py-10 sm:p-10 lg:aspect-[4/3.2] lg:min-h-0", sky, index % 2 && "lg:order-1")}>
                 <Media />
               </div>
             </section>
           ))}
         </div>
 
-        <Statement id="sigilo-title" href="/politica-privacidade" action="Como protegemos seus dados">Faz o trabalho. Guarda o sigilo.</Statement>
+        <Statement id="sigilo-title" href="/politica-privacidade" action="Como protegemos seus dados" sunrise="sunrise-tide">Faz o trabalho. Guarda o sigilo.</Statement>
         <Statement id="manifesto-title" href="/politica-privacidade" action="Nossa política de privacidade">No Lume, construímos o software jurídico que trabalha ao lado do advogado, e não no lugar dele.</Statement>
 
         <section id="perguntas" aria-labelledby="perguntas-title" data-reveal className="scroll-mt-20 px-5 py-20 lg:py-28">
@@ -226,7 +233,7 @@ export default async function Landing({ searchParams }: { searchParams: SearchPa
         </section>
 
         <section id="cadastro" aria-labelledby="cadastro-title" className="relative isolate scroll-mt-20 overflow-hidden px-5 pt-20 pb-28 lg:pt-28 lg:pb-40">
-          <div aria-hidden="true" className="horizon-arc absolute inset-x-[-20%] bottom-0 -z-10 h-[78%] sm:inset-x-0 sm:h-[86%]" />
+          <div aria-hidden="true" className="horizon-arc absolute inset-x-[-20%] bottom-0 -z-10 h-[70%] sm:inset-x-0 sm:h-[74%]" />
           <div className="flex flex-col items-center text-center">
             <h2 id="cadastro-title" className="text-[40px] leading-[1.1] font-normal tracking-[-0.025em] text-balance lg:text-[52px]">Crie sua conta no Lume</h2>
             <AccessCard anchor="cadastro" fieldPrefix="cadastro-" {...card} className="mt-10" />

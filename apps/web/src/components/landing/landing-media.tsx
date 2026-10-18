@@ -132,7 +132,7 @@ export function WorkingBar() {
 export function ConversationMedia() {
   return (
     <div aria-hidden="true" className="relative flex w-full max-w-[460px] flex-col">
-      <p className="self-end rounded-[18px] bg-foreground/35 px-4 py-2.5 text-[14px] text-white backdrop-blur-md">Quais são os próximos prazos deste caso?</p>
+      <p className="self-end rounded-[18px] bg-white/12 px-4 py-2.5 text-[14px] backdrop-blur-md">Quais são os próximos prazos deste caso?</p>
       <div className="glass mt-4 rounded-[20px] p-4">
         <p className="text-[14px]">Próximos prazos</p>
         <div className="mt-3 grid grid-cols-[1fr_1.4fr_.8fr] gap-x-4 gap-y-3 text-[12px] text-muted-foreground">

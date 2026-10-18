@@ -53,7 +53,7 @@ Set in `:root` and `.dark` in `globals.css` and used through Tailwind classes su
 | `panel` | `#EAE9E4` | `#2A2927` | Flat grey blocks |
 | `--shadow-float` | `0 1px 2px` and `0 12px 32px`, ink at 5% and 9% | `0 1px 2px` and `0 16px 40px`, black at 40% and 45% | What floats: the panel, the phone pill, menus, dialogs, the scroll-to-latest button |
 | `--ease` | `cubic-bezier(.16, 1, .3, 1)` | same | Expo out, for every transition: `ease-(--ease)` |
-| `--office-sky` | the landing's dawn, faint | a night sky over a low ember | The office's ground on a computer (`.lume-workspace`) |
+| `--office-sky` | a faint dawn sky | a night sky over a low ember | The office's ground on a computer (`.lume-workspace`) |
 | `--glass-edge` | white at 70% | white at 8% | The hairline of `glass` and of the canvas |
 
 On `Sistema.dc.html`, `background` is "Canvas", `pane` is "Painel do Lume", `card` is "Cartão", `muted` is "Afundado", `muted-foreground` is "Texto secundário" and `canvas` is "Fundo do app". The token named `canvas` is not the canvas surface: it is the ground the canvas sits on.
@@ -108,7 +108,7 @@ Wide corners, and pills for whatever the person presses or types in. The steps a
 
 ### Computer
 
-`OfficeShell` fills the viewport (`h-dvh`). From `md` its ground is the office sky (`--office-sky`): the landing's dawn, faint, and a night sky over a low ember in the dark theme. On a phone the ground stays `background`. A skip link, "Ir para o conteúdo", comes first, then the office bar and, under it, two regions side by side:
+`OfficeShell` fills the viewport (`h-dvh`). From `md` its ground is the office sky (`--office-sky`): a faint dawn sky, and a night sky over a low ember in the dark theme. On a phone the ground stays `background`. A skip link, "Ir para o conteúdo", comes first, then the office bar and, under it, two regions side by side:
 
 - `aside#lume-panel` ("Lume"): the panel, mounted once and kept while collapsed. From `md` it sits in a slot 10px from the left and bottom edges, `clamp(360px, 33.333%, 500px)` wide until the person drags the line between it and the canvas (`ResizeHandle`, kept per browser, arrows from the keyboard, a double click restores the default; the canvas never falls under 460px), in glass (`glass`: `card` at 74%, a blur, the `--glass-edge` hairline and `--shadow-float`) with 28px corners. The fold animation (`panel-motion.ts`) lands on the same 28px.
 - The canvas section ("Canvas do escritório"): paper on `background`, 10px from the panel and from the right and bottom edges, with 28px corners, the `--glass-edge` hairline and `--shadow-float`. It holds `main#main-content`, `.canvas-scroll`, the one scrolling region. Views with scroll regions of their own (E-mails, Mensagens, WhatsApp) fill it instead.
@@ -442,7 +442,7 @@ All UI text is pt-BR, in sentence case and plain words. A status is a word, neve
 - Tinted fills other than `brand-soft` for the Lume's own work and `muted` for sunken surfaces. No colored alert boxes.
 - Bullet lists in UI chrome. Use rows, a table or a sentence.
 - A bordered card inside a bordered card.
-- Gradients, glows, emoji and decorative icons beside headings. Use the supplied logo and animation. The only gradients are the office sky behind the surfaces and the landing's atmospheres.
+- Gradients, glows, emoji and decorative icons beside headings. Use the supplied logo and animation. The only gradients are the office sky behind the surfaces and the landing's sunrises.
 - A color per module, on icons, rules or anywhere else.
 - Entrance animations, sweeping or rising hover fills, and blurred overlays. The landing alone reveals its sections on scroll.
 - A chat, a second logo or a shortcut tile to the Lume inside a view.
@@ -450,7 +450,7 @@ All UI text is pt-BR, in sentence case and plain words. A status is a word, neve
 
 ## Light by default
 
-Light is the default for everyone. `ThemeProvider` (`src/components/theme-provider.tsx`, `defaultTheme="light"`) stores the person's choice under `k5-theme`, and the system setting never decides. Dark is the same system with other token values. Brand fills keep ink text. `theme-color` follows the theme: `#FDFDFB` in light, `#1A1918` in dark. The strip and the phone menu toggle the theme with a Sun or Moon icon (`useThemeToggle`). `ThemeSwitch`, two small circles, stays on the legal pages, the recovery and client layouts and the sidebar footer. The landing is light only: its root carries `light`, which restores the light tokens under a dark `html`.
+Light is the default for everyone. `ThemeProvider` (`src/components/theme-provider.tsx`, `defaultTheme="light"`) stores the person's choice under `k5-theme`, and the system setting never decides. Dark is the same system with other token values. Brand fills keep ink text. `theme-color` follows the theme: `#FDFDFB` in light, `#1A1918` in dark. The strip and the phone menu toggle the theme with a Sun or Moon icon (`useThemeToggle`). `ThemeSwitch`, two small circles, stays on the legal pages, the recovery and client layouts and the sidebar footer. The landing is dark only: its root carries `dark` and `landing-night`, which set the dark tokens on a deep blue ground (`#0B0E16`) whatever the person saved, and the page sets `theme-color` to that ground.
 
 ## Logo
 
@@ -460,21 +460,21 @@ The mark uses the PNG supplied by the product owner, at `public/lume-mark.png`. 
 
 **Recovery screens** (`src/components/auth-shell.tsx`) frame the office's password recovery. They speak the office's language in Lora: warm paper, rounded cards, ink buttons and no orange outside the mark. Hover and focus change color only; nothing enters with an animation. On `canvas`, the left column holds the mark and "Lume" over the theme switch, then a centred heading (40px, 52px from `sm`, 60px from `lg`), a one-line subtitle and the form in one `card` with 24px corners and a hairline. Fields and the full-width ink submit are 44px at every width, and the way back to the access sits under the card. From `lg` the right column is the access video in a 16px frame, 24px from the edges. The screen splits in two equal halves; the frame keeps the video's 9:16 at the full height of the screen and sits centred in the right half (narrower when the half is too narrow). The video is the first five seconds of the source cut without re-encoding (`public/media/acesso.mp4`, 720x1280), muted and looping, with `acesso.jpg` as its first frame. Only a wide screen loads it, reduced motion holds the first frame, and it is `aria-hidden`. The client portal keeps its own layout.
 
-**Landing** (`/`, `src/app/page.tsx`) is the public page and the office's access: people sign in and sign up there. Its structure follows the Hark Pro landing the product owner chose as the reference. It is open, with no guide lines: paper (`background`) with wide gaps between sections, Lora everywhere at weight 400, and color only inside the media. It is light only (see Light by default).
+**Landing** (`/`, `src/app/page.tsx`) is the public page and the office's access: people sign in and sign up there. Its structure follows the Hark Pro landing the product owner chose as the reference. It is open, with no guide lines: the night (`landing-night`, the dark theme on a deep blue ground) with wide gaps between sections, Lora everywhere at weight 400, and color only in the sunrises. It is dark only (see Light by default).
 
-- **Header**: fixed and transparent over a fade of paper. The mark and "Lume" on the left; "Entrar" (quiet) and "Criar conta" (ink pill) on the right, both pointing at the hero's access card.
-- **Hero** (`#acesso`), on the `dawn` atmosphere, kept minimal. From `lg`, two columns, the right one a little narrower than half: on the left, the access card alone, with the mark in ink, still, in the hero's top left corner; on the right, the access video (`acesso.mp4`) in a 28px frame with nothing over it. The heading (`h1`) is there for search and screen readers only. On a phone the card comes first and the video follows.
-- **Carousel** (`TaskCarousel`), still on `dawn`: cards in perspective, with the center one facing the reader and the sides turned away. The center card shows the Lume at work and, under it, the request in a bubble. It advances on its own and has a pause button.
-- **Presentation** (`#apresentacao`): a wide 28px card on the `dusk` atmosphere for the presentation video.
-- **Rows**: five blocks alternating text and media. A 34px to 40px heading, short paragraphs in `foreground` at 16px, and the media in a 28px card on an atmosphere with glass cards on it.
-- **Statements**: two large centred sentences (44px, 64px from `md`, 80px from `lg`), each with a secondary pill.
+- **Header**: fixed and transparent over a fade of the night. The mark and "Lume" on the left; "Entrar" (quiet) and "Criar conta" (ink pill) on the right, both pointing at the hero's access card.
+- **Hero** (`#acesso`), on the hero's sky (`sunrise`), kept minimal. From `lg`, two columns, the right one a little narrower than half: on the left, the access card alone, with the mark in the text color, still, in the hero's top left corner; on the right, the access video (`acesso.mp4`) in a 28px frame with nothing over it. The heading (`h1`) is there for search and screen readers only. On a phone the card comes first and the video follows.
+- **Carousel** (`TaskCarousel`), still in the hero's sky, its sunrise rising behind the cards and the sky sinking into the night under them: cards in perspective, with the center one facing the reader and the sides turned away. The center card shows the Lume at work and, under it, the request in a bubble. It advances on its own and has a pause button.
+- **Presentation** (`#apresentacao`): a wide 28px card on a rose sunrise for the presentation video.
+- **Rows**: five blocks alternating text and media. A 34px to 40px heading, short paragraphs in `foreground` at 16px, and the media in a 28px card on a sunrise, each in its own hue, with glass cards on it.
+- **Statements**: two large centred sentences (44px, 64px from `md`, 80px from `lg`), each with a glass pill. The first rises over a blue horizon arc, low enough that the sentence stays on the night.
 - **FAQ**: native `details` in a column, also sent as `FAQPage` JSON-LD. Answers state only what the product does.
-- **Closing access** (`#cadastro`): a heading and the same access card over the horizon arc.
+- **Closing access** (`#cadastro`): a heading on the night and the same access card over the strongest horizon arc, the page's sunrise.
 - **Footer**: the mark, link columns (Produto, Conta, Legal), "Instalar o Lume" while the app is not installed, and "© 2026 Lume".
 
-**Atmospheres** are the landing's only gradients, defined as utilities in `globals.css` (`atmosphere-dawn`, `atmosphere-dusk`, `atmosphere-ember`, `atmosphere-mist`, `horizon-arc`). They are soft skies in the brand's warm range and stay inside media cards, the hero and the closing arc. Text never sits on a strong gradient without a glass card under it.
+**Sunrises** are the landing's only gradients, defined as utilities in `globals.css`: a dome of night low in its box with a glowing rim, violet, then rose, then peach, fading into the sky. `horizon-arc` is the dome alone, sinking into the night at its foot; `sunrise` puts it in a box of night sky (the hero, the presentation and the media cards). `sunrise-rose`, `sunrise-gold` and `sunrise-tide` change the hues, and `--sun-w`, `--sun-h` and `--sun-x` size and place the dome. Text never sits on the rim: headings stay on the night above it, and what sits on the glow is a glass card.
 
-**Glass** is a card over an atmosphere: `card` at 75%, a background blur, a white hairline and `--shadow-float`, with 16px to 20px corners. It is the only place the landing blurs.
+**Glass** is a card over a sunrise: `card` at 75%, a background blur, a white hairline and `--shadow-float`, with 16px to 20px corners. It is the only place the landing blurs.
 
 **Buttons** on the landing are pills: ink (`primary`) for the main action, `secondary` for the rest, 44px tall.
 

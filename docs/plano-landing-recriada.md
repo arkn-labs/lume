@@ -17,6 +17,7 @@ Cada frente segue o mesmo formato:
 | Acesso na página inicial | Feito |
 | Landing nova com placeholders | Feito; mídias reais pendentes |
 | Testes e roteiros | Feito; execução local pendente |
+| Noite e nascer do sol | Feito; aguardando revisão |
 
 ## A referência
 
@@ -49,7 +50,7 @@ A seção da landing no `DESIGN.md` foi reescrita para a nova estrutura, e as pr
 - A landing continua sem dados inventados: nada de clientes, nomes ou números. As capturas do sistema que substituírem os placeholders virão de um escritório de demonstração e com os dados anonimizados.
 - Lora continua em tudo, inclusive no corpo.
 - A grade de linhas-guia sai; a página fica aberta.
-- A landing fica só no tema claro, sem o seletor de tema.
+- ~~A landing fica só no tema claro, sem o seletor de tema.~~ Revisto em 18/10/2026: a landing fica só no escuro, no céu noturno (ver Noite e nascer do sol).
 
 ## Acesso na página inicial
 
@@ -63,7 +64,7 @@ A seção da landing no `DESIGN.md` foi reescrita para a nova estrutura, e as pr
 - Os links "Entrar" e "Criar conta" da página apontam para o cartão (`#acesso` com `data-access`) e trocam o modo dele.
 - `/sign-in` e `/sign-up` redirecionam para `/?acesso=entrar` e `/?acesso=criar`, com os parâmetros. `accessPath` e `SIGN_IN_PATH` (`src/lib/access-paths.ts`) montam o endereço, e os redirecionamentos de sessão encerrada, a recuperação de senha, a tela de convite, o resgate de mensagem, as notificações e as páginas legais passaram a usá-los.
 - A landing é renderizada a cada requisição: ela lê o modo e os tokens no endereço, a sessão e a chave do Turnstile, que vem das variáveis do ambiente em produção. Com um token no endereço, a página não envia referrer, como as telas de acesso faziam.
-- `.light` restaura os tokens claros sob um `html` escuro, e a variante `dark:` não vale dentro dele.
+- ~~`.light` restaura os tokens claros sob um `html` escuro.~~ Saiu com a landing noturna; a raiz agora leva `dark` e `landing-night`.
 
 ### Decisões
 
@@ -134,7 +135,7 @@ Os e2e abriam `/sign-in` e `/sign-up` como telas, preenchiam e-mail e senha junt
 - `tests/access-paths.test.ts`: os endereços do acesso e os parâmetros que atravessam o redirecionamento.
 - `e2e/auth-screens.e2e.ts`: os redirecionamentos, o e-mail primeiro, a troca de aba, o convite e a recuperação com o vídeo.
 - `e2e/landing.e2e.ts`: o hero com o cartão, as seções, a pausa do carrossel, as perguntas e o cabeçalho que troca o modo do cartão.
-- `e2e/public-site.e2e.ts`: `/sign-in` e `/sign-up` redirecionam, a página inicial continua canônica com `?acesso=`, fica no tema claro mesmo com o tema escuro salvo e leva ao portal do cliente pelo rodapé.
+- `e2e/public-site.e2e.ts`: `/sign-in` e `/sign-up` redirecionam, a página inicial continua canônica com `?acesso=`, fica no céu noturno com qualquer tema salvo e leva ao portal do cliente pelo rodapé.
 - `e2e/support/sign-in.ts`, `e2e/editor-repair.e2e.ts` e `e2e/password-recovery.e2e.ts` seguem o fluxo novo.
 - O teste sintético (`src/lib/observability/browser-journeys.ts`) espera o formulário ser habilitado, preenche o e-mail, continua e envia a senha pelo `#access-form`.
 - `scripts/tutorial-account.ts`, `tutorial-colleague.ts`, `verify-sentry-browser.ts` e `record-system-live.ts` entram pelo cartão. O roteiro do tutorial passou a marcar o aceite dos termos, que o cadastro exige.
@@ -146,3 +147,26 @@ Executados: `pnpm lint` (sem erros; dois avisos anteriores), `pnpm typecheck` e 
 
 - `pnpm test` completo, os e2e afetados e `pnpm build`, que dependem de banco e servidor locais.
 - A conferência visual no computador e no celular.
+
+## Noite e nascer do sol
+
+### Situação anterior
+
+A landing era só clara: papel, com céus suaves de amanhecer (`atmosphere-dawn`, `dusk`, `ember`, `mist`) no hero e nas mídias, e um arco de horizonte em degradê, como um sol nascendo, atrás do cadastro final.
+
+### Feito
+
+- A raiz da landing leva `dark` e `landing-night`: os tokens do tema escuro sobre um chão azul profundo (`#0B0E16`), com qualquer tema salvo. O `html` toma o mesmo chão e `color-scheme: dark`, e a página define `theme-color` com essa cor. O Turnstile, que só aparece aqui, passou a usar o tema escuro.
+- Os céus claros saíram. No lugar, os arcos do nascer do sol em `globals.css`: `horizon-arc` (o arco sozinho, que some na noite no pé) e `sunrise` (o arco numa caixa de céu noturno), com as variantes `sunrise-rose`, `sunrise-gold` e `sunrise-tide` e as variáveis `--sun-w`, `--sun-h` e `--sun-x`.
+- O arco aparece no céu do hero, nascendo atrás do carrossel (e o céu desce para a noite embaixo dele), na apresentação, em cada mídia das linhas com um tom próprio, atrás da primeira declaração e, mais forte, no cadastro final.
+- As pílulas das declarações viraram vidro. O balão do pedido em "O dia a dia" deixou de depender do tema claro.
+- `DESIGN.md` e `e2e/public-site.e2e.ts` descrevem e conferem a landing noturna.
+
+### Pendente
+
+A revisão do dono do produto na instância.
+
+### Decisões
+
+- O céu noturno do tema escuro do app é o padrão da landing, e ela fica só no escuro, sem seletor de tema, como antes ficava só no claro.
+- O arco do horizonte é o motivo da página. Nenhum título fica sobre a borda iluminada: os títulos ficam na noite acima dela, e o que fica sobre o brilho é vidro.

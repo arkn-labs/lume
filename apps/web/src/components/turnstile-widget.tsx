@@ -41,7 +41,7 @@ export function TurnstileWidget({ siteKey, action, resetKey, onToken, onError }:
     loadTurnstile().then(api => {
       if (!live || !container.current) return;
       widget.current = api.render(container.current, {
-        sitekey: siteKey, language: "pt-br", appearance: "interaction-only", action,
+        sitekey: siteKey, language: "pt-br", appearance: "interaction-only", theme: "dark", action,
         callback: (token: string) => handlers.current.onToken(token),
         "expired-callback": () => handlers.current.onToken(""),
         "error-callback": () => { handlers.current.onToken(""); handlers.current.onError("A verificação não carregou. Recarregue a página e tente de novo."); },
