@@ -395,8 +395,9 @@ html[data-landing-intro] :is([data-intro], [data-hero-arc]) { opacity: 0; animat
 @keyframes landing-intro-fallback { to { opacity: 1; } }
 /* The hero's sky: the warm grey of the dark theme's cards, as the access screens had it. */
 @utility sky-warm { --sky-glow: rgb(255 255 255 / .03); --sky-1: #222120; --sky-2: #1D1C1A; --sky-3: #121212; }
-/* The office's sunrise, for its empty moments: the rim alone, in the theme's quiet hues, over the
-   surface it sits on. It sinks into the surface at its foot. */
+/* The office's sunrise, behind the empty conversation of the Lume panel: the rim alone, in the
+   theme's quiet hues, over the surface it sits on. It sinks into the surface at its foot. The canvas
+   pages never carry it. */
 @utility horizon-soft {
   background: radial-gradient(ellipse 50% 100% at 50% 100%, transparent 0%, transparent 42%, var(--horizon-1) 64%, var(--horizon-2) 78%, var(--horizon-3) 89%, transparent 100%);
   mask-image: linear-gradient(180deg, #000 50%, transparent);

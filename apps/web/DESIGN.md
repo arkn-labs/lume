@@ -14,7 +14,7 @@ The reference is the prototype: `Main.dc.html` (computer), `Celular.dc.html` (ph
 2. **Cases are spaces.** A case is a place with its people, its sections and its items drawn as previews, not a folder in a drive. Each case opens in its own canvas tab, and the Lume reads the open case as the subject of the conversation.
 3. **Ink plus one orange.** Hierarchy comes from size, weight and the ink ramp. `brand` appears only where the Lume acts or where something needs the person. Modules have no color, and icons are strokes in the text color.
 4. **Real data only.** Every name, figure and sentence on screen comes from the office's records or the Lume's work. The empty panel builds its day sentence from the agenda, and its suggestions offer only what the Lume can do from the open view. No view ships sample content, and the landing never invents numbers or clients.
-5. **Quiet states.** Empty and error states are one short pt-BR sentence in `muted-foreground`, with "Tentar novamente" where a retry helps. An empty screen (no cases, no searches, no conversations) sets its sentence under a quiet sunrise (`EmptyHorizon`); an empty list inside a screen stays a plain sentence. Loading shows the shape of what is coming in static `muted` blocks. No illustrations and no colored alert boxes.
+5. **Quiet states.** Empty and error states are one short pt-BR sentence in `muted-foreground`, with "Tentar novamente" where a retry helps. Loading shows the shape of what is coming in static `muted` blocks. No illustrations and no colored alert boxes.
 
 ## One workspace, one conversation
 
@@ -54,7 +54,7 @@ Set in `:root` and `.dark` in `globals.css` and used through Tailwind classes su
 | `--shadow-float` | `0 1px 2px` and `0 12px 32px`, ink at 5% and 9% | `0 1px 2px` and `0 16px 40px`, black at 40% and 45% | What floats: the panel, the phone pill, menus, dialogs, the scroll-to-latest button |
 | `--ease` | `cubic-bezier(.16, 1, .3, 1)` | same | Expo out, for every transition: `ease-(--ease)` |
 | `--office-sky` | a faint dawn sky with a sunrise low on the left | the landing's night blue with the same sunrise | The office's ground on a computer (`.lume-workspace`) |
-| `--horizon-1/2/3` | lavender, rose, peach, faint | violet, rose, peach, faint | The rim of the office's sunrises (`--office-sky`, `horizon-soft`) |
+| `--horizon-1/2/3` | lavender, rose, peach, faint | violet, rose, peach, faint | The rim of the office's sunrises (`--office-sky`, `horizon-soft` in the empty panel) |
 | `--glass-edge` | white at 70% | white at 8% | The hairline of `glass` and of the canvas |
 
 On `Sistema.dc.html`, `background` is "Canvas", `pane` is "Painel do Lume", `card` is "Cartão", `muted` is "Afundado", `muted-foreground` is "Texto secundário" and `canvas` is "Fundo do app". The token named `canvas` is not the canvas surface: it is the ground the canvas sits on.
@@ -443,7 +443,7 @@ All UI text is pt-BR, in sentence case and plain words. A status is a word, neve
 - Tinted fills other than `brand-soft` for the Lume's own work and `muted` for sunken surfaces. No colored alert boxes.
 - Bullet lists in UI chrome. Use rows, a table or a sentence.
 - A bordered card inside a bordered card.
-- Gradients, glows, emoji and decorative icons beside headings. Use the supplied logo and animation. The only gradients are the office sky behind the surfaces, the office's quiet sunrises (`horizon-soft`: the empty panel and empty screens) and the landing's sunrises.
+- Gradients, glows, emoji and decorative icons beside headings. Use the supplied logo and animation. The only gradients are the office sky behind the surfaces, the office's quiet sunrise behind the empty panel (`horizon-soft`; never on canvas pages) and the landing's sunrises.
 - A color per module, on icons, rules or anywhere else.
 - Entrance animations, sweeping or rising hover fills, and blurred overlays. The landing alone reveals its sections on scroll.
 - A chat, a second logo or a shortcut tile to the Lume inside a view.

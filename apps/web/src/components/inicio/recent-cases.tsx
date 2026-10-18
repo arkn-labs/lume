@@ -1,6 +1,5 @@
 import { Folder } from 'lucide-react';
 import { CanvasCard, CanvasSection, CanvasSectionLink } from '@/components/canvas/canvas-page';
-import { EmptyHorizon } from '@/components/empty-horizon';
 import { initials, updatedLabel } from './today';
 import type { RecentCase } from './types';
 
@@ -46,7 +45,7 @@ export function RecentCases({ cases, now }: { cases: RecentCase[] | null; now: D
           <div className="grid grid-cols-[repeat(auto-fill,minmax(min(220px,100%),1fr))] gap-3">
             {cases.map((item) => <CaseCard key={item.id} item={item} now={now} />)}
           </div>
-        ) : <EmptyHorizon className="pt-24 pb-6">Nenhum caso ainda.</EmptyHorizon>}
+        ) : <p className="text-sm text-muted-foreground">Nenhum caso ainda.</p>}
     </CanvasSection>
   );
 }
