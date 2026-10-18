@@ -12,10 +12,13 @@ for (const { prefix, width } of [{ prefix: '', width: 1280 }, { prefix: '/client
       requests.push(JSON.parse(route.request.postData ?? '{}'));
       return route.fulfill(delivered ? { json: { status: true, message: 'Success' } } : { status: 503, json: { code: 'PASSWORD_RESET_UNAVAILABLE', message: 'Unavailable' } });
     });
-    // The office signs in on the landing; the client portal keeps its own screen.
+    // The office signs in on the landing, where the link shows with the password (auth-screens
+    // covers it); the client portal keeps its own screen with the link.
     const signIn = prefix ? new RegExp(`${prefix}/sign-in$`) : /\/\?acesso=entrar$/;
-    await app.open(`${prefix}/sign-in`);
-    await screen.getByRole('link', 'Esqueci minha senha').tap();
+    if (prefix) {
+      await app.open(`${prefix}/sign-in`);
+      await screen.getByRole('link', 'Esqueci minha senha').tap();
+    } else await app.open('/recover-password');
     await expect(browser).toHaveURL(new RegExp(`${prefix}/recover-password$`));
     await screen.getByLabel('E-mail').fill(' RECOVER@example.test ');
     await screen.getByRole('button', 'Solicitar recuperação').tap();

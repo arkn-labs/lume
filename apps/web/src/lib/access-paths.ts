@@ -1,7 +1,8 @@
-/** The office signs in and signs up on the landing; `acesso` opens its access card in one mode. */
+/**
+ * The office signs in and signs up on the landing. `acesso` names what the person came to do; the
+ * card asks for the e-mail either way and opens the password or the sign-up from the answer.
+ */
 export type AccessMode = "entrar" | "criar";
-
-export const parseAccessMode = (value: unknown): AccessMode => value === "entrar" ? "entrar" : "criar";
 
 /**
  * The landing's address with the access card in `mode`. String parameters travel along (an

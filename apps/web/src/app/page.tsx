@@ -11,7 +11,6 @@ import { LoopingVideo } from "@/components/looping-video";
 import { LumeMark } from "@/components/lume-mark";
 import { parseMessageClaimToken } from "@/components/messaging/claim-token";
 import { InstallApp } from "@/components/pwa-provider";
-import { parseAccessMode } from "@/lib/access-paths";
 import { getSession } from "@/lib/session";
 import { turnstileSiteKey } from "@/lib/turnstile";
 import { cn } from "@/lib/utils";
@@ -45,11 +44,11 @@ export async function generateMetadata({ searchParams }: { searchParams: SearchP
   return invite || messageClaim ? { ...metadata, referrer: "no-referrer" } : metadata;
 }
 
-/** The access card's starting state, from the address and the session. */
+/** What the access card needs from the address and the session. */
 async function access(searchParams: SearchParams) {
   const params = await searchParams;
   const invite = typeof params.invite === "string" && /^[A-Za-z0-9_-]{43}$/.test(params.invite) ? params.invite : undefined;
-  return { initialMode: parseAccessMode(params.acesso), invite, messageClaim: parseMessageClaimToken(params.messageClaim), signedIn: Boolean(await getSession()), challengeKey: turnstileSiteKey() };
+  return { invite, messageClaim: parseMessageClaimToken(params.messageClaim), signedIn: Boolean(await getSession()), challengeKey: turnstileSiteKey() };
 }
 
 const rows: { id: string; title: string; text: string[]; atmosphere: string; Media: ComponentType }[] = [
@@ -172,7 +171,6 @@ export default async function Landing({ searchParams }: { searchParams: SearchPa
             <div className="relative order-2 h-[540px] sm:h-[680px] lg:order-1 lg:h-auto lg:min-h-[640px]">
               <div aria-hidden="true" className="absolute inset-0">
                 <LoopingVideo src="/media/acesso.mp4" poster="/media/acesso.jpg" focus="35% 70%" className="size-full rounded-[28px]" />
-                <p className="absolute top-4 right-4 left-4 max-w-[420px] rounded-[24px] bg-card px-5 py-4 text-[19px] leading-snug tracking-[-0.01em] shadow-(--shadow-float) sm:top-6 sm:left-6 sm:text-[22px]">Lume, redija uma petição para este caso.</p>
               </div>
               <a href="#apresentacao" className={cn(pill, "absolute bottom-4 left-4 h-10 bg-foreground/80 px-4 text-background backdrop-blur-md hover:bg-foreground sm:bottom-6 sm:left-6")}>Saiba mais</a>
             </div>
@@ -234,7 +232,7 @@ export default async function Landing({ searchParams }: { searchParams: SearchPa
           <div aria-hidden="true" className="horizon-arc absolute inset-x-[-20%] bottom-0 -z-10 h-[78%] sm:inset-x-0 sm:h-[86%]" />
           <div className="flex flex-col items-center text-center">
             <h2 id="cadastro-title" className="text-[40px] leading-[1.1] font-normal tracking-[-0.025em] text-balance lg:text-[52px]">Crie sua conta no Lume</h2>
-            <AccessCard anchor="cadastro" fieldPrefix="cadastro-" {...card} initialMode="criar" className="mt-10" />
+            <AccessCard anchor="cadastro" fieldPrefix="cadastro-" {...card} className="mt-10" />
           </div>
         </section>
       </main>

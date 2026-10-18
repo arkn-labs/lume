@@ -67,7 +67,7 @@ A seção da landing no `DESIGN.md` foi reescrita para a nova estrutura, e as pr
 
 ### Decisões
 
-- A alternância define o modo, e o e-mail nunca é consultado antes do envio. Assim ninguém descobre, pela landing, se um endereço tem conta.
+- ~~A alternância define o modo, e o e-mail nunca é consultado antes do envio.~~ Revisto em 17/10/2026, depois da primeira revisão visual: o cartão não tem abas. O e-mail vai para `POST /api/auth/access/lookup`, um endpoint do Better Auth (`src/lib/auth-core.ts`), e a resposta abre a senha ou o cadastro. O endpoint revela se um endereço tem conta; o dono do produto aceitou essa troca pela simplicidade. Ele fica sob o mesmo limite por cliente do login (10 por minuto por IP, no banco), e o cadastro continua com o Turnstile.
 - Sem login social por enquanto.
 - O endereço do acesso é `/?acesso=entrar` ou `/?acesso=criar`, com `invite`, `messageClaim` e `returnTo` quando houver. `/sign-in` e `/sign-up` continuam existindo só como redirecionamentos, para os links já enviados por e-mail e para quem os tiver salvos.
 - Quem já está conectado vê "Abrir o Lume" no lugar do formulário.
@@ -110,7 +110,7 @@ As mídias reais. Cada lugar está marcado com `PLACEHOLDER` no código:
 
 | Lugar | Hoje | Substituir por |
 | --- | --- | --- |
-| Hero | `acesso.mp4` (720x1280), recortado no quadro | O vídeo definitivo, de preferência em retrato |
+| Hero | `acesso.mp4` (720x1280), recortado no quadro, sem texto por cima | O vídeo definitivo, de preferência em retrato |
 | Carrossel, seis telas | Desenhos em `landing-media.tsx` (`DraftScreen`, `CitationsScreen`, `DeadlinesScreen`, `AnnexesScreen`, `ResearchScreen`, `InstallmentsScreen`) | Capturas 4:3 de cada tela com o Lume trabalhando |
 | Apresentação | `LandingPreview` | O vídeo de apresentação, incorporado com `strict-origin-when-cross-origin` |
 | Cinco blocos | `ConversationMedia`, `HandoffMedia`, `ApprovalMedia`, `SuggestionsMedia`, `ModulesMedia` | Capturas recortadas para caber no cartão 4:3,2 |

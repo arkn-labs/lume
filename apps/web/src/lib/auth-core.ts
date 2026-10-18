@@ -1,7 +1,8 @@
 import { betterAuth } from "better-auth";
-import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
+import { APIError, createAuthEndpoint, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
+import type { BetterAuthPlugin } from "better-auth";
 import { z } from "zod";
-import { authErrorMessage, signUpSchema } from "./auth-validation";
+import { authErrorMessage, signInSchema, signUpSchema } from "./auth-validation";
 import type { Database } from "./database";
 import { withPostgres } from './database';
 import type { Pool } from 'pg';
@@ -11,6 +12,22 @@ import { clientRegistration } from './client-portal/registration';
 import { portalInvitation, acceptPortalInvitation } from './client-portal/invitations';
 import { recordAcceptance } from './legal-acceptance';
 import { LEGAL_VERSION } from './legal-version';
+
+/**
+ * The landing's access asks for the e-mail first and opens the password or the sign-up from the
+ * answer. That answer tells whether an address has an account, so it sits behind Better Auth's
+ * per-client rate limit (customRules below) like sign-in itself.
+ */
+const accessLookup = {
+  id: "access-lookup",
+  endpoints: {
+    accessLookup: createAuthEndpoint("/access/lookup", { method: "POST", body: z.object({ email: z.string().max(320) }) }, async (ctx) => {
+      const email = signInSchema.shape.email.safeParse(ctx.body.email);
+      if (!email.success) throw new APIError("BAD_REQUEST", { code: "INVALID_EMAIL", message: "Informe um e-mail válido." });
+      return ctx.json({ exists: Boolean(await ctx.context.internalAdapter.findUserByEmail(email.data)) });
+    }),
+  },
+} satisfies BetterAuthPlugin;
 
 /** Better Auth uses the same PostgreSQL pool as the business-data adapter. */
 export type AuthStore = Pool;
@@ -29,6 +46,7 @@ export function createAuth(store: AuthStore, db: Database, settings: { secret: s
   const verifyEmail = settings.emailVerification?.enabled() ?? false;
   return betterAuth({
     appName: "Lume",
+    plugins: [accessLookup],
     database: store,
     secret: settings.secret,
     baseURL: settings.baseURL,
@@ -78,6 +96,7 @@ export function createAuth(store: AuthStore, db: Database, settings: { secret: s
       max: 100,
       customRules: {
         "/sign-in/email": { window: 60, max: 10 },
+        "/access/lookup": { window: 60, max: 10 },
         "/sign-up/email": { window: 60, max: 10 },
         '/send-verification-email': { window: 60, max: 3 },
         '/request-password-reset': { window: 60, max: 5 },

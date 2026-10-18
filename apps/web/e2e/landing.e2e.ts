@@ -9,9 +9,9 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 
     await browser.setViewport(viewport);
     await app.open('/');
     await expect(screen.getByRole('heading', { level: 1 })).toHaveText(heading);
-    // The access opens in "Criar conta", with only the e-mail.
-    await expect(browser.locator('#tab-criar')).toHaveAttribute('aria-selected', 'true');
+    // The access asks only for the e-mail.
     await expect(browser.locator('#email')).toBeVisible();
+    await expect(browser.locator('#password')).toHaveCount(0);
     await app.screenshot(`landing-hero-${viewport.width}`);
 
     for (const name of ['O dia a dia do escritório, mais leve', 'Deixe com o Lume', 'Nada sai sem você', 'Risque da lista', 'Tudo parte do caso', 'Faz o trabalho. Guarda o sigilo.', 'Perguntas frequentes', 'Crie sua conta no Lume'])
@@ -33,15 +33,14 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 
     await question.tap();
     await expect(answer).toBeVisible();
 
-    // Past the hero, the header shows; its "Entrar" turns the hero's card to sign-in.
+    // Past the hero, the header shows; its "Entrar" brings the person to the hero's e-mail.
     await screen.getByRole('heading', { level: 2, name: 'Crie sua conta no Lume' }).scrollIntoView();
     await app.screenshot(`landing-cadastro-${viewport.width}`);
     const enter = screen.getByRole('banner').getByRole('link', 'Entrar');
     await expect(enter).toBeVisible();
     await enter.tap();
-    await expect(browser.locator('#tab-entrar')).toHaveAttribute('aria-selected', 'true');
     await expect(browser.locator('#email')).toBeFocused();
-    // The closing card keeps its own mode.
-    await expect(browser.locator('#cadastro-tab-criar')).toHaveAttribute('aria-selected', 'true');
+    // The closing card is a second access, with its own fields.
+    await expect(browser.locator('#cadastro-email')).toBeAttached();
   });
 }
