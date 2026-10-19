@@ -73,9 +73,10 @@ test('composição real do Início e Tudo preserva contexto, paginação, rascun
   await expect(sharing.getByRole('checkbox', 'O Lume pode trabalhar neste caso')).not.toBeChecked();
   await app.screenshot('compartilhamento-real-mobile'); await browser.keyboard.press('Escape');
   const accountMenu = screen.getByRole('button', /^Mais opções(?:,|$)/); await accountMenu.tap();
-  await screen.getByRole('button', 'Usar tema escuro').tap(); await browser.keyboard.press('Escape');
-  await expect.poll(() => browser.evaluate(() => document.documentElement.classList.contains('dark'))).toBe(true);
-  await app.screenshot('tudo-real-mobile-escuro');
+  // The office opens on the night; the menu switches it to light.
+  await screen.getByRole('button', 'Usar tema claro').tap(); await browser.keyboard.press('Escape');
+  await expect.poll(() => browser.evaluate(() => document.documentElement.classList.contains('dark'))).toBe(false);
+  await app.screenshot('tudo-real-mobile-claro');
   await screen.getByRole('button', 'Voltar ao Lume').tap(); await expect(composer).toHaveValue('Rascunho pessoal preservado');
   await screen.getByRole('button', 'Recolher o Lume').tap();
   await screen.getByRole('button', 'Pedir ao Lume', { exact: true }).focus(); await browser.keyboard.press('Enter'); await expect(composer).toBeFocused();

@@ -250,8 +250,8 @@ async function doctor() {
   checks.push({ name: 'isolated-from-dev', ok: state.port !== DEV_PORT && state.pgPort !== DEV_DB_PORT && !state.databaseUrl.includes(`:${DEV_DB_PORT}/`), detail: `app ${state.port}, pg ${state.pgPort}`, fix: `Do not drive this instance. Run \`${CLI} down\` and \`${CLI} up\`.` });
   try {
     const res = await fetch(`${state.baseURL}/sign-in`);
-    checks.push({ name: 'sign-in-serves-lume', ok: res.ok && (await res.text()).includes('Entre no Lume'), detail: `HTTP ${res.status}`, fix: restart });
-  } catch (error) { checks.push({ name: 'sign-in-serves-lume', ok: false, detail: String(error), fix: restart }); }
+    checks.push({ name: 'access-serves-lume', ok: res.ok && (await res.text()).includes('id="access-form"'), detail: `HTTP ${res.status}`, fix: restart });
+  } catch (error) { checks.push({ name: 'access-serves-lume', ok: false, detail: String(error), fix: restart }); }
   try {
     const client = await pgClient(state.databaseUrl);
     try {

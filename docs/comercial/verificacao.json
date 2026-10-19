@@ -1,0 +1,39 @@
+{
+  "pages": 31,
+  "features": 119,
+  "use_cases": 119,
+  "calculation_pages": 5,
+  "calculation_types": 16,
+  "expected_text_missing": [],
+  "outside_page": [],
+  "overlapping_blocks": [],
+  "fonts": [
+    "Lora",
+    "Lora-Bold",
+    "Lora-Italic"
+  ],
+  "all_text_uses_lora": true,
+  "font_files_embedded": true,
+  "size": "960 x 540 pt (16:9)",
+  "theme": "PDFcn Professional with Lora",
+  "editorial_review": "unslop",
+  "excluded_terms_found": [],
+  "map_groups": 30,
+  "html": {
+    "widths_checked": [
+      728,
+      360
+    ],
+    "horizontal_overflow": false,
+    "navigation_checked": true,
+    "case_count": 119,
+    "fonts": [
+      "Lora regular",
+      "Lora bold",
+      "Lora italic"
+    ],
+    "download_has_embedded_fonts": true
+  },
+  "broken_local_links": [],
+  "application_tests": "Not applicable. Documentation and artifacts only; no application server, database or build started."
+}

@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { accessPath } from '@/lib/access-paths';
 import { useRef, useState } from 'react';
 import { z } from 'zod';
 import { claimAddressOutput } from '@/lib/personal-chat/domain';
@@ -36,7 +37,7 @@ export function AddressClaim({ token, email }: { token: string; email: string })
       <p className="text-sm text-muted-foreground">A confirmação permite receber novas mensagens no Lume. O acesso a documentos e casos depende do convite recebido.</p>
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       <Button disabled={busy} onClick={() => void claim()} className="min-h-11 md:min-h-9">{busy ? 'Confirmando…' : 'Confirmar meu endereço'}</Button>
-      <p><Link href={`/sign-in?${new URLSearchParams({ messageClaim: token })}`} className="text-sm underline underline-offset-4">Entrar com outra conta</Link></p>
+      <p><Link href={accessPath("entrar", { messageClaim: token })} className="text-sm underline underline-offset-4">Entrar com outra conta</Link></p>
     </div>}
   </main>;
 }

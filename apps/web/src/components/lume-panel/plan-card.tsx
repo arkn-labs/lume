@@ -61,9 +61,9 @@ function StepRow({ step }: { step: PlanStep }) {
 /** The turn's steps in one card, updated in place: done, running, waiting for the person. */
 export function PlanCard({ plan }: { plan: Plan }) {
   return (
-    <section aria-label="Plano do Lume" className="overflow-hidden rounded-lg border border-border bg-card max-md:rounded-[14px]">
+    <section aria-label="Plano do Lume" className="overflow-hidden rounded-lg border border-border bg-card">
       <header className="flex flex-wrap items-center gap-x-2 border-b border-border px-3.5 py-2.5 text-[13px] max-md:sr-only">
-        <h3 className="font-semibold">Plano do Lume</h3>
+        <h3 className="text-[15px]">Plano do Lume</h3>
         <span className="text-muted-foreground" aria-live="polite">{planSummary(plan)}</span>
       </header>
       <ol className="flex flex-col p-1.5 max-md:p-1">{plan.steps.map((step) => <StepRow key={step.id} step={step} />)}</ol>

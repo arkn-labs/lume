@@ -1,5 +1,6 @@
 "use client";
 
+import { SIGN_IN_PATH } from "@/lib/access-paths";
 import Link from "next/link";
 import { useRouter } from "@/components/lume/canvas-navigation";
 import { useState, useTransition } from "react";
@@ -46,7 +47,7 @@ const failure = (error: string) => error
   : null;
 
 /** Shown instead of the app until the person accepts the current Termos de uso and Política de privacidade. */
-export function TermsGate({ version, updatedLabel, firstTime, signInHref = "/sign-in" }: { version: string; updatedLabel: string; firstTime: boolean; signInHref?: string }) {
+export function TermsGate({ version, updatedLabel, firstTime, signInHref = SIGN_IN_PATH }: { version: string; updatedLabel: string; firstTime: boolean; signInHref?: string }) {
   const router = useRouter();
   const { pending, error, submit } = useAcceptance("terms");
   const [checked, setChecked] = useState(false);

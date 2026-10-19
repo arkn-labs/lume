@@ -1,3 +1,4 @@
+import { SIGN_IN_PATH } from "@/lib/access-paths";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { LumeMark } from "@/components/lume-mark";
@@ -28,7 +29,7 @@ export function LegalDocument({ title, introduction, sections }: {
           <LumeMark width={22} height={22} className="relative" />
         </Link>
         <Link href="/" className="px-5 text-lg font-medium">Lume</Link>
-        <div className="ml-auto flex items-center gap-4 px-5"><Link href="/sign-in" className="inline-flex min-h-11 items-center underline underline-offset-4">Entrar</Link><ThemeSwitch /></div>
+        <div className="ml-auto flex items-center gap-4 px-5"><Link href={SIGN_IN_PATH} className="inline-flex min-h-11 items-center underline underline-offset-4">Entrar</Link><ThemeSwitch /></div>
       </header>
       <main id="documento" tabIndex={-1} className="mx-auto max-w-7xl outline-none">
         <div id="inicio" className="border-b border-line px-5 py-12 md:px-10 md:py-16">

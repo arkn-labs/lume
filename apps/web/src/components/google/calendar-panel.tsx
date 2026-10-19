@@ -235,7 +235,7 @@ export function CalendarPanel({day,initialEventId}:{day:string;initialEventId?:s
     {failure&&<p role="alert" className="text-[13.5px] text-destructive">{failure}</p>}
     {notice&&<p role="status" className="text-[13px] text-muted-foreground">{notice}</p>}
     {section==='mine'&&enabled&&<section aria-label="Calendários Google" className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-baseline justify-between gap-2"><h3 className="text-[15px] font-semibold">Calendários</h3>
+      <div className="flex flex-wrap items-baseline justify-between gap-2"><h3 className="text-[17px] tracking-[-0.01em]">Calendários</h3>
         <Button variant="ghost" className={quiet} disabled={busy} onClick={()=>void select()}>Salvar seleção</Button></div>
       {calendars.length===0?<p className="text-[13.5px] text-muted-foreground">Nenhum calendário carregado. Sincronize para buscar os calendários da sua conta.</p>
         :<div className="flex flex-col">{calendars.map(calendar=><label key={calendar.id} className="flex min-h-11 items-center gap-3 text-[13.5px] md:min-h-9">

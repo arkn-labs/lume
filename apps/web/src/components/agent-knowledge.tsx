@@ -44,7 +44,7 @@ export function AgentKnowledge({ initial, initialCandidates }: { initial: Knowle
 
   return (
     <section aria-labelledby="knowledge-heading" className="flex flex-col gap-1">
-      <h2 id="knowledge-heading" className="text-[15px] font-semibold">Conhecimento</h2>
+      <h2 id="knowledge-heading" className="text-[17px] tracking-[-0.01em]">Conhecimento</h2>
       <p className="text-[13.5px] text-muted-foreground">Documentos do Cofre que o Lume consulta. &ldquo;Ler sempre&rdquo; envia o texto em toda conversa; &ldquo;Buscar quando precisar&rdquo; só procura nele quando o assunto pede.</p>
       <p className="text-xs text-muted-foreground" aria-live="polite">
         Leitura fixa: {thousands(used)} de {thousands(state.budget)} caracteres.

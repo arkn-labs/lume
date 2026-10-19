@@ -467,10 +467,10 @@ export function GmailPanel({ initialThreadId, initialDraftId }: { initialThreadI
               onClick={() => void openThread(item.id)} className={cn('relative block w-full rounded-md px-3 py-3 text-left outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring',
                 thread?.id === item.id && 'bg-selected hover:bg-selected')}>
               <span className="flex items-baseline justify-between gap-3">
-                <span className={cn('flex min-w-0 items-center gap-1.5 truncate text-sm', item.unread ? 'font-semibold' : 'text-muted-foreground')}>{item.unread && <span className="size-1.5 shrink-0 rounded-full bg-foreground" aria-hidden="true" />}{item.from.replace(/<[^<>]*>/g, '').replace(/"/g, '').trim() || item.from}</span>
+                <span className={cn('flex min-w-0 items-center gap-1.5 truncate text-sm', item.unread ? 'font-medium' : 'text-muted-foreground')}>{item.unread && <span className="size-1.5 shrink-0 rounded-full bg-foreground" aria-hidden="true" />}{item.from.replace(/<[^<>]*>/g, '').replace(/"/g, '').trim() || item.from}</span>
                 <span className="shrink-0 text-xs tabular-nums text-subtle-foreground">{listDate(item.date)}</span>
               </span>
-              <span className={cn('mt-0.5 block truncate text-sm', item.unread ? 'font-semibold' : 'font-medium')}>{item.subject || '(sem assunto)'}</span>
+              <span className={cn('mt-0.5 block truncate text-sm', item.unread ? 'font-medium' : 'font-medium')}>{item.subject || '(sem assunto)'}</span>
               <span className="block truncate text-xs text-muted-foreground">{item.snippet}{item.hasAttachments ? ' · Anexo' : ''}</span>
               {triageById.has(item.id) && <span className="mt-1 block text-xs text-muted-foreground">{categoryLabels[triageById.get(item.id)!.category]} · Prioridade {priorityLabels[triageById.get(item.id)!.priority]}
                 {triageById.get(item.id)!.uncertain ? ' · A conferir' : ''}{triageById.get(item.id)!.needsReply ? ' · Resposta sugerida' : ''}</span>}

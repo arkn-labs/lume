@@ -38,7 +38,7 @@ export function AdminBlockHead({ id, title, sub, actions, level = 2 }: { id?: st
   return (
     <div className="flex min-h-8 flex-wrap items-center gap-2">
       <div className="flex min-w-[180px] flex-1 flex-col gap-0.5">
-        <Heading id={id} className="text-[15px] font-semibold tracking-normal">{title}</Heading>
+        <Heading id={id} className="text-[15px] font-medium tracking-normal">{title}</Heading>
         {sub && <p className="text-[12.5px] leading-[1.45] text-muted-foreground">{sub}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
@@ -130,7 +130,7 @@ export function AdminDetailHead({ back, title, sub, actions }: { back: { href: s
       </Link>
       <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
         <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <h2 className="text-xl font-semibold tracking-[-0.015em] break-words">{title}</h2>
+          <h2 className="text-xl font-medium tracking-[-0.015em] break-words">{title}</h2>
           {sub && <p className="text-[13px] text-muted-foreground">{sub}</p>}
         </div>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}

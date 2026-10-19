@@ -34,7 +34,7 @@ test('each route belongs to one module tab', () => {
 
 test('the modules follow the navigation order and the office flags', () => {
   const ids = (whatsappEnabled: boolean) => moduleTabs({ whatsappEnabled, adsEnabled: false, platformAdmin: false }).map(tab => tab.id);
-  assert.deepEqual(ids(false), ['inicio', 'vault', 'research', 'agenda', 'honorarios', 'calc', 'email', 'messages']);
+  assert.deepEqual(ids(false), ['inicio', 'vault', 'research', 'publications', 'petition-models', 'agenda', 'honorarios', 'calc', 'email', 'messages']);
   assert.ok(ids(true).includes('whatsapp'));
   assert.equal(moduleTabs({ whatsappEnabled: false, adsEnabled: false, platformAdmin: false })[1].title, 'Cofre');
 });

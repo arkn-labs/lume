@@ -10,7 +10,7 @@ export function PeopleStack({ people, size = "sm", className }: { people: readon
   if (!people.length) return null;
   const shown = people.slice(0, MAX_SHOWN);
   const hidden = people.length - shown.length;
-  const dot = cn("inline-flex shrink-0 items-center justify-center rounded-full bg-muted font-semibold text-muted-foreground shadow-[0_0_0_2px_var(--card)]",
+  const dot = cn("inline-flex shrink-0 items-center justify-center rounded-full bg-muted font-medium text-muted-foreground shadow-[0_0_0_2px_var(--card)]",
     size === "lg" ? "size-[30px] text-[11px]" : "size-[22px] text-[9.5px]");
   return (
     <span className={cn("flex", className)}>

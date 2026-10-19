@@ -15,15 +15,19 @@ async function dismissTour({ screen, browser }: Fixtures) {
 }
 
 /**
- * Signs in through the real /sign-in form. Plain strings, not `Secret`s: a secret fill would
- * withhold screenshots from the rest of the attempt, and these are disposable test accounts.
+ * Signs in through the real access card on the landing: the e-mail, "Continuar", then the password.
+ * Plain strings, not `Secret`s: a secret fill would withhold screenshots from the rest of the
+ * attempt, and these are disposable test accounts.
  */
 export async function signInThroughForm(fixtures: Fixtures, account: Account) {
-  const { app, screen, browser } = fixtures;
+  const { app, browser } = fixtures;
   await app.open('/sign-in');
-  await screen.getByLabel('E-mail').fill(account.email);
-  await screen.getByLabel('Senha').fill(account.password);
-  await screen.getByRole('button', 'Entrar').tap();
+  // The landing holds two access cards; the hero's comes first and carries the plain field ids.
+  const access = browser.locator('#access-form');
+  await browser.locator('#email').fill(account.email);
+  await access.getByRole('button', 'Continuar').tap();
+  await browser.locator('#password').fill(account.password);
+  await access.getByRole('button', /^Entrar$/).tap();
   // A first sign-in lands on /app, which then redirects to the command center.
   await expect(browser).toHaveURL(/\/app\/command-center$/, { timeout: 60_000 });
   await dismissTour(fixtures);

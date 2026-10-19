@@ -289,6 +289,19 @@ test("limita tentativas repetidas de login", async (t) => {
   assert.equal((await request("/sign-in/email", { email: "ausente@example.test", password }, "", origin, "203.0.113.11")).response.status, 401);
 });
 
+test("o acesso da landing consulta o e-mail com o mesmo limite do login", async (t) => {
+  const { db, request, signup } = await fixture();
+  t.after(async () => (await db.close()));
+  await signup("existe@example.test");
+  // The address is normalized like sign-in; an unknown one says so, and a malformed one is refused.
+  assert.deepEqual((await request("/access/lookup", { email: " EXISTE@example.test " }, "", origin, "203.0.113.20")).data, { exists: true });
+  assert.deepEqual((await request("/access/lookup", { email: "ausente@example.test" }, "", origin, "203.0.113.20")).data, { exists: false });
+  assert.equal((await request("/access/lookup", { email: "sem-arroba" }, "", origin, "203.0.113.20")).response.status, 400);
+  for (let attempt = 3; attempt < 10; attempt++) assert.equal((await request("/access/lookup", { email: `outro${attempt}@example.test` }, "", origin, "203.0.113.20")).response.status, 200);
+  assert.equal((await request("/access/lookup", { email: "existe@example.test" }, "", origin, "203.0.113.20")).response.status, 429);
+  assert.equal((await request("/access/lookup", { email: "existe@example.test" }, "", origin, "203.0.113.21")).response.status, 200);
+});
+
 test("fora da Cloudflare, cf-connecting-ip forjado não abre um limite novo", async (t) => {
   const { db, request } = await fixture([]);
   t.after(async () => (await db.close()));

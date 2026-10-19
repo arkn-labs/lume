@@ -79,7 +79,7 @@ export function CommandCenter({ lumeWork }: { lumeWork: LumeWork[] | null }) {
   const dailyEmpty = data.tasks && home && data.fees && data.notifications && !data.tasks.activities.length && !home.tasks.length && !data.fees.installments.length && !data.notifications.notifications.length && !home.partial.tasks;
   return <div className="min-w-0 flex-1 overflow-y-auto px-8 pt-6 pb-16 max-md:px-5 max-md:pt-5">
     <header className="mb-6 flex flex-wrap items-end justify-between gap-3">
-      <div><h1 className="sr-only">Início</h1><p className="mb-2 text-sm text-muted-foreground">{today && new Date(`${today}T12:00:00`).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}</p><h2 className="text-[26px] font-semibold tracking-[-0.02em]">Hoje</h2></div>
+      <div><h1 className="sr-only">Início</h1><p className="mb-2 text-sm text-muted-foreground">{today && new Date(`${today}T12:00:00`).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}</p><h2 className="text-[28px] leading-[1.2] font-normal tracking-[-0.02em] md:text-[34px]">Hoje</h2></div>
       <div className="flex gap-2"><Button variant="ghost" className="min-h-11" disabled={Object.values(pending).some(Boolean)} onClick={() => setRevision(value => value + 1)}>Atualizar</Button><Button asChild className="min-h-11"><Link href="/app/agenda?action=new"><Plus className="size-4" />Nova atividade</Link></Button></div>
     </header>
     {failure && <p role="alert" className="mb-4 text-sm text-destructive">{failure}</p>}

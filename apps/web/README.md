@@ -192,6 +192,19 @@ real, defina `K5_E2E_REAL_AI=1` e `K5_E2E_CLIPROXYAPI_KEY_FILE` no processo do r
 A [receita verify-lume](../../.agents/skills/verify-lume/features/cliproxyapi.md) descreve
 a configuração isolada, as evidências e os limites da prova local.
 
+## Publicações pela OAB e modelos de petição
+
+**Publicações pela OAB** (`/app/publications`) busca publicações do DJEN por OAB/UF e
+permite acompanhamento recorrente pelo processador judicial existente. A consulta usa a
+API pública oficial, sem fornecedor pago. Busca avulsa e acompanhamento são ações separadas.
+Não há descoberta de carteira histórica, andamentos completos nem cálculo de prazos.
+
+**Modelos de petição** (`/app/petition-models`) reúne bases originais e modelos pessoais
+versionados. Usar um modelo cria uma cópia privada no editor, preservando o fluxo de
+exportação e timbrado. A biblioteca não consome IA para criar essa cópia.
+
+Configuração, limites e operação estão em [Publicações DJEN e modelos](../../docs/publicacoes-djen-e-modelos.md).
+
 ## IA e documentos
 
 O plano está em [`docs/plano-ia-mvp.md`](../../docs/plano-ia-mvp.md).

@@ -105,7 +105,7 @@ export function eventCopy(type: NotificationEventType, data: Record<string, unkn
     case 'documents.verification.available':
       return { title: 'Verificação disponível', summary: 'Há um resultado de verificação para revisar.' };
     case 'judicial.publication.new':
-      return { title: 'Nova publicação', summary: 'Há uma nova publicação em um caso acompanhado.' };
+      return { title: 'Nova publicação', summary: typeof data.watchId === 'string' ? 'Há uma nova publicação para uma OAB acompanhada no DJEN.' : 'Há uma nova publicação em um caso acompanhado.' };
     case 'judicial.publication.corrected':
       return { title: 'Publicação corrigida', summary: 'Uma publicação acompanhada recebeu correção.' };
     case 'judicial.collection.failed':

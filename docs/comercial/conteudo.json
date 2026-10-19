@@ -1,0 +1,845 @@
+[
+  {
+    "kind": "cover",
+    "section": "Mapa de funcionalidades",
+    "title": "O que você pode\nfazer no Lume.",
+    "lead": "Recursos do escritório, com explicações e casos de uso.",
+    "items": [],
+    "note": "Os exemplos são ilustrativos. O advogado confere os dados e os resultados antes do uso."
+  },
+  {
+    "section": "Cálculos jurídicos",
+    "title": "Preparação e uso dos cálculos",
+    "lead": "Importe dados, confira as premissas e guarde a memória de cada resultado.",
+    "items": [
+      {
+        "title": "Importação de dados",
+        "body": "Extrai sugestões de campos dos documentos aceitos para sua conferência.",
+        "useCase": "Preencher valores de um contrato sem redigitar todos os dados."
+      },
+      {
+        "title": "Rascunhos e versões",
+        "body": "Permite retomar cálculos incompletos e consultar os parâmetros de cada versão salva.",
+        "useCase": "Retomar uma conta depois que o cliente enviar o documento que faltava."
+      },
+      {
+        "title": "Comparação de cenários",
+        "body": "Duplica o cálculo para testar outras premissas sem alterar o resultado anterior.",
+        "useCase": "Comparar dois critérios de juros antes de escolher o que corresponde ao título."
+      },
+      {
+        "title": "Memória em documentos",
+        "body": "Exporta PDF, CSV e JSON. Permite criar um documento, compartilhar no caso ou usar o resultado em uma proposta.",
+        "useCase": "Anexar a memória revisada à peça e usar seu total como base dos honorários."
+      }
+    ],
+    "note": "O módulo reúne os 16 tipos apresentados nas próximas páginas. Cada um tem critérios e limites próprios."
+  },
+  {
+    "section": "Cálculos jurídicos · Cível e família",
+    "title": "Valores, pensão, aluguel e partilha",
+    "lead": "Quatro tipos de cálculo para obrigações e divisão de patrimônio.",
+    "items": [
+      {
+        "title": "Correção de valores",
+        "body": "Atualiza parcelas com índices, juros, pagamentos e encargos conforme os parâmetros informados.",
+        "useCase": "Atualizar uma dívida com pagamentos parciais até a data definida para a cobrança."
+      },
+      {
+        "title": "Pensão alimentícia",
+        "body": "Organiza obrigações por competência e desconta pagamentos conforme o título informado.",
+        "useCase": "Apurar o saldo dos meses de pensão em atraso, considerando os valores já pagos."
+      },
+      {
+        "title": "Aluguel",
+        "body": "Separa o reajuste contratual da atualização das parcelas vencidas.",
+        "useCase": "Calcular aluguéis atrasados depois do aniversário de reajuste previsto no contrato."
+      },
+      {
+        "title": "Divórcio e partilha",
+        "body": "Organiza bens, dívidas, quotas e compensações com a classificação informada pelo advogado.",
+        "useCase": "Comparar a divisão de um imóvel financiado e de outros bens entre as partes."
+      }
+    ],
+    "note": "O advogado define o enquadramento e confere os parâmetros. O cálculo não interpreta o título por conta própria."
+  },
+  {
+    "section": "Cálculos jurídicos · Bancário e consumidor",
+    "title": "Contratos, descontos e restituições",
+    "lead": "Simulações e memórias para analisar valores cobrados ou pagos.",
+    "items": [
+      {
+        "title": "Revisional bancário",
+        "body": "Compara taxas e cronogramas mensais nos sistemas Price e SAC.",
+        "useCase": "Comparar o financiamento contratado com um cenário de taxa revisada."
+      },
+      {
+        "title": "Consumidor",
+        "body": "Calcula restituição simples ou em dobro conforme o fundamento selecionado.",
+        "useCase": "Preparar a memória de cobranças indevidas já pagas pelo consumidor."
+      },
+      {
+        "title": "Superendividamento",
+        "body": "Simula um plano por credor, com capacidade mensal e valor protegido informados.",
+        "useCase": "Distribuir a capacidade de pagamento entre credores para discutir uma proposta de acordo."
+      },
+      {
+        "title": "RMC e RCC",
+        "body": "Apura restituição de descontos ou conversão mensal nos regimes suportados.",
+        "useCase": "Conferir os descontos de um cartão consignado conforme o critério definido para o caso."
+      }
+    ],
+    "note": "Diferenças entre cenários não determinam abusividade. Restituição em dobro exige o enquadramento conferido pelo advogado."
+  },
+  {
+    "section": "Cálculos jurídicos · Trabalho e contribuições",
+    "title": "Verbas, descontos e recolhimentos",
+    "lead": "Cálculos com valores documentados e critérios escolhidos pelo profissional.",
+    "items": [
+      {
+        "title": "Trabalhista",
+        "body": "Prepara verbas de rescisão e outras rubricas suportadas, com bases e reflexos expressos.",
+        "useCase": "Montar a memória de verbas do desligamento de um empregado mensalista."
+      },
+      {
+        "title": "PASEP",
+        "body": "Reconstrói saldos anuais com rendimentos oficiais e conversões monetárias nos períodos suportados.",
+        "useCase": "Conferir a evolução de uma conta com extratos e saldo inicial documentado."
+      },
+      {
+        "title": "Restituição de descontos INSS",
+        "body": "Organiza descontos, ressarcimentos e cenários de restituição ou acordo.",
+        "useCase": "Apurar descontos em um benefício e deduzir valores que já foram devolvidos."
+      },
+      {
+        "title": "Contribuições acima do teto",
+        "body": "Compara contribuição devida e recolhida por competência nos regimes aceitos.",
+        "useCase": "Conferir recolhimentos de uma pessoa com dois vínculos no mesmo mês."
+      }
+    ],
+    "note": "O resultado depende dos documentos e do regime escolhido. Não gera arquivo PJe-Calc ou pedido PER/DCOMP."
+  },
+  {
+    "section": "Cálculos jurídicos · FGTS, tributário e penal",
+    "title": "Outros cálculos do escritório",
+    "lead": "Memórias para comparação de valores e conferência de critérios penais.",
+    "items": [
+      {
+        "title": "Atualização histórica do FGTS",
+        "body": "Compara rendimentos ou aplica critérios de um título com depósitos ou saldos documentados.",
+        "useCase": "Comparar os rendimentos de um período com o cenário admitido para o caso."
+      },
+      {
+        "title": "Tributário",
+        "body": "Apura débitos e créditos federais com SELIC nos regimes suportados.",
+        "useCase": "Preparar uma memória de atualização de um crédito federal."
+      },
+      {
+        "title": "Progressão de regime",
+        "body": "Apura o requisito objetivo com frações por condenação e eventos reconhecidos.",
+        "useCase": "Conferir o lapso objetivo usando a guia e os dias de remição reconhecidos."
+      },
+      {
+        "title": "Dosimetria da pena",
+        "body": "Organiza as três fases, o concurso e os dias-multa com fundamentos informados.",
+        "useCase": "Comparar a memória da pena com as frações e circunstâncias consideradas na decisão."
+      }
+    ],
+    "note": "Não gera DARF. Os cálculos penais não decidem requisitos subjetivos ou o enquadramento jurídico."
+  },
+  {
+    "section": "Assistente Lume",
+    "title": "Consultas e pedidos pelo chat",
+    "lead": "O assistente usa os dados e as funções aos quais você tem acesso.",
+    "items": [
+      {
+        "title": "Consulta aos documentos",
+        "body": "Responde perguntas com base nos materiais selecionados e indica as fontes usadas.",
+        "useCase": "Localizar a cláusula de rescisão em um contrato guardado no Cofre."
+      },
+      {
+        "title": "Ações no escritório",
+        "body": "Executa pedidos como criar tarefas, reagendar reuniões e registrar recebimentos manuais.",
+        "useCase": "Pedir uma tarefa para revisar a contestação na sexta-feira."
+      },
+      {
+        "title": "Anexos e voz",
+        "body": "Aceita arquivos na conversa e entrada por voz nos dispositivos compatíveis.",
+        "useCase": "Anexar um documento e ditar a pergunta que você quer esclarecer."
+      },
+      {
+        "title": "Histórico e acompanhamento",
+        "body": "Permite reabrir conversas, acompanhar trabalhos e conferir as ações realizadas.",
+        "useCase": "Retomar a preparação de uma minuta e verificar se o processamento terminou."
+      }
+    ],
+    "note": "Envios, publicações e outras ações sensíveis pedem confirmação. O assistente não amplia suas permissões."
+  },
+  {
+    "section": "Preferências do assistente",
+    "title": "Escrita, memória e referências",
+    "lead": "Escolha como escrever e quais materiais consultar.",
+    "items": [
+      {
+        "title": "Regras de escrita",
+        "body": "Guarda orientações pessoais para o chat, para os documentos ou para ambos.",
+        "useCase": "Pedir que as minutas usem parágrafos curtos e a forma de tratamento do escritório."
+      },
+      {
+        "title": "Memória pessoal",
+        "body": "Mantém informações entre conversas e permite consultar ou apagar o que foi lembrado.",
+        "useCase": "Guardar uma preferência de redação para não repetir a orientação em cada pedido."
+      },
+      {
+        "title": "Conhecimento selecionado",
+        "body": "Usa documentos do Cofre e referências do caso escolhidos por você.",
+        "useCase": "Consultar um parecer interno ao preparar uma resposta sobre o mesmo tema."
+      },
+      {
+        "title": "Modelo Word",
+        "body": "Aplica o modelo selecionado nas exportações compatíveis.",
+        "useCase": "Exportar a peça com o timbrado e o formato usados pelo escritório."
+      }
+    ],
+    "note": ""
+  },
+  {
+    "section": "Cofre",
+    "title": "Organização dos arquivos",
+    "lead": "Guarde os materiais de cada assunto e controle suas versões.",
+    "items": [
+      {
+        "title": "Casos e Biblioteca",
+        "body": "Separa os arquivos de cada caso dos materiais pessoais de uso recorrente.",
+        "useCase": "Guardar os autos no caso e manter modelos de contratos na Biblioteca."
+      },
+      {
+        "title": "Pastas e movimentação",
+        "body": "Organiza documentos por pasta e permite mover ou renomear arquivos.",
+        "useCase": "Separar contratos, comprovantes e peças dentro do mesmo caso."
+      },
+      {
+        "title": "Versões e originais",
+        "body": "Mantém versões de arquivos e permite baixar os originais autorizados.",
+        "useCase": "Adicionar o contrato assinado e conservar a versão anterior para consulta."
+      },
+      {
+        "title": "Exclusão e reorganização",
+        "body": "Remove documentos e permite reorganizar o conteúdo ao excluir pastas ou casos.",
+        "useCase": "Retirar um arquivo duplicado ou transferir documentos de um caso para outro."
+      }
+    ],
+    "note": ""
+  },
+  {
+    "section": "Cofre",
+    "title": "Leitura e busca nos documentos",
+    "lead": "Prepare os arquivos para consulta e acompanhe o processamento.",
+    "items": [
+      {
+        "title": "Leitura de formatos",
+        "body": "Processa PDF, DOCX, e-mails, planilhas, CSV e textos.",
+        "useCase": "Consultar valores de uma planilha junto dos documentos do caso."
+      },
+      {
+        "title": "OCR de PDFs digitalizados",
+        "body": "Reconhece texto em PDFs digitalizados quando o serviço está habilitado.",
+        "useCase": "Pesquisar o conteúdo de um contrato que chegou apenas como digitalização."
+      },
+      {
+        "title": "Busca por conteúdo",
+        "body": "O assistente localiza trechos e apresenta referências ao material consultado.",
+        "useCase": "Encontrar qual documento menciona a entrega de uma mercadoria."
+      },
+      {
+        "title": "Processamento e nova tentativa",
+        "body": "Mostra fila, progresso e falhas, com reprocessamento quando disponível.",
+        "useCase": "Identificar um arquivo que ainda não pode ser usado na pesquisa e tentar processá-lo novamente."
+      }
+    ],
+    "note": "A consulta depende do processamento. A busca da interface por nomes e títulos é distinta da busca de conteúdo pelo assistente."
+  },
+  {
+    "section": "Colaboração",
+    "title": "Associados e trabalho no caso",
+    "lead": "A associação permite colaborar nos casos que o dono compartilhar.",
+    "items": [
+      {
+        "title": "Convites de associação",
+        "body": "Forma associações entre advogados por convite destinado ao e-mail escolhido.",
+        "useCase": "Convidar um parceiro para colaborar sem abrir o restante da carteira."
+      },
+      {
+        "title": "Participantes do caso",
+        "body": "Inclui ou remove associados de um caso e permite que eles saiam da colaboração.",
+        "useCase": "Dar acesso a um colega que vai preparar uma peça daquele processo."
+      },
+      {
+        "title": "Permissões das pastas",
+        "body": "Combina pastas compartilhadas, privadas e restritas a pessoas selecionadas.",
+        "useCase": "Compartilhar provas com os participantes e manter notas pessoais em uma pasta privada."
+      },
+      {
+        "title": "Páginas e tarefas compartilhadas",
+        "body": "Reúne textos, versões, responsáveis e atividades do caso.",
+        "useCase": "Manter uma página de estratégia e atribuir a revisão da peça a um associado."
+      }
+    ],
+    "note": "Os convites são compartilhados por link. Conversas, Biblioteca e pesquisas pessoais continuam privadas."
+  },
+  {
+    "section": "Clientes",
+    "title": "Cadastro e relacionamento",
+    "lead": "Relacione os dados do cliente aos trabalhos que o escritório acompanha.",
+    "items": [
+      {
+        "title": "Dados de contato",
+        "body": "Guarda nome, contatos, endereço e observações.",
+        "useCase": "Consultar o telefone e o endereço antes de preparar um documento para o cliente."
+      },
+      {
+        "title": "Etapas do cliente",
+        "body": "Organiza registros como prospect, ativo ou arquivado, com áreas jurídicas.",
+        "useCase": "Separar quem ainda está em atendimento inicial dos clientes com trabalho em andamento."
+      },
+      {
+        "title": "Busca e filtros",
+        "body": "Localiza clientes por nome, etapa, área ou caso.",
+        "useCase": "Encontrar os clientes ativos com casos trabalhistas."
+      },
+      {
+        "title": "Casos e atividades vinculados",
+        "body": "Reúne os casos, as tarefas e as reuniões relacionados ao cliente.",
+        "useCase": "Abrir o cadastro antes da reunião e consultar os assuntos em andamento."
+      }
+    ],
+    "note": ""
+  },
+  {
+    "section": "Escritório",
+    "title": "Tarefas, reuniões e Início",
+    "lead": "Defina responsáveis e datas para o trabalho do escritório.",
+    "items": [
+      {
+        "title": "Tarefas com responsável",
+        "body": "Registra título, observações, vencimento opcional e vínculo com cliente ou caso.",
+        "useCase": "Atribuir a conferência de documentos a um associado antes da reunião."
+      },
+      {
+        "title": "Situação das atividades",
+        "body": "Permite concluir, cancelar, reabrir ou reagendar uma atividade.",
+        "useCase": "Reagendar a revisão porque o cliente ainda não enviou os comprovantes."
+      },
+      {
+        "title": "Agenda interna",
+        "body": "Organiza reuniões com início, fim e fuso.",
+        "useCase": "Marcar uma reunião de alinhamento com a pessoa responsável pelo caso."
+      },
+      {
+        "title": "Tela Início",
+        "body": "Dá acesso a casos, documentos e tarefas acessíveis.",
+        "useCase": "Retomar o documento e as tarefas de um caso ao abrir o Lume."
+      }
+    ],
+    "note": "O advogado informa e confere as datas. O sistema não faz contagem automática de prazos processuais."
+  },
+  {
+    "section": "Produção de documentos",
+    "title": "Cronologias, minutas e anexos",
+    "lead": "Use os documentos do caso para preparar materiais que serão revisados.",
+    "items": [
+      {
+        "title": "Cronologia dos fatos",
+        "body": "Organiza acontecimentos com indicação dos trechos de origem.",
+        "useCase": "Preparar a sequência de contatos, pagamentos e entregas de uma relação contratual."
+      },
+      {
+        "title": "Redação de minutas",
+        "body": "Cria petições, contratos, pareceres e outros textos no editor.",
+        "useCase": "Preparar uma primeira versão de notificação com base nos documentos selecionados."
+      },
+      {
+        "title": "Ajustes pelo assistente",
+        "body": "Consulta a versão atual e altera os trechos solicitados.",
+        "useCase": "Reescrever o pedido de uma minuta depois de revisar os documentos."
+      },
+      {
+        "title": "Separação de anexos",
+        "body": "Sugere recortes de páginas e gera PDFs separados após sua conferência.",
+        "useCase": "Dividir um PDF digitalizado em comprovantes numerados na ordem da petição."
+      }
+    ],
+    "note": "O advogado confere fatos, fontes e páginas. Exportar a peça não realiza protocolo judicial."
+  },
+  {
+    "section": "Editor",
+    "title": "Versões, revisão e exportação",
+    "lead": "Trabalhe no texto e registre a conferência da versão que será usada.",
+    "items": [
+      {
+        "title": "Edição e histórico",
+        "body": "Salva versões, permite consultá-las e restaurar uma versão anterior.",
+        "useCase": "Recuperar um trecho que foi retirado na última revisão."
+      },
+      {
+        "title": "Revisão das citações",
+        "body": "Sinaliza fontes ausentes, fracas, contrárias ou ainda não verificadas, quando habilitada.",
+        "useCase": "Conferir se o julgado citado sustenta o argumento da minuta."
+      },
+      {
+        "title": "Checklist de revisão humana",
+        "body": "Registra pendências, confirmações e ajustes com observações por versão.",
+        "useCase": "Marcar quais citações você já conferiu antes de entregar a peça."
+      },
+      {
+        "title": "Exportação PDF e Word",
+        "body": "Gera PDF e DOCX, com modelo Word nas exportações compatíveis.",
+        "useCase": "Entregar um PDF ao cliente e manter uma cópia editável da peça."
+      }
+    ],
+    "note": "A revisão assistida depende dos materiais e das funções habilitadas. A decisão final é do advogado."
+  },
+  {
+    "section": "Jurisprudência",
+    "title": "Formas de pesquisar julgados",
+    "lead": "Escolha a entrada da pesquisa de acordo com o que você já tem.",
+    "items": [
+      {
+        "title": "Pesquisa por tema",
+        "body": "Busca julgados a partir de uma questão jurídica.",
+        "useCase": "Pesquisar decisões sobre uma controvérsia que surgiu na elaboração da defesa."
+      },
+      {
+        "title": "Pesquisa por número",
+        "body": "Consulta identificadores suportados e pode reunir decisões do mesmo processo.",
+        "useCase": "Localizar uma decisão cujo número apareceu em uma referência."
+      },
+      {
+        "title": "Pesquisa por documento",
+        "body": "Prepara questões a partir de uma peça do Cofre ou do editor e pede sua revisão.",
+        "useCase": "Usar a contestação em elaboração para identificar questões a pesquisar."
+      },
+      {
+        "title": "Filtros de pesquisa",
+        "body": "Restringe por tribunal, tipo de decisão, data e ordenação.",
+        "useCase": "Consultar decisões recentes de um tribunal específico sobre o tema."
+      }
+    ],
+    "note": "A cobertura depende do acervo e das fontes habilitadas."
+  },
+  {
+    "section": "Jurisprudência",
+    "title": "Leitura e referências no caso",
+    "lead": "Confira o material encontrado e guarde as decisões que pretende usar.",
+    "items": [
+      {
+        "title": "Leitura e citação",
+        "body": "Exibe trechos, ementa ou inteiro teor disponível, com acesso à fonte.",
+        "useCase": "Ler a decisão antes de copiar a ementa com a citação."
+      },
+      {
+        "title": "Pertinência e contrapontos",
+        "body": "Compara o material com a questão e a tese, quando a análise está habilitada.",
+        "useCase": "Identificar uma decisão contrária que precisa ser considerada na argumentação."
+      },
+      {
+        "title": "Perfil e referências do caso",
+        "body": "Registra questão, objetivo e tese e vincula versões de julgados com finalidade e anotações.",
+        "useCase": "Guardar um precedente no caso e anotar o argumento em que será usado."
+      },
+      {
+        "title": "Histórico pessoal",
+        "body": "Reabre critérios, questões e resultados de pesquisas anteriores.",
+        "useCase": "Retomar uma consulta sem reconstruir os filtros e a seleção de julgados."
+      }
+    ],
+    "note": "Uma avaliação de pertinência não representa probabilidade de êxito."
+  },
+  {
+    "section": "Marcas",
+    "title": "Pesquisa de nomes e logotipos",
+    "lead": "Consulte registros da WIPO Global Brand Database.",
+    "items": [
+      {
+        "title": "Pesquisa por nome",
+        "body": "Busca termos, nome exato, aproximação ou fonética nos critérios disponíveis.",
+        "useCase": "Procurar registros com nome semelhante ao que o cliente pretende usar."
+      },
+      {
+        "title": "Pesquisa por logotipo",
+        "body": "Consulta imagens por comparação conceitual.",
+        "useCase": "Investigar registros com elementos visuais relacionados ao logotipo enviado pelo cliente."
+      },
+      {
+        "title": "Território, situação e classe",
+        "body": "Filtra a consulta por território, situação do registro e classe Nice disponível.",
+        "useCase": "Restringir a busca aos registros de interesse na atividade e no território do cliente."
+      },
+      {
+        "title": "Detalhes e histórico",
+        "body": "Apresenta registros, fontes e consultas anteriores.",
+        "useCase": "Reabrir a pesquisa para conferir o registro que será discutido com o cliente."
+      }
+    ],
+    "note": "A fonte externa precisa estar disponível. A pesquisa não garante registro ou disponibilidade da marca."
+  },
+  {
+    "section": "Fontes judiciais",
+    "title": "Processos e publicações",
+    "lead": "Consulte as informações das fontes habilitadas para o escritório.",
+    "items": [
+      {
+        "title": "Vínculo ao processo",
+        "body": "Associa um caso a um processo por identificadores da fonte.",
+        "useCase": "Relacionar o caso do cliente ao número processual que será acompanhado."
+      },
+      {
+        "title": "Publicações coletadas",
+        "body": "Reúne publicações obtidas pelas fontes disponíveis.",
+        "useCase": "Consultar uma publicação vinculada ao processo e conferir seu texto na origem."
+      },
+      {
+        "title": "Atualização e coleta",
+        "body": "Permite solicitar e acompanhar trabalhos de coleta quando autorizados.",
+        "useCase": "Verificar se a atualização solicitada terminou ou encontrou uma falha na fonte."
+      },
+      {
+        "title": "Alertas do caso",
+        "body": "Apresenta avisos judiciais disponíveis para os casos acessíveis.",
+        "useCase": "Revisar um aviso de nova publicação antes de definir uma tarefa."
+      }
+    ],
+    "note": "A cobertura varia por fonte. Publicação coletada não equivale automaticamente a intimação válida ou prazo calculado."
+  },
+  {
+    "section": "Propostas de honorários",
+    "title": "Composição e contratação",
+    "lead": "Registre serviços, preços e condições antes de gerar as parcelas.",
+    "items": [
+      {
+        "title": "Composição dos honorários",
+        "body": "Combina valores por fase ou ato, horas, mensalidades e percentuais, separando contratação e êxito.",
+        "useCase": "Montar uma proposta com valor inicial e componente condicionado ao êxito."
+      },
+      {
+        "title": "Referências para o preço",
+        "body": "Consulta uma seleção OAB-PE e OAB-RS 2026 e aceita uma versão de cálculo como base.",
+        "useCase": "Usar o cálculo revisado do caso na composição de um percentual de honorários."
+      },
+      {
+        "title": "Condições e versões",
+        "body": "Registra escopo, despesas, acordo e rateio previsto. Guarda versões e exporta a proposta.",
+        "useCase": "Revisar as condições depois da negociação e enviar o PDF da nova proposta."
+      },
+      {
+        "title": "Contratação e êxito",
+        "body": "Registra o evento com evidência e gera as parcelas correspondentes.",
+        "useCase": "Gerar as parcelas da contratação depois de registrar seu aceite com evidência."
+      }
+    ],
+    "note": "A seleção OAB não é a tabela integral. O registro não inclui assinatura eletrônica ou transferência do rateio."
+  },
+  {
+    "section": "Honorários",
+    "title": "Parcelas e recebimentos",
+    "lead": "Acompanhe os valores contratados e o saldo de cada cliente.",
+    "items": [
+      {
+        "title": "Cadastro e parcelamento",
+        "body": "Distribui o valor total em parcelas com vencimentos conferidos antes de salvar.",
+        "useCase": "Cadastrar seis parcelas mensais de um contrato de honorários."
+      },
+      {
+        "title": "Totais e filtros",
+        "body": "Mostra contratado, recebido, saldo e atraso conforme os filtros e o acesso.",
+        "useCase": "Consultar as parcelas em aberto com vencimento no mês."
+      },
+      {
+        "title": "Recebimentos parciais ou totais",
+        "body": "Registra valor, data e meio de pagamento, também por pedido completo ao assistente.",
+        "useCase": "Dar baixa no pagamento parcial recebido por PIX e consultar o saldo restante."
+      },
+      {
+        "title": "Correções e cancelamento",
+        "body": "Corrige recebimentos com motivo e permite cancelar honorários sem recebimentos válidos.",
+        "useCase": "Corrigir uma baixa lançada na parcela errada sem apagar seu histórico."
+      }
+    ],
+    "note": "Quem cadastrou controla as alterações. Participantes autorizados do caso podem consultar os valores."
+  },
+  {
+    "section": "Cobranças",
+    "title": "Instruções e acompanhamento",
+    "lead": "Prepare a cobrança e acompanhe o pagamento pelo fluxo escolhido.",
+    "items": [
+      {
+        "title": "Cobrança manual",
+        "body": "Reúne chave PIX, boleto já emitido, PDF e mensagem para envio pelo seu canal habitual.",
+        "useCase": "Preparar a mensagem de uma parcela e registrar quando ela foi enviada ao cliente."
+      },
+      {
+        "title": "Cobrança pelo Asaas",
+        "body": "Com a conta conectada, emite link para PIX, boleto ou cartão.",
+        "useCase": "Gerar o link de pagamento de uma parcela para o cliente."
+      },
+      {
+        "title": "Baixa automática Asaas",
+        "body": "Registra o recebimento confirmado pelo serviço quando a integração está ativa.",
+        "useCase": "Consultar a parcela quitada depois da confirmação de pagamento no Asaas."
+      },
+      {
+        "title": "Lembretes ao responsável",
+        "body": "Avisa antes do vencimento, no vencimento e durante o atraso conforme a configuração.",
+        "useCase": "Lembrar o advogado de acompanhar uma parcela que continua em aberto."
+      }
+    ],
+    "note": "O valor entra na conta Asaas do escritório. Estornos parciais exigem conferência. O assistente não emite cobranças Asaas."
+  },
+  {
+    "section": "Portal do cliente",
+    "title": "Acesso e troca de arquivos",
+    "lead": "O cliente recebe apenas os arquivos e cobranças que você publicar.",
+    "items": [
+      {
+        "title": "Convite e conta própria",
+        "body": "Cria acesso por convite destinado ao e-mail do cliente, com senha própria.",
+        "useCase": "Convidar o cliente para consultar documentos sem dar acesso à equipe do escritório."
+      },
+      {
+        "title": "Publicação de documentos",
+        "body": "Entrega uma cópia do PDF escolhido, preservada mesmo se a minuta for editada depois.",
+        "useCase": "Publicar a versão revisada de um contrato para o cliente baixar."
+      },
+      {
+        "title": "Publicação de cobranças",
+        "body": "Exibe as cobranças escolhidas, com instruções, saldo e arquivos disponíveis.",
+        "useCase": "Disponibilizar a cobrança da parcela junto dos documentos do cliente."
+      },
+      {
+        "title": "Arquivos do cliente",
+        "body": "Recebe PDF, DOCX, PNG, JPG e comprovantes para conferência.",
+        "useCase": "Pedir que o cliente envie o comprovante ou o documento que falta no caso."
+      }
+    ],
+    "note": "O advogado compartilha o convite pelo canal habitual. Enviar comprovante não quita a parcela automaticamente."
+  },
+  {
+    "section": "Portal do cliente",
+    "title": "Assinatura e controle das entregas",
+    "lead": "Confira os arquivos recebidos e administre o acesso ao portal.",
+    "items": [
+      {
+        "title": "Assinatura pelo gov.br",
+        "body": "Orienta o download, a assinatura externa e a devolução do PDF.",
+        "useCase": "Enviar o contrato para o cliente assinar no gov.br e devolver para conferência."
+      },
+      {
+        "title": "Conferência do comprovante",
+        "body": "Permite consultar o arquivo enviado antes de registrar o recebimento em Honorários.",
+        "useCase": "Conferir o comprovante e dar baixa na parcela correspondente."
+      },
+      {
+        "title": "Retirada e revogação",
+        "body": "Retira arquivos ou cobranças publicados e revoga o acesso do cliente.",
+        "useCase": "Remover uma publicação equivocada ou encerrar o acesso ao portal."
+      },
+      {
+        "title": "Operações pelo assistente",
+        "body": "Consulta o portal e prepara convites, publicações e retiradas com confirmação.",
+        "useCase": "Pedir a publicação da minuta salva e conferir o cliente e o arquivo antes de confirmar."
+      }
+    ],
+    "note": "A assinatura gov.br é manual. O advogado confere o PDF devolvido."
+  },
+  {
+    "section": "Mensagens",
+    "title": "Conversas e documentos compartilhados",
+    "lead": "Troque mensagens e entregue uma versão específica de documento.",
+    "items": [
+      {
+        "title": "Conversas internas",
+        "body": "Permite enviar e receber mensagens entre pessoas no Lume.",
+        "useCase": "Discutir com um associado uma pendência do trabalho."
+      },
+      {
+        "title": "Envio por e-mail externo",
+        "body": "Envia mensagens a endereços externos com o serviço habilitado e mostra o estado do envio.",
+        "useCase": "Enviar uma mensagem para uma pessoa que não usa o Lume."
+      },
+      {
+        "title": "Compartilhamento de versão",
+        "body": "Concede leitura e download da versão escolhida de um documento do Cofre.",
+        "useCase": "Compartilhar a versão revisada de um parecer sem liberar os demais arquivos do caso."
+      },
+      {
+        "title": "Revogação do compartilhamento",
+        "body": "Retira o acesso futuro ao documento compartilhado.",
+        "useCase": "Encerrar o acesso a uma versão que não deve mais ficar disponível ao destinatário."
+      }
+    ],
+    "note": "Respostas aos e-mails externos enviados por Mensagens não são importadas. O assistente confirma envios e compartilhamentos."
+  },
+  {
+    "section": "Gmail",
+    "title": "Consulta e preparação de e-mails",
+    "lead": "Use a conexão pessoal Google para trabalhar com sua caixa.",
+    "items": [
+      {
+        "title": "Leitura de conversas",
+        "body": "Consulta mensagens e conversas da conta autorizada.",
+        "useCase": "Rever o histórico do cliente antes de preparar uma resposta."
+      },
+      {
+        "title": "Rascunhos e envio",
+        "body": "Cria ou atualiza rascunhos e prepara envios com destinatários e anexos conferidos.",
+        "useCase": "Preparar um e-mail solicitando documentos e revisar o texto antes do envio."
+      },
+      {
+        "title": "Resumos e sugestões",
+        "body": "Resume períodos, destaca prioridades e sugere respostas quando a IA está habilitada.",
+        "useCase": "Revisar as conversas recentes e preparar respostas para as pendências."
+      },
+      {
+        "title": "Anexos no Cofre",
+        "body": "Importa anexos autorizados para uso no escritório.",
+        "useCase": "Guardar no caso o contrato que o cliente enviou por e-mail."
+      }
+    ],
+    "note": "Exige conexão Gmail e as permissões correspondentes."
+  },
+  {
+    "section": "Google",
+    "title": "Agenda, Drive e Docs",
+    "lead": "Escolha os calendários e arquivos que o Lume pode usar.",
+    "items": [
+      {
+        "title": "Google Calendar",
+        "body": "Sincroniza calendários pessoais e permite consultar, criar, alterar ou responder a eventos.",
+        "useCase": "Criar um compromisso no calendário pessoal para uma reunião com o cliente."
+      },
+      {
+        "title": "Importação do Drive",
+        "body": "Copia arquivos escolhidos para a Biblioteca, o caso ou a pasta, preservando o original.",
+        "useCase": "Trazer para o Cofre os contratos selecionados em uma pasta do Drive."
+      },
+      {
+        "title": "Google Docs",
+        "body": "Lê e edita documentos autorizados nas funções disponíveis.",
+        "useCase": "Revisar o texto de um documento Google que você autorizou o assistente a usar."
+      },
+      {
+        "title": "Gestão da conexão",
+        "body": "Permite conectar, desconectar e administrar as permissões pela tela Integrações.",
+        "useCase": "Conectar a própria conta Google antes de consultar seus e-mails e calendários."
+      }
+    ],
+    "note": "A conexão não libera acesso irrestrito a todos os arquivos. Os convites de agenda podem notificar participantes."
+  },
+  {
+    "section": "Notificações",
+    "title": "Avisos e preferências",
+    "lead": "Acompanhe atividades e escolha como receber os avisos.",
+    "items": [
+      {
+        "title": "Caixa de notificações",
+        "body": "Reúne atribuições, mudanças de atividades, lembretes e resultados disponíveis.",
+        "useCase": "Consultar o aviso de que o processamento de um documento terminou."
+      },
+      {
+        "title": "Leitura e organização",
+        "body": "Marca notificações como lidas, arquiva e permite limpar a caixa com confirmação.",
+        "useCase": "Arquivar avisos já tratados e manter os que ainda precisam de atenção."
+      },
+      {
+        "title": "Categorias e silêncio",
+        "body": "Define categorias, fuso e horário de silêncio.",
+        "useCase": "Reduzir avisos fora do horário de trabalho sem apagar o histórico."
+      },
+      {
+        "title": "Avisos no dispositivo",
+        "body": "Envia notificações ao dispositivo quando o navegador e o serviço permitem.",
+        "useCase": "Receber um lembrete autorizado mesmo sem manter a tela do Lume aberta."
+      }
+    ],
+    "note": "Lembretes dependem de configuração e processamento. Seguir um caso respeita o acesso que você já possui."
+  },
+  {
+    "section": "Conta e dados",
+    "title": "Acesso e controle dos seus dados",
+    "lead": "Administre a conta e os dados do escritório pelos fluxos disponíveis.",
+    "items": [
+      {
+        "title": "Recuperação de senha",
+        "body": "Envia um link de recuperação quando o e-mail da plataforma está configurado.",
+        "useCase": "Recuperar o acesso depois de esquecer a senha."
+      },
+      {
+        "title": "Encerramento das sessões",
+        "body": "Ao sair da conta, encerra as sessões do usuário.",
+        "useCase": "Encerrar os acessos ativos depois de usar o Lume em outro computador."
+      },
+      {
+        "title": "Exportação de dados",
+        "body": "Permite solicitar a exportação dos próprios dados.",
+        "useCase": "Obter uma cópia dos dados do escritório para conferência ou guarda."
+      },
+      {
+        "title": "Exclusão da conta",
+        "body": "Registra o pedido de exclusão e permite cancelá-lo dentro do prazo previsto.",
+        "useCase": "Solicitar o encerramento da conta ou desistir antes de concluir a exclusão."
+      }
+    ],
+    "note": ""
+  },
+  {
+    "section": "Uso e orientação",
+    "title": "Computador, celular e ajuda",
+    "lead": "Aprenda os recursos e use o Lume nos dispositivos compatíveis.",
+    "items": [
+      {
+        "title": "Interface e aplicativo web",
+        "body": "Adapta a navegação à tela e permite instalar o aplicativo web em navegadores compatíveis.",
+        "useCase": "Consultar um documento pelo celular durante uma reunião."
+      },
+      {
+        "title": "Tour e vídeos",
+        "body": "Apresenta o tour inicial e a biblioteca de vídeos por módulo.",
+        "useCase": "Aprender a organizar um caso antes de enviar os documentos."
+      },
+      {
+        "title": "Ajuda no assistente",
+        "body": "Responde dúvidas sobre as funções da plataforma.",
+        "useCase": "Perguntar como publicar um PDF no portal do cliente."
+      },
+      {
+        "title": "Feedback acompanhado",
+        "body": "Recebe relatos e sugestões com situação visível.",
+        "useCase": "Relatar uma dificuldade no editor e acompanhar o retorno no produto."
+      }
+    ],
+    "note": "A interface usa português brasileiro. Chat, consultas atualizadas e envios exigem internet."
+  },
+  {
+    "section": "Preferências e plano",
+    "title": "Configurações pessoais e uso",
+    "lead": "Consulte as opções da conta e as condições do seu plano.",
+    "items": [
+      {
+        "title": "Perfil e temas",
+        "body": "Reúne preferências pessoais e temas claro, escuro ou conforme o sistema.",
+        "useCase": "Ajustar a aparência do Lume ao ambiente em que você está trabalhando."
+      },
+      {
+        "title": "Plano e créditos",
+        "body": "Mostra o plano, os créditos e as opções de contratação habilitadas.",
+        "useCase": "Conferir os créditos disponíveis antes de iniciar novas tarefas de IA."
+      },
+      {
+        "title": "Contratação e pagamentos",
+        "body": "Dá acesso aos fluxos disponíveis de contratação e pagamento da plataforma.",
+        "useCase": "Adquirir créditos ou contratar a opção disponível para o escritório."
+      }
+    ],
+    "note": "Os pagamentos do plano são separados dos honorários dos clientes. Confirme preços e condições na contratação."
+  }
+]

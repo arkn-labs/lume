@@ -1,5 +1,6 @@
 'use client';
 
+import { SIGN_IN_PATH } from "@/lib/access-paths";
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useSaveDocumentsBeforeExit } from '@/components/document/document-drafts-provider';
@@ -16,7 +17,7 @@ export function useSessionWatch() {
     authClient.getSession().then(({ data, error }) => {
       if (mounted && !error && !data) {
         window.dispatchEvent(new Event('lume:session-ended'));
-        router.replace('/sign-in');
+        router.replace(SIGN_IN_PATH);
         router.refresh();
       }
     }).catch(() => { /* A transient network error does not end a valid session. */ });
@@ -102,7 +103,7 @@ export function useLogout() {
       const result = await authClient.signOut();
       if (result.error) throw new Error('logout');
       window.dispatchEvent(new Event('lume:session-ended'));
-      router.replace('/sign-in');
+      router.replace(SIGN_IN_PATH);
       router.refresh();
     } catch {
       setError('Não foi possível sair. Tente novamente.');

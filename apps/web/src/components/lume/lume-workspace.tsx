@@ -1,5 +1,6 @@
 'use client';
 
+import { SIGN_IN_PATH } from "@/lib/access-paths";
 import { documentKey } from '@/lib/document-ref';
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
@@ -31,7 +32,7 @@ function useNavigationSession(href: string) {
   useEffect(() => {
     let live = true;
     void authClient.getSession().then(({ data, error }) => {
-      if (live && !error && !data) { window.dispatchEvent(new Event('lume:session-ended')); router.replace('/sign-in'); router.refresh(); }
+      if (live && !error && !data) { window.dispatchEvent(new Event('lume:session-ended')); router.replace(SIGN_IN_PATH); router.refresh(); }
     }).catch(() => {});
     return () => { live = false; };
   }, [href, router]);
@@ -85,7 +86,7 @@ export function LumeWorkspace({ identity, aiNoticeAccepted, modalities, children
       finishNavigation(false);
       leavesRef.current = []; setLeaves([]); setExpired(true); drafts.clear();
       clearIdentityChatCache(identity.userId + ':' + identity.officeId);
-      router.replace('/sign-in'); router.refresh();
+      router.replace(SIGN_IN_PATH); router.refresh();
     };
     window.addEventListener('lume:session-ended', clear);
     return () => { window.removeEventListener('lume:session-ended', clear); };
@@ -123,7 +124,7 @@ export function LumeWorkspace({ identity, aiNoticeAccepted, modalities, children
       if (!response.ok) throw new CanvasResourceReadError(response.status);
       return ((await response.json()) as { resource: CanvasResource }).resource;
     }, remember).catch(cause => {
-      if (cause instanceof CanvasResourceReadError && cause.status === 401) { window.dispatchEvent(new Event('lume:session-ended')); router.replace('/sign-in'); router.refresh(); }
+      if (cause instanceof CanvasResourceReadError && cause.status === 401) { window.dispatchEvent(new Event('lume:session-ended')); router.replace(SIGN_IN_PATH); router.refresh(); }
       throw cause;
     });
     if (result.status === 'revoked') {

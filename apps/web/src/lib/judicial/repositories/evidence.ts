@@ -1,6 +1,6 @@
 import 'server-only';
 import { randomUUID } from 'node:crypto';
-import { database } from '@/lib/database';
+import { database, type Transaction, type BoundStatement, type RunResult } from '@/lib/database';
 import {
   ConnectorError,
   type ConnectorOperation,
@@ -41,16 +41,25 @@ export type IngestPublicationsInput = {
    * become a storm of "today's updates".
    */
   historical: boolean;
+  silent?: boolean;
 };
+
+async function executeWrites(db: Transaction, writes: BoundStatement[]): Promise<RunResult[]> {
+  if (db === database) return database.batch(writes);
+  const results: RunResult[] = [];
+  for (const write of writes) results.push(await db.prepare(write.sql).run(...write.params));
+  return results;
+}
 
 async function resolveLinkForPublication(
   officeId: string,
   installationId: string,
   cnjNumber: string | null,
   fallbackLinkId: string | null,
+  db: Transaction,
 ): Promise<string | null> {
   if (cnjNumber) {
-    const row = await database.prepare(`
+    const row = await db.prepare(`
       SELECT id FROM judicial_case_link
       WHERE office_id = ? AND installation_id = ? AND cnj_number = ?
         AND status = 'active' AND confirmation = 'confirmed'
@@ -73,14 +82,14 @@ export async function persistSnapshot(input: {
   visibility?: 'public' | 'restricted';
   usageConditions?: Record<string, unknown>;
   collectedAt?: string;
-}): Promise<string> {
+}, db: Transaction = database): Promise<string> {
   const hash = payloadHash(input.body);
-  const existing = await database.prepare(
+  const existing = await db.prepare(
     'SELECT id FROM judicial_snapshot WHERE office_id = ? AND installation_id = ? AND sha256 = ? LIMIT 1',
   ).get(input.officeId, input.installationId, hash) as { id: string } | undefined;
   if (existing) {
     if (input.jobId) {
-      await database.prepare('UPDATE judicial_snapshot SET job_id = COALESCE(job_id, ?) WHERE id = ?')
+      await db.prepare('UPDATE judicial_snapshot SET job_id = COALESCE(job_id, ?) WHERE id = ?')
         .run(input.jobId, existing.id);
     }
     return existing.id;
@@ -92,7 +101,7 @@ export async function persistSnapshot(input: {
   }
 
   const id = randomUUID();
-  await database.prepare(`
+  await db.prepare(`
     INSERT INTO judicial_snapshot (
       id, office_id, installation_id, job_id, operation, request_summary,
       payload, storage_key, content_type, byte_size, sha256, parser_version,
@@ -111,7 +120,7 @@ export async function persistSnapshot(input: {
   return id;
 }
 
-async function insertSnapshots(input: IngestPublicationsInput): Promise<string[]> {
+async function insertSnapshots(input: IngestPublicationsInput, db: Transaction): Promise<string[]> {
   const ids: string[] = [];
   for (const raw of input.result.rawPayloads) {
     const id = await persistSnapshot({
@@ -130,15 +139,15 @@ async function insertSnapshots(input: IngestPublicationsInput): Promise<string[]
       collectedAt: input.result.source.collectedAt,
       visibility: input.installation.authKind === 'none' ? 'public' : 'restricted',
       usageConditions: input.installation.permissions,
-    });
+    }, db);
     ids.push(id);
   }
   return ids;
 }
 
-async function upsertSourceRecord(input: IngestPublicationsInput, publication: NormalizedPublication, sourceId: string, linkId: string | null): Promise<string> {
+async function upsertSourceRecord(input: IngestPublicationsInput, publication: NormalizedPublication, sourceId: string, linkId: string | null, db: Transaction): Promise<string> {
   const id = randomUUID();
-  await database.prepare(`
+  await db.prepare(`
     INSERT INTO judicial_source_record (
       id, office_id, installation_id, link_id, source_record_id, record_kind,
       cnj_number, native_number, source_updated_at
@@ -149,32 +158,21 @@ async function upsertSourceRecord(input: IngestPublicationsInput, publication: N
       source_updated_at = COALESCE(excluded.source_updated_at, judicial_source_record.source_updated_at)
   `).run(id, input.officeId, input.installation.id, linkId, sourceId, publication.cnjNumber, publication.sourceUpdatedAt);
 
-  const row = await database.prepare(
+  const row = await db.prepare(
     'SELECT id FROM judicial_source_record WHERE office_id = ? AND installation_id = ? AND source_record_id = ?',
   ).get(input.officeId, input.installation.id, sourceId) as { id: string };
   return row.id;
 }
 
 /**
- * Commits one collection run.
- *
- * There is no enclosing transaction, because the run reads between its writes — resolving a link,
- * looking up the entry a correction supersedes — and D1 has no interactive transaction to hold
- * across that. What replaces it is ordering plus idempotency:
- *
- * - Snapshots are written first, so a publication can never exist without the evidence it came
- *   from. A crash after them leaves snapshots with no publication, which is spare evidence, not a
- *   publication nobody can trace.
- * - Each publication is written before its alert, so an alert can never point at a row that was
- *   never written. A crash between them loses an inbox entry, not a record.
- * - Every write is idempotent — publications on their fingerprint, alerts on their dedupe key —
- *   so the next pass over the same window finishes what an interrupted one started. The refresh
- *   window deliberately overlaps for exactly this reason.
+ * Stores originals before publications and deduplicates alerts independently of publications.
+ * Passing a transaction also commits the collection with its caller's authorization and cursor.
+ * Legacy callers retain ordered, idempotent writes that an overlapping sweep can finish.
  */
-export async function ingestPublications(input: IngestPublicationsInput): Promise<IngestOutcome> {
+export async function ingestPublications(input: IngestPublicationsInput, db: Transaction = database): Promise<IngestOutcome> {
   const outcome: IngestOutcome = { snapshotIds: [], inserted: 0, duplicates: 0, revisions: 0, alerts: 0 };
 
-  outcome.snapshotIds = await insertSnapshots(input);
+  outcome.snapshotIds = await insertSnapshots(input, db);
 
   if (!outcome.snapshotIds.length && input.result.items.length) {
     throw new Error('Publicação sem snapshot de origem; a coleta não pode ser publicada.');
@@ -190,14 +188,14 @@ export async function ingestPublications(input: IngestPublicationsInput): Promis
       throw new Error('Publicação sem snapshot de origem; a coleta não pode ser publicada.');
     }
 
-    const resolvedLinkId = await resolveLinkForPublication(input.officeId, input.installation.id, publication.cnjNumber, input.linkId);
+    const resolvedLinkId = await resolveLinkForPublication(input.officeId, input.installation.id, publication.cnjNumber, input.linkId, db);
 
     const fingerprint = publicationFingerprint(publication);
     const sourceId = publication.sourcePublicationId ?? fingerprint.value;
-    const recordId = await upsertSourceRecord(input, publication, sourceId, resolvedLinkId);
+    const recordId = await upsertSourceRecord(input, publication, sourceId, resolvedLinkId, db);
 
     // The earlier version of a corrected entry, matched on the proceeding and the edition.
-    const supersedes = publication.revisionKind === 'original' ? null : (await database.prepare(
+    const supersedes = publication.revisionKind === 'original' ? null : (await db.prepare(
       `SELECT id FROM judicial_publication
        WHERE office_id = ? AND installation_id = ? AND COALESCE(cnj_number,'') = ?
          AND COALESCE(edition,'') = ? AND revision_kind = 'original'
@@ -211,10 +209,10 @@ export async function ingestPublications(input: IngestPublicationsInput): Promis
       : input.historical ? 'historical_publication' : 'new_publication';
     let audience = followersByLink.get(resolvedLinkId);
     if (!audience) {
-      const caseId = resolvedLinkId ? (await database.prepare(
+      const caseId = resolvedLinkId ? (await db.prepare(
         'SELECT case_id FROM judicial_case_link WHERE id=? AND office_id=?',
       ).get(resolvedLinkId, input.officeId) as { case_id: string } | undefined)?.case_id ?? null : null;
-      const followers = caseId ? await database.prepare(`SELECT f.user_id FROM notification_follow f
+      const followers = caseId && !input.silent ? await db.prepare(`SELECT f.user_id FROM notification_follow f
         JOIN office_member m ON m.office_id=f.office_id AND m.user_id=f.user_id
         WHERE f.office_id=? AND f.case_id=? AND f.ended_at IS NULL`)
         .all<{ user_id: string }>(input.officeId, caseId) : [];
@@ -224,7 +222,7 @@ export async function ingestPublications(input: IngestPublicationsInput): Promis
     const { caseId, followers } = audience;
     const summary = summarize(input.installation, publication);
     const fingerprintKey = alertDedupeKey(eventKind, 'publication', fingerprint.value);
-    const results = await database.batch([database.prepare(`
+    const results = await executeWrites(db, [db.prepare(`
       INSERT INTO judicial_publication (
         id, office_id, installation_id, record_id, link_id, snapshot_id, source_publication_id,
         cnj_number, edition, page, official_hash, body,
@@ -238,13 +236,15 @@ export async function ingestPublications(input: IngestPublicationsInput): Promis
       publication.officialHash, publication.body,
       publication.madeAvailableOn, publication.publishedOn, publication.sourceUpdatedAt,
       supersedes ? 2 : 1, supersedes, publication.revisionKind, fingerprint.value,
-    ), database.prepare(`INSERT INTO judicial_alert(
+    ), db.prepare(`UPDATE judicial_publication SET link_id=? WHERE office_id=? AND installation_id=? AND fingerprint=?
+      AND link_id IS NULL AND ?::text IS NOT NULL`).bind(resolvedLinkId,input.officeId,input.installation.id,fingerprint.value,resolvedLinkId),
+    db.prepare(`INSERT INTO judicial_alert(
       id,office_id,link_id,event_kind,subject_kind,subject_id,summary,dedupe_key
-    ) SELECT ?,?,?,?,'publication',?,?,? WHERE EXISTS(
-      SELECT 1 FROM judicial_publication WHERE id=? AND office_id=?
-    ) ON CONFLICT(office_id,dedupe_key) DO NOTHING`).bind(
-      alertId, input.officeId, resolvedLinkId, eventKind, id, summary, fingerprintKey, id, input.officeId,
-    ), database.prepare(`INSERT INTO notification_event(
+    ) SELECT ?,?,?,?,'publication',p.id,?,? FROM judicial_publication p
+      WHERE p.office_id=? AND p.installation_id=? AND p.fingerprint=? AND ?=0
+      ON CONFLICT(office_id,dedupe_key) DO NOTHING`).bind(
+      alertId,input.officeId,resolvedLinkId,eventKind,summary,fingerprintKey,input.officeId,input.installation.id,fingerprint.value,input.silent?1:0,
+    ), db.prepare(`INSERT INTO notification_event(
       id,office_id,event_type,payload_version,source_kind,source_id,source_version,actor_user_id,
       intended_recipients_json,data_json,dedupe_key,historical,push_eligible,created_at,expires_at
     ) SELECT ?,?,?,1,'judicial_alert',?,1,NULL,?,?,?,?,?,?,? WHERE json_array_length(?)>0
@@ -258,10 +258,10 @@ export async function ingestPublications(input: IngestPublicationsInput): Promis
       JSON.stringify(followers.map((item) => item.user_id)), alertId, input.officeId,
     )]);
 
+    if (results[2].changes) outcome.alerts += 1;
     if (!results[0].changes) { outcome.duplicates += 1; continue; }
     outcome.inserted += 1;
     if (publication.revisionKind !== 'original') outcome.revisions += 1;
-    if (results[1].changes) outcome.alerts += 1;
   }
   return outcome;
 }
@@ -336,10 +336,11 @@ function toSummary(row: PublicationRow, excerptLength: number): PublicationSumma
 
 export async function listPublications(
   officeId: string,
-  filter: { caseId?: string; linkId?: string; installationId?: string; limit?: number } = {},
+  filter: { caseId?: string; linkId?: string; installationId?: string; limit?: number; aiOnly?: boolean } = {},
 ): Promise<PublicationSummary[]> {
   const clauses = ['p.office_id = ?'];
   const params: (string | number | null)[] = [officeId];
+  if (filter.aiOnly) clauses.push("i.permission_ai = 'permitido'");
   if (filter.caseId) { clauses.push('l.case_id = ?'); params.push(filter.caseId); }
   if (filter.linkId) { clauses.push('p.link_id = ?'); params.push(filter.linkId); }
   if (filter.installationId) { clauses.push('p.installation_id = ?'); params.push(filter.installationId); }

@@ -32,10 +32,11 @@ try {
       await visible(page.getByLabel('Link do convite'), 60_000);
     }
     const peerPage = await peerContext.newPage();
-    await peerPage.goto(`${baseURL}/sign-in`);
-    await peerPage.getByLabel('E-mail', { exact: true }).fill(peer.email);
-    await peerPage.getByLabel('Senha', { exact: true }).fill(peer.password);
-    await peerPage.getByRole('button', { name: 'Entrar', exact: true }).click();
+    await peerPage.goto(`${baseURL}/?acesso=entrar`);
+    await peerPage.locator('#email').fill(peer.email);
+    await peerPage.locator('#access-form').getByRole('button', { name: 'Continuar', exact: true }).click();
+    await peerPage.locator('#password').fill(peer.password);
+    await peerPage.locator('#access-form').getByRole('button', { name: 'Entrar', exact: true }).click();
     await peerPage.waitForURL('**/app/**', { timeout: 60_000 });
     await peerPage.getByRole('button', { name: 'Agora não', exact: true }).click();
     await peerPage.goto(`${baseURL}/app/agenda?view=invites`);

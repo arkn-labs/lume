@@ -10,7 +10,7 @@ const meta = (html: string, pattern: RegExp) => pattern.exec(html)?.[1];
 test('o site público entrega SEO no HTML do servidor e mantém as áreas privadas fora do índice', async ({ app }) => {
   const get = (path: string, userAgent = 'Mozilla/5.0') => fetch(new URL(path, app.baseUrl), { headers: { 'user-agent': userAgent }, redirect: 'manual' });
   for (const userAgent of ['Mozilla/5.0', 'Googlebot']) {
-    for (const path of [...publicPaths, '/sign-in', '/sign-up']) {
+    for (const path of [...publicPaths, '/recover-password']) {
       const response = await get(path, userAgent);
       expect(response.status, path).toBe(200);
       const html = await response.text();
@@ -24,7 +24,16 @@ test('o site público entrega SEO no HTML do servidor e mantém as áreas privad
         expect(robots, path).toContain('noindex');
       }
     }
+    // The access lives on the home page; the old addresses only redirect to it.
+    for (const [path, mode] of [['/sign-in', 'entrar'], ['/sign-up', 'criar']]) {
+      const response = await get(path, userAgent);
+      expect([302, 303, 307, 308], path).toContain(response.status);
+      expect(response.headers.get('location'), path).toMatch(new RegExp(`/\\?acesso=${mode}$`));
+    }
   }
+  // With the access card in a mode, the home page still names itself as the canonical page.
+  const signIn = await (await get('/?acesso=entrar')).text();
+  expect(meta(signIn, /<link rel="canonical" href="([^"]+)"/)).toBe(`${site}/`);
   const home = await (await get('/')).text();
   const structured = JSON.parse(meta(home, /<script type="application\/ld\+json">([\s\S]*?)<\/script>/) ?? 'null');
   expect(structured).toMatchObject({ '@type': 'WebSite', name: 'Lume', url: `${site}/` });
@@ -38,40 +47,45 @@ test('o site público entrega SEO no HTML do servidor e mantém as áreas privad
   expect([...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(match => match[1]).sort()).toEqual(publicPaths.map(path => `${site}${path}`).sort());
   const privateArea = await get('/app');
   expect([302, 303, 307, 308]).toContain(privateArea.status);
-  expect(privateArea.headers.get('location')).toContain('/sign-in');
+  expect(privateArea.headers.get('location')).toMatch(/\/\?acesso=entrar$/);
   expect((await get('/pagina-inexistente-seo')).status).toBe(404);
 });
 
 for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
-  test(`a página inicial funciona pelo teclado e nos dois temas em ${viewport.width}px`, async ({ app, screen, browser }) => {
+  test(`a página inicial funciona pelo teclado e fica no céu noturno em ${viewport.width}px`, async ({ app, screen, browser }) => {
     await browser.setViewport(viewport);
     await app.open('/');
-    await expect(screen.getByRole('heading', { level: 1 })).toHaveText('Peça ao Lume. Ele lê o caso e prepara a minuta.');
+    await expect(screen.getByRole('heading', { level: 1 })).toHaveText('Lume: o software jurídico que lê o caso e prepara a minuta. Você pede, acompanha e decide.');
     await browser.keyboard.press('Tab');
     await expect(screen.getByRole('link', 'Ir para o conteúdo')).toBeFocused();
     await browser.keyboard.press('Enter');
     expect(new URL(await browser.url()).hash).toBe('#conteudo');
-    for (const label of ['Usar tema escuro', 'Usar tema claro']) {
-      await screen.getByRole('button', label).tap();
-      for (const id of ['hero-title', 'como-funciona-title', 'modulos-title', 'entregas-title', 'comecar-title']) {
-        const section = browser.locator(`#${id}`);
-        await section.scrollIntoView();
-        await expect(section).toBeVisible();
-        expect(await browser.evaluate(overflowsHorizontally), `${label} #${id}`).toBe(false);
-      }
-    }
+
+    // The landing keeps its night whatever theme the office saved.
+    const ground = () => {
+      const page = document.querySelector('.landing-night');
+      return page ? getComputedStyle(page).backgroundColor : null;
+    };
+    expect(await browser.evaluate(ground)).toBe('rgb(11, 14, 22)');
+    await browser.evaluate(() => { localStorage.setItem('k5-theme', 'dark'); return true; });
     await app.open('/');
-    // The header keeps it from md; the footer always has it.
-    const portal = screen.getByRole(viewport.width < 768 ? 'contentinfo' : 'banner').getByRole('link', 'Portal do cliente');
-    await expect(portal).toBeVisible();
+    expect(await browser.evaluate(ground)).toBe('rgb(11, 14, 22)');
+    for (const id of ['hero-title', 'dia-a-dia-title', 'modulos-title', 'perguntas-title', 'cadastro-title']) {
+      const section = browser.locator(`#${id}`);
+      await section.scrollIntoView();
+      await expect(section).toBeVisible();
+      expect(await browser.evaluate(overflowsHorizontally), `#${id}`).toBe(false);
+    }
+    await browser.evaluate(() => { localStorage.removeItem('k5-theme'); return true; });
+
+    // The footer carries the client portal.
+    await app.open('/');
+    const portal = screen.getByRole('contentinfo').getByRole('link', 'Portal do cliente');
+    await portal.scrollIntoView();
     await expect(portal).toHaveAttribute('href', '/client');
-    expect(await browser.evaluate(overflowsHorizontally)).toBe(false);
     await app.screenshot('acesso-portal-' + viewport.width);
     await portal.tap();
     await expect(browser).toHaveURL('/client/sign-in');
     await expect(screen.getByRole('heading', 'Entre no portal')).toBeVisible();
-    await app.open('/');
-    await screen.getByRole('link', 'Entrar').first().tap();
-    await expect(screen.getByRole('button', 'Entrar')).toBeVisible();
   });
 }

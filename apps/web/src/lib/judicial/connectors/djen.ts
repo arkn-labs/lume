@@ -20,14 +20,11 @@ import type { Transport } from './transport';
  * file. A publication collected here is evidence that something was published, never the full set
  * of movements, and never a substitute for an official intimation.
  *
- * The request and response shapes below are the documented ones this connector was written
- * against; they have not been confirmed against a production response (section 15 of the plan).
- * That is exactly why `parserVersion` is pinned and why every raw payload is persisted: when the
- * real contract turns out to differ, `normalize` is corrected and the stored snapshots are
- * re-read, instead of the courts being queried again.
+ * Public query parameters were checked against the official Swagger on 2026-10-17. Parser
+ * versions and raw snapshots let a changed response be corrected without querying it again.
  */
 
-export const DJEN_PARSER_VERSION = 'djen-2026-09-a';
+export const DJEN_PARSER_VERSION = 'djen-2026-10-oab';
 
 const COMMUNICATION_PATH = 'api/v1/comunicacao';
 const MAX_PAGE_SIZE = 100;
@@ -184,7 +181,7 @@ export function createDjenConnector(transport: Transport): JudicialConnector {
             // Reading a gazette that is already public does not perfect service of process; the
             // communication content inside Domicílio does, which is why that stays out of F1.
             effect: 'neutral_query',
-            filters: ['windowFrom', 'windowTo', 'cnjNumbers'],
+            filters: ['windowFrom', 'windowTo', 'cnjNumbers', 'oab'],
             maxPageSize: MAX_PAGE_SIZE,
           },
           {
@@ -238,6 +235,9 @@ export function createDjenConnector(transport: Transport): JudicialConnector {
     },
 
     async listChanges(installation, request: ListChangesRequest): Promise<ConnectorResult<NormalizedPublication>> {
+      if (request.oab && request.cnjNumbers !== undefined) {
+        throw new ConnectorError('unsupported', 'Consulte uma OAB ou números de processo, separadamente.');
+      }
       const span = windowDays(request.windowFrom, request.windowTo);
       if (Number.isNaN(span) || span <= 0) {
         throw new ConnectorError('unsupported', 'Janela de consulta inválida.');
@@ -269,12 +269,16 @@ export function createDjenConnector(transport: Transport): JudicialConnector {
 
       for (const numeroProcesso of numbers) {
         let page = startPage;
+        let reportedForTarget = false;
         for (let walked = 0; walked < maxPages; walked += 1) {
+          if (request.oab && page > 100) throw new ConnectorError('unsupported', 'O DJEN limita consultas por OAB a 10.000 resultados. Reduza o período.');
           const response = await transport.request(installation, COMMUNICATION_PATH, {
             query: {
               dataDisponibilizacaoInicio: request.windowFrom,
               dataDisponibilizacaoFim: request.windowTo,
               numeroProcesso,
+              numeroOab: request.oab?.oabNumber,
+              ufOab: request.oab?.uf,
               itensPorPagina: MAX_PAGE_SIZE,
               pagina: page,
             },
@@ -309,12 +313,17 @@ export function createDjenConnector(transport: Transport): JudicialConnector {
           items.push(...parsed.items);
           coverage.rejected += parsed.rejected;
           coverage.pagesFetched += 1;
-          if (parsed.totalReported !== null) {
+          if (parsed.totalReported !== null && !reportedForTarget) {
             coverage.totalReported = (coverage.totalReported ?? 0) + parsed.totalReported;
+            reportedForTarget = true;
           }
 
           // A short page is the end of the list; a full page means there may be more.
           if (parsed.items.length + parsed.rejected < MAX_PAGE_SIZE) break;
+          if (request.oab && page === 100) {
+            coverage.truncated = true;
+            break;
+          }
           page += 1;
           if (walked === maxPages - 1) {
             // Stopping at the page ceiling is reported, never presented as a complete sweep.

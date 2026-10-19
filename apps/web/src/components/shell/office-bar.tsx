@@ -12,7 +12,7 @@ import { opensInCanvas } from './modules';
 import type { LumeActivity, PanelState } from './shell-context';
 
 /** The bar's 32px icon buttons: quiet until hovered. */
-export const stripButton = 'relative grid size-8 shrink-0 place-items-center rounded-sm text-muted-foreground outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring';
+export const stripButton = 'relative grid size-8 shrink-0 place-items-center rounded-full text-muted-foreground outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring';
 
 const markState = { idle: 'idle', working: 'working', attention: 'attention' } as const;
 
@@ -21,19 +21,19 @@ function Tab({ tab, active, onGo, onClose }: { tab: StripTab; active: boolean; o
   // The tab names its module; the place it holds (a case, a document) is in the tooltip.
   const title = tab.place !== tab.title ? `${tab.title}: ${tab.place}` : tab.title;
   return (
-    <div data-tab={tab.id} className={cn('flex h-8 shrink-0 items-center rounded-md transition-colors',
-      active ? 'bg-selected text-foreground' : 'text-muted-foreground hover:bg-accent hover:text-foreground')}>
+    <div data-tab={tab.id} className={cn('flex h-8 shrink-0 items-center rounded-full transition-colors',
+      active ? 'glass text-foreground' : 'text-muted-foreground hover:bg-accent hover:text-foreground')}>
       <a href={tab.href} aria-current={active ? 'page' : undefined} title={title}
         onClick={(event) => { if (!opensInCanvas(event)) return; event.preventDefault(); onGo(tab); }}
-        className={cn('flex h-8 min-w-0 items-center gap-[7px] rounded-md pl-2.5 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset', tab.closable ? 'pr-1' : 'pr-2.5')}>
+        className={cn('flex h-8 min-w-0 items-center gap-[7px] rounded-full pl-3 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset', tab.closable ? 'pr-1' : 'pr-3')}>
         {tab.mark ? <LiveLumeMark state={tab.mark} className="size-3.5 shrink-0" />
           : <Icon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />}
-        <span className="max-w-[180px] truncate text-[13px] font-medium">{tab.title}</span>
+        <span className="max-w-[180px] truncate text-[13.5px]">{tab.title}</span>
         {tab.beta && <BetaLabel />}
       </a>
       {tab.closable && (
         <button type="button" aria-label={`Fechar aba ${tab.title}`} onClick={() => onClose(tab)}
-          className="mr-1 grid size-[22px] shrink-0 place-items-center rounded-sm text-muted-foreground outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring">
+          className="mr-1 grid size-[22px] shrink-0 place-items-center rounded-full text-muted-foreground outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring">
           <X className="size-3" aria-hidden="true" />
         </button>
       )}

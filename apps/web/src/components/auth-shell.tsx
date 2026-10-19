@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
 import { LumeMark } from "@/components/lume-mark";
+import { LoopingVideo } from "@/components/looping-video";
 import { ThemeSwitch } from "@/components/theme-provider";
 import { cn } from "@/lib/utils";
 
@@ -34,38 +34,12 @@ export function AuthShell({ title, subtitle, children, footer }: { title: React.
   );
 }
 
-/**
- * Five seconds of an office at work, looping. Only a wide screen loads it; until then, and under
- * reduced motion, the first frame stands still. Decorative, so it is hidden from assistive tech.
- */
+/** Five seconds of an office at work, looping, in a frame that keeps the video's own 9:16. */
 function AuthVideo({ className }: { className?: string }) {
-  const video = useRef<HTMLVideoElement>(null);
-  const [wide, setWide] = useState(false);
-
-  useEffect(() => {
-    const query = window.matchMedia("(min-width: 1024px)");
-    const update = () => setWide(query.matches);
-    update();
-    query.addEventListener("change", update);
-    return () => query.removeEventListener("change", update);
-  }, []);
-
-  useEffect(() => {
-    const element = video.current;
-    if (!element) return;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const update = () => { if (reduced.matches) element.pause(); else void element.play().catch(() => {}); };
-    update();
-    reduced.addEventListener("change", update);
-    return () => reduced.removeEventListener("change", update);
-  }, [wide]);
-
   return (
     <div aria-hidden="true" className={cn("min-h-0 items-center", className)}>
       {/* The frame keeps the video's own 9:16, so no edge is cropped, and sits centred in the right half. */}
-      <div className="relative aspect-[9/16] w-[min(100%,calc((100dvh-3rem)*9/16))] overflow-hidden rounded-2xl bg-muted bg-[url(/media/acesso.jpg)] bg-cover bg-center">
-        {wide && <video ref={video} src="/media/acesso.mp4" poster="/media/acesso.jpg" muted loop playsInline preload="auto" tabIndex={-1} className="absolute inset-0 size-full object-cover" />}
-      </div>
+      <LoopingVideo src="/media/acesso.mp4" poster="/media/acesso.jpg" className="aspect-[9/16] w-[min(100%,calc((100dvh-3rem)*9/16))] rounded-2xl" />
     </div>
   );
 }

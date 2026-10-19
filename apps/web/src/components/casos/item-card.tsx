@@ -22,7 +22,7 @@ function Preview({ title, preview }: { title: string; preview: ItemPreview }) {
     case "page":
       return (
         <span className="flex w-full flex-col gap-1.5 rounded-t-sm bg-card px-3 pt-3 text-[10.5px] leading-[1.45] text-muted-foreground">
-          <span className="truncate text-[11.5px] font-semibold text-foreground">{title}</span>
+          <span className="truncate text-[11.5px] font-medium text-foreground">{title}</span>
           {preview.lines.map((line, index) => <span key={index} className="truncate">{line}</span>)}
         </span>
       );

@@ -23,7 +23,7 @@ export function VaultLibrary({ initialDocuments, initialTotal, initialDriveOpen 
           <Link href="/app/vault" className="-ml-1.5 inline-flex h-11 items-center self-start rounded-sm px-1.5 text-[13px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring md:h-6">
             Cofre
           </Link>
-          <h1 className="text-[24px] leading-[1.2] font-semibold tracking-[-0.02em] md:text-[26px]">Biblioteca do escritório</h1>
+          <h1 className="text-[28px] leading-[1.2] font-normal tracking-[-0.02em] md:text-[34px]">Biblioteca do escritório</h1>
           <p className="text-[13px] text-muted-foreground">Arquivos fora de um caso: modelos, procurações e materiais que servem a mais de um.</p>
         </div>
       </header>

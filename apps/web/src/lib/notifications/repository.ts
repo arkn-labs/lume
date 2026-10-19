@@ -332,6 +332,14 @@ export async function resolveNotificationDestination(context: WorkspaceContext, 
       LEFT JOIN judicial_case_link l ON l.id=a.link_id AND l.office_id=a.office_id
       WHERE a.id=? AND a.office_id=?`).get<{ case_id: string | null }>(row.source_id, context.officeId);
     if (judicial?.case_id) return `/app/vault/cases/${encodeURIComponent(judicial.case_id)}`;
+    if (await db.prepare(`SELECT 1 FROM judicial_alert a JOIN judicial_oab_match m
+      ON m.publication_id=a.subject_id AND m.office_id=a.office_id
+      WHERE a.id=? AND a.office_id=? AND m.watch_id IS NOT NULL LIMIT 1`).get(row.source_id,context.officeId))
+      return '/app/publications';
+    if (await db.prepare(`SELECT 1 FROM judicial_alert a JOIN judicial_sync_job j
+      ON j.id=a.subject_id AND j.office_id=a.office_id WHERE a.id=? AND a.office_id=?
+      AND a.subject_kind='job' AND j.request::jsonb->>'kind'='oab_watch'`).get(row.source_id,context.officeId))
+      return '/app/publications';
   }
   return '/app/notifications';
 }

@@ -181,7 +181,7 @@ export function TrademarkWorkspace({ initialSearchId }: { initialSearchId: strin
       {view ? (
         <section aria-labelledby={`${id}-results`} className="flex flex-col gap-3">
           <div className="flex flex-wrap items-baseline justify-between gap-3">
-            <h2 id={`${id}-results`} tabIndex={-1} ref={heading} className="text-[15px] font-semibold outline-none">Resultados</h2>
+            <h2 id={`${id}-results`} tabIndex={-1} ref={heading} className="text-[15px] font-medium outline-none">Resultados</h2>
             <p role="status" className="text-[13px] text-muted-foreground">{running ? view.step : `${view.results.length} obtidos${view.totalReported !== null ? ` de ${view.totalReported}` : ''}`}</p>
           </div>
           {view.error && <div role="alert" className="flex flex-wrap items-center gap-3"><p className="text-[13.5px] text-destructive">{view.error}</p>

@@ -1,0 +1,730 @@
+{
+  "evidence_id": "ev_7824fbc095deb37f38b4acdb1debfc565becd95f312bb99b6c26fff09dd655d2",
+  "subject": {
+    "name": "C:\\Users\\douglas.araujo\\Documents\\dgstack\\k5\\docs\\comparativo-jusfy-2026-10-17\\evidencias\\processos.har",
+    "digest": {
+      "sha256": "504cd90a76e0452897340ba4a697f7b40ffd657bce1f3e9ca1a6968102d9b1d4"
+    },
+    "format": "file",
+    "architecture": null,
+    "local_path": "C:\\Users\\douglas.araujo\\Documents\\dgstack\\k5\\docs\\comparativo-jusfy-2026-10-17\\evidencias\\processos.har"
+  },
+  "provider": {
+    "id": "har-schema/lossless-json",
+    "name": "REA HAR capture adapter",
+    "version": "har-schema@2.0.0;jsonc-parser@3.3.1;lossless-json@4.3.1"
+  },
+  "analysis_profile": null,
+  "predicate_type": "rea.analysis",
+  "operation": "inspect_web_network_capture",
+  "parameters": {
+    "capture_path": "C:\\Users\\douglas.araujo\\Documents\\dgstack\\k5\\docs\\comparativo-jusfy-2026-10-17\\evidencias\\processos.har",
+    "format": "har",
+    "record_ordinals": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "sensitive_value_count": 0
+  },
+  "raw_result": null,
+  "normalized_result": {
+    "artifact": {
+      "path": "C:\\Users\\douglas.araujo\\Documents\\dgstack\\k5\\docs\\comparativo-jusfy-2026-10-17\\evidencias\\processos.har",
+      "sha256": "504cd90a76e0452897340ba4a697f7b40ffd657bce1f3e9ca1a6968102d9b1d4",
+      "bytes": 25735
+    },
+    "format": "har",
+    "decoder": {
+      "id": "har-schema/lossless-json",
+      "name": "REA HAR capture adapter",
+      "version": "har-schema@2.0.0;jsonc-parser@3.3.1;lossless-json@4.3.1"
+    },
+    "container": {
+      "reported": {
+        "log": {
+          "version": "1.2",
+          "creator": {
+            "name": "Codex CDP selective redacted capture",
+            "version": "2"
+          },
+          "entries": null
+        }
+      },
+      "numeric_literals": [],
+      "redactions": [],
+      "records_pointer": "/log/entries"
+    },
+    "total_records": 6,
+    "records": [
+      {
+        "ordinal": 0,
+        "location": {
+          "kind": "json-pointer",
+          "pointer": "/log/entries/0"
+        },
+        "reported": {
+          "startedDateTime": "2026-10-17T12:08:14.437Z",
+          "time": 0,
+          "request": {
+            "method": "GET",
+            "url": "https://backend.jusfy.com.br/api/monitoring/info?complete=true",
+            "httpVersion": "HTTP/1.1",
+            "cookies": [],
+            "headers": [],
+            "queryString": [],
+            "headersSize": -1,
+            "bodySize": -1
+          },
+          "response": {
+            "status": 200,
+            "statusText": "",
+            "httpVersion": "HTTP/1.1",
+            "cookies": [],
+            "headers": [],
+            "content": {
+              "size": 509,
+              "mimeType": "application/json",
+              "text": "{\"name\":\"[removido]\",\"oabMonitorings\":[{\"id\":0,\"status\":\"[removido]\",\"hadFallback\":false,\"clientId\":0,\"lawyerName\":null,\"lawyerType\":null,\"oabNumber\":\"[removido]\",\"createdAt\":\"[removido]\",\"deletedAt\":null,\"created_at\":\"[removido]\",\"modified_at\":\"[removido]\",\"deleted_at\":null,\"client_id\":0,\"stepDeadlineCount\":0,\"monitoringCount\":4,\"syncDiscardedAt\":null,\"modifiedAt\":\"[removido]\",\"isOver48hrs\":false,\"isSyncing\":false}],\"hasSetup\":true,\"totalCnjs\":4,\"syncedCnjs\":0,\"isWithinCnj48h\":true,\"hasMonitoring\":true}"
+            },
+            "redirectURL": "",
+            "headersSize": -1,
+            "bodySize": 509
+          },
+          "cache": {},
+          "timings": {
+            "send": 0,
+            "wait": 0,
+            "receive": 0
+          },
+          "_producer": {
+            "source": "CDP via cua",
+            "requestId": "27188.3384",
+            "redaction": "strings replaced except status enum candidates; numeric values replaced except counts/pagination; structure preserved",
+            "headers": "omitted",
+            "requestBody": "omitted",
+            "timings": "not measured"
+          }
+        },
+        "binary_fields": [],
+        "numeric_literals": [
+          {
+            "pointer": "/time",
+            "producer_type": "json-number",
+            "literal": "0"
+          },
+          {
+            "pointer": "/request/headersSize",
+            "producer_type": "json-number",
+            "literal": "-1"
+          },
+          {
+            "pointer": "/request/bodySize",
+            "producer_type": "json-number",
+            "literal": "-1"
+          },
+          {
+            "pointer": "/response/status",
+            "producer_type": "json-number",
+            "literal": "200"
+          },
+          {
+            "pointer": "/response/content/size",
+            "producer_type": "json-number",
+            "literal": "509"
+          },
+          {
+            "pointer": "/response/headersSize",
+            "producer_type": "json-number",
+            "literal": "-1"
+          },
+          {
+            "pointer": "/response/bodySize",
+            "producer_type": "json-number",
+            "literal": "509"
+          },
+          {
+            "pointer": "/timings/send",
+            "producer_type": "json-number",
+            "literal": "0"
+          },
+          {
+            "pointer": "/timings/wait",
+            "producer_type": "json-number",
+            "literal": "0"
+          },
+          {
+            "pointer": "/timings/receive",
+            "producer_type": "json-number",
+            "literal": "0"
+          }
+        ],
+        "redactions": [],
+        "limitations": [
+          "HAR text is producer-decoded Unicode. Original body bytes remain unknown unless content explicitly uses valid base64; declared sizes are preserved independently of retained bytes. mitmproxy 12.2.3 SaveHar may report null optional postData.text; that null is retained and omitted only from the upstream validation copy."
+        ]
+      },
+      {
+        "ordinal": 1,
+        "location": {
+          "kind": "json-pointer",
+          "pointer": "/log/entries/1"
+        },
+        "reported": {
+          "startedDateTime": "2026-10-17T12:08:15.197Z",
+          "time": 0,
+          "request": {
+            "method": "POST",
+            "url": "https://backend.jusfy.com.br/api/monitoring/v4/lawsuit",
+            "httpVersion": "HTTP/1.1",
+            "cookies": [],
+            "headers": [],
+            "queryString": [],
+            "headersSize": -1,
+            "bodySize": -1
+          },
+          "response": {
+            "status": 200,
+            "statusText": "",
+            "httpVersion": "HTTP/1.1",
+            "cookies": [],
+            "headers": [],
+            "content": {
+              "size": 15285,
+              "mimeType": "application/json",
+              "text": "{\"data\":{\"cnjMonitorings\":[{\"oabMonitoringId\":0,\"clientId\":0,\"status\":\"syncing\",\"isPaused\":false,\"pausedAt\":null,\"pausedReason\":null,\"monitoringOrigin\":\"[removido]\",\"createdAt\":\"[removido]\",\"modifiedAt\":\"[removido]\",\"cnj\":\"[removido]\",\"name\":\"[removido]\",\"distributionDate\":null,\"notReadSteps\":null,\"pausedAutomatically\":false,\"isRecentlyDistributed\":false,\"cnjWatcherId\":0,\"unreadPublication\":0,\"court\":null,\"courtAcronym\":null,\"isActive\":null,\"instance\":null,\"isSecret\":false,\"cnjExtractedDetails\":{\"sequencial\":\"[removido]\",\"digitos_verificadores\":\"[removido]\",\"ano\":\"[removido]\",\"orgao_poder_judiciario\":\"[removido]\",\"orgao_poder_judiciario_label\":\"[removido]\",\"tribunal\":\"[removido]\",\"tribunal_label\":\"[removido]\",\"unidade_origem\":\"[removido]\",\"unidade_origem_label\":\"[removido]\"}},{\"oabMonitoringId\":0,\"clientId\":0,\"status\":\"syncing\",\"isPaused\":false,\"pausedAt\":null,\"pausedReason\":null,\"monitoringOrigin\":\"[removido]\",\"createdAt\":\"[removido]\",\"modifiedAt\":\"[removido]\",\"cnj\":\"[removido]\",\"name\":\"[removido]\",\"distributionDate\":null,\"notReadSteps\":null,\"pausedAutomatically\":false,\"isRecentlyDistributed\":false,\"cnjWatcherId\":0,\"unreadPublication\":0,\"court\":null,\"courtAcronym\":null,\"isActive\":null,\"instance\":null,\"isSecret\":false,\"cnjExtractedDetails\":{\"sequencial\":\"[removido]\",\"digitos_verificadores\":\"[removido]\",\"ano\":\"[removido]\",\"orgao_poder_judiciario\":\"[removido]\",\"orgao_poder_judiciario_label\":\"[removido]\",\"tribunal\":\"[removido]\",\"tribunal_label\":\"[removido]\",\"unidade_origem\":\"[removido]\",\"unidade_origem_label\":\"[removido]\"}},{\"oabMonitoringId\":0,\"clientId\":0,\"status\":\"syncing\",\"isPaused\":false,\"pausedAt\":null,\"pausedReason\":null,\"monitoringOrigin\":\"[removido]\",\"createdAt\":\"[removido]\",\"modifiedAt\":\"[removido]\",\"cnj\":\"[removido]\",\"name\":\"[removido]\",\"distributionDate\":null,\"notReadSteps\":null,\"pausedAutomatically\":false,\"isRecentlyDistributed\":false,\"cnjWatcherId\":0,\"unreadPublication\":0,\"court\":null,\"courtAcronym\":null,\"isActive\":null,\"instance\":null,\"isSecret\":false,\"cnjExtractedDetails\":{\"sequencial\":\"[removido]\",\"digitos_verificadores\":\"[removido]\",\"ano\":\"[removido]\",\"orgao_poder_judiciario\":\"[removido]\",\"orgao_poder_judiciario_label\":\"[removido]\",\"tribunal\":\"[removido]\",\"tribunal_label\":\"[removido]\",\"unidade_origem\":\"[removido]\",\"unidade_origem_label\":\"[removido]\"}},{\"oabMonitoringId\":0,\"clientId\":0,\"status\":\"syncing\",\"isPaused\":false,\"pausedAt\":null,\"pausedReason\":null,\"monitoringOrigin\":\"[removido]\",\"createdAt\":\"[removido]\",\"modifiedAt\":\"[removido]\",\"cnj\":\"[removido]\",\"name\":\"[removido]\",\"distributionDate\":null,\"notReadSteps\":null,\"pausedAutomatically\":false,\"isRecentlyDistributed\":false,\"cnjWatcherId\":0,\"unreadPublication\":0,\"court\":null,\"courtAcronym\":null,\"isActive\":null,\"instance\":null,\"isSecret\":false,\"cnjExtractedDetails\":{\"sequencial\":\"[removido]\",\"digitos_verificadores\":\"[removido]\",\"ano\":\"[removido]\",\"orgao_poder_judiciario\":\"[removido]\",\"orgao_poder_judiciario_label\":\"[removido]\",\"tribunal\":\"[removido]\",\"tribunal_label\":\"[removido]\",\"unidade_origem\":\"[removido]\",\"unidade_origem_label\":\"[removido]\"}},{\"oabMonitoringId\":0,\"clientId\":0,\"status\":\"syncing\",\"isPaused\":false,\"pausedAt\":null,\"pausedReason\":null,\"monitoringOrigin\":\"[removido]\",\"createdAt\":\"[removido]\",\"modifiedAt\":\"[removido]\",\"cnj\":\"[removido]\",\"name\":\"[removido]\",\"distributionDate\":null,\"notReadSteps\":null,\"pausedAutomatically\":false,\"isRecentlyDistributed\":false,\"cnjWatcherId\":0,\"unreadPublication\":0,\"court\":null,\"courtAcronym\":null,\"isActive\":null,\"instance\":null,\"isSecret\":false,\"cnjExtractedDetails\":{\"sequencial\":\"[removido]\",\"digitos_verificadores\":\"[removido]\",\"ano\":\"[removido]\",\"orgao_poder_judiciario\":\"[removido]\",\"orgao_poder_judiciario_label\":\"[removido]\",\"tribunal\":\"[removido]\",\"tribunal_label\":\"[removido]\",\"unidade_origem\":\"[removido]\",\"unidade_origem_label\":\"[removido]\"}},{\"oabMonitoringId\":0,\"clientId\":0,\"status\":\"syncing\",\"isPaused\":false,\"pausedAt\":null,\"pausedReason\":null,\"monitoringOrigin\":\"[removido]\",\"createdAt\":\"[removido]\",\"modifiedAt\":\"[removido]\",\"cnj\":\"[removido]\",\"name\":\"[removido]\",\"distributionDate\":null,\"notReadSteps\":null,\"pausedAutomatically\":false,\"isRecentlyDistributed\":false,\"cnjWatcherId\":0,\"unreadPublication\":0,\"court\":null,\"courtAcronym\":null,\"isActive\":null,\"instance\":null,\"isSecret\":false,\"cnjExtractedDetails\":{\"sequencial\":\"[removido]\",\"digitos_verificadores\":\"[removido]\",\"ano\":\"[removido]\",\"orgao_poder_judiciario\":\"[removido]\",\"orgao_poder_judiciario_label\":\"[removido]\",\"tribunal\":\"[removido]\",\"tribunal_label\":\"[removido]\",\"unidade_origem\":\"[removido]\",\"unidade_origem_label\":\"[removido]\"}},{\"oabMonitoringId\":0,\"clientId\":0,\"status\":\"syncing\",\"isPaused\":false,\"pausedAt\":null,\"pausedReason\":null,\"monitoringOrigin\":\"[removido]\",\"createdAt\":\"[removido]\",\"modifiedAt\":\"[removido]\",\"cnj\":\"[removido]\",\"name\":\"[removido]\",\"distributionDate\":null,\"notReadSteps\":null,\"pausedAutomatically\":false,\"isRecentlyDistributed\":false,\"cnjWatcherId\":0,\"unreadPublication\":0,\"court\":null,\"courtAcronym\":null,\"isActive\":null,\"instance\":null,\"isSecret\":false,\"cnjExtractedDetails\":{\"sequencial\":\"[removido]\",\"digitos_verificadores\":\"[removido]\",\"ano\":\"[removido]\",\"orgao_poder_judiciario\":\"[removido]\",\"orgao_poder_judiciario_label\":\"[removido]\",\"tribunal\":\"[removido]\",\"tribunal_label\":\"[removido]\",\"unidade_origem\":\"[removido]\",\"unidade_origem_label\":\"[removido]\"}},{\"oabMonitoringId\":0,\"clientId\":0,\"status\":\"syncing\",\"isPaused\":false,\"pausedAt\":null,\"pausedReason\":null,\"monitoringOrigin\":\"[removido]\",\"createdAt\":\"[removido]\",\"modifiedAt\":\"[removido]\",\"cnj\":\"[removido]\",\"name\":\"[removido]\",\"distributionDate\":null,\"notReadSteps\":null,\"pausedAutomatically\":false,\"isRecentlyDistributed\":false,\"cnjWatcherId\":0,\"unreadPublication\":0,\"court\":null,\"courtAcronym\":null,\"isActive\":null,\"instance\":null,\"isSecret\":false,\"cnjExtractedDetails\":{\"sequencial\":\"[removido]\",\"digitos_verificadores\":\"[removido]\",\"ano\":\"[removido]\",\"orgao_poder_judiciario\":\"[removido]\",\"orgao_poder_judiciario_label\":\"[removido]\",\"tribunal\":\"[removido]\",\"tribunal_label\":\"[removido]\",\"unidade_origem\":\"[removido]\",\"unidade_origem_label\":\"[removido]\"}},{\"oabMonitoringId\":0,\"clientId\":0,\"status\":\"syncing\",\"isPaused\":false,\"pausedAt\":null,\"pausedReason\":null,\"monitoringOrigin\":\"[removido]\",\"createdAt\":\"[removido]\",\"modifiedAt\":\"[removido]\",\"cnj\":\"[removido]\",\"name\":\"[removido]\",\"distributionDate\":null,\"notReadSteps\":null,\"pausedAutomatically\":false,\"isRecentlyDistributed\":false,\"cnjWatcherId\":0,\"unreadPublication\":0,\"court\":null,\"courtAcronym\":null,\"isActive\":null,\"instance\":null,\"isSecret\":false,\"cnjExtractedDetails\":{\"sequencial\":\"[removido]\",\"digitos_verificadores\":\"[removido]\",\"ano\":\"[removido]\",\"orgao_poder_judiciario\":\"[removido]\",\"orgao_poder_judiciario_label\":\"[removido]\",\"tribunal\":\"[removido]\",\"tribunal_label\":\"[removido]\",\"unidade_origem\":\"[removido]\",\"unidade_origem_label\":\"[removido]\"}},{\"oabMonitoringId\":0,\"clientId\":0,\"status\":\"syncing\",\"isPaused\":false,\"pausedAt\":null,\"pausedReason\":null,\"monitoringOrigin\":\"[removido]\",\"createdAt\":\"[removido]\",\"modifiedAt\":\"[removido]\",\"cnj\":\"[removido]\",\"name\":\"[removido]\",\"distributionDate\":null,\"notReadSteps\":null,\"pausedAutomatically\":false,\"isRecentlyDistributed\":false,\"cnjWatcherId\":0,\"unreadPublication\":0,\"court\":null,\"courtAcronym\":null,\"isActive\":null,\"instance\":null,\"isSecret\":false,\"cnjExtractedDetails\":{\"sequencial\":\"[removido]\",\"digitos_verificadores\":\"[removido]\",\"ano\":\"[removido]\",\"orgao_poder_judiciario\":\"[removido]\",\"orgao_poder_judiciario_label\":\"[removido]\",\"tribunal\":\"[removido]\",\"tribunal_label\":\"[removido]\",\"unidade_origem\":\"[removido]\",\"unidade_origem_label\":\"[removido]\"}},{\"oabMonitoringId\":0,\"clientId\":0,\"status\":\"syncing\",\"isPaused\":false,\"pausedAt\":null,\"pausedReason\":null,\"monitoringOrigin\":\"[removido]\",\"createdAt\":\"[removido]\",\"modifiedAt\":\"[removido]\",\"cnj\":\"[removido]\",\"name\":\"[removido]\",\"distributionDate\":null,\"notReadSteps\":null,\"pausedAutomatically\":false,\"isRecentlyDistributed\":false,\"cnjWatcherId\":0,\"unreadPublication\":0,\"court\":null,\"courtAcronym\":null,\"isActive\":null,\"instance\":null,\"isSecret\":false,\"cnjExtractedDetails\":{\"sequencial\":\"[removido]\",\"digitos_verificadores\":\"[removido]\",\"ano\":\"[removido]\",\"orgao_poder_judiciario\":\"[removido]\",\"orgao_poder_judiciario_label\":\"[removido]\",\"tribunal\":\"[removido]\",\"tribunal_label\":\"[removido]\",\"unidade_origem\":\"[removido]\",\"unidade_origem_label\":\"[removido]\"}},{\"oabMonitoringId\":0,\"clientId\":0,\"status\":\"syncing\",\"isPaused\":false,\"pausedAt\":null,\"pausedReason\":null,\"monitoringOrigin\":\"[removido]\",\"createdAt\":\"[removido]\",\"modifiedAt\":\"[removido]\",\"cnj\":\"[removido]\",\"name\":\"[removido]\",\"distributionDate\":null,\"notReadSteps\":null,\"pausedAutomatically\":false,\"isRecentlyDistributed\":false,\"cnjWatcherId\":0,\"unreadPublication\":0,\"court\":null,\"courtAcronym\":null,\"isActive\":null,\"instance\":null,\"isSecret\":false,\"cnjExtractedDetails\":{\"sequencial\":\"[removido]\",\"digitos_verificadores\":\"[removido]\",\"ano\":\"[removido]\",\"orgao_poder_judiciario\":\"[removido]\",\"orgao_poder_judiciario_label\":\"[removido]\",\"tribunal\":\"[removido]\",\"tribunal_label\":\"[removido]\",\"unidade_origem\":\"[removido]\",\"unidade_origem_label\":\"[removido]\"}},{\"oabMonitoringId\":0,\"clientId\":0,\"status\":\"syncing\",\"isPaused\":false,\"pausedAt\":null,\"pausedReason\":null,\"monitoringOrigin\":\"[removido]\",\"createdAt\":\"[removido]\",\"modifiedAt\":\"[removido]\",\"cnj\":\"[removido]\",\"name\":\"[removido]\",\"distributionDate\":null,\"notReadSteps\":null,\"pausedAutomatically\":false,\"isRecentlyDistributed\":false,\"cnjWatcherId\":0,\"unreadPublication\":0,\"court\":null,\"courtAcronym\":null,\"isActive\":null,\"instance\":null,\"isSecret\":false,\"cnjExtractedDetails\":{\"sequencial\":\"[removido]\",\"digitos_verificadores\":\"[removido]\",\"ano\":\"[removido]\",\"orgao_poder_judiciario\":\"[removido]\",\"orgao_poder_judiciario_label\":\"[removido]\",\"tribunal\":\"[removido]\",\"tribunal_label\":\"[removido]\",\"unidade_origem\":\"[removido]\",\"unidade_origem_label\":\"[removido]\"}},{\"oabMonitoringId\":0,\"clientId\":0,\"status\":\"syncing\",\"isPaused\":false,\"pausedAt\":null,\"pausedReason\":null,\"monitoringOrigin\":\"[removido]\",\"createdAt\":\"[removido]\",\"modifiedAt\":\"[removido]\",\"cnj\":\"[removido]\",\"name\":\"[removido]\",\"distributionDate\":null,\"notReadSteps\":null,\"pausedAutomatically\":false,\"isRecentlyDistributed\":false,\"cnjWatcherId\":0,\"unreadPublication\":0,\"court\":null,\"courtAcronym\":null,\"isActive\":null,\"instance\":null,\"isSecret\":false,\"cnjExtractedDetails\":{\"sequencial\":\"[removido]\",\"digitos_verificadores\":\"[removido]\",\"ano\":\"[removido]\",\"orgao_poder_judiciario\":\"[removido]\",\"orgao_poder_judiciario_label\":\"[removido]\",\"tribunal\":\"[removido]\",\"tribunal_label\":\"[removido]\",\"unidade_origem\":\"[removido]\",\"unidade_origem_label\":\"[removido]\"}},{\"oabMonitoringId\":0,\"clientId\":0,\"status\":\"syncing\",\"isPaused\":false,\"pausedAt\":null,\"pausedReason\":null,\"monitoringOrigin\":\"[removido]\",\"createdAt\":\"[removido]\",\"modifiedAt\":\"[removido]\",\"cnj\":\"[removido]\",\"name\":\"[removido]\",\"distributionDate\":null,\"notReadSteps\":null,\"pausedAutomatically\":false,\"isRecentlyDistributed\":false,\"cnjWatcherId\":0,\"unreadPublication\":0,\"court\":null,\"courtAcronym\":null,\"isActive\":null,\"instance\":null,\"isSecret\":false,\"cnjExtractedDetails\":{\"sequencial\":\"[removido]\",\"digitos_verificadores\":\"[removido]\",\"ano\":\"[removido]\",\"orgao_poder_judiciario\":\"[removido]\",\"orgao_poder_judiciario_label\":\"[removido]\",\"tribunal\":\"[removido]\",\"tribunal_label\":\"[removido]\",\"unidade_origem\":\"[removido]\",\"unidade_origem_label\":\"[removido]\"}},{\"oabMonitoringId\":0,\"clientId\":0,\"status\":\"syncing\",\"isPaused\":false,\"pausedAt\":null,\"pausedReason\":null,\"monitoringOrigin\":\"[removido]\",\"createdAt\":\"[removido]\",\"modifiedAt\":\"[removido]\",\"cnj\":\"[removido]\",\"name\":\"[removido]\",\"distributionDate\":null,\"notReadSteps\":null,\"pausedAutomatically\":false,\"isRecentlyDistributed\":false,\"cnjWatcherId\":0,\"unreadPublication\":0,\"court\":null,\"courtAcronym\":null,\"isActive\":null,\"instance\":null,\"isSecret\":false,\"cnjExtractedDetails\":{\"sequencial\":\"[removido]\",\"digitos_verificadores\":\"[removido]\",\"ano\":\"[removido]\",\"orgao_poder_judiciario\":\"[removido]\",\"orgao_poder_judiciario_label\":\"[removido]\",\"tribunal\":\"[removido]\",\"tribunal_label\":\"[removido]\",\"unidade_origem\":\"[removido]\",\"unidade_origem_label\":\"[removido]\"}},{\"oabMonitoringId\":0,\"clientId\":0,\"status\":\"syncing\",\"isPaused\":false,\"pausedAt\":null,\"pausedReason\":null,\"monitoringOrigin\":\"[removido]\",\"createdAt\":\"[removido]\",\"modifiedAt\":\"[removido]\",\"cnj\":\"[removido]\",\"name\":\"[removido]\",\"distributionDate\":null,\"notReadSteps\":null,\"pausedAutomatically\":false,\"isRecentlyDistributed\":false,\"cnjWatcherId\":0,\"unreadPublication\":0,\"court\":null,\"courtAcronym\":null,\"isActive\":null,\"instance\":null,\"isSecret\":false,\"cnjExtractedDetails\":{\"sequencial\":\"[removido]\",\"digitos_verificadores\":\"[removido]\",\"ano\":\"[removido]\",\"orgao_poder_judiciario\":\"[removido]\",\"orgao_poder_judiciario_label\":\"[removido]\",\"tribunal\":\"[removido]\",\"tribunal_label\":\"[removido]\",\"unidade_origem\":\"[removido]\",\"unidade_origem_label\":\"[removido]\"}},{\"oabMonitoringId\":0,\"clientId\":0,\"status\":\"syncing\",\"isPaused\":false,\"pausedAt\":null,\"pausedReason\":null,\"monitoringOrigin\":\"[removido]\",\"createdAt\":\"[removido]\",\"modifiedAt\":\"[removido]\",\"cnj\":\"[removido]\",\"name\":\"[removido]\",\"distributionDate\":null,\"notReadSteps\":null,\"pausedAutomatically\":false,\"isRecentlyDistributed\":false,\"cnjWatcherId\":0,\"unreadPublication\":0,\"court\":null,\"courtAcronym\":null,\"isActive\":null,\"instance\":null,\"isSecret\":false,\"cnjExtractedDetails\":{\"sequencial\":\"[removido]\",\"digitos_verificadores\":\"[removido]\",\"ano\":\"[removido]\",\"orgao_poder_judiciario\":\"[removido]\",\"orgao_poder_judiciario_label\":\"[removido]\",\"tribunal\":\"[removido]\",\"tribunal_label\":\"[removido]\",\"unidade_origem\":\"[removido]\",\"unidade_origem_label\":\"[removido]\"}},{\"oabMonitoringId\":0,\"clientId\":0,\"status\":\"syncing\",\"isPaused\":false,\"pausedAt\":null,\"pausedReason\":null,\"monitoringOrigin\":\"[removido]\",\"createdAt\":\"[removido]\",\"modifiedAt\":\"[removido]\",\"cnj\":\"[removido]\",\"name\":\"[removido]\",\"distributionDate\":null,\"notReadSteps\":null,\"pausedAutomatically\":false,\"isRecentlyDistributed\":false,\"cnjWatcherId\":0,\"unreadPublication\":0,\"court\":null,\"courtAcronym\":null,\"isActive\":null,\"instance\":null,\"isSecret\":false,\"cnjExtractedDetails\":{\"sequencial\":\"[removido]\",\"digitos_verificadores\":\"[removido]\",\"ano\":\"[removido]\",\"orgao_poder_judiciario\":\"[removido]\",\"orgao_poder_judiciario_label\":\"[removido]\",\"tribunal\":\"[removido]\",\"tribunal_label\":\"[removido]\",\"unidade_origem\":\"[removido]\",\"unidade_origem_label\":\"[removido]\"}},{\"oabMonitoringId\":0,\"clientId\":0,\"status\":\"syncing\",\"isPaused\":false,\"pausedAt\":null,\"pausedReason\":null,\"monitoringOrigin\":\"[removido]\",\"createdAt\":\"[removido]\",\"modifiedAt\":\"[removido]\",\"cnj\":\"[removido]\",\"name\":\"[removido]\",\"distributionDate\":null,\"notReadSteps\":null,\"pausedAutomatically\":false,\"isRecentlyDistributed\":false,\"cnjWatcherId\":0,\"unreadPublication\":0,\"court\":null,\"courtAcronym\":null,\"isActive\":null,\"instance\":null,\"isSecret\":false,\"cnjExtractedDetails\":{\"sequencial\":\"[removido]\",\"digitos_verificadores\":\"[removido]\",\"ano\":\"[removido]\",\"orgao_poder_judiciario\":\"[removido]\",\"orgao_poder_judiciario_label\":\"[removido]\",\"tribunal\":\"[removido]\",\"tribunal_label\":\"[removido]\",\"unidade_origem\":\"[removido]\",\"unidade_origem_label\":\"[removido]\"}}]},\"total\":164,\"totalPages\":9,\"currentPage\":1,\"perPage\":20}"
+            },
+            "redirectURL": "",
+            "headersSize": -1,
+            "bodySize": 15285
+          },
+          "cache": {},
+          "timings": {
+            "send": 0,
+            "wait": 0,
+            "receive": 0
+          },
+          "_producer": {
+            "source": "CDP via cua",
+            "requestId": "27188.3398",
+            "redaction": "strings replaced except status enum candidates; numeric values replaced except counts/pagination; structure preserved",
+            "headers": "omitted",
+            "requestBody": "omitted",
+            "timings": "not measured"
+          }
+        },
+        "binary_fields": [],
+        "numeric_literals": [
+          {
+            "pointer": "/time",
+            "producer_type": "json-number",
+            "literal": "0"
+          },
+          {
+            "pointer": "/request/headersSize",
+            "producer_type": "json-number",
+            "literal": "-1"
+          },
+          {
+            "pointer": "/request/bodySize",
+            "producer_type": "json-number",
+            "literal": "-1"
+          },
+          {
+            "pointer": "/response/status",
+            "producer_type": "json-number",
+            "literal": "200"
+          },
+          {
+            "pointer": "/response/content/size",
+            "producer_type": "json-number",
+            "literal": "15285"
+          },
+          {
+            "pointer": "/response/headersSize",
+            "producer_type": "json-number",
+            "literal": "-1"
+          },
+          {
+            "pointer": "/response/bodySize",
+            "producer_type": "json-number",
+            "literal": "15285"
+          },
+          {
+            "pointer": "/timings/send",
+            "producer_type": "json-number",
+            "literal": "0"
+          },
+          {
+            "pointer": "/timings/wait",
+            "producer_type": "json-number",
+            "literal": "0"
+          },
+          {
+            "pointer": "/timings/receive",
+            "producer_type": "json-number",
+            "literal": "0"
+          }
+        ],
+        "redactions": [],
+        "limitations": [
+          "HAR text is producer-decoded Unicode. Original body bytes remain unknown unless content explicitly uses valid base64; declared sizes are preserved independently of retained bytes. mitmproxy 12.2.3 SaveHar may report null optional postData.text; that null is retained and omitted only from the upstream validation copy."
+        ]
+      },
+      {
+        "ordinal": 2,
+        "location": {
+          "kind": "json-pointer",
+          "pointer": "/log/entries/2"
+        },
+        "reported": {
+          "startedDateTime": "2026-10-17T12:08:34.021Z",
+          "time": 0,
+          "request": {
+            "method": "GET",
+            "url": "https://backend.jusfy.com.br/api/monitoring/lawsuit-details/20365497",
+            "httpVersion": "HTTP/1.1",
+            "cookies": [],
+            "headers": [],
+            "queryString": [],
+            "headersSize": -1,
+            "bodySize": -1
+          },
+          "response": {
+            "status": 200,
+            "statusText": "",
+            "httpVersion": "HTTP/1.1",
+            "cookies": [],
+            "headers": [],
+            "content": {
+              "size": 100,
+              "mimeType": "application/json",
+              "text": "{\"cnj\":\"[removido]\",\"cnj_oab_monitoring\":{\"status\":\"syncing\",\"oabMonitoringId\":0},\"manageCase\":null}"
+            },
+            "redirectURL": "",
+            "headersSize": -1,
+            "bodySize": 100
+          },
+          "cache": {},
+          "timings": {
+            "send": 0,
+            "wait": 0,
+            "receive": 0
+          },
+          "_producer": {
+            "source": "CDP via cua",
+            "requestId": "27188.3449",
+            "redaction": "strings replaced except status enum candidates; numeric values replaced except counts/pagination; structure preserved",
+            "headers": "omitted",
+            "requestBody": "omitted",
+            "timings": "not measured"
+          }
+        },
+        "binary_fields": [],
+        "numeric_literals": [
+          {
+            "pointer": "/time",
+            "producer_type": "json-number",
+            "literal": "0"
+          },
+          {
+            "pointer": "/request/headersSize",
+            "producer_type": "json-number",
+            "literal": "-1"
+          },
+          {
+            "pointer": "/request/bodySize",
+            "producer_type": "json-number",
+            "literal": "-1"
+          },
+          {
+            "pointer": "/response/status",
+            "producer_type": "json-number",
+            "literal": "200"
+          },
+          {
+            "pointer": "/response/content/size",
+            "producer_type": "json-number",
+            "literal": "100"
+          },
+          {
+            "pointer": "/response/headersSize",
+            "producer_type": "json-number",
+            "literal": "-1"
+          },
+          {
+            "pointer": "/response/bodySize",
+            "producer_type": "json-number",
+            "literal": "100"
+          },
+          {
+            "pointer": "/timings/send",
+            "producer_type": "json-number",
+            "literal": "0"
+          },
+          {
+            "pointer": "/timings/wait",
+            "producer_type": "json-number",
+            "literal": "0"
+          },
+          {
+            "pointer": "/timings/receive",
+            "producer_type": "json-number",
+            "literal": "0"
+          }
+        ],
+        "redactions": [],
+        "limitations": [
+          "HAR text is producer-decoded Unicode. Original body bytes remain unknown unless content explicitly uses valid base64; declared sizes are preserved independently of retained bytes. mitmproxy 12.2.3 SaveHar may report null optional postData.text; that null is retained and omitted only from the upstream validation copy."
+        ]
+      },
+      {
+        "ordinal": 3,
+        "location": {
+          "kind": "json-pointer",
+          "pointer": "/log/entries/3"
+        },
+        "reported": {
+          "startedDateTime": "2026-10-17T12:08:34.019Z",
+          "time": 0,
+          "request": {
+            "method": "PUT",
+            "url": "https://backend.jusfy.com.br/api/monitoring/lawsuit/20365497/steps",
+            "httpVersion": "HTTP/1.1",
+            "cookies": [],
+            "headers": [],
+            "queryString": [],
+            "headersSize": -1,
+            "bodySize": -1
+          },
+          "response": {
+            "status": 404,
+            "statusText": "",
+            "httpVersion": "HTTP/1.1",
+            "cookies": [],
+            "headers": [],
+            "content": {
+              "size": 44,
+              "mimeType": "application/json",
+              "text": "{\"message\":\"[removido]\",\"code\":\"[removido]\"}"
+            },
+            "redirectURL": "",
+            "headersSize": -1,
+            "bodySize": 44
+          },
+          "cache": {},
+          "timings": {
+            "send": 0,
+            "wait": 0,
+            "receive": 0
+          },
+          "_producer": {
+            "source": "CDP via cua",
+            "requestId": "27188.3448",
+            "redaction": "strings replaced except status enum candidates; numeric values replaced except counts/pagination; structure preserved",
+            "headers": "omitted",
+            "requestBody": "omitted",
+            "timings": "not measured"
+          }
+        },
+        "binary_fields": [],
+        "numeric_literals": [
+          {
+            "pointer": "/time",
+            "producer_type": "json-number",
+            "literal": "0"
+          },
+          {
+            "pointer": "/request/headersSize",
+            "producer_type": "json-number",
+            "literal": "-1"
+          },
+          {
+            "pointer": "/request/bodySize",
+            "producer_type": "json-number",
+            "literal": "-1"
+          },
+          {
+            "pointer": "/response/status",
+            "producer_type": "json-number",
+            "literal": "404"
+          },
+          {
+            "pointer": "/response/content/size",
+            "producer_type": "json-number",
+            "literal": "44"
+          },
+          {
+            "pointer": "/response/headersSize",
+            "producer_type": "json-number",
+            "literal": "-1"
+          },
+          {
+            "pointer": "/response/bodySize",
+            "producer_type": "json-number",
+            "literal": "44"
+          },
+          {
+            "pointer": "/timings/send",
+            "producer_type": "json-number",
+            "literal": "0"
+          },
+          {
+            "pointer": "/timings/wait",
+            "producer_type": "json-number",
+            "literal": "0"
+          },
+          {
+            "pointer": "/timings/receive",
+            "producer_type": "json-number",
+            "literal": "0"
+          }
+        ],
+        "redactions": [],
+        "limitations": [
+          "HAR text is producer-decoded Unicode. Original body bytes remain unknown unless content explicitly uses valid base64; declared sizes are preserved independently of retained bytes. mitmproxy 12.2.3 SaveHar may report null optional postData.text; that null is retained and omitted only from the upstream validation copy."
+        ]
+      },
+      {
+        "ordinal": 4,
+        "location": {
+          "kind": "json-pointer",
+          "pointer": "/log/entries/4"
+        },
+        "reported": {
+          "startedDateTime": "2026-10-17T12:08:34.022Z",
+          "time": 0,
+          "request": {
+            "method": "GET",
+            "url": "https://backend.jusfy.com.br/api/publications/20365497?page=1&page_size=6&starred=false",
+            "httpVersion": "HTTP/1.1",
+            "cookies": [],
+            "headers": [],
+            "queryString": [],
+            "headersSize": -1,
+            "bodySize": -1
+          },
+          "response": {
+            "status": 404,
+            "statusText": "",
+            "httpVersion": "HTTP/1.1",
+            "cookies": [],
+            "headers": [],
+            "content": {
+              "size": 40,
+              "mimeType": "application/json",
+              "text": "{\"success\":false,\"message\":\"[removido]\"}"
+            },
+            "redirectURL": "",
+            "headersSize": -1,
+            "bodySize": 40
+          },
+          "cache": {},
+          "timings": {
+            "send": 0,
+            "wait": 0,
+            "receive": 0
+          },
+          "_producer": {
+            "source": "CDP via cua",
+            "requestId": "27188.3451",
+            "redaction": "strings replaced except status enum candidates; numeric values replaced except counts/pagination; structure preserved",
+            "headers": "omitted",
+            "requestBody": "omitted",
+            "timings": "not measured"
+          }
+        },
+        "binary_fields": [],
+        "numeric_literals": [
+          {
+            "pointer": "/time",
+            "producer_type": "json-number",
+            "literal": "0"
+          },
+          {
+            "pointer": "/request/headersSize",
+            "producer_type": "json-number",
+            "literal": "-1"
+          },
+          {
+            "pointer": "/request/bodySize",
+            "producer_type": "json-number",
+            "literal": "-1"
+          },
+          {
+            "pointer": "/response/status",
+            "producer_type": "json-number",
+            "literal": "404"
+          },
+          {
+            "pointer": "/response/content/size",
+            "producer_type": "json-number",
+            "literal": "40"
+          },
+          {
+            "pointer": "/response/headersSize",
+            "producer_type": "json-number",
+            "literal": "-1"
+          },
+          {
+            "pointer": "/response/bodySize",
+            "producer_type": "json-number",
+            "literal": "40"
+          },
+          {
+            "pointer": "/timings/send",
+            "producer_type": "json-number",
+            "literal": "0"
+          },
+          {
+            "pointer": "/timings/wait",
+            "producer_type": "json-number",
+            "literal": "0"
+          },
+          {
+            "pointer": "/timings/receive",
+            "producer_type": "json-number",
+            "literal": "0"
+          }
+        ],
+        "redactions": [],
+        "limitations": [
+          "HAR text is producer-decoded Unicode. Original body bytes remain unknown unless content explicitly uses valid base64; declared sizes are preserved independently of retained bytes. mitmproxy 12.2.3 SaveHar may report null optional postData.text; that null is retained and omitted only from the upstream validation copy."
+        ]
+      },
+      {
+        "ordinal": 5,
+        "location": {
+          "kind": "json-pointer",
+          "pointer": "/log/entries/5"
+        },
+        "reported": {
+          "startedDateTime": "2026-10-17T12:08:34.545Z",
+          "time": 0,
+          "request": {
+            "method": "GET",
+            "url": "https://backend.jusfy.com.br/api/monitoring/lawsuit/20365497?page=1&page_size=6&listType=all",
+            "httpVersion": "HTTP/1.1",
+            "cookies": [],
+            "headers": [],
+            "queryString": [],
+            "headersSize": -1,
+            "bodySize": -1
+          },
+          "response": {
+            "status": 200,
+            "statusText": "",
+            "httpVersion": "HTTP/1.1",
+            "cookies": [],
+            "headers": [],
+            "content": {
+              "size": 2,
+              "mimeType": "application/json",
+              "text": "{}"
+            },
+            "redirectURL": "",
+            "headersSize": -1,
+            "bodySize": 2
+          },
+          "cache": {},
+          "timings": {
+            "send": 0,
+            "wait": 0,
+            "receive": 0
+          },
+          "_producer": {
+            "source": "CDP via cua",
+            "requestId": "27188.3458",
+            "redaction": "strings replaced except status enum candidates; numeric values replaced except counts/pagination; structure preserved",
+            "headers": "omitted",
+            "requestBody": "omitted",
+            "timings": "not measured"
+          }
+        },
+        "binary_fields": [],
+        "numeric_literals": [
+          {
+            "pointer": "/time",
+            "producer_type": "json-number",
+            "literal": "0"
+          },
+          {
+            "pointer": "/request/headersSize",
+            "producer_type": "json-number",
+            "literal": "-1"
+          },
+          {
+            "pointer": "/request/bodySize",
+            "producer_type": "json-number",
+            "literal": "-1"
+          },
+          {
+            "pointer": "/response/status",
+            "producer_type": "json-number",
+            "literal": "200"
+          },
+          {
+            "pointer": "/response/content/size",
+            "producer_type": "json-number",
+            "literal": "2"
+          },
+          {
+            "pointer": "/response/headersSize",
+            "producer_type": "json-number",
+            "literal": "-1"
+          },
+          {
+            "pointer": "/response/bodySize",
+            "producer_type": "json-number",
+            "literal": "2"
+          },
+          {
+            "pointer": "/timings/send",
+            "producer_type": "json-number",
+            "literal": "0"
+          },
+          {
+            "pointer": "/timings/wait",
+            "producer_type": "json-number",
+            "literal": "0"
+          },
+          {
+            "pointer": "/timings/receive",
+            "producer_type": "json-number",
+            "literal": "0"
+          }
+        ],
+        "redactions": [],
+        "limitations": [
+          "HAR text is producer-decoded Unicode. Original body bytes remain unknown unless content explicitly uses valid base64; declared sizes are preserved independently of retained bytes. mitmproxy 12.2.3 SaveHar may report null optional postData.text; that null is retained and omitted only from the upstream validation copy."
+        ]
+      }
+    ],
+    "runtime_attribution": "unknown",
+    "limitations": [
+      "This is retained producer evidence, without live browser transaction IDs, scenario provenance, execution attribution or deployment authenticity. Recorded URLs are never fetched.",
+      "Every record is decoded before selection; no partial success is returned on malformed input or a resource limit.",
+      "Known authentication headers/cookies and explicitly marked literal values are excluded. Unknown extension names do not establish sensitivity.",
+      "A 32 MiB input, 96 MiB reply and 64-level nesting budget bound complete evidence. HAR uses a 192 MiB Node old-generation heap; native decoding uses a 768 MiB Linux address-space limit. Each owned command has a 30-second deadline with independent cleanup."
+    ]
+  },
+  "confidence": "observed",
+  "authority": "historical-reference",
+  "environment": null,
+  "limitations": [
+    "This is retained producer evidence, without live browser transaction IDs, scenario provenance, execution attribution or deployment authenticity. Recorded URLs are never fetched.",
+    "Every record is decoded before selection; no partial success is returned on malformed input or a resource limit.",
+    "Known authentication headers/cookies and explicitly marked literal values are excluded. Unknown extension names do not establish sensitivity.",
+    "A 32 MiB input, 96 MiB reply and 64-level nesting budget bound complete evidence. HAR uses a 192 MiB Node old-generation heap; native decoding uses a 768 MiB Linux address-space limit. Each owned command has a 30-second deadline with independent cleanup."
+  ],
+  "locations": [
+    {
+      "kind": "artifact-path",
+      "path": "C:\\Users\\douglas.araujo\\Documents\\dgstack\\k5\\docs\\comparativo-jusfy-2026-10-17\\evidencias\\processos.har"
+    }
+  ],
+  "evidence_links": []
+}

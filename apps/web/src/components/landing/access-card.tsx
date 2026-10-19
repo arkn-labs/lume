@@ -1,0 +1,302 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
+import gsap from "gsap";
+import { useGSAP } from "@gsap/react";
+import { CircleAlert, Eye, EyeOff, LoaderCircle } from "lucide-react";
+import { TurnstileWidget } from "@/components/turnstile-widget";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { authClient } from "@/lib/auth-client";
+import { authErrorMessage, signInSchema, signUpSchema } from "@/lib/auth-validation";
+import { LEGAL_VERSION } from "@/lib/legal-version";
+import { cn } from "@/lib/utils";
+
+const fieldClass = "h-11 rounded-full bg-card px-4 text-[15px] md:text-[15px]";
+const labelClass = "px-4 text-[13.5px] font-normal text-muted-foreground";
+const legalLink = "underline underline-offset-4 transition-colors hover:text-foreground";
+const noop = () => () => {};
+
+// Registration wakes GSAP's ticker; Workers forbid timers during SSR imports (see reveal.tsx).
+if (typeof window !== "undefined") gsap.registerPlugin(useGSAP);
+
+/** The e-mail first; then the password when the address has an account, or the sign-up when it does not. */
+type Step = "email" | "password" | "signup";
+
+/** The card's title: "Entrar" while the address is the office's, "Cadastrar" when it is not. */
+const titleOf = (step: Step) => (step === "signup" ? "Cadastrar" : "Entrar");
+
+export type AccessCardProps = {
+  /** The id of the section that holds the card; links to `#anchor` with `data-access` bring the person back to the e-mail. */
+  anchor: string;
+  /** Keeps field ids unique when the page holds two cards. The hero's card has none, so its fields stay `#email` and `#password`. */
+  fieldPrefix?: string;
+  invite?: string;
+  messageClaim?: string;
+  signedIn: boolean;
+  /** The Turnstile site key, when sign-up asks for a human check. */
+  challengeKey?: string;
+  className?: string;
+};
+
+/**
+ * The office's access, on the landing: one e-mail field and "Continuar". The server answers whether
+ * the address has an account (behind the same rate limit as sign-in), and the card opens the
+ * password or the sign-up form.
+ */
+export function AccessCard({ anchor, fieldPrefix = "", invite, messageClaim, signedIn, challengeKey, className }: AccessCardProps) {
+  const router = useRouter();
+  const [step, setStep] = useState<Step>("email");
+  const [address, setAddress] = useState("");
+  const [pending, setPending] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [sentTo, setSentTo] = useState<string | null>(null);
+  const [challengeToken, setChallengeToken] = useState("");
+  const [challengeReset, setChallengeReset] = useState(0);
+  const email = useRef<HTMLInputElement>(null);
+  const form = useRef<HTMLFormElement>(null);
+  // Until React runs, a submit would send the fields in the address; the form waits for it.
+  const hydrated = useSyncExternalStore(noop, () => true, () => false);
+  const challenge = step === "signup" && challengeKey ? challengeKey : undefined;
+  const id = (name: string) => `${fieldPrefix}${name}`;
+  const destination = invite ? `/invite/${encodeURIComponent(invite)}` : messageClaim ? `/messages/claim/${encodeURIComponent(messageClaim)}` : "/app";
+  const title = titleOf(step);
+  const frameRef = useRef<HTMLDivElement>(null);
+  const previousStep = useRef<Step | null>(null);
+  // The field to focus once its step has rendered and the fieldset is enabled again.
+  const focusNext = useRef<string | null>(null);
+  useEffect(() => {
+    const name = focusNext.current;
+    if (!name || pending) return;
+    focusNext.current = null;
+    (form.current?.elements.namedItem(name) as HTMLElement | null)?.focus();
+  }, [step, pending]);
+
+  // When the step changes, the title swaps with a short rise and the fields of the new step come in
+  // one after another. Reduced motion shows the change at once; the first render has nothing to animate.
+  useGSAP(() => {
+    const before = previousStep.current;
+    previousStep.current = step;
+    if (before === null || before === step) return;
+    const mm = gsap.matchMedia();
+    mm.add("(prefers-reduced-motion: no-preference)", () => {
+      if (titleOf(before) !== titleOf(step)) gsap.fromTo("[data-title]", { opacity: 0, y: 12, filter: "blur(6px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: .6, ease: "power3.out", clearProps: "filter,transform,opacity" });
+      // Opacity, not visibility: the field that just appeared takes the focus while it comes in.
+      gsap.fromTo("[data-enter]", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: .5, ease: "power3.out", stagger: .06, clearProps: "transform,opacity" });
+    });
+    return () => mm.revert();
+  }, { dependencies: [step], scope: frameRef });
+
+  // "Entrar" and "Criar conta" elsewhere on the page point here and bring the person to the e-mail.
+  useEffect(() => {
+    function pick(event: MouseEvent) {
+      const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>("a[data-access]") : null;
+      if (!link || link.hash !== `#${anchor}`) return;
+      setStep("email");
+      setError("");
+      setFieldErrors({});
+      setSentTo(null);
+      requestAnimationFrame(() => email.current?.focus({ preventScroll: true }));
+    }
+    document.addEventListener("click", pick);
+    return () => document.removeEventListener("click", pick);
+  }, [anchor]);
+
+  function restart() {
+    setStep("email");
+    setError("");
+    setFieldErrors({});
+    requestAnimationFrame(() => email.current?.focus());
+  }
+
+  function invalid(errors: Record<string, string>) {
+    setFieldErrors(errors);
+    const input = form.current?.elements.namedItem(Object.keys(errors)[0]);
+    if (input instanceof HTMLElement) input.focus();
+  }
+
+  async function lookup(value: unknown) {
+    const parsed = signInSchema.shape.email.safeParse(value);
+    if (!parsed.success) return invalid({ email: parsed.error.issues[0]?.message ?? "Informe um e-mail válido." });
+    setPending(true);
+    try {
+      const result = await authClient.$fetch<{ exists: boolean }>("/access/lookup", { method: "POST", body: { email: parsed.data } });
+      if (result.error || !result.data) {
+        setError(result.error?.status === 429 ? authErrorMessage("TOO_MANY_REQUESTS") : "Não foi possível continuar. Tente novamente.");
+        return;
+      }
+      const next = result.data.exists ? "password" : "signup";
+      setAddress(parsed.data);
+      focusNext.current = next === "password" ? "password" : "name";
+      setStep(next);
+    } catch {
+      setError("Não foi possível conectar. Confira sua conexão e tente novamente.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (pending) return;
+    setError("");
+    setFieldErrors({});
+    if (step === "email") return lookup(new FormData(event.currentTarget).get("email"));
+    const values: Record<string, unknown> = { ...Object.fromEntries(new FormData(event.currentTarget)), email: address };
+    const isSignUp = step === "signup";
+    const parsed = (isSignUp ? signUpSchema : signInSchema).safeParse(values);
+    if (!parsed.success) {
+      const errors: Record<string, string> = {};
+      parsed.error.issues.forEach((issue) => { errors[String(issue.path[0])] ??= issue.message; });
+      return invalid(errors);
+    }
+    if (isSignUp && values.password !== values.confirmPassword) return invalid({ confirmPassword: "As senhas precisam ser iguais." });
+    if (isSignUp && values.acceptTerms !== "on") return invalid({ acceptTerms: "Para criar a conta, aceite os Termos de uso e a Política de privacidade." });
+    if (challenge && !challengeToken) {
+      setError("Aguarde a verificação de segurança terminar e tente de novo.");
+      return;
+    }
+    setPending(true);
+    try {
+      // The confirmation link sent by e-mail returns to the same place the form would have.
+      // The ticked version travels with the sign-up; the server records it with the new account.
+      const signUp = () => ({ ...signUpSchema.parse(values), callbackURL: destination, acceptedLegalVersion: LEGAL_VERSION });
+      const result = isSignUp
+        ? await authClient.signUp.email(signUp(), challenge ? { headers: { "x-captcha-response": challengeToken } } : undefined)
+        : await authClient.signIn.email({ ...signInSchema.parse(values), callbackURL: destination });
+      if (result.error) {
+        // A Turnstile token is good for one attempt.
+        if (challenge) setChallengeReset(value => value + 1);
+        setError(result.error.status === 429 ? authErrorMessage("TOO_MANY_REQUESTS") : authErrorMessage(result.error.code));
+        setPending(false);
+        return;
+      }
+      // Where e-mail confirmation is required, sign-up creates the account without a session.
+      if (isSignUp && !result.data?.token) {
+        setSentTo(address);
+        setPending(false);
+        return;
+      }
+      router.replace(destination);
+      router.refresh();
+    } catch {
+      setError("Não foi possível conectar. Confira sua conexão e tente novamente.");
+      setPending(false);
+    }
+  }
+
+  function fieldError(name: string) {
+    return fieldErrors[name] ? <p className="px-4 text-destructive text-xs" id={id(`${name}-error`)}>{fieldErrors[name]}</p> : null;
+  }
+
+  function field(name: string) {
+    return { id: id(name), name, className: fieldClass, "aria-invalid": !!fieldErrors[name], "aria-describedby": fieldErrors[name] ? id(`${name}-error`) : undefined };
+  }
+
+  const context = invite ? "Use o e-mail que recebeu o convite." : messageClaim ? "Use o e-mail que recebeu a mensagem." : null;
+  const frame = cn("glass w-full max-w-[400px] rounded-[28px] p-5 text-left sm:p-6", className);
+
+  if (signedIn) {
+    return (
+      <div className={frame}>
+        <p className="text-center text-[16px] leading-relaxed">Você já está conectado ao Lume.</p>
+        <Button asChild className="mt-4 h-11 w-full rounded-full text-[15px]"><Link prefetch={false} href={destination}>Abrir o Lume</Link></Button>
+      </div>
+    );
+  }
+
+  if (sentTo) {
+    return (
+      <div className={cn(frame, "grid gap-4 text-[15px] leading-relaxed")} role="status">
+        <p className="text-[19px] leading-snug tracking-[-0.015em]">Confira seu e-mail</p>
+        <p>Enviamos um link de confirmação para <strong className="break-all font-medium">{sentTo}</strong>. Abra o link em até 24 horas para entrar no Lume.</p>
+        <p className="text-sm text-muted-foreground">Se a mensagem não chegar em alguns minutos, confira a caixa de spam. Se você tentar entrar antes de confirmar, enviamos um novo link.</p>
+        <Button type="button" className="mt-1 h-11 w-full rounded-full text-[15px]" onClick={() => { setSentTo(null); setStep("password"); }}>Entrar</Button>
+      </div>
+    );
+  }
+
+  return (
+    <div ref={frameRef} className={frame}>
+      {context && <p className="mb-4 text-center text-[14.5px] text-muted-foreground">{context}</p>}
+      <p data-title aria-live="polite" className="mb-5 text-center text-[26px] leading-none tracking-[-0.02em]">{title}</p>
+      <form ref={form} id={id("access-form")} aria-label="Acesso ao Lume" onSubmit={submit} noValidate aria-busy={pending}>
+        <fieldset disabled={pending || !hydrated} className="flex min-w-0 flex-col gap-3.5">
+          {step === "email" ? (
+            <div className="grid gap-1.5">
+              <Label htmlFor={id("email")} className={labelClass}>E-mail</Label>
+              <Input ref={email} {...field("email")} type="email" autoComplete="email" placeholder="voce@escritorio.com.br" required defaultValue={address} />
+              {fieldError("email")}
+            </div>
+          ) : <>
+            {/* The address the server answered for; changing it starts over. */}
+            <div data-enter className="flex min-h-11 items-center gap-2 rounded-full bg-muted px-4 text-[14.5px]">
+              <span className="min-w-0 flex-1 truncate" id={id("email-chosen")}>{address}</span>
+              <button type="button" onClick={restart} className="-mr-2 inline-flex min-h-9 shrink-0 items-center rounded-full px-2 text-[13.5px] text-muted-foreground underline underline-offset-4 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring" aria-describedby={id("email-chosen")}>Alterar</button>
+            </div>
+            {/* Lets password managers pair the password with the address. */}
+            <input type="email" name="username" autoComplete="username" value={address} readOnly hidden />
+          </>}
+          {step === "signup" && <>
+            <div data-enter className="grid gap-1.5">
+              <Label htmlFor={id("name")} className={labelClass}>Nome completo</Label>
+              <Input {...field("name")} autoComplete="name" placeholder="Seu nome completo" required maxLength={120} />
+              {fieldError("name")}
+            </div>
+            <div data-enter className="grid gap-1.5">
+              <Label htmlFor={id("officeName")} className={labelClass}>Nome do escritório</Label>
+              <Input {...field("officeName")} autoComplete="organization" placeholder="Seu escritório" required maxLength={160} />
+              {fieldError("officeName")}
+            </div>
+          </>}
+          {step !== "email" && (
+            <div data-enter className="grid gap-1.5">
+              <Label htmlFor={id("password")} className={labelClass}>Senha</Label>
+              <div className="relative">
+                <Input {...field("password")} type={showPassword ? "text" : "password"} autoComplete={step === "signup" ? "new-password" : "current-password"} placeholder={step === "signup" ? "Pelo menos 8 caracteres" : "Sua senha"} required maxLength={128} className={cn(fieldClass, "pr-12")} />
+                <Button type="button" variant="ghost" size="icon" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"} aria-pressed={showPassword}
+                  className="absolute inset-y-1 right-1.5 h-auto rounded-full text-muted-foreground hover:bg-transparent hover:text-foreground">
+                  {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                </Button>
+              </div>
+              {fieldError("password")}
+            </div>
+          )}
+          {step === "signup" && <>
+            <div data-enter className="grid gap-1.5">
+              <Label htmlFor={id("confirmPassword")} className={labelClass}>Confirmar senha</Label>
+              <Input {...field("confirmPassword")} type={showPassword ? "text" : "password"} autoComplete="new-password" placeholder="Repita sua senha" required maxLength={128} />
+              {fieldError("confirmPassword")}
+            </div>
+            <div data-enter className="grid gap-1.5">
+              <label className="flex min-h-11 cursor-pointer items-start gap-3 px-1 text-sm leading-relaxed">
+                <input id={id("acceptTerms")} name="acceptTerms" type="checkbox" className="mt-1 size-4 shrink-0 accent-foreground"
+                  aria-invalid={!!fieldErrors.acceptTerms} aria-describedby={fieldErrors.acceptTerms ? id("acceptTerms-error") : undefined} />
+                <span>Li e aceito os <Link prefetch={false} href="/termos-de-uso" target="_blank" rel="noopener noreferrer" className={legalLink}>Termos de uso<span className="sr-only"> (abre em nova aba)</span></Link>
+                  {" e a "}<Link prefetch={false} href="/politica-privacidade" target="_blank" rel="noopener noreferrer" className={legalLink}>Política de privacidade<span className="sr-only"> (abre em nova aba)</span></Link>.</span>
+              </label>
+              {fieldError("acceptTerms")}
+            </div>
+            {challenge && <TurnstileWidget siteKey={challenge} action="sign-up" resetKey={challengeReset} onToken={setChallengeToken} onError={setError} />}
+          </>}
+          {error && <p className="flex items-start gap-2 px-1 text-destructive text-sm" role="alert"><CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{error}</p>}
+          <Button type="submit" className="mt-1 h-11 w-full gap-2 rounded-full text-[15px]">
+            {pending && <LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
+            {step === "email" ? "Continuar" : step === "signup" ? (pending ? "Criando conta…" : "Criar conta") : (pending ? "Entrando…" : "Entrar")}
+          </Button>
+          {step === "password" && <Link prefetch={false} href="/recover-password" className="-my-1 inline-flex min-h-11 items-center justify-center self-center px-4 text-sm text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground">Esqueci minha senha</Link>}
+        </fieldset>
+      </form>
+      {step !== "signup" && <p className="mt-4 px-2 text-center text-[13px] leading-relaxed text-muted-foreground">
+        {"Consulte os "}
+        <Link prefetch={false} href="/termos-de-uso" target="_blank" rel="noopener noreferrer" className={cn(legalLink, "text-foreground")}>Termos de uso<span className="sr-only"> (abre em nova aba)</span></Link>
+        {" e a "}<Link prefetch={false} href="/politica-privacidade" target="_blank" rel="noopener noreferrer" className={cn(legalLink, "text-foreground")}>Política de privacidade<span className="sr-only"> (abre em nova aba)</span></Link>.
+      </p>}
+    </div>
+  );
+}

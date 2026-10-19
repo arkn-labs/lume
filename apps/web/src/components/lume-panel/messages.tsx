@@ -19,7 +19,7 @@ import { PlanCard, ToolLine } from "./plan-card";
 export function UserMessage() {
   return (
     <MessagePrimitive.Root className="flex justify-end">
-      <div className="max-w-[86%] rounded-[14px] bg-muted px-3.5 py-2.5 text-[14.5px] leading-[1.55] break-words whitespace-pre-wrap max-md:max-w-[88%] max-md:rounded-2xl max-md:text-[15px]">
+      <div className="max-w-[86%] rounded-[20px] bg-muted px-4 py-2.5 text-[15px] leading-[1.55] break-words whitespace-pre-wrap max-md:max-w-[88%] max-md:text-[15.5px]">
         <MessagePrimitive.Parts components={{ data: { by_name: { attachment: ChatAttachmentView, mention: ChatMentionView } } }} />
       </div>
     </MessagePrimitive.Root>
