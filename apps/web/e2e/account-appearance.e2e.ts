@@ -21,7 +21,7 @@ function renderedContrast() {
   probe.remove(); return result;
 }
 
-const brandOf = { dark: '#E08A6B', light: '#8BB7E8' } as const;
+const brandOf = { dark: '#e08a6b', light: '#8bb7e8' } as const;
 
 describe('cor do Lume', { session: 'admin' }, () => {
   test('azul no claro, laranja no escuro, sem seletor na conta', async ({ app, browser, screen }) => {
@@ -32,7 +32,7 @@ describe('cor do Lume', { session: 'admin' }, () => {
     await browser.setViewport({ width: 1440, height: 900 });
     await app.open('/app/command-center');
     const theme = async () => browser.evaluate(() => document.documentElement.classList.contains('dark') ? 'dark' as const : 'light' as const);
-    const brand = async () => (await browser.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--brand'))).trim();
+    const brand = async () => (await browser.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--brand'))).trim().toLowerCase();
     const start = await theme();
     expect(await brand()).toBe(brandOf[start]);
     await screen.getByRole('button', start === 'dark' ? 'Usar tema claro' : 'Usar tema escuro', { exact: true }).tap();

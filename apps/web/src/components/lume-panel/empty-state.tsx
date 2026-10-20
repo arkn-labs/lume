@@ -102,13 +102,11 @@ function useDaySentence() {
 
 /** The sunrise sits on the chat frame, not in the scroller, so it can cross the padding without a sideways scroll. */
 function ChatHorizon({ node }: { node: HTMLDivElement | null }) {
-  const [host, setHost] = useState<HTMLElement | null>(null);
+  const host = node?.closest("[data-chat-frame]");
+  const root = host instanceof HTMLElement ? host : null;
   const [frame, setFrame] = useState<CSSProperties | null>(null);
   useLayoutEffect(() => {
-    if (!node) return;
-    const root = node.closest("[data-chat-frame]");
-    if (!(root instanceof HTMLElement)) return;
-    setHost(root);
+    if (!node || !root) return;
     const place = () => {
       const rootBox = root.getBoundingClientRect();
       const box = node.getBoundingClientRect();
@@ -130,11 +128,11 @@ function ChatHorizon({ node }: { node: HTMLDivElement | null }) {
       observer.disconnect();
       scroller?.removeEventListener("scroll", place);
     };
-  }, [node]);
-  if (!host || !frame) return null;
+  }, [node, root]);
+  if (!root || !frame) return null;
   return createPortal(
     <div aria-hidden="true" className="horizon-soft pointer-events-none absolute z-0" style={frame} />,
-    host,
+    root,
   );
 }
 
