@@ -73,7 +73,7 @@ describe('publicações DJEN pela OAB', { session: 'admin' }, () => {
       await browser.setViewport({ width, height: 844 });
       const source = await djen(browser);
       await app.open('/app/publications');
-      await expect(screen.getByRole('heading', 'Publicações pela OAB')).toBeVisible();
+      await expect(screen.getByRole('heading', 'Processos BETA')).toBeVisible();
       await expect(screen.getByText('Nenhuma OAB acompanhada.', { exact: false })).toBeVisible();
       await screen.getByLabel('Número da OAB').fill('12.345a');
       await screen.getByRole('combobox', 'UF da OAB').tap();

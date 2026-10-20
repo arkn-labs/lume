@@ -13,14 +13,14 @@ export type ModuleTab = { id: string; root: string; title: string; icon: PlaceIc
 /** The id of the extra tab for places that belong to no module. */
 export const EXTRA_TAB = 'extra';
 
-const titles: Partial<Record<string, string>> = { 'command-center': 'Início', calc: 'Cálculos' };
+const titles: Partial<Record<string, string>> = { 'command-center': 'Início', vault: 'Casos', calc: 'Cálculos' };
 
 /** The Lume is the panel; Integrações and Plano are the office's settings and open in the extra tab. */
 const outside = new Set(['agents', 'integrations', 'billing']);
 
 export function moduleTabs({ whatsappEnabled, adsEnabled }: LauncherAccess): ModuleTab[] {
   return appNavigation
-    .filter((item) => !outside.has(item.slug) && (item.slug !== 'whatsapp' || whatsappEnabled) && (item.slug !== 'ads' || adsEnabled))
+    .filter((item) => !outside.has(item.slug) && !navIsBeta(item) && (item.slug !== 'whatsapp' || whatsappEnabled) && (item.slug !== 'ads' || adsEnabled))
     .map((item) => {
       const root = item.slug === 'command-center' ? HOME_HREF : `/app/${item.slug}`;
       return { id: moduleOf(root), root, title: titles[item.slug] ?? item.label, icon: placeOf(root).icon, beta: navIsBeta(item) };

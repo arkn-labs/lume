@@ -15,15 +15,15 @@ describe('abas e controles do Lume', { session: 'admin' }, () => {
       document.querySelector('textarea[aria-label="Pergunte ao Lume"]')!.setAttribute('data-tab-proof', 'mounted');
       return null;
     });
-    for (const name of ['Cofre', 'E-mails', 'Início']) {
+    for (const name of ['Casos', 'E-mails', 'Início']) {
       await screen.getByRole('button', 'Casos e módulos').tap();
-      await screen.getByRole('navigation', 'Casos e módulos').getByRole('link', name === 'Cofre' ? 'Todos os casos' : name, { exact: true }).tap();
+      await screen.getByRole('navigation', 'Casos e módulos').getByRole('link', name === 'Casos' ? 'Todos os casos' : name, { exact: true }).tap();
       await expect(screen.getByRole('navigation', 'Abas do canvas').getByRole('link', name, { exact: true })).toHaveAttribute('aria-current', 'page');
       await expect(input).toHaveValue('Rascunho que continua aberto entre as abas');
       await expect(input).toHaveAttribute('data-tab-proof', 'mounted');
     }
     const tabs = screen.getByRole('navigation', 'Abas do canvas');
-    for (const name of ['E-mails', 'Cofre', 'Início']) {
+    for (const name of ['E-mails', 'Casos', 'Início']) {
       await tabs.getByRole('link', name, { exact: true }).tap();
       await expect(tabs.getByRole('link', name, { exact: true })).toHaveAttribute('aria-current', 'page');
       await expect(input).toHaveValue('Rascunho que continua aberto entre as abas');
@@ -153,9 +153,11 @@ test('as abas dos módulos trocam o canvas sem carregamento nem remontagem e o L
   await app.open('/app/vault/cases/' + record.id);
   await expect(screen.getByRole('heading', record.name, { exact: true })).toBeVisible();
   const tabs = screen.getByRole('navigation', 'Abas do canvas');
-  for (const name of ['Início', 'Cofre', 'Pesquisa BETA', 'Escritório', 'Honorários BETA']) await expect(tabs.getByRole('link', name, { exact: true })).toBeVisible();
-  await expect(tabs.getByRole('link', 'Cofre', { exact: true })).toHaveAttribute('title', 'Cofre: ' + record.name);
-  await tabs.getByRole('link', 'Honorários BETA', { exact: true }).tap();
+  for (const name of ['Início', 'Casos', 'Escritório', 'E-mails', 'Mensagens']) await expect(tabs.getByRole('link', name, { exact: true })).toBeVisible();
+  for (const name of ['Pesquisa', 'Processos', 'Modelos de petição', 'Honorários', 'Cálculos']) await expect(tabs.getByRole('link', new RegExp('^' + name))).toHaveCount(0);
+  await expect(tabs.getByRole('link', 'Casos', { exact: true })).toHaveAttribute('title', 'Casos: ' + record.name);
+  await screen.getByRole('button', 'Casos e módulos').tap();
+  await screen.getByRole('navigation', 'Casos e módulos').getByRole('group', 'BETA').getByRole('link', 'Honorários BETA', { exact: true }).tap();
   await expect(screen.getByRole('heading', 'Honorários BETA', { level: 1 })).toBeVisible({ timeout: 30_000 });
   await browser.evaluate(() => {
     Reflect.set(window, 'caseCanvas', document.querySelector('[data-canvas-view^="/app/vault/cases/"]'));
@@ -163,17 +165,18 @@ test('as abas dos módulos trocam o canvas sem carregamento nem remontagem e o L
     new MutationObserver(() => { if (/Abrindo…/.test(document.body.innerText)) Reflect.set(window, 'openingShown', true); }).observe(document.body, { subtree: true, childList: true, characterData: true });
     return null;
   });
-  await tabs.getByRole('link', 'Cofre', { exact: true }).tap();
+  await tabs.getByRole('link', 'Casos', { exact: true }).tap();
   await expect(browser).toHaveURL('/app/vault/cases/' + record.id);
   await expect(screen.getByRole('heading', record.name, { exact: true })).toBeVisible();
-  await tabs.getByRole('link', 'Honorários BETA', { exact: true }).tap();
+  await screen.getByRole('button', 'Casos e módulos').tap();
+  await screen.getByRole('navigation', 'Casos e módulos').getByRole('group', 'BETA').getByRole('link', 'Honorários BETA', { exact: true }).tap();
   await expect(browser).toHaveURL('/app/honorarios');
-  await tabs.getByRole('link', 'Cofre', { exact: true }).tap();
+  await tabs.getByRole('link', 'Casos', { exact: true }).tap();
   await expect(screen.getByRole('heading', record.name, { exact: true })).toBeVisible();
   expect(await browser.evaluate(() => Reflect.get(window, 'openingShown'))).toBe(false);
   expect(await browser.evaluate(() => Reflect.get(window, 'caseCanvas') === document.querySelector('[data-canvas-view^="/app/vault/cases/"]'))).toBe(true);
   // The open tab leads back to its module's start.
-  await tabs.getByRole('link', 'Cofre', { exact: true }).tap();
+  await tabs.getByRole('link', 'Casos', { exact: true }).tap();
   await expect(browser).toHaveURL('/app/vault');
 
   const input = screen.getByRole('textbox', 'Pergunte ao Lume');

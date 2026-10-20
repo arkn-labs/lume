@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useId, useState, type FormEvent } from 'react';
 import { z } from 'zod';
+import { BetaLabel } from '@/components/ads/beta-label';
 import { CanvasHeader, CanvasPage, CanvasSection } from '@/components/canvas/canvas-page';
 import { Field, Pill } from '@/components/canvas/canvas-controls';
 import { Button } from '@/components/ui/button';
@@ -132,8 +133,8 @@ export function PublicationsPanel() {
   }
   const available = state?.source.kind === 'available';
   return <CanvasPage>
-    <CanvasMeta title="Publicações pela OAB" subject={{ kind: 'module', slug: 'publications', title: 'Publicações pela OAB' }} />
-    <CanvasHeader eyebrow="Diário de Justiça Eletrônico Nacional · CNJ" title="Publicações pela OAB" />
+    <CanvasMeta title="Processos" subject={{ kind: 'module', slug: 'publications', title: 'Processos' }} />
+    <CanvasHeader eyebrow="Diário de Justiça Eletrônico Nacional · CNJ" title={<span className="inline-flex flex-wrap items-center gap-3">Processos<BetaLabel /></span>} />
     <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">Busque publicações e acompanhe novas ocorrências pela OAB. Esta consulta cobre o DJEN; carteira histórica e andamentos completos ficam fora desta etapa. Confira os prazos na fonte oficial.</p>
     {error && <p role="alert" className="text-sm text-destructive">{error} <Button variant="ghost" className="max-md:h-11" onClick={() => { setError(''); setRevision(value => value + 1); }}>Tentar novamente</Button></p>}
     {!state && !error && <p role="status" className="text-sm text-muted-foreground">Carregando acompanhamentos…</p>}

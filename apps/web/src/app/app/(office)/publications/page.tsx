@@ -1,7 +1,7 @@
 import { officePage } from '@/components/lume/canvas-leaf';
 import { PublicationsPanel } from '@/components/publications/panel';
 
-export const metadata = { title: 'Publicações pela OAB' };
+export const metadata = { title: 'Processos' };
 
 function PublicationsPage() {
   return <PublicationsPanel />;

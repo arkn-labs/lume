@@ -1,6 +1,6 @@
 # Lume design system
 
-The office is a bar across the top and two surfaces under it, floating on a faint sky. The Lume panel is glass on the left, and the canvas on the right is paper that shows the work: Início, cases, documents and modules, one tab per module. The person asks in the panel, the Lume acts, and the canvas shows what it touched. Everything is ink on warm paper set in Lora, and the one orange belongs to the Lume.
+The office is a bar across the top and two surfaces under it, floating on a faint sky. The Lume panel is glass on the left, and the canvas on the right is the same glass, without the chat's sunrise. It shows the work: Início, cases, documents and modules, one tab per module that is not in BETA. The person asks in the panel, the Lume acts, and the canvas shows what it touched. Everything is ink on warm paper set in Lora. The Lume's color is blue in the light theme and orange in the dark theme.
 
 Since 18/10/2026 the office speaks the landing's language (`docs/plano-app-linguagem-landing.md`): Lora, a sky behind the surfaces, glass, pills and wide corners. The landing's own rules are under Landing below.
 
@@ -12,7 +12,7 @@ The reference is the prototype: `Main.dc.html` (computer), `Celular.dc.html` (ph
 
 1. **The Lume comes first.** The panel sits beside every view and holds the only conversation. A view never adds its own chat, a shortcut tile to the Lume or a second logo. What the Lume does shows in the panel as a plan, and in the canvas as the tab, row or block it changed.
 2. **Cases are spaces.** A case is a place with its people, its sections and its items drawn as previews, not a folder in a drive. Each case opens in its own canvas tab, and the Lume reads the open case as the subject of the conversation.
-3. **Ink plus one orange.** Hierarchy comes from size, weight and the ink ramp. `brand` appears only where the Lume acts or where something needs the person. Modules have no color, and icons are strokes in the text color.
+3. **Ink plus one brand color.** Hierarchy comes from size, weight and the ink ramp. `brand` is blue in light and orange in dark, and appears only where the Lume acts or where something needs the person. Modules have no color, and icons are strokes in the text color.
 4. **Real data only.** Every name, figure and sentence on screen comes from the office's records or the Lume's work. The empty panel builds its day sentence from the agenda, and its suggestions offer only what the Lume can do from the open view. No view ships sample content, and the landing never invents numbers or clients.
 5. **Quiet states.** Empty and error states are one short pt-BR sentence in `muted-foreground`, with "Tentar novamente" where a retry helps. Loading shows the shape of what is coming in static `muted` blocks. No illustrations and no colored alert boxes.
 
@@ -42,11 +42,11 @@ Set in `:root` and `.dark` in `globals.css` and used through Tailwind classes su
 | `border-strong` | ink at 16% | white at 14% | A hovered card, the composer, the phone pill |
 | `input` | ink at 16% | white at 14% | Control outlines |
 | `line` | ink at 14% | white at 12% | Structure in the sidebar shell, the auth screens and the landing |
-| `brand` | `#E08A6B` | `#E08A6B` | The Lume. See the list below |
-| `brand-ink` | `#A9502F` | `#EBA184` | Brand text on paper: a running or waiting step, the accent `Pill`, relevance in case law |
-| `brand-soft` | brand at 12% | brand at 16% | The Lume strip, rows the Lume prepared, the accent `Pill` |
-| `brand-foreground` | `#1C1B19` | `#1C1B19` | Text on a brand fill |
-| `ring` | `#E08A6B` | `#E08A6B` | Focus rings and the composer's focus border |
+| `brand` | `#8BB7E8` | `#E08A6B` | The Lume. See the list below |
+| `brand-ink` | `#245E96` | `#EBA184` | Brand text on paper: a running or waiting step, the accent `Pill`, relevance in case law |
+| `brand-soft` | brand at 14% | brand at 16% | The Lume strip, rows the Lume prepared, the accent `Pill` |
+| `brand-foreground` | `#172635` | `#1C1B19` | Text on a brand fill |
+| `ring` | `#528AC5` | `#E08A6B` | Focus rings and the composer's focus border |
 | `destructive` | `#B3261E` | `#FF9C94` | Error text and the destructive button |
 | `overlay` | `#1C1B19` | `#000000` | The dim behind dialogs and sheets, at 25% (50% in dark) |
 | `canvas` | `#F3F2EE` | `#0E0D0C` | Flat ground for the recovery screens and the sidebar shell. The office's ground on a computer is `--office-sky`. The sidebar tokens repeat its value |
@@ -79,7 +79,6 @@ Lora (`--font-lora`) is the office's face, as it is the landing's: `font-sans`, 
 | --- | --- | --- |
 | View title | 34px, 400, -0.02em (28px on a phone) | `CanvasHeader`, the view titles that draw their own `h1`, `page-title` |
 | Section | 17px, 400, -0.01em | `CanvasSection`, profile sections |
-| Panel name | 19px, 400 | "Lume" in the panel header |
 | Dialog title | 20px, 400, -0.015em | `DialogTitle` |
 | Greeting | 28px, 400 | The empty panel |
 | Conversation | 15px at 1.6 for the Lume, 15px at 1.55 for the person | The thread, at 15.5px on a phone |
@@ -112,11 +111,11 @@ Wide corners, and pills for whatever the person presses or types in. The steps a
 `OfficeShell` fills the viewport (`h-dvh`). From `md` its ground is the office sky (`--office-sky`): a faint dawn sky in light, the landing's night blue in dark. The sunrise belongs to the Lume's chat only. On a phone the ground stays `background`. A skip link, "Ir para o conteúdo", comes first, then the office bar and, under it, two regions side by side:
 
 - `aside#lume-panel` ("Lume"): the panel, mounted once and kept while collapsed. From `md` it sits in a slot 10px from the left and bottom edges, `clamp(360px, 33.333%, 500px)` wide until the person drags the line between it and the canvas (`ResizeHandle`, kept per browser, arrows from the keyboard, a double click restores the default; the canvas never falls under 460px), in glass (`glass`: `card` at 74%, a blur, the `--glass-edge` hairline and `--shadow-float`) with 28px corners. The fold animation (`panel-motion.ts`) lands on the same 28px.
-- The canvas section ("Canvas do escritório"): paper on `background`, 10px from the panel and from the right and bottom edges, with 28px corners, the `--glass-edge` hairline and `--shadow-float`. It holds `main#main-content`, `.canvas-scroll`, the one scrolling region. Views with scroll regions of their own (E-mails, Mensagens, WhatsApp) fill it instead.
+- The canvas section ("Canvas do escritório"): the same glass as the panel, without the sunrise, 10px from the panel and from the right and bottom edges, with 28px corners. On a phone it stays `background`. It holds `main#main-content`, `.canvas-scroll`, the one scrolling region. Views with scroll regions of their own (E-mails, Mensagens, WhatsApp) fill it instead.
 
 ### Collapsed
 
-Ctrl J or the Lume's button on the bar ("Recolher o Lume", "Abrir o Lume") collapses and opens the panel. The workspace controller changes the panel mode without unmounting the conversation. Collapsing focuses the canvas, and opening focuses the composer. On a phone the panel's own "Recolher o Lume" does the same.
+Ctrl J or the Lume's button on the bar ("Recolher o Lume", "Abrir o Lume") collapses and opens the panel. The workspace controller changes the panel mode without unmounting the conversation. Collapsing focuses the canvas, and opening focuses the composer. On a phone the panel's own "Recolher o Lume" does the same. "Ampliar conversa" hides the canvas: the panel fills the row under the bar, and the conversation fills that panel from edge to edge.
 
 ### Office bar
 
@@ -137,9 +136,9 @@ Over the canvas are the tabs (`nav` "Abas do canvas"), starting at the canvas's 
 
 ### Tabs
 
-`module-tabs.ts` in `src/components/shell/` holds the model. The bar has one tab per module, in the order of `appNavigation`: Início, Cofre, Pesquisa, Escritório, Honorários, Cálculos, E-mails and Mensagens, plus WhatsApp and Anúncios where the office has them. Module tabs never close.
+`module-tabs.ts` in `src/components/shell/` holds the model. The bar has one tab per module that is not marked BETA, in the order of `appNavigation`: Início, Casos, Escritório, E-mails and Mensagens, plus WhatsApp where the office has it. Pesquisa, Processos, Modelos de petição, Honorários, Cálculos and Anúncios are BETA: they stay out of the bar and open from the launcher's BETA section or from search. Module tabs never close.
 
-- Everything a module opens shows in its tab: a case, a Cofre file or a document in Cofre, a client or a view in Escritório. The tab names its module, and its tooltip names the place it holds ("Cofre: Silva vs. Construtora"). The module that holds the cases is named Cofre everywhere: its tab, its page title and the way back from a case; each item in it is still "um caso".
+- Everything a module opens shows in its tab: a case, a Cofre file or a document in Cofre, a client or a view in Escritório. The tab names its module, and its tooltip names the place it holds ("Casos: Silva vs. Construtora"). The vault tab is "Casos". The page title and the way back from a case stay "Cofre"; each item in it is still "um caso".
 - A tab leads to the place it holds. Clicking the open tab again leads back to the module's start: from a case to Cofre, from Agenda to Tarefas.
 - Each module keeps its three latest places mounted. Returning to one of them through a link, the browser's back button or search is instant and keeps its state. Older places close.
 - Places outside the modules (Perfil, Plano, Integrações, Tutorial, Personalizar Lume, Administração) share one extra tab at the end, with a close button ("Fechar aba …"). Closing it returns to the module the person came from.
@@ -190,7 +189,7 @@ Below `md` one surface has the whole screen, and the Lume comes first. The head 
 
 ### Header
 
-The header is 52px: the live mark (22px), "Lume" and a status line in 12.5px `muted-foreground` with `aria-live`. The line reads "trabalhando", "trabalhando · 2 de 4 tarefas" or "precisa de você", and is empty at rest. The mark is `still` at rest, `working` during a turn and `attention` while an approval waits. Three 32px ghost buttons with tooltips follow: "Conversas anteriores", "Nova conversa" and "Recolher o Lume".
+The header is 52px: the live mark (22px) and a status line in 12.5px `muted-foreground` with `aria-live`. The line reads "trabalhando", "trabalhando · 2 de 4 tarefas" or "precisa de você", and is empty at rest. The mark is `still` at rest, `working` during a turn and `attention` while an approval waits. Three 32px ghost buttons with tooltips follow: "Conversas anteriores", "Nova conversa" and "Recolher o Lume".
 
 ### Empty conversation
 
@@ -366,7 +365,7 @@ A case (`/app/vault/cases/<id>`) is a space:
 
 After the Lume changes the document, each changed block carries the 2px `brand` rule for 6 seconds, and the first one scrolls into view. The marks never enter the text. When the person has unsaved edits, a line with the rule offers "Ver versão do Lume" or "Manter a minha". Selecting text shows "Pedir ao Lume", which becomes one input ("O que mudar neste trecho?").
 
-**Escritório** (`/app/agenda`) opens on Tarefas, Agenda or Clientes, under section tabs that add Associados, Convites and Atividade. The eyebrow counts ("3 abertas, 1 atrasada") or names the date. The one action is "Nova tarefa", "Nova reunião" or "Novo cliente". A toolbar holds the search, filter chips (Situação, Relacionamento, Área, Caso, Cliente), "Descrever ao Lume" and the list or board switch.
+**Escritório** (`/app/agenda`) opens on Tarefas, Agenda or Clientes, under section tabs that add Associados, Convites and Atividade. The eyebrow counts ("3 abertas, 1 atrasada") or names the date. The one action is "Nova tarefa", "Nova reunião" or "Novo cliente". A toolbar holds one line: the search, filter chips (Situação, Relacionamento, Área, Caso, Cliente), Atualizar and the list or board switch.
 
 - Rows are stacked. Tasks lead with their checkbox and end with the date and status in words. Meetings end with the time. Clients end with "N casos" and the city.
 - Agenda puts the list beside a month card in a 264px column. Pins count every matching activity in the month, and the count is in the day's label.

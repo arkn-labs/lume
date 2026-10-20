@@ -46,6 +46,8 @@ export function SearchDialog({ open, onOpenChange, access, places }: { open: boo
   const results = remote?.query === query ? remote : null;
   const go = (href: string, title?: string) => { onOpenChange(false); shell?.open(href, title); };
   const entries: ShellEntry[] = [...moduleEntries(access), profileEntry, ...(access.platformAdmin ? [adminEntry] : [])];
+  const modules = entries.filter((item) => !item.beta);
+  const beta = entries.filter((item) => item.beta);
 
   return (
     <CommandDialog open={open} onOpenChange={onOpenChange} title="Buscar no escritório" description="Casos, módulos e abas abertas"
@@ -74,9 +76,12 @@ export function SearchDialog({ open, onOpenChange, access, places }: { open: boo
         )}
         {cases.status === 'error' && <p role="status" className="px-3 py-2 text-[13px] text-muted-foreground">Não foi possível carregar os casos.</p>}
         <CommandGroup heading="Módulos e conta">
-          {entries.map((item) => <Item key={item.href} value={`modulo ${item.label}`} icon={item.icon} label={item.label} onSelect={() => go(item.href, item.label)} />)}
+          {modules.map((item) => <Item key={item.href} value={`modulo ${item.label}`} icon={item.icon} label={item.label} onSelect={() => go(item.href, item.label)} />)}
           <Item value="modulo Tutorial do Lume" icon={CircleHelp} label="Tutorial" onSelect={() => { onOpenChange(false); openTutorial(); }} />
         </CommandGroup>
+        {beta.length > 0 && <CommandGroup heading="BETA">
+          {beta.map((item) => <Item key={item.href} value={`beta ${item.label}`} icon={item.icon} label={item.label} onSelect={() => go(item.href, item.label)} />)}
+        </CommandGroup>}
       </CommandList>
       </Command>
     </CommandDialog>

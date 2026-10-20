@@ -105,7 +105,7 @@ test('publicação: revisar uma cópia exata, manter o original particular e col
   for (const path of [pageApi(page), `${pageApi(page)}/versions`, `${pageApi(page)}/export`, `/api/canvas/resource?href=${encodeURIComponent(pageHref(page))}`]) expect((await guest.request(path)).status).toBe(404);
   await openPlace({ screen, browser }, page.title);
   await expect(editor).toHaveCount(0);
-  await expect(browser.locator(`nav[aria-label="Abas do canvas"] a[title="Cofre: ${page.title}"]`)).toHaveCount(0);
+  await expect(browser.locator(`nav[aria-label="Abas do canvas"] a[title="Casos: ${page.title}"]`)).toHaveCount(0);
   await app.screenshot('pagina-revogada');
 });
 

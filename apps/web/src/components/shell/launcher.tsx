@@ -56,7 +56,9 @@ export function LauncherList({ access, active, onDone }: { access: LauncherAcces
   const openTutorial = useTutorial();
   const cases = useOfficeCases(active);
   const pick = (href: string, title?: string) => { onDone(); shell?.open(href, title); };
-  const modules = moduleEntries(access).filter((item) => item.href !== '/app/vault');
+  const entries = moduleEntries(access).filter((item) => item.href !== '/app/vault');
+  const modules = entries.filter((item) => !item.beta);
+  const beta = entries.filter((item) => item.beta);
   const recent = cases.status === 'ready' ? cases.cases.slice(0, RECENT_CASES) : [];
   const entryRow = (item: ShellEntry) => <Row key={item.href} {...item} onPick={pick} />;
 
@@ -70,6 +72,7 @@ export function LauncherList({ access, active, onDone }: { access: LauncherAcces
         <Row href="/app/vault" icon={Layers} label="Todos os casos" onPick={pick} />
       </Group>
       <Group label="Módulos" grid>{modules.map(entryRow)}</Group>
+      {beta.length > 0 && <Group label="BETA">{beta.map(entryRow)}</Group>}
       <span aria-hidden="true" className="mx-1 my-1.5 h-px bg-border" />
       <div className="grid grid-cols-2 gap-x-0.5">
         {entryRow(profileEntry)}

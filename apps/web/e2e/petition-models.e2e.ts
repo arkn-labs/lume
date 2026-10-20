@@ -10,7 +10,7 @@ test('modelos: criar texto pessoal, instanciar no editor, preservar a base, filt
   const original = modelResultSchema.parse(await api.json('/api/petition-models/base/juntada-de-documentos?version=1')).model;
   await signInWithSession({ app, screen, browser }, api);
   await app.open('/app/petition-models');
-  await expect(screen.getByRole('heading', 'Modelos de petição')).toBeVisible();
+  await expect(screen.getByRole('heading', 'Modelos de petição BETA')).toBeVisible();
   await screen.getByRole('button', 'Novo modelo').focus();
   await browser.keyboard.press('Enter');
   await screen.getByLabel('Título do modelo').fill('Requerimento pessoal de conferência');

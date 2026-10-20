@@ -22,7 +22,6 @@
   .lume-workspace[data-mode="collapsed"] .lume-canvas { margin-left: 10px; }
   .lume-workspace[data-mode="focused"] .lume-panel-slot { width: auto; flex: 1 1 0%; margin-right: 10px; }
   .lume-workspace[data-mode="focused"] .lume-canvas { display: none; }
-  .lume-workspace[data-mode="focused"] .agent-chat { width: 100%; max-width: 760px; align-self: center; }
   .lume-workspace[data-mode="focused"] .lume-composer-wrap { padding-bottom: 24px; }
   .lume-workspace[data-mode="collapsed"] .lume-panel-slot { width: 0; margin-left: 0; }
   .lume-workspace[data-mode="collapsed"] .lume-panel { visibility: hidden; }

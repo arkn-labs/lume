@@ -7,6 +7,7 @@ import { Copy, FileText, Plus, Search } from 'lucide-react';
 import { CanvasHeader, CanvasPage, CanvasRow } from '@/components/canvas/canvas-page';
 import { CanvasMeta, useShell } from '@/components/shell/shell-context';
 import { useCanvasActive, useCanvasRevision } from '@/components/lume/canvas-host';
+import { BetaLabel } from '@/components/ads/beta-label';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -106,7 +107,7 @@ export function PetitionModelsLibrary() {
 
   return <CanvasPage className="md:gap-6">
     <CanvasMeta title="Modelos de petição" subject={{ kind: 'module', slug: 'petition-models', title: 'Modelos de petição' }} />
-    <CanvasHeader eyebrow="Redação" title="Modelos de petição" actions={
+    <CanvasHeader eyebrow="Redação" title={<span className="inline-flex flex-wrap items-center gap-3">Modelos de petição<BetaLabel /></span>} actions={
       <Button className="min-h-11 md:min-h-8" onClick={() => setEditor({ kind: 'new' })}><Plus />Novo modelo</Button>
     } />
     <p className="text-[13.5px] text-muted-foreground">Bases originais para adaptação e seus próprios textos. Confira fatos, fundamentos e pedidos antes de usar. Seus modelos são pessoais.</p>

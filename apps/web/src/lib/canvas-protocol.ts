@@ -49,7 +49,7 @@ export const canvasModules = {
   propostas: { href: '/app/honorarios/propostas', title: 'Propostas' },
   calculos: { href: '/app/calc', title: 'Cálculos' },
   pesquisa: { href: '/app/research', title: 'Pesquisa' },
-  publicacoes: { href: '/app/publications', title: 'Publicações pela OAB' },
+  publicacoes: { href: '/app/publications', title: 'Processos' },
   modelos: { href: '/app/petition-models', title: 'Modelos de petição' },
   mensagens: { href: '/app/messages', title: 'Mensagens' },
   email: { href: '/app/email', title: 'E-mails' },

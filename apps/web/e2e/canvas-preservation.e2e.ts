@@ -76,10 +76,8 @@ describe('folhas persistentes do canvas', { session: 'admin' }, () => {
       await expect(screen.getByRole('searchbox', 'Buscar tarefas')).toBeVisible();
       await expect(screen.getByRole('searchbox', 'Buscar tarefas')).toHaveValue('Filtro que permanece');
       expect(await browser.evaluate(() => Reflect.get(window, 'canvasProofAgenda') === document.querySelector('input[aria-label="Buscar tarefas"]'))).toBe(true);
-      if (width < 768) {
-        await screen.getByRole('button', 'Buscar', { exact: true }).tap();
-        await screen.getByRole('group', 'Abas abertas').getByRole('option', 'Cálculos jurídicos', { exact: true }).tap();
-      } else await screen.getByRole('navigation', 'Abas do canvas').getByRole('link', /^Cálculos/).tap();
+      await screen.getByRole('button', width < 768 ? /^Mais opções(?:,|$)/ : 'Casos e módulos').tap();
+      await screen.getByRole('navigation', 'Casos e módulos').getByRole('group', 'BETA').getByRole('link', /^Cálculos/).tap();
       await expect(screen.getByLabel('Título do cálculo')).toBeVisible();
       await expect(screen.getByLabel('Título do cálculo')).toHaveValue('Cálculo que permanece montado');
       expect(await browser.evaluate(() => Reflect.get(window, 'canvasProofInput') === document.querySelector('input[name="principal"]'))).toBe(true);

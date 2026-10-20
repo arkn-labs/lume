@@ -389,13 +389,15 @@ function LumeThread({ tools }: { tools: ComposerToolsProps }) {
   const [away, setAway] = useState(false);
   const { resource } = useLumeState();
   return <ThreadPrimitive.Root className="flex min-h-0 flex-1 flex-col">
-    <ThreadPrimitive.Viewport data-chat-viewport className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-5 pt-[18px] max-md:px-4" turnAnchor="bottom" onScroll={event => {
+    <ThreadPrimitive.Viewport data-chat-viewport className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain" turnAnchor="bottom" onScroll={event => {
       const el = event.currentTarget;
       setAway(el.scrollHeight - el.scrollTop - el.clientHeight > 240);
     }}>
-      <ThreadPrimitive.Empty><ChatWelcome /></ThreadPrimitive.Empty>
-      <ThreadPrimitive.Messages components={{ UserMessage, AssistantMessage }} />
-      <ThreadPrimitive.ViewportFooter className="lume-composer-wrap sticky bottom-0 z-10 mt-auto shrink-0 pb-3 pt-3">
+      <div className="flex min-w-0 flex-1 flex-col gap-4 px-5 pt-[18px] max-md:px-4">
+        <ThreadPrimitive.Empty><ChatWelcome /></ThreadPrimitive.Empty>
+        <ThreadPrimitive.Messages components={{ UserMessage, AssistantMessage }} />
+      </div>
+      <ThreadPrimitive.ViewportFooter className="lume-composer-wrap sticky bottom-0 z-10 mt-auto shrink-0 px-5 pt-3 pb-3 max-md:px-4">
         {away && <ThreadPrimitive.ScrollToBottom aria-label="Voltar ao mais recente" behavior="auto" className="absolute -top-12 left-1/2 grid size-11 -translate-x-1/2 place-items-center rounded-full border bg-background shadow-[var(--shadow-float)] outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring disabled:hidden"><ArrowDown className="size-4" /></ThreadPrimitive.ScrollToBottom>}
         <Composer tools={tools} chip={subjectChip(resourceSubject(resource))} />
       </ThreadPrimitive.ViewportFooter>
@@ -803,7 +805,7 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
         <PanelHeader mark={shell?.activity.state ?? 'idle'} status={shell?.activity.status ?? ''} historyOpen={listOpen} onHistory={toggleList} onNew={() => void createConversation().catch(cause => setError(chatErrorMessage(cause)))} panelControls={panelControls} historyRef={historyToggle} />
      {error && <p className="flex items-start gap-2 border-b px-4 py-2 text-sm text-destructive md:px-8" role="alert"><CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{error}</p>}
 
-        <div className="relative flex min-h-0 flex-1">
+        <div data-chat-frame className="relative flex min-h-0 flex-1">
           <aside id="agent-conversations" aria-label="Conversas" inert={!listOpen} aria-hidden={!listOpen} className="agent-chat-history absolute inset-0 z-20 min-h-0 w-full flex-col overflow-y-auto border-t bg-pane">
               {loading && conversations.length === 0 ? (
                 <div className="grid gap-2 p-3" aria-hidden="true">
@@ -815,7 +817,7 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
                 <ConversationCards conversations={conversations} selectedId={selectedId} onSelect={selectConversation} onDelete={(id) => void removeConversation(id)} />
               )}
           </aside>
-          <div className="agent-chat-content flex min-h-0 min-w-0 flex-1 flex-col" inert={listOpen} aria-hidden={listOpen}>
+          <div className="agent-chat-content relative z-[1] flex min-h-0 min-w-0 flex-1 flex-col" inert={listOpen} aria-hidden={listOpen}>
             {loading || waitingForMessages ? (
               <div className="grid flex-1 place-items-center text-sm text-muted-foreground" role="status" aria-live="polite" aria-busy="true"><span className="flex items-center gap-2"><LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />Carregando conversa…</span></div>
             ) : selectedId ? (
