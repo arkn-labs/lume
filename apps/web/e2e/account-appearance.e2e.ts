@@ -46,6 +46,7 @@ describe('cor do Lume', { session: 'admin' }, () => {
     await expect(screen.getByText('Cor do Lume')).toHaveCount(0);
     await browser.keyboard.press('Escape');
     await browser.setViewport({ width: 390, height: 900 });
+    await screen.getByRole('button', 'Abrir o canvas do escritório').tap();
     await screen.getByRole('button', /^Mais opções(?:,|$)/).tap();
     await expect(screen.getByRole('radio')).toHaveCount(0);
     expect(await browser.evaluate(overflowsHorizontally)).toBe(false);
