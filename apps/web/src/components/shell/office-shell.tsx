@@ -127,7 +127,7 @@ export function OfficeShell({ officeName, person, platformAdmin, whatsappEnabled
             min={320} max={Math.max(360, Math.min(rowWidth * 0.6, rowWidth - 460))} value={panelWidth}
             measure={() => slot.current?.getBoundingClientRect().width ?? 0} onResize={setPanelWidth} onReset={() => setPanelWidth(null)} />
           <section tabIndex={-1} aria-label="Canvas do escritório"
-            className="lume-canvas relative flex h-full min-w-0 flex-1 flex-col overflow-hidden bg-background outline-none md:mr-2.5 md:rounded-4xl md:border md:border-(--glass-edge) md:shadow-(--shadow-float)">
+            className="lume-canvas relative flex h-full min-w-0 flex-1 flex-col overflow-hidden bg-background outline-none md:glass md:mr-2.5 md:rounded-4xl">
             <PhoneBar access={access} unread={unread} pending={pending} onSearch={() => setSearch(true)}
               onNotifications={openNotifications} onFeedback={openFeedback} onLogout={() => void logout()} />
             {error && <p role="alert" className="border-b border-border px-4 py-2 text-[13px] text-destructive">{error}</p>}

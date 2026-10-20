@@ -192,9 +192,9 @@ real, defina `K5_E2E_REAL_AI=1` e `K5_E2E_CLIPROXYAPI_KEY_FILE` no processo do r
 A [receita verify-lume](../../.agents/skills/verify-lume/features/cliproxyapi.md) descreve
 a configuração isolada, as evidências e os limites da prova local.
 
-## Publicações pela OAB e modelos de petição
+## Processos e modelos de petição
 
-**Publicações pela OAB** (`/app/publications`) busca publicações do DJEN por OAB/UF e
+**Processos** (`/app/publications`) busca publicações do DJEN por OAB/UF e
 permite acompanhamento recorrente pelo processador judicial existente. A consulta usa a
 API pública oficial, sem fornecedor pago. Busca avulsa e acompanhamento são ações separadas.
 Não há descoberta de carteira histórica, andamentos completos nem cálculo de prazos.

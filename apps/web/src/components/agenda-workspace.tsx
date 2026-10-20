@@ -13,7 +13,6 @@ import { calendarDays, localDate } from '@/lib/calendar-days';
 import { legalAreaLabels, legalAreas, type AgendaActivity, type CrmClient } from '@/lib/capabilities/agenda';
 import { timeZoneLabel } from '@/lib/time-zone-label';
 import { useDebouncedValue } from '@/lib/use-debounced-value';
-import { LumeMark } from './lume-mark';
 import { MonthCard } from './agenda-calendar';
 import { FilterMenu, SearchField, Segmented } from './agenda-filters';
 import { addDays, AgendaRow, ClientRow, EmptyRows, longDate, RowsLoading, stageLabels, TaskRow, type Names } from './agenda-rows';
@@ -91,7 +90,6 @@ export function AgendaWorkspace({ initialCaseId, initialClientId, initialActivit
   const [canvasSeed, setCanvasSeed] = useState({canvasRevision,active});
   if (canvasSeed.canvasRevision !== canvasRevision || canvasSeed.active !== active) { setCanvasSeed({canvasRevision,active}); setActivities([]); setClientRows([]); setMembers([]); setClients([]); setCases([]); setOptionsReady(false); setTotal(0); setSummary(''); }
   const [editor, setEditor] = useState<Editor | null>(initialAction === 'new' ? { mode: view === 'clients' ? 'client' : 'activity' } : null);
-  const [describing, setDescribing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const refresh = useCallback(() => { setRevision(value => value + 1); }, []);
@@ -249,7 +247,7 @@ export function AgendaWorkspace({ initialCaseId, initialClientId, initialActivit
     : activities.map(activity => <AgendaRow key={activity.id} activity={activity} today={today} names={names} onOpen={activity => setEditor({ mode: 'activity', activity })} />);
 
   const list = <section aria-label={head.title} aria-busy={loading} className="flex min-w-0 flex-1 flex-col gap-3">
-    {view !== 'clients' && optionsReady && !personal && <AgendaSuggestions cases={cases} clients={clients} members={members} day={day} timeZone={timeZone} initialProposalId={initialProposalId} refreshed={refresh} describing={describing} onDescribingChange={setDescribing} />}
+    {view !== 'clients' && optionsReady && !personal && <AgendaSuggestions cases={cases} clients={clients} members={members} day={day} timeZone={timeZone} initialProposalId={initialProposalId} refreshed={refresh} describing={false} onDescribingChange={() => undefined} />}
     {problem && <div className="flex flex-wrap items-center gap-3"><p role="alert" className="text-[13.5px] text-destructive">{problem}</p><Button variant="outline" onClick={refresh}>Tentar novamente</Button></div>}
     {board && moves.failure && <div className="flex flex-wrap items-center gap-3"><p role="alert" className="text-[13.5px] text-destructive">{moves.failure}</p><Button variant="outline" onClick={moves.dismiss}>Fechar</Button></div>}
     {loading || !day ? <RowsLoading label={head.loading} /> : failure ? null
@@ -267,19 +265,18 @@ export function AgendaWorkspace({ initialCaseId, initialClientId, initialActivit
       actions={!personal && <Button variant="outline" size="lg" className="max-md:h-11 [&_svg]:size-3.5" aria-busy={opening} onClick={create}><Plus aria-hidden="true" />{opening ? 'Abrindo…' : head.action}</Button>} />
     <OfficeNavigation view={view} />
     {notice && <p role="status" className="text-[13px] text-muted-foreground">{notice}</p>}
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2 md:flex-nowrap">
       {view === 'calendar' && <Segmented label="Origem da agenda" value={calendarMode} options={sources} onChange={value => { setCalendarMode(value); setLoading(true); }} />}
       {!personal && <>
-        <SearchField label={view === 'clients' ? 'Buscar clientes' : view === 'tasks' ? 'Buscar tarefas' : 'Buscar na agenda'} value={query} onChange={filter(setQuery)} className="max-md:order-first max-md:w-full" />
+        <SearchField label={view === 'clients' ? 'Buscar clientes' : view === 'tasks' ? 'Buscar tarefas' : 'Buscar na agenda'} value={query} onChange={filter(setQuery)} className="max-md:order-first max-md:w-full md:w-auto md:max-w-60 md:min-w-36 md:flex-1" />
         {view === 'tasks' && !board && <FilterMenu label="Situação" value={situation} options={situations} onChange={filter(value => setSituation(value as Situation))} />}
         {view === 'clients' && <FilterMenu label="Relacionamento" value={stage} options={stageOptions} onChange={filter(setStage)} />}
         {view === 'clients' && <FilterMenu label="Área" value={legalArea} options={areaOptions} onChange={filter(setLegalArea)} />}
         <FilterMenu label="Caso" value={caseId} options={[{ value: '', label: 'Todos os casos' }, ...(caseId && !cases.some(item => item.id === caseId) ? [{ value: caseId, label: 'Caso selecionado' }] : []), ...cases.map(item => ({ value: item.id, label: item.name }))]} onChange={filter(setCaseId)} />
         {view !== 'clients' && <ClientPicker variant="chip" label="Cliente" emptyLabel="Todos os clientes" value={clientId} choices={clients} onChange={(id, client) => { filter(setClientId)(id); if (client) setClients(current => [...current.filter(item => item.id !== client.id), client]); }} />}
       </>}
-      <div className="ml-auto flex items-center gap-2">
+      <div className="ml-auto flex shrink-0 items-center gap-2">
         <Button variant="ghost" size="icon" aria-label="Atualizar" onClick={refresh} disabled={loading || markersLoading}><RefreshCw aria-hidden="true" className="size-3.5" /></Button>
-        {view !== 'clients' && !personal && optionsReady && <Button variant="ghost" className="h-[30px] text-[13px] text-muted-foreground max-md:hidden" onClick={() => setDescribing(true)}><LumeMark aria-hidden="true" className="size-3.5 text-foreground" />Descrever ao Lume</Button>}
         {view === 'tasks' && <Segmented label="Visualização das tarefas" value={taskLayout} options={layouts} onChange={changeTaskLayout} />}
       </div>
     </div>

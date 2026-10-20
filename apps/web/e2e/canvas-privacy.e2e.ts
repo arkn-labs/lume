@@ -29,7 +29,7 @@ test('reativação remove uma pasta revogada sem perder o caso ou o editor priva
   await expect(screen.getByRole('heading',/^Cálculos/)).toBeVisible();
   await owner.json(`/api/vault/folders/${folder.id}`,{method:'PATCH',json:{visibility:'private'}});
   expect((await guest.request(`/api/canvas/resource?href=${encodeURIComponent(`/app/vault/cases/${record.id}`)}`)).status).toBe(200);
-  await screen.getByRole('navigation','Abas do canvas').getByRole('link','Cofre',{exact:true}).tap();
+  await screen.getByRole('navigation','Abas do canvas').getByRole('link','Casos',{exact:true}).tap();
   await expect(screen.getByRole('heading',record.name,{exact:true})).toBeVisible();
   await expect(screen.getByRole('link',folder.name,{exact:false})).toHaveCount(0);
   await openPlace({screen,browser},artifact.title);

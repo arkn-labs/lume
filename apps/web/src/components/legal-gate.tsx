@@ -47,7 +47,7 @@ const failure = (error: string) => error
   : null;
 
 /** Shown instead of the app until the person accepts the current Termos de uso and Política de privacidade. */
-export function TermsGate({ version, updatedLabel, firstTime, signInHref = SIGN_IN_PATH }: { version: string; updatedLabel: string; firstTime: boolean; signInHref?: string }) {
+export function TermsGate({ updatedLabel, firstTime, signInHref = SIGN_IN_PATH }: { version: string; updatedLabel: string; firstTime: boolean; signInHref?: string }) {
   const router = useRouter();
   const { pending, error, submit } = useAcceptance("terms");
   const [checked, setChecked] = useState(false);
@@ -55,7 +55,6 @@ export function TermsGate({ version, updatedLabel, firstTime, signInHref = SIGN_
   return (
     <main className="grid min-h-dvh place-items-center bg-background px-5 py-10">
       <section aria-labelledby="terms-title" className="w-full max-w-[560px]">
-        <p className="label-mono mb-5 flex items-center gap-2.5 text-muted-foreground"><span className="square-dot" aria-hidden="true" />Documentos legais · Versão {version}</p>
         <h1 id="terms-title" className="display mb-6 text-[40px] md:text-[56px]">{firstTime ? "Antes de continuar" : "Atualizamos os termos"}</h1>
         <div className="grid gap-4 text-base leading-relaxed">
           <p>{firstTime

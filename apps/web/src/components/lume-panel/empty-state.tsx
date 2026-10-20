@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState, type CSSProperties } from "react";
+import { createPortal } from "react-dom";
 import { useAui } from "@assistant-ui/react";
 import { CalendarClock, CalendarDays, FilePen, FileSearch, FileText, Gavel, ListChecks, Quote, Scale, Wallet, type LucideIcon } from "lucide-react";
 import { LiveLumeMark } from "@/components/live-lume-mark";
@@ -99,17 +100,55 @@ function useDaySentence() {
   return day ? `${day} ${ASK}` : ASK;
 }
 
+/** The sunrise sits on the chat frame, not in the scroller, so it can cross the padding without a sideways scroll. */
+function ChatHorizon({ node }: { node: HTMLDivElement | null }) {
+  const [host, setHost] = useState<HTMLElement | null>(null);
+  const [frame, setFrame] = useState<CSSProperties | null>(null);
+  useLayoutEffect(() => {
+    if (!node) return;
+    const root = node.closest("[data-chat-frame]");
+    if (!(root instanceof HTMLElement)) return;
+    setHost(root);
+    const place = () => {
+      const rootBox = root.getBoundingClientRect();
+      const box = node.getBoundingClientRect();
+      const bleed = box.width * 0.25;
+      setFrame({
+        top: box.top - rootBox.top - 112,
+        left: box.left - rootBox.left - bleed,
+        width: box.width + bleed * 2,
+        height: 208,
+      });
+    };
+    place();
+    const observer = new ResizeObserver(place);
+    observer.observe(root);
+    observer.observe(node);
+    const scroller = node.closest("[data-chat-viewport]");
+    scroller?.addEventListener("scroll", place, { passive: true });
+    return () => {
+      observer.disconnect();
+      scroller?.removeEventListener("scroll", place);
+    };
+  }, [node]);
+  if (!host || !frame) return null;
+  return createPortal(
+    <div aria-hidden="true" className="horizon-soft pointer-events-none absolute z-0" style={frame} />,
+    host,
+  );
+}
+
 /** The empty conversation: the mark, a greeting by name and hour, the day in one line, and what to ask. */
 export function EmptyState({ userName, subject }: { userName: string; subject: CanvasSubject | null }) {
   const aui = useAui();
   const sentence = useDaySentence();
   const firstName = userName.trim().split(/\s+/)[0];
   const suggestions = suggestionsFor(subject);
+  const [greetingNode, setGreetingNode] = useState<HTMLDivElement | null>(null);
   return (
     <div className="flex flex-1 flex-col justify-end gap-[22px] pb-1">
-      <div className="relative isolate flex flex-col gap-3">
-        {/* A quiet sunrise behind the mark, as on the landing. */}
-        <div aria-hidden="true" className="horizon-soft pointer-events-none absolute inset-x-[-25%] -top-28 -z-10 h-52" />
+      <div ref={setGreetingNode} className="relative flex flex-col gap-3">
+        <ChatHorizon node={greetingNode} />
         <LiveLumeMark state="idle" width={40} height={40} />
         <h2 suppressHydrationWarning className="text-[28px] leading-[1.15] font-normal tracking-[-0.025em]">
           {greeting(new Date().getHours())}{firstName ? `, ${firstName}` : ""}.

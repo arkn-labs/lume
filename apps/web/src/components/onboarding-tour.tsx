@@ -58,7 +58,8 @@ export function OnboardingTour({ children, userId, officeId, whatsappEnabled, ad
   }
 
   function close(completed = false) {
-    save(completed ? 'completed' : step?.id ?? 'dismissed');
+    // "Agora não" leaves the welcome. That choice stays in this browser: the welcome does not open by itself again.
+    save(completed ? 'completed' : view === 'welcome' ? 'dismissed' : step?.id ?? 'dismissed');
     if (completed) setIndex(0);
     setView('closed');
   }
