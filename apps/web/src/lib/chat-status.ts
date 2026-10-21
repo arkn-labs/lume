@@ -17,6 +17,8 @@ const actions: Record<string, string> = {
   web_search: 'Pesquisando na web…',
   updateWorkingMemory: 'Anotando na memória…',
   k5_research_score_jurisprudence: 'Avaliando a jurisprudência…',
+  k5_artifacts_draft: 'Redigindo o documento…',
+  k5_artifacts_revise: 'Redigindo o documento…',
   k5_artifacts_create: 'Redigindo o documento…',
   k5_artifacts_edit: 'Redigindo o documento…',
   k5_artifacts_update: 'Redigindo o documento…',

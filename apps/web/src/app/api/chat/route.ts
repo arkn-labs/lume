@@ -8,7 +8,7 @@ import { admitTurn, releaseTurn, TurnFenced, writeTurnHistory } from '@/lib/chat
 import { workspaceContext } from '@/lib/application/context';
 import { authorizeMessageScope } from '@/lib/chat-scope-server';
 import { requestedMessageScope } from '@/lib/chat-scope';
-import { chatHearsAudio, modelModalities } from '@/lib/ai-modalities';
+import { modelModalities } from '@/lib/ai-modalities';
 import { resolveChatAttachments, claimChatAttachments, publicChatAttachment, createChatAttachment } from '@/lib/chat-attachments';
 import { attachmentPart } from '@/lib/chat-attachment-contract';
 import { mentionPart } from '@/lib/chat-mention-contract';
@@ -61,12 +61,11 @@ export async function POST(request: Request) {
     try {
       if (chatAttachments.some(item=>item.media_type.startsWith('image/')) && !modelModalities(config.provider,config.modelId).image) throw new ApiError(400,'O modelo configurado não lê imagens. Peça ao administrador para usar um modelo com visão.');
       await claimChatAttachments(owner,id,body.message.id,chatAttachments);
-      // Audio the conversation cannot hear becomes text before anything is stored, so the history,
-      // the model and the person all see the same words.
-      let unsupportedAudio = false;
+      // Audio becomes text on the transcription model before anything is stored, so the history, the
+      // model and the person all see the same words. The conversation's model never hears it, even
+      // when it could: transcription is its own task in Administração › IA.
       const spoken = (await Promise.all((original ? [] : body.attachments).filter(item => item.mediaType.startsWith('audio/')).map(item =>
           transcribeVoiceNote(owner, { mediaType: item.mediaType, bytes: Buffer.from(item.data, 'base64') }, request.signal).catch(error => {
-            if (chatHearsAudio(config.provider, config.modelId) && error instanceof TranscriptionError && (error.reason === 'unsupported' || error.reason === 'unavailable')) { unsupportedAudio = true; return ''; }
             if (error instanceof TranscriptionError && error.reason === 'unsupported') throw new ApiError(400, 'O Lume não aceita áudio nesta configuração.');
             // A configuration problem: retrying cannot help and it is not an operational failure.
             if (error instanceof TranscriptionError && error.reason === 'unavailable') throw new ApiError(503, 'A transcrição está indisponível no momento. Escreva a mensagem ou tente mais tarde.');
@@ -83,7 +82,7 @@ export async function POST(request: Request) {
       await claimChatAttachments(owner, id, body.message.id, chatAttachments);
       const normalizedText = [text, ...spoken.map(item => `[Áudio] ${item}`)].join('\n\n');
       const priorSubmission = original?.metadata && typeof original.metadata === 'object' && 'submissionId' in original.metadata ? String(original.metadata.submissionId) : undefined;
-      const submissionId = original && !priorSubmission ? undefined : await recordPersonRequest(context, id, body.message.id, normalizedText, scope, chatAttachments, { unsupportedAudio, continuationId: body.sharedProposalId });
+      const submissionId = original && !priorSubmission ? undefined : await recordPersonRequest(context, id, body.message.id, normalizedText, scope, chatAttachments, { continuationId: body.sharedProposalId });
       const priorGeneration = original?.metadata && typeof original.metadata === 'object' && 'generationId' in original.metadata ? String(original.metadata.generationId) : undefined;
       const generationId = body.trigger === 'regenerate-message' ? lease.token : priorGeneration ?? body.message.id;
       const input: UIMessage = { id: body.message.id, role: 'user', metadata: { lumeScope: scope, submissionId, generationId }, parts: [{ type: 'text', text: [text, ...spoken.map(item => `[Áudio] ${item}`)].join('\n\n') }, ...chatAttachments.map(item => attachmentPart(publicChatAttachment(item))), ...((scope.mentions ?? []).map(mentionPart))] };
@@ -97,7 +96,7 @@ export async function POST(request: Request) {
         request: { documentIds: scope.documentIds, caseId: scope.caseId, researchReferenceIds: scope.researchReferenceIds,
           canvas: body.canvas, canvasHref: scope.canvasHref, document: scope.document, selection: scope.selection,
           ...(scope.mentions?.length ? { mentions: scope.mentions } : {}),
-          attachments: original ? [] : body.attachments.filter(item => !item.mediaType.startsWith('image/')), timeZone: body.timeZone },
+          attachments: original ? [] : body.attachments.filter(item => !item.mediaType.startsWith('image/') && !item.mediaType.startsWith('audio/')), timeZone: body.timeZone },
       });
     } catch (error) {
       await releaseTurn(owner, id, lease);

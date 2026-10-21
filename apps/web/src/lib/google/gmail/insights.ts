@@ -91,6 +91,13 @@ export async function emailInsight(context: WorkspaceContext, raw: unknown, opti
     });
 }
 
+/** The Lume's way to the summary tasks: the same panoramas and thread summaries the inbox shows. */
+export async function summarizeMail(context: WorkspaceContext, input: { kind: 'digest' | 'thread'; period?: DigestPeriod; threadId?: string }) {
+  if (input.kind === 'thread' && !input.threadId) throw new CapabilityError('INVALID', 'Informe a conversa a resumir.');
+  const result = await emailInsight(context, input.kind === 'digest' ? { kind: 'digest', period: input.period ?? 'day' } : { kind: 'thread', threadId: input.threadId });
+  return { ...result, untrustedContent: true as const };
+}
+
 type DigestItem = DigestThread & { messageIds: string[]; snippet: string; fromSelf: boolean; messageCount: number; priority?: 'low' | 'normal' | 'high'; needsReply?: boolean | null };
 
 const digestCacheSchema = z.object({

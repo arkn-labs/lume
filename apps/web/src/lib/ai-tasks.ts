@@ -19,7 +19,7 @@ export type AiTaskGroup = typeof AI_TASK_GROUPS[number];
 
 export const AI_TASK_KEYS = [
   "agent.chat",
-  "drafting.outline", "drafting.section",
+  "drafting.outline", "drafting.section", "drafting.document",
   "extraction.chronology_facts", "extraction.chronology_review", "extraction.annex_plan", "extraction.calc_inputs",
   "extraction.research_questions",
   "summary.email_digest", "summary.email_thread",
@@ -62,6 +62,7 @@ export const AI_TASK_DEFINITIONS: Record<AiTaskKey, AiTaskDefinition> = {
   "agent.chat": { key: "agent.chat", group: "agent", label: "Conversa", description: "Cada turno do Lume, com ferramentas e memória." },
   "drafting.outline": { key: "drafting.outline", group: "drafting", label: "Estrutura da minuta", description: "Seções e termos de busca a partir do pedido e do modelo." },
   "drafting.section": { key: "drafting.section", group: "drafting", label: "Seções da minuta", description: "Texto de cada seção, com evidências das fontes do caso." },
+  "drafting.document": { key: "drafting.document", group: "drafting", label: "Documentos da conversa", description: "Petições, contratos e outros documentos que o Lume redige ou altera a pedido na conversa." },
   "extraction.chronology_facts": { key: "extraction.chronology_facts", group: "extraction", label: "Fatos da cronologia", description: "Acontecimentos de cada fonte, com citação literal verificada." },
   "extraction.chronology_review": { key: "extraction.chronology_review", group: "extraction", label: "Divergências da cronologia", description: "Datas, valores e envolvidos incompatíveis entre fontes." },
   "extraction.annex_plan": { key: "extraction.annex_plan", group: "extraction", label: "Anexos do PJe", description: "Documentos de um PDF digitalizado e onde a petição os cita." },

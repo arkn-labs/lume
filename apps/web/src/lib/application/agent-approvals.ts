@@ -161,6 +161,7 @@ export async function describeAgentApproval(context: WorkspaceContext, capabilit
       const file = await database.prepare('SELECT name FROM client_portal_file WHERE id=? AND office_id=? AND client_id=?').get<{ name: string }>(input.fileId, context.officeId, input.clientId);
       return `Remover o arquivo${quoted(file?.name)}${target}`;
     }
+    case 'k5_artifacts_revise':
     case 'k5_artifacts_edit': {
       const title = (await ownedArtifact(database, { officeId: context.officeId, userId: context.userId }, text(input.artifactId)))?.title;
       const edits = Array.isArray(input.edits) ? input.edits.length : 0;

@@ -10,6 +10,7 @@ import { caseArtifacts } from '@/lib/case-artifacts';
 import type { CapabilityInput, CapabilityOutput } from '@/lib/capabilities/contracts';
 import type { WorkspaceContext } from './context';
 import { reviewIssue } from '@/lib/document-human-review-contract';
+import { draftDocument, reviseDocument } from '@/lib/documents/conversation-drafting';
 import { z } from 'zod';
 
 const owner = (context: WorkspaceContext) => ({ officeId: context.officeId, userId: context.userId });
@@ -62,6 +63,25 @@ const summaryColumns = 'id, title, version, kind, updated_at AS "updatedAt", con
 export async function createArtifact(context: WorkspaceContext, input: CapabilityInput<'k5_artifacts_create'>): Promise<CapabilityOutput<'k5_artifacts_create'>> {
   const created = await createPrivateDocument(context, { ...input, issues: input.validationIssues });
   return { artifact: view(created), ...await checkAgentWrite(context, created) };
+}
+
+/** The agent's document: it says what to write, and the drafting model writes it. */
+export async function draftArtifact(context: WorkspaceContext, input: CapabilityInput<'k5_artifacts_draft'>): Promise<CapabilityOutput<'k5_artifacts_draft'>> {
+  const draft = await draftDocument(context, { title: input.title, instructions: input.instructions, material: input.material });
+  return createArtifact(context, { title: input.title, content: draft.content, validationIssues: [...input.validationIssues ?? [], ...draft.issues], idempotencyKey: input.idempotencyKey });
+}
+
+/**
+ * The agent's change to a document: the drafting model turns the request into exact edits, which
+ * then follow k5_artifacts_edit, including the confirmation for a document that is not the agent's.
+ */
+export async function reviseArtifact(context: WorkspaceContext, input: CapabilityInput<'k5_artifacts_revise'>): Promise<CapabilityOutput<'k5_artifacts_revise'>> {
+  const current = await requireArtifact(context, input.artifactId);
+  if (current.version !== input.version) throw new CapabilityError('CONFLICT', 'O documento mudou desde a leitura. Leia a versão atual antes de alterar.');
+  const revision = await reviseDocument(context, { title: current.title, instructions: input.instructions, material: input.material, content: current.content });
+  const issues = [...input.validationIssues ?? [], ...revision.issues];
+  return editArtifact(context, { artifactId: input.artifactId, version: input.version, edits: revision.edits, title: revision.title,
+    validationIssues: issues.length ? issues : undefined, idempotencyKey: input.idempotencyKey });
 }
 
 /**

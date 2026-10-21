@@ -42,6 +42,7 @@ import { sendWhatsAppText } from '@/lib/whatsapp/send';
 import * as calendar from '@/lib/google/calendar/service';
 import * as gmail from '@/lib/google/gmail/service';
 import { triageMail } from '@/lib/google/gmail/triage';
+import { summarizeMail } from '@/lib/google/gmail/insights';
 import * as drive from '@/lib/google/drive/service';
 import { getVerification, requestVerification } from '@/lib/typesafe/verification';
 import { interpretAgenda, getProposal, listProposals, applyProposal } from '@/lib/typesafe/agenda';
@@ -202,6 +203,8 @@ const executors: { [N in CapabilityName]: Executor } = {
   k5_documents_start_chronology: runs.startChronology,
   k5_documents_start_draft: runs.startDraft,
   k5_citations_list_candidates: citations.listCandidates,
+  k5_artifacts_draft: artifacts.draftArtifact,
+  k5_artifacts_revise: artifacts.reviseArtifact,
   k5_artifacts_create: artifacts.createArtifact,
   k5_artifacts_edit: artifacts.editArtifact,
   k5_artifacts_list: artifacts.listArtifacts,
@@ -254,6 +257,7 @@ const executors: { [N in CapabilityName]: Executor } = {
   k5_gmail_list_threads: gmail.listThreads,
   k5_gmail_get_thread: gmail.getThread,
   k5_gmail_classify_threads: triageMail,
+  k5_gmail_summarize: summarizeMail,
   k5_gmail_modify_thread: gmail.modifyThread,
   k5_gmail_list_drafts: gmail.listDrafts,
   k5_gmail_get_draft: gmail.getDraft,
@@ -517,6 +521,8 @@ export function toolSummary(name: string, result: unknown, failed: boolean): str
     k5_documents_start_chronology: 'Iniciou uma cronologia',
     k5_documents_start_draft: 'Iniciou uma minuta',
     k5_citations_list_candidates: 'Consultou citações candidatas',
+    k5_artifacts_draft: 'Criou o documento',
+    k5_artifacts_revise: 'Alterou o documento',
     k5_artifacts_create: 'Criou o documento',
     k5_case_pages_list: 'Consultou as páginas do caso',
     k5_case_pages_get: 'Leu a página compartilhada',
@@ -580,6 +586,7 @@ export function toolSummary(name: string, result: unknown, failed: boolean): str
     k5_gmail_list_threads: 'Consultou e-mails',
     k5_gmail_get_thread: 'Leu uma conversa de e-mail',
     k5_gmail_classify_threads: 'Classificou e-mails com o Jev',
+    k5_gmail_summarize: 'Resumiu e-mails',
     k5_gmail_modify_thread: 'Organizou uma conversa de e-mail',
     k5_gmail_list_drafts: 'Consultou rascunhos',
     k5_gmail_get_draft: 'Leu um rascunho',
