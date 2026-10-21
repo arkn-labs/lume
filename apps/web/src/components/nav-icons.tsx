@@ -1,4 +1,4 @@
-import { Calculator, CalendarDays, CreditCard, FileText, FolderLock, House, Mail, MailOpen, Megaphone, MessageCircle, MessagesSquare, Plug, Search, Wallet } from "lucide-react";
+import { Calculator, CalendarDays, ClipboardCheck, CreditCard, FileText, FolderLock, House, Mail, MailOpen, Megaphone, MessageCircle, MessagesSquare, Plug, Search, Wallet } from "lucide-react";
 import type { ComponentType, SVGProps } from "react";
 import { LumeMark } from "./lume-mark";
 import type { NavSlug } from "@/lib/navigation";
@@ -10,6 +10,7 @@ export const navIcons: Record<NavSlug, ComponentType<SVGProps<SVGSVGElement>>> =
   research: Search,
   publications: MailOpen,
   "petition-models": FileText,
+  "dataset-review": ClipboardCheck,
   agenda: CalendarDays,
   honorarios: Wallet,
   calc: Calculator,

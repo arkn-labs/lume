@@ -5,6 +5,7 @@ export const appNavigation = [
   { slug: "research", label: "Pesquisa", short: "Pesquisa", beta: true },
   { slug: "publications", label: "Processos", short: "Processos", beta: true },
   { slug: "petition-models", label: "Modelos de petição", short: "Modelos", beta: true },
+  { slug: "dataset-review", label: "Revisão de exemplos", short: "Revisão", beta: true },
   { slug: "agenda", label: "Escritório", short: "Escritório" },
   { slug: "honorarios", label: "Honorários", short: "Honorários", beta: true },
   { slug: "calc", label: "Cálculos jurídicos", short: "Calc", beta: true },
