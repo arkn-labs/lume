@@ -1,4 +1,4 @@
-import { Activity, Calculator, Calendar, CircleHelp, CircleUser, CreditCard, File, FileText, Folder, House, Layers, Library, Mail, MailOpen, Megaphone, MessageCircle, MessageSquare, Plug, Scale, Shield, SquareCheck, UserPlus, Users, Wallet } from 'lucide-react';
+import { Activity, Calculator, Calendar, CircleHelp, CircleUser, ClipboardCheck, CreditCard, File, FileText, Folder, House, Layers, Library, Mail, MailOpen, Megaphone, MessageCircle, MessageSquare, Plug, Scale, Shield, SquareCheck, UserPlus, Users, Wallet } from 'lucide-react';
 import type { ComponentType, SVGProps } from 'react';
 import { adminNavigation, appNavigation, officeSections, profileNavigation, tutorialNavigation } from '@/lib/navigation';
 import type { CanvasSubject } from './shell-context';
@@ -17,6 +17,7 @@ const sections: Record<string, { title: string; icon: PlaceIcon }> = {
   research: { title: label('research'), icon: Scale },
   publications: { title: label('publications'), icon: MailOpen },
   'petition-models': { title: label('petition-models'), icon: FileText },
+  'dataset-review': { title: label('dataset-review'), icon: ClipboardCheck },
   honorarios: { title: label('honorarios'), icon: Wallet },
   calc: { title: 'Cálculos', icon: Calculator },
   email: { title: label('email'), icon: Mail },
