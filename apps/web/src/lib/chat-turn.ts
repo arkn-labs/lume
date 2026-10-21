@@ -27,7 +27,7 @@ import { scopeCapability } from '@/lib/collaboration/capability-access';
 import { authorizeMessageScope } from '@/lib/chat-scope-server';
 import { resolveMentionedTurnContext } from '@/lib/chat-mentions';
 import { assertCapabilityAllowed, assertSourcesAdmitted } from '@/lib/application/context';
-import { chatHearsAudio, modelModalities, modelReadsPdf } from '@/lib/ai-modalities';
+import { modelModalities, modelReadsPdf } from '@/lib/ai-modalities';
 import { chatPromptMessages } from '@/lib/chat-prompt';
 import { takeApproval, toolOutcome } from '@/lib/chat-tool-outcome';
 import { CHECKING_CITATIONS, THINKING, WRITING, toolStatus, type ChatStatus } from '@/lib/chat-status';
@@ -65,8 +65,8 @@ type CitationPart = { status: string; items: CitationItem[] };
 // The turn lease bounds execution time; the model chooses how many steps the task needs.
 const MAX_STEPS = 1000;
 /**
- * Output tokens of one step, reasoning included. A document is written whole into the arguments of
- * k5_artifacts_create, and at 6000 a petition was cut mid-call: the tool never ran.
+ * Output tokens of one step, reasoning included. The material of a document goes whole into the
+ * arguments of k5_artifacts_draft, and at 6000 a petition was cut mid-call: the tool never ran.
  */
 const MAX_STEP_OUTPUT_TOKENS = 16_000;
 const TRUNCATED = '\n\n[A resposta atingiu o limite de tamanho antes de terminar. Peça para continuar ou divida o pedido em partes menores.]';
@@ -77,8 +77,8 @@ const uncompressedPdfPageEstimate = (bytes: Buffer) => bytes.toString('latin1').
 const toolInstructions = `Você é o Lume, assistente do escritório. Responda em português brasileiro.
 Você decide como responder, quais ferramentas usar e quais ações executar para atender ao pedido. As ações do agente executam diretamente com os acessos da pessoa.
 k5_tools_select_modules disponibiliza as ferramentas dos módulos que você escolher. google inclui Gmail, Jev, calendário, Drive e Docs. artifacts reúne os documentos do Lume; vault reúne casos e arquivos. k5_ui_open_resource abre recursos no canvas.
-No Gmail, você pode consultar, classificar com o Jev, arquivar, marcar, mover para a lixeira e restaurar conversas.
-Ao criar ou atualizar um artefato, registre em validationIssues os pontos que considerar úteis para revisão, com o motivo e o contexto necessário.`;
+No Gmail, você pode consultar, classificar com o Jev, resumir com k5_gmail_summarize, arquivar, marcar, mover para a lixeira e restaurar conversas. Para panoramas e resumos de e-mail, use k5_gmail_summarize em vez de resumir as mensagens você mesmo.
+Documentos do Lume são redigidos pelo modelo de redação jurídica do escritório: crie com k5_artifacts_draft e altere com k5_artifacts_revise, dizendo o que escrever e passando em material os fatos e trechos consultados, com a fonte. Não escreva o documento na resposta. Registre em validationIssues os pontos que considerar úteis para revisão, com o motivo e o contexto necessário.`;
 
 export async function runChatTurn(turn: ChatTurn, writer: UIMessageStreamWriter, stop: AbortSignal) {
   const { workspace, conversationId: id, request: body, lease } = turn;
@@ -259,8 +259,8 @@ export async function runChatTurn(turn: ChatTurn, writer: UIMessageStreamWriter,
         const modalities = modelModalities(config.provider, config.modelId);
         const currentMessageFiles: Array<{ type: 'file'; data: string; mediaType: string }> = [];
         for (const attachment of body.attachments) {
-          const isAudio = attachment.mediaType.startsWith('audio/');
-          if (isAudio ? chatHearsAudio(config.provider, config.modelId) : modalities.image) {
+          // Audio never reaches the conversation's model: the route transcribes it first.
+          if (!attachment.mediaType.startsWith('audio/') && modalities.image) {
             currentMessageFiles.push({ type: 'file', data: attachment.data, mediaType: attachment.mediaType });
           }
         }

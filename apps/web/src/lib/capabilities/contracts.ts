@@ -410,9 +410,37 @@ export const capabilities = {
       .refine(input => input.documentIds.length > 0 || !!input.researchReferenceIds?.length, 'Selecione fontes para citações.'),
     output: z.object({ candidates: z.array(citationCandidateDto) }),
   },
-  k5_artifacts_create: { exposure: 'artifact',
+  k5_artifacts_draft: { exposure: 'artifact',
     module: 'artifacts', effect: 'write',
     publish: ['agent'],
+    description: 'Cria um documento nesta conversa (petição, contrato, notificação, parecer, e-mail formal). O texto é redigido pelo modelo de redação jurídica do escritório, que não vê a conversa: em instructions, diga o que o documento deve conter (tipo de peça, partes, pedidos, estrutura, tom); em material, passe os fatos, trechos e referências que você consultou, cada um com sua fonte. A pessoa o abre ao lado do chat, edita e exporta em Word com o timbrado do escritório. Use quando pedirem um texto para usar fora da conversa.',
+    input: z.object({
+      title: z.string().trim().min(1).max(200).describe('Nome do documento, como a pessoa o reconheceria.'),
+      instructions: z.string().trim().min(1).max(20_000).describe('O que redigir: tipo de documento, partes, pedidos, estrutura e tom.'),
+      material: z.string().max(150_000).optional().describe('Fatos, trechos e referências que o documento deve usar, cada um com sua fonte. Inclua tudo de que o redator precisa: ele não vê a conversa nem os anexos.'),
+      validationIssues: z.array(reviewIssue).max(100).optional().describe('Pontos para revisão que você já identificou.'),
+      idempotencyKey,
+    }),
+    output: z.object({ artifact: artifactDto, citations: citationSummaryDto.optional() }),
+  },
+  k5_artifacts_revise: { exposure: 'artifact',
+    module: 'artifacts', effect: 'write',
+    publish: ['agent'],
+    description: 'Altera um documento conforme um pedido. As edições são redigidas pelo modelo de redação jurídica do escritório, que lê o texto atual mas não vê a conversa: em instructions, diga o que mudar; em material, passe fatos e trechos novos com a fonte. Leia com k5_artifacts_get antes e informe a versão lida.',
+    input: z.object({
+      artifactId: identifier,
+      version: z.number().int().positive().describe('Versão lida em k5_artifacts_get ou devolvida pela última alteração.'),
+      instructions: z.string().trim().min(1).max(20_000).describe('O que mudar no documento.'),
+      material: z.string().max(150_000).optional().describe('Fatos, trechos e referências novos que a alteração deve usar, cada um com sua fonte.'),
+      validationIssues: z.array(reviewIssue).max(100).optional(),
+      idempotencyKey,
+    }),
+    output: z.object({ artifact: artifactDto, citations: citationSummaryDto.optional() }),
+  },
+  k5_artifacts_create: { exposure: 'artifact',
+    module: 'artifacts', effect: 'write',
+    // The person's own text. The agent drafts through k5_artifacts_draft, on the drafting model.
+    publish: [],
     description: 'Cria um documento nesta conversa (petição, contrato, notificação, parecer, e-mail formal) em Markdown: títulos com #, negrito, itálico, listas, citações com > e tabelas no formato | coluna | coluna |. A pessoa o abre ao lado do chat, edita e exporta em Word com o timbrado do escritório. Use quando pedirem um texto para usar fora da conversa.',
     input: z.object({
       title: z.string().trim().min(1).max(200).describe('Nome do documento, como a pessoa o reconheceria.'),
@@ -424,7 +452,8 @@ export const capabilities = {
   },
   k5_artifacts_edit: { exposure: 'artifact',
     module: 'artifacts', effect: 'write',
-    publish: ['agent'],
+    // Exact edits by the person, or confirmed from a k5_artifacts_revise proposal.
+    publish: [],
     description: 'Altera trechos de um documento: cada edição troca um trecho exato por outro. O trecho em find precisa aparecer exatamente uma vez no texto atual; inclua palavras vizinhas para torná-lo único. Leia com k5_artifacts_get antes e informe a versão lida.',
     input: z.object({
       artifactId: identifier,
@@ -464,6 +493,8 @@ export const capabilities = {
   },
   k5_artifacts_update: { exposure: 'artifact',
     module: 'artifacts', effect: 'write',
+    // Lume's agent never sends a whole text of its own; its documents come from the drafting model.
+    publish: ['webmcp'],
     description: 'Salva uma nova versão de um documento gerado. Exige a versão atual; se o documento tiver mudado, a gravação é recusada.',
     input: z.object({
       artifactId: identifier, title: z.string().trim().min(1).max(200),

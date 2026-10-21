@@ -134,7 +134,9 @@ OpenAI e Anthropic usam a busca do provedor; modelos sem busca própria usam Exa
 O microfone do composer grava, mostra o nível do áudio e, ao parar, envia a gravação para
 `/api/chat/transcribe`; a transcrição vira a mensagem da pessoa. A tarefa `transcription.voice_note`
 decide o modelo: sem atribuição, segue o provider do Agente (`gpt-4o-mini-transcribe` numa conexão
-OpenAI, o próprio áudio no Gemini, microfone desligado nos demais). O áudio não é guardado.
+OpenAI, o próprio áudio no Gemini, microfone desligado nos demais). Áudio anexado a uma mensagem
+também passa por essa tarefa antes do envio; o modelo da conversa nunca recebe o áudio, e com a
+transcrição desativada ou indisponível o envio é recusado. O áudio não é guardado.
 O Lume tem uma memória de trabalho por pessoa e escritório (Mastra Memory, tabelas `mastra_*` da
 migração 0023, sem criar tabelas em tempo de execução). O modelo decide quais preferências, correções e aprendizados guardar e os considera nas conversas seguintes. `k5_memory_get` mostra e `k5_memory_clear`
 apaga a memória (`/api/agent/memory`). O histórico das conversas continua só em `ai_conversation`.
@@ -237,6 +239,12 @@ aplicativo continua exigindo salvar antes: rascunhos privados não são gravados
   esforço, a duração, a classe de erro e sinais de qualidade (como citações sem trecho literal na
   cronologia). O modelo de embeddings continua na conexão, e trocá-lo reindexa o Cofre de todos os
   escritórios.
+  O agente do chat não redige o texto dos documentos: `k5_artifacts_draft` e `k5_artifacts_revise`
+  recebem o pedido e o material consultado e chamam a tarefa `drafting.document` (Redação jurídica),
+  que não vê a conversa. `k5_artifacts_create`, `k5_artifacts_edit` e `k5_artifacts_update` gravam
+  texto pronto e não são ferramentas do agente; a confirmação de uma alteração proposta ainda
+  executa `k5_artifacts_edit`. Resumos de e-mail pedidos no chat usam `k5_gmail_summarize`, as
+  tarefas `summary.email_*` da caixa de entrada.
   A migração 0022 adotou as conexões do escritório configurado por último; as conexões antigas
   por escritório ficam guardadas, mas não são mais lidas. Clientes é a lista de escritórios.
   O roteador do Mastra resolve endpoint e protocolo do provedor. O usuário do escritório não
@@ -663,7 +671,8 @@ O agente pode registrar apontamentos estruturados em `validationIssues` ao criar
 A composição de minutas e cronologias preserva o conteúdo do modelo e registra lacunas para revisão.
 
 No Gmail, as opções são Resumo e Classificar. Resumo abre a escolha do período antes de chamar a IA.
-`k5_gmail_classify_threads` consulta o Jev e `k5_gmail_modify_thread` arquiva, marca, move para a lixeira
+`k5_gmail_classify_threads` consulta o Jev, `k5_gmail_summarize` faz o panorama ou o resumo de uma
+conversa com o modelo de Resumo e `k5_gmail_modify_thread` arquiva, marca, move para a lixeira
 ou restaura conversas. O modelo decide como usar a classificação. Operações ficam em `google_operation`
 e resultados incertos são reconciliados antes de repetir uma escrita. Excluir move para a lixeira do Gmail.
 Conexões anteriores continuam lendo e enviando, mas precisam reconectar para conceder `gmail.modify`

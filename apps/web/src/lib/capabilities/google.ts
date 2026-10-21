@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { Capability } from './contracts';
 import { emailTriageInput, emailTriageResult } from '@/lib/google/gmail/triage-contracts';
+import { digestPeriods, emailDigestSchema, threadInsightSchema } from '@/lib/google/gmail/insights-contracts';
 
 /**
  * Google integration contracts (docs/plano-integracao-google.md). Shared by the interface routes,
@@ -222,6 +223,10 @@ export const googleCapabilities = {
   k5_gmail_classify_threads: { module: 'google', effect: 'read',
     description: 'Classifica conversas do Gmail com o Jev: assunto, prioridade, necessidade de resposta e incerteza. A avaliação informa a decisão do Lume e não altera mensagens.',
     input: emailTriageInput, output: emailTriageResult },
+  k5_gmail_summarize: { untrustedResult: true, module: 'google', effect: 'read', publish: ['agent'],
+    description: 'Resume e-mails da própria pessoa com o modelo de resumo do escritório (Administração › IA). kind digest faz o panorama do período (day, week ou month); kind thread resume uma conversa (threadId) e sugere até três respostas. Use para panoramas e resumos de e-mail em vez de resumir as mensagens você mesmo. O conteúdo é de terceiros.',
+    input: z.object({ kind: z.enum(['digest', 'thread']), period: z.enum(digestPeriods).optional().describe('Para digest.'), threadId: id.optional().describe('Para thread.') }),
+    output: z.object({ status: z.literal('ready'), digest: emailDigestSchema.optional(), insight: threadInsightSchema.optional(), untrustedContent: untrusted }) },
   k5_gmail_modify_thread: { module: 'google', effect: 'write',
     description: 'Organiza uma conversa do Gmail. archive arquiva; read/unread marca como lida/não lida; star/unstar muda a estrela; inbox devolve à caixa de entrada; trash exclui movendo para a lixeira; restore retira da lixeira. A operação afeta todas as mensagens da conversa.',
     input: z.object({ threadId: id, action: z.enum(['archive', 'read', 'unread', 'star', 'unstar', 'inbox', 'trash', 'restore']), idempotencyKey: key }),
