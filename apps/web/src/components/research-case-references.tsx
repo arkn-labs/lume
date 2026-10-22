@@ -11,7 +11,8 @@ import { requestCapability } from '@/lib/capabilities/http-client';
 import type { ResearchCaseAssessment, ResearchCaseReference } from '@/lib/application/research-case-service';
 import { AssessmentView } from './research-case-linker';
 import { ResearchDraftStarter } from './research-draft-starter';
-import { useCanvasRevision, useCanvasActive } from './lume/canvas-host';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { capabilityQuery, queryErrorMessage } from '@/lib/query/workspace-query';
 
 const purposeLabels = { foundation: 'Fundamentação', counterpoint: 'Contraponto', context: 'Contexto' } as const;
 const formatDate = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
@@ -25,26 +26,16 @@ function outcome<T>(result: Awaited<ReturnType<typeof requestCapability>>): T {
 }
 
 export function ResearchCaseReferences({ caseId, external = false }: { caseId: string; external?: boolean }) {
-  const revision = useCanvasRevision(), active = useCanvasActive();
-  const [references, setReferences] = useState<ResearchCaseReference[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [seed, setSeed] = useState({revision,active});
-  if (seed.revision !== revision || seed.active !== active) { setSeed({revision,active}); setReferences([]); setLoading(true); }
-  useEffect(() => {
-    let live = true;
-    const load = async () => {
-      const response = await requestCapability('k5_research_list_references', { caseId });
-      if (!live) return;
-      if (response.ok) setReferences((response.data as { references: ResearchCaseReference[] }).references);
-      else setError(response.error);
-      setLoading(false);
-    };
-    void load();
-    return () => { live = false; };
-  }, [caseId, revision, active]);
-  const replace = (next: ResearchCaseReference) => setReferences(current => current.map(item => item.id === next.id ? next : item));
-  const remove = (id: string) => setReferences(current => current.filter(item => item.id !== id));
+  const queryClient = useQueryClient();
+  const listQuery = capabilityQuery('k5_research_list_references', { caseId });
+  const list = useQuery(listQuery);
+  const references = (list.data as { references: ResearchCaseReference[] } | undefined)?.references ?? [];
+  const loading = list.isPending;
+  const error = !list.data && list.error ? queryErrorMessage(list.error, 'Não foi possível carregar as referências.') : '';
+  const update = (change: (current: ResearchCaseReference[]) => ResearchCaseReference[]) =>
+    queryClient.setQueryData(listQuery.queryKey, current => current && { ...current, references: change((current as { references: ResearchCaseReference[] }).references) } as typeof current);
+  const replace = (next: ResearchCaseReference) => update(current => current.map(item => item.id === next.id ? next : item));
+  const remove = (id: string) => update(current => current.filter(item => item.id !== id));
   return <section aria-label="Referências do caso">
     <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-3"><h2 className="text-base font-medium">Referências</h2><div className="flex flex-wrap gap-2">{!external && <ResearchDraftStarter caseId={caseId} references={references} />}<Button asChild variant="outline" className="min-h-11 md:min-h-9"><Link href="/app/research">Pesquisar julgados</Link></Button></div></div>
     {loading && <p className="py-8 text-sm text-muted-foreground">Carregando referências…</p>}

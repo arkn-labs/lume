@@ -1,5 +1,6 @@
 "use client";
 
+import { invalidateWorkspaceData, isWriteCapability } from '@/lib/query/invalidation';
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { GoogleApprovalReview } from '@/components/google/client';
 import { PageApprovalReview } from '@/components/document/page-approval-review';
@@ -783,7 +784,10 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
     changed: key => controller.dispatch({ type: 'changed', key }),
     openOrReloadFromToolStep: step => {
       if (!step.callId || loadedCalls.has(step.callId) || handledCalls.current.has(step.callId)) return;
-      if (step.state !== 'completed' || !step.href || !step.name) return;
+      if (step.state !== 'completed' || !step.name) return;
+      // A tool that changed office data makes the cached screens refetch what is on view.
+      if (isWriteCapability(step.name)) { handledCalls.current.add(step.callId); invalidateWorkspaceData(); }
+      if (!step.href) return;
       handledCalls.current.add(step.callId);
       const id = (DOCUMENT_WRITES.has(step.name) || /^k5_case_pages_(create|update|publish|restore)$/.test(step.name)) ? documentKeyFrom(step.href) : null;
       if (id) controller.dispatch({ type: 'changed', key: id });

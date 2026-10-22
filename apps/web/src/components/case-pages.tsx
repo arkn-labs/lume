@@ -1,7 +1,7 @@
 'use client';
 
-import { useCanvasRevision, useCanvasActive } from './lume/canvas-host';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
+import { invalidateWorkspaceData, queryErrorMessage, useWorkspaceQuery } from '@/lib/query/workspace-query';
 import Link from 'next/link';
 import { Plus, FileText } from 'lucide-react';
 import { Button } from './ui/button';
@@ -13,27 +13,15 @@ import type { CasePage } from '@/lib/case-pages/contracts';
 import type { VaultDocument } from '@/lib/vault';
 
 export function CasePages({ caseId, folderId, documents }: { caseId: string; folderId: string | null; documents?: VaultDocument[] }) {
-  const revision = useCanvasRevision(), active = useCanvasActive();
   const { navigate } = useLumeWorkspace();
-  const [pages, setPages] = useState<Omit<CasePage, 'content'>[] | null>(null);
-  const [seed, setSeed] = useState({ revision, active });
-  if (seed.revision !== revision || seed.active !== active) { setSeed({revision,active}); setPages(null); }
-  const [error, setError] = useState('');
+  const [actionError, setError] = useState('');
   const [creating, setCreating] = useState(false);
   const [title, setTitle] = useState('');
   const [busy, setBusy] = useState(false);
-  const [retry, setRetry] = useState(0);
   const api = `/api/cases/${encodeURIComponent(caseId)}/pages`;
-  useEffect(() => {
-    const abort = new AbortController();
-    fetch(`${api}${folderId ? `?folderId=${encodeURIComponent(folderId)}` : ''}`, { signal: abort.signal, cache: 'no-store' })
-      .then(async response => {
-        const body = await response.json();
-        if (!response.ok) throw new Error(body.error ?? 'Não foi possível abrir as páginas.');
-        if (!abort.signal.aborted) { setPages(body.pages); setError(''); }
-      }).catch(cause => { if (!abort.signal.aborted) setError(cause.message); });
-    return () => abort.abort();
-  }, [api, folderId, retry, revision, active]);
+  const list = useWorkspaceQuery<{ pages: Omit<CasePage, 'content'>[] }>(['case-pages', caseId, folderId], `${api}${folderId ? `?folderId=${encodeURIComponent(folderId)}` : ''}`, { keepPrevious: false });
+  const pages = list.data?.pages ?? null;
+  const error = actionError || (!pages && list.error ? queryErrorMessage(list.error, 'Não foi possível abrir as páginas.') : '');
   async function create(event: FormEvent) {
     event.preventDefault(); setBusy(true); setError('');
     try {
@@ -47,7 +35,7 @@ export function CasePages({ caseId, folderId, documents }: { caseId: string; fol
   return <section aria-label="Páginas do caso" className="min-w-0">
     <div className="flex flex-wrap items-center justify-between gap-3 py-3"><h2 className={documents ? 'sr-only' : 'display text-2xl'}>{documents ? 'Páginas e arquivos' : 'Páginas'}</h2><Button className="ml-auto min-h-11" onClick={() => setCreating(value => !value)}><Plus aria-hidden="true" />Nova página</Button></div>
     {creating && <form onSubmit={create} className="grid gap-3 border-b py-4"><Label htmlFor="case-page-title">Nome da página</Label><Input id="case-page-title" value={title} onChange={event => setTitle(event.target.value)} maxLength={200} required autoFocus /><p className="text-sm text-muted-foreground">Compartilhada com quem tem acesso a esta pasta do caso.</p><Button className="min-h-11 justify-self-start" disabled={busy || !title.trim()}>{busy ? 'Criando…' : 'Criar página'}</Button></form>}
-    {error && <div role="alert" className="py-4 text-sm text-destructive">{error}<Button variant="ghost" className="min-h-11" onClick={() => setRetry(value => value + 1)}>Tentar novamente</Button></div>}
+    {error && <div role="alert" className="py-4 text-sm text-destructive">{error}<Button variant="ghost" className="min-h-11" onClick={() => { setError(''); invalidateWorkspaceData(); }}>Tentar novamente</Button></div>}
     {!pages && !error && <p role="status" className="py-4 text-sm text-muted-foreground">Carregando páginas…</p>}
     {pages?.length === 0 && !documents?.length && <p className="py-8 text-sm text-muted-foreground">{documents ? 'Nenhuma página ou arquivo nesta pasta.' : 'Nenhuma página nesta pasta. Crie a primeira para trabalhar com os participantes.'}</p>}
     <div aria-label={documents ? 'Páginas e arquivos' : 'Lista de páginas'} className="grid grid-cols-1 md:gap-4 lg:grid-cols-2 xl:grid-cols-3">

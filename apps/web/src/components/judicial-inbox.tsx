@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useId, useMemo, useState } from "react";
+import { useCallback, useId, useMemo, useState } from "react";
 import { ChevronRight, LoaderCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useCanvasRevision, useCanvasActive } from './lume/canvas-host';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { WORKSPACE_KEY } from '@/lib/query/workspace-query';
 import {
   ErrorText, LATE_COLLECTION_HOURS, OFFICIAL_NOTICE, eventLabels, eventNotes, formatDate,
   formatDateTime, hoursSince, newIdempotencyKey, readFailure, revisionLabels, sourceAvailability,
@@ -47,18 +48,13 @@ async function loadAllLinks(signal?: AbortSignal): Promise<JudicialLink[]> {
 }
 
 export function JudicialInbox({ initialCaseId }: { initialCaseId?: string }) {
-  const revision = useCanvasRevision(), active = useCanvasActive();
   const id = useId();
-  const [data, setData] = useState<Loaded | null>(null);
   const [failure, setFailure] = useState<ApiFailure | null>(null);
   const [caseId, setCaseId] = useState(initialCaseId ?? ALL);
   const [sourceId, setSourceId] = useState(ALL);
   const [unreadOnly, setUnreadOnly] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
-  const [seed,setSeed] = useState({revision,active});
-  if (seed.revision !== revision || seed.active !== active) { setSeed({revision,active}); setData(null); }
-
-  const load = useCallback(async (signal?: AbortSignal) => {
+  const read = useCallback(async (signal?: AbortSignal): Promise<{ data: Loaded; failure: ApiFailure | null }> => {
     const resultParams = new URLSearchParams({ limit: "50" });
     if (caseId !== ALL) resultParams.set("caseId", caseId);
     if (sourceId !== ALL) resultParams.set("installationId", sourceId);
@@ -75,11 +71,8 @@ export function JudicialInbox({ initialCaseId }: { initialCaseId?: string }) {
       fetch("/api/judicial/sources", {signal}),
       fetch(`/api/judicial/jobs?${jobParams}`, {signal}),
     ]);
-    if (signal?.aborted) return;
     if (!alertsResponse.ok) {
-      setFailure(await readFailure(alertsResponse, "Não foi possível carregar a caixa de eventos."));
-      setData({ alerts: [], publications: [], links, sources: [], jobs: [] });
-      return;
+      return { data: { alerts: [], publications: [], links, sources: [], jobs: [] }, failure: await readFailure(alertsResponse, "Não foi possível carregar a caixa de eventos.") };
     }
     const next = {
       alerts: ((await alertsResponse.json()) as { alerts: JudicialAlert[] }).alerts,
@@ -88,15 +81,14 @@ export function JudicialInbox({ initialCaseId }: { initialCaseId?: string }) {
       sources: sourcesResponse.ok ? ((await sourcesResponse.json()) as { sources: JudicialSource[] }).sources : [],
       jobs: jobsResponse.ok ? ((await jobsResponse.json()) as { jobs: JudicialJob[] }).jobs : [],
     };
-    if (!signal?.aborted) setData(next);
+    return { data: next, failure: null };
   }, [caseId, sourceId, unreadOnly]);
+  // Each filter is its own cached answer, refreshed in the background when it opens again.
+  const inbox = useQuery({ queryKey: [...WORKSPACE_KEY, 'judicial-inbox', { caseId, sourceId, unreadOnly }], queryFn: ({ signal }) => read(signal), placeholderData: keepPreviousData });
+  const data = inbox.data?.data ?? null;
+  const loadFailure = inbox.data?.failure ?? null;
+  const load = useCallback(async () => { await inbox.refetch(); }, [inbox]);
 
-  // Deferred by a tick so the first render is the loading state rather than a cascading one.
-  useEffect(() => {
-    const controller = new AbortController();
-    const first = window.setTimeout(() => void load(controller.signal).catch(() => {}), 0);
-    return () => { window.clearTimeout(first); controller.abort(); };
-  }, [load, revision, active]);
 
   async function markRead(alertId: string) {
     setBusy(alertId);
@@ -178,7 +170,7 @@ export function JudicialInbox({ initialCaseId }: { initialCaseId?: string }) {
         </label>
       </div>
 
-      <ErrorText failure={failure} />
+      <ErrorText failure={failure ?? loadFailure} />
 
       {lateBy !== undefined && lateBy >= LATE_COLLECTION_HOURS && (
         <p className="text-sm text-muted-foreground">

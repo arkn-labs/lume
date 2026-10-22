@@ -66,3 +66,21 @@
 /* While a destination loads, its skeleton takes the canvas and the view being left steps aside.
    The view stays mounted, so a failed navigation shows it again as it was. */
 .lume-canvas-content:has(> .canvas-loading) > :not(.canvas-loading) { display: none !important; }
+
+/* The screen on view reloading with other filters or another page: only the region the filters
+   change dims under a spinner, after 150ms so a quick answer never flashes it. The header, tabs
+   and filters stay as they are. */
+[data-pending-region] { position: relative; }
+[data-pending-region] > * { transition: opacity 150ms var(--ease, ease); }
+[data-canvas-pending] [data-pending-region] { pointer-events: none; }
+[data-canvas-pending] [data-pending-region] > * { opacity: .45; transition-delay: 150ms; }
+[data-canvas-pending] [data-pending-region]::after {
+  content: ""; position: absolute; left: 50%; top: min(96px, 50%); width: 20px; height: 20px; margin-left: -10px;
+  border: 2px solid var(--border-strong); border-top-color: var(--foreground); border-radius: 9999px;
+  opacity: 0; animation: canvas-pending-in 1ms 150ms forwards, canvas-pending-spin 800ms linear infinite;
+}
+@keyframes canvas-pending-in { to { opacity: 1; } }
+@keyframes canvas-pending-spin { to { rotate: 360deg; } }
+@media (prefers-reduced-motion: reduce) {
+  [data-canvas-pending] [data-pending-region]::after { animation: canvas-pending-in 1ms 150ms forwards; }
+}

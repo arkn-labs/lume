@@ -3,16 +3,17 @@
 import { z } from 'zod';
 import dynamic from 'next/dynamic';
 import { useRouter } from '@/components/lume/canvas-navigation';
-import { useCanvasRevision, useCanvasActive } from './lume/canvas-host';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Columns3, List, Plus, RefreshCw } from 'lucide-react';
 import { CanvasHeader, CanvasPage } from '@/components/canvas/canvas-page';
 import { Button } from '@/components/ui/button';
-import { agendaCall, type Choice } from '@/lib/agenda-client';
+import { agendaCall } from '@/lib/agenda-client';
 import { calendarDays, localDate } from '@/lib/calendar-days';
 import { legalAreaLabels, legalAreas, type AgendaActivity, type CrmClient } from '@/lib/capabilities/agenda';
 import { timeZoneLabel } from '@/lib/time-zone-label';
 import { useDebouncedValue } from '@/lib/use-debounced-value';
+import { capabilityQuery, invalidateWorkspaceData, queryErrorMessage, readCapability, useCapabilityQuery, WORKSPACE_KEY } from '@/lib/query/workspace-query';
 import { MonthCard } from './agenda-calendar';
 import { FilterMenu, SearchField, Segmented } from './agenda-filters';
 import { addDays, AgendaRow, ClientRow, EmptyRows, longDate, RowsLoading, stageLabels, TaskRow, type Names } from './agenda-rows';
@@ -56,14 +57,12 @@ export function AgendaWorkspace({ initialCaseId, initialClientId, initialActivit
   initialTaskLayout?: Layout; initialCaseId: string; initialClientId: string; initialActivityId: string; initialProposalId?: string; initialView?: View; initialAction?: string; initialPersonalEventId?: string;
 }) {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const view = initialView;
   const [taskLayout, setTaskLayout] = useState(initialTaskLayout);
   const board = view === 'tasks' && taskLayout === 'kanban';
   const [calendarMode, setCalendarMode] = useState<'office' | 'personal'>(initialPersonalEventId ? 'personal' : 'office');
   const personal = view === 'calendar' && calendarMode === 'personal';
-  const [markers, setMarkers] = useState<Record<string, number>>({});
-  const [markerFailure, setMarkerFailure] = useState('');
-  const [markersLoading, setMarkersLoading] = useState(false);
   const [day, setDay] = useState('');
   const [timeZone, setTimeZone] = useState('');
   const [caseId, setCaseId] = useState(initialCaseId);
@@ -74,27 +73,14 @@ export function AgendaWorkspace({ initialCaseId, initialClientId, initialActivit
   const [query, setQuery] = useState('');
   const searchQuery = useDebouncedValue(query);
   const [offset, setOffset] = useState(0);
-  const [revision, setRevision] = useState(0);
-  const [cases, setCases] = useState<Choice[]>([]);
-  const [clients, setClients] = useState<CrmClient[]>([]);
-  const canvasRevision = useCanvasRevision(), active = useCanvasActive();
-  const [members, setMembers] = useState<Choice[]>([]);
-  const [activities, setActivities] = useState<AgendaActivity[]>([]);
-  const [clientRows, setClientRows] = useState<CrmClient[]>([]);
-  const [total, setTotal] = useState(0);
-  const [summary, setSummary] = useState('');
-  const [loading, setLoading] = useState(true);
-  const [optionsReady, setOptionsReady] = useState(false);
+  // Clients chosen in the picker or read one by one for row labels, beyond the CRM's first page.
+  const [extraClients, setExtraClients] = useState<CrmClient[]>([]);
   const [failure, setFailure] = useState('');
-  const [optionsFailure, setOptionsFailure] = useState('');
-  const [canvasSeed, setCanvasSeed] = useState({canvasRevision,active});
-  if (canvasSeed.canvasRevision !== canvasRevision || canvasSeed.active !== active) { setCanvasSeed({canvasRevision,active}); setActivities([]); setClientRows([]); setMembers([]); setClients([]); setCases([]); setOptionsReady(false); setTotal(0); setSummary(''); }
   const [editor, setEditor] = useState<Editor | null>(initialAction === 'new' ? { mode: view === 'clients' ? 'client' : 'activity' } : null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
-  const refresh = useCallback(() => { setRevision(value => value + 1); }, []);
-  const moves = useTaskMoves(activities);
-  const names: Names = { cases, clients, members };
+  // Writes already mark the cache stale; Atualizar asks the server again for what is on screen.
+  const refresh = useCallback(() => { setFailure(''); invalidateWorkspaceData(); }, []);
   const today = day ? localDate(new Date()) : '';
 
   useEffect(() => {
@@ -102,119 +88,110 @@ export function AgendaWorkspace({ initialCaseId, initialClientId, initialActivit
     const frame = requestAnimationFrame(() => { setDay(localDate(new Date())); setTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone); });
     return () => cancelAnimationFrame(frame);
   }, []);
-  useEffect(() => {
-    let cancelled = false;
-    async function load() {
-      try {
-        const [vault, team, initialClients] = await Promise.all([
-          agendaCall('k5_vault_list_cases', {}),
-          agendaCall('k5_agenda_list_members', {}),
-          agendaCall('k5_crm_list_clients', { limit: 100, offset: 0 }),
-        ]);
-        if (!cancelled) { setCases(vault.cases); setMembers(team.members); setClients(initialClients.clients); setOptionsReady(true); setOptionsFailure(''); }
-      } catch (error) { if (!cancelled) { setOptionsFailure(message(error, 'Não foi possível carregar os vínculos.')); setOptionsReady(false); } }
-    }
-    void load(); return () => { cancelled = true; };
-  }, [revision, canvasRevision, active]);
 
-  useEffect(() => {
-    if (!initialActivityId) return;
-    let cancelled = false;
-    agendaCall('k5_agenda_get_activity', { activityId: initialActivityId })
-      .then(({ activity }) => { if (!cancelled) setEditor({ mode: 'activity', activity }); })
-      .catch(error => { if (!cancelled) setFailure(message(error, 'Atividade indisponível.')); });
-    return () => { cancelled = true; };
-  }, [initialActivityId]);
+  // The case, member and client choices every view shares; cached, so the other views open with them.
+  const casesQuery = useCapabilityQuery('k5_vault_list_cases', {});
+  const membersQuery = useCapabilityQuery('k5_agenda_list_members', {});
+  const clientsQuery = useCapabilityQuery('k5_crm_list_clients', { limit: 100, offset: 0 });
+  const cases = useMemo(() => casesQuery.data?.cases ?? [], [casesQuery.data]);
+  const members = useMemo(() => membersQuery.data?.members ?? [], [membersQuery.data]);
+  const clients = useMemo(() => {
+    const first = clientsQuery.data?.clients ?? [];
+    return [...first, ...extraClients.filter(client => !first.some(item => item.id === client.id))];
+  }, [clientsQuery.data, extraClients]);
+  const optionsReady = Boolean(casesQuery.data && membersQuery.data && clientsQuery.data);
+  const optionsError = casesQuery.error ?? membersQuery.error ?? clientsQuery.error;
+  const optionsFailure = optionsError && !optionsReady ? queryErrorMessage(optionsError, 'Não foi possível carregar os vínculos.') : '';
+  const names: Names = { cases, clients, members };
+
+  const initialActivity = useCapabilityQuery('k5_agenda_get_activity', { activityId: initialActivityId }, { enabled: Boolean(initialActivityId), keepPrevious: false });
+  const [openedActivity, setOpenedActivity] = useState('');
+  if (initialActivity.data && openedActivity !== initialActivityId) { setOpenedActivity(initialActivityId); setEditor({ mode: 'activity', activity: initialActivity.data.activity }); }
+  const activityFailure = initialActivity.error ? queryErrorMessage(initialActivity.error, 'Atividade indisponível.') : '';
 
   // The eyebrow over the title counts the whole office, whatever the filters show.
-  useEffect(() => {
-    if (view === 'calendar' || !day) return;
-    let cancelled = false;
-    const yesterday = addDays(day, -1);
-    const counts = view === 'tasks'
-      ? Promise.all([agendaCall('k5_agenda_list_activities', { kind: 'task', openOnly: true, limit: 1 }), agendaCall('k5_agenda_list_activities', { kind: 'task', openOnly: true, dueTo: yesterday, limit: 1 })])
-        .then(([open, late]) => open.total ? `${count(open.total, 'aberta', 'abertas')}${late.total ? `, ${count(late.total, 'atrasada', 'atrasadas')}` : ''}` : 'Nenhuma tarefa aberta')
-      : Promise.all([agendaCall('k5_crm_list_clients', { limit: 1 }), agendaCall('k5_crm_list_clients', { stage: 'prospect', limit: 1 })])
-        .then(([all, prospects]) => all.total ? `${count(all.total, 'cliente', 'clientes')}${prospects.total ? `, ${prospects.total} em prospecção` : ''}` : 'Nenhum cliente cadastrado');
-    counts.then(text => { if (!cancelled) setSummary(text); }, () => { if (!cancelled) setSummary(''); });
-    return () => { cancelled = true; };
-  }, [view, day, revision, canvasRevision, active]);
+  const yesterday = day ? addDays(day, -1) : '';
+  const counting = view !== 'calendar' && Boolean(day);
+  const openTasks = useCapabilityQuery('k5_agenda_list_activities', { kind: 'task', openOnly: true, limit: 1 }, { enabled: counting && view === 'tasks' });
+  const lateTasks = useCapabilityQuery('k5_agenda_list_activities', { kind: 'task', openOnly: true, dueTo: yesterday, limit: 1 }, { enabled: counting && view === 'tasks' });
+  const allClients = useCapabilityQuery('k5_crm_list_clients', { limit: 1 }, { enabled: counting && view === 'clients' });
+  const prospects = useCapabilityQuery('k5_crm_list_clients', { stage: 'prospect', limit: 1 }, { enabled: counting && view === 'clients' });
+  const summary = view === 'tasks'
+    ? openTasks.data && lateTasks.data ? (openTasks.data.total ? `${count(openTasks.data.total, 'aberta', 'abertas')}${lateTasks.data.total ? `, ${count(lateTasks.data.total, 'atrasada', 'atrasadas')}` : ''}` : 'Nenhuma tarefa aberta') : ''
+    : view === 'clients' && allClients.data && prospects.data ? (allClients.data.total ? `${count(allClients.data.total, 'cliente', 'clientes')}${prospects.data.total ? `, ${prospects.data.total} em prospecção` : ''}` : 'Nenhum cliente cadastrado') : '';
 
   const month = day.slice(0, 7);
-  useEffect(() => {
-    if (view !== 'calendar' || calendarMode !== 'office' || !month) return;
-    let cancelled = false;
-    async function load() {
-      setMarkers({}); setMarkerFailure(''); setMarkersLoading(true);
-      try {
-        const [year, index] = month.split('-').map(Number);
-        const from = new Date(year, index - 1, 1); const to = new Date(year, index, 1);
-        const all: AgendaActivity[] = [];
-        for (let next = 0; ; next += 100) {
-          const result = await agendaCall('k5_agenda_list_activities', { query: searchQuery, dueFrom: localDate(from), dueTo: localDate(new Date(year, index, 0)), from: from.toISOString(), to: to.toISOString(), ...(caseId ? { caseId } : {}), ...(clientId ? { clientId } : {}), limit: 100, offset: next });
-          if (cancelled) return;
-          all.push(...result.activities);
-          if (all.length >= result.total || !result.activities.length) break;
-        }
-        if (!cancelled) setMarkers(calendarDays(month, all));
-      } catch { if (!cancelled) setMarkerFailure('Não foi possível carregar os marcadores do mês.'); }
-      finally { if (!cancelled) setMarkersLoading(false); }
-    }
-    void load();
-    return () => { cancelled = true; };
-  }, [view, calendarMode, month, caseId, clientId, searchQuery, revision, canvasRevision, active]);
+  const markersQuery = useQuery({
+    queryKey: [...WORKSPACE_KEY, 'agenda-markers', { month, searchQuery, caseId, clientId }],
+    enabled: view === 'calendar' && calendarMode === 'office' && Boolean(month),
+    queryFn: async ({ signal }) => {
+      const [year, index] = month.split('-').map(Number);
+      const from = new Date(year, index - 1, 1); const to = new Date(year, index, 1);
+      const all: AgendaActivity[] = [];
+      for (let next = 0; ; next += 100) {
+        const result = await readCapability('k5_agenda_list_activities', { query: searchQuery, dueFrom: localDate(from), dueTo: localDate(new Date(year, index, 0)), from: from.toISOString(), to: to.toISOString(), ...(caseId ? { caseId } : {}), ...(clientId ? { clientId } : {}), limit: 100, offset: next }, signal);
+        all.push(...result.activities);
+        if (all.length >= result.total || !result.activities.length) break;
+      }
+      return calendarDays(month, all);
+    },
+  });
+  const markers = markersQuery.data ?? {};
+  const markersLoading = markersQuery.isFetching;
+  const markerFailure = markersQuery.error ? 'Não foi possível carregar os marcadores do mês.' : '';
 
-  useEffect(() => {
-    if (!day || personal) return;
-    let cancelled = false;
-    async function load() {
-      setLoading(true); setFailure('');
-      try {
-        if (view === 'clients') {
-          const result = await agendaCall('k5_crm_list_clients', { query: searchQuery, ...(caseId ? { caseId } : {}), ...(stage ? { stage } : {}), ...(legalArea ? { legalArea: legalArea as LegalArea } : {}), limit: PAGE, offset });
-          if (!cancelled) { setClientRows(result.clients); setTotal(result.total); }
-          return;
-        }
-        const links = { ...(caseId ? { caseId } : {}), ...(clientId ? { clientId } : {}) };
-        const start = new Date(`${day}T00:00:00`); const end = new Date(start); end.setDate(end.getDate() + WEEK);
-        const scope = view === 'tasks'
-          ? { kind: 'task' as const, ...(board ? {} : situation === 'open' ? { openOnly: true } : { status: situation }) }
-          : { dueFrom: day, dueTo: addDays(day, WEEK - 1), from: start.toISOString(), to: end.toISOString() };
-        const result = await agendaCall('k5_agenda_list_activities', { query: searchQuery, ...scope, ...links, limit: PAGE, offset });
-        const all = [...result.activities];
-        // The board shows every task at once, so it reads the remaining pages too.
-        for (let next = all.length; board && next < result.total; next += 100) {
-          const page = await agendaCall('k5_agenda_list_activities', { kind: 'task', query: searchQuery, ...links, limit: 100, offset: next });
-          if (cancelled) return;
-          all.push(...page.activities);
-          if (!page.activities.length) break;
-        }
-        if (!cancelled) { setActivities(all); setTotal(result.total); }
-      } catch (error) { if (!cancelled) setFailure(message(error, 'Não foi possível carregar.')); }
-      finally { if (!cancelled) setLoading(false); }
-    }
-    void load();
-    return () => { cancelled = true; };
-  }, [view, board, personal, day, caseId, clientId, searchQuery, situation, stage, legalArea, offset, revision, canvasRevision, active]);
+  const listQuery = useQuery({
+    queryKey: [...WORKSPACE_KEY, 'agenda-list', { view, board, day, caseId, clientId, searchQuery, situation, stage, legalArea, offset }],
+    enabled: Boolean(day) && !personal,
+    placeholderData: keepPreviousData,
+    queryFn: async ({ signal }) => {
+      if (view === 'clients') {
+        const result = await readCapability('k5_crm_list_clients', { query: searchQuery, ...(caseId ? { caseId } : {}), ...(stage ? { stage } : {}), ...(legalArea ? { legalArea: legalArea as LegalArea } : {}), limit: PAGE, offset }, signal);
+        return { clients: result.clients, activities: [] as AgendaActivity[], total: result.total };
+      }
+      const links = { ...(caseId ? { caseId } : {}), ...(clientId ? { clientId } : {}) };
+      const start = new Date(`${day}T00:00:00`); const end = new Date(start); end.setDate(end.getDate() + WEEK);
+      const scope = view === 'tasks'
+        ? { kind: 'task' as const, ...(board ? {} : situation === 'open' ? { openOnly: true } : { status: situation }) }
+        : { dueFrom: day, dueTo: addDays(day, WEEK - 1), from: start.toISOString(), to: end.toISOString() };
+      const result = await readCapability('k5_agenda_list_activities', { query: searchQuery, ...scope, ...links, limit: PAGE, offset }, signal);
+      const all = [...result.activities];
+      // The board shows every task at once, so it reads the remaining pages too.
+      for (let next = all.length; board && next < result.total; next += 100) {
+        const page = await readCapability('k5_agenda_list_activities', { kind: 'task', query: searchQuery, ...links, limit: 100, offset: next }, signal);
+        all.push(...page.activities);
+        if (!page.activities.length) break;
+      }
+      return { clients: [] as CrmClient[], activities: all, total: result.total };
+    },
+  });
+  const activities = useMemo(() => listQuery.data?.activities ?? [], [listQuery.data]);
+  const clientRows = listQuery.data?.clients ?? [];
+  const total = listQuery.data?.total ?? 0;
+  // Rows show at once from the cache; only a first load with nothing to show keeps the skeleton.
+  const loading = !listQuery.data && listQuery.fetchStatus !== 'idle';
+  const refreshing = listQuery.isFetching && !loading;
+  const listFailure = listQuery.error && !listQuery.data ? queryErrorMessage(listQuery.error, 'Não foi possível carregar.') : '';
+  const moves = useTaskMoves(activities);
 
-  // Labels for the rows: clients beyond the first page of the CRM are read one by one.
+  // Labels for the rows: clients beyond the first page of the CRM are read one by one, through the cache.
   useEffect(() => {
     const missing = [...new Set([clientId, ...activities.map(activity => activity.clientId)].filter((id): id is string => Boolean(id)))].filter(id => !clients.some(client => client.id === id));
     if (!optionsReady || !missing.length) return;
     let cancelled = false;
-    void Promise.all(missing.map(id => agendaCall('k5_crm_get_client', { clientId: id }).then(result => result.client).catch(() => null))).then(results => {
+    void Promise.all(missing.map(id => queryClient.fetchQuery(capabilityQuery('k5_crm_get_client', { clientId: id })).then(result => result.client).catch(() => null))).then(results => {
       const found = results.filter((client): client is CrmClient => client !== null);
-      if (!cancelled && found.length) setClients(current => [...current, ...found.filter(client => !current.some(item => item.id === client.id))]);
+      if (!cancelled && found.length) setExtraClients(current => [...current, ...found.filter(client => !current.some(item => item.id === client.id))]);
     });
     return () => { cancelled = true; };
-  }, [activities, clientId, clients, optionsReady]);
+  }, [activities, clientId, clients, optionsReady, queryClient]);
 
   function filter<T>(set: (value: T) => void) {
-    return (value: T) => { set(value); setOffset(0); setLoading(true); };
+    return (value: T) => { set(value); setOffset(0); };
   }
   async function toggle(activity: AgendaActivity) {
     setBusy(true); setFailure('');
-    try { await agendaCall('k5_agenda_update_activity', { activityId: activity.id, version: activity.version, status: activity.status === 'completed' ? 'pending' : 'completed', idempotencyKey: crypto.randomUUID() }); refresh(); }
+    try { await agendaCall('k5_agenda_update_activity', { activityId: activity.id, version: activity.version, status: activity.status === 'completed' ? 'pending' : 'completed', idempotencyKey: crypto.randomUUID() }); }
     catch (error) { setFailure(message(error, 'Não foi possível atualizar.')); }
     finally { setBusy(false); }
   }
@@ -230,7 +207,7 @@ export function AgendaWorkspace({ initialCaseId, initialClientId, initialActivit
   }
   function changeTaskLayout(layout: Layout) {
     if (layout === taskLayout) return;
-    setTaskLayout(layout); setOffset(0); setLoading(true);
+    setTaskLayout(layout); setOffset(0);
     const url = new URL(window.location.href);
     url.searchParams.set('layout', layout);
     window.history.replaceState(null, '', url);
@@ -240,23 +217,23 @@ export function AgendaWorkspace({ initialCaseId, initialClientId, initialActivit
   const head = heads[view];
   const opening = editor !== null && !optionsReady && !optionsFailure;
   const eyebrow = view === 'calendar' ? day && [longDate(day), timeZoneLabel(timeZone)].filter(Boolean).join(' · ') : summary;
-  const problem = failure || optionsFailure;
+  const problem = failure || listFailure || activityFailure || optionsFailure;
   const empty = view === 'tasks' && situation !== 'open' ? `Nenhuma tarefa ${situation === 'completed' ? 'concluída' : 'cancelada'}.` : head.empty;
   const rows = view === 'clients' ? clientRows.map(client => <ClientRow key={client.id} client={client} />)
     : view === 'tasks' ? activities.map(activity => <TaskRow key={activity.id} activity={activity} today={today} names={names} busy={busy} onToggle={activity => void toggle(activity)} />)
     : activities.map(activity => <AgendaRow key={activity.id} activity={activity} today={today} names={names} onOpen={activity => setEditor({ mode: 'activity', activity })} />);
 
-  const list = <section aria-label={head.title} aria-busy={loading} className="flex min-w-0 flex-1 flex-col gap-3">
+  const list = <section aria-label={head.title} aria-busy={loading || refreshing} className="flex min-w-0 flex-1 flex-col gap-3">
     {view !== 'clients' && optionsReady && !personal && <AgendaSuggestions cases={cases} clients={clients} members={members} day={day} timeZone={timeZone} initialProposalId={initialProposalId} refreshed={refresh} describing={false} onDescribingChange={() => undefined} />}
     {problem && <div className="flex flex-wrap items-center gap-3"><p role="alert" className="text-[13.5px] text-destructive">{problem}</p><Button variant="outline" onClick={refresh}>Tentar novamente</Button></div>}
     {board && moves.failure && <div className="flex flex-wrap items-center gap-3"><p role="alert" className="text-[13.5px] text-destructive">{moves.failure}</p><Button variant="outline" onClick={moves.dismiss}>Fechar</Button></div>}
-    {loading || !day ? <RowsLoading label={head.loading} /> : failure ? null
+    {loading || !day ? <RowsLoading label={head.loading} /> : listFailure ? null
       : board ? <TaskBoard activities={moves.activities} names={names} today={today} busy={busy} saving={moves.saving} move={moves.move} delegate={activity => void delegate(activity)} />
       : total === 0 ? <EmptyRows>{empty}</EmptyRows>
       : <div className="flex flex-col gap-0.5">{rows}</div>}
-    {!loading && !failure && !board && total > PAGE && <div className="flex items-center justify-between gap-3 pt-2">
+    {!loading && !listFailure && !board && total > PAGE && <div className="flex items-center justify-between gap-3 pt-2">
       <span className="font-mono text-[12.5px] text-muted-foreground">{offset + 1}–{Math.min(offset + PAGE, total)} de {total}</span>
-      <div className="flex gap-1"><Button variant="ghost" disabled={offset === 0} onClick={() => { setOffset(offset - PAGE); setLoading(true); }}>Anterior</Button><Button variant="ghost" disabled={offset + PAGE >= total} onClick={() => { setOffset(offset + PAGE); setLoading(true); }}>Próxima</Button></div>
+      <div className="flex gap-1"><Button variant="ghost" disabled={offset === 0} onClick={() => setOffset(offset - PAGE)}>Anterior</Button><Button variant="ghost" disabled={offset + PAGE >= total} onClick={() => setOffset(offset + PAGE)}>Próxima</Button></div>
     </div>}
   </section>;
 
@@ -266,28 +243,28 @@ export function AgendaWorkspace({ initialCaseId, initialClientId, initialActivit
     <OfficeNavigation view={view} />
     {notice && <p role="status" className="text-[13px] text-muted-foreground">{notice}</p>}
     <div className="flex flex-wrap items-center gap-2 md:flex-nowrap">
-      {view === 'calendar' && <Segmented label="Origem da agenda" value={calendarMode} options={sources} onChange={value => { setCalendarMode(value); setLoading(true); }} />}
+      {view === 'calendar' && <Segmented label="Origem da agenda" value={calendarMode} options={sources} onChange={setCalendarMode} />}
       {!personal && <>
         <SearchField label={view === 'clients' ? 'Buscar clientes' : view === 'tasks' ? 'Buscar tarefas' : 'Buscar na agenda'} value={query} onChange={filter(setQuery)} className="max-md:order-first max-md:w-full md:w-auto md:max-w-60 md:min-w-36 md:flex-1" />
         {view === 'tasks' && !board && <FilterMenu label="Situação" value={situation} options={situations} onChange={filter(value => setSituation(value as Situation))} />}
         {view === 'clients' && <FilterMenu label="Relacionamento" value={stage} options={stageOptions} onChange={filter(setStage)} />}
         {view === 'clients' && <FilterMenu label="Área" value={legalArea} options={areaOptions} onChange={filter(setLegalArea)} />}
         <FilterMenu label="Caso" value={caseId} options={[{ value: '', label: 'Todos os casos' }, ...(caseId && !cases.some(item => item.id === caseId) ? [{ value: caseId, label: 'Caso selecionado' }] : []), ...cases.map(item => ({ value: item.id, label: item.name }))]} onChange={filter(setCaseId)} />
-        {view !== 'clients' && <ClientPicker variant="chip" label="Cliente" emptyLabel="Todos os clientes" value={clientId} choices={clients} onChange={(id, client) => { filter(setClientId)(id); if (client) setClients(current => [...current.filter(item => item.id !== client.id), client]); }} />}
+        {view !== 'clients' && <ClientPicker variant="chip" label="Cliente" emptyLabel="Todos os clientes" value={clientId} choices={clients} onChange={(id, client) => { filter(setClientId)(id); if (client) setExtraClients(current => [...current.filter(item => item.id !== client.id), client]); }} />}
       </>}
       <div className="ml-auto flex shrink-0 items-center gap-2">
-        <Button variant="ghost" size="icon" aria-label="Atualizar" onClick={refresh} disabled={loading || markersLoading}><RefreshCw aria-hidden="true" className="size-3.5" /></Button>
+        <Button variant="ghost" size="icon" aria-label="Atualizar" onClick={refresh} disabled={listQuery.isFetching || markersLoading}><RefreshCw aria-hidden="true" className="size-3.5" /></Button>
         {view === 'tasks' && <Segmented label="Visualização das tarefas" value={taskLayout} options={layouts} onChange={changeTaskLayout} />}
       </div>
     </div>
     {view === 'calendar'
       ? <div className="flex flex-col gap-8 md:flex-row md:items-start">
         {personal && day ? <section aria-label="Agenda Google pessoal" className="min-w-0 flex-1"><CalendarPanel day={day} initialEventId={initialPersonalEventId} /></section> : list}
-        {day && <div className="md:w-[264px] md:shrink-0"><MonthCard day={day} markers={calendarMode === 'office' ? markers : {}} showMarkers={calendarMode === 'office'} onChange={value => { setDay(value); setOffset(0); setLoading(true); }}
+        {day && <div className="md:w-[264px] md:shrink-0"><MonthCard day={day} markers={calendarMode === 'office' ? markers : {}} showMarkers={calendarMode === 'office'} onChange={value => { setDay(value); setOffset(0); }}
           status={calendarMode === 'office' && (markersLoading ? <p role="status" className="mt-2 text-xs text-muted-foreground">Carregando marcadores…</p> : markerFailure && <div className="mt-2 flex items-center justify-between gap-2"><p role="alert" className="text-xs text-destructive">{markerFailure}</p><Button variant="ghost" size="sm" onClick={refresh}>Tentar novamente</Button></div>)} /></div>}
       </div>
       : list}
     {editor && optionsReady && day && <AgendaEditor {...editor} initialKind={view === 'calendar' ? 'meeting' : 'task'} cases={cases} clients={clients} members={members} day={day} caseId={caseId} clientId={clientId} timeZone={timeZone}
-      close={() => setEditor(null)} saved={() => { setNotice(savedNotice(editor)); setEditor(null); refresh(); }} />}
+      close={() => setEditor(null)} saved={() => { setNotice(savedNotice(editor)); setEditor(null); }} />}
   </CanvasPage>;
 }

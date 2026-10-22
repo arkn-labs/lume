@@ -1,20 +1,20 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@/components/lume/canvas-navigation';
 import dynamic from 'next/dynamic';
 import { Folder, Plus } from 'lucide-react';
 import { CanvasHeader, CanvasPage, CanvasRow, CanvasSection, CanvasSectionLink } from '@/components/canvas/canvas-page';
 import { CanvasMeta } from '@/components/shell/shell-context';
-import { agendaCall, type Choice } from '@/lib/agenda-client';
+import { capabilityQuery, invalidateWorkspaceData, queryErrorMessage, useCapabilityQuery, WORKSPACE_KEY } from '@/lib/query/workspace-query';
 import { localDate } from '@/lib/calendar-days';
-import { legalAreaLabels, type AgendaActivity, type CrmClient } from '@/lib/capabilities/agenda';
+import { legalAreaLabels, type CrmClient } from '@/lib/capabilities/agenda';
 import { Button } from './ui/button';
 import { BreakableEmail } from './breakable-email';
 import { PortalManager } from './client-portal/manager';
 import { BackLink, Facts } from './agenda-detail';
-import { useCanvasActive, useCanvasRevision } from './lume/canvas-host';
 import { AgendaRow, EmptyRows, RowsLoading, stageLabels } from './agenda-rows';
 
 const AgendaEditor = dynamic(() => import('./agenda-forms').then(module => module.AgendaEditor));
@@ -32,38 +32,33 @@ function address(client: CrmClient) {
 /** A client as a page of the canvas: contact, cases, tasks and meetings, notes and the client portal. */
 export function ClientDetail({ clientId }: { clientId: string }) {
   const router = useRouter();
-  const [client, setClient] = useState<CrmClient | null>(null);
-  const [cases, setCases] = useState<Choice[]>([]);
-  const [activities, setActivities] = useState<AgendaActivity[]>([]);
-  const [total, setTotal] = useState(0);
   const [offset, setOffset] = useState(0);
-  const [revision, setRevision] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [failure, setFailure] = useState('');
   const [editing, setEditing] = useState(false);
-  const canvasRevision = useCanvasRevision(), active = useCanvasActive();
-  const [source, setSource] = useState({canvasRevision, active});
-  if (source.canvasRevision !== canvasRevision || source.active !== active) { setSource({canvasRevision, active}); setClient(null); setCases([]); setActivities([]); setTotal(0); setFailure(''); }
-  useEffect(() => {
-    let cancelled = false;
-    async function load() {
-      setLoading(true); setFailure('');
-      try {
-        const [detail, vault, agenda] = await Promise.all([
-          agendaCall('k5_crm_get_client', { clientId }),
-          agendaCall('k5_vault_list_cases', {}),
-          agendaCall('k5_agenda_list_activities', { clientId, limit: PAGE, offset }),
-        ]);
-        if (!cancelled) { setClient(detail.client); setCases(vault.cases); setActivities(agenda.activities); setTotal(agenda.total); }
-      } catch (error) { if (!cancelled) setFailure(error instanceof Error ? error.message : 'Não foi possível carregar o cliente.'); }
-      finally { if (!cancelled) setLoading(false); }
-    }
-    void load(); return () => { cancelled = true; };
-  }, [clientId, revision, offset, canvasRevision, active]);
+  const queryClient = useQueryClient();
+  const detail = useQuery({
+    ...capabilityQuery('k5_crm_get_client', { clientId }),
+    // A client opened from the list shows at once with its row, then refreshes.
+    placeholderData: () => {
+      for (const [, list] of queryClient.getQueriesData<{ clients?: CrmClient[] }>({ queryKey: [...WORKSPACE_KEY, 'agenda-list'] })) {
+        const client = list?.clients?.find(item => item.id === clientId);
+        if (client) return { client };
+      }
+      return undefined;
+    },
+  });
+  const vault = useCapabilityQuery('k5_vault_list_cases', {});
+  const agenda = useCapabilityQuery('k5_agenda_list_activities', { clientId, limit: PAGE, offset });
+  const client = detail.data?.client ?? null;
+  const cases = vault.data?.cases ?? [];
+  const activities = agenda.data?.activities ?? [];
+  const total = agenda.data?.total ?? 0;
+  const loading = !agenda.data;
+  const error = (!client && detail.error) || (!vault.data && vault.error) || (!agenda.data && agenda.error);
+  const failure = error ? queryErrorMessage(error, 'Não foi possível carregar o cliente.') : '';
 
   const back = <BackLink href="/app/agenda?view=clients">Clientes</BackLink>;
   if (failure) return <CanvasPage className="gap-5 md:gap-5">{back}<CanvasHeader title="Cliente indisponível" />
-    <div className="flex flex-wrap items-center gap-3"><p role="alert" className="text-[13.5px] text-destructive">{failure}</p><Button variant="outline" onClick={() => setRevision(value => value + 1)}>Tentar novamente</Button></div></CanvasPage>;
+    <div className="flex flex-wrap items-center gap-3"><p role="alert" className="text-[13.5px] text-destructive">{failure}</p><Button variant="outline" onClick={invalidateWorkspaceData}>Tentar novamente</Button></div></CanvasPage>;
   if (!client) return <CanvasPage className="gap-5 md:gap-5">{back}<RowsLoading label="Carregando cliente" /></CanvasPage>;
 
   const today = localDate(new Date());
@@ -86,7 +81,7 @@ export function ClientDetail({ clientId }: { clientId: string }) {
     ]} />
     <CanvasSection title={<>Tarefas e reuniões <span className="ml-1 font-mono text-[12.5px] font-normal text-muted-foreground">{total}</span></>}
       action={<CanvasSectionLink href={`/app/agenda?view=calendar&clientId=${encoded}`}>Ver na agenda</CanvasSectionLink>}>
-      <div aria-busy={loading} className="flex flex-col gap-0.5">
+      <div aria-busy={loading || agenda.isFetching} className="flex flex-col gap-0.5">
         {loading ? <RowsLoading label="Carregando atividades" rows={2} /> : activities.length
           ? activities.map(activity => <AgendaRow key={activity.id} activity={activity} today={today} names={{ cases, clients: [], members: [] }}
             onOpen={meeting => router.push(`/app/agenda?view=calendar&clientId=${encoded}&activityId=${encodeURIComponent(meeting.id)}`)} />)
@@ -106,6 +101,6 @@ export function ClientDetail({ clientId }: { clientId: string }) {
     </CanvasSection>
     <PortalManager clientId={clientId} initialEmail={client.email ?? ''} />
     {editing && <AgendaEditor mode="client" client={client} cases={cases} clients={[client]} members={[]} day={today} clientId={clientId} caseId="" timeZone={Intl.DateTimeFormat().resolvedOptions().timeZone}
-      close={() => setEditing(false)} saved={() => { setEditing(false); setRevision(value => value + 1); }} />}
+      close={() => setEditing(false)} saved={() => setEditing(false)} />}
   </CanvasPage>;
 }

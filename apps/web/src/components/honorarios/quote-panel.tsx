@@ -19,6 +19,8 @@ import { oabCatalog } from '@/lib/honorarios/catalog';
 import { savedCalculation, type SavedCalculation } from '@/lib/calc/contracts';
 import { calcCall } from '@/components/calc/form';
 import { honorariosCall } from './client';
+import { useQuery } from '@tanstack/react-query';
+import { queryErrorMessage, WORKSPACE_KEY } from '@/lib/query/workspace-query';
 import { Field, Failure, ReferenceSelect, controlClass } from './fields';
 import { amountInput, money, parseAmount } from './editor';
 
@@ -30,27 +32,23 @@ function toDraft(terms: FeeTerms): Draft[] {
 
 export function FeeQuotePanel() {
   const params = useSearchParams();
-  const [quotes, setQuotes] = useState<FeeQuote[] | null>(null);
   const [active, setActive] = useState<FeeQuote | null>(null);
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState('');
-  const [revision, setRevision] = useState(0);
   const [calculation, setCalculation] = useState<SavedCalculation | null>(null);
   const [loadingVersion, setLoadingVersion] = useState(false);
   const calculationId = params.get('calculationId');
   const calculationVersion = params.get('version');
-  useEffect(() => {
-    const controller = new AbortController();
-    void honorariosCall('quote-list', {}, feeQuoteListDto, controller.signal).then(value => { setQuotes(value.items); setError(''); }).catch(cause => { if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : 'Não foi possível carregar.'); });
-    return () => controller.abort();
-  }, [revision]);
+  const quotesQuery = useQuery({ queryKey: [...WORKSPACE_KEY, 'fee-quotes'], queryFn: ({ signal }) => honorariosCall('quote-list', {}, feeQuoteListDto, signal) });
+  const quotes: FeeQuote[] | null = quotesQuery.data?.items ?? null;
+  const listError = !quotes && quotesQuery.error ? queryErrorMessage(quotesQuery.error, 'Não foi possível carregar.') : '';
   useEffect(() => {
     if (!calculationId) return;
     const controller = new AbortController();
     void calcCall('get', { id: calculationId, version: calculationVersion ? Number(calculationVersion) : undefined }, savedCalculation, controller.signal).then(value => { setCalculation(value); setEditing(true); }).catch(cause => { if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : 'Não foi possível importar a base.'); });
     return () => controller.abort();
   }, [calculationId, calculationVersion]);
-  const save = (quote: FeeQuote) => { setActive(quote); setCalculation(null); setEditing(false); setRevision(value => value + 1); };
+  const save = (quote: FeeQuote) => { setActive(quote); setCalculation(null); setEditing(false); };
   async function openVersion(id: string, version: number) {
     setLoadingVersion(true); setError('');
     try { setActive(await honorariosCall('quote-get', { id, version }, feeQuoteDto)); }
@@ -98,8 +96,8 @@ export function FeeQuotePanel() {
       <CanvasHeader eyebrow="Tabelas OAB de PE e RS, edição 2026" title={title}
         actions={<Button variant="outline" size="lg" className="max-md:h-11" onClick={() => { setActive(null); setCalculation(null); setEditing(true); }}>Nova proposta</Button>} />
     </div>
-    {error && <div className="flex flex-wrap items-center gap-3"><Failure message={error} /><Button variant="outline" onClick={() => { setQuotes(null); setRevision(value => value + 1); }}>Tentar novamente</Button></div>}
-    {quotes === null ? !error && <RowsLoading label="Carregando propostas" rows={3} />
+    {(error || listError) && <div className="flex flex-wrap items-center gap-3"><Failure message={error || listError} /><Button variant="outline" onClick={() => { setError(''); void quotesQuery.refetch(); }}>Tentar novamente</Button></div>}
+    {quotes === null ? !error && !listError && <RowsLoading label="Carregando propostas" rows={3} />
       : quotes.length === 0 ? <EmptyRows>Nenhuma proposta cadastrada. Consulte as referências de PE e RS e defina a contratação.</EmptyRows>
       : <div className="flex flex-col gap-0.5">{quotes.map(quote => <CanvasRow key={quote.id} stacked icon={<FileText />} title={quote.title}
         detail={`${quote.pricing.terms.uf} · versão ${quote.version} · ${quote.billed.length} ${quote.billed.length === 1 ? 'componente com parcelas' : 'componentes com parcelas'}`}

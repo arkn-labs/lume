@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { useSearchParams } from '@/components/lume/canvas-navigation';
 import Link from 'next/link';
 import { Check, Plus, Wallet, X } from 'lucide-react';
@@ -20,7 +20,8 @@ import { CreateHonorarioDialog } from './create-dialog';
 import { DetailHonorarioDialog } from './detail-dialog';
 import { money } from './editor';
 import { Failure, ReferenceSelect } from './fields';
-import { useCanvasRevision, useCanvasActive } from '../lume/canvas-host';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { invalidateWorkspaceData, WORKSPACE_KEY } from '@/lib/query/workspace-query';
 
 type View = 'pending' | 'received' | 'cancelled';
 type Load = { kind: 'loading' } | { kind: 'ready'; data: HonorariosList } | { kind: 'error'; message: string };
@@ -79,7 +80,6 @@ function DueFilter({ value, onChange }: { value: Due; onChange: (value: Due) => 
 
 /** Honorários as a canvas module (`Main.dc.html`, `v.modulo` with `honorarios`): one row per installment. */
 export function HonorariosPanel() {
-  const canvasRevision = useCanvasRevision(), active = useCanvasActive();
   const params = useSearchParams();
   const [query, setQuery] = useState('');
   const search = useDebouncedValue(query);
@@ -88,12 +88,15 @@ export function HonorariosPanel() {
   const [due, setDue] = useState<Due>({ from: '', to: '' });
   const [view, setView] = useState<View>('pending');
   const [offset, setOffset] = useState(0);
-  const [revision, setRevision] = useState(0);
-  // A result belongs to the request that produced it: a filter that ends where it started shows the
-  // rows it has instead of waiting for a load that never runs.
-  const request = JSON.stringify([view, search, clientId, caseId, due.from, due.to, offset, revision, canvasRevision, active]);
-  const [settled, setSettled] = useState<{ request: string; load: Exclude<Load, { kind: 'loading' }> } | null>(null);
-  const load: Load = settled?.request === request ? settled.load : { kind: 'loading' };
+  // Each filter is its own cached answer: going back to one shows its rows at once and refreshes them.
+  const list = useQuery({
+    queryKey: [...WORKSPACE_KEY, 'honorarios-list', { view, search, clientId, caseId, due, offset }],
+    queryFn: ({ signal }) => honorariosCall('list', { view, query: search, clientId: clientId || undefined, caseId: caseId || undefined, dueFrom: due.from || undefined, dueTo: due.to || undefined, limit: pageSize, offset }, honorariosListDto, signal),
+    placeholderData: keepPreviousData,
+  });
+  const load: Load = list.data ? { kind: 'ready', data: list.data }
+    : list.error ? { kind: 'error', message: list.error instanceof Error && !(list.error instanceof TypeError) ? list.error.message : 'Não foi possível carregar os honorários. Tente novamente.' }
+    : { kind: 'loading' };
   const [notice, setNotice] = useState('');
   const [dialog, setDialog] = useState<DialogState>(() => {
     const agreementId = params.get('agreementId');
@@ -101,14 +104,7 @@ export function HonorariosPanel() {
   });
   const opener = useRef<HTMLElement | null>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
-    const controller = new AbortController();
-    void honorariosCall('list', { view, query: search, clientId: clientId || undefined, caseId: caseId || undefined, dueFrom: due.from || undefined, dueTo: due.to || undefined, limit: pageSize, offset }, honorariosListDto, controller.signal)
-      .then(data => { if (!controller.signal.aborted) setSettled({ request, load: { kind: 'ready', data } }); })
-      .catch(cause => { if (!controller.signal.aborted) setSettled({ request, load: { kind: 'error', message: cause instanceof Error && !(cause instanceof TypeError) ? cause.message : 'Não foi possível carregar os honorários. Tente novamente.' } }); });
-    return () => controller.abort();
-  }, [view, search, clientId, caseId, due, offset, revision, request]);
-  function refresh() { setRevision(value => value + 1); }
+  function refresh() { invalidateWorkspaceData(); }
   function filter<T>(set: (value: T) => void) { return (value: T) => { set(value); setOffset(0); }; }
   function close() {
     setDialog({ kind: 'closed' });

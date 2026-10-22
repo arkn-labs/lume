@@ -20,31 +20,27 @@ import { CalcFamilyForm } from './family-form';
 import { CalcDocuments, journeyCall } from './journeys';
 import { draft, draftList, type CalcDraft } from '@/lib/calc/journey-contracts';
 import { resultDescription } from '@/lib/calc/export';
-import { useCanvasRevision, useCanvasActive } from '../lume/canvas-host';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { queryErrorMessage, WORKSPACE_KEY } from '@/lib/query/workspace-query';
 
 const PAGE = 50;
 type View = { kind: 'list' } | { kind: 'edit'; calculator: CalculationKind; seed?: SavedCalculation; initialDraft?: CalcDraft; key: number } | { kind: 'detail'; value: SavedCalculation };
 
 /** Cálculos as a canvas module: the calculators as cards, then the saved calculations as rows. */
 export function CalcPanel() {
-  const canvasRevision = useCanvasRevision(), active = useCanvasActive();
   const [view, setView] = useState<View>({ kind: 'list' });
-  const [list, setList] = useState<z.infer<typeof calculationsList> | null>(null);
-  const [drafts, setDrafts] = useState<z.infer<typeof draftList> | null>(null);
-  const [error, setError] = useState('');
+  const [actionError, setError] = useState('');
   const [query, setQuery] = useState('');
   const search = useDebouncedValue(query);
   const [offset, setOffset] = useState(0);
   const [revision, setRevision] = useState(0);
   const [busy, setBusy] = useState(false);
-  const [seed,setSeed] = useState({canvasRevision,active});
-  if (seed.canvasRevision !== canvasRevision || seed.active !== active) { setSeed({canvasRevision,active}); setList(null); }
-  useEffect(() => {
-    const controller = new AbortController();
-    void calcCall('list', { query: search, offset }, calculationsList, controller.signal).then(value => { if (!controller.signal.aborted) { setList(value); setError(''); } }).catch(cause => { if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : 'Não foi possível carregar os cálculos.'); });
-    void journeyCall('draft-list', {}, draftList, controller.signal).then(value => { if (!controller.signal.aborted) setDrafts(value); }).catch(cause => { if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : 'Não foi possível carregar os rascunhos.'); });
-    return () => controller.abort();
-  }, [search, offset, revision, canvasRevision, active]);
+  const listQuery = useQuery({ queryKey: [...WORKSPACE_KEY, 'calc-list', { search, offset }], queryFn: ({ signal }) => calcCall('list', { query: search, offset }, calculationsList, signal), placeholderData: keepPreviousData });
+  const draftsQuery = useQuery({ queryKey: [...WORKSPACE_KEY, 'calc-drafts'], queryFn: ({ signal }) => journeyCall('draft-list', {}, draftList, signal) });
+  const list = listQuery.data ?? null;
+  const drafts = draftsQuery.data ?? null;
+  const error = actionError || (!list && listQuery.error ? queryErrorMessage(listQuery.error, 'Não foi possível carregar os cálculos.') : '')
+    || (!drafts && draftsQuery.error ? queryErrorMessage(draftsQuery.error, 'Não foi possível carregar os rascunhos.') : '');
   async function open(id: string, version?: number) {
     setBusy(true); setError('');
     try { const value = await calcCall('get', { id, version }, savedCalculation); setView({ kind: 'detail', value }); }
@@ -111,7 +107,7 @@ export function CalcPanel() {
     {drafts && drafts.items.length > 0 && <CanvasSection title="Rascunhos privados"><div className="grid gap-1">{drafts.items.map(item => <CanvasRow key={item.id} title={item.title} detail={`Revisão ${item.revision} · ${new Date(item.updatedAt).toLocaleDateString('pt-BR')}`} label={`Retomar rascunho ${item.title}`} onClick={busy ? undefined : () => void resume(item.id)} />)}</div></CanvasSection>}
     <CanvasSection title="Meus cálculos">
       <SearchField label="Buscar cálculos" value={query} onChange={value => { setQuery(value); setOffset(0); }} className="max-md:w-full" />
-      {error && <div className="flex flex-wrap items-center gap-3"><Failure message={error} /><Button variant="outline" onClick={() => { setList(null); setRevision(value => value + 1); }}>Tentar novamente</Button></div>}
+      {error && <div className="flex flex-wrap items-center gap-3"><Failure message={error} /><Button variant="outline" onClick={() => { setError(''); void listQuery.refetch(); void draftsQuery.refetch(); }}>Tentar novamente</Button></div>}
       {!list ? !error && <RowsLoading label="Carregando cálculos" rows={3} />
         : list.items.length === 0 ? <EmptyRows>{search ? 'Nenhum cálculo salvo para esta busca.' : 'Nenhum cálculo salvo ainda.'}</EmptyRows>
         : <div className="flex flex-col gap-0.5">{list.items.map(item => <CanvasRow key={item.id} stacked icon={<Calculator />} title={item.title}

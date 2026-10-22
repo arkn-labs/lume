@@ -31,9 +31,9 @@ test('composição real do Início e Tudo preserva contexto, paginação, rascun
   await browser.setViewport({ width: 1440, height: 1000 });
   await app.open('/app/command-center');
   await expect(screen.getByRole('heading', 'Hoje', { exact: true })).toBeVisible();
-  const daily = screen.getByRole('region', 'Trabalho de hoje');
+  const daily = screen.getByRole('region', 'Para hoje');
   await expect(daily).toContainText('Conferir prazo compartilhado'); await expect(daily).toContainText('Conferir trabalho pessoal'); await expect(daily).toContainText('Honorário da composição');
-  await expect(screen.getByRole('region', 'Atividade recente')).toContainText('Arquivo de verificação 51.txt');
+  await expect(screen.getByRole('region', 'Atividade recente nos casos')).toContainText('Arquivo de verificação 51.txt');
   await app.screenshot('inicio-real-desktop');
   const composer = screen.getByRole('textbox', 'Pergunte ao Lume'); await composer.fill('Rascunho pessoal preservado');
   await screen.getByRole('region', 'Casos recentes').getByRole('link', /Caso da composição/).tap();

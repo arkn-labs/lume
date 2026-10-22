@@ -1,7 +1,9 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { OfficeSearchHit } from '@/lib/office-search-contract';
+import { useWorkspaceQuery } from '@/lib/query/workspace-query';
+import { useDebouncedValue } from '@/lib/use-debounced-value';
 import { CircleHelp, Folder } from 'lucide-react';
 import { useTutorial } from '@/components/onboarding-tour';
 import { Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
@@ -28,22 +30,12 @@ export function SearchDialog({ open, onOpenChange, access, places }: { open: boo
   const openTutorial = useTutorial();
   const cases = useOfficeCases(open);
   const [query, setQuery] = useState('');
-  const [remote, setRemote] = useState<{ query: string; hits: OfficeSearchHit[]; error: boolean } | null>(null);
   const [opened,setOpened] = useState(open);
-  if (opened !== open) { setOpened(open); setQuery(''); setRemote(null); }
-  useEffect(() => {
-    if (!open || query.trim().length < 2) return;
-    const controller = new AbortController();
-    const timer = window.setTimeout(() => {
-      void fetch('/api/search?q=' + encodeURIComponent(query.trim()), { cache: 'no-store', signal: controller.signal }).then(async response => {
-        if (!response.ok) throw new Error('unavailable');
-        const result = await response.json() as { hits: OfficeSearchHit[] };
-        if (!controller.signal.aborted) setRemote({query,hits:result.hits,error:false});
-      }).catch(() => { if (!controller.signal.aborted) setRemote({query,hits:[],error:true}); });
-    }, 250);
-    return () => { clearTimeout(timer); controller.abort(); };
-  }, [open,query]);
-  const results = remote?.query === query ? remote : null;
+  if (opened !== open) { setOpened(open); setQuery(''); }
+  // A search answers from the cache when the same words come back, within the session.
+  const settled = useDebouncedValue(query.trim(), 250);
+  const search = useWorkspaceQuery<{ hits: OfficeSearchHit[] }>(['search', settled], open && settled.length >= 2 ? '/api/search?q=' + encodeURIComponent(settled) : null, { keepPrevious: false });
+  const results = settled === query.trim() && (search.data || search.error) ? { query, hits: search.data?.hits ?? [], error: Boolean(search.error) } : null;
   const go = (href: string, title?: string) => { onOpenChange(false); shell?.open(href, title); };
   const entries: ShellEntry[] = [...moduleEntries(access), profileEntry, ...(access.platformAdmin ? [adminEntry] : [])];
   const modules = entries.filter((item) => !item.beta);

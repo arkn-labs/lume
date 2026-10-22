@@ -17,7 +17,8 @@ export async function AdminCanvas({ children }: { children: React.ReactNode }) {
       } />
       <AdminLumeStrip />
       <AdminTabs newTickets={fresh?.total ?? 0} />
-      {children}
+      {/* What the filters change: it dims under a spinner while a filter reloads the section in place. */}
+      <div data-pending-region className="min-w-0">{children}</div>
     </CanvasPage>
   );
 }
