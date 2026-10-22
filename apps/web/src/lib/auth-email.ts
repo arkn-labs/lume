@@ -22,7 +22,7 @@ export function verificationEmail(input: { url: string; changeEmail: boolean }) 
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${subject}</title></head>
 <body style="margin:0;background:#FDFDFB;color:#1C1B19;font-family:Arial,sans-serif">
 <table role="presentation" style="width:100%;border-collapse:collapse"><tr><td style="padding:32px 16px">
-<table role="presentation" style="width:100%;max-width:520px;margin:0 auto;border-collapse:collapse;background:#FFFFFF;border:1px solid #EBEAE7;border-top:3px solid #E08A6B"><tr><td style="padding:32px">
+<table role="presentation" style="width:100%;max-width:520px;margin:0 auto;border-collapse:collapse;background:#FFFFFF;border:1px solid #EBEAE7;border-top:3px solid #1764D2"><tr><td style="padding:32px">
 <p style="margin:0 0 24px;font-size:28px;font-weight:bold">Lume</p>
 <h1 style="margin:0 0 20px;font-size:22px;line-height:1.3">${subject}</h1>
 <p style="line-height:1.6">${introduction}</p>

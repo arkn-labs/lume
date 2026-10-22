@@ -3,11 +3,10 @@ import { expect } from 'e2e';
 import { ApiSession, uniqueAccount } from './support/accounts';
 import { overflowsHorizontally } from './support/fixtures';
 
-const video = () => {
-  const element = document.querySelector('video');
-  if (!element) return null;
-  const { width, height } = element.getBoundingClientRect();
-  return { width, height, loop: element.loop, muted: element.muted, src: element.getAttribute('src') };
+/** Whether the photograph of Themis shows behind the access screen. */
+const photo = () => {
+  const element = document.querySelector<HTMLImageElement>('img[src="/media/themis.webp"]');
+  return element ? element.getBoundingClientRect().width > 0 : false;
 };
 
 for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
@@ -46,13 +45,11 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 
     await expect(browser).toHaveURL(new RegExp(`/\\?acesso=criar&invite=${invite}$`));
     await expect(screen.getByText('Use o e-mail que recebeu o convite.').first()).toBeVisible();
 
-    // Password recovery keeps its own screen, with the access video on a computer.
+    // Password recovery keeps its own screen, on the landing's sky, with Themis on a computer.
     await app.open('/recover-password');
     await expect(screen.getByRole('heading', { level: 1 })).toHaveText('Recupere sua senha');
     expect(await browser.evaluate(overflowsHorizontally)).toBe(false);
-    const playing = await browser.evaluate(video);
-    if (viewport.width < 1024) expect(playing).toBeNull();
-    else expect(playing).toMatchObject({ loop: true, muted: true, src: '/media/acesso.mp4' });
+    expect(await browser.evaluate(photo)).toBe(viewport.width >= 1024);
 
     // An address with an account asks for the password, and signs in.
     await app.open('/');
