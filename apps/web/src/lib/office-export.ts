@@ -50,6 +50,8 @@ const EXPORTS: Export[] = [
   { file: 'portal-cliente-acessos', table: 'client_portal_access', columns: ['id', 'client_id', 'email', 'accepted_at', 'revoked_at', 'created_at'] },
   { file: 'portal-cliente-arquivos', table: 'client_portal_file', columns: ['id', 'client_id', 'kind', 'name', 'mime_type', 'byte_size', 'created_at', 'revoked_at'] },
   { file: 'creditos', table: 'credit_entry', columns: ['id', 'kind', 'amount', 'balance_after', 'description', 'created_at'] },
+  // The office's own audit trail, with full addresses: it is the person's own record (frente 7).
+  { file: 'auditoria', table: 'office_audit_event', columns: ['id', 'occurred_at', 'actor_kind', 'actor_user_id', 'action', 'category', 'sensitivity', 'resource_kind', 'resource_id', 'resource_label', 'case_id', 'outcome', 'ip_address', 'region', 'user_agent', 'device_id', 'details'] },
   { file: 'pagamentos', table: 'billing_checkout', columns: ['id', 'amount', 'status', 'receipt_url', 'created_at', 'paid_at', 'period_start', 'period_end'] },
 ];
 
@@ -92,7 +94,9 @@ dados/   Um arquivo JSON Lines por tipo de registro (um registro por linha), com
          identificadores que ligam clientes, casos, pastas, documentos e honorários.
 cofre/   O arquivo original atual de cada documento do Cofre, por caso. A Biblioteca
          fica em cofre/Biblioteca. Versões anteriores estão listadas em
-         dados/documentos-versoes.jsonl.
+         dados/documentos-versoes.jsonl. A trilha de auditoria do escritório (acessos,
+         downloads, compartilhamentos, exclusões e ações do Lume) está em
+         dados/auditoria.jsonl, com os endereços IP completos.
 memoria-lume.md   A memória de trabalho do Lume sobre você, quando existir.
 
 Não fazem parte da exportação: senhas, tokens e credenciais de integrações, índices de
