@@ -17,6 +17,7 @@ import { hasAcceptedAny, hasAcceptedCurrent } from '@/lib/legal-acceptance';
 import { LEGAL_UPDATED_LABEL, LEGAL_VERSION } from '@/lib/legal-version';
 import { planTaskModel } from '@/lib/ai-connections';
 import { planReadsImages } from '@/lib/ai-assignments-core';
+import { WorkspaceQueryProvider } from '@/lib/query/workspace-query-provider';
 
 const platformAdminFor = cache((userId: string) => isPlatformAdmin(database, userId));
 
@@ -45,6 +46,7 @@ export default async function OfficeLayout({ children }: { children: React.React
   ]);
   const invitationCount = Number(invitationRow?.n ?? 0);
   return (
+    <WorkspaceQueryProvider key={`${user.id}:${office.officeId}`}>
     <OnboardingTour key={`${user.id}:${office.officeId}`} userId={user.id} officeId={office.officeId} platformAdmin={platformAdmin} whatsappEnabled={whatsappEnabled} adsEnabled={adsEnabled}>
     <DocumentDraftsProvider key={`${user.id}:${office.officeId}`}>
     <LumeWorkspace key={`${user.id}:${office.officeId}`} identity={{ userId: user.id, officeId: office.officeId }}
@@ -58,5 +60,6 @@ export default async function OfficeLayout({ children }: { children: React.React
     </LumeWorkspace>
     </DocumentDraftsProvider>
     </OnboardingTour>
+    </WorkspaceQueryProvider>
   );
 }

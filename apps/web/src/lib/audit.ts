@@ -1,7 +1,7 @@
 import 'server-only';
 import { database, type Database } from './database';
 import {
-  parseAuditCursor, platformAuditGroups,
+  parseAuditCursor, parseSourceDocuments, platformAuditGroups,
   type AuditActorKind, type AuditOutcome, type OfficeAuditSource, type PlatformAuditGroup,
 } from './audit-format';
 
@@ -18,13 +18,15 @@ const cursorAt = (column: string) => `to_char(${column} AT TIME ZONE 'UTC', 'YYY
 export type OfficeAuditEntry = {
   id: string; source: OfficeAuditSource; action: string; actorKind: AuditActorKind; actorName: string | null;
   targetName: string | null; subject: string | null; outcome: AuditOutcome; createdAt: string;
+  /** Vault documents a search used as sources (frente 4); empty for every other log. */
+  sourceDocuments: Array<{ id: string; name: string }>;
 };
 
 /**
  * One SELECT per source, each already limited to the page, so every branch reads its own
  * (office_id, created_at) index instead of the whole history.
  */
-const officeSources: Record<OfficeAuditSource, string> = {
+export const officeSources: Record<OfficeAuditSource, string> = {
   judicial: `SELECT 'judicial' AS source, a.id, a.action, a.actor AS actor_kind, a.user_id AS actor_id, NULL AS target_id,
     a.subject_kind AS subject, a.outcome, a.created_at FROM judicial_access_audit a WHERE a.office_id=?`,
   collaboration: `SELECT 'collaboration' AS source, a.id, a.action, 'user' AS actor_kind, a.actor_user_id AS actor_id, a.target_user_id AS target_id,
@@ -61,7 +63,16 @@ export async function listOfficeAudit(officeId: string, options: { source?: stri
     FROM (${branches.join(' UNION ALL ')}) e
     LEFT JOIN "user" actor ON actor.id=e.actor_id LEFT JOIN "user" target ON target.id=e.target_id
     ORDER BY e.created_at DESC, e.id DESC LIMIT ?`).all<OfficeAuditEntry & { cursor: string }>(...params);
-  return page(rows, limit);
+  const result = page(rows, limit);
+  const searches = result.entries.filter(entry => entry.source === 'knowledge');
+  if (searches.length) {
+    const found = await db.prepare(`SELECT id, source_documents FROM knowledge_retrieval_audit WHERE office_id=? AND id IN (${searches.map(() => '?').join(',')})`)
+      .all<{ id: string; source_documents: unknown }>(officeId, ...searches.map(entry => entry.id)).catch(() => []);
+    const byId = new Map(found.map(row => [row.id, parseSourceDocuments(row.source_documents)]));
+    for (const entry of searches) entry.sourceDocuments = byId.get(entry.id) ?? [];
+  }
+  for (const entry of result.entries) entry.sourceDocuments ??= [];
+  return result;
 }
 
 export type PlatformAuditEntry = {
