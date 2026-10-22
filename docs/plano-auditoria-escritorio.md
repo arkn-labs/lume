@@ -15,14 +15,14 @@ Cada frente tem um commit próprio no mesmo pull request, na ordem abaixo. As fr
 
 | Frente | Estado | Onde |
 | --- | --- | --- |
-| 0. Catálogo de eventos e regras de registro | Feita, sem commit | |
-| 1. Tabela append-only e gravação | Feita, sem commit (testes não rodados) | |
-| 2. Autenticação, sessões e dispositivos | Feita, sem commit (testes não rodados) | |
-| 3. Acesso a conteúdo, compartilhamento e exclusões | Feita, sem commit | |
-| 4. Lume e integrações | Feita, sem commit (testes não rodados) | |
-| 5. Nova tela de Atividade | Feita, sem commit (e2e não rodado) | |
-| 6. Alertas de segurança | Feita, sem commit | |
-| 7. Retenção, exclusão de conta e documentação legal | Feita, sem commit: documentos escritos; falta a revisão de advogado da minuta de política | |
+| 0. Catálogo de eventos e regras de registro | Feita (PR de auditoria) | |
+| 1. Tabela append-only e gravação | Feita (PR de auditoria) | |
+| 2. Autenticação, sessões e dispositivos | Feita (PR de auditoria) | |
+| 3. Acesso a conteúdo, compartilhamento e exclusões | Feita (PR de auditoria) | |
+| 4. Lume e integrações | Feita (PR de auditoria) | |
+| 5. Nova tela de Atividade | Feita (PR de auditoria) | |
+| 6. Alertas de segurança | Feita (PR de auditoria) | |
+| 7. Retenção, exclusão de conta e documentação legal | Feita (PR de auditoria): documentos escritos; falta a revisão de advogado da minuta de política | |
 | 8. Integridade encadeada (opcional) | Depois do beta | |
 
 ## Situação anterior (diagnóstico de 22/10/2026)
@@ -294,6 +294,8 @@ Esses requisitos fundamentam as decisões das frentes. Não são parecer jurídi
 - Frente 5: e2e da Atividade em desktop e celular, mais conferência no `verify-lume`.
 - Segurança: revisão com a skill `security-audit`, focada em vazamento entre escritórios (o escopo sempre pela sessão), injeção em `details` e exposição de IP na interface.
 - Desempenho: `EXPLAIN` das consultas da tela num banco com 1 milhão de eventos sintéticos; a página deve ler só pelo índice.
+
+Executada em 22/10/2026, no PR de auditoria: `pnpm test` na árvore completa com 1213 de 1214 testes (a falha restante é de trabalho não relacionado, `usageByDay` em `platform-usage.ts`, fora do PR); no conjunto isolado do PR, `typecheck` e lint verdes e 65 testes focados verdes. O `EXPLAIN` com 1 milhão de eventos em 20 escritórios lê lista, categoria e recurso por índice e o resumo por bitmap do índice, sem varredura sequencial. Os e2e `office-activity.e2e.ts` (desktop, 390px e sessões) e `auth-screens.e2e.ts` passaram na instância isolada do `verify-lume`. A rodada também achou e corrigiu o cadastro quebrado pelo cookie de dispositivo acima de 400 dias, com teste de regressão em `office-audit.test.ts`.
 
 ## Fontes
 
