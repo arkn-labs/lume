@@ -253,11 +253,13 @@ test("knowledge engine: hybrid retrieval, source inspection and audit", async ()
     query: string;
     degraded: number;
     source_count: number;
+    source_documents: Array<{ id: string; name: string }> | string;
   };
   assert.ok(audit);
   assert.notEqual(audit.query, "aluguel mensal", "the question itself is not retained");
   assert.match(audit.query, /^[0-9a-f]{32}$/, "a hash identifies repeats without storing the text");
   assert.equal(audit.degraded, 1);
+  assert.deepEqual(typeof audit.source_documents === 'string' ? JSON.parse(audit.source_documents) : audit.source_documents, [{ id: docId, name: 'contrato-locacao.pdf' }]);
 
   const sourceResult = await knowledgeService.getKnowledgeSource(context, {
     documentId: docId,

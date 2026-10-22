@@ -1,5 +1,6 @@
 import { apiWorkspace, apiError, limitedJson } from '@/lib/workspace-api';
 import { workspaceContext } from '@/lib/application/context';
+import { recordIntegration } from '@/lib/office-audit/capabilities';
 import { connectAsaas, disconnectAsaas, getAsaasStatus, refreshAsaas } from '@/lib/asaas/service';
 import { AsaasProviderError } from '@/lib/asaas/provider';
 
@@ -11,6 +12,7 @@ async function handle(request: Request, action: 'status' | 'connect' | 'refresh'
     const context = workspaceContext(await apiWorkspace(request, action !== 'status'));
     const result = action === 'status' ? await getAsaasStatus(context)
       : await ({ connect: connectAsaas, refresh: refreshAsaas, disconnect: disconnectAsaas })[action](context, await limitedJson(request, 4_096));
+    if (action === 'connect' || action === 'disconnect') await recordIntegration(context, 'asaas', action === 'connect');
     response = Response.json(result);
   } catch (error) {
     response = error instanceof AsaasProviderError ? Response.json({ error: error.message }, { status: error.status }) : apiError(error);

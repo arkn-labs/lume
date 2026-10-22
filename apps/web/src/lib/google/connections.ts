@@ -9,6 +9,7 @@ import { checkGoogleWrite } from './write-context';
 import { readPolicy } from './policy';
 import { googleEnvironment } from './environment';
 import { captureOperationalError } from '@/lib/observability/report';
+import { recordAuditLater } from '@/lib/office-audit/record';
 
 export type ConnectionRow = {
   id: string; office_id: string; user_id: string; google_subject: string; email: string; display_name: string | null;
@@ -199,6 +200,8 @@ export async function completeGoogleConnect(
   }
   const available = modulesForScopes(granted);
   const missing = state.modules.filter(module => !available.includes(module));
+  await recordAuditLater(db, { officeId: owner.officeId, action: 'integration.connected', actorKind: 'owner', actorUserId: owner.userId,
+    sessionId: owner.sessionId, details: { provider: 'google' } });
   return missing.length ? { outcome: 'partial', missing } : { outcome: 'connected' };
 }
 
@@ -236,6 +239,7 @@ export async function disconnectGoogle(owner: Owner, db: Database = database) {
   const connection = await findLiveConnection(owner, db);
   if (!connection) throw new CapabilityError('NOT_FOUND', 'Nenhuma conta Google conectada.');
   await closeConnection(connection.id, 'disconnected', db);
+  await recordAuditLater(db, { officeId: owner.officeId, action: 'integration.disconnected', actorKind: 'owner', actorUserId: owner.userId, details: { provider: 'google' } });
 }
 
 /** Members who left the office lose their connection on the next maintenance pass. */

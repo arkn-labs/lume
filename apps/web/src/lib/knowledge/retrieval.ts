@@ -19,6 +19,18 @@ import { rerank } from '@/lib/typesafe/rerank';
 
 export type SearchKnowledgeResult = CapabilityOutput<'k5_knowledge_search'>;
 
+/** The vault documents a search used as sources: only the id and the name at search time, never a passage. */
+export function vaultSourceDocuments(sources: Array<{ sourceType?: string; documentId?: string; documentName?: string }>) {
+  const byId = new Map<string, { id: string; name: string }>();
+  for (const source of sources) {
+    if (source.sourceType !== 'vault' || !source.documentId || byId.has(source.documentId)) continue;
+    const name = (source.documentName ?? 'Documento').replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120) || 'Documento';
+    byId.set(source.documentId, { id: source.documentId.slice(0, 64), name });
+    if (byId.size >= 20) break;
+  }
+  return [...byId.values()];
+}
+
 const RRF_K = 60;
 const MAX_TEXT = 4000;
 
@@ -222,12 +234,12 @@ export async function searchKnowledgeEngine(
 
   try {
     await database.prepare(`
-      INSERT INTO knowledge_retrieval_audit (id, office_id, user_id, query, strategy, degraded, document_count, source_count)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO knowledge_retrieval_audit (id, office_id, user_id, query, strategy, degraded, document_count, source_count, source_documents)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb)
     `).run(
       randomUUID(), context.officeId, context.userId,
       createHash('sha256').update(query).digest('hex').slice(0, 32),
-      strategy, degraded ? 1 : 0, unique.length, sources.length,
+      strategy, degraded ? 1 : 0, unique.length, sources.length, JSON.stringify(vaultSourceDocuments(sources)),
     );
   } catch {
   }

@@ -2,6 +2,7 @@ import 'server-only';
 import { randomUUID } from 'node:crypto';
 import { database, type Transaction } from '@/lib/database';
 import { CapabilityError } from '@/lib/capabilities/errors';
+import { recordAuditLater } from '@/lib/office-audit/record';
 import type { WorkspaceContext } from './context';
 
 export type ApprovalRow = {
@@ -92,7 +93,15 @@ export async function approveProposal(context: WorkspaceContext, approvalId: str
     if (latest.status === 'approved' || latest.status === 'consumed') return latest;
     throw new CapabilityError('CONFLICT', 'A solicitação já foi decidida.');
   }
+  await recordApprovalDecision(context, transitioned, 'agent.approval_granted');
   return transitioned;
+}
+
+/** The person's decision on what the Lume proposed, in the office's trail (frente 4). */
+async function recordApprovalDecision(context: WorkspaceContext, row: ApprovalRow, action: 'agent.approval_granted' | 'agent.approval_declined') {
+  if (!/^k5_[a-z_]+$/.test(row.capability_name)) return;
+  await recordAuditLater(database, { officeId: context.officeId, action, actorKind: context.caseScope ? 'associate' : 'owner', actorUserId: context.userId,
+    sessionId: context.sessionId ?? null, resource: { kind: 'approval', id: row.id }, details: { capability: row.capability_name } });
 }
 
 export async function rejectProposal(context: WorkspaceContext, approvalId: string): Promise<ApprovalRow> {
@@ -106,6 +115,7 @@ export async function rejectProposal(context: WorkspaceContext, approvalId: stri
     "UPDATE capability_approval SET status='rejected' WHERE id=? AND office_id=? AND user_id=? AND status='pending' AND expires_at>=? RETURNING *",
   ).get(approvalId, (context.caseScope?.homeOfficeId ?? context.officeId), context.userId, now) as ApprovalRow | undefined;
   if (!transitioned) throw new CapabilityError('CONFLICT', 'A solicitação já foi decidida.');
+  await recordApprovalDecision(context, transitioned, 'agent.approval_declined');
   return transitioned;
 }
 

@@ -8,8 +8,13 @@ import { authorizedCanvasResource } from '@/lib/canvas-resources';
 import { documentAccess } from '@/lib/collaboration/access';
 import { CapabilityError } from '@/lib/capabilities/errors';
 import { findVaultDocument, getDocumentChunks } from '@/lib/vault';
+import { database } from '@/lib/database';
+import { auditActorKind } from '@/lib/office-audit/capabilities';
+import { listActivity } from '@/lib/office-audit/query';
+import { recordAuditLater } from '@/lib/office-audit/record';
 
 export const metadata = { title: 'Arquivo do Cofre' };
+const historyTime = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Sao_Paulo' });
 
 async function VaultFilePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -22,6 +27,10 @@ async function VaultFilePage({ params }: { params: Promise<{ id: string }> }) {
   const file = await findVaultDocument(access.officeId, id, context.userId);
   if (!file) notFound();
   const chunks = file.status === 'ready' ? await getDocumentChunks(access.officeId, context.userId, [id]) : [];
+  // Opening is recorded once per session and document; the history is the owner's trail, not an associate's.
+  await recordAuditLater(database, { officeId: access.officeId, action: 'vault.document_opened', actorKind: auditActorKind(access), actorUserId: context.userId,
+    sessionId: context.sessionId ?? null, oncePerSession: true, resource: { kind: 'document', id, label: file.name, caseId: file.caseId ?? null } });
+  const history = access.caseScope ? null : await listActivity(access.officeId, { resource: { kind: 'document', id }, limit: 10 });
   const folder = file.folderId ? `?folder=${encodeURIComponent(file.folderId)}` : '';
   const back = file.caseId ? `/app/vault/cases/${encodeURIComponent(file.caseId)}${folder}` : '/app/vault/library';
   return <>
@@ -36,6 +45,16 @@ async function VaultFilePage({ params }: { params: Promise<{ id: string }> }) {
           <h2 className="text-sm font-medium">Texto extraído</h2>
           {chunks.length ? chunks.map(chunk => <div key={chunk.id}><p className="mb-2 text-xs text-muted-foreground">{chunk.sourceLabel}</p><p className="whitespace-pre-wrap text-sm leading-7 [overflow-wrap:anywhere]">{chunk.content}</p></div>) : <p className="text-sm text-muted-foreground">Este arquivo não possui texto extraído. Consulte o original.</p>}
         </section>}
+      {history && history.entries.length > 0 && <section aria-labelledby="document-history" className="mt-8 grid gap-2 border-t pt-6">
+        <h2 id="document-history" className="text-sm font-medium">Histórico deste documento</h2>
+        <ol className="grid gap-1.5">
+          {history.entries.map(entry => <li key={entry.id} className="flex items-baseline justify-between gap-4 text-[13.5px]">
+            <span className="min-w-0">{entry.actor} {entry.line}</span>
+            <time dateTime={entry.occurredAt} className="shrink-0 font-mono text-[12.5px] text-muted-foreground">{historyTime.format(new Date(entry.occurredAt))}</time>
+          </li>)}
+        </ol>
+        <Link href="/app/agenda?view=activity&categoria=conteudo" className="inline-flex min-h-11 items-center justify-self-start text-[13px] text-muted-foreground underline underline-offset-4 md:min-h-8">Ver toda a atividade</Link>
+      </section>}
     </article>
   </>;
 }
