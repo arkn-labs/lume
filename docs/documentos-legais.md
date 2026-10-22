@@ -36,6 +36,13 @@ entrar, o que vale também para as contas já existentes: as telas mostram o ace
 as APIs do escritório e do portal respondem 403 até ele ser registrado em
 `POST /api/legal/acceptance`. Não há consentimento para marketing.
 
+## Registros de acesso e retenção (minuta da frente 7 — não publicada)
+
+Minuta para a seção "Conservação e eliminação" da política de privacidade, escrita a partir do comportamento já implementado em [auditoria-e-registros.md](auditoria-e-registros.md). **Não publicar sem revisão de advogado.** Os prazos de 12 meses e de 5 anos são decisão de produto e precisam de aval jurídico; o mínimo de 6 meses dos registros de acesso é o do art. 15 do Marco Civil. Ao publicar, subir `LEGAL_VERSION` em `apps/web/src/lib/legal-version.ts` junto com o texto, para todos aceitarem de novo.
+
+> Registramos quem entrou na conta, de qual dispositivo e região aproximada, o que foi aberto, baixado, compartilhado, exportado ou excluído e o que o assistente executou, sem guardar o conteúdo de documentos, mensagens ou buscas. Na tela, o endereço IP aparece mascarado; o completo só sai na exportação que a própria pessoa faz ou por ordem judicial. Os registros de acesso ficam guardados por seis meses com o endereço e o navegador e depois sem eles até doze meses. Registros de documentos ficam por doze meses e os de compartilhamentos, exclusões, integrações e ações do assistente, por cinco anos, para servir de prova em caso de disputa. Se a conta for excluída, só os registros de acesso dos últimos seis meses permanecem, pelo prazo legal, sem voltar a nenhuma tela. Cada pessoa pode ver a atividade do próprio escritório na aba Atividade e exportá-la em CSV.
+
+Enquanto a revisão não acontece, a política publicada vale pelo texto atual da seção de conservação, que já prevê os seis meses do Marco Civil sem detalhar as demais classes.
 ## Validação jurídica e operacional necessária
 
 O código comprova comportamentos técnicos; não comprova contratos ou rotinas

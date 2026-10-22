@@ -8,6 +8,7 @@ Em **Perfil → Seus dados → Exportar dados**, `GET /api/office/export` monta 
 
 - `LEIA-ME.txt` descreve o conteúdo.
 - `dados/*.jsonl` traz um registro por linha: clientes, casos, pastas, documentos e versões, agenda, honorários, conversas e documentos do Lume, instruções, pesquisas, processos e publicações, WhatsApp, portal do cliente, créditos e pagamentos. As colunas são listadas uma a uma; tokens, hashes, chaves de armazenamento e controles internos não saem.
+- `dados/auditoria.jsonl` traz a trilha de auditoria do escritório (`office_audit_event`), com os endereços IP completos: é o registro da própria pessoa. O que ela vê, por quanto tempo fica e quem mais acessa está em [auditoria-e-registros.md](auditoria-e-registros.md).
 - `cofre/<caso>/<arquivo>` traz o original atual de cada documento. A Biblioteca fica em `cofre/Biblioteca`.
 - `memoria-lume.md` traz a memória de trabalho, quando houver.
 
@@ -52,7 +53,8 @@ Ficam guardados:
 - `platform_audit_log`, pelo prazo do Marco Civil;
 - `legal_acceptance`, como prova do aceite, ligado à conta anonimizada;
 - o próprio pedido;
-- a linha `office`, renomeada, até as filas terminarem.
+- a linha `office`, renomeada, até as filas terminarem;
+- da trilha de auditoria (`office_audit_event`), só os eventos de acesso (`retention = 'acesso'`: entradas, saídas, sessões, IP e dispositivo) dos últimos 6 meses, por obrigação legal (Marco Civil, art. 15, e LGPD, art. 16, I). O expurgo apaga o resto da trilha na mesma transação, ativando `k5.audit_retention`; a retenção horária apaga o que sobrou aos 12 meses, sem IP depois dos 6 meses. Esses registros não voltam para nenhuma tela: servem só a ordem judicial. Ver [auditoria-e-registros.md](auditoria-e-registros.md).
 
 Cópias de segurança do provedor do banco e da Honcho seguem os prazos de cada fornecedor. A política de privacidade informa isso.
 
