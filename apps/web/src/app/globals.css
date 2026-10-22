@@ -32,7 +32,9 @@
    corners; blue in light and orange in dark, only where the Lume acts or something needs the person.
    The shadcn tokens carry the palette, so every ui/* component inherits it. Rules: apps/web/DESIGN.md.
    --------------------------------------------------------------------------- */
-:root {
+/* The landing's daylight (.landing-day) keeps the light theme whatever theme the office uses. */
+:root,
+.landing-day {
   color-scheme: light;
 
   /* Surfaces: the working surface sits on the ground (canvas); cards and popovers lift to white. */
@@ -346,45 +348,16 @@ html[data-agent-list-open="1"] .agent-chat-history { display: flex; }
 }
 
 /* ---------------------------------------------------------------------------
-   The landing's night: the page is the dark theme on a deep blue ground, lit by sunrises, a glowing
-   rim over a dome of night low in a box. Only the landing uses them (DESIGN.md, Landing). Glass is
-   the card that sits on them.
+   The landing's daylight: the page is white ink-on-paper under a blue sky (src/app/page.tsx). It
+   keeps the light theme whatever theme the office uses (.landing-day above), down to the page's own
+   ground behind an overscroll. Glass is the card that sits on its panels.
    --------------------------------------------------------------------------- */
-.landing-night { --background: #0B0E16; }
-html:has(.landing-night) { --background: #0B0E16; color-scheme: dark; }
-/* The sunrise's hues, from the dome out: violet, rose, then peach at the rim. The variants below
-   change them; --sun-w, --sun-h and --sun-x size and place the dome in its box. */
-@utility horizon-arc {
-  background: radial-gradient(ellipse var(--sun-w, 50%) var(--sun-h, 100%) at var(--sun-x, 50%) 100%,
-    #0B0E16 0%, #0B0E16 40%, var(--sun-1, #2F2A57) 63%, var(--sun-2, #A8668A) 77%, var(--sun-3, #F0A27E) 88%, rgb(240 162 126 / 0) 100%);
-  /* The arc sinks into the night instead of ending on its box's edge. */
-  mask-image: linear-gradient(180deg, #000 55%, transparent);
+html:has(.landing-day) { background: #FFFFFF; color-scheme: light; }
+/* Fine diagonal lines of light in a sky's top left corner, fading out. */
+@utility sky-lines {
+  background: repeating-linear-gradient(-60deg, rgb(255 255 255 / .1) 0 1px, transparent 1px 10px);
+  mask-image: linear-gradient(135deg, #000 0%, transparent 60%);
 }
-/* A box of night sky with a sunrise low in it: behind the hero and the media. */
-@utility sunrise {
-  background:
-    radial-gradient(ellipse var(--sun-w, 85%) var(--sun-h, 44%) at var(--sun-x, 50%) 100%,
-      #0B0E16 0%, #0B0E16 40%, var(--sun-1, #2F2A57) 63%, var(--sun-2, #A8668A) 77%, var(--sun-3, #F0A27E) 88%, rgb(240 162 126 / 0) 100%),
-    radial-gradient(40% 26% at 16% 8%, var(--sky-glow, rgb(120 140 200 / .16)), transparent 70%),
-    linear-gradient(180deg, var(--sky-1, #121A2E) 0%, var(--sky-2, #0F1524) 55%, var(--sky-3, #0D1019) 100%);
-}
-/* The night sky alone, under an arc of its own (the hero, HeroSunrise). */
-@utility night-sky {
-  background:
-    radial-gradient(40% 26% at 16% 8%, var(--sky-glow, rgb(120 140 200 / .16)), transparent 70%),
-    linear-gradient(180deg, var(--sky-1, #121A2E) 0%, var(--sky-2, #0F1524) 55%, var(--sky-3, #0D1019) 100%);
-}
-/* The dome and its rim alone, filling its box, with no fade at the foot: the hero's arc, which moves. */
-@utility hero-arc {
-  background: radial-gradient(ellipse var(--sun-w, 85%) var(--sun-h, 100%) at var(--sun-x, 50%) 100%,
-    #0B0E16 0%, #0B0E16 40%, var(--sun-1, #2F2A57) 63%, var(--sun-2, #A8668A) 77%, var(--sun-3, #F0A27E) 88%, rgb(240 162 126 / 0) 100%);
-}
-/* A first visit waits in the dark for the hero's sunrise (HeroSunrise). Should the script never run,
-   the hero shows itself after a few seconds. */
-html[data-landing-intro] :is([data-intro], [data-hero-arc]) { opacity: 0; animation: landing-intro-fallback 0s 4s forwards; }
-@keyframes landing-intro-fallback { to { opacity: 1; } }
-/* The hero's sky: the warm grey of the dark theme's cards, as the access screens had it. */
-@utility sky-warm { --sky-glow: rgb(255 255 255 / .03); --sky-1: #222120; --sky-2: #1D1C1A; --sky-3: #121212; }
 /* The office's sunrise, behind the empty conversation of the Lume panel: the rim alone, in the
    theme's quiet hues, over the surface it sits on. It sinks into the surface at its foot. The canvas
    pages never carry it. */
@@ -392,9 +365,6 @@ html[data-landing-intro] :is([data-intro], [data-hero-arc]) { opacity: 0; animat
   background: radial-gradient(ellipse 50% 100% at 50% 100%, transparent 0%, transparent 42%, var(--horizon-1) 64%, var(--horizon-2) 78%, var(--horizon-3) 89%, transparent 100%);
   mask-image: linear-gradient(180deg, #000 50%, transparent);
 }
-@utility sunrise-rose { --sun-1: #3A2C5E; --sun-2: #B86A8E; --sun-3: #EFA0A6; }
-@utility sunrise-gold { --sun-1: #3B2F52; --sun-2: #B87962; --sun-3: #F2BE7E; }
-@utility sunrise-tide { --sun-1: #1F3563; --sun-2: #5F84BE; --sun-3: #B9D3EE; }
 /* The carousel's progress under the view in front (TaskCarousel). */
 @keyframes carousel-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @utility glass {

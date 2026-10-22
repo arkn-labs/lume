@@ -10,8 +10,8 @@ const subscribe = () => () => {};
 function ThemeColor() {
   const { resolvedTheme } = useTheme();
   useEffect(() => {
-    // The landing keeps its own night in the browser's bar.
-    if (document.querySelector(".landing-night")) return;
+    // The landing keeps its own sky in the browser's bar.
+    if (document.querySelector(".landing-day")) return;
     document.querySelector('meta[name="theme-color"]')?.setAttribute("content", resolvedTheme === "dark" ? "#1A1918" : "#FDFDFB");
   }, [resolvedTheme]);
   return null;

@@ -132,7 +132,7 @@ export function WorkingBar() {
 export function ConversationMedia() {
   return (
     <div aria-hidden="true" className="relative flex w-full max-w-[460px] flex-col">
-      <p className="self-end rounded-[18px] bg-white/12 px-4 py-2.5 text-[14px] backdrop-blur-md">Quais são os próximos prazos deste caso?</p>
+      <p className="self-end rounded-[18px] bg-[#0D1B2E]/85 px-4 py-2.5 text-[14px] text-white backdrop-blur-md">Quais são os próximos prazos deste caso?</p>
       <div className="glass mt-4 rounded-[20px] p-4">
         <p className="text-[14px]">Próximos prazos</p>
         <div className="mt-3 grid grid-cols-[1fr_1.4fr_.8fr] gap-x-4 gap-y-3 text-[12px] text-muted-foreground">
@@ -141,27 +141,6 @@ export function ConversationMedia() {
         </div>
       </div>
       <p className="glass -mt-3 ml-3 self-start rounded-[16px] px-4 py-2.5 text-[14px]">Os próximos prazos, por data.</p>
-    </div>
-  );
-}
-
-/** The plan the Lume follows beside the draft it writes. */
-export function HandoffMedia() {
-  const steps = [["Ler os arquivos do caso", "done"], ["Escrever no modelo do escritório", "done"], ["Conferir as citações", "running"]] as const;
-  return (
-    <div aria-hidden="true" className="relative w-full max-w-[520px]">
-      <div className="ml-auto aspect-[4/3.4] w-[78%] shadow-(--shadow-float)"><DraftScreen /></div>
-      <div className="glass absolute bottom-[8%] left-0 w-[58%] rounded-[18px] p-4">
-        <p className="flex items-center gap-2 text-[13px] text-muted-foreground"><LumeMark width={14} height={14} className="text-brand" />Plano</p>
-        <ul className="mt-3 flex flex-col gap-2.5 text-[13px]">
-          {steps.map(([step, state]) => (
-            <li key={step} className={cn("flex items-center gap-2", state === "running" && "text-brand-ink")}>
-              {state === "done" ? <Check className="size-3.5 shrink-0 text-muted-foreground" /> : <span className="grid size-3.5 shrink-0 place-items-center"><span className="size-2 rounded-full bg-brand" /></span>}
-              {state === "running" ? `${step}…` : step}
-            </li>
-          ))}
-        </ul>
-      </div>
     </div>
   );
 }

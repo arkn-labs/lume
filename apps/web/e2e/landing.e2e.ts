@@ -2,7 +2,7 @@ import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { overflowsHorizontally } from './support/fixtures';
 
-const heading = 'Lume: o software jurídico que lê o caso e prepara a minuta. Você pede, acompanha e decide.';
+const heading = 'Faz o trabalho. Você decide.';
 
 for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
   test(`a landing mostra o acesso, as seções e as perguntas em ${viewport.width}px`, async ({ app, screen, browser }) => {
