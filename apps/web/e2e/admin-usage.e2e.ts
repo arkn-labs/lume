@@ -23,9 +23,16 @@ for (const width of [1280, 390]) {
     await signInWithSession({ app, browser, screen }, api);
     await app.open('/app/admin/usage');
     await expect(screen.getByRole('link', 'Uso', { exact: true })).toHaveAttribute('aria-current', 'page');
-    for (const heading of ['Consumo por pessoa', 'Recursos mais usados', 'Tarefas de IA', 'Ferramentas do Lume', 'Falhas por origem', 'Falhas recentes']) {
+    for (const heading of ['Custo de IA por dia', 'Custo por cliente', 'Custo por tarefa', 'Recursos mais usados', 'Ferramentas do Lume']) {
       await expect(screen.getByRole('heading', heading)).toBeVisible();
     }
+    // A filter reloads the section in place: the administration's header and tabs stay on screen.
+    await screen.getByRole('button', 'Falhas').tap();
+    await expect(browser).toHaveURL('/app/admin/usage?secao=falhas');
+    await expect(screen.getByRole('heading', 'Falhas recentes')).toBeVisible();
+    await expect(screen.getByRole('heading', 'Administração')).toBeVisible();
+    await screen.getByRole('button', 'Visão geral').tap();
+    await expect(browser).toHaveURL('/app/admin/usage');
     await screen.getByRole('button', 'Período: últimos 30 dias').focus();
     await browser.keyboard.press('Enter');
     await screen.getByRole('menuitem', 'Últimos 7 dias').tap();

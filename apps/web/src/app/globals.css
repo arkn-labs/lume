@@ -57,6 +57,8 @@
   --brand-foreground: #FFFFFF;
   --brand-ink: #1452AE;
   --brand-soft: rgb(23 100 210 / .09);
+  /* Chart marks: the brand hue stepped into the chart lightness band, validated against the surface. */
+  --chart-mark: #245E96;
   --primary: #121A26;
   --primary-foreground: #F9FBFD;
   --secondary: #EDF1F6;
@@ -124,6 +126,7 @@
   --brand-foreground: #0B1524;
   --brand-ink: #8EBDF4;
   --brand-soft: rgb(106 168 240 / .16);
+  --chart-mark: #4F8FDB;
   --primary: #F3F1EC;
   --primary-foreground: #161514;
   --secondary: #2A2927;
@@ -222,6 +225,7 @@ html[data-agent-list-open="1"] .agent-chat-history { display: flex; }
   --color-brand: var(--brand);
   --color-brand-ink: var(--brand-ink);
   --color-brand-soft: var(--brand-soft);
+  --color-chart-mark: var(--chart-mark);
   --color-overlay: var(--overlay);
   --color-canvas: var(--canvas);
   --color-pane: var(--pane);
