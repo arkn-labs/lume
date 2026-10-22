@@ -112,6 +112,12 @@ export function eventCopy(type: NotificationEventType, data: Record<string, unkn
       return { title: 'Coleta judicial incompleta', summary: 'Uma fonte acompanhada precisa de atenção.' };
     case 'system.push.test':
       return { title: 'Notificação de teste', summary: 'Este dispositivo está pronto para receber avisos do Lume.' };
+    case 'system.security.new_device':
+      return { title: 'Entrada de um novo dispositivo', summary: 'Sua conta foi acessada de um dispositivo novo. Se não foi você, troque a senha e encerre a sessão em Perfil.' };
+    case 'system.security.sign_in_failures':
+      return { title: 'Várias senhas erradas seguidas', summary: `Erraram a senha da sua conta ${typeof data.count === 'number' ? `${data.count} vezes` : 'várias vezes'} em poucos minutos. Se não foi você, troque a senha.` };
+    case 'system.security.bulk_download':
+      return { title: 'Muitos downloads em pouco tempo', summary: `Foram ${typeof data.count === 'number' ? `${data.count} downloads` : 'muitos downloads'} de documentos em poucos minutos. Confira a Atividade.` };
     case 'system.feedback.resolved':
       return { title: 'Seu relato foi resolvido', summary: typeof data.ticketNumber === 'number' ? `O relato #${data.ticketNumber} foi resolvido. Veja a resposta em Feedback.` : 'Um relato seu foi resolvido. Veja a resposta em Feedback.' };
   }

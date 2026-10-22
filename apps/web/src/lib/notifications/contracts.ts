@@ -25,6 +25,9 @@ export const notificationEventTypes = [
   'judicial.collection.failed',
   'system.push.test',
   'system.feedback.resolved',
+  'system.security.new_device',
+  'system.security.sign_in_failures',
+  'system.security.bulk_download',
 ] as const;
 
 export type NotificationEventType = typeof notificationEventTypes[number];
