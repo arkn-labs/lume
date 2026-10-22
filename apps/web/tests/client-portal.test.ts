@@ -22,15 +22,19 @@ import { LEGAL_VERSION } from '../src/lib/legal-version';
 
 const origin = 'http://localhost:3000', password = 'Senha-segura-2026!';
 async function fixture(idempotencyKey?: string) {
-  const auth = createAuth(await authStore(), testDb, { secret: randomBytes(48).toString('base64url'), baseURL: origin, idleSeconds: 3600, ipHeaders: ['x-forwarded-for'] });
-  async function signup(email: string) {
+  const settings = { secret: randomBytes(48).toString('base64url'), baseURL: origin, idleSeconds: 3600, ipHeaders: ['x-forwarded-for'] };
+  const store = await authStore();
+  // The office and the portal are two instances over the same accounts; each person signs in on their own side.
+  const realms = { office: { auth: createAuth(store, testDb, settings), base: '/api/auth' }, portal: { auth: createAuth(store, testDb, { ...settings, realm: 'portal' }), base: '/api/portal-auth' } };
+  async function signup(email: string, realm: keyof typeof realms = 'office') {
+    const { auth, base } = realms[realm];
     const ip = `10.${Math.floor(Math.random()*200)+1}.${Math.floor(Math.random()*200)+1}.${Math.floor(Math.random()*200)+1}`;
-    const response = await auth.handler(new Request(`${origin}/api/auth/sign-up/email`, { method: 'POST', headers: { origin, 'x-forwarded-for': ip, 'content-type': 'application/json' },
+    const response = await auth.handler(new Request(`${origin}${base}/sign-up/email`, { method: 'POST', headers: { origin, 'x-forwarded-for': ip, 'content-type': 'application/json' },
       body: JSON.stringify({ name: 'Pessoa de teste', email, password, officeName: 'Escritório de teste', acceptedLegalVersion: LEGAL_VERSION }) }));
     assert.equal(response.status, 200, await response.clone().text());
     const { user } = await response.json();
     const cookie = response.headers.getSetCookie().map(value => value.split(';')[0]).join(';');
-    const session = await (await auth.handler(new Request(`${origin}/api/auth/get-session`, { headers: { cookie, 'x-forwarded-for': ip } }))).json();
+    const session = await (await auth.handler(new Request(`${origin}${base}/get-session`, { headers: { cookie, 'x-forwarded-for': ip } }))).json();
     return { user, cookie, auth, context: { userId: user.id, sessionId: session.session.id } satisfies portal.ClientContext };
   }
   const attorney = await signup(`${randomUUID()}@office.test`);
@@ -40,7 +44,7 @@ async function fixture(idempotencyKey?: string) {
   const { client: { id: clientId } } = await agenda.createClient(context, { name: 'Cliente Maria', email, stage: 'active', idempotencyKey });
   const invited = await portal.invitePortal(context, { clientId, email, version: 0 });
   const token = invited.invitationPath.split('/').at(-1); assert.ok(token);
-  const client = await withClientRegistration(token, () => signup(email));
+  const client = await withClientRegistration(token, () => signup(email, 'portal'));
   assert.ok(invited.access);
   return { context, clientId, client: client.context, clientAuth: client, staffAuth: attorney, accessId: invited.access.id, signup, token };
 }
@@ -215,7 +219,7 @@ test('actual client upload rechecks real logout and cancellation after storage s
   entered = Promise.withResolvers<void>(); release = Promise.withResolvers<void>();
   const logout = assert.rejects(portal.uploadClientFile(f.client, f.accessId, await file(), randomUUID(), null), { code: 'UNAUTHENTICATED' });
   await entered.promise;
-  assert.equal((await f.clientAuth.auth.handler(new Request(`${origin}/api/auth/sign-out`, { method: 'POST', headers: { origin, cookie: f.clientAuth.cookie, 'content-type': 'application/json' }, body: '{}' }))).status, 200);
+  assert.equal((await f.clientAuth.auth.handler(new Request(`${origin}/api/portal-auth/sign-out`, { method: 'POST', headers: { origin, cookie: f.clientAuth.cookie, 'content-type': 'application/json' }, body: '{}' }))).status, 200);
   release.resolve(); await logout;
   assert.equal(await testDb.prepare('SELECT 1 FROM client_portal_file WHERE client_id=?').get(f.clientId), undefined);
 });
@@ -272,9 +276,10 @@ test('real logout and revoke wait behind an authorized upload and prevent all la
       upload = Promise.allSettled([portal.uploadClientFile(f.client, f.accessId, await file(), randomUUID(), null)]);
       await waitForLock(holder, 'INSERT INTO client_portal_file');
       revocation = Promise.allSettled([mutation === 'logout'
-        ? f.clientAuth.auth.handler(new Request(`${origin}/api/auth/sign-out`, { method: 'POST', headers: { origin, cookie: f.clientAuth.cookie, 'content-type': 'application/json' }, body: '{}' }))
+        ? f.clientAuth.auth.handler(new Request(`${origin}/api/portal-auth/sign-out`, { method: 'POST', headers: { origin, cookie: f.clientAuth.cookie, 'content-type': 'application/json' }, body: '{}' }))
         : portal.revokePortal(f.context, { clientId: f.clientId, version })]);
-      await waitForLock(holder, mutation === 'logout' ? 'delete from "session"' : 'pg_advisory_xact_lock(');
+      // Leaving the portal deletes the account's portal sessions (auth-core, sign-out).
+      await waitForLock(holder, mutation === 'logout' ? 'DELETE FROM session WHERE "userId"' : 'pg_advisory_xact_lock(');
       await holder.query('COMMIT');
       assert.equal((await upload)[0].status, 'fulfilled');
       const result = (await revocation)[0]; assert.equal(result.status, 'fulfilled');

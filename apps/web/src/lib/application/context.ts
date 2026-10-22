@@ -56,7 +56,7 @@ export function workspaceContext(workspace: {
 export async function assertWorkspaceSession(context: WorkspaceContext, db: Transaction = database) {
   context.signal?.throwIfAborted();
   if (context.sessionId) {
-    const live = await db.prepare(`SELECT 1 FROM session WHERE id=? AND userId=? AND expiresAt>clock_timestamp()${db === database ? '' : ' FOR SHARE'}`)
+    const live = await db.prepare(`SELECT 1 FROM session WHERE id=? AND userId=? AND realm='office' AND expiresAt>clock_timestamp()${db === database ? '' : ' FOR SHARE'}`)
       .get(context.sessionId,context.userId);
     if (!live) throw new CapabilityError('UNAUTHENTICATED', 'Sua sessão foi encerrada. Entre novamente para continuar.');
   }

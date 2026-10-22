@@ -34,26 +34,50 @@ const accessLookup = {
 export type AuthStore = Pool;
 
 /**
+ * Who a session belongs to. The office signs in on the landing (/api/auth, Better Auth's own cookie)
+ * and the client portal on /client (/api/portal-auth, the `lume-portal` cookie). They share the
+ * accounts but never a session: each instance marks the sessions it creates, reads only its own
+ * cookie, refuses a session of the other realm and signs out only its own sessions.
+ */
+export type AuthRealm = "office" | "portal";
+const realms = {
+  office: { basePath: "/api/auth", cookiePrefix: "better-auth" },
+  portal: { basePath: "/api/portal-auth", cookiePrefix: "lume-portal" },
+} satisfies Record<AuthRealm, { basePath: string; cookiePrefix: string }>;
+
+/** Whether a client account has no office of its own: such an account only ever enters the portal. */
+async function portalOnly(db: Database, user: { id: string; accountKind?: unknown }) {
+  return user.accountKind === "client" && !await db.prepare("SELECT 1 FROM office_member WHERE user_id=?").get(user.id);
+}
+
+/**
  * Better Auth owns its own tables and reaches them through `store`, while the office provisioning
  * hook writes Lume's tables through `db`. They are the same database; the two handles exist because
  * Better Auth needs a backend it recognises and Lume needs the async seam in `db/types.ts`.
  */
 export function createAuth(store: AuthStore, db: Database, settings: { secret: string; baseURL: string; idleSeconds: number; extraOrigins?: string[]; ipHeaders?: string[];
+  /** The office's instance unless told otherwise. */
+  realm?: AuthRealm;
   passwordReset?: { enabled: () => boolean; send: (input: { user: { id: string; email: string }; url: string }) => Promise<void> };
   /** A human check on the sign-up form (Turnstile); the portal invitation is already bound to a token. */
   signUpChallenge?: { enabled: () => boolean; verify: (token: string, remoteIp: string | null) => Promise<boolean> };
   /** `change` is set when the link confirms a new address for an existing account. */
   emailVerification?: { enabled: () => boolean; send: (input: { user: { id: string; email: string }; url: string; change?: { previousEmail: string } }) => Promise<void> } }) {
+  const realm = settings.realm ?? "office";
   const verifyEmail = settings.emailVerification?.enabled() ?? false;
+  // Only the portal's instance takes the invitation's sign-up; the office's never makes a client account.
+  const registration = () => realm === "portal" ? clientRegistration() : undefined;
   const audit = authAudit(db, settings.ipHeaders ?? ["cf-connecting-ip"]);
   // A reset link carries only its token; the person is read before Better Auth spends it.
   const resetting = new Map<string, string>();
-  return betterAuth({
+  const instance = betterAuth({
     appName: "Lume",
-    plugins: [accessLookup],
+    // The landing's e-mail lookup belongs to the office's access.
+    plugins: realm === "office" ? [accessLookup] : [],
     database: store,
     secret: settings.secret,
     baseURL: settings.baseURL,
+    basePath: realms[realm].basePath,
     trustedOrigins: [settings.baseURL, ...(settings.extraOrigins ?? [])],
     emailAndPassword: { enabled: true, minPasswordLength: 8, maxPasswordLength: 128, revokeSessionsOnPasswordReset: true,
       requireEmailVerification: verifyEmail,
@@ -85,8 +109,10 @@ export function createAuth(store: AuthStore, db: Database, settings: { secret: s
       expiresIn: settings.idleSeconds,
       updateAge: 5 * 60,
       cookieCache: { enabled: false },
+      additionalFields: { realm: { type: "string", required: false, defaultValue: "office", input: false } },
     },
     advanced: {
+      cookiePrefix: realms[realm].cookiePrefix,
       ipAddress: {
         // Only a header the edge overwrites is safe for per-client rate limits. An empty list
         // means no trusted header: every client shares one bucket instead of spoofing its own.
@@ -113,20 +139,32 @@ export function createAuth(store: AuthStore, db: Database, settings: { secret: s
       before: createAuthMiddleware(async (ctx) => {
         if (ctx.path === '/request-password-reset' && !settings.passwordReset?.enabled())
           throw new APIError('SERVICE_UNAVAILABLE', { message: 'A recuperação por e-mail está indisponível. Entre em contato com o escritório.' });
+        if (ctx.path === "/sign-in/email" && realm === "office") {
+          // A portal account is told where to go, but only once its password is right: a wrong one
+          // falls through to Better Auth's own answer, which tells nothing about the account.
+          const email = signInSchema.shape.email.safeParse(ctx.body?.email);
+          const found = email.success ? await ctx.context.internalAdapter.findUserByEmail(email.data, { includeAccounts: true }) : null;
+          const credential = found?.accounts.find(account => account.providerId === "credential");
+          if (found && credential?.password && typeof ctx.body?.password === "string" && await portalOnly(db, found.user as typeof found.user & { accountKind?: unknown })
+            && await ctx.context.password.verify({ hash: credential.password, password: ctx.body.password }))
+            throw new APIError("FORBIDDEN", { code: "PORTAL_ACCOUNT", message: authErrorMessage("PORTAL_ACCOUNT") });
+        }
         if (ctx.path === "/sign-up/email") {
+          // The portal has no open sign-up: an account is made there only from an invitation.
+          if (realm === "portal" && !registration()) throw new APIError("FORBIDDEN", { code: "PORTAL_INVITATION_REQUIRED", message: "O acesso ao portal é criado pelo convite do escritório." });
           const result = signUpSchema.safeParse(ctx.body);
           if (!result.success) throw new APIError("BAD_REQUEST", { code: "INVALID_SIGN_UP", message: "Confira os dados do cadastro." });
           if (ctx.body?.acceptedLegalVersion !== LEGAL_VERSION)
             throw new APIError('BAD_REQUEST', { code: 'LEGAL_ACCEPTANCE_REQUIRED', message: authErrorMessage('LEGAL_ACCEPTANCE_REQUIRED') });
-          const registration = clientRegistration();
-          if (!registration && settings.signUpChallenge?.enabled()) {
+          const invited = registration();
+          if (!invited && settings.signUpChallenge?.enabled()) {
             const token = ctx.headers?.get('x-captcha-response') ?? '';
             const ip = settings.ipHeaders?.map(header => ctx.headers?.get(header)).find(Boolean) ?? null;
             if (!token || !await settings.signUpChallenge.verify(token, ip))
               throw new APIError('BAD_REQUEST', { code: 'CAPTCHA_FAILED', message: 'Não foi possível confirmar a verificação. Tente de novo.' });
           }
-          if (registration) {
-            const invitation = await portalInvitation(db, registration.token);
+          if (invited) {
+            const invitation = await portalInvitation(db, invited.token);
             if (invitation.email.toLowerCase() !== result.data.email) throw new APIError('FORBIDDEN', { message: 'Use o e-mail do convite.' });
           }
           return { context: { body: { ...ctx.body, ...result.data } } };
@@ -150,11 +188,12 @@ export function createAuth(store: AuthStore, db: Database, settings: { secret: s
           const session = await getSessionFromCtx(ctx, { disableCookieCache: true });
           // Recorded before the sessions go: the audit row is the only trace of the address left.
           if (session) await audit.record(session.user.id, 'auth.sign_out', { request: audit.request(ctx.headers), sessionId: session.session.id });
+          // Leaving ends every device of this realm at once, and leaves the other realm's alone.
           if (session) {
             try {
-              await revokePushSubscriptionsForUser(db, session.user.id);
+              if (realm === "office") await revokePushSubscriptionsForUser(db, session.user.id);
             } finally {
-              await ctx.context.internalAdapter.deleteUserSessions(session.user.id);
+              await db.prepare('DELETE FROM session WHERE "userId"=? AND realm=?').run(session.user.id, realm);
             }
           }
         }
@@ -212,13 +251,21 @@ export function createAuth(store: AuthStore, db: Database, settings: { secret: s
       }),
     },
     databaseHooks: {
-      user: { create: { before: async (user) => ({ data: { ...user, accountKind: clientRegistration() ? 'client' : 'office' } }), after: async (user, ctx) => {
+      user: { create: { before: async (user) => ({ data: { ...user, accountKind: registration() ? 'client' : 'office' } }), after: async (user, ctx) => {
         if ((ctx?.body as { acceptedLegalVersion?: unknown } | undefined)?.acceptedLegalVersion === LEGAL_VERSION)
           await recordAcceptance(db, user.id, 'terms', ctx?.request?.headers ?? ctx?.headers);
-        const registration = clientRegistration();
-        if (registration) { await withPostgres(store, () => acceptPortalInvitation(db, registration.token, user)); return; }
+        const invited = registration();
+        if (invited) { await withPostgres(store, () => acceptPortalInvitation(db, invited.token, user)); return; }
         await ensureOfficeForUser(db, { id: user.id, officeName: (user as typeof user & { officeName: string }).officeName });
       } } },
+      session: { create: { before: async (session) => ({ data: { ...session, realm } }) } },
     },
   });
+  // A session of the other realm is no session here, wherever it came from.
+  const { api } = instance;
+  const getSession = (async (...args: Parameters<typeof api.getSession>) => {
+    const session = await api.getSession(...args);
+    return session && (session as { session?: { realm?: unknown } }).session?.realm === realm ? session : null;
+  }) as typeof api.getSession;
+  return { ...instance, realm, api: { ...api, getSession } };
 }

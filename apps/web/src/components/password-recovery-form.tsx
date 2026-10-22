@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { authClient } from '@/lib/auth-client';
+import { portalAuthClient } from '@/lib/portal-auth-client';
 import { authErrorMessage, signInSchema, signUpSchema } from '@/lib/auth-validation';
 
 type Props = { audience: 'office' | 'client' } & ({ mode: 'recover' | 'invalid' } | { mode: 'reset'; token: string });
@@ -22,6 +23,8 @@ export function PasswordRecoveryForm(props: Props) {
   const prefix = props.audience === 'client' ? '/client' : '';
   const signInHref = prefix ? `${prefix}/sign-in` : SIGN_IN_PATH;
   const recoveryHref = `${prefix}/recover-password`;
+  // The portal recovers through its own instance; the account and its password are the same either way.
+  const client = props.audience === 'client' ? portalAuthClient : authClient;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -45,13 +48,13 @@ export function PasswordRecoveryForm(props: Props) {
     setPending(true);
     try {
       if (props.mode === 'recover' && email.success) {
-        const result = await authClient.requestPasswordReset({ email: email.data, redirectTo: `${window.location.origin}${prefix}/reset-password` });
+        const result = await client.requestPasswordReset({ email: email.data, redirectTo: `${window.location.origin}${prefix}/reset-password` });
         if (result.error) throw new Error(result.error.status === 429 ? authErrorMessage('TOO_MANY_REQUESTS') : result.error.status === 503
           ? `A recuperação por e-mail está indisponível. Entre em contato com ${props.audience === 'client' ? 'o escritório' : 'o suporte'}.`
           : 'Não foi possível solicitar a recuperação. Tente novamente.');
         setNotice('Se houver uma conta para este e-mail, você receberá um link para redefinir a senha.');
       } else if (props.mode === 'reset' && password.success) {
-        const result = await authClient.resetPassword({ token: props.token, newPassword: password.data });
+        const result = await client.resetPassword({ token: props.token, newPassword: password.data });
         if (result.error) throw new Error(result.error.status === 429 ? authErrorMessage('TOO_MANY_REQUESTS') : result.error.status >= 500
           ? 'Não foi possível redefinir a senha. Tente novamente.'
           : 'O link expirou ou não é válido. Solicite uma nova recuperação.');

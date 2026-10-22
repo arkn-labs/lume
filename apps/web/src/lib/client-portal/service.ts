@@ -26,7 +26,7 @@ const fileFields = `f.id,f.name,f.kind,f.mime_type AS mimeType,f.byte_size AS by
 
 async function clientAccess(context: ClientContext, accessId: string, tx: Transaction = database, lock = false) {
   context.signal?.throwIfAborted();
-  if (!await tx.prepare(`SELECT 1 FROM session WHERE id=? AND userId=? AND expiresAt>clock_timestamp()${lock ? ' FOR SHARE' : ''}`).get(context.sessionId, context.userId))
+  if (!await tx.prepare(`SELECT 1 FROM session WHERE id=? AND userId=? AND realm='portal' AND expiresAt>clock_timestamp()${lock ? ' FOR SHARE' : ''}`).get(context.sessionId, context.userId))
     throw new CapabilityError('UNAUTHENTICATED', 'Sua sessão foi encerrada. Entre novamente para continuar.');
   const row = await tx.prepare(`SELECT p.id,p.office_id,p.client_id,p.email,o.name AS office_name,c.name AS client_name
     FROM client_portal_access p JOIN office o ON o.id=p.office_id JOIN crm_client c ON c.office_id=p.office_id AND c.id=p.client_id
@@ -92,7 +92,7 @@ export async function revokePortal(context: WorkspaceContext, raw: unknown) {
   return managePortal(context, input.clientId);
 }
 export async function portalChoices(context: ClientContext) {
-  if (!await database.prepare('SELECT 1 FROM session WHERE id=? AND userId=? AND expiresAt>clock_timestamp()').get(context.sessionId, context.userId))
+  if (!await database.prepare("SELECT 1 FROM session WHERE id=? AND userId=? AND realm='portal' AND expiresAt>clock_timestamp()").get(context.sessionId, context.userId))
     throw new CapabilityError('UNAUTHENTICATED', 'Entre novamente para continuar.');
   const accesses = await database.prepare(`SELECT p.id,o.name AS officeName,c.name AS clientName FROM client_portal_access p
     JOIN office o ON o.id=p.office_id JOIN crm_client c ON c.office_id=p.office_id AND c.id=p.client_id

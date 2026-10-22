@@ -28,23 +28,71 @@ test('a real Better Auth session expires naturally without an update or logout',
 });
 
 test('portal registration binds the invitation through Better Auth without office provisioning', async () => {
-  const { db, database, request, signup } = await fixture();
-  const attorney = await signup('attorney@portal.test');
-  const office = await findOfficeForUser(db, attorney.data.user.id); assert.ok(office);
-  const clientId = randomUUID(), accessId = randomUUID(), token = randomBytes(32).toString('base64url');
-  await db.prepare("INSERT INTO crm_client(id,office_id,name,stage,created_at,updated_at) VALUES(?,?,?,'active',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)").run(clientId, office.officeId, 'Cliente');
-  await db.prepare("INSERT INTO client_portal_access(id,office_id,client_id,email,token_hash,expires_at,invited_by) VALUES(?,?,?,?,?,CURRENT_TIMESTAMP+INTERVAL '1 day',?)")
-    .run(accessId, office.officeId, clientId, 'client@portal.test', invitationHash(token), attorney.data.user.id);
-  const result = await withClientRegistration(token, () => signup('client@portal.test', { officeName: 'Portal do cliente' }));
-  const session = (await request('/get-session', undefined, result.cookie)).data;
+  const { db, database, request, portalRequest, invitedClient } = await fixture();
+  const result = await invitedClient();
+  assert.match(result.cookie, /^lume-portal\.session_token=/);
+  const session = (await portalRequest('/get-session', undefined, result.cookie)).data;
   assert.equal(session.user.accountKind, 'client');
+  assert.equal(session.session.realm, 'portal');
   assert.equal(await findOfficeForUser(db, result.data.user.id), undefined);
   await assert.rejects(ensureOfficeForUser(database, { id: result.data.user.id, officeName: 'Escritório indevido' }), { code: 'FORBIDDEN' });
-  assert.equal((await db.prepare('SELECT user_id FROM client_portal_access WHERE id=?').get(accessId))?.user_id, result.data.user.id);
+  assert.equal((await db.prepare('SELECT user_id FROM client_portal_access WHERE id=?').get(result.accessId))?.user_id, result.data.user.id);
   assert.equal((await db.prepare('SELECT COUNT(*) AS n FROM office').get())?.n, 1);
-  const second = await request('/sign-in/email', { email: 'client@portal.test', password });
-  await request('/sign-out', {}, result.cookie);
-  assert.equal((await request('/get-session', undefined, second.cookie)).data, null);
+  // The office's instance does not read the portal's cookie.
+  assert.equal((await request('/get-session', undefined, result.cookie)).data, null);
+  const second = await portalRequest('/sign-in/email', { email: 'client@portal.test', password });
+  await portalRequest('/sign-out', {}, result.cookie);
+  assert.equal((await portalRequest('/get-session', undefined, second.cookie)).data, null);
+});
+
+test('the portal and the office never share a session, and leaving one keeps the other', async () => {
+  const { db, auth, portal, request, portalRequest, signup } = await fixture();
+  const office = await signup('lawyer@realm.test');
+  // A lawyer may also be someone's client: the same account signs in on each side, separately.
+  const client = await portalRequest('/sign-in/email', { email: 'lawyer@realm.test', password });
+  assert.equal(client.response.status, 200, JSON.stringify(client.data));
+  assert.match(office.cookie, /^better-auth\.session_token=/);
+  assert.match(client.cookie, /^lume-portal\.session_token=/);
+  assert.equal((await request('/get-session', undefined, client.cookie)).data, null);
+  assert.equal((await portalRequest('/get-session', undefined, office.cookie)).data, null);
+  const realms = await db.prepare('SELECT realm FROM session ORDER BY realm').all<{ realm: string }>();
+  assert.deepEqual(realms.map(row => row.realm), ['office', 'portal']);
+  // A token carried under the other side's cookie name is still not a session there.
+  const portalToken = client.cookie.split('=').slice(1).join('=');
+  const officeToken = office.cookie.split('=').slice(1).join('=');
+  assert.equal(await auth.api.getSession({ headers: new Headers({ cookie: `better-auth.session_token=${portalToken}` }) }), null);
+  assert.equal(await portal.api.getSession({ headers: new Headers({ cookie: `lume-portal.session_token=${officeToken}` }) }), null);
+  assert.ok(await auth.api.getSession({ headers: new Headers({ cookie: office.cookie }) }));
+  // Leaving the portal ends every portal session of the account and none of the office's.
+  const again = await portalRequest('/sign-in/email', { email: 'lawyer@realm.test', password });
+  assert.equal((await portalRequest('/sign-out', {}, client.cookie)).response.status, 200);
+  assert.equal((await portalRequest('/get-session', undefined, again.cookie)).data, null);
+  assert.ok((await request('/get-session', undefined, office.cookie)).data.user);
+  // Leaving the office ends the office's sessions and leaves a portal session alone.
+  const portalSession = await portalRequest('/sign-in/email', { email: 'lawyer@realm.test', password });
+  assert.equal((await request('/sign-out', {}, office.cookie)).response.status, 200);
+  assert.equal((await request('/get-session', undefined, office.cookie)).data, null);
+  assert.ok((await portalRequest('/get-session', undefined, portalSession.cookie)).data.user);
+});
+
+test('a portal account cannot enter the office, and says so only to the right password', async () => {
+  const { request, invitedClient } = await fixture();
+  await invitedClient('only-portal@realm.test');
+  const wrong = await request('/sign-in/email', { email: 'only-portal@realm.test', password: 'senha-incorreta' });
+  assert.equal(wrong.response.status, 401);
+  assert.equal(wrong.data.code, 'INVALID_EMAIL_OR_PASSWORD');
+  const right = await request('/sign-in/email', { email: 'only-portal@realm.test', password });
+  assert.equal(right.response.status, 403);
+  assert.equal(right.data.code, 'PORTAL_ACCOUNT');
+  assert.equal(right.cookie.includes('session_token='), false);
+});
+
+test('the portal makes an account only from an invitation', async () => {
+  const { db, portalRequest } = await fixture();
+  const attempt = await portalRequest('/sign-up/email', { name: 'Sem Convite', officeName: 'Portal do cliente', email: 'uninvited@realm.test', password, acceptedLegalVersion: LEGAL_VERSION });
+  assert.equal(attempt.response.status, 403);
+  assert.equal(attempt.data.code, 'PORTAL_INVITATION_REQUIRED');
+  assert.equal((await db.prepare('SELECT count(*)::int AS total FROM "user"').get<{ total: number }>())?.total, 0);
 });
 
 for (const resetPath of ['/reset-password', '/client/reset-password']) {
@@ -164,9 +212,11 @@ test('cada advogado tem um único escritório, e ninguém entra no escritório d
 
 async function fixture(ipHeaders?: string[], passwordReset?: Parameters<typeof createAuth>[2]['passwordReset'], emailVerification?: Parameters<typeof createAuth>[2]['emailVerification'], signUpChallenge?: Parameters<typeof createAuth>[2]['signUpChallenge'], idleSeconds = 3600) {
   const { db, database, pool } = await postgresFixture({seedDefaults:false});
-  const auth = createAuth(pool, database, { secret: randomBytes(48).toString("base64url"), baseURL: origin, idleSeconds, ipHeaders, passwordReset, emailVerification, signUpChallenge });
-  async function request(path: string, body?: object, cookie = "", requestOrigin = origin, connectingIp?: string) {
-    const response = await auth.handler(new Request(`${origin}/api/auth${path}`, {
+  const settings = { secret: randomBytes(48).toString("base64url"), baseURL: origin, idleSeconds, ipHeaders, passwordReset, emailVerification, signUpChallenge };
+  const auth = createAuth(pool, database, settings);
+  const portal = createAuth(pool, database, { ...settings, realm: "portal" });
+  const call = (instance: typeof auth, base: string) => async (path: string, body?: object, cookie = "", requestOrigin = origin, connectingIp?: string) => {
+    const response = await instance.handler(new Request(`${origin}${base}${path}`, {
       method: body ? "POST" : "GET",
       headers: {
         "content-type": "application/json",
@@ -178,13 +228,27 @@ async function fixture(ipHeaders?: string[], passwordReset?: Parameters<typeof c
     }));
     const cookies = response.headers.getSetCookie().map((value) => value.split(";")[0]).join("; ");
     return { response, cookie: cookies, data: await response.json() };
-  }
+  };
+  const request = call(auth, "/api/auth");
+  const portalRequest = call(portal, "/api/portal-auth");
   async function signup(email = "ana@example.test", extra: object = {}) {
     const result = await request("/sign-up/email", { name: "Ana Silva", officeName: "Silva Advocacia", email, password, acceptedLegalVersion: LEGAL_VERSION, ...extra });
     assert.equal(result.response.status, 200, JSON.stringify(result.data));
     return result;
   }
-  return { db, database, auth, request, signup };
+  /** A portal account, made the only way there is: from an office's invitation, on the portal's instance. */
+  async function invitedClient(email = "client@portal.test") {
+    const attorney = await signup(`attorney-${randomUUID().slice(0, 8)}@portal.test`);
+    const office = (await findOfficeForUser(db, attorney.data.user.id))!;
+    const clientId = randomUUID(), accessId = randomUUID(), token = randomBytes(32).toString('base64url');
+    await db.prepare("INSERT INTO crm_client(id,office_id,name,stage,created_at,updated_at) VALUES(?,?,?,'active',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)").run(clientId, office.officeId, 'Cliente');
+    await db.prepare("INSERT INTO client_portal_access(id,office_id,client_id,email,token_hash,expires_at,invited_by) VALUES(?,?,?,?,?,CURRENT_TIMESTAMP+INTERVAL '1 day',?)")
+      .run(accessId, office.officeId, clientId, email, invitationHash(token), attorney.data.user.id);
+    const result = await withClientRegistration(token, () => portalRequest("/sign-up/email", { name: "Maria Cliente", officeName: "Portal do cliente", email, password, acceptedLegalVersion: LEGAL_VERSION }));
+    assert.equal(result.response.status, 200, JSON.stringify(result.data));
+    return { ...result, attorney, office, accessId };
+  }
+  return { db, database, auth, portal, request, portalRequest, signup, invitedClient };
 }
 
 test("cadastro cria sessão, hash forte e escritório do advogado", async (t) => {

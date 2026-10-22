@@ -1,6 +1,6 @@
 import 'server-only';
 import type { Pool } from 'pg';
-import { createAuth } from './auth-core';
+import { createAuth, type AuthRealm } from './auth-core';
 import { databaseBackend, database } from './database';
 import { after } from 'next/server';
 import { personalEmailSettings, sendPersonalEmail } from './personal-chat/email-transport';
@@ -45,17 +45,23 @@ Se não foi você, troque sua senha em Perfil e encerre as outras sessões.`,
   ipHeaders: process.env.K5_RUNTIME === 'cloudflare' ? ['cf-connecting-ip']
     : process.env.K5_CLIENT_IP_HEADER?.trim() ? [process.env.K5_CLIENT_IP_HEADER.trim().toLowerCase()] : [],
 };
-const instances = new WeakMap<Pool, ReturnType<typeof createAuth>>();
-function currentAuth() {
+const instances = { office: new WeakMap<Pool, ReturnType<typeof createAuth>>(), portal: new WeakMap<Pool, ReturnType<typeof createAuth>>() };
+function currentAuth(realm: AuthRealm = 'office') {
   const pool = databaseBackend().store;
-  let instance = instances.get(pool);
-  if (!instance) { instance=createAuth(pool,database,settings); instances.set(pool,instance); }
+  let instance = instances[realm].get(pool);
+  if (!instance) { instance=createAuth(pool,database,{ ...settings, realm }); instances[realm].set(pool,instance); }
   return instance;
 }
 // No sockets, promises or auth adapter state cross Cloudflare request boundaries.
+/** The office's sessions: the landing's access and everything under /app. */
 export const auth = {
   get api() { return currentAuth().api; },
   handler(request: Request) { return currentAuth().handler(request); },
+};
+/** The client portal's sessions, apart from the office's (auth-core, AuthRealm). */
+export const portalAuth = {
+  get api() { return currentAuth('portal').api; },
+  handler(request: Request) { return currentAuth('portal').handler(request); },
 };
 
 /** Checks the person's current password with Better Auth's own hashing, for steps that cannot be undone. */

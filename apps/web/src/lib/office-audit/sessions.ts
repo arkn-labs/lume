@@ -11,7 +11,7 @@ export type OpenSession = { id: string; device: string; ip: string | null; creat
 
 export async function listOpenSessions(userId: string, currentId: string | undefined, db: Database = database): Promise<OpenSession[]> {
   const rows = await db.prepare(`SELECT id, "userAgent" AS user_agent, "ipAddress" AS ip, "createdAt" AS created_at, "updatedAt" AS updated_at
-    FROM session WHERE "userId"=? AND "expiresAt">clock_timestamp() ORDER BY "updatedAt" DESC LIMIT 50`)
+    FROM session WHERE "userId"=? AND realm='office' AND "expiresAt">clock_timestamp() ORDER BY "updatedAt" DESC LIMIT 50`)
     .all<{ id: string; user_agent: string | null; ip: string | null; created_at: string | Date; updated_at: string | Date }>(userId);
   return rows.map(row => ({ id: row.id, device: browserFamily(row.user_agent), ip: maskIp(row.ip),
     createdAt: new Date(row.created_at).toISOString(), lastUsedAt: new Date(row.updated_at).toISOString(), current: row.id === currentId }));

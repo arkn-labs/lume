@@ -2,7 +2,6 @@ import { createHash } from 'node:crypto';
 import type { Database } from '@/lib/database';
 import { CapabilityError } from '@/lib/capabilities/errors';
 import { aclTransaction } from '@/lib/acl-transaction';
-import { assertWorkspaceSession } from '@/lib/application/context';
 
 export const invitationHash = (token: string) => createHash('sha256').update(token).digest('hex');
 export async function portalInvitation(db: Pick<Database, 'prepare'>, token: string) {
@@ -14,18 +13,23 @@ export async function portalInvitation(db: Pick<Database, 'prepare'>, token: str
   if (!row) throw new CapabilityError('NOT_FOUND', 'Convite inválido ou expirado. Peça um novo convite ao escritório.');
   return row;
 }
+/** A signed-in person accepts with a live portal session; a sign-up accepts before it has one. */
+async function assertPortalSession(tx: Pick<Database, 'prepare'>, userId: string, session?: { id: string; signal?: AbortSignal }) {
+  session?.signal?.throwIfAborted();
+  if (session && !await tx.prepare("SELECT 1 FROM session WHERE id=? AND userId=? AND realm='portal' AND expiresAt>clock_timestamp() FOR SHARE").get(session.id, userId))
+    throw new CapabilityError('UNAUTHENTICATED', 'Sua sessão foi encerrada. Entre novamente para continuar.');
+}
 export async function acceptPortalInvitation(db: Pick<Database, 'prepare'>, token: string, user: { id: string; email: string }, session?: { id: string; signal?: AbortSignal }) {
   const invitation = await portalInvitation(db, token);
   await aclTransaction(async tx => {
     const access = await tx.prepare('SELECT office_id,client_id FROM client_portal_access WHERE id=?').get<{ office_id: string; client_id: string }>(invitation.id);
     if (!access) throw new CapabilityError('NOT_FOUND', 'Convite inválido ou expirado.');
     await tx.prepare('SELECT id FROM crm_client WHERE office_id=? AND id=? FOR UPDATE').get(access.office_id, access.client_id);
-    const context = { officeId: access.office_id, userId: user.id, sessionId: session?.id, signal: session?.signal };
-    await assertWorkspaceSession(context, tx);
+    await assertPortalSession(tx, user.id, session);
     const result = await tx.prepare(`UPDATE client_portal_access SET user_id=?,accepted_at=CURRENT_TIMESTAMP,token_hash=NULL,expires_at=NULL,updated_at=CURRENT_TIMESTAMP
       WHERE id=? AND token_hash=? AND lower(email)=lower(?) AND expires_at>clock_timestamp() AND revoked_at IS NULL AND accepted_at IS NULL`)
       .run(user.id, invitation.id, invitationHash(token), user.email);
     if (!result.changes) throw new CapabilityError('NOT_FOUND', 'Convite inválido, expirado ou destinado a outro e-mail.');
-    await assertWorkspaceSession(context, tx);
+    await assertPortalSession(tx, user.id, session);
   });
 }

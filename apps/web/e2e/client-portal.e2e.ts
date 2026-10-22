@@ -6,7 +6,7 @@ import { signInWithSession } from './support/sign-in';
 
 const status = (path: string) => fetch(path, { method: path.endsWith('/list') ? 'POST' : 'GET', headers: { 'content-type': 'application/json' }, body: path.endsWith('/list') ? '{}' : undefined }).then(response => response.status);
 
-test('o portal do cliente: convite, conta sem escritório, PDF e cobrança publicados, comprovante e revogação', { tags: ['pdf'] }, async ({ app, screen, browser, sql }) => {
+test('o portal do cliente: sessão própria, convite, conta sem escritório, PDF e cobrança publicados, comprovante e revogação', { tags: ['pdf'] }, async ({ app, screen, browser, sql }) => {
   const office = uniqueAccount('Ana');
   const officeApi = await new ApiSession(app.baseUrl!).signIn(office);
   const clientEmail = `maria-${randomUUID().slice(0, 8)}@client.test`;
@@ -17,6 +17,10 @@ test('o portal do cliente: convite, conta sem escritório, PDF e cobrança publi
   const clientPage = `/app/agenda/clients/${client.id}`;
 
   await signInWithSession({ app, screen, browser }, officeApi);
+  // The office's session is not a portal session: the lawyer signed in to the app meets the portal's sign-in.
+  await app.open('/client');
+  await expect(browser).toHaveURL(/\/client\/sign-in$/);
+  await expect(screen.getByRole('heading', 'Entre no portal')).toBeVisible();
   await app.open(clientPage);
   await screen.getByRole('button', 'Convidar cliente').tap();
   await expect(screen.getByLabel('Link do convite')).toBeVisible();
@@ -38,11 +42,12 @@ test('o portal do cliente: convite, conta sem escritório, PDF e cobrança publi
   await screen.getByRole('checkbox', /Li e aceito os Termos de uso/).check();
   await screen.getByRole('button', 'Criar acesso ao portal').tap();
   await expect(screen.getByRole('heading', 'Portal do cliente')).toBeVisible();
+  // The portal keeps its own cookie, and the office's API does not take it.
   const clientCookies = await browser.cookies();
-  expect(clientCookies.some(cookie => cookie.name.includes('session_token'))).toBe(true);
+  expect(clientCookies.map(cookie => cookie.name).filter(name => name.endsWith('session_token'))).toEqual(['lume-portal.session_token']);
   await expect(screen.getByRole('link', 'Contrato Portal.pdf')).toBeVisible();
   await expect(screen.getByRole('link', 'Baixar cobrança em PDF')).toBeVisible();
-  expect(await browser.evaluate(status, '/api/honorarios/list')).toBe(403);
+  expect(await browser.evaluate(status, '/api/honorarios/list')).toBe(401);
   expect(await sql(`SELECT u."accountKind" AS kind, (SELECT count(*)::int FROM office_member m WHERE m.user_id=u.id) AS memberships FROM "user" u WHERE u.email=$1`, [clientEmail]))
     .toEqual([{ kind: 'client', memberships: 0 }]);
   const fileUrl = (await screen.getByRole('link', 'Contrato Portal.pdf').getAttribute('href'))!;
