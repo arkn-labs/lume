@@ -5,7 +5,7 @@ import type { HonorarioInstallment } from '@/lib/honorarios/contracts';
 
 export type JudicialAlert = CapabilityOutput<'k5_judicial_list_alerts'>['alerts'][number];
 
-export type TodayKind = 'task' | 'meeting' | 'fee' | 'publication';
+export type TodayKind = 'task' | 'case-task' | 'meeting' | 'fee' | 'publication';
 
 /** One line of the Hoje list: something that needs the person today, from the office's own data. */
 export type TodayItem = {
@@ -24,8 +24,12 @@ export type TodayItem = {
   activity?: AgendaActivity;
 };
 
+/** A task of a shared case, due by today, as the home overview lists it. */
+export type CaseTask = { id: string; caseId: string; caseName: string; title: string; dueOn: string };
+
 export type TodaySources = {
   tasks: AgendaActivity[];
+  caseTasks: CaseTask[];
   meetings: AgendaActivity[];
   fees: HonorarioInstallment[];
   alerts: JudicialAlert[];
@@ -57,6 +61,17 @@ function taskItem(task: AgendaActivity, day: Day, caseNames: Record<string, stri
     urgent: late ? 'Atrasada' : null,
     href: `/app/agenda/tasks/${encodeURIComponent(task.id)}`,
     sortAt: endOf(task.dueOn), activity: task,
+  };
+}
+
+function caseTaskItem(task: CaseTask, day: Day): TodayItem {
+  const late = task.dueOn < day.today;
+  return {
+    key: `case-task:${task.id}`, kind: 'case-task', title: task.title, detail: task.caseName,
+    when: late ? shortDate(task.dueOn) : 'hoje', dateTime: task.dueOn,
+    urgent: late ? 'Atrasada' : null,
+    href: `/app/vault/cases/${encodeURIComponent(task.caseId)}?section=tasks&task=${encodeURIComponent(task.id)}`,
+    sortAt: endOf(task.dueOn),
   };
 }
 
@@ -105,6 +120,7 @@ function publicationItem(alert: JudicialAlert, day: Day): TodayItem | null {
 export function todayItems(sources: TodaySources, day: Day, caseNames: Record<string, string>): TodayItem[] {
   const items = [
     ...sources.tasks.map((task) => taskItem(task, day, caseNames)),
+    ...sources.caseTasks.map((task) => caseTaskItem(task, day)),
     ...sources.meetings.map((meeting) => meetingItem(meeting, day, caseNames)),
     ...sources.fees.filter((fee) => fee.dueOn <= day.tomorrow).map((fee) => feeItem(fee, day)),
     ...sources.alerts.filter((alert) => alert.eventKind === 'new_publication' && !alert.read).map((alert) => publicationItem(alert, day)),

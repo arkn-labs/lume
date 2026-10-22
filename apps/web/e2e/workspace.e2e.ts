@@ -106,8 +106,8 @@ describe('área de trabalho', { session: 'admin' }, () => {
     await app.open('/app/command-center');
     await expect(screen.getByRole('heading', 'Hoje', { exact: true })).toBeVisible();
     await screen.getByRole('checkbox', `Concluir ${task.title}`).tap();
-    await expect(screen.getByText('Tudo em dia. Nenhuma tarefa, parcela ou notificação pendente neste recorte.')).toBeVisible();
-    await screen.getByRole('link', 'Nova atividade').tap();
+    await expect(screen.getByText('Nada para hoje. Nenhuma tarefa, reunião, parcela ou publicação pendente.')).toBeVisible();
+    await screen.getByRole('link', 'Nova tarefa').tap();
     await expect(screen.getByRole('dialog')).toBeVisible();
     await expect(screen.getByLabel('Título')).toBeVisible();
     await screen.getByRole('button', 'Cancelar').tap();
@@ -167,13 +167,14 @@ describe('área de trabalho', { session: 'admin' }, () => {
     }
     empty = true;
     await screen.getByRole('button', 'Atualizar').tap();
-    await expect(screen.getByText('Nenhuma reunião agendada.')).toBeVisible();
+    await expect(screen.getByText('Nenhuma reunião nos próximos 7 dias.')).toBeVisible();
     await expect(screen.getByRole('region', 'Casos recentes').getByText('Nenhum caso ainda.')).toBeVisible();
-    await expect(screen.getByText('Nenhuma atividade disponível nos casos recentes.')).toBeVisible();
+    await expect(screen.getByText('Nada novo nos casos recentes.')).toBeVisible();
     failHome = true;
     await screen.getByRole('button', 'Atualizar').tap();
-    await expect(screen.getByText('Não foi possível carregar casos e tarefas compartilhadas. Use Atualizar para tentar novamente.')).toBeVisible();
-    await expect(screen.getByText('Nenhuma reunião agendada.')).toBeVisible();
+    await expect(screen.getByText('Não foi possível carregar a atividade.')).toBeVisible();
+    await expect(screen.getByRole('region', 'Casos recentes').getByText('Não foi possível carregar os casos.')).toBeVisible();
+    await expect(screen.getByText('Nenhuma reunião nos próximos 7 dias.')).toBeVisible();
     failHome = false;
     await screen.getByRole('button', 'Atualizar').tap();
     await expect(screen.getByRole('region', 'Casos recentes').getByText('Nenhum caso ainda.')).toBeVisible();
