@@ -72,8 +72,8 @@ export function auditActorKind(context: WorkspaceContext): AuditActorKind {
  * "agent.action", so the office sees everything the Lume changed.
  */
 export async function prepareCapabilityAudit(context: WorkspaceContext, name: CapabilityName, input: Input) {
-  const spec = specs[name] ?? (context.invocation === 'agent' && capabilities[name].effect === 'write'
-    ? { action: 'agent.action' as const, details: () => ({ capability: name }) } : undefined);
+  const spec: Spec | undefined = specs[name] ?? (context.invocation === 'agent' && capabilities[name].effect === 'write'
+    ? { action: 'agent.action', details: () => ({ capability: name }) } : undefined);
   if (!spec) return null;
   const resource = spec.resource?.(input, undefined) ?? null;
   const sql = resource ? labels[resource.kind] : null;
