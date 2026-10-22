@@ -147,6 +147,19 @@ export function auditDetails(json: string | null): string {
     .map(([key, value]) => `${key}: ${typeof value === 'object' ? JSON.stringify(value) : String(value)}`).join(' · ');
 }
 
+const sourceId = /^[A-Za-z0-9_-]{1,64}$/;
+/** What may leave the server as a search source (frente 4): an id that looks like one and a short name. */
+export function parseSourceDocuments(value: unknown): Array<{ id: string; name: string }> {
+  const list = typeof value === 'string' ? (() => { try { return JSON.parse(value) as unknown; } catch { return null; } })() : value;
+  if (!Array.isArray(list)) return [];
+  return list.flatMap(item => {
+    if (!item || typeof item !== 'object') return [];
+    const { id, name } = item as { id?: unknown; name?: unknown };
+    return typeof id === 'string' && sourceId.test(id) && typeof name === 'string' && name
+      ? [{ id, name: name.slice(0, 120) }] : [];
+  }).slice(0, 20);
+}
+
 /** A page boundary: the last row's exact timestamp (microseconds, UTC) and id. */
 const cursorPattern = /^((?!0000)\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z)_([A-Za-z0-9-]{1,64})$/;
 export function parseAuditCursor(value: string | undefined | null): { at: string; id: string } | null {

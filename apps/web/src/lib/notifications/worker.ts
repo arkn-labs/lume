@@ -6,6 +6,7 @@ import { categoryForEvent, DEFAULT_TIMEZONE, quietUntil, reminderInstant } from 
 import { decryptPushSubscription } from './subscriptions';
 import { PushTransportError, type PushSender } from './push-contract';
 import { emitChargeReminders } from '@/lib/honorarios/reminders';
+import { cleanAuditRetention } from '@/lib/office-audit/retention';
 
 const categoryPreferenceSql = (category: string) => `COALESCE((p.categories_json::jsonb->>'${category}')::boolean,true)`;
 let lastRetentionWindow: string | null = null;
@@ -345,6 +346,7 @@ export async function runNotificationPass(input: {
   const retentionWindow = now.slice(0, 13);
   if (now.slice(14, 16) === '00' && lastRetentionWindow !== retentionWindow) {
     await cleanNotificationRetention(db, now);
+    await cleanAuditRetention(db);
     lastRetentionWindow = retentionWindow;
   }
   await reconcileNotificationReminders(db, now);

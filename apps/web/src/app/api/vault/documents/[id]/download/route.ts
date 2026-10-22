@@ -2,6 +2,10 @@ import { findVaultDocument, readVaultOriginalStream, requireVaultWorkspace, Vaul
 import { vaultErrorResponse } from "@/lib/vault-api";
 import { documentAccess } from '@/lib/collaboration/access';
 import { workspaceContext, assertCapabilityAllowed } from '@/lib/application/context';
+import { database } from '@/lib/database';
+import { auditActorKind } from '@/lib/office-audit/capabilities';
+import { recordAuditLater } from '@/lib/office-audit/record';
+import { auditRequestFrom } from '@/lib/office-audit/request';
 
 export const runtime = "nodejs";
 
@@ -10,7 +14,7 @@ function contentDisposition(name: string) {
   return `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(name)}`;
 }
 
-export async function GET(_: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const workspace = await requireVaultWorkspace();
     const id = (await params).id;
@@ -23,6 +27,8 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
       if (!Buffer.isBuffer(file)) await file.cancel().catch(() => undefined);
       throw error;
     }
+    await recordAuditLater(database, { officeId: context.officeId, action: 'vault.document_downloaded', actorKind: auditActorKind(context), actorUserId: context.userId,
+      sessionId: context.sessionId ?? null, resource: { kind: 'document', id, label: document.name, caseId: document.caseId ?? null }, request: auditRequestFrom(request.headers) });
     return new Response(Buffer.isBuffer(file) ? new Uint8Array(file) : file, { headers: { "content-type": document.mimeType, "content-length": String(Buffer.isBuffer(file) ? file.length : document.byteSize), "content-disposition": contentDisposition(document.name), "x-content-type-options": "nosniff", "cache-control": "private, no-store" } });
   } catch (error) { return vaultErrorResponse(error); }
 }

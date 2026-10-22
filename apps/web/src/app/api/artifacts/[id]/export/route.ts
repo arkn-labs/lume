@@ -8,6 +8,8 @@ import { exportPdf } from '@/lib/document-pdf';
 import { exportPdfcn } from '@/lib/document-pdfcn';
 import { DocumentPdfError } from '@/lib/document-pdf-contract';
 import { auth } from '@/lib/auth';
+import { recordAuditLater } from '@/lib/office-audit/record';
+import { auditRequestFrom } from '@/lib/office-audit/request';
 export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
   try {
     const url = new URL(request.url);
@@ -28,6 +30,8 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
     if (!session || session.user.id !== user.id || !await database.prepare('SELECT id FROM office_member WHERE office_id=? AND user_id=?').get(office.officeId, user.id)) throw new ApiError(401, 'Entre novamente para continuar.');
     await assertPolicyAccess(user.id, await artifactPolicy({ officeId: office.officeId, userId: user.id }, artifact.id, database, artifact.version));
     if (template) await assertPolicyAccess(user.id, template.policy);
+    await recordAuditLater(database, { officeId: office.officeId, action: 'artifact.exported', actorKind: 'owner', actorUserId: user.id, sessionId: session.session.id,
+      resource: { kind: 'artifact', id: artifact.id, label: artifact.title }, details: { format }, request: auditRequestFrom(request.headers) });
     return new Response(new Uint8Array(bytes), { headers: { 'Content-Type': format === 'pdf' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'Content-Disposition': `attachment; filename="documento.${format}"; filename*=UTF-8''${encodeURIComponent(artifact.title)}.${format}`, 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff', 'X-Document-Version': String(artifact.version) } });
   } catch (e) { return apiError(e instanceof DocumentPdfError ? new ApiError(e.status, e.message) : e); }
 }

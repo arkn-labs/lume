@@ -383,6 +383,8 @@ After the Lume changes the document, each changed block carries the 2px `brand` 
 
 **Administração** (`/app/admin`) is a `wide` page for platform administrators. The eyebrow reads "Só administradores da plataforma veem esta área". The Lume strip shows while the Lume works outside a case. Tabs: Feedback, Clientes, Financeiro, IA, Execuções, Credenciais, Auditoria. Each section is built from `admin-blocks.tsx`, filter chips, KPIs and `DataTable`s with pills in the status columns. A broken model choice is a red line with the reason, never a silent fallback. Auditoria lists the newest first, with "Mais antigos →".
 
+- **Atividade** (`/app/agenda?view=activity`, `office-activity.tsx`): the office's audit trail. Eyebrow "Acessos, documentos, compartilhamentos e ações do Lume no seu escritório", "Exportar CSV" as the action. "Últimos 7 dias" in four KPI tiles (Entradas, Dispositivos, Downloads e exportações, Ações do Lume). One filter line: category chips, then Pessoa and Período selects. The list groups by day ("Hoje", "Ontem", "20/10"), each row an icon by category, "Quem fez o quê", the category and a non-ok result under it, the mono time, and the brand dot on sensitive events. A filter reloads only the list in place. A row opens the detail in a right sheet (a bottom sheet on a phone) with Quando, Quem, Resultado, Recurso, the masked IP, Região, Dispositivo and Sessão. The Cofre file page ends with "Histórico deste documento".
+
 The smaller views follow the same parts:
 
 - **Plano**: the plan's end date in the eyebrow, "Pagar um mês" as the action, KPIs, "Uso" (the usage meter and the extra usage to buy, as "+25% do limite" with its price) and the payments table.

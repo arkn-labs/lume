@@ -5,6 +5,7 @@ import { withSentry } from '@sentry/cloudflare';
 import { serverOptions } from '@/lib/observability/options';
 import { captureOperationalError, observeSchedule } from '@/lib/observability/report';
 import { emitChargeReminders } from '@/lib/honorarios/reminders';
+import { cleanAuditRetention } from '@/lib/office-audit/retention';
 
 type QueueMessage = { body: { kind?: string }; ack(): void; retry(): void };
 type QueueBatch = { messages: QueueMessage[] };
@@ -24,7 +25,7 @@ const notificationWorker = {
     const db = postgresDatabase(pool);
     try {
     const now = new Date().toISOString();
-    if (now.slice(14, 16) === '00') await cleanNotificationRetention(db, now);
+    if (now.slice(14, 16) === '00') { await cleanNotificationRetention(db, now); await cleanAuditRetention(db); }
     await reconcileNotificationReminders(db, now, 20);
     await emitChargeReminders(db, now, 20);
     for (let index = 0; index < 10 && await emitNextReminder(db, now); index++);

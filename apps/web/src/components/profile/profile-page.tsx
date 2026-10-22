@@ -17,6 +17,7 @@ import { Avatar } from './avatar';
 import { ProfileSummary } from './person-card';
 import { DataSection, type DeletionRequest } from './data-section';
 import { ProfileSectionHead } from './section-head';
+import { SessionsSection } from './sessions-section';
 import { UsageMeter } from '@/components/usage-meter';
 import type { UsageMeter as Meter } from '@/lib/billing/usage';
 
@@ -199,6 +200,7 @@ export function ProfilePage({ initial, deletion, meter, emailConfirmation = fals
       </section>
 
       <Access email={profile.email} emailConfirmation={emailConfirmation} onEmailChanged={email => { setProfile(current => ({ ...current, email })); router.refresh(); }} />
+      <SessionsSection />
       <section aria-labelledby="profile-lume" className="grid gap-6 border-y border-line py-8 lg:grid-cols-[16rem_1fr]" data-reveal>
         <div className="grid content-start gap-3">
           <ProfileSectionHead title="Lume" id="profile-lume" />

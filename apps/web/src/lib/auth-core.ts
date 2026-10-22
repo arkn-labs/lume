@@ -12,6 +12,7 @@ import { clientRegistration } from './client-portal/registration';
 import { portalInvitation, acceptPortalInvitation } from './client-portal/invitations';
 import { recordAcceptance } from './legal-acceptance';
 import { LEGAL_VERSION } from './legal-version';
+import { authAudit, DEVICE_COOKIE, DEVICE_COOKIE_MAX_AGE, newDeviceCookie } from './office-audit/auth-events';
 
 /**
  * The landing's access asks for the e-mail first and opens the password or the sign-up from the
@@ -44,6 +45,9 @@ export function createAuth(store: AuthStore, db: Database, settings: { secret: s
   /** `change` is set when the link confirms a new address for an existing account. */
   emailVerification?: { enabled: () => boolean; send: (input: { user: { id: string; email: string }; url: string; change?: { previousEmail: string } }) => Promise<void> } }) {
   const verifyEmail = settings.emailVerification?.enabled() ?? false;
+  const audit = authAudit(db, settings.ipHeaders ?? ["cf-connecting-ip"]);
+  // A reset link carries only its token; the person is read before Better Auth spends it.
+  const resetting = new Map<string, string>();
   return betterAuth({
     appName: "Lume",
     plugins: [accessLookup],
@@ -134,8 +138,18 @@ export function createAuth(store: AuthStore, db: Database, settings: { secret: s
           if (!currentPassword || !account?.password || !await ctx.context.password.verify({ hash: account.password, password: currentPassword }))
             throw new APIError("BAD_REQUEST", { code: "INVALID_PASSWORD", message: "Senha atual incorreta." });
         }
+        if (ctx.path === '/reset-password' && typeof ctx.body?.token === 'string') {
+          const owner = await ctx.context.internalAdapter.findVerificationValue(`reset-password:${ctx.body.token}`);
+          if (owner?.value) resetting.set(ctx.body.token, owner.value);
+        }
+        if (ctx.path === "/revoke-sessions") {
+          const session = await getSessionFromCtx(ctx, { disableCookieCache: true });
+          if (session) await audit.record(session.user.id, 'auth.sign_out_all', { request: audit.request(ctx.headers), sessionId: session.session.id });
+        }
         if (ctx.path === "/sign-out") {
           const session = await getSessionFromCtx(ctx, { disableCookieCache: true });
+          // Recorded before the sessions go: the audit row is the only trace of the address left.
+          if (session) await audit.record(session.user.id, 'auth.sign_out', { request: audit.request(ctx.headers), sessionId: session.session.id });
           if (session) {
             try {
               await revokePushSubscriptionsForUser(db, session.user.id);
@@ -143,6 +157,57 @@ export function createAuth(store: AuthStore, db: Database, settings: { secret: s
               await ctx.context.internalAdapter.deleteUserSessions(session.user.id);
             }
           }
+        }
+      }),
+      // The account's own trail (docs/plano-auditoria-escritorio.md, frente 2): entries, failures,
+      // password and e-mail changes. Recording never fails the request.
+      after: createAuthMiddleware(async (ctx) => {
+        const failed = ctx.context.returned instanceof APIError;
+        const created = ctx.context.newSession;
+        if ((ctx.path === '/sign-in/email' || ctx.path === '/sign-up/email') && !failed && created) {
+          let cookie = ctx.getCookie(DEVICE_COOKIE);
+          if (!cookie || !/^[A-Za-z0-9_-]{16,64}$/.test(cookie)) {
+            cookie = newDeviceCookie();
+            ctx.setCookie(DEVICE_COOKIE, cookie, { httpOnly: true, sameSite: 'lax', secure: settings.baseURL.startsWith('https:'), path: '/', maxAge: DEVICE_COOKIE_MAX_AGE });
+          }
+          const request = audit.request(ctx.headers, cookie);
+          if (ctx.path === '/sign-up/email') await audit.record(created.user.id, 'auth.account_created', { request, sessionId: created.session.id, details: { legalVersion: LEGAL_VERSION } });
+          else await audit.record(created.user.id, 'auth.sign_in', { request, sessionId: created.session.id, details: { newDevice: await audit.isNewDevice(created.user.id, request.deviceId) } });
+          return;
+        }
+        if (ctx.path === '/sign-in/email' && failed && typeof ctx.body?.email === 'string') {
+          // Only an address with an account here is recorded, and as the account, not as typed:
+          // the trail never becomes a list of other people's e-mails.
+          const email = signInSchema.shape.email.safeParse(ctx.body.email);
+          const user = email.success ? await ctx.context.internalAdapter.findUserByEmail(email.data) : null;
+          if (user) await audit.record(user.user.id, 'auth.sign_in_failed', { request: audit.request(ctx.headers), outcome: 'denied' });
+          return;
+        }
+        if (ctx.path === '/reset-password' && typeof ctx.body?.token === 'string') {
+          const userId = resetting.get(ctx.body.token);
+          resetting.delete(ctx.body.token);
+          if (userId && !failed) await audit.record(userId, 'auth.password_reset', { request: audit.request(ctx.headers) });
+          return;
+        }
+        if (failed) return;
+        if (ctx.path === '/change-password' || ctx.path === '/change-email') {
+          // The session the endpoint authenticated; a password change may already have replaced it.
+          const session = ctx.context.session ?? await getSessionFromCtx(ctx, { disableCookieCache: true });
+          if (!session) return;
+          await audit.record(session.user.id, ctx.path === '/change-password' ? 'auth.password_changed' : 'auth.email_change_requested', {
+            request: audit.request(ctx.headers), sessionId: session.session.id,
+            details: ctx.path === '/change-password' ? { revokedOthers: ctx.body?.revokeOtherSessions === true } : {} });
+          return;
+        }
+        if (ctx.path === '/request-password-reset' && typeof ctx.body?.email === 'string') {
+          const email = signInSchema.shape.email.safeParse(ctx.body.email);
+          const user = email.success ? await ctx.context.internalAdapter.findUserByEmail(email.data) : null;
+          if (user) await audit.record(user.user.id, 'auth.password_reset_requested', { request: audit.request(ctx.headers) });
+          return;
+        }
+        if (ctx.path === '/verify-email') {
+          const userId = ctx.context.newSession?.user.id ?? (await getSessionFromCtx(ctx, { disableCookieCache: true }))?.user.id;
+          if (userId) await audit.record(userId, 'auth.email_verified', { request: audit.request(ctx.headers) });
         }
       }),
     },

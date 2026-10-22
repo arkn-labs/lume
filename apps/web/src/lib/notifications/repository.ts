@@ -307,6 +307,7 @@ export async function resolveNotificationDestination(context: WorkspaceContext, 
   if (!row) return null;
   await markNotificationRead(context, eventId, db);
   if (row.event_type === 'system.feedback.resolved') return '/app/command-center?feedback=relatos';
+  if (row.event_type.startsWith('system.security.')) return row.event_type === 'system.security.new_device' ? '/app/profile#profile-sessions' : '/app/agenda?view=activity&categoria=acesso';
   if (row.source_kind === 'honorario' && row.source_id) {
     const installment = await db.prepare(`SELECT a.id FROM honorario_installment i JOIN honorario_agreement a ON a.office_id=i.office_id AND a.id=i.agreement_id
       WHERE i.id=? AND i.office_id=? AND a.created_by=?`).get<{ id: string }>(row.source_id, context.officeId, context.userId);

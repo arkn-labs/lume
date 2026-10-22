@@ -4,6 +4,7 @@ import { workspaceContext } from '@/lib/application/context';
 import { capabilities, type CapabilityName } from '@/lib/capabilities/contracts';
 import { runCapability } from '@/lib/agent-tools';
 import { sharedCaseCapabilities } from '@/lib/collaboration/capability-access';
+import { withAuditHeaders } from '@/lib/office-audit/request';
 
 /**
  * HTTP entry point for a capability. HTTP and agent adapters use `runCapability`
@@ -26,7 +27,7 @@ export async function handleCapability(
     } else if (request.method === 'DELETE') {
       body = (await limitedJson(request).catch(() => ({}))) as Record<string, unknown>;
     }
-    const result = await runCapability({ ...workspaceContext(workspace), signal: request.signal, ...(request.headers.get('x-k5-surface') === 'webmcp' ? { invocation: 'webmcp' as const } : {}) }, name, { ...body, ...extra });
+    const result = await withAuditHeaders(request.headers, () => runCapability({ ...workspaceContext(workspace), signal: request.signal, ...(request.headers.get('x-k5-surface') === 'webmcp' ? { invocation: 'webmcp' as const } : {}) }, name, { ...body, ...extra }));
     return Response.json(result, {
       status: write && request.method === 'POST' ? 201 : 200,
       headers: { 'Cache-Control': 'private, no-store' },

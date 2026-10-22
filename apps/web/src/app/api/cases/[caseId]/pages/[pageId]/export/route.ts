@@ -4,6 +4,11 @@ import { getPage } from '@/lib/case-pages/service';
 import { exportDocument } from '@/lib/document-export';
 import { exportPdfcn } from '@/lib/document-pdfcn';
 import { DocumentPdfError } from '@/lib/document-pdf-contract';
+import { contextForCase } from '@/lib/collaboration/access';
+import { database } from '@/lib/database';
+import { auditActorKind } from '@/lib/office-audit/capabilities';
+import { recordAuditLater } from '@/lib/office-audit/record';
+import { auditRequestFrom } from '@/lib/office-audit/request';
 
 export async function GET(request: Request, context: { params: Promise<{ caseId: string; pageId: string }> }) {
   try {
@@ -18,6 +23,11 @@ export async function GET(request: Request, context: { params: Promise<{ caseId:
     const bytes = format === 'pdf' ? await exportPdfcn(page) : await exportDocument(page.content);
     const current = await getPage(actor, params);
     if (current.page.version !== page.version) throw new ApiError(409, 'A página mudou durante a exportação. Tente novamente.');
+    // The case's owner keeps the line, also when an associate exports from a shared case.
+    const owner = await contextForCase(actor, params.caseId);
+    await recordAuditLater(database, { officeId: owner.officeId, action: 'artifact.exported', actorKind: auditActorKind(owner), actorUserId: actor.userId,
+      sessionId: actor.sessionId ?? null, resource: { kind: 'case_page', id: params.pageId, label: page.title, caseId: params.caseId }, details: { format },
+      request: auditRequestFrom(request.headers) });
     return new Response(new Uint8Array(bytes), { headers: {
       'Content-Type': format === 'pdf' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
       'Content-Disposition': `attachment; filename="pagina.${format}"; filename*=UTF-8''${encodeURIComponent(page.title)}.${format}`,

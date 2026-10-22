@@ -6,6 +6,7 @@ import 'server-only';
 import * as pages from '@/lib/case-pages/service';
 import * as caseTasks from '@/lib/case-tasks/service';
 import { recordToolProvenance } from '@/lib/case-pages/provenance';
+import { auditedCapability, prepareCapabilityAudit } from '@/lib/office-audit/capabilities';
 import { createTool } from '@mastra/core/tools';
 import {
   capabilities,
@@ -291,6 +292,22 @@ export async function runCapability<N extends CapabilityName>(
   name: N,
   rawInput: unknown,
 ): Promise<unknown> {
+  try { return await runAuditedCapability(context, name, rawInput); }
+  catch (error) {
+    // A refused download, deletion or share is itself worth a line in the office's trail.
+    if (error instanceof CapabilityError && error.code === 'FORBIDDEN' && auditedCapability(name)) {
+      const input = rawInput && typeof rawInput === 'object' ? rawInput as Record<string, unknown> : {};
+      await (await prepareCapabilityAudit(context, name, input))?.denied();
+    }
+    throw error;
+  }
+}
+
+async function runAuditedCapability<N extends CapabilityName>(
+  context: WorkspaceContext,
+  name: N,
+  rawInput: unknown,
+): Promise<unknown> {
   const capability: Capability = capabilities[name];
   if (capability.module === 'research' && context.invocation &&
       !capability.publish?.includes(context.invocation)) {
@@ -304,8 +321,11 @@ export async function runCapability<N extends CapabilityName>(
   if (name === 'k5_knowledge_search' && !input.caseId && context.allowedResearchCaseId) input.caseId = context.allowedResearchCaseId;
   const scoped = await scopeCapability(context, name, input);
   const authorized = await assertCapabilityAllowed(scoped, name);
+  const audit = await prepareCapabilityAudit(authorized, name, input);
+  let ran = false;
 
   const execute = async () => {
+    ran = true;
     if (centrallyConfirmed(name) && !(capability.preparation === 'research-content' && input.change)) {
       const { approvalId, ...proposal } = input;
       await requireAgentApproval(authorized, name, typeof approvalId === 'string' ? approvalId : undefined, proposal, null, capability.description);
@@ -332,6 +352,8 @@ export async function runCapability<N extends CapabilityName>(
     }
   });
   await recordToolProvenance(authorized, name, input, returned);
+  // A replayed idempotent call did nothing new, so it adds no line.
+  if (ran) await audit?.done(returned);
   return returned;
 }
 

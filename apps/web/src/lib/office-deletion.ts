@@ -40,8 +40,10 @@ export async function cancelOfficeDeletion(officeId: string) {
  * Kept after the purge: records the law asks us to keep (payments for tax purposes, the platform
  * audit log), the request itself, and the queues that still have to remove the originals, the
  * vectors and the remote memory. The office row stays, renamed, because those queues point to it.
+ * The office's audit trail keeps only its access records (sign-ins, sign-outs, IPs), which the
+ * Marco Civil (art. 15) asks to hold for six months; office_audit_retention() removes them later.
  */
-const KEPT = new Set(['office', 'office_deletion_request', 'vault_deletion_queue', 'honcho_deletion', 'platform_audit_log', 'office_billing']);
+const KEPT = new Set(['office', 'office_deletion_request', 'vault_deletion_queue', 'honcho_deletion', 'platform_audit_log', 'office_billing', 'office_audit_event']);
 const kept = (table: string) => KEPT.has(table) || table.startsWith('billing_');
 /** Columns that hold a key of the object storage; shared research material (`research/…`) is not the office's. */
 const STORAGE_COLUMNS = ['stored_name', 'storage_key', 'signed_storage_key'];
@@ -114,6 +116,11 @@ export async function purgeOffice(requestId: string, options: { dryRun: boolean 
         await queueHonchoWorkspaceDeletion(tx, owner);
       }
       const deleted = await purgeRows(tx, officeId, tables.filter(table => !kept(table)));
+      // The trail is append-only; this transaction is one of the two allowed to remove from it.
+      await tx.prepare("SELECT set_config('k5.audit_retention', 'on', true)").get();
+      const trail = await tx.prepare("DELETE FROM office_audit_event WHERE office_id=? AND retention <> 'acesso'").run(officeId);
+      await tx.prepare("SELECT set_config('k5.audit_retention', 'off', true)").get();
+      if (trail.changes) deleted.office_audit_event = trail.changes;
       for (const key of objects) await tx.prepare("INSERT INTO vault_deletion_queue(id,office_id,target_kind,target_ref) VALUES(?,?,'object',?)").run(randomUUID(), officeId, key);
       for (const id of vectors) await tx.prepare("INSERT INTO vault_deletion_queue(id,office_id,target_kind,target_ref) VALUES(?,?,'vector_document',?)").run(randomUUID(), officeId, id);
       await tx.prepare("UPDATE office SET name='Escritório excluído' WHERE id=?").run(officeId);

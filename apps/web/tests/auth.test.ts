@@ -375,3 +375,40 @@ test("troca de senha confere a atual e pode encerrar as outras sessões", async 
   assert.equal((await request("/sign-in/email", { email: "ana@example.test", password })).response.status, 401);
   assert.equal((await request("/sign-in/email", { email: "ana@example.test", password: "Nova-senha-2026!" })).response.status, 200);
 });
+
+test("a trilha do escritório registra entradas, falhas, novo dispositivo, troca de senha e saída", async (t) => {
+  const { db, request, signup } = await fixture(["cf-connecting-ip"]);
+  t.after(async () => (await db.close()));
+  const created = await signup();
+  assert.match(created.response.headers.getSetCookie().find(value => value.startsWith("k5_device=")) ?? "", /HttpOnly/i);
+  const device = created.cookie.split("; ").find(value => value.startsWith("k5_device="))!;
+  const events = async () => (await db.prepare(`SELECT action, outcome, ip_address AS ip, device_id AS device, details FROM office_audit_event WHERE actor_kind <> 'system' ORDER BY occurred_at, id`)
+    .all<{ action: string; outcome: string; ip: string | null; device: string | null; details: Record<string, unknown> }>());
+
+  // Same browser: a known device. Another browser: a new one, with an alert.
+  assert.equal((await request("/sign-in/email", { email: "ana@example.test", password }, device, origin, "198.51.100.7")).response.status, 200);
+  const elsewhere = await request("/sign-in/email", { email: "ana@example.test", password }, "", origin, "203.0.113.9");
+  assert.equal(elsewhere.response.status, 200);
+  // A wrong password is recorded against the account; an unknown address is not recorded at all.
+  assert.equal((await request("/sign-in/email", { email: "ana@example.test", password: "Errada-2026!" }, "", origin, "203.0.113.9")).response.status, 401);
+  assert.equal((await request("/sign-in/email", { email: "estranho@example.test", password }, "", origin, "203.0.113.9")).response.status, 401);
+  const changed = await request("/change-password", { currentPassword: password, newPassword: "Nova-senha-2026!", revokeOtherSessions: true }, elsewhere.cookie);
+  assert.equal(changed.response.status, 200, JSON.stringify(changed.data));
+  assert.equal((await request("/sign-out", {}, changed.cookie.split("; ").at(-1))).response.status, 200);
+
+  const trail = await events();
+  assert.deepEqual(trail.map(event => event.action), ["auth.account_created", "auth.sign_in", "auth.sign_in", "auth.sign_in_failed", "auth.password_changed", "auth.sign_out"]);
+  assert.ok(trail[0].device);
+  assert.equal(trail[1].device, trail[0].device);
+  assert.deepEqual(trail[1].details, { newDevice: false });
+  assert.deepEqual(trail[2].details, { newDevice: true });
+  assert.equal(trail[2].ip, "203.0.113.9");
+  assert.equal(trail[3].outcome, "denied");
+  assert.deepEqual(trail[4].details, { revokedOthers: true });
+  assert.equal(JSON.stringify(trail).includes("estranho"), false);
+  const notices = await db.prepare("SELECT event_type FROM notification_event").all<{ event_type: string }>();
+  assert.deepEqual(notices.map(row => row.event_type), ["system.security.new_device"]);
+  assert.equal((await db.prepare("SELECT count(*)::int AS total FROM office_audit_event WHERE action='security.alert_sent'").get<{ total: number }>())?.total, 1);
+  // Signing out still revokes every session at once.
+  assert.equal((await db.prepare('SELECT count(*)::int AS total FROM session').get<{ total: number }>())?.total, 0);
+});
