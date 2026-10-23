@@ -4,9 +4,11 @@ import { useId, useState } from "react";
 import { useRouter } from "@/components/lume/canvas-navigation";
 import { CircleAlert, LoaderCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { InfoHint } from "@/components/ui/info-hint";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Hint } from "@/components/ui/tooltip";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DataTable, Pill } from "@/components/canvas/canvas-controls";
 import { AdminBlock, AdminBlockHead, adminButton, adminQuietAction } from "@/components/admin/admin-blocks";
@@ -141,7 +143,10 @@ function Editor({ level, item, overview, catalogs, assignments, onSaved, onCance
   return <form onSubmit={save} aria-busy={busy} className="grid gap-3.5 sm:grid-cols-2">
     <fieldset disabled={busy} className="contents">
       <div className="grid gap-1.5 sm:col-span-2">
-        <Label className={fieldLabel} htmlFor={`${id}-mode`}>Modelo</Label>
+        <div className="flex items-center gap-1">
+          <Label className={fieldLabel} htmlFor={`${id}-mode`}>Modelo</Label>
+          <InfoHint about="a escolha do modelo" align="start">Herdar usa o modelo do nível acima. Escolher conexão e modelo define um modelo próprio para este nível, e o que estiver abaixo e herdar passa a segui-lo.{transcription && " A transcrição converte a gravação do microfone em texto; sem modelo próprio, segue o provider do Agente quando ele ouve áudio e, se não ouve, usa uma conexão OpenAI ou Google ativa."}</InfoHint>
+        </div>
         <Select value={draft.model} onValueChange={value => setDraft({ ...draft, model: value as Draft["model"] })}>
           <SelectTrigger id={`${id}-mode`} className="w-full"><SelectValue /></SelectTrigger>
           <SelectContent position="popper">
@@ -180,7 +185,10 @@ function Editor({ level, item, overview, catalogs, assignments, onSaved, onCance
       {transcription
         ? <p className="text-muted-foreground text-xs sm:col-span-2">A transcrição não usa esforço de raciocínio.</p>
         : <div className="grid gap-1.5 sm:col-span-2">
-          <Label className={fieldLabel} htmlFor={`${id}-effort`}>Esforço de raciocínio</Label>
+          <div className="flex items-center gap-1">
+            <Label className={fieldLabel} htmlFor={`${id}-effort`}>Esforço de raciocínio</Label>
+            <InfoHint about="o esforço de raciocínio" align="start">Quanto o modelo raciocina antes de responder. Mais esforço pode melhorar a resposta, mas costuma ser mais lento e mais caro. Modelos que não aceitam esforço usam o padrão do provider.</InfoHint>
+          </div>
           <Select value={draft.effort} onValueChange={value => setDraft({ ...draft, effort: value as Draft["effort"] })}>
             <SelectTrigger id={`${id}-effort`} className="w-full"><SelectValue /></SelectTrigger>
             <SelectContent position="popper">
@@ -249,8 +257,10 @@ export function AiTaskModels({ initial, catalogs }: { initial: AssignmentOvervie
     <DataTable label="Modelos por tarefa" tall rows={overview.tasks} rowKey={task => task.key} columns={[
       { header: "Tarefa", width: "minmax(0, 1fr)", strong: true, cell: task => task.label, sub: task => task.description },
       { header: "Grupo", width: "168px", cell: task => (
-        <button type="button" className={cn(adminQuietAction, "max-w-full truncate text-left")} aria-label={`Editar o grupo ${groupOf(task.group).label}`}
-          onClick={() => setEditing({ scope: "group", target: task.group })}>{groupOf(task.group).label}</button>
+        <Hint label="Um grupo reúne tarefas que compartilham o modelo. Editar o grupo muda todas as que o herdam." side="left">
+          <button type="button" className={cn(adminQuietAction, "max-w-full truncate text-left")} aria-label={`Editar o grupo ${groupOf(task.group).label}`}
+            onClick={() => setEditing({ scope: "group", target: task.group })}>{groupOf(task.group).label}</button>
+        </Hint>
       ) },
       { header: "Modelo", width: "140px", mono: true, cell: task => modelCell(task.plan), sub: task => task.plan.status === "ready" ? task.plan.connectionName : undefined },
       { header: "Esforço", width: "72px", phone: false, cell: task => effortCell(task.plan, task.group === "transcription") },
@@ -258,8 +268,10 @@ export function AiTaskModels({ initial, catalogs }: { initial: AssignmentOvervie
         <span className="inline-flex items-center gap-1.5 text-muted-foreground">
           <button type="button" className={adminQuietAction} aria-label={`Editar ${task.label}`} onClick={() => setEditing({ scope: "task", target: task.key })}>Editar</button>
           <span aria-hidden="true">·</span>
-          <button type="button" className={adminQuietAction} aria-label={`Testar ${task.label}`} disabled={Boolean(testing) || task.plan.status !== "ready"}
-            onClick={() => void test(task)}>{testing === task.key ? "Testando…" : "Testar"}</button>
+          <Hint label="Envia uma requisição mínima ao modelo desta tarefa, sem dados de clientes. Pode gerar uma pequena cobrança." side="left">
+            <button type="button" className={adminQuietAction} aria-label={`Testar ${task.label}`} disabled={Boolean(testing) || task.plan.status !== "ready"}
+              onClick={() => void test(task)}>{testing === task.key ? "Testando…" : "Testar"}</button>
+          </Hint>
         </span>
       ) },
     ]} />

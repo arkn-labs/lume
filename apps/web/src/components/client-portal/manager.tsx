@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
 import { portalManageDto, type PortalManage } from '@/lib/client-portal/contracts';
 import { Button } from '@/components/ui/button';
+import { Hint } from '@/components/ui/tooltip';
 import { Input } from '@/components/ui/input';
 import { controlClass, Failure, Field } from '@/components/honorarios/fields';
 import { portalCall, portalMutation } from './client';
@@ -57,10 +58,10 @@ export function PortalManager({ clientId, initialEmail }: { clientId: string; in
     {!data ? <p role="status" className="py-4">Carregando portal…</p> : <div className="mt-5 grid min-w-0 gap-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
       <div className="grid min-w-0 content-start gap-4">
         {data.access ? <p className="break-words text-sm">{states[data.access.state]} · {data.access.email}</p> : <p className="text-sm text-muted-foreground">Este cliente ainda não tem acesso.</p>}
-        <><form className="grid gap-3" onSubmit={event => { event.preventDefault(); void perform(invite); }}><Field label="E-mail para acesso ao portal">{id => <Input id={id} className="min-h-11" type="email" required maxLength={254} value={email} disabled={pending} onChange={event => setEmail(event.target.value)} />}</Field><Button className="min-h-11 justify-self-start" disabled={pending} type="submit">{data.access ? 'Gerar novo convite' : 'Convidar cliente'}</Button></form>
+        <><form className="grid gap-3" onSubmit={event => { event.preventDefault(); void perform(invite); }}><Field label="E-mail para acesso ao portal">{id => <Input id={id} className="min-h-11" type="email" required maxLength={254} value={email} disabled={pending} onChange={event => setEmail(event.target.value)} />}</Field><Hint label="Gera um link secreto, válido por 7 dias. Você o envia ao cliente pelo seu canal habitual." align="start"><Button className="min-h-11 justify-self-start" disabled={pending} type="submit">{data.access ? 'Gerar novo convite' : 'Convidar cliente'}</Button></Hint></form>
           {data.access?.state === 'active' && <p className="text-xs text-muted-foreground">Um novo convite encerra o acesso atual até que seja aceito.</p>}
           {invitation && <div className="grid gap-2"><Field label="Link do convite">{id => <Input id={id} className="min-h-11" readOnly value={invitation} onFocus={event => event.target.select()} />}</Field><Button className="min-h-11 justify-self-start" variant="outline" disabled={pending} onClick={() => void perform(async () => { await navigator.clipboard.writeText(invitation); setNotice('Link copiado.'); })}>Copiar convite</Button></div>}
-          {data.access && data.access.state !== 'revoked' && <Button className="min-h-11 justify-self-start" variant="ghost" disabled={pending} onClick={() => void perform(async () => { setData(portalManageDto.parse(await portalMutation('revoke', { clientId, version: data.access?.version }))); setInvitation(''); setNotice('Acesso e convite revogados.'); })}>Revogar acesso ao portal</Button>}
+          {data.access && data.access.state !== 'revoked' && <Hint label="Bloqueia na hora os novos downloads e anexos do cliente." align="start"><Button className="min-h-11 justify-self-start" variant="ghost" disabled={pending} onClick={() => void perform(async () => { setData(portalManageDto.parse(await portalMutation('revoke', { clientId, version: data.access?.version }))); setInvitation(''); setNotice('Acesso e convite revogados.'); })}>Revogar acesso ao portal</Button></Hint>}
         </>
       </div>
       <div className="grid min-w-0 content-start gap-5">

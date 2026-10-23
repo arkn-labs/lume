@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Share2 } from 'lucide-react';
 import { Button } from './ui/button';
+import { Hint } from './ui/tooltip';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from './ui/dialog';
 import { CollaborationPanel } from './collaboration-panel';
 import { CaseLumePolicy } from './case-collaboration';
@@ -34,7 +35,7 @@ export function CaseSharing({ caseId, name, onOpenChange }: { caseId: string; na
   return <div className="flex min-w-0 items-center gap-3">
     <div aria-label="Participantes do caso" className="hidden -space-x-2 sm:flex">{people.slice(0, 4).map(person => <span key={person.id} title={person.name}><Avatar name={person.name} className="size-8 border-2 border-background text-[10px]" /></span>)}</div>
     <Dialog open={open} onOpenChange={value => { setOpen(value); onOpenChange(value); }}>
-      <Button variant="outline" className="min-h-11" onClick={() => { setOpen(true); onOpenChange(true); }}><Share2 aria-hidden="true" />Compartilhar</Button>
+      <Hint label="Inclui associados no caso, define se o Lume pode atuar nele e mostra o Portal do cliente."><Button variant="outline" className="min-h-11" onClick={() => { setOpen(true); onOpenChange(true); }}><Share2 aria-hidden="true" />Compartilhar</Button></Hint>
       <DialogContent className="lume-menu max-h-[85dvh] overflow-y-auto sm:max-w-xl">
         <DialogHeader><DialogTitle>Compartilhar caso</DialogTitle><DialogDescription>{name}</DialogDescription></DialogHeader>
         <CollaborationPanel caseId={caseId} />

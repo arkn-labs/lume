@@ -3,6 +3,7 @@
 import { useContext } from "react";
 import Link from "next/link";
 import { ArrowUpRight, CircleAlert, CircleCheck, CircleMinus, LoaderCircle } from "lucide-react";
+import { InfoHint } from "@/components/ui/info-hint";
 import { cn } from "@/lib/utils";
 import { DocumentLinksContext, documentIdFrom } from "./chat-context";
 import { MODULE_ICONS } from "./icons";
@@ -64,6 +65,7 @@ export function PlanCard({ plan }: { plan: Plan }) {
     <section aria-label="Plano do Lume" className="overflow-hidden rounded-lg border border-border bg-card">
       <header className="flex flex-wrap items-center gap-x-2 border-b border-border px-3.5 py-2.5 text-[13px] max-md:sr-only">
         <h3 className="text-[15px]">Plano do Lume</h3>
+        <InfoHint about="o plano do Lume" side="bottom" align="start" className="max-md:hidden">Os passos que o Lume já deu neste pedido. Ele decide um passo de cada vez, então a lista cresce enquanto ele trabalha. Um passo marcado como “Precisa de você” espera a sua resposta.</InfoHint>
         <span className="text-muted-foreground" aria-live="polite">{planSummary(plan)}</span>
       </header>
       <ol className="flex flex-col p-1.5 max-md:p-1">{plan.steps.map((step) => <StepRow key={step.id} step={step} />)}</ol>

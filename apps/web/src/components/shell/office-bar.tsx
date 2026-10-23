@@ -6,9 +6,11 @@ import { useEffect, useRef, useState, type Ref } from 'react';
 import { BetaLabel } from '@/components/ads/beta-label';
 import { LiveLumeMark } from '@/components/live-lume-mark';
 import { useThemeToggle } from '@/components/theme-provider';
+import { Hint } from '@/components/ui/tooltip';
 import type { StripTab } from '@/components/lume/redesign-shell-state';
 import { cn } from '@/lib/utils';
 import { Launcher, type LauncherAccess } from './launcher';
+import { moduleHint } from './module-hints';
 import { opensInCanvas } from './modules';
 import type { PinnedModules } from './pinned-modules';
 import type { LumeActivity, PanelState } from './shell-context';
@@ -20,24 +22,29 @@ const markState = { idle: 'idle', working: 'working', attention: 'attention' } a
 
 function Tab({ tab, active, onGo, onClose }: { tab: StripTab; active: boolean; onGo(tab: StripTab): void; onClose(tab: StripTab): void }) {
   const Icon = tab.icon;
-  // The tab names its module; the place it holds (a case, a document) is in the tooltip.
-  const title = tab.place !== tab.title ? `${tab.title}: ${tab.place}` : tab.title;
+  // The tab names its module; the place it holds (a case, a document) is in the tooltip. A tab at its
+  // module's start explains the module instead.
+  const title = tab.place !== tab.title ? `${tab.title}: ${tab.place}` : moduleHint(tab.id);
   return (
     <div data-tab={tab.id} className={cn('flex h-8 shrink-0 items-center rounded-full transition-colors',
       active ? 'glass text-foreground' : 'text-muted-foreground hover:bg-accent hover:text-foreground')}>
-      <a href={tab.href} aria-current={active ? 'page' : undefined} title={title}
-        onClick={(event) => { if (!opensInCanvas(event)) return; event.preventDefault(); onGo(tab); }}
-        className={cn('flex h-8 min-w-0 items-center gap-[7px] rounded-full pl-3 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset', tab.closable ? 'pr-1' : 'pr-3')}>
-        {tab.mark ? <LiveLumeMark state={tab.mark} className="size-3.5 shrink-0" />
-          : <Icon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />}
-        <span className="max-w-[180px] truncate text-[13.5px]">{tab.title}</span>
-        {tab.beta && <BetaLabel />}
-      </a>
+      <Hint label={title} side="bottom">
+        <a href={tab.href} aria-current={active ? 'page' : undefined}
+          onClick={(event) => { if (!opensInCanvas(event)) return; event.preventDefault(); onGo(tab); }}
+          className={cn('flex h-8 min-w-0 items-center gap-[7px] rounded-full pl-3 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset', tab.closable ? 'pr-1' : 'pr-3')}>
+          {tab.mark ? <LiveLumeMark state={tab.mark} className="size-3.5 shrink-0" />
+            : <Icon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />}
+          <span className="max-w-[180px] truncate text-[13.5px]">{tab.title}</span>
+          {tab.beta && <BetaLabel />}
+        </a>
+      </Hint>
       {tab.closable && (
-        <button type="button" aria-label={`Fechar aba ${tab.title}`} onClick={() => onClose(tab)}
-          className="mr-1 grid size-[22px] shrink-0 place-items-center rounded-full text-muted-foreground outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring">
-          <X className="size-3" aria-hidden="true" />
-        </button>
+        <Hint label="Fecha a aba e os lugares abertos nela." side="bottom">
+          <button type="button" aria-label={`Fechar aba ${tab.title}`} onClick={() => onClose(tab)}
+            className="mr-1 grid size-[22px] shrink-0 place-items-center rounded-full text-muted-foreground outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring">
+            <X className="size-3" aria-hidden="true" />
+          </button>
+        </Hint>
       )}
     </div>
   );
@@ -90,23 +97,31 @@ export function OfficeBar({ access, pinning, tabs, active, unread, panel, activi
   return (
     <header aria-label="Barra do escritório" className="lume-toolbar relative z-[3] hidden h-[52px] flex-none items-center md:flex">
       <div ref={lumeRef} data-bar-lume className="lume-bar-lume flex h-full flex-none items-center gap-1 overflow-hidden pl-1.5 pr-1 ml-2.5">
-        <button ref={toggleRef} type="button" aria-label={toggleLabel} aria-keyshortcuts="Control+J" title={`${toggleLabel} (Ctrl J)`} aria-expanded={open} aria-controls="lume-panel"
-          onClick={() => onPanel(open ? 'collapsed' : 'open')}
-          className={cn(stripButton, !open && 'text-foreground')}>
-          {open ? <PanelLeftClose className="size-4" aria-hidden="true" /> : <LiveLumeMark state={markState[activity.state]} className="size-[22px]" />}
-        </button>
+        <Hint label={open ? 'Recolhe o painel e dá o espaço todo ao canvas. Atalho: Ctrl J.' : 'Abre o painel do Lume, onde ficam a conversa e o plano. Atalho: Ctrl J.'} side="bottom" align="start">
+          <button ref={toggleRef} type="button" aria-label={toggleLabel} aria-keyshortcuts="Control+J" aria-expanded={open} aria-controls="lume-panel"
+            onClick={() => onPanel(open ? 'collapsed' : 'open')}
+            className={cn(stripButton, !open && 'text-foreground')}>
+            {open ? <PanelLeftClose className="size-4" aria-hidden="true" /> : <LiveLumeMark state={markState[activity.state]} className="size-[22px]" />}
+          </button>
+        </Hint>
         <span className="lume-bar-spacer min-w-1 flex-1" />
         <Launcher access={access} pinning={pinning} />
-        <button type="button" aria-label="Buscar no escritório" title="Buscar (Ctrl K)" aria-keyshortcuts="Control+K" onClick={onSearch} className={stripButton}>
-          <Search className="size-4" aria-hidden="true" />
-        </button>
-        <button type="button" aria-label={bellLabel} title={bellLabel} onClick={(event) => onNotifications(event.currentTarget)} className={stripButton}>
-          <Bell className="size-4" aria-hidden="true" />
-          {unread > 0 && <span aria-hidden="true" className="absolute top-[7px] right-2 size-1.5 rounded-full bg-brand" />}
-        </button>
-        <button type="button" aria-label={theme.label} title={theme.label} disabled={!theme.mounted} onClick={theme.toggle} className={stripButton}>
-          {theme.dark ? <Sun className="size-4" aria-hidden="true" /> : <Moon className="size-4" aria-hidden="true" />}
-        </button>
+        <Hint label="Procura casos, módulos e abas abertas. Atalho: Ctrl K." side="bottom">
+          <button type="button" aria-label="Buscar no escritório" aria-keyshortcuts="Control+K" onClick={onSearch} className={stripButton}>
+            <Search className="size-4" aria-hidden="true" />
+          </button>
+        </Hint>
+        <Hint label="Notificações: atribuições, lembretes e alertas do escritório." side="bottom">
+          <button type="button" aria-label={bellLabel} onClick={(event) => onNotifications(event.currentTarget)} className={stripButton}>
+            <Bell className="size-4" aria-hidden="true" />
+            {unread > 0 && <span aria-hidden="true" className="absolute top-[7px] right-2 size-1.5 rounded-full bg-brand" />}
+          </button>
+        </Hint>
+        <Hint label={theme.label} side="bottom">
+          <button type="button" aria-label={theme.label} disabled={!theme.mounted} onClick={theme.toggle} className={stripButton}>
+            {theme.dark ? <Sun className="size-4" aria-hidden="true" /> : <Moon className="size-4" aria-hidden="true" />}
+          </button>
+        </Hint>
         {account}
       </div>
       <nav ref={scroller} aria-label="Abas do canvas" data-overflow={overflow || undefined}

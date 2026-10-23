@@ -6,6 +6,8 @@ import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
 import { Download, FileText, KeyRound, Plug, Settings2, Share2, Trash2 } from 'lucide-react';
 import { CanvasHeader, CanvasPage, CanvasRow } from '@/components/canvas/canvas-page';
 import { Chip, Kpi, KpiRow } from '@/components/canvas/canvas-controls';
+import { InfoHint } from '@/components/ui/info-hint';
+import { Hint } from '@/components/ui/tooltip';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
@@ -95,11 +97,14 @@ export function OfficeActivity({ initial }: { initial: ActivityFiltersState }) {
 
   return <CanvasPage className="gap-5 md:gap-5">
     <CanvasHeader eyebrow="Acessos, documentos, compartilhamentos e ações do Lume no seu escritório" title="Atividade"
-      actions={<Button asChild variant="outline" className="max-md:min-h-11"><a href={exportHref} download><Download aria-hidden="true" />Exportar CSV</a></Button>} />
+      actions={<Hint label="Baixa em planilha o que a lista mostra, com os filtros atuais."><Button asChild variant="outline" className="max-md:min-h-11"><a href={exportHref} download><Download aria-hidden="true" />Exportar CSV</a></Button></Hint>} />
     <OfficeNavigation module="office" view="activity" />
 
     <section aria-label="Últimos 7 dias" className="flex flex-col gap-2">
-      <h2 className="text-xs font-medium text-muted-foreground">Últimos 7 dias</h2>
+      <div className="flex items-center gap-1">
+        <h2 className="text-xs font-medium text-muted-foreground">Últimos 7 dias</h2>
+        <InfoHint about="os números dos últimos 7 dias" align="start">Entradas e Dispositivos contam os acessos à conta; Downloads e exportações, os arquivos que saíram do Lume; Ações do Lume, o que ele fez em seu nome. O ponto na lista marca eventos sensíveis.</InfoHint>
+      </div>
       <KpiRow>
         <Kpi label="Entradas" value={summary ? <>{summary.signIns}{summary.failures > 0 && <span className="ml-2 align-middle font-sans text-[12.5px] text-muted-foreground">{summary.failures} com senha errada</span>}</> : '—'} />
         <Kpi label="Dispositivos" value={summary?.devices ?? '—'} />

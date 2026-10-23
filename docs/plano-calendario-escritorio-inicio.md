@@ -42,6 +42,11 @@ Reorganização pedida depois do PR #71 (módulos fixados na barra).
 
 **Situação anterior.** Poucos controles explicavam os conceitos do Lume.
 
-**Feito.** —
+**Feito.**
+- `Hint` (`ui/tooltip.tsx`, Radix): abre com hover após 400 ms e com foco do teclado, fecha com Escape, descreve o controle por `aria-describedby` e não abre com toque.
+- `InfoHint` (`ui/info-hint.tsx`): um "i" para conceitos sem controle próprio; no celular abre o mesmo texto num popover.
+- Hints nas abas e no launcher (uma frase por módulo, `shell/module-hints.ts`), em fixar módulo, no painel e no composer do Lume (anexos, menções, contexto, microfone), no plano e nas citações, nas visões de Calendário e Escritório, em convites e Portal do cliente, nas seções do caso, nos comentários do documento e em Administração › IA.
 
-**Pendente.** Tooltips nas features e conceitos principais.
+**Pendente.** Verificação no navegador, inclusive teclado e celular.
+
+**Decisões.** O hint nunca carrega informação indispensável e não fica em texto que não recebe foco. O chip de contexto do composer passou a receber foco só para o teclado alcançar o hint.

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Check, LoaderCircle, Pencil, RotateCcw, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Hint } from '@/components/ui/tooltip';
 import { Markdown } from '@/components/markdown';
 import { sourceHref } from '@/lib/citations/labels';
 import type { CitationReview } from '@/lib/citations/verdict';
@@ -131,9 +132,11 @@ export function DocumentComments({ comments, dirty, rechecking, onRecheck, activ
   return <section aria-label="Comentários" className="flex min-h-0 flex-1 flex-col">
     <div className="flex items-center justify-between gap-2 px-4 pt-4 pb-2">
       <h2 className="text-sm font-medium">Comentários{open.length > 0 && <span className="ml-1.5 font-mono text-xs font-normal text-muted-foreground">{open.length}</span>}</h2>
-      <Button type="button" size="sm" variant="ghost" className="min-h-11 md:min-h-8" disabled={disabled} onClick={onRecheck}>
-        {rechecking && <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}Conferir citações
-      </Button>
+      <Hint label="Salva o documento e confere de novo se as fontes sustentam as citações. As que não sustentam viram comentários." side="bottom" align="end">
+        <Button type="button" size="sm" variant="ghost" className="min-h-11 md:min-h-8" disabled={disabled} onClick={onRecheck}>
+          {rechecking && <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}Conferir citações
+        </Button>
+      </Hint>
     </div>
     <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
       {dirty && <p role="status" className="mb-3 text-xs text-muted-foreground">Salvando o documento antes de responder…</p>}
@@ -180,6 +183,7 @@ function CommentCard({ item, active, disabled, saving, onActivate, onDecide, onE
 }
 
 const cardClass = (active: boolean) => cn('rounded-lg border bg-card text-sm transition-colors', active ? 'border-brand' : 'hover:border-border-strong');
+const RESOLVE_HINT = 'Marca o comentário como resolvido. Ele fica em “Resolvidos” e você pode reabrir.';
 const headClass = 'block w-full rounded-t-lg p-3 pb-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset';
 const fieldClass = 'min-h-11 w-full resize-y rounded-md border bg-background px-2.5 py-2 text-[13px] outline-none placeholder:text-subtle-foreground focus-visible:ring-2 focus-visible:ring-ring';
 
@@ -195,14 +199,14 @@ function OwnCommentCard({ item, active, disabled, saving, onActivate, onDecide, 
   async function submit() { if (body.trim() && await onEdit(body.trim())) setEditing(false); }
   function cancel() { setBody(item.note); setEditing(false); }
   return <article id={`comment-${item.key}`} aria-label={`Seu comentário: ${item.note}`} className={cardClass(active)}>
-    <button type="button" onClick={onActivate} aria-pressed={active} title="Mostrar no texto" className={headClass}>
+    <Hint label="Mostrar no texto" side="left"><button type="button" onClick={onActivate} aria-pressed={active} className={headClass}>
       <span className="flex items-start gap-2">
         <span className="min-w-0 flex-1 font-medium">Seu comentário</span>
         {sent && <span className="shrink-0 text-xs text-muted-foreground">Enviado ao Lume</span>}
       </span>
       {item.quote && <span className="mt-1.5 line-clamp-2 border-l-2 border-brand/60 pl-2 text-xs text-muted-foreground">{item.quote}</span>}
       {!editing && <span className="mt-1.5 block whitespace-pre-wrap break-words text-[13px]">{item.note}</span>}
-    </button>
+    </button></Hint>
     <div className="flex flex-col gap-2 px-3 pb-3">
       {editing && <form className="flex flex-col gap-2" onSubmit={event => { event.preventDefault(); void submit(); }}>
         <label className="sr-only" htmlFor={`own-${item.key}`}>Comentário</label>
@@ -218,7 +222,7 @@ function OwnCommentCard({ item, active, disabled, saving, onActivate, onDecide, 
         </div>
       </form>}
       {!editing && <div className="flex flex-wrap items-center gap-1">
-        <Button type="button" size="sm" variant="ghost" className="min-h-11 md:min-h-7" disabled={disabled} onClick={() => void onDecide('confirmed', item.note)}><Check aria-hidden="true" />Resolver</Button>
+        <Hint label={RESOLVE_HINT}><Button type="button" size="sm" variant="ghost" className="min-h-11 md:min-h-7" disabled={disabled} onClick={() => void onDecide('confirmed', item.note)}><Check aria-hidden="true" />Resolver</Button></Hint>
         {!sent && <Button type="button" size="sm" variant="ghost" className="min-h-11 md:min-h-7" disabled={disabled} onClick={() => setEditing(true)}><Pencil aria-hidden="true" />Editar</Button>}
         <Button type="button" size="sm" variant="ghost" className="min-h-11 text-muted-foreground md:min-h-7" disabled={disabled} onClick={() => void onRemove()}><Trash2 aria-hidden="true" />Excluir</Button>
       </div>}
@@ -239,14 +243,14 @@ function ReviewCommentCard({ item, active, disabled, saving, onActivate, onDecid
     if (await onDecide(note.trim() ? 'in_review' : 'pending', note.trim())) setEditing(!note.trim());
   }
   return <article id={`comment-${item.key}`} aria-label={item.label} className={cardClass(active)}>
-    <button type="button" onClick={onActivate} aria-pressed={active} title={item.quote ? 'Mostrar no texto' : undefined} className={headClass}>
+    <Hint label={item.quote ? 'Mostrar no texto' : undefined} side="left"><button type="button" onClick={onActivate} aria-pressed={active} className={headClass}>
       <span className="flex items-start gap-2">
         <span className="min-w-0 flex-1 break-words font-medium">{item.label}</span>
         {status && <span className="shrink-0 text-xs text-muted-foreground">{status}</span>}
       </span>
       {item.quote && <span className="mt-1.5 line-clamp-2 border-l-2 border-brand/60 pl-2 text-xs text-muted-foreground">{item.quote}</span>}
       <span className="mt-1.5 block break-words text-[13px]">{item.automaticStatus}</span>
-    </button>
+    </button></Hint>
     <div className="flex flex-col gap-2 px-3 pb-3">
       {item.excerpt && <details className="text-xs text-muted-foreground"><summary className="cursor-pointer py-1 outline-none focus-visible:ring-2 focus-visible:ring-ring">Detalhes</summary><div className="mt-1 break-words"><Markdown text={item.excerpt} /></div></details>}
       {item.source && <p className="text-xs">{href ? <a href={href} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">{item.source.title || 'Abrir fonte'}<span className="sr-only"> (abre em nova aba)</span></a> : item.source.title}</p>}
@@ -264,9 +268,11 @@ function ReviewCommentCard({ item, active, disabled, saving, onActivate, onDecid
         <p className="whitespace-pre-wrap break-words">{item.note}</p>
         {item.decision !== 'needs_adjustment' && <button type="button" disabled={disabled} onClick={() => setEditing(true)} className="mt-1 text-xs text-muted-foreground underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">Editar resposta</button>}
       </div>}
-      <Button type="button" size="sm" variant="ghost" className="min-h-11 self-start md:min-h-7" disabled={disabled} onClick={() => void onDecide('confirmed', item.note)}>
-        <Check aria-hidden="true" />Resolver
-      </Button>
+      <Hint label={RESOLVE_HINT} align="start">
+        <Button type="button" size="sm" variant="ghost" className="min-h-11 self-start md:min-h-7" disabled={disabled} onClick={() => void onDecide('confirmed', item.note)}>
+          <Check aria-hidden="true" />Resolver
+        </Button>
+      </Hint>
     </div>
   </article>;
 }

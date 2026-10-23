@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { useSearchParams } from '@/components/lume/canvas-navigation';
 import { useCanvasActive } from './lume/canvas-host';
+import { Hint } from '@/components/ui/tooltip';
 import { invalidateWorkspaceData, queryErrorMessage, useWorkspaceQuery } from '@/lib/query/workspace-query';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { useRouter } from '@/components/lume/canvas-navigation';
@@ -157,7 +158,7 @@ export function CollaborationPanel({ caseId }: { caseId?: string }) {
     <h1 className="page-title border-b pb-5 max-md:sr-only">Escritório</h1><OfficeNavigation module="office" view="associates" />
     <div className="flex flex-wrap items-center justify-between gap-3 border-b py-5">
       <p className="max-w-2xl text-sm text-muted-foreground">Advogados que trabalham com você. Cada um pode incluir o outro como participante nos próprios casos.</p>
-      <Button disabled={busy} onClick={() => setFormOpen(value => !value)} aria-expanded={formOpen}>{formOpen ? 'Fechar convite' : 'Convidar associado'}</Button>
+      <Hint label="O convite vale 7 dias e não é enviado por e-mail: você compartilha o link, ou a pessoa o vê na conta dela se já usa o Lume."><Button disabled={busy} onClick={() => setFormOpen(value => !value)} aria-expanded={formOpen}>{formOpen ? 'Fechar convite' : 'Convidar associado'}</Button></Hint>
     </div>
     {feedback}
     {link && <div className="flex flex-wrap gap-2 border-b pb-4"><Input aria-label="Link do convite" value={link} readOnly className="min-w-0 flex-1" /><Button variant="outline" onClick={async () => { try { await navigator.clipboard.writeText(link); setNotice('Link copiado.'); } catch { setNotice('Selecione e copie o link acima.'); } }}>Copiar link</Button></div>}

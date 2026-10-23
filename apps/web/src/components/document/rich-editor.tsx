@@ -13,6 +13,7 @@ import { CommentMarks, commentDecorations, commentMarksKey, type CommentAnchor }
 import { blockTexts, changedBlocks } from "./change-blocks";
 import { DecorationSet } from "@tiptap/pm/view";
 import { Button } from "@/components/ui/button";
+import { Hint } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { useCanvasActive } from '@/components/lume/canvas-host';
 
@@ -182,10 +183,12 @@ function TableAction({ onClick, children }: { onClick: () => void; children: Rea
 
 function Tool({ label, pressed, disabled, onClick, children }: { label: string; pressed?: boolean; disabled?: boolean; onClick: () => void; children: ReactNode }) {
   return (
-    <Button type="button" variant="ghost" size="icon-sm" className={cn("size-11 md:size-[30px]", pressed && "bg-selected text-foreground")}
-      aria-label={label} title={label} aria-pressed={pressed} disabled={disabled} onClick={onClick}>
-      {children}
-    </Button>
+    <Hint label={label} side="bottom">
+      <Button type="button" variant="ghost" size="icon-sm" className={cn("size-11 md:size-[30px]", pressed && "bg-selected text-foreground")}
+        aria-label={label} aria-pressed={pressed} disabled={disabled} onClick={onClick}>
+        {children}
+      </Button>
+    </Hint>
   );
 }
 
@@ -237,14 +240,18 @@ function SelectionMenu({ editor, onAsk, onComment }: {
       {open === null ? (
         <div className="flex items-center gap-0.5 p-0.5">
           {onComment && (
-            <Button type="button" variant="ghost" size="sm" className="min-h-11 md:min-h-8" onMouseDown={(event) => event.preventDefault()} onClick={() => start("comment")}>
-              <MessageSquarePlus className="size-4" aria-hidden="true" />Comentar
-            </Button>
+            <Hint label="Anota o trecho para você. Só você vê; o comentário vai ao Lume quando você usa “Enviar ao Lume”." side="top">
+              <Button type="button" variant="ghost" size="sm" className="min-h-11 md:min-h-8" onMouseDown={(event) => event.preventDefault()} onClick={() => start("comment")}>
+                <MessageSquarePlus className="size-4" aria-hidden="true" />Comentar
+              </Button>
+            </Hint>
           )}
           {onAsk && (
-            <Button type="button" variant="ghost" size="sm" className="min-h-11 md:min-h-8" onMouseDown={(event) => event.preventDefault()} onClick={() => start("ask")}>
-              <LumeMark className="size-4" />Pedir ao Lume
-            </Button>
+            <Hint label="Manda o trecho ao Lume, no painel, com o seu pedido de mudança." side="top">
+              <Button type="button" variant="ghost" size="sm" className="min-h-11 md:min-h-8" onMouseDown={(event) => event.preventDefault()} onClick={() => start("ask")}>
+                <LumeMark className="size-4" />Pedir ao Lume
+              </Button>
+            </Hint>
           )}
         </div>
       ) : (
