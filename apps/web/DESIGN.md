@@ -496,11 +496,12 @@ The mark uses the PNG supplied by the product owner, at `public/lume-mark.png`. 
 
 ## Artifact review
 
-Review is a set of comments on the text, as in a shared document (`document-comments.tsx`). A comment is a point the Lume registered (`validationIssues`: `title`, a `reason` that says why it needs a look, never just "não verificada", and the `quote` it sits on) or a citation the check found wanting. From `lg` the comments are a 320px column beside the text in Editar; below it, "Comentários" in the tab row opens them in a bottom sheet.
+Review is a set of comments on the text, as in a shared document (`document-comments.tsx`). A comment is a point the Lume registered (`validationIssues`: `title`, a `reason` that says why it needs a look, never just "não verificada", and the `quote` it sits on), a citation the check found wanting, or the person's own. From `lg` the comments are a 320px column beside the text in Editar; below it, "Comentários" in the tab row opens them in a bottom sheet.
 
 - The quoted text carries a brand underline with a light fill (`comment-marks.ts`, decorations only, never in the Markdown or the Word file). Choosing a comment fills its mark and scrolls the text to it; clicking a mark chooses its comment.
 - A card shows the point in medium weight, the quote with a brand rule, the reason, "Detalhes" and the source when there is one. The person answers in the card ("Responder"), edits the answer, or resolves it ("Resolver"); resolved comments fold under "Resolvidos", with "Reabrir".
-- "Enviar respostas ao Lume" sends every answered comment in one message, each with its point, quote and answer, and marks them "Enviado ao Lume". When the Lume writes the next version, those comments are resolved. Answers follow their comments into the person's later versions.
+- Selecting text offers "Comentar" beside "Pedir ao Lume" in the selection menu. The person's comment (`artifact_comment`, up to 500 characters of quote and 2,000 of text) is "Seu comentário": they edit it, delete it ("Excluir") or resolve it, and it goes to the Lume as written. It belongs to the document, not a version, and only its author sees it.
+- "Enviar ao Lume" sends every answered comment and every open comment of the person's in one message, each with its point, quote and answer, and marks them "Enviado ao Lume". When the Lume writes the next version, those comments are resolved. Answers follow their comments into the person's later versions.
 - "Conferir citações" saves and runs the citation check again. Loading shows three quiet card shapes; with nothing open, one line says where comments come from.
 
 Honorários carries BetaLabel alongside its name, through the shared navigation model.

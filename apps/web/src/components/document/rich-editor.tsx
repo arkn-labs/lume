@@ -6,7 +6,7 @@ import { BubbleMenu } from "@tiptap/react/menus";
 import StarterKit from "@tiptap/starter-kit";
 import { Markdown } from "@tiptap/markdown";
 import { TableKit } from "@tiptap/extension-table";
-import { ArrowUp, Bold, Heading2, Italic, List, ListOrdered, LoaderCircle, Quote, Redo2, Table, Undo2 } from "lucide-react";
+import { ArrowUp, Bold, Heading2, Italic, List, ListOrdered, LoaderCircle, MessageSquarePlus, Quote, Redo2, Table, Undo2 } from "lucide-react";
 import { LumeMark } from "@/components/lume-mark";
 import { ChangeHighlight, changeHighlightKey, highlightDecorations } from "./change-highlight";
 import { CommentMarks, commentDecorations, commentMarksKey, type CommentAnchor } from "./comment-marks";
@@ -41,6 +41,8 @@ export const RichEditor = forwardRef<RichEditorHandle, {
   label: string;
   /** Sends the selected text and what to change about it to the Lume; absent hides the option. */
   onAsk?: (request: { excerpt: string; instruction: string }) => Promise<void>;
+  /** Saves the person's comment on the selected text; absent hides the option. */
+  onComment?: (request: { quote: string; body: string }) => Promise<void>;
   /** Block texts of the version before this one; blocks not among them are marked for a moment. */
   highlightAgainst?: string[] | null;
   /** What sits above the text in the page column: the status line and the title. */
@@ -51,7 +53,7 @@ export const RichEditor = forwardRef<RichEditorHandle, {
   onCommentClick?: (key: string) => void;
   /** What sits beside the text from `lg`: the comments. */
   aside?: ReactNode;
-}>(function RichEditor({ initialMarkdown, onChange, onSave, style, label, onAsk, highlightAgainst, before, comments, activeComment = null, onCommentClick, aside }, ref) {
+}>(function RichEditor({ initialMarkdown, onChange, onSave, style, label, onAsk, onComment, highlightAgainst, before, comments, activeComment = null, onCommentClick, aside }, ref) {
   const canvasActive = useCanvasActive();
   // The editor keeps the callbacks it was created with; these refs hand it the current ones.
   const onChangeRef = useRef(onChange);
@@ -164,7 +166,7 @@ export const RichEditor = forwardRef<RichEditorHandle, {
                 if (key) onCommentClick?.(key);
               }}>
               <EditorContent editor={editor} />
-              {onAsk && <AskMenu editor={editor} onAsk={onAsk} />}
+              {(onAsk || onComment) && <SelectionMenu editor={editor} onAsk={onAsk} onComment={onComment} />}
             </div>
           </div>
         </div>
@@ -188,54 +190,71 @@ function Tool({ label, pressed, disabled, onClick, children }: { label: string; 
 }
 
 /**
- * A selection gets one action: ask the Lume to change just that. The request goes to the
- * conversation with the excerpt, and the Lume answers by editing the document.
+ * A selection gets two actions: comment on it, as in a shared document, or ask the Lume to change
+ * just that. A request goes to the conversation with the excerpt, and the Lume answers by editing.
  */
-function AskMenu({ editor, onAsk }: { editor: Editor; onAsk: (request: { excerpt: string; instruction: string }) => Promise<void> }) {
+function SelectionMenu({ editor, onAsk, onComment }: {
+  editor: Editor;
+  onAsk?: (request: { excerpt: string; instruction: string }) => Promise<void>;
+  onComment?: (request: { quote: string; body: string }) => Promise<void>;
+}) {
   const active = useCanvasActive();
-  const [asking, setAsking] = useState<string | null>(null);
-  const [instruction, setInstruction] = useState("");
+  const [open, setOpen] = useState<{ mode: "ask" | "comment"; text: string } | null>(null);
+  const [value, setValue] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  function start() {
+  function start(mode: "ask" | "comment") {
     const { from, to } = editor.state.selection;
-    setAsking(editor.state.doc.textBetween(from, to, "\n").trim().slice(0, 4000));
-    setInstruction("");
+    // A comment names the passage it sits on, so it keeps the passage short.
+    setOpen({ mode, text: editor.state.doc.textBetween(from, to, "\n").trim().slice(0, mode === "comment" ? 500 : 4000).trim() });
+    setValue("");
     setError("");
   }
-  function reset() { setAsking(null); setInstruction(""); setError(""); }
+  function reset() { setOpen(null); setValue(""); setError(""); }
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (!asking || !instruction.trim()) return;
+    if (!open || !value.trim()) return;
     setBusy(true);
     setError("");
     try {
-      await onAsk({ excerpt: asking, instruction: instruction.trim() });
+      if (open.mode === "comment") await onComment?.({ quote: open.text, body: value.trim() });
+      else await onAsk?.({ excerpt: open.text, instruction: value.trim() });
       reset();
       editor.commands.setTextSelection(editor.state.selection.to);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Não foi possível enviar o pedido.");
+      setError(cause instanceof Error ? cause.message : open.mode === "comment" ? "Não foi possível comentar." : "Não foi possível enviar o pedido.");
     } finally { setBusy(false); }
   }
 
+  const comment = open?.mode === "comment";
+  const field = comment ? "Comentário sobre o trecho selecionado" : "O que mudar no trecho selecionado";
   return (
     <BubbleMenu editor={editor} options={{ placement: "bottom-start", offset: 8 }}
-      shouldShow={({ state }) => active && (asking !== null || (!state.selection.empty && state.doc.textBetween(state.selection.from, state.selection.to).trim().length > 0))}
+      shouldShow={({ state }) => active && (open !== null || (!state.selection.empty && state.doc.textBetween(state.selection.from, state.selection.to).trim().length > 0))}
       className="z-20 rounded-lg border bg-popover text-popover-foreground shadow-[var(--shadow-float)]">
-      {asking === null ? (
-        <Button type="button" variant="ghost" size="sm" className="min-h-11 md:min-h-8" onMouseDown={(event) => event.preventDefault()} onClick={start}>
-          <LumeMark className="size-4" />Pedir ao Lume
-        </Button>
+      {open === null ? (
+        <div className="flex items-center gap-0.5 p-0.5">
+          {onComment && (
+            <Button type="button" variant="ghost" size="sm" className="min-h-11 md:min-h-8" onMouseDown={(event) => event.preventDefault()} onClick={() => start("comment")}>
+              <MessageSquarePlus className="size-4" aria-hidden="true" />Comentar
+            </Button>
+          )}
+          {onAsk && (
+            <Button type="button" variant="ghost" size="sm" className="min-h-11 md:min-h-8" onMouseDown={(event) => event.preventDefault()} onClick={() => start("ask")}>
+              <LumeMark className="size-4" />Pedir ao Lume
+            </Button>
+          )}
+        </div>
       ) : (
         <form onSubmit={(event) => void submit(event)} className="grid w-[min(22rem,calc(100vw-2rem))] gap-1.5 p-2">
-          <label className="sr-only" htmlFor="document-ask">O que mudar no trecho selecionado</label>
+          <label className="sr-only" htmlFor="document-selection">{field}</label>
           <div className="flex items-center gap-1">
-            <input id="document-ask" autoFocus value={instruction} onChange={(event) => setInstruction(event.target.value)} maxLength={2000} disabled={busy}
+            <input id="document-selection" autoFocus value={value} onChange={(event) => setValue(event.target.value)} maxLength={2000} disabled={busy}
               onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); reset(); editor.commands.focus(); } }}
-              placeholder="O que mudar neste trecho?" className="h-11 min-w-0 flex-1 rounded-md border bg-background px-3 text-sm outline-none placeholder:text-subtle-foreground focus-visible:ring-2 focus-visible:ring-ring md:h-9" />
-            <Button type="submit" size="icon" className="size-11 md:size-9" disabled={busy || !instruction.trim()} aria-label="Enviar ao Lume">
+              placeholder={comment ? "Comente este trecho" : "O que mudar neste trecho?"} className="h-11 min-w-0 flex-1 rounded-md border bg-background px-3 text-sm outline-none placeholder:text-subtle-foreground focus-visible:ring-2 focus-visible:ring-ring md:h-9" />
+            <Button type="submit" size="icon" className="size-11 md:size-9" disabled={busy || !value.trim()} aria-label={comment ? "Salvar comentário" : "Enviar ao Lume"}>
               {busy ? <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <ArrowUp aria-hidden="true" />}
             </Button>
           </div>

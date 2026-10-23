@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from 'react';
-import { Check, LoaderCircle, RotateCcw } from 'lucide-react';
+import { Check, LoaderCircle, Pencil, RotateCcw, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Markdown } from '@/components/markdown';
 import { sourceHref } from '@/lib/citations/labels';
@@ -15,9 +15,14 @@ export type ArtifactReference = { id?: string; sourceLabel?: string; label?: str
 export type ValidationIssue = string | { title?: string; reason?: string; details?: string; message?: string; text?: string; quote?: string };
 
 type Decision = HumanReviewItem['decision'];
-/** A comment is open until the person resolves it; a reply waits to be sent to the Lume. */
+/**
+ * A comment is open until the person resolves it. A reply waits to be sent to the Lume, and so does
+ * a comment of the person's own, which is its own request.
+ */
 const isOpen = (item: HumanReviewItem) => item.decision !== 'confirmed';
-const isReplied = (item: HumanReviewItem) => item.decision === 'in_review' && item.note.trim().length > 0;
+const isReplied = (item: HumanReviewItem) => item.origin === 'person'
+  ? item.decision === 'pending' || item.decision === 'in_review'
+  : item.decision === 'in_review' && item.note.trim().length > 0;
 export type ReviewComments = {
   items: HumanReviewItem[] | null;
   error: string;
@@ -25,8 +30,18 @@ export type ReviewComments = {
   open: HumanReviewItem[];
   retry(): void;
   decide(item: HumanReviewItem, decision: Decision, note: string): Promise<boolean>;
+  /** The person's own comments on a passage. */
+  add(quote: string, body: string): Promise<void>;
+  edit(item: HumanReviewItem, body: string): Promise<boolean>;
+  remove(item: HumanReviewItem): Promise<boolean>;
   send(): Promise<void>;
 };
+
+async function reviewBody(response: Response, fallback: string) {
+  const body: unknown = await response.json();
+  if (!response.ok) throw new Error(body && typeof body === 'object' && 'error' in body && typeof body.error === 'string' ? body.error : fallback);
+  return humanReviewResponse.parse(body);
+}
 
 /** The document's review comments, read and decided through the human-review API. */
 export function useReviewComments({ artifactId, version, enabled, refresh, onSend }: {
@@ -53,9 +68,7 @@ export function useReviewComments({ artifactId, version, enabled, refresh, onSen
 
   const patch = useCallback(async (item: HumanReviewItem, decision: Decision, note: string) => {
     const response = await fetch(`/api/artifacts/${artifactId}/human-review`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ version, itemKey: item.key, decision, note, revision: item.revision }) });
-    const body: unknown = await response.json();
-    if (!response.ok) throw new Error(body && typeof body === 'object' && 'error' in body && typeof body.error === 'string' ? body.error : 'Não foi possível salvar o comentário.');
-    const data = humanReviewResponse.parse(body);
+    const data = await reviewBody(response, 'Não foi possível salvar o comentário.');
     if (data.version !== version) throw new Error('O documento mudou. Reabra a versão atual.');
     setItems(data.items);
     return data.items;
@@ -67,6 +80,25 @@ export function useReviewComments({ artifactId, version, enabled, refresh, onSen
     catch (failure) { setError(failure instanceof Error ? failure.message : 'Não foi possível salvar.'); return false; }
     finally { setBusy(''); }
   }, [patch]);
+
+  // A person's comment belongs to the document, not to a version, so a newer version answering is fine.
+  const comment = useCallback(async (busyKey: string, path: string, init: RequestInit, fallback: string) => {
+    setBusy(busyKey); setError('');
+    try {
+      const data = await reviewBody(await fetch(`/api/artifacts/${artifactId}/comments${path}`, { ...init, headers: { 'content-type': 'application/json' } }), fallback);
+      if (data.version === version) setItems(data.items); else setAttempt(value => value + 1);
+      return true;
+    } catch (failure) { setError(failure instanceof Error ? failure.message : fallback); return false; }
+    finally { setBusy(''); }
+  }, [artifactId, version]);
+  const add = useCallback(async (quote: string, body: string) => {
+    const saved = await comment('add', '', { method: 'POST', body: JSON.stringify({ quote, body }) }, 'Não foi possível comentar.');
+    if (!saved) throw new Error('Não foi possível comentar.');
+  }, [comment]);
+  const edit = useCallback((item: HumanReviewItem, body: string) =>
+    comment(item.key, `/${encodeURIComponent(item.commentId ?? '')}`, { method: 'PATCH', body: JSON.stringify({ body }) }, 'Não foi possível salvar o comentário.'), [comment]);
+  const remove = useCallback((item: HumanReviewItem) =>
+    comment(item.key, `/${encodeURIComponent(item.commentId ?? '')}`, { method: 'DELETE' }, 'Não foi possível excluir o comentário.'), [comment]);
 
   const send = useCallback(async () => {
     const replied = items?.filter(isReplied) ?? [];
@@ -84,7 +116,7 @@ export function useReviewComments({ artifactId, version, enabled, refresh, onSen
     finally { setBusy(''); }
   }, [items, onSend, patch]);
 
-  return { items, error, busy, open: items?.filter(isOpen) ?? [], retry: () => setAttempt(value => value + 1), decide, send };
+  return { items, error, busy, open: items?.filter(isOpen) ?? [], retry: () => setAttempt(value => value + 1), decide, add, edit, remove, send };
 }
 
 /** The comments beside the text: one card per open point, the resolved ones folded below. */
@@ -106,16 +138,17 @@ export function DocumentComments({ comments, dirty, rechecking, onRecheck, activ
     <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
       {dirty && <p role="status" className="mb-3 text-xs text-muted-foreground">Salvando o documento antes de responder…</p>}
       {!items && !error && <div role="status" aria-label="Carregando comentários" className="flex flex-col gap-2">{[0, 1, 2].map(index => <div key={index} className="h-24 rounded-lg bg-muted" />)}</div>}
-      {items && open.length === 0 && <p className="py-6 text-[13px] text-muted-foreground">Nenhum comentário aberto. O Lume comenta aqui os pontos que pedem conferência, e “Conferir citações” comenta as citações que a fonte não sustenta.</p>}
+      {items && open.length === 0 && <p className="py-6 text-[13px] text-muted-foreground">Nenhum comentário aberto. Selecione um trecho do texto e escolha “Comentar”. O Lume também comenta aqui os pontos que pedem conferência, e “Conferir citações”, as citações que a fonte não sustenta.</p>}
       <div className="flex flex-col gap-2">
-        {open.map(item => <CommentCard key={item.key} item={item} active={item.key === active} disabled={disabled} saving={busy === item.key} onActivate={() => onActivate(item.key)} onDecide={(decision, note) => comments.decide(item, decision, note)} />)}
+        {open.map(item => <CommentCard key={item.key} item={item} active={item.key === active} disabled={disabled} saving={busy === item.key} onActivate={() => onActivate(item.key)} onDecide={(decision, note) => comments.decide(item, decision, note)}
+          onEdit={(body) => comments.edit(item, body)} onRemove={() => comments.remove(item)} />)}
       </div>
       {resolved.length > 0 && <details className="mt-4 text-sm">
         <summary className="min-h-11 cursor-pointer py-3 text-[13px] text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-8 md:py-1.5">Resolvidos ({resolved.length})</summary>
         <div className="mt-2 flex flex-col gap-2">
           {resolved.map(item => <div key={item.key} className="flex items-start gap-2 rounded-lg border p-3 text-[13px]">
-            <span className="min-w-0 flex-1 break-words text-muted-foreground">{item.label}</span>
-            <Button type="button" size="sm" variant="ghost" className="min-h-11 md:min-h-7" disabled={disabled} onClick={() => void comments.decide(item, item.note.trim() ? 'in_review' : 'pending', item.note)}><RotateCcw aria-hidden="true" />Reabrir</Button>
+            <span className="min-w-0 flex-1 break-words text-muted-foreground">{item.origin === 'person' ? item.note : item.label}</span>
+            <Button type="button" size="sm" variant="ghost" className="min-h-11 md:min-h-7" disabled={disabled} onClick={() => void comments.decide(item, item.origin !== 'person' && item.note.trim() ? 'in_review' : 'pending', item.note)}><RotateCcw aria-hidden="true" />Reabrir</Button>
           </div>)}
         </div>
       </details>}
@@ -129,14 +162,72 @@ export function DocumentComments({ comments, dirty, rechecking, onRecheck, activ
     <div className="border-t p-3">
       <Button type="button" className="min-h-11 w-full md:min-h-9" disabled={disabled || replied === 0} onClick={() => void comments.send()}>
         {busy === 'send' && <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}
-        {replied > 0 ? `Enviar ${replied === 1 ? 'resposta' : `${replied} respostas`} ao Lume` : 'Enviar respostas ao Lume'}
+        {replied > 0 ? `Enviar ${replied} ao Lume` : 'Enviar ao Lume'}
       </Button>
-      <p className="mt-2 text-xs text-muted-foreground">Responda cada comentário e envie todas as respostas de uma vez. O Lume ajusta o documento numa nova versão.</p>
+      <p className="mt-2 text-xs text-muted-foreground">Responda os comentários do Lume, comente o que quiser mudar e envie tudo de uma vez. O Lume ajusta o documento numa nova versão.</p>
     </div>
   </section>;
 }
 
-function CommentCard({ item, active, disabled, saving, onActivate, onDecide }: {
+function CommentCard({ item, active, disabled, saving, onActivate, onDecide, onEdit, onRemove }: {
+  item: HumanReviewItem; active: boolean; disabled: boolean; saving: boolean;
+  onActivate(): void; onDecide(decision: Decision, note: string): Promise<boolean>;
+  onEdit(body: string): Promise<boolean>; onRemove(): Promise<boolean>;
+}) {
+  useEffect(() => { if (active) document.getElementById(`comment-${item.key}`)?.scrollIntoView({ block: 'nearest' }); }, [active, item.key]);
+  if (item.origin === 'person') return <OwnCommentCard item={item} active={active} disabled={disabled} saving={saving} onActivate={onActivate} onDecide={onDecide} onEdit={onEdit} onRemove={onRemove} />;
+  return <ReviewCommentCard item={item} active={active} disabled={disabled} saving={saving} onActivate={onActivate} onDecide={onDecide} />;
+}
+
+const cardClass = (active: boolean) => cn('rounded-lg border bg-card text-sm transition-colors', active ? 'border-brand' : 'hover:border-border-strong');
+const headClass = 'block w-full rounded-t-lg p-3 pb-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset';
+const fieldClass = 'min-h-11 w-full resize-y rounded-md border bg-background px-2.5 py-2 text-[13px] outline-none placeholder:text-subtle-foreground focus-visible:ring-2 focus-visible:ring-ring';
+
+/** The person's own comment: what they want changed in the passage, theirs to edit or delete. */
+function OwnCommentCard({ item, active, disabled, saving, onActivate, onDecide, onEdit, onRemove }: {
+  item: HumanReviewItem; active: boolean; disabled: boolean; saving: boolean;
+  onActivate(): void; onDecide(decision: Decision, note: string): Promise<boolean>;
+  onEdit(body: string): Promise<boolean>; onRemove(): Promise<boolean>;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [body, setBody] = useState(item.note);
+  const sent = item.decision === 'needs_adjustment';
+  async function submit() { if (body.trim() && await onEdit(body.trim())) setEditing(false); }
+  function cancel() { setBody(item.note); setEditing(false); }
+  return <article id={`comment-${item.key}`} aria-label={`Seu comentário: ${item.note}`} className={cardClass(active)}>
+    <button type="button" onClick={onActivate} aria-pressed={active} title="Mostrar no texto" className={headClass}>
+      <span className="flex items-start gap-2">
+        <span className="min-w-0 flex-1 font-medium">Seu comentário</span>
+        {sent && <span className="shrink-0 text-xs text-muted-foreground">Enviado ao Lume</span>}
+      </span>
+      {item.quote && <span className="mt-1.5 line-clamp-2 border-l-2 border-brand/60 pl-2 text-xs text-muted-foreground">{item.quote}</span>}
+      {!editing && <span className="mt-1.5 block whitespace-pre-wrap break-words text-[13px]">{item.note}</span>}
+    </button>
+    <div className="flex flex-col gap-2 px-3 pb-3">
+      {editing && <form className="flex flex-col gap-2" onSubmit={event => { event.preventDefault(); void submit(); }}>
+        <label className="sr-only" htmlFor={`own-${item.key}`}>Comentário</label>
+        <textarea id={`own-${item.key}`} autoFocus value={body} maxLength={2000} disabled={disabled} rows={2} className={fieldClass}
+          onChange={event => setBody(event.target.value)}
+          onKeyDown={event => {
+            if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); void submit(); }
+            if (event.key === 'Escape') { event.preventDefault(); cancel(); }
+          }} />
+        <div className="flex items-center justify-end gap-1">
+          <Button type="button" size="sm" variant="ghost" className="min-h-11 md:min-h-7" disabled={disabled} onClick={cancel}>Cancelar</Button>
+          <Button type="submit" size="sm" variant="outline" className="min-h-11 md:min-h-7" disabled={disabled || !body.trim() || body.trim() === item.note}>{saving ? 'Salvando…' : 'Salvar'}</Button>
+        </div>
+      </form>}
+      {!editing && <div className="flex flex-wrap items-center gap-1">
+        <Button type="button" size="sm" variant="ghost" className="min-h-11 md:min-h-7" disabled={disabled} onClick={() => void onDecide('confirmed', item.note)}><Check aria-hidden="true" />Resolver</Button>
+        {!sent && <Button type="button" size="sm" variant="ghost" className="min-h-11 md:min-h-7" disabled={disabled} onClick={() => setEditing(true)}><Pencil aria-hidden="true" />Editar</Button>}
+        <Button type="button" size="sm" variant="ghost" className="min-h-11 text-muted-foreground md:min-h-7" disabled={disabled} onClick={() => void onRemove()}><Trash2 aria-hidden="true" />Excluir</Button>
+      </div>}
+    </div>
+  </article>;
+}
+
+/** A point the Lume or the citation check raised, which the person answers. */
+function ReviewCommentCard({ item, active, disabled, saving, onActivate, onDecide }: {
   item: HumanReviewItem; active: boolean; disabled: boolean; saving: boolean;
   onActivate(): void; onDecide(decision: Decision, note: string): Promise<boolean>;
 }) {
@@ -144,14 +235,11 @@ function CommentCard({ item, active, disabled, saving, onActivate, onDecide }: {
   const [note, setNote] = useState(item.note);
   const href = item.source?.url ? sourceHref(item.source.url) : null;
   const status = item.decision === 'needs_adjustment' ? 'Enviado ao Lume' : isReplied(item) ? 'Respondido' : null;
-  useEffect(() => { if (active) document.getElementById(`comment-${item.key}`)?.scrollIntoView({ block: 'nearest' }); }, [active, item.key]);
   async function reply() {
     if (await onDecide(note.trim() ? 'in_review' : 'pending', note.trim())) setEditing(!note.trim());
   }
-  return <article id={`comment-${item.key}`} aria-label={item.label}
-    className={cn('rounded-lg border bg-card text-sm transition-colors', active ? 'border-brand' : 'hover:border-border-strong')}>
-    <button type="button" onClick={onActivate} aria-pressed={active} title={item.quote ? 'Mostrar no texto' : undefined}
-      className="block w-full rounded-t-lg p-3 pb-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset">
+  return <article id={`comment-${item.key}`} aria-label={item.label} className={cardClass(active)}>
+    <button type="button" onClick={onActivate} aria-pressed={active} title={item.quote ? 'Mostrar no texto' : undefined} className={headClass}>
       <span className="flex items-start gap-2">
         <span className="min-w-0 flex-1 break-words font-medium">{item.label}</span>
         {status && <span className="shrink-0 text-xs text-muted-foreground">{status}</span>}
@@ -167,7 +255,7 @@ function CommentCard({ item, active, disabled, saving, onActivate, onDecide }: {
         <textarea id={`reply-${item.key}`} value={note} maxLength={2000} disabled={disabled} rows={2} placeholder="Responder: o que o Lume deve fazer aqui?"
           onChange={event => setNote(event.target.value)}
           onKeyDown={event => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); void reply(); } }}
-          className="min-h-11 w-full resize-y rounded-md border bg-background px-2.5 py-2 text-[13px] outline-none placeholder:text-subtle-foreground focus-visible:ring-2 focus-visible:ring-ring" />
+          className={fieldClass} />
         <div className="flex items-center justify-end gap-1">
           {item.note.trim() && <Button type="button" size="sm" variant="ghost" className="min-h-11 md:min-h-7" disabled={disabled} onClick={() => { setNote(item.note); setEditing(false); }}>Cancelar</Button>}
           <Button type="submit" size="sm" variant="outline" className="min-h-11 md:min-h-7" disabled={disabled || note.trim() === item.note.trim()}>{saving ? 'Salvando…' : 'Responder'}</Button>

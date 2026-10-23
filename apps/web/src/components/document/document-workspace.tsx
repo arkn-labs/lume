@@ -407,6 +407,7 @@ function DocumentEditor({ resource }: { resource: DocumentRef }) {
       <div id="document-edit" role="tabpanel" aria-labelledby="document-tab-edit" hidden={tab !== "edit"} className="flex min-h-0 flex-1 flex-col data-[hidden]:hidden" data-hidden={tab !== "edit" || undefined}>
         <RichEditor key={editorKey} ref={editorRef} initialMarkdown={editorSeed} onChange={changeContent} onSave={() => void save(true)}
           style={typographyStyle(typography)} label="Texto do documento" onAsk={ask} highlightAgainst={highlightAgainst}
+          onComment={shared ? undefined : ({ quote, body }) => comments.add(quote, body)}
           comments={shared ? undefined : anchors} activeComment={activeComment} onCommentClick={(key) => showComment(key, 'text')}
           aside={!shared && desktop ? <aside aria-label="Comentários do documento" className="flex w-[320px] shrink-0 flex-col border-l">{commentPanel}</aside> : undefined} />
       </div>
