@@ -1,11 +1,11 @@
-import type { NavSlug } from '@/lib/navigation';
+import { unreleasedModules, type NavSlug } from '@/lib/navigation';
 
 export type TutorialAccess = { whatsappEnabled: boolean; adsEnabled: boolean; platformAdmin: boolean };
 export type TutorialStep = { id: string; title: string; description: string; href: string; target: string; module?: NavSlug | 'admin' };
 
 const steps: TutorialStep[] = [
   { id: 'home', title: 'Seu dia começa aqui', description: 'O Início reúne tarefas pendentes, reuniões, casos e clientes. Os atalhos abrem os mesmos cadastros disponíveis no Escritório.', href: '/app/command-center', target: '#main-content h1' },
-  { id: 'navigation', title: 'Cada área tem seu lugar', description: 'Os módulos do dia a dia têm aba no topo e guardam a última tela aberta. Os que estão em BETA ficam na seção BETA deste menu, e também na busca. A conversa acompanha você. No celular, use Lume e Canvas na barra inferior para alternar.', href: '/app/command-center', target: '[data-tutorial="navigation"]' },
+  { id: 'navigation', title: 'Cada área tem seu lugar', description: 'Os módulos fixados têm aba no topo e guardam a última tela aberta. Use o alfinete ao lado de cada módulo deste menu para fixá-lo ou tirá-lo da barra. Os que estão em BETA ficam na seção BETA, e também na busca. A conversa acompanha você. No celular, use Lume e Canvas na barra inferior para alternar.', href: '/app/command-center', target: '[data-tutorial="navigation"]' },
   { id: 'clients', title: 'Comece pelo cliente', description: 'Cadastre o contato em Novo cliente. Ao abrir sua ficha, você encontra os casos e as atividades vinculadas. Revisores podem consultar os dados compartilhados.', href: '/app/agenda?view=clients', target: '[aria-label="Visões do escritório"]', module: 'agenda' },
   { id: 'vault', title: 'Organize casos e documentos', description: 'Crie um caso no Cofre e envie seus arquivos. A Biblioteca guarda materiais gerais. Dentro do caso, organize pastas e acompanhe o processamento antes de consultar o conteúdo com Lume.', href: '/app/vault', target: '#main-content header', module: 'vault' },
   { id: 'tasks', title: 'Acompanhe o trabalho', description: 'Em Nova atividade, defina a tarefa, o prazo e o responsável. Alterne entre Lista e Kanban. Tarefas concluídas ficam em Arquivadas; você pode reabri-las.', href: '/app/agenda?view=tasks', target: '[aria-label="Visualização das tarefas"]', module: 'agenda' },
@@ -25,7 +25,8 @@ const steps: TutorialStep[] = [
 ];
 
 export function tutorialSteps(access: TutorialAccess) {
-  return steps.filter(step => (step.module !== 'whatsapp' || access.whatsappEnabled)
+  return steps.filter(step => (step.module === undefined || step.module === 'admin' || !unreleasedModules.has(step.module))
+    && (step.module !== 'whatsapp' || access.whatsappEnabled)
     && (step.module !== 'ads' || access.adsEnabled) && (step.module !== 'admin' || access.platformAdmin));
 }
 

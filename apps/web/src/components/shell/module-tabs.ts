@@ -1,5 +1,5 @@
 import { PLACES_PER_MODULE, resourceKey, type CanvasResource } from '@/lib/lume-workspace';
-import { appNavigation, navIsBeta } from '@/lib/navigation';
+import { appNavigation, navIsBeta, navIsReleased } from '@/lib/navigation';
 import type { LauncherAccess } from './launcher';
 import { HOME_HREF, placeOf, type PlaceIcon } from './places';
 
@@ -18,13 +18,23 @@ const titles: Partial<Record<string, string>> = { 'command-center': 'Início', v
 /** The Lume is the panel; Integrações and Plano are the office's settings and open in the extra tab. */
 const outside = new Set(['agents', 'integrations', 'billing']);
 
-export function moduleTabs({ whatsappEnabled, adsEnabled }: LauncherAccess): ModuleTab[] {
+/** Every module that can hold a tab, BETA ones included, in the order of the navigation definitions. */
+export function availableModuleTabs({ whatsappEnabled, adsEnabled }: LauncherAccess): ModuleTab[] {
   return appNavigation
-    .filter((item) => !outside.has(item.slug) && !navIsBeta(item) && (item.slug !== 'whatsapp' || whatsappEnabled) && (item.slug !== 'ads' || adsEnabled))
+    .filter((item) => !outside.has(item.slug) && navIsReleased(item) && (item.slug !== 'whatsapp' || whatsappEnabled) && (item.slug !== 'ads' || adsEnabled))
     .map((item) => {
       const root = item.slug === 'command-center' ? HOME_HREF : `/app/${item.slug}`;
       return { id: moduleOf(root), root, title: titles[item.slug] ?? item.label, icon: placeOf(root).icon, beta: navIsBeta(item) };
     });
+}
+
+/**
+ * The modules pinned to the bar. Until the person picks their own, the bar holds every module that is
+ * not BETA.
+ */
+export function moduleTabs(access: LauncherAccess, pins: readonly string[] | null = null): ModuleTab[] {
+  const available = availableModuleTabs(access);
+  return pins ? available.filter((tab) => pins.includes(tab.id)) : available.filter((tab) => !tab.beta);
 }
 
 /**

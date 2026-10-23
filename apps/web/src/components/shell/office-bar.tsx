@@ -10,6 +10,7 @@ import type { StripTab } from '@/components/lume/redesign-shell-state';
 import { cn } from '@/lib/utils';
 import { Launcher, type LauncherAccess } from './launcher';
 import { opensInCanvas } from './modules';
+import type { PinnedModules } from './pinned-modules';
 import type { LumeActivity, PanelState } from './shell-context';
 
 /** The bar's 32px icon buttons: quiet until hovered. */
@@ -44,6 +45,8 @@ function Tab({ tab, active, onGo, onClose }: { tab: StripTab; active: boolean; o
 
 export type OfficeBarProps = {
   access: LauncherAccess;
+  /** The modules pinned to the bar, which the launcher edits. */
+  pinning: PinnedModules;
   tabs: readonly StripTab[];
   active: string;
   unread: number;
@@ -65,7 +68,7 @@ export type OfficeBarProps = {
  * The office bar runs across the top of the computer layout. Over the panel: the Lume's button, the
  * launcher, search, the bell, the theme and the account. Over the canvas: one tab per module.
  */
-export function OfficeBar({ access, tabs, active, unread, panel, activity, onPanel, onGo, onClose, onSearch, onNotifications, account, lumeRef, toggleRef }: OfficeBarProps) {
+export function OfficeBar({ access, pinning, tabs, active, unread, panel, activity, onPanel, onGo, onClose, onSearch, onNotifications, account, lumeRef, toggleRef }: OfficeBarProps) {
   const theme = useThemeToggle();
   const bellLabel = unread > 0 ? `Notificações, ${unread} não ${unread === 1 ? 'lida' : 'lidas'}` : 'Notificações';
   const open = panel === 'open';
@@ -93,7 +96,7 @@ export function OfficeBar({ access, tabs, active, unread, panel, activity, onPan
           {open ? <PanelLeftClose className="size-4" aria-hidden="true" /> : <LiveLumeMark state={markState[activity.state]} className="size-[22px]" />}
         </button>
         <span className="lume-bar-spacer min-w-1 flex-1" />
-        <Launcher access={access} />
+        <Launcher access={access} pinning={pinning} />
         <button type="button" aria-label="Buscar no escritório" title="Buscar (Ctrl K)" aria-keyshortcuts="Control+K" onClick={onSearch} className={stripButton}>
           <Search className="size-4" aria-hidden="true" />
         </button>

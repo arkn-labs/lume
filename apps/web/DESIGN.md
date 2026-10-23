@@ -20,7 +20,7 @@ The reference is the prototype: `Main.dc.html` (computer), `Celular.dc.html` (ph
 
 The office layout mounts `LumeWorkspace` once. Its controller owns authorized resources, navigation, draft saves and the scope frozen for each message. `OfficeShell` draws the redesigned chrome through `useRedesignShellState`; it does not create a second navigation store or a second chat runtime. Client canvas metadata never grants access.
 
-All current case sections stay available: pages, files, artifacts, tasks, fees, activity, references and participants. Personalization lives in Perfil → Lume. Notifications, feedback and onboarding dialogs stay centered and rounded on desktop and mobile.
+All current case sections stay available: pages, files, artifacts, tasks, fees, activity and participants. References return with Pesquisa. Personalization lives in Perfil → Lume. Notifications, feedback and onboarding dialogs stay centered and rounded on desktop and mobile.
 
 ## Tokens
 
@@ -136,12 +136,15 @@ Over the canvas are the tabs (`nav` "Abas do canvas"), starting at the canvas's 
 
 ### Tabs
 
-`module-tabs.ts` in `src/components/shell/` holds the model. The bar has one tab per module that is not marked BETA, in the order of `appNavigation`: Início, Casos, Escritório, E-mails and Mensagens, plus WhatsApp where the office has it. Pesquisa, Processos, Modelos de petição, Honorários, Cálculos and Anúncios are BETA: they stay out of the bar and open from the launcher's BETA section or from search. Module tabs never close.
+`module-tabs.ts` in `src/components/shell/` holds the model. The bar has one tab per module the person pinned, in the order of `appNavigation`. Until they pin their own, it holds every module that is not marked BETA: Início, Casos, Escritório, E-mails and Mensagens, plus WhatsApp where the office has it. Processos, Modelos de petição, Honorários, Cálculos and Anúncios are BETA: they open from the launcher's BETA section or from search, and can be pinned too. Pinned tabs never close.
+
+- The pins persist per person and office in `localStorage` (`lume:pinned-modules:v1:<user>:<office>`, `pinned-modules.ts`) and are validated on read.
+- A module that is not pinned shows a tab while it is on screen or holds a place, after the pinned ones and with a close button. Closing it closes its places and returns to the module the person came from.
 
 - Everything a module opens shows in its tab: a case, a Cofre file or a document in Cofre, a client or a view in Escritório. The tab names its module, and its tooltip names the place it holds ("Casos: Silva vs. Construtora"). The vault tab is "Casos". The page title and the way back from a case stay "Cofre"; each item in it is still "um caso".
 - A tab leads to the place it holds. Clicking the open tab again leads back to the module's start: from a case to Cofre, from Agenda to Tarefas.
 - Each module keeps its three latest places mounted. Returning to one of them through a link, the browser's back button or search is instant and keeps its state. Older places close.
-- Places outside the modules (Perfil, Plano, Integrações, Tutorial, Personalizar Lume, Administração) share one extra tab at the end, with a close button ("Fechar aba …"). Closing it returns to the module the person came from.
+- Places outside the modules (Perfil, Plano, Integrações, Tutorial, Personalizar Lume, Administração) share one extra tab at the end, with a close button ("Fechar aba …"). It closes like an unpinned module's tab.
 - A tab is 32px with 8px corners: a 14px icon and the title in 13px medium. The open tab takes `selected`, and the others are `muted-foreground` with an `accent` hover. When the tabs outgrow the bar they scroll and fade out at its end. The open tab is always scrolled into view.
 - While the Lume works on a place a tab holds, or in the conversation's case, that tab shows the live mark in place of its icon. Cofre keeps the mark while the Lume waits on the person in a case.
 - Opening a place that is not mounted shows its shape. While the destination is checked and an open document saves, the view being left stays usable under "Abrindo…"; once it opens, after 150ms the canvas trades that view for quiet blocks (`canvas-loading.tsx`), a board of cards for a module or lines of text for a document, announced as "Abrindo…". The view keeps the scroll it had. A destination that is the view on screen with other filters or another page (the same `canvasViewKey`) skips the skeleton: the view stays, and only its `data-pending-region` (the section under Administração's tabs) dims under a spinner after 150ms until the new content replaces it. Only the destination's own access check holds the navigation; the open tabs and selected sources are checked again in the background, and a denial still closes its tab.
@@ -159,6 +162,8 @@ The launcher is a 360px popover under its button, with 12px corners and 6px padd
 - "Casos": the three most recent cases and "Todos os casos".
 - "Módulos", in two columns. Escritório opens as its three main views: Tarefas, Agenda and Clientes. The Lume is the panel, so it is not a module, and the Cofre is "Todos os casos".
 - After a hairline: Perfil and Tutorial.
+
+On a computer, each module row and "Todos os casos" end in a 28px pin button, "Fixar … na barra" or "Desafixar … da barra" (`aria-pressed`). It shows on hover or focus, and always while the module is pinned, filled. Tarefas, Agenda and Clientes share Escritório's pin. The phone menu has no pins, since the phone has no bar.
 
 Rows are 34px with 13.5px text (44px and 15px on a phone), 8px corners and a 16px icon in `muted-foreground`. The row for the page on screen takes `selected` and medium weight. A module in beta carries `BetaLabel`.
 
@@ -356,7 +361,7 @@ A case (`/app/vault/cases/<id>`) is a space:
 
 - The header has the way back to "Cofre", the name, "cliente · área", the mono process number with the court, the people (30px avatars), "Compartilhar" and a "•••" menu: Editar caso, Conversar sobre o caso, Tarefas e Agenda, Importar do Google Drive, Excluir caso. On a phone, Compartilhar and the menu move to the canvas header.
 - The Lume strip (`CaseStrip`) shows only while the Lume works in the case or waits on the person: `brand-soft`, the live mark, "O Lume está trabalhando neste caso." and "Acompanhar" when the panel is collapsed.
-- Sections are tabs with mono counts: Tudo, Páginas, Arquivos, Tarefas, Honorários, Processos, Referências, Anexos. A case shared from another office hides Tarefas, Honorários and Processos. "Nova pasta" and "Enviar arquivos" end the row.
+- Sections are tabs with mono counts: Tudo, Páginas, Arquivos, Tarefas, Honorários, Processos, Anexos. Referências stays hidden while Pesquisa is not released. A case shared from another office hides Tarefas, Honorários and Processos. "Nova pasta" and "Enviar arquivos" end the row.
 - Items are cards (`ItemGrid`, columns of at least 210px) with a 118px preview: a page's first lines, a sheet of paper, image tiles or a folder. Items the Lume wrote carry its mark. On a phone items are rows with a 36px tile. Folders open in place under a trail.
 
 "Enviar arquivos" sends one file per request, in order, and the button counts ("Enviando 2 de 5…"). A failure names its file and the rest continue. "Nova pasta" asks who sees the folder: "Todos do caso", "Só eu" or chosen people. Ancestors restrict descendants. The share dialog adds associates, lists Participantes and manages "Portal do cliente". Anexos turns a scanned PDF and the petition into PJe files: "Propor anexos", "Revise antes de gerar", "Gerar N anexos".
@@ -377,7 +382,7 @@ After the Lume changes the document, each changed block carries the 2px `brand` 
 
 **Cálculos**: "Novo cálculo" is a grid of `CanvasCard`s and "Meus cálculos" a list. A result shows the total in mono and "Memória de cálculo" as a table.
 
-**Pesquisa** (`/app/research`) lists past searches as stacked rows under "Nova pesquisa" (Jurisprudência or Marca). A search and a reader open under a `CanvasTrail` back to "Pesquisa", with actions such as "Atualizar estado", "Fonte oficial" and "Ver na WIPO", icon-only on a phone. A judgment shows "Ementa" and "Inteiro teor" side by side from `lg`. Trademark searches use the WIPO Global Brand Database, and no match never certifies availability. Histories are private to the person.
+**Pesquisa** is not released: `unreleasedModules` in `navigation.ts` keeps it out of the launcher, the bar, search, the tutorial, the Lume's suggestions and a case's sections, and its routes answer 404. The Lume's research tools still run from the conversation. When released, Pesquisa (`/app/research`) lists past searches as stacked rows under "Nova pesquisa" (Jurisprudência or Marca). A search and a reader open under a `CanvasTrail` back to "Pesquisa", with actions such as "Atualizar estado", "Fonte oficial" and "Ver na WIPO", icon-only on a phone. A judgment shows "Ementa" and "Inteiro teor" side by side from `lg`. Trademark searches use the WIPO Global Brand Database, and no match never certifies availability. Histories are private to the person.
 
 **Mensagens, WhatsApp and E-mails** list conversations as stacked rows, with unread as the urgent dot. A conversation opens under a trail in a 720px column. The person's messages are `muted` bubbles, the others have none, and the composer matches the panel's. E-mails filters folders with chips on a phone (Recebidos, Com estrela, Enviados, Rascunhos, Todos). From `lg` it has three columns: the folders (rounded 32px rows, the open one on `selected`), the list (rounded rows, the search icon inside the field) and the message. The folders fold into a 56px icon rail with "Recolher pastas", and the folder and list columns resize from the hairline after them, kept per browser like the panel. A message's HTML renders in a sandboxed frame (`email-frame.tsx`): no scripts or forms, links in a new tab, a white page in both themes and remote images blocked until "Mostrar imagens". The mailbox's Opções inteligentes (`SmartOptions`, the mark with no text) offer summaries and replies. Nothing is sent without the person.
 
