@@ -4,7 +4,6 @@ import { createHash, randomUUID } from "node:crypto";
 import test from "node:test";
 
 import { CapabilityError } from "../src/lib/capabilities/errors";
-import { publishedCapabilities } from "../src/lib/capabilities/contracts";
 import type { WorkspaceContext } from "../src/lib/application/context";
 import * as vaultService from "../src/lib/application/vault-service";
 import * as approvalsService from "../src/lib/application/approvals-service";

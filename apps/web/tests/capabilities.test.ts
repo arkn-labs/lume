@@ -21,7 +21,6 @@ import { registerWebMCPCapabilities, executeViaHttp } from "../src/lib/webmcp/ad
 import { strictBooleanQueryParam } from "../src/lib/query-params";
 import * as uploadsService from "../src/lib/application/uploads-service";
 import { vectorIndex } from "../src/lib/knowledge/vector-index";
-import * as uiService from "../src/lib/application/ui-service";
 import * as platformService from "../src/lib/application/platform-service";
 import { grantPlatformAdmin } from "../src/lib/platform-core";
 import { createSecretRef } from "../src/lib/application/secrets-service";
