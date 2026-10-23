@@ -12,7 +12,7 @@ test('o tutorial aponta para o launcher e o chat persistente', () => {
 });
 test('o tutorial só oferece os módulos permitidos', () => {
   const ids = (access: TutorialAccess) => tutorialSteps(access).map(step => step.id);
-  for (const id of ['whatsapp', 'ads', 'admin']) assert.equal(ids(everyone).includes(id), false);
+  for (const id of ['whatsapp', 'ads', 'admin', 'research']) assert.equal(ids(everyone).includes(id), false);
   assert.equal(ids({ ...everyone, whatsappEnabled: true }).includes('whatsapp'), true);
   assert.equal(ids({ ...everyone, adsEnabled: true }).includes('ads'), true);
   assert.equal(ids({ ...everyone, platformAdmin: true }).includes('admin'), true);

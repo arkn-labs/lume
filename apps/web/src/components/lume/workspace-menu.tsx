@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { usePathname, useRouter, useSearchParams } from '@/components/lume/canvas-navigation';
 import { Grid2X2, LogOut, ShieldCheck } from 'lucide-react';
 import { authClient } from '@/lib/auth-client';
-import { appNavigation, adminNavigation, profileNavigation, navIsBeta } from '@/lib/navigation';
+import { appNavigation, adminNavigation, profileNavigation, navIsBeta, navIsReleased } from '@/lib/navigation';
 import { navIcons } from '@/components/nav-icons';
 import { ThemeSwitch } from '@/components/theme-provider';
 import { InstallApp } from '@/components/pwa-provider';
@@ -113,7 +113,7 @@ export function WorkspaceMenu({ officeName, person, platformAdmin, whatsappEnabl
         <PopoverContent align="start" className="lume-menu w-72 p-2">
           <p className="truncate px-3 py-2 text-xs text-muted-foreground">{officeName}</p>
           <nav aria-label="Módulos" className="grid max-h-[60dvh] overflow-y-auto">
-            {appNavigation.filter(item => (item.slug !== 'whatsapp' || whatsappEnabled) && (item.slug !== 'ads' || adsEnabled)).map(item => {
+            {appNavigation.filter(item => navIsReleased(item) && (item.slug !== 'whatsapp' || whatsappEnabled) && (item.slug !== 'ads' || adsEnabled)).map(item => {
               const Icon = navIcons[item.slug];
               return <button key={item.slug} type="button" className="lume-menu-row" onClick={() => {
                 if (item.slug === 'agents') { setOpen(false); controller.dispatch({ type: 'mode', mode: 'focused' }); }
