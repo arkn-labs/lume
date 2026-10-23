@@ -20,9 +20,13 @@ Reorganização pedida depois do PR #71 (módulos fixados na barra).
 
 **Situação anterior.** O Início tinha botão Atualizar, Próximas reuniões, Notificações, "O que o Lume fez hoje" e Atividade nos casos.
 
-**Feito.** —
+**Feito.**
+- Saíram o botão Atualizar, Notificações, "O que o Lume fez hoje" (com a carga no servidor) e Atividade nos casos (com as consultas por caso em `/api/home`). O `command-center.tsx` antigo, sem uso, foi apagado.
+- A coluna lateral tem o widget Calendário (`inicio/day-calendar.tsx`): o mês do `MonthCard` da Agenda, com marca nos dias com reuniões ou tarefas abertas, e os itens do dia escolhido (hoje por padrão), cada um abrindo seu lugar no Calendário.
 
-**Pendente.** Remover Atualizar, Notificações, "O que o Lume fez hoje" e Atividade nos casos; trocar Próximas reuniões por um widget de calendário.
+**Pendente.** Verificação no navegador; dias do `MonthCard` têm 40px no celular (o DESIGN.md pede 44px).
+
+**Decisões.** Mês em vez de semana: sete colunas de 39px cabem nos 300px da coluna e as marcas mostram o mês de relance.
 
 ## Frente 3 — Lume: cabeçalho e áudio
 

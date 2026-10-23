@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { dayOf, doneLabel, initials, todayItems, updatedLabel, type JudicialAlert } from '../src/components/inicio/today';
+import { dayOf, initials, todayItems, updatedLabel, type JudicialAlert } from '../src/components/inicio/today';
 import type { AgendaActivity } from '../src/lib/capabilities/agenda';
 import type { HonorarioInstallment } from '../src/lib/honorarios/contracts';
 
@@ -50,8 +50,6 @@ test('times read like the prototype', () => {
   assert.equal(updatedLabel(new Date(2026, 9, 6, 10, 25).toISOString(), now), 'atualizado há 5 min');
   assert.equal(updatedLabel(new Date(2026, 9, 5, 18).toISOString(), now), 'atualizado ontem');
   assert.equal(updatedLabel(new Date(2026, 8, 28).toISOString(), now), 'atualizado em 28/09');
-  assert.equal(doneLabel(new Date(2026, 9, 6, 9, 14).toISOString(), now), '09:14');
-  assert.equal(doneLabel(new Date(2026, 9, 5, 22).toISOString(), now), 'ontem');
   assert.equal(initials('Helena Mendes da Rocha'), 'HR');
   assert.equal(initials('verificação'), 'VE');
 });

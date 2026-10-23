@@ -147,15 +147,6 @@ export function updatedLabel(updatedAt: string, now: Date) {
   return `atualizado em ${shortDate(localDate(at))}`;
 }
 
-/** The time of something the Lume did: "09:14" today, "ontem", or the date. */
-export function doneLabel(at: string, now: Date) {
-  const instant = new Date(at);
-  const day = dayOf(now);
-  if (instant >= day.start) return clock(instant);
-  if (instant >= new Date(day.start.getFullYear(), day.start.getMonth(), day.start.getDate() - 1)) return 'ontem';
-  return shortDate(localDate(instant));
-}
-
 export function initials(name: string) {
   const words = name.trim().split(/\s+/).filter(Boolean);
   const letters = words.length > 1 ? words[0][0] + words[words.length - 1][0] : (words[0] ?? '').slice(0, 2);
