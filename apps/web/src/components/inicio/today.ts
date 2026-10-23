@@ -2,6 +2,7 @@ import { localDate } from '@/lib/calendar-days';
 import type { AgendaActivity } from '@/lib/capabilities/agenda';
 import type { CapabilityOutput } from '@/lib/capabilities/contracts';
 import type { HonorarioInstallment } from '@/lib/honorarios/contracts';
+import { calendarHref, taskHref } from '@/lib/office-routes';
 
 export type JudicialAlert = CapabilityOutput<'k5_judicial_list_alerts'>['alerts'][number];
 
@@ -59,7 +60,7 @@ function taskItem(task: AgendaActivity, day: Day, caseNames: Record<string, stri
     detail: task.caseId ? caseNames[task.caseId] ?? null : null,
     when: late ? shortDate(task.dueOn) : 'hoje', dateTime: task.dueOn,
     urgent: late ? 'Atrasada' : null,
-    href: `/app/agenda/tasks/${encodeURIComponent(task.id)}`,
+    href: taskHref(task.id),
     sortAt: endOf(task.dueOn), activity: task,
   };
 }
@@ -84,7 +85,7 @@ function meetingItem(meeting: AgendaActivity, day: Day, caseNames: Record<string
     // A meeting that began before today and is still on shows the day, not yesterday's time.
     when: starts < day.start ? 'hoje' : clock(starts), dateTime: meeting.startsAt,
     urgent: null,
-    href: `/app/agenda?view=calendar&activityId=${encodeURIComponent(meeting.id)}`,
+    href: calendarHref('calendar', { activityId: meeting.id }),
     sortAt: starts.getTime(),
   };
 }

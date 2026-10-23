@@ -52,7 +52,7 @@ function savedNotice(editor: Editor) {
 }
 const message = (error: unknown, fallback: string) => error instanceof Error ? error.message : fallback;
 
-/** The office's day to day as canvas modules: Tarefas, Agenda and Clientes, each a list of rows (`Main.dc.html`, `v.modulo`). */
+/** The office's day to day: Agenda and Tarefas inside Calendário, Clientes inside Escritório, each a list of rows (`Main.dc.html`, `v.modulo`). */
 export function AgendaWorkspace({ initialCaseId, initialClientId, initialActivityId, initialProposalId = '', initialView = 'tasks', initialAction = '', initialPersonalEventId = '', initialTaskLayout = 'list' }: {
   initialTaskLayout?: Layout; initialCaseId: string; initialClientId: string; initialActivityId: string; initialProposalId?: string; initialView?: View; initialAction?: string; initialPersonalEventId?: string;
 }) {
@@ -240,7 +240,7 @@ export function AgendaWorkspace({ initialCaseId, initialClientId, initialActivit
   return <CanvasPage width={board ? 'wide' : 'default'} className="gap-5 md:gap-5">
     <CanvasHeader eyebrow={eyebrow || <span aria-hidden="true">&nbsp;</span>} title={head.title}
       actions={!personal && <Button variant="outline" size="lg" className="max-md:h-11 [&_svg]:size-3.5" aria-busy={opening} onClick={create}><Plus aria-hidden="true" />{opening ? 'Abrindo…' : head.action}</Button>} />
-    <OfficeNavigation view={view} />
+    {view === 'clients' ? <OfficeNavigation module="office" view="clients" /> : <OfficeNavigation module="calendar" view={view} />}
     {notice && <p role="status" className="text-[13px] text-muted-foreground">{notice}</p>}
     <div className="flex flex-wrap items-center gap-2 md:flex-nowrap">
       {view === 'calendar' && <Segmented label="Origem da agenda" value={calendarMode} options={sources} onChange={setCalendarMode} />}

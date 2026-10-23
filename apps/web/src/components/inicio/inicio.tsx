@@ -17,6 +17,7 @@ import { TodayList } from './today-list';
 import { dayOf, doneLabel, todayItems, type Day } from './today';
 import type { LumeWork } from './types';
 import { useNow } from './use-minute';
+import { calendarHref } from '@/lib/office-routes';
 
 const LIST_LIMIT = 50;
 const UPCOMING = 3;
@@ -112,13 +113,13 @@ export function Inicio({ lume }: { lume: LumeWork[] | null }) {
       <CanvasHeader title="Hoje" eyebrow={<span className="block min-h-[1lh]">{!listLoading && daySentence(due, late, upcoming[0])}</span>}
         actions={<>
           <Button variant="ghost" size="lg" className="text-muted-foreground max-md:h-11" onClick={invalidateWorkspaceData}>Atualizar</Button>
-          <Button asChild variant="outline" size="lg" className="max-md:h-11 [&_svg]:size-3.5"><Link href="/app/agenda?action=new"><Plus aria-hidden="true" />Nova tarefa</Link></Button>
+          <Button asChild variant="outline" size="lg" className="max-md:h-11 [&_svg]:size-3.5"><Link href={calendarHref('tasks', { action: 'new' })}><Plus aria-hidden="true" />Nova tarefa</Link></Button>
         </>} />
 
       <nav aria-label="Resumo do dia" className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Stat label="Vencem hoje" value={listLoading ? '–' : due} href="/app/agenda?view=tasks" />
-        <Stat label="Atrasados" value={listLoading ? '–' : late} href="/app/agenda?view=tasks" tone={late ? 'urgent' : undefined} />
-        <Stat label="Reuniões hoje" value={meetings.data ? todayMeetings.length : '–'} href="/app/agenda?view=calendar" />
+        <Stat label="Vencem hoje" value={listLoading ? '–' : due} href={calendarHref('tasks')} />
+        <Stat label="Atrasados" value={listLoading ? '–' : late} href={calendarHref('tasks')} tone={late ? 'urgent' : undefined} />
+        <Stat label="Reuniões hoje" value={meetings.data ? todayMeetings.length : '–'} href={calendarHref('calendar')} />
         {feesAvailable
           ? <Stat label="A receber no mês" value={money(fees.data!.summary.pendingCents)} href="/app/honorarios" />
           : <Stat label="Notificações novas" value={notifications.data ? notifications.data.notifications.length : '–'} href="/app/command-center?notificacoes=1" />}
@@ -129,7 +130,7 @@ export function Inicio({ lume }: { lume: LumeWork[] | null }) {
 
       <div className="grid min-w-0 gap-8 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-10">
         <div className="flex min-w-0 flex-col gap-8 md:gap-10">
-          <CanvasSection title="Para hoje" label="Para hoje" action={<CanvasSectionLink href="/app/agenda?view=tasks">Ver tarefas</CanvasSectionLink>}>
+          <CanvasSection title="Para hoje" label="Para hoje" action={<CanvasSectionLink href={calendarHref('tasks')}>Ver tarefas</CanvasSectionLink>}>
             <TodayList items={items} loading={listLoading} failed={listFailed} busy={busy} onComplete={(task) => void complete(task)} onRetry={invalidateWorkspaceData} />
           </CanvasSection>
           <div>
@@ -138,10 +139,10 @@ export function Inicio({ lume }: { lume: LumeWork[] | null }) {
         </div>
 
         <aside aria-label="Mais do dia" className="flex min-w-0 flex-col gap-8">
-          <CanvasSection title="Próximas reuniões" label="Próximas reuniões" action={<CanvasSectionLink href="/app/agenda?view=calendar">Agenda</CanvasSectionLink>}>
+          <CanvasSection title="Próximas reuniões" label="Próximas reuniões" action={<CanvasSectionLink href={calendarHref('calendar')}>Agenda</CanvasSectionLink>}>
             {!meetings.data ? <p role="status" className="text-sm text-muted-foreground">{meetings.error ? 'Não foi possível carregar as reuniões.' : 'Carregando…'}</p>
               : upcoming.length ? <div className="flex flex-col gap-0.5">{upcoming.map((item) => (
-                <CanvasRow key={item.id} stacked icon={<Calendar />} title={item.title} href={`/app/agenda?view=calendar&activityId=${encodeURIComponent(item.id)}`}
+                <CanvasRow key={item.id} stacked icon={<Calendar />} title={item.title} href={calendarHref('calendar', { activityId: item.id })}
                   detail={new Date(item.startsAt!).toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'short' })}
                   meta={<time dateTime={item.startsAt!}>{clock(item.startsAt!)}</time>} />
               ))}</div>

@@ -9,6 +9,7 @@ import { CollaborationPanel } from './collaboration-panel';
 import { CaseLumePolicy } from './case-collaboration';
 import { Avatar } from './profile/avatar';
 import { agendaCall } from '@/lib/agenda-client';
+import { clientHref, officeHref } from '@/lib/office-routes';
 
 export function CaseSharing({ caseId, name, onOpenChange }: { caseId: string; name: string; onOpenChange: (open: boolean) => void }) {
   const [open, setOpen] = useState(false);
@@ -40,7 +41,7 @@ export function CaseSharing({ caseId, name, onOpenChange }: { caseId: string; na
         <p className="border-b py-4 text-sm text-muted-foreground">Conversas com o Lume e a memória de cada pessoa continuam pessoais.</p>
         <CaseLumePolicy caseId={caseId} />
         <section aria-label="Portal do cliente" className="py-3"><h3 className="font-medium">Portal do cliente</h3><p className="mt-2 text-sm text-muted-foreground">O cliente vê só o que você publicar. O portal é gerenciado separadamente da permissão do Lume.</p>
-          {error ? <p role="alert" className="mt-2 text-sm text-destructive">Não foi possível consultar os seus clientes vinculados. <Link className="underline" href="/app/agenda?view=clients">Abrir clientes</Link></p> : clients === null ? <p role="status" className="mt-2 text-sm text-muted-foreground">Carregando seus clientes vinculados…</p> : clients.length ? clients.map(client => <Link key={client.id} className="mt-2 flex min-h-11 items-center text-sm underline underline-offset-4" href={`/app/agenda/clients/${encodeURIComponent(client.id)}`}>Gerenciar portal de {client.name}</Link>) : <Link className="mt-2 flex min-h-11 items-center text-sm underline underline-offset-4" href="/app/agenda?view=clients">Vincular um cliente no seu escritório</Link>}
+          {error ? <p role="alert" className="mt-2 text-sm text-destructive">Não foi possível consultar os seus clientes vinculados. <Link className="underline" href={officeHref('clients')}>Abrir clientes</Link></p> : clients === null ? <p role="status" className="mt-2 text-sm text-muted-foreground">Carregando seus clientes vinculados…</p> : clients.length ? clients.map(client => <Link key={client.id} className="mt-2 flex min-h-11 items-center text-sm underline underline-offset-4" href={clientHref(client.id)}>Gerenciar portal de {client.name}</Link>) : <Link className="mt-2 flex min-h-11 items-center text-sm underline underline-offset-4" href={officeHref('clients')}>Vincular um cliente no seu escritório</Link>}
         </section>
         <Button className="min-h-11" onClick={() => { setOpen(false); onOpenChange(false); }}>Concluir</Button>
       </DialogContent>

@@ -5,12 +5,15 @@ import { useCallback, useMemo, useSyncExternalStore } from 'react';
 /** The modules a person pins to the bar persist per person and office in this browser. */
 export const pinStorageKey = (userId: string, officeId: string) => `lume:pinned-modules:v1:${userId}:${officeId}`;
 
+/** Escritório used to be one module (`agenda`); a pin saved on it now holds both of the modules it became. */
+const splitModule = (id: string) => id === 'agenda' ? ['calendar', 'office'] : [id];
+
 /** A stored list of module ids, or null when nothing valid was saved. */
 export function parsePins(raw: string | null): string[] | null {
   if (!raw) return null;
   try {
     const value: unknown = JSON.parse(raw);
-    return Array.isArray(value) && value.every((item) => typeof item === 'string') ? [...new Set(value)] : null;
+    return Array.isArray(value) && value.every((item) => typeof item === 'string') ? [...new Set(value.flatMap(splitModule))] : null;
   } catch { return null; }
 }
 

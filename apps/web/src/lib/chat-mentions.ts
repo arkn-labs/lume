@@ -22,6 +22,7 @@ import {
 } from './content-policy';
 import { artifactProvenance, documentDependencies, sourceAccess } from './case-pages/provenance';
 import type { SourceDependency } from './case-pages/contracts';
+import { clientHref, officeHref, taskHref } from '@/lib/office-routes';
 import {
   MAX_CHAT_MENTIONS,
   mentionKey,
@@ -71,7 +72,7 @@ async function resolveCandidate(context: WorkspaceContext, item: CandidateRow): 
         id: client.id,
         label: client.name,
         detail: client.city ? `Cliente · ${client.city}` : 'Cliente',
-        href: `/app/agenda/clients/${encodeURIComponent(client.id)}`,
+        href: clientHref(client.id),
       };
     }
     if (item.kind === 'associate') {
@@ -85,7 +86,7 @@ async function resolveCandidate(context: WorkspaceContext, item: CandidateRow): 
         id: person.id,
         label: person.name,
         detail: `Associado · ${person.email}`,
-        href: `/app/agenda?view=associates&associate=${encodeURIComponent(person.id)}`,
+        href: officeHref('associates', { associate: person.id }),
       };
     }
     if (item.kind === 'file') {
@@ -136,7 +137,7 @@ async function resolveCandidate(context: WorkspaceContext, item: CandidateRow): 
       detail: 'kind' in task && task.kind === 'meeting' ? 'Reunião' : 'Tarefa',
       href: row.case_id
         ? `/app/vault/cases/${encodeURIComponent(row.case_id)}?section=tasks&task=${encodeURIComponent(row.id)}`
-        : `/app/agenda/tasks/${encodeURIComponent(row.id)}`,
+        : taskHref(row.id),
     };
   } catch {
     return null;

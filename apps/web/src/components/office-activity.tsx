@@ -96,7 +96,7 @@ export function OfficeActivity({ initial }: { initial: ActivityFiltersState }) {
   return <CanvasPage className="gap-5 md:gap-5">
     <CanvasHeader eyebrow="Acessos, documentos, compartilhamentos e ações do Lume no seu escritório" title="Atividade"
       actions={<Button asChild variant="outline" className="max-md:min-h-11"><a href={exportHref} download><Download aria-hidden="true" />Exportar CSV</a></Button>} />
-    <OfficeNavigation view="activity" />
+    <OfficeNavigation module="office" view="activity" />
 
     <section aria-label="Últimos 7 dias" className="flex flex-col gap-2">
       <h2 className="text-xs font-medium text-muted-foreground">Últimos 7 dias</h2>

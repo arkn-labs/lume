@@ -1,6 +1,7 @@
-import { Activity, Calculator, Calendar, CircleHelp, CircleUser, ClipboardCheck, CreditCard, File, FileText, Folder, House, Layers, Library, Mail, MailOpen, Megaphone, MessageCircle, MessageSquare, Plug, Scale, Shield, SquareCheck, UserPlus, Users, Wallet } from 'lucide-react';
+import { Activity, Briefcase, Calculator, Calendar, CalendarDays, CircleHelp, CircleUser, ClipboardCheck, CreditCard, File, FileText, Folder, House, Layers, Library, Mail, MailOpen, Megaphone, MessageCircle, MessageSquare, Plug, Scale, Shield, SquareCheck, UserPlus, Users, Wallet } from 'lucide-react';
 import type { ComponentType, SVGProps } from 'react';
-import { adminNavigation, appNavigation, officeSections, profileNavigation, tutorialNavigation } from '@/lib/navigation';
+import { adminNavigation, appNavigation, calendarSections, officeSections, profileNavigation, tutorialNavigation } from '@/lib/navigation';
+import { calendarViewOf, currentHref, officeViewOf } from '@/lib/office-routes';
 import type { CanvasSubject } from './shell-context';
 
 export type PlaceIcon = ComponentType<SVGProps<SVGSVGElement>>;
@@ -31,25 +32,34 @@ const sections: Record<string, { title: string; icon: PlaceIcon }> = {
   admin: { title: adminNavigation.label, icon: Shield },
 };
 
-const officeIcons: Record<(typeof officeSections)[number]['slug'], PlaceIcon> = {
-  tasks: SquareCheck, calendar: Calendar, clients: Users, associates: UserPlus, invites: MailOpen, activity: Activity,
+/** The module's own name and icon are its place until the address names a view; they are also the module's tab and launcher entry. */
+const modules = {
+  calendar: { title: label('calendar'), icon: CalendarDays },
+  office: { title: label('office'), icon: Briefcase },
 };
 
-function officePlace(rest: string[], search: URLSearchParams): Omit<CanvasPlace, 'tab' | 'subject'> {
-  if (rest[0] === 'clients' && rest[1]) return { title: 'Cliente', icon: Users };
-  if (rest[0] === 'tasks' && rest[1]) return { title: 'Tarefa', icon: SquareCheck };
-  const view = officeSections.find((section) => section.slug === search.get('view')) ?? officeSections[0];
-  return { title: view.label, icon: officeIcons[view.slug] };
+const viewIcons: Record<(typeof calendarSections)[number]['slug'] | (typeof officeSections)[number]['slug'], PlaceIcon> = {
+  calendar: Calendar, tasks: SquareCheck, clients: Users, associates: UserPlus, activity: Activity,
+};
+
+/** Calendário holds Agenda and Tarefas (and one task); Escritório holds Clientes, Associados and Atividade (and one client). */
+function officePlace(section: 'calendar' | 'office', rest: string[], search: URLSearchParams): Omit<CanvasPlace, 'tab' | 'subject'> {
+  if (section === 'office' && rest[0] === 'clients' && rest[1]) return { title: 'Cliente', icon: Users };
+  if (section === 'calendar' && rest[0] === 'tasks' && rest[1]) return { title: 'Tarefa', icon: SquareCheck };
+  const view = search.get('view');
+  if (!view) return modules[section];
+  const chosen = section === 'calendar' ? calendarSections.find((item) => item.slug === calendarViewOf(view)) : officeSections.find((item) => item.slug === officeViewOf(view));
+  return chosen ? { title: chosen.label, icon: viewIcons[chosen.slug] } : modules[section];
 }
 
 const modulePlace = (tab: string, title: string, icon: PlaceIcon): CanvasPlace => ({ tab, title, icon, subject: { kind: 'module', slug: tab, title } });
 
 /**
  * The canvas opens one tab per case, document and module. Moving inside one of them (a view of
- * Escritório, a section of Administração) stays in its tab.
+ * Calendário or Escritório, a section of Administração) stays in its tab.
  */
 export function placeOf(href: string): CanvasPlace {
-  const url = new URL(href, 'http://lume.invalid');
+  const url = new URL(currentHref(href), 'http://lume.invalid');
   const [section = '', ...rest] = url.pathname.replace(/^\/app\/?/, '').split('/').filter(Boolean);
   if (!section || section === 'command-center') return { tab: 'inicio', title: 'Início', icon: House, subject: { kind: 'office' } };
   if (section === 'vault' && rest[0] === 'cases' && rest[1]) {
@@ -59,9 +69,9 @@ export function placeOf(href: string): CanvasPlace {
   if (section === 'documents' && rest[0]) {
     return { tab: `document:${rest[0]}`, title: 'Documento', icon: FileText, subject: { kind: 'document', documentId: rest[0], title: 'Documento' } };
   }
-  if (section === 'agenda') {
-    const place = officePlace(rest, url.searchParams);
-    return modulePlace('agenda', place.title, place.icon);
+  if (section === 'calendar' || section === 'office') {
+    const place = officePlace(section, rest, url.searchParams);
+    return modulePlace(section, place.title, place.icon);
   }
   const known = sections[section];
   return known ? modulePlace(section, known.title, known.icon) : modulePlace(section, 'Página', File);

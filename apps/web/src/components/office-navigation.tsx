@@ -1,18 +1,20 @@
 'use client';
 import Link from 'next/link';
 import { useEffect, useRef } from 'react';
-import { officeSections } from '@/lib/navigation';
+import { calendarSections, officeSections } from '@/lib/navigation';
+import { calendarHref, officeHref, type CalendarView, type OfficeView } from '@/lib/office-routes';
 import { sectionTab, sectionTabRow } from '@/components/section-tabs';
 
-export function OfficeNavigation({ view, onChange }: { view: string; onChange?: (view: 'tasks' | 'calendar' | 'clients') => void }) {
+/** The views of one module: Agenda and Tarefas inside Calendário; Clientes, Associados and Atividade inside Escritório. */
+export function OfficeNavigation(props: { module: 'calendar'; view: CalendarView } | { module: 'office'; view: OfficeView }) {
   const nav = useRef<HTMLElement>(null);
+  const { module, view } = props;
   useEffect(() => {
     nav.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }, [view]);
-  const style = (slug: string) => sectionTab(view === slug);
-  return <nav ref={nav} aria-label="Visões do escritório" className={sectionTabRow}>
-    {officeSections.map(({ slug, label }) => onChange && (slug === 'tasks' || slug === 'calendar' || slug === 'clients')
-      ? <button key={slug} type="button" aria-current={view === slug ? 'page' : undefined} onClick={() => onChange(slug)} className={style(slug)}>{label}</button>
-      : <Link key={slug} href={`/app/agenda?view=${slug}`} aria-current={view === slug ? 'page' : undefined} className={style(slug)}>{label}</Link>)}
+  const sections: readonly { slug: string; label: string }[] = module === 'calendar' ? calendarSections : officeSections;
+  const hrefOf = (slug: string) => module === 'calendar' ? calendarHref(slug as CalendarView) : officeHref(slug as OfficeView);
+  return <nav ref={nav} aria-label={module === 'calendar' ? 'Visões do calendário' : 'Visões do escritório'} className={sectionTabRow}>
+    {sections.map(({ slug, label }) => <Link key={slug} href={hrefOf(slug)} aria-current={view === slug ? 'page' : undefined} className={sectionTab(view === slug)}>{label}</Link>)}
   </nav>;
 }

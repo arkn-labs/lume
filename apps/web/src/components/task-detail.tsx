@@ -13,6 +13,7 @@ import { Button } from './ui/button';
 import { LumeMark } from './lume-mark';
 import { BackLink, Facts } from './agenda-detail';
 import { dayWord, statusWords } from './agenda-rows';
+import { calendarHref, clientHref } from '@/lib/office-routes';
 
 const AgendaEditor = dynamic(() => import('./agenda-forms').then(module => module.AgendaEditor));
 
@@ -51,7 +52,7 @@ export function TaskDetail({ taskId, from = 'list' }: { taskId: string; from?: '
   const partial = Boolean(members.error || cases.error || client.error);
   const retry = () => invalidateWorkspaceData();
 
-  const back = from === 'kanban' ? <BackLink href="/app/agenda?view=tasks&layout=kanban">Voltar ao quadro</BackLink> : <BackLink href="/app/agenda?view=tasks">Tarefas</BackLink>;
+  const back = from === 'kanban' ? <BackLink href={calendarHref('tasks', { layout: 'kanban' })}>Voltar ao quadro</BackLink> : <BackLink href={calendarHref('tasks')}>Tarefas</BackLink>;
   const failure = activity && !isTask ? 'Registro não encontrado neste escritório.' : !activity && task.error ? queryErrorMessage(task.error, 'Não foi possível carregar a tarefa.') : '';
   if (failure) return <CanvasPage className="gap-5 md:gap-5">{back}<CanvasHeader title="Tarefa indisponível" />
     <div className="flex flex-wrap items-center gap-3"><p role="alert" className="text-[13.5px] text-destructive">{failure}</p><Button variant="outline" onClick={retry}>Tentar novamente</Button></div></CanvasPage>;
@@ -63,7 +64,7 @@ export function TaskDetail({ taskId, from = 'list' }: { taskId: string; from?: '
   const clientRecord = client.data?.client ?? null;
   const caseName = caseList.find(item => item.id === activity.caseId)?.name;
   return <CanvasPage className="gap-6 md:gap-8">
-    <CanvasMeta title={activity.title} subject={{ kind: 'module', slug: 'agenda', title: activity.title }} />
+    <CanvasMeta title={activity.title} subject={{ kind: 'module', slug: 'calendar', title: activity.title }} />
     <div className="flex flex-col gap-3">
       {back}
       <CanvasHeader eyebrow={when(activity, today)} title={<span className="break-words">{activity.title}</span>}
@@ -76,7 +77,7 @@ export function TaskDetail({ taskId, from = 'list' }: { taskId: string; from?: '
         { label: 'Situação', value: statusWords[activity.status] },
         { label: 'Data', value: activity.dueOn ? dateLabel(activity.dueOn) : 'Sem data', mono: Boolean(activity.dueOn) },
         { label: 'Responsável', value: activity.assigneeId ? memberList.find(member => member.id === activity.assigneeId)?.name ?? 'Responsável anterior' : 'Sem responsável' },
-        { label: 'Cliente', value: activity.clientId ? <Link href={`/app/agenda/clients/${encodeURIComponent(activity.clientId)}`} className={linkClass}>{clientRecord?.name ?? 'Abrir cliente'}</Link> : 'Sem cliente' },
+        { label: 'Cliente', value: activity.clientId ? <Link href={clientHref(activity.clientId)} className={linkClass}>{clientRecord?.name ?? 'Abrir cliente'}</Link> : 'Sem cliente' },
         { label: 'Caso do Cofre', value: activity.caseId ? <Link href={`/app/vault/cases/${encodeURIComponent(activity.caseId)}`} className={linkClass}>{caseName ?? 'Abrir caso'}</Link> : 'Sem caso' },
         { label: 'Criada em', value: instantLabel(activity.createdAt), mono: true },
         { label: 'Atualizada em', value: instantLabel(activity.updatedAt), mono: true },

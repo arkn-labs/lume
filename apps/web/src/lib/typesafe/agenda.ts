@@ -12,6 +12,7 @@ import { getActivity } from '@/lib/application/agenda-service';
 import { evaluate, fingerprint, type DecisionTransport } from './client';
 import { localInstant, temporalCandidates } from './agenda-time';
 import { proposalDto, type AgendaProposal } from './agenda-contracts';
+import { calendarHref } from '@/lib/office-routes';
 
 export const agendaQuestionVersion = 'agenda-pt-BR-v2';
 const intents = { create_task: 'Criar tarefa humana', create_meeting: 'Criar reunião', reschedule: 'Reagendar atividade existente', complete: 'Concluir atividade existente', cancel: 'Cancelar atividade existente', query: 'Apenas consultar atividades', other: 'Sem pedido explícito, pedido negado, múltiplas ações ou intenção ambígua' };
@@ -103,7 +104,7 @@ export async function interpretAgenda(context: WorkspaceContext, input: { messag
   const id = randomUUID();
   await database.prepare(`INSERT INTO agenda_proposal(id,office_id,user_id,message,reference_at,time_zone,operation,payload,questions,provenance,evaluation_status,expires_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`)
     .run(id, context.officeId, context.userId, input.message, referenceAt, timeZone, operation, JSON.stringify(payload), JSON.stringify([...new Set(doubts)]), JSON.stringify(provenance), evaluated.status, Date.now() + 86400000);
-  return { proposal: view(await find(context, id)), reviewUrl: `/app/agenda?proposalId=${id}` };
+  return { proposal: view(await find(context, id)), reviewUrl: calendarHref('tasks', { proposalId: id }) };
 }
 export async function applyProposal(context: WorkspaceContext, input: { proposalId: string; version: number; payload: unknown; activityId?: string; activityVersion?: number }) {
   await assertCapabilityAllowed(context, 'k5_agenda_apply_proposal');

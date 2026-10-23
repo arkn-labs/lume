@@ -25,6 +25,7 @@ import { DrivePanel } from "@/components/google/drive-panel";
 import { CollaborationPanel } from './collaboration-panel';
 import { FolderAccessDialog, FolderAccessFields, visibilityNote, type FolderAccessValue } from './vault-folder-access';
 import type { VaultCase, VaultDocument, VaultFolder } from "@/lib/vault";
+import { calendarHref } from '@/lib/office-routes';
 
 type View = "cards" | "list";
 export type CaseSection = 'all' | 'pages' | 'files' | 'artifacts' | 'processes' | 'references' | 'annexes' | 'participants' | 'tasks' | 'honorarios' | 'activity';
@@ -101,7 +102,7 @@ export function VaultCaseView({ vaultCase, folders, path, initialDocuments, init
 
   const base = `/app/vault/cases/${vaultCase.id}`;
   const href = (target: string | null) => (target ? `${base}?folder=${encodeURIComponent(target)}` : base);
-  const agendaHref = `/app/agenda?caseId=${encodeURIComponent(vaultCase.id)}`;
+  const agendaHref = calendarHref('tasks', { caseId: vaultCase.id });
   const driveLabel = driveOpen ? "Fechar Google Drive" : "Importar do Google Drive";
   const deleteProps = { caseId: vaultCase.id, name: vaultCase.name, documentCount: vaultCase.documentCount, onError: setFailure, onDeleted: () => { router.push("/app/vault"); router.refresh(); } };
 

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { initials } from "@/lib/profile-contract";
 import { CaseDialog, CaseDialogFooter } from "./case-dialog";
+import { clientHref, officeHref } from '@/lib/office-routes';
 
 type Person = { id: string; name: string; email: string };
 type Overview = { associates: Person[]; participants: Person[]; owner: Person | null; isOwner: boolean; viewerId: string };
@@ -152,7 +153,7 @@ export function ShareDialog({ caseId, caseName, client, open, onOpenChange }: {
               <span className="text-[12.5px] leading-[1.45] text-muted-foreground">{client ? portalLine(client, portal) : "Ligue um cliente do escritório a este caso para publicar no portal."}</span>
             </span>
             <Button asChild variant="outline" size="sm" className="h-11 border-border-strong px-2.5 text-[13px] md:h-[30px]">
-              <Link href={client ? `/app/agenda/clients/${client.id}` : "/app/agenda?view=clients"}>{client ? "Gerenciar" : "Ver clientes"}</Link>
+              <Link href={client ? clientHref(client.id) : officeHref("clients")}>{client ? "Gerenciar" : "Ver clientes"}</Link>
             </Button>
           </div>
         </div>
@@ -161,7 +162,7 @@ export function ShareDialog({ caseId, caseName, client, open, onOpenChange }: {
       <CaseDialogFooter>
         {data?.isOwner && (
           <Button asChild variant="ghost" size="lg" className="px-2.5 text-muted-foreground">
-            <Link href="/app/agenda?view=associates"><UserPlus aria-hidden="true" className="size-3.5" />Convidar novo associado</Link>
+            <Link href={officeHref("associates")}><UserPlus aria-hidden="true" className="size-3.5" />Convidar novo associado</Link>
           </Button>
         )}
         <span className="flex-1" />

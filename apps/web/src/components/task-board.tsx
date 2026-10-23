@@ -13,6 +13,7 @@ import { cn } from '@/lib/utils';
 import { LumeMark } from './lume-mark';
 import { contextOf, dayMonth, isUrgent, type Names } from './agenda-rows';
 import { taskColumns, type TaskStatus } from './task-moves';
+import { taskHref } from '@/lib/office-routes';
 
 const columnOrder: readonly string[] = taskColumns.map(column => column.status);
 const keyboardCodes = { start: ['Space', 'Enter'], cancel: ['Escape', 'Tab'], end: ['Space', 'Enter'] };
@@ -66,7 +67,7 @@ function Card({ activity, today, names, saving, busy, delegate, restoreFocusRef 
   const about = contextOf(activity, names);
   return <article ref={setNodeRef} aria-busy={saving} className={cn('flex flex-col gap-1.5 rounded-lg border border-border bg-card py-2.5 pr-1.5 pl-3 transition-[border-color,opacity] hover:border-border-strong', isDragging && 'opacity-40')}>
     <div className="flex items-start justify-between gap-1">
-      <Link href={`/app/agenda/tasks/${encodeURIComponent(activity.id)}?from=kanban`} prefetch={false} className="min-w-0 py-0.5 text-sm font-medium wrap-anywhere underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-ring">{activity.title}</Link>
+      <Link href={taskHref(activity.id, 'kanban')} prefetch={false} className="min-w-0 py-0.5 text-sm font-medium wrap-anywhere underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-ring">{activity.title}</Link>
       <button ref={node => { grip.current = node; setActivatorNodeRef(node); }} type="button" aria-label={`Arrastar ${activity.title}`} {...attributes} {...listeners}
         className="-mt-0.5 flex size-11 shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-muted-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring aria-disabled:cursor-default aria-disabled:opacity-40 md:size-7">
         <GripVertical aria-hidden="true" className="size-4" />

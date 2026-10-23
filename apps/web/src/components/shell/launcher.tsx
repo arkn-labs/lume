@@ -77,7 +77,7 @@ export function LauncherList({ access, active, pinning, onDone }: { access: Laun
   const modules = entries.filter((item) => !item.beta);
   const beta = entries.filter((item) => item.beta);
   const recent = cases.status === 'ready' ? cases.cases.slice(0, RECENT_CASES) : [];
-  // On a computer, each module's row pins it to the bar. The three views of Escritório share its tab.
+  // On a computer, each module's row pins it to the bar.
   const tabs = useMemo(() => availableModuleTabs(access), [access]);
   const pinOf = (href: string): RowPin | undefined => {
     const tab = pinning && tabs.find((item) => item.id === moduleOf(href));

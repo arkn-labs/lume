@@ -1,5 +1,6 @@
 import { documentKey, type DocumentRef } from './document-ref';
 import type { ChatMention, ChatMentionScopeItem } from './chat-mention-contract';
+import { CALENDAR_PATH, OFFICE_PATH, defaultCalendarView, defaultOfficeView, legacyAgendaHref } from './office-routes';
 import { adminNavigation, appNavigation, profileNavigation, tutorialNavigation, type NavSlug } from './navigation';
 
 export type PanelMode = 'floating' | 'focused' | 'collapsed';
@@ -47,6 +48,9 @@ export function canonicalCanvasHref(value: string): string | null {
   if (!value.startsWith('/app/') || /[\\\u0000-\u001f]/.test(value)) return null;
   const url = new URL(value, 'https://lume.invalid');
   if (url.origin !== 'https://lume.invalid') return null;
+  // The old Escritório module (/app/agenda) lives on in Calendário and Escritório: its saved addresses resolve here.
+  const moved = legacyAgendaHref(value);
+  if (moved) return canonicalCanvasHref(moved);
   if (url.pathname === '/app/agents') {
     const document = url.searchParams.get('doc');
     const caseId = url.searchParams.get('caseId');
@@ -64,6 +68,9 @@ export function canonicalCanvasHref(value: string): string | null {
     url.searchParams.set('secao', 'execucoes');
     if (status) url.searchParams.set('status', status);
   }
+  // A module's default view is the module itself, so one place has one address.
+  if (url.pathname === CALENDAR_PATH && url.searchParams.get('view') === defaultCalendarView) url.searchParams.delete('view');
+  if (url.pathname === OFFICE_PATH && url.searchParams.get('view') === defaultOfficeView) url.searchParams.delete('view');
   const root = url.pathname.split('/')[2];
   if (!appNavigation.some(item => item.slug === root) && !['documents', 'admin', 'profile', 'tutorial'].includes(root)) return null;
   if (root === 'documents' && !/^\/app\/documents\/[^/]+$/.test(url.pathname)) return null;

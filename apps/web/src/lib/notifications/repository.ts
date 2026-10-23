@@ -5,6 +5,7 @@ import type { WorkspaceContext } from '@/lib/application/context';
 import { NotificationRequestError, type NotificationCategory, type NotificationEventType, type NotificationPreferenceInput, type NotificationView, type PushSubscriptionInput } from './contracts';
 import { categoryForEvent, eventCopy, isTimeZone } from './policy';
 import { endpointHash, encryptPushSubscription, publicPushConfiguration, validatePushSubscription } from './subscriptions';
+import { calendarHref, officeHref } from '@/lib/office-routes';
 
 const notificationAccess = `(e.source_kind<>'activity' AND e.office_id=r.office_id OR e.source_kind='activity' AND lume_activity_notification_allowed(e.source_id,r.user_id,e.event_type,e.source_version,e.data_json))`;
 
@@ -307,7 +308,7 @@ export async function resolveNotificationDestination(context: WorkspaceContext, 
   if (!row) return null;
   await markNotificationRead(context, eventId, db);
   if (row.event_type === 'system.feedback.resolved') return '/app/command-center?feedback=relatos';
-  if (row.event_type.startsWith('system.security.')) return row.event_type === 'system.security.new_device' ? '/app/profile#profile-sessions' : '/app/agenda?view=activity&categoria=acesso';
+  if (row.event_type.startsWith('system.security.')) return row.event_type === 'system.security.new_device' ? '/app/profile#profile-sessions' : officeHref('activity', { categoria: 'acesso' });
   if (row.source_kind === 'honorario' && row.source_id) {
     const installment = await db.prepare(`SELECT a.id FROM honorario_installment i JOIN honorario_agreement a ON a.office_id=i.office_id AND a.id=i.agreement_id
       WHERE i.id=? AND i.office_id=? AND a.created_by=?`).get<{ id: string }>(row.source_id, context.officeId, context.userId);
@@ -317,7 +318,7 @@ export async function resolveNotificationDestination(context: WorkspaceContext, 
     const activity = await db.prepare('SELECT case_id,visibility FROM agenda_activity WHERE id=? AND office_id=? AND lume_activity_visible(id,?)')
       .get<{ case_id: string | null; visibility: string }>(row.source_id,row.office_id,context.userId);
     if (activity?.visibility === 'case') return '/app/vault/cases/'+encodeURIComponent(activity.case_id!)+'?section=tasks&task='+encodeURIComponent(row.source_id);
-    if (activity) return '/app/agenda?activityId='+encodeURIComponent(row.source_id);
+    if (activity) return calendarHref('tasks', { activityId: row.source_id });
   }
   if (row.source_kind === 'case' && row.source_id && await db.prepare('SELECT 1 FROM vault_case WHERE id=? AND office_id=? AND deleted_at IS NULL').get(row.source_id, context.officeId)) {
     return `/app/vault/cases/${encodeURIComponent(row.source_id)}`;

@@ -12,6 +12,7 @@ import { database } from '@/lib/database';
 import { auditActorKind } from '@/lib/office-audit/capabilities';
 import { listActivity } from '@/lib/office-audit/query';
 import { recordAuditLater } from '@/lib/office-audit/record';
+import { officeHref } from '@/lib/office-routes';
 
 export const metadata = { title: 'Arquivo do Cofre' };
 const historyTime = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Sao_Paulo' });
@@ -53,7 +54,7 @@ async function VaultFilePage({ params }: { params: Promise<{ id: string }> }) {
             <time dateTime={entry.occurredAt} className="shrink-0 font-mono text-[12.5px] text-muted-foreground">{historyTime.format(new Date(entry.occurredAt))}</time>
           </li>)}
         </ol>
-        <Link href="/app/agenda?view=activity&categoria=conteudo" className="inline-flex min-h-11 items-center justify-self-start text-[13px] text-muted-foreground underline underline-offset-4 md:min-h-8">Ver toda a atividade</Link>
+        <Link href={officeHref('activity', { categoria: 'conteudo' })} className="inline-flex min-h-11 items-center justify-self-start text-[13px] text-muted-foreground underline underline-offset-4 md:min-h-8">Ver toda a atividade</Link>
       </section>}
     </article>
   </>;

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { calendarHref, officeHref } from '@/lib/office-routes';
 
 /**
  * What the Lume panel and the server tell each other about the canvas. With each message the panel
@@ -40,9 +41,9 @@ export type CanvasCommand = z.infer<typeof canvasCommandSchema>;
 /** Modules the Lume can open by name, with the address and title of their tab. */
 export const canvasModules = {
   inicio: { href: '/app/command-center', title: 'Início' },
-  tarefas: { href: '/app/agenda?view=tasks', title: 'Tarefas' },
-  agenda: { href: '/app/agenda?view=calendar', title: 'Agenda' },
-  clientes: { href: '/app/agenda?view=clients', title: 'Clientes' },
+  tarefas: { href: calendarHref('tasks'), title: 'Tarefas' },
+  agenda: { href: calendarHref('calendar'), title: 'Agenda' },
+  clientes: { href: officeHref('clients'), title: 'Clientes' },
   casos: { href: '/app/vault', title: 'Cofre' },
   biblioteca: { href: '/app/vault/library', title: 'Biblioteca' },
   honorarios: { href: '/app/honorarios', title: 'Honorários' },

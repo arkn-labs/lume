@@ -36,7 +36,7 @@ test('Hoje puts the urgent items first, then follows the day', () => {
   assert.equal(items[4].detail, 'Execução fiscal');
   assert.equal(items[5].title, 'Parcela 3 de 10 vence amanhã');
   assert.match(items[5].detail ?? '', /^Felipe Antunes da Silva · R\$\s1\.500,00$/);
-  assert.equal(items[0].href, '/app/agenda/tasks/late');
+  assert.equal(items[0].href, '/app/calendar/tasks/late');
   assert.equal(items[1].href, '/app/vault/cases/k?section=tasks&task=shared', 'a shared case task opens in its case');
 });
 

@@ -13,6 +13,7 @@ import type { HomeOverview } from '@/lib/home-overview';
 import { LumeWorkList } from './inicio/lume-work';
 import { RecentCases } from './inicio/recent-cases';
 import type { LumeWork } from './inicio/types';
+import { calendarHref } from '@/lib/office-routes';
 
 type Overview = {
   tasks: CapabilityOutput<'k5_agenda_list_activities'>;
@@ -80,22 +81,22 @@ export function CommandCenter({ lumeWork }: { lumeWork: LumeWork[] | null }) {
   return <div className="min-w-0 flex-1 overflow-y-auto px-8 pt-6 pb-16 max-md:px-5 max-md:pt-5">
     <header className="mb-6 flex flex-wrap items-end justify-between gap-3">
       <div><h1 className="sr-only">Início</h1><p className="mb-2 text-sm text-muted-foreground">{today && new Date(`${today}T12:00:00`).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}</p><h2 className="text-[28px] leading-[1.2] font-normal tracking-[-0.02em] md:text-[34px]">Hoje</h2></div>
-      <div className="flex gap-2"><Button variant="ghost" className="min-h-11" disabled={Object.values(pending).some(Boolean)} onClick={() => setRevision(value => value + 1)}>Atualizar</Button><Button asChild className="min-h-11"><Link href="/app/agenda?action=new"><Plus className="size-4" />Nova atividade</Link></Button></div>
+      <div className="flex gap-2"><Button variant="ghost" className="min-h-11" disabled={Object.values(pending).some(Boolean)} onClick={() => setRevision(value => value + 1)}>Atualizar</Button><Button asChild className="min-h-11"><Link href={calendarHref('tasks', { action: 'new' })}><Plus className="size-4" />Nova atividade</Link></Button></div>
     </header>
     {failure && <p role="alert" className="mb-4 text-sm text-destructive">{failure}</p>}
     <section aria-label="Trabalho de hoje" className="mb-8 max-w-[960px]">
       <p className="mb-2 text-xs text-muted-foreground">Tarefas e parcelas com prazo até hoje, e notificações novas.</p>
       {status('tasks', 'tarefas pessoais')}{status('home', 'casos e tarefas compartilhadas')}{status('fees', 'honorários')}{status('notifications', 'notificações')}
-      {data.tasks?.activities.map(item => <DailyRow key={item.id} icon={<CheckSquare className="size-4" />} title={item.title} detail="Tarefa pessoal" href={`/app/agenda?activityId=${encodeURIComponent(item.id)}`} time={item.dueOn ? due(item.dueOn) : undefined}><input type="checkbox" aria-label={`Concluir ${item.title}`} disabled={busy !== null} checked={busy === item.id} onChange={() => void complete(item)} className="size-5 accent-primary" /></DailyRow>)}
+      {data.tasks?.activities.map(item => <DailyRow key={item.id} icon={<CheckSquare className="size-4" />} title={item.title} detail="Tarefa pessoal" href={calendarHref('tasks', { activityId: item.id })} time={item.dueOn ? due(item.dueOn) : undefined}><input type="checkbox" aria-label={`Concluir ${item.title}`} disabled={busy !== null} checked={busy === item.id} onChange={() => void complete(item)} className="size-5 accent-primary" /></DailyRow>)}
       {home?.tasks.map(item => <DailyRow key={item.id} icon={<CheckSquare className="size-4" />} title={item.title} detail={item.caseName} href={`/app/vault/cases/${encodeURIComponent(item.caseId)}?section=tasks&task=${encodeURIComponent(item.id)}`} time={due(item.dueOn)} />)}
       {home?.partial.tasks && <p role="alert" className="py-3 text-sm text-destructive">Algumas tarefas compartilhadas não puderam ser carregadas. Atualize para tentar novamente.</p>}
       {data.notifications?.notifications.map(item => <DailyRow key={item.id} icon={<Bell className="size-4" />} title={item.title} detail={item.summary} href={item.href} time={new Date(item.createdAt).toLocaleDateString('pt-BR')} />)}
       {data.fees?.installments.map(item => <DailyRow key={item.id} icon={<Wallet className="size-4" />} title={item.title} detail={`Parcela ${item.number} de ${item.installmentCount} · Saldo ${(item.pendingCents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}`} href={`/app/honorarios?agreementId=${encodeURIComponent(item.agreementId)}`} time={due(item.dueOn)} />)}
       {dailyEmpty && <p className="py-5 text-sm text-muted-foreground">Tudo em dia. Nenhuma tarefa, parcela ou notificação pendente neste recorte.</p>}
-      {!!data.tasks && data.tasks.total > data.tasks.activities.length && <Link className={linkStyle} href="/app/agenda">Ver todas as tarefas pessoais</Link>}
+      {!!data.tasks && data.tasks.total > data.tasks.activities.length && <Link className={linkStyle} href={calendarHref('tasks')}>Ver todas as tarefas pessoais</Link>}
       {!!data.fees && data.fees.total > data.fees.installments.length && <Link className={`${linkStyle} ml-3`} href="/app/honorarios">Ver todas as parcelas</Link>}
       <div className="mt-4 border-t pt-4"><h3 className="text-sm font-medium">Próximas reuniões</h3>{status('meetings', 'reuniões')}
-        {data.meetings?.activities.map(item => <DailyRow key={item.id} icon={<CalendarDays className="size-4" />} title={item.title} detail={new Date(item.startsAt!).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' })} href={`/app/agenda?view=calendar&activityId=${encodeURIComponent(item.id)}`} time={new Date(item.startsAt!).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} />)}
+        {data.meetings?.activities.map(item => <DailyRow key={item.id} icon={<CalendarDays className="size-4" />} title={item.title} detail={new Date(item.startsAt!).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' })} href={calendarHref('calendar', { activityId: item.id })} time={new Date(item.startsAt!).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} />)}
         {data.meetings && !data.meetings.activities.length && <p className="py-3 text-sm text-muted-foreground">Nenhuma reunião agendada.</p>}
       </div>
     </section>

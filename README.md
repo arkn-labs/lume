@@ -88,9 +88,10 @@ Recursos, configuração privada e escopo estão em [docs/previews.md](docs/prev
 | `/app/command-center` | Início: resumo do escritório e ações rápidas |
 | `/app/agents` | Lume, assistente do escritório |
 | `/app/vault` | Cofre |
-| `/app/agenda` | Escritório: tarefas, agenda, clientes, associados e convites |
+| `/app/calendar` | Calendário: agenda e tarefas (`?view=tasks`; a tarefa abre em `/app/calendar/tasks/[id]`) |
+| `/app/office` | Escritório: clientes, associados (com os convites) e atividade (`?view=associates`, `?view=activity`) |
 | `/invite/[token]` | Aceitar ou recusar um convite com a conta destinatária |
-| `/app/agenda/clients/[id]` | Detalhes do cliente, contato, casos e atividades |
+| `/app/office/clients/[id]` | Detalhes do cliente, contato, casos e atividades |
 | `/client` | Portal do cliente: documentos publicados, cobranças e envio de arquivos |
 | `/app/honorarios` | Honorários: parcelas, recebimentos e saldos do escritório |
 | `/app/notifications` | Abre o painel de notificações (sino no rodapé do menu) |

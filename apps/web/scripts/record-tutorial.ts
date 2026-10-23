@@ -87,7 +87,7 @@ try {
     }, 8);
     await page.keyboard.press('Escape');
   });
-  await chapter('02-clientes', 'Escritório · Clientes', '/app/agenda?view=clients', async (page, cue) => {
+  await chapter('02-clientes', 'Escritório · Clientes', '/app/office', async (page, cue) => {
     const existing = page.getByRole('link', { name: clientName, exact: true }).first();
     const hasClient = await existing.count() > 0;
     await cue('Em Escritório, abra Clientes para cadastrar um contato ou editar sua ficha.', async () => {
@@ -126,7 +126,7 @@ try {
     }, 8);
     await cue('Em Participantes, compartilhe somente este caso. Confira o papel antes de conceder acesso.', async () => { await click(page.getByRole('button', { name: 'Participantes', exact: true })); });
   });
-  await chapter('04-tarefas', 'Escritório · Tarefas e agenda', '/app/agenda?view=tasks', async (page, cue) => {
+  await chapter('04-tarefas', 'Escritório · Tarefas e agenda', '/app/calendar?view=tasks', async (page, cue) => {
     await cue('Em Tarefas, crie uma atividade com título, situação, responsável e data.', async () => {
       await click(page.getByRole('button', { name: 'Nova atividade', exact: true }));
       await fill(page.getByLabel('Título', { exact: true }), 'Revisar contrato da Ana · Demo');
@@ -257,7 +257,7 @@ try {
     }, 7);
     await page.keyboard.press('Escape');
   });
-  await chapter('10-equipe', 'Escritório · Equipe e convites', '/app/agenda?view=team', async (page, cue) => {
+  await chapter('10-equipe', 'Escritório · Equipe e convites', '/app/office?view=associates', async (page, cue) => {
     await cue('Administradores gerenciam a Equipe. Cada membro recebe um papel: administrador, advogado ou revisor.', async () => { await click(page.getByRole('button', { name: 'Convidar para equipe', exact: true })); });
     await cue('Use Associados para parceiros e Convites para acompanhar os acessos. Compartilhe apenas o necessário.');
     await page.keyboard.press('Escape');

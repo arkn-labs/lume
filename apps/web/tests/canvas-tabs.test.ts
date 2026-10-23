@@ -27,15 +27,15 @@ test('a view that describes itself before its route arrives keeps its title and 
 
 test('a description lasts only while its tab shows the same page', () => {
   const state = run([
-    { type: 'arrive', href: '/app/agenda?view=tasks' },
-    { type: 'describe', href: '/app/agenda', title: 'Tarefas da semana', subject: { kind: 'module', slug: 'agenda', title: 'Tarefas da semana' } },
-    { type: 'arrive', href: '/app/agenda?view=calendar' },
+    { type: 'arrive', href: '/app/calendar?view=tasks' },
+    { type: 'describe', href: '/app/calendar', title: 'Tarefas da semana', subject: { kind: 'module', slug: 'calendar', title: 'Tarefas da semana' } },
+    { type: 'arrive', href: '/app/calendar' },
   ]);
-  const agenda = state.tabs.find((tab) => tabOf(tab) === 'agenda')!;
-  assert.equal(agenda.href, '/app/agenda?view=calendar');
+  const agenda = state.tabs.find((tab) => tabOf(tab) === 'calendar')!;
+  assert.equal(agenda.href, '/app/calendar');
   assert.equal(titleOf(agenda), 'Tarefas da semana');
-  const moved = run([{ type: 'arrive', href: '/app/agenda/tasks/t1' }], state);
-  assert.equal(titleOf(moved.tabs.find((tab) => tabOf(tab) === 'agenda')!), 'Tarefa');
+  const moved = run([{ type: 'arrive', href: '/app/calendar/tasks/t1' }], state);
+  assert.equal(titleOf(moved.tabs.find((tab) => tabOf(tab) === 'calendar')!), 'Tarefa');
 });
 
 test('closing keeps Início and the saved tabs come back behind it', () => {

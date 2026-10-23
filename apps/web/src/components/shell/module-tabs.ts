@@ -1,11 +1,12 @@
 import { PLACES_PER_MODULE, resourceKey, type CanvasResource } from '@/lib/lume-workspace';
+import { currentHref } from '@/lib/office-routes';
 import { appNavigation, navIsBeta, navIsReleased } from '@/lib/navigation';
 import type { LauncherAccess } from './launcher';
 import { HOME_HREF, placeOf, type PlaceIcon } from './places';
 
 /**
  * The strip holds one tab per module. Everything a module opens (a case, a document, a view of
- * Escritório) shows inside that module's tab, which remembers the last place it showed.
+ * Calendário or Escritório) shows inside that module's tab, which remembers the last place it showed.
  * Places outside the modules (Perfil, Plano, Tutorial, Administração…) share one extra tab at the end.
  */
 export type ModuleTab = { id: string; root: string; title: string; icon: PlaceIcon; beta: boolean };
@@ -75,9 +76,9 @@ export function followModules(previous: ModuleFollow, tabs: readonly CanvasResou
   return { follow: { recent, seen, current: currentKey } satisfies ModuleFollow, stale };
 }
 
-/** The module tab a route shows in. Cases, Cofre files and documents belong to Cofre. */
+/** The module tab a route shows in. Cases, Cofre files and documents belong to Cofre; the old Escritório addresses to Calendário or Escritório. */
 export function moduleOf(href: string): string {
-  const url = new URL(href, 'http://lume.invalid');
+  const url = new URL(currentHref(href), 'http://lume.invalid');
   const section = url.pathname.split('/')[2] ?? '';
   if (!section || section === 'command-center') return 'inicio';
   if (section === 'documents') return 'vault';

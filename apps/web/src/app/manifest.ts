@@ -20,7 +20,8 @@ export default function manifest(): MetadataRoute.Manifest {
     shortcuts: [
       { name: "Lume", url: "/app/agents" },
       { name: "Cofre", url: "/app/vault" },
-      { name: "Escritório", url: "/app/agenda" },
+      { name: "Calendário", url: "/app/calendar" },
+      { name: "Escritório", url: "/app/office" },
     ],
   };
 }

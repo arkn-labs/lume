@@ -1,13 +1,10 @@
-import { officePage } from '@/components/lume/canvas-leaf';
-import { requireWorkspace } from '@/lib/session';
-import { TaskDetail } from '@/components/task-detail';
+import { redirect } from 'next/navigation';
+import { legacyAgendaHref, queryOf } from '@/lib/office-routes';
 
-export const metadata = { title: 'Tarefa' };
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
-async function TaskPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  await requireWorkspace();
-  const [{ id }, query] = await Promise.all([params, searchParams]);
-  return <TaskDetail key={id} taskId={id} from={query.from === 'kanban' ? 'kanban' : 'list'} />;
+/** A task's old address, still in notifications and messages, opens it in Calendário. */
+export default async function LegacyTaskPage({ params, searchParams }: Props) {
+  const [{ id }, search] = await Promise.all([params, searchParams]);
+  redirect(legacyAgendaHref(`/app/agenda/tasks/${encodeURIComponent(id)}${queryOf(search)}`)!);
 }
-
-export default officePage('/app/agenda/tasks/[id]', TaskPage);
