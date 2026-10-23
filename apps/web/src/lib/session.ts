@@ -1,17 +1,20 @@
 import "server-only";
 import { cache } from "react";
 import { SIGN_IN_PATH } from "./access-paths";
-import { cookies, headers } from "next/headers";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { auth } from "./auth";
 import { database } from "./database";
 import { ensureOfficeForUser, findOfficeForUser } from "./offices";
 
+/** The office realm's session cookie, plain or with the `__Secure-` prefix used over HTTPS. */
+const sessionCookie = /(?:^|;\s*)(?:__Secure-)?better-auth\.session_token=/;
+
+/** A visit with no session cookie, such as an anonymous one to the landing, skips Better Auth. */
 export const getSession = cache(async () => {
-  const jar = await cookies();
-  const hasSessionCookie = jar.getAll().some(cookie => cookie.name === "better-auth.session_token" || cookie.name === "__Secure-better-auth.session_token");
-  if (!hasSessionCookie) return null;
-  return auth.api.getSession({ headers: await headers(), query: { disableRefresh: true } });
+  const requestHeaders = await headers();
+  if (!sessionCookie.test(requestHeaders.get("cookie") ?? "")) return null;
+  return auth.api.getSession({ headers: requestHeaders, query: { disableRefresh: true } });
 });
 
 export const requireWorkspace = cache(async () => {
