@@ -15,6 +15,8 @@ import { ResizeHandle, useStoredWidth } from '@/components/ui/resize-handle';
 import { ShellContext } from './shell-context';
 import { useLogout, useQueryOpener, useSessionWatch, useUnreadNotifications } from './use-office-chrome';
 import { useRedesignShellState } from '@/components/lume/redesign-shell-state';
+import { moduleTabs } from './module-tabs';
+import { pinStorageKey, usePinnedModules } from './pinned-modules';
 import { canonicalCanvasHref } from '@/lib/lume-workspace';
 import { useLumeWorkspace } from '@/components/lume/workspace-context';
 import { useLumeState } from '@/components/lume/workspace-context';
@@ -41,10 +43,12 @@ const subscribeMobile = (listener: () => void) => {
  * The office bar runs across the top; under it the Lume's panel and the canvas sit side by side. The
  * chrome shares the workspace controller and keeps the chat mounted.
  */
-export function OfficeShell({ officeName, person, platformAdmin, whatsappEnabled, adsEnabled, lume, children }: OfficeShellProps) {
+export function OfficeShell({ userId, officeId, officeName, person, platformAdmin, whatsappEnabled, adsEnabled, lume, children }: OfficeShellProps) {
   const pathname = usePathname();
   const access = useMemo<LauncherAccess>(() => ({ platformAdmin, whatsappEnabled, adsEnabled }), [platformAdmin, whatsappEnabled, adsEnabled]);
-  const { shell, tabs, active, go, close } = useRedesignShellState(access);
+  const defaultPins = useMemo(() => moduleTabs(access).map(tab => tab.id), [access]);
+  const pinning = usePinnedModules(pinStorageKey(userId, officeId), defaultPins);
+  const { shell, tabs, active, go, close } = useRedesignShellState(access, pinning.pins);
   const state = useLumeState();
   const mobile = useSyncExternalStore(subscribeMobile, () => window.matchMedia('(max-width: 767px)').matches, () => false);
   const row = useRef<HTMLDivElement>(null), slot = useRef<HTMLDivElement>(null), aside = useRef<HTMLElement>(null), bar = useRef<HTMLDivElement>(null), toggle = useRef<HTMLButtonElement>(null);
@@ -112,7 +116,7 @@ export function OfficeShell({ officeName, person, platformAdmin, whatsappEnabled
           controller.dispatch({ type: 'mobile', mobile: 'canvas' });
           requestAnimationFrame(() => document.getElementById('main-content')?.focus());
         }} className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-full focus:border focus:border-border focus:bg-popover focus:px-4 focus:py-2">Ir para o conteúdo</a>
-        <OfficeBar access={access} tabs={tabs} active={active} unread={unread} panel={state.mode === 'collapsed' ? 'collapsed' : 'open'} activity={shell.activity}
+        <OfficeBar access={access} pinning={pinning} tabs={tabs} active={active} unread={unread} panel={state.mode === 'collapsed' ? 'collapsed' : 'open'} activity={shell.activity}
           onPanel={setPanel} onGo={go} onClose={close} onSearch={() => setSearch(true)} onNotifications={openNotifications}
           lumeRef={bar} toggleRef={toggle}
           account={<AccountMenu person={person} officeName={officeName} pending={pending} onFeedback={openFeedback} onLogout={() => void logout()} />} />

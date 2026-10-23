@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { CanvasResourceReadError, LumeWorkspaceController, MAX_PLACES, PLACES_PER_MODULE, canonicalCanvasHref, copyMessageScope, restoreTabHrefs, resourceKey, tabStorageKey, type CanvasResource } from '../src/lib/lume-workspace';
-import { moduleTabs } from '../src/components/shell/module-tabs';
+import { availableModuleTabs } from '../src/components/shell/module-tabs';
 
 test('legacy task and document destinations resolve to their canonical authorization identity', () => {
   assert.equal(canonicalCanvasHref('/app/agents?conversationId=owned&caseId=shared'), '/app/vault/cases/shared');
@@ -393,7 +393,7 @@ test('the place limit keeps home, the current canvas and the requested destinati
 });
 
 test('the place limit holds the retained places of every module tab', () => {
-  const groups = moduleTabs({ whatsappEnabled: true, adsEnabled: true, platformAdmin: true }).length + 1;
+  const groups = availableModuleTabs({ whatsappEnabled: true, adsEnabled: true, platformAdmin: true }).length + 1;
   assert.ok(MAX_PLACES > groups * PLACES_PER_MODULE);
 });
 

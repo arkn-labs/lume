@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { useAui } from "@assistant-ui/react";
-import { CalendarClock, CalendarDays, FilePen, FileSearch, FileText, Gavel, ListChecks, Quote, Scale, Wallet, type LucideIcon } from "lucide-react";
+import { CalendarClock, CalendarDays, FilePen, FileSearch, FileText, Gavel, ListChecks, Quote, Wallet, type LucideIcon } from "lucide-react";
 import { LiveLumeMark } from "@/components/live-lume-mark";
 import type { CanvasSubject } from "@/components/shell/shell-context";
 import { agendaCall } from "@/lib/agenda-client";
@@ -14,7 +14,6 @@ const OFFICE: Suggestion[] = [
   { icon: CalendarDays, text: "O que tenho para hoje?" },
   { icon: Gavel, text: "Há publicações novas nos meus processos?" },
   { icon: Wallet, text: "Quanto tenho a receber este mês?" },
-  { icon: Scale, text: "Pesquisar jurisprudência para um caso" },
 ];
 
 const BY_MODULE: Record<string, Suggestion[]> = {
@@ -27,10 +26,6 @@ const BY_MODULE: Record<string, Suggestion[]> = {
     { icon: Wallet, text: "Quanto tenho a receber este mês?" },
     { icon: ListChecks, text: "Quais parcelas estão atrasadas?" },
   ],
-  research: [
-    { icon: Scale, text: "Pesquisar jurisprudência do STJ sobre um tema" },
-    { icon: Quote, text: "Conferir as citações de um texto" },
-  ],
 };
 
 /** Only what the Lume can do from where the person is: it reads the case or document the canvas shows. */
@@ -38,7 +33,6 @@ function suggestionsFor(subject: CanvasSubject | null): Suggestion[] {
   if (subject?.kind === "case") return [
     { icon: FileSearch, text: "Resuma este caso" },
     { icon: CalendarClock, text: "Quais são os próximos prazos deste caso?" },
-    { icon: Scale, text: "Pesquise jurisprudência para este caso" },
     { icon: FilePen, text: "Redija uma petição para este caso" },
   ];
   if (subject?.kind === "document") return [

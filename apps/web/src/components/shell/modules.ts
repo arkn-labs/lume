@@ -2,7 +2,7 @@
 
 import { type MouseEvent } from 'react';
 import { useCapabilityQuery } from '@/lib/query/workspace-query';
-import { adminNavigation, appNavigation, navIsBeta, officeSections, profileNavigation } from '@/lib/navigation';
+import { adminNavigation, appNavigation, navIsBeta, navIsReleased, officeSections, profileNavigation } from '@/lib/navigation';
 import { placeOf, type PlaceIcon } from './places';
 
 export type ModuleFlags = { whatsappEnabled: boolean; adsEnabled: boolean };
@@ -22,7 +22,7 @@ const ESCRITORIO_VIEWS = officeSections.slice(0, 3);
  */
 export function moduleEntries({ whatsappEnabled, adsEnabled }: ModuleFlags): ShellEntry[] {
   return appNavigation
-    .filter((item) => item.slug !== 'agents' && (item.slug !== 'whatsapp' || whatsappEnabled) && (item.slug !== 'ads' || adsEnabled))
+    .filter((item) => item.slug !== 'agents' && navIsReleased(item) && (item.slug !== 'whatsapp' || whatsappEnabled) && (item.slug !== 'ads' || adsEnabled))
     .flatMap((item) => item.slug === 'agenda'
       ? ESCRITORIO_VIEWS.map((view) => entry(`/app/agenda?view=${view.slug}`))
       : [entry(`/app/${item.slug}`, navIsBeta(item))]);

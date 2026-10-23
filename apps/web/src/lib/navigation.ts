@@ -23,6 +23,13 @@ export function navIsBeta(item: (typeof appNavigation)[number]): boolean {
   return "beta" in item && item.beta;
 }
 
+/** Modules still being developed: their code stays, but the interface does not offer or open them. */
+export const unreleasedModules: ReadonlySet<NavSlug> = new Set<NavSlug>(["research"]);
+
+export function navIsReleased(item: (typeof appNavigation)[number]): boolean {
+  return !unreleasedModules.has(item.slug);
+}
+
 export const officeSections = [
   { slug: 'tasks', label: 'Tarefas' }, { slug: 'calendar', label: 'Agenda' }, { slug: 'clients', label: 'Clientes' },
   { slug: 'associates', label: 'Associados' }, { slug: 'invites', label: 'Convites' }, { slug: 'activity', label: 'Atividade' },

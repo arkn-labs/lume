@@ -9,15 +9,15 @@ import { documentApi, documentHref, documentKey, type DocumentRef } from "@/lib/
 import { CanvasResourceReadError } from "@/lib/lume-workspace";
 import { PublishDocument } from "./publish-document";
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
-import { ArrowLeft, CircleAlert, Download, History, LoaderCircle } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { ArrowLeft, CircleAlert, Download, History, LoaderCircle, MessageSquare } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import type { Typography } from "@/lib/document-export";
 import type { RichEditorHandle } from "./rich-editor";
-import { DocumentReview, type ArtifactReference, type StoredCitations, type ValidationIssue } from "./document-review";
-import { toReview } from "@/lib/citations/labels";
+import { DocumentComments, useReviewComments, type ArtifactReference, type ValidationIssue } from "./document-comments";
 import { DocumentConflictError, type DocumentDraftRevision } from '@/lib/document-drafts';
 import { useDocumentDraft, useDocumentDrafts } from './document-drafts-provider';
 import { useLumeState, useLumeWorkspace } from '@/components/lume/workspace-context';
@@ -32,10 +32,17 @@ type Artifact = {
   id: string; title: string; content: string; version: number; status: string;
   references: ArtifactReference[]; validationIssues: ValidationIssue[]; conversationId: string | null;
 };
-type Tab = "edit" | "page" | "review";
+type Tab = "edit" | "page";
 type Version = { version: number; title: string; createdAt: string };
 
 const AUTOSAVE_MS = 1500;
+/** From `lg` the comments sit beside the text; below it they open in a sheet. */
+const DESKTOP = "(min-width: 1024px)";
+const subscribeDesktop = (listener: () => void) => {
+  const media = window.matchMedia(DESKTOP);
+  media.addEventListener("change", listener);
+  return () => media.removeEventListener("change", listener);
+};
 const emptyDraft = () => null;
 
 function unwrap(value: unknown): Artifact | null {
@@ -101,10 +108,9 @@ function DocumentEditor({ resource }: { resource: DocumentRef }) {
   const [asked, setAsked] = useState(false);
   // The previous version's blocks, when a reload came from the Lume, so its changes can be marked.
   const [highlightAgainst, setHighlightAgainst] = useState<string[] | null>(null);
-  const [citations, setCitations] = useState<StoredCitations | null>(null);
-  const [humanPending, setHumanPending] = useState<{ version: number; count: number } | null>(null);
-  const onHumanPendingChange = useCallback((count: number) => setHumanPending({ version: artifact?.version ?? 0, count }), [artifact?.version]);
   const [rechecking, setRechecking] = useState(false);
+  const [activeComment, setActiveComment] = useState<string | null>(null);
+  const [commentsOpen, setCommentsOpen] = useState(false);
   const [exporting, setExporting] = useState<"pdf" | "docx" | null>(null);
   const [exportError, setExportError] = useState("");
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
@@ -182,18 +188,6 @@ function DocumentEditor({ resource }: { resource: DocumentRef }) {
       .catch(() => undefined);
     return () => controller.abort();
   }, [active, api, draft, fetchArtifact, fail, request]);
-
-  // The citation check of the stored text; the Lume's writes refresh it on the server.
-  const storedVersion = artifact?.version;
-  useEffect(() => {
-    if (!active || !storedVersion || shared) return;
-    const controller = new AbortController();
-    fetch(`${api}/citations`, { signal: controller.signal, cache: "no-store" })
-      .then(async (response) => response.ok ? await response.json() as StoredCitations : null)
-      .then((body) => { if (body && !controller.signal.aborted) setCitations(body); })
-      .catch(() => undefined);
-    return () => controller.abort();
-  }, [active, api, storedVersion, shared]);
 
   /** Saves what is on screen. `snapshot` also records a version in the history. */
   const save = useCallback((snapshot: boolean, leaving = false) => draft.save(async sent => {
@@ -273,7 +267,6 @@ function DocumentEditor({ resource }: { resource: DocumentRef }) {
       if (!await save(true)) return;
       const response = await fetch(`${api}/citations`, { method: "POST", cache: "no-store" });
       if (!response.ok) throw new Error(await errorMessage(response, "Não foi possível conferir as citações."));
-      setCitations(await response.json() as StoredCitations);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Não foi possível conferir as citações.");
     } finally { setRechecking(false); }
@@ -315,6 +308,19 @@ function DocumentEditor({ resource }: { resource: DocumentRef }) {
     finally { setExporting(null); }
   }
 
+  const comments = useReviewComments({
+    artifactId: artifact?.id ?? '', version: artifact?.version ?? 0, enabled: active && !shared && !!artifact, refresh: rechecking,
+    onSend: async (message) => { await ask({ excerpt: '', instruction: message }); },
+  });
+  const anchors = useMemo(() => comments.open.flatMap(item => item.quote ? [{ key: item.key, quote: item.quote }] : []), [comments.open]);
+  const desktop = useSyncExternalStore(subscribeDesktop, () => window.matchMedia(DESKTOP).matches, () => true);
+  // A comment chosen in the list shows its text; one chosen in the text shows its card.
+  const showComment = useCallback((key: string, from: 'list' | 'text') => {
+    setActiveComment(key);
+    if (from === 'list') { setCommentsOpen(false); requestAnimationFrame(() => editorRef.current?.revealComment(key)); }
+    else if (!window.matchMedia(DESKTOP).matches) setCommentsOpen(true);
+  }, []);
+
   if (phase === "loading") {
     return <div className="grid flex-1 place-items-center text-sm text-muted-foreground" role="status"><span className="flex items-center gap-2"><LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />Abrindo documento…</span></div>;
   }
@@ -329,9 +335,9 @@ function DocumentEditor({ resource }: { resource: DocumentRef }) {
     );
   }
 
-  const issues = artifact.validationIssues ?? [];
-  const pendingCitations = citations?.review ? toReview(citations.review.items).length : 0;
-  const reviewCount = humanPending?.version === artifact.version ? humanPending.count : issues.length + pendingCitations;
+  const commentCount = comments.items ? comments.open.length : 0;
+  const commentPanel = <DocumentComments comments={comments} dirty={saveState !== "saved"} rechecking={rechecking} onRecheck={() => void recheckCitations()}
+    active={activeComment} onActivate={(key) => showComment(key, 'list')} references={artifact.references ?? []} />;
   const status = saveState === "saving" ? "Salvando…" : saveState === "dirty" ? "Alterações não salvas" : saveState === "conflict" ? "Conflito de versão"
     : saveState === "error" ? "Não salvo" : "Salvo";
   const backHref = shared ? `/app/vault/cases/${encodeURIComponent(resource.caseId)}?section=pages` : artifact.conversationId ? `/app/agents?conversationId=${encodeURIComponent(artifact.conversationId)}` : "/app/agents";
@@ -363,7 +369,7 @@ function DocumentEditor({ resource }: { resource: DocumentRef }) {
       {exportError && <p role="alert" className="border-b px-4 py-3 text-sm text-destructive">{exportError}</p>}
 
       <div className="flex shrink-0 items-center gap-1 border-b px-2 md:px-4" role="tablist" aria-label="Modo do documento">
-        {([["edit", "Editar"], ["page", "Página"], ["review", reviewCount ? `Revisão (${reviewCount})` : "Revisão"]] as const).filter(([value]) => !shared || value !== "review").map(([value, label]) => (
+        {([["edit", "Editar"], ["page", "Página"]] as const).map(([value, label]) => (
           <button key={value} type="button" role="tab" aria-selected={tab === value} aria-controls={`document-${value}`} id={`document-tab-${value}`}
             onClick={() => void openTab(value)}
             className={cn("relative min-h-11 px-3 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring md:min-h-10",
@@ -372,6 +378,11 @@ function DocumentEditor({ resource }: { resource: DocumentRef }) {
           </button>
         ))}
         <span className="ml-auto hidden truncate pl-3 text-xs text-subtle-foreground md:inline">{templateName ? `Modelo: ${templateName}` : "Sem modelo de documento"}</span>
+        {!shared && tab === "edit" && !desktop && (
+          <Button type="button" variant="ghost" size="sm" className="ml-auto min-h-11 md:ml-2 md:min-h-8" aria-haspopup="dialog" onClick={() => setCommentsOpen(true)}>
+            <MessageSquare aria-hidden="true" />Comentários{commentCount > 0 && <span className="font-mono text-xs text-muted-foreground">{commentCount}</span>}
+          </Button>
+        )}
       </div>
 
       {asked && !lumeChanged && (
@@ -395,17 +406,22 @@ function DocumentEditor({ resource }: { resource: DocumentRef }) {
 
       <div id="document-edit" role="tabpanel" aria-labelledby="document-tab-edit" hidden={tab !== "edit"} className="flex min-h-0 flex-1 flex-col data-[hidden]:hidden" data-hidden={tab !== "edit" || undefined}>
         <RichEditor key={editorKey} ref={editorRef} initialMarkdown={editorSeed} onChange={changeContent} onSave={() => void save(true)}
-          style={typographyStyle(typography)} label="Texto do documento" onAsk={ask} highlightAgainst={highlightAgainst} />
+          style={typographyStyle(typography)} label="Texto do documento" onAsk={ask} highlightAgainst={highlightAgainst}
+          onComment={shared ? undefined : ({ quote, body }) => comments.add(quote, body)}
+          comments={shared ? undefined : anchors} activeComment={activeComment} onCommentClick={(key) => showComment(key, 'text')}
+          aside={!shared && desktop ? <aside aria-label="Comentários do documento" className="flex w-[320px] shrink-0 flex-col border-l">{commentPanel}</aside> : undefined} />
       </div>
+      {!shared && !desktop && (
+        <Sheet open={commentsOpen} onOpenChange={setCommentsOpen}>
+          <SheetContent side="bottom" className="flex max-h-[min(88dvh,900px)] flex-col gap-0 p-0">
+            <SheetTitle className="sr-only">Comentários do documento</SheetTitle>
+            {commentPanel}
+          </SheetContent>
+        </Sheet>
+      )}
       {tab === "page" && (
         <div id="document-page" role="tabpanel" aria-labelledby="document-tab-page" className="flex min-h-0 flex-1 flex-col">
           <PagePreview api={api} version={artifact.version} request={request} />
-        </div>
-      )}
-      {tab === "review" && (
-        <div id="document-review" role="tabpanel" aria-labelledby="document-tab-review" className="flex min-h-0 flex-1 flex-col">
-          <DocumentReview artifactId={artifact.id} version={artifact.version} dirty={saveState !== "saved"} references={artifact.references ?? []}
-            rechecking={rechecking} onRecheck={() => void recheckCitations()} onPendingChange={onHumanPendingChange} />
         </div>
       )}
     </div>

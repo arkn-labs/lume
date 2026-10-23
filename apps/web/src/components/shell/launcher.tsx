@@ -1,13 +1,15 @@
 'use client';
 
-import { CircleHelp, Folder, Layers, LayoutGrid } from 'lucide-react';
+import { CircleHelp, Folder, Layers, LayoutGrid, Pin } from 'lucide-react';
 import { usePathname, useSearchParams } from '@/components/lume/canvas-navigation';
-import { useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { BetaLabel } from '@/components/ads/beta-label';
 import { useTutorial } from '@/components/onboarding-tour';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
 import { adminEntry, caseHref, moduleEntries, opensInCanvas, profileEntry, useOfficeCases, type ModuleFlags, type ShellEntry } from './modules';
+import { availableModuleTabs, moduleOf } from './module-tabs';
+import type { PinnedModules } from './pinned-modules';
 import type { PlaceIcon } from './places';
 import { useShell } from './shell-context';
 
@@ -26,15 +28,30 @@ function useIsCurrent(href: string) {
   return target.pathname === pathname && [...target.searchParams].every(([key, value]) => search.get(key) === value);
 }
 
-function Row({ href, icon: Icon, label, beta, note, onPick }: { href: string; icon: PlaceIcon; label: string; beta?: boolean; note?: string; onPick: (href: string, title?: string) => void }) {
+/** A module the row can pin to the bar: its tab's name and whether it is pinned. */
+type RowPin = { module: string; pinned: boolean; onToggle(): void };
+
+function Row({ href, icon: Icon, label, beta, note, pin, onPick }: { href: string; icon: PlaceIcon; label: string; beta?: boolean; note?: string; pin?: RowPin; onPick: (href: string, title?: string) => void }) {
   const current = useIsCurrent(href);
-  return (
-    <a href={href} aria-current={current ? 'page' : undefined} className={cn(rowClass, current && 'bg-selected font-medium')} onClick={(event) => { if (!opensInCanvas(event)) return; event.preventDefault(); onPick(href, label); }}>
+  const link = (
+    <a href={href} aria-current={current ? 'page' : undefined} className={cn(rowClass, 'flex-1', current && 'bg-selected font-medium', pin && 'pr-9 md:pr-8')} onClick={(event) => { if (!opensInCanvas(event)) return; event.preventDefault(); onPick(href, label); }}>
       <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
       <span className="min-w-0 truncate">{label}</span>
       {beta && <BetaLabel className="ml-auto" />}
       {note && <span className="ml-auto shrink-0 text-xs text-muted-foreground">{note}</span>}
     </a>
+  );
+  if (!pin) return link;
+  const action = pin.pinned ? `Desafixar ${pin.module} da barra` : `Fixar ${pin.module} na barra`;
+  return (
+    <div className="group/pin relative flex min-w-0">
+      {link}
+      <button type="button" aria-pressed={pin.pinned} aria-label={action} title={action} onClick={pin.onToggle}
+        className={cn('absolute top-1/2 right-1 grid size-7 -translate-y-1/2 place-items-center rounded-sm outline-none transition-[opacity,color,background-color] hover:bg-background/70 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring',
+          pin.pinned ? 'text-foreground' : 'text-muted-foreground opacity-0 group-hover/pin:opacity-100 group-focus-within/pin:opacity-100 pointer-coarse:opacity-100')}>
+        <Pin className={cn('size-3.5', pin.pinned && 'fill-current')} aria-hidden="true" />
+      </button>
+    </div>
   );
 }
 
@@ -51,7 +68,7 @@ function Group({ label, children, grid }: { label: string; children: ReactNode; 
  * Everything the canvas can open: the platform for its team, recent cases, the office's modules,
  * and the person's own pages. The same list fills the desktop launcher and the phone's menu.
  */
-export function LauncherList({ access, active, onDone }: { access: LauncherAccess; active: boolean; onDone: () => void }) {
+export function LauncherList({ access, active, pinning, onDone }: { access: LauncherAccess; active: boolean; pinning?: PinnedModules; onDone: () => void }) {
   const shell = useShell();
   const openTutorial = useTutorial();
   const cases = useOfficeCases(active);
@@ -60,7 +77,13 @@ export function LauncherList({ access, active, onDone }: { access: LauncherAcces
   const modules = entries.filter((item) => !item.beta);
   const beta = entries.filter((item) => item.beta);
   const recent = cases.status === 'ready' ? cases.cases.slice(0, RECENT_CASES) : [];
-  const entryRow = (item: ShellEntry) => <Row key={item.href} {...item} onPick={pick} />;
+  // On a computer, each module's row pins it to the bar. The three views of Escritório share its tab.
+  const tabs = useMemo(() => availableModuleTabs(access), [access]);
+  const pinOf = (href: string): RowPin | undefined => {
+    const tab = pinning && tabs.find((item) => item.id === moduleOf(href));
+    return tab ? { module: tab.title, pinned: pinning.pinned(tab.id), onToggle: () => pinning.toggle(tab.id) } : undefined;
+  };
+  const entryRow = (item: ShellEntry) => <Row key={item.href} {...item} pin={pinOf(item.href)} onPick={pick} />;
 
   return (
     <nav aria-label="Casos e módulos" className="flex flex-col">
@@ -69,13 +92,13 @@ export function LauncherList({ access, active, onDone }: { access: LauncherAcces
         {recent.map((item) => <Row key={item.id} href={caseHref(item.id)} icon={Folder} label={item.name} onPick={pick} />)}
         {cases.status === 'loading' && <span role="status" className="px-2.5 py-2 text-[13px] text-muted-foreground">Carregando casos…</span>}
         {cases.status === 'error' && <span role="status" className="px-2.5 py-2 text-[13px] text-muted-foreground">Não foi possível carregar os casos.</span>}
-        <Row href="/app/vault" icon={Layers} label="Todos os casos" onPick={pick} />
+        <Row href="/app/vault" icon={Layers} label="Todos os casos" pin={pinOf('/app/vault')} onPick={pick} />
       </Group>
       <Group label="Módulos" grid>{modules.map(entryRow)}</Group>
       {beta.length > 0 && <Group label="BETA">{beta.map(entryRow)}</Group>}
       <span aria-hidden="true" className="mx-1 my-1.5 h-px bg-border" />
       <div className="grid grid-cols-2 gap-x-0.5">
-        {entryRow(profileEntry)}
+        <Row {...profileEntry} onPick={pick} />
         <button type="button" aria-label="Tutorial do Lume" className={rowClass} onClick={() => { onDone(); openTutorial(); }}>
           <CircleHelp className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />Tutorial
         </button>
@@ -91,7 +114,7 @@ export function focusFirstPlace(event: Event) {
 }
 
 /** The grid button at the start of the canvas strip and the launcher it opens under it. */
-export function Launcher({ access }: { access: LauncherAccess }) {
+export function Launcher({ access, pinning }: { access: LauncherAccess; pinning: PinnedModules }) {
   const [open, setOpen] = useState(false);
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -104,7 +127,7 @@ export function Launcher({ access }: { access: LauncherAccess }) {
         </PopoverTrigger>
       </span>
       <PopoverContent align="start" sideOffset={8} onOpenAutoFocus={focusFirstPlace} className="max-h-[calc(100dvh-4.5rem)] w-[360px] gap-0 overflow-y-auto rounded-lg border-border p-1.5">
-        <LauncherList access={access} active={open} onDone={() => setOpen(false)} />
+        <LauncherList access={access} active={open} pinning={pinning} onDone={() => setOpen(false)} />
       </PopoverContent>
     </Popover>
   );

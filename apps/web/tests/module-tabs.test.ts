@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { EXTRA_TAB, followModules, initialFollow, moduleOf, modulePlaces, moduleTabs, type ModuleFollow } from '../src/components/shell/module-tabs';
+import { availableModuleTabs, EXTRA_TAB, followModules, initialFollow, moduleOf, modulePlaces, moduleTabs, type ModuleFollow } from '../src/components/shell/module-tabs';
+import { parsePins, togglePin } from '../src/components/shell/pinned-modules';
 import { resourceKey, type CanvasResource } from '../src/lib/lume-workspace';
 
 const home: CanvasResource = { kind: 'module', slug: 'command-center', href: '/app/command-center', title: 'Início' };
@@ -37,6 +38,20 @@ test('the modules follow the navigation order and the office flags', () => {
   assert.deepEqual(ids(false), ['inicio', 'vault', 'agenda', 'email', 'messages']);
   assert.ok(ids(true).includes('whatsapp'));
   assert.equal(moduleTabs({ whatsappEnabled: false, adsEnabled: false, platformAdmin: false })[1].title, 'Casos');
+});
+
+test('the bar holds the pinned modules, BETA ones included, and never an unreleased one', () => {
+  const access = { whatsappEnabled: false, adsEnabled: false, platformAdmin: false };
+  assert.equal(availableModuleTabs(access).some(tab => tab.id === 'research'), false);
+  assert.deepEqual(moduleTabs(access, ['messages', 'calc', 'inicio', 'research', 'whatsapp']).map(tab => tab.id), ['inicio', 'calc', 'messages']);
+  assert.deepEqual(moduleTabs(access, []), []);
+});
+
+test('pins toggle and read back only a list of module ids', () => {
+  assert.deepEqual(togglePin(['inicio', 'vault'], 'vault'), ['inicio']);
+  assert.deepEqual(togglePin(['inicio'], 'calc'), ['inicio', 'calc']);
+  assert.deepEqual(parsePins('["inicio","calc","inicio"]'), ['inicio', 'calc']);
+  for (const raw of [null, '', '{', '{"a":1}', '[1]']) assert.equal(parsePins(raw), null, String(raw));
 });
 
 test('a module tab shows its latest place and keeps the few before it mounted', () => {

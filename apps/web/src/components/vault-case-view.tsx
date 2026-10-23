@@ -41,7 +41,7 @@ function countLabel(count: number) {
 function CaseSections({ section, external, inFolder, onChange }: { section: Section; external: boolean; inFolder: boolean; onChange: (section: Section) => void }) {
   return <div className="grid w-full grid-cols-3 border-b md:flex md:flex-wrap md:gap-5" role="group" aria-label="Seção do caso">
     {sectionLabels.filter(([value]) => !inFolder || ['all', 'pages', 'files'].includes(value)).map(([value, label]) => <button key={value} type="button" className={sectionTab(section === value)} aria-pressed={section === value} onClick={() => onChange(value)}>{label}</button>)}
-    {!inFolder && <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" className="min-h-11" aria-label="Mais seções do caso">Mais<ChevronDown aria-hidden="true" /></Button></DropdownMenuTrigger><DropdownMenuContent>{([['processes', 'Processos'], ['references', 'Referências'], ['annexes', 'Anexos'], ['participants', 'Participantes']] as [Section, string][]).filter(([value]) => !external || value !== 'processes').map(([value, label]) => <DropdownMenuItem key={value} onSelect={() => onChange(value)}>{label}</DropdownMenuItem>)}</DropdownMenuContent></DropdownMenu>}
+    {!inFolder && <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" className="min-h-11" aria-label="Mais seções do caso">Mais<ChevronDown aria-hidden="true" /></Button></DropdownMenuTrigger><DropdownMenuContent>{([['processes', 'Processos'], ['annexes', 'Anexos'], ['participants', 'Participantes']] as [Section, string][]).filter(([value]) => !external || value !== 'processes').map(([value, label]) => <DropdownMenuItem key={value} onSelect={() => onChange(value)}>{label}</DropdownMenuItem>)}</DropdownMenuContent></DropdownMenu>}
   </div>;
 }
 

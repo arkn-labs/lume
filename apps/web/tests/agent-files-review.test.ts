@@ -9,7 +9,7 @@ import { attachmentPart } from '../src/lib/chat-attachment-contract';
 import { chatPromptMessages } from '../src/lib/chat-prompt';
 import { importChatAttachment } from '../src/lib/application/vault-service';
 import { createArtifact, exportArtifactPdf } from '../src/lib/application/artifacts-service';
-import { humanChecklist, decideHumanReview } from '../src/lib/document-human-review';
+import { humanChecklist, decideHumanReview, addArtifactComment, changeArtifactComment, deleteArtifactComment, settleSentReplies } from '../src/lib/document-human-review';
 import { objectStorage } from '../src/lib/storage';
 import { findVaultDocument, readVaultDocumentFile } from '../src/lib/vault';
 import { renderPdfcnDocument } from '../src/lib/document-pdfcn-node';
@@ -54,6 +54,39 @@ test('chat import copies the original, serializes retries, validates source and 
   assert.ok(await db.prepare('SELECT 1 FROM vault_agent_origin WHERE document_id=?').get(document.id));
 });
 
+test('review comments carry the reason and the quote; a citation nobody checked is not a comment',async()=>{
+  const context=await owner();
+  const created=await createArtifact(context,{title:'Petição',content:'Com base no art. 5º, LXXIV, da Constituição Federal e no art. 98 do CPC, pede gratuidade.',
+    validationIssues:[{title:'Gratuidade',reason:'O material não traz a declaração de hipossuficiência.',quote:'pede gratuidade'}]});
+  const artifact=await ownedArtifact(db,context,created.artifact.id);
+  assert.ok(artifact);
+  const {items}=await humanChecklist(context,artifact);
+  assert.deepEqual(items.map(item=>({label:item.label,reason:item.automaticStatus,quote:item.quote})),[{label:'Gratuidade',reason:'O material não traz a declaração de hipossuficiência.',quote:'pede gratuidade'}]);
+});
+
+test('the person comments on a passage, edits and deletes it, and only they see it',async()=>{
+  const context=await owner(), stranger=await owner();
+  const created=await createArtifact(context,{title:'Contrato',content:'O aluguel vence no dia 5.'});
+  const artifact=await ownedArtifact(db,context,created.artifact.id);
+  assert.ok(artifact);
+  const added=(await addArtifactComment(context,artifact,{quote:'vence no dia 5',body:'Mude para o dia 10.'})).items;
+  assert.deepEqual(added.map(item=>[item.origin,item.quote,item.automaticStatus,item.note,item.decision]),[['person','vence no dia 5','Mude para o dia 10.','Mude para o dia 10.','pending']]);
+  const [mine]=added;
+  assert.ok(mine.commentId);
+  assert.deepEqual((await humanChecklist({...context,userId:stranger.userId},artifact)).items,[]);
+  await assert.rejects(changeArtifactComment(stranger,artifact,mine.commentId,{body:'Outro.'}),{code:'NOT_FOUND'});
+  assert.equal((await changeArtifactComment(context,artifact,mine.commentId,{body:'Mude para o dia 15.'})).items[0].note,'Mude para o dia 15.');
+  // Sent to the Lume, then answered by its next version: resolved, still saying what was asked.
+  await decideHumanReview(context,artifact,{version:artifact.version,itemKey:mine.key,decision:'needs_adjustment',note:'Mude para o dia 15.',revision:0});
+  const updated=await updateArtifact(db,context,artifact.id,artifact.title,'O aluguel vence no dia 15.',artifact.version);
+  assert.ok(updated);
+  await settleSentReplies(context,artifact.id,updated.version);
+  assert.deepEqual((await humanChecklist(context,updated)).items.map(item=>[item.decision,item.note]),[['confirmed','Mude para o dia 15.']]);
+  await assert.rejects(deleteArtifactComment(stranger,updated,mine.commentId),{code:'NOT_FOUND'});
+  assert.deepEqual((await deleteArtifactComment(context,updated,mine.commentId)).items,[]);
+  assert.equal(await db.prepare('SELECT 1 FROM artifact_human_review WHERE artifact_id=?').get(artifact.id),undefined);
+});
+
 test('human decisions persist separately, reject stale concurrent writes and require new review after editing',async()=>{
   const context=await owner();
   const created=await createArtifact(context,{title:'Contrato',content:'As partes devem conferir percentuais e aportes.',validationIssues:[{title:'Conferir aporte',reason:'Valor final em aberto.'}]});
@@ -69,7 +102,12 @@ test('human decisions persist separately, reject stale concurrent writes and req
   assert.equal(await ownedArtifact(db,{...context,userId:randomUUID()},artifact.id),undefined);
   const updated=await updateArtifact(db,context,artifact.id,artifact.title,'Texto com participação alterada.',artifact.version);
   assert.ok(updated);
+  // A reply follows its comment into the person's next versions, and is decided again there.
+  const carried=(await humanChecklist(context,updated)).items[0];
+  assert.deepEqual([carried.decision,carried.note,carried.revision],['in_review','Dados conferidos.',2]);
+  await decideHumanReview(context,updated,{...input,version:updated.version,decision:'pending',revision:2});
   assert.equal((await humanChecklist(context,updated)).items[0].decision,'pending');
+  assert.equal((await humanChecklist(context,artifact)).items[0].decision,'in_review','the earlier version keeps its own decision');
   await assert.rejects(decideHumanReview(context,artifact,{...input,revision:1}),/documento mudou/);
   await assert.rejects(exportArtifactPdf(context,{artifactId:artifact.id,version:artifact.version}),/documento mudou/);
 });
