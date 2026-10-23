@@ -190,10 +190,7 @@ O servidor deriva um `Session-Id` opaco por escritório, pessoa e conversa. Ele 
 estável entre turnos e não contém o identificador da sessão de login. O histórico continua
 no Lume, sem depender de um histórico local do Codex.
 
-Os testes de contrato e concorrência rodam sem uma chave externa. O e2e
-`e2e/cliproxyapi.e2e.ts` cobre a seleção em desktop e celular. Para incluir uma conversa
-real, defina `K5_E2E_REAL_AI=1` e `K5_E2E_CLIPROXYAPI_KEY_FILE` no processo do runner.
-A [receita verify-lume](../../.agents/skills/verify-lume/features/cliproxyapi.md) descreve
+Os testes de contrato e concorrência rodam sem uma chave externa. A [receita verify-lume](../../.agents/skills/verify-lume/features/cliproxyapi.md) descreve
 a configuração isolada, as evidências e os limites da prova local.
 
 ## Processos e modelos de petição
@@ -212,10 +209,6 @@ Configuração, limites e operação estão em [Publicações DJEN e modelos](..
 ## IA e documentos
 
 O plano está em [`docs/plano-ia-mvp.md`](../../docs/plano-ia-mvp.md).
-
-As regressões do editor ficam em `e2e/document-saving.e2e.ts` e a exportação em PDF em
-`e2e/document-pdf.e2e.ts` (veja [Testes end-to-end](#testes-end-to-end)). Elas usam o editor
-real e respostas controladas da API para reproduzir conflitos e falhas de salvamento.
 
 Alterações de documentos que ainda não foram salvas permanecem na memória da sessão
 ao navegar dentro do aplicativo, inclusive com Voltar/Avançar. O menu tenta salvar
@@ -450,8 +443,6 @@ Para validar, rode `pnpm db:setup`, `pnpm build` e `pnpm --filter @k5/web start`
 No navegador, confira Application → Manifest e Service Workers; após a primeira
 visita online, simule modo offline e recarregue uma rota de `/app`. Confira que o
 Cache Storage contém apenas recursos públicos e teste **Tentar novamente** ao reconectar.
-`e2e/pwa.e2e.ts` confere manifesto, ícones, cabeçalho do service worker, o convite de
-instalação e a cor do tema; offline e Cache Storage seguem nesta conferência manual.
 O teste isolado `pnpm --filter @k5/web exec tsx scripts/verify-pwa-update.ts` inicia
 um servidor temporário e verifica duas atualizações com abas abertas: remove os JS/CSS
 antigos do servidor e confirma carregamento pelo cache, sem perder o formulário.
@@ -591,9 +582,9 @@ pnpm --filter @k5/web build
 pnpm --filter @k5/web build:vinext
 ```
 
-O CI roda em jobs paralelos: lint e typecheck; `pnpm test`; o build do Next.js seguido da suíte
-e2e contra `next start` nesse build, com um PostgreSQL descartável; e o build Cloudflare/vinext,
-que usa a configuração de Workers e não publica uma versão nem provisiona recursos.
+O CI roda em jobs paralelos: lint e typecheck; `pnpm test`; o build do Next.js com um PostgreSQL
+descartável; e o build Cloudflare/vinext, que usa a configuração de Workers e não publica uma
+versão nem provisiona recursos.
 
 Os testes usam os endpoints reais do Better Auth e PostgreSQL com esquemas isolados para validar
 autorização da plataforma, isolamento de credenciais, histórico de conversas, cronologia,
@@ -605,40 +596,6 @@ A UI usa Inter e Newsreader, baixadas por `next/font/google` durante o build e
 servidas pela própria aplicação. A variante itálica da Newsreader só é carregada
 pelo navegador quando usada; as variantes normais recebem preload.
 
-## Testes end-to-end
-
-A suíte de navegador fica em `e2e/` e roda com o [e2e](https://e2e.tester.army/docs), que usa o
-Playwright como motor. Da raiz:
-
-```sh
-pnpm test:e2e                                                  # suíte inteira
-pnpm --filter @k5/web exec e2e run e2e/office-tasks.e2e.ts     # um arquivo
-pnpm --filter @k5/web exec e2e run --exclude-tag agent --last-failed
-```
-
-- `e2e.config.ts` sobe o servidor: `next dev` localmente (ou reaproveita o que já responde em
-  `localhost:3000`, lendo `.env.local` para as conferências no banco) e `next start` sobre o
-  build no CI. `K5_E2E_URL` aponta a suíte para um servidor já iniciado, como a instância da
-  skill `verify-lume`.
-- A interface usa o canvas com a conversa persistente em todos os escritórios.
-- Localmente, sem `K5_E2E_URL`, os testes de fluxo real criam contas descartáveis
-  (`*@k5.test`) e registros de teste no banco do `.env.local`. Para não tocar nesse banco, rode
-  contra a instância isolada da `verify-lume` (`lume-verify.mts up` e depois `drive <id>`).
-- `e2e/auth.setup.e2e.ts` entra uma vez pelo formulário com `admin@advocacia.test` (ou
-  `E2E_EMAIL`/`E2E_PASSWORD`) e cria a conta se ela não existir; os testes com
-  `{ session: 'admin' }` reaproveitam essa sessão. Testes que mudam credenciais ou precisam de
-  outra pessoa criam contas próprias pela API (`e2e/support/accounts.ts`).
-- Os testes de cadastro de cliente e caso usam ações diretas pela interface e verificam a
-  persistência no banco; a suíte não depende de créditos de um modelo de QA.
-- A tag `pdf` marca o que depende do
-  LibreOffice no servidor; em uma máquina sem conversor, use `--exclude-tag pdf`.
-- O servidor que a suíte sobe confia no cabeçalho `x-e2e-client` (`K5_CLIENT_IP_HEADER`) para
-  separar os limites de login por cliente de teste. Não configure esse cabeçalho em ambientes reais.
-- A saída fica em `.e2e/` (ignorada pelo Git): `report.json`, `summary.md`, `failures/` e
-  `artifacts/` com um trace por teste
-  (`pnpm --filter @k5/web exec playwright show-trace <arquivo>`).
-- Para escrever ou depurar testes, use a skill `e2e` (`.agents/skills/e2e`).
-
 Os scripts em `scripts/` que ainda usam a biblioteca `playwright` não são testes: gravam o
 tutorial (`record-tutorial.ts`, `tutorial-*.ts`, `record-system-live.ts`), conferem ambientes
 publicados (`verify-sentry-browser.ts`, `verify-monitoring-browser.ts`) e reproduzem a
@@ -647,8 +604,6 @@ atualização do service worker com várias abas (`verify-pwa-update.ts`).
 ## Visão geral e validação de interface
 
 O Início reúne tarefas pendentes até hoje, próximas reuniões, clientes ativos, casos e conversas pessoais. Permite concluir tarefas e abrir os formulários existentes. As visões da agenda aceitam `?view=tasks`, `?view=calendar` e `?view=clients`; `action=new` abre o cadastro correspondente para quem pode editar. Clientes têm uma página própria em `/app/agenda/clients/[id]`.
-
-`e2e/workspace.e2e.ts` confere menu Mais, chat longo, retorno ao fim, calendário, Início e detalhes de cliente em desktop/mobile, com dados de negócio interceptados por fixtures; não altera os registros do escritório.
 
 
 ## Kanban e delegação de tarefas

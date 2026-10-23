@@ -1,5 +1,7 @@
 # Mapa de verificação do Lume
 
+> A suíte e2e foi removida do repositório. Nas receitas, "How to get to it (user POV)" é o roteiro a seguir no navegador; as seções "Driving it with e2e" e as linhas `Test:` apontam para arquivos que não existem mais e ficam só como registro do que a suíte cobria.
+
 Leia [a skill](../SKILL.md), a receita correspondente e [o grafo/roteiro completo](../coverage/README.md).
 
 ## Condições básicas

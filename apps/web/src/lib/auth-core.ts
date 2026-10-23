@@ -97,7 +97,7 @@ export function createAuth(store: AuthStore, db: Database, settings: { secret: s
     } : undefined,
     user: {
       // With e-mail delivery, a confirmed account keeps its address until the new one opens the
-      // link sent to it. Without delivery (local, e2e) the address changes at once. Either way the
+      // link sent to it. Without delivery (local, tests) the address changes at once. Either way the
       // hook below asks for the current password, so a borrowed session cannot move the account.
       changeEmail: { enabled: true, updateEmailWithoutVerification: true },
       additionalFields: {

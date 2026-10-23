@@ -3,7 +3,7 @@ import 'server-only';
 /**
  * Cloudflare Turnstile on sign-up: TURNSTILE_SITE_KEY is public and goes to the form;
  * TURNSTILE_SECRET_KEY stays on the server and checks each token once. Without both keys the
- * challenge is off, as in local development and the e2e runner.
+ * challenge is off, as in local development and the tests.
  */
 export function turnstileSiteKey() {
   return process.env.TURNSTILE_SECRET_KEY?.trim() ? process.env.TURNSTILE_SITE_KEY?.trim() || undefined : undefined;
