@@ -21,15 +21,14 @@ function HeaderButton({ label, onClick, expanded, controls, className, children,
 }
 
 /**
- * The panel's header: the mark shows what the Lume is doing and the line beside it says so.
+ * The panel's header: the mark shows what the Lume is doing; no text repeats it beside the mark.
  * On a computer the last button folds the panel into the mark; on a phone the panel fills the
  * screen and that button opens the canvas over it.
  */
-export function PanelHeader({ mark, status, historyOpen, onHistory, onNew, onCollapse, panelControls, historyRef }: {
+export function PanelHeader({ mark, historyOpen, onHistory, onNew, onCollapse, panelControls, historyRef }: {
   panelControls?: React.ReactNode;
   historyRef?: React.Ref<HTMLButtonElement>;
   mark: LumeMarkState;
-  status: string;
   historyOpen: boolean;
   onHistory: () => void;
   onNew: () => void;
@@ -38,7 +37,6 @@ export function PanelHeader({ mark, status, historyOpen, onHistory, onNew, onCol
   return (
     <header className="lume-panel-header flex h-[52px] min-w-0 shrink-0 items-center gap-2 pr-2.5 pl-3.5 max-md:h-14 max-md:gap-1 max-md:border-b max-md:border-border max-md:pr-1.5 max-md:pl-4">
       <LiveLumeMark state={mark} width={22} height={22} className="shrink-0 max-md:size-6" />
-      <span aria-live="polite" className="min-w-0 truncate text-[12.5px] text-muted-foreground">{status}</span>
       <span className="flex-1" />
       <HeaderButton buttonRef={historyRef} label={historyOpen ? "Ocultar conversas" : "Mostrar conversas"} onClick={onHistory} expanded={historyOpen} controls={historyOpen ? "agent-conversations" : undefined}><History className="size-4" /></HeaderButton>
       <HeaderButton label="Nova conversa" onClick={onNew}><SquarePen className="size-4" /></HeaderButton>

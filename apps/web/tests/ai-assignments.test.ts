@@ -42,6 +42,8 @@ type Outcome = { connectionId: string; modelId: string; effort: string | null } 
  * chat, extraction and drafting, the e-mail writer's request for gpt-6-luna with its fallback, the
  * guard on extraction, and transcription following the chat's provider. Only OpenAI took an effort
  * then; the efforts 0030 seeded now also reach the other providers that accept one (Anthropic).
+ * Transcription differs in one case on purpose: a chat that cannot hear audio (Claude) no longer
+ * disables it while an OpenAI or Google connection can transcribe (see transcriptionFallback).
  */
 function legacy(connections: LegacyConnection[], task: AiTaskKey): Outcome {
   const active = connections.filter(item => item.enabled !== false && !item.deleted)
@@ -68,7 +70,11 @@ function legacy(connections: LegacyConnection[], task: AiTaskKey): Outcome {
   const chat = profile('chat');
   if (!chat) return 'not_found';
   if (chat.provider === 'openai') return { connectionId: chat.connectionId, modelId: 'gpt-4o-mini-transcribe', effort: null };
-  return chatHearsAudio(chat.provider, chat.modelId) ? { connectionId: chat.connectionId, modelId: chat.modelId, effort: null } : 'disabled';
+  if (chatHearsAudio(chat.provider, chat.modelId)) return { connectionId: chat.connectionId, modelId: chat.modelId, effort: null };
+  const openai = active.find(item => item.key && item.provider === 'openai');
+  if (openai) return { connectionId: openai.id, modelId: 'gpt-4o-mini-transcribe', effort: null };
+  const google = active.find(item => item.key && item.provider === 'google' && chatHearsAudio('google', DEFAULT_CHAT_MODEL.google));
+  return google ? { connectionId: google.id, modelId: DEFAULT_CHAT_MODEL.google, effort: null } : 'disabled';
 }
 
 const outcomeOf = (plan: TaskModelPlan): Outcome => plan.status === 'ready' ? { connectionId: plan.connectionId, modelId: plan.modelId, effort: plan.effort }
@@ -81,6 +87,12 @@ const scenarios: Record<string, LegacyConnection[]> = {
   'Anthropic chat and an older OpenAI connection': [
     { id: 'a1', provider: 'anthropic', key: true, updatedAt: '2026-05-01T00:00:00Z', chat: 'claude-sonnet-5' },
     { id: 'o1', provider: 'openai', key: true, updatedAt: '2026-01-01T00:00:00Z' }],
+  'Anthropic chat and a Gemini connection': [
+    { id: 'a1', provider: 'anthropic', key: true, updatedAt: '2026-05-01T00:00:00Z', chat: 'claude-sonnet-5' },
+    { id: 'g1', provider: 'google', key: true, updatedAt: '2026-01-01T00:00:00Z' }],
+  'Anthropic chat and an OpenAI connection without a key': [
+    { id: 'a1', provider: 'anthropic', key: true, updatedAt: '2026-05-01T00:00:00Z', chat: 'claude-sonnet-5' },
+    { id: 'o1', provider: 'openai', key: false, updatedAt: '2026-01-01T00:00:00Z' }],
   'Gemini chat and OpenAI extraction': [
     { id: 'g1', provider: 'google', key: true, updatedAt: '2026-05-01T00:00:00Z', chat: 'gemini-2.5-pro' },
     { id: 'o1', provider: 'openai', key: true, updatedAt: '2026-01-01T00:00:00Z', extraction: 'gpt-6-luna' }],
@@ -181,7 +193,19 @@ test('transcription follows the agent until it has a model, and can be switched 
   await set(db, admin, { scope: 'group', target: 'agent', model: explicit(gg.id, 'gemini-2.5-pro'), effort: { mode: 'provider_default' } });
   assert.equal((await voice() as { modelId: string }).modelId, 'gemini-2.5-pro');
   await set(db, admin, { scope: 'group', target: 'agent', model: explicit(an.id, 'claude-sonnet-5'), effort: { mode: 'provider_default' } });
+  // Claude takes no audio, so the recording is transcribed by another connection: OpenAI first, then Gemini.
+  const fromOpenAi = await voice();
+  assert.ok(fromOpenAi.status === 'ready' && fromOpenAi.connectionId === oa.id && fromOpenAi.modelId === 'gpt-4o-mini-transcribe' && fromOpenAi.modelOrigin.scope === 'default');
+  const resolved = await resolveTaskModelFromDatabase(db, key, 'transcription.voice_note');
+  assert.deepEqual([resolved.connectionId, resolved.provider, resolved.modelId, resolved.apiKey, resolved.modelSource], [oa.id, 'openai', 'gpt-4o-mini-transcribe', 'sk-oa', 'default']);
+  await updateAiConnection(db, key, admin, oa.id, { enabled: false });
+  const fromGoogle = await voice();
+  assert.ok(fromGoogle.status === 'ready' && fromGoogle.connectionId === gg.id && fromGoogle.modelId === DEFAULT_CHAT_MODEL.google);
+  await updateAiConnection(db, key, admin, gg.id, { enabled: false });
   assert.deepEqual(await voice(), { status: 'disabled', modelOrigin: { scope: 'default' }, reason: 'unsupported' });
+  await assert.rejects(resolveTaskModelFromDatabase(db, key, 'transcription.voice_note'), (error) => error instanceof AiConnectionError && error.code === 'task_disabled' && /conexão OpenAI ou Google/.test(error.message));
+  await updateAiConnection(db, key, admin, oa.id, { enabled: true });
+  await updateAiConnection(db, key, admin, gg.id, { enabled: true });
   // A transcription model of its own works whatever the agent runs on.
   await set(db, admin, { scope: 'group', target: 'transcription', model: explicit(oa.id, 'gpt-4o-transcribe'), effort: inherit });
   assert.equal((await voice() as { connectionId: string }).connectionId, oa.id);

@@ -10,7 +10,7 @@ export type { CanvasSubject };
  * What the Lume is doing. The collapsed mark, the canvas tabs and a case's strip show it. `place` is
  * the tab of what the Lume touched last in the running turn.
  */
-export type LumeActivity = { state: "idle" | "working" | "attention"; status?: string; caseId?: string; place?: string };
+export type LumeActivity = { state: "idle" | "working" | "attention"; caseId?: string; place?: string };
 
 /** Who asked the canvas to move: the person, or the Lume while it works. */
 export type OpenedBy = "person" | "lume";

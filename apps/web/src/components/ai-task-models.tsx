@@ -41,9 +41,9 @@ async function api(url: string, method: string, body: object) {
 function PlanSummary({ plan, level, root }: { plan: TaskModelPlan; level: Level; root: AiTaskGroup }) {
   if (plan.status === "unavailable") return <p className="flex items-start gap-2 text-destructive text-sm"><CircleAlert className="mt-0.5 size-4 shrink-0" />{plan.message}</p>;
   if (plan.status === "unconfigured") return <p className="text-sm text-subtle-foreground">{plan.message}</p>;
-  if (plan.status === "disabled") return <p className="text-sm text-muted-foreground">{plan.reason === "unsupported" ? "Indisponível: o modelo do Agente não ouve áudio. Escolha um modelo de transcrição." : "Desativada."}</p>;
+  if (plan.status === "disabled") return <p className="text-sm text-muted-foreground">{plan.reason === "unsupported" ? "Indisponível: o modelo do Agente não ouve áudio e não há conexão OpenAI ou Google ativa. Escolha um modelo de transcrição." : "Desativada."}</p>;
   const from = (origin: Origin) => sameLevel(origin, level) ? "definido aqui"
-    : origin.scope === "default" ? (root === "transcription" ? "segue o provider do Agente" : "padrão do Lume: primeira conexão ativa")
+    : origin.scope === "default" ? (root === "transcription" ? "padrão do Lume: o provider do Agente ou, se ele não ouve áudio, uma conexão OpenAI ou Google" : "padrão do Lume: primeira conexão ativa")
     : `herdado de ${labelOf(origin)}`;
   const effort = plan.effort ? `esforço ${reasoningEffortLabels[plan.effort].toLowerCase()}` : "esforço padrão do provider";
   const effortWhy = plan.effortNote === "unsupported" ? "o modelo não recebe esforço"
@@ -84,7 +84,7 @@ function Reach({ level, assignments }: { level: Level; assignments: Map<string, 
   return <p className="text-muted-foreground text-xs sm:col-span-2">
     {follow.length ? `Vale para: ${follow.join(", ")}.` : "Nenhuma tarefa segue este nível agora."}
     {own.length ? ` Continuam com escolha própria: ${own.join(", ")}.` : ""}
-    {voiceNote ? " A nota de voz segue o provider do Agente: na OpenAI usa o modelo de transcrição; com um modelo que não ouve áudio, o microfone é desligado." : ""}
+    {voiceNote ? " A nota de voz segue o provider do Agente: na OpenAI usa o modelo de transcrição; com um modelo que não ouve áudio (como o Claude), usa uma conexão OpenAI ou Google ativa e, sem ela, o microfone é desligado." : ""}
   </p>;
 }
 
@@ -123,7 +123,7 @@ function Editor({ level, item, overview, catalogs, assignments, onSaved, onCance
   const provider = draft.model === "explicit" ? connection?.provider : parentPlan?.status === "ready" ? parentPlan.provider : undefined;
   const modelId = draft.model === "explicit" ? draft.modelId.trim() || undefined : parentPlan?.status === "ready" ? parentPlan.modelId : undefined;
   const effortAccepted = provider === undefined || supportsReasoningEffort(provider, modelId);
-  const inheritLabel = parent ? `Herdar de ${labelOf(parent)}` : group.key === "transcription" ? "Seguir o provider do Agente" : "Padrão do Lume (primeira conexão ativa)";
+  const inheritLabel = parent ? `Herdar de ${labelOf(parent)}` : group.key === "transcription" ? "Seguir o Agente (ou uma conexão OpenAI ou Google)" : "Padrão do Lume (primeira conexão ativa)";
 
   async function save(event: React.FormEvent) {
     event.preventDefault(); setBusy(true); setError("");
