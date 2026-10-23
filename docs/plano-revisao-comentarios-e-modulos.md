@@ -53,12 +53,20 @@ O documento tinha três abas: Editar, Página e Revisão (n). A Revisão era um 
 
 ### Feito
 
-Em andamento.
+- O documento tem só Editar e Página. A revisão virou comentários ao lado do texto (coluna de 320px a partir de `lg`, folha inferior "Comentários" abaixo disso), em `document-comments.tsx`.
+- Cada comentário marca o trecho a que se refere (`quote`) no editor, por decoração (`comment-marks.ts`); escolher o comentário rola até o trecho, e clicar no trecho escolhe o comentário.
+- A pessoa responde cada comentário, edita a resposta ou resolve. "Enviar respostas ao Lume" manda todas as respostas numa mensagem (`review-replies.ts`) e marca os comentários como "Enviado ao Lume". Quando o Lume grava a versão seguinte, eles são resolvidos (`settleSentReplies`).
+- As respostas acompanham o comentário nas versões seguintes da pessoa: antes, cada salvamento automático zerava a revisão.
+- Citações nunca conferidas não viram comentário (eram os "Não verificada"). Viram comentário as que a conferência achou fracas, contraditas ou sem fonte, e os pontos do Lume.
+- O Lume e o redator registram cada ponto com `reason` (o motivo concreto da conferência) e `quote` (o trecho exato). O prompt do chat pede para ajustar o documento com `k5_artifacts_revise` quando chegam as respostas.
 
 ### Pendente
 
-Em andamento.
+- Comentários escritos pela própria pessoa sobre um trecho, como no Google Docs. Hoje "Pedir ao Lume" na seleção cobre o pedido pontual; comentários próprios exigem uma tabela nova.
+- Um ponto cujo trecho sumiu do texto continua na lista, sem marca no editor.
+- A landing ainda cita "Quadro de revisão humana" entre os recursos.
 
 ### Decisões
 
-Em andamento.
+- Reaproveitar `artifact_human_review` em vez de criar tabela: `note` é a resposta, `in_review` é "respondido", `needs_adjustment` é "enviado ao Lume", `confirmed` é "resolvido". Sem migração.
+- A chave de cada comentário continua o hash do que o item dizia antes de haver `quote`, para não perder decisões já salvas.

@@ -98,7 +98,7 @@ export const citationCandidateDto = z.object({ id: z.string(), documentId: z.str
   materialVersionId: z.string().optional(), judgmentId: z.string().optional(), researchChunkId: z.string().optional(),
 });
 export const artifactVersionDto = z.object({ version: z.number(), title: z.string(), createdAt: z.string() });
-/** Result of checking the agent's citations after it wrote; the details are in the document's Revisão tab. */
+/** Result of checking the agent's citations after it wrote; the ones found wanting become the document's comments. */
 export const citationSummaryDto = z.object({
   status: z.enum(['evaluated', 'partial', 'disabled', 'unavailable']),
   total: z.number().describe('Citações jurídicas encontradas no documento.'),
@@ -418,7 +418,7 @@ export const capabilities = {
       title: z.string().trim().min(1).max(200).describe('Nome do documento, como a pessoa o reconheceria.'),
       instructions: z.string().trim().min(1).max(20_000).describe('O que redigir: tipo de documento, partes, pedidos, estrutura e tom.'),
       material: z.string().max(150_000).optional().describe('Fatos, trechos e referências que o documento deve usar, cada um com sua fonte. Inclua tudo de que o redator precisa: ele não vê a conversa nem os anexos.'),
-      validationIssues: z.array(reviewIssue).max(100).optional().describe('Pontos para revisão que você já identificou.'),
+      validationIssues: z.array(reviewIssue).max(100).optional().describe('Pontos para revisão que você já identificou. Cada um vira um comentário no documento: informe title, reason com o motivo concreto da conferência e quote com o trecho exato a que se refere.'),
       idempotencyKey,
     }),
     output: z.object({ artifact: artifactDto, citations: citationSummaryDto.optional() }),
@@ -445,7 +445,7 @@ export const capabilities = {
     input: z.object({
       title: z.string().trim().min(1).max(200).describe('Nome do documento, como a pessoa o reconheceria.'),
       content: z.string().trim().min(1).max(200_000).describe('Texto completo em Markdown.'),
-      validationIssues: z.array(reviewIssue).max(100).optional().describe('Pontos para revisão. Cada item pode informar title, reason e details. Você decide quais registrar.'),
+      validationIssues: z.array(reviewIssue).max(100).optional().describe('Pontos para revisão. Cada um vira um comentário no documento: informe title, reason com o motivo concreto da conferência, quote com o trecho exato a que se refere e, se preciso, details. Você decide quais registrar.'),
       idempotencyKey,
     }),
     output: z.object({ artifact: artifactDto, citations: citationSummaryDto.optional() }),

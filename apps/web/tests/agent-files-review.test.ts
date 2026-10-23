@@ -54,6 +54,16 @@ test('chat import copies the original, serializes retries, validates source and 
   assert.ok(await db.prepare('SELECT 1 FROM vault_agent_origin WHERE document_id=?').get(document.id));
 });
 
+test('review comments carry the reason and the quote; a citation nobody checked is not a comment',async()=>{
+  const context=await owner();
+  const created=await createArtifact(context,{title:'Petição',content:'Com base no art. 5º, LXXIV, da Constituição Federal e no art. 98 do CPC, pede gratuidade.',
+    validationIssues:[{title:'Gratuidade',reason:'O material não traz a declaração de hipossuficiência.',quote:'pede gratuidade'}]});
+  const artifact=await ownedArtifact(db,context,created.artifact.id);
+  assert.ok(artifact);
+  const {items}=await humanChecklist(context,artifact);
+  assert.deepEqual(items.map(item=>({label:item.label,reason:item.automaticStatus,quote:item.quote})),[{label:'Gratuidade',reason:'O material não traz a declaração de hipossuficiência.',quote:'pede gratuidade'}]);
+});
+
 test('human decisions persist separately, reject stale concurrent writes and require new review after editing',async()=>{
   const context=await owner();
   const created=await createArtifact(context,{title:'Contrato',content:'As partes devem conferir percentuais e aportes.',validationIssues:[{title:'Conferir aporte',reason:'Valor final em aberto.'}]});
@@ -69,7 +79,12 @@ test('human decisions persist separately, reject stale concurrent writes and req
   assert.equal(await ownedArtifact(db,{...context,userId:randomUUID()},artifact.id),undefined);
   const updated=await updateArtifact(db,context,artifact.id,artifact.title,'Texto com participação alterada.',artifact.version);
   assert.ok(updated);
+  // A reply follows its comment into the person's next versions, and is decided again there.
+  const carried=(await humanChecklist(context,updated)).items[0];
+  assert.deepEqual([carried.decision,carried.note,carried.revision],['in_review','Dados conferidos.',2]);
+  await decideHumanReview(context,updated,{...input,version:updated.version,decision:'pending',revision:2});
   assert.equal((await humanChecklist(context,updated)).items[0].decision,'pending');
+  assert.equal((await humanChecklist(context,artifact)).items[0].decision,'in_review','the earlier version keeps its own decision');
   await assert.rejects(decideHumanReview(context,artifact,{...input,revision:1}),/documento mudou/);
   await assert.rejects(exportArtifactPdf(context,{artifactId:artifact.id,version:artifact.version}),/documento mudou/);
 });

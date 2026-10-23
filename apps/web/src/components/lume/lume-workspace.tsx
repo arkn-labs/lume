@@ -408,7 +408,8 @@ export function LumeWorkspace({ identity, aiNoticeAccepted, modalities, children
       if (!sender.current) throw new Error('Abra uma conversa para pedir ao Lume.');
       const resource = controller.getSnapshot().resource;
       if (resource?.kind !== 'document' || documentKey(resource.document) !== documentKey(request.document)) throw new Error('Aguarde o documento carregar antes de pedir ao Lume.');
-      controller.selectExcerpt({ document: request.document, excerpt: request.excerpt });
+      // Replies to the comments speak for the whole document, so they carry no excerpt.
+      controller.selectExcerpt(request.excerpt ? { document: request.document, excerpt: request.excerpt } : undefined);
       try {
         sender.current(request.instruction);
         controller.dispatch({ type: 'mode', mode: 'floating' });

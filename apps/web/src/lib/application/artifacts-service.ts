@@ -10,6 +10,7 @@ import { caseArtifacts } from '@/lib/case-artifacts';
 import type { CapabilityInput, CapabilityOutput } from '@/lib/capabilities/contracts';
 import type { WorkspaceContext } from './context';
 import { reviewIssue } from '@/lib/document-human-review-contract';
+import { settleSentReplies } from '@/lib/document-human-review';
 import { draftDocument, reviseDocument } from '@/lib/documents/conversation-drafting';
 import { z } from 'zod';
 
@@ -43,6 +44,7 @@ export async function saveArtifact(context: WorkspaceContext, input: CapabilityI
     issues: input.validationIssues,
     approval: { id: input.approvalId, name: 'k5_artifacts_update', input: { artifactId: input.artifactId, title: input.title, content: input.content, version: input.version, validationIssues: input.validationIssues } } });
   if (!updated) throw new CapabilityError('CONFLICT', 'O documento mudou desde a leitura. Leia a versão atual antes de salvar.');
+  if (context.invocation) await settleSentReplies(context, updated.id, updated.version);
   return { artifact: view(updated), ...await checkAgentWrite(context, updated) };
 }
 
@@ -100,6 +102,7 @@ export async function editArtifact(context: WorkspaceContext, input: CapabilityI
     ...(!own || input.approvalId ? { approval: { id: input.approvalId, name: 'k5_artifacts_edit' as const,
       input: { artifactId: input.artifactId, version: input.version, edits: input.edits, title: input.title, validationIssues: input.validationIssues } } } : {}) });
   if (!updated) throw new CapabilityError('CONFLICT', 'O documento mudou durante a edição. Leia a versão atual antes de editar.');
+  if (context.invocation) await settleSentReplies(context, updated.id, updated.version);
   return { artifact: view(updated), ...await checkAgentWrite(context, updated) };
 }
 

@@ -1,4 +1,4 @@
-// Plain-text statuses for the citation check, shared by the chat and the document's Revisão tab.
+// Plain-text statuses for the citation check, shared by the chat and the document's comments.
 import type { CitationItem, CitationStatus } from './verdict';
 
 export const citationStatusLabel: Record<CitationStatus, string> = {

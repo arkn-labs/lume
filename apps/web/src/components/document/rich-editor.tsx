@@ -9,6 +9,7 @@ import { TableKit } from "@tiptap/extension-table";
 import { ArrowUp, Bold, Heading2, Italic, List, ListOrdered, LoaderCircle, Quote, Redo2, Table, Undo2 } from "lucide-react";
 import { LumeMark } from "@/components/lume-mark";
 import { ChangeHighlight, changeHighlightKey, highlightDecorations } from "./change-highlight";
+import { CommentMarks, commentDecorations, commentMarksKey, type CommentAnchor } from "./comment-marks";
 import { blockTexts, changedBlocks } from "./change-blocks";
 import { DecorationSet } from "@tiptap/pm/view";
 import { Button } from "@/components/ui/button";
@@ -21,6 +22,8 @@ export type RichEditorHandle = {
   focus: () => void;
   /** The text of each block, to compare with the next version when the Lume changes it. */
   blockTexts: () => string[];
+  /** Scrolls to the text a comment sits on; false when the text is no longer there. */
+  revealComment: (key: string) => boolean;
 };
 
 const HIGHLIGHT_MS = 6000;
@@ -42,7 +45,13 @@ export const RichEditor = forwardRef<RichEditorHandle, {
   highlightAgainst?: string[] | null;
   /** What sits above the text in the page column: the status line and the title. */
   before?: ReactNode;
-}>(function RichEditor({ initialMarkdown, onChange, onSave, style, label, onAsk, highlightAgainst, before }, ref) {
+  /** The open review comments, marked on the text they sit on. */
+  comments?: readonly CommentAnchor[];
+  activeComment?: string | null;
+  onCommentClick?: (key: string) => void;
+  /** What sits beside the text from `lg`: the comments. */
+  aside?: ReactNode;
+}>(function RichEditor({ initialMarkdown, onChange, onSave, style, label, onAsk, highlightAgainst, before, comments, activeComment = null, onCommentClick, aside }, ref) {
   const canvasActive = useCanvasActive();
   // The editor keeps the callbacks it was created with; these refs hand it the current ones.
   const onChangeRef = useRef(onChange);
@@ -58,6 +67,7 @@ export const RichEditor = forwardRef<RichEditorHandle, {
       // Cells hold one paragraph of inline text: that is what a Markdown table can store.
       TableKit.configure({ table: { resizable: false } }),
       ChangeHighlight,
+      CommentMarks,
       Markdown,
     ],
     content: initialMarkdown,
@@ -76,7 +86,19 @@ export const RichEditor = forwardRef<RichEditorHandle, {
     setMarkdown: (markdown) => { editor?.commands.setContent(markdown, { contentType: "markdown", emitUpdate: false }); },
     focus: () => { editor?.commands.focus(); },
     blockTexts: () => editor ? blockTexts(editor.state.doc) : [],
+    revealComment: (key) => {
+      const mark = editor?.view.dom.querySelector(`[data-comment="${CSS.escape(key)}"]`);
+      if (!mark) return false;
+      mark.scrollIntoView({ block: "center", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      return true;
+    },
   }), [editor]);
+
+  // The comments' marks follow the text as it is edited, and are drawn again when the comments change.
+  useEffect(() => {
+    if (!editor || editor.isDestroyed) return;
+    editor.view.dispatch(editor.state.tr.setMeta(commentMarksKey, commentDecorations(editor.state.doc, comments ?? [], activeComment)));
+  }, [editor, comments, activeComment]);
 
   // Mark what changed, bring the first change into view, then let the marks go.
   useEffect(() => {
@@ -132,14 +154,21 @@ export const RichEditor = forwardRef<RichEditorHandle, {
           </div>
         )}
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-5 pb-24 md:px-10 md:pt-11 md:pb-[120px]">
-        <div className="mx-auto flex w-full max-w-[640px] flex-col gap-[18px]">
-          {before}
-          <div className="document-prose w-full max-w-full" style={style}>
-            <EditorContent editor={editor} />
-            {onAsk && <AskMenu editor={editor} onAsk={onAsk} />}
+      <div className="flex min-h-0 flex-1">
+        <div className="min-h-0 min-w-0 flex-1 overflow-y-auto px-4 pt-5 pb-24 md:px-10 md:pt-11 md:pb-[120px]">
+          <div className="mx-auto flex w-full max-w-[640px] flex-col gap-[18px]">
+            {before}
+            <div className="document-prose w-full max-w-full" style={style}
+              onClick={(event) => {
+                const key = event.target instanceof Element ? event.target.closest<HTMLElement>("[data-comment]")?.dataset.comment : undefined;
+                if (key) onCommentClick?.(key);
+              }}>
+              <EditorContent editor={editor} />
+              {onAsk && <AskMenu editor={editor} onAsk={onAsk} />}
+            </div>
           </div>
         </div>
+        {aside}
       </div>
     </div>
   );

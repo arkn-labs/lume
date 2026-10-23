@@ -269,7 +269,7 @@ A document the Lume writes therefore opens by itself in a canvas tab (`/app/docu
 ### Answers, citations and case law
 
 - Answers are Markdown (`src/components/markdown.tsx`), rendered from tokens into React elements, never into HTML. Headings, lists, tables and code inside an answer are content, so the ban on lists in UI chrome does not apply.
-- Citations are reviewed, not blocked (`src/lib/citations/`). Under an answer, "Citações para conferir" lists those that need the lawyer: the citation in medium weight, its status in words ("Fonte correspondente não identificada", "A fonte sustenta só em parte", "A fonte diz o contrário", "Não verificada") and the source as a link. One quiet line counts the citations that match. The document's Revisão tab shows the same rows.
+- Citations are reviewed, not blocked (`src/lib/citations/`). Under an answer, "Citações para conferir" lists those that need the lawyer: the citation in medium weight, its status in words ("Fonte correspondente não identificada", "A fonte sustenta só em parte", "A fonte diz o contrário", "Não verificada") and the source as a link. One quiet line counts the citations that match. In a document, the ones the check finds wanting become comments (see Artifact review); a citation nobody checked yet is not one.
 - Case law from the web is a list built from the `k5_research_web_jurisprudence` result: the title as an external link, court · number · date · site, the relevance in `brand-ink`, a three-line summary and a note to check the full text before citing. Only links the search returned appear.
 - "Fontes da pesquisa (N)" is a disclosure with the web sources.
 
@@ -366,7 +366,7 @@ A case (`/app/vault/cases/<id>`) is a space:
 
 "Enviar arquivos" sends one file per request, in order, and the button counts ("Enviando 2 de 5…"). A failure names its file and the rest continue. "Nova pasta" asks who sees the folder: "Todos do caso", "Só eu" or chosen people. Ancestors restrict descendants. The share dialog adds associates, lists Participantes and manages "Portal do cliente". Anexos turns a scanned PDF and the petition into PJe files: "Propor anexos", "Revise antes de gerar", "Gerar N anexos".
 
-**Documento** (`/app/documents/<id>`) has no `CanvasPage`. A sticky 44px bar holds the trail (the case, or "Conversa"), the title, the save state in words ("Salvando…", "Alterações não salvas", "Salvo"), the tabs Editar, Página and Revisão, then Versões and Exportar. On a phone the trail hides: a page opened from a case goes back with "Caso" in the canvas header, and Versões and Exportar move there too. Editar is rich text in the Word template's font, size, alignment and spacing, in a 640px column. Página draws the export as pages. Revisão holds the human checklist, Citações ("Conferir de novo"), Verificações and Fontes. Saving is automatic after a pause.
+**Documento** (`/app/documents/<id>`) has no `CanvasPage`. A sticky 44px bar holds the trail (the case, or "Conversa"), the title, the save state in words ("Salvando…", "Alterações não salvas", "Salvo"), the tabs Editar and Página, then Versões and Exportar. On a phone the trail hides: a page opened from a case goes back with "Caso" in the canvas header, and Versões and Exportar move there too. Editar is rich text in the Word template's font, size, alignment and spacing, in a 640px column. Página draws the export as pages. Saving is automatic after a pause. Review happens in comments beside the text (see Artifact review).
 
 After the Lume changes the document, each changed block carries the 2px `brand` rule for 6 seconds, and the first one scrolls into view. The marks never enter the text. When the person has unsaved edits, a line with the rule offers "Ver versão do Lume" or "Manter a minha". Selecting text shows "Pedir ao Lume", which becomes one input ("O que mudar neste trecho?").
 
@@ -496,11 +496,14 @@ The mark uses the PNG supplied by the product owner, at `public/lume-mark.png`. 
 
 ## Artifact review
 
-The document's Revisão tab is a board with three columns: Para revisão, Em revisão and Revisado.
-Cards show a title and a short reason. Opening a card reveals its context, sources, notes and status.
-Use the existing Dialog, keyboard focus and 44px controls. On phones the columns stack without
-horizontal page overflow. Loading uses static muted column shapes; empty columns say Nenhum item.
-Honorários and Pesquisa carry BetaLabel alongside their names, through the shared navigation model.
+Review is a set of comments on the text, as in a shared document (`document-comments.tsx`). A comment is a point the Lume registered (`validationIssues`: `title`, a `reason` that says why it needs a look, never just "não verificada", and the `quote` it sits on) or a citation the check found wanting. From `lg` the comments are a 320px column beside the text in Editar; below it, "Comentários" in the tab row opens them in a bottom sheet.
+
+- The quoted text carries a brand underline with a light fill (`comment-marks.ts`, decorations only, never in the Markdown or the Word file). Choosing a comment fills its mark and scrolls the text to it; clicking a mark chooses its comment.
+- A card shows the point in medium weight, the quote with a brand rule, the reason, "Detalhes" and the source when there is one. The person answers in the card ("Responder"), edits the answer, or resolves it ("Resolver"); resolved comments fold under "Resolvidos", with "Reabrir".
+- "Enviar respostas ao Lume" sends every answered comment in one message, each with its point, quote and answer, and marks them "Enviado ao Lume". When the Lume writes the next version, those comments are resolved. Answers follow their comments into the person's later versions.
+- "Conferir citações" saves and runs the citation check again. Loading shows three quiet card shapes; with nothing open, one line says where comments come from.
+
+Honorários carries BetaLabel alongside its name, through the shared navigation model.
 
 The Gmail Lume menu has two actions: Resumo and Classificar. Resumo opens the period selector;
 no summary request runs until the person chooses Dia, Semana or Mês.
