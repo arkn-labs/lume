@@ -42,7 +42,6 @@ export const adminSections = [
   { slug: "finance", label: "Financeiro" },
   { slug: "usage", label: "Uso" },
   { slug: "ai", label: "IA" },
-  { slug: "traces", label: "Execuções" },
   { slug: "credentials", label: "Credenciais" },
   { slug: "audit", label: "Auditoria" },
 ] as const;

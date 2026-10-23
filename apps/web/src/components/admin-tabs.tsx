@@ -12,7 +12,8 @@ export function AdminTabs({ newTickets = 0 }: { newTickets?: number }) {
     <nav aria-label="Seções da administração" className={sectionTabRow}>
       {adminSections.map((section) => {
         const href = `/app/admin/${section.slug}`;
-        const active = pathname === href || pathname.startsWith(`${href}/`);
+        // A Lume execution opens from Uso, so its page keeps Uso selected.
+        const active = pathname === href || pathname.startsWith(`${href}/`) || section.slug === "usage" && pathname.startsWith("/app/admin/traces");
         return (
           <Link key={section.slug} href={href} aria-current={active ? "page" : undefined} className={sectionTab(active)}>
             {section.label}

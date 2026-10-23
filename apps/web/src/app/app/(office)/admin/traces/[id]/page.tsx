@@ -26,7 +26,7 @@ async function PlatformTracePage({ params }: PageProps<"/app/admin/traces/[id]">
   const title = `Execução de ${dateFormat.format(new Date(trace.startedAt))}`;
   return <>
     <AdminMeta title={title} />
-    <AdminDetailHead back={{ href: "/app/admin/traces", label: "Voltar para execuções" }} title={title}
+    <AdminDetailHead back={{ href: "/app/admin/usage?secao=execucoes", label: "Voltar para execuções" }} title={title}
       sub={`${trace.officeName} · ${trace.userEmail}`}
       actions={trace.sentryTraceId && (
         <Button asChild variant="outline" className={adminButton}>

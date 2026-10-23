@@ -1,7 +1,8 @@
 'use client';
 import Link from 'next/link';
 import { useSearchParams } from '@/components/lume/canvas-navigation';
-import { useCanvasRevision, useCanvasActive } from './lume/canvas-host';
+import { useCanvasActive } from './lume/canvas-host';
+import { invalidateWorkspaceData, queryErrorMessage, useWorkspaceQuery } from '@/lib/query/workspace-query';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { useRouter } from '@/components/lume/canvas-navigation';
 import { Button } from '@/components/ui/button';
@@ -77,38 +78,22 @@ function ConfirmRemoval({ title, description, action, busy, onConfirm }: { title
 
 export function CollaborationPanel({ view = 'associates', caseId }: { view?: 'associates' | 'invites'; caseId?: string }) {
   const router = useRouter();
-  const revision = useCanvasRevision(), active = useCanvasActive();
-  const [data, setData] = useState<Overview | null>(null);
-  const [seed, setSeed] = useState({revision,active});
-  if (seed.revision !== revision || seed.active !== active) { setSeed({revision,active}); setData(null); }
-  const [error, setError] = useState('');
+  const overview = useWorkspaceQuery<Overview>(['collaboration', caseId ?? null], `/api/collaboration${caseId ? `?caseId=${encodeURIComponent(caseId)}` : ''}`, { keepPrevious: false });
+  const data = overview.data ?? null;
+  const loading = overview.isPending;
+  const [actionError, setActionError] = useState('');
+  const error = actionError || (!data && overview.error ? queryErrorMessage(overview.error, 'Não foi possível carregar.') : '');
+  const setError = setActionError;
   const [busy, setBusy] = useState(false);
-  const [loading, setLoading] = useState(true);
   const [formOpen, setFormOpen] = useState(false);
   const [email, setEmail] = useState('');
   const [chosen, setChosen] = useState('');
   const [link, setLink] = useState('');
   const [notice, setNotice] = useState('');
-  const generation = useRef(0);
-  const pending = useRef<AbortController | null>(null);
-  const refresh = useCallback(async () => {
-    const current = ++generation.current;
-    pending.current?.abort();
-    const controller = new AbortController(); pending.current = controller;
-    setLoading(true);
-    try {
-      const response = await fetch(`/api/collaboration${caseId ? `?caseId=${encodeURIComponent(caseId)}` : ''}`, { cache: 'no-store', signal: controller.signal });
-      const next = await response.json();
-      if (!response.ok) throw new Error(next.error);
-      if (controller.signal.aborted || current !== generation.current) return;
-      setData(next); setError('');
-    } catch (e) { if (!controller.signal.aborted && current === generation.current) { setData(null); setError(e instanceof Error ? e.message : 'Não foi possível carregar.'); } }
-    finally { if (!controller.signal.aborted && current === generation.current) setLoading(false); }
-  }, [caseId]);
-  useEffect(() => { const timer = window.setTimeout(() => void refresh(), 0); return () => { window.clearTimeout(timer); pending.current?.abort(); }; }, [refresh, revision, active]);
+  const refresh = useCallback(async () => { setActionError(''); await overview.refetch(); }, [overview]);
   async function act(body: unknown) {
     setBusy(true); setError(''); setNotice('');
-    try { const result = await call(body); await refresh(); router.refresh(); return result; }
+    try { const result = await call(body); invalidateWorkspaceData(); router.refresh(); return result; }
     catch (e) { setError(e instanceof Error ? e.message : 'Não foi possível concluir.'); }
     finally { setBusy(false); }
   }

@@ -1,30 +1,9 @@
 import 'server-only';
 import { database } from '@/lib/database';
 import { captureOperationalError } from '@/lib/observability/report';
-import { listVaultCases, vaultCasePeople } from '@/lib/vault';
-import type { LumeWork, OfficeCases } from '@/components/inicio/types';
+import type { LumeWork } from '@/components/inicio/types';
 
-const RECENT_CASES = 3;
 const LUME_WORK = 3;
-
-/** The cases most recently changed, with who works on them, and every case's name for the Hoje rows. */
-export async function officeCases(officeId: string, userId: string): Promise<OfficeCases | null> {
-  try {
-    const cases = await listVaultCases(officeId, userId);
-    const latest = cases.slice(0, RECENT_CASES);
-    const people = Object.fromEntries(await Promise.all(latest.map(async item => [item.id, await vaultCasePeople(officeId, item.id)] as const)));
-    return {
-      recent: latest.map((item) => ({
-        id: item.id, name: item.name, summary: item.description ?? item.client.name, updatedAt: item.updatedAt,
-        people: (people[item.id] ?? []).map((person) => person.name),
-      })),
-      names: Object.fromEntries(cases.map((item) => [item.id, item.name])),
-    };
-  } catch (error) {
-    captureOperationalError(error, 'inicio.cases');
-    return null;
-  }
-}
 
 const doneVerb = { draft: 'Redigiu a minuta', chronology: 'Montou a cronologia', document: 'Escreveu o documento' } as const;
 

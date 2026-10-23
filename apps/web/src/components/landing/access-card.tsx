@@ -15,10 +15,23 @@ import { authErrorMessage, signInSchema, signUpSchema } from "@/lib/auth-validat
 import { LEGAL_VERSION } from "@/lib/legal-version";
 import { cn } from "@/lib/utils";
 
-const fieldClass = "h-11 rounded-full bg-card px-4 text-[15px] md:text-[15px]";
-const labelClass = "px-4 text-[13.5px] font-normal text-muted-foreground";
-const legalLink = "underline underline-offset-4 transition-colors hover:text-foreground";
+/** The card is set straight on the landing's sky photograph or panel, in white, with no frame under it. */
+const look = {
+  frame: "w-full max-w-[520px] text-left text-white",
+  field: "h-12 rounded-full border-transparent bg-white px-5 text-[15px] text-[#0D1B2E] placeholder:text-[#0D1B2E]/45 focus-visible:border-white focus-visible:ring-white/45 md:text-[15px]",
+  label: "px-5 text-[13.5px] font-normal text-white/85",
+  muted: "text-white/75",
+  quiet: "text-white/80 hover:text-white",
+  link: "underline underline-offset-4 transition-colors hover:text-white",
+  strong: "text-white",
+  error: "font-medium text-white",
+  chosen: "bg-white/15",
+  reveal: "text-[#0D1B2E]/55 hover:bg-transparent hover:text-[#0D1B2E]",
+  button: "h-12 bg-[#0D1B2E] text-white hover:bg-[#1A2B44] hover:opacity-100",
+};
 const noop = () => () => {};
+/** In the sign-up, the four fields pair up in two columns; everything else spans both. */
+const wide = "sm:col-span-2";
 
 // Registration wakes GSAP's ticker; Workers forbid timers during SSR imports (see reveal.tsx).
 if (typeof window !== "undefined") gsap.registerPlugin(useGSAP);
@@ -77,15 +90,13 @@ export function AccessCard({ anchor, fieldPrefix = "", invite, messageClaim, sig
     (form.current?.elements.namedItem(name) as HTMLElement | null)?.focus();
   }, [step, pending]);
 
-  // When the step changes, the title swaps with a short rise and the fields of the new step come in
-  // one after another. Reduced motion shows the change at once; the first render has nothing to animate.
+  // When the step changes, the fields of the new step come in one after another. Reduced motion shows the change at once; the first render has nothing to animate.
   useGSAP(() => {
     const before = previousStep.current;
     previousStep.current = step;
     if (before === null || before === step) return;
     const mm = gsap.matchMedia();
     mm.add("(prefers-reduced-motion: no-preference)", () => {
-      if (titleOf(before) !== titleOf(step)) gsap.fromTo("[data-title]", { opacity: 0, y: 12, filter: "blur(6px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: .6, ease: "power3.out", clearProps: "filter,transform,opacity" });
       // Opacity, not visibility: the field that just appeared takes the focus while it comes in.
       gsap.fromTo("[data-enter]", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: .5, ease: "power3.out", stagger: .06, clearProps: "transform,opacity" });
     });
@@ -191,21 +202,21 @@ export function AccessCard({ anchor, fieldPrefix = "", invite, messageClaim, sig
   }
 
   function fieldError(name: string) {
-    return fieldErrors[name] ? <p className="px-4 text-destructive text-xs" id={id(`${name}-error`)}>{fieldErrors[name]}</p> : null;
+    return fieldErrors[name] ? <p className={cn("px-4 text-xs", look.error)} id={id(`${name}-error`)}>{fieldErrors[name]}</p> : null;
   }
 
   function field(name: string) {
-    return { id: id(name), name, className: fieldClass, "aria-invalid": !!fieldErrors[name], "aria-describedby": fieldErrors[name] ? id(`${name}-error`) : undefined };
+    return { id: id(name), name, className: look.field, "aria-invalid": !!fieldErrors[name], "aria-describedby": fieldErrors[name] ? id(`${name}-error`) : undefined };
   }
 
   const context = invite ? "Use o e-mail que recebeu o convite." : messageClaim ? "Use o e-mail que recebeu a mensagem." : null;
-  const frame = cn("glass w-full max-w-[400px] rounded-[28px] p-5 text-left sm:p-6", className);
+  const frame = cn(look.frame, className);
 
   if (signedIn) {
     return (
       <div className={frame}>
         <p className="text-center text-[16px] leading-relaxed">Você já está conectado ao Lume.</p>
-        <Button asChild className="mt-4 h-11 w-full rounded-full text-[15px]"><Link prefetch={false} href={destination}>Abrir o Lume</Link></Button>
+        <Button asChild className={cn("mt-4 h-11 w-full rounded-full text-[15px]", look.button)}><Link prefetch={false} href={destination}>Abrir o Lume</Link></Button>
       </div>
     );
   }
@@ -215,52 +226,53 @@ export function AccessCard({ anchor, fieldPrefix = "", invite, messageClaim, sig
       <div className={cn(frame, "grid gap-4 text-[15px] leading-relaxed")} role="status">
         <p className="text-[19px] leading-snug tracking-[-0.015em]">Confira seu e-mail</p>
         <p>Enviamos um link de confirmação para <strong className="break-all font-medium">{sentTo}</strong>. Abra o link em até 24 horas para entrar no Lume.</p>
-        <p className="text-sm text-muted-foreground">Se a mensagem não chegar em alguns minutos, confira a caixa de spam. Se você tentar entrar antes de confirmar, enviamos um novo link.</p>
-        <Button type="button" className="mt-1 h-11 w-full rounded-full text-[15px]" onClick={() => { setSentTo(null); setStep("password"); }}>Entrar</Button>
+        <p className={cn("text-sm", look.muted)}>Se a mensagem não chegar em alguns minutos, confira a caixa de spam. Se você tentar entrar antes de confirmar, enviamos um novo link.</p>
+        <Button type="button" className={cn("mt-1 h-11 w-full rounded-full text-[15px]", look.button)} onClick={() => { setSentTo(null); setStep("password"); }}>Entrar</Button>
       </div>
     );
   }
 
   return (
     <div ref={frameRef} className={frame}>
-      {context && <p className="mb-4 text-center text-[14.5px] text-muted-foreground">{context}</p>}
-      <p data-title aria-live="polite" className="mb-5 text-center text-[26px] leading-none tracking-[-0.02em]">{title}</p>
+      {context && <p className={cn("mb-4 text-center text-[14.5px]", look.muted)}>{context}</p>}
+      {/* The step still speaks to screen readers; the heading beside the card already says what the form is. */}
+      <p aria-live="polite" className="sr-only">{title}</p>
       <form ref={form} id={id("access-form")} aria-label="Acesso ao Lume" onSubmit={submit} noValidate aria-busy={pending}>
-        <fieldset disabled={pending || !hydrated} className="flex min-w-0 flex-col gap-3.5">
+        <fieldset disabled={pending || !hydrated} className={cn("flex min-w-0 flex-col gap-3.5", step === "signup" && "sm:grid sm:grid-cols-2 sm:gap-x-3")}>
           {step === "email" ? (
             <div className="grid gap-1.5">
-              <Label htmlFor={id("email")} className={labelClass}>E-mail</Label>
+              <Label htmlFor={id("email")} className={look.label}>E-mail</Label>
               <Input ref={email} {...field("email")} type="email" autoComplete="email" placeholder="voce@escritorio.com.br" required defaultValue={address} />
               {fieldError("email")}
             </div>
           ) : <>
             {/* The address the server answered for; changing it starts over. */}
-            <div data-enter className="flex min-h-11 items-center gap-2 rounded-full bg-muted px-4 text-[14.5px]">
+            <div data-enter className={cn("flex min-h-11 items-center gap-2 rounded-full px-4 text-[14.5px]", wide, look.chosen)}>
               <span className="min-w-0 flex-1 truncate" id={id("email-chosen")}>{address}</span>
-              <button type="button" onClick={restart} className="-mr-2 inline-flex min-h-9 shrink-0 items-center rounded-full px-2 text-[13.5px] text-muted-foreground underline underline-offset-4 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring" aria-describedby={id("email-chosen")}>Alterar</button>
+              <button type="button" onClick={restart} className={cn("-mr-2 inline-flex min-h-9 shrink-0 items-center rounded-full px-2 text-[13.5px] underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring", look.quiet)} aria-describedby={id("email-chosen")}>Alterar</button>
             </div>
             {/* Lets password managers pair the password with the address. */}
             <input type="email" name="username" autoComplete="username" value={address} readOnly hidden />
           </>}
           {step === "signup" && <>
             <div data-enter className="grid gap-1.5">
-              <Label htmlFor={id("name")} className={labelClass}>Nome completo</Label>
+              <Label htmlFor={id("name")} className={look.label}>Nome completo</Label>
               <Input {...field("name")} autoComplete="name" placeholder="Seu nome completo" required maxLength={120} />
               {fieldError("name")}
             </div>
             <div data-enter className="grid gap-1.5">
-              <Label htmlFor={id("officeName")} className={labelClass}>Nome do escritório</Label>
+              <Label htmlFor={id("officeName")} className={look.label}>Nome do escritório</Label>
               <Input {...field("officeName")} autoComplete="organization" placeholder="Seu escritório" required maxLength={160} />
               {fieldError("officeName")}
             </div>
           </>}
           {step !== "email" && (
             <div data-enter className="grid gap-1.5">
-              <Label htmlFor={id("password")} className={labelClass}>Senha</Label>
+              <Label htmlFor={id("password")} className={look.label}>Senha</Label>
               <div className="relative">
-                <Input {...field("password")} type={showPassword ? "text" : "password"} autoComplete={step === "signup" ? "new-password" : "current-password"} placeholder={step === "signup" ? "Pelo menos 8 caracteres" : "Sua senha"} required maxLength={128} className={cn(fieldClass, "pr-12")} />
+                <Input {...field("password")} type={showPassword ? "text" : "password"} autoComplete={step === "signup" ? "new-password" : "current-password"} placeholder={step === "signup" ? "Pelo menos 8 caracteres" : "Sua senha"} required maxLength={128} className={cn(look.field, "pr-12")} />
                 <Button type="button" variant="ghost" size="icon" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"} aria-pressed={showPassword}
-                  className="absolute inset-y-1 right-1.5 h-auto rounded-full text-muted-foreground hover:bg-transparent hover:text-foreground">
+                  className={cn("absolute inset-y-1 right-1.5 h-auto rounded-full", look.reveal)}>
                   {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                 </Button>
               </div>
@@ -269,33 +281,33 @@ export function AccessCard({ anchor, fieldPrefix = "", invite, messageClaim, sig
           )}
           {step === "signup" && <>
             <div data-enter className="grid gap-1.5">
-              <Label htmlFor={id("confirmPassword")} className={labelClass}>Confirmar senha</Label>
+              <Label htmlFor={id("confirmPassword")} className={look.label}>Confirmar senha</Label>
               <Input {...field("confirmPassword")} type={showPassword ? "text" : "password"} autoComplete="new-password" placeholder="Repita sua senha" required maxLength={128} />
               {fieldError("confirmPassword")}
             </div>
-            <div data-enter className="grid gap-1.5">
+            <div data-enter className={cn("grid gap-1.5", wide)}>
               <label className="flex min-h-11 cursor-pointer items-start gap-3 px-1 text-sm leading-relaxed">
                 <input id={id("acceptTerms")} name="acceptTerms" type="checkbox" className="mt-1 size-4 shrink-0 accent-foreground"
                   aria-invalid={!!fieldErrors.acceptTerms} aria-describedby={fieldErrors.acceptTerms ? id("acceptTerms-error") : undefined} />
-                <span>Li e aceito os <Link prefetch={false} href="/termos-de-uso" target="_blank" rel="noopener noreferrer" className={legalLink}>Termos de uso<span className="sr-only"> (abre em nova aba)</span></Link>
-                  {" e a "}<Link prefetch={false} href="/politica-privacidade" target="_blank" rel="noopener noreferrer" className={legalLink}>Política de privacidade<span className="sr-only"> (abre em nova aba)</span></Link>.</span>
+                <span>Li e aceito os <Link prefetch={false} href="/termos-de-uso" target="_blank" rel="noopener noreferrer" className={look.link}>Termos de uso<span className="sr-only"> (abre em nova aba)</span></Link>
+                  {" e a "}<Link prefetch={false} href="/politica-privacidade" target="_blank" rel="noopener noreferrer" className={look.link}>Política de privacidade<span className="sr-only"> (abre em nova aba)</span></Link>.</span>
               </label>
               {fieldError("acceptTerms")}
             </div>
-            {challenge && <TurnstileWidget siteKey={challenge} action="sign-up" resetKey={challengeReset} onToken={setChallengeToken} onError={setError} />}
+            {challenge && <div className={wide}><TurnstileWidget siteKey={challenge} action="sign-up" resetKey={challengeReset} onToken={setChallengeToken} onError={setError} /></div>}
           </>}
-          {error && <p className="flex items-start gap-2 px-1 text-destructive text-sm" role="alert"><CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{error}</p>}
-          <Button type="submit" className="mt-1 h-11 w-full gap-2 rounded-full text-[15px]">
+          {error && <p className={cn("flex items-start gap-2 px-1 text-sm", wide, look.error)} role="alert"><CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{error}</p>}
+          <Button type="submit" className={cn("mt-1 h-11 w-full gap-2 rounded-full text-[15px]", wide, look.button)}>
             {pending && <LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
             {step === "email" ? "Continuar" : step === "signup" ? (pending ? "Criando conta…" : "Criar conta") : (pending ? "Entrando…" : "Entrar")}
           </Button>
-          {step === "password" && <Link prefetch={false} href="/recover-password" className="-my-1 inline-flex min-h-11 items-center justify-center self-center px-4 text-sm text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground">Esqueci minha senha</Link>}
+          {step === "password" && <Link prefetch={false} href="/recover-password" className={cn("-my-1 inline-flex min-h-11 items-center justify-center self-center px-4 text-sm underline underline-offset-4 transition-colors", look.quiet)}>Esqueci minha senha</Link>}
         </fieldset>
       </form>
-      {step !== "signup" && <p className="mt-4 px-2 text-center text-[13px] leading-relaxed text-muted-foreground">
+      {step !== "signup" && <p className={cn("mt-4 px-2 text-[13px] leading-relaxed", look.muted)}>
         {"Consulte os "}
-        <Link prefetch={false} href="/termos-de-uso" target="_blank" rel="noopener noreferrer" className={cn(legalLink, "text-foreground")}>Termos de uso<span className="sr-only"> (abre em nova aba)</span></Link>
-        {" e a "}<Link prefetch={false} href="/politica-privacidade" target="_blank" rel="noopener noreferrer" className={cn(legalLink, "text-foreground")}>Política de privacidade<span className="sr-only"> (abre em nova aba)</span></Link>.
+        <Link prefetch={false} href="/termos-de-uso" target="_blank" rel="noopener noreferrer" className={cn(look.link, look.strong)}>Termos de uso<span className="sr-only"> (abre em nova aba)</span></Link>
+        {" e a "}<Link prefetch={false} href="/politica-privacidade" target="_blank" rel="noopener noreferrer" className={cn(look.link, look.strong)}>Política de privacidade<span className="sr-only"> (abre em nova aba)</span></Link>.
       </p>}
     </div>
   );

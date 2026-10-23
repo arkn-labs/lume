@@ -28,60 +28,66 @@
 @custom-variant dark (&:is(.dark *));
 
 /* ---------------------------------------------------------------------------
-   Lume theme. Warm off-white surfaces on a slightly deeper ground, soft borders and rounded
-   corners; blue in light and orange in dark, only where the Lume acts or something needs the person.
+   Lume theme. Cool off-white surfaces on a slightly deeper ground, soft borders and rounded
+   corners; the landing's sky blue, deep in light and a night blue in dark, only where the Lume acts
+   or something needs the person.
    The shadcn tokens carry the palette, so every ui/* component inherits it. Rules: apps/web/DESIGN.md.
    --------------------------------------------------------------------------- */
-:root {
+/* The landing's daylight (.landing-day) keeps the light theme whatever theme the office uses. */
+:root,
+.landing-day {
   color-scheme: light;
 
-  /* Surfaces: the working surface sits on the ground (canvas); cards and popovers lift to white. */
-  --background: #FDFDFB;
-  --foreground: #1C1B19;
-  --canvas: #F3F2EE;          /* the ground under the working surface, in the sidebar's tone */
-  --pane: #FAFAF8;            /* the Lume's floating panel */
-  --panel: #EAE9E4;           /* a flat grey block */
-  --panel-foreground: #1C1B19;
+  /* Surfaces: the working surface sits on the ground (canvas); cards and popovers lift to white.
+     The neutrals lean cool, toward the ink of the landing's sky. */
+  --background: #FCFDFE;
+  --foreground: #121A26;
+  --canvas: #F1F4F8;          /* the ground under the working surface, in the sidebar's tone */
+  --pane: #F9FBFD;            /* the Lume's floating panel */
+  --panel: #E6EBF1;           /* a flat grey block */
+  --panel-foreground: #121A26;
   --card: #FFFFFF;
-  --card-foreground: #1C1B19;
+  --card-foreground: #121A26;
   --popover: #FFFFFF;
-  --popover-foreground: #1C1B19;
+  --popover-foreground: #121A26;
 
-  /* Brand follows the theme: blue while the office is light, orange while it is dark.
+  /* Brand: the landing's sky blue, deep in the light theme and a night blue in the dark one.
      brand-foreground is the text on it; brand-ink is the hue dark enough for text on the surface. */
-  --brand: #8BB7E8;
-  --brand-foreground: #172635;
-  --brand-ink: #245E96;
-  --brand-soft: rgb(139 183 232 / .14);
-  --primary: #1C1B19;
-  --primary-foreground: #FAFAF8;
-  --secondary: #EFEEEA;
-  --secondary-foreground: #1C1B19;
-  --muted: #EFEEEA;
-  --muted-foreground: #6D6C6A; /* the prototype's text-2, ink at 64% on the surface */
-  --subtle-foreground: #75746F; /* keeps 4.5:1 on background */
-  --accent: rgb(28 27 25 / .045); /* quiet hover fills */
-  --accent-foreground: #1C1B19;
-  --selected: rgb(28 27 25 / .07); /* the chosen tab, row or option */
+  --brand: #1764D2;
+  --brand-foreground: #FFFFFF;
+  --brand-ink: #1452AE;
+  --brand-soft: rgb(23 100 210 / .09);
+  /* Chart marks: the brand hue stepped into the chart lightness band, validated against the surface. */
+  --chart-mark: #245E96;
+  --primary: #121A26;
+  --primary-foreground: #F9FBFD;
+  --secondary: #EDF1F6;
+  --secondary-foreground: #121A26;
+  --muted: #EDF1F6;
+  --muted-foreground: #5D6979; /* the prototype's text-2, ink at 64% on the surface */
+  --subtle-foreground: #677283; /* keeps 4.5:1 on background */
+  --accent: rgb(18 26 38 / .045); /* quiet hover fills */
+  --accent-foreground: #121A26;
+  --selected: rgb(18 26 38 / .07); /* the chosen tab, row or option */
 
   --destructive: #B3261E;
-  --border-strong: rgb(28 27 25 / .16); /* a hovered card, a control that needs to stand out */
-  --line: rgb(28 27 25 / .14);   /* structure: shell edges, headers, section splits */
-  --border: rgb(28 27 25 / .09); /* rows and dividers inside content */
-  --input: rgb(28 27 25 / .16);  /* control outlines */
-  --ring: #528AC5;
-  --overlay: #1C1B19;
+  --border-strong: rgb(18 26 38 / .16); /* a hovered card, a control that needs to stand out */
+  --line: rgb(18 26 38 / .14);   /* structure: shell edges, headers, section splits */
+  --border: rgb(18 26 38 / .09); /* rows and dividers inside content */
+  --input: rgb(18 26 38 / .16);  /* control outlines */
+  --ring: #4A8BE0;
+  --overlay: #121A26;
   /* The chevron every select draws, in muted-foreground (a data URI can't read a variable). */
-  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236D6C6A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235D6979' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 
-  --sidebar: #F3F2EE;
-  --sidebar-foreground: #1C1B19;
-  --sidebar-primary: #1C1B19;
-  --sidebar-primary-foreground: #FAFAF8;
-  --sidebar-accent: rgb(28 27 25 / .06);
-  --sidebar-accent-foreground: #1C1B19;
-  --sidebar-border: rgb(28 27 25 / .10);
-  --sidebar-ring: #528AC5;
+  --sidebar: #F1F4F8;
+  --sidebar-foreground: #121A26;
+  --sidebar-primary: #121A26;
+  --sidebar-primary-foreground: #F9FBFD;
+  --sidebar-accent: rgb(18 26 38 / .06);
+  --sidebar-accent-foreground: #121A26;
+  --sidebar-border: rgb(18 26 38 / .10);
+  --sidebar-ring: #4A8BE0;
   --sidebar-width: 15.5rem;
   --sidebar-width-icon: 3.75rem;
 
@@ -91,16 +97,16 @@
      same height so its line continues the sidebar's. */
   --shell-header: calc(3.75rem + 1px);
   --ease: cubic-bezier(.16, 1, .3, 1);   /* expo out: fast start, long settle */
-  --shadow-float: 0 1px 2px rgb(28 27 25 / .05), 0 12px 32px rgb(28 27 25 / .09);
-  /* The landing's sunrise, quiet, for the Lume's chat: the rim's hues over a dome of whatever is behind. */
-  --horizon-1: rgb(214 210 236 / .55);
-  --horizon-2: rgb(236 200 214 / .5);
-  --horizon-3: rgb(242 195 170 / .55);
-  /* The office's ground on a computer: a dawn sky, faint enough to work under. */
+  --shadow-float: 0 1px 2px rgb(18 26 38 / .05), 0 12px 32px rgb(18 26 38 / .09);
+  /* A quiet rim of morning sky for the Lume's chat, over a dome of whatever is behind. */
+  --horizon-1: rgb(176 210 245 / .55);
+  --horizon-2: rgb(203 226 250 / .5);
+  --horizon-3: rgb(229 240 253 / .6);
+  /* The office's ground on a computer: the landing's pale morning sky, faint enough to work under. */
   --office-sky:
-    radial-gradient(40% 30% at 12% 8%, rgb(255 255 255 / .55), transparent 70%),
-    radial-gradient(36% 26% at 86% 4%, rgb(255 255 255 / .4), transparent 70%),
-    linear-gradient(180deg, #D5DFEA 0%, #E4E7EA 38%, #EFEAE4 72%, #F4EEE7 100%);
+    radial-gradient(40% 30% at 12% 8%, rgb(255 255 255 / .5), transparent 70%),
+    radial-gradient(36% 26% at 86% 4%, rgb(255 255 255 / .35), transparent 70%),
+    linear-gradient(180deg, #CADFF5 0%, #DDEAF8 38%, #EBF2FA 72%, #F3F7FC 100%);
   --glass-edge: rgb(255 255 255 / .7);
 }
 
@@ -116,10 +122,11 @@
   --card-foreground: #E2E0DB;
   --popover: #222120;
   --popover-foreground: #E2E0DB;
-  --brand: #E08A6B;
-  --brand-foreground: #1C1B19;
-  --brand-ink: #EBA184;
-  --brand-soft: rgb(224 138 107 / .16);
+  --brand: #6AA8F0;
+  --brand-foreground: #0B1524;
+  --brand-ink: #8EBDF4;
+  --brand-soft: rgb(106 168 240 / .16);
+  --chart-mark: #4F8FDB;
   --primary: #F3F1EC;
   --primary-foreground: #161514;
   --secondary: #2A2927;
@@ -135,12 +142,12 @@
   --line: rgb(255 255 255 / .12);
   --border: rgb(255 255 255 / .08);
   --input: rgb(255 255 255 / .14);
-  --ring: #E08A6B;
+  --ring: #6AA8F0;
   --overlay: #000000;
-  --horizon-1: rgb(47 42 87 / .7);
-  --horizon-2: rgb(168 102 138 / .45);
-  --horizon-3: rgb(240 162 126 / .35);
-  /* The landing's night: deep blue. */
+  --horizon-1: rgb(20 48 98 / .7);
+  --horizon-2: rgb(45 96 170 / .45);
+  --horizon-3: rgb(120 170 235 / .3);
+  /* A deep blue night. */
   --office-sky:
     radial-gradient(44% 30% at 14% 6%, rgb(120 140 200 / .14), transparent 70%),
     linear-gradient(180deg, #121A2E 0%, #0F1524 55%, #0D1019 100%);
@@ -153,7 +160,7 @@
   --sidebar-accent: rgb(255 255 255 / .07);
   --sidebar-accent-foreground: #E2E0DB;
   --sidebar-border: rgb(255 255 255 / .08);
-  --sidebar-ring: #E08A6B;
+  --sidebar-ring: #6AA8F0;
   --shadow-float: 0 1px 2px rgb(0 0 0 / .4), 0 16px 40px rgb(0 0 0 / .45);
 }
 
@@ -218,6 +225,7 @@ html[data-agent-list-open="1"] .agent-chat-history { display: flex; }
   --color-brand: var(--brand);
   --color-brand-ink: var(--brand-ink);
   --color-brand-soft: var(--brand-soft);
+  --color-chart-mark: var(--chart-mark);
   --color-overlay: var(--overlay);
   --color-canvas: var(--canvas);
   --color-pane: var(--pane);
@@ -346,45 +354,16 @@ html[data-agent-list-open="1"] .agent-chat-history { display: flex; }
 }
 
 /* ---------------------------------------------------------------------------
-   The landing's night: the page is the dark theme on a deep blue ground, lit by sunrises, a glowing
-   rim over a dome of night low in a box. Only the landing uses them (DESIGN.md, Landing). Glass is
-   the card that sits on them.
+   The landing's daylight: the page is white ink-on-paper under a blue sky (src/app/page.tsx). It
+   keeps the light theme whatever theme the office uses (.landing-day above), down to the page's own
+   ground behind an overscroll. Glass is the card that sits on its panels.
    --------------------------------------------------------------------------- */
-.landing-night { --background: #0B0E16; }
-html:has(.landing-night) { --background: #0B0E16; color-scheme: dark; }
-/* The sunrise's hues, from the dome out: violet, rose, then peach at the rim. The variants below
-   change them; --sun-w, --sun-h and --sun-x size and place the dome in its box. */
-@utility horizon-arc {
-  background: radial-gradient(ellipse var(--sun-w, 50%) var(--sun-h, 100%) at var(--sun-x, 50%) 100%,
-    #0B0E16 0%, #0B0E16 40%, var(--sun-1, #2F2A57) 63%, var(--sun-2, #A8668A) 77%, var(--sun-3, #F0A27E) 88%, rgb(240 162 126 / 0) 100%);
-  /* The arc sinks into the night instead of ending on its box's edge. */
-  mask-image: linear-gradient(180deg, #000 55%, transparent);
+html:has(.landing-day) { background: #FFFFFF; color-scheme: light; }
+/* Fine diagonal lines of light in a sky's top left corner, fading out. */
+@utility sky-lines {
+  background: repeating-linear-gradient(-60deg, rgb(255 255 255 / .1) 0 1px, transparent 1px 10px);
+  mask-image: linear-gradient(135deg, #000 0%, transparent 60%);
 }
-/* A box of night sky with a sunrise low in it: behind the hero and the media. */
-@utility sunrise {
-  background:
-    radial-gradient(ellipse var(--sun-w, 85%) var(--sun-h, 44%) at var(--sun-x, 50%) 100%,
-      #0B0E16 0%, #0B0E16 40%, var(--sun-1, #2F2A57) 63%, var(--sun-2, #A8668A) 77%, var(--sun-3, #F0A27E) 88%, rgb(240 162 126 / 0) 100%),
-    radial-gradient(40% 26% at 16% 8%, var(--sky-glow, rgb(120 140 200 / .16)), transparent 70%),
-    linear-gradient(180deg, var(--sky-1, #121A2E) 0%, var(--sky-2, #0F1524) 55%, var(--sky-3, #0D1019) 100%);
-}
-/* The night sky alone, under an arc of its own (the hero, HeroSunrise). */
-@utility night-sky {
-  background:
-    radial-gradient(40% 26% at 16% 8%, var(--sky-glow, rgb(120 140 200 / .16)), transparent 70%),
-    linear-gradient(180deg, var(--sky-1, #121A2E) 0%, var(--sky-2, #0F1524) 55%, var(--sky-3, #0D1019) 100%);
-}
-/* The dome and its rim alone, filling its box, with no fade at the foot: the hero's arc, which moves. */
-@utility hero-arc {
-  background: radial-gradient(ellipse var(--sun-w, 85%) var(--sun-h, 100%) at var(--sun-x, 50%) 100%,
-    #0B0E16 0%, #0B0E16 40%, var(--sun-1, #2F2A57) 63%, var(--sun-2, #A8668A) 77%, var(--sun-3, #F0A27E) 88%, rgb(240 162 126 / 0) 100%);
-}
-/* A first visit waits in the dark for the hero's sunrise (HeroSunrise). Should the script never run,
-   the hero shows itself after a few seconds. */
-html[data-landing-intro] :is([data-intro], [data-hero-arc]) { opacity: 0; animation: landing-intro-fallback 0s 4s forwards; }
-@keyframes landing-intro-fallback { to { opacity: 1; } }
-/* The hero's sky: the warm grey of the dark theme's cards, as the access screens had it. */
-@utility sky-warm { --sky-glow: rgb(255 255 255 / .03); --sky-1: #222120; --sky-2: #1D1C1A; --sky-3: #121212; }
 /* The office's sunrise, behind the empty conversation of the Lume panel: the rim alone, in the
    theme's quiet hues, over the surface it sits on. It sinks into the surface at its foot. The canvas
    pages never carry it. */
@@ -392,9 +371,6 @@ html[data-landing-intro] :is([data-intro], [data-hero-arc]) { opacity: 0; animat
   background: radial-gradient(ellipse 50% 100% at 50% 100%, transparent 0%, transparent 42%, var(--horizon-1) 64%, var(--horizon-2) 78%, var(--horizon-3) 89%, transparent 100%);
   mask-image: linear-gradient(180deg, #000 50%, transparent);
 }
-@utility sunrise-rose { --sun-1: #3A2C5E; --sun-2: #B86A8E; --sun-3: #EFA0A6; }
-@utility sunrise-gold { --sun-1: #3B2F52; --sun-2: #B87962; --sun-3: #F2BE7E; }
-@utility sunrise-tide { --sun-1: #1F3563; --sun-2: #5F84BE; --sun-3: #B9D3EE; }
 /* The carousel's progress under the view in front (TaskCarousel). */
 @keyframes carousel-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @utility glass {

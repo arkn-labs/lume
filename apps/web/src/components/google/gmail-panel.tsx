@@ -2,6 +2,8 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useWorkspaceQuery, WORKSPACE_KEY } from '@/lib/query/workspace-query';
 import { ArrowLeft, ChevronLeft, ChevronRight, File, Inbox, Mails, PanelLeftClose, PanelLeftOpen, Paperclip, PenLine, Search, Send, Star, type LucideIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -65,30 +67,49 @@ async function fetchThread(threadId: string): Promise<Thread> {
 
 export function GmailPanel({ initialThreadId, initialDraftId }: { initialThreadId?: string; initialDraftId?: string }) {
   const { run, approvalDialog } = useGoogleAction();
-  const [status, setStatus] = useState<GoogleStatus | null>(null);
   const [folder, setFolder] = useState<Folder>('INBOX');
   const [query, setQuery] = useState('');
   const [search, setSearch] = useState('');
   const [pageToken, setPageToken] = useState<string | undefined>();
   const [previous, setPrevious] = useState<(string | undefined)[]>([]);
-  const [nextToken, setNextToken] = useState<string | null>(null);
-  const [threads, setThreads] = useState<ThreadSummary[]>([]);
-  const [drafts, setDrafts] = useState<DraftSummary[]>([]);
   const [thread, setThread] = useState<Thread | null>(null);
   const [editor, setEditor] = useState<Editor | null>(null);
-  const [cases, setCases] = useState<VaultCase[]>([]);
   const [selectedCase, setSelectedCase] = useState('');
   const [vaultDocumentId, setVaultDocumentId] = useState('');
   const [showVault, setShowVault] = useState(false);
   const vaultOptions = useVaultDocumentOptions(selectedCase && showVault ? `scope=case&caseId=${encodeURIComponent(selectedCase)}` : null);
   const vaultDocuments = vaultOptions.documents;
   const [busy, setBusy] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [listLoading, setListLoading] = useState(true);
   const [detailLoading, setDetailLoading] = useState(false);
   const [failure, setFailure] = useState('');
   const [notice, setNotice] = useState('');
   const [revision, setRevision] = useState(0);
+  // The connection, the folder's page and the Cofre's cases, through the workspace cache.
+  const statusQuery = useQuery({ queryKey: [...WORKSPACE_KEY, 'google-status'], queryFn: () => googleCall<GoogleStatus>('status') });
+  const status = statusQuery.data ?? null;
+  const loading = statusQuery.isPending;
+  const enabled = Boolean(status?.configured && status.modules.some(m => m.module === 'gmail' && m.rolledOut && m.enabledByOffice && m.granted));
+  const listQuery = useQuery({
+    queryKey: [...WORKSPACE_KEY, 'gmail-list', { folder, search, pageToken: pageToken ?? null, revision }],
+    enabled,
+    placeholderData: keepPreviousData,
+    queryFn: async () => {
+      const value = folder === 'DRAFT'
+        ? await googleCall<CapabilityOutput<'k5_gmail_list_drafts'>>('drafts', { pageToken, limit: 20 })
+        : await googleCall<CapabilityOutput<'k5_gmail_list_threads'>>('threads', { label: folder, query: search || undefined, pageToken, limit: 20 });
+      return 'drafts' in value
+        ? { threads: [] as ThreadSummary[], drafts: value.drafts, nextToken: value.nextPageToken }
+        : { threads: value.threads, drafts: [] as DraftSummary[], nextToken: value.nextPageToken };
+    },
+  });
+  const threads = useMemo(() => listQuery.data?.threads ?? [], [listQuery.data]);
+  const drafts = listQuery.data?.drafts ?? [];
+  const nextToken = listQuery.data?.nextToken ?? null;
+  // A page shows at once from the cache; a page not read yet shows its loading line.
+  const listLoading = enabled && (listQuery.isPending || listQuery.isPlaceholderData);
+  const casesQuery = useWorkspaceQuery<{ cases: VaultCase[] }>(['vault-cases'], enabled ? '/api/vault/cases' : null);
+  const cases = casesQuery.data?.cases ?? [];
+  const loadFailure = statusQuery.error ? message(statusQuery.error) : listQuery.error && !listQuery.data ? message(listQuery.error) : '';
   const [triage, setTriage] = useState<{ pageKey: string; items: EmailTriageItem[] } | null>(null);
   const [triageBusy, setTriageBusy] = useState(false);
   const [triageMessage, setTriageMessage] = useState('');
@@ -101,7 +122,6 @@ export function GmailPanel({ initialThreadId, initialDraftId }: { initialThreadI
   const [digests, setDigests] = useState<Partial<Record<DigestPeriod, Pending<EmailDigest>>>>({});
   const [insights, setInsights] = useState<Record<string, Pending<ThreadInsight>>>({});
   const [insightOpen, setInsightOpen] = useState<string | null>(null);
-  const listRequest = useRef(0);
   const detailRequest = useRef(0);
   const triageRequest = useRef(0);
   const smartRequests = useRef(new Map<string, AbortController>());
@@ -141,40 +161,9 @@ export function GmailPanel({ initialThreadId, initialDraftId }: { initialThreadI
     }
   }, [detailVisible]);
   useEffect(() => { const requests = smartRequests.current; return () => requests.forEach(controller => controller.abort()); }, []);
-  const enabled = Boolean(status?.configured && status.modules.some(m => m.module === 'gmail' && m.rolledOut && m.enabledByOffice && m.granted));
-
-  useEffect(() => {
-    let active = true;
-    googleCall<GoogleStatus>('status').then(value => { if (active) setStatus(value); })
-      .catch(error => { if (active) setFailure(message(error)); })
-      .finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
-  }, []);
-  useEffect(() => {
-    if (!enabled) return;
-    let active = true;
-    const request = ++listRequest.current;
-    const promise = folder === 'DRAFT'
-      ? googleCall<CapabilityOutput<'k5_gmail_list_drafts'>>('drafts', { pageToken, limit: 20 })
-      : googleCall<CapabilityOutput<'k5_gmail_list_threads'>>('threads', { label: folder, query: search || undefined, pageToken, limit: 20 });
-    promise.then(value => {
-      if (!active || request !== listRequest.current) return;
-      if ('drafts' in value) { setDrafts(value.drafts); setThreads([]); setNextToken(value.nextPageToken); }
-      else { setThreads(value.threads); setDrafts([]); setNextToken(value.nextPageToken); }
-    }).catch(error => { if (active && request === listRequest.current) setFailure(message(error)); })
-      .finally(() => { if (active && request === listRequest.current) setListLoading(false); });
-    return () => { active = false; };
-  }, [enabled, folder, search, pageToken, revision]);
-  useEffect(() => {
-    if (!enabled) return;
-    fetch('/api/vault/cases', { cache: 'no-store' }).then(async response => {
-      if (!response.ok) throw new Error('Não foi possível listar os casos do Cofre.');
-      return response.json() as Promise<{ cases: VaultCase[] }>;
-    }).then(value => setCases(value.cases ?? [])).catch(() => undefined);
-  }, [enabled]);
 
   const invalidateTriage = () => { triageRequest.current += 1; setTriageBusy(false); setTriageMessage(''); setCategoryFilter('all'); setPriorityFilter('all'); setSortOrder('recent'); };
-  const refresh = () => { invalidateTriage(); setListLoading(true); setRevision(value => value + 1); };
+  const refresh = () => { invalidateTriage(); setRevision(value => value + 1); };
   const resetDetail = () => {
     detailRequest.current += 1;
     if (detailScroller.current) detailScroller.current.scrollTop = 0;
@@ -183,7 +172,6 @@ export function GmailPanel({ initialThreadId, initialDraftId }: { initialThreadI
   const chooseFolder = (value: Folder) => {
     invalidateTriage(); resetDetail();
     if (listScroller.current) listScroller.current.scrollTop = 0;
-    setListLoading(true);
     setFolder(value); setPageToken(undefined); setPrevious([]); setRevision(current => current + 1);
     setNotice(''); setFailure('');
   };
@@ -399,7 +387,7 @@ export function GmailPanel({ initialThreadId, initialDraftId }: { initialThreadI
     </div>
     {status && !enabled ? <div className="px-5 md:px-10"><GoogleConnectionNotice status={status} module="gmail" /></div> : null}
     {loading && !status ? <p className="px-5 py-8 text-sm text-muted-foreground md:px-10">Carregando conexão…</p> : null}
-    {failure && <p role="alert" className="shrink-0 px-5 py-2 text-sm text-destructive md:px-10">{failure}</p>}
+    {(failure || loadFailure) && <p role="alert" className="shrink-0 px-5 py-2 text-sm text-destructive md:px-10">{failure || loadFailure}</p>}
     {notice && <p role="status" className="shrink-0 px-5 py-2 text-sm text-muted-foreground md:px-10">{notice}</p>}
     {enabled && <div className="flex min-h-0 flex-1 overflow-hidden" style={{
       ...(navWidth ? { ['--email-nav-width' as string]: `${navWidth}px` } : {}),
@@ -430,7 +418,7 @@ export function GmailPanel({ initialThreadId, initialDraftId }: { initialThreadI
             className={folder === item ? 'bg-selected text-foreground hover:bg-selected' : 'text-muted-foreground'} onClick={() => chooseFolder(item)}>
             <Icon aria-hidden="true" />{labels[item]}</Button>; })}
         </nav>
-        {folder !== 'DRAFT' && <form onSubmit={(event: FormEvent) => { event.preventDefault(); invalidateTriage(); if (listScroller.current) listScroller.current.scrollTop = 0; setListLoading(true); setSearch(query.trim()); setPageToken(undefined); setPrevious([]); setRevision(current => current + 1); }}
+        {folder !== 'DRAFT' && <form onSubmit={(event: FormEvent) => { event.preventDefault(); invalidateTriage(); if (listScroller.current) listScroller.current.scrollTop = 0; setSearch(query.trim()); setPageToken(undefined); setPrevious([]); setRevision(current => current + 1); }}
           role="search" className="shrink-0 border-b px-3 py-2.5"><div className="relative">
             <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input aria-label="Buscar e-mails" placeholder="Buscar no Gmail" value={query} enterKeyHint="search"
@@ -479,9 +467,9 @@ export function GmailPanel({ initialThreadId, initialDraftId }: { initialThreadI
         </div>
         <div className="flex shrink-0 items-center justify-end gap-1 border-t px-2 py-2">
           <Button type="button" variant="ghost" size="icon" aria-label="Página anterior" disabled={!previous.length}
-            onClick={() => { invalidateTriage(); if (listScroller.current) listScroller.current.scrollTop = 0; setListLoading(true); setPageToken(previous.at(-1)); setPrevious(items => items.slice(0, -1)); }}><ChevronLeft /></Button>
+            onClick={() => { invalidateTriage(); if (listScroller.current) listScroller.current.scrollTop = 0; setPageToken(previous.at(-1)); setPrevious(items => items.slice(0, -1)); }}><ChevronLeft /></Button>
           <Button type="button" variant="ghost" size="icon" aria-label="Próxima página" disabled={!nextToken}
-            onClick={() => { invalidateTriage(); if (listScroller.current) listScroller.current.scrollTop = 0; setListLoading(true); setPrevious(items => [...items, pageToken]); setPageToken(nextToken ?? undefined); }}><ChevronRight /></Button>
+            onClick={() => { invalidateTriage(); if (listScroller.current) listScroller.current.scrollTop = 0; setPrevious(items => [...items, pageToken]); setPageToken(nextToken ?? undefined); }}><ChevronRight /></Button>
         </div>
       </div>
       <ResizeHandle label="Largura da lista de e-mails" className="-mx-1 hidden w-2 lg:flex" min={260} max={640} value={listWidth}

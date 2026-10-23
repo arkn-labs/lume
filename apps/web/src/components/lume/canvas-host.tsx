@@ -25,11 +25,13 @@ export function PublishCanvasLeaf({ href, nonce, resource, children }: CanvasLea
   return null;
 }
 
-export function CanvasHost({ leaves, active }: { leaves: readonly CanvasLeaf[]; active: string | null }) {
-  return leaves.map(leaf => <CanvasSlot key={canvasViewKey(leaf.href)} leaf={leaf} active={canvasViewKey(leaf.href) === active} />);
+/** `pending` is the view reloading in place with other filters: it stays on screen with its `data-pending-region` dimmed. */
+export function CanvasHost({ leaves, active, pending = null }: { leaves: readonly CanvasLeaf[]; active: string | null; pending?: string | null }) {
+  return leaves.map(leaf => <CanvasSlot key={canvasViewKey(leaf.href)} leaf={leaf} active={canvasViewKey(leaf.href) === active}
+    pending={active !== null && canvasViewKey(leaf.href) === active && active === pending} />);
 }
 
-function CanvasSlot({ leaf, active }: { leaf: CanvasLeaf; active: boolean }) {
+function CanvasSlot({ leaf, active, pending }: { leaf: CanvasLeaf; active: boolean; pending: boolean }) {
   const element = useRef<HTMLDivElement>(null);
   const scroll = useRef(0);
   useLayoutEffect(() => {
@@ -51,6 +53,7 @@ function CanvasSlot({ leaf, active }: { leaf: CanvasLeaf; active: boolean }) {
     };
   }, [active]);
   const content = <div ref={element} data-canvas-view={canvasViewKey(leaf.href)} data-canvas-active={active} inert={!active}
+    data-canvas-pending={pending || undefined} aria-busy={pending || undefined}
     hidden={!active} className="flex min-h-0 flex-1 flex-col" style={!active ? {display:'none'} : undefined}>{leaf.children}</div>;
   return <CanvasLocation value={{ href: leaf.href, active, revision: leaf.nonce }}>
     {/* Tiptap destroys its editor on Activity cleanup. Document effects use the active gate instead. */}

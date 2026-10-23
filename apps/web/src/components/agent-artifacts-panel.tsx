@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { VaultContextSection, type AgentContext } from "@/components/agent-sources-panel";
-import { requestCapability } from "@/lib/capabilities/http-client";
+import { queryErrorMessage, useCapabilityQuery, useWorkspaceQuery } from "@/lib/query/workspace-query";
 import type { ConversationArtifacts, VaultCopy } from "@/lib/conversation-artifacts";
 
 const LIBRARY = "__library";
@@ -57,41 +57,19 @@ export function SaveForm({ conversationId, source, onSaved, onCancel, initialCas
   const [format, setFormat] = useState<"pdf" | "docx">("pdf");
   const [target, setTarget] = useState(initialCaseId ?? LIBRARY);
   const [folder, setFolder] = useState(CASE_ROOT);
-  const [cases, setCases] = useState<Array<{ id: string; name: string }> | null>(null);
-  const [folders, setFolders] = useState<Array<{ id: string; name: string }>>([]);
-  const [loadError, setLoadError] = useState("");
-  const [foldersError, setFoldersError] = useState("");
+  const casesQuery = useWorkspaceQuery<{ cases: Array<{ id: string; name: string }> }>(['vault-cases'], '/api/vault/cases');
+  const cases = casesQuery.data?.cases ?? (casesQuery.error ? [] : null);
+  const loadError = casesQuery.error ? queryErrorMessage(casesQuery.error, "Não foi possível carregar os casos.") : "";
+  const foldersQuery = useCapabilityQuery("k5_vault_list_folders", { caseId: target }, { enabled: target !== LIBRARY, keepPrevious: false });
+  const folders = target === LIBRARY ? [] : (foldersQuery.data as { folders: Array<{ id: string; name: string }> } | undefined)?.folders ?? [];
+  const foldersError = target !== LIBRARY && foldersQuery.error ? queryErrorMessage(foldersQuery.error, "Não foi possível carregar as pastas.") : "";
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-
-  useEffect(() => {
-    const controller = new AbortController();
-    fetch("/api/vault/cases", { signal: controller.signal, cache: "no-store" })
-      .then(async response => {
-        if (!response.ok) throw new Error(await responseError(response, "Não foi possível carregar os casos."));
-        setCases(((await response.json()) as { cases: Array<{ id: string; name: string }> }).cases);
-      })
-      .catch(cause => { if (!controller.signal.aborted) { setCases([]); setLoadError(cause instanceof Error ? cause.message : "Não foi possível carregar os casos."); } });
-    return () => controller.abort();
-  }, []);
 
   function chooseTarget(value: string) {
     setTarget(value);
     setFolder(CASE_ROOT);
-    setFolders([]);
-    setFoldersError("");
   }
-
-  useEffect(() => {
-    if (target === LIBRARY) return;
-    let live = true;
-    void requestCapability("k5_vault_list_folders", { caseId: target }).then(result => {
-      if (!live) return;
-      if (result.ok) setFolders((result.data as { folders: Array<{ id: string; name: string }> }).folders);
-      else setFoldersError(result.error);
-    });
-    return () => { live = false; };
-  }, [target]);
 
   async function save() {
     setSaving(true);

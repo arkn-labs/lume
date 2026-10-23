@@ -2,8 +2,9 @@
 
 import Link from 'next/link';
 import { useLumeWorkspace } from '@/components/lume/workspace-context';
-import { useCanvasRevision, useCanvasActive } from './lume/canvas-host';
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { WORKSPACE_KEY } from '@/lib/query/workspace-query';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -24,20 +25,16 @@ const message = (error: unknown) => error instanceof Error ? error.message : 'NÃ
 const states: Record<CaseTask['status'],string> = { pending:'Pendente',in_progress:'Em andamento',completed:'ConcluÃ­da',cancelled:'Cancelada' };
 const money = (cents: number) => (cents/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 
+/** A case route read through the workspace cache, with the interface the sections below share. */
 function useCaseData<T>(url: string) {
-  const revision = useCanvasRevision(), active = useCanvasActive();
-  const [data,setData]=useState<T|null>(null),[error,setError]=useState(''),[loading,setLoading]=useState(true),[loadedUrl,setLoadedUrl]=useState('');
-  const sequence=useRef(0);
-  const [seed,setSeed] = useState({revision,active});
-  if (seed.revision !== revision || seed.active !== active) { setSeed({revision,active}); setData(null); }
-  const load=useCallback(async(signal?:AbortSignal)=>{
-    const operation=++sequence.current;
-    try { const result=await call<T>(url,undefined,'GET',signal); if(!signal?.aborted && operation===sequence.current){setData(result);setError('');} }
-    catch(error){if(!signal?.aborted && operation===sequence.current)setError(message(error));}
-    finally{if(!signal?.aborted && operation===sequence.current){setLoading(false);setLoadedUrl(url);}}
-  },[url]);
-  useEffect(()=>{const controller=new AbortController();queueMicrotask(()=>{if(!controller.signal.aborted)void load(controller.signal);});return()=>controller.abort();},[load,revision,active]);
-  return {data:loadedUrl===url ? data : null,error:loadedUrl===url ? error : '',loading:loading || loadedUrl!==url,load,setData};
+  const queryClient = useQueryClient();
+  const key = useMemo(() => [...WORKSPACE_KEY, 'case-route', url], [url]);
+  const query = useQuery({ queryKey: key, queryFn: ({ signal }) => call<T>(url, undefined, 'GET', signal) });
+  const load = useCallback(async () => { await query.refetch(); }, [query]);
+  const setData = useCallback((update: T | null | ((current: T | null) => T | null)) => {
+    queryClient.setQueryData<T | null>(key, current => typeof update === 'function' ? (update as (value: T | null) => T | null)(current ?? null) : update);
+  }, [queryClient, key]);
+  return { data: query.data ?? null, error: query.error && !query.data ? message(query.error) : '', loading: query.isPending, load, setData };
 }
 function Failure({error,retry}:{error:string;retry:()=>void}) {
   return error ? <div className="flex flex-wrap items-center gap-3 py-3"><p role="alert" className="text-sm text-destructive">{error}</p><Button variant="outline" onClick={retry}>Tentar novamente</Button></div> : null;

@@ -7,6 +7,7 @@ import { useState, useTransition } from "react";
 import { ArrowRight, CircleAlert, LoaderCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
+import { portalAuthClient } from "@/lib/portal-auth-client";
 import type { LegalDocumentKind } from "@/lib/legal-acceptance";
 
 const ACCEPT_TIMEOUT_MS = 15_000;
@@ -47,7 +48,8 @@ const failure = (error: string) => error
   : null;
 
 /** Shown instead of the app until the person accepts the current Termos de uso and Política de privacidade. */
-export function TermsGate({ updatedLabel, firstTime, signInHref = SIGN_IN_PATH }: { version: string; updatedLabel: string; firstTime: boolean; signInHref?: string }) {
+/** `portal` gates the client portal, whose session is its own: "Sair" ends that one. */
+export function TermsGate({ updatedLabel, firstTime, signInHref = SIGN_IN_PATH, portal = false }: { version: string; updatedLabel: string; firstTime: boolean; signInHref?: string; portal?: boolean }) {
   const router = useRouter();
   const { pending, error, submit } = useAcceptance("terms");
   const [checked, setChecked] = useState(false);
@@ -84,7 +86,7 @@ export function TermsGate({ updatedLabel, firstTime, signInHref = SIGN_IN_PATH }
             <Button variant="ghost" className="min-h-11" disabled={pending}
               onClick={async () => {
                 // A failed sign-out still leaves the gate; the sign-in page sorts out the session.
-                try { await authClient.signOut(); } catch { /* the redirect below still runs */ }
+                try { await (portal ? portalAuthClient : authClient).signOut(); } catch { /* the redirect below still runs */ }
                 finally { router.replace(signInHref); router.refresh(); }
               }}>Sair</Button>
           </div>

@@ -1,51 +1,33 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { WORKSPACE_KEY } from '@/lib/query/workspace-query';
 import { Button } from '@/components/ui/button';
 import { fetchVaultDocumentPage } from '@/lib/vault-document-page';
 import type { VaultDocument } from '@/lib/vault';
-import { useCanvasRevision, useCanvasActive } from './lume/canvas-host';
 
-type Options = { query: string | null; documents: VaultDocument[]; total: number; offset: number; loading: boolean; error: string };
 
+/** Every Cofre file matching `query`, read page by page through the workspace cache. */
 export function useVaultDocumentOptions(query: string | null, revision?: string) {
-  const canvasRevision = useCanvasRevision(), active = useCanvasActive();
-  const [state, setState] = useState<Options>({ query: null, documents: [], total: 0, offset: 0, loading: false, error: '' });
-  const [seed, setSeed] = useState({canvasRevision, active});
-  if (seed.canvasRevision !== canvasRevision || seed.active !== active) { setSeed({canvasRevision, active}); setState({ query:null,documents:[],total:0,offset:0,loading:false,error:'' }); }
-  const request = useRef<AbortController | null>(null);
-  const load = useCallback(async (offset: number) => {
-    if (!query) return;
-    request.current?.abort();
-    const controller = new AbortController();
-    request.current = controller;
-    setState(current => ({ ...current, query, ...(offset ? {} : { documents: [], total: 0, offset: 0 }), loading: true, error: '' }));
-    try {
-      let pageOffset = offset;
-      while (true) {
-        const page = await fetchVaultDocumentPage(query, pageOffset, controller.signal);
-        if (controller.signal.aborted) return;
-        if (!page.documents.length && pageOffset < page.total) throw new Error('Não foi possível carregar os arquivos.');
-        const nextOffset = pageOffset + page.documents.length;
-        const complete = nextOffset >= page.total;
-        const append = pageOffset > 0;
-        setState(current => ({ query, documents: [...new Map([...(append ? current.documents : []), ...page.documents].map(document => [document.id, document])).values()],
-          total: page.total, offset: nextOffset, loading: !complete, error: '' }));
-        if (complete) return;
-        pageOffset = nextOffset;
+  const result = useQuery({
+    queryKey: [...WORKSPACE_KEY, 'vault-document-options', query, revision ?? null],
+    enabled: query !== null,
+    queryFn: async ({ signal }) => {
+      const documents = new Map<string, VaultDocument>();
+      let total = 0;
+      for (let offset = 0; ; ) {
+        const page = await fetchVaultDocumentPage(query!, offset, signal);
+        if (!page.documents.length && offset < page.total) throw new Error('Não foi possível carregar os arquivos.');
+        for (const document of page.documents) documents.set(document.id, document);
+        total = page.total; offset += page.documents.length;
+        if (offset >= page.total) break;
       }
-    } catch (cause) {
-      if (!controller.signal.aborted) setState(current => ({ ...current, loading: false,
-        error: cause instanceof Error && !(cause instanceof TypeError) ? cause.message : 'Confira sua conexão e tente novamente.' }));
-    } finally { if (!controller.signal.aborted) request.current = null; }
-  }, [query]);
-  useEffect(() => {
-    const timer = window.setTimeout(() => void load(0), 0);
-    return () => { window.clearTimeout(timer); request.current?.abort(); };
-  }, [load, revision, canvasRevision, active]);
-  const current = state.query === query;
-  return { documents: current ? state.documents : [], loading: query !== null && (!current || state.loading), error: current ? state.error : '',
-    hasMore: current && state.offset < state.total, loadMore: () => load(current ? state.offset : 0) };
+      return { documents: [...documents.values()], total };
+    },
+  });
+  const error = result.error ? (result.error instanceof Error && !(result.error instanceof TypeError) ? result.error.message : 'Confira sua conexão e tente novamente.') : '';
+  return { documents: result.data?.documents ?? [], loading: query !== null && result.isFetching && !result.data, error,
+    hasMore: false, loadMore: () => result.refetch() };
 }
 
 export function VaultDocumentOptionsMore({ loading, error, hasMore, loadMore }: Omit<ReturnType<typeof useVaultDocumentOptions>, 'documents'>) {

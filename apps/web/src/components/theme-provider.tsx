@@ -10,16 +10,16 @@ const subscribe = () => () => {};
 function ThemeColor() {
   const { resolvedTheme } = useTheme();
   useEffect(() => {
-    // The landing keeps its own night in the browser's bar.
-    if (document.querySelector(".landing-night")) return;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", resolvedTheme === "dark" ? "#1A1918" : "#FDFDFB");
+    // The landing keeps its own sky in the browser's bar.
+    if (document.querySelector(".landing-day")) return;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", resolvedTheme === "dark" ? "#1A1918" : "#FCFDFE");
   }, [resolvedTheme]);
   return null;
 }
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   return (
-    <NextThemeProvider attribute="class" defaultTheme="dark" storageKey="k5-theme" enableSystem disableTransitionOnChange>
+    <NextThemeProvider attribute="class" defaultTheme="light" storageKey="k5-theme" enableSystem disableTransitionOnChange>
       <ThemeColor />
       {children}
     </NextThemeProvider>

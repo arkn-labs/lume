@@ -13,7 +13,6 @@ import { requestCapability } from '@/lib/capabilities/http-client';
 import { researchCapabilities } from '@/lib/capabilities/research';
 import { defaultResearchCriteria,researchCatalogSchema,type ResearchCriteria,type ResearchSearchView,type ResearchResult,type ResearchDocumentSource,type ResearchDocumentPlan,type ResearchQuestion } from '@/lib/research/contracts';
 import { copyResearchEmenta } from '@/lib/research/citation';
-import { useCanvasRevision,useCanvasActive } from './lume/canvas-host';
 
 type Catalog=z.infer<typeof researchCatalogSchema>;
 type Option=z.infer<typeof researchCapabilities.k5_research_document_options.output>['documents'][number];
@@ -23,15 +22,16 @@ const failures={invalid_file:'Escolha um PDF ou DOCX válido de até 10 MiB.',no
 const control='h-11 w-full min-w-0 rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-2 focus-visible:outline-ring md:h-9';
 
 export function JurisprudenceWorkspace({initialSearchId}:{initialSearchId:string|null}) {
-  const revision=useCanvasRevision(),active=useCanvasActive(),id=useId();
+  const id=useId();
   const [kind,setKind]=useState<'topic'|'identifier'|'document'>('topic'),[query,setQuery]=useState(''),[identifierKind,setIdentifierKind]=useState<'cnj'|'native'>('cnj'); const [includeSources,setIncludeSources]=useState(false);
   const [criteria,setCriteria]=useState<ResearchCriteria>(defaultResearchCriteria),[view,setView]=useState<ResearchSearchView|null>(null),[catalog,setCatalog]=useState<Catalog|null>(null);
   const [source,setSource]=useState<ResearchDocumentSource|null>(null),[options,setOptions]=useState<Option[]>([]),[pickerQuery,setPickerQuery]=useState(''),[optionsRevision,setOptionsRevision]=useState(0);
   const [scopeKind,setScopeKind]=useState<'whole'|'references'|'excerpt'>('whole'),[references,setReferences]=useState(''),[excerpt,setExcerpt]=useState(''),[hint,setHint]=useState('');
   const [loading,setLoading]=useState(Boolean(initialSearchId)),[busy,setBusy]=useState(false),[error,setError]=useState('');
   const requestKey=useRef<string|null>(null),running=useRef(false); const [reviewing,setReviewing]=useState(false);
-  const [seed,setSeed]=useState({initialSearchId,revision,active});
-  if(seed.initialSearchId!==initialSearchId||seed.revision!==revision||seed.active!==active){setSeed({initialSearchId,revision,active});setView(null);setLoading(Boolean(initialSearchId));}
+  // Another search resets the screen; the canvas returning to this one keeps what it shows.
+  const [seed,setSeed]=useState(initialSearchId);
+  if(seed!==initialSearchId){setSeed(initialSearchId);setView(null);setLoading(Boolean(initialSearchId));}
   const searchId=view?.id,pending=view?.document?['preparing','planning','retrieving','assessing'].includes(view.document.state.kind):view?.pages.some(page=>['queued','running'].includes(page.status)||page.progress.pending>0);
   useEffect(()=>{const controller=new AbortController();void requestCapability('k5_research_filter_catalog',{},controller.signal).then(response=>{if(!controller.signal.aborted&&response.ok)setCatalog(researchCatalogSchema.parse(response.data));});return()=>controller.abort();},[]);
   useEffect(()=>{
@@ -40,7 +40,7 @@ export function JurisprudenceWorkspace({initialSearchId}:{initialSearchId:string
       if(controller.signal.aborted)return;
       if(response.ok){const search=researchCapabilities.k5_research_get_search.output.parse(response.data).search;setView(search);setKind(search.kind??'topic');setQuery(search.theme);setIdentifierKind(search.filters.identifier?.kind??'cnj');setIncludeSources(search.includeSources);if(search.document?.plan)setCriteria({...search.document.plan.criteria,period:search.document.plan.requestedPeriod});else setCriteria({...defaultResearchCriteria,tribunals:search.filters.courts?{kind:'selected',values:search.filters.courts}:search.filters.court?{kind:'selected',values:[search.filters.court]}:{kind:'available'},decisionTypes:search.filters.decisionTypes?{kind:'selected',values:search.filters.decisionTypes}:{kind:'available'},installations:search.filters.installations?{kind:'selected',values:search.filters.installations}:{kind:'available'},order:search.filters.order??'relevance',period:search.requestedPeriod??(search.filters.fromDate&&search.filters.toDate?{kind:'range',from:search.filters.fromDate,to:search.filters.toDate}:{kind:'any'})});}else setError(response.error);setLoading(false);
     });return()=>controller.abort();
-  },[initialSearchId,revision,active]);
+  },[initialSearchId]);
   useEffect(()=>{if(!pending||!searchId)return;const controller=new AbortController();const timer=setInterval(()=>{if(document.visibilityState!=='visible')return;void requestCapability('k5_research_get_search',{searchId},controller.signal).then(response=>{if(controller.signal.aborted)return;if(response.ok)setView(researchCapabilities.k5_research_get_search.output.parse(response.data).search);else setError(response.error);});},3000);return()=>{clearInterval(timer);controller.abort();};},[pending,searchId]);
   useEffect(()=>{if(kind!=='document')return;const controller=new AbortController();const timer=setTimeout(()=>{void requestCapability('k5_research_document_options',{query:pickerQuery},controller.signal).then(response=>{if(controller.signal.aborted)return;if(response.ok)setOptions(researchCapabilities.k5_research_document_options.output.parse(response.data).documents);else setError(response.error);});},150);return()=>{clearTimeout(timer);controller.abort();};},[kind,pickerQuery,optionsRevision]);
   function accepted(search:ResearchSearchView){setReviewing(false);setView(search);requestKey.current=null;window.history.replaceState(window.history.state,'',`/app/research?mode=jurisprudence&search=${encodeURIComponent(search.id)}`);}

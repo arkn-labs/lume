@@ -1,12 +1,12 @@
 # Worker Previews do Lume
 
-O preview inicial é **refactor**:
-<https://refactor-k5-staging.k5-web.workers.dev>.
-Ele pertence ao Worker `k5-staging`, mas tem deploy, secrets e recursos próprios.
-O comando abaixo publica somente esse preview:
+Nenhum preview está provisionado no momento. O primeiro, **refactor**, foi encerrado
+em 2026-10-20 com todos os seus recursos (branch PlanetScale, Hyperdrive, R2 e Vectorize).
+Cada preview tem deploy, secrets e recursos próprios. O comando abaixo publica somente
+o preview indicado:
 
 ```sh
-pnpm preview:deploy --name refactor
+pnpm preview:deploy --name <nome>
 ```
 
 O fluxo confere o destino do Hyperdrive e as conexões PostgreSQL, verifica/aplica
@@ -17,20 +17,20 @@ Não chama o script de publicação de staging. Execute na raiz do repositório.
 Para conferir o banco sem migrar, compilar ou publicar:
 
 ```sh
-pnpm preview:deploy --name refactor --check
+pnpm preview:deploy --name <nome> --check
 ```
 
 ## Recursos e isolamento
 
-O perfil público fica em `apps/web/previews/refactor.json`:
+O perfil público fica em `apps/web/previews/<nome>.json`:
 
 | Recurso | Destino |
 | --- | --- |
-| PostgreSQL | PlanetScale `araujodgdev/lume`, branch `k5-preview-refactor`, São Paulo |
-| Hyperdrive | `k5-preview-refactor`, cache de consultas desligado |
-| R2 | `k5-preview-refactor-vault` |
-| Vectorize | `k5-preview-refactor-knowledge`, 1536 dimensões, cosseno |
-| Observabilidade | Workers Logs/Traces do preview e ambiente Sentry `preview-refactor` |
+| PostgreSQL | PlanetScale `araujodgdev/lume`, branch `k5-preview-<nome>`, São Paulo |
+| Hyperdrive | `k5-preview-<nome>`, cache de consultas desligado |
+| R2 | `k5-preview-<nome>-vault` |
+| Vectorize | `k5-preview-<nome>-knowledge`, 1536 dimensões, cosseno |
+| Observabilidade | Workers Logs/Traces do preview e ambiente Sentry `preview-<nome>` |
 
 A branch PostgreSQL começou vazia; as migrações criam seu esquema.
 Contas, sessões, documentos, arquivos e configurações de IA são independentes.
@@ -38,7 +38,7 @@ Use **Criar conta** no preview. Uma conta do staging não dá acesso ao preview.
 Os buckets permanecem privados; o aplicativo continua autorizando acesso por sessão/escritório.
 O Hyperdrive usa a integração gerenciada existente entre Cloudflare e PlanetScale.
 
-Arquivos privados ficam em `apps/web/.data/previews/refactor/`, ignorados pelo Git:
+Arquivos privados ficam em `apps/web/.data/previews/<nome>/`, ignorados pelo Git:
 
 - `database.env`: `DATABASE_URL` de leitura/escrita e `DATABASE_URL_UNPOOLED`
   administrativa, ambas diretas para a branch de preview e com `sslmode=verify-full`.
@@ -68,7 +68,7 @@ coleta judicial e geração assíncrona ficam pendentes. Notificações externas
 sincronização Google não executam. O chat depende de uma conexão de IA configurada
 no próprio banco do preview; as chaves existentes não são copiadas.
 
-Use a URL estável acima para autenticação: `BETTER_AUTH_URL` corresponde exatamente
+Use a URL estável do preview (`https://<nome>-<workerName>.<subdomain>.workers.dev`) para autenticação: `BETTER_AUTH_URL` corresponde exatamente
 a ela. URLs de deployments individuais não foram incluídas nas origens de login.
 
 ## Outros previews
@@ -82,8 +82,23 @@ Para cada novo preview, provisione recursos separados antes de publicar:
    (`pg_read_all_data,pg_write_all_data`) nessa branch.
 3. Crie um Hyperdrive para essa branch, com cache desligado, além do bucket privado
    `k5-preview-<nome>-vault` e índice `k5-preview-<nome>-knowledge` (1536/cosseno).
-4. Crie `apps/web/previews/<nome>.json` seguindo o perfil existente, com os IDs reais.
-   Informe o ID da **nova branch**, não o de `main`.
+4. Crie `apps/web/previews/<nome>.json` com os IDs reais. Informe o ID da
+   **nova branch**, não o de `main`. O perfil tem estes campos:
+
+   ```json
+   {
+     "name": "<nome>",
+     "accountId": "<conta Cloudflare>",
+     "workerName": "<Worker base>",
+     "subdomain": "<subdomínio workers.dev>",
+     "databaseBranch": "k5-preview-<nome>",
+     "databaseBranchId": "<ID da branch PlanetScale>",
+     "databaseHost": "aws-sa-east-1-1.pg.psdb.cloud",
+     "hyperdriveId": "<ID do Hyperdrive>",
+     "bucket": "k5-preview-<nome>-vault",
+     "vectorIndex": "k5-preview-<nome>-knowledge"
+   }
+   ```
 5. Salve as URLs em `apps/web/.data/previews/<nome>/database.env` e execute
    `pnpm preview:deploy --name <nome>`.
 
@@ -94,10 +109,11 @@ não rode deploys, `pnpm build` ou `pnpm typecheck` simultaneamente no mesmo che
 Next.js e vinext geram formatos diferentes nesse diretório. Os próximos deploys
 preservam os dados e os secrets do preview.
 
-Os tipos de bindings do preview foram gerados por:
+Os tipos de bindings em `apps/web/preview-configuration.d.ts` foram gerados com o
+preview refactor. Para regenerá-los, use o `wrangler.json` de um preview provisionado:
 
 ```sh
-pnpm --filter @k5/web exec wrangler types --config .data/previews/refactor/wrangler.json --include-runtime=false --env-interface=PreviewEnv --strict-vars=false preview-configuration.d.ts
+pnpm --filter @k5/web exec wrangler types --config .data/previews/<nome>/wrangler.json --include-runtime=false --env-interface=PreviewEnv --strict-vars=false preview-configuration.d.ts
 ```
 
 ## Encerramento

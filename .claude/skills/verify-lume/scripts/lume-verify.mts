@@ -1,6 +1,6 @@
 /**
- * lume-verify: one entry point to launch an isolated Lume instance, drive mapped features in a real
- * browser, inspect its database read-only, and tear it down. Every command prints one JSON object
+ * lume-verify: one entry point to launch an isolated Lume instance, check features on it in a real
+ * browser by their recipes, inspect its database read-only, and tear it down. Every command prints one JSON object
  * on stdout ({ ok: true, ... } or { ok: false, error: { code, message, fix } }); progress goes to
  * stderr. Run `lume-verify.mts help` or `lume-verify.mts <command> --help`.
  */
@@ -10,7 +10,7 @@ import { appendFileSync, existsSync, mkdirSync, openSync, readdirSync, readFileS
 import { createRequire } from 'node:module';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
-import { basename, dirname, join, relative, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { LEGAL_VERSION } from '../../../../apps/web/src/lib/legal-version.ts';
 
@@ -137,8 +137,8 @@ async function serve(runDir: string) {
       DATABASE_URL: state.databaseUrl, DATABASE_URL_UNPOOLED: state.databaseUrl, SESSION_IDLE_SECONDS: '28800',
       K5_CREDENTIALS_KEY: randomBytes(32).toString('base64'), RESEARCH_STORAGE_PATH: join(runDir, 'research-objects'),
       SENTRY_ENABLED: 'false', NEXT_PUBLIC_SENTRY_ENABLED: 'false',
-      // The e2e suite's HTTP sessions each send their own value, so its many test accounts get
-      // separate auth rate-limit buckets. Only this local instance trusts the header.
+      // A script driving the instance may send its own value, so its test accounts get separate auth
+      // rate-limit buckets. Only this local instance trusts the header.
       K5_CLIENT_IP_HEADER: 'x-e2e-client',
     };
     writeFileSync(envFile, Object.entries(env).map(([k, v]) => `${k}=${v}`).join('\n') + '\n', { mode: 0o600 });
@@ -206,7 +206,7 @@ async function up(flags: Flags) {
   }
   const runId = `${new Date().toISOString().replace(/[-:]/g, '').replace(/\..+/, '')}-${randomUUID().slice(0, 6)}`;
   const runDir = join(tmpdir(), `lume-verify-${runId}`);
-  // Inside apps/web, because e2e writes its output under the project root; .e2e/ is git-ignored.
+  // Screenshots and notes of a session stay inside apps/web, under the git-ignored .e2e/.
   const evidenceDir = join(WEB, '.e2e', 'verify', runId);
   const port = await freePort(); const pgPort = await freePort();
   if (port === DEV_PORT || pgPort === DEV_DB_PORT) throw new CliError('PORT_COLLISION', `The OS offered a developer port (${port}/${pgPort}).`, `Run \`${CLI} up\` again.`);
@@ -224,7 +224,7 @@ async function up(flags: Flags) {
   const deadline = Date.now() + 330_000;
   for (;;) {
     const now = currentState()!;
-    if (now.status === 'ready') return { instance: publicState(now), next: `Run \`${CLI} doctor\`, then \`${CLI} features\` to pick what to drive.` };
+    if (now.status === 'ready') return { instance: publicState(now), next: `Run \`${CLI} doctor\`, then \`${CLI} features\` to pick a recipe to follow.` };
     if (now.status === 'failed' || !alive(state.supervisorPid)) {
       throw new CliError('START_FAILED', `The instance failed to start: ${now.error ?? 'the supervisor exited'}.`, `Read ${log} for the cause, then run \`${CLI} down\` before retrying.`);
     }
@@ -247,7 +247,7 @@ async function doctor() {
   checks.push({ name: 'status-ready', ok: state.status === 'ready', detail: state.status + (state.error ? `: ${state.error}` : ''), fix: restart });
   checks.push({ name: 'supervisor-alive', ok: alive(state.supervisorPid), detail: `pid ${state.supervisorPid}`, fix: restart });
   checks.push({ name: 'next-dev-alive', ok: alive(state.nextPid), detail: `pid ${state.nextPid}`, fix: restart });
-  checks.push({ name: 'isolated-from-dev', ok: state.port !== DEV_PORT && state.pgPort !== DEV_DB_PORT && !state.databaseUrl.includes(`:${DEV_DB_PORT}/`), detail: `app ${state.port}, pg ${state.pgPort}`, fix: `Do not drive this instance. Run \`${CLI} down\` and \`${CLI} up\`.` });
+  checks.push({ name: 'isolated-from-dev', ok: state.port !== DEV_PORT && state.pgPort !== DEV_DB_PORT && !state.databaseUrl.includes(`:${DEV_DB_PORT}/`), detail: `app ${state.port}, pg ${state.pgPort}`, fix: `Do not use this instance. Run \`${CLI} down\` and \`${CLI} up\`.` });
   try {
     const res = await fetch(`${state.baseURL}/sign-in`);
     checks.push({ name: 'access-serves-lume', ok: res.ok && (await res.text()).includes('id="access-form"'), detail: `HTTP ${res.status}`, fix: restart });
@@ -261,62 +261,21 @@ async function doctor() {
   } catch (error) { checks.push({ name: 'database-reachable', ok: false, detail: error instanceof Error ? error.message : String(error), fix: restart }); }
   const ok = checks.every(check => check.ok);
   const result = { healthy: ok, checks: checks.map(({ fix, ...check }) => (check.ok ? check : { ...check, fix })), baseURL: state.baseURL, evidenceDir: state.evidenceDir };
-  if (!ok) throw new CliError('UNHEALTHY', `Doctor failed: ${checks.filter(c => !c.ok).map(c => c.name).join(', ')}. Do not drive this instance.`, restart, result);
+  if (!ok) throw new CliError('UNHEALTHY', `Doctor failed: ${checks.filter(c => !c.ok).map(c => c.name).join(', ')}. Do not use this instance.`, restart, result);
   return result;
 }
 
-// Each recipe names the e2e tests that prove it, one `Test:` line per file under apps/web/e2e/.
+// Each recipe is the browser path that proves one feature.
 function listFeatures() {
   return readdirSync(FEATURES).filter(file => file.endsWith('.md') && file !== 'README.md').map(file => {
     const id = file.replace(/\.md$/, '');
     const text = readFileSync(join(FEATURES, file), 'utf8');
-    const tests = [...text.matchAll(/^Test: `apps\/web\/(e2e\/[^`]+\.e2e\.ts)`/gm)].map(match => match[1]);
-    return { id, title: /^# (.+)$/m.exec(text)?.[1] ?? id, recipe: join(FEATURES, file), tests: tests.filter(test => existsSync(join(WEB, test))) };
+    return { id, title: /^# (.+)$/m.exec(text)?.[1] ?? id, recipe: join(FEATURES, file) };
   });
 }
 
 function features() {
-  const list = listFeatures();
-  return { features: list, next: `Read a feature's recipe before driving it; \`${CLI} drive <id>\` runs its e2e tests against the instance. A feature without tests needs an apps/web/e2e/<name>.e2e.ts and a \`Test:\` line in its recipe.` };
-}
-
-type E2EReport = { run: { status: string; exitCode: number; results: { titlePath: string[]; file: string; status: string; tags: string[]; error?: { code?: string; message?: string };
-  attempts: { artifacts: { kind?: string; path?: string }[] }[] }[] } };
-
-function drive(args: string[], flags: Flags) {
-  const id = args[0];
-  const known = listFeatures();
-  if (!id) throw new CliError('MISSING_FEATURE', 'drive needs a feature id.', `Pick one of: ${known.map(f => f.id).join(', ')}. Example: \`${CLI} drive office-tasks\`.`);
-  const feature = known.find(f => f.id === id);
-  if (!feature) throw new CliError('UNKNOWN_FEATURE', `No feature "${id}" in the map.`, `Use one of: ${known.map(f => f.id).join(', ')}. To add one, write features/${id}.md following features/README.md.`);
-  if (!feature.tests.length) throw new CliError('NO_TESTS', `Feature "${id}" has a recipe but no e2e test.`, `Write apps/web/e2e/<name>.e2e.ts from ${feature.recipe}, add a \`Test:\` line for it to the recipe, then rerun.`);
-  const state = requireReady();
-  const dir = join(state.evidenceDir, id);
-  // Results of an earlier drive of the same feature must not be reported as this run's.
-  rmSync(dir, { recursive: true, force: true });
-  note(`driving ${id} (${feature.tests.join(', ')}) against ${state.baseURL}`);
-  const bin = join(WEB, 'node_modules', 'e2e', JSON.parse(readFileSync(join(WEB, 'node_modules', 'e2e', 'package.json'), 'utf8')).bin.e2e);
-  const run = spawnSync(process.execPath, [bin, 'run', ...feature.tests, '--output', relative(WEB, dir), '--reporter', 'list,markdown', '--trace', 'on', ...(flags.video ? ['--video=on'] : []), '--retries', '0'], {
-    cwd: WEB, encoding: 'utf8', windowsHide: true, maxBuffer: 32 * 1024 * 1024,
-    // apps/web/e2e.config.ts targets K5_E2E_URL instead of starting a server; tests sign in as this account.
-    env: { ...process.env, K5_E2E_URL: state.baseURL, DATABASE_URL: state.databaseUrl, E2E_EMAIL: state.account.email, E2E_PASSWORD: state.account.password, E2E_OFFICE_NAME: state.account.officeName },
-  });
-  const report = readJson<E2EReport>(join(dir, 'report.json'));
-  const tests = (report?.run.results ?? []).filter(result => result.status !== 'skipped').map(result => ({
-    title: result.titlePath.join(' › '), file: result.file, status: result.status,
-    ...(result.error ? { error: [result.error.code, result.error.message].filter(Boolean).join(': ') } : {}),
-    artifacts: result.attempts.flatMap(attempt => attempt.artifacts.flatMap(artifact => artifact.path ? [join(dir, 'artifacts', artifact.path)] : [])),
-  }));
-  const result = { feature: id, passed: run.status === 0, evidenceDir: dir, summary: join(dir, 'summary.md'), tests };
-  if (run.status !== 0) {
-    // The runner prints colors; strip them so the failure reads as plain text in JSON.
-    const failure = `${run.stdout}\n${run.stderr}`.replace(/\x1b\[[0-9;]*m/g, '').split('\n')
-      .filter(line => line.trim() && !/^\s+at /.test(line) && !/^⎯+/.test(line.trim())).slice(-25).join('\n');
-    throw new CliError('DRIVE_FAILED', `e2e exited ${run.status} for ${id}: ${tests.filter(test => test.status !== 'passed').length} test(s) did not pass.`,
-      `Read ${join(dir, 'summary.md')} and its failures/ pages, then open the trace (\`pnpm --dir apps/web exec playwright show-trace <artifacts/.../trace.zip>\`). If the app is wrong, report it; if the test is wrong, fix it and note the trap in the feature's Gotchas.`,
-      { ...result, failure });
-  }
-  return result;
+  return { features: listFeatures(), next: `Read a feature's recipe and follow its steps in a browser against the instance, signed in as its account.` };
 }
 
 async function sql(args: string[], flags: Flags) {
@@ -372,15 +331,14 @@ async function down(flags: Flags) {
 // ---------------------------------------------------------------- help and dispatch
 
 const HELP: Record<string, string> = {
-  '': `lume-verify: isolated Lume instance for end-to-end verification. Every command prints JSON on stdout.
+  '': `lume-verify: isolated Lume instance for verification in a real browser. Every command prints JSON on stdout.
 
 Usage: ${CLI} <command> [options]
 
 Commands (in the order you use them):
   up         start an isolated instance (own database, port and build dir)
-  doctor     read-only health check; run before driving
-  features   list mapped features, their recipes and e2e tests
-  drive      run a feature's e2e tests against the instance and collect evidence
+  doctor     read-only health check; run before using the instance
+  features   list mapped features and their recipes
   sql        read-only query against the instance database
   status     show the registered instance without checking it
   down       stop the instance and delete its scratch data (evidence is kept)
@@ -396,17 +354,10 @@ Output: { ok, instance: { runId, baseURL, account, evidenceDir, log, ... } }`,
   doctor: `doctor
 Read-only checks: status ready, supervisor and next dev alive, ports isolated from 3000/55432,
 /sign-in serving Lume, verification account provisioned with its office.
-Output: { ok, healthy, checks: [{ name, ok, detail, fix? }] }. ok:false means do not drive.`,
+Output: { ok, healthy, checks: [{ name, ok, detail, fix? }] }. ok:false means do not use the instance.`,
   features: `features
-List the feature map (features/*.md) with each recipe path and the e2e tests its \`Test:\` lines name.
-Output: { ok, features: [{ id, title, recipe, tests }] }`,
-  drive: `drive <feature-id> [--video]
-Run the feature's e2e tests (apps/web/e2e/*.e2e.ts) against the ready instance, signed in as its
-account, with a trace for every test. The report, summary.md, screenshots and traces go to
-<evidenceDir>/<feature-id>/. Client and case tests in e2e/agent/ use direct UI actions without a model key.
-  --video     also record a WebM per test (listed in artifacts) for a demo or review
-Output: { ok, passed, tests: [{ title, status, error?, artifacts }], summary, evidenceDir }; on failure, error.details.failure has the runner's last lines.
-Example: ${CLI} drive office-tasks`,
+List the feature map (features/*.md) with each recipe path.
+Output: { ok, features: [{ id, title, recipe }] }`,
   sql: `sql "<query>" [--params '<json array>']
 Run one query inside a READ ONLY transaction on the instance database. Writes are rejected by design.
 Output: { ok, rowCount, rows }
@@ -437,7 +388,7 @@ function parse(argv: string[]) {
   }
   return { args, flags };
 }
-const ALLOWED: Record<string, string[]> = { up: ['dry-run'], down: ['dry-run'], sql: ['params'], doctor: [], features: [], drive: ['video'], status: [] };
+const ALLOWED: Record<string, string[]> = { up: ['dry-run'], down: ['dry-run'], sql: ['params'], doctor: [], features: [], status: [] };
 
 async function main() {
   const [command = 'help', ...rest] = process.argv.slice(2);
@@ -450,7 +401,7 @@ async function main() {
     const unknown = Object.keys(flags).filter(flag => !ALLOWED[command].includes(flag));
     if (unknown.length) throw new CliError('UNKNOWN_OPTION', `${command} does not accept --${unknown.join(', --')}.`, `Run \`${CLI} ${command} --help\` for its options.`);
     const result = command === 'up' ? await up(flags) : command === 'doctor' ? await doctor() : command === 'features' ? features()
-      : command === 'drive' ? drive(args, flags) : command === 'sql' ? await sql(args, flags) : command === 'status' ? status() : await down(flags);
+      : command === 'sql' ? await sql(args, flags) : command === 'status' ? status() : await down(flags);
     process.stdout.write(`${JSON.stringify({ ok: true, ...result }, null, 2)}\n`);
   } catch (error) {
     const body = error instanceof CliError

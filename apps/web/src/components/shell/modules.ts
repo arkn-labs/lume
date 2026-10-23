@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useState, type MouseEvent } from 'react';
-import { requestCapability } from '@/lib/capabilities/http-client';
+import { type MouseEvent } from 'react';
+import { useCapabilityQuery } from '@/lib/query/workspace-query';
 import { adminNavigation, appNavigation, navIsBeta, officeSections, profileNavigation } from '@/lib/navigation';
 import { placeOf, type PlaceIcon } from './places';
 
@@ -34,25 +34,12 @@ export const adminEntry = entry(adminNavigation.href);
 export type CaseSummary = { id: string; name: string };
 export type CasesState = { status: 'idle' | 'loading' | 'error' } | { status: 'ready'; cases: CaseSummary[] };
 
-/** The office's cases, newest first, loaded when a menu that lists them opens. */
+/** The office's cases, newest first, read through the workspace cache once a menu that lists them opens. */
 export function useOfficeCases(active: boolean): CasesState {
-  const [state, setState] = useState<CasesState>({ status: 'idle' });
-  const [opened,setOpened] = useState(active);
-  if (opened !== active) { setOpened(active); setState({status:active ? 'loading' : 'idle'}); }
-  useEffect(() => {
-    if (!active) return;
-    let cancelled = false;
-    const timer = window.setTimeout(() => {
-      void requestCapability('k5_vault_list_cases', {}).then((response) => {
-        if (cancelled) return;
-        if (!response.ok) { setState({status:'error'}); return; }
-        const { cases } = response.data as { cases: CaseSummary[] };
-        setState({ status: 'ready', cases: cases.map(({ id, name }) => ({ id, name })) });
-      });
-    }, 0);
-    return () => { cancelled = true; window.clearTimeout(timer); };
-  }, [active]);
-  return state;
+  const query = useCapabilityQuery('k5_vault_list_cases', {}, { enabled: active });
+  if (!active) return { status: 'idle' };
+  if (query.data) return { status: 'ready', cases: (query.data.cases as CaseSummary[]).map(({ id, name }) => ({ id, name })) };
+  return { status: query.error ? 'error' : 'loading' };
 }
 
 /** A plain click opens the place in the canvas; a modified click keeps the browser's own behavior. */

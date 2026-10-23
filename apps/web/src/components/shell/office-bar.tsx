@@ -1,5 +1,6 @@
 'use client';
 
+import { BarClock } from './bar-clock';
 import { Bell, Moon, PanelLeftClose, Search, Sun, X } from 'lucide-react';
 import { useEffect, useRef, useState, type Ref } from 'react';
 import { BetaLabel } from '@/components/ads/beta-label';
@@ -109,6 +110,7 @@ export function OfficeBar({ access, tabs, active, unread, panel, activity, onPan
         className="flex h-full min-w-0 flex-1 items-center gap-0.5 overflow-x-auto px-2.5 [scrollbar-width:none] data-overflow:[mask-image:linear-gradient(to_right,black_calc(100%-40px),transparent)] [&::-webkit-scrollbar]:hidden">
         {tabs.map((tab) => <Tab key={tab.id} tab={tab} active={tab.id === active} onGo={onGo} onClose={onClose} />)}
       </nav>
+      <BarClock />
     </header>
   );
 }

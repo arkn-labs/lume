@@ -1,5 +1,7 @@
 import type { CapabilityName } from './contracts';
 import { captureOperationalError } from '@/lib/observability/report';
+import { capabilityCompleted } from '@/lib/query/invalidation';
+import { CAPABILITY_REQUEST_HEADER } from '@/lib/query/write-requests';
 import { googleOperationPath, googleOperations, type GoogleCapabilityName, type GoogleOperation } from '@/lib/google/routes';
 
 type Route = {
@@ -296,7 +298,7 @@ export async function requestCapability(
   try {
     const response = await fetch(route.path(input), {
       method: route.method,
-      headers: { ...(route.body ? { 'Content-Type': 'application/json' } : {}), ...(surface ? { 'x-k5-surface': surface } : {}) },
+      headers: { [CAPABILITY_REQUEST_HEADER]: name, ...(route.body ? { 'Content-Type': 'application/json' } : {}), ...(surface ? { 'x-k5-surface': surface } : {}) },
       body: route.body ? JSON.stringify(route.body(input)) : undefined,
       signal,
     });
@@ -308,6 +310,7 @@ export async function requestCapability(
       if (response.status === 401) return { ok: false, code: 'UNAUTHENTICATED', error: 'Sua sessão expirou. Entre novamente no Lume para continuar.' };
       return { ok: false, code: body?.code ?? String(response.status), error: body?.error ?? 'Não foi possível concluir a operação.' };
     }
+    capabilityCompleted(name);
     return { ok: true, data: payload };
   } catch (error) {
     if (signal?.aborted) return { ok: false, code: 'CANCELLED', error: 'Operação cancelada.' };

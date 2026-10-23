@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { platformUsage } from '../src/lib/platform-usage';
+import { listAgentTraces } from '../src/lib/agent-traces';
 
 async function office() {
   const officeId = randomUUID(), userId = randomUUID();
@@ -62,8 +63,19 @@ test('usage analytics sums tokens per person, ranks features and lists failures 
   assert.equal(lume.detail, 'Lume: tempo esgotado');
   assert.equal(lume.userName, 'Pessoa de uso');
 
+  assert.equal(result.daily.length, 30, 'every day of the period has a row, quiet days included');
+  assert.equal(result.daily.at(-1)!.calls, 4, "today's calls land on the last day");
+  assert.equal(result.daily.at(-1)!.failed, 1);
+  assert.equal(result.daily.reduce((sum, day) => sum + day.costUsd, 0), 2);
+  assert.deepEqual(result.offices.map(row => [row.officeId, row.calls, row.costUsd]), [[client.officeId, 4, 2]]);
+
+  const traces = await listAgentTraces(testDb, { officeId: client.officeId, days: 30 });
+  assert.equal(traces.length, 2, 'executions are scoped to the office');
+  assert.deepEqual((await listAgentTraces(testDb, { officeId: client.officeId, status: 'failed' })).map(row => row.id), [failedTrace]);
+
   const longer = await platformUsage(testDb, { days: 90, officeId: client.officeId });
   assert.equal(longer.summary.calls, 5, 'the 90-day period reaches the older call');
   const everyone = await platformUsage(testDb, { days: 30, officeId: null });
   assert.ok(everyone.people.some(row => row.officeId === other.officeId), 'without an office filter every office is counted');
+  assert.ok(everyone.offices.some(row => row.officeId === other.officeId && row.calls === 1));
 });

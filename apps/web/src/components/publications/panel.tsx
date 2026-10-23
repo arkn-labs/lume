@@ -9,7 +9,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { CanvasMeta } from '@/components/shell/shell-context';
-import { useCanvasActive, useCanvasRevision } from '@/components/lume/canvas-host';
+import { useCanvasActive } from '@/components/lume/canvas-host';
+import { useQuery } from '@tanstack/react-query';
+import { WORKSPACE_KEY } from '@/lib/query/workspace-query';
 import {
   oabCoverageSchema, oabIdentitySchema, oabJobSchema, oabPublicationPageSchema,
   oabSearchInputSchema, oabStateSchema, oabWatchSchema, ufSchema,
@@ -43,8 +45,7 @@ function recentPeriod() {
 }
 
 export function PublicationsPanel() {
-  const id = useId(), active = useCanvasActive(), canvasRevision = useCanvasRevision();
-  const [state, setState] = useState<OabState | null>(null);
+  const id = useId(), active = useCanvasActive();
   const [oabNumber, setOabNumber] = useState('');
   const [uf, setUf] = useState('SP');
   const [period, setPeriod] = useState(recentPeriod);
@@ -56,21 +57,15 @@ export function PublicationsPanel() {
   const [expanded, setExpanded] = useState(false);
   const [revision, setRevision] = useState(0);
 
-  const loadState = useCallback(async (signal?: AbortSignal) => {
-    const value = await publicationCall('oab/state', oabStateSchema, { signal });
-    if (!signal?.aborted) setState(value);
-  }, []);
-  useEffect(() => {
-    if (!active) return;
-    const controller = new AbortController();
-    const load = () => {
-      if (document.visibilityState !== 'visible') return;
-      void loadState(controller.signal).catch(cause => { if (!controller.signal.aborted) setError(message(cause)); });
-    };
-    const start = window.setTimeout(load, 0);
-    const interval = window.setInterval(load, 30_000);
-    return () => { controller.abort(); window.clearTimeout(start); window.clearInterval(interval); };
-  }, [active, canvasRevision, revision, loadState]);
+  // The searches and watches, cached and polled every 30s while the screen is on view.
+  const stateQuery = useQuery({
+    queryKey: [...WORKSPACE_KEY, 'oab-state'],
+    queryFn: ({ signal }) => publicationCall('oab/state', oabStateSchema, { signal }),
+    enabled: active, refetchInterval: 30_000, refetchIntervalInBackground: false,
+  });
+  const state: OabState | null = stateQuery.data ?? null;
+  const loadState = useCallback(async () => { await stateQuery.refetch(); }, [stateQuery]);
+  const stateError = !state && stateQuery.error ? message(stateQuery.error) : '';
 
   const selectedWatch = selection?.kind === 'watch' ? state?.watches.find(watch => watch.id === selection.id) : undefined;
   const currentJob = selection?.kind === 'search' ? results?.job : selectedWatch?.latestJob;
@@ -88,7 +83,7 @@ export function PublicationsPanel() {
     const start = window.setTimeout(load, 0);
     const interval = selection.kind === 'watch' || pending ? window.setInterval(load, pending ? 5_000 : 30_000) : undefined;
     return () => { controller.abort(); window.clearTimeout(start); window.clearInterval(interval); };
-  }, [active, selection, pending, expanded, revision, canvasRevision]);
+  }, [active, selection, pending, expanded, revision]);
 
   async function search(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -136,7 +131,7 @@ export function PublicationsPanel() {
     <CanvasMeta title="Processos" subject={{ kind: 'module', slug: 'publications', title: 'Processos' }} />
     <CanvasHeader eyebrow="Diário de Justiça Eletrônico Nacional · CNJ" title={<span className="inline-flex flex-wrap items-center gap-3">Processos<BetaLabel /></span>} />
     <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">Busque publicações e acompanhe novas ocorrências pela OAB. Esta consulta cobre o DJEN; carteira histórica e andamentos completos ficam fora desta etapa. Confira os prazos na fonte oficial.</p>
-    {error && <p role="alert" className="text-sm text-destructive">{error} <Button variant="ghost" className="max-md:h-11" onClick={() => { setError(''); setRevision(value => value + 1); }}>Tentar novamente</Button></p>}
+    {(error || stateError) && <p role="alert" className="text-sm text-destructive">{error || stateError} <Button variant="ghost" className="max-md:h-11" onClick={() => { setError(''); setRevision(value => value + 1); void loadState(); }}>Tentar novamente</Button></p>}
     {!state && !error && <p role="status" className="text-sm text-muted-foreground">Carregando acompanhamentos…</p>}
     {state?.source.kind === 'unavailable' && <p role="status" className="text-sm text-muted-foreground">{sourceLabels[state.source.reason]} Os resultados já coletados continuam disponíveis.</p>}
     <CanvasSection title="Consultar publicações">

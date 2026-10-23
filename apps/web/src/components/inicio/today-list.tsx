@@ -1,52 +1,19 @@
 'use client';
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Calendar, Gavel, SquareCheck, Wallet } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { Calendar, Folder, Gavel, SquareCheck, Wallet } from 'lucide-react';
 import { CanvasRow } from '@/components/canvas/canvas-page';
-import { agendaCall } from '@/lib/agenda-client';
 import type { AgendaActivity } from '@/lib/capabilities/agenda';
-import type { CapabilityName, CapabilityOutput } from '@/lib/capabilities/contracts';
-import { requestCapability } from '@/lib/capabilities/http-client';
-import { dayOf, todayItems, type TodayItem, type TodayKind } from './today';
+import type { TodayItem, TodayKind } from './today';
 
-const LIST_LIMIT = 50;
 const VISIBLE_ROWS = 8;
-// A module the person cannot open has nothing for them today; it is not a failure of the list.
-const unavailable = new Set(['FORBIDDEN', '403', 'NOT_FOUND', '404']);
 
 const icons: Record<Exclude<TodayKind, 'task'>, ReactNode> = {
   meeting: <Calendar />,
   fee: <Wallet />,
   publication: <Gavel />,
+  'case-task': <Folder />,
 };
-
-type Load = { kind: 'loading' } | { kind: 'ready'; items: TodayItem[]; failed: boolean };
-
-async function read<N extends CapabilityName>(name: N, input: Record<string, unknown>, signal: AbortSignal): Promise<CapabilityOutput<N> | null> {
-  const result = await requestCapability(name, input, signal);
-  if (result.ok) return result.data as CapabilityOutput<N>;
-  if (unavailable.has(result.code)) return null;
-  throw new Error(result.error);
-}
-
-async function loadToday(caseNames: Record<string, string>, signal: AbortSignal): Promise<Load> {
-  const now = new Date();
-  const day = dayOf(now);
-  const [tasks, meetings, fees, alerts] = await Promise.allSettled([
-    read('k5_agenda_list_activities', { kind: 'task', openOnly: true, dueTo: day.today, limit: LIST_LIMIT }, signal),
-    read('k5_agenda_list_activities', { kind: 'meeting', openOnly: true, from: now.toISOString(), to: day.end.toISOString(), limit: LIST_LIMIT }, signal),
-    read('k5_honorarios_list', { view: 'pending', dueTo: day.tomorrow, limit: LIST_LIMIT }, signal),
-    read('k5_judicial_list_alerts', { unreadOnly: true, limit: LIST_LIMIT }, signal),
-  ]);
-  const value = <T,>(result: PromiseSettledResult<T | null>) => (result.status === 'fulfilled' ? result.value : null);
-  const items = todayItems({
-    tasks: value(tasks)?.activities ?? [],
-    meetings: value(meetings)?.activities ?? [],
-    fees: value(fees)?.installments ?? [],
-    alerts: value(alerts)?.alerts ?? [],
-  }, day, caseNames);
-  return { kind: 'ready', items, failed: [tasks, meetings, fees, alerts].some((result) => result.status === 'rejected') };
-}
 
 /** The task's lead: an empty square that completes it, drawn like the prototype's task icon. */
 function TaskCheck({ task, checked, disabled, onComplete }: { task: AgendaActivity; checked: boolean; disabled: boolean; onComplete: (task: AgendaActivity) => void }) {
@@ -59,64 +26,48 @@ function TaskCheck({ task, checked, disabled, onComplete }: { task: AgendaActivi
   );
 }
 
-/** The Hoje list: what needs the person today, from the agenda, the fees and the courts. */
-export function TodayList({ caseNames, today }: { caseNames: Record<string, string>; today: string | null }) {
-  const [load, setLoad] = useState<Load>({ kind: 'loading' });
-  const [revision, setRevision] = useState(0);
-  const [busy, setBusy] = useState<string | null>(null);
-  const [notice, setNotice] = useState('');
-  const [failure, setFailure] = useState('');
-  const section = useRef<HTMLElement>(null);
+function Rows({ items, busy, onComplete }: { items: TodayItem[]; busy: string | null; onComplete: (task: AgendaActivity) => void }) {
+  return items.map((item) => (
+    <CanvasRow key={item.key} title={item.title} detail={item.detail} urgent={Boolean(item.urgent)} href={item.href}
+      {...(item.activity
+        ? { control: <TaskCheck task={item.activity} checked={busy === item.activity.id} disabled={busy !== null} onComplete={onComplete} /> }
+        : { icon: icons[item.kind as Exclude<TodayKind, 'task'>] })}
+      meta={<time dateTime={item.dateTime}>{item.urgent && <span className="sr-only">{item.urgent}, </span>}{item.when}</time>} />
+  ));
+}
 
-  useEffect(() => {
-    if (!today) return;
-    const controller = new AbortController();
-    void loadToday(caseNames, controller.signal).then((next) => {
-      if (!controller.signal.aborted) setLoad(next);
-    });
-    return () => controller.abort();
-  }, [caseNames, today, revision]);
-
-  function retry() {
-    setLoad({ kind: 'loading' });
-    setRevision((value) => value + 1);
-  }
-
-  async function complete(task: AgendaActivity) {
-    setBusy(task.id); setFailure(''); setNotice('');
-    try {
-      await agendaCall('k5_agenda_update_activity', { activityId: task.id, version: task.version, status: 'completed', idempotencyKey: crypto.randomUUID() });
-      setLoad((current) => current.kind === 'ready' ? { ...current, items: current.items.filter((item) => item.activity?.id !== task.id) } : current);
-      setNotice(`Tarefa concluída: ${task.title}`);
-      section.current?.focus();
-    } catch (error) {
-      setFailure(error instanceof Error ? error.message : 'Não foi possível concluir a tarefa.');
-    } finally {
-      setBusy(null);
-    }
-  }
-
-  const items = load.kind === 'ready' ? load.items : [];
-  const hidden = items.length - VISIBLE_ROWS;
+/**
+ * The Hoje list: what needs the person today, from the agenda, the cases, the fees and the courts.
+ * What is late leads under its own label; the rest follows in the order the day brings it.
+ */
+export function TodayList({ items, loading, failed, busy, onComplete, onRetry }: {
+  items: TodayItem[]; loading: boolean; failed: boolean; busy: string | null;
+  onComplete: (task: AgendaActivity) => void; onRetry: () => void;
+}) {
+  const late = items.filter((item) => item.urgent && item.kind !== 'publication');
+  const rest = items.filter((item) => !late.includes(item));
+  const visibleLate = late.slice(0, VISIBLE_ROWS);
+  const visibleRest = rest.slice(0, Math.max(0, VISIBLE_ROWS - visibleLate.length));
+  const hidden = items.length - visibleLate.length - visibleRest.length;
+  const label = 'px-2 pt-1 pb-0.5 text-xs font-medium text-muted-foreground';
   return (
-    <section ref={section} tabIndex={-1} aria-label="Hoje" aria-busy={load.kind === 'loading'} className="flex flex-col outline-none md:-mt-4 md:gap-0.5">
-      {load.kind === 'loading' ? <p role="status" className="py-3 text-sm text-muted-foreground">Carregando o que é para hoje…</p> : items.slice(0, VISIBLE_ROWS).map((item) => (
-        <CanvasRow key={item.key} title={item.title} detail={item.detail} urgent={Boolean(item.urgent)} href={item.href}
-          {...(item.activity
-            ? { control: <TaskCheck task={item.activity} checked={busy === item.activity.id} disabled={busy !== null} onComplete={(task) => void complete(task)} /> }
-            : { icon: icons[item.kind as Exclude<TodayKind, 'task'>] })}
-          meta={<time dateTime={item.dateTime}>{item.urgent && <span className="sr-only">{item.urgent}, </span>}{item.when}</time>} />
-      ))}
-      {hidden > 0 && <CanvasRow href="/app/agenda?view=tasks" title={`Mais ${hidden} no Escritório`} className="text-muted-foreground" />}
-      {load.kind === 'ready' && !items.length && !load.failed && <p className="py-3 text-sm text-muted-foreground">Nada para hoje.</p>}
-      {load.kind === 'ready' && load.failed && (
+    <div aria-busy={loading} className="flex flex-col md:gap-0.5">
+      {loading && !items.length ? <p role="status" className="py-3 text-sm text-muted-foreground">Carregando o que é para hoje…</p> : <>
+        {visibleLate.length > 0 && <>
+          <p className={label}>Atrasados</p>
+          <Rows items={visibleLate} busy={busy} onComplete={onComplete} />
+          {visibleRest.length > 0 && <p className={`${label} pt-3`}>Hoje</p>}
+        </>}
+        <Rows items={visibleRest} busy={busy} onComplete={onComplete} />
+        {hidden > 0 && <CanvasRow href="/app/agenda?view=tasks" title={`Mais ${hidden} no Escritório`} className="text-muted-foreground" />}
+        {!items.length && !failed && <p className="py-3 text-sm text-muted-foreground">Nada para hoje. Nenhuma tarefa, reunião, parcela ou publicação pendente.</p>}
+      </>}
+      {failed && (
         <p role="alert" className="flex flex-wrap items-baseline gap-x-2 py-3 text-sm text-muted-foreground">
           {items.length ? 'Parte do dia não carregou.' : 'Não foi possível carregar o dia.'}
-          <button type="button" onClick={retry} className="rounded-sm text-foreground underline underline-offset-4 outline-ring focus-visible:outline-2 focus-visible:outline-offset-2">Tentar novamente</button>
+          <button type="button" onClick={onRetry} className="rounded-sm text-foreground underline underline-offset-4 outline-ring focus-visible:outline-2 focus-visible:outline-offset-2">Tentar novamente</button>
         </p>
       )}
-      {failure && <p role="alert" className="py-2 text-sm text-destructive">{failure}</p>}
-      <p aria-live="polite" className="sr-only">{notice}</p>
-    </section>
+    </div>
   );
 }

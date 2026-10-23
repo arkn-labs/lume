@@ -15,10 +15,14 @@ const columns = `t.id, o.name AS "officeName", u.email AS "userEmail", t.convers
   t.error, t.started_at AS "startedAt", t.finished_at AS "finishedAt"
   FROM agent_trace t JOIN office o ON o.id=t.office_id JOIN "user" u ON u.id=t.user_id`;
 
-export async function listAgentTraces(db: Database, filter: { status?: string; limit?: number } = {}) {
+/** The latest turns, optionally of one status, one office and the last `days` days. */
+export async function listAgentTraces(db: Database, filter: { status?: string; officeId?: string | null; days?: number; limit?: number } = {}) {
   const status = filter.status && ['running', 'completed', 'halted', 'failed', 'cancelled'].includes(filter.status) ? filter.status : null;
-  return db.prepare(`SELECT ${columns} WHERE (CAST(? AS TEXT) IS NULL OR t.status=?) ORDER BY t.started_at DESC LIMIT ?`)
-    .all<AgentTraceRow>(status, status, Math.min(filter.limit ?? 50, 200));
+  const officeId = filter.officeId || null, days = filter.days ?? null;
+  return db.prepare(`SELECT ${columns} WHERE (CAST(? AS TEXT) IS NULL OR t.status=?) AND (CAST(? AS TEXT) IS NULL OR t.office_id=?)
+      AND (CAST(? AS INTEGER) IS NULL OR t.started_at >= CURRENT_TIMESTAMP - make_interval(days => CAST(? AS INTEGER)))
+    ORDER BY t.started_at DESC LIMIT ?`)
+    .all<AgentTraceRow>(status, status, officeId, officeId, days, days, Math.min(filter.limit ?? 50, 200));
 }
 
 export async function agentTraceDetail(db: Database, id: string) {

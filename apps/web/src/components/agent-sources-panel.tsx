@@ -1,17 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { CircleAlert, FileText, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { requestCapability } from "@/lib/capabilities/http-client";
 import type { ResearchCaseReference } from "@/lib/application/research-case-service";
 import type { SourceSelection } from '@/lib/lume-workspace';
-import { useLumeState } from './lume/workspace-context';
-import { useCanvasRevision, useCanvasActive } from './lume/canvas-host';
+import { queryErrorMessage, useCapabilityQuery, useWorkspaceQuery } from '@/lib/query/workspace-query';
 
 export type VaultDocumentSummary = {
   id: string;
@@ -33,10 +31,6 @@ function statusLabel(document: VaultDocumentSummary) {
   return "Na fila";
 }
 
-async function responseError(response: Response, fallback: string) {
-  const body = (await response.json().catch(() => null)) as { error?: string; message?: string } | null;
-  return body?.error ?? body?.message ?? fallback;
-}
 
 /**
  * Existing Vault material selected as context for this conversation, inside the Artefatos panel.
@@ -47,59 +41,21 @@ export function VaultContextSection({ context, onChange, lockedCase = false }: {
   onChange: (context: AgentContext) => void;
   lockedCase?: boolean;
 }) {
-  const {navigation} = useLumeState();
-  const revision = useCanvasRevision(), active = useCanvasActive();
-  const [documents, setDocuments] = useState<VaultDocumentSummary[]>([]);
-  const [cases, setCases] = useState<Array<{ id: string; name: string }>>([]);
-  const [references, setReferences] = useState<ResearchCaseReference[]>([]);
-  const [referencesLoading, setReferencesLoading] = useState(false);
-  const [referencesError, setReferencesError] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState("");
   const [caseFilter, setCaseFilter] = useState<string>(context.caseId ?? ALL_CASES);
   const [query, setQuery] = useState("");
-  const [seed,setSeed] = useState({revision,active,navigation});
-  if (seed.revision !== revision || seed.active !== active || seed.navigation !== navigation) { setSeed({revision,active,navigation}); setDocuments([]); setCases([]); setReferences([]); }
-
-  useEffect(() => {
-    const controller = new AbortController();
-    async function load() {
-      setLoading(true);
-      setLoadError("");
-      try {
-        const [response, caseResponse] = await Promise.all([
-          fetch(`/api/vault/documents${caseFilter !== ALL_CASES ? `?caseId=${encodeURIComponent(caseFilter)}` : ''}`, { signal: controller.signal, cache: "no-store" }),
-          fetch("/api/vault/cases", { signal: controller.signal, cache: "no-store" }),
-        ]);
-        if (!response.ok) throw new Error(await responseError(response, "Não foi possível carregar o Cofre."));
-        const body = (await response.json()) as { documents?: VaultDocumentSummary[] } | VaultDocumentSummary[];
-        const nextCases = caseResponse.ok ? ((await caseResponse.json()) as { cases: Array<{ id: string; name: string }> }).cases : [];
-        if (!controller.signal.aborted) { setDocuments(Array.isArray(body) ? body : (body.documents ?? [])); setCases(nextCases); }
-      } catch (error) {
-        if (!controller.signal.aborted) setLoadError(error instanceof Error ? error.message : "Não foi possível carregar o Cofre.");
-      } finally {
-        if (!controller.signal.aborted) setLoading(false);
-      }
-    }
-    void load();
-    return () => controller.abort();
-  }, [caseFilter, revision, active, navigation]);
-
-  useEffect(() => {
-    if (!context.caseId) return;
-    const caseId = context.caseId;
-    let live = true;
-    const load = async () => {
-      setReferencesLoading(true); setReferencesError("");
-      const result = await requestCapability('k5_research_list_references', { caseId });
-      if (!live) return;
-      if (result.ok) setReferences((result.data as { references: ResearchCaseReference[] }).references);
-      else setReferencesError(result.error);
-      setReferencesLoading(false);
-    };
-    void load();
-    return () => { live = false; };
-  }, [context.caseId, revision, active, navigation]);
+  // The Cofre's files, its cases and the case's references, through the workspace cache.
+  const documentsQuery = useWorkspaceQuery<{ documents?: VaultDocumentSummary[] } | VaultDocumentSummary[]>(['vault-documents', caseFilter],
+    `/api/vault/documents${caseFilter !== ALL_CASES ? `?caseId=${encodeURIComponent(caseFilter)}` : ''}`);
+  const casesQuery = useWorkspaceQuery<{ cases: Array<{ id: string; name: string }> }>(['vault-cases'], '/api/vault/cases');
+  const referencesQuery = useCapabilityQuery('k5_research_list_references', { caseId: context.caseId ?? '' }, { enabled: Boolean(context.caseId), keepPrevious: false });
+  const body = documentsQuery.data;
+  const documents = useMemo(() => !body ? [] : Array.isArray(body) ? body : (body.documents ?? []), [body]);
+  const cases = casesQuery.data?.cases ?? [];
+  const references = useMemo(() => (referencesQuery.data as { references: ResearchCaseReference[] } | undefined)?.references ?? [], [referencesQuery.data]);
+  const loading = documentsQuery.isPending;
+  const loadError = !body && documentsQuery.error ? queryErrorMessage(documentsQuery.error, "Não foi possível carregar o Cofre.") : "";
+  const referencesLoading = Boolean(context.caseId) && referencesQuery.isPending;
+  const referencesError = referencesQuery.error ? queryErrorMessage(referencesQuery.error, "Não foi possível carregar as referências.") : "";
 
   const attached = useMemo(
     () => context.documentIds.map((id) => documents.find((document) => document.id === id)).filter(Boolean) as VaultDocumentSummary[],
@@ -122,7 +78,6 @@ export function VaultContextSection({ context, onChange, lockedCase = false }: {
 
   function selectCase(value: string) {
     setCaseFilter(value);
-    setReferences([]);
     const next = value === ALL_CASES ? null : value;
     onChange({ ...context, caseId: next, caseLabel: cases.find(item => item.id === next)?.name, documentIds: next === context.caseId ? context.documentIds : [], researchReferenceIds: next === context.caseId ? context.researchReferenceIds : [] });
   }

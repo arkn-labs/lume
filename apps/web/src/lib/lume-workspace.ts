@@ -54,6 +54,16 @@ export function canonicalCanvasHref(value: string): string | null {
       : caseId ? `/app/vault/cases/${encodeURIComponent(caseId)}` : '/app/command-center';
     url.searchParams.delete('doc'); url.searchParams.delete('caseId');
   }
+  // Administration pages that only redirect: the canvas waits for the destination's own leaf, and a
+  // server redirect drops the navigation nonce, so the alias resolves here as /app/agents does above.
+  if (url.pathname === '/app/admin' || url.pathname === '/app/admin/') { url.pathname = '/app/admin/feedback'; url.search = ''; }
+  else if (url.pathname === '/app/admin/typesafe' || /^\/app\/admin\/clients\/[^/]+\/ai\/?$/.test(url.pathname)) { url.pathname = '/app/admin/ai'; url.search = ''; }
+  else if (url.pathname === '/app/admin/traces' || url.pathname === '/app/admin/traces/') {
+    const status = url.searchParams.get('status');
+    url.pathname = '/app/admin/usage'; url.search = '';
+    url.searchParams.set('secao', 'execucoes');
+    if (status) url.searchParams.set('status', status);
+  }
   const root = url.pathname.split('/')[2];
   if (!appNavigation.some(item => item.slug === root) && !['documents', 'admin', 'profile', 'tutorial'].includes(root)) return null;
   if (root === 'documents' && !/^\/app\/documents\/[^/]+$/.test(url.pathname)) return null;

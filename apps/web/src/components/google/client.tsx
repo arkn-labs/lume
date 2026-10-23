@@ -5,7 +5,9 @@ import { usePathname } from '@/components/lume/canvas-navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { z } from 'zod';
 import type { googleStatusDto } from '@/lib/capabilities/google';
-import { googleOperationPath, type GoogleOperation } from '@/lib/google/routes';
+import { googleOperationPath, googleOperations, type GoogleOperation } from '@/lib/google/routes';
+import { isWriteCapability } from '@/lib/query/invalidation';
+import { READ_REQUEST_HEADER } from '@/lib/query/write-requests';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
@@ -20,7 +22,9 @@ async function responseObject(response: Response, fallback: string): Promise<Rec
   return body as Record<string, unknown>;
 }
 export async function googleCall<T>(operation: GoogleOperation, input: Record<string, unknown> = {}): Promise<T> {
-  const response = await fetch(googleOperationPath(operation), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(input), cache: 'no-store' });
+  // An operation whose capability only reads says so, so it never marks the workspace cache stale.
+  const reads = !isWriteCapability(googleOperations[operation]);
+  const response = await fetch(googleOperationPath(operation), { method: 'POST', headers: { 'content-type': 'application/json', ...(reads ? { [READ_REQUEST_HEADER]: '1' } : {}) }, body: JSON.stringify(input), cache: 'no-store' });
   const fallback = 'Não foi possível concluir a operação. Tente novamente.';
   const body = await responseObject(response, fallback);
   if (!response.ok) throw new GoogleClientError(typeof body.error === 'string' ? body.error : fallback, typeof body.code === 'string' ? body.code : undefined);

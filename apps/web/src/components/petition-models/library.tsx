@@ -6,7 +6,9 @@ import { z } from 'zod';
 import { Copy, FileText, Plus, Search } from 'lucide-react';
 import { CanvasHeader, CanvasPage, CanvasRow } from '@/components/canvas/canvas-page';
 import { CanvasMeta, useShell } from '@/components/shell/shell-context';
-import { useCanvasActive, useCanvasRevision } from '@/components/lume/canvas-host';
+import { useCanvasActive } from '@/components/lume/canvas-host';
+import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
+import { WORKSPACE_KEY } from '@/lib/query/workspace-query';
 import { BetaLabel } from '@/components/ads/beta-label';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -56,53 +58,39 @@ type ListState = { kind: 'loading' } | { kind: 'error'; error: string } | { kind
 export function PetitionModelsLibrary() {
   const id = useId();
   const active = useCanvasActive();
-  const canvasRevision = useCanvasRevision();
   const [query, setQuery] = useState('');
   const [search, setSearch] = useState('');
   const [source, setSource] = useState('all');
   const [area, setArea] = useState('all');
   const [category, setCategory] = useState('all');
-  const [revision, setRevision] = useState(0);
-  const [loaded, setLoaded] = useState<{ key: string; value: ListState } | null>(null);
-  const [more, setMore] = useState(false);
-  const [moreError, setMoreError] = useState('');
   const [selected, setSelected] = useState<ModelRef | null>(null);
   const [editor, setEditor] = useState<{ kind: 'new' } | { kind: 'edit'; model: PetitionModel } | null>(null);
-  const generation = useRef(0);
   const params = new URLSearchParams({ query: search, source });
   if (area !== 'all') params.set('area', area);
   if (category !== 'all') params.set('category', category);
   const queryString = params.toString();
-  const listKey = JSON.stringify([queryString, revision, canvasRevision]);
-  const state: ListState = loaded?.key === listKey ? loaded.value : { kind: 'loading' };
-
-  useEffect(() => {
-    if (!active) return;
-    const controller = new AbortController();
-    generation.current += 1;
-    void request(`/api/petition-models?${queryString}`, modelsListSchema, { signal: controller.signal })
-      .then(data => { if (!controller.signal.aborted) { setLoaded({ key: listKey, value: { kind: 'ready', data } }); setMore(false); setMoreError(''); } })
-      .catch(error => { if (!controller.signal.aborted) { setLoaded({ key: listKey, value: { kind: 'error', error: message(error) } }); setMore(false); } });
-    return () => { controller.abort(); generation.current += 1; };
-  }, [active, queryString, listKey]);
-
+  // Pages of the library by cursor, cached per filter: returning to a filter shows its models at once.
+  const list = useInfiniteQuery({
+    queryKey: [...WORKSPACE_KEY, 'petition-models', queryString],
+    queryFn: ({ pageParam, signal }) => request(`/api/petition-models?${queryString}${pageParam ? `&cursor=${encodeURIComponent(pageParam)}` : ''}`, modelsListSchema, { signal }),
+    initialPageParam: null as string | null,
+    getNextPageParam: last => last.nextCursor ?? undefined,
+    enabled: active,
+    placeholderData: keepPreviousData,
+  });
+  const state: ListState = list.data
+    ? { kind: 'ready', data: { items: list.data.pages.flatMap(page => page.items), nextCursor: list.data.pages.at(-1)?.nextCursor ?? null } }
+    : list.error ? { kind: 'error', error: message(list.error) } : { kind: 'loading' };
+  const more = list.isFetchingNextPage;
+  const moreError = list.isFetchNextPageError ? message(list.error) : '';
   async function loadMore() {
     if (state.kind !== 'ready' || !state.data.nextCursor || more) return;
-    const current = generation.current;
-    setMore(true);
-    setMoreError('');
-    try {
-      const next = await request(`/api/petition-models?${queryString}&cursor=${encodeURIComponent(state.data.nextCursor)}`, modelsListSchema);
-      if (generation.current === current) setLoaded(previous => previous?.key === listKey && previous.value.kind === 'ready'
-        ? { key: listKey, value: { kind: 'ready', data: { items: [...previous.value.data.items, ...next.items], nextCursor: next.nextCursor } } } : previous);
-    } catch (error) { if (generation.current === current) setMoreError(message(error)); }
-    finally { if (generation.current === current) setMore(false); }
+    await list.fetchNextPage();
   }
 
   const changed = useCallback((model: PetitionModel) => {
     setEditor(null);
     setSelected({ kind: model.kind, id: model.id, version: model.version });
-    setRevision(value => value + 1);
   }, []);
 
   return <CanvasPage className="md:gap-6">
@@ -111,7 +99,7 @@ export function PetitionModelsLibrary() {
       <Button className="min-h-11 md:min-h-8" onClick={() => setEditor({ kind: 'new' })}><Plus />Novo modelo</Button>
     } />
     <p className="text-[13.5px] text-muted-foreground">Bases originais para adaptação e seus próprios textos. Confira fatos, fundamentos e pedidos antes de usar. Seus modelos são pessoais.</p>
-    <form className="grid gap-3" onSubmit={event => { event.preventDefault(); setSearch(query.trim()); setRevision(value => value + 1); }}>
+    <form className="grid gap-3" onSubmit={event => { event.preventDefault(); const next = query.trim(); if (next === search) void list.refetch(); else setSearch(next); }}>
       <div className="grid gap-1.5">
         <Label htmlFor={`${id}-search`}>Buscar modelos</Label>
         <div className="flex min-w-0 gap-2">
@@ -128,7 +116,7 @@ export function PetitionModelsLibrary() {
       </div>
     </form>
     {state.kind === 'loading' && <div role="status" aria-label="Carregando modelos" className="grid gap-3">{[0, 1, 2].map(row => <div key={row} className="h-14 rounded-md bg-muted" />)}</div>}
-    {state.kind === 'error' && <div className="grid justify-items-start gap-2"><p role="alert" className="text-sm text-muted-foreground">{state.error}</p><Button variant="outline" onClick={() => setRevision(value => value + 1)}>Tentar novamente</Button></div>}
+    {state.kind === 'error' && <div className="grid justify-items-start gap-2"><p role="alert" className="text-sm text-muted-foreground">{state.error}</p><Button variant="outline" onClick={() => void list.refetch()}>Tentar novamente</Button></div>}
     {state.kind === 'ready' && <>
       {state.data.items.length ? <div role="list" aria-label="Modelos de petição" className="grid gap-1">
         {state.data.items.map(model => <div role="listitem" key={`${model.kind}:${model.id}`}>

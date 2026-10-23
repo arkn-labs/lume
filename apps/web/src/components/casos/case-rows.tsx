@@ -1,6 +1,9 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { type ReactNode } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { WORKSPACE_KEY } from "@/lib/query/workspace-query";
+import { READ_REQUEST_HEADER } from "@/lib/query/write-requests";
 import { Calendar, SquareCheck, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CanvasRow } from "@/components/canvas/canvas-page";
@@ -14,23 +17,21 @@ type Load<T> = { state: "loading" } | { state: "failed"; message: string } | { s
 
 const taskStatus: Record<string, string> = { pending: "Pendente", in_progress: "Em andamento", completed: "Concluída", cancelled: "Cancelada" };
 
-/** One POST of a capability route, read when the section opens, and a way to read it again. */
+/** One POST of a capability route that only reads, through the workspace cache, and a way to read it again. */
 function useRows<T>(url: string, body: unknown, pick: (result: unknown) => T[]): [Load<T>, () => void] {
-  const [load, setLoad] = useState<Load<T>>({ state: "loading" });
-  const [attempt, setAttempt] = useState(0);
   const key = JSON.stringify(body);
-  useEffect(() => {
-    const controller = new AbortController();
-    void fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: key, signal: controller.signal, cache: "no-store" })
-      .then(async (response) => {
-        const result = await response.json().catch(() => null) as { error?: string } | null;
-        if (!response.ok) throw new Error(result?.error ?? "Não foi possível carregar.");
-        setLoad({ state: "ready", rows: pick(result) });
-      })
-      .catch((cause) => { if (!controller.signal.aborted) setLoad({ state: "failed", message: cause instanceof Error && cause.message ? cause.message : "Não foi possível carregar." }); });
-    return () => controller.abort();
-  }, [url, key, pick, attempt]);
-  return [load, () => { setLoad({ state: "loading" }); setAttempt((value) => value + 1); }];
+  const query = useQuery({
+    queryKey: [...WORKSPACE_KEY, "case-rows", url, key],
+    queryFn: async ({ signal }) => {
+      const response = await fetch(url, { method: "POST", headers: { "content-type": "application/json", [READ_REQUEST_HEADER]: "1" }, body: key, signal, cache: "no-store" });
+      const result = await response.json().catch(() => null) as { error?: string } | null;
+      if (!response.ok) throw new Error(result?.error ?? "Não foi possível carregar.");
+      return result;
+    },
+  });
+  const load: Load<T> = query.data !== undefined ? { state: "ready", rows: pick(query.data) }
+    : query.error ? { state: "failed", message: query.error.message || "Não foi possível carregar." } : { state: "loading" };
+  return [load, () => void query.refetch()];
 }
 
 function Rows<T>({ load, label, empty, retry, render }: { load: Load<T>; label: string; empty: string; retry: () => void; render: (row: T) => ReactNode }) {

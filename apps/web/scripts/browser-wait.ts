@@ -1,6 +1,6 @@
 /**
  * Waits for scripts that drive Playwright as a library (tutorial recordings, checks against deployed
- * environments, the multi-tab worker harness). Tests use e2e and its `expect` instead; see e2e/.
+ * environments, the multi-tab worker harness).
  */
 import type { Locator } from 'playwright';
 

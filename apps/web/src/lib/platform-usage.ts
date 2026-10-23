@@ -150,11 +150,40 @@ export async function recentUsageErrors(db: Database, filters: UsageFilters, lim
     ORDER BY e.at DESC, e.id LIMIT ?`).all<UsageError>(...sources.flatMap(() => [...s.params(), limit]), limit);
 }
 
+export type DailyUsage = { day: string; calls: number; failed: number; costUsd: number };
+
+/**
+ * Cost, calls and failures per day in São Paulo, oldest first, one row for every day of the period
+ * (today included), so a quiet day shows as a zero instead of a gap.
+ */
+export async function usageByDay(db: Database, { days, officeId }: UsageFilters): Promise<DailyUsage[]> {
+  return db.prepare(`WITH today AS (SELECT (CURRENT_TIMESTAMP AT TIME ZONE 'America/Sao_Paulo')::date AS d)
+    SELECT to_char(g.day, 'YYYY-MM-DD') AS day, count(u.id)::int AS calls, count(u.id) FILTER (WHERE u.status='failed')::int AS failed,
+      COALESCE(sum(u.cost_usd),0)::float8 AS "costUsd"
+    FROM today CROSS JOIN generate_series(today.d - (CAST(? AS INTEGER) - 1), today.d, interval '1 day') AS g(day)
+    LEFT JOIN ai_usage u ON (u.created_at AT TIME ZONE 'America/Sao_Paulo')::date = g.day::date
+      AND u.created_at >= (today.d - (CAST(? AS INTEGER) - 1))::timestamp AT TIME ZONE 'America/Sao_Paulo'
+      AND (CAST(? AS TEXT) IS NULL OR u.office_id = ?)
+    GROUP BY g.day ORDER BY g.day`).all<DailyUsage>(days, days, officeId, officeId);
+}
+
+export type OfficeUsage = { officeId: string; officeName: string | null; calls: number; failed: number; people: number; costUsd: number; chargedMicro: number };
+
+/** The offices that cost the most in the period. */
+export async function usageByOffice(db: Database, filters: UsageFilters, limit = 12): Promise<OfficeUsage[]> {
+  const s = scope(filters);
+  return db.prepare(`SELECT u.office_id AS "officeId", o.name AS "officeName", count(*)::int AS calls,
+      count(*) FILTER (WHERE u.status='failed')::int AS failed, count(DISTINCT u.user_id)::int AS people,
+      COALESCE(sum(u.cost_usd),0)::float8 AS "costUsd", COALESCE(sum(u.charged_usd_micro),0)::float8 AS "chargedMicro"
+    FROM ai_usage u LEFT JOIN office o ON o.id=u.office_id WHERE ${s.where('u')}
+    GROUP BY u.office_id, o.name ORDER BY COALESCE(sum(u.cost_usd),0) DESC, count(*) DESC LIMIT ?`).all<OfficeUsage>(...s.params(), limit);
+}
+
 export async function platformUsage(db: Database, filters: UsageFilters) {
-  const [summary, people, tasks, tools, features, errorGroups, errors] = await Promise.all([
+  const [summary, people, tasks, tools, features, errorGroups, errors, daily, offices] = await Promise.all([
     usageSummary(db, filters), usageByPerson(db, filters), usageByTask(db, filters), usageByTool(db, filters),
-    usageByFeature(db, filters), usageErrorGroups(db, filters), recentUsageErrors(db, filters),
+    usageByFeature(db, filters), usageErrorGroups(db, filters), recentUsageErrors(db, filters), usageByDay(db, filters), usageByOffice(db, filters),
   ]);
-  return { summary, people, tasks, tools, features, errorGroups, errors };
+  return { summary, people, tasks, tools, features, errorGroups, errors, daily, offices };
 }
 export type PlatformUsage = Awaited<ReturnType<typeof platformUsage>>;

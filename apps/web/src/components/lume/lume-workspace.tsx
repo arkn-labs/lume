@@ -68,8 +68,10 @@ export function LumeWorkspace({ identity, aiNoticeAccepted, modalities, children
     resolve?.(success);
   }, []);
   // The destination being opened. Until it is authorized and the open document saved, the view
-  // being left stays usable under a quiet "Abrindo…"; then its skeleton takes the canvas.
-  const [loading, setLoading] = useState<{ href: string; opening: boolean } | false>(false);
+  // being left stays usable under a quiet "Abrindo…"; then its skeleton takes the canvas. A
+  // destination `inPlace` is the screen on view with other filters or another page: it stays on
+  // screen and only its pending region dims until the new content replaces it.
+  const [loading, setLoading] = useState<{ href: string; opening: boolean; inPlace?: boolean } | false>(false);
   const [expired, setExpired] = useState(false);
   const expiredRef = useRef(false);
   const sender = useRef<((text: string) => void) | null>(null);
@@ -217,7 +219,9 @@ export function LumeWorkspace({ identity, aiNoticeAccepted, modalities, children
     }
     const nonce = crypto.randomUUID();
     intent.current = { href: canonical ?? requested, nonce, serial: requestSerial };
-    setLoading({ href: canonical ?? requested, opening: false });
+    const inPlace = Boolean(canonical) && canvasViewKey(canonical!) === canvasViewKey(origin.href)
+      && leavesRef.current.some(leaf => leaf.href === origin.href);
+    setLoading({ href: canonical ?? requested, opening: false, inPlace });
     const started = navigation ?? origin.navigation;
     const canContinue = () => {
       const current = controller.getSnapshot();
@@ -238,7 +242,7 @@ export function LumeWorkspace({ identity, aiNoticeAccepted, modalities, children
       if (requestSerial !== serial.current || !canContinue()) { if (requestSerial === serial.current) { intent.current = null; setLoading(false); } return false; }
       setError('');
       intent.current = { href: resource.href, nonce, serial: requestSerial, access: controller.captureResourceAccess(resource) };
-      setLoading({ href: resource.href, opening: true });
+      setLoading({ href: resource.href, opening: !inPlace, inPlace });
       const target = new URL(resource.href, window.location.origin);
       for (const key of ['conversationId', 'lume', 'feedback', 'notificacoes']) {
         const value = requestedUrl.searchParams.get(key);
@@ -442,9 +446,10 @@ export function LumeWorkspace({ identity, aiNoticeAccepted, modalities, children
         {state.mode === 'focused' && <button type="button" className="lume-open-canvas" onClick={() => mode('floating')}><Columns2 className="size-4" />Abrir canvas</button>}
       </>}>
       <div hidden={leaves.length > 0} aria-hidden={leaves.length > 0}>{children}</div>
-      <CanvasHost leaves={leaves} active={state.revokedHref === state.href ? null : activeView} />
+      <CanvasHost leaves={leaves} active={state.revokedHref === state.href ? null : activeView}
+        pending={loading && loading.inPlace ? canvasViewKey(loading.href) : null} />
       {state.revokedHref === state.href && <p className="px-5 py-4 text-sm">Este recurso não está mais disponível. Abra outro destino no canvas.</p>}
-      {loading && (loading.opening ? <CanvasLoading href={loading.href} />
+      {loading && (loading.inPlace ? <p role="status" className="sr-only">Atualizando…</p> : loading.opening ? <CanvasLoading href={loading.href} />
         : <p role="status" className="pointer-events-none absolute bottom-4 right-4 text-[13px] text-muted-foreground">Abrindo…</p>)}
     </OfficeShell>
     {error && <p className="fixed bottom-4 right-4 z-50 rounded-lg border bg-popover p-4 text-sm text-destructive" role="alert">{error}</p>}

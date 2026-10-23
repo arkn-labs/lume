@@ -13,7 +13,8 @@ import { amountInput, dateLabel, money, parseAmount } from './editor';
 import { controlClass, dialogClass, Failure, Field } from './fields';
 import { ChargeForm } from './charge-form';
 import { PricingSummary } from './quote-panel';
-import { useCanvasRevision, useCanvasActive } from '../lume/canvas-host';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { WORKSPACE_KEY } from '@/lib/query/workspace-query';
 
 const methods: Record<HonorarioReceipt['method'], string> = { pix: 'Pix', transfer: 'Transferência', cash: 'Dinheiro', card: 'Cartão', boleto: 'Boleto', other: 'Outro' };
 export const installmentStatus: Record<HonorarioInstallment['status'], string> = { pending: 'A receber', partial: 'Recebida em parte', received: 'Recebida', cancelled: 'Cancelada' };
@@ -21,24 +22,19 @@ type FinancialAction = { kind: 'receive'; installment: HonorarioInstallment } | 
 type Action = FinancialAction | { kind: 'charge'; installment: HonorarioInstallment };
 
 export function DetailHonorarioDialog({ agreementId, today, close, changed }: { agreementId: string; today: string; close: () => void; changed: () => void }) {
-  const canvasRevision = useCanvasRevision(), active = useCanvasActive();
-  const [detail, setDetail] = useState<HonorarioDetail | null>(null);
-  const [error, setError] = useState('');
-  const [revision, setRevision] = useState(0);
+  const queryClient = useQueryClient();
+  const key = [...WORKSPACE_KEY, 'honorario', agreementId];
+  const query = useQuery({ queryKey: key, queryFn: ({ signal }) => honorariosCall('get', { agreementId }, honorarioDetailDto, signal) });
+  const detail = query.data ?? null;
+  const error = !detail && query.error ? (query.error instanceof Error ? query.error.message : 'Não foi possível carregar o honorário.') : '';
+  const setDetail = (next: HonorarioDetail) => queryClient.setQueryData(key, next);
   const [action, setAction] = useState<Action | null>(null);
   const [busy, setBusy] = useState(false);
-  const [seed,setSeed] = useState({canvasRevision,active});
-  if (seed.canvasRevision !== canvasRevision || seed.active !== active) { setSeed({canvasRevision,active}); setDetail(null); }
-  useEffect(() => {
-    const controller = new AbortController();
-    void honorariosCall('get', { agreementId }, honorarioDetailDto, controller.signal).then(value => { if (!controller.signal.aborted) { setDetail(value); setError(''); } }).catch(cause => { if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : 'Não foi possível carregar o honorário.'); });
-    return () => controller.abort();
-  }, [agreementId, revision, canvasRevision, active]);
   const agreement = detail?.agreement;
   return <Dialog open onOpenChange={open => { if (!open && !busy) close(); }}>
     <DialogContent className={dialogClass} showCloseButton={!busy}>
       <DialogHeader><DialogTitle className="break-words">{agreement?.title ?? 'Honorário'}</DialogTitle><DialogDescription>{agreement ? agreement.status === 'cancelled' ? 'Honorário cancelado. O histórico permanece disponível.' : 'Parcelas e registros manuais de recebimento.' : 'Carregando detalhes…'}</DialogDescription></DialogHeader>
-      {error ? <div className="flex flex-wrap items-center gap-3"><Failure message={error} /><Button variant="outline" onClick={() => { setError(''); setRevision(value => value + 1); }}>Tentar novamente</Button></div>
+      {error ? <div className="flex flex-wrap items-center gap-3"><Failure message={error} /><Button variant="outline" onClick={() => void query.refetch()}>Tentar novamente</Button></div>
         : !detail || !agreement ? <p role="status" className="text-[13.5px] text-muted-foreground">Carregando honorário…</p>
         : action?.kind === 'charge' ? <ChargeForm installmentId={action.installment.id} back={() => setAction(null)} busy={setBusy} />
         : action ? <MutationForm key={action.kind === 'receive' ? action.installment.id : action.kind === 'reverse' ? action.receipt.id : 'cancel'} action={action} agreementId={agreementId} today={today} back={() => setAction(null)} busy={setBusy} saved={next => { setDetail(next); setAction(null); changed(); }} />
