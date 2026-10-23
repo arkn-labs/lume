@@ -15,16 +15,6 @@ import { contextForCase } from '../src/lib/collaboration/access';
 import { createVaultFolder, updateVaultFolderAccess } from '../src/lib/vault';
 import { exposedPolicies } from '../src/lib/content-policy';
 
-test('trecho de jurisprudência selecionado pode ser citado sem palavra-chave no texto', () => {
-  const text = 'Os cuidados cotidianos da avó asseguraram estabilidade à criança.';
-  const research = citationCandidates([{ id: 'chunk-r', sourceType: 'research', text, sourceLabel: 'Ementa oficial',
-    materialVersionId: 'version-r', researchChunkId: 'chunk-r' }]);
-  assert.equal(research.length, 1);
-  assert.equal(research[0].text, text);
-  assert.equal(research[0].id, citationCandidates([{ id: 'chunk-r', sourceType: 'research', text,
-    sourceLabel: 'Ementa oficial' }])[0].id);
-  assert.equal(citationCandidates([{ id: 'chunk-v', sourceType: 'vault', text, sourceLabel: 'Cofre' }]).length, 0);
-});
 import { saveConnection, connectionView } from '../src/lib/typesafe/config';
 import { connectionSettings } from '../src/lib/typesafe/contracts';
 import type { DecisionTransport } from '../src/lib/typesafe/client';

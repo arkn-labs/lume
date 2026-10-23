@@ -6,7 +6,7 @@ import test from 'node:test';
 import { z } from 'zod';
 import { agentTools, runCapability } from '../src/lib/agent-tools';
 import { capabilities, type CapabilityName } from '../src/lib/capabilities/contracts';
-import { agendaCapabilities, legalAreas } from '../src/lib/capabilities/agenda';
+import { activityData, agendaCapabilities, legalAreas } from '../src/lib/capabilities/agenda';
 import type { WorkspaceContext } from '../src/lib/application/context';
 
 async function fixture() {
@@ -97,6 +97,10 @@ test('agenda: UTC normalization, overlapping meetings, civil dates and undated t
     { kind: 'task', startsAt: '2026-09-21T10:00:00Z' },
     { kind: 'meeting', startsAt: '2026-09-21T10:00:00', endsAt: '2026-09-21T11:00:00' },
   ]) await assert.rejects(async () => (await call(context, 'k5_agenda_create_activity', { title: 'Inválida', ...data })));
+  const backwards = activityData.safeParse({ kind: 'meeting', title: 'Reunião', startsAt: '2026-09-23T10:00:00Z', endsAt: '2026-09-23T09:00:00Z' });
+  assert.ok(!backwards.success);
+  assert.equal(backwards.error.issues[0].code, 'custom');
+  assert.equal(backwards.error.issues[0].message, 'Reuniões exigem início e fim posterior; tarefas usam apenas uma data.');
 });
 
 test('agenda: completion preserves scheduling and links; retries and concurrent edits', async () => {

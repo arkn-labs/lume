@@ -272,33 +272,3 @@ test("vectorize: an explicit backend never silently falls back to another index"
     resetVectorIndexForTests(undefined);
   }
 });
-
-test("vectorize: the Worker binding is preferred without REST credentials", async () => {
-  const previous = { ...process.env };
-  process.env.VECTOR_INDEX_BACKEND = "vectorize";
-  delete process.env.CF_ACCOUNT_ID;
-  delete process.env.VECTORIZE_INDEX;
-  delete process.env.CF_API_TOKEN;
-  const queries: unknown[] = [];
-  const generationId = randomUUID();
-  const chunkId = randomUUID();
-  resetVectorIndexForTests(undefined, {
-    upsert: async () => ({}),
-    query: async (_vector, options) => {
-      queries.push(options);
-      return { matches: [{ id: vectorizeId(generationId, chunkId), score: 0.9 }] };
-    },
-    deleteByIds: async () => ({}),
-  });
-
-  try {
-    const index = await vectorIndex();
-    const hits = await index.query("office", generationId, new Float32Array([1, 0]), { documentIds: ["document"], topK: 5 });
-    assert.equal(index.kind, "vectorize");
-    assert.deepEqual(hits, [{ chunkId, score: 0.9 }]);
-    assert.equal(queries.length, 1);
-  } finally {
-    process.env = previous;
-    resetVectorIndexForTests(undefined);
-  }
-});

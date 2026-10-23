@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { approvalTitle, buildPlan, panelStatus, planSummary, showsPlan, splitSummary, type PlanPart } from '../src/components/lume-panel/plan';
+import { buildPlan, panelStatus, planSummary, showsPlan, type PlanPart } from '../src/components/lume-panel/plan';
 
 const tool = (callId: string, name: string, summary: string, extra: Record<string, unknown> = {}): PlanPart =>
   ({ name: 'tool', data: { callId, name, summary, state: 'completed', ...extra } });
@@ -21,6 +21,9 @@ test('lume plan: each tool is one step, named by its action, in its module', () 
   assert.equal(plan.done, 3);
   assert.equal(planSummary(plan), '3 de 3 concluídas');
   assert.ok(showsPlan(plan));
+  // Only the first colon separates the action from its detail.
+  const meeting = buildPlan([tool('a', 'k5_artifacts_create', 'Criou a reunião: Revisar, quinta: 10:00')]);
+  assert.deepEqual(meeting.steps.map(step => [step.title, step.detail]), [['Criou a reunião', 'Revisar, quinta: 10:00']]);
 });
 
 test('lume plan: hidden plumbing, failures and partial failures', () => {
@@ -46,6 +49,9 @@ test('lume plan: an approval waits for the person until decided', () => {
   const confirmed = buildPlan([approval], { decisions: new Map([['p1', { state: 'confirmed' as const, result: 'Mensagem enviada' }]]) });
   assert.deepEqual([confirmed.steps[0].state, confirmed.steps[0].detail], ['done', 'Confirmado · Mensagem enviada']);
   assert.equal(panelStatus(confirmed, false), '');
+  const titleOf = (summary: string) => buildPlan([{ name: 'approval', data: { ...approval.data as object, summary } }]).steps[0].title;
+  assert.equal(titleOf('\nExcluir o caso Silva:\n'), 'Excluir o caso Silva');
+  assert.equal(titleOf('x'.repeat(120)).length, 88);
 });
 
 test('lume plan: the running step comes last and does not count toward showing the card', () => {
@@ -54,12 +60,6 @@ test('lume plan: the running step comes last and does not count toward showing t
   assert.equal(showsPlan(plan), false);
   assert.equal(panelStatus(plan, true), 'trabalhando · 1 de 2 tarefas');
   assert.equal(panelStatus(null, true), 'trabalhando');
-});
-
-test('lume plan: summaries and approval titles', () => {
-  assert.deepEqual(splitSummary('Criou a reunião: Revisar, quinta: 10:00'), { title: 'Criou a reunião', detail: 'Revisar, quinta: 10:00' });
-  assert.equal(approvalTitle('\nExcluir o caso Silva:\n'), 'Excluir o caso Silva');
-  assert.equal(approvalTitle('x'.repeat(120)).length, 88);
 });
 
 

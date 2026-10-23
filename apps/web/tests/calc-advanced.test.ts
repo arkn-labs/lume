@@ -108,19 +108,6 @@ test('revision shows charges, capitalized grace and individual amortization', ()
   assert.equal(result.schedule?.at(-1)?.balanceCents, 0);
   assert.equal(result.schedule?.[0].dueOn, '2025-02-28');
 });
-test('labor verbs and reflections are independent of termination basics', () => {
-  const base = { kind: 'labor', salaryCents: 300000, salaryDays: 0, thirteenthMonths: 0, vacationMonths: 0, vacationPeriods: 0, noticeDays: 0, fgtsBaseCents: 0, termination: 'dismissal', deductionsCents: 0, basis: 'Bases conferidas no título' } satisfies CalculationInput;
-  const components = [
-    { kind: 'overtime', salaryCents: 220000, divisor: 220, hours: '10', premiumPercent: '50', periodEnd: '2025-01-31', basis: 'Horas conferidas' },
-    { kind: 'on-call', salaryCents: 220000, divisor: 220, hours: '3', premiumPercent: '0', periodEnd: '2025-01-31', basis: 'Sobreaviso conferido' },
-    { kind: 'night', salaryCents: 220000, divisor: 220, hours: '10', premiumPercent: '20', periodEnd: '2025-01-31', basis: 'Horas noturnas reduzidas' },
-    { kind: 'dsr', variableCents: 15000, workDays: 25, restDays: 5, periodEnd: '2025-01-31', basis: 'Descansos conferidos' },
-    { kind: 'art467', baseCents: 100000, periodEnd: '2025-01-31', basis: 'Verba incontroversa' },
-  ] satisfies NonNullable<Extract<CalculationInput, { kind: 'labor' }>['expansion']>['components'];
-  const result = calculate({ ...base, expansion: { components, vacationDoublePeriods: 0, reflections: [{ component: 1, kind: 'fgts', fraction: '0.08', basis: 'Incidência FGTS conferida' }] } });
-  assert.equal(result.totalCents, 72200); // 15,000 + 1,000 + 2,000 + 3,000 + 50,000 + 1,200
-  assert.equal(reproduce(base, calculate(base)).totalCents, 0);
-});
 test('every expanded labor component and each reflection has an independent literal reference', () => {
   const base = { kind: 'labor', salaryCents: 300000, salaryDays: 0, thirteenthMonths: 0, vacationMonths: 0, vacationPeriods: 0, noticeDays: 0, fgtsBaseCents: 0, termination: 'dismissal', deductionsCents: 0, basis: 'Bases e rubricas conferidas individualmente' } satisfies CalculationInput;
   const period = { periodEnd: '2025-01-31', basis: 'Rubrica documental reconhecida no título' };
@@ -148,6 +135,9 @@ test('every expanded labor component and each reflection has an independent lite
     const result = calculate({ ...base, expansion: { components: [{ ...period, kind: 'other', amountCents: 120000 }], vacationDoublePeriods: 0, reflections: [{ kind, fraction, component: 1, basis: period.basis }] } });
     assert.equal(result.rows.at(-1)?.totalCents, expected, kind);
   }
+  // Components add up independently of the termination basics, and a reflection reads only its own component.
+  const together = references.filter(([component]) => ['overtime', 'on-call', 'night', 'dsr', 'art467'].includes(component.kind)).map(([component]) => component);
+  assert.equal(calculate({ ...base, expansion: { components: together, vacationDoublePeriods: 0, reflections: [{ component: 1, kind: 'fgts', fraction: '0.08', basis: period.basis }] } }).totalCents, 72200);
   assert.equal(calculate({ ...base, expansion: { components: [], reflections: [], vacationDoublePeriods: 1 } }).totalCents, 800000);
   for (const [component] of references) assert.equal(calculationInput.safeParse({ ...base, expansion: { components: [{ ...component, periodEnd: '2025-02-30' }], reflections: [], vacationDoublePeriods: 0 } }).success, false, component.kind);
 });

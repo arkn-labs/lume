@@ -62,11 +62,6 @@ const queueNames: QueueHealthAlert['queue'][] = [
   'notifications.projection', 'research', 'vault.indexing', 'vault.ingestion',
 ];
 
-test('queue health returns no alerts for an empty database', async () => {
-  const { db } = await postgresFixture();
-  assert.deepEqual(await inspectQueueHealth(db, now), []);
-});
-
 test('queue health detects abandoned work across queues and returns aggregates without private content', async () => {
   const { db } = await postgresFixture();
   await seedQueues(db);

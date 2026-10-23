@@ -13,7 +13,7 @@ export function isCanvasHref(href: string): boolean {
 const canvasHref = z.string().max(2048).refine(isCanvasHref, 'Endereço fora do canvas.');
 const title = z.string().trim().max(300);
 
-export const canvasSubjectSchema = z.discriminatedUnion('kind', [
+const canvasSubjectSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('office') }),
   z.object({ kind: z.literal('module'), slug: z.string().max(80), title }),
   z.object({ kind: z.literal('case'), caseId: z.string().max(64), title }),

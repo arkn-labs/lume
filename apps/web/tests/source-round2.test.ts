@@ -8,7 +8,6 @@ import { createConversation } from '../src/lib/ai-store';
 import { createPage, proposePageWrite } from '../src/lib/case-pages/service';
 import { observePage } from '../src/lib/content-policy';
 import { createPrivateDocument, updatePrivateDocument } from '../src/lib/documents/service';
-import { deleteConversation } from '../src/lib/application/conversations-service';
 import { runCapability } from '../src/lib/agent-tools';
 import { createUploadRef } from '../src/lib/application/uploads-service';
 import { createVaultDocument, processDocument } from '../src/lib/vault';
@@ -27,21 +26,6 @@ async function fixture() {
   const { id: conversationId } = await createConversation(db, f.context);
   return { ...f, caseId, conversationId };
 }
-
-test('a real shared-generation attempt permits ordinary conversation deletion', async t => {
-  const f = await fixture();
-  await recordingWriter(t, f.userId, [{ title: 'Página', content: 'Conteúdo aprovado para geração.' }]);
-  const scope = await authorizeMessageScope(f.context, { caseId: f.caseId, documentIds: [], researchReferenceIds: [] });
-  const submissionId = await recordPersonRequest(f.context, f.conversationId, randomUUID(), 'Crie uma página.', scope, []);
-  await proposePageWrite({ ...f.context, invocation: 'agent', conversationId: f.conversationId, submissionId, generationId: randomUUID() },
-    'k5_case_pages_create', { caseId: f.caseId, folderId: null });
-  assert.ok(await db.prepare('SELECT 1 FROM content_generation_attempt WHERE submission_id=?').get(submissionId));
-  let caught: unknown;
-  try { await deleteConversation(f.context, { conversationId: f.conversationId }); } catch (error) { caught = error; }
-  console.log(JSON.stringify({ conversationDelete: caught instanceof Error ? { message: caught.message, code: (caught as { code?: string }).code } : 'succeeded' }));
-  assert.equal(caught, undefined, 'Generating a proposal must not prevent deleting its private conversation');
-  assert.equal(await db.prepare('SELECT 1 FROM ai_conversation WHERE id=?').get(f.conversationId), undefined);
-});
 
 test('a real capability restore retry denies protected bytes after source revocation', async () => {
   const f = await fixture();
@@ -75,6 +59,7 @@ test('pending, failed and consumed attempts delete through the capability while 
   const page = await db.prepare('SELECT id FROM case_page WHERE case_id=?').get<{ id: string }>(f.caseId);
   assert.ok(page);
   await runCapability(f.context, 'k5_conversations_delete', { conversationId: f.conversationId });
+  assert.equal(await db.prepare('SELECT 1 FROM ai_conversation WHERE id=?').get(f.conversationId), undefined);
   assert.equal(await db.prepare('SELECT 1 FROM content_generation_attempt WHERE office_id=?').get(f.officeId), undefined);
   assert.ok(await db.prepare('SELECT 1 FROM capability_approval WHERE id=?').get(pending.approvalId));
   assert.equal((await getPage(f.context, { caseId: f.caseId, pageId: page.id })).page.content, 'Immutable committed bytes');

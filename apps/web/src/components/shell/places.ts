@@ -66,13 +66,3 @@ export function placeOf(href: string): CanvasPlace {
   const known = sections[section];
   return known ? modulePlace(section, known.title, known.icon) : modulePlace(section, 'Página', File);
 }
-
-/** The Lume's own route belongs to the panel: with the canvas shell it never opens a canvas tab. */
-export function isPanelRoute(href: string) {
-  return /^\/app\/agents(\/|$)/.test(pathnameOf(href));
-}
-
-/** The route without its query, for comparing what a view described with where a tab is now. */
-export function pathnameOf(href: string) {
-  return new URL(href, 'http://lume.invalid').pathname;
-}

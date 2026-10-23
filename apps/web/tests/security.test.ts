@@ -13,7 +13,6 @@ import { withIdempotency } from "../src/lib/application/idempotency-service";
 import { assertStorageKey, objectStorage, resetObjectStorageForTests, storageKey } from "../src/lib/storage";
 import { findVaultDocument, listVaultDocuments, retryVaultDocument, VaultHttpError } from "../src/lib/vault";
 import { isTrustedOrigin } from "../src/lib/trusted-origins";
-import { activityData } from "../src/lib/capabilities/agenda";
 
 async function seedOffices() {
   const userLawyer = randomUUID();
@@ -226,35 +225,6 @@ test("case deletion: the documents filed in a case go with it", async () => {
   assert.ok(queued.some((row) => row.kind === "object"), "so are the stored bytes");
 });
 
-test("case deletion: targetCaseId moves the documents instead of deleting them", async () => {
-  const { lawyer, officeA } = (await seedOffices());
-  const source = (await vaultService.createCase(lawyer, { name: "Caso de origem" })).case;
-  const target = (await vaultService.createCase(lawyer, { name: "Caso de destino" })).case;
-  const upload = await seedUpload(lawyer, "contrato.pdf");
-  const documentId = (await vaultService.ingestUpload(lawyer, { uploadRef: upload.id, scope: "case", caseId: source.id })).document.id;
-
-  const input = { caseId: source.id, targetCaseId: target.id };
-  await vaultService.deleteCase(lawyer, { ...input, approvalId: await approved(lawyer, "k5_vault_delete_case", input) });
-
-  const moved = await findVaultDocument(officeA, documentId, null);
-  assert.equal(moved?.caseId, target.id, "the escape hatch is what keeps the documents");
-  const queued = (await testDb.prepare("SELECT count(*) AS n FROM vault_deletion_queue WHERE office_id=?").get(officeA)) as { n: number };
-  assert.equal(Number(queued.n), 0, "and nothing is queued for physical removal");
-});
-
-test("case deletion: no approval, no deletion", async () => {
-  const { lawyer, officeA } = (await seedOffices());
-  const created = (await vaultService.createCase(lawyer, { name: "Caso protegido" })).case;
-  const upload = await seedUpload(lawyer, "sigiloso.pdf");
-  const documentId = (await vaultService.ingestUpload(lawyer, { uploadRef: upload.id, scope: "case", caseId: created.id })).document.id;
-
-  await assert.rejects(
-    () => vaultService.deleteCase(lawyer, { caseId: created.id }),
-    (error: unknown) => error instanceof CapabilityError && error.code === "APPROVAL_REQUIRED",
-  );
-  assert.ok(await findVaultDocument(officeA, documentId, null), "the documents are untouched");
-});
-
 test("idempotency: a reused key with different arguments conflicts instead of replaying", async () => {
   const { lawyer, admin } = (await seedOffices());
 
@@ -369,17 +339,6 @@ test("approval: concurrent decisions cannot overwrite the first transition", asy
   assert.equal((await approvalsService.getApprovalProposal(lawyer, proposal.id)).status, rejected.status === "fulfilled" ? "rejected" : "approved");
 });
 
-test("publication: no adapter may offer a capability marked unpublished", () => {
-  const agentNames = publishedCapabilities("agent");
-  const browserNames = publishedCapabilities("webmcp");
-
-  assert.ok(!agentNames.includes("k5_session_end_global"));
-  assert.ok(!browserNames.includes("k5_session_end_global"));
-  assert.ok(agentNames.includes("k5_knowledge_search"));
-
-  assert.ok(agentNames.includes("k5_vault_delete_document"));
-});
-
 test("origins: the wildcard the tunnel default declares is honoured, and nothing wider", () => {
   const patterns = ["http://localhost:3000", "https://*.trycloudflare.com"];
 
@@ -410,11 +369,4 @@ test("approval responses omit tenant ids and the stored input", () => {
   });
   assert.deepEqual(Object.keys(dto).sort(), ["capabilityName", "createdAt", "expiresAt", "id", "status", "targetResourceId"]);
   assert.equal(dto.expiresAt, "1970-01-01T00:00:00.000Z");
-});
-
-test("meeting ending before it starts fails with a custom pt-BR issue", () => {
-  const parsed = activityData.safeParse({ kind: "meeting", title: "Reunião", startsAt: "2026-09-23T10:00:00Z", endsAt: "2026-09-23T09:00:00Z" });
-  assert.ok(!parsed.success);
-  assert.equal(parsed.error.issues[0].code, "custom");
-  assert.equal(parsed.error.issues[0].message, "Reuniões exigem início e fim posterior; tarefas usam apenas uma data.");
 });

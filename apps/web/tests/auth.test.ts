@@ -196,20 +196,6 @@ test('disabled password delivery does not disclose whether an address is registe
   for (const email of ['ana@example.test','unknown@example.test']) assert.equal((await request('/request-password-reset', { email, redirectTo: `${origin}/client/reset-password` })).response.status, 503);
 });
 
-test('cada advogado tem um único escritório, e ninguém entra no escritório de outro', async () => {
-  const { db, database, request, signup } = await fixture();
-  const first = await signup('first@multi.test');
-  const second = await signup('second@multi.test');
-  const user = (await request('/get-session', undefined, first.cookie)).data.user;
-  const original = (await findOfficeForUser(db, user.id))!;
-  const other = (await findOfficeForUser(db, second.data.user.id))!;
-  await assert.rejects(async () => db.prepare('INSERT INTO office_member(id,office_id,user_id) VALUES(?,?,?)').run(randomUUID(), other.officeId, user.id));
-  assert.equal((await ensureOfficeForUser(database, user)).officeId, original.officeId);
-  assert.ok((await request('/get-session', undefined, first.cookie)).data.user);
-  await request('/sign-out', {}, first.cookie);
-  assert.equal((await request('/get-session', undefined, first.cookie)).data, null);
-});
-
 async function fixture(ipHeaders?: string[], passwordReset?: Parameters<typeof createAuth>[2]['passwordReset'], emailVerification?: Parameters<typeof createAuth>[2]['emailVerification'], signUpChallenge?: Parameters<typeof createAuth>[2]['signUpChallenge'], idleSeconds = 3600) {
   const { db, database, pool } = await postgresFixture({seedDefaults:false});
   const settings = { secret: randomBytes(48).toString("base64url"), baseURL: origin, idleSeconds, ipHeaders, passwordReset, emailVerification, signUpChallenge };
@@ -307,6 +293,9 @@ test("escritório A não acessa B e cadastro não aceita escritório ou papel fo
   assert.equal(await findOfficeForUser(database, "usuario-inexistente"), undefined);
   assert.equal((await db.prepare("SELECT count(*) AS total FROM office_member WHERE office_id=?").get(officeA.officeId))?.total, 1);
   await assert.rejects(async () => (await db.prepare("UPDATE office_member SET office_id = ? WHERE office_id = ?").run(officeA.officeId, officeB.officeId)));
+  // Each lawyer has a single office: nobody joins another one, not even through ensureOfficeForUser.
+  await assert.rejects(async () => (await db.prepare("INSERT INTO office_member(id,office_id,user_id) VALUES(?,?,?)").run(randomUUID(), officeB.officeId, a.data.user.id)));
+  assert.equal((await ensureOfficeForUser(database, { id: a.data.user.id, officeName: "Outro escritório" })).officeId, officeA.officeId);
 });
 
 test("logout invalida todos os dispositivos do usuário e preserva outras contas", async (t) => {

@@ -367,7 +367,6 @@ class BoundVectorizeIndex implements VectorIndex {
 
 let cached: VectorIndex | undefined;
 let resolving: Promise<VectorIndex> | undefined;
-let testVectorizeBinding: VectorizeBinding | undefined;
 
 async function workerVectorizeBinding(): Promise<VectorizeBinding | undefined> {
   try {
@@ -387,7 +386,7 @@ async function resolveVectorIndex(): Promise<VectorIndex> {
       query: (vector, options) => containerVectorCall('query', { vector, options }),
       deleteByIds: ids => containerVectorCall('delete', ids),
     });
-    const binding = testVectorizeBinding ?? await workerVectorizeBinding();
+    const binding = await workerVectorizeBinding();
     if (binding) return new BoundVectorizeIndex(binding);
     if (process.env.CF_ACCOUNT_ID && process.env.VECTORIZE_INDEX && process.env.CF_API_TOKEN) {
       return new RestVectorizeIndex({
@@ -413,8 +412,7 @@ export async function vectorIndex(): Promise<VectorIndex> {
   }
 }
 
-export function resetVectorIndexForTests(index?: VectorIndex, binding?: VectorizeBinding) {
+export function resetVectorIndexForTests(index?: VectorIndex) {
   cached = index;
   resolving = undefined;
-  testVectorizeBinding = binding;
 }

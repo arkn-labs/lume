@@ -42,7 +42,7 @@ const text = (record: Record<string, unknown>, key: string) => typeof record[key
 const recordOf = (value: unknown) => value && typeof value === "object" ? value as Record<string, unknown> : null;
 
 /** "Pesquisou na web: vício construtivo" → action and detail. A summary without a colon is all action. */
-export function splitSummary(summary: string): { title: string; detail: string } {
+function splitSummary(summary: string): { title: string; detail: string } {
   const colon = summary.indexOf(":");
   if (colon < 0) return { title: summary.trim(), detail: "" };
   return { title: summary.slice(0, colon).trim(), detail: summary.slice(colon + 1).trim() };
@@ -95,7 +95,7 @@ const APPROVAL_DETAIL: Record<ApprovalState, string> = {
 const APPROVAL_STEP: Record<ApprovalState, StepState> = { pending: "needs", confirmed: "done", cancelled: "cancelled", failed: "failed" };
 
 /** The first line of what the Lume asks to do, without the colon that introduces its content. */
-export function approvalTitle(summary: string): string {
+function approvalTitle(summary: string): string {
   const line = summary.split("\n").find((value) => value.trim())?.trim() ?? "";
   const title = line.replace(/:$/, "");
   return title.length > 90 ? `${title.slice(0, 87)}…` : title;

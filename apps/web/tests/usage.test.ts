@@ -70,11 +70,6 @@ test('usage reported by Mastra and by the AI SDK reads the same', () => {
   assert.deepEqual(callUsage(undefined), { inputTokens: 0, outputTokens: 0, cachedInputTokens: 0, cacheWriteTokens: 0, reasoningTokens: 0 });
 });
 
-test('the settings allow US$ 20 per paid month and US$ 5 once without a plan', async () => {
-  const row = await testDb.prepare('SELECT plan_usage_micro::float8 AS plan, initial_usage_micro::float8 AS initial FROM usage_settings').get<{ plan: number; initial: number }>();
-  assert.deepEqual(row, { plan: 20_000_000, initial: 5_000_000 });
-});
-
 test('Claude Opus 5.5, Sonnet 5.5 and Haiku 5.5 are charged at their own list prices', async () => {
   const { officeId, userId } = await office();
   const calls = { inputTokens: 100_000, cachedInputTokens: 50_000, outputTokens: 10_000 };

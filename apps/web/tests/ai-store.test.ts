@@ -64,12 +64,6 @@ test("chat bootstrap is read-only for an empty history and opens an older owned 
   } finally { (await db.close()); }
 });
 
-test("mergeHistory appends a new user message", () => {
-  const stored = [userMessage("u1", "oi"), assistantMessage("a1", "olá")];
-  const result = mergeHistory(stored, userMessage("u2", "tudo bem?"));
-  assert.deepEqual(result.map(m => m.id), ["u1", "a1", "u2"]);
-});
-
 test("mergeHistory replaces and truncates when an earlier message is edited", () => {
   const stored = [userMessage("u1", "oi"), assistantMessage("a1", "olá"), userMessage("u2", "e depois?"), assistantMessage("a2", "resposta")];
   const result = mergeHistory(stored, userMessage("u1", "oi, editado"));

@@ -51,7 +51,9 @@ async function fixture(idempotencyKey?: string) {
 async function file(name = 'contrato.pdf') { const pdf = await PDFDocument.create(); pdf.addPage(); return new File([new Uint8Array(await pdf.save())], name, { type: 'application/pdf' }); }
 
 test('portal shows only explicitly published files and charges; a proof never settles a fee', async () => {
-  const f = await fixture();
+  // Created from the clients screen, the idempotencyKey makes the client id a sha256 hex.
+  const f = await fixture(randomUUID());
+  assert.equal(f.clientId.length, 64);
   assert.equal((await portal.portalChoices(f.client)).accesses.length, 1);
   assert.equal((await portal.clientPortal(f.client, f.accessId)).files.length, 0);
   const pdf = await file(); const key = randomUUID();
@@ -73,24 +75,7 @@ test('portal shows only explicitly published files and charges; a proof never se
   assert.equal((await portal.clientPortal(f.client, f.accessId)).charges.length, 0);
   await portal.removePortalFile(f.context, f.clientId, published.id);
   await assert.rejects(portal.downloadClientFile(f.client, f.accessId, published.id), { code: 'NOT_FOUND' });
-});
-
-test('a client created from the clients screen, whose idempotencyKey makes the id a sha256 hex, gets management, invitation, published files, charges and uploads', async () => {
-  const f = await fixture(randomUUID());
-  assert.equal(f.clientId.length, 64);
   const management = await portal.managePortal(f.context, f.clientId); assert.equal(management.access?.state, 'active');
-  const published = await portal.publishPortalFile(f.context, f.clientId, await file(), randomUUID());
-  assert.deepEqual((await portal.clientPortal(f.client, f.accessId)).files.map(row => row.id), [published.id]);
-  const detail = await honorarios.createHonorario(f.context, { clientId: f.clientId, title: 'Contrato', notes: 'Nota interna', installments: [{ amountCents: 10000, dueOn: '2035-01-10' }], idempotencyKey: randomUUID() });
-  const id = detail.installments[0].id;
-  const charge = await prepareCharge(f.context, { installmentId: id, version: 0, pixKey: 'financeiro@office.test', idempotencyKey: randomUUID() });
-  await portal.publishPortalCharge(f.context, { clientId: f.clientId, installmentId: id, version: charge.version });
-  assert.equal((await portal.clientPortal(f.client, f.accessId)).charges[0]?.id, id);
-  const proof = await portal.uploadClientFile(f.client, f.accessId, await file('comprovante.pdf'), randomUUID(), id);
-  assert.equal((await portal.managePortal(f.context, f.clientId)).files.find(row => row.id === proof.id)?.kind, 'proof');
-  await portal.withdrawPortalCharge(f.context, { clientId: f.clientId, installmentId: id, version: charge.version });
-  await portal.removePortalFile(f.context, f.clientId, published.id);
-  await assert.rejects(portal.downloadClientFile(f.client, f.accessId, published.id), { code: 'NOT_FOUND' });
   await portal.revokePortal(f.context, { clientId: f.clientId, version: management.access!.version });
   await assert.rejects(portal.clientPortal(f.client, f.accessId), { code: 'NOT_FOUND' });
 });

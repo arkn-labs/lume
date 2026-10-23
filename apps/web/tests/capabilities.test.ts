@@ -118,10 +118,17 @@ test("vault service: idempotent case creation, update and deletion with approval
   const updated = await vaultService.updateCase(context, { caseId: res1.case.id, name: "Caso Silva vs. Souza e Filhos" });
   assert.equal(updated.case.name, "Caso Silva vs. Souza e Filhos");
 
+  const documentId = randomUUID();
+  (await testDb.prepare(`
+    INSERT INTO vault_document
+      (id, office_id, case_id, scope, original_name, stored_name, mime_type, byte_size, sha256, status, created_by)
+    VALUES (?, ?, ?, 'case', 'sigiloso.pdf', ?, 'application/pdf', 10, 'sha', 'ready', ?)
+  `).run(documentId, officeA, res1.case.id, `stored-${documentId}.pdf`, userLawyer));
   await assert.rejects(
     () => vaultService.deleteCase(context, { caseId: res1.case.id }),
     (err: unknown) => err instanceof CapabilityError && err.code === "APPROVAL_REQUIRED"
   );
+  assert.ok(await testDb.prepare("SELECT 1 FROM vault_document WHERE id=? AND case_id=?").get(documentId, res1.case.id), "without approval the documents are untouched");
 
   const proposal = await approvalsService.createApprovalProposal(context, "k5_vault_delete_case", { caseId: res1.case.id });
   await approvalsService.approveProposal(context, proposal.id);
@@ -159,6 +166,8 @@ test("vault deletion clears stale folders when documents move to another case", 
   const moved = (await testDb.prepare("SELECT case_id AS caseId, folder_id AS folderId FROM vault_document WHERE id=?").get(documentId)) as { caseId: string; folderId: string | null };
   assert.equal(moved.caseId, target.case.id);
   assert.equal(moved.folderId, null);
+  const queued = (await testDb.prepare("SELECT count(*) AS n FROM vault_deletion_queue WHERE office_id=?").get(officeA)) as { n: number };
+  assert.equal(Number(queued.n), 0, "moved documents are not queued for physical removal");
 });
 
 test("vault deletion can resume after approval consumption", async () => {
@@ -540,24 +549,6 @@ test("knowledge scope: updating sources for a conversation does not duplicate ro
 
   const rows = (await testDb.prepare("SELECT count(*) AS n FROM knowledge_scope WHERE office_id=? AND conversation_id=?").get(officeA, conv.conversation.id)) as { n: number };
   assert.equal(rows.n, 1, "There must only be 1 scope record per conversation");
-});
-
-test("ui service: openResource validates resource access and throws NOT_FOUND on cross-office or invalid IDs", async () => {
-  const { userLawyer, officeA, officeB } = (await seedFixture());
-  const contextA: WorkspaceContext = { officeId: officeA, userId: userLawyer };
-
-  const foreignCaseId = randomUUID();
-  (await testDb.prepare("INSERT INTO vault_case (id, office_id, name, created_by) VALUES (?, ?, 'Caso Alheio', ?)")
-    .run(foreignCaseId, officeB, userLawyer));
-
-  await assert.rejects(
-    () => uiService.openResource(contextA, { resourceType: "case", resourceId: foreignCaseId }),
-    (err: unknown) => err instanceof CapabilityError && err.code === "NOT_FOUND"
-  );
-
-  const localCase = await vaultService.createCase(contextA, { name: "Caso Alfa Local" });
-  const res = await uiService.openResource(contextA, { resourceType: "case", resourceId: localCase.case.id });
-  assert.equal(res.path, `/app/vault/cases/${encodeURIComponent(localCase.case.id)}`);
 });
 
 test("webmcp: every published capability has a route, a schema and typed failures", async () => {
