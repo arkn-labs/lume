@@ -258,7 +258,14 @@ export function createAuth(store: AuthStore, db: Database, settings: { secret: s
         if (invited) { await withPostgres(store, () => acceptPortalInvitation(db, invited.token, user)); return; }
         await ensureOfficeForUser(db, { id: user.id, officeName: (user as typeof user & { officeName: string }).officeName });
       } } },
-      session: { create: { before: async (session) => ({ data: { ...session, realm } }) } },
+      session: { create: {
+        before: async (session) => ({ data: { ...session, realm } }),
+        // The office sees when the client last came in. A failure here never stops the sign-in.
+        after: async (session) => {
+          if (realm !== "portal") return;
+          await db.prepare("UPDATE client_portal_access SET last_access_at=CURRENT_TIMESTAMP WHERE user_id=? AND revoked_at IS NULL AND accepted_at IS NOT NULL").run(session.userId).catch(() => undefined);
+        },
+      } },
     },
   });
   // A session of the other realm is no session here, wherever it came from.

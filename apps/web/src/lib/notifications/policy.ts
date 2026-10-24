@@ -110,6 +110,14 @@ export function eventCopy(type: NotificationEventType, data: Record<string, unkn
       return { title: 'Publicação corrigida', summary: 'Uma publicação acompanhada recebeu correção.' };
     case 'judicial.collection.failed':
       return { title: 'Coleta judicial incompleta', summary: 'Uma fonte acompanhada precisa de atenção.' };
+    case 'portal.message.received':
+      return { title: 'Nova mensagem de cliente', summary: `${typeof data.clientName === 'string' ? data.clientName : 'Um cliente'} escreveu no portal do cliente.` };
+    case 'portal.document.signed':
+      return { title: 'Documento assinado', summary: `${typeof data.clientName === 'string' ? data.clientName : 'Um cliente'} assinou um documento no portal do cliente.` };
+    case 'portal.task.completed':
+      return { title: 'Pendência concluída pelo cliente', summary: `${typeof data.clientName === 'string' ? data.clientName : 'Um cliente'} marcou uma pendência como feita no portal.` };
+    case 'portal.access.activated':
+      return { title: 'Cliente ativou o acesso', summary: `${typeof data.clientName === 'string' ? data.clientName : 'Um cliente'} criou a senha e entrou no portal do cliente.` };
     case 'system.push.test':
       return { title: 'Notificação de teste', summary: 'Este dispositivo está pronto para receber avisos do Lume.' };
     case 'system.security.new_device':

@@ -1,7 +1,8 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import type { Database } from '@/lib/database';
 import { CapabilityError } from '@/lib/capabilities/errors';
 import { aclTransaction } from '@/lib/acl-transaction';
+import { notifyOffice } from './office-events';
 
 export const invitationHash = (token: string) => createHash('sha256').update(token).digest('hex');
 export async function portalInvitation(db: Pick<Database, 'prepare'>, token: string) {
@@ -26,10 +27,12 @@ export async function acceptPortalInvitation(db: Pick<Database, 'prepare'>, toke
     if (!access) throw new CapabilityError('NOT_FOUND', 'Convite inválido ou expirado.');
     await tx.prepare('SELECT id FROM crm_client WHERE office_id=? AND id=? FOR UPDATE').get(access.office_id, access.client_id);
     await assertPortalSession(tx, user.id, session);
-    const result = await tx.prepare(`UPDATE client_portal_access SET user_id=?,accepted_at=CURRENT_TIMESTAMP,token_hash=NULL,expires_at=NULL,updated_at=CURRENT_TIMESTAMP
+    const result = await tx.prepare(`UPDATE client_portal_access SET user_id=?,accepted_at=CURRENT_TIMESTAMP,last_access_at=CURRENT_TIMESTAMP,token_hash=NULL,expires_at=NULL,updated_at=CURRENT_TIMESTAMP
       WHERE id=? AND token_hash=? AND lower(email)=lower(?) AND expires_at>clock_timestamp() AND revoked_at IS NULL AND accepted_at IS NULL`)
       .run(user.id, invitation.id, invitationHash(token), user.email);
     if (!result.changes) throw new CapabilityError('NOT_FOUND', 'Convite inválido, expirado ou destinado a outro e-mail.');
     await assertPortalSession(tx, user.id, session);
+    // The lawyer hears that the client set a password and entered for the first time.
+    await notifyOffice(tx, { officeId: access.office_id, clientId: access.client_id, clientName: invitation.clientName, event: 'portal.access.activated', dedupeKey: `portal:activated:${invitation.id}:${randomUUID()}` });
   });
 }
