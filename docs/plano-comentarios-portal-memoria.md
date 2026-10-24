@@ -12,9 +12,9 @@ Branch `feat/comentarios-portal-memoria`, um commit por frente. Cada frente mant
 - "Conferir citações" fica em "Fontes e citações", no pé da coluna.
 - O botão "Comentários n", na linha Editar/Página ao lado do nome do modelo, recolhe e mostra a coluna (`aria-expanded`/`aria-controls`). A escolha fica no navegador; no celular o botão abre a gaveta.
 
-**Pendente.** Conferir no navegador. Decidir se pontos do Lume ainda sem resposta também devem ser enviados (hoje não vão).
+**Pendente.** Conferir no navegador.
 
-**Decisões.** Mover o envio existente em vez de criar outro caminho. Manter a conferência de citações, útil depois de editar o texto à mão.
+**Decisões.** Só vão os pontos respondidos e os comentários da própria pessoa; pontos do Lume sem resposta ficam. Mover o envio existente em vez de criar outro caminho. Manter a conferência de citações, útil depois de editar o texto à mão.
 
 ## 2. Revisão de exemplos
 
@@ -24,9 +24,9 @@ Detalhes em [plano-revisao-de-exemplos.md](plano-revisao-de-exemplos.md).
 
 **Feito.** Um exemplo por vez, com progresso no topo, fila com nomes legíveis e filtros, pedido recolhido, resposta em destaque e barra fixa Aprovar / Corrigir / Reprovar com avanço ao próximo pendente. Corrigir mostra original e versão lado a lado. Atalhos J/K/A/C/R e rascunhos preservados. Lógica pura em `src/lib/dataset-review/queue.ts`, com testes.
 
-**Pendente.** Conferir no navegador, inclusive a barra fixa no celular acima da pílula do Lume. Decidir se as notas detalhadas devem ser obrigatórias: "Aprovar" grava as notas neutras 3/5, como antes.
+**Pendente.** Conferir no navegador, inclusive a barra fixa no celular acima da pílula do Lume.
 
-**Decisões.** Sem mudança de API ou formato. Reprovar pede confirmação.
+**Decisões.** "Aprovar" grava as notas neutras 3/5, como antes; as notas detalhadas continuam opcionais. Sem mudança de API ou formato. Reprovar pede confirmação.
 
 ## 3. Personalizar Lume
 
@@ -54,9 +54,9 @@ Detalhes em [plano-revisao-de-exemplos.md](plano-revisao-de-exemplos.md).
 
 **Feito.** Componentes do registro pdfcn (cabeçalho, rodapé, número de página, keep-together, divisória, quadro de dados, assinatura) em `src/components/pdf/`. O PDF sai com o nome do escritório no cabeçalho, título e "Página X de Y" no rodapé, títulos presos ao bloco seguinte, listas `- **Rótulo:** valor` como quadro de dados, e linhas de underscores seguidas do nome como assinaturas. Instruções do redator e descrições das ferramentas ensinam a convenção. Ver [exportacao-pdf.md](exportacao-pdf.md).
 
-**Pendente.** Conferir no navegador e no container do Cloudflare. Decidir se o PDF de página de caso compartilhado mostra o escritório dono do caso em vez do de quem exporta.
+**Pendente.** Conferir no navegador e no container do Cloudflare.
 
-**Decisões.** Sem dependência nem serviço externo. A exportação por modelo Word não muda.
+**Decisões.** O cabeçalho mostra o escritório de quem exporta, também em página de caso compartilhado. Sem dependência nem serviço externo. A exportação por modelo Word não muda.
 
 ## 6. Portal do cliente
 
