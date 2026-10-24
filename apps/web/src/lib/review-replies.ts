@@ -2,6 +2,29 @@ import type { HumanReviewItem } from './document-human-review-contract';
 
 const MESSAGE_LIMIT = 18_000;
 
+type Decided = Pick<HumanReviewItem, 'decision' | 'note' | 'origin'>;
+
+/** A comment is open until the person resolves it. */
+export const isOpen = (item: Pick<HumanReviewItem, 'decision'>) => item.decision !== 'confirmed';
+/**
+ * A reply waits to be sent to the Lume, and so does a comment of the person's own, which is its
+ * own request. A comment already sent waits for the Lume's next version instead.
+ */
+export const isReplied = (item: Decided) => item.origin === 'person'
+  ? item.decision === 'pending' || item.decision === 'in_review'
+  : item.decision === 'in_review' && item.note.trim().length > 0;
+
+/** What "Enviar ao Lume" would send, and when it cannot, why not. */
+export function sendState(items: readonly Decided[] | null): { count: number; reason: string | null } {
+  if (!items) return { count: 0, reason: 'Aguarde os comentários carregarem.' };
+  const count = items.filter(isReplied).length;
+  if (count > 0) return { count, reason: null };
+  const open = items.filter(isOpen);
+  if (open.length === 0) return { count, reason: 'Não há comentário aberto para enviar.' };
+  if (open.every(item => item.decision === 'needs_adjustment')) return { count, reason: 'Os comentários abertos já foram enviados. O Lume os resolve na nova versão.' };
+  return { count, reason: 'Responda um ponto do Lume ou comente um trecho do texto para enviar.' };
+}
+
 /**
  * The message that hands the Lume every reply at once, each with the point and the text it answers.
  * The person's own comments go as they wrote them.

@@ -8,7 +8,7 @@ import { Markdown } from '@/components/markdown';
 import { sourceHref } from '@/lib/citations/labels';
 import type { CitationReview } from '@/lib/citations/verdict';
 import { humanReviewResponse, type HumanReviewItem } from '@/lib/document-human-review-contract';
-import { repliesMessage } from '@/lib/review-replies';
+import { isOpen, isReplied, repliesMessage, sendState } from '@/lib/review-replies';
 import { cn } from '@/lib/utils';
 
 export type StoredCitations = { review: (CitationReview & { artifactVersion: number }) | null; version: number };
@@ -16,14 +16,6 @@ export type ArtifactReference = { id?: string; sourceLabel?: string; label?: str
 export type ValidationIssue = string | { title?: string; reason?: string; details?: string; message?: string; text?: string; quote?: string };
 
 type Decision = HumanReviewItem['decision'];
-/**
- * A comment is open until the person resolves it. A reply waits to be sent to the Lume, and so does
- * a comment of the person's own, which is its own request.
- */
-const isOpen = (item: HumanReviewItem) => item.decision !== 'confirmed';
-const isReplied = (item: HumanReviewItem) => item.origin === 'person'
-  ? item.decision === 'pending' || item.decision === 'in_review'
-  : item.decision === 'in_review' && item.note.trim().length > 0;
 export type ReviewComments = {
   items: HumanReviewItem[] | null;
   error: string;
@@ -127,21 +119,23 @@ export function DocumentComments({ comments, dirty, rechecking, onRecheck, activ
 }) {
   const { items, error, busy, open } = comments;
   const resolved = items?.filter(item => !isOpen(item)) ?? [];
-  const replied = open.filter(isReplied).length;
+  const send = sendState(items);
   const disabled = dirty || !!busy || rechecking;
   return <section aria-label="Comentários" className="flex min-h-0 flex-1 flex-col">
-    <div className="flex items-center justify-between gap-2 px-4 pt-4 pb-2">
-      <h2 className="text-sm font-medium">Comentários{open.length > 0 && <span className="ml-1.5 font-mono text-xs font-normal text-muted-foreground">{open.length}</span>}</h2>
-      <Hint label="Salva o documento e confere de novo se as fontes sustentam as citações. As que não sustentam viram comentários." side="bottom" align="end">
-        <Button type="button" size="sm" variant="ghost" className="min-h-11 md:min-h-8" disabled={disabled} onClick={onRecheck}>
-          {rechecking && <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}Conferir citações
+    <div className="px-4 pt-4 pb-2">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-sm font-medium">Comentários{open.length > 0 && <span className="ml-1.5 font-mono text-xs font-normal text-muted-foreground">{open.length}</span>}</h2>
+        <Button type="button" size="sm" className="min-h-11 md:min-h-8" disabled={disabled || send.count === 0} aria-describedby="document-comments-send" onClick={() => void comments.send()}>
+          {busy === 'send' && <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}
+          {send.count > 0 ? `Enviar ${send.count} ao Lume` : 'Enviar ao Lume'}
         </Button>
-      </Hint>
+      </div>
+      <p id="document-comments-send" className="mt-1.5 text-xs text-muted-foreground">{send.reason ?? 'O Lume ajusta o documento numa nova versão, comentário por comentário.'}</p>
     </div>
     <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
       {dirty && <p role="status" className="mb-3 text-xs text-muted-foreground">Salvando o documento antes de responder…</p>}
       {!items && !error && <div role="status" aria-label="Carregando comentários" className="flex flex-col gap-2">{[0, 1, 2].map(index => <div key={index} className="h-24 rounded-lg bg-muted" />)}</div>}
-      {items && open.length === 0 && <p className="py-6 text-[13px] text-muted-foreground">Nenhum comentário aberto. Selecione um trecho do texto e escolha “Comentar”. O Lume também comenta aqui os pontos que pedem conferência, e “Conferir citações”, as citações que a fonte não sustenta.</p>}
+      {items && open.length === 0 && <p className="py-6 text-[13px] text-muted-foreground">Nenhum comentário aberto. Selecione um trecho do texto e escolha “Comentar”. O Lume também comenta aqui os pontos que pedem conferência e as citações que a fonte não sustenta.</p>}
       <div className="flex flex-col gap-2">
         {open.map(item => <CommentCard key={item.key} item={item} active={item.key === active} disabled={disabled} saving={busy === item.key} onActivate={() => onActivate(item.key)} onDecide={(decision, note) => comments.decide(item, decision, note)}
           onEdit={(body) => comments.edit(item, body)} onRemove={() => comments.remove(item)} />)}
@@ -155,19 +149,25 @@ export function DocumentComments({ comments, dirty, rechecking, onRecheck, activ
           </div>)}
         </div>
       </details>}
-      {references.length > 0 && <details className="mt-4 text-sm"><summary className="min-h-11 cursor-pointer py-3 text-[13px] text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-8 md:py-1.5">Fontes do documento</summary><div className="mt-2 space-y-3">{references.map((reference, index) => <div key={reference.id ?? index} className="text-[13px]">
-        <p>{reference.sourceLabel ?? reference.label ?? `Fonte ${index + 1}`}</p>
-        {reference.locator && <p className="text-xs text-muted-foreground">{reference.locator}</p>}
-        {reference.excerpt && <p className="mt-1 text-xs text-muted-foreground">{reference.excerpt}</p>}
-      </div>)}</div></details>}
+      <details className="mt-4 text-sm">
+        <summary className="min-h-11 cursor-pointer py-3 text-[13px] text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-8 md:py-1.5">Fontes e citações</summary>
+        <div className="mt-2 space-y-3">
+          <div className="flex flex-col items-start gap-1">
+            <p className="text-xs text-muted-foreground">O Lume confere as citações a cada versão que escreve. Confira de novo depois de editar o texto.</p>
+            <Hint label="Salva o documento e confere de novo se as fontes sustentam as citações. As que não sustentam viram comentários." side="bottom" align="start">
+              <Button type="button" size="sm" variant="outline" className="min-h-11 md:min-h-8" disabled={disabled} onClick={onRecheck}>
+                {rechecking && <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}Conferir citações
+              </Button>
+            </Hint>
+          </div>
+          {references.map((reference, index) => <div key={reference.id ?? index} className="text-[13px]">
+            <p>{reference.sourceLabel ?? reference.label ?? `Fonte ${index + 1}`}</p>
+            {reference.locator && <p className="text-xs text-muted-foreground">{reference.locator}</p>}
+            {reference.excerpt && <p className="mt-1 text-xs text-muted-foreground">{reference.excerpt}</p>}
+          </div>)}
+        </div>
+      </details>
       {error && <div className="mt-3 flex flex-wrap items-center gap-2"><p role="alert" className="text-[13px] text-destructive">{error}</p><Button type="button" size="sm" variant="outline" className="min-h-11 md:min-h-8" disabled={!!busy} onClick={comments.retry}>Tentar novamente</Button></div>}
-    </div>
-    <div className="border-t p-3">
-      <Button type="button" className="min-h-11 w-full md:min-h-9" disabled={disabled || replied === 0} onClick={() => void comments.send()}>
-        {busy === 'send' && <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}
-        {replied > 0 ? `Enviar ${replied} ao Lume` : 'Enviar ao Lume'}
-      </Button>
-      <p className="mt-2 text-xs text-muted-foreground">Responda os comentários do Lume, comente o que quiser mudar e envie tudo de uma vez. O Lume ajusta o documento numa nova versão.</p>
     </div>
   </section>;
 }

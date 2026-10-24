@@ -10,11 +10,12 @@ import { CanvasResourceReadError } from "@/lib/lume-workspace";
 import { PublishDocument } from "./publish-document";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
-import { ArrowLeft, CircleAlert, Download, History, LoaderCircle, MessageSquare } from "lucide-react";
+import { ArrowLeft, CircleAlert, Download, History, LoaderCircle, MessageSquare, PanelRightClose, PanelRightOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Hint } from "@/components/ui/tooltip";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { useStoredLayout } from "@/components/ui/resize-handle";
 import { cn } from "@/lib/utils";
 import type { Typography } from "@/lib/document-export";
 import type { RichEditorHandle } from "./rich-editor";
@@ -112,6 +113,10 @@ function DocumentEditor({ resource }: { resource: DocumentRef }) {
   const [rechecking, setRechecking] = useState(false);
   const [activeComment, setActiveComment] = useState<string | null>(null);
   const [commentsOpen, setCommentsOpen] = useState(false);
+  // From `lg` the column can fold away for a wider text; the choice is kept in this browser.
+  const [foldedComments, setFoldedComments] = useStoredLayout("document-comments");
+  // A comment chosen in the text opens a folded column for this visit without changing the choice.
+  const [peeking, setPeeking] = useState(false);
   const [exporting, setExporting] = useState<"pdf" | "docx" | null>(null);
   const [exportError, setExportError] = useState("");
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
@@ -320,6 +325,7 @@ function DocumentEditor({ resource }: { resource: DocumentRef }) {
     setActiveComment(key);
     if (from === 'list') { setCommentsOpen(false); requestAnimationFrame(() => editorRef.current?.revealComment(key)); }
     else if (!window.matchMedia(DESKTOP).matches) setCommentsOpen(true);
+    else setPeeking(true);
   }, []);
 
   if (phase === "loading") {
@@ -337,6 +343,12 @@ function DocumentEditor({ resource }: { resource: DocumentRef }) {
   }
 
   const commentCount = comments.items ? comments.open.length : 0;
+  const commentsShown = foldedComments !== "1" || peeking;
+  function toggleComments() {
+    if (!desktop) { setCommentsOpen(true); return; }
+    setPeeking(false);
+    setFoldedComments(commentsShown ? "1" : null);
+  }
   const commentPanel = <DocumentComments comments={comments} dirty={saveState !== "saved"} rechecking={rechecking} onRecheck={() => void recheckCitations()}
     active={activeComment} onActivate={(key) => showComment(key, 'list')} references={artifact.references ?? []} />;
   const status = saveState === "saving" ? "Salvando…" : saveState === "dirty" ? "Alterações não salvas" : saveState === "conflict" ? "Conflito de versão"
@@ -381,10 +393,14 @@ function DocumentEditor({ resource }: { resource: DocumentRef }) {
           </Hint>
         ))}
         <span className="ml-auto hidden truncate pl-3 text-xs text-subtle-foreground md:inline">{templateName ? `Modelo: ${templateName}` : "Sem modelo de documento"}</span>
-        {!shared && tab === "edit" && !desktop && (
-          <Button type="button" variant="ghost" size="sm" className="ml-auto min-h-11 md:ml-2 md:min-h-8" aria-haspopup="dialog" onClick={() => setCommentsOpen(true)}>
-            <MessageSquare aria-hidden="true" />Comentários{commentCount > 0 && <span className="font-mono text-xs text-muted-foreground">{commentCount}</span>}
-          </Button>
+        {!shared && tab === "edit" && (
+          <Hint label={!desktop ? "Abre os comentários do documento." : commentsShown ? "Recolhe a coluna de comentários para ampliar o texto." : "Mostra a coluna de comentários ao lado do texto."} side="bottom" align="end">
+            <Button type="button" variant="ghost" size="sm" className="ml-auto min-h-11 md:ml-2 md:min-h-8" onClick={toggleComments}
+              {...(desktop ? { "aria-expanded": commentsShown, "aria-controls": "document-comments" } : { "aria-haspopup": "dialog" as const, "aria-expanded": commentsOpen })}>
+              {desktop && commentsShown ? <PanelRightClose aria-hidden="true" /> : desktop ? <PanelRightOpen aria-hidden="true" /> : <MessageSquare aria-hidden="true" />}
+              Comentários{commentCount > 0 && <span className="font-mono text-xs text-muted-foreground">{commentCount}</span>}
+            </Button>
+          </Hint>
         )}
       </div>
 
@@ -412,7 +428,7 @@ function DocumentEditor({ resource }: { resource: DocumentRef }) {
           style={typographyStyle(typography)} label="Texto do documento" onAsk={ask} highlightAgainst={highlightAgainst}
           onComment={shared ? undefined : ({ quote, body }) => comments.add(quote, body)}
           comments={shared ? undefined : anchors} activeComment={activeComment} onCommentClick={(key) => showComment(key, 'text')}
-          aside={!shared && desktop ? <aside aria-label="Comentários do documento" className="flex w-[320px] shrink-0 flex-col border-l">{commentPanel}</aside> : undefined} />
+          aside={!shared && desktop ? <aside id="document-comments" aria-label="Comentários do documento" hidden={!commentsShown} className={cn("flex w-[320px] shrink-0 flex-col border-l", !commentsShown && "hidden")}>{commentPanel}</aside> : undefined} />
       </div>
       {!shared && !desktop && (
         <Sheet open={commentsOpen} onOpenChange={setCommentsOpen}>

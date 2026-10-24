@@ -1,6 +1,19 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { repliesMessage } from '../src/lib/review-replies';
+import { repliesMessage, sendState } from '../src/lib/review-replies';
+
+test('Enviar ao Lume counts what waits to be sent and says why nothing can be', () => {
+  const own = (decision: 'pending' | 'needs_adjustment' | 'confirmed') => ({ decision, note: 'Troque por dia 10.', origin: 'person' as const });
+  const point = (decision: 'pending' | 'in_review' | 'needs_adjustment', note = '') => ({ decision, note, origin: 'lume' as const });
+
+  assert.deepEqual(sendState([own('pending'), point('in_review', 'Anexei a declaração.'), point('pending'), own('confirmed')]), { count: 2, reason: null });
+  assert.match(sendState(null).reason ?? '', /carregarem/);
+  assert.match(sendState([]).reason ?? '', /Não há comentário aberto/);
+  assert.match(sendState([own('confirmed')]).reason ?? '', /Não há comentário aberto/);
+  assert.match(sendState([own('needs_adjustment'), point('needs_adjustment', 'ok')]).reason ?? '', /já foram enviados/);
+  // A point the Lume raised has nothing to send until the person answers it; a blank reply is no answer.
+  assert.match(sendState([point('pending'), point('in_review', '  '), own('needs_adjustment')]).reason ?? '', /Responda um ponto/);
+});
 
 test('the replies go to the Lume together, each with its point, the quoted text and the answer', () => {
   const message = repliesMessage([
