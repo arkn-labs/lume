@@ -401,6 +401,8 @@ The smaller views follow the same parts:
 - **Notificações**: the tabs "Novas" and "Arquivadas", "Arquivar todas", and rows with a title, a two-line summary and a time. Opening or archiving one moves it to Arquivadas. `?notificacoes=1` opens it.
 - **Feedback**: three choices ("Algo quebrou", "Tenho uma ideia", "Não entendi algo"), one question that follows the choice, the screen it concerns and an optional screenshot. `?feedback=relatos` opens the person's reports.
 
+**Revisão de exemplos** (`/app/dataset-review`, `src/components/dataset-review/`) is a `wide` page for reviewing one example at a time. A progress line ("12 de 45 exemplos revisados", a 6px bar, the count by verdict) leads. From `lg` the queue is a 300px column of compact rows (a status icon, "Petição inicial · Civil", the task and the id in mono) with Pendentes, Revisados and Todos chips; on a phone it opens in a bottom sheet from "Fila". The example shows the request collapsed to four lines, the model's plan collapsed and the answer as the content. The decision bar is sticky (above the Lume's pill on a phone): Aprovar, Corrigir and Reprovar. Corrigir opens the original beside "Sua versão"; Reprovar asks for the reason first. Each decision saves and opens the next pending example. J and K move, A, C and R decide, Esc backs out and Ctrl/Cmd+Enter saves; a bare letter never fires inside a field, menu or dialog.
+
 ## Motion is the mark's states
 
 Motion says what the Lume is doing. Nothing animates its way onto the page. The mark's states (`.lume-mark` in `globals.css`) are the motion, and the panel's fold is the one exception:
