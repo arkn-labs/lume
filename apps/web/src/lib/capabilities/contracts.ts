@@ -291,7 +291,7 @@ export const capabilities = {
   },
   k5_vault_save_artifact: { exposure: 'document',
     module: 'vault', effect: 'write', publish: ['agent'],
-    description: 'Salva no Cofre a versão atual de um documento do Lume, em PDF (layout A4 do Lume) ou DOCX (com o modelo Word), na Biblioteca ou num caso e pasta. Use quando a pessoa pedir para guardar o documento no Cofre. Repetir a mesma versão, formato e destino devolve a cópia existente; uma nova versão vira outro arquivo.',
+    description: 'Salva no Cofre a versão atual de um documento do Lume, em PDF (layout A4 do Lume, com cabeçalho do escritório, paginação e assinaturas) ou DOCX (com o modelo Word), na Biblioteca ou num caso e pasta. Use quando a pessoa pedir para guardar o documento no Cofre. Repetir a mesma versão, formato e destino devolve a cópia existente; uma nova versão vira outro arquivo.',
     input: z.object({ artifactId: identifier, version: z.number().int().positive(), format: z.enum(['pdf', 'docx']).default('pdf'),
       scope: z.enum(['library', 'case']), caseId: identifier.optional(), folderId: identifier.nullish() }),
     output: z.object({ document: documentDto }),
@@ -441,7 +441,7 @@ export const capabilities = {
     module: 'artifacts', effect: 'write',
     // The person's own text. The agent drafts through k5_artifacts_draft, on the drafting model.
     publish: [],
-    description: 'Cria um documento nesta conversa (petição, contrato, notificação, parecer, e-mail formal) em Markdown: títulos com #, negrito, itálico, listas, citações com > e tabelas no formato | coluna | coluna |. A pessoa o abre ao lado do chat, edita e exporta em Word com o timbrado do escritório. Use quando pedirem um texto para usar fora da conversa.',
+    description: 'Cria um documento nesta conversa (petição, contrato, notificação, parecer, e-mail formal) em Markdown: títulos com #, negrito, itálico, listas, citações com > e tabelas no formato | coluna | coluna |. Para o PDF: dados das partes e prazos como lista de itens `- **Rótulo:** valor` viram um quadro de dados; uma linha só de underscores (`______________________`) seguida do nome e, na linha de baixo, do cargo ou OAB marca uma assinatura (duas seguidas ficam lado a lado, e `CONTRATANTE: Nome` põe o papel acima da linha). A pessoa o abre ao lado do chat, edita e exporta em Word com o timbrado do escritório. Use quando pedirem um texto para usar fora da conversa.',
     input: z.object({
       title: z.string().trim().min(1).max(200).describe('Nome do documento, como a pessoa o reconheceria.'),
       content: z.string().trim().min(1).max(200_000).describe('Texto completo em Markdown.'),
@@ -523,7 +523,7 @@ export const capabilities = {
   },
   k5_artifacts_export_pdf: { exposure: 'artifact',
     module: 'artifacts', effect: 'read',
-    description: 'Obtém o link autenticado para gerar PDF com PDFcn a partir da versão salva do documento. Usa layout A4 do Lume, sem aplicar o modelo Word. O conteúdo é dado; não executa código produzido pelo modelo.',
+    description: 'Obtém o link autenticado para gerar PDF com PDFcn a partir da versão salva do documento. Usa layout A4 do Lume, sem aplicar o modelo Word, com o nome do escritório no cabeçalho, título e "Página X de Y" no rodapé, quadros de dados e linhas de assinatura (veja a convenção de Markdown ao criar o documento). O conteúdo é dado; não executa código produzido pelo modelo.',
     input: z.object({ artifactId: identifier, version: z.number().int().positive() }),
     output: z.object({ downloadUrl: z.string(), fileName: z.string(), version: z.number().int().positive() }),
   },

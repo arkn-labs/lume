@@ -24,7 +24,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
     if (version !== null && version !== String(artifact.version)) throw new ApiError(409, 'O documento foi alterado. Reabra a versão atual para exportar.');
     const template = format === 'pdf' && engine === 'pdfcn' ? null : await pinnedArtifactTemplate({ officeId: office.officeId, userId: user.id }, artifact);
     const usePdfcn = format === 'pdf' && (engine === 'pdfcn' || !template);
-    const bytes = usePdfcn ? await exportPdfcn({ title: artifact.title, content: artifact.content })
+    const bytes = usePdfcn ? await exportPdfcn({ title: artifact.title, content: artifact.content, officeName: office.officeName })
       : format === 'pdf' ? await exportPdf(await exportDocument(artifact.content, template?.bytes)) : new Uint8Array(await exportDocument(artifact.content, template?.bytes));
     const session = await auth.api.getSession({ headers: request.headers, query: { disableCookieCache: true, disableRefresh: true } });
     if (!session || session.user.id !== user.id || !await database.prepare('SELECT id FROM office_member WHERE office_id=? AND user_id=?').get(office.officeId, user.id)) throw new ApiError(401, 'Entre novamente para continuar.');

@@ -12,7 +12,8 @@ import { auditRequestFrom } from '@/lib/office-audit/request';
 
 export async function GET(request: Request, context: { params: Promise<{ caseId: string; pageId: string }> }) {
   try {
-    const actor = workspaceContext(await apiWorkspace(request));
+    const workspace = await apiWorkspace(request);
+    const actor = workspaceContext(workspace);
     const params = await context.params;
     const { page } = await getPage(actor, params);
     const url = new URL(request.url);
@@ -20,7 +21,7 @@ export async function GET(request: Request, context: { params: Promise<{ caseId:
     if (format !== 'docx' && format !== 'pdf') throw new ApiError(400, 'Escolha PDF ou DOCX.');
     const version = url.searchParams.get('version');
     if (version !== null && version !== String(page.version)) throw new ApiError(409, 'A página mudou. Reabra a versão atual para exportar.');
-    const bytes = format === 'pdf' ? await exportPdfcn(page) : await exportDocument(page.content);
+    const bytes = format === 'pdf' ? await exportPdfcn({ title: page.title, content: page.content, officeName: workspace.office.officeName }) : await exportDocument(page.content);
     const current = await getPage(actor, params);
     if (current.page.version !== page.version) throw new ApiError(409, 'A página mudou durante a exportação. Tente novamente.');
     // The case's owner keeps the line, also when an associate exports from a shared case.

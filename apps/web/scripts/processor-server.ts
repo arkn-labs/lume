@@ -86,7 +86,7 @@ const server = createServer(async (request, response) => {
         if (size > 2_100_000) { response.writeHead(413).end(); return; }
         chunks.push(chunk);
       }
-      const input = z.object({ title: z.string().max(500), content: z.string().max(500_000) }).parse(JSON.parse(Buffer.concat(chunks).toString('utf8')));
+      const input = z.object({ title: z.string().max(500), content: z.string().max(500_000), officeName: z.string().max(200).nullish() }).parse(JSON.parse(Buffer.concat(chunks).toString('utf8')));
       const { renderPdfcnDocument } = await import('../src/lib/document-pdfcn-node');
       const pdf = await renderPdfcnDocument(input);
       response.writeHead(200, { 'Content-Type': 'application/pdf', 'Cache-Control': 'no-store' }).end(pdf);

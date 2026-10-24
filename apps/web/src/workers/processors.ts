@@ -47,8 +47,8 @@ export class LumeProcessor extends Container<ProcessorEnv> {
     } finally { clearInterval(heartbeat); this.renewActivityTimeout(); }
   }
 
-  async renderPdfcn(input: { title: string; content: string }): Promise<Uint8Array> {
-    if (input.content.length > 500_000 || input.title.length > 500) throw new Error('Documento excede o limite de exportação.');
+  async renderPdfcn(input: { title: string; content: string; officeName?: string | null }): Promise<Uint8Array> {
+    if (input.content.length > 500_000 || input.title.length > 500 || (input.officeName?.length ?? 0) > 200) throw new Error('Documento excede o limite de exportação.');
     const heartbeat = setInterval(() => this.renewActivityTimeout(), 15_000);
     try {
       const response = await this.containerFetch('http://container/render/pdfcn', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(input) });

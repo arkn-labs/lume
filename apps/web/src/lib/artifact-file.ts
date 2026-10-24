@@ -28,6 +28,10 @@ export async function pinnedArtifactTemplate(owner: Owner, artifact: ArtifactRow
     identity: { kind: 'document' as const, id: file.documentId, version: String(file.version), digest: file.sha256 } };
 }
 
+async function officeName(officeId: string) {
+  return (await database.prepare('SELECT name FROM office WHERE id=?').get<{ name: string }>(officeId))?.name ?? null;
+}
+
 /**
  * The file a Lume document is saved to the Vault as. PDF uses the PDFcn layout and DOCX the
  * template, so neither depends on the LibreOffice converter.
@@ -37,7 +41,7 @@ export async function artifactVaultFile(owner: Owner, artifact: ArtifactRow, for
   await assertPolicyAccess(owner.userId, policy);
   const template = format === 'docx' ? await pinnedArtifactTemplate(owner, artifact) : null;
   const bytes = format === 'pdf'
-    ? await exportPdfcn({ title: artifact.title, content: artifact.content })
+    ? await exportPdfcn({ title: artifact.title, content: artifact.content, officeName: await officeName(owner.officeId) })
     : new Uint8Array(await exportDocument(artifact.content, template?.bytes));
   const retained: ContentPolicy = { ...combinePolicy('', '', [policy, ...(template ? [template.policy] : [])], policy.origin), digest: bytesDigest(bytes) };
   await assertPolicyAccess(owner.userId, retained);
