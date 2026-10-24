@@ -1,7 +1,15 @@
 import { renderSerializedDoc } from '@formepdf/core';
 import { Document, Page, View, serialize, Strong, Em, Link } from '@formepdf/react';
 import { marked, type Token, type Tokens } from 'marked';
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
+import { planBlocks, pdfChrome, type PdfBlock, type PdfSigner } from '@/lib/document-pdfcn-model';
+import { Divider } from '@/components/pdf/divider/divider';
+import { KeepTogether } from '@/components/pdf/keep-together/keep-together';
+import { KeyValue } from '@/components/pdf/key-value/key-value';
+import { PageFooter } from '@/components/pdf/page-footer/page-footer';
+import { PageHeader } from '@/components/pdf/page-header/page-header';
+import { PageNumber } from '@/components/pdf/page-number/page-number';
+import { PdfSignatureBlock } from '@/components/pdf/signature/signature';
 import { Text } from '@/components/pdf/text/text';
 import { Heading } from '@/components/pdf/heading/heading';
 import { Table, TableBody, TableHeader, TableRow, TableCell } from '@/components/pdf/table/table';
@@ -31,13 +39,41 @@ function blocks(tokens: Token[]): ReactNode[] {
       </View>)}</View>;
       case 'table': return <Table key={index} variant="line"><TableHeader><TableRow>{token.header.map((cell: Tokens.TableCell, col: number) => <TableCell key={col} header>{inline(cell.tokens)}</TableCell>)}</TableRow></TableHeader>
         <TableBody>{token.rows.map((row: Tokens.TableCell[], n: number) => <TableRow key={n}>{row.map((cell: Tokens.TableCell, col: number) => <TableCell key={col}>{inline(cell.tokens)}</TableCell>)}</TableRow>)}</TableBody></Table>;
-      case 'hr': return <View key={index} style={{ borderBottomWidth: 1, marginBottom: 12 }} />;
+      case 'hr': return <Divider key={index} />;
       default: return <Text key={index}>{'text' in token && typeof token.text === 'string' ? token.text : token.raw}</Text>;
     }
   });
 }
 
-export async function renderPdfcnDocument(input: { title: string; content: string }): Promise<Uint8Array> {
+/** A blank label keeps both lines level when only one signer in the row has a role above the line. */
+function signer(item: PdfSigner, row: PdfSigner[]) {
+  return { label: item.label ?? (row.some(other => other.label) ? ' ' : ''), name: item.name, title: item.title ?? '' };
+}
+
+function planned(plan: PdfBlock[]): ReactNode[] {
+  return plan.map((block, index): ReactNode => {
+    switch (block.kind) {
+      case 'token': return <Fragment key={index}>{blocks([block.token])}</Fragment>;
+      case 'keep': return <KeepTogether key={index}>{blocks(block.tokens)}</KeepTogether>;
+      case 'keyValue': return <KeepTogether key={index}><KeyValue items={block.items} divided labelFlex={1} style={{ marginBottom: 10 }} /></KeepTogether>;
+      case 'signatures': return <KeepTogether key={index}>
+        {block.lead ? blocks([block.lead]) : null}
+        {block.rows.map((row, at) => row.length === 2
+          ? <PdfSignatureBlock key={at} variant="double" signers={[signer(row[0], row), signer(row[1], row)]} />
+          : <PdfSignatureBlock key={at} variant="single" label={row[0].label ?? ''} name={row[0].name} title={row[0].title} style={{ width: '48%' }} />)}
+      </KeepTogether>;
+    }
+  });
+}
+
+/** `officeName` comes from the authenticated session's office, never from the document text. */
+export async function renderPdfcnDocument(input: { title: string; content: string; officeName?: string | null }): Promise<Uint8Array> {
   // Only fixed project components consume parsed Markdown. No scripts, remote assets or model JSX.
-  return renderSerializedDoc({ ...serialize(<Document title={input.title} author="Lume"><Page size="A4" margin={54}>{blocks(marked.lexer(input.content))}</Page></Document>) });
+  const chrome = pdfChrome(input);
+  return renderSerializedDoc({ ...serialize(<Document title={input.title} author="Lume"><Page size="A4" margin={54}>
+    {chrome.header ? <PageHeader fixed title={chrome.header} marginBottom={0} /> : null}
+    <PageFooter fixed variant="minimal" marginTop={0} leftText={chrome.footerTitle}
+      rightText={<View style={{ width: 110 }}><PageNumber align="right" format={chrome.pageFormat} /></View>} />
+    {planned(planBlocks(marked.lexer(input.content)))}
+  </Page></Document>) });
 }

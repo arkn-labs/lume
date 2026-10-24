@@ -71,3 +71,30 @@ O documento tinha três abas: Editar, Página e Revisão (n). A Revisão era um 
 - Os comentários da própria pessoa ganharam tabela própria (`artifact_comment`), mas decidem pelas mesmas linhas de `artifact_human_review`, sob a chave `sha256('comment:' + id)`. Excluir o comentário apaga essas decisões.
 - Reaproveitar `artifact_human_review` para os pontos do Lume em vez de criar tabela: `note` é a resposta, `in_review` é "respondido", `needs_adjustment` é "enviado ao Lume", `confirmed` é "resolvido". Sem migração.
 - A chave de cada comentário continua o hash do que o item dizia antes de haver `quote`, para não perder decisões já salvas.
+
+## 4. "Enviar ao Lume" no topo dos comentários e coluna recolhível
+
+Pedido de 2026-10-24: "Conferir citações" estava no lugar errado; o topo da coluna deve mandar os comentários ao Lume, e a coluna deve recolher para dar mais largura ao texto.
+
+### Situação anterior
+
+- O topo da coluna "Comentários" tinha o botão "Conferir citações". O envio ao Lume já existia, mas num rodapé fixo ("Enviar N ao Lume" / "Enviar ao Lume"), longe de onde a pessoa lê os comentários, sem dizer por que ficava desabilitado.
+- A coluna de 320px era fixa a partir de `lg`. Só abaixo de `lg` havia um botão "Comentários n" na linha Editar/Página, que abria a folha inferior.
+
+### Feito
+
+- O envio reaproveita o caminho que já existia (`useReviewComments().send` → `repliesMessage` → `workspace.ask` → painel do Lume, que revisa com `k5_artifacts_revise`). Nada de pipeline novo, rota nova ou migração. O botão subiu para o topo da coluna, no lugar de "Conferir citações", e o rodapé saiu.
+- O estado do botão vem de `sendState` (`review-replies.ts`, com teste): conta o que espera envio e, quando não há nada, diz o motivo numa linha visível sob o botão (sem comentário aberto, tudo já enviado, ou pontos do Lume ainda sem resposta). `isOpen` e `isReplied` foram para o mesmo arquivo.
+- "Conferir citações" continua alcançável, dentro de "Fontes e citações" (recolhido, no pé da coluna), junto das fontes do documento.
+- O botão "Comentários n" da linha Editar/Página agora existe também a partir de `lg` e recolhe/mostra a coluna (`aria-expanded`, `aria-controls="document-comments"`). A coluna recolhida fica montada e oculta, sem animação. O estado fica em `localStorage` por navegador (`useStoredLayout("document-comments")`, que agora tolera armazenamento bloqueado). Clicar na marca de um comentário no texto abre a coluna recolhida só naquela visita.
+
+### Pendente
+
+- Sem verificação em navegador (largura da coluna, foco, celular).
+- "Enviar ao Lume" manda os comentários abertos ainda não enviados; os pontos do Lume sem resposta da pessoa não vão (não há o que dizer). Se o produto quiser mandar também esses, é mudar `isReplied`.
+
+### Decisões
+
+- Reaproveitar o envio existente e movê-lo, em vez de criar um segundo botão ou uma ferramenta do agente que lê `artifact_comment`: a mensagem já traz cada comentário com o trecho citado, e o chat já sabe revisar o documento a partir dela.
+- Não apagar a conferência de citações: o Lume já confere as citações de cada versão que grava, mas a pessoa que edita o texto precisa de uma reconferência. Fica em "Fontes e citações", que é onde a pergunta "a fonte sustenta isto?" mora, em vez de no Exportar, que não tem relação com ela.
+- A coluna fica por navegador, como a largura do painel e das pastas do e-mail; não vale uma tabela.

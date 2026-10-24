@@ -6,6 +6,8 @@ import { cn } from '@/lib/utils';
 const STEP = 16;
 
 const listeners = new Set<() => void>();
+/** What was chosen while storage is blocked, so the control still works for this visit. */
+const unsaved = new Map<string, string | null>();
 function subscribe(listener: () => void) {
   listeners.add(listener);
   window.addEventListener('storage', listener);
@@ -15,10 +17,14 @@ function subscribe(listener: () => void) {
 /** A layout choice kept in this browser. The server and the first paint see `null`, the design's default. */
 export function useStoredLayout(key: string) {
   const storageKey = `lume:${key}`;
-  const value = useSyncExternalStore(subscribe, () => window.localStorage.getItem(storageKey), () => null);
+  const value = useSyncExternalStore(subscribe, () => {
+    try { return window.localStorage.getItem(storageKey); } catch { return unsaved.get(storageKey) ?? null; }
+  }, () => null);
   const update = useCallback((next: string | null) => {
-    if (next === null) window.localStorage.removeItem(storageKey);
-    else window.localStorage.setItem(storageKey, next);
+    try {
+      if (next === null) window.localStorage.removeItem(storageKey);
+      else window.localStorage.setItem(storageKey, next);
+    } catch { unsaved.set(storageKey, next); }
     listeners.forEach(listener => listener());
   }, [storageKey]);
   return [value, update] as const;

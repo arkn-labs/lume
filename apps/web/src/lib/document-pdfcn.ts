@@ -1,8 +1,9 @@
 import { DocumentPdfError } from './document-pdf-contract';
 
 export const MAX_PDFCN_CONTENT = 500_000;
-export async function exportPdfcn(input: { title: string; content: string }) {
-  if (input.content.length > MAX_PDFCN_CONTENT || input.title.length > 500) throw new DocumentPdfError(413, 'O documento excede o limite de exportação PDF.');
+/** `officeName` is the running header; callers take it from the authenticated office, not from the document. */
+export async function exportPdfcn(input: { title: string; content: string; officeName?: string | null }) {
+  if (input.content.length > MAX_PDFCN_CONTENT || input.title.length > 500 || (input.officeName?.length ?? 0) > 200) throw new DocumentPdfError(413, 'O documento excede o limite de exportação PDF.');
   try {
     if (process.env.K5_RUNTIME === 'cloudflare') {
       const { env } = await import(/* webpackIgnore: true */ 'cloudflare:workers');

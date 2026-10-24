@@ -13,7 +13,9 @@ export async function apiClientPortal(request: Request, write = false): Promise<
   await assertTermsAccepted(database, session.user.id);
   return { userId: session.user.id, sessionId: session.session.id, signal: request.signal };
 }
-export function portalFileResponse(file: { bytes: Uint8Array; name: string; mimeType: string }) {
-  return new Response(new Uint8Array(file.bytes), { headers: { 'Content-Type': file.mimeType, 'Content-Disposition': `attachment; filename="documento"; filename*=UTF-8''${encodeURIComponent(file.name)}`,
+/** A PDF may open in the browser to be read (`inline`); anything else is always a download. */
+export function portalFileResponse(file: { bytes: Uint8Array; name: string; mimeType: string }, inline = false) {
+  const disposition = inline && file.mimeType === 'application/pdf' ? 'inline' : 'attachment';
+  return new Response(new Uint8Array(file.bytes), { headers: { 'Content-Type': file.mimeType, 'Content-Disposition': `${disposition}; filename="documento"; filename*=UTF-8''${encodeURIComponent(file.name)}`,
     'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' } });
 }
