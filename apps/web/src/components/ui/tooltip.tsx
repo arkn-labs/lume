@@ -4,16 +4,21 @@ import * as React from "react"
 import { cn } from "@/lib/utils"
 import { Tooltip as TooltipPrimitive } from "radix-ui"
 
+/** Lets `Hint` know a provider is already above it, so the bar's hints share one skip-delay window. */
+const InsideProvider = React.createContext(false)
+
 function TooltipProvider({
   delayDuration = 0,
   ...props
 }: React.ComponentProps<typeof TooltipPrimitive.Provider>) {
   return (
-    <TooltipPrimitive.Provider
-      data-slot="tooltip-provider"
-      delayDuration={delayDuration}
-      {...props}
-    />
+    <InsideProvider value>
+      <TooltipPrimitive.Provider
+        data-slot="tooltip-provider"
+        delayDuration={delayDuration}
+        {...props}
+      />
+    </InsideProvider>
   )
 }
 
@@ -55,4 +60,41 @@ function TooltipContent({
   )
 }
 
-export { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger }
+/** Explanatory hints wait a beat, so moving the pointer across a bar does not flash them. */
+const HINT_DELAY = 400
+
+/**
+ * A short explanation for a control: what a concept is or what happens when it is used, in one
+ * sentence that does not repeat the label. It opens on hover and on keyboard focus, closes with
+ * Escape or a press, and the control is described by it (`aria-describedby`) while it is open. A
+ * touch never opens it, so it cannot block a tap, and it holds nothing the person needs to act:
+ * anything essential also stays in the visible text or the control's accessible name.
+ *
+ * `children` is the one control the hint belongs to; it must take a ref and pointer events (a
+ * disabled button does not, so wrap it in a span). With no `label` the child renders as it is.
+ */
+function Hint({
+  label,
+  side = "top",
+  align = "center",
+  children,
+}: {
+  label?: React.ReactNode
+  side?: React.ComponentProps<typeof TooltipPrimitive.Content>["side"]
+  align?: React.ComponentProps<typeof TooltipPrimitive.Content>["align"]
+  children: React.ReactElement
+}) {
+  const inside = React.useContext(InsideProvider)
+  if (!label) return children
+  const hint = (
+    <Tooltip delayDuration={HINT_DELAY}>
+      <TooltipTrigger asChild>{children}</TooltipTrigger>
+      <TooltipContent side={side} align={align} sideOffset={6} collisionPadding={8} className="max-w-[260px] text-pretty leading-snug">
+        {label}
+      </TooltipContent>
+    </Tooltip>
+  )
+  return inside ? hint : <TooltipProvider>{hint}</TooltipProvider>
+}
+
+export { Hint, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger }

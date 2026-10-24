@@ -17,6 +17,7 @@ import { CanvasResourceReadError, canonicalCanvasHref, LumeWorkspaceController, 
 import { WorkspaceContext, type WorkspaceActions } from './workspace-context';
 import type { WorkspaceMenuProps } from './workspace-menu';
 import { OfficeShell } from '@/components/shell/office-shell';
+import { Hint } from '@/components/ui/tooltip';
 import { CanvasHost, CanvasRegistry, CanvasFailure, canvasViewKey, type CanvasLeaf } from './canvas-host';
 import { registerWorkspaceNavigator } from './canvas-navigation';
 
@@ -435,7 +436,9 @@ export function LumeWorkspace({ identity, aiNoticeAccepted, modalities, children
   }
   // On a computer the office bar's Lume button collapses the panel; the panel's own button serves the phone.
   const panelControls = <>
-    <button type="button" className="lume-icon" aria-label={state.mode === 'focused' ? 'Voltar ao painel flutuante' : 'Ampliar conversa'} onClick={() => mode(state.mode === 'focused' ? 'floating' : 'focused')}>{state.mode === 'focused' ? <Minimize2 /> : <Maximize2 />}</button>
+    <Hint label={state.mode === 'focused' ? 'Devolve o canvas ao lado da conversa.' : 'A conversa ocupa toda a janela e o canvas fica escondido.'} side="bottom">
+      <button type="button" className="lume-icon" aria-label={state.mode === 'focused' ? 'Voltar ao painel flutuante' : 'Ampliar conversa'} onClick={() => mode(state.mode === 'focused' ? 'floating' : 'focused')}>{state.mode === 'focused' ? <Minimize2 /> : <Maximize2 />}</button>
+    </Hint>
     <button type="button" className="lume-icon lume-icon-phone" aria-label="Recolher o Lume" onClick={() => mode('collapsed')}><PanelLeftClose /></button>
   </>;
   if (expired) return null;

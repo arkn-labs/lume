@@ -20,6 +20,7 @@ import { addDays, AgendaRow, ClientRow, EmptyRows, longDate, RowsLoading, stageL
 import { AgendaSuggestions } from './agenda-suggestions';
 import { ClientPicker } from './client-picker';
 import { OfficeNavigation } from './office-navigation';
+import { Hint } from '@/components/ui/tooltip';
 import { TaskBoard } from './task-board';
 import { useTaskMoves } from './task-moves';
 
@@ -43,7 +44,10 @@ const situations = [{ value: 'open', label: 'Abertas' }, { value: 'completed', l
 const stageOptions = [{ value: '', label: 'Todos' }, ...Object.entries(stageLabels).map(([value, label]) => ({ value, label }))];
 const areaOptions = [{ value: '', label: 'Todas' }, ...legalAreas.map(area => ({ value: area, label: legalAreaLabels[area] }))];
 const layouts = [{ value: 'list', label: 'Ver em lista', icon: <List className="size-3.5" aria-hidden="true" /> }, { value: 'kanban', label: 'Ver em quadro', icon: <Columns3 className="size-3.5" aria-hidden="true" /> }] as const;
-const sources = [{ value: 'office', label: 'Escritório' }, { value: 'personal', label: 'Google pessoal' }] as const;
+const sources = [
+  { value: 'office', label: 'Escritório', hint: 'A agenda do escritório, com reuniões e tarefas ligadas a casos e clientes.' },
+  { value: 'personal', label: 'Google pessoal', hint: 'Os eventos da sua agenda Google. Precisa da conexão em Integrações.' },
+] as const;
 
 const count = (value: number, one: string, many: string) => `${value} ${value === 1 ? one : many}`;
 function savedNotice(editor: Editor) {
@@ -52,7 +56,7 @@ function savedNotice(editor: Editor) {
 }
 const message = (error: unknown, fallback: string) => error instanceof Error ? error.message : fallback;
 
-/** The office's day to day as canvas modules: Tarefas, Agenda and Clientes, each a list of rows (`Main.dc.html`, `v.modulo`). */
+/** The office's day to day: Agenda and Tarefas inside Calendário, Clientes inside Escritório, each a list of rows (`Main.dc.html`, `v.modulo`). */
 export function AgendaWorkspace({ initialCaseId, initialClientId, initialActivityId, initialProposalId = '', initialView = 'tasks', initialAction = '', initialPersonalEventId = '', initialTaskLayout = 'list' }: {
   initialTaskLayout?: Layout; initialCaseId: string; initialClientId: string; initialActivityId: string; initialProposalId?: string; initialView?: View; initialAction?: string; initialPersonalEventId?: string;
 }) {
@@ -240,7 +244,7 @@ export function AgendaWorkspace({ initialCaseId, initialClientId, initialActivit
   return <CanvasPage width={board ? 'wide' : 'default'} className="gap-5 md:gap-5">
     <CanvasHeader eyebrow={eyebrow || <span aria-hidden="true">&nbsp;</span>} title={head.title}
       actions={!personal && <Button variant="outline" size="lg" className="max-md:h-11 [&_svg]:size-3.5" aria-busy={opening} onClick={create}><Plus aria-hidden="true" />{opening ? 'Abrindo…' : head.action}</Button>} />
-    <OfficeNavigation view={view} />
+    {view === 'clients' ? <OfficeNavigation module="office" view="clients" /> : <OfficeNavigation module="calendar" view={view} />}
     {notice && <p role="status" className="text-[13px] text-muted-foreground">{notice}</p>}
     <div className="flex flex-wrap items-center gap-2 md:flex-nowrap">
       {view === 'calendar' && <Segmented label="Origem da agenda" value={calendarMode} options={sources} onChange={setCalendarMode} />}
@@ -253,7 +257,7 @@ export function AgendaWorkspace({ initialCaseId, initialClientId, initialActivit
         {view !== 'clients' && <ClientPicker variant="chip" label="Cliente" emptyLabel="Todos os clientes" value={clientId} choices={clients} onChange={(id, client) => { filter(setClientId)(id); if (client) setExtraClients(current => [...current.filter(item => item.id !== client.id), client]); }} />}
       </>}
       <div className="ml-auto flex shrink-0 items-center gap-2">
-        <Button variant="ghost" size="icon" aria-label="Atualizar" onClick={refresh} disabled={listQuery.isFetching || markersLoading}><RefreshCw aria-hidden="true" className="size-3.5" /></Button>
+        <Hint label="Atualizar"><Button variant="ghost" size="icon" aria-label="Atualizar" onClick={refresh} disabled={listQuery.isFetching || markersLoading}><RefreshCw aria-hidden="true" className="size-3.5" /></Button></Hint>
         {view === 'tasks' && <Segmented label="Visualização das tarefas" value={taskLayout} options={layouts} onChange={changeTaskLayout} />}
       </div>
     </div>

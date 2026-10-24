@@ -12,6 +12,7 @@ import { usePanelMotion, type PanelMotionRefs } from './panel-motion';
 import { PhoneBar, PhonePill } from './phone-canvas';
 import { SearchDialog } from './search-dialog';
 import { ResizeHandle, useStoredWidth } from '@/components/ui/resize-handle';
+import { TooltipProvider } from '@/components/ui/tooltip';
 import { ShellContext } from './shell-context';
 import { useLogout, useQueryOpener, useSessionWatch, useUnreadNotifications } from './use-office-chrome';
 import { useRedesignShellState } from '@/components/lume/redesign-shell-state';
@@ -108,6 +109,7 @@ export function OfficeShell({ userId, officeId, officeName, person, platformAdmi
 
   return (
     <ShellContext value={shell}>
+      <TooltipProvider>
       <div onClickCapture={interceptLink} data-lume-shell data-mode={state.mode} data-mobile-surface={state.mobile} className="lume-workspace relative flex h-dvh min-h-0 flex-col overflow-hidden bg-background text-foreground"
         style={panelWidth ? { ['--lume-panel-width' as string]: `${panelWidth}px` } : undefined}>
         <a href="#main-content" onClick={event => {
@@ -142,6 +144,7 @@ export function OfficeShell({ userId, officeId, officeName, person, platformAdmi
           </section>
         </div>
       </div>
+      </TooltipProvider>
       <SearchDialog open={search} onOpenChange={setSearch} access={access} places={state.tabs} />
       <NotificationPanel open={notifications} onOpenChange={setNotifications} onCloseFocus={restoreFocus} />
       <FeedbackDialog open={feedback.open} initialView={feedback.view} pathname={pathname}

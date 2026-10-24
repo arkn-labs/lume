@@ -15,6 +15,7 @@ import { ChargeForm } from './charge-form';
 import { PricingSummary } from './quote-panel';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { WORKSPACE_KEY } from '@/lib/query/workspace-query';
+import { clientHref } from '@/lib/office-routes';
 
 const methods: Record<HonorarioReceipt['method'], string> = { pix: 'Pix', transfer: 'Transferência', cash: 'Dinheiro', card: 'Cartão', boleto: 'Boleto', other: 'Outro' };
 export const installmentStatus: Record<HonorarioInstallment['status'], string> = { pending: 'A receber', partial: 'Recebida em parte', received: 'Recebida', cancelled: 'Cancelada' };
@@ -40,7 +41,7 @@ export function DetailHonorarioDialog({ agreementId, today, close, changed }: { 
         : action ? <MutationForm key={action.kind === 'receive' ? action.installment.id : action.kind === 'reverse' ? action.receipt.id : 'cancel'} action={action} agreementId={agreementId} today={today} back={() => setAction(null)} busy={setBusy} saved={next => { setDetail(next); setAction(null); changed(); }} />
         : <>
         <div className="flex flex-col gap-1 text-[13.5px]">
-          <p className="flex flex-wrap gap-x-2">{agreement.canManage ? <Link className={linkClass} href={`/app/agenda/clients/${encodeURIComponent(agreement.clientId)}`}>{agreement.clientName}</Link> : <span>{agreement.clientName}</span>}
+          <p className="flex flex-wrap gap-x-2">{agreement.canManage ? <Link className={linkClass} href={clientHref(agreement.clientId)}>{agreement.clientName}</Link> : <span>{agreement.clientName}</span>}
             {agreement.caseId && <><span aria-hidden="true" className="text-muted-foreground">·</span><Link className={linkClass} href={`/app/vault/cases/${encodeURIComponent(agreement.caseId)}`}>{agreement.caseName ?? 'Abrir caso'}</Link></>}</p>
           {agreement.notes && <p className="whitespace-pre-wrap break-words text-muted-foreground">{agreement.notes}</p>}
         </div>

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { dayOf, doneLabel, initials, todayItems, updatedLabel, type JudicialAlert } from '../src/components/inicio/today';
+import { dayOf, initials, todayItems, updatedLabel, type JudicialAlert } from '../src/components/inicio/today';
 import type { AgendaActivity } from '../src/lib/capabilities/agenda';
 import type { HonorarioInstallment } from '../src/lib/honorarios/contracts';
 
@@ -36,7 +36,7 @@ test('Hoje puts the urgent items first, then follows the day', () => {
   assert.equal(items[4].detail, 'Execução fiscal');
   assert.equal(items[5].title, 'Parcela 3 de 10 vence amanhã');
   assert.match(items[5].detail ?? '', /^Felipe Antunes da Silva · R\$\s1\.500,00$/);
-  assert.equal(items[0].href, '/app/agenda/tasks/late');
+  assert.equal(items[0].href, '/app/calendar/tasks/late');
   assert.equal(items[1].href, '/app/vault/cases/k?section=tasks&task=shared', 'a shared case task opens in its case');
 });
 
@@ -50,8 +50,6 @@ test('times read like the prototype', () => {
   assert.equal(updatedLabel(new Date(2026, 9, 6, 10, 25).toISOString(), now), 'atualizado há 5 min');
   assert.equal(updatedLabel(new Date(2026, 9, 5, 18).toISOString(), now), 'atualizado ontem');
   assert.equal(updatedLabel(new Date(2026, 8, 28).toISOString(), now), 'atualizado em 28/09');
-  assert.equal(doneLabel(new Date(2026, 9, 6, 9, 14).toISOString(), now), '09:14');
-  assert.equal(doneLabel(new Date(2026, 9, 5, 22).toISOString(), now), 'ontem');
   assert.equal(initials('Helena Mendes da Rocha'), 'HR');
   assert.equal(initials('verificação'), 'VE');
 });

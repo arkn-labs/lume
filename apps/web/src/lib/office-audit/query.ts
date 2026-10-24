@@ -5,6 +5,7 @@ import { auditActor, officeAuditLine, parseAuditCursor, parseSourceDocuments, ty
 export { parseSourceDocuments };
 import { auditCategories, auditLine, type AuditCategory } from './catalog';
 import { browserFamily, maskIp } from './request';
+import { clientHref } from '@/lib/office-routes';
 
 /*
  * Reading the office's activity (frente 5). The new trail and the five module logs are read side
@@ -74,7 +75,7 @@ function hrefFor(kind: string | null, id: string | null, caseId: string | null) 
   if (kind === 'document') return `/app/vault/files/${encodeURIComponent(id)}`;
   if (kind === 'case') return `/app/vault/cases/${encodeURIComponent(id)}`;
   if (kind === 'folder' && caseId) return `/app/vault/cases/${encodeURIComponent(caseId)}`;
-  if (kind === 'client') return `/app/agenda?view=clients&clientId=${encodeURIComponent(id)}`;
+  if (kind === 'client') return clientHref(id);
   return null;
 }
 

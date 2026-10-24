@@ -13,6 +13,7 @@ import { CalendarDays, ChevronDown, ChevronRight, CircleAlert, Ellipsis, FolderC
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import { Hint } from "@/components/ui/tooltip";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
@@ -25,6 +26,7 @@ import { DrivePanel } from "@/components/google/drive-panel";
 import { CollaborationPanel } from './collaboration-panel';
 import { FolderAccessDialog, FolderAccessFields, visibilityNote, type FolderAccessValue } from './vault-folder-access';
 import type { VaultCase, VaultDocument, VaultFolder } from "@/lib/vault";
+import { calendarHref } from '@/lib/office-routes';
 
 type View = "cards" | "list";
 export type CaseSection = 'all' | 'pages' | 'files' | 'artifacts' | 'processes' | 'references' | 'annexes' | 'participants' | 'tasks' | 'honorarios' | 'activity';
@@ -34,21 +36,36 @@ type Section = CaseSection;
 const segment = "-mt-px -ml-px focus-visible:z-10 aria-pressed:bg-foreground aria-pressed:text-background";
 const sectionLabels: [Section, string][] = [['all', 'Tudo'], ['pages', 'Páginas'], ['files', 'Arquivos'], ['artifacts', 'Artefatos'], ['tasks', 'Tarefas'], ['honorarios', 'Honorários'], ['activity', 'Atividade']];
 
+/** What each section holds, for the hint of its tab or menu item. */
+const sectionHints: Record<Section, string> = {
+  all: 'Tudo o que há neste nível: páginas, pastas e arquivos.',
+  pages: 'Textos escritos no Lume, por você ou pelo Lume, como minutas e pareceres.',
+  files: 'Arquivos enviados ao caso, organizados em pastas.',
+  artifacts: 'Documentos do Lume ligados a este caso: os privados, só seus, e as cópias salvas no Cofre.',
+  tasks: 'Tarefas e reuniões ligadas a este caso.',
+  honorarios: 'Honorários e parcelas ligados a este caso.',
+  activity: 'O que aconteceu neste caso há pouco: versões, acessos, arquivos e tarefas.',
+  processes: 'Processos judiciais vinculados a este caso.',
+  references: 'Julgados e materiais de pesquisa guardados neste caso.',
+  annexes: 'Divide um PDF digitalizado em anexos numerados para protocolar. Você revisa antes de gerar.',
+  participants: 'Quem trabalha neste caso com você e se o Lume pode atuar nele.',
+};
+
 function countLabel(count: number) {
   return count === 1 ? "1 arquivo" : `${count} arquivos`;
 }
 
 function CaseSections({ section, external, inFolder, onChange }: { section: Section; external: boolean; inFolder: boolean; onChange: (section: Section) => void }) {
   return <div className="grid w-full grid-cols-3 border-b md:flex md:flex-wrap md:gap-5" role="group" aria-label="Seção do caso">
-    {sectionLabels.filter(([value]) => !inFolder || ['all', 'pages', 'files'].includes(value)).map(([value, label]) => <button key={value} type="button" className={sectionTab(section === value)} aria-pressed={section === value} onClick={() => onChange(value)}>{label}</button>)}
-    {!inFolder && <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" className="min-h-11" aria-label="Mais seções do caso">Mais<ChevronDown aria-hidden="true" /></Button></DropdownMenuTrigger><DropdownMenuContent>{([['processes', 'Processos'], ['annexes', 'Anexos'], ['participants', 'Participantes']] as [Section, string][]).filter(([value]) => !external || value !== 'processes').map(([value, label]) => <DropdownMenuItem key={value} onSelect={() => onChange(value)}>{label}</DropdownMenuItem>)}</DropdownMenuContent></DropdownMenu>}
+    {sectionLabels.filter(([value]) => !inFolder || ['all', 'pages', 'files'].includes(value)).map(([value, label]) => <Hint key={value} label={sectionHints[value]} side="bottom" align="start"><button type="button" className={sectionTab(section === value)} aria-pressed={section === value} onClick={() => onChange(value)}>{label}</button></Hint>)}
+    {!inFolder && <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" className="min-h-11" aria-label="Mais seções do caso">Mais<ChevronDown aria-hidden="true" /></Button></DropdownMenuTrigger><DropdownMenuContent>{([['processes', 'Processos'], ['annexes', 'Anexos'], ['participants', 'Participantes']] as [Section, string][]).filter(([value]) => !external || value !== 'processes').map(([value, label]) => <Hint key={value} label={sectionHints[value]} side="right"><DropdownMenuItem onSelect={() => onChange(value)}>{label}</DropdownMenuItem></Hint>)}</DropdownMenuContent></DropdownMenu>}
   </div>;
 }
 
 function ViewToggle({ view, onChange }: { view: View; onChange: (view: View) => void }) {
   return <div className="flex pt-px pl-px" role="group" aria-label="Modo de exibição">
-    <Button type="button" variant="outline" size="icon-sm" className={`size-11 md:size-8 ${segment}`} aria-pressed={view === "cards"} onClick={() => onChange("cards")} aria-label="Ver em cartões"><LayoutGrid aria-hidden="true" /></Button>
-    <Button type="button" variant="outline" size="icon-sm" className={`size-11 md:size-8 ${segment}`} aria-pressed={view === "list"} onClick={() => onChange("list")} aria-label="Ver em lista"><List aria-hidden="true" /></Button>
+    <Hint label="Ver em cartões"><Button type="button" variant="outline" size="icon-sm" className={`size-11 md:size-8 ${segment}`} aria-pressed={view === "cards"} onClick={() => onChange("cards")} aria-label="Ver em cartões"><LayoutGrid aria-hidden="true" /></Button></Hint>
+    <Hint label="Ver em lista"><Button type="button" variant="outline" size="icon-sm" className={`size-11 md:size-8 ${segment}`} aria-pressed={view === "list"} onClick={() => onChange("list")} aria-label="Ver em lista"><List aria-hidden="true" /></Button></Hint>
   </div>;
 }
 
@@ -101,7 +118,7 @@ export function VaultCaseView({ vaultCase, folders, path, initialDocuments, init
 
   const base = `/app/vault/cases/${vaultCase.id}`;
   const href = (target: string | null) => (target ? `${base}?folder=${encodeURIComponent(target)}` : base);
-  const agendaHref = `/app/agenda?caseId=${encodeURIComponent(vaultCase.id)}`;
+  const agendaHref = calendarHref('tasks', { caseId: vaultCase.id });
   const driveLabel = driveOpen ? "Fechar Google Drive" : "Importar do Google Drive";
   const deleteProps = { caseId: vaultCase.id, name: vaultCase.name, documentCount: vaultCase.documentCount, onError: setFailure, onDeleted: () => { router.push("/app/vault"); router.refresh(); } };
 
@@ -198,9 +215,9 @@ export function VaultCaseView({ vaultCase, folders, path, initialDocuments, init
       </div>
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         <CaseSharing key={vaultCase.id} caseId={vaultCase.id} name={vaultCase.name} onOpenChange={setSharing} />
-        <Button variant="ghost" className="min-h-11" onClick={askLume}><MessageSquare aria-hidden="true" />Pedir ao Lume</Button>
+        <Hint label="Leva você ao campo de mensagem do Lume, com este caso como assunto."><Button variant="ghost" className="min-h-11" onClick={askLume}><MessageSquare aria-hidden="true" />Pedir ao Lume</Button></Hint>
         <DropdownMenu modal={false}>
-          <DropdownMenuTrigger asChild><Button ref={moreActions} variant="ghost" className="size-11" aria-label="Mais ações do caso"><Ellipsis aria-hidden="true" /></Button></DropdownMenuTrigger>
+          <Hint label="Mais ações do caso" side="bottom"><DropdownMenuTrigger asChild><Button ref={moreActions} variant="ghost" className="size-11" aria-label="Mais ações do caso"><Ellipsis aria-hidden="true" /></Button></DropdownMenuTrigger></Hint>
           <DropdownMenuContent align="end" onCloseAutoFocus={event => { if (deleting) event.preventDefault(); }}>
             {!external && <DropdownMenuItem asChild><Link href={agendaHref}><CalendarDays aria-hidden="true" />Tarefas e Agenda</Link></DropdownMenuItem>}
             <DropdownMenuItem onSelect={toggleFolderForm}><FolderPlus aria-hidden="true" />Nova pasta</DropdownMenuItem>

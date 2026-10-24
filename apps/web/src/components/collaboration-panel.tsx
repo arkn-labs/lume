@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { useSearchParams } from '@/components/lume/canvas-navigation';
 import { useCanvasActive } from './lume/canvas-host';
+import { Hint } from '@/components/ui/tooltip';
 import { invalidateWorkspaceData, queryErrorMessage, useWorkspaceQuery } from '@/lib/query/workspace-query';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { useRouter } from '@/components/lume/canvas-navigation';
@@ -15,6 +16,7 @@ import { avatarUrl, type ProfileCard } from '@/lib/profile-contract';
 import { useDebouncedValue } from '@/lib/use-debounced-value';
 import { collaborationLine as historyLine } from '@/lib/audit-format';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import { officeHref } from '@/lib/office-routes';
 
 type Person = { id: string; name: string; email: string; avatarVersion?: string | null };
 type Invitation = { id: string; email: string; status: string; expiresAt: string; inviterName: string };
@@ -76,7 +78,8 @@ function ConfirmRemoval({ title, description, action, busy, onConfirm }: { title
   </AlertDialogContent></AlertDialog>;
 }
 
-export function CollaborationPanel({ view = 'associates', caseId }: { view?: 'associates' | 'invites'; caseId?: string }) {
+/** Associados: the lawyers who work with the person, the invitations they sent and the ones they received. With a `caseId`, a case's participants instead. */
+export function CollaborationPanel({ caseId }: { caseId?: string }) {
   const router = useRouter();
   const overview = useWorkspaceQuery<Overview>(['collaboration', caseId ?? null], `/api/collaboration${caseId ? `?caseId=${encodeURIComponent(caseId)}` : ''}`, { keepPrevious: false });
   const data = overview.data ?? null;
@@ -134,7 +137,7 @@ export function CollaborationPanel({ view = 'associates', caseId }: { view?: 'as
                 {candidates.map(person => <option key={person.id} value={person.id}>{person.name} · {person.email}</option>)}
               </select></div>
             <Button type="submit" disabled={busy || !chosen}>{busy ? 'Incluindo…' : 'Incluir no caso'}</Button>
-          </> : <p className="text-sm text-muted-foreground">{data.associates.length ? 'Todos os seus associados já participam deste caso.' : 'Você ainda não tem associados.'} <Link href="/app/agenda?view=associates" className="underline underline-offset-4">Convidar associados</Link></p>}
+          </> : <p className="text-sm text-muted-foreground">{data.associates.length ? 'Todos os seus associados já participam deste caso.' : 'Você ainda não tem associados.'} <Link href={officeHref('associates')} className="underline underline-offset-4">Convidar associados</Link></p>}
         </form>}
         {data.owner && <PersonRow person={data.owner} viewerId={data.viewerId} note="Responsável pelo caso" />}
         {data.participants.length === 0 && <p className="py-8 text-sm text-subtle-foreground">Nenhum participante além do responsável.</p>}
@@ -152,14 +155,14 @@ export function CollaborationPanel({ view = 'associates', caseId }: { view?: 'as
   }
 
   return <div className={`flex min-w-0 flex-1 flex-col px-5 py-6 md:px-10 md:py-10 ${buttonSize}`}>
-    <h1 className="page-title border-b pb-5 max-md:sr-only">Escritório</h1><OfficeNavigation view={view} />
+    <h1 className="page-title border-b pb-5 max-md:sr-only">Escritório</h1><OfficeNavigation module="office" view="associates" />
     <div className="flex flex-wrap items-center justify-between gap-3 border-b py-5">
-      <p className="max-w-2xl text-sm text-muted-foreground">{view === 'associates' ? 'Advogados que trabalham com você. Cada um pode incluir o outro como participante nos próprios casos.' : 'Convites de associação recebidos em sua conta.'}</p>
-      {view === 'associates' && <Button disabled={busy} onClick={() => setFormOpen(value => !value)} aria-expanded={formOpen}>{formOpen ? 'Fechar convite' : 'Convidar associado'}</Button>}
+      <p className="max-w-2xl text-sm text-muted-foreground">Advogados que trabalham com você. Cada um pode incluir o outro como participante nos próprios casos.</p>
+      <Hint label="O convite vale 7 dias e não é enviado por e-mail: você compartilha o link, ou a pessoa o vê na conta dela se já usa o Lume."><Button disabled={busy} onClick={() => setFormOpen(value => !value)} aria-expanded={formOpen}>{formOpen ? 'Fechar convite' : 'Convidar associado'}</Button></Hint>
     </div>
     {feedback}
     {link && <div className="flex flex-wrap gap-2 border-b pb-4"><Input aria-label="Link do convite" value={link} readOnly className="min-w-0 flex-1" /><Button variant="outline" onClick={async () => { try { await navigator.clipboard.writeText(link); setNotice('Link copiado.'); } catch { setNotice('Selecione e copie o link acima.'); } }}>Copiar link</Button></div>}
-    {formOpen && view === 'associates' && <form onSubmit={submit} className="grid gap-4 border-b py-5 sm:grid-cols-2">
+    {formOpen && <form onSubmit={submit} className="grid gap-4 border-b py-5 sm:grid-cols-2">
       <div className="grid gap-1.5"><Label htmlFor="invite-email">E-mail do advogado</Label><Input id="invite-email" type="email" required maxLength={254} value={email} onChange={event => setEmail(event.target.value)} autoFocus />
         <InviteeHint email={email} />
       </div>
@@ -167,7 +170,8 @@ export function CollaborationPanel({ view = 'associates', caseId }: { view?: 'as
       <Button type="submit" disabled={busy} className="justify-self-start">{busy ? 'Criando convite…' : 'Criar convite'}</Button>
     </form>}
     {loading && !data && <p role="status" className="py-8 text-sm text-muted-foreground">Carregando associados e convites…</p>}
-    {data && view === 'associates' && <>
+    {data && <>
+      {data.incoming.length > 0 && <section aria-label="Convites recebidos" className="mt-2"><h2 className="pt-5 text-lg">Convites recebidos</h2>{data.incoming.map(item => <div key={item.id} className="flex flex-wrap items-center gap-4 border-b py-5"><div className="min-w-0 basis-full sm:basis-auto sm:flex-1"><p className="text-sm font-medium">{item.inviterName}</p><p className="mt-1 text-sm text-muted-foreground">Convidou você para ser associado</p><p className="mt-1 text-[13px] text-muted-foreground">Expira em {new Date(item.expiresAt).toLocaleDateString('pt-BR')}</p></div><Button variant="ghost" disabled={busy} onClick={() => void act({ action: 'respond', id: item.id, accept: false })}>Recusar</Button><Button disabled={busy} onClick={async () => { if (await act({ action: 'respond', id: item.id, accept: true })) setNotice('Convite aceito. Vocês agora são associados.'); }}>Aceitar convite</Button></div>)}</section>}
       {data.associates.length === 0 && <p className="py-8 text-sm text-subtle-foreground">Nenhum associado ainda. Convide um advogado pelo e-mail.</p>}
       {data.associates.map(person => <PersonRow key={person.id} person={person} viewerId={data.viewerId}>
         <ConfirmRemoval busy={busy} action="Remover" title={`Remover ${person.name} dos associados?`}
@@ -175,11 +179,9 @@ export function CollaborationPanel({ view = 'associates', caseId }: { view?: 'as
           onConfirm={() => void act({ action: 'associate', userId: person.id })} />
       </PersonRow>)}
       {data.outgoing.length > 0 && <section className="mt-8"><h2 className="text-lg">Convites pendentes</h2>{data.outgoing.map(item => <div key={item.id} className="flex flex-wrap items-center gap-3 border-b py-4"><div className="min-w-0 basis-full sm:basis-auto sm:flex-1"><PersonHoverCard email={item.email} className="text-sm" /><p className="mt-1 text-[13px] text-muted-foreground">Expira em {new Date(item.expiresAt).toLocaleDateString('pt-BR')}</p></div><Button variant="ghost" disabled={busy} onClick={() => void act({ action: 'cancel', id: item.id })}>Cancelar convite</Button></div>)}</section>}
-      {data.incoming.length > 0 && <Link href="/app/agenda?view=invites" className="my-5 text-sm underline underline-offset-4">Você tem {data.incoming.length === 1 ? '1 convite' : `${data.incoming.length} convites`} para responder.</Link>}
       {history}
     </>}
-    {data && view === 'invites' && <>{data.incoming.length === 0 && <p className="py-8 text-sm text-subtle-foreground">Nenhum convite pendente para sua conta.</p>}{data.incoming.map(item => <div key={item.id} className="flex flex-wrap items-center gap-4 border-b py-5"><div className="min-w-0 basis-full sm:basis-auto sm:flex-1"><p className="text-sm font-medium">{item.inviterName}</p><p className="mt-1 text-sm text-muted-foreground">Convidou você para ser associado</p><p className="mt-1 text-[13px] text-muted-foreground">Expira em {new Date(item.expiresAt).toLocaleDateString('pt-BR')}</p></div><Button variant="ghost" disabled={busy} onClick={() => void act({ action: 'respond', id: item.id, accept: false })}>Recusar</Button><Button disabled={busy} onClick={async () => { if (await act({ action: 'respond', id: item.id, accept: true })) setNotice('Convite aceito. Vocês agora são associados.'); }}>Aceitar convite</Button></div>)}</>}
-  </div>;
+      </div>;
 }
 
 export function InvitationAcceptance({ token }: { token: string }) {
@@ -195,9 +197,9 @@ export function InvitationAcceptance({ token }: { token: string }) {
     {!invitation && !error && <p role="status" className="mt-5">Carregando convite…</p>}
     {done ? <p role="status" className="mt-5">Resposta registrada.</p> : invitation && <div className="mt-6 grid gap-4 border-y py-6"><p>{invitation.inviterName} convidou você para ser associado no Lume.</p><p className="text-sm text-muted-foreground">A associação não libera arquivos: cada um escolhe em quais dos próprios casos o outro participa.</p>
       {invitation.status !== 'pending' || Date.parse(invitation.expiresAt) <= openedAt ? <p>Este convite já foi respondido, cancelado ou expirou.</p> : <div className="flex gap-3">{[true, false].map(accept => <Button key={String(accept)} variant={accept ? 'default' : 'ghost'} disabled={busy} onClick={async () => {
-        setBusy(true); setError(''); try { await call({ action: 'respond', id: invitation.id, accept, token }); if (accept) { router.push('/app/agenda?view=associates'); router.refresh(); } else setDone(true); }
+        setBusy(true); setError(''); try { await call({ action: 'respond', id: invitation.id, accept, token }); if (accept) { router.push(officeHref('associates')); router.refresh(); } else setDone(true); }
         catch (e) { setError(e instanceof Error ? e.message : 'Não foi possível responder.'); } finally { setBusy(false); }
       }}>{accept ? 'Aceitar convite' : 'Recusar'}</Button>)}</div>}</div>}
-    <Link href="/app/agenda?view=invites" className="mt-6 inline-block text-sm underline underline-offset-4">Ver meus convites</Link>
+    <Link href={officeHref('associates')} className="mt-6 inline-block text-sm underline underline-offset-4">Ver meus convites</Link>
   </div>;
 }

@@ -128,7 +128,7 @@ test('tab identity keeps one case folder and restores only application URLs in t
   workspace.dispatch({ type: 'tab', resource: { ...caseA, folderId: 'folder-a', href: caseA.href + '?folder=folder-a', title: 'Pasta' } });
   assert.equal(workspace.getSnapshot().tabs.length, 2);
   assert.equal(resourceKey(workspace.getSnapshot().tabs[0]), 'case:case-a:');
-  assert.deepEqual(restoreTabHrefs(JSON.stringify(['/app/agenda?view=tasks&feedback=relatos', 'https://other.test/app/agenda', '//other.test/app/agenda', { title: 'Private' }])), ['/app/agenda?view=tasks']);
+  assert.deepEqual(restoreTabHrefs(JSON.stringify(['/app/calendar?view=tasks&feedback=relatos', 'https://other.test/app/calendar', '//other.test/app/calendar', { title: 'Private' }])), ['/app/calendar?view=tasks']);
   assert.notEqual(tabStorageKey('user-a', 'office-a'), tabStorageKey('user-b', 'office-a'));
   for (const href of ['javascript:alert(1)', '/app/../../evil', '/app/\\evil', '/api/artifacts/id', 'https://example.test']) assert.equal(canonicalCanvasHref(href), null);
 });
@@ -398,11 +398,11 @@ test('the place limit holds the retained places of every module tab', () => {
 });
 
 test('module views are separate places; other address details are not', () => {
-  const tasks: CanvasResource = { kind: 'module', slug: 'agenda', href: '/app/agenda?view=tasks', title: 'Tarefas' };
-  assert.notEqual(resourceKey(tasks), resourceKey({ ...tasks, href: '/app/agenda?view=calendar' }));
-  assert.equal(resourceKey(tasks), resourceKey({ ...tasks, href: '/app/agenda?view=tasks&q=prazo' }));
+  const tasks: CanvasResource = { kind: 'module', slug: 'calendar', href: '/app/calendar?view=tasks', title: 'Tarefas' };
+  assert.notEqual(resourceKey(tasks), resourceKey({ ...tasks, href: '/app/calendar' }));
+  assert.equal(resourceKey(tasks), resourceKey({ ...tasks, href: '/app/calendar?view=tasks&q=prazo' }));
   const workspace = new LumeWorkspaceController(tasks.href, 'canvas');
   workspace.dispatch({ type: 'authorized', resource: tasks });
-  workspace.dispatch({ type: 'tab', resource: { ...tasks, href: '/app/agenda?view=calendar', title: 'Agenda' } });
+  workspace.dispatch({ type: 'tab', resource: { ...tasks, href: '/app/calendar', title: 'Agenda' } });
   assert.equal(workspace.getSnapshot().tabs.length, 2);
 });

@@ -36,7 +36,9 @@ const MAX_VOICE_BYTES = 20 * 1024 * 1024;
 
 /**
  * A recording turned into text by the transcription task: a transcription model on its endpoint, or
- * a model that hears audio itself (Gemini). The composer's voice note and the audio sent with a
+ * a model that hears audio itself (Gemini). When the agent runs on a model that hears none (Claude), the
+ * resolver points the task at an OpenAI or Google connection instead (see transcriptionFallback in
+ * ai-assignments-core.ts), and the usage is recorded against that connection. The composer's voice note and the audio sent with a
  * message both come through here; the text is what the person sees and sends.
  */
 export async function transcribeVoiceNote(owner: BillingOwner & { userId: string }, audio: Audio, signal?: AbortSignal) {

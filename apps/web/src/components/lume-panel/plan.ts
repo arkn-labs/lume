@@ -149,9 +149,3 @@ export function planSummary(plan: Plan): string {
   if (plan.failed) parts.push(plan.failed === 1 ? "1 com falha" : `${plan.failed} com falha`);
   return parts.join(" · ");
 }
-
-/** The header's status: "trabalhando · 2 de 4 tarefas" while running, "precisa de você" while an action waits. */
-export function panelStatus(plan: Plan | null, running: boolean): string {
-  if (running) return plan && plan.steps.length > 1 ? `trabalhando · ${plan.done} de ${plan.steps.length} tarefas` : "trabalhando";
-  return plan?.needs ? "precisa de você" : "";
-}

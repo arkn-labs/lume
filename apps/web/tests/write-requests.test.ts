@@ -15,5 +15,5 @@ test('a successful write to the app API marks the cache stale; reads and other c
   assert.equal(changesWorkspaceData('/api/chat', { method: 'POST' }, origin), false, 'the chat invalidates per tool the Lume ran');
   assert.equal(changesWorkspaceData('/api/auth/sign-out', { method: 'POST' }, origin), false);
   assert.equal(changesWorkspaceData('https://elsewhere.test/api/collaboration', { method: 'POST' }, origin), false);
-  assert.equal(changesWorkspaceData('/app/agenda', { method: 'POST' }, origin), false, 'server actions and pages are not the API');
+  assert.equal(changesWorkspaceData('/app/calendar', { method: 'POST' }, origin), false, 'server actions and pages are not the API');
 });

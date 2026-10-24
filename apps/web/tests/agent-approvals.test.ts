@@ -47,7 +47,7 @@ test('agent autonomy: low-impact writes run at once, with a link to the result',
   const { agent, caseId } = await office();
   const { activity } = await runCapability(agent, 'k5_agenda_create_activity', { kind: 'task', title: 'Revisar a procuração', dueOn: '2026-09-24' }) as { activity: { id: string; title: string } };
   assert.equal(activity.title, 'Revisar a procuração');
-  assert.equal(resourceHref('k5_agenda_create_activity', { activity }), `/app/agenda?activityId=${activity.id}`);
+  assert.equal(resourceHref('k5_agenda_create_activity', { activity }), `/app/calendar?view=tasks&activityId=${activity.id}`);
   const { folder } = await runCapability(agent, 'k5_vault_create_folder', { caseId, name: 'Anexos' }) as { folder: { id: string } };
   assert.ok(await findVaultFolder(agent.officeId, folder.id, null), 'creating a folder needs no confirmation');
 });

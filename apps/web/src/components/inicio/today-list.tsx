@@ -5,6 +5,7 @@ import { Calendar, Folder, Gavel, SquareCheck, Wallet } from 'lucide-react';
 import { CanvasRow } from '@/components/canvas/canvas-page';
 import type { AgendaActivity } from '@/lib/capabilities/agenda';
 import type { TodayItem, TodayKind } from './today';
+import { calendarHref } from '@/lib/office-routes';
 
 const VISIBLE_ROWS = 8;
 
@@ -59,7 +60,7 @@ export function TodayList({ items, loading, failed, busy, onComplete, onRetry }:
           {visibleRest.length > 0 && <p className={`${label} pt-3`}>Hoje</p>}
         </>}
         <Rows items={visibleRest} busy={busy} onComplete={onComplete} />
-        {hidden > 0 && <CanvasRow href="/app/agenda?view=tasks" title={`Mais ${hidden} no Escritório`} className="text-muted-foreground" />}
+        {hidden > 0 && <CanvasRow href={calendarHref('tasks')} title={`Mais ${hidden} no Calendário`} className="text-muted-foreground" />}
         {!items.length && !failed && <p className="py-3 text-sm text-muted-foreground">Nada para hoje. Nenhuma tarefa, reunião, parcela ou publicação pendente.</p>}
       </>}
       {failed && (

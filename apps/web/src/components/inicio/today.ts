@@ -2,6 +2,7 @@ import { localDate } from '@/lib/calendar-days';
 import type { AgendaActivity } from '@/lib/capabilities/agenda';
 import type { CapabilityOutput } from '@/lib/capabilities/contracts';
 import type { HonorarioInstallment } from '@/lib/honorarios/contracts';
+import { calendarHref, taskHref } from '@/lib/office-routes';
 
 export type JudicialAlert = CapabilityOutput<'k5_judicial_list_alerts'>['alerts'][number];
 
@@ -59,7 +60,7 @@ function taskItem(task: AgendaActivity, day: Day, caseNames: Record<string, stri
     detail: task.caseId ? caseNames[task.caseId] ?? null : null,
     when: late ? shortDate(task.dueOn) : 'hoje', dateTime: task.dueOn,
     urgent: late ? 'Atrasada' : null,
-    href: `/app/agenda/tasks/${encodeURIComponent(task.id)}`,
+    href: taskHref(task.id),
     sortAt: endOf(task.dueOn), activity: task,
   };
 }
@@ -84,7 +85,7 @@ function meetingItem(meeting: AgendaActivity, day: Day, caseNames: Record<string
     // A meeting that began before today and is still on shows the day, not yesterday's time.
     when: starts < day.start ? 'hoje' : clock(starts), dateTime: meeting.startsAt,
     urgent: null,
-    href: `/app/agenda?view=calendar&activityId=${encodeURIComponent(meeting.id)}`,
+    href: calendarHref('calendar', { activityId: meeting.id }),
     sortAt: starts.getTime(),
   };
 }
@@ -144,15 +145,6 @@ export function updatedLabel(updatedAt: string, now: Date) {
   if (at >= day.start) return `atualizado há ${Math.floor(minutes / 60)} h`;
   if (at >= new Date(day.start.getFullYear(), day.start.getMonth(), day.start.getDate() - 1)) return 'atualizado ontem';
   return `atualizado em ${shortDate(localDate(at))}`;
-}
-
-/** The time of something the Lume did: "09:14" today, "ontem", or the date. */
-export function doneLabel(at: string, now: Date) {
-  const instant = new Date(at);
-  const day = dayOf(now);
-  if (instant >= day.start) return clock(instant);
-  if (instant >= new Date(day.start.getFullYear(), day.start.getMonth(), day.start.getDate() - 1)) return 'ontem';
-  return shortDate(localDate(instant));
 }
 
 export function initials(name: string) {

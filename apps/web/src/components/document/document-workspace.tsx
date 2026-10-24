@@ -12,6 +12,7 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { ArrowLeft, CircleAlert, Download, History, LoaderCircle, MessageSquare } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Hint } from "@/components/ui/tooltip";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
@@ -345,7 +346,7 @@ function DocumentEditor({ resource }: { resource: DocumentRef }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-background">
       <header className="flex min-h-14 shrink-0 items-center gap-1.5 border-b px-2 md:px-4">
-        <Button asChild variant="ghost" size="icon" className="size-11 md:size-9" aria-label="Voltar à conversa"><Link href={backHref}><ArrowLeft /></Link></Button>
+        <Hint label="Voltar à conversa" side="bottom"><Button asChild variant="ghost" size="icon" className="size-11 md:size-9" aria-label="Voltar à conversa"><Link href={backHref}><ArrowLeft /></Link></Button></Hint>
         <label className="min-w-0 flex-1">
           <span className="sr-only">Título do documento</span>
           <input value={title} onChange={(event) => changeTitle(event.target.value)} maxLength={200} placeholder="Título do documento"
@@ -358,7 +359,7 @@ function DocumentEditor({ resource }: { resource: DocumentRef }) {
         }} onRestored={(read) => void load(true, read)} />
         {!shared && <PublishDocument artifactId={artifact.id} beforePublish={() => save(true)} />}
         <Popover open={exportMenuOpen} onOpenChange={setExportMenuOpen}>
-          <PopoverTrigger asChild><Button className="min-h-11 md:min-h-9" disabled={exporting !== null} aria-label={exporting ? `Exportando ${exporting.toUpperCase()}` : "Exportar documento"}>{exporting ? <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Download aria-hidden="true" />}<span className="hidden sm:inline">{exporting ? "Exportando…" : "Exportar"}</span></Button></PopoverTrigger>
+          <Hint label="Baixa o documento em PDF ou DOCX. A edição atual é salva antes." side="bottom" align="end"><PopoverTrigger asChild><Button className="min-h-11 md:min-h-9" disabled={exporting !== null} aria-label={exporting ? `Exportando ${exporting.toUpperCase()}` : "Exportar documento"}>{exporting ? <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Download aria-hidden="true" />}<span className="hidden sm:inline">{exporting ? "Exportando…" : "Exportar"}</span></Button></PopoverTrigger></Hint>
           <PopoverContent align="end" className="grid w-44 gap-1 p-1">
             <Button variant="ghost" className="min-h-11 justify-start" onClick={() => void download("pdf")}>Exportar PDF</Button>
             <Button variant="ghost" className="min-h-11 justify-start" onClick={() => void download("docx")}>Exportar DOCX</Button>
@@ -369,13 +370,15 @@ function DocumentEditor({ resource }: { resource: DocumentRef }) {
       {exportError && <p role="alert" className="border-b px-4 py-3 text-sm text-destructive">{exportError}</p>}
 
       <div className="flex shrink-0 items-center gap-1 border-b px-2 md:px-4" role="tablist" aria-label="Modo do documento">
-        {([["edit", "Editar"], ["page", "Página"]] as const).map(([value, label]) => (
-          <button key={value} type="button" role="tab" aria-selected={tab === value} aria-controls={`document-${value}`} id={`document-tab-${value}`}
-            onClick={() => void openTab(value)}
-            className={cn("relative min-h-11 px-3 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring md:min-h-10",
-              tab === value ? "font-medium text-foreground after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:bg-brand" : "text-muted-foreground hover:text-foreground")}>
-            {label}
-          </button>
+        {([["edit", "Editar", "Escreva e formate o texto. Os comentários ficam ao lado."], ["page", "Página", "Mostra como o documento fica nas páginas da exportação."]] as const).map(([value, label, hint]) => (
+          <Hint key={value} label={hint} side="bottom" align="start">
+            <button type="button" role="tab" aria-selected={tab === value} aria-controls={`document-${value}`} id={`document-tab-${value}`}
+              onClick={() => void openTab(value)}
+              className={cn("relative min-h-11 px-3 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring md:min-h-10",
+                tab === value ? "font-medium text-foreground after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:bg-brand" : "text-muted-foreground hover:text-foreground")}>
+              {label}
+            </button>
+          </Hint>
         ))}
         <span className="ml-auto hidden truncate pl-3 text-xs text-subtle-foreground md:inline">{templateName ? `Modelo: ${templateName}` : "Sem modelo de documento"}</span>
         {!shared && tab === "edit" && !desktop && (
@@ -474,9 +477,11 @@ function Versions({ api, current, request, beforeRestore, onRestored }: {
 
   return (
     <Popover open={open} onOpenChange={(next) => { if (next) { setVersions(null); setError(""); } setOpen(next); }}>
-      <PopoverTrigger asChild>
-        <Button variant="ghost" size="icon" className="size-11 md:size-9" aria-label="Versões"><History /></Button>
-      </PopoverTrigger>
+      <Hint label="Versões anteriores do documento. Você pode restaurar uma." side="bottom">
+        <PopoverTrigger asChild>
+          <Button variant="ghost" size="icon" className="size-11 md:size-9" aria-label="Versões"><History /></Button>
+        </PopoverTrigger>
+      </Hint>
       <PopoverContent align="end" className="w-80 p-0">
         <p className="border-b px-4 py-3 text-sm font-medium">Versões</p>
         <div className="max-h-80 overflow-y-auto">

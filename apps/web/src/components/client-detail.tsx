@@ -16,6 +16,7 @@ import { BreakableEmail } from './breakable-email';
 import { PortalManager } from './client-portal/manager';
 import { BackLink, Facts } from './agenda-detail';
 import { AgendaRow, EmptyRows, RowsLoading, stageLabels } from './agenda-rows';
+import { calendarHref, officeHref } from '@/lib/office-routes';
 
 const AgendaEditor = dynamic(() => import('./agenda-forms').then(module => module.AgendaEditor));
 
@@ -56,7 +57,7 @@ export function ClientDetail({ clientId }: { clientId: string }) {
   const error = (!client && detail.error) || (!vault.data && vault.error) || (!agenda.data && agenda.error);
   const failure = error ? queryErrorMessage(error, 'Não foi possível carregar o cliente.') : '';
 
-  const back = <BackLink href="/app/agenda?view=clients">Clientes</BackLink>;
+  const back = <BackLink href={officeHref('clients')}>Clientes</BackLink>;
   if (failure) return <CanvasPage className="gap-5 md:gap-5">{back}<CanvasHeader title="Cliente indisponível" />
     <div className="flex flex-wrap items-center gap-3"><p role="alert" className="text-[13.5px] text-destructive">{failure}</p><Button variant="outline" onClick={invalidateWorkspaceData}>Tentar novamente</Button></div></CanvasPage>;
   if (!client) return <CanvasPage className="gap-5 md:gap-5">{back}<RowsLoading label="Carregando cliente" /></CanvasPage>;
@@ -65,7 +66,7 @@ export function ClientDetail({ clientId }: { clientId: string }) {
   const areas = client.legalAreas.map(area => legalAreaLabels[area]);
   const encoded = encodeURIComponent(clientId);
   return <CanvasPage className="gap-8 md:gap-10">
-    <CanvasMeta title={client.name} subject={{ kind: 'module', slug: 'agenda', title: client.name }} />
+    <CanvasMeta title={client.name} subject={{ kind: 'module', slug: 'office', title: client.name }} />
     <div className="flex flex-col gap-3">
       {back}
       <CanvasHeader eyebrow={[stageLabels[client.stage], areas.length ? andList.format(areas) : ''].filter(Boolean).join(' · ')} title={<span className="break-words">{client.name}</span>}
@@ -80,15 +81,15 @@ export function ClientDetail({ clientId }: { clientId: string }) {
       { label: 'Endereço', value: address(client) },
     ]} />
     <CanvasSection title={<>Tarefas e reuniões <span className="ml-1 font-mono text-[12.5px] font-normal text-muted-foreground">{total}</span></>}
-      action={<CanvasSectionLink href={`/app/agenda?view=calendar&clientId=${encoded}`}>Ver na agenda</CanvasSectionLink>}>
+      action={<CanvasSectionLink href={calendarHref('calendar', { clientId })}>Ver na agenda</CanvasSectionLink>}>
       <div aria-busy={loading || agenda.isFetching} className="flex flex-col gap-0.5">
         {loading ? <RowsLoading label="Carregando atividades" rows={2} /> : activities.length
           ? activities.map(activity => <AgendaRow key={activity.id} activity={activity} today={today} names={{ cases, clients: [], members: [] }}
-            onOpen={meeting => router.push(`/app/agenda?view=calendar&clientId=${encoded}&activityId=${encodeURIComponent(meeting.id)}`)} />)
+            onOpen={meeting => router.push(calendarHref('calendar', { clientId, activityId: meeting.id }))} />)
           : <EmptyRows>Nenhuma atividade vinculada a este cliente.</EmptyRows>}
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Button asChild variant="ghost" className="-ml-3 text-muted-foreground max-md:h-11 [&_svg]:size-3.5"><Link href={`/app/agenda?clientId=${encoded}&action=new`}><Plus aria-hidden="true" />Nova atividade</Link></Button>
+        <Button asChild variant="ghost" className="-ml-3 text-muted-foreground max-md:h-11 [&_svg]:size-3.5"><Link href={calendarHref('tasks', { clientId, action: 'new' })}><Plus aria-hidden="true" />Nova atividade</Link></Button>
         {total > PAGE && <div className="flex items-center gap-1"><span className="mr-2 font-mono text-[12.5px] text-muted-foreground">{offset + 1}–{Math.min(offset + PAGE, total)} de {total}</span><Button variant="ghost" disabled={!offset} onClick={() => setOffset(value => value - PAGE)}>Anterior</Button><Button variant="ghost" disabled={offset + PAGE >= total} onClick={() => setOffset(value => value + PAGE)}>Próxima</Button></div>}
       </div>
     </CanvasSection>

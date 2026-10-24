@@ -55,7 +55,7 @@ export type ResolvedTaskModel = ResolvedModelConfig & {
   effortSource: string;
 };
 
-/** The transcription endpoint model used when the agent runs on OpenAI and transcription is unassigned. */
+/** The transcription endpoint model used when transcription is unassigned and an OpenAI connection serves it. */
 export const DEFAULT_TRANSCRIPTION_MODEL = "gpt-4o-mini-transcribe";
 const UNCONFIGURED = "Nenhuma conexão de IA ativa na plataforma.";
 const ONLY_ASSIGNED = "O CLIProxyAPI atende só as tarefas em que for escolhido. Escolha uma conexão e um modelo para esta tarefa.";
@@ -109,6 +109,21 @@ function modelPart(levels: Level[], snapshot: AssignmentSnapshot): ModelPart {
   return rootDefault(levels.at(-1)!.target as AiTaskGroup, snapshot, levels.length);
 }
 
+/**
+ * Who transcribes when the agent's own provider cannot hear audio (Claude takes none): another
+ * connection of the platform, an OpenAI one on its transcription endpoint first, then a Gemini that
+ * hears the recording. CLIProxyAPI is left out, as it is for every default.
+ */
+function transcriptionFallback(snapshot: AssignmentSnapshot, index: number, origin: Origin): ModelPart | undefined {
+  const connections = snapshot.connections.filter(connection => connection.provider !== "cliproxyapi" && usable(connection));
+  const openai = connections.find(connection => connection.provider === "openai");
+  if (openai) return { status: "ready", index, origin, connection: openai, modelId: DEFAULT_TRANSCRIPTION_MODEL };
+  for (const connection of connections) {
+    const modelId = defaultChatModel(connection.provider);
+    if (chatHearsAudio(connection.provider, modelId)) return { status: "ready", index, origin, connection, modelId };
+  }
+}
+
 function rootDefault(root: AiTaskGroup, snapshot: AssignmentSnapshot, index: number): ModelPart {
   const origin = { scope: "default" } as const;
   if (root === "transcription") {
@@ -116,7 +131,7 @@ function rootDefault(root: AiTaskGroup, snapshot: AssignmentSnapshot, index: num
     if (agent.status !== "ready") return agent.status === "unavailable" ? { ...agent, modelOrigin: origin } : agent;
     if (agent.connection.provider === "openai") return { status: "ready", index, origin, connection: agent.connection, modelId: DEFAULT_TRANSCRIPTION_MODEL };
     if (chatHearsAudio(agent.connection.provider, agent.modelId)) return { status: "ready", index, origin, connection: agent.connection, modelId: agent.modelId };
-    return { status: "disabled", modelOrigin: origin, reason: "unsupported" };
+    return transcriptionFallback(snapshot, index, origin) ?? { status: "disabled", modelOrigin: origin, reason: "unsupported" };
   }
   const defaultConnections = snapshot.connections.filter(connection => connection.provider !== "cliproxyapi");
   const connection = defaultConnections.find(usable);
@@ -151,7 +166,7 @@ export const planGroup = (group: AiTaskGroup, snapshot: AssignmentSnapshot) => p
 
 function planError(task: AiTaskKey, plan: Exclude<TaskModelPlan, { status: "ready" }>): AiConnectionError {
   if (plan.status === "disabled") return new AiConnectionError("task_disabled", plan.reason === "unsupported"
-    ? `${AI_TASK_DEFINITIONS[task].label} não está disponível com o modelo do Agente.`
+    ? `${AI_TASK_DEFINITIONS[task].label} não está disponível: o modelo do Agente não ouve áudio e não há conexão OpenAI ou Google ativa.`
     : `${AI_TASK_DEFINITIONS[task].label} está desativada em Administração › IA.`);
   if (plan.status === "unavailable") return new AiConnectionError("unavailable", plan.message);
   return new AiConnectionError("not_found", plan.message);

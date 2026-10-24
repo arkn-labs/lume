@@ -50,7 +50,8 @@ test('o Lume abre no canvas o caso, a página, o arquivo e o módulo pedidos, co
   assert.deepEqual(await open(context, { resourceType: 'document', resourceId: caseFile }), { path: `/app/vault/files/${caseFile}`, title: 'laudo.pdf' });
   assert.deepEqual(await open(context, { resourceType: 'document', resourceId: libraryFile }), { path: `/app/vault/files/${libraryFile}`, title: 'laudo.pdf' });
   assert.deepEqual(await open(context, { resourceType: 'module', module: 'honorarios' }), { path: '/app/honorarios', title: 'Honorários' });
-  assert.deepEqual(await open(context, { resourceType: 'module', module: 'tarefas' }), { path: '/app/agenda?view=tasks', title: 'Tarefas' });
+  assert.deepEqual(await open(context, { resourceType: 'module', module: 'tarefas' }), { path: '/app/calendar?view=tasks', title: 'Tarefas' });
+  assert.deepEqual(await open(context, { resourceType: 'module', module: 'clientes' }), { path: '/app/office', title: 'Clientes' });
   await assert.rejects(open(context, { resourceType: 'module' }));
 });
 

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { canvasSubjectSchema } from '@/lib/canvas-protocol';
+import { currentHref } from '@/lib/office-routes';
 import { HOME_HREF, isPanelRoute, pathnameOf, placeOf } from './places';
 import type { CanvasSubject } from './shell-context';
 
@@ -112,12 +113,12 @@ const storedTabs = z.array(z.object({
   described: z.object({ pathname: z.string().max(2048), title: z.string().max(300), subject: canvasSubjectSchema }).optional(),
 })).max(MAX_TABS * 2);
 
-/** Saved tabs from another visit; anything malformed is dropped rather than trusted. */
+/** Saved tabs from another visit; anything malformed is dropped rather than trusted, and an old Escritório address moves to its new view. */
 export function parseStoredTabs(value: string | null): CanvasTab[] {
   if (!value) return [];
   try {
     const parsed = storedTabs.safeParse(JSON.parse(value));
-    return parsed.success ? parsed.data.filter((tab) => !isPanelRoute(tab.href)) : [];
+    return parsed.success ? parsed.data.filter((tab) => !isPanelRoute(tab.href)).map((tab) => ({ ...tab, href: currentHref(tab.href) })) : [];
   } catch { return []; }
 }
 

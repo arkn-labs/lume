@@ -58,18 +58,17 @@ test('home projects current shared work without personal agenda, private drafts 
   await runCapability(f.owner.context, 'k5_agenda_create_activity', { kind: 'task', title: 'Estratégia pessoal secreta', caseId: f.caseId, dueOn: today });
   const { folder } = await runCapability(f.owner.context, 'k5_vault_create_folder', { caseId: f.caseId, name: 'Privada', visibility: 'private' }) as { folder: { id: string } };
   await createPage(f.owner.context, { caseId: f.caseId, folderId: folder.id, title: 'Página privada', content: 'Texto privado que não pode virar prévia.' });
-  const shared = (await createPage(f.owner.context, { caseId: f.caseId, folderId: null, title: 'Página acessível', content: 'Conteúdo autorizado.' })).page;
+  await createPage(f.owner.context, { caseId: f.caseId, folderId: null, title: 'Página acessível', content: 'Conteúdo autorizado.' });
   const result = await homeOverview(f.guest.context, today);
   assert.deepEqual(result.tasks, [{ id: current.id, caseId: f.caseId, caseName: 'Caso colaborativo', title: 'Revisar contrato', dueOn: today }]);
   assert.equal(result.cases[0].id, f.caseId);
-  assert.ok(result.activity.some(item => item.title === shared.title));
   assert.equal(JSON.stringify(result).includes('Estratégia pessoal secreta'), false);
   assert.equal(JSON.stringify(result).includes('Página privada'), false);
   assert.equal(JSON.stringify(result).includes('agentConversationId'), false);
-  assert.deepEqual(result.partial, { tasks: false, activity: false });
+  assert.deepEqual(result.partial, { tasks: false });
   await f.revoke();
   const revoked = await homeOverview(f.guest.context, today);
-  assert.deepEqual(revoked.cases, []); assert.deepEqual(revoked.tasks, []); assert.deepEqual(revoked.activity, []);
+  assert.deepEqual(revoked.cases, []); assert.deepEqual(revoked.tasks, []);
 });
 async function drainProjection(){for(let i=0;i<100 && await projectNextNotification(db);i++){} }
 

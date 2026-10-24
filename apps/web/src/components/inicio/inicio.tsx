@@ -2,8 +2,8 @@
 
 import Link from 'next/link';
 import { useMemo, useState, type ReactNode } from 'react';
-import { Bell, Calendar, Plus } from 'lucide-react';
-import { CanvasHeader, CanvasPage, CanvasRow, CanvasSection, CanvasSectionLink } from '@/components/canvas/canvas-page';
+import { Plus } from 'lucide-react';
+import { CanvasHeader, CanvasPage, CanvasSection, CanvasSectionLink } from '@/components/canvas/canvas-page';
 import { CanvasMeta } from '@/components/shell/shell-context';
 import { Button } from '@/components/ui/button';
 import { agendaCall } from '@/lib/agenda-client';
@@ -11,16 +11,14 @@ import { localDate } from '@/lib/calendar-days';
 import type { AgendaActivity } from '@/lib/capabilities/agenda';
 import type { HomeOverview } from '@/lib/home-overview';
 import { CapabilityRequestError, invalidateWorkspaceData, useCapabilityQuery, useWorkspaceQuery } from '@/lib/query/workspace-query';
-import { LumeWorkList } from './lume-work';
+import { DayCalendar } from './day-calendar';
 import { RecentCases } from './recent-cases';
 import { TodayList } from './today-list';
-import { dayOf, doneLabel, todayItems, type Day } from './today';
-import type { LumeWork } from './types';
+import { dayOf, todayItems, type Day } from './today';
 import { useNow } from './use-minute';
+import { calendarHref } from '@/lib/office-routes';
 
 const LIST_LIMIT = 50;
-const UPCOMING = 3;
-const ACTIVITY = 5;
 // A module the person cannot open has nothing for them today; it is not a failure of the page.
 const unavailable = (error: unknown) => error instanceof CapabilityRequestError && ['FORBIDDEN', '403', 'NOT_FOUND', '404'].includes(error.code);
 const money = (cents: number) => (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
@@ -53,10 +51,10 @@ function daySentence(due: number, late: number, nextMeeting: AgendaActivity | un
 
 /**
  * Início: the person's day first (figures, then what needs them), the cases that moved, and on the
- * side the next meetings, new notifications, what the Lume did and the latest work in the cases.
- * Everything reads through the workspace cache, so returning here is instant and refreshes quietly.
+ * side the calendar with the chosen day's items. Everything reads through the workspace cache, so
+ * returning here is instant and refreshes quietly.
  */
-export function Inicio({ lume }: { lume: LumeWork[] | null }) {
+export function Inicio() {
   const now = useNow();
   // The day changes once at midnight, not every minute: queries keep their keys until then.
   const dayKey = now ? localDate(now) : null;
@@ -86,7 +84,7 @@ export function Inicio({ lume }: { lume: LumeWork[] | null }) {
     fees: fees.data?.installments ?? [],
     alerts: alerts.data?.alerts ?? [],
   }, day, caseNames), [day, now, tasks.data, home.data, todayMeetings, fees.data, alerts.data, caseNames]);
-  const upcoming = (meetings.data?.activities ?? []).filter((item) => item.startsAt && now && new Date(item.startsAt) >= now).slice(0, UPCOMING);
+  const nextMeeting = (meetings.data?.activities ?? []).find((item) => item.startsAt && now && new Date(item.startsAt) >= now);
   const sources = [tasks, meetings, fees, alerts];
   const listLoading = !day || sources.some((query) => query.isPending && query.fetchStatus !== 'idle') || home.isPending;
   const listFailed = sources.some((query) => query.error && !unavailable(query.error)) || Boolean(home.error) || Boolean(home.data?.partial.tasks);
@@ -105,20 +103,17 @@ export function Inicio({ lume }: { lume: LumeWork[] | null }) {
     } finally { setBusy(null); }
   }
 
-  const activity = home.data?.activity.slice(0, ACTIVITY) ?? [];
   return (
     <CanvasPage width="wide" className="md:gap-8">
       <CanvasMeta title="Início" subject={{ kind: 'office' }} />
-      <CanvasHeader title="Hoje" eyebrow={<span className="block min-h-[1lh]">{!listLoading && daySentence(due, late, upcoming[0])}</span>}
-        actions={<>
-          <Button variant="ghost" size="lg" className="text-muted-foreground max-md:h-11" onClick={invalidateWorkspaceData}>Atualizar</Button>
-          <Button asChild variant="outline" size="lg" className="max-md:h-11 [&_svg]:size-3.5"><Link href="/app/agenda?action=new"><Plus aria-hidden="true" />Nova tarefa</Link></Button>
-        </>} />
+      <CanvasHeader title="Hoje" eyebrow={<span className="block min-h-[1lh]">{!listLoading && daySentence(due, late, nextMeeting)}</span>}
+        actions={
+          <Button asChild variant="outline" size="lg" className="max-md:h-11 [&_svg]:size-3.5"><Link href={calendarHref('tasks', { action: 'new' })}><Plus aria-hidden="true" />Nova tarefa</Link></Button>} />
 
       <nav aria-label="Resumo do dia" className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Stat label="Vencem hoje" value={listLoading ? '–' : due} href="/app/agenda?view=tasks" />
-        <Stat label="Atrasados" value={listLoading ? '–' : late} href="/app/agenda?view=tasks" tone={late ? 'urgent' : undefined} />
-        <Stat label="Reuniões hoje" value={meetings.data ? todayMeetings.length : '–'} href="/app/agenda?view=calendar" />
+        <Stat label="Vencem hoje" value={listLoading ? '–' : due} href={calendarHref('tasks')} />
+        <Stat label="Atrasados" value={listLoading ? '–' : late} href={calendarHref('tasks')} tone={late ? 'urgent' : undefined} />
+        <Stat label="Reuniões hoje" value={meetings.data ? todayMeetings.length : '–'} href={calendarHref('calendar')} />
         {feesAvailable
           ? <Stat label="A receber no mês" value={money(fees.data!.summary.pendingCents)} href="/app/honorarios" />
           : <Stat label="Notificações novas" value={notifications.data ? notifications.data.notifications.length : '–'} href="/app/command-center?notificacoes=1" />}
@@ -129,7 +124,7 @@ export function Inicio({ lume }: { lume: LumeWork[] | null }) {
 
       <div className="grid min-w-0 gap-8 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-10">
         <div className="flex min-w-0 flex-col gap-8 md:gap-10">
-          <CanvasSection title="Para hoje" label="Para hoje" action={<CanvasSectionLink href="/app/agenda?view=tasks">Ver tarefas</CanvasSectionLink>}>
+          <CanvasSection title="Para hoje" label="Para hoje" action={<CanvasSectionLink href={calendarHref('tasks')}>Ver tarefas</CanvasSectionLink>}>
             <TodayList items={items} loading={listLoading} failed={listFailed} busy={busy} onComplete={(task) => void complete(task)} onRetry={invalidateWorkspaceData} />
           </CanvasSection>
           <div>
@@ -137,45 +132,8 @@ export function Inicio({ lume }: { lume: LumeWork[] | null }) {
           </div>
         </div>
 
-        <aside aria-label="Mais do dia" className="flex min-w-0 flex-col gap-8">
-          <CanvasSection title="Próximas reuniões" label="Próximas reuniões" action={<CanvasSectionLink href="/app/agenda?view=calendar">Agenda</CanvasSectionLink>}>
-            {!meetings.data ? <p role="status" className="text-sm text-muted-foreground">{meetings.error ? 'Não foi possível carregar as reuniões.' : 'Carregando…'}</p>
-              : upcoming.length ? <div className="flex flex-col gap-0.5">{upcoming.map((item) => (
-                <CanvasRow key={item.id} stacked icon={<Calendar />} title={item.title} href={`/app/agenda?view=calendar&activityId=${encodeURIComponent(item.id)}`}
-                  detail={new Date(item.startsAt!).toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'short' })}
-                  meta={<time dateTime={item.startsAt!}>{clock(item.startsAt!)}</time>} />
-              ))}</div>
-              : <p className="text-sm text-muted-foreground">Nenhuma reunião nos próximos 7 dias.</p>}
-          </CanvasSection>
-
-          <CanvasSection title="Notificações" label="Notificações novas" action={<CanvasSectionLink href="/app/command-center?notificacoes=1">Ver todas</CanvasSectionLink>}>
-            {!notifications.data ? <p role="status" className="text-sm text-muted-foreground">{notifications.error ? 'Não foi possível carregar as notificações.' : 'Carregando…'}</p>
-              : notifications.data.notifications.length ? <div className="flex flex-col gap-0.5">{notifications.data.notifications.map((item) => (
-                <CanvasRow key={item.id} stacked icon={<Bell />} title={item.title} detail={item.summary} href={item.href}
-                  meta={now && <time dateTime={item.createdAt}>{doneLabel(item.createdAt, now)}</time>} />
-              ))}</div>
-              : <p className="text-sm text-muted-foreground">Nenhuma notificação nova.</p>}
-          </CanvasSection>
-
-          <div className="max-md:hidden"><LumeWorkList work={lume} now={now} /></div>
-
-          <CanvasSection title="Atividade nos casos" label="Atividade recente nos casos">
-            {home.error ? <p role="alert" className="text-sm text-muted-foreground">Não foi possível carregar a atividade.</p>
-              : !home.data ? <p role="status" className="text-sm text-muted-foreground">Carregando…</p>
-              : activity.length ? <ol className="flex flex-col">{activity.map((item) => (
-                <li key={item.id}>
-                  <Link href={item.href} className="flex min-w-0 flex-col gap-0.5 rounded-md px-2 py-2 transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring">
-                    <span className="truncate text-[13.5px]">{item.title}</span>
-                    <span className="flex min-w-0 items-baseline gap-2 text-xs text-muted-foreground">
-                      <span className="truncate">{[item.actor, item.caseName].filter(Boolean).join(' · ')}</span>
-                      <time dateTime={item.at} className="ml-auto shrink-0 font-mono">{now && doneLabel(item.at, now)}</time>
-                    </span>
-                  </Link>
-                </li>
-              ))}</ol>
-              : <p className="text-sm text-muted-foreground">Nada novo nos casos recentes.</p>}
-            {home.data?.partial.activity && <p role="alert" className="text-xs text-muted-foreground">A atividade de alguns casos não pôde ser carregada.</p>}
-          </CanvasSection>
+        <aside aria-label="Mais do dia" className="min-w-0">
+          <DayCalendar today={ready ? today : null} caseNames={caseNames} />
         </aside>
       </div>
     </CanvasPage>

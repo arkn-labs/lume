@@ -5,6 +5,7 @@ import { CapabilityError } from '@/lib/capabilities/errors';
 import type { CapabilityInput, CapabilityOutput } from '@/lib/capabilities/contracts';
 import { assertCapabilityAllowed, type WorkspaceContext } from './context';
 import { authorizedCanvasResource } from '@/lib/canvas-resources';
+import { calendarHref, clientHref } from '@/lib/office-routes';
 
 export async function openResource(
   context: WorkspaceContext,
@@ -23,7 +24,7 @@ export async function openResource(
       return { path: destination.href, title: destination.title };
     }
     case 'agenda':
-      path = '/app/agenda';
+      path = calendarHref('calendar');
       break;
     case 'client':
     case 'activity': {
@@ -34,8 +35,8 @@ export async function openResource(
       title = found?.title;
       if (!found) throw new CapabilityError('NOT_FOUND', 'Registro não encontrado.');
       path = resourceType === 'client'
-        ? `/app/agenda/clients/${encodeURIComponent(resourceId)}`
-        : `/app/agenda?activityId=${encodeURIComponent(resourceId)}`;
+        ? clientHref(resourceId)
+        : calendarHref('tasks', { activityId: resourceId });
       break;
     }
     case 'vault':

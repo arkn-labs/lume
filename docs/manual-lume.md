@@ -26,7 +26,7 @@ Administração da plataforma, em `/app/admin`, é um acesso separado para opera
 
 O assistente fica em `/app/agents`. Faça pedidos concretos, como "liste as parcelas pendentes da Maria", "crie uma tarefa para revisar o contrato sexta-feira" ou "resuma os documentos deste caso". O Lume usa ferramentas para consultar e alterar dados. Só deve afirmar que executou uma ação depois de receber um resultado de sucesso.
 
-O assistente consegue operar Cofre, Escritório, Honorários, Pesquisa, documentos, suas conversas e preferências, Mensagens, Notificações, e-mail e agenda Google conectados e WhatsApp habilitado. As operações respeitam o acesso ao recurso e as regras de cada módulo. Integrações e Plano ficam fora da administração pelo chat. Para conectar um serviço, alterar permissões OAuth, cadastrar credenciais ou contratar o plano, use as respectivas telas.
+O assistente consegue operar Cofre, Calendário, Escritório, Honorários, Pesquisa, documentos, suas conversas e preferências, Mensagens, Notificações, e-mail e agenda Google conectados e WhatsApp habilitado. As operações respeitam o acesso ao recurso e as regras de cada módulo. Integrações e Plano ficam fora da administração pelo chat. Para conectar um serviço, alterar permissões OAuth, cadastrar credenciais ou contratar o plano, use as respectivas telas.
 
 Quando falta um dado necessário ou há registros parecidos, o Lume pergunta. Não deve adivinhar qual cliente, parcela, destinatário ou data você quis dizer. A lista de atividades abaixo da resposta mostra consultas e ações tentadas. Uma consulta concluída não significa que a alteração seguinte também deu certo. Em falha, nenhuma execução deve ser apresentada como concluída.
 
@@ -78,7 +78,7 @@ A geração salva PDFs separados em uma nova pasta do caso, com nomes numerados.
 
 ## Clientes
 
-Clientes fica em Escritório, em `/app/agenda`, e o detalhe abre em `/app/agenda/clients/[id]`. O cadastro guarda nome, contato, observações, etapa comercial, endereço e áreas jurídicas. As etapas são prospect, ativo e arquivado. As áreas disponíveis são cível, trabalhista e previdenciário, com seleção de mais de uma área.
+Clientes fica em Escritório, em `/app/office`, e o detalhe abre em `/app/office/clients/[id]`. O cadastro guarda nome, contato, observações, etapa comercial, endereço e áreas jurídicas. As etapas são prospect, ativo e arquivado. As áreas disponíveis são cível, trabalhista e previdenciário, com seleção de mais de uma área.
 
 Clientes podem ser vinculados a casos do escritório e a tarefas e reuniões. Buscar por nome e filtrar por etapa, área ou caso ajuda a encontrar o registro. Antes de cadastrar, consulte para evitar duplicação. Atualizações preservam campos omitidos e verificam a versão do registro para evitar sobrescrever a edição de outra pessoa.
 
@@ -86,7 +86,7 @@ Arquivar um cliente muda sua etapa e mantém o histórico. Honorários não são
 
 ## Tarefas e reuniões do escritório
 
-Escritório reúne Tarefas e Agenda em `/app/agenda`. Uma tarefa tem título, observações, situação e vencimento opcional. Uma reunião tem início e fim, com horário e fuso. Ambas podem ter cliente, caso e responsável do escritório. As situações são pendente, concluída e cancelada.
+Calendário reúne Agenda e Tarefas em `/app/calendar`, e a tarefa abre em `/app/calendar/tasks/[id]`. Uma tarefa tem título, observações, situação e vencimento opcional. Uma reunião tem início e fim, com horário e fuso. Ambas podem ter cliente, caso e responsável do escritório. As situações são pendente, concluída e cancelada.
 
 Peça ao assistente para criar, atualizar, concluir, cancelar, reabrir ou reagendar. Ao concluir ou cancelar, os vínculos e o agendamento permanecem no histórico. Uma tarefa sem data é permitida; uma reunião precisa de início e fim válidos. A agenda do escritório e a agenda pessoal do Google são separadas.
 
@@ -94,7 +94,7 @@ Notificações internas podem avisar atribuições e alterações; lembretes dep
 
 ## Associados, convites e participantes
 
-Associados e Convites ficam em Escritório. O aceite do convite torna os advogados associados sem liberar arquivos. Em Participantes, só o dono inclui seus associados no caso. Todos colaboram na raiz e cada criador controla suas subpastas.
+Associados fica em Escritório, em `/app/office?view=associates`, e reúne os associados, os convites enviados e os convites recebidos. O aceite do convite torna os advogados associados sem liberar arquivos. Em Participantes, só o dono inclui seus associados no caso. Todos colaboram na raiz e cada criador controla suas subpastas.
 
 O convite expira em sete dias. Contas existentes o recebem no Lume; o link também pode ser compartilhado. Não há envio automático por e-mail. Quem não tem conta precisa do link e deve entrar com o e-mail convidado.
 
