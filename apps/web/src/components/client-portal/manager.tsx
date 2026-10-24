@@ -1,77 +1,68 @@
 'use client';
-import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
-import { z } from 'zod';
+import { useCallback, useEffect, useState } from 'react';
 import { portalManageDto, type PortalManage } from '@/lib/client-portal/contracts';
+import { portalThreadDto, portalWorkDto, type PortalWork } from '@/lib/client-portal/work-contracts';
 import { Button } from '@/components/ui/button';
-import { Hint } from '@/components/ui/tooltip';
-import { Input } from '@/components/ui/input';
-import { controlClass, Failure, Field } from '@/components/honorarios/fields';
-import { portalCall, portalMutation } from './client';
+import { CanvasSection } from '@/components/canvas/canvas-page';
+import { RowsLoading } from '@/components/agenda-rows';
+import { useSearchParams } from '@/components/lume/canvas-navigation';
+import { sectionTab, sectionTabRow } from '@/components/section-tabs';
+import { portalGet, portalPost } from './client';
+import { AccessPanel } from './office-access';
+import { DocumentsPanel } from './office-documents';
+import { TasksPanel } from './office-tasks';
+import { Thread } from './thread';
 
-const states = { invited: 'Convite aguardando aceite', active: 'Acesso ativo', expired: 'Convite expirado', revoked: 'Acesso revogado' };
-export function PortalManager({ clientId, initialEmail }: { clientId: string; initialEmail: string }) {
+const tabs = [['acesso', 'Acesso'], ['documentos', 'Documentos'], ['mensagens', 'Mensagens'], ['pendencias', 'Pendências']] as const;
+type Tab = typeof tabs[number][0];
+
+/**
+ * The one place where a client's portal is managed, on the client's page in Escritório: the
+ * access (turn on, resend, turn off), the documents to sign, the conversation and the tasks.
+ * `?portal=mensagens` opens a tab, which is where a notification of the portal leads.
+ */
+export function PortalManager({ clientId, clientName, initialEmail }: { clientId: string; clientName: string; initialEmail: string }) {
+  const requested = useSearchParams().get('portal');
+  const [tab, setTab] = useState<Tab>(tabs.some(([id]) => id === requested) ? requested as Tab : 'acesso');
   const [data, setData] = useState<PortalManage | null>(null);
-  const [email, setEmail] = useState(initialEmail);
-  const [invitation, setInvitation] = useState('');
-  const [artifactId, setArtifactId] = useState('');
-  const [file, setFile] = useState<File | null>(null);
-  const [pending, setPending] = useState(false);
+  const [work, setWork] = useState<PortalWork | null>(null);
   const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
   const [revision, setRevision] = useState(0);
-  const running = useRef(false);
-  const uploadKey = useRef(crypto.randomUUID());
-  const artifactAttempt = useRef<{ fingerprint: string; key: string } | null>(null);
+  const reload = useCallback(() => setRevision(value => value + 1), []);
+  const base = `/api/client-portal/manage/${encodeURIComponent(clientId)}`;
+
   useEffect(() => {
     const controller = new AbortController();
-    void portalCall(`/api/client-portal/manage?clientId=${encodeURIComponent(clientId)}`, { signal: controller.signal }).then(body => { setData(portalManageDto.parse(body)); setError(''); })
+    void Promise.all([portalGet(`/api/client-portal/manage?clientId=${encodeURIComponent(clientId)}`, portalManageDto, controller.signal), portalGet(`${base}/work`, portalWorkDto, controller.signal)])
+      .then(([manage, extra]) => { setData(manage); setWork(extra); setError(''); })
       .catch(cause => { if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : 'Não foi possível carregar o portal.'); });
     return () => controller.abort();
-  }, [clientId, revision]);
-  async function perform(action: () => Promise<void>) {
-    if (running.current) return; running.current = true; setPending(true); setError(''); setNotice('');
-    try { await action(); } catch (cause) { setError(cause instanceof Error && !(cause instanceof TypeError) ? cause.message : 'Não foi possível conectar. Tente novamente.'); }
-    finally { running.current = false; setPending(false); }
-  }
-  async function invite() {
-    const result = portalManageDto.extend({ invitationPath: z.string() }).parse(await portalMutation('invite', { clientId, email, version: data?.access?.version ?? 0 }));
-    setData(result); setInvitation(new URL(result.invitationPath, window.location.origin).href); setNotice('Convite criado. Copie o link e envie ao cliente. O link vence em 7 dias.');
-  }
-  async function publishArtifact() {
-    const artifact = data?.artifacts.find(row => row.id === artifactId);
-    if (!artifact) throw new Error('Escolha um documento.');
-    const fingerprint = JSON.stringify([clientId, artifact.id, artifact.version]);
-    if (artifactAttempt.current?.fingerprint !== fingerprint) artifactAttempt.current = { fingerprint, key: crypto.randomUUID() };
-    await portalMutation('publish-artifact', { clientId, artifactId: artifact.id, version: artifact.version, idempotencyKey: artifactAttempt.current.key });
-    setRevision(value => value + 1); setNotice('A versão selecionada foi publicada em PDF para este cliente.');
-  }
-  async function publishFile() {
-    if (!file) throw new Error('Escolha um PDF.');
-    const form = new FormData(); form.set('file', file); form.set('idempotencyKey', uploadKey.current);
-    await portalCall(`/api/client-portal/manage/${clientId}/files`, { method: 'POST', body: form });
-    setFile(null); uploadKey.current = crypto.randomUUID(); setRevision(value => value + 1); setNotice('PDF publicado para este cliente.');
-  }
-  return <section aria-labelledby="client-portal-title" className="min-w-0 border-t py-7">
-    <div className="flex flex-wrap items-center justify-between gap-3"><h2 id="client-portal-title" className="font-medium">Portal do cliente</h2><Button variant="ghost" className="min-h-11" disabled={pending} onClick={() => setRevision(value => value + 1)}>Atualizar portal</Button></div>
-    <p className="mt-2 max-w-2xl text-sm text-muted-foreground">O cliente acessa documentos publicados, envia arquivos e confere cobranças liberadas para ele. Observações internas e casos do Cofre permanecem no escritório.</p>
-    {!data ? <p role="status" className="py-4">Carregando portal…</p> : <div className="mt-5 grid min-w-0 gap-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-      <div className="grid min-w-0 content-start gap-4">
-        {data.access ? <p className="break-words text-sm">{states[data.access.state]} · {data.access.email}</p> : <p className="text-sm text-muted-foreground">Este cliente ainda não tem acesso.</p>}
-        <><form className="grid gap-3" onSubmit={event => { event.preventDefault(); void perform(invite); }}><Field label="E-mail para acesso ao portal">{id => <Input id={id} className="min-h-11" type="email" required maxLength={254} value={email} disabled={pending} onChange={event => setEmail(event.target.value)} />}</Field><Hint label="Gera um link secreto, válido por 7 dias. Você o envia ao cliente pelo seu canal habitual." align="start"><Button className="min-h-11 justify-self-start" disabled={pending} type="submit">{data.access ? 'Gerar novo convite' : 'Convidar cliente'}</Button></Hint></form>
-          {data.access?.state === 'active' && <p className="text-xs text-muted-foreground">Um novo convite encerra o acesso atual até que seja aceito.</p>}
-          {invitation && <div className="grid gap-2"><Field label="Link do convite">{id => <Input id={id} className="min-h-11" readOnly value={invitation} onFocus={event => event.target.select()} />}</Field><Button className="min-h-11 justify-self-start" variant="outline" disabled={pending} onClick={() => void perform(async () => { await navigator.clipboard.writeText(invitation); setNotice('Link copiado.'); })}>Copiar convite</Button></div>}
-          {data.access && data.access.state !== 'revoked' && <Hint label="Bloqueia na hora os novos downloads e anexos do cliente." align="start"><Button className="min-h-11 justify-self-start" variant="ghost" disabled={pending} onClick={() => void perform(async () => { setData(portalManageDto.parse(await portalMutation('revoke', { clientId, version: data.access?.version }))); setInvitation(''); setNotice('Acesso e convite revogados.'); })}>Revogar acesso ao portal</Button></Hint>}
-        </>
-      </div>
-      <div className="grid min-w-0 content-start gap-5">
-        <><form className="grid gap-3" onSubmit={event => { event.preventDefault(); void perform(publishArtifact); }}><Field label="Publicar documento do Lume em PDF">{id => <select id={id} className={controlClass} disabled={pending} value={artifactId} onChange={event => setArtifactId(event.target.value)}><option value="">Escolha um documento</option>{data.artifacts.map(row => <option key={row.id} value={row.id}>{row.title} · versão {row.version}</option>)}</select>}</Field><Button className="min-h-11 justify-self-start" variant="outline" type="submit" disabled={pending || !artifactId}>Publicar versão em PDF</Button></form>
-          <form className="grid gap-3 border-t pt-5" onSubmit={event => { event.preventDefault(); void perform(publishFile); }}><Field label="Publicar PDF do computador (até 20 MB)">{id => <Input id={id} className="min-h-11" type="file" accept=".pdf,application/pdf" disabled={pending} onChange={event => { setFile(event.target.files?.[0] ?? null); uploadKey.current = crypto.randomUUID(); }} />}</Field><Button className="min-h-11 justify-self-start" variant="outline" type="submit" disabled={pending || !file}>Publicar PDF para o cliente</Button></form>
-          <p className="text-xs text-muted-foreground">Publique cobranças dentro da parcela em Honorários. Comprovantes enviados pelo cliente aguardam conferência; não dão baixa automática.</p>
-        </>
-        <div className="border-t pt-5"><h3 className="text-sm font-medium">Documentos e arquivos trocados</h3>{data.files.length ? <div className="mt-2 divide-y">{data.files.map(row => <div key={row.id} className="flex min-w-0 flex-wrap items-center justify-between gap-3 py-4"><div className="min-w-0"><a href={row.url} className="inline-flex min-h-11 items-center break-all text-sm underline underline-offset-4">{row.name}</a><p className="text-xs text-muted-foreground">{row.kind === 'published' ? 'Publicado pelo escritório' : row.kind === 'proof' ? 'Comprovante para conferência' : 'Enviado pelo cliente'} · {new Date(row.createdAt).toLocaleString('pt-BR')}</p>{row.kind === 'proof' && <Link href={`/app/honorarios?clientId=${clientId}`} className="inline-flex min-h-11 items-center text-xs underline">Conferir nos honorários</Link>}</div><Button className="min-h-11" variant="ghost" disabled={pending} aria-label={`Retirar ${row.name} do portal`} onClick={() => void perform(async () => { await portalMutation('remove-file', { clientId, fileId: row.id }); setRevision(value => value + 1); setNotice('Arquivo retirado do portal.'); })}>Retirar do portal</Button></div>)}</div> : <p className="py-4 text-sm text-muted-foreground">Nenhum documento publicado ou enviado.</p>}</div>
-      </div>
-    </div>}
-    <Failure message={error} />{notice && <p role="status" className="mt-4 text-sm">{notice}</p>}
-  </section>;
+  }, [clientId, base, revision]);
+
+  const pendingSignatures = work?.signatures.filter(item => item.state === 'pending').length ?? 0;
+  const openTasks = work?.tasks.filter(item => item.state === 'open').length ?? 0;
+  const unread = work?.messages.unread ?? 0;
+  const counts: Record<Tab, string | null> = { acesso: null, documentos: pendingSignatures ? `${pendingSignatures} para assinar` : null, mensagens: unread ? `${unread} ${unread === 1 ? 'nova' : 'novas'}` : null, pendencias: openTasks ? `${openTasks} ${openTasks === 1 ? 'aberta' : 'abertas'}` : null };
+
+  const loadThread = useCallback((signal: AbortSignal) => portalGet(`${base}/messages`, portalThreadDto, signal), [base]);
+  const send = useCallback((body: string, idempotencyKey: string) => portalPost('/api/client-portal/manage', { operation: 'send-message', data: { clientId, body, idempotencyKey } }), [clientId]);
+  const markRead = useCallback(() => portalPost('/api/client-portal/manage', { operation: 'mark-read', data: { clientId } }), [clientId]);
+  const clearUnread = useCallback(() => setWork(current => current && current.messages.unread ? { ...current, messages: { ...current.messages, unread: 0 } } : current), []);
+
+  return <CanvasSection title="Portal do cliente" label="Portal do cliente" action={<Button variant="ghost" className="max-md:h-11" onClick={reload}>Atualizar portal</Button>}>
+    <div role="tablist" aria-label="Seções do portal do cliente" className={sectionTabRow}>
+      {tabs.map(([id, label]) => <button key={id} type="button" role="tab" id={`portal-tab-${id}`} aria-selected={tab === id} aria-controls={`portal-panel-${id}`} className={sectionTab(tab === id)} onClick={() => setTab(id)}>
+        {label}{counts[id] && <span className="ml-2 font-mono text-[12px] text-muted-foreground">{counts[id]}</span>}
+        {id === 'mensagens' && unread > 0 && <span aria-hidden="true" className="ml-1.5 size-1.5 rounded-full bg-brand" />}
+      </button>)}
+    </div>
+    <div role="tabpanel" id={`portal-panel-${tab}`} aria-labelledby={`portal-tab-${tab}`} className="pt-4">
+      {error ? <div className="flex flex-wrap items-center gap-3"><p role="alert" className="text-[13.5px] text-destructive">{error}</p><Button variant="outline" onClick={reload}>Tentar novamente</Button></div>
+        : !data || !work ? <RowsLoading label="Carregando o portal" rows={2} />
+        : tab === 'acesso' ? <AccessPanel clientId={clientId} initialEmail={initialEmail} data={data} onData={next => { setData(next); reload(); }} />
+        : tab === 'documentos' ? <DocumentsPanel clientId={clientId} data={data} work={work} reload={reload} />
+        : tab === 'pendencias' ? <TasksPanel clientId={clientId} tasks={work.tasks} reload={reload} />
+        : <Thread mine="office" otherName={clientName} load={loadThread} send={send} markRead={markRead} onUnread={clearUnread} />}
+    </div>
+  </CanvasSection>;
 }

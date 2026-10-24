@@ -100,7 +100,7 @@ export function ClientDetail({ clientId }: { clientId: string }) {
     <CanvasSection title="Observações">
       <p className="max-w-[68ch] text-[14.5px] leading-relaxed break-words whitespace-pre-wrap text-muted-foreground">{client.notes || 'Sem observações.'}</p>
     </CanvasSection>
-    <PortalManager clientId={clientId} initialEmail={client.email ?? ''} />
+    <PortalManager clientId={clientId} clientName={client.name} initialEmail={client.email ?? ''} />
     {editing && <AgendaEditor mode="client" client={client} cases={cases} clients={[client]} members={[]} day={today} clientId={clientId} caseId="" timeZone={Intl.DateTimeFormat().resolvedOptions().timeZone}
       close={() => setEditing(false)} saved={() => setEditing(false)} />}
   </CanvasPage>;
