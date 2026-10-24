@@ -25,7 +25,10 @@ async function thread(db: Pick<Transaction, 'prepare'>, officeId: string, client
   return work.portalThreadDto.parse({ messages: rows, unread: unread?.total ?? 0 });
 }
 
-export const officeThread = (context: WorkspaceContext, clientId: string) => thread(database, context.officeId, clientId, 'client');
+export async function officeThread(context: WorkspaceContext, clientId: string) {
+  context = await requirePortalStaff(context, clientId);
+  return thread(database, context.officeId, clientId, 'client');
+}
 export const officeMessageCounts = async (context: WorkspaceContext, clientId: string, db: Pick<Transaction, 'prepare'> = database) => {
   const row = await db.prepare(`SELECT count(*)::int AS total,count(*) FILTER (WHERE sender_kind='client' AND read_at IS NULL)::int AS unread FROM portal_message WHERE office_id=? AND client_id=?`)
     .get<{ total: number; unread: number }>(context.officeId, clientId);
