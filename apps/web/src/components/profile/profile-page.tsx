@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { authClient } from '@/lib/auth-client';
+import { lumeProfilePages } from '@/lib/navigation';
 import { avatarMaxBytes, avatarSize, profileInput, type ProfileCard, type ProfileInput } from '@/lib/profile-contract';
 import { Avatar } from './avatar';
 import { ProfileSummary } from './person-card';
@@ -204,9 +205,12 @@ export function ProfilePage({ initial, deletion, meter, emailConfirmation = fals
       <section aria-labelledby="profile-lume" className="grid gap-6 border-y border-line py-8 lg:grid-cols-[16rem_1fr]" data-reveal>
         <div className="grid content-start gap-3">
           <ProfileSectionHead title="Lume" id="profile-lume" />
-          <p className="text-sm text-muted-foreground">Suas regras, conhecimentos e modelo de Word para o assistente.</p>
+          <p className="text-sm text-muted-foreground">Suas regras, conhecimentos e modelo de Word para o assistente, e o que ele guardou na memória sobre você.</p>
         </div>
-        <Button asChild variant="outline" className="justify-self-start"><Link href="/app/profile/lume">Personalizar Lume</Link></Button>
+        <div className="flex flex-wrap content-start gap-2">
+          <Button asChild variant="outline"><Link href={lumeProfilePages.settings.href}>{lumeProfilePages.settings.label}</Link></Button>
+          <Button asChild variant="outline"><Link href={lumeProfilePages.memory.href}>{lumeProfilePages.memory.label}</Link></Button>
+        </div>
       </section>
       <DataSection initial={deletion} />
     </CanvasPage>

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useId, useRef, useState } from "react";
 import { FileText, LoaderCircle, Upload, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -11,6 +12,7 @@ import { AgentRules, type RulesState } from "@/components/agent-rules";
 import { AgentKnowledge, type KnowledgeState } from "@/components/agent-knowledge";
 import { EmptyState, InlineError, SettingsSection, errorMessage } from "@/components/agent-settings-parts";
 import type { KnowledgeCandidate } from "@/lib/agent-knowledge";
+import { lumeProfilePages } from "@/lib/navigation";
 
 type Templates = { office: TemplateView | null; personal: TemplateView | null };
 
@@ -31,7 +33,8 @@ export function AgentSettings({ initialTemplates, initialCandidates, initialRule
       <CanvasTrail back={{ href: "/app/profile", label: "Perfil" }} icon={<User />} current="Personalizar Lume" />
       <CanvasPage className="md:gap-12 [&_[data-slot=button]]:min-h-11 md:[&_[data-slot=button]]:min-h-[34px]">
         <div className="flex flex-col gap-3">
-          <CanvasHeader eyebrow="Perfil" title="Personalizar Lume" />
+          <CanvasHeader eyebrow="Perfil" title="Personalizar Lume"
+            actions={<Button asChild variant="outline" size="lg"><Link href={lumeProfilePages.memory.href}>{lumeProfilePages.memory.label}</Link></Button>} />
           <p className="max-w-2xl text-[14.5px] leading-[1.6] text-muted-foreground">
             Ensine o Lume a escrever e a trabalhar como o seu escritório: as regras de redação, os documentos que ele deve conhecer e o Word com o seu timbrado. O que você define aqui vale para as suas conversas e para os documentos que o Lume produz.
           </p>

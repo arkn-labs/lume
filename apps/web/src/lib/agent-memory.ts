@@ -2,9 +2,12 @@ import 'server-only';
 import { Memory } from '@mastra/memory';
 import { PostgresStore } from '@mastra/pg';
 import type { Pool } from 'pg';
+import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { authStore, database, withTransaction } from './database';
 import type { Owner } from './ai-store';
+import { CapabilityError } from './capabilities/errors';
+import { MEMORY_MAX, memoryEntryCount, memoryEntryProblem, memorySections, removeMemoryEntry, replaceMemoryEntry, type MemorySection } from './agent-memory-entries';
 import { forgetHoncho, forgetHonchoConversation, honchoCard } from './honcho-memory';
 
 /**
@@ -120,4 +123,68 @@ export async function clearMemory(owner: Owner) {
 export async function forgetThread(owner: Owner, conversationId: string) {
   await database.prepare('DELETE FROM mastra_threads WHERE id=? AND "resourceId"=?').run(conversationId, memoryResource(owner));
   await forgetHonchoConversation(owner, conversationId);
+}
+
+/** Who wrote the memory's current text: the Lume in a conversation, or the person on the Memória page. */
+export type MemoryAuthor = 'lume' | 'person';
+export type WorkingMemoryView = {
+  /** A hash of the whole text; a manual change names the version it was made on. */
+  version: string;
+  createdAt: string | null;
+  updatedAt: string | null;
+  lastChangeBy: MemoryAuthor | null;
+  sections: MemorySection[];
+  entryCount: number;
+};
+
+const versionOf = (memory: string) => createHash('sha256').update(memory).digest('hex').slice(0, 16);
+
+type MemoryRow = { memory: string | null; createdAt: Date | string; updatedAt: Date | string; updatedAtText: string; manualEditedAt: string | null };
+
+const memoryRow = (owner: Owner) => database.prepare(`SELECT "workingMemory" AS memory, "createdAt" AS "createdAt", "updatedAt" AS "updatedAt",
+    "updatedAt"::text AS "updatedAtText", metadata->>'manualEditedAt' AS "manualEditedAt" FROM mastra_resources WHERE id=?`)
+  .get<MemoryRow>(memoryResource(owner));
+
+/** The notes the Lume keeps about the person in this office, for the Memória page. */
+export async function workingMemoryView(owner: Owner): Promise<WorkingMemoryView> {
+  const row = await memoryRow(owner);
+  const memory = row?.memory?.trim() === template.trim() ? '' : row?.memory ?? '';
+  const sections = memorySections(memory);
+  return {
+    version: versionOf(row?.memory ?? ''),
+    createdAt: row ? new Date(row.createdAt).toISOString() : null,
+    updatedAt: row ? new Date(row.updatedAt).toISOString() : null,
+    // A manual change stamps the same instant on both places; a later update by the Lume moves only updatedAt.
+    lastChangeBy: row ? (row.manualEditedAt && row.manualEditedAt === row.updatedAtText ? 'person' : 'lume') : null,
+    sections,
+    entryCount: memoryEntryCount(sections),
+  };
+}
+
+/**
+ * Changes one note by hand. The text is read again and compared with the version the person saw,
+ * and written only if it is still that text, so a Lume update between the two is never overwritten.
+ */
+async function changeWorkingMemory(owner: Owner, version: string, change: (memory: string) => string | null) {
+  const row = await memoryRow(owner);
+  if (!row?.memory) throw new CapabilityError('NOT_FOUND', 'O Lume não tem anotações para alterar.');
+  if (versionOf(row.memory) !== version) throw new CapabilityError('CONFLICT', 'A memória mudou desde que você abriu a página. Atualize e tente de novo.');
+  const next = change(row.memory);
+  if (next === null) throw new CapabilityError('NOT_FOUND', 'Esta anotação não existe mais. Atualize a página.');
+  if (next.length > MEMORY_MAX) throw new CapabilityError('INVALID', `A memória pode ter até ${MEMORY_MAX.toLocaleString('pt-BR')} caracteres.`);
+  const result = await database.prepare(`UPDATE mastra_resources SET "workingMemory"=?, "updatedAt"=CURRENT_TIMESTAMP, "updatedAtZ"=now(),
+      metadata=(CASE WHEN jsonb_typeof(metadata)='object' THEN metadata ELSE '{}'::jsonb END) || jsonb_build_object('manualEditedAt', CURRENT_TIMESTAMP::timestamp::text)
+    WHERE id=? AND "workingMemory"=?`).run(next, memoryResource(owner), row.memory);
+  if (result.changes !== 1) throw new CapabilityError('CONFLICT', 'A memória mudou desde que você abriu a página. Atualize e tente de novo.');
+  return workingMemoryView(owner);
+}
+
+export function editMemoryEntry(owner: Owner, input: { version: string; id: number; text: string }) {
+  const problem = memoryEntryProblem(input.text);
+  if (problem) throw new CapabilityError('INVALID', problem);
+  return changeWorkingMemory(owner, input.version, memory => replaceMemoryEntry(memory, input.id, input.text));
+}
+
+export function deleteMemoryEntry(owner: Owner, input: { version: string; id: number }) {
+  return changeWorkingMemory(owner, input.version, memory => removeMemoryEntry(memory, input.id));
 }
