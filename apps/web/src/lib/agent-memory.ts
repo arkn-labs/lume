@@ -179,12 +179,12 @@ async function changeWorkingMemory(owner: Owner, version: string, change: (memor
   return workingMemoryView(owner);
 }
 
-export function editMemoryEntry(owner: Owner, input: { version: string; id: number; text: string }) {
+export async function editMemoryEntry(owner: Owner, input: { version: string; id: number; text: string }) {
   const problem = memoryEntryProblem(input.text);
   if (problem) throw new CapabilityError('INVALID', problem);
   return changeWorkingMemory(owner, input.version, memory => replaceMemoryEntry(memory, input.id, input.text));
 }
 
-export function deleteMemoryEntry(owner: Owner, input: { version: string; id: number }) {
+export async function deleteMemoryEntry(owner: Owner, input: { version: string; id: number }) {
   return changeWorkingMemory(owner, input.version, memory => removeMemoryEntry(memory, input.id));
 }

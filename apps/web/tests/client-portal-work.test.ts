@@ -192,7 +192,8 @@ test('one client never reaches another: not in the same office, not in another o
   const own = await messages.officeThread(a.context, c1.clientId);
   assert.deepEqual(own.messages.map(message => [message.from, message.body]), [['client', 'Mensagem privada do Um'], ['office', 'Resposta ao Um']]);
   // The database refuses a record that mixes two clients, whatever the code does.
-  await assert.rejects(testDb.prepare(`INSERT INTO portal_signature_request(id,office_id,client_id,file_id,title,document_sha256,requested_by,idempotency_key) VALUES(?,?,?,?,?,?,?,?)`)
+  // Cancelled, so the open-request index of that file does not answer before the foreign key.
+  await assert.rejects(testDb.prepare(`INSERT INTO portal_signature_request(id,office_id,client_id,file_id,title,document_sha256,requested_by,idempotency_key,state,cancelled_at) VALUES(?,?,?,?,?,?,?,?,'cancelled',clock_timestamp())`)
     .run(randomUUID(), a.context.officeId, c2.clientId, file.id, 'Misto', 'a'.repeat(64), a.context.userId, randomUUID()), { code: '23503' });
   await assert.rejects(testDb.prepare(`INSERT INTO portal_message(id,office_id,client_id,sender_kind,sender_user_id,body,idempotency_key) VALUES(?,?,?,'client',?,'x',?)`)
     .run(randomUUID(), b.context.officeId, c1.clientId, c1.client.userId, randomUUID()), { code: '23503' });
