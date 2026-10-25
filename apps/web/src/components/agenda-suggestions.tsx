@@ -7,7 +7,7 @@ import { Label } from './ui/label';
 import { Textarea } from './ui/textarea';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from './ui/dialog';
 import { CanvasRow } from './canvas/canvas-page';
-import { LumeMark } from './lume-mark';
+import { LumeLogo } from './lume-logo';
 import { agendaCall, selectStyle, type Choice } from '@/lib/agenda-client';
 import type { AgendaProposal } from '@/lib/typesafe/agenda-contracts';
 import type { AgendaActivity } from '@/lib/capabilities/agenda';
@@ -87,7 +87,7 @@ export function AgendaSuggestions({ cases, clients, members, day, timeZone, init
 
   return <>
     {proposals.length > 0 && <section aria-label="Sugestões do Lume" className="flex flex-col gap-0.5">
-      {proposals.map(proposal => <CanvasRow key={proposal.id} stacked icon={<LumeMark className="text-foreground" />} title={proposal.payload.title || proposal.message}
+      {proposals.map(proposal => <CanvasRow key={proposal.id} stacked icon={<LumeLogo className="size-4 text-foreground" />} title={proposal.payload.title || proposal.message}
         detail={proposal.payload.title && proposal.payload.title !== proposal.message ? `Sugestão do Lume · ${proposal.message}` : 'Sugestão do Lume · revise antes de salvar'} meta={when(proposal)} status="precisa de você" onClick={() => select(proposal)}
         label={`Revisar sugestão: ${proposal.payload.title || proposal.message}`} className="bg-brand-soft hover:bg-brand/20" />)}
     </section>}

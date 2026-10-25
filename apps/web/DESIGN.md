@@ -510,9 +510,11 @@ Light, the landing's daylight, is the default for everyone. `ThemeProvider` (`sr
 
 ## Logo
 
-The logo is Lady Justice, blindfolded, with a spark above her open hand (`LumeLogo`, `src/components/landing/lume-logo.tsx`). The supplied drawing's alpha (`public/brand/lume-logo-claro.png`) is a mask in `currentColor`, so one file serves every ground; `lume-logo-claro` and `lume-logo-escuro` (PNG and WebP) are the same drawing in white and in ink, for e-mails, documents and anything outside the page. Its height comes from the class and its width follows the drawing (1368 by 1028): `h-7` in the landing's header, `h-11` on the sky, `h-16` in the footer, 18px in the Lume's panel. Beside it, "Lume" is set in 500. On the sky it is white; on paper, ink; as the Lume's avatar, white on a `day-sky` circle.
+The logo is Lady Justice, blindfolded, with a spark above her open hand (`LumeLogo`, `src/components/lume-logo.tsx`). The supplied drawing's alpha (`public/brand/lume-logo-claro.png`) is a mask in `currentColor`, so one file serves every ground; `lume-logo-claro` and `lume-logo-escuro` (PNG and WebP) are the same drawing in white and in ink, for e-mails, documents and anything outside the page. Its height comes from the class and its width follows the drawing (1368 by 1028): `h-7` in the landing's header, `h-11` on the sky, `h-16` in the footer, 22px in the panel's header, 18px in the strips, 12px to 14px beside a word ("Pedir ao Lume", "Abrir sessão do Lume"). Given a square (`size-4`, a row's icon slot), the whole drawing fits inside it, never cropped. Beside it, "Lume" is set in 500. On the sky it is white; on paper, ink; as the Lume's avatar, white on a 40px `day-sky` circle.
 
-The office, the app icons and the access screens still draw the previous mark (`LumeMark`, `public/lume-mark.png`) and its animation (`LiveLumeMark`, `public/lume-reflexo.webp`, inverted on light). They move to `LumeLogo` together, and the animation goes with the old mark: the logo has no working state, by decision (see Motion). New screens use `LumeLogo`.
+The logo is still everywhere, by decision: it has no working state and no animation (see Motion). The Lume's work shows in the working line, the plan, the brand dot and the strips.
+
+The app's icons (`scripts/generate-pwa-icons.ts`) are the whole logo in ink, scaled down to fit the square, never a crop of it, on a transparent ground: the favicon, `icon.svg` (white where the browser is dark), the install icons and the push icons. Only the maskable and Apple icons, which the platforms fill and cut to their own shape, sit on the paper (`#FCFDFE`), the maskable one inside its safe circle.
 
 ## Landing and public surfaces
 

@@ -5,7 +5,7 @@ import { ArrowDown, Check } from "lucide-react";
 import { AccessCard } from "@/components/landing/access-card";
 import { sans } from "@/components/landing/fonts";
 import { HeroVideo, LandingAnnouncement, LandingHeader, LandingStages, ShowreelVideo } from "@/components/landing/landing-sections";
-import { LumeLogo } from "@/components/landing/lume-logo";
+import { LumeLogo } from "@/components/lume-logo";
 import { LandingManifesto } from "@/components/landing/meeting-hands";
 import { LandingDemo } from "@/components/landing/product-demo";
 import { parseMessageClaimToken } from "@/components/messaging/claim-token";

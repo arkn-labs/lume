@@ -7,7 +7,7 @@ import StarterKit from "@tiptap/starter-kit";
 import { Markdown } from "@tiptap/markdown";
 import { TableKit } from "@tiptap/extension-table";
 import { ArrowUp, Bold, Heading2, Italic, List, ListOrdered, LoaderCircle, MessageSquarePlus, Quote, Redo2, Table, Undo2 } from "lucide-react";
-import { LumeMark } from "@/components/lume-mark";
+import { LumeLogo } from "@/components/lume-logo";
 import { ChangeHighlight, changeHighlightKey, highlightDecorations } from "./change-highlight";
 import { CommentMarks, commentDecorations, commentMarksKey, type CommentAnchor } from "./comment-marks";
 import { blockTexts, changedBlocks } from "./change-blocks";
@@ -249,7 +249,7 @@ function SelectionMenu({ editor, onAsk, onComment }: {
           {onAsk && (
             <Hint label="Manda o trecho ao Lume, no painel, com o seu pedido de mudança." side="top">
               <Button type="button" variant="ghost" size="sm" className="md:min-h-8" onMouseDown={(event) => event.preventDefault()} onClick={() => start("ask")}>
-                <LumeMark className="size-4" />Pedir ao Lume
+                <LumeLogo className="h-3.5" />Pedir ao Lume
               </Button>
             </Hint>
           )}

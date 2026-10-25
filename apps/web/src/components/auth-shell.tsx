@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { sans } from "@/components/landing/fonts";
-import { LumeMark } from "@/components/lume-mark";
+import { LumeLogo } from "@/components/lume-logo";
 import { cn } from "@/lib/utils";
 
 /**
@@ -19,7 +19,7 @@ export function AuthShell({ title, subtitle, children, footer }: { title: React.
       <div aria-hidden="true" className="sky-lines pointer-events-none absolute top-0 left-0 -z-10 h-[70%] w-[min(100%,720px)]" />
       <div className="mx-auto flex w-full max-w-[1320px] flex-1 flex-col px-6 pt-[calc(1.75rem+env(safe-area-inset-top))] pb-[calc(2rem+env(safe-area-inset-bottom))] sm:px-10 lg:pt-10">
         <Link href="/" aria-label="Lume, início" className="-ml-2 inline-flex min-h-11 items-center gap-2.5 self-start rounded-full px-2 text-[22px] font-medium tracking-[-0.02em] outline-none focus-visible:ring-2 focus-visible:ring-white">
-          <LumeMark width={28} height={28} aria-hidden="true" />Lume
+          <LumeLogo className="h-7" />Lume
         </Link>
         <main className="flex flex-1 flex-col justify-center py-10">
           <section aria-labelledby="auth-title" className="flex w-full max-w-[440px] flex-col">

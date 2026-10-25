@@ -4,7 +4,7 @@ import { useCanvasActive } from '@/components/lume/canvas-host';
 import { ArrowLeft, ArrowUp, Bell, Bug, Download, LayoutGrid, LogOut, Moon, Search, Sun } from 'lucide-react';
 import { useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { LiveLumeMark } from '@/components/live-lume-mark';
+import { LumeLogo } from '@/components/lume-logo';
 import { InstallHelp, useInstallApp } from '@/components/pwa-provider';
 import { useThemeToggle } from '@/components/theme-provider';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
@@ -40,9 +40,10 @@ export function CanvasPhoneBack({ children }: { children: ReactNode }) {
   return <PhoneSlot id={PHONE_BACK}><span data-phone-back className="contents">{children}</span></PhoneSlot>;
 }
 
-const markState = { idle: 'idle', working: 'working', attention: 'attention' } as const;
-
-function pillLabel(subject: CanvasSubject) {
+function pillLabel(subject: CanvasSubject, state: 'idle' | 'working' | 'attention') {
+  // While the Lume works the logo stays still; the words say what it is doing.
+  if (state === 'attention') return 'O Lume precisa de você';
+  if (state === 'working') return 'O Lume está trabalhando…';
   if (subject.kind === 'case') return 'Pedir ao Lume sobre este caso';
   if (subject.kind === 'document') return 'Pedir ao Lume sobre esta página';
   return 'Pedir ao Lume';
@@ -121,8 +122,8 @@ export function PhonePill() {
   return (
     <button type="button" onClick={() => shell.setPanel('open')}
       className="lume-phone-pill absolute inset-x-4 bottom-[calc(18px+env(safe-area-inset-bottom))] z-[4] flex h-[52px] items-center gap-2.5 rounded-full border border-border-strong bg-card px-4 text-left text-[15px] text-muted-foreground shadow-[var(--shadow-float)] outline-none focus-visible:ring-2 focus-visible:ring-ring md:hidden">
-      <LiveLumeMark state={markState[shell.activity.state]} className="size-[26px] shrink-0 text-foreground" />
-      <span className="min-w-0 flex-1 truncate">{pillLabel(shell.subject)}</span>
+      <LumeLogo className="h-[22px] text-foreground" />
+      <span className={cn("min-w-0 flex-1 truncate", shell.activity.state !== 'idle' && "text-brand-ink")}>{pillLabel(shell.subject, shell.activity.state)}</span>
       <ArrowUp className="size-[18px] shrink-0" aria-hidden="true" />
     </button>
   );

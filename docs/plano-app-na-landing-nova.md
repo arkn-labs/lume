@@ -11,7 +11,7 @@ Cada frente segue o mesmo formato: **Situação anterior**, **Feito**, **Pendent
 | # | Frente | Tamanho | Estado |
 | --- | --- | --- | --- |
 | 1 | Primitivos: botão, pílula de escolha, campos, sobreposições, movimento | M | Feito |
-| 2 | Logo novo, sem animação | M | Pendente |
+| 2 | Logo novo, sem animação | M | Feito |
 | 3 | Painel do Lume, sem o nascer do sol | M | Pendente |
 | 4 | Barra e abas | P | Pendente |
 | 5 | Telas do canvas: tipo, listas e restos da linguagem antiga | M | Pendente |
@@ -110,26 +110,32 @@ Decididas na revisão:
 
 ### Feito
 
-—
+- `LumeLogo` mudou para `src/components/lume-logo.tsx`, centrado na máscara, e a landing importa de lá. Num quadrado (`size-4`), o desenho inteiro cabe dentro dele.
+- O logo novo, parado, substituiu o símbolo antigo em todo o app: barra, painel, pílula do celular, faixas do caso e de Administração, Opções inteligentes, sugestões da Agenda, cartões do caso, editor, Atividade, tarefas, menu de módulos, aviso de dados da IA, acesso, portal e páginas legais.
+- Os sinais de trabalho que substituem a animação:
+  - aba ao vivo: ponto `bg-brand` de 8px no lugar do ícone, e ", o Lume está trabalhando" ou ", precisa de você" para leitores de tela;
+  - botão do Lume recolhido: o logo com o ponto azul no canto, e o mesmo texto no nome do botão;
+  - pílula do celular: "O Lume está trabalhando…" ou "O Lume precisa de você" em `brand-ink`;
+  - Opções inteligentes: o logo parado, hover só de cor e o ponto azul enquanto trabalham;
+  - linha de trabalho (`SmartWorking`): um spinner em `brand-ink` no lugar do símbolo.
+- O avatar do estado vazio é o círculo `day-sky` de 40px com o logo branco. `--day-sky` passou a existir em `:root`.
+- Saíram `lume-mark.tsx`, `live-lume-mark.tsx`, `logo.tsx` (sem uso), `public/lume-mark.png`, `public/lume-reflexo.webp`, `public/lume.svg` e as regras da animação em `lume-workspace.css`.
+- Ícones novos por `scripts/generate-pwa-icons.ts`, com o logo inteiro em miniatura, sem recorte e sem fundo:
+  - favicon, `icon.svg` (branco quando o navegador está escuro), `icon-192`, `icon-512` e os de push, que usam o 192;
+  - o maskable e o da Apple ficam sobre o papel (`#FCFDFE`), porque as plataformas preenchem e recortam esses dois.
+- O menu das Opções inteligentes perdeu o `label-mono` e o `square-dot`, e seus itens perderam o `hover-rise` de 500ms.
 
 ### Pendente
 
-- [ ] Mover `LumeLogo` para `src/components/lume-logo.tsx`. A landing passa a importar de lá.
-- [ ] Trocar `LumeMark` por `LumeLogo` em todos os arquivos acima. O logo é mais largo (1368 × 1028), então conferir cada lugar pela altura (18px no painel, 22px a 28px nas barras) e ajustar o espaço ao redor.
-- [ ] Remover o `LiveLumeMark`, `public/lume-reflexo.webp` e as regras de animação em `lume-workspace.css`. Os estados (`still`, `idle`, `working`, `attention`) deixam de mudar o logo; os sinais que os substituem estão nas frentes 3 e 4:
-  - aba ao vivo: ponto azul (frente 4);
-  - botão do Lume recolhido: logo parado com ponto azul de estado (frente 4);
-  - pílula "Pedir ao Lume" no celular: logo parado e, enquanto o Lume trabalha, o rótulo "O Lume está trabalhando…" ou "O Lume precisa de você";
-  - faixa do caso e de Administração: logo parado e o texto que já existe ("O Lume está trabalhando neste caso.");
-  - Opções inteligentes: o logo parado; o hover muda só a cor.
-- [ ] Gerar os ícones a partir de um recorte quadrado do logo (a cabeça da Themis com a faísca), em tinta sobre branco ou branco sobre `day-sky`: favicon, `icon.svg`, apple-touch, 192, 512, maskable e os ícones de push. Usar `scripts/generate-pwa-icons.ts`.
-- [ ] Remover `public/lume-mark.png`, `public/lume.svg` e `public/lume-reflexo.webp` quando ninguém mais os usar.
-- [ ] Teste: os testes do service worker e do manifesto que citam ícones, se houver, acompanham os nomes novos.
+- [ ] `public/offline.html` ainda embute o símbolo antigo; sai na frente 8, junto com o resto da página.
+- [ ] Conferir no navegador a barra, o painel, a pílula do celular e o favicon, nos dois temas.
 
 ### Decisões
 
 - O logo é sempre estático, sem animação nem variante "trabalhando".
-- O recorte quadrado para ícones precisa de aprovação visual do dono do produto antes de gerar todos os tamanhos.
+- Ícones com o logo inteiro em miniatura, sem fundo, em vez de um recorte quadrado (decisão do dono do produto, 25/10/2026).
+
+- Os pontos azuis da aba e do botão recolhido, previstos para a frente 4, entraram aqui, porque substituem a animação que saiu.
 
 ---
 

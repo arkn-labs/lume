@@ -4,7 +4,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Ellipsis, type LucideIcon } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { LumeMark } from "@/components/lume-mark";
+import { LumeLogo } from "@/components/lume-logo";
 import { CanvasLink } from "@/components/shell/canvas-link";
 import { cn } from "@/lib/utils";
 
@@ -81,7 +81,7 @@ export function ItemCard({ title, meta, alert = false, icon: Icon, preview, lume
         <Preview title={title} preview={preview} />
         {lume && (
           <span className="absolute top-2 right-2 flex h-[22px] items-center gap-[5px] rounded-sm bg-card px-2 text-[11.5px] font-medium text-foreground shadow-[0_0_0_1px_var(--border)]">
-            <LumeMark className="size-3" />Lume
+            <LumeLogo className="h-3" />Lume
           </span>
         )}
       </span>
@@ -92,7 +92,7 @@ export function ItemCard({ title, meta, alert = false, icon: Icon, preview, lume
           {link}
         </span>
         <span className={cn("flex min-w-0 items-center gap-1.5 text-[12.5px] md:text-xs", alert ? "text-destructive" : "text-muted-foreground")}>
-          {lume && <LumeMark aria-hidden="true" className="size-3 shrink-0 text-foreground md:hidden" />}
+          {lume && <LumeLogo className="h-3 text-foreground md:hidden" />}
           <span className="truncate">{meta}</span>
         </span>
       </span>

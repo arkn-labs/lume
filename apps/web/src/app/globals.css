@@ -98,6 +98,9 @@
   --shell-header: calc(3.75rem + 1px);
   --ease: cubic-bezier(.16, 1, .3, 1);   /* expo out: fast start, long settle */
   --shadow-float: 0 1px 2px rgb(18 26 38 / .05), 0 12px 32px rgb(18 26 38 / .09);
+  /* The landing's hero sky, the blue of its film (public/media/themis-nuvens.mp4): the Lume's avatar,
+     the access screens and the portal's band. */
+  --day-sky: #0063B8;
   /* A quiet rim of morning sky for the Lume's chat, over a dome of whatever is behind. */
   --horizon-1: rgb(176 210 245 / .55);
   --horizon-2: rgb(203 226 250 / .5);
@@ -362,7 +365,7 @@ html[data-agent-list-open="1"] .agent-chat-history { display: flex; }
    ground behind an overscroll. Glass is the card that sits on its panels.
    --------------------------------------------------------------------------- */
 html:has(.landing-day) { background: #FFFFFF; color-scheme: light; }
-/* The hero's sky: the blue of the film it holds (public/media/themis-nuvens.mp4), flat around it. */
+/* The hero's sky (--day-sky, set in :root), flat around the film it holds. */
 .landing-day { --day-sky: #0063B8; }
 @theme inline { --color-day-sky: var(--day-sky); }
 /* Fine diagonal lines of light in a sky's top left corner, fading out. */

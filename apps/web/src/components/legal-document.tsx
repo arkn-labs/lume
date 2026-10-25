@@ -1,7 +1,7 @@
 import { SIGN_IN_PATH } from "@/lib/access-paths";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { LumeMark } from "@/components/lume-mark";
+import { LumeLogo } from "@/components/lume-logo";
 import { ThemeSwitch } from "@/components/theme-provider";
 import { LEGAL_UPDATED_AT, LEGAL_UPDATED_LABEL, LEGAL_VERSION } from "@/lib/legal-version";
 
@@ -26,7 +26,7 @@ export function LegalDocument({ title, introduction, sections }: {
       <header className="flex h-15 items-center border-b border-line print:hidden">
         <Link href="/" aria-label="Lume, página inicial" className="group relative grid h-full w-15 place-items-center text-foreground outline-none">
           <span aria-hidden="true" className="absolute inset-2 rounded-md transition-colors duration-150 ease-(--ease) group-hover:bg-accent group-focus-visible:ring-2 group-focus-visible:ring-ring" />
-          <LumeMark width={22} height={22} className="relative" />
+          <LumeLogo className="relative h-[22px]" />
         </Link>
         <Link href="/" className="px-5 text-lg font-medium">Lume</Link>
         <div className="ml-auto flex items-center gap-4 px-5"><Link href={SIGN_IN_PATH} className="inline-flex min-h-11 items-center underline underline-offset-4">Entrar</Link><ThemeSwitch /></div>

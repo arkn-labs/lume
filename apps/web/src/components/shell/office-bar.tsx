@@ -4,7 +4,7 @@ import { BarClock } from './bar-clock';
 import { Bell, Moon, PanelLeftClose, Search, Sun, X } from 'lucide-react';
 import { useEffect, useRef, useState, type Ref } from 'react';
 import { BetaLabel } from '@/components/ads/beta-label';
-import { LiveLumeMark } from '@/components/live-lume-mark';
+import { LumeLogo } from '@/components/lume-logo';
 import { useThemeToggle } from '@/components/theme-provider';
 import { Hint } from '@/components/ui/tooltip';
 import type { StripTab } from '@/components/lume/redesign-shell-state';
@@ -18,13 +18,12 @@ import type { LumeActivity, PanelState } from './shell-context';
 /** The bar's 32px icon buttons: quiet until hovered. */
 export const stripButton = 'relative grid size-8 shrink-0 place-items-center rounded-full text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring';
 
-const markState = { idle: 'idle', working: 'working', attention: 'attention' } as const;
-
 function Tab({ tab, active, onGo, onClose }: { tab: StripTab; active: boolean; onGo(tab: StripTab): void; onClose(tab: StripTab): void }) {
   const Icon = tab.icon;
   // The tab names its module; the place it holds (a case, a document) is in the tooltip. A tab at its
   // module's start explains the module instead.
   const title = tab.place !== tab.title ? `${tab.title}: ${tab.place}` : moduleHint(tab.id);
+  const work = tab.mark === 'attention' ? ', precisa de você' : tab.mark === 'working' ? ', o Lume está trabalhando' : '';
   return (
     <div data-tab={tab.id} className={cn('flex h-8 shrink-0 items-center rounded-full transition-colors duration-150 ease-(--ease)',
       active ? 'glass text-foreground' : 'text-muted-foreground hover:bg-accent hover:text-foreground')}>
@@ -32,9 +31,10 @@ function Tab({ tab, active, onGo, onClose }: { tab: StripTab; active: boolean; o
         <a href={tab.href} aria-current={active ? 'page' : undefined}
           onClick={(event) => { if (!opensInCanvas(event)) return; event.preventDefault(); onGo(tab); }}
           className={cn('flex h-8 min-w-0 items-center gap-[7px] rounded-full pl-3 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset', tab.closable ? 'pr-1' : 'pr-3')}>
-          {tab.mark ? <LiveLumeMark state={tab.mark} className="size-3.5 shrink-0" />
+          {/* While the Lume works on a place this tab holds, an 8px brand dot takes the icon's place. */}
+          {tab.mark ? <span aria-hidden="true" className="grid size-3.5 shrink-0 place-items-center"><span className="size-2 rounded-full bg-brand" /></span>
             : <Icon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />}
-          <span className="max-w-[180px] truncate text-[13.5px]">{tab.title}</span>
+          <span className="max-w-[180px] truncate text-[13.5px]">{tab.title}{work && <span className="sr-only">{work}</span>}</span>
           {tab.beta && <BetaLabel />}
         </a>
       </Hint>
@@ -79,7 +79,8 @@ export function OfficeBar({ access, pinning, tabs, active, unread, panel, activi
   const theme = useThemeToggle();
   const bellLabel = unread > 0 ? `Notificações, ${unread} não ${unread === 1 ? 'lida' : 'lidas'}` : 'Notificações';
   const open = panel === 'open';
-  const toggleLabel = open ? 'Recolher o Lume' : 'Abrir o Lume';
+  const working = activity.state === 'working' ? ', o Lume está trabalhando' : activity.state === 'attention' ? ', precisa de você' : '';
+  const toggleLabel = open ? 'Recolher o Lume' : `Abrir o Lume${working}`;
   const scroller = useRef<HTMLElement>(null);
   // Tabs that outgrow the bar scroll; the open one is always brought into view.
   useEffect(() => { scroller.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }, [tabs, active]);
@@ -101,7 +102,8 @@ export function OfficeBar({ access, pinning, tabs, active, unread, panel, activi
           <button ref={toggleRef} type="button" aria-label={toggleLabel} aria-keyshortcuts="Control+J" aria-expanded={open} aria-controls="lume-panel"
             onClick={() => onPanel(open ? 'collapsed' : 'open')}
             className={cn(stripButton, !open && 'text-foreground')}>
-            {open ? <PanelLeftClose className="size-4" aria-hidden="true" /> : <LiveLumeMark state={markState[activity.state]} className="size-[22px]" />}
+            {open ? <PanelLeftClose className="size-4" aria-hidden="true" /> : <LumeLogo className="size-[22px]" />}
+            {!open && activity.state !== 'idle' && <span aria-hidden="true" className="absolute top-1 right-1 size-2 rounded-full bg-brand ring-2 ring-canvas" />}
           </button>
         </Hint>
         <span className="lume-bar-spacer min-w-1 flex-1" />

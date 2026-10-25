@@ -36,9 +36,6 @@
   .lume-panel .lume-open-canvas { display: none; }
   .lume-composer-wrap { background: var(--background); padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
 }
-/* The animation is a light mark on a transparent ground: inverted on the light theme, as is in the dark. */
-.lume-mark-animation { display: none; filter: invert(1); }
-.dark .lume-mark-animation { filter: none; }
 /* While the Lume works, a band of ink runs through the status words, left to right every 2s.
    The words stay muted under reduced motion. */
 @keyframes lume-working-band { from { background-position: 100% 0; } to { background-position: 0 0; } }
@@ -48,12 +45,6 @@
     -webkit-background-clip: text; background-clip: text; color: transparent;
     animation: lume-working-band 2s linear infinite;
   }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .smart-options:is(:hover, :focus-visible, [data-busy]) .lume-mark-still,
-  .lume-live-mark:is([data-state="working"], [data-state="attention"]) .lume-mark-still { display: none; }
-  .smart-options:is(:hover, :focus-visible, [data-busy]) .lume-mark-animation,
-  .lume-live-mark:is([data-state="working"], [data-state="attention"]) .lume-mark-animation { display: block; }
 }
 
 @media (min-width: 768px) {

@@ -16,7 +16,7 @@ import { auditCategories, auditCategoryLabels, type AuditCategory } from '@/lib/
 import type { ActivityEntry } from '@/lib/office-audit/query';
 import { WORKSPACE_KEY, queryErrorMessage } from '@/lib/query/workspace-query';
 import { cn } from '@/lib/utils';
-import { LumeMark } from './lume-mark';
+import { LumeLogo } from './lume-logo';
 import { OfficeNavigation } from './office-navigation';
 
 const ZONE = 'America/Sao_Paulo';
@@ -27,7 +27,7 @@ const fullFormat = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'long', timeSty
 
 const icons: Record<AuditCategory, ReactNode> = {
   acesso: <KeyRound />, conteudo: <FileText />, compartilhamento: <Share2 />, exclusao: <Trash2 />,
-  lume: <LumeMark className="text-foreground" />, integracoes: <Plug />, configuracoes: <Settings2 />,
+  lume: <LumeLogo className="size-4 text-foreground" />, integracoes: <Plug />, configuracoes: <Settings2 />,
 };
 const outcomes: Record<string, string> = { ok: 'Concluído', denied: 'Negado', error: 'Falhou', pending: 'Em andamento', unknown: 'Sem confirmação' };
 const periods = [{ value: '7', label: 'Últimos 7 dias' }, { value: '30', label: 'Últimos 30 dias' }, { value: '90', label: 'Últimos 90 dias' }] as const;
@@ -155,7 +155,7 @@ export function OfficeActivity({ initial }: { initial: ActivityFiltersState }) {
           <ol className="flex flex-col gap-0.5">
             {items.map(entry => (
               <li key={`${entry.source}:${entry.id}`}>
-                <CanvasRow stacked icon={entry.actorKind === 'agent' ? <LumeMark className="text-foreground" /> : icons[entry.category]}
+                <CanvasRow stacked icon={entry.actorKind === 'agent' ? <LumeLogo className="size-4 text-foreground" /> : icons[entry.category]}
                   onClick={() => setOpen(entry)} label={`${entry.actor} ${entry.line}. Ver detalhes`} urgent={entry.sensitive}
                   title={<span className="whitespace-normal">{entry.actor} {entry.line}</span>}
                   detail={<>{auditCategoryLabels[entry.category]}{entry.outcome !== 'ok' && <> · <span className={cn(entry.outcome === 'error' && 'text-destructive')}>{outcomes[entry.outcome] ?? entry.outcome}</span></>}</>}

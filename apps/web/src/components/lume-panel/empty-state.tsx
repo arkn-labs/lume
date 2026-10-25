@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useState, type CSSProperties } from "react"
 import { createPortal } from "react-dom";
 import { useAui } from "@assistant-ui/react";
 import { CalendarClock, CalendarDays, FilePen, FileSearch, FileText, Gavel, ListChecks, Quote, Wallet, type LucideIcon } from "lucide-react";
-import { LiveLumeMark } from "@/components/live-lume-mark";
+import { LumeLogo } from "@/components/lume-logo";
 import type { CanvasSubject } from "@/components/shell/shell-context";
 import { agendaCall } from "@/lib/agenda-client";
 
@@ -141,7 +141,7 @@ export function EmptyState({ userName, subject }: { userName: string; subject: C
     <div className="flex flex-1 flex-col justify-end gap-[22px] pb-1">
       <div ref={setGreetingNode} className="relative flex flex-col gap-3">
         <ChatHorizon node={greetingNode} />
-        <LiveLumeMark state="idle" width={40} height={40} />
+        <span aria-hidden="true" className="grid size-10 place-items-center rounded-full bg-day-sky text-white"><LumeLogo className="h-[18px]" /></span>
         <h2 suppressHydrationWarning className="text-[28px] leading-[1.15] font-normal tracking-[-0.025em]">
           {greeting(new Date().getHours())}{firstName ? `, ${firstName}` : ""}.
         </h2>

@@ -551,7 +551,6 @@ function RuntimeThread({ conversationId, identityKey, messages, onFilesSent, onM
 export function AgentChat({ identityKey, displayName = '', modalities = { image: false, audio: false }, panelControls }: { identityKey: string; displayName?: string; modalities?: Modalities; panelControls: React.ReactNode }) {
   const { controller, openResource, conversationIntent } = useLumeWorkspace();
   const workspace = useLumeState();
-  const shell = useShell();
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const activeConversation = useRef<string | null>(null);
@@ -805,7 +804,7 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
       <DocumentLinksContext.Provider value={documentLinks}>
       <PlanLinksContext value={{ open: openDocument, follow: command => { if (command.action === 'open') void openResource(command.href); } }}>
       <div className="agent-chat flex min-h-0 flex-1 flex-col overflow-hidden">
-        <PanelHeader mark={shell?.activity.state ?? 'idle'} historyOpen={listOpen} onHistory={toggleList} onNew={() => void createConversation().catch(cause => setError(chatErrorMessage(cause)))} panelControls={panelControls} historyRef={historyToggle} />
+        <PanelHeader historyOpen={listOpen} onHistory={toggleList} onNew={() => void createConversation().catch(cause => setError(chatErrorMessage(cause)))} panelControls={panelControls} historyRef={historyToggle} />
      {error && <p className="flex items-start gap-2 border-b px-4 py-2 text-sm text-destructive md:px-8" role="alert"><CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{error}</p>}
 
         <div data-chat-frame className="relative flex min-h-0 flex-1">
