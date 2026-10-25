@@ -1,6 +1,6 @@
 "use client";
 
-import { useContext, useMemo } from "react";
+import { useContext, useEffect, useMemo } from "react";
 import { ActionBarPrimitive, MessagePrimitive, useAuiState } from "@assistant-ui/react";
 import { Copy, ExternalLink, RefreshCw } from "lucide-react";
 import { Markdown } from "@/components/markdown";
@@ -14,8 +14,8 @@ import type { CitationItem } from "@/lib/citations/verdict";
 import { citationLabel, sourceHref, toReview } from "@/lib/citations/labels";
 import { citationMarkdown, webReference } from "@/lib/citations/web-references";
 import { ApprovalCard } from "./approval-card";
-import { ApprovalDecisionsContext, WorkingContext } from "./chat-context";
-import { buildPlan, showsPlan, type PlanPart } from "./plan";
+import { ApprovalDecisionsContext, DocumentLinksContext, WorkingContext } from "./chat-context";
+import { buildPlan, showsPlan, toolStepsOf, type PlanPart } from "./plan";
 import { PlanCard, ToolLine } from "./plan-card";
 
 export function UserMessage() {
@@ -138,7 +138,11 @@ function useTurnPlan() {
 
 /** What the turn did, above the answer: one plan card when it took several steps, a quiet line per step otherwise. */
 function TurnSteps() {
-  const { plan, card } = useTurnPlan();
+  const { parts, plan, card } = useTurnPlan();
+  // The canvas follows the Lume: each step it sees may open what it created or refetch what it changed.
+  const documents = useContext(DocumentLinksContext);
+  const steps = useMemo(() => toolStepsOf(parts), [parts]);
+  useEffect(() => { for (const step of steps) documents?.step?.(step); }, [steps, documents]);
   if (card) return <PlanCard plan={plan} />;
   const finished = plan.steps.filter((step) => step.state !== "running");
   if (!finished.length) return null;
@@ -151,7 +155,7 @@ function WorkingLine() {
   return label && !card ? <SmartWorking className="text-sm">{label}</SmartWorking> : null;
 }
 
-const actionButton = "grid size-7 place-items-center rounded-sm text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-md:size-11";
+const actionButton = "grid size-7 place-items-center rounded-full text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-md:size-11";
 
 export function AssistantMessage() {
   return (

@@ -12,7 +12,7 @@ Cada frente segue o mesmo formato: **Situação anterior**, **Feito**, **Pendent
 | --- | --- | --- | --- |
 | 1 | Primitivos: botão, pílula de escolha, campos, sobreposições, movimento | M | Feito |
 | 2 | Logo novo, sem animação | M | Feito |
-| 3 | Painel do Lume, sem o nascer do sol | M | Pendente |
+| 3 | Painel do Lume, sem o nascer do sol | M | Feito |
 | 4 | Barra e abas | P | Pendente |
 | 5 | Telas do canvas: tipo, listas e restos da linguagem antiga | M | Pendente |
 | 6 | Plano e módulos extras | P | Pendente |
@@ -163,32 +163,28 @@ Decididas na revisão:
 
 ### Feito
 
-—
+- **Um só painel.** `agent-chat.tsx` passou a usar o `AssistantMessage` de `lume-panel/messages.tsx`, com `TurnSteps`, `ToolLine`, `WorkingLine` e `ApprovalCard`. Saíram as cópias locais (`ApprovalStep`, `ToolStep`, `ToolActivity`, `AssistantText`, as listas de jurisprudência, citações e fontes) e os contextos duplicados. O painel usa os de `chat-context.ts`.
+- **O que só o painel vivo fazia foi para `lume-panel/`:**
+  - os efeitos dos passos: abrir no canvas o que o Lume criou e recarregar o que mudou. `DocumentLinks` ganhou `step` e `changed`, e `toolStepsOf` em `plan.ts` lê os passos, com o resultado da aprovação;
+  - no `ApprovalCard`, a revisão de páginas (`PageApprovalReview`), o conteúdo preparado e "Continuar esta proposta" (`SharedProposalContext`);
+  - no `ApprovalCard`, a regra de revisão do Google do painel vivo: só o descarte e o fim do compartilhamento de evento dispensam revisão.
+- **Plano.** Mostra o passo em andamento, porque o `useTurnPlan` passa o rótulo de trabalho ao `buildPlan`. O cabeçalho do plano aparece no celular.
+- **Aprovação como na demo.** `rounded-lg`, 16px de padding, `border-brand` só enquanto espera, linha de contexto com o módulo, a frase "O Lume só faz isso com a sua confirmação.", Cancelar (outline) e Confirmar (tinta).
+- **Estado vazio.**
+  - O avatar `day-sky` veio da frente 2.
+  - A saudação tem 22px, 400 e -0,015em, e a frase do dia 14,5px com `text-pretty`.
+  - As sugestões são linhas de 36px em 13,5px.
+- **O nascer do sol saiu.** Foram o `ChatHorizon`, o `horizon-soft` e os `--horizon-1/2/3` (claro e escuro). `--day-sky` existe em `:root` desde a frente 2.
+- **Compositor.**
+  - "Peça algo ao Lume" é o placeholder e o nome do campo. Acompanharam a sugestão do estado vazio, o atalho do caso (`vault-case-view.tsx`), o passo do onboarding e os roteiros de gravação.
+  - O envio é tinta com hover `primary/85`, e fica em `primary/85` quando vazio ou indisponível, sem `opacity-40`.
+  - Os controles são redondos.
+- **Cantos.** Os botões de ação da resposta, do plano ("Abrir"), do histórico e das menções passaram a `rounded-full`. "Voltar ao mais recente" tem 36px sobre `card`, com hover `accent`.
+- **Testes.** `tests/lume-plan.test.ts` cobre `toolStepsOf`: o passo que esperou uma aprovação confirmada vira concluído, cada chamada aparece uma vez e as chamadas sem resumo ficam de fora. `tests/agent-approvals.test.ts` testa o servidor e não mudou.
 
 ### Pendente
 
-- [ ] `agent-chat.tsx` passa a usar `AssistantMessage`, `TurnSteps`, `ToolLine`, `WorkingLine` e `ApprovalCard` de `lume-panel/`. As partes que só existem no `ApprovalStep` vão para o `ApprovalCard`: a revisão de páginas e do Google e "Continuar esta proposta". Depois, apagar as cópias em `agent-chat.tsx`.
-- [ ] `ApprovalCard` como na demo:
-  - `rounded-lg`, 16px de padding, `border-brand` só enquanto espera;
-  - linha de contexto com o destinatário em `foreground`;
-  - a frase de confirmação;
-  - Cancelar (outline) e Confirmar (tinta).
-- [ ] `buildPlan` recebe o passo em andamento.
-- [ ] Cabeçalho do plano visível no celular.
-- [ ] Estado vazio:
-  - avatar do Lume num círculo `day-sky` de 40px com o logo branco;
-  - saudação a 22px, 400, -0,015em;
-  - frase do dia a 14,5px em `muted-foreground`;
-  - sugestões em linhas de 36px, 13,5px e ícone de 16px.
-- [ ] Tirar o nascer do sol: `ChatHorizon`, o utilitário `horizon-soft` e os tokens `--horizon-1/2/3` de `globals.css` (claro e escuro).
-- [ ] `--day-sky` em `:root`, com valor também no escuro (ver frente 9), e `@theme` com `--color-day-sky`.
-- [ ] Compositor:
-  - placeholder "Peça algo ao Lume";
-  - envio em `bg-primary`, `hover:bg-primary/85`, e `bg-primary/85` quando vazio, em vez de `opacity-40`;
-  - o botão `@` fica.
-- [ ] Botões de ação do painel e do plano em `rounded-full`.
-- [ ] Cabeçalho do painel: fica como está (decisão). Só o logo novo estático, da frente 2, e os cantos redondos dos botões.
-- [ ] Testes: `tests/agent-approvals.test.ts` e `tests/lume-plan.test.ts` cobrem a troca de componente e o passo em andamento.
+- [ ] Conferir no navegador uma conversa com plano, aprovação (inclusive uma página do caso e uma ação do Google), estado vazio e compositor, em desktop e em 390px.
 
 ### Decisões
 

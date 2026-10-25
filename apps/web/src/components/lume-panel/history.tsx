@@ -37,7 +37,7 @@ export function ConversationList({ conversations, selectedId, loading, onSelect,
               <span suppressHydrationWarning className="shrink-0 font-mono text-[12.5px] text-muted-foreground">{formatConversationTime(conversation.updatedAt)}</span>
             </button>
             <button type="button" onClick={() => onDelete(conversation.id)} aria-label={`Excluir ${title}`}
-              className="absolute top-1/2 right-1 grid size-8 -translate-y-1/2 place-items-center rounded-sm text-muted-foreground opacity-0 outline-none transition hover:bg-accent hover:text-foreground focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring group-hover/row:opacity-100 max-md:size-11 max-md:opacity-100">
+              className="absolute top-1/2 right-1 grid size-8 -translate-y-1/2 place-items-center rounded-full text-muted-foreground opacity-0 outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring group-hover/row:opacity-100 max-md:size-11 max-md:opacity-100">
               <Trash2 className="size-4" aria-hidden="true" />
             </button>
           </li>

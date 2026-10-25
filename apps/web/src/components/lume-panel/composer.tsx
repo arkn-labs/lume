@@ -48,8 +48,9 @@ const subscribePhone = (onChange: () => void) => {
   return () => media.removeEventListener("change", onChange);
 };
 
-const control = "grid size-[30px] shrink-0 place-items-center rounded-sm text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-auto disabled:cursor-not-allowed disabled:text-subtle-foreground disabled:hover:bg-transparent max-md:size-11";
-const round = "grid size-8 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground outline-none transition-opacity hover:opacity-[.88] focus-visible:ring-3 focus-visible:ring-ring/50 max-md:size-11";
+const control = "grid size-[30px] shrink-0 place-items-center rounded-full text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-auto disabled:cursor-not-allowed disabled:text-subtle-foreground disabled:hover:bg-transparent max-md:size-11";
+// Send is the ink circle; while it cannot send yet it stays ink, a shade lighter, never faded.
+const round = "grid size-8 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-primary/85 focus-visible:ring-3 focus-visible:ring-ring/50 max-md:size-11";
 const menuItem = "flex min-h-11 w-full items-center gap-2 rounded-md px-2 text-left text-sm outline-none hover:bg-accent focus-visible:bg-accent disabled:cursor-not-allowed disabled:text-subtle-foreground disabled:hover:bg-transparent md:min-h-9";
 
 /**
@@ -243,8 +244,8 @@ export function Composer({ tools, chip }: { tools: ComposerToolsProps; chip?: Co
         ref={inputRef}
         minRows={phone ? 1 : 2}
         maxRows={10}
-        placeholder="Pergunte ao Lume"
-        aria-label="Pergunte ao Lume"
+        placeholder="Peça algo ao Lume"
+        aria-label="Peça algo ao Lume"
         onChange={(event) => {
           setCaretPos(event.currentTarget.selectionStart ?? event.currentTarget.value.length);
           setHighlightedIndex(0);
@@ -326,13 +327,13 @@ export function Composer({ tools, chip }: { tools: ComposerToolsProps; chip?: Co
         {voice.state === "recording" ? (
           <Hint label="Parar gravação e enviar"><button type="button" onClick={voice.finish} className={round} aria-label="Parar gravação e enviar"><Square className="size-3.5 fill-current" /></button></Hint>
         ) : voice.state === "transcribing" ? (
-          <span className={cn(round, "opacity-40")} aria-hidden="true"><LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" /></span>
+          <span className={cn(round, "bg-primary/85")} aria-hidden="true"><LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" /></span>
         ) : <>
           <AuiIf condition={(state) => state.thread.isRunning}>
             <Hint label="Interrompe a resposta do Lume."><ComposerPrimitive.Cancel className={round} aria-label="Parar resposta"><Square className="size-3.5 fill-current" /></ComposerPrimitive.Cancel></Hint>
           </AuiIf>
           <AuiIf condition={(state) => !state.thread.isRunning}>
-            <Hint label="Enter envia a mensagem; Shift + Enter quebra a linha."><ComposerPrimitive.Send disabled={tools.uploading > 0 || !tools.contextReady} className={cn(round, "disabled:cursor-default", (tools.uploading > 0 || !tools.contextReady) && "opacity-40")} aria-label="Enviar mensagem"><ArrowUp className="size-4" /></ComposerPrimitive.Send></Hint>
+            <Hint label="Enter envia a mensagem; Shift + Enter quebra a linha."><ComposerPrimitive.Send disabled={tools.uploading > 0 || !tools.contextReady} className={cn(round, "disabled:cursor-default disabled:bg-primary/85", (tools.uploading > 0 || !tools.contextReady) && "bg-primary/85")} aria-label="Enviar mensagem"><ArrowUp className="size-4" /></ComposerPrimitive.Send></Hint>
           </AuiIf>
         </>}
         </span>

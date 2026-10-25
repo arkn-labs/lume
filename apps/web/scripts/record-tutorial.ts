@@ -178,7 +178,7 @@ try {
     const historyToggle = page.getByRole('button', { name: 'Ocultar conversas', exact: true });
     if (await historyToggle.isVisible()) await click(historyToggle);
     await cue('No Lume, descreva o que precisa. Você pode anexar arquivos ou selecionar fontes do Cofre.', async () => {
-      await fill(page.getByRole('textbox', { name: 'Pergunte ao Lume' }), 'Demonstração do tutorial: crie um documento com o título Roteiro de atendimento demonstrativo. Escreva dois parágrafos curtos sobre uma reunião fictícia de revisão contratual com Ana Costa. Não consulte dados do escritório nem a web. Use apenas dados fictícios e identifique o documento como demonstração.');
+      await fill(page.getByRole('textbox', { name: 'Peça algo ao Lume' }), 'Demonstração do tutorial: crie um documento com o título Roteiro de atendimento demonstrativo. Escreva dois parágrafos curtos sobre uma reunião fictícia de revisão contratual com Ana Costa. Não consulte dados do escritório nem a web. Use apenas dados fictícios e identifique o documento como demonstração.');
       await click(page.getByRole('button', { name: 'Enviar mensagem', exact: true }));
     }, 8);
     await visible(page.getByRole('button', { name: 'Copiar resposta' }).last(), 240_000);

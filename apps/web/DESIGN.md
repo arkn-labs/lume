@@ -60,7 +60,7 @@ Set in `:root` and `.dark` in `globals.css` and used through Tailwind classes su
 | `canvas` | `#F1F4F8` | `#0E0D0C` | Flat ground for the sidebar shell and quiet bands. The office's ground on a computer is `--office-sky`. The sidebar tokens repeat its value |
 | `panel` | `#E6EBF1` | `#2A2927` | Flat grey blocks |
 | `chart-mark` | `#245E96` | `#4F8FDB` | The one series of a chart |
-| `day-sky` | `#0063B8` | (light only) | The landing's hero sky, the blue of its film (`themis-nuvens.mp4`), and the frame of the presentation film. Set on `.landing-day` only |
+| `day-sky` | `#0063B8` | `#0063B8` | The landing's hero sky, the blue of its film (`themis-nuvens.mp4`), and the frame of the presentation film; in the office, the Lume's avatar. Set in `:root` |
 | `--shadow-float` | `0 1px 2px` and `0 12px 32px`, ink at 5% and 9% | `0 1px 2px` and `0 16px 40px`, black at 40% and 45% | What floats: the panel, glass, the landing's header pill, the phone pill, menus, dialogs, the scroll-to-latest button |
 | `--ease` | `cubic-bezier(.16, 1, .3, 1)` | same | Expo out, for every transition: `ease-(--ease)` |
 | `--office-sky` | the landing's pale morning sky | a deep blue night | The office's ground on a computer (`.lume-workspace`) |

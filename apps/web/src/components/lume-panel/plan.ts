@@ -136,6 +136,38 @@ export function buildPlan(parts: readonly PlanPart[], options: { running?: strin
   };
 }
 
+/** One tool step as the thread streams it, for the effects that follow it (the canvas opening what it made). */
+export type ToolStepData = { callId?: string; name?: string; summary: string; state?: string; href?: string; canvasAction?: "open" | "touch" };
+
+/**
+ * The tool steps of one assistant message, once per call. A step that waited for an approval takes
+ * the approval's outcome: confirmed reads as completed, so what it created opens like any other.
+ */
+export function toolStepsOf(parts: readonly PlanPart[]): ToolStepData[] {
+  const steps = new Map<string, ToolStepData>();
+  for (const [index, part] of parts.entries()) {
+    const data = part.name === "tool" ? recordOf(part.data) : null;
+    const summary = data && text(data, "summary");
+    if (!data || !summary) continue;
+    const action = text(data, "canvasAction");
+    const step: ToolStepData = {
+      summary, name: text(data, "name"), callId: text(data, "callId"), href: text(data, "href"), state: text(data, "state"),
+      canvasAction: action === "open" || action === "touch" ? action : undefined,
+    };
+    const approvalId = text(data, "approvalId");
+    if (step.state === "awaiting_approval" && approvalId) {
+      const approval = parts.map((other) => other.name === "approval" ? recordOf(other.data) : null).find((other) => other && text(other, "approvalId") === approvalId);
+      const state = approval && text(approval, "state");
+      if (state === "confirmed" || state === "cancelled" || state === "failed") {
+        step.state = state === "confirmed" ? "completed" : state;
+        step.summary = state === "confirmed" ? "Ação confirmada." : state === "cancelled" ? "Ação cancelada." : "A ação não foi concluída.";
+      }
+    }
+    steps.set(step.callId ?? `unknown-${index}`, step);
+  }
+  return [...steps.values()];
+}
+
 /** Whether the turn reads as a plan: enough finished or waiting steps, not counting the one running. */
 export function showsPlan(plan: Plan): boolean {
   return plan.steps.filter((step) => step.state !== "running").length >= PLAN_MIN_STEPS;

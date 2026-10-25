@@ -132,7 +132,7 @@ export function VaultCaseView({ vaultCase, folders, path, initialDocuments, init
     if (resource?.kind !== 'case' || resource.caseId !== vaultCase.id) { setFailure('Aguarde o contexto do caso carregar.'); return; }
     controller.dispatch({ type: 'mode', mode: 'floating' });
     controller.dispatch({ type: 'mobile', mobile: 'chat' });
-    requestAnimationFrame(() => document.querySelector<HTMLTextAreaElement>('textarea[aria-label="Pergunte ao Lume"]')?.focus());
+    requestAnimationFrame(() => document.querySelector<HTMLTextAreaElement>('textarea[aria-label="Peça algo ao Lume"]')?.focus());
   }
 
   // On a phone these two stay in the header whatever section is open, so they bring the files back.

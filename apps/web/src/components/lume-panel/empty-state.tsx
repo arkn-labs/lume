@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useState, type CSSProperties } from "react";
-import { createPortal } from "react-dom";
+import { useEffect, useState } from "react";
 import { useAui } from "@assistant-ui/react";
 import { CalendarClock, CalendarDays, FilePen, FileSearch, FileText, Gavel, ListChecks, Quote, Wallet, type LucideIcon } from "lucide-react";
 import { LumeLogo } from "@/components/lume-logo";
@@ -94,64 +93,26 @@ function useDaySentence() {
   return day ? `${day} ${ASK}` : ASK;
 }
 
-/** The sunrise sits on the chat frame, not in the scroller, so it can cross the padding without a sideways scroll. */
-function ChatHorizon({ node }: { node: HTMLDivElement | null }) {
-  const host = node?.closest("[data-chat-frame]");
-  const root = host instanceof HTMLElement ? host : null;
-  const [frame, setFrame] = useState<CSSProperties | null>(null);
-  useLayoutEffect(() => {
-    if (!node || !root) return;
-    const place = () => {
-      const rootBox = root.getBoundingClientRect();
-      const box = node.getBoundingClientRect();
-      const bleed = box.width * 0.25;
-      setFrame({
-        top: box.top - rootBox.top - 112,
-        left: box.left - rootBox.left - bleed,
-        width: box.width + bleed * 2,
-        height: 208,
-      });
-    };
-    place();
-    const observer = new ResizeObserver(place);
-    observer.observe(root);
-    observer.observe(node);
-    const scroller = node.closest("[data-chat-viewport]");
-    scroller?.addEventListener("scroll", place, { passive: true });
-    return () => {
-      observer.disconnect();
-      scroller?.removeEventListener("scroll", place);
-    };
-  }, [node, root]);
-  if (!root || !frame) return null;
-  return createPortal(
-    <div aria-hidden="true" className="horizon-soft pointer-events-none absolute z-0" style={frame} />,
-    root,
-  );
-}
-
-/** The empty conversation: the mark, a greeting by name and hour, the day in one line, and what to ask. */
+/** The empty conversation, on the panel's plain glass: the avatar, a greeting by name and hour, the day in one line, and what to ask. */
 export function EmptyState({ userName, subject }: { userName: string; subject: CanvasSubject | null }) {
   const aui = useAui();
   const sentence = useDaySentence();
   const firstName = userName.trim().split(/\s+/)[0];
   const suggestions = suggestionsFor(subject);
-  const [greetingNode, setGreetingNode] = useState<HTMLDivElement | null>(null);
   return (
     <div className="flex flex-1 flex-col justify-end gap-[22px] pb-1">
-      <div ref={setGreetingNode} className="relative flex flex-col gap-3">
-        <ChatHorizon node={greetingNode} />
+      <div className="flex flex-col gap-3">
         <span aria-hidden="true" className="grid size-10 place-items-center rounded-full bg-day-sky text-white"><LumeLogo className="h-[18px]" /></span>
-        <h2 suppressHydrationWarning className="text-[28px] leading-[1.15] font-normal tracking-[-0.025em]">
+        <h2 suppressHydrationWarning className="text-[22px] leading-[1.25] font-normal tracking-[-0.015em]">
           {greeting(new Date().getHours())}{firstName ? `, ${firstName}` : ""}.
         </h2>
-        <p className="text-[15px] leading-[1.6] text-muted-foreground">{sentence}</p>
+        <p className="text-[14.5px] leading-[1.6] text-pretty text-muted-foreground">{sentence}</p>
       </div>
       <ul aria-label="Sugestões" className="flex flex-col gap-0.5">
         {suggestions.map(({ icon: Icon, text }) => (
           <li key={text}>
-            <button type="button" onClick={() => { const composer = aui.composer(); const draft = composer.getState().text; composer.setText(draft.trim() ? `${draft}\n${text}` : text); document.querySelector<HTMLTextAreaElement>('textarea[aria-label="Pergunte ao Lume"]')?.focus(); }}
-              className="-mx-2.5 flex min-h-10 w-[calc(100%+20px)] items-center gap-2.5 rounded-full px-3 py-2 text-left text-sm outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring max-md:min-h-11 max-md:text-[15px]">
+            <button type="button" onClick={() => { const composer = aui.composer(); const draft = composer.getState().text; composer.setText(draft.trim() ? `${draft}\n${text}` : text); document.querySelector<HTMLTextAreaElement>('textarea[aria-label="Peça algo ao Lume"]')?.focus(); }}
+              className="-mx-2.5 flex min-h-9 w-[calc(100%+20px)] items-center gap-2.5 rounded-full px-2.5 py-1.5 text-left text-[13.5px] outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring max-md:min-h-11 max-md:text-[15px]">
               <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />{text}
             </button>
           </li>

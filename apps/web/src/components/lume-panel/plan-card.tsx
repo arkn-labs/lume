@@ -23,7 +23,7 @@ const STATE_TONE: Record<StepState, string> = {
 export function OpenStep({ href, title, className }: { href: string; title: string; className?: string }) {
   const documents = useContext(DocumentLinksContext);
   const documentId = documentIdFrom(href);
-  const look = cn("inline-flex h-7 shrink-0 items-center gap-1 rounded-sm px-2 text-[12.5px] text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-md:h-11", className);
+  const look = cn("inline-flex h-7 shrink-0 items-center gap-1 rounded-full px-2.5 text-[12.5px] text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-md:h-11", className);
   const icon = <ArrowUpRight className="size-3.5" aria-hidden="true" />;
   if (href.startsWith("/api/")) return <a href={href} download className={look} aria-label={`Baixar: ${title}`}>Baixar{icon}</a>;
   if (documentId && documents) return <button type="button" className={look} aria-label={`Abrir: ${title}`} onClick={() => documents.open(documentId, title)}>Abrir{icon}</button>;
@@ -63,7 +63,7 @@ function StepRow({ step }: { step: PlanStep }) {
 export function PlanCard({ plan }: { plan: Plan }) {
   return (
     <section aria-label="Plano do Lume" className="overflow-hidden rounded-lg border border-border bg-card">
-      <header className="flex flex-wrap items-center gap-x-2 border-b border-border px-3.5 py-2.5 text-[13px] max-md:sr-only">
+      <header className="flex flex-wrap items-center gap-x-2 border-b border-border px-3.5 py-2.5 text-[13px]">
         <h3 className="text-[15px]">Plano do Lume</h3>
         <InfoHint about="o plano do Lume" side="bottom" align="start" className="max-md:hidden">Os passos que o Lume já deu neste pedido. Ele decide um passo de cada vez, então a lista cresce enquanto ele trabalha. Um passo marcado como “Precisa de você” espera a sua resposta.</InfoHint>
         <span className="text-muted-foreground" aria-live="polite">{planSummary(plan)}</span>

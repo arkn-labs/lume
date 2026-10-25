@@ -101,10 +101,6 @@
   /* The landing's hero sky, the blue of its film (public/media/themis-nuvens.mp4): the Lume's avatar,
      the access screens and the portal's band. */
   --day-sky: #0063B8;
-  /* A quiet rim of morning sky for the Lume's chat, over a dome of whatever is behind. */
-  --horizon-1: rgb(176 210 245 / .55);
-  --horizon-2: rgb(203 226 250 / .5);
-  --horizon-3: rgb(229 240 253 / .6);
   /* The office's ground on a computer: the landing's pale morning sky, faint enough to work under. */
   --office-sky:
     radial-gradient(40% 30% at 12% 8%, rgb(255 255 255 / .5), transparent 70%),
@@ -147,9 +143,6 @@
   --input: rgb(255 255 255 / .14);
   --ring: #6AA8F0;
   --overlay: #000000;
-  --horizon-1: rgb(20 48 98 / .7);
-  --horizon-2: rgb(45 96 170 / .45);
-  --horizon-3: rgb(120 170 235 / .3);
   /* A deep blue night. */
   --office-sky:
     radial-gradient(44% 30% at 14% 6%, rgb(120 140 200 / .14), transparent 70%),
@@ -372,13 +365,6 @@ html:has(.landing-day) { background: #FFFFFF; color-scheme: light; }
 @utility sky-lines {
   background: repeating-linear-gradient(-60deg, rgb(255 255 255 / .1) 0 1px, transparent 1px 10px);
   mask-image: linear-gradient(135deg, #000 0%, transparent 60%);
-}
-/* The office's sunrise, behind the empty conversation of the Lume panel: the rim alone, in the
-   theme's quiet hues, over the surface it sits on. It sinks into the surface at its foot. The canvas
-   pages never carry it. */
-@utility horizon-soft {
-  background: radial-gradient(ellipse 50% 100% at 50% 100%, transparent 0%, transparent 42%, var(--horizon-1) 64%, var(--horizon-2) 78%, var(--horizon-3) 89%, transparent 100%);
-  mask-image: linear-gradient(180deg, #000 50%, transparent);
 }
 @utility glass {
   background: color-mix(in srgb, var(--card) 74%, transparent);

@@ -59,7 +59,7 @@ export function ChatMentionView({
         <button
           type="button"
           onClick={onRemove}
-          className="grid size-6 shrink-0 place-items-center rounded-sm text-muted-foreground transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-md:size-11"
+          className="grid size-6 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-md:size-11"
           aria-label={`Remover menção ${data.label}`}
           title={`Remover menção ${data.label}`}
         >
@@ -215,7 +215,7 @@ export function MentionMenu({
           <button
             type="button"
             onClick={onClose}
-            className="grid size-6 place-items-center rounded-sm text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:hidden"
+            className="grid size-6 place-items-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:hidden"
             aria-label="Fechar menções"
           >
             <X className="size-3.5" aria-hidden="true" />
