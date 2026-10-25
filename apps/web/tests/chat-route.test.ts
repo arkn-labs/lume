@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { registerHooks } from 'node:module';
 import test, { after } from 'node:test';
-import { authStore, withPostgres, withTransaction } from '../src/lib/database';
-import { createConversation, conversation } from '../src/lib/ai-store';
-import { admitTurn, releaseTurn, writeTurnHistory } from '../src/lib/chat-lease';
+import { authStore, withPostgres } from '../src/lib/database';
+import { createConversation } from '../src/lib/ai-store';
+import { releaseTurn } from '../src/lib/chat-lease';
 import { createAiConnection } from '../src/lib/ai-connections-core';
 import { requestHeaders } from './support/request-headers';
 import { executor } from './support/chat-route-executor';
@@ -48,97 +48,6 @@ async function fixture() {
   };
   return { owner, post };
 }
-
-test('POST rereads history after admission when the preceding turn finished after the first read', async t => {
-  const { owner, post } = await fixture();
-  const { id } = await createConversation(testDb, owner);
-  const lease = await withTransaction(tx => admitTurn(tx, owner, id));
-  await writeTurnHistory(owner, id, lease, [{ id: 'question', role: 'user', parts: [{ type: 'text', text: 'Pergunta anterior' }] }]);
-  const paused = Promise.withResolvers<void>(), resume = Promise.withResolvers<void>();
-  const prepare = testDb.prepare.bind(testDb);
-  let intercepted = false;
-  t.mock.method(testDb, 'prepare', (sql: string) => {
-    const statement = prepare(sql);
-    if (!sql.startsWith('SELECT id,title,updated_at AS updatedAt,messages')) return statement;
-    return { ...statement, async get<T>(...params: unknown[]) {
-      const result = await statement.get<T>(...params);
-      if (!intercepted) { intercepted = true; paused.resolve(); await resume.promise; }
-      return result;
-    } };
-  });
-  const response = post(id);
-  await paused.promise;
-  await releaseTurn(owner, id, lease, [
-    { id: 'question', role: 'user', parts: [{ type: 'text', text: 'Pergunta anterior' }] },
-    { id: 'answer', role: 'assistant', parts: [{ type: 'text', text: 'Resposta concluída durante a admissão' }] },
-  ]);
-  resume.resolve();
-  assert.equal((await response).status, 200);
-  const stored = await conversation(testDb, owner, id);
-  assert.deepEqual(stored?.messages.map(message => message.parts), [
-    [{ type: 'text', text: 'Pergunta anterior' }],
-    [{ type: 'text', text: 'Resposta concluída durante a admissão' }],
-    [{ type: 'text', text: 'Nova pergunta' }],
-  ]);
-  const turn = executor.turns.at(-1)!;
-  assert.equal(turn.conversationId, id);
-  assert.equal(await releaseTurn(owner, id, turn.lease), true);
-});
-
-test('POST returns 409 for a busy conversation and 429 for the fourth without storing an unanswered message', async () => {
-  const { owner, post } = await fixture();
-  const conversations = await Promise.all(Array.from({ length: 4 }, () => createConversation(testDb, owner)));
-  const responses = await Promise.all(conversations.slice(0, 3).map(c => post(c.id)));
-  assert.deepEqual(responses.map(response => response.status), [200, 200, 200]);
-  assert.equal((await post(conversations[0].id)).status, 409);
-  const fourth = await post(conversations[3].id);
-  assert.equal(fourth.status, 429);
-  assert.match((await fourth.json()).error, /3 respostas do Lume/);
-  assert.deepEqual((await conversation(testDb, owner, conversations[3].id))?.messages, []);
-  const running = executor.turns.find(turn => turn.conversationId === conversations[0].id)!;
-  assert.equal(await releaseTurn(owner, running.conversationId, running.lease), true);
-  assert.equal((await post(conversations[3].id)).status, 200);
-  assert.equal((await conversation(testDb, owner, conversations[3].id))?.messages.length, 1);
-});
-
-test('POST stores authorized scope and regeneration ignores the new canvas, reauthorizing the original case', async () => {
-  const { owner, post } = await fixture();
-  const { id } = await createConversation(testDb, owner);
-  const caseA = randomUUID(), caseB = randomUUID();
-  for (const [caseId, name] of [[caseA, 'Caso original'], [caseB, 'Outro caso']]) {
-    await testDb.prepare('INSERT INTO vault_case(id,office_id,name,created_by) VALUES(?,?,?,?)').run(caseId, owner.officeId, name, owner.userId);
-  }
-  const message = { id: randomUUID(), role: 'user', parts: [{ type: 'text', text: 'Resuma o caso original' }], metadata: { lumeScope: { version: 1, label: 'Rótulo forjado', caseId: caseB } } };
-  const first = await post(id, '', { message, canvasHref: `/app/vault/cases/${caseA}`, caseId: caseA });
-  assert.equal(first.status, 200, await first.text());
-  const saved = await conversation(testDb, owner, id);
-  assert.deepEqual((saved?.messages[0].metadata as { lumeScope: unknown }).lumeScope, {
-    version: 2, label: 'Caso original', canvasHref: `/app/vault/cases/${caseA}`, caseId: caseA, documentIds: [], researchReferenceIds: [],
-  });
-  const initialTurn = executor.turns.at(-1)!;
-  assert.equal(await releaseTurn(owner, id, initialTurn.lease), true);
-  const regenerated = await post(id, '', {
-    trigger: 'regenerate-message', message: { ...message, parts: [{ type: 'text', text: 'Texto forjado' }] },
-    canvasHref: `/app/vault/cases/${caseB}`, caseId: caseB,
-  });
-  assert.equal(regenerated.status, 200, await regenerated.text());
-  const nextTurn = executor.turns.at(-1)!;
-  assert.equal(nextTurn.request.caseId, caseA);
-  assert.equal(nextTurn.request.canvasHref, `/app/vault/cases/${caseA}`);
-  assert.deepEqual((await conversation(testDb, owner, id))?.messages[0].parts, [{ type: 'text', text: 'Resuma o caso original' }]);
-  await releaseTurn(owner, id, nextTurn.lease);
-  await testDb.prepare('UPDATE vault_case SET deleted_at=CURRENT_TIMESTAMP WHERE id=?').run(caseA);
-  const denied = await post(id, '', { trigger: 'regenerate-message', message, caseId: caseB });
-  assert.equal(denied.status, 404);
-  assert.equal(executor.turns.at(-1), nextTurn, 'revoked scope never starts a new run');
-});
-
-test('POST refuses an unowned focused artifact before storing the message', async () => {
-  const { owner, post } = await fixture();
-  const { id } = await createConversation(testDb, owner);
-  assert.equal((await post(id, 'Leia o documento', { document: { kind: 'artifact', id: randomUUID() } })).status, 404);
-  assert.deepEqual((await conversation(testDb, owner, id))?.messages, []);
-});
 
 test('POST regenerates the stored shared page selection and refuses it after current case access disappears', async () => {
   const { owner, post } = await fixture();

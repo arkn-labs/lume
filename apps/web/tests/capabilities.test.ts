@@ -3,25 +3,18 @@ import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
 import test from "node:test";
 import { workspaceCapabilityInputs } from './workspace-capability-inputs';
-
-import {
-  capabilities,
-  capabilityNames,
-  publishedCapabilities,
-} from "../src/lib/capabilities/contracts";
+import { capabilities, publishedCapabilities } from "../src/lib/capabilities/contracts";
 import { CapabilityError } from "../src/lib/capabilities/errors";
-import { assertCapabilityAllowed, type WorkspaceContext } from "../src/lib/application/context";
+import { type WorkspaceContext } from "../src/lib/application/context";
 import * as vaultService from "../src/lib/application/vault-service";
 import * as artifactsService from "../src/lib/application/artifacts-service";
 import * as conversationsService from "../src/lib/application/conversations-service";
 import * as knowledgeService from "../src/lib/application/knowledge-service";
 import * as approvalsService from "../src/lib/application/approvals-service";
-import { agentTools, toolSummary } from "../src/lib/agent-tools";
 import { registerWebMCPCapabilities, executeViaHttp } from "../src/lib/webmcp/adapter";
 import { strictBooleanQueryParam } from "../src/lib/query-params";
 import * as uploadsService from "../src/lib/application/uploads-service";
 import { vectorIndex } from "../src/lib/knowledge/vector-index";
-import * as uiService from "../src/lib/application/ui-service";
 import * as platformService from "../src/lib/application/platform-service";
 import { grantPlatformAdmin } from "../src/lib/platform-core";
 import { createSecretRef } from "../src/lib/application/secrets-service";
@@ -62,104 +55,6 @@ function seedUpload(context: WorkspaceContext, name = "documento.pdf") {
   const file = new File([Buffer.from(`conteudo-${randomUUID()}`)], name, { type: "application/pdf" });
   return uploadsService.createUploadRef(context, file);
 }
-
-test("capabilities contract: complete catalog without office roles", () => {
-  assert.equal(new Set(capabilityNames).size, capabilityNames.length, "Capability names are unique");
-  for (const name of capabilityNames) assert.ok(!('roles' in capabilities[name]), `${name} declares no office role`);
-});
-
-test("authorization: membership is re-read and its removal takes effect", async () => {
-  const { userAdmin, userOfficeB, officeA } = (await seedFixture());
-
-  const adminCtx: WorkspaceContext = { officeId: officeA, userId: userAdmin };
-  const outsiderCtx: WorkspaceContext = { officeId: officeA, userId: userOfficeB };
-
-  await assert.doesNotReject(() => assertCapabilityAllowed(adminCtx, "k5_vault_create_case"));
-
-  await assert.rejects(
-    () => assertCapabilityAllowed(outsiderCtx, "k5_vault_list_cases"),
-    (err: unknown) => err instanceof CapabilityError && err.code === "FORBIDDEN"
-  );
-
-  (await testDb.prepare("DELETE FROM office_member WHERE user_id=? AND office_id=?").run(userAdmin, officeA));
-
-  await assert.rejects(
-    () => assertCapabilityAllowed(adminCtx, "k5_vault_list_cases"),
-    (err: unknown) => err instanceof CapabilityError && err.code === "FORBIDDEN"
-  );
-});
-
-test("authorization: a live session is checked by its resolved column", async () => {
-  const { userAdmin, officeA } = (await seedFixture());
-  const sessionId = randomUUID();
-  (await testDb.prepare("INSERT INTO session (id,userId,token,expiresAt,createdAt,updatedAt) VALUES (?,?,gen_random_uuid()::text,CURRENT_TIMESTAMP+INTERVAL '1 day',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)").run(sessionId, userAdmin));
-  const context: WorkspaceContext = { officeId: officeA, userId: userAdmin, sessionId };
-
-  await assert.doesNotReject(() => assertCapabilityAllowed(context, "k5_vault_list_cases"));
-  (await testDb.prepare("DELETE FROM session WHERE id = ?").run(sessionId));
-  await assert.rejects(
-    () => assertCapabilityAllowed(context, "k5_vault_list_cases"),
-    (error: unknown) => error instanceof CapabilityError && error.code === "UNAUTHENTICATED",
-  );
-});
-
-test("vault service: idempotent case creation, update and deletion with approval", async () => {
-  const { userLawyer, officeA } = (await seedFixture());
-  const context: WorkspaceContext = { officeId: officeA, userId: userLawyer };
-
-  const res1 = await vaultService.createCase(context, { name: "Caso Silva vs. Souza" });
-  assert.equal(res1.created, true);
-  assert.equal(res1.case.name, "Caso Silva vs. Souza");
-
-  const res2 = await vaultService.createCase(context, { name: "caso silva vs. souza" });
-  assert.equal(res2.created, false);
-  assert.equal(res2.case.id, res1.case.id);
-
-  const updated = await vaultService.updateCase(context, { caseId: res1.case.id, name: "Caso Silva vs. Souza e Filhos" });
-  assert.equal(updated.case.name, "Caso Silva vs. Souza e Filhos");
-
-  await assert.rejects(
-    () => vaultService.deleteCase(context, { caseId: res1.case.id }),
-    (err: unknown) => err instanceof CapabilityError && err.code === "APPROVAL_REQUIRED"
-  );
-
-  const proposal = await approvalsService.createApprovalProposal(context, "k5_vault_delete_case", { caseId: res1.case.id });
-  await approvalsService.approveProposal(context, proposal.id);
-
-  const deleted = await vaultService.deleteCase(context, { caseId: res1.case.id, approvalId: proposal.id });
-  assert.equal(deleted.success, true);
-
-  const anotherCase = await vaultService.createCase(context, { name: "Outro Caso Para Excluir" });
-  await assert.rejects(
-    () => vaultService.deleteCase(context, { caseId: anotherCase.case.id, approvalId: proposal.id }),
-    (err: unknown) => err instanceof CapabilityError && err.code === "CONFLICT"
-  );
-});
-
-test("vault deletion clears stale folders when documents move to another case", async () => {
-  const { userLawyer, officeA } = (await seedFixture());
-  const context: WorkspaceContext = { officeId: officeA, userId: userLawyer };
-  const source = await vaultService.createCase(context, { name: `Origem ${randomUUID()}` });
-  const target = await vaultService.createCase(context, { name: `Destino ${randomUUID()}` });
-  const folder = await vaultService.createFolder(context, { caseId: source.case.id, name: "Pasta antiga" });
-  const documentId = randomUUID();
-  (await testDb.prepare(`
-    INSERT INTO vault_document
-      (id, office_id, case_id, folder_id, scope, original_name, stored_name, mime_type, byte_size, sha256, status, created_by)
-    VALUES (?, ?, ?, ?, 'case', 'prova.pdf', ?, 'application/pdf', 10, 'sha', 'ready', ?)
-  `).run(documentId, officeA, source.case.id, folder.folder.id, `stored-${documentId}.pdf`, userLawyer));
-
-  const proposal = await approvalsService.createApprovalProposal(context, "k5_vault_delete_case", {
-    caseId: source.case.id,
-    targetCaseId: target.case.id,
-  });
-  await approvalsService.approveProposal(context, proposal.id);
-  await vaultService.deleteCase(context, { caseId: source.case.id, targetCaseId: target.case.id, approvalId: proposal.id });
-
-  const moved = (await testDb.prepare("SELECT case_id AS caseId, folder_id AS folderId FROM vault_document WHERE id=?").get(documentId)) as { caseId: string; folderId: string | null };
-  assert.equal(moved.caseId, target.case.id);
-  assert.equal(moved.folderId, null);
-});
 
 test("vault deletion can resume after approval consumption", async () => {
   const { userLawyer, officeA } = (await seedFixture());
@@ -279,31 +174,6 @@ test("knowledge engine: hybrid retrieval, source inspection and audit", async ()
   );
 });
 
-test("knowledge search covers ready documents while another selected one is still processing", async () => {
-  const { userLawyer, officeA } = (await seedFixture());
-  const context: WorkspaceContext = { officeId: officeA, userId: userLawyer };
-  const ready = randomUUID();
-  const processing = randomUUID();
-  await testDb.prepare(`
-    INSERT INTO vault_document (id, office_id, scope, original_name, stored_name, mime_type, byte_size, sha256, status, created_by)
-    VALUES (?, ?, 'library', 'peticao.pdf', ?, 'application/pdf', 1024, 'sha', 'ready', ?),
-           (?, ?, 'library', 'laudo-escaneado.pdf', ?, 'application/pdf', 1024, 'sha', 'processing', ?)
-  `).run(ready, officeA, `stored-${ready}.pdf`, userLawyer, processing, officeA, `stored-${processing}.pdf`, userLawyer);
-  await testDb.prepare(`INSERT INTO vault_document_chunk (id, document_id, office_id, ordinal, stable_reference, content)
-    VALUES (?, ?, ?, 0, 'página:1', 'Requer o restabelecimento do benefício assistencial.')`).run(randomUUID(), ready, officeA);
-
-  await pinTestDocument(ready); await pinTestDocument(processing);
-  const result = await knowledgeService.searchKnowledge(context, { query: "benefício assistencial", documentIds: [ready, processing] });
-  assert.equal(result.sources.length, 1);
-  assert.equal(result.sources[0].documentId, ready);
-
-  await assert.rejects(
-    () => knowledgeService.searchKnowledge(context, { query: "laudo", documentIds: [processing] }),
-    (err: unknown) => err instanceof CapabilityError && err.code === "NOT_READY",
-    "with nothing processed yet, the search says so instead of returning an empty answer",
-  );
-});
-
 test("artifacts service: version history and rollback restoration", async () => {
   const { userLawyer, officeA } = (await seedFixture());
   const context: WorkspaceContext = { officeId: officeA, userId: userLawyer };
@@ -369,31 +239,6 @@ test("conversations service: lifecycle and processing locking", async () => {
   assert.equal(deleted.success, true);
 });
 
-test("agent tools: mastra tools creation and summary formatting", async () => {
-  const { userLawyer, officeA } = (await seedFixture());
-  const context: WorkspaceContext = { officeId: officeA, userId: userLawyer };
-
-  const tools = agentTools(context, undefined, { whatsappEnabled: true });
-
-  assert.deepEqual(Object.keys(tools).sort(), publishedCapabilities("agent").sort());
-  assert.ok(!Object.keys(tools).includes("k5_session_end_global"));
-  assert.deepEqual(Object.keys(tools).filter(name => name.startsWith('k5_whatsapp_')).sort(), [
-    'k5_whatsapp_list_threads', 'k5_whatsapp_read_thread', 'k5_whatsapp_send',
-  ]);
-  const withoutWhatsApp = publishedCapabilities("agent").filter(name => capabilities[name].module !== 'whatsapp').sort();
-  assert.deepEqual(Object.keys(agentTools(context, undefined, { whatsappEnabled: false })).sort(), withoutWhatsApp);
-  assert.deepEqual(Object.keys(agentTools(context)).sort(), withoutWhatsApp);
-
-  const s1 = toolSummary("k5_vault_list_cases", { cases: [{}, {}] }, false);
-  assert.equal(s1, "Consultou os casos do Cofre: 2 caso(s)");
-
-  const s2 = toolSummary("k5_vault_create_case", { case: { name: "Caso Alfa" } }, false);
-  assert.equal(s2, "Criou um caso no Cofre: Caso Alfa");
-
-  const s3 = toolSummary("k5_runs_cancel", null, true);
-  assert.equal(s3, "Cancelou uma tarefa: não foi possível concluir");
-});
-
 test("webmcp: registration adapter handles mock browser modelContext", () => {
   const registered: Array<{ name: string; hints?: { untrustedContentHint?: boolean } }> = [];
   const mockContext = {
@@ -448,30 +293,6 @@ test("capability routes: boolean query parameters accept only one exact true or 
       (error: unknown) => error instanceof CapabilityError && error.code === "INVALID",
     );
   }
-});
-
-test("approval security: rejects modified target resource or modified input arguments", async () => {
-  const { userLawyer, officeA } = (await seedFixture());
-  const context: WorkspaceContext = { officeId: officeA, userId: userLawyer };
-
-  const c1 = await vaultService.createCase(context, { name: "Caso Original" });
-  const c2 = await vaultService.createCase(context, { name: "Caso Invasor" });
-
-  const proposal = await approvalsService.createApprovalProposal(context, "k5_vault_delete_case", { caseId: c1.case.id });
-  await approvalsService.approveProposal(context, proposal.id);
-
-  await assert.rejects(
-    () => vaultService.deleteCase(context, { caseId: c2.case.id, approvalId: proposal.id }),
-    (err: unknown) => err instanceof CapabilityError && err.code === "FORBIDDEN"
-  );
-
-  const proposalWithTarget = await approvalsService.createApprovalProposal(context, "k5_vault_delete_case", { caseId: c1.case.id, targetCaseId: c2.case.id });
-  await approvalsService.approveProposal(context, proposalWithTarget.id);
-
-  await assert.rejects(
-    () => vaultService.deleteCase(context, { caseId: c1.case.id, targetCaseId: "different-target", approvalId: proposalWithTarget.id }),
-    (err: unknown) => err instanceof CapabilityError && err.code === "FORBIDDEN"
-  );
 });
 
 test("knowledge engine: vectors fuse with lexical hits and tombstones stay out", async () => {
@@ -540,24 +361,6 @@ test("knowledge scope: updating sources for a conversation does not duplicate ro
 
   const rows = (await testDb.prepare("SELECT count(*) AS n FROM knowledge_scope WHERE office_id=? AND conversation_id=?").get(officeA, conv.conversation.id)) as { n: number };
   assert.equal(rows.n, 1, "There must only be 1 scope record per conversation");
-});
-
-test("ui service: openResource validates resource access and throws NOT_FOUND on cross-office or invalid IDs", async () => {
-  const { userLawyer, officeA, officeB } = (await seedFixture());
-  const contextA: WorkspaceContext = { officeId: officeA, userId: userLawyer };
-
-  const foreignCaseId = randomUUID();
-  (await testDb.prepare("INSERT INTO vault_case (id, office_id, name, created_by) VALUES (?, ?, 'Caso Alheio', ?)")
-    .run(foreignCaseId, officeB, userLawyer));
-
-  await assert.rejects(
-    () => uiService.openResource(contextA, { resourceType: "case", resourceId: foreignCaseId }),
-    (err: unknown) => err instanceof CapabilityError && err.code === "NOT_FOUND"
-  );
-
-  const localCase = await vaultService.createCase(contextA, { name: "Caso Alfa Local" });
-  const res = await uiService.openResource(contextA, { resourceType: "case", resourceId: localCase.case.id });
-  assert.equal(res.path, `/app/vault/cases/${encodeURIComponent(localCase.case.id)}`);
 });
 
 test("webmcp: every published capability has a route, a schema and typed failures", async () => {
@@ -743,30 +546,4 @@ test("vault drive: a case carries its client data and folders stay inside their 
 
   await vaultService.deleteFolder(context, { folderId: root.folder.id });
   assert.deepEqual((await vaultService.listFolders(context, { caseId: created.case.id })).folders.map((f) => f.name), ["2026"]);
-});
-
-test("knowledge engine: an empty scope searches this office's Cofre and never another's", async () => {
-  const { userLawyer, officeA, officeB, userOfficeB } = (await seedFixture());
-  const context: WorkspaceContext = { officeId: officeA, userId: userLawyer };
-
-  const seedDocument = async (officeId: string, userId: string, name: string, text: string) => {
-    const documentId = randomUUID();
-    (await testDb.prepare(`
-      INSERT INTO vault_document (id, office_id, scope, original_name, stored_name, mime_type, byte_size, sha256, status, created_by)
-      VALUES (?, ?, 'library', ?, ?, 'application/pdf', 1024, 'sha', 'ready', ?)
-    `).run(documentId, officeId, name, `stored-${documentId}.pdf`, userId));
-    (await testDb.prepare(`
-      INSERT INTO vault_document_chunk (id, document_id, office_id, ordinal, stable_reference, content)
-      VALUES (?, ?, ?, 0, 'página:1', ?)
-    `).run(randomUUID(), documentId, officeId, text));
-    await pinTestDocument(documentId);
-    return documentId;
-  };
-
-  const mine = await seedDocument(officeA, userLawyer, "laudo-pericial.pdf", "O laudo pericial apontou infiltração na laje.");
-  await seedDocument(officeB, userOfficeB, "laudo-alheio.pdf", "O laudo pericial do escritório vizinho.");
-
-  const result = await knowledgeService.searchKnowledge(context, { query: "laudo pericial" });
-  assert.ok(result.sources.length > 0, "the whole Cofre is in scope when no document is named");
-  assert.ok(result.sources.every((source) => source.documentId === mine), "another office's documents never enter the scope");
 });

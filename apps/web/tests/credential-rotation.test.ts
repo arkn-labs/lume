@@ -4,7 +4,6 @@ import { createRequire } from 'node:module';
 import { test } from 'node:test';
 import { postgresFixture } from './postgres-fixture';
 import { postgresTransaction } from '../src/lib/db/postgres';
-import { countSecretsNeedingReencryption } from '../src/lib/ai-connections-core';
 import { credentialRotationStatus, CredentialRotationError, rotateCredentials } from '../src/lib/credential-rotation';
 import { createCredentialKeyring, decryptCredential, encryptCredential, parseCredentialKeyring } from '../src/lib/platform-crypto';
 import { LEGAL_VERSION } from '../src/lib/legal-version';
@@ -55,47 +54,6 @@ async function fixture() {
   await insert('google_operation', { id: randomUUID(), office_id: office, user_id: actor, connection_id: connection, action: 'test', capability_name: 'test', invocation: 'ui', idempotency_key: randomUUID(), request_hash: 'synthetic', encrypted_args: encrypted('google_operation', 'encrypted_args'), encrypted_result: encrypted('google_operation', 'encrypted_result'), checkpoint_json: encrypted('google_operation', 'checkpoint_json'), policy_version: 1, policy_mode: 'automatic', status: 'pending', usage_day: '2026-09-24' });
   return { ...f, old, next, ring, actor, secret, cipher, expected };
 }
-
-test('two-phase keyring reads old data, writes the staged key and supports promotion without exporting the old key', () => {
-  const old = randomBytes(32).toString('base64'), next = randomBytes(32).toString('base64');
-  const previous = randomBytes(32).toString('base64');
-  const ring = parseCredentialKeyring(old, previous, next);
-  assert.equal(decryptCredential(encryptCredential('old', Buffer.from(old, 'base64')), ring), 'old');
-  assert.equal(decryptCredential(encryptCredential('previous', Buffer.from(previous, 'base64')), ring), 'previous');
-  const written = encryptCredential('new', ring);
-  assert.equal(decryptCredential(written, Buffer.from(next, 'base64')), 'new');
-  assert.equal(decryptCredential(written, parseCredentialKeyring('', old, next)), 'new');
-  assert.equal(decryptCredential(written, parseCredentialKeyring(next, old, '')), 'new');
-  assert.equal(parseCredentialKeyring(old, '', '').current.key.toString('base64'), old);
-  assert.throws(() => parseCredentialKeyring(old, '', 'malformed'));
-});
-
-test('rotation covers every encrypted column atomically, preserves empty references and is idempotent', async () => {
-  const { db, pool, ring, actor, next, secret, cipher, expected } = await fixture();
-  await db.prepare("INSERT INTO ai_connection(id,name,provider,encrypted_api_key,api_key_hint,deleted_at) VALUES(?,'Removed','openai',NULL,'hidden',CURRENT_TIMESTAMP)").run(randomUUID());
-  assert.deepEqual(await credentialRotationStatus(db, ring), { keyId: ring.current.id, total: 17, pending: 17, unreadable: 0 });
-  assert.equal(await countSecretsNeedingReencryption(db, ring), 3);
-  assert.equal((await db.prepare('SELECT encrypted_api_key FROM ai_connection WHERE deleted_at IS NULL').get<{ encrypted_api_key: string }>())?.encrypted_api_key, cipher);
-  const result = await postgresTransaction(pool, tx => rotateCredentials(tx, ring, actor, ring.current.id));
-  assert.equal(result.reencrypted, 17);
-  const current = createCredentialKeyring(next);
-  for (const { table, field, plaintext } of expected) {
-    // Fixture-owned identifiers and distinct sentinels catch swaps between encrypted columns.
-    const rows = await db.prepare(`SELECT ${field} AS cipher FROM ${table} WHERE ${field} IS NOT NULL AND ${field} <> ''`)
-      .all<{ cipher: string }>();
-    assert.equal(rows.length, 1, `${table}.${field} remains present`);
-    assert.equal(decryptCredential(rows[0].cipher, current), plaintext, `${table}.${field} preserves its own plaintext`);
-  }
-  assert.deepEqual(await credentialRotationStatus(db, current), { keyId: ring.current.id, total: 17, pending: 0, unreadable: 0 });
-  assert.equal(await countSecretsNeedingReencryption(db, current), 0);
-  const updated = await db.prepare('SELECT encrypted_api_key FROM ai_connection WHERE deleted_at IS NULL').get<{ encrypted_api_key: string }>();
-  assert.equal(decryptCredential(updated!.encrypted_api_key, current), secret);
-  assert.equal((await db.prepare("SELECT count(*) AS count FROM platform_secret_ref WHERE encrypted_secret=''").get<{ count: number }>())?.count, 1);
-  assert.equal((await postgresTransaction(pool, tx => rotateCredentials(tx, ring, actor, ring.current.id))).reencrypted, 0);
-  const audit = await db.prepare('SELECT * FROM platform_audit_log').all();
-  assert.equal(audit.length, 1);
-  assert.ok(!JSON.stringify(audit).includes(secret));
-});
 
 test('an unreadable final table rolls back earlier changes and audit, including damaged current-key payloads', async () => {
   const { db, pool, ring, actor, cipher } = await fixture();

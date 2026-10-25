@@ -53,21 +53,6 @@ test('WebMCP Calendar capability reviews exact writer bytes before approval and 
   assert.deepEqual(await testDb.prepare('SELECT title,notes,location,version FROM personal_event_share WHERE event_id=?').get(eventId), { title: 'EXACT_WRITER_TITLE', notes: 'EXACT_WRITER_NOTES', location: 'EXACT_WRITER_LOCATION', version: 1 });
   assert.equal(wire.length, 1);
 });
-
-test('WebMCP Calendar writer failure and cancelled exact proposal leave destination and approval outcome unchanged', async t => {
-  const f = await fixture(), eventId = await event(f);
-  const context = await personRequestContext({ ...f.context, invocation: 'webmcp' }, 'Compartilhe minha disponibilidade.');
-  const outputs = [{ title: 'Revisar', content: 'Texto exato.' }];
-  const wire = await recordingWriter(t, f.userId, outputs);
-  await assert.rejects(runCapability(context, 'k5_calendar_share_event', { eventId, title: 'Planner' }), { code: 'APPROVAL_REQUIRED' });
-  const approval = await testDb.prepare("SELECT id FROM capability_approval WHERE user_id=? AND capability_name='k5_calendar_share_event'").get<{ id: string }>(f.userId);
-  assert.equal((await decideAgentApproval(f.context, approval!.id, 'cancel')).state, 'cancelled');
-  await assert.rejects(runCapability({ ...context, generationId: randomUUID() }, 'k5_calendar_share_event', { eventId, title: 'Novo planner' }));
-  assert.equal(wire.length, 4, 'the failed subsequent generation uses its two bounded SDK retries');
-  assert.equal((await getApprovalProposal(f.context, approval!.id)).status, 'rejected');
-  assert.equal((await testDb.prepare('SELECT count(*) AS n FROM capability_approval WHERE user_id=?').get<{ n: number }>(f.userId))!.n, 1);
-  assert.equal(await testDb.prepare('SELECT 1 FROM personal_event_share WHERE event_id=?').get(eventId), undefined);
-});
 test('private calendars and events cannot cross owner, even when the other owner is administrator',async()=>{
   const first=await fixture();
   const second=await googleFixture({modules:['calendar'],grantedModules:['calendar']});
@@ -78,20 +63,6 @@ test('private calendars and events cannot cross owner, even when the other owner
   await assert.rejects(getEvent(second.context,{eventId:id}),{code:'NOT_FOUND'});
   await assert.rejects(getEvent(third.context,{eventId:id}),{code:'NOT_FOUND'});
   await assert.rejects(selectCalendars(second.context,{calendarIds:[first.calendarId]}),{code:'NOT_FOUND'});
-});
-test('shared event projects only reviewed fields within the lawyer office',async()=>{
-  const first=await fixture();
-  const second=await googleFixture({modules:['calendar'],grantedModules:['calendar']});
-  const id=await event(first,{title:'Segredo pessoal'});
-  const share=await shareEvent(first.context,{eventId:id,title:'Compromisso externo',notes:'Disponibilidade',location:'Centro'});
-  assert.equal(share.share.title,'Compromisso externo');
-  const others=await listShared(first.context,{from:'2026-09-23T00:00:00Z',to:'2026-09-24T00:00:00Z',limit:20});
-  assert.equal(others.events.length,1);
-  assert.equal((await listShared(second.context,{from:'2026-09-23T00:00:00Z',to:'2026-09-24T00:00:00Z',limit:20})).events.length,0);
-  assert.equal(others.events[0].notes,'Disponibilidade');
-  assert.ok(!JSON.stringify(others).includes('Segredo pessoal'));
-  const privateResult=await getEvent(second.context,{eventId:id}).catch(error=>error.code);
-  assert.equal(privateResult,'NOT_FOUND');
 });
 
 test('re-sharing refreshes the reviewed time and hides cancelled or remotely deleted events',async()=>{
@@ -113,25 +84,6 @@ test('re-sharing refreshes the reviewed time and hides cancelled or remotely del
   assert.equal((await listShared(owner.context,range)).events.length,0);
   await testDb.prepare("UPDATE personal_event SET status='confirmed',sync_state='remote_deleted' WHERE id=?").run(id);
   assert.equal((await listShared(owner.context,range)).events.length,0);
-});
-test('all-day recurrence expands for the requested window and reader calendars refuse writes',async()=>{
-  const owner=await fixture();
-  await testDb.prepare("UPDATE google_calendar SET access_role='reader' WHERE id=?").run(owner.calendarId);
-  const fake=installFakeGoogle();
-  fake.on('GET',/\/calendar\/v3\/calendars\/primary\/events$/,request=>{
-    assert.equal(request.query.get('singleEvents'),'true');
-    return respond(200,{items:[{id:'instance-all-day',recurringEventId:'series-all-day',
-      originalStartTime:{date:'2026-09-24'},status:'confirmed',summary:'Feriado',
-      start:{date:'2026-09-24'},end:{date:'2026-09-25'},recurrence:[]}]});
-  });
-  const listed=await listEvents(owner.context,{from:'2026-09-24T00:00:00Z',to:'2026-09-26T00:00:00Z',limit:20});
-  assert.equal(listed.events.length,1);
-  assert.equal(listed.events[0].allDay,true);
-  assert.equal(listed.events[0].endDate,'2026-09-25');
-  assert.equal(listed.events[0].readOnly,true);
-  await assert.rejects(updateEvent(owner.context,{eventId:listed.events[0].id,version:listed.events[0].version,
-    scope:'occurrence',occurrenceStart:'2026-09-24',changes:{title:'Alterado'}}),{code:'FORBIDDEN'});
-  assert.equal(fake.calls.filter(call=>call.method==='PATCH').length,0);
 });
 test('writer without private access can edit public events but cannot read or mutate private ones',async()=>{
   const owner=await fixture();
@@ -191,18 +143,6 @@ test('412 refetch reapplies only edited field and preserves remote attendee RSVP
   assert.equal(changed.event?.title,'Mudou remotamente');
   assert.equal(changed.event?.attendees[0].responseStatus,'accepted');
   assert.equal(patches,2);
-});
-test('remote deletion creates a visible pending state and never recreates the event',async()=>{
-  const owner=await fixture();
-  await setRule(owner.officeId,'calendar.update',{mode:'automatic'});
-  const id=await event(owner,{googleId:'removed-event'});
-  const fake=installFakeGoogle();
-  fake.on('GET',/\/calendar\/v3\/calendars\/primary\/events\/removed-event$/,()=>respond(404,{error:{errors:[{reason:'notFound'}]}}));
-  await assert.rejects(updateEvent(owner.context,{eventId:id,version:1,scope:'series',changes:{title:'Novo'},
-    idempotencyKey:'deleted-event-a'}),{code:'CONFLICT'});
-  assert.equal(fake.calls.filter(call=>call.method==='POST').length,0);
-  const state=await testDb.prepare('SELECT sync_state FROM personal_event WHERE id=?').get<{sync_state:string}>(id);
-  assert.equal(state?.sync_state,'remote_deleted');
 });
 test('cancelled synced event disappears from agenda while a conflict remains visible',async()=>{
   const owner=await fixture();

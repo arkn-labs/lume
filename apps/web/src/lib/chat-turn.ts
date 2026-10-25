@@ -1,6 +1,7 @@
 import 'server-only';
 import { observeVaultFile, bytesDigest, assertPolicyAccess, observePage, observeResearch, artifactPolicy, uncertainPolicy, privateGenerationPolicy } from './content-policy';
 import { isWhatsAppEnabled } from '@/lib/whatsapp/rollout';
+import { lockedModules } from '@/lib/billing/modules';
 import { randomUUID } from 'node:crypto';
 import type { UIMessage, UIMessageStreamWriter } from 'ai';
 import type { z } from 'zod';
@@ -127,7 +128,7 @@ export async function runChatTurn(turn: ChatTurn, writer: UIMessageStreamWriter,
       : 'Nenhuma referência jurídica foi selecionada para esta conversa.';
 
     const approvals: ApprovalRequest[] = [];
-    const officeTools = agentTools(context, request => approvals.push(request), { whatsappEnabled: await isWhatsAppEnabled(context.officeId) });
+    const officeTools = agentTools(context, request => approvals.push(request), { whatsappEnabled: await isWhatsAppEnabled(context.officeId), lockedModules: await lockedModules(context.officeId) });
     const chatModel = await resolveTaskModel('agent.chat');
     const provider = chatModel.provider;
     const [writingRules, knowledge, learned] = await Promise.all([instructionsPrompt(owner, 'chat', context.contentSources), knowledgePrompt(owner, { policies: context.contentSources }), honchoContext(owner)]);

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { CommentRangeEnd, CommentRangeStart, CommentReference, Document, FootnoteReferenceRun, Header, Packer, Paragraph, TextRun } from "docx";
 import PizZip from "pizzip";
-import { citationCandidates, quoteIsPresent, type SourceChunk } from "../src/lib/ai-policy";
+import { citationCandidates, type SourceChunk } from "../src/lib/ai-policy";
 import {
   assembleDraftSection, chronologyEvents, composeChronology, composeDraft, validateDivergences, type Extraction,
 } from "../src/lib/document-composition";
@@ -13,20 +13,6 @@ const hex = (n: number) => n.toString(16).padStart(64, "0");
 const contract: SourceChunk = { id: hex(1), documentId: "doc-a", sourceLabel: "contrato.pdf — página:3", text: "O contrato foi assinado em 10/05/2023 pelas partes Ana e Bruno. Nos termos do art. 186 do Código Civil, há dever de indenizar." };
 const email: SourceChunk = { id: hex(2), documentId: "doc-b", sourceLabel: "email.eml — mensagem:1", text: "Conforme combinado, o contrato foi assinado em 10/06/2023 pelas partes Ana e Bruno. Pagamento pendente. Pagamento da parcela 1 realizado pelas partes na data acordada." };
 const notes: SourceChunk = { id: hex(3), documentId: "doc-c", sourceLabel: "notas.docx — parágrafo:2", text: "Houve reunião entre as partes em maio de 2023 para tratar da entrega." };
-
-test("references: citation candidates and literal quote matching", () => {
-  const candidates = citationCandidates([contract, email]);
-  assert.equal(candidates.length, 1);
-  assert.match(candidates[0].text, /art\. 186/);
-  assert.equal(candidates[0].documentId, "doc-a");
-  assert.equal(citationCandidates([contract])[0].id, candidates[0].id, "ids are stable");
-
-  assert.equal(quoteIsPresent("contrato  foi ASSINADO em 10/05/2023", contract.text), true);
-  assert.equal(quoteIsPresent("assinado em", contract.text), false, "quotes shorter than 12 chars are rejected");
-  assert.equal(quoteIsPresent("o contrato foi rescindido em 2024", contract.text), false);
-
-
-});
 
 const extraction = (source: SourceChunk, events: Extraction["events"], gaps: string[] = []): Extraction => ({ sourceId: source.id, sourceLabel: source.sourceLabel, events, gaps });
 

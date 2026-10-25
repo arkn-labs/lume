@@ -6,15 +6,18 @@ import { DataTable, Kpi, KpiRow, type DataColumn } from '@/components/canvas/can
 import { CanvasHeader, CanvasPage, CanvasSection } from '@/components/canvas/canvas-page';
 import { CanvasMeta } from '@/components/shell/shell-context';
 import { Button } from '@/components/ui/button';
+import { appNavigation } from '@/lib/navigation';
 import type { BillingCheckoutRow } from '@/lib/billing/office-billing';
 import type { UsageMeter } from '@/lib/billing/usage';
 import { UsageSection, type ExtraUsageOption } from '@/components/usage-section';
+import { ModulesSection, type ModuleOffer } from '@/components/modules-section';
 
 type Overview = { configured: boolean; price: number; paidUntil: string | null; active: boolean; checkouts: BillingCheckoutRow[] };
 
 const money = (cents: number) => (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const longDay = (value: string) => new Date(value).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Sao_Paulo' });
 const shortDay = (value: string) => new Date(value).toLocaleDateString('pt-BR', { dateStyle: 'short', timeZone: 'America/Sao_Paulo' });
+const moduleNames = Object.fromEntries(appNavigation.map(item => [item.slug, item.label])) as Record<string, string>;
 const statuses: Record<BillingCheckoutRow['status'], string> = {
   PENDING: 'Aguardando pagamento', PAID: 'Pago', EXPIRED: 'Expirado', CANCELLED: 'Cancelado', REFUNDED: 'Reembolsado',
 };
@@ -22,7 +25,7 @@ const statuses: Record<BillingCheckoutRow['status'], string> = {
 const paymentColumns: DataColumn<BillingCheckoutRow>[] = [
   { header: 'Data', width: '96px', mono: true, cell: checkout => shortDay(checkout.paidAt ?? checkout.createdAt) },
   { header: 'Situação', width: 'minmax(0, 1fr)', cell: checkout => statuses[checkout.status],
-    sub: checkout => checkout.kind === 'CREDITS' ? 'Uso extra'
+    sub: checkout => checkout.kind === 'CREDITS' ? 'Uso extra' : checkout.module ? `Módulo ${moduleNames[checkout.module]}`
       : checkout.status === 'PAID' && checkout.periodEnd ? `Até ${shortDay(checkout.periodEnd)}` : null },
   { header: 'Valor', width: '120px', align: 'end', mono: true, cell: checkout => money(checkout.amount) },
   { header: 'Ações', width: '120px', align: 'end', interactive: true, cell: checkout =>
@@ -31,7 +34,7 @@ const paymentColumns: DataColumn<BillingCheckoutRow>[] = [
 ];
 
 /** Plano: the office's plan in one line of tiles, the one action that pays for a month, the usage and the payments. */
-export function BillingPanel({ overview, meter, extraUsage, returned, hasSubscription = false }: { overview: Overview; meter: UsageMeter; extraUsage: ExtraUsageOption[]; returned: boolean; hasSubscription?: boolean }) {
+export function BillingPanel({ overview, meter, extraUsage, returned, hasSubscription = false, modules }: { overview: Overview; meter: UsageMeter; extraUsage: ExtraUsageOption[]; returned: boolean; hasSubscription?: boolean; modules: ModuleOffer[] }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const { configured, price, paidUntil, active, checkouts } = overview;
@@ -81,9 +84,11 @@ export function BillingPanel({ overview, meter, extraUsage, returned, hasSubscri
 
       <UsageSection meter={meter} options={extraUsage} configured={configured} />
 
+      <ModulesSection modules={modules} planActive={active} configured={configured} />
+
       <CanvasSection title="Pagamentos" label="Pagamentos">
         <DataTable label="Pagamentos" columns={paymentColumns} rows={checkouts} rowKey={checkout => checkout.id}
-          tall={checkouts.some(checkout => checkout.kind === 'CREDITS' || (checkout.status === 'PAID' && checkout.periodEnd))} empty="Nenhum pagamento ainda." />
+          tall={checkouts.some(checkout => checkout.kind === 'CREDITS' || checkout.module || (checkout.status === 'PAID' && checkout.periodEnd))} empty="Nenhum pagamento ainda." />
       </CanvasSection>
     </CanvasPage>
   );

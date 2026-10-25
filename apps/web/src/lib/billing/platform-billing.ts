@@ -8,7 +8,7 @@ import { subscriptionsForOffice, syncOfficeSubscriptions } from './subscriptions
 
 export type FinancePayment = BillingCheckoutRow & { officeId: string; officeName: string; actionStatus: string | null };
 export type FinanceFilters = { sandbox: boolean; days: 30 | 90 | 0; status: string; query: string; page: number };
-const paymentFields = `c.id,c.amount,c.status,c.kind,c.url,c.receipt_url AS "receiptUrl",c.dev_mode AS "devMode",c.created_at AS "createdAt",c.paid_at AS "paidAt",c.period_end AS "periodEnd",c.extra_usage_micro::float8 AS "extraUsageMicro",c.office_id AS "officeId",o.name AS "officeName",
+const paymentFields = `c.id,c.amount,c.status,c.kind,c.url,c.receipt_url AS "receiptUrl",c.dev_mode AS "devMode",c.created_at AS "createdAt",c.paid_at AS "paidAt",c.period_end AS "periodEnd",c.extra_usage_micro::float8 AS "extraUsageMicro",c.module,c.office_id AS "officeId",o.name AS "officeName",
   (SELECT a.status FROM billing_action a WHERE a.target_id = c.id AND a.action = 'refund' AND a.status <> 'FAILED' LIMIT 1) AS "actionStatus"`;
 
 export async function platformFinance(filters: FinanceFilters) {

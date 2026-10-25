@@ -4,6 +4,8 @@ import { database as defaultDatabase, withTransaction, type Database, type Trans
 import { abacatePayClient, AbacatePayError, type AbacateCheckout, type AbacatePayClient, type CheckoutStatus } from './abacatepay';
 import { postUsage, usageSettings } from './usage';
 import { extraUsageMicro, extraUsagePriceCents, type ExtraUsagePercent } from './usage-pricing';
+import { moduleLabel, modulePrices } from './modules';
+import { appNavigation, isExtraModule, navIsReleased, type ExtraModule } from '../navigation';
 
 /*
  * The office's monthly plan. A payment is a one-time AbacatePay checkout for the plan product; once
@@ -55,7 +57,8 @@ export function billingClient(): AbacatePayClient {
 // and checkouts already opened keep the price they were opened with.
 const productIds = new Map<string, Promise<string>>();
 type ProductSpec = { externalId: string; name: string; price: number; description: string; cycle?: 'MONTHLY' };
-function productFor(price: number, kind: CheckoutKind, extra: { micro: number; percent: ExtraUsagePercent } | null): ProductSpec {
+function productFor(price: number, kind: CheckoutKind, extra: { micro: number; percent: ExtraUsagePercent } | null, module: ExtraModule | null): ProductSpec {
+  if (kind === 'MODULE') return { externalId: `lume-modulo-${module}-${price}`, name: `Módulo ${moduleLabel(module!)} do Lume`, price, description: `Um mês do módulo extra ${moduleLabel(module!)} para o escritório.` };
   if (kind === 'CREDITS') return { externalId: `lume-uso-extra-${extra!.micro}-${price}`, name: 'Uso extra do Lume', price, description: `Mais ${extra!.percent}% do limite de uso do mês.` };
   const recurring = kind === 'SUBSCRIPTION';
   return { externalId: `tises-${recurring ? 'assinatura' : 'plano'}-mensal-${price}`, name: PLAN_NAME, price,
@@ -80,10 +83,10 @@ async function planProduct(client: AbacatePayClient, spec: ProductSpec) {
 
 type Payer = { officeId: string; userId: string; email: string; name: string };
 
-/** `CREDITS` is the stored name of an extra usage checkout, from when it sold credits. */
-type CheckoutKind = 'ONE_TIME' | 'SUBSCRIPTION' | 'CREDITS';
-type CheckoutReservation = { id: string; officeId: string; userId: string | null; actorUserId: string | null; kind: string; amount: number; productId: string | null; state: string; extraUsageMicro: number | null };
-const reservationFields = `id, office_id AS "officeId", user_id AS "userId", actor_user_id AS "actorUserId", kind, amount, product_id AS "productId", state, extra_usage_micro::float8 AS "extraUsageMicro"`;
+/** `CREDITS` is the stored name of an extra usage checkout, from when it sold credits; `MODULE` is a month of an extra module. */
+type CheckoutKind = 'ONE_TIME' | 'SUBSCRIPTION' | 'CREDITS' | 'MODULE';
+type CheckoutReservation = { id: string; officeId: string; userId: string | null; actorUserId: string | null; kind: string; amount: number; productId: string | null; state: string; extraUsageMicro: number | null; module: ExtraModule | null };
+const reservationFields = `id, office_id AS "officeId", user_id AS "userId", actor_user_id AS "actorUserId", kind, amount, product_id AS "productId", state, extra_usage_micro::float8 AS "extraUsageMicro", module`;
 const creationPending = () => new BillingError(409, 'Uma cobrança está sendo preparada ou aguardando confirmação. Atualize os pagamentos antes de tentar novamente.');
 const checkoutFence = (officeId: string) => `billing-checkout:${officeId}`;
 
@@ -97,8 +100,8 @@ async function attachReservedCheckout(reservation: CheckoutReservation, checkout
     const current = await tx.prepare('SELECT state FROM billing_checkout_reservation WHERE id=? FOR UPDATE').get<{ state: string }>(reservation.id);
     if (current?.state === 'COMPLETED') return;
     if (current?.state !== 'CREATING') throw new Error('Checkout reservation is not dispatched');
-    await tx.prepare(`INSERT INTO billing_checkout(id,office_id,user_id,product_id,amount,status,url,dev_mode,kind,extra_usage_micro)
-      VALUES(?,?,?,?,?,'PENDING',?,?,?,?)`).run(checkout.id,reservation.officeId,reservation.userId,reservation.productId,checkout.amount || reservation.amount,checkout.url,checkout.devMode,reservation.kind,reservation.extraUsageMicro);
+    await tx.prepare(`INSERT INTO billing_checkout(id,office_id,user_id,product_id,amount,status,url,dev_mode,kind,extra_usage_micro,module)
+      VALUES(?,?,?,?,?,'PENDING',?,?,?,?,?)`).run(checkout.id,reservation.officeId,reservation.userId,reservation.productId,checkout.amount || reservation.amount,checkout.url,checkout.devMode,reservation.kind,reservation.extraUsageMicro,reservation.module);
     if (reservation.kind === 'SUBSCRIPTION') await tx.prepare(`INSERT INTO billing_subscription(id,checkout_id,office_id,amount,dev_mode) VALUES(?,?,?,?,?)`)
       .run(randomUUID(),checkout.id,reservation.officeId,checkout.amount || reservation.amount,checkout.devMode);
     if (reservation.kind === 'SUBSCRIPTION' && ['CANCELLED','EXPIRED'].includes(checkout.status)) {
@@ -128,8 +131,8 @@ async function recoverCheckoutReservations(officeId: string, client: AbacatePayC
 /** Verified webhooks can restore the local association before applying a payment. */
 export async function recoverReservedCheckout(id: string, recurring: boolean, client?: AbacatePayClient) {
   if (await defaultDatabase.prepare('SELECT 1 FROM billing_checkout WHERE id=?').get(id)) return;
-  // One-time payments are a month or extra usage; both open a plain checkout.
-  const kinds = recurring ? ['SUBSCRIPTION'] : ['ONE_TIME','CREDITS'];
+  // One-time payments are a month, extra usage or a month of a module; all open a plain checkout.
+  const kinds = recurring ? ['SUBSCRIPTION'] : ['ONE_TIME','CREDITS','MODULE'];
   if (!await defaultDatabase.prepare("SELECT 1 FROM billing_checkout_reservation WHERE state='CREATING' AND kind = ANY(?::text[]) LIMIT 1").get(kinds)) return;
   client ??= billingClient();
   const checkout = await (recurring ? client.getSubscriptionCheckout : client.getCheckout)(id);
@@ -143,15 +146,30 @@ export async function startExtraUsageCheckout(payer: Payer, percent: ExtraUsageP
   return startPlanCheckout(payer, client, { extraUsage: percent });
 }
 
+/**
+ * Opens (or reuses) a checkout for one month of an extra module. Extra modules count only while the
+ * plan is paid, so a month is not sold to an office whose plan is not.
+ */
+export async function startModuleCheckout(payer: Payer, module: string, client: AbacatePayClient = billingClient()) {
+  const item = appNavigation.find(entry => entry.slug === module);
+  if (!item || !isExtraModule(module) || !navIsReleased(item)) throw new BillingError(400, 'Escolha um dos módulos extras.');
+  const plan = await defaultDatabase.prepare('SELECT paid_until > CURRENT_TIMESTAMP AS active FROM office_billing WHERE office_id = ?').get<{ active: boolean | null }>(payer.officeId);
+  if (!plan?.active) throw new BillingError(409, 'Os módulos extras funcionam com o Plano Lume em dia. Pague um mês do plano antes de contratar um módulo.');
+  return startPlanCheckout(payer, client, { module });
+}
+
 /** Opens (or reuses) a checkout for one month of the plan and returns the page to send the person to. */
-export async function startPlanCheckout(payer: Payer, client: AbacatePayClient = billingClient(), options: { recurring?: boolean; actorUserId?: string; extraUsage?: ExtraUsagePercent } = {}) {
+export async function startPlanCheckout(payer: Payer, client: AbacatePayClient = billingClient(), options: { recurring?: boolean; actorUserId?: string; extraUsage?: ExtraUsagePercent; module?: ExtraModule } = {}) {
   if (options.recurring) await syncPendingCheckouts(payer.officeId,client);
   else await recoverCheckoutReservations(payer.officeId,client);
   const { appUrl } = billingSettings();
   const settings = options.extraUsage ? await usageSettings() : null;
   const extra = options.extraUsage && settings ? { percent: options.extraUsage, micro: extraUsageMicro(options.extraUsage, settings) } : null;
-  const price = extra ? extraUsagePriceCents(extra.micro, settings!) : billingSettings().price;
-  const kind: CheckoutKind = extra ? 'CREDITS' : options.recurring ? 'SUBSCRIPTION' : 'ONE_TIME';
+  const extraModule = options.module ?? null;
+  const modulePrice = extraModule ? (await modulePrices()).find(item => item.module === extraModule)?.priceCents : undefined;
+  if (extraModule && !modulePrice) throw new BillingError(400, 'Escolha um dos módulos extras.');
+  const price = extra ? extraUsagePriceCents(extra.micro, settings!) : modulePrice ?? billingSettings().price;
+  const kind: CheckoutKind = extra ? 'CREDITS' : extraModule ? 'MODULE' : options.recurring ? 'SUBSCRIPTION' : 'ONE_TIME';
   const ownerToken = randomUUID();
   const selected = await withTransaction(async db => {
     await db.prepare('SELECT pg_advisory_xact_lock(hashtextextended(?, 0))').get(checkoutFence(payer.officeId));
@@ -169,23 +187,23 @@ export async function startPlanCheckout(payer: Payer, client: AbacatePayClient =
     const gate = await db.prepare(`
       SELECT
         (SELECT url FROM billing_checkout
-          WHERE office_id = ? AND kind = ? AND status = 'PENDING' AND amount = ? AND created_at > CURRENT_TIMESTAMP - make_interval(mins => ?)
+          WHERE office_id = ? AND kind = ? AND status = 'PENDING' AND amount = ? AND module IS NOT DISTINCT FROM ? AND created_at > CURRENT_TIMESTAMP - make_interval(mins => ?)
           ORDER BY created_at DESC LIMIT 1) AS url,
         EXISTS (SELECT 1 FROM billing_checkout_reservation WHERE office_id = ? AND state IN ('PREPARING','CREATING')) AS inflight
-    `).get<{ url: string | null; inflight: boolean }>(payer.officeId, kind, price, REUSE_MINUTES, payer.officeId);
+    `).get<{ url: string | null; inflight: boolean }>(payer.officeId, kind, price, extraModule, REUSE_MINUTES, payer.officeId);
     if (gate?.url) return { url: gate.url };
     if (gate?.inflight) throw creationPending();
     const id = randomUUID();
-    await db.prepare(`INSERT INTO billing_checkout_reservation(id,office_id,user_id,actor_user_id,kind,amount,state,owner_token,lease_until,extra_usage_micro)
-      VALUES(?,?,?,?,?,?,'PREPARING',?,CURRENT_TIMESTAMP + interval '5 minutes',?)`).run(id,payer.officeId,payer.userId,options.actorUserId ?? null,kind,price,ownerToken,extra?.micro ?? null);
-    return { reservation: { id, officeId: payer.officeId, userId: payer.userId, actorUserId: options.actorUserId ?? null, kind, amount: price, productId: null, state: 'PREPARING', extraUsageMicro: extra?.micro ?? null } as CheckoutReservation };
+    await db.prepare(`INSERT INTO billing_checkout_reservation(id,office_id,user_id,actor_user_id,kind,amount,state,owner_token,lease_until,extra_usage_micro,module)
+      VALUES(?,?,?,?,?,?,'PREPARING',?,CURRENT_TIMESTAMP + interval '5 minutes',?,?)`).run(id,payer.officeId,payer.userId,options.actorUserId ?? null,kind,price,ownerToken,extra?.micro ?? null,extraModule);
+    return { reservation: { id, officeId: payer.officeId, userId: payer.userId, actorUserId: options.actorUserId ?? null, kind, amount: price, productId: null, state: 'PREPARING', extraUsageMicro: extra?.micro ?? null, module: extraModule } as CheckoutReservation };
   });
   if ('url' in selected) return { url: selected.url! };
   const reservation = selected.reservation;
   let dispatched = false;
   let accepted = false;
   try {
-      const productId = await planProduct(client, productFor(price, kind, extra));
+      const productId = await planProduct(client, productFor(price, kind, extra, extraModule));
       const billing = await defaultDatabase.prepare('SELECT customer_id AS "customerId" FROM office_billing WHERE office_id = ?').get<{ customerId: string | null }>(payer.officeId);
       let customerId = billing?.customerId ?? undefined;
       if (!customerId) {
@@ -223,9 +241,22 @@ export async function startPlanCheckout(payer: Payer, client: AbacatePayClient =
 }
 
 export async function credit(tx: Transaction, id: string, receiptUrl: string | null) {
-  const row = await tx.prepare('SELECT office_id AS "officeId", status, kind, extra_usage_micro::float8 AS "extraUsageMicro", user_id AS "userId" FROM billing_checkout WHERE id = ? FOR UPDATE')
-    .get<{ officeId: string; status: CheckoutStatus; kind: CheckoutKind; extraUsageMicro: number | null; userId: string | null }>(id);
+  const row = await tx.prepare('SELECT office_id AS "officeId", status, kind, extra_usage_micro::float8 AS "extraUsageMicro", user_id AS "userId", module FROM billing_checkout WHERE id = ? FOR UPDATE')
+    .get<{ officeId: string; status: CheckoutStatus; kind: CheckoutKind; extraUsageMicro: number | null; userId: string | null; module: string | null }>(id);
   if (!row || row.status === 'PAID' || row.status === 'REFUNDED') return false;
+  if (row.kind === 'MODULE') {
+    await tx.prepare(`UPDATE billing_checkout SET status = 'PAID', paid_at = CURRENT_TIMESTAMP, receipt_url = COALESCE(?, receipt_url) WHERE id = ?`).run(receiptUrl, id);
+    // Like the plan, a month bought early starts where the bought months of the module end.
+    await tx.prepare('SELECT pg_advisory_xact_lock(hashtextextended(?, 0))').get(`module-access:${row.officeId}:${row.module}`);
+    await tx.prepare(`
+      INSERT INTO office_module_access (id, office_id, module, source, checkout_id, starts_at, ends_at)
+      SELECT ?, ?, ?, 'purchase', ?, s.start, s.start + interval '1 month'
+      FROM (SELECT GREATEST(CURRENT_TIMESTAMP, COALESCE(max(ends_at), CURRENT_TIMESTAMP)) AS start FROM office_module_access
+        WHERE office_id = ? AND module = ? AND source = 'purchase' AND revoked_at IS NULL) s
+      ON CONFLICT (checkout_id) DO NOTHING
+    `).run(randomUUID(), row.officeId, row.module, id, row.officeId, row.module);
+    return true;
+  }
   if (row.kind === 'CREDITS') {
     await tx.prepare(`UPDATE billing_checkout SET status = 'PAID', paid_at = CURRENT_TIMESTAMP, receipt_url = COALESCE(?, receipt_url) WHERE id = ?`).run(receiptUrl, id);
     // Extra usage raises the limit of the window it is paid in.
@@ -260,6 +291,12 @@ async function refund(tx: Transaction, id: string) {
     // refunded month stops being a window: its checkout is no longer PAID.
     const granted = await tx.prepare(`SELECT amount::float8 AS amount FROM credit_entry WHERE reference = ?`).get<{ amount: number }>(`purchase:${id}`);
     if (granted) await postUsage(tx, { officeId: row.officeId, kind: 'refund', amount: -granted.amount, reference: `refund:${id}`, description: 'Uso extra reembolsado' });
+    // A refunded month of a module closes, and the months bought after it move back to fill its place.
+    const month = await tx.prepare(`UPDATE office_module_access SET revoked_at = CURRENT_TIMESTAMP WHERE checkout_id = ? AND revoked_at IS NULL
+      RETURNING module, starts_at AS "startsAt", ends_at AS "endsAt"`).get<{ module: string; startsAt: string; endsAt: string }>(id);
+    if (month) await tx.prepare(`UPDATE office_module_access SET starts_at = starts_at - (?::timestamptz - ?::timestamptz), ends_at = ends_at - (?::timestamptz - ?::timestamptz)
+      WHERE office_id = ? AND module = ? AND source = 'purchase' AND revoked_at IS NULL AND starts_at >= ?::timestamptz`)
+      .run(month.endsAt, month.startsAt, month.endsAt, month.startsAt, row.officeId, month.module, month.endsAt);
     await tx.prepare(`
       UPDATE office_billing SET paid_until = paid_until - (c.period_end - c.period_start), updated_at = CURRENT_TIMESTAMP
       FROM billing_checkout c WHERE c.id = ? AND office_billing.office_id = c.office_id AND c.period_end IS NOT NULL
@@ -330,7 +367,7 @@ export async function handleBillingWebhook(payload: WebhookPayload, db: Database
 
 export type BillingCheckoutRow = {
   id: string; amount: number; status: CheckoutStatus; createdAt: string; paidAt: string | null;
-  receiptUrl: string | null; url: string; periodEnd: string | null; kind: CheckoutKind; devMode: boolean; extraUsageMicro: number | null;
+  receiptUrl: string | null; url: string; periodEnd: string | null; kind: CheckoutKind; devMode: boolean; extraUsageMicro: number | null; module: ExtraModule | null;
 };
 
 export async function billingOverview(officeId: string, db: Database = defaultDatabase) {
@@ -338,7 +375,7 @@ export async function billingOverview(officeId: string, db: Database = defaultDa
   const [billing, checkouts] = await Promise.all([
     db.prepare('SELECT paid_until AS "paidUntil" FROM office_billing WHERE office_id = ?').get<{ paidUntil: string | null }>(officeId),
     db.prepare(`
-      SELECT id, amount, status, created_at AS "createdAt", paid_at AS "paidAt", receipt_url AS "receiptUrl", url, period_end AS "periodEnd", kind, dev_mode AS "devMode", extra_usage_micro::float8 AS "extraUsageMicro"
+      SELECT id, amount, status, created_at AS "createdAt", paid_at AS "paidAt", receipt_url AS "receiptUrl", url, period_end AS "periodEnd", kind, dev_mode AS "devMode", extra_usage_micro::float8 AS "extraUsageMicro", module
       FROM billing_checkout WHERE office_id = ? ORDER BY created_at DESC LIMIT 12
     `).all<BillingCheckoutRow>(officeId),
   ]);

@@ -2,18 +2,18 @@ export const appNavigation = [
   { slug: "command-center", label: "Início", short: "Início" },
   { slug: "agents", label: "Lume", short: "Lume" },
   { slug: "vault", label: "Cofre", short: "Cofre" },
-  { slug: "research", label: "Pesquisa", short: "Pesquisa", beta: true },
-  { slug: "publications", label: "Processos", short: "Processos", beta: true },
-  { slug: "petition-models", label: "Modelos de petição", short: "Modelos", beta: true },
-  { slug: "dataset-review", label: "Revisão de exemplos", short: "Revisão", beta: true },
+  { slug: "research", label: "Pesquisa", short: "Pesquisa", beta: true, extra: true },
+  { slug: "publications", label: "Processos", short: "Processos", beta: true, extra: true },
+  { slug: "petition-models", label: "Modelos de petição", short: "Modelos", beta: true, extra: true },
+  { slug: "dataset-review", label: "Revisão de exemplos", short: "Revisão", beta: true, extra: true },
   { slug: "calendar", label: "Calendário", short: "Calendário" },
   { slug: "office", label: "Escritório", short: "Escritório" },
-  { slug: "honorarios", label: "Honorários", short: "Honorários", beta: true },
-  { slug: "calc", label: "Cálculos jurídicos", short: "Calc", beta: true },
+  { slug: "honorarios", label: "Honorários", short: "Honorários", beta: true, extra: true },
+  { slug: "calc", label: "Cálculos jurídicos", short: "Calc", beta: true, extra: true },
   { slug: "email", label: "E-mails", short: "E-mails" },
   { slug: "messages", label: "Mensagens", short: "Mensagens" },
   { slug: "whatsapp", label: "WhatsApp", short: "WhatsApp" },
-  { slug: "ads", label: "Anúncios", short: "Anúncios", beta: true },
+  { slug: "ads", label: "Anúncios", short: "Anúncios", beta: true, extra: true },
   { slug: "integrations", label: "Integrações", short: "Integrações" },
   { slug: "billing", label: "Plano", short: "Plano" },
 ] as const;
@@ -22,6 +22,18 @@ export type NavSlug = (typeof appNavigation)[number]["slug"];
 
 export function navIsBeta(item: (typeof appNavigation)[number]): boolean {
   return "beta" in item && item.beta;
+}
+
+/**
+ * Extra modules are sold apart from the plan: an office opens one only during a month it bought, or
+ * one a platform administrator granted. Every other module comes with the plan.
+ */
+type ExtraItem = Extract<(typeof appNavigation)[number], { extra: true }>;
+export type ExtraModule = ExtraItem["slug"];
+export const extraModuleSlugs: readonly ExtraModule[] = appNavigation.filter((item): item is ExtraItem => "extra" in item && item.extra).map(item => item.slug);
+
+export function isExtraModule(slug: string): slug is ExtraModule {
+  return (extraModuleSlugs as readonly string[]).includes(slug);
 }
 
 /** Modules still being developed: their code stays, but the interface does not offer or open them. */

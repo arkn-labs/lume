@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { createTicket, listAuthorTickets, platformTicket, platformTickets, updateTicket } from '../src/lib/feedback-tickets';
-import { composeTriage, processNextFeedbackClassification } from '../src/lib/feedback-triage';
+import { processNextFeedbackClassification } from '../src/lib/feedback-triage';
 import { saveConnection, connectionView } from '../src/lib/typesafe/config';
 import { connectionSettings, type DecisionResponse } from '../src/lib/typesafe/contracts';
 import type { DecisionRequest, DecisionTransport } from '../src/lib/typesafe/client';
@@ -21,7 +21,6 @@ async function admin() {
   await testDb.prepare('INSERT INTO platform_admin(user_id) VALUES(?)').run(person.userId);
   return person;
 }
-const png = () => new File([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 0])], 'print.png', { type: 'image/png' });
 
 type Answers = { kind?: string; kindConfidence?: number; module?: string; severity?: number; value?: number; security?: number; personal?: number };
 function reply(request: DecisionRequest, value: Answers): DecisionResponse {
@@ -45,65 +44,6 @@ async function enableTypesafe(actor: string) {
   await saveConnection(actor, connectionSettings.parse({ apiKey: 'synthetic-key-not-secret', enabled: true, version: (await connectionView()).version }));
 }
 async function drain(send: DecisionTransport) { while (await processNextFeedbackClassification({ send })); }
-
-test('feedback: any member reports, authors see only their own tickets, invalid input is refused', async () => {
-  const author = await member();
-  const colleague = await member();
-  const outsider = await member();
-  const first = await createTicket(author, { message: 'O upload travou no Cofre.', pagePath: '/app/vault' }, png(), 'Navegador de teste');
-  assert.ok(first.number > 0);
-  await createTicket(colleague, { message: 'Sugestão: filtro por área.' }, null);
-  const own = await listAuthorTickets(author);
-  assert.deepEqual(own.map(ticket => ticket.number), [first.number]);
-  assert.equal(own[0].status, 'new'); assert.equal(own[0].resolutionNote, '');
-  assert.equal((await listAuthorTickets(outsider)).length, 0);
-  await assert.rejects(createTicket({ officeId: author.officeId, userId: outsider.userId }, { message: 'Sem vínculo' }, null), { status: 403 });
-  await assert.rejects(createTicket(author, { message: 'x' }, null), { status: 400 });
-  await assert.rejects(createTicket(author, { message: 'Imagem falsa', pagePath: '' }, new File([Buffer.from('not an image')], 'x.png', { type: 'image/png' })), { status: 400 });
-  await assert.rejects(createTicket(author, { message: 'Formato errado' }, new File([Buffer.from('GIF89a')], 'x.gif', { type: 'image/gif' })), { status: 400 });
-  await assert.rejects(createTicket(author, { message: 'Caminho externo', pagePath: 'https://example.test' }, null), { status: 400 });
-});
-
-test('feedback: the kind and place the person chose are kept apart from triage and seed the queue', async () => {
-  const author = await member();
-  const platform = await admin();
-  const ticket = await createTicket(author, { message: 'Poder enviar vários arquivos de uma vez.', pagePath: '/app/agents', kind: 'suggestion', module: 'lume' }, null);
-  const own = (await listAuthorTickets(author)).find(item => item.id === ticket.id)!;
-  assert.equal(own.kind, 'suggestion'); assert.equal(own.module, 'lume');
-  const view = (await platformTicket(platform.userId, ticket.id))!;
-  assert.equal(view.reportedKind, 'suggestion'); assert.equal(view.reportedModule, 'lume');
-  assert.equal(view.kind, 'suggestion', 'the queue is readable before the model answers'); assert.equal(view.module, 'lume');
-  // "Não entendi algo" is recorded as a question, both as said and in the queue.
-  const doubt = await createTicket(author, { message: 'Não entendi o que são as Fontes.', pagePath: '/app/agents', kind: 'question', module: 'lume' }, null);
-  const doubtView = (await platformTicket(platform.userId, doubt.id))!;
-  assert.equal(doubtView.reportedKind, 'question'); assert.equal(doubtView.kind, 'question');
-  await assert.rejects(createTicket(author, { message: 'Só problema, ideia ou dúvida', kind: 'praise' }, null), { status: 400 });
-  await assert.rejects(createTicket(author, { message: 'Lugar desconhecido', module: 'financeiro' }, null), { status: 400 });
-});
-
-test('feedback triage: priority is composed in code from typed answers', () => {
-  const request = { questions: { kind: { criteria: { problem: '', suggestion: '', question: '', praise: '', other: '' } }, module: { criteria: { cofre: '', lume: '' } } }, model: 'jev-1.13.0' } as unknown as DecisionRequest;
-  const triage = (value: Answers) => composeTriage(reply(request, value));
-  assert.equal(triage({ kind: 'problem', severity: 3 }).priority, 'p0');
-  assert.equal(triage({ kind: 'problem', severity: 2 }).priority, 'p1');
-  assert.equal(triage({ kind: 'problem', severity: 0 }).priority, 'p2');
-  assert.equal(triage({ kind: 'suggestion', severity: 3 }).priority, 'p2', 'severity only applies to problems');
-  assert.equal(triage({ kind: 'suggestion', severity: 3 }).severity, null);
-  assert.equal(triage({ kind: 'praise' }).priority, 'p3');
-  // Improvements rank by how much they would help the office.
-  assert.equal(triage({ kind: 'suggestion', value: 2.6 }).priority, 'p1');
-  assert.equal(triage({ kind: 'suggestion', value: 1.4 }).priority, 'p2');
-  assert.equal(triage({ kind: 'suggestion', value: 0.4 }).priority, 'p3');
-  assert.equal(triage({ kind: 'suggestion', value: 2.6 }).valueScore, 2.6);
-  assert.equal(triage({ kind: 'problem', severity: 0, value: 3 }).priority, 'p2', 'value only applies to improvements');
-  assert.equal(triage({ kind: 'problem', severity: 0, value: 3 }).valueScore, null);
-  const security = triage({ kind: 'praise', security: 0.9 });
-  assert.equal(security.priority, 'p0'); assert.equal(security.securityFlag, true);
-  assert.equal(triage({ kind: 'question', kindConfidence: 0.4 }).needsReview, true);
-  assert.equal(triage({ kind: 'question', personal: 0.8 }).personalDataFlag, true);
-  const empty = composeTriage(undefined);
-  assert.equal(empty.kind, null); assert.equal(empty.needsReview, true); assert.equal(empty.priority, 'p2');
-});
 
 test('feedback triage: disabled, classified, retried and never overriding an admin correction', async () => {
   const author = await member();

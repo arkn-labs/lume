@@ -11,6 +11,8 @@ import { AdminBar, AdminBlock, AdminBlockHead, AdminFooter, AdminGrid, AdminNote
 import { AdminFilterMenu } from '@/components/admin/admin-filters';
 import { adminHref } from '@/components/admin/admin-href';
 import { AdminMeta } from '@/components/admin/admin-meta';
+import { modulePrices } from '@/lib/billing/modules';
+import { PlatformModulePrices } from '@/components/platform-module-prices';
 
 export const metadata = { title: 'Financeiro · Administração' };
 
@@ -30,7 +32,7 @@ async function FinancePage({ searchParams }: PageProps<'/app/admin/finance'>) {
     query: one(search.q).slice(0, 120),
     page: Math.floor(Math.max(1, Math.min(10000, Number(one(search.page)) || 1))),
   };
-  const [data, offices] = await Promise.all([platformFinance(filters), listOfficesForPlatform(context.db)]);
+  const [data, offices, prices] = await Promise.all([platformFinance(filters), listOfficesForPlatform(context.db), modulePrices()]);
   const current = { environment: filters.sandbox ? 'sandbox' : undefined, days: filters.days === 30 ? undefined : filters.days, status: filters.status, q: filters.query };
   const href = (patch: Partial<Record<keyof typeof current | 'page', string | number | undefined>>) => adminHref('/app/admin/finance', { ...current, ...patch });
   const period = periods.find(item => item.value === filters.days) ?? periods[0];
@@ -74,6 +76,7 @@ async function FinancePage({ searchParams }: PageProps<'/app/admin/finance'>) {
         <PlatformPayments payments={data.payments} showClient />
         {pages > 1 && <AdminPages label="Páginas de cobranças" page={filters.page} pages={pages} href={page => href({ page: page > 1 ? page : undefined })} />}
       </AdminBlock>
+      <PlatformModulePrices prices={prices} />
     </AdminGrid>
   </>;
 }

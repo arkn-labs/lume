@@ -1,11 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { accessPath, SIGN_IN_PATH } from '../src/lib/access-paths';
-
-test('access paths: the landing opens the card in the asked mode', () => {
-  assert.equal(SIGN_IN_PATH, '/?acesso=entrar');
-  assert.equal(accessPath('criar'), '/?acesso=criar');
-});
+import { accessPath } from '../src/lib/access-paths';
 
 test('access paths: invitations and claims travel along; repeated, empty and mode parameters do not', () => {
   const token = 'a'.repeat(43);

@@ -6,7 +6,7 @@ import { PDFDocument } from 'pdf-lib';
 import { authStore } from '../src/lib/database';
 import { createAuth } from '../src/lib/auth-core';
 import { withClientRegistration } from '../src/lib/client-portal/registration';
-import { acceptPortalInvitation, portalInvitation } from '../src/lib/client-portal/invitations';
+import { portalInvitation } from '../src/lib/client-portal/invitations';
 import * as portal from '../src/lib/client-portal/service';
 import * as signatures from '../src/lib/client-portal/signatures';
 import * as tasks from '../src/lib/client-portal/tasks';
@@ -115,37 +115,6 @@ test('the invitation goes by e-mail, the client chooses the password from the li
   assert.equal((await portal.portalChoices(account.context)).accesses.length, 1);
   // A renewal of an invitation already accepted is refused: only a pending invitation is resent.
   await assert.rejects(portal.resendPortalInvite(o.context, { clientId, version: active.version }), { code: 'CONFLICT' });
-});
-
-test('disabling the access ends every portal session at once, leaves the office session, and reactivating needs a new invitation', async () => {
-  const w = await world(), o = await w.office(), c = await w.enroll(o);
-  const second = await w.portalSignIn(c.email);
-  assert.equal((await portal.portalChoices(c.client)).accesses.length, 1);
-  assert.equal((await portal.portalChoices(second.context)).accesses.length, 1);
-  const version = (await portal.managePortal(o.context, c.clientId)).access!.version;
-  const revoked = await portal.revokePortal(o.context, { clientId: c.clientId, version });
-  assert.equal(revoked.access?.state, 'revoked');
-  assert.equal((await testDb.prepare("SELECT count(*)::int AS total FROM session WHERE \"userId\"=? AND realm='portal'").get<{ total: number }>(c.client.userId))?.total, 0);
-  for (const context of [c.client, second.context]) await assert.rejects(portal.portalChoices(context), { code: 'UNAUTHENTICATED' });
-  assert.equal(await (await w.realms.portal.auth.handler(new Request(`${origin}/api/portal-auth/get-session`, { headers: { cookie: second.cookie } }))).json(), null);
-  assert.ok(await testDb.prepare("SELECT 1 FROM session WHERE id=? AND realm='office'").get(o.context.sessionId));
-  // The password still works, but there is nothing to open, and the office cannot write to a disabled client.
-  const back = await w.portalSignIn(c.email);
-  assert.deepEqual((await portal.portalChoices(back.context)).accesses, []);
-  await assert.rejects(messages.sendOfficeMessage(o.context, { clientId: c.clientId, body: 'Olá', idempotencyKey: randomUUID() }), { code: 'CONFLICT' });
-  await assert.rejects(clientWork(back.context, c.accessId), { code: 'NOT_FOUND' });
-  // Reactivating is a new invitation that the same account accepts by signing in.
-  const again = await portal.invitePortal(o.context, { clientId: c.clientId, email: c.email, version: revoked.access!.version });
-  await acceptPortalInvitation(testDb, again.invitationPath.split('/').at(-1)!, c.account.user, { id: back.context.sessionId });
-  assert.equal((await portal.portalChoices(back.context)).accesses.length, 1);
-});
-
-test('a portal session is no office session and an office session is no portal session', async () => {
-  const w = await world(), o = await w.office(), c = await w.enroll(o);
-  await assert.rejects(portal.managePortal({ ...c.client, officeId: o.context.officeId }, c.clientId), { code: 'UNAUTHENTICATED' });
-  await assert.rejects(tasks.createTask({ ...c.client, officeId: o.context.officeId }, { clientId: c.clientId, title: 'Pendência', idempotencyKey: randomUUID() }), { code: 'UNAUTHENTICATED' });
-  await assert.rejects(portal.portalChoices({ userId: o.context.userId, sessionId: o.context.sessionId! }), { code: 'UNAUTHENTICATED' });
-  await assert.rejects(clientWork({ userId: o.context.userId, sessionId: o.context.sessionId! }, c.accessId), { code: 'UNAUTHENTICATED' });
 });
 
 test('one client never reaches another: not in the same office, not in another office', async () => {

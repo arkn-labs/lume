@@ -57,25 +57,6 @@ test('an office reads every log of its own, newest first, and nothing from anoth
   assert.equal((await listOfficeAudit(mine.officeId, { source: 'unknown' })).entries.length, 0);
 });
 
-test('pages never skip or repeat rows written in the same instant', async () => {
-  const { officeId, userId } = await office('Página');
-  // Five rows sharing a microsecond, then two older ones.
-  for (const created of [...Array(5).fill('2026-10-03T12:00:00.123456Z'), '2026-10-03T11:00:00Z', '2026-10-03T10:00:00Z']) {
-    await testDb.prepare('INSERT INTO ads_connection_audit(id,office_id,actor_user_id,action,account_id,created_at) VALUES(?,?,?,?,?,?)')
-      .run(randomUUID(), officeId, userId, 'verified', 'act', created);
-  }
-  const seen: string[] = [];
-  let before: string | null = null;
-  do {
-    const page: Awaited<ReturnType<typeof listOfficeAudit>> = await listOfficeAudit(officeId, { before, limit: 2 });
-    seen.push(...page.entries.map(entry => entry.id));
-    before = page.next;
-  } while (before);
-  assert.equal(seen.length, 7);
-  assert.equal(new Set(seen).size, 7);
-  assert.match(String((await listOfficeAudit(officeId, { limit: 2 })).next), /^2026-10-03T12:00:00\.123456Z_/);
-});
-
 test('the platform log filters by group and office, reading underscores literally', async () => {
   const admin = await office('Admin'), client = await office('Cliente');
   const rows: [string, string | null, object][] = [

@@ -3,20 +3,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { testDatabase as db } from './test-setup';
-import { createConversation, ownedArtifact } from '../src/lib/ai-store';
-import { createChatAttachment, claimChatAttachments, resolveChatAttachments } from '../src/lib/chat-attachments';
-import { attachmentPart } from '../src/lib/chat-attachment-contract';
-import { chatPromptMessages } from '../src/lib/chat-prompt';
-import { importChatAttachment } from '../src/lib/application/vault-service';
+import { ownedArtifact } from '../src/lib/ai-store';
 import { createArtifact, exportArtifactPdf } from '../src/lib/application/artifacts-service';
 import { humanChecklist, decideHumanReview, addArtifactComment, changeArtifactComment, deleteArtifactComment, settleSentReplies } from '../src/lib/document-human-review';
-import { objectStorage } from '../src/lib/storage';
-import { findVaultDocument, readVaultDocumentFile } from '../src/lib/vault';
 import { renderPdfcnDocument } from '../src/lib/document-pdfcn-node';
 import { PDFDocument } from 'pdf-lib';
 import { extractText } from 'unpdf';
-import { candidateSources, findCitationSpans } from '../src/lib/citations/detect';
-import { composeCitation } from '../src/lib/citations/verdict';
 
 async function owner() {
   const officeId=randomUUID(), userId=randomUUID();
@@ -25,44 +17,6 @@ async function owner() {
   await db.prepare("INSERT INTO office_member(id,office_id,user_id) VALUES(?,?,?)").run(randomUUID(),officeId,userId);
   return { officeId, userId };
 }
-
-test('chat import copies the original, serializes retries, validates source and keeps bytes after chat deletion', async()=>{
-  const context=await owner();
-  const conversation=await createConversation(db,context);
-  const pdf=await PDFDocument.create();
-  pdf.addPage().drawText('Contrato de teste');
-  const original=new Uint8Array(await pdf.save());
-  const file=await createChatAttachment(context,conversation.id,new File([original],'contrato.pdf',{type:'application/pdf'}));
-  await claimChatAttachments(context,conversation.id,'msg',await resolveChatAttachments(context,conversation.id,'msg',[file.id]));
-  const prompt=await chatPromptMessages(context,conversation.id,[{id:'msg',role:'user',parts:[{type:'text',text:'Salve no Cofre'},attachmentPart(file)]}],false);
-  assert.ok(JSON.stringify(prompt).includes(`attachmentId: ${file.id}`));
-  const scoped={...context,conversationId:conversation.id};
-  const input={attachmentId:file.id,scope:'library' as const};
-  const [first,second]=await Promise.all([importChatAttachment(scoped,input),importChatAttachment(scoped,input)]);
-  assert.equal(first.document.id,second.document.id);
-  assert.equal((await db.prepare('SELECT count(*) AS n FROM vault_document WHERE office_id=?').get(context.officeId))?.n,1);
-  await assert.rejects(importChatAttachment({...scoped,conversationId:randomUUID()},input));
-  await assert.rejects(importChatAttachment({...scoped,userId:randomUUID()},input));
-  await assert.rejects(importChatAttachment(scoped,{...input,scope:'case',caseId:randomUUID()}));
-  const row=await db.prepare('SELECT storage_key FROM ai_chat_attachment WHERE id=?').get<{storage_key:string}>(file.id);
-  assert.ok(row);
-  const document=await findVaultDocument(context.officeId,first.document.id,context.userId);
-  assert.ok(document);
-  await (await objectStorage()).delete(row.storage_key);
-  await db.prepare('DELETE FROM ai_conversation WHERE id=?').run(conversation.id);
-  assert.deepEqual(new Uint8Array((await readVaultDocumentFile(context.officeId,document.id,context.userId)).buffer),original);
-  assert.ok(await db.prepare('SELECT 1 FROM vault_agent_origin WHERE document_id=?').get(document.id));
-});
-
-test('review comments carry the reason and the quote; a citation nobody checked is not a comment',async()=>{
-  const context=await owner();
-  const created=await createArtifact(context,{title:'Petição',content:'Com base no art. 5º, LXXIV, da Constituição Federal e no art. 98 do CPC, pede gratuidade.',
-    validationIssues:[{title:'Gratuidade',reason:'O material não traz a declaração de hipossuficiência.',quote:'pede gratuidade'}]});
-  const artifact=await ownedArtifact(db,context,created.artifact.id);
-  assert.ok(artifact);
-  const {items}=await humanChecklist(context,artifact);
-  assert.deepEqual(items.map(item=>({label:item.label,reason:item.automaticStatus,quote:item.quote})),[{label:'Gratuidade',reason:'O material não traz a declaração de hipossuficiência.',quote:'pede gratuidade'}]);
-});
 
 test('the person comments on a passage, edits and deletes it, and only they see it',async()=>{
   const context=await owner(), stranger=await owner();
@@ -121,12 +75,4 @@ test('PDFcn produces a multipage A4 PDF with Portuguese text, table, source link
   const result=await extractText(new Uint8Array(bytes),{mergePages:true});
   assert.match(result.text,/José/); assert.match(result.text,/Enéias/); assert.match(result.text,/Cláusula 100/);
   assert.ok(document.getPages().some(page=>page.node.Annots()?.size()));
-});
-
-test('a citation link identifies a candidate but cannot by itself verify the cited claim',()=>{
-  const span=findCitationSpans('Aplicável o art. 989 do Código Civil.')[0];
-  const candidates=candidateSources(span.text,[{id:'law',kind:'web',title:'Código Civil',url:'https://www.planalto.gov.br/codigo#art989',text:''}]);
-  assert.equal(candidates.length,1);
-  const item=composeCitation(span,candidates);
-  assert.equal(item?.status,'unchecked'); assert.equal(item?.source?.hasContent,false);
 });

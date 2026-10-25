@@ -11,6 +11,7 @@ import { resolveNotificationDestination, updateNotificationPreferences } from '.
 import { runCapability } from '../src/lib/agent-tools';
 import type { WorkspaceContext } from '../src/lib/application/context';
 import { createVaultFolder, updateVaultFolderAccess } from '../src/lib/vault';
+import { openModules } from './support/open-module';
 
 async function fixture(dueOn = '2035-10-20') {
   const context: WorkspaceContext = { officeId: randomUUID(), userId: randomUUID() };
@@ -18,6 +19,7 @@ async function fixture(dueOn = '2035-10-20') {
   await testDb.prepare('INSERT INTO "user"(id,email,name) VALUES(?,?,?)').run(context.userId, `${context.userId}@test.local`, 'Ana Advogada');
   await testDb.prepare('INSERT INTO office(id,name) VALUES(?,?)').run(context.officeId, 'Escritório Ana');
   await testDb.prepare('INSERT INTO office_member(id,office_id,user_id) VALUES(?,?,?)').run(randomUUID(), context.officeId, context.userId);
+  await openModules(context.officeId, ['honorarios']);
   await testDb.prepare("INSERT INTO crm_client(id,office_id,name,stage,created_at,updated_at) VALUES(?,?,?,'active',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)").run(clientId, context.officeId, 'Maria Cliente');
   const detail = await honorarios.createHonorario(context, { clientId, title: 'Contrato', installments: [{ amountCents: 10000, dueOn }], idempotencyKey: randomUUID() });
   return { context, installmentId: detail.installments[0].id, agreementId: detail.agreement.id };

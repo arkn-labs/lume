@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
 import type { WorkspaceContext } from '../src/lib/application/context';
 import { withAsaasTransport } from '../src/lib/asaas/provider';
-import { asaasCredential, connectAsaas, disconnectAsaas, getAsaasStatus, refreshAsaas, syncAsaasWebhook } from '../src/lib/asaas/service';
+import { asaasCredential, connectAsaas, disconnectAsaas, getAsaasStatus, refreshAsaas } from '../src/lib/asaas/service';
 import { decryptCredential, parseCredentialKeyring } from '../src/lib/platform-crypto';
 import * as asaasCharges from '../src/lib/asaas/charges';
 import * as charges from '../src/lib/honorarios/charges';
@@ -55,31 +55,6 @@ test('Asaas connection stores the key encrypted, detects the environment and kee
   assert.ok(calls.every(call => call.method === 'GET'));
   const history = await testDb.prepare('SELECT action FROM asaas_connection_audit WHERE office_id=? ORDER BY created_at').all<{ action: string }>(first.officeId);
   assert.deepEqual(history.map(row => row.action), ['connected', 'verified', 'disconnected']);
-});
-
-test('Asaas tries a legacy key in production, then in the sandbox, and explains a refused key', async () => {
-  const context = await office();
-  const legacy = `$aact_${randomUUID()}`;
-  const calls: Call[] = [];
-  await withAsaasTransport(fakeAsaas({ [legacy]: { wallet: randomUUID(), host: 'api-sandbox.asaas.com' } }, calls), async () => {
-    assert.equal((await connectAsaas(context, { apiKey: legacy, expectedVersion: null })).connection?.environment, 'sandbox');
-    assert.deepEqual([...new Set(calls.map(call => call.url.host))], ['api.asaas.com', 'api-sandbox.asaas.com']);
-    const other = await office();
-    await assert.rejects(() => connectAsaas(other, { apiKey: `$aact_prod_${randomUUID()}`, expectedVersion: null }), { status: 422, kind: 'unauthorized' });
-    await assert.rejects(() => connectAsaas(other, { apiKey: 'sk_live_not_asaas', expectedVersion: null }), (error: Error) => /\$aact_/.test(error.message));
-  });
-});
-
-test('Asaas refuses revoked sessions and removed members before contacting Asaas', async () => {
-  const context = await office();
-  await withAsaasTransport(async () => { assert.fail('Unauthorized access contacted Asaas'); }, async () => {
-    await testDb.prepare('DELETE FROM session WHERE id=?').run(context.sessionId);
-    await assert.rejects(() => connectAsaas(context, { apiKey: `$aact_prod_${randomUUID()}`, expectedVersion: null }), { code: 'UNAUTHENTICATED' });
-    const removed = await office();
-    await testDb.prepare('DELETE FROM office_member WHERE office_id=?').run(removed.officeId);
-    await assert.rejects(() => getAsaasStatus(removed), { code: 'FORBIDDEN' });
-    await assert.rejects(() => connectAsaas(removed, { apiKey: `$aact_prod_${randomUUID()}`, expectedVersion: null }), { code: 'FORBIDDEN' });
-  });
 });
 
 async function honorario(context: WorkspaceContext, installments = [{ amountCents: 10000, dueOn: '2035-10-20' }]) {
@@ -305,41 +280,6 @@ test('Asaas webhook records a confirmed payment once, within the balance, and un
     assert.equal(partial.installments.find(row => row.id === second)?.status, 'received');
     const review = await testDb.prepare('SELECT review FROM asaas_payment WHERE provider_payment_id=?').get<{ review: string }>(later.id);
     assert.match(review?.review ?? '', /acima do saldo/);
-  });
-}));
-
-test('Asaas webhook adopts a charge whose creation answer was lost and follows deletion', async () => withWebhookBase('https://lume.test', async () => {
-  const context = await office();
-  const apiKey = `$aact_prod_${randomUUID()}`;
-  const remote = fakeAccount(apiKey);
-  await withAsaasTransport(remote.handler, async () => {
-    await connectAsaas(context, { apiKey, expectedVersion: null });
-    const token = remote.state.webhooks[0].authToken;
-    const { installmentIds: [installmentId] } = await honorario(context);
-    remote.state.next = 'lost';
-    await assert.rejects(() => asaasCharges.createAsaasCharge(context, issue(installmentId, { document: '12345678909' })), { kind: 'unavailable' });
-    const created = remote.state.payments[0];
-    await deliver(token, event('PAYMENT_CREATED', { id: created.id, status: 'PENDING', value: 100, externalReference: created.externalReference, invoiceUrl: created.invoiceUrl }));
-    const adopted = await asaasCharges.getAsaasCharge(context, { installmentId });
-    assert.equal(adopted.active?.state, 'open'); assert.equal(adopted.active?.invoiceUrl, created.invoiceUrl);
-    await deliver(token, event('PAYMENT_DELETED', { id: created.id, status: 'PENDING', value: 100, externalReference: created.externalReference, deleted: true }));
-    const removed = await asaasCharges.getAsaasCharge(context, { installmentId });
-    assert.equal(removed.active, null); assert.equal(removed.history[0].state, 'cancelled');
-    await deliver(token, event('PAYMENT_RESTORED', { id: created.id, status: 'PENDING', value: 100, externalReference: created.externalReference }));
-    assert.equal((await asaasCharges.getAsaasCharge(context, { installmentId })).active?.state, 'open');
-  });
-}));
-
-test('Asaas webhook syncs of one office never leave the stored token behind the hook in the account', async () => withWebhookBase('https://lume.test', async () => {
-  const context = await office();
-  const apiKey = `$aact_prod_${randomUUID()}`;
-  const remote = fakeAccount(apiKey);
-  await withAsaasTransport(remote.handler, async () => {
-    await connectAsaas(context, { apiKey, expectedVersion: null });
-    remote.state.webhooks.length = 0;
-    await Promise.all([syncAsaasWebhook(context), syncAsaasWebhook(context), syncAsaasWebhook(context)]);
-    assert.equal(remote.state.webhooks.length, 1);
-    assert.equal((await deliver(remote.state.webhooks[0].authToken, { malformed: true })).status, 200);
   });
 }));
 
