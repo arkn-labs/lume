@@ -77,7 +77,9 @@ On the older `Sistema.dc.html` board, `background` is "Canvas", `pane` is "Paine
 - the Lume strip of a case and of Administração, in `brand-soft`
 - rows the Lume prepared: `DataTable` `highlight` and Agenda suggestions
 - the accent `Pill`, for a status that needs the person
-- the 2px rule on the Lume's results: changed document blocks, its e-mail summaries, the "Pedido enviado" line, saved-copy notices
+- the 2px rule on the Lume's results: changed document blocks, its e-mail summaries, saved-copy notices
+- a Cofre file the Lume read: its card's border and the "Lido pelo Lume" pill, in `brand-ink`
+- a document's status line while the Lume works on it ("Pedido enviado ao Lume…") and the checked citations' `CircleCheck`
 - the underline of a citation or a commented quote in a document, and its fill once checked or chosen
 - focus rings and the composer's focus border
 
@@ -558,7 +560,7 @@ The app's icons (`scripts/generate-pwa-icons.ts`) are the whole logo in ink, sca
 
 - Pages the Lume changed say so in their meta ("atualizada pelo Lume há 1 h").
 - A draft opens in its tab as the Lume writes it, under "O Lume está escrevendo · seção N de M", and its citations are underlined as they are found and filled as they are checked, ending in the "Citações conferidas" list.
-- On a phone the canvas shows the draft while the Lume writes it, with a strip of tabs, and the conversation comes back when the writing ends or an approval waits.
+- On a phone the canvas shows the draft while the Lume writes it, and the conversation comes back when the writing ends or an approval waits (the strip of tabs is built: `PhoneTabs`).
 
 Two parts of the demo do not apply: the panel header keeps the logo alone (no name, no status), and the logo never animates. Remove each item above from this list as it ships.
 
@@ -570,6 +572,7 @@ Review is a set of comments on the text, as in a shared document (`document-comm
 - A card shows the point in medium weight, the quote with a brand rule, the reason, "Detalhes" and the source when there is one. The person answers in the card ("Responder"), edits the answer, or resolves it ("Resolver"); resolved comments fold under "Resolvidos", with "Reabrir".
 - Selecting text offers "Comentar" beside "Pedir ao Lume" in the selection menu. The person's comment (`artifact_comment`, up to 500 characters of quote and 2,000 of text) is "Seu comentário": they edit it, delete it ("Excluir") or resolve it, and it goes to the Lume as written. It belongs to the document, not a version, and only its author sees it.
 - "Enviar ao Lume" heads the column, beside the title. It sends every answered comment and every open comment of the person's in one message, each with its point, quote and answer, and marks them "Enviado ao Lume". When the Lume writes the next version, those comments are resolved. Answers follow their comments into the person's later versions. The button reads "Enviar N ao Lume"; when it is disabled, the line under it says why (nothing open, everything already sent, or the Lume's points still unanswered).
+- "Citações conferidas" heads the column (`document/checked-citations.tsx`), from the latest stored check (`GET /api/artifacts/:id/citations`): each citation that matches its source with a `CircleCheck` in `brand-ink` and "confere com a fonte", then how many need a look in the comments, and the version it checked when it is an older one. It shows nothing until a check found citations.
 - "Fontes e citações" folds at the foot of the column: the document's sources and "Conferir citações", which saves and runs the citation check again. The Lume already checks the citations of each version it writes, so this is the recheck after the person edits. Loading shows three quiet card shapes; with nothing open, one line says where comments come from.
 - From `lg` the column folds away for a wider text. "Comentários" with the open count, at the end of the Editar/Página row beside the template name, toggles it (`PanelRightClose`/`PanelRightOpen`, `aria-expanded`, `aria-controls="document-comments"`); the column stays mounted, hidden, so replies being typed are kept, and nothing animates. The choice is kept per browser (`lume:document-comments`). Clicking a comment's mark in the text opens a folded column for that visit only. Below `lg` the same button opens the bottom sheet.
 

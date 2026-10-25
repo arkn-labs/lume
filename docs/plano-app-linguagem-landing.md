@@ -1,5 +1,7 @@
 # O aplicativo na linguagem da landing
 
+> Substituído em 25/10/2026 pelo [plano do aplicativo na landing nova](plano-app-na-landing-nova.md). Este documento fica como histórico da linguagem da landing anterior.
+
 Plano iniciado em 18/10/2026, depois da revisão da landing recriada ([plano da landing](plano-landing-recriada.md)). O dono do produto pediu que o escritório inteiro adote a linguagem de design da landing, inspirada no Hark.
 
 Cada frente segue o mesmo formato: **Situação anterior**, **Feito**, **Pendente** e **Decisões**.

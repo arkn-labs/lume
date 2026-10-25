@@ -20,7 +20,7 @@ Cada frente segue o mesmo formato: **Situação anterior**, **Feito**, **Pendent
 | 8 | Superfícies públicas: acesso, portal, convites, páginas legais, erros, e-mails, ícones | G | Feito |
 | 9 | Tema escuro alinhado à landing | P | Feito |
 | 10 | O produto cresce até a demo | G | Em andamento |
-| 11 | Fechamento: DESIGN.md, demo e limpeza | P | Pendente |
+| 11 | Fechamento: DESIGN.md, demo e limpeza | P | Feito |
 
 P, M e G são o tamanho relativo da frente. As frentes 1 a 4 vêm primeiro, porque mudam os primitivos e a moldura que as outras usam. A frente 10 é de produto: cada item tem implementação, testes e revisão próprios, e pode virar um PR à parte se crescer.
 
@@ -545,6 +545,11 @@ A demo da landing mostra comportamentos que o produto não tem. O dono do produt
 
 - O produto cresce até a demo (decisão de 25/10/2026). A demo não muda.
 - Cada item pode ser entregue sozinho, nesta ordem sugerida: 5, 2, 1, 6, 3 e 4. Os dois últimos dependem do pipeline de redação e são os maiores.
+- Os itens 3, 4 e a parte "ao vivo" do item 6 ficaram para depois, de propósito.
+  - **Por quê.** A redação (`draftDocument` em `documents/conversation-drafting.ts`) é uma única chamada estruturada (`generateStructured`, `maxSteps: 1`) que devolve o documento inteiro de uma vez, sem transmissão. Não há seção a anunciar nem texto parcial a mostrar.
+  - **O que exige.** Escrever ao vivo pede trocar essa chamada por uma transmitida ou por seção, criar o documento antes do texto, mandar o progresso num comando novo do `data-canvas` (`progress`) e só então mostrar as citações sendo conferidas.
+  - **Por que não agora.** É uma mudança no modelo de redação jurídica e no custo de cada minuta. Ela precisa ser validada com conversas reais, e a instância de verificação não tem IA.
+  - **Celular.** Pela mesma razão, o canvas do celular ainda não aparece sozinho durante a escrita: sem texto parcial, o documento só existe pronto.
 
 ---
 
@@ -556,14 +561,14 @@ O DESIGN.md foi reescrito em 25/10/2026 com base na landing nova. Ele lista em "
 
 ### Feito
 
-—
+- **DESIGN.md em dia.** Cada frente atualizou o documento no próprio commit. Este fechamento acrescentou à lista do `brand` o arquivo lido e a linha de status do documento, e à revisão de documentos a lista "Citações conferidas". Em "What the demo shows" ficaram só os itens ainda não entregues: a meta persistente, a escrita e as citações ao vivo, e o canvas do celular durante a escrita.
+- **A demo e o app** foram conferidos lado a lado: aprovação, plano (agora com os passos pendentes), compositor ("Peça algo ao Lume" e o envio em tinta), abas com o ponto azul, a faixa de abas no celular e o logo parado. A demo não mudou.
+- **Plano anterior.** `docs/plano-app-linguagem-landing.md` está marcado como substituído por este, e o conteúdo dele ficou como histórico.
+- **Busca final por restos.** `LumeMark`, `lume-reflexo`, `horizon`, `label-mono`, `page-title`, `display`, `square-dot`, `#0D5093`, `#0D1B2E`, `#12569E`, `opacity-[.88]`, `hover-rise` e `transition-colors` sem curva: nenhum uso no app.
 
 ### Pendente
 
-- [ ] Atualizar o DESIGN.md no commit de cada frente. Tirar de "What the demo shows" cada item que a frente 10 entregar.
-- [ ] Conferir que a demo (`product-demo.tsx`) continua igual ao app depois das frentes: aprovação, plano, compositor, abas e logo.
-- [ ] Marcar `docs/plano-app-linguagem-landing.md` como substituído por este, mantendo o histórico.
-- [ ] Busca final por restos: `LumeMark`, `lume-reflexo`, `horizon`, `label-mono`, `display`, `page-title`, `#0D5093`, `#0D1B2E`, `opacity-[.88]` e `transition-colors` sem curva.
+- [ ] Os itens adiados da frente 10 (escrita e citações ao vivo, meta persistente, canvas do celular durante a escrita), quando entrarem.
 
 ### Decisões
 
