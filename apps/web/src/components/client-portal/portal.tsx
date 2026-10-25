@@ -90,14 +90,14 @@ export function ClientPortal({ accesses }: { accesses: { id: string; officeName:
         </div>
         <div className="mt-10 flex flex-wrap items-end justify-between gap-4 md:mt-14">
           <div className="grid gap-2">
-            <h1 className="text-[36px] leading-[1.05] font-medium tracking-[-0.035em] md:text-[48px]">Portal do cliente</h1>
+            <h1 className="text-[36px] leading-[1.05] tracking-[-0.035em] md:text-[48px]">Portal do cliente</h1>
             <p className="text-[16px] text-white/80">{data ? `${data.officeName} · ${data.clientName}` : access ? `${access.officeName} · ${access.clientName}` : 'Documentos, assinaturas, mensagens e pendências com o seu escritório.'}</p>
           </div>
         </div>
       </div>
     </header>
     <main className="mx-auto -mt-8 w-full max-w-6xl min-w-0 px-5 pb-[calc(3rem+env(safe-area-inset-bottom))] md:px-10">
-      {!accesses.length ? <section className={card}><h2 className="text-[19px] font-medium">Nenhum acesso ativo</h2><p className="mt-2 text-[15px] text-muted-foreground">Seu acesso pode ter sido desativado pelo escritório, ou o convite ainda não foi aceito. Peça um novo convite ao escritório e use o link que chegar por e-mail.</p></section> : <div className="grid min-w-0 gap-5">
+      {!accesses.length ? <section className={card}><h2 className="text-[19px] tracking-[-0.015em]">Nenhum acesso ativo</h2><p className="mt-2 text-[15px] text-muted-foreground">Seu acesso pode ter sido desativado pelo escritório, ou o convite ainda não foi aceito. Peça um novo convite ao escritório e use o link que chegar por e-mail.</p></section> : <div className="grid min-w-0 gap-5">
         {accesses.length > 1 && <section className={card}><div className="max-w-lg"><Field label="Escritório e cliente">{id => <select id={id} className={controlClass} disabled={pending} value={accessId} onChange={event => { setData(null); setWork(null); setInstallmentId(''); setFile(null); setTab('inicio'); setAccessId(event.target.value); }}>{accesses.map(item => <option key={item.id} value={item.id}>{item.officeName} · {item.clientName}</option>)}</select>}</Field></div></section>}
         <nav aria-label="Seções do portal" className={cn(card, 'p-2 md:p-2')}>
           <div role="tablist" className="flex gap-1 overflow-x-auto [scrollbar-width:none]">

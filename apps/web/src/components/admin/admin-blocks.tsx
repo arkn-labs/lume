@@ -130,7 +130,7 @@ export function AdminDetailHead({ back, title, sub, actions }: { back: { href: s
       </Link>
       <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
         <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <h2 className="text-xl font-medium tracking-[-0.015em] break-words">{title}</h2>
+          <h2 className="text-xl tracking-[-0.015em] break-words">{title}</h2>
           {sub && <p className="text-[13px] text-muted-foreground">{sub}</p>}
         </div>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}

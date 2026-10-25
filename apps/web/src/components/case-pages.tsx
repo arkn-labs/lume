@@ -33,7 +33,7 @@ export function CasePages({ caseId, folderId, documents }: { caseId: string; fol
     finally { setBusy(false); }
   }
   return <section aria-label="Páginas do caso" className="min-w-0">
-    <div className="flex flex-wrap items-center justify-between gap-3 py-3"><h2 className={documents ? 'sr-only' : 'display text-2xl'}>{documents ? 'Páginas e arquivos' : 'Páginas'}</h2><Button className="ml-auto" onClick={() => setCreating(value => !value)}><Plus aria-hidden="true" />Nova página</Button></div>
+    <div className="flex flex-wrap items-center justify-between gap-3 py-3"><h2 className={documents ? 'sr-only' : 'text-[17px] tracking-[-0.01em]'}>{documents ? 'Páginas e arquivos' : 'Páginas'}</h2><Button className="ml-auto" onClick={() => setCreating(value => !value)}><Plus aria-hidden="true" />Nova página</Button></div>
     {creating && <form onSubmit={create} className="grid gap-3 border-b py-4"><Label htmlFor="case-page-title">Nome da página</Label><Input id="case-page-title" value={title} onChange={event => setTitle(event.target.value)} maxLength={200} required autoFocus /><p className="text-sm text-muted-foreground">Compartilhada com quem tem acesso a esta pasta do caso.</p><Button className="justify-self-start" disabled={busy || !title.trim()}>{busy ? 'Criando…' : 'Criar página'}</Button></form>}
     {error && <div role="alert" className="py-4 text-sm text-destructive">{error}<Button variant="ghost" onClick={() => { setError(''); invalidateWorkspaceData(); }}>Tentar novamente</Button></div>}
     {!pages && !error && <p role="status" className="py-4 text-sm text-muted-foreground">Carregando páginas…</p>}

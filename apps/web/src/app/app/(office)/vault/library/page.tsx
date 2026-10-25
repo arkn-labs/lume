@@ -1,5 +1,4 @@
 import { officePage } from '@/components/lume/canvas-leaf';
-import { Reveal } from "@/components/reveal";
 import { VaultLibrary } from "@/components/vault-library";
 import { requireWorkspace } from "@/lib/session";
 import { countVaultDocuments, listVaultDocuments } from "@/lib/vault";
@@ -14,10 +13,10 @@ async function VaultLibraryPage({ searchParams }: { searchParams: Promise<{ impo
     countVaultDocuments(office.officeId, user.id, { scope: 'library' }),
   ]);
   return (
-    <Reveal className="flex min-h-0 flex-1 flex-col">
+    <div className="flex min-h-0 flex-1 flex-col">
       <VaultLibrary initialDocuments={initialDocuments} initialTotal={initialTotal}
         initialDriveOpen={query.import === 'drive'} />
-    </Reveal>
+    </div>
   );
 }
 

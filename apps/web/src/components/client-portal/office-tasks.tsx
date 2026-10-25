@@ -35,7 +35,7 @@ export function TasksPanel({ clientId, tasks, reload }: { clientId: string; task
 
   return <div className="flex min-w-0 flex-col gap-8">
     <form className="flex max-w-2xl flex-col gap-4" onSubmit={event => void submit(event)}>
-      <h3 className="text-[15px] font-semibold">Pedir uma providência ao cliente</h3>
+      <h3 className="text-[15px] font-medium">Pedir uma providência ao cliente</h3>
       <Field label="O que o cliente precisa fazer">{id => <Input id={id} className="max-md:h-11" required maxLength={160} placeholder="Ex.: enviar RG e comprovante de endereço" value={title} disabled={create.pending} onChange={event => setTitle(event.target.value)} />}</Field>
       <Field label="Detalhes (opcional)">{id => <Textarea id={id} rows={2} maxLength={2000} value={description} disabled={create.pending} onChange={event => setDescription(event.target.value)} />}</Field>
       <div className="grid gap-4 sm:grid-cols-2">
@@ -50,7 +50,7 @@ export function TasksPanel({ clientId, tasks, reload }: { clientId: string; task
     </form>
 
     <section aria-label="Pendências do cliente" className="flex min-w-0 flex-col gap-2">
-      <h3 className="text-[15px] font-semibold">Pendências</h3>
+      <h3 className="text-[15px] font-medium">Pendências</h3>
       {tasks.length ? <div className="flex flex-col gap-1">{tasks.map(task => <div key={task.id} className="flex min-w-0 flex-col">
         <CanvasRow stacked title={task.title} urgent={task.overdue} meta={task.dueOn ? dayLabel(task.dueOn) : undefined}
           detail={task.description ?? (task.wantsFile ? 'Pede um arquivo anexado' : undefined)}

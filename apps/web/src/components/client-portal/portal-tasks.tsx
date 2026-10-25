@@ -11,7 +11,7 @@ export function PortalTasks({ accessId, tasks, reload, className }: { accessId: 
   const open = tasks.filter(task => task.state === 'open');
   const done = tasks.filter(task => task.state === 'done');
   return <section aria-labelledby="portal-tasks" className={className}>
-    <h2 id="portal-tasks" className="border-b pb-4 text-[19px] font-medium tracking-[-0.015em]">Pendências</h2>
+    <h2 id="portal-tasks" className="border-b pb-4 text-[19px] tracking-[-0.015em]">Pendências</h2>
     {open.length ? <div className="divide-y">{open.map(task => <TaskItem key={task.id} accessId={accessId} task={task} reload={reload} />)}</div>
       : <p className="py-6 text-sm text-muted-foreground">Nenhuma pendência no momento. Quando o escritório pedir algo, aparece aqui.</p>}
     {done.length > 0 && <div className="border-t pt-4">

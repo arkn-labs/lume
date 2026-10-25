@@ -150,7 +150,7 @@ export function DrivePanel({ initialCaseId, initialFolderId, onImported }: {
   }
   return <section className="border-t py-6 max-md:[&_button]:min-h-11 max-md:[&_button]:min-w-11" aria-label="Arquivos do Google Drive">
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <h2 className="text-lg font-medium">Google Drive</h2>
+      <h2 className="text-lg tracking-[-0.01em]">Google Drive</h2>
       {available && <DrivePicker onPicked={picked} disabled={busy} />}
     </div>
     {loading && <p className="mt-4 text-sm text-muted-foreground" role="status">Carregando arquivos…</p>}

@@ -196,7 +196,7 @@ function EventDetail({ entry }: { entry: ActivityEntry }) {
   const resource = entry.resource;
   return <>
     <div className="flex flex-col gap-1 border-b border-border px-5 py-4">
-      <SheetTitle className="text-base font-medium">{entry.actor} {entry.line}</SheetTitle>
+      <SheetTitle className="text-base">{entry.actor} {entry.line}</SheetTitle>
       <SheetDescription className="text-[13px]">{auditCategoryLabels[entry.category]}{entry.sensitive ? ' · evento sensível' : ''}</SheetDescription>
     </div>
     <dl className="px-5 py-2">

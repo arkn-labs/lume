@@ -182,7 +182,7 @@ export function NotificationSettings() {
 
   return (
     <section aria-labelledby="notification-preferences" className="grid gap-6">
-      <h2 id="notification-preferences" className="text-lg font-medium">Notificações</h2>
+      <h2 id="notification-preferences" className="text-lg tracking-[-0.01em]">Notificações</h2>
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       {notice && <p role="status" className="text-sm">{notice}</p>}
       {preferences && <>

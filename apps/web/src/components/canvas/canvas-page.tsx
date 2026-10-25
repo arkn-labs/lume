@@ -14,13 +14,16 @@ export function CanvasPage({ width = "default", className, children }: { width?:
   );
 }
 
+/** A view's title, at the landing's tight leading: 28px on a phone, 34px from `md`, 400. */
+export const viewTitle = "text-[28px] leading-[1.1] font-normal tracking-[-0.025em] text-balance md:text-[34px]";
+
 /** The view's header: a short line above the title, the title, and its actions on the right. */
 export function CanvasHeader({ eyebrow, title, actions, className }: { eyebrow?: ReactNode; title: ReactNode; actions?: ReactNode; className?: string }) {
   return (
     <header className={cn("flex flex-wrap items-end gap-3", className)}>
       <div className="flex min-w-0 flex-1 basis-64 flex-col gap-1 md:gap-1.5">
         {eyebrow && <p className="text-[13px] text-muted-foreground">{eyebrow}</p>}
-        <h1 className="text-[28px] leading-[1.2] font-normal tracking-[-0.02em] md:text-[34px]">{title}</h1>
+        <h1 className={viewTitle}>{title}</h1>
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </header>

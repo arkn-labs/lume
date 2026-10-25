@@ -88,7 +88,7 @@ export function ResearchDraftStarter({ caseId, references }: { caseId: string; r
   }
   const available = references.filter(item => item.material?.localAllowed && item.material.materialStatus === 'ready');
   return <><Button type="button" variant="outline" onClick={() => setOpen(true)}>Preparar minuta</Button>
-    <Sheet open={open} onOpenChange={setOpen}><SheetContent side="bottom" className="max-h-[min(92dvh,900px)] gap-0 overflow-y-auto p-0"><SheetTitle className="border-b px-5 py-4 text-base font-medium">Preparar minuta</SheetTitle>
+    <Sheet open={open} onOpenChange={setOpen}><SheetContent side="bottom" className="max-h-[min(92dvh,900px)] gap-0 overflow-y-auto p-0"><SheetTitle className="border-b px-5 py-4 text-base">Preparar minuta</SheetTitle>
       <form onSubmit={start} className="space-y-5 px-5 py-5">
         {error && <p role="alert" className="flex gap-2 text-sm text-destructive"><CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{error}</p>}
         {runId ? <div className="space-y-3 text-sm"><p role="status">A minuta está em preparação.</p><Button asChild><Link href={`/app/research/drafts/${encodeURIComponent(runId)}?case=${encodeURIComponent(caseId)}`}>Acompanhar minuta</Link></Button></div> : <>

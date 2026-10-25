@@ -14,7 +14,7 @@ Cada frente segue o mesmo formato: **Situação anterior**, **Feito**, **Pendent
 | 2 | Logo novo, sem animação | M | Feito |
 | 3 | Painel do Lume, sem o nascer do sol | M | Feito |
 | 4 | Barra e abas | P | Feito |
-| 5 | Telas do canvas: tipo, listas e restos da linguagem antiga | M | Pendente |
+| 5 | Telas do canvas: tipo, listas e restos da linguagem antiga | M | Feito |
 | 6 | Plano e módulos extras | P | Pendente |
 | 7 | Caso e documento | M | Pendente |
 | 8 | Superfícies públicas: acesso, portal, convites, páginas legais, erros, e-mails, ícones | G | Pendente |
@@ -251,18 +251,30 @@ Decididas na revisão:
 
 ### Feito
 
-—
+- **Títulos.** Os títulos de 16px para cima (`h1` a `h3`, `DialogTitle`, `SheetTitle`) passaram a 400, com o tracking do tamanho onde faltava. Foram 28 títulos, por script. Os títulos pequenos (14px) continuam em 500, como ênfase, e os de 600 do portal passaram a 500. Os `SheetTitle` com `text-base` seguem o `DialogTitle` (20px).
+- **Título de tela.** `viewTitle` em `canvas-page.tsx` (28px/34px, `leading-[1.1]`, -0,025em, `text-balance`) é usado pelo `CanvasHeader` e pelas telas que desenham o próprio `h1`: Cofre, caso, Biblioteca, arquivo do Cofre, Escritório (associados), convite de colaboração e "Página não encontrada" do escritório.
+- **Restos da linguagem antiga no escritório:**
+  - `label-mono` e `square-dot` saíram do onboarding ("Primeiros passos"), das notificações (a hora virou mono comum), das Opções inteligentes (frente 2) e do resumo de e-mails;
+  - `page-title` e `display` saíram de E-mails, das Páginas do caso, da prévia de publicação e da página de módulo "Em breve", que passou a `CanvasPage` e `CanvasHeader`.
+- **Sombras, cantos e sobreposições.**
+  - O `shadow-sm` do gráfico de uso virou `--shadow-float`.
+  - Notificações, feedback e onboarding passaram a `rounded-xl`, e o feedback perdeu o `backdrop-blur`.
+  - O holofote do onboarding perdeu a borda quadrada e o preto a 45%: tem cantos `rounded-xl`, contorno `ring` e `overlay` a 25%, e o fundo do diálogo de boas-vindas também tem 25%.
+- **Aviso de dados da IA.** Saiu a faixa `border-l-2`. O título passou a 28px, 400, e o texto a 15px com `text-pretty`.
+- **Listas.**
+  - Notificações: as linhas perderam as divisórias e ganharam hover `accent`, e as abas usam `sectionTab`.
+  - Listas de fatos em `line`: relatos do feedback, revisão e resultado de anexos, artefatos do caso e pontos do resumo de uma conversa.
+- **Movimento.**
+  - O resumo de e-mails perdeu o hover de 500ms que deixava o texto branco sobre branco (`hover:text-brand-foreground` com o `hover-rise`, que nem existia mais) e a seta que deslizava. As linhas agora têm hover `accent` em 150ms.
+  - As escolhas do feedback passaram a 150ms.
+  - `reveal.tsx` e todo `data-reveal` saíram do escritório: Cofre, caso, Biblioteca, Perfil e página de módulo.
+- **Tutorial.** "Demonstração com dados fictícios" é o `Pill` muted ao lado da nota.
 
 ### Pendente
 
-- [ ] Todos os títulos acima em 400, com o tracking do tamanho (DESIGN.md, Type).
-- [ ] Trocar `label-mono` por rótulo em caixa normal, 13px `muted-foreground`. Tirar `square-dot`. Trocar `page-title` e `display` por `CanvasHeader` ou pelos tamanhos da escala do escritório. Depois, apagar os utilitários de `globals.css` se ninguém mais os usar (a frente 8 cuida das páginas públicas).
-- [ ] Tirar os anéis de sombra, o `shadow-sm` e os `rounded-2xl`. Holofote do onboarding com `overlay` a 25% e cantos `rounded-xl`.
-- [ ] Parágrafos explicativos a 15px, `leading-relaxed text-pretty max-w-[60ch]`. Títulos que quebram com `text-balance`.
-- [ ] `CanvasHeader` com `leading-[1.1] tracking-[-0.025em]`. As telas que copiam o título passam a usar o `CanvasHeader` ou uma classe compartilhada.
-- [ ] Listas de fatos em `border-line`.
-- [ ] `email-smart.tsx` com hover só de cor em 150ms. `reveal.tsx` e `data-reveal` saem do escritório.
-- [ ] O rótulo de demonstração do tutorial vira o `Pill` `muted`.
+- [ ] Parágrafos explicativos a 15px com `max-w-[60ch] text-pretty` em todas as telas. Por ora entraram no aviso da IA, no resumo de e-mails e na tela Plano (frente 6); falta uma passada tela a tela.
+- [ ] Apagar `display`, `page-title`, `label-mono` e `square-dot` de `globals.css` depois da frente 8, que tira os últimos usos (páginas públicas, `TermsGate`).
+- [ ] Conferir no navegador o onboarding, as notificações, o feedback e o resumo de e-mails.
 
 ### Decisões
 

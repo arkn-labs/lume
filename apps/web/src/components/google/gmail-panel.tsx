@@ -379,7 +379,7 @@ export function GmailPanel({ initialThreadId, initialDraftId }: { initialThreadI
     {/* On a phone the title is hidden (the header names the module); without actions the bar has
         nothing to show, so it takes no room instead of leaving an empty strip. */}
     <div className={cn('flex shrink-0 items-center justify-between gap-3 border-b border-line px-5 py-3 md:h-(--shell-header) md:px-10 md:py-0', !enabled && 'max-md:border-b-0 max-md:p-0')}>
-      <h1 className="page-title leading-none max-md:sr-only">E-mails</h1>
+      <h1 className="text-[22px] leading-none tracking-[-0.015em] max-md:sr-only">E-mails</h1>
       {enabled && <div className="flex items-center gap-1 lg:hidden">
         <SmartOptions options={mailboxOptions} onSelect={onMailboxOption} busy={digestBusy || triageBusy} align="end" />
         <Button type="button" onClick={compose}><PenLine aria-hidden="true" />Escrever</Button>
@@ -478,10 +478,10 @@ export function GmailPanel({ initialThreadId, initialDraftId }: { initialThreadI
         {detailVisible && <Button type="button" variant="ghost" className="my-2 shrink-0 self-start lg:hidden" onClick={resetDetail}>
           <ArrowLeft aria-hidden="true" />Voltar à lista</Button>}
         {thread && <div className="flex shrink-0 items-center justify-between gap-3 border-b py-4">
-          <h2 ref={detailHeading} tabIndex={-1} className="min-w-0 text-lg font-medium outline-none">{thread.subject || '(sem assunto)'}</h2>
+          <h2 ref={detailHeading} tabIndex={-1} className="min-w-0 text-lg outline-none tracking-[-0.01em]">{thread.subject || '(sem assunto)'}</h2>
           <SmartOptions options={threadOptions} onSelect={() => { if (thread) loadInsight(thread.id); }} busy={threadBusy} align="end" />
         </div>}
-        {editor && <h2 ref={detailHeading} tabIndex={-1} className="shrink-0 border-b py-4 text-lg font-medium outline-none">{editor.draftId ? 'Editar rascunho' : editor.replyToMessageId ? 'Responder' : 'Novo e-mail'}</h2>}
+        {editor && <h2 ref={detailHeading} tabIndex={-1} className="shrink-0 border-b py-4 text-lg outline-none tracking-[-0.01em]">{editor.draftId ? 'Editar rascunho' : editor.replyToMessageId ? 'Responder' : 'Novo e-mail'}</h2>}
         <div ref={detailScroller} tabIndex={0} role="region" aria-label="Conteúdo do e-mail" className="min-h-0 flex-1 overflow-y-auto overscroll-contain outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
         {detailLoading && <p className="py-6 text-sm text-muted-foreground">Carregando mensagem…</p>}
         {digestOpen && <DigestView period={digestPeriod} state={digestPeriod ? digests[digestPeriod] : undefined} headingRef={detailHeading}

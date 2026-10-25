@@ -15,7 +15,7 @@ export function PortalSignatures({ accessId, signatures, reload, className }: { 
   const pending = signatures.filter(item => item.state === 'pending');
   const signed = signatures.filter(item => item.state === 'signed');
   return <section aria-labelledby="portal-signatures" className={className}>
-    <h2 id="portal-signatures" className="border-b pb-4 text-[19px] font-medium tracking-[-0.015em]">Documentos para assinar</h2>
+    <h2 id="portal-signatures" className="border-b pb-4 text-[19px] tracking-[-0.015em]">Documentos para assinar</h2>
     {pending.length ? <div className="divide-y">{pending.map(item => <SignForm key={item.id} accessId={accessId} item={item} reload={reload} />)}</div>
       : <p className="py-6 text-sm text-muted-foreground">Nenhum documento esperando a sua assinatura.</p>}
     {signed.length > 0 && <div className="border-t pt-4">

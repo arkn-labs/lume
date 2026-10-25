@@ -23,7 +23,7 @@ export function AuthShell({ title, subtitle, children, footer }: { title: React.
         </Link>
         <main className="flex flex-1 flex-col justify-center py-10">
           <section aria-labelledby="auth-title" className="flex w-full max-w-[440px] flex-col">
-            <h1 id="auth-title" className="text-[40px] leading-[1.04] font-medium tracking-[-0.035em] text-balance sm:text-[52px]">{title}</h1>
+            <h1 id="auth-title" className="text-[40px] leading-[1.04] tracking-[-0.035em] text-balance sm:text-[52px]">{title}</h1>
             {subtitle && <p className="mt-4 max-w-[420px] text-[17px] leading-relaxed text-pretty text-white/85">{subtitle}</p>}
             <div className="mt-8 rounded-[24px] bg-card p-6 text-foreground shadow-(--shadow-float) sm:p-7">{children}</div>
             {footer && <div className="mt-5 flex flex-col gap-3 text-[15px] text-white/85 [&_a]:text-white">{footer}</div>}

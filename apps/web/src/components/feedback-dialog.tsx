@@ -103,12 +103,12 @@ export function FeedbackDialog({ open, onOpenChange, initialView = 'form', pathn
 
   return <Dialog open={open} onOpenChange={onOpenChange}>
 
-    <DialogContent overlayClassName="bg-overlay/20 backdrop-blur-[6px]"
-      className="feedback-panel w-[calc(100%-2rem)] max-w-md max-h-[calc(100dvh-8rem)] gap-5 overflow-y-auto rounded-2xl p-5 sm:max-w-md md:max-h-[calc(100dvh-2rem)]"
+    <DialogContent overlayClassName="bg-overlay/20"
+      className="feedback-panel w-[calc(100%-2rem)] max-w-md max-h-[calc(100dvh-8rem)] gap-5 overflow-y-auto rounded-xl p-5 sm:max-w-md md:max-h-[calc(100dvh-2rem)]"
       onCloseAutoFocus={event => { event.preventDefault(); onCloseFocus(); }}>
       {view === 'form' ? <>
         <div className="grid gap-1 pr-8">
-          <DialogTitle className="font-sans text-base font-medium">Enviar feedback</DialogTitle>
+          <DialogTitle>Enviar feedback</DialogTitle>
           <DialogDescription className="text-muted-foreground">Conte sem sair do que estava fazendo.</DialogDescription>
         </div>
         {sent !== null ? <div className="grid gap-5">
@@ -126,7 +126,7 @@ export function FeedbackDialog({ open, onOpenChange, initialView = 'form', pathn
             <div className="grid grid-cols-3 gap-2">
               {reportKinds.map(value => {
                 const { Icon, label } = kindChoices[value];
-                return <label key={value} className={cn('flex min-h-[4.5rem] cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border px-1.5 py-2 text-center text-[13px] leading-tight transition-colors duration-300 ease-(--ease) has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring',
+                return <label key={value} className={cn('flex min-h-[4.5rem] cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border px-1.5 py-2 text-center text-[13px] leading-tight transition-colors duration-150 ease-(--ease) has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring',
                   kind === value ? 'border-foreground bg-foreground font-medium text-background' : 'border-border text-muted-foreground hover:border-foreground hover:text-foreground')}>
                   <input type="radio" name="feedback-kind" value={value} checked={kind === value} onChange={() => setKind(value)} className="sr-only" disabled={busy} />
                   <Icon className="size-4" aria-hidden="true" />{label}
@@ -182,19 +182,19 @@ export function FeedbackDialog({ open, onOpenChange, initialView = 'form', pathn
         </form>}
       </> : view === 'evaluation' ? <>
         <div className="flex items-center gap-2 pr-8"><Button type="button" variant="ghost" size="icon" aria-label="Voltar ao novo relato" onClick={() => setView('form')} className="-ml-2"><ArrowLeft className="size-4" /></Button>
-          <DialogTitle className="font-sans text-base font-medium">Avaliar o Lume</DialogTitle>
+          <DialogTitle>Avaliar o Lume</DialogTitle>
           <DialogDescription className="sr-only">Conferências privadas de exemplos do seu uso no escritório.</DialogDescription></div>
         <UsageEvaluationPanel />
       </> : <>
         <div className="flex items-center gap-2 pr-8">
           <Button type="button" variant="ghost" size="icon" aria-label="Voltar ao novo relato" onClick={() => setView('form')} className="-ml-2"><ArrowLeft className="size-4" /></Button>
-          <DialogTitle className="font-sans text-base font-medium">Seus relatos</DialogTitle>
+          <DialogTitle>Seus relatos</DialogTitle>
           <DialogDescription className="sr-only">Relatos enviados por você neste escritório, com a situação e a resposta da equipe.</DialogDescription>
         </div>
         {historyError ? <p role="alert" className="flex items-start gap-2 text-sm text-destructive"><CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />Não foi possível carregar seus relatos.</p>
           : tickets === null ? <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />Carregando…</p>
             : tickets.length === 0 ? <p className="text-sm text-subtle-foreground">Você ainda não enviou nenhum relato.</p>
-              : <div className="-mx-5 divide-y border-y px-5">{tickets.map(ticket => <article key={ticket.id} className="py-3">
+              : <div className="-mx-5 divide-y divide-line border-y border-line px-5">{tickets.map(ticket => <article key={ticket.id} className="py-3">
                 <p className="text-xs text-muted-foreground">{[`#${ticket.number}`, dateFormat.format(new Date(ticket.createdAt)), ticket.kind && reportKindLabels[ticket.kind],
                   ticket.module && ticket.module in reportModuleLabels ? reportModuleLabels[ticket.module as keyof typeof reportModuleLabels] : null, authorStatusLabels[ticket.status]].filter(Boolean).join(' · ')}</p>
                 <p className="mt-1 line-clamp-3 whitespace-pre-wrap break-words text-sm">{ticket.message}</p>

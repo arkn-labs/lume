@@ -78,7 +78,7 @@ export function DocumentsPanel({ clientId, data, work, reload }: { clientId: str
 
   return <div className="flex min-w-0 flex-col gap-8">
     <form className="flex max-w-2xl flex-col gap-4" onSubmit={event => void submit(event)}>
-      <h3 className="text-[15px] font-semibold">Enviar documento ao cliente</h3>
+      <h3 className="text-[15px] font-medium">Enviar documento ao cliente</h3>
       <div className="grid gap-4 md:grid-cols-2">
         <Field label="De onde vem o documento">{id => <select id={id} className={controlClass} value={mode} disabled={send.pending} onChange={event => changeMode(event.target.value as Mode)}>
           <option value="vault">Cofre (PDF)</option><option value="artifact">Documento do Lume</option><option value="file">PDF já publicado no portal</option></select>}</Field>
@@ -99,13 +99,13 @@ export function DocumentsPanel({ clientId, data, work, reload }: { clientId: str
     </form>
 
     <section aria-label="Assinaturas" className="flex min-w-0 flex-col gap-2">
-      <h3 className="text-[15px] font-semibold">Assinaturas</h3>
+      <h3 className="text-[15px] font-medium">Assinaturas</h3>
       {work.signatures.length ? <div className="flex flex-col gap-0.5">{work.signatures.map(signature => <SignatureRow key={signature.id} clientId={clientId} signature={signature} reload={reload} />)}</div>
         : <EmptyRows>Nenhum documento enviado para assinatura.</EmptyRows>}
     </section>
 
     <section aria-label="Arquivos do portal" className="flex min-w-0 flex-col gap-2">
-      <h3 className="text-[15px] font-semibold">Arquivos trocados</h3>
+      <h3 className="text-[15px] font-medium">Arquivos trocados</h3>
       {data.files.length ? <div className="flex flex-col gap-0.5">{data.files.map(row => <CanvasRow key={row.id} title={<a href={row.url} className="underline decoration-border-strong underline-offset-4 after:absolute after:inset-0">{row.name}</a>} stacked className="relative"
         detail={`${row.kind === 'published' ? 'Publicado pelo escritório' : row.kind === 'proof' ? 'Comprovante para conferência' : row.taskId ? 'Anexo de uma pendência' : 'Enviado pelo cliente'} · ${dateTime(row.createdAt)}`}
         status={row.kind === 'proof' ? <Link className="relative z-[1] underline" href={`/app/honorarios?clientId=${encodeURIComponent(clientId)}`}>Conferir nos honorários</Link> : undefined}

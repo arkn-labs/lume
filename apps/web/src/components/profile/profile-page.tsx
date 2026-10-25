@@ -202,7 +202,7 @@ export function ProfilePage({ initial, deletion, meter, emailConfirmation = fals
 
       <Access email={profile.email} emailConfirmation={emailConfirmation} onEmailChanged={email => { setProfile(current => ({ ...current, email })); router.refresh(); }} />
       <SessionsSection />
-      <section aria-labelledby="profile-lume" className="grid gap-6 border-y border-line py-8 lg:grid-cols-[16rem_1fr]" data-reveal>
+      <section aria-labelledby="profile-lume" className="grid gap-6 border-y border-line py-8 lg:grid-cols-[16rem_1fr]">
         <div className="grid content-start gap-3">
           <ProfileSectionHead title="Lume" id="profile-lume" />
           <p className="text-sm text-muted-foreground">Suas regras, conhecimentos e modelo de Word para o assistente, e o que ele guardou na memória sobre você.</p>

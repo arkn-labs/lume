@@ -223,7 +223,7 @@ export function ResearchCaseLinker({ judgment }: { judgment: JudgmentDetail }) {
   }
 
   return <><Button type="button" onClick={() => changeOpen(true)}>Adicionar ao caso</Button>
-    <Sheet open={open} onOpenChange={changeOpen}><SheetContent side="bottom" className="max-h-[min(92dvh,900px)] gap-0 overflow-y-auto p-0"><SheetTitle className="border-b px-5 py-4 text-base font-medium">Adicionar ao caso</SheetTitle>
+    <Sheet open={open} onOpenChange={changeOpen}><SheetContent side="bottom" className="max-h-[min(92dvh,900px)] gap-0 overflow-y-auto p-0"><SheetTitle className="border-b px-5 py-4 text-base">Adicionar ao caso</SheetTitle>
       <div className="space-y-6 px-5 py-5">
         {error && <p role="alert" className="flex gap-2 text-sm text-destructive"><CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{error}</p>}
         {notice && <p role="status" className="text-sm text-muted-foreground">{notice}</p>}

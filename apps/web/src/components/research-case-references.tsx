@@ -37,7 +37,7 @@ export function ResearchCaseReferences({ caseId, external = false }: { caseId: s
   const replace = (next: ResearchCaseReference) => update(current => current.map(item => item.id === next.id ? next : item));
   const remove = (id: string) => update(current => current.filter(item => item.id !== id));
   return <section aria-label="Referências do caso">
-    <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-3"><h2 className="text-base font-medium">Referências</h2><div className="flex flex-wrap gap-2">{!external && <ResearchDraftStarter caseId={caseId} references={references} />}<Button asChild variant="outline"><Link href="/app/research">Pesquisar julgados</Link></Button></div></div>
+    <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-3"><h2 className="text-base">Referências</h2><div className="flex flex-wrap gap-2">{!external && <ResearchDraftStarter caseId={caseId} references={references} />}<Button asChild variant="outline"><Link href="/app/research">Pesquisar julgados</Link></Button></div></div>
     {loading && <p className="py-8 text-sm text-muted-foreground">Carregando referências…</p>}
     {error && <p role="alert" className="flex gap-2 py-4 text-sm text-destructive"><CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{error}</p>}
     {!loading && !error && references.length === 0 && <p className="py-8 text-sm text-subtle-foreground">Nenhum julgado vinculado a este caso.</p>}

@@ -321,7 +321,7 @@ function Conversation({ thread, connected, draft, attempt, revision, attachment,
     }}>
       <div className={cn(column, 'flex flex-col gap-5 pt-6 pb-4 md:pt-10')}>
         <header className="flex flex-col gap-1">
-          <h1 ref={title} tabIndex={-1} id="whatsapp-conversation-title" className="truncate text-[22px] font-medium tracking-[-0.02em] outline-none md:text-2xl">{name}</h1>
+          <h1 ref={title} tabIndex={-1} id="whatsapp-conversation-title" className="truncate text-[22px] tracking-[-0.02em] outline-none md:text-2xl">{name}</h1>
           <p className="text-[13px] text-muted-foreground">{windowOpen && loadedThread.windowClosesAt ? `Respostas pelo Lume até ${dateLabel(loadedThread.windowClosesAt)}` : 'Prazo de resposta encerrado'}</p>
         </header>
         {history.kind === 'loading' && <p role="status" className="text-[13.5px] text-muted-foreground">Carregando mensagens…</p>}

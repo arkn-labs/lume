@@ -48,7 +48,7 @@ export function LegalDocument({ title, introduction, sections }: {
           <article className="min-w-0 px-5 md:px-10 lg:px-12 [&_a]:underline [&_a]:decoration-foreground/30 [&_a]:underline-offset-4 [&_a:hover]:decoration-current [&_a:focus-visible]:outline-2 [&_a:focus-visible]:outline-brand">
             {sections.map((section, index) => (
               <section key={section.id} id={section.id} aria-labelledby={`${section.id}-titulo`} className="scroll-mt-6 border-b border-border py-9 last:border-b-0 print:py-4">
-                <h2 id={`${section.id}-titulo`} className="mb-5 text-2xl font-medium tracking-tight print:break-after-avoid">{index + 1}. {section.title}</h2>
+                <h2 id={`${section.id}-titulo`} className="mb-5 text-2xl tracking-tight print:break-after-avoid">{index + 1}. {section.title}</h2>
                 <div className="max-w-prose space-y-4 text-[15px] leading-7 [overflow-wrap:anywhere]">{section.paragraphs.map((paragraph, paragraphIndex) => <p key={paragraphIndex}>{paragraph}</p>)}</div>
               </section>
             ))}

@@ -71,7 +71,7 @@ export function DailyColumns({ label, points, formatTick, height = 168 }: {
             ))}
           </div>
           {point && active !== null && (
-            <div role="status" className="pointer-events-none absolute top-1 z-10 flex min-w-36 flex-col gap-0.5 rounded-md border border-border bg-popover px-3 py-2 text-[12.5px] shadow-sm"
+            <div role="status" className="pointer-events-none absolute top-1 z-10 flex min-w-36 flex-col gap-0.5 rounded-md border border-border bg-popover px-3 py-2 text-[12.5px] shadow-[var(--shadow-float)]"
               style={{ left: `${(active + 0.5) / points.length * 100}%`, translate: active > points.length * 0.5 ? "calc(-100% - 12px) 0" : "12px 0" }}>
               <span className="text-muted-foreground">{dayLabel(point.day)}</span>
               <span className="font-mono text-[13.5px] text-foreground">{point.display}</span>

@@ -1,4 +1,3 @@
-import { Reveal } from "@/components/reveal";
 import { VaultBrowser } from "@/components/vault-browser";
 import { requireWorkspace } from "@/lib/session";
 import { countVaultDocuments, listVaultCases, vaultCasesPeople } from "@/lib/vault";
@@ -21,14 +20,14 @@ async function VaultPage({ searchParams }: { searchParams: Promise<{ documentId?
   ]);
   const people = await vaultCasesPeople(workspace.user.id, result.cases.map(item => item.id));
   return (
-    <Reveal className="flex min-h-0 flex-1 flex-col">
+    <div className="flex min-h-0 flex-1 flex-col">
       <VaultBrowser
         people={people}
         initialCases={result.cases}
         ownCaseIds={ownCases.map(item => item.id)}
         libraryCount={libraryCount}
       />
-    </Reveal>
+    </div>
   );
 }
 
