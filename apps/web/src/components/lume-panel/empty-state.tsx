@@ -6,6 +6,7 @@ import { CalendarClock, CalendarDays, FilePen, FileSearch, FileText, Gavel, List
 import { LumeLogo } from "@/components/lume-logo";
 import type { CanvasSubject } from "@/components/shell/shell-context";
 import { agendaCall } from "@/lib/agenda-client";
+import { daySentence } from "@/lib/day-sentence";
 
 type Suggestion = { icon: LucideIcon; text: string };
 
@@ -47,7 +48,6 @@ function greeting(hour: number) {
   return hour < 5 ? "Boa noite" : hour < 12 ? "Bom dia" : hour < 18 ? "Boa tarde" : "Boa noite";
 }
 
-const plural = (count: number, one: string, many: string) => count === 1 ? one : many.replace("#", String(count));
 
 const ASK = "Por onde começamos?";
 const DAY_KEY = "lume:day";
@@ -62,7 +62,10 @@ function storedDay(): string {
   }
 }
 
-/** One true sentence about the person's day, from the agenda: what is due and the next meeting. */
+/**
+ * One true sentence about the person's day, from their records: new court publications when Processos
+ * is open to the office, the nearest deadline with its case, and the next meeting (`lib/day-sentence.ts`).
+ */
 function useDaySentence() {
   const [day, setDay] = useState(storedDay);
   useEffect(() => {
@@ -71,19 +74,22 @@ function useDaySentence() {
     const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
     const night = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
     Promise.all([
-      agendaCall("k5_agenda_list_activities", { kind: "task", openOnly: true, dueTo: today, limit: 1 }),
+      agendaCall("k5_agenda_list_activities", { kind: "task", openOnly: true, dueTo: today, limit: 5 }),
       agendaCall("k5_agenda_list_activities", { kind: "meeting", status: "pending", from: now.toISOString(), to: night.toISOString(), limit: 1 }),
-    ]).then(([tasks, meetings]) => {
+      // Processos is an extra module: without it the call is refused, and the sentence leaves it out.
+      agendaCall("k5_judicial_list_alerts", { unreadOnly: true, limit: 20 }).catch(() => null),
+    ]).then(async ([tasks, meetings, alerts]) => {
+      const first = [...tasks.activities].filter(task => task.dueOn).sort((a, b) => a.dueOn!.localeCompare(b.dueOn!))[0];
+      const cases = first?.caseId ? await agendaCall("k5_vault_list_cases", {}).catch(() => null) : null;
       if (cancelled) return;
-      const parts = [];
-      if (tasks.total) parts.push(plural(tasks.total, "uma tarefa vence até hoje", "# tarefas vencem até hoje"));
+      const fresh = alerts?.alerts.filter(alert => alert.eventKind === "new_publication" && !alert.read) ?? null;
       const next = meetings.activities[0]?.startsAt;
-      if (next) {
-        const time = new Date(next).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-        parts.push(meetings.total > 1 ? `há ${meetings.total} reuniões, a próxima às ${time}` : `há uma reunião às ${time}`);
-      }
-      const line = parts.length ? parts.join(" e ") : "nada vence hoje na sua agenda";
-      const text = `${line.charAt(0).toUpperCase()}${line.slice(1)}.`;
+      const text = daySentence({
+        today,
+        publications: fresh && { count: fresh.length, caseName: fresh[0]?.caseName ?? null },
+        tasks: { count: tasks.total, first: first ? { title: first.title, dueOn: first.dueOn!, caseName: cases?.cases.find(item => item.id === first.caseId)?.name ?? null } : null },
+        meetings: { count: meetings.total, nextTime: next ? new Date(next).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : null },
+      });
       setDay(text);
       try { sessionStorage.setItem(DAY_KEY, JSON.stringify({ date: now.toDateString(), text })); } catch { /* Only a faster first paint is lost. */ }
     }).catch(() => undefined);

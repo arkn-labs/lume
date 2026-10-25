@@ -240,7 +240,7 @@ The empty state sits at the foot of the thread, above the composer, on the panel
 
 - the Lume's avatar: a 40px `day-sky` circle with the logo in white, as on the landing
 - a greeting by hour and first name, 22px ("Boa tarde, Ana.")
-- one sentence about the day from the agenda, 14.5px in `muted-foreground`, then "Por onde começamos?" ("Uma tarefa vence até hoje e há uma reunião às 15:00. Por onde começamos?")
+- one sentence about the day from the records (`lib/day-sentence.ts`): new court publications when Processos is open to the office, the nearest deadline with its case, the next meeting; 14.5px in `muted-foreground`, then "Por onde começamos?" ("Chegou uma publicação nova do caso Silva e há uma reunião às 15:00. Por onde começamos?")
 - up to four suggestions as 36px rows with a 16px icon in `muted-foreground` and 13.5px text, chosen by the canvas subject: a case ("Resuma este caso"), a document ("Revise este documento"), Agenda, Honorários, Pesquisa or the office
 
 `sessionStorage` (`lume:day`) keeps the day sentence until midnight, so a new conversation paints it at once.
@@ -559,7 +559,6 @@ The app's icons (`scripts/generate-pwa-icons.ts`) are the whole logo in ink, sca
 - The plan card lists the steps the Lume plans from the start, the pending ones with an empty circle in `border-strong`, and marks each as it runs and ends.
 - Files the Lume reads light up in `brand` and carry "Lido pelo Lume"; pages the Lume changed say so in their meta ("atualizada pelo Lume há 1 h").
 - A draft opens in its tab as the Lume writes it, under "O Lume está escrevendo · seção N de M", and its citations are underlined as they are found and filled as they are checked, ending in the "Citações conferidas" list.
-- The day sentence also tells of new court publications when Processos is available.
 - On a phone the canvas shows the draft while the Lume writes it, with a strip of tabs, and the conversation comes back when the writing ends or an approval waits.
 
 Two parts of the demo do not apply: the panel header keeps the logo alone (no name, no status), and the logo never animates. Remove each item above from this list as it ships.

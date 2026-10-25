@@ -19,7 +19,7 @@ Cada frente segue o mesmo formato: **Situação anterior**, **Feito**, **Pendent
 | 7 | Caso e documento | M | Feito |
 | 8 | Superfícies públicas: acesso, portal, convites, páginas legais, erros, e-mails, ícones | G | Feito |
 | 9 | Tema escuro alinhado à landing | P | Feito |
-| 10 | O produto cresce até a demo | G | Pendente |
+| 10 | O produto cresce até a demo | G | Em andamento |
 | 11 | Fechamento: DESIGN.md, demo e limpeza | P | Pendente |
 
 P, M e G são o tamanho relativo da frente. As frentes 1 a 4 vêm primeiro, porque mudam os primitivos e a moldura que as outras usam. A frente 10 é de produto: cada item tem implementação, testes e revisão próprios, e pode virar um PR à parte se crescer.
@@ -496,7 +496,11 @@ A demo da landing mostra comportamentos que o produto não tem. O dono do produt
 
 ### Feito
 
-—
+5. **Frase do dia com publicações.**
+   - A montagem é uma função pura, `daySentence` em `lib/day-sentence.ts`. Segue a ordem publicação nova, prazo e reunião, e junta tudo numa frase só: "Chegou uma publicação nova do caso Silva, a tarefa “Réplica” do caso Silva vence hoje e há uma reunião às 15:00.".
+   - O painel lê os alertas de Processos (`k5_judicial_list_alerts`, só os `new_publication` não lidos). Quando o módulo não está disponível, a chamada é recusada e a frase o deixa de fora.
+   - Lê também a tarefa mais próxima, com o nome do caso, e a próxima reunião. Uma tarefa vencida diz "está atrasada".
+   - `tests/day-sentence.test.ts` cobre a ordem, as contagens, o atraso e o dia sem nada.
 
 ### Pendente
 
@@ -521,10 +525,7 @@ A demo da landing mostra comportamentos que o produto não tem. O dono do produt
    - [ ] No texto, a marca azul por baixo da citação aparece ao ser encontrada e é preenchida ao ser conferida (decorações do editor, como os comentários; nunca no Markdown nem no Word).
    - [ ] A lista "Citações conferidas" da frente 7 mostra o estado de cada uma. A linha de status fecha em "Minuta pronta para revisão · N citações conferidas".
    - [ ] Testes da conferência na vez e das decorações.
-5. **Frase do dia com publicações**
-   - [ ] A frase inclui publicações novas dos processos vinculados quando Processos está disponível para o escritório ("Chegou uma publicação nova do TJSP"), e o prazo mais próximo com o nome do caso.
-   - [ ] Continua uma frase só, vinda dos registros, com a ordem: publicação nova, prazo, reunião.
-   - [ ] Testes da montagem da frase.
+5. **Frase do dia com publicações:** feito. Os alertas não trazem o tribunal, então a frase nomeia o caso ("do caso Silva") em vez do tribunal ("do TJSP").
 6. **Celular**
    - [ ] Enquanto o Lume escreve um documento, o canvas aparece no celular com o documento ao vivo. Quando a escrita termina, ou quando uma aprovação espera, a conversa volta. A pessoa pode trocar a qualquer momento.
    - [ ] Faixa de abas no cabeçalho do canvas do celular, rolando de lado, com o ponto azul na aba ao vivo.
