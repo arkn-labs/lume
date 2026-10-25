@@ -20,6 +20,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { DocumentPagination, DocumentRows, UploadControl, usePolledDocuments } from "@/components/vault-files";
 import { CaseDelete } from "@/components/vault-case-delete";
 import { JudicialCaseLinks } from "@/components/judicial-case-links";
+import { useModuleOpen } from "@/components/module-access";
 import { ResearchCaseReferences } from "@/components/research-case-references";
 import { VaultAnnexes } from "@/components/vault-annexes";
 import { DrivePanel } from "@/components/google/drive-panel";
@@ -56,9 +57,10 @@ function countLabel(count: number) {
 }
 
 function CaseSections({ section, external, inFolder, onChange }: { section: Section; external: boolean; inFolder: boolean; onChange: (section: Section) => void }) {
+  const honorarios = useModuleOpen('honorarios'), processes = useModuleOpen('publications');
   return <div className="grid w-full grid-cols-3 border-b md:flex md:flex-wrap md:gap-5" role="group" aria-label="Seção do caso">
-    {sectionLabels.filter(([value]) => !inFolder || ['all', 'pages', 'files'].includes(value)).map(([value, label]) => <Hint key={value} label={sectionHints[value]} side="bottom" align="start"><button type="button" className={sectionTab(section === value)} aria-pressed={section === value} onClick={() => onChange(value)}>{label}</button></Hint>)}
-    {!inFolder && <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" className="min-h-11" aria-label="Mais seções do caso">Mais<ChevronDown aria-hidden="true" /></Button></DropdownMenuTrigger><DropdownMenuContent>{([['processes', 'Processos'], ['annexes', 'Anexos'], ['participants', 'Participantes']] as [Section, string][]).filter(([value]) => !external || value !== 'processes').map(([value, label]) => <Hint key={value} label={sectionHints[value]} side="right"><DropdownMenuItem onSelect={() => onChange(value)}>{label}</DropdownMenuItem></Hint>)}</DropdownMenuContent></DropdownMenu>}
+    {sectionLabels.filter(([value]) => (!inFolder || ['all', 'pages', 'files'].includes(value)) && (value !== 'honorarios' || honorarios)).map(([value, label]) => <Hint key={value} label={sectionHints[value]} side="bottom" align="start"><button type="button" className={sectionTab(section === value)} aria-pressed={section === value} onClick={() => onChange(value)}>{label}</button></Hint>)}
+    {!inFolder && <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" className="min-h-11" aria-label="Mais seções do caso">Mais<ChevronDown aria-hidden="true" /></Button></DropdownMenuTrigger><DropdownMenuContent>{([['processes', 'Processos'], ['annexes', 'Anexos'], ['participants', 'Participantes']] as [Section, string][]).filter(([value]) => value !== 'processes' || (!external && processes)).map(([value, label]) => <Hint key={value} label={sectionHints[value]} side="right"><DropdownMenuItem onSelect={() => onChange(value)}>{label}</DropdownMenuItem></Hint>)}</DropdownMenuContent></DropdownMenu>}
   </div>;
 }
 

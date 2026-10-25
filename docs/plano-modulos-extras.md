@@ -1,0 +1,41 @@
+# Módulos base e módulos extras
+
+Branch `feat/modulos-extras`, um commit por frente. Cada frente mantém a situação anterior para comparar com o que mudou.
+
+Pedido: separar os módulos que todo escritório tem dos que o cliente compra à parte, e permitir que o financeiro venda módulos extras por um mês, sem assinatura recorrente, como já vende uso extra.
+
+Decisões gerais, tomadas com o dono do produto em 24/10/2026:
+
+- **Extras são os módulos que estavam em BETA:** Pesquisa, Processos, Modelos de petição, Revisão de exemplos, Honorários, Cálculos jurídicos e Anúncios. Os demais são base: Início, Lume, Cofre, Calendário, Escritório, E-mails, Mensagens, WhatsApp, Integrações e Plano.
+- **Preço por módulo, editável** em Administração → Financeiro. O preço inicial de R$ 49,00 por mês é provisório.
+- **Escritórios existentes ganham 30 dias de cortesia** em todos os extras, a partir da migração.
+- **Um módulo comprado exige o plano em dia.** Uma cortesia dada pela administração vale mesmo sem plano, porque é uma decisão explícita de quem a dá.
+- **A administração pode liberar um módulo até uma data**, com motivo e registro de auditoria.
+
+## 1. Catálogo, acesso e bloqueio dos módulos extras
+
+**Situação anterior.** Todos os módulos abriam para todos os escritórios. `beta: true` em `src/lib/navigation.ts` só punha a etiqueta BETA no menu e deixava o módulo fora da barra até a pessoa fixá-lo. Pesquisa ficava escondida por `unreleasedModules`. Anúncios e WhatsApp dependiam de feature flag. Nada ligava um módulo a um pagamento.
+
+**Feito.**
+- `extra: true` marca os módulos extras em `navigation.ts` (`extraModuleSlugs`, `isExtraModule`). A etiqueta BETA continua independente.
+- Migração `0116_extra_modules.sql`: `module_price` (preço mensal por módulo) e `office_module_access` (cada mês comprado ou cortesia é uma linha com início, fim e `revoked_at`). Ela concede a cortesia de 30 dias a todo escritório que já existe.
+- `src/lib/billing/modules.ts`: `moduleAccess`, `lockedModules` e `assertModuleOpen` decidem o acesso. Uma compra só conta com `office_billing.paid_until` no futuro; uma cortesia conta sozinha.
+- O bloqueio vale nas três entradas do servidor:
+  - **API:** `apiWorkspace` e `apiPersonalWorkspace` recusam com 403 as rotas `/api/judicial`, `/api/honorarios`, `/api/calc`, `/api/petition-models`, `/api/dataset-review` e `/api/ads` quando o módulo está fechado.
+  - **Capacidades:** `runCapability` recusa os grupos `judicial`, `honorarios` e `calc` com `FORBIDDEN`. Isso cobre a interface, o WebMCP e o agente.
+  - **Agente:** `agentTools` deixa de oferecer as ferramentas dos módulos fechados (`chat-turn.ts` passa `lockedModules`).
+- Páginas: `officePage` troca a página de um módulo fechado por `ModuleLocked`, que diz que o módulo é extra, mostra o preço e leva a Plano → Módulos extras. Se o mês está pago mas o plano venceu, ela diz isso.
+- No caso do Cofre, as abas Honorários e Processos somem quando o módulo correspondente está fechado (`ModuleAccessProvider` no layout do escritório, `useModuleOpen`).
+- Testes em `tests/extra-modules.test.ts`: rota real com sessão (403 e depois 200), capacidade recusada e liberada, ferramentas do agente, cortesia (autorização, idempotência, auditoria, encerramento) e preços.
+
+**Pendente.**
+- Rodar `pnpm test`. A pessoa vai fazer uma limpeza da suíte antes, então os testes não rodaram nesta branch. Devem quebrar os testes que chamam capacidades de `judicial`, `honorarios` ou `calc` por `runCapability` ou pelas rotas, ou que contam as ferramentas do agente, com escritórios criados depois da migração. Eles precisam liberar o módulo na fixture, por exemplo com uma linha `grant` em `office_module_access`.
+- Conferir no navegador a página bloqueada, o caso sem as abas e os menus, em desktop e celular.
+- Os menus continuam mostrando os módulos extras fechados, que abrem a página de contratação. Falta decidir se eles ganham uma etiqueta própria ("Extra" ou um cadeado).
+- Trabalhos de fundo dos módulos fechados, como o monitoramento de Processos e as cobranças do Asaas em Honorários, continuam rodando. Os dados ficam prontos para quando o módulo voltar.
+
+**Decisões.**
+- O bloqueio fica nos pontos comuns (`apiWorkspace`, `runCapability`, `officePage`), e não espalhado por rota. Uma rota nova de um módulo extra herda o bloqueio pelo prefixo.
+- Os dados de um módulo fechado não são apagados nem escondidos de exportações. Só a operação é recusada.
+- As capacidades de Pesquisa não entram no bloqueio. Pesquisa não foi lançada, e o agente usa partes dela (busca na web, marcas) nos fluxos base. Isso volta a ser decidido quando ela for lançada.
+- Administradores da plataforma não são isentos. Para testar, liberam o módulo para o próprio escritório.

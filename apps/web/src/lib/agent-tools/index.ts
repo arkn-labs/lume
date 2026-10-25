@@ -17,6 +17,8 @@ import {
 } from '@/lib/capabilities/contracts';
 import { CapabilityError } from '@/lib/capabilities/errors';
 import { UsageLimitError } from '@/lib/billing/usage';
+import { assertModuleOpen, capabilityModules, ModuleLockedError } from '@/lib/billing/modules';
+import type { ExtraModule } from '@/lib/navigation';
 import { assertCapabilityAllowed, assertSourcesAdmitted, type WorkspaceContext } from '@/lib/application/context';
 import { approvalIdFromMessage } from '@/lib/application/approvals-service';
 import * as vault from '@/lib/application/vault-service';
@@ -313,6 +315,10 @@ async function runAuditedCapability<N extends CapabilityName>(
       !capability.publish?.includes(context.invocation)) {
     throw new CapabilityError('FORBIDDEN', 'Esta ação da Pesquisa precisa ser feita na interface.');
   }
+  const extraModule = capabilityModules[capability.module];
+  if (extraModule) await assertModuleOpen(context.officeId, extraModule).catch(error => {
+    throw error instanceof ModuleLockedError ? new CapabilityError('FORBIDDEN', error.message) : error;
+  });
   await assertCapabilityAllowed(context, name);
   const confirming = rawInput && typeof rawInput === 'object' && 'approvalId' in rawInput;
   const parsed = (context.invocation === 'webmcp' && !confirming ? capability.agentInput ?? capability.input : capability.input).safeParse(rawInput);
@@ -359,9 +365,10 @@ async function runAuditedCapability<N extends CapabilityName>(
 
 export type ApprovalRequest = { preparedContent?: boolean; toolCallId?: string; capability: CapabilityName; approvalId: string; input: Record<string, unknown> };
 
-export function agentTools(context: WorkspaceContext, onApproval?: (request: ApprovalRequest) => void, options: { whatsappEnabled?: boolean } = {}) {
+export function agentTools(context: WorkspaceContext, onApproval?: (request: ApprovalRequest) => void, options: { whatsappEnabled?: boolean; lockedModules?: readonly ExtraModule[] } = {}) {
   return Object.fromEntries(publishedCapabilities('agent')
     .filter(name => capabilities[name].module !== 'whatsapp' || options.whatsappEnabled)
+    .filter(name => !options.lockedModules?.includes(capabilityModules[capabilities[name].module]!))
     .map((name) => [name, toolFor(name, context, onApproval)]));
 }
 
