@@ -39,3 +39,24 @@ Decisões gerais, tomadas com o dono do produto em 24/10/2026:
 - Os dados de um módulo fechado não são apagados nem escondidos de exportações. Só a operação é recusada.
 - As capacidades de Pesquisa não entram no bloqueio. Pesquisa não foi lançada, e o agente usa partes dela (busca na web, marcas) nos fluxos base. Isso volta a ser decidido quando ela for lançada.
 - Administradores da plataforma não são isentos. Para testar, liberam o módulo para o próprio escritório.
+
+## 2. Compra de um mês de módulo em Plano
+
+**Situação anterior.** Plano vendia, pela AbacatePay, um mês avulso do plano (`ONE_TIME`, soma um mês a `paid_until`), a assinatura mensal (`SUBSCRIPTION`) e uso extra (`CREDITS`, sobe o limite da janela de uso). Não havia produto por módulo.
+
+**Feito.**
+- Migração `0117_module_checkout.sql`: tipo `MODULE` em `billing_checkout` e em `billing_checkout_reservation`, com a coluna `module`. A constraint exige `module` só nesse tipo.
+- `startModuleCheckout` em `office-billing.ts` reaproveita o fluxo existente (reserva antes do provedor, recuperação por `externalId`, reuso de checkout pendente por 30 minutos). O produto é `lume-modulo-<módulo>-<preço>`, então um preço novo vira um produto novo. A compra é recusada sem o plano em dia e para módulos base ou não lançados.
+- O reuso de um checkout pendente também compara o módulo: dois módulos com o mesmo preço não dividem o mesmo link.
+- Pago (webhook ou volta da AbacatePay), o checkout abre uma linha `purchase` em `office_module_access`. Um mês comprado antes do fim começa quando os meses já comprados terminam. O período fica nessa tabela, nunca em `period_start`/`period_end` do checkout, que marcam as janelas de uso do plano.
+- Reembolsado, o mês é encerrado na hora, e os meses comprados depois dele são antecipados para ocupar o lugar, como faz o reembolso de um mês do plano.
+- Rota `POST /api/billing/module` e seção **Módulos extras** em Plano: situação de cada módulo (ativo até, cortesia até, pago aguardando o plano, não contratado), preço mensal e "Contratar mês" ou "Adicionar mês". Os pagamentos mostram "Módulo X". Anúncios só aparece para quem tem a flag.
+- Manual (`docs/manual-lume.md`, publicado em `public/manual-lume.md` e na ajuda do agente) explica os módulos extras.
+- Teste em `tests/billing.test.ts`: exige o plano, recusa módulo base e não lançado, cria o produto pelo preço atual, reusa o pendente só do mesmo módulo, abre o módulo uma vez, não mexe no plano nem na janela de uso, empilha meses, reembolso antecipa o mês seguinte, e o plano vencido fecha o módulo pago.
+
+**Pendente.** Rodar os testes. Conferir no navegador a seção em desktop e celular, a volta da AbacatePay sandbox com um módulo pago e a página do módulo antes e depois.
+
+**Decisões.**
+- Sem assinatura recorrente de módulo, como pedido: cada pagamento é um mês.
+- Não vende módulo com o plano vencido, porque o mês não funcionaria. Um mês comprado com o plano em dia continua contando os dias se o plano vencer no meio; a página avisa que o módulo espera o plano.
+- Um mês vale um mês do calendário a partir do início, como o plano.

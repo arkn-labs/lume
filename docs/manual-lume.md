@@ -158,7 +158,7 @@ Valores, vínculos e cronograma não são editados após o cadastro nesta versã
 
 ## Cálculos jurídicos
 
-Cálculos jurídicos é um módulo beta, em `/app/calc`. Ele guarda memórias de correção de valores, rescisão trabalhista assistida, revisão Price ou SAC, pensão, aluguel, restituição ao consumidor e débitos ou créditos federais. Quando a memória pede IPCA, INPC, SELIC ou Taxa Legal, os números vêm do Banco Central. Se a série não estiver completa, o cálculo para. O sistema não completa índice faltante.
+Cálculos jurídicos é um módulo extra, em fase beta, em `/app/calc`. Ele guarda memórias de correção de valores, rescisão trabalhista assistida, revisão Price ou SAC, pensão, aluguel, restituição ao consumidor e débitos ou créditos federais. Quando a memória pede IPCA, INPC, SELIC ou Taxa Legal, os números vêm do Banco Central. Se a série não estiver completa, o cálculo para. O sistema não completa índice faltante.
 
 A tela pede as premissas. A devolução em dobro, a taxa do contrato, os avos da rescisão e o primeiro dia da mora federal são informações do advogado. O resultado não é DARF, liquidação trabalhista nem conclusão de abusividade.
 
@@ -259,6 +259,8 @@ Arquivar remove da caixa ativa e preserva o histórico. Desligar push não apaga
 Integrações fica em `/app/integrations`. Nela a pessoa conecta serviços e o administrador define políticas. Credenciais, autorização OAuth, conexão e desconexão são operações humanas da interface. O assistente pode explicar o processo e usar funções de trabalho já autorizadas, como e-mail ou agenda, sem modificar a configuração da integração.
 
 Plano fica em `/app/billing`. Ele trata da assinatura do escritório e dos pagamentos da plataforma. Não é o controle de honorários dos clientes. Contratação e pagamentos usam o fluxo da tela; o assistente não cria checkout, cobra, cancela assinatura nem administra meios de pagamento. Valores e condições devem ser conferidos na tela atual, e não inferidos de uma conversa antiga.
+
+Alguns módulos não fazem parte do plano: Processos, Modelos de petição, Revisão de exemplos, Honorários, Cálculos jurídicos e Anúncios. Cada um é contratado em Plano, na seção Módulos extras. Cada pagamento libera um mês do módulo, sem assinatura nem renovação automática. Um mês pago antes do fim começa quando o anterior termina. O módulo só funciona com o plano em dia. Fora do período contratado, a tela do módulo mostra como contratá-lo, e os dados continuam guardados.
 
 ## Aplicativo instalado, celular e temas
 
