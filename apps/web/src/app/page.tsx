@@ -10,7 +10,8 @@ import { LandingManifesto } from "@/components/landing/meeting-hands";
 import { LandingDemo } from "@/components/landing/product-demo";
 import { parseMessageClaimToken } from "@/components/messaging/claim-token";
 import { InstallApp } from "@/components/pwa-provider";
-import { billingSettings, PLAN_NAME } from "@/lib/billing/office-billing";
+import { billingSettings } from "@/lib/billing/office-billing";
+import { PLAN_INCLUDES, PLAN_NAME } from "@/lib/billing/plan-copy";
 import { modulePrices } from "@/lib/billing/modules";
 import { appNavigation, navIsReleased } from "@/lib/navigation";
 import { getSession } from "@/lib/session";
@@ -83,7 +84,6 @@ const faq = {
 };
 
 /** What the Plano Lume brings: the base modules, in the landing's words. WhatsApp waits for its rollout, so it is left out. */
-const included = ["O Lume, ao lado de todas as telas", "Cofre de casos e documentos", "Calendário, tarefas e prazos", "Clientes e Atividade do escritório", "E-mails e mensagens", "Integrações do escritório"];
 
 const money = (cents: number) => (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
@@ -217,7 +217,7 @@ export default async function Landing({ searchParams }: { searchParams: SearchPa
                 </p>
                 <p className="mt-2 text-[13.5px] text-muted-foreground">Pague um mês por vez ou assine a renovação mensal.</p>
                 <ul className="mt-6 grid gap-x-6 border-t border-line sm:grid-cols-2">
-                  {included.map(item => (
+                  {PLAN_INCLUDES.map(item => (
                     <li key={item} className="flex items-start gap-2.5 border-b border-line py-3 text-[15px] leading-snug">
                       <Check className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />{item}
                     </li>

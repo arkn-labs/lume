@@ -15,7 +15,7 @@ Cada frente segue o mesmo formato: **Situação anterior**, **Feito**, **Pendent
 | 3 | Painel do Lume, sem o nascer do sol | M | Feito |
 | 4 | Barra e abas | P | Feito |
 | 5 | Telas do canvas: tipo, listas e restos da linguagem antiga | M | Feito |
-| 6 | Plano e módulos extras | P | Pendente |
+| 6 | Plano e módulos extras | P | Feito |
 | 7 | Caso e documento | M | Pendente |
 | 8 | Superfícies públicas: acesso, portal, convites, páginas legais, erros, e-mails, ícones | G | Pendente |
 | 9 | Tema escuro alinhado à landing | P | Pendente |
@@ -299,18 +299,25 @@ A landing usa:
 
 ### Feito
 
-—
+- **O bloco da landing.** A tela Plano tem um bloco `rounded-4xl bg-muted` com o Plano Lume:
+  - preço a 40px em `tabular-nums` e "por mês, por escritório";
+  - o prazo numa lista de fatos;
+  - o parágrafo da cobrança a 15px;
+  - o que o plano inclui, com `Check` e linhas `line`;
+  - "Pagar um mês" (ou "Adicionar um mês") como pílula de tinta de 44px. Ela saiu do cabeçalho.
+- **Módulos extras** no painel `rounded-xl bg-card` ao lado. É uma lista de fatos com o estado de cada módulo ("Não contratado", "Ativo até…", "Cortesia até…"), o preço com "por mês" e "Contratar mês" ou "Adicionar mês". O `id="modulos"` continua, para o link de `module-locked.tsx`.
+- **Largura.** As duas colunas dependem de uma consulta de contêiner (`@4xl`), porque a coluna do canvas tem 880px: em telas comuns o painel fica embaixo do plano, e a lista do que o plano inclui fica em duas colunas a partir de `@xl`.
+- **Uma fonte para o que o plano inclui.** `PLAN_NAME` e `PLAN_INCLUDES` estão em `lib/billing/plan-copy.ts`, que o navegador pode importar. A landing e a tela Plano usam essa fonte, e `office-billing.ts` reexporta `PLAN_NAME`.
+- Uso e Pagamentos continuam como estavam, abaixo do bloco.
 
 ### Pendente
 
-- [ ] Montar a tela Plano no padrão da landing: o bloco do Plano Lume com o prazo, o preço, "Pagar um mês" e o uso; o painel de módulos extras com cada módulo, o estado ("Não contratado", "Contratado até 24/11") e a ação.
-- [ ] Os preços vêm das mesmas fontes da landing (`billingSettings()`, `modulePrices()`).
-- [ ] Preço que não carregar vira uma frase ("Os preços dos módulos extras não puderam ser carregados agora.").
-- [ ] Testes: os de módulos extras e de cobrança continuam valendo; conferir os textos que os testes procuram.
+- [ ] Conferir com um plano ativo e com um módulo contratado, que a instância de verificação não tem (pagamentos desligados).
 
 ### Decisões
 
 - Esta é a única tela do escritório em que preço é fato, por isso usa o padrão da landing (`tabular-nums` em Lora) e não o mono.
+- Os preços dos módulos vêm da mesma consulta da página (`modulePrices()`), que lê o banco como o resto da tela; se ela falhar, a tela inteira mostra o erro dela. Por isso não há uma frase própria para preço que não carregou.
 
 ---
 

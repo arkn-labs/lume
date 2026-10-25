@@ -1,5 +1,6 @@
 import 'server-only';
 import { randomUUID } from 'node:crypto';
+import { PLAN_NAME } from './plan-copy';
 import { database as defaultDatabase, withTransaction, type Database, type Transaction } from '../database';
 import { abacatePayClient, AbacatePayError, type AbacateCheckout, type AbacatePayClient, type CheckoutStatus } from './abacatepay';
 import { postUsage, usageSettings } from './usage';
@@ -18,7 +19,7 @@ import { appNavigation, isExtraModule, navIsReleased, type ExtraModule } from '.
  * page opens, which is also what makes the flow work locally, where no webhook can reach us.
  */
 
-export const PLAN_NAME = 'Plano Lume';
+export { PLAN_NAME };
 const DEFAULT_PRICE = 19_900;
 /** A pending checkout is reused for this long instead of opening another. */
 const REUSE_MINUTES = 30;
