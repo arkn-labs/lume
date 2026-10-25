@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Ellipsis, type LucideIcon } from "lucide-react";
+import { Check, Ellipsis, type LucideIcon } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { LumeLogo } from "@/components/lume-logo";
 import { CanvasLink } from "@/components/shell/canvas-link";
+import { useReadByLume } from "@/components/lume/lume-reads";
 import { cn } from "@/lib/utils";
 
 /** What the top of a card draws: a page's first lines, a sheet of paper, a set of images or a folder. */
@@ -68,6 +69,8 @@ export function ItemCard({ title, meta, alert = false, icon: Icon, preview, lume
   action: ItemAction;
   menu?: ReactNode;
 }) {
+  // A file the Lume read in this turn lights up, as in the landing's demo.
+  const read = useReadByLume(action.kind === "file" ? null : action.href);
   const linkClass = "min-w-0 truncate text-[14.5px] outline-none after:absolute after:inset-0 md:text-[12.5px]";
   const link = action.kind === "tab" ? <CanvasLink href={action.href} tab={action.tab} data-card-action className={linkClass}>{title}</CanvasLink>
     : action.kind === "route" ? <Link href={action.href} data-card-action className={linkClass}>{title}</Link>
@@ -75,10 +78,15 @@ export function ItemCard({ title, meta, alert = false, icon: Icon, preview, lume
   return (
     <div role="listitem" className={cn("group/card relative -mx-2 flex min-h-14 min-w-0 items-center gap-3 rounded-[10px] px-2 py-1.5 transition-colors duration-150 ease-(--ease) hover:bg-accent",
       "has-[[data-card-action]:focus-visible]:outline-2 has-[[data-card-action]:focus-visible]:outline-offset-2 has-[[data-card-action]:focus-visible]:outline-ring",
-      "md:mx-0 md:min-h-0 md:flex-col md:items-stretch md:gap-0 md:overflow-hidden md:rounded-lg md:border md:border-border md:bg-card md:p-0 md:hover:border-border-strong md:hover:bg-card")}>
+      "md:mx-0 md:min-h-0 md:flex-col md:items-stretch md:gap-0 md:overflow-hidden md:rounded-lg md:border md:border-border md:bg-card md:p-0 md:hover:border-border-strong md:hover:bg-card",
+      read && "md:border-brand md:hover:border-brand")}>
       <span aria-hidden="true" className="relative hidden h-[88px] w-full items-end overflow-hidden bg-muted/70 pt-2.5 md:flex">
         <Preview title={title} preview={preview} />
-        {lume && (
+        {read ? (
+          <span className="absolute top-2 right-2 inline-flex h-6 items-center gap-1 rounded-full bg-card px-2 text-[11.5px] text-brand-ink shadow-(--shadow-float)">
+            <Check className="size-3" aria-hidden="true" />Lido pelo Lume
+          </span>
+        ) : lume && (
           <span className="absolute top-2 right-2 inline-flex h-6 items-center gap-1 rounded-full bg-card px-2 text-[11.5px] text-brand-ink shadow-(--shadow-float)">
             <LumeLogo className="h-3" />Lume
           </span>
@@ -93,6 +101,7 @@ export function ItemCard({ title, meta, alert = false, icon: Icon, preview, lume
         <span className={cn("flex min-w-0 items-center gap-1.5 text-[12.5px] md:text-[11.5px]", alert ? "text-destructive" : "text-muted-foreground")}>
           {lume && <LumeLogo className="h-3 text-foreground md:hidden" />}
           <span className="truncate">{meta}</span>
+          {read && <span className="shrink-0 text-brand-ink md:sr-only">· Lido pelo Lume</span>}
         </span>
       </span>
       {menu && (

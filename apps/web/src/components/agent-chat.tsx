@@ -32,6 +32,7 @@ import { ApprovalDecisionsContext, ConversationIdContext, DocumentLinksContext, 
 import { subjectChip } from '@/components/lume-panel/icons';
 import { resourceSubject } from '@/components/lume/redesign-shell-state';
 import { useShell } from '@/components/shell/shell-context';
+import { clearReads, markRead } from '@/components/lume/lume-reads';
 import { canvasCommandSchema, isCanvasHref } from '@/lib/canvas-protocol';
 import { resourceKey } from '@/lib/lume-workspace';
 
@@ -183,7 +184,9 @@ function RuntimeThread({ conversationId, identityKey, messages, onFilesSent, onM
     onData: part => {
       if (part.type === 'data-canvas') {
         const parsed = canvasCommandSchema.safeParse(part.data);
-        if (parsed.success) setActivityHref(parsed.data.href);
+        // A file the Lume read lights up in its case; the tab it marks stays the place the turn works on.
+        if (parsed.success && parsed.data.action === 'touch' && parsed.data.href.startsWith('/app/vault/files/')) markRead(parsed.data.href);
+        else if (parsed.success) setActivityHref(parsed.data.href);
       }
       if (part.type === 'data-status') setWorking((part.data as ChatStatus).label);
       if (part.type === 'data-scope' && part.data && typeof part.data === 'object' && 'label' in part.data) {
@@ -224,6 +227,7 @@ function RuntimeThread({ conversationId, identityKey, messages, onFilesSent, onM
     setRunTarget(controller.getSnapshot().resource?.title ?? tools.contextLabel);
     setRunHref(scope.canvasHref);
     setActivityHref(undefined);
+    clearReads();
     const requestOptions = { ...options, body: { ...options?.body, sharedProposalId: selectedProposalRef.current, frozenScope: scope, canvas: { subject: resourceSubject(controller.getSnapshot().resource), tabs: controller.getSnapshot().tabs.filter(resource => isCanvasHref(resource.href)).slice(0, 16).map(resource => ({ href: resource.href, title: resource.title })) } } };
     if (message && (tools.pendingFiles.length || tools.pendingMentions.length)) {
       const parts = 'parts' in message && message.parts ? message.parts : 'text' in message ? [{ type: 'text' as const, text: message.text ?? '' }] : [];
@@ -245,6 +249,7 @@ function RuntimeThread({ conversationId, identityKey, messages, onFilesSent, onM
     setRunTarget(originalScope?.label ?? 'Contexto do pedido original');
     setRunHref(originalScope?.canvasHref);
     setActivityHref(undefined);
+    clearReads();
     return chat.regenerate(options);
   };
   const stopTurn = async () => {

@@ -512,15 +512,20 @@ A demo da landing mostra comportamentos que o produto não tem. O dono do produt
    - As instruções do agente (`toolInstructions` em `chat-turn.ts`) pedem o plano para três ou mais etapas e não para pedidos de um ou dois passos.
    - `tests/lume-plan.test.ts` cobre o plano declarado ao vivo e depois de terminado.
 
+2. **"Lido pelo Lume", ao vivo.**
+   - Do lado do servidor, `readTouches` (`canvas-protocol.ts`) transforma em `touch` cada arquivo do Cofre que uma ferramenta de leitura devolveu: o documento de `k5_vault_get_document`, a fonte de `k5_knowledge_get_source` e os documentos de onde `k5_knowledge_search` tirou trechos (até seis por chamada, sem repetir). `chat-turn.ts` manda um comando por arquivo.
+   - No painel, esses `touch` vão para um estado em memória (`lume/lume-reads.ts`), separado da aba marcada, que continua sendo a do lugar em que a vez trabalha.
+   - O `ItemCard` acende o arquivo lido: borda `brand` e a pílula "Lido pelo Lume", e no celular "· Lido pelo Lume" na meta.
+   - As marcas duram a vez e só saem quando a pessoa sai do caso (o lugar vai para o fundo ou fecha) ou faz um novo pedido.
+   - `tests/canvas-protocol.test.ts` cobre os três formatos, a repetição, o limite e as ferramentas que não marcam nada.
+
 ### Pendente
 
 1. **Plano antecipado**
    - [ ] Conferir com conversas reais que o modelo declara o plano só quando ele ajuda (a instância de verificação não tem IA).
 2. **"Lido pelo Lume"**
-   - [ ] Levantar se os resultados das ferramentas de leitura do Cofre e do caso identificam os arquivos lidos, e acrescentar o identificador onde faltar. O servidor manda um `touch` por arquivo (o `href` do arquivo), e o canvas aceso marca esses itens.
-   - [ ] Cartão do arquivo: `border-brand` e a pílula "Lido pelo Lume" durante a vez e até a pessoa sair do caso.
-   - [ ] Meta persistente das páginas e documentos que o Lume mudou ("atualizada pelo Lume há 1 h"), lida da Atividade do escritório, que já registra as ações do Lume.
-   - [ ] Testes do `touch` por arquivo (escopo do escritório: só arquivos que a pessoa vê) e da meta.
+   - [ ] Meta persistente "atualizada pelo Lume há 1 h". Hoje não há de onde lê-la: as escritas do Lume entram na Atividade como `agent.action`, sem recurso (`office-audit/capabilities.ts`). É preciso dar recurso a esses eventos (páginas do caso e documentos), ou guardar a autoria da versão, e só então mostrar a meta.
+   - [ ] Conferir no navegador com uma conversa real que lê arquivos de um caso.
 3. **Escrita ao vivo no documento**
    - [ ] A redação de minuta manda progresso por seção num comando novo do `data-canvas` (por exemplo `progress`, com o documento, a seção e o total), transitório como os outros.
    - [ ] O documento abre na aba no começo da redação, em modo leitura, e recebe o texto por seção. A linha de status mostra "O Lume está escrevendo · seção N de M" com o ponto azul.

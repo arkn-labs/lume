@@ -35,7 +35,7 @@ import { CHECKING_CITATIONS, THINKING, WRITING, toolStatus, type ChatStatus } fr
 import { capabilities, type Capability } from '@/lib/capabilities/contracts';
 import { clockContext } from '@/lib/chat-clock';
 import { moduleResource } from '@/lib/lume-workspace';
-import { canvasCommandFor, canvasPrompt } from '@/lib/canvas-protocol';
+import { canvasCommandFor, canvasPrompt, readTouches } from '@/lib/canvas-protocol';
 import { instructionsPrompt } from '@/lib/agent-instructions';
 import { knowledgePrompt } from '@/lib/agent-knowledge';
 import { artifactProvenance, documentDependencies, mergeDependencies, readProvenance, recordProvenance, sourceAccess } from '@/lib/case-pages/provenance';
@@ -386,6 +386,7 @@ export async function runChatTurn(turn: ChatTurn, writer: UIMessageStreamWriter,
               if (command) Object.assign(step, { canvasAction: command.action });
               writer.write({ type: 'data-tool', id: callId, data: step });
               if (command) writer.write({ type: 'data-canvas', data: command, transient: true });
+              if (!failed) for (const touch of readTouches(name, result)) writer.write({ type: 'data-canvas', data: touch, transient: true });
               // The declared plan stays with the message, so the plan card lists the steps still to come.
               if (name === 'k5_ui_plan' && !failed) {
                 const declared = (result as { steps?: unknown }).steps;

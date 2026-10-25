@@ -8,7 +8,9 @@ import { useLumeWorkspace } from './lume/workspace-context';
 import { sectionTab } from './section-tabs';
 import { CaseTasks, CaseHonorarios, CaseRecentActivity, CaseLumePolicy } from './case-collaboration';
 import { useRouter } from "@/components/lume/canvas-navigation";
-import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { useCanvasActive } from "@/components/lume/canvas-host";
+import { clearReads } from "@/components/lume/lume-reads";
 import { CalendarDays, ChevronDown, ChevronRight, CircleAlert, Ellipsis, FolderClosed, FolderLock, FolderPlus, Import, LayoutGrid, List, LoaderCircle, MessageSquare, Pencil, Trash2, UsersRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ChoiceGroup } from "@/components/canvas/canvas-controls";
@@ -83,6 +85,10 @@ export function VaultCaseView({ vaultCase, folders, path, initialDocuments, init
 }) {
   const router = useRouter();
   const { controller } = useLumeWorkspace();
+  // The files the Lume read stay lit until the person leaves the case (its place goes to the background or closes).
+  const caseActive = useCanvasActive();
+  useEffect(() => { if (!caseActive) clearReads(); }, [caseActive]);
+  useEffect(() => () => clearReads(), []);
   const query = `caseId=${encodeURIComponent(vaultCase.id)}&folderId=${folderId ? encodeURIComponent(folderId) : "root"}`;
   const { documents, setDocuments, refresh, firstPage, pagination } = usePolledDocuments(query, initialDocuments, initialTotal);
   const [view, setView] = useState<View>("cards");

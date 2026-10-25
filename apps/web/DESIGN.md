@@ -299,7 +299,7 @@ Attachments belong to the message, apart from the Cofre. A message takes up to s
 Every message carries what the canvas shows: the subject and the open tabs (`canvas` in `src/lib/chat-contract.ts`). The model reads their names as data, never as instructions. While the Lume works, the server streams `data-canvas` commands (`src/lib/canvas-protocol.ts`). They move the canvas as it happens and are never stored, so a reload does not replay them.
 
 - `open` brings a place up in its tab: what the person asked to see, through `k5_ui_open_resource` (a case, a page, a Cofre file at its folder, a client, an activity or a module by name), and whatever the Lume just created or changed. A page already on screen reloads instead.
-- `touch` marks the tab of a place the Lume only read, until the turn ends.
+- `touch` marks the tab of a place the Lume only read, until the turn ends. Each Cofre file a reading tool returned gets its own `touch` (`readTouches`), and its card lights up in the case with a `brand` border and "Lido pelo Lume" until the person leaves the case or asks again (`lume/lume-reads.ts`).
 - Downloads, outside links and the Lume's own route never move the canvas.
 
 A document the Lume writes therefore opens by itself in a canvas tab (`/app/documents/<id>`). `document-bridge.tsx` connects the document to the panel: "Pedir ao Lume" on a selection sends the request into the panel's conversation, quoting the excerpt. While a document is the canvas subject, the turn knows which one, so "o documento" needs no name. A case on screen scopes the turn when the conversation has no case of its own, and the chip shows it.
@@ -556,7 +556,7 @@ The app's icons (`scripts/generate-pwa-icons.ts`) are the whole logo in ink, sca
 
 `product-demo.tsx` is the target for the office, its look and its behavior: the product grows into what the demo shows (decision of 25/10/2026). These parts are not built yet, and each is planned in `docs/plano-app-na-landing-nova.md`:
 
-- Files the Lume reads light up in `brand` and carry "Lido pelo Lume"; pages the Lume changed say so in their meta ("atualizada pelo Lume há 1 h").
+- Pages the Lume changed say so in their meta ("atualizada pelo Lume há 1 h").
 - A draft opens in its tab as the Lume writes it, under "O Lume está escrevendo · seção N de M", and its citations are underlined as they are found and filled as they are checked, ending in the "Citações conferidas" list.
 - On a phone the canvas shows the draft while the Lume writes it, with a strip of tabs, and the conversation comes back when the writing ends or an approval waits.
 
