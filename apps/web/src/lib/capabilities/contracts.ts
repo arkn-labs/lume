@@ -156,6 +156,14 @@ export const judicialJobDto = z.object({
   createdAt: z.string(), completedAt: z.string().nullable(),
 });
 
+/** A step the Lume declares before doing it (k5_ui_plan): a short title and the module where it happens. */
+export const planStepModules = ['vault', 'knowledge', 'case_pages', 'case_tasks', 'artifacts', 'research', 'agenda', 'google', 'whatsapp', 'messages',
+  'honorarios', 'calc', 'judicial', 'portal', 'citations', 'collaboration', 'notifications', 'conversations', 'web'] as const;
+export const planStep = z.object({
+  title: z.string().trim().min(2).max(90).describe('O passo como a pessoa o leria: "Ler a contestação e os laudos".'),
+  module: z.enum(planStepModules).optional().describe('O módulo do passo, para marcar o passo quando a ferramenta dele rodar.'),
+});
+
 export const judicialAlertDto = z.object({
   id: z.string(),
   eventKind: z.enum(['new_publication', 'historical_publication', 'new_movement', 'correction', 'sync_failed', 'coverage_gap'])
@@ -571,6 +579,12 @@ export const capabilities = {
     input: z.object({ conversationId: identifier.optional(), documentIds: z.array(identifier).max(100), caseId: identifier.optional(), researchReferenceIds: z.array(identifier).max(100).optional() })
       .refine(input => !input.researchReferenceIds?.length || !!input.caseId, 'Selecione um caso para usar referências.'),
     output: z.object({ success: z.boolean(), documentIds: z.array(z.string()), caseId: z.string().nullable().optional(), researchReferenceIds: z.array(z.string()).optional() }),
+  },
+  k5_ui_plan: {
+    module: 'ui', effect: 'read', publish: ['agent'],
+    description: 'Declara, no começo de um trabalho de três ou mais etapas, os passos que você prevê, para a pessoa acompanhar o plano antes de cada passo acontecer. Cada passo é um título curto com o módulo em que acontece. Não executa nada; chame de novo para atualizar o plano se ele mudar. Não use para pedidos de um ou dois passos.',
+    input: z.object({ steps: z.array(planStep).min(2).max(8) }),
+    output: z.object({ steps: z.array(planStep) }),
   },
   k5_ui_open_resource: {
     module: 'ui', effect: 'read',

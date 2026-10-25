@@ -39,3 +39,24 @@ test('lume plan: tool steps follow their approval, once per call', () => {
     { callId: 'c2', name: 'k5_vault_list_cases', summary: 'Consultou o Cofre: 3 casos', state: 'completed', href: undefined, canvasAction: 'touch' },
   ]);
 });
+
+test('lume plan: declared steps wait, real calls mark the first open step of their module', () => {
+  const plan: PlanPart = { name: 'plan', data: { steps: [
+    { title: 'Ler a contestação e os laudos', module: 'vault' },
+    { title: 'Redigir a réplica', module: 'artifacts' },
+    { title: 'Agendar a reunião com o cliente', module: 'agenda' },
+    { title: 'Avisar o cliente', module: 'whatsapp' },
+  ] } };
+  const parts = [plan, tool('p', 'k5_ui_plan', 'Planejou os passos'), tool('a', 'k5_vault_get_document', 'Leu o laudo: Laudo técnico.pdf'), tool('b', 'k5_artifacts_draft', 'Redigiu: Réplica', { state: 'running' })];
+  const live = buildPlan(parts, { running: 'Redigindo o documento…' });
+  assert.deepEqual(live.steps.map(step => [step.title, step.state]), [
+    ['Ler a contestação e os laudos', 'done'], ['Redigir a réplica', 'running'], ['Agendar a reunião com o cliente', 'pending'], ['Avisar o cliente', 'pending'],
+  ]);
+  assert.equal(planSummary(live), '1 de 4 concluídas');
+  assert.equal(showsPlan(live), true);
+  // Once the turn ends, a declared step nothing reached reads as cancelled; an unforeseen step follows the plan.
+  const ended = buildPlan([...parts.slice(0, 3), tool('b', 'k5_artifacts_draft', 'Redigiu: Réplica'), tool('c', 'k5_calc_run', 'Calculou: correção')]);
+  assert.deepEqual(ended.steps.map(step => [step.title, step.state]), [
+    ['Ler a contestação e os laudos', 'done'], ['Redigir a réplica', 'done'], ['Agendar a reunião com o cliente', 'cancelled'], ['Avisar o cliente', 'cancelled'], ['Calculou', 'done'],
+  ]);
+});

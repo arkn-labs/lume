@@ -2,7 +2,7 @@
 
 import { useContext } from "react";
 import Link from "next/link";
-import { ArrowUpRight, CircleAlert, CircleCheck, CircleMinus, LoaderCircle } from "lucide-react";
+import { ArrowUpRight, Circle, CircleAlert, CircleCheck, CircleMinus, LoaderCircle } from "lucide-react";
 import { InfoHint } from "@/components/ui/info-hint";
 import { cn } from "@/lib/utils";
 import { DocumentLinksContext, documentIdFrom } from "./chat-context";
@@ -10,13 +10,13 @@ import { MODULE_ICONS } from "./icons";
 import { MODULE_LABELS, planSummary, type Plan, type PlanStep, type StepState } from "./plan";
 
 const STATE_ICON: Record<StepState, typeof CircleCheck> = {
-  done: CircleCheck, running: LoaderCircle, needs: CircleAlert, failed: CircleAlert, cancelled: CircleMinus,
+  done: CircleCheck, running: LoaderCircle, needs: CircleAlert, failed: CircleAlert, cancelled: CircleMinus, pending: Circle,
 };
 const STATE_LABEL: Record<StepState, string> = {
-  done: "Concluída", running: "Em andamento", needs: "Precisa de você", failed: "Não concluída", cancelled: "Cancelada",
+  done: "Concluída", running: "Em andamento", needs: "Precisa de você", failed: "Não concluída", cancelled: "Cancelada", pending: "Pendente",
 };
 const STATE_TONE: Record<StepState, string> = {
-  done: "text-foreground", running: "text-brand-ink", needs: "text-brand-ink", failed: "text-destructive", cancelled: "text-subtle-foreground",
+  done: "text-foreground", running: "text-brand-ink", needs: "text-brand-ink", failed: "text-destructive", cancelled: "text-subtle-foreground", pending: "text-border-strong",
 };
 
 /** "Abrir": a document opens in the canvas (or beside the chat), a download downloads, a page navigates. */
@@ -40,7 +40,7 @@ function StepIcon({ state, className }: { state: StepState; className?: string }
 
 function StepRow({ step }: { step: PlanStep }) {
   const ModuleIcon = step.module ? MODULE_ICONS[step.module] : null;
-  const reached = step.state !== "cancelled";
+  const reached = step.state !== "cancelled" && step.state !== "pending";
   return (
     <li className="flex items-start gap-2.5 rounded-md p-2">
       <StepIcon state={step.state} />
@@ -65,7 +65,7 @@ export function PlanCard({ plan }: { plan: Plan }) {
     <section aria-label="Plano do Lume" className="overflow-hidden rounded-lg border border-border bg-card">
       <header className="flex flex-wrap items-center gap-x-2 border-b border-border px-3.5 py-2.5 text-[13px]">
         <h3 className="text-[15px]">Plano do Lume</h3>
-        <InfoHint about="o plano do Lume" side="bottom" align="start" className="max-md:hidden">Os passos que o Lume já deu neste pedido. Ele decide um passo de cada vez, então a lista cresce enquanto ele trabalha. Um passo marcado como “Precisa de você” espera a sua resposta.</InfoHint>
+        <InfoHint about="o plano do Lume" side="bottom" align="start" className="max-md:hidden">Os passos deste pedido. Num trabalho de várias etapas o Lume lista os passos previstos no começo e marca cada um quando acontece. Um passo marcado como “Precisa de você” espera a sua resposta.</InfoHint>
         <span className="text-muted-foreground" aria-live="polite">{planSummary(plan)}</span>
       </header>
       <ol className="flex flex-col p-1.5 max-md:p-1">{plan.steps.map((step) => <StepRow key={step.id} step={step} />)}</ol>

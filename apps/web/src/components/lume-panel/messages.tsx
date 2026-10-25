@@ -121,7 +121,7 @@ function WebSources({ data }: { data: unknown }) {
 
 const assistantParts = {
   Text: AssistantText,
-  data: { by_name: { tool: () => null, approval: ApprovalCard, jurisprudence: JurisprudenceList, citations: CitationsList, "web-sources": WebSources } },
+  data: { by_name: { tool: () => null, plan: () => null, approval: ApprovalCard, jurisprudence: JurisprudenceList, citations: CitationsList, "web-sources": WebSources } },
 };
 
 /** The plan of this message, with the running step while it is the turn in progress. */

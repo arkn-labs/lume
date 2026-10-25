@@ -259,7 +259,7 @@ While the turn runs and no plan card shows it, the answer ends in one working li
 - the module (12px icon and name) over the step's title (13.5px) and detail (12.5px, two lines at most)
 - "Abrir" or "Baixar" for what the step created
 
-`plan.ts` reads the plan from what the turn did: finished tool calls (repeats of one tool make one step), approvals and the running step. The model decides one step at a time, so the card never lists future steps. It updates in place.
+`plan.ts` reads the plan from what the turn did: finished tool calls (repeats of one tool make one step), approvals and the running step. When the work takes three or more steps the Lume first declares them (`k5_ui_plan`, kept as the message's `plan` part): they wait as pending, an empty `Circle` in `border-strong` with the title in `muted-foreground`, and each tool call marks the first open step of its module. A declared step nothing reached reads as cancelled once the turn ends. It updates in place.
 
 ### Approval card
 
@@ -556,7 +556,6 @@ The app's icons (`scripts/generate-pwa-icons.ts`) are the whole logo in ink, sca
 
 `product-demo.tsx` is the target for the office, its look and its behavior: the product grows into what the demo shows (decision of 25/10/2026). These parts are not built yet, and each is planned in `docs/plano-app-na-landing-nova.md`:
 
-- The plan card lists the steps the Lume plans from the start, the pending ones with an empty circle in `border-strong`, and marks each as it runs and ends.
 - Files the Lume reads light up in `brand` and carry "Lido pelo Lume"; pages the Lume changed say so in their meta ("atualizada pelo Lume há 1 h").
 - A draft opens in its tab as the Lume writes it, under "O Lume está escrevendo · seção N de M", and its citations are underlined as they are found and filled as they are checked, ending in the "Citações conferidas" list.
 - On a phone the canvas shows the draft while the Lume writes it, with a strip of tabs, and the conversation comes back when the writing ends or an approval waits.

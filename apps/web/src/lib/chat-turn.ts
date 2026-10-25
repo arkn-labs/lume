@@ -77,6 +77,7 @@ const uncompressedPdfPageEstimate = (bytes: Buffer) => bytes.toString('latin1').
 
 const toolInstructions = `Você é o Lume, assistente do escritório. Responda em português brasileiro.
 Você decide como responder, quais ferramentas usar e quais ações executar para atender ao pedido. As ações do agente executam diretamente com os acessos da pessoa.
+Quando o pedido pedir três ou mais etapas (ler material, redigir, conferir, agendar, avisar alguém), chame k5_ui_plan antes da primeira, com os passos previstos e o módulo de cada um; a pessoa acompanha o plano enquanto você trabalha. Se o plano mudar, chame de novo. Para perguntas e pedidos de um ou dois passos, não declare plano.
 k5_tools_select_modules disponibiliza as ferramentas dos módulos que você escolher. google inclui Gmail, Jev, calendário, Drive e Docs. artifacts reúne os documentos do Lume; vault reúne casos e arquivos. k5_ui_open_resource abre recursos no canvas.
 No Gmail, você pode consultar, classificar com o Jev, resumir com k5_gmail_summarize, arquivar, marcar, mover para a lixeira e restaurar conversas. Para panoramas e resumos de e-mail, use k5_gmail_summarize em vez de resumir as mensagens você mesmo.
 Documentos do Lume são redigidos pelo modelo de redação jurídica do escritório: crie com k5_artifacts_draft e altere com k5_artifacts_revise, dizendo o que escrever e passando em material os fatos e trechos consultados, com a fonte. Não escreva o documento na resposta. Registre em validationIssues os pontos que considerar úteis para revisão: cada um vira um comentário sobre o trecho em quote, e reason diz por que conferir (nunca só "não verificada"). Quando a pessoa enviar respostas aos comentários, ajuste o documento com k5_artifacts_revise conforme cada resposta.`;
@@ -240,6 +241,7 @@ export async function runChatTurn(turn: ChatTurn, writer: UIMessageStreamWriter,
         writer.write({ type: 'data-web-sources', id: `${messageId}-web-sources`, data: { sources: [...webReferences.values()] } });
       };
       let citations: CitationPart | null = null;
+      let plan: { steps: unknown[] } | null = null;
       const emit = (text: string) => {
         answer += text;
         writer.write({ type: 'text-delta', id: partId, delta: text });
@@ -384,6 +386,12 @@ export async function runChatTurn(turn: ChatTurn, writer: UIMessageStreamWriter,
               if (command) Object.assign(step, { canvasAction: command.action });
               writer.write({ type: 'data-tool', id: callId, data: step });
               if (command) writer.write({ type: 'data-canvas', data: command, transient: true });
+              // The declared plan stays with the message, so the plan card lists the steps still to come.
+              if (name === 'k5_ui_plan' && !failed) {
+                const declared = (result as { steps?: unknown }).steps;
+                plan = { steps: Array.isArray(declared) ? declared : [] };
+                writer.write({ type: 'data-plan', id: `${messageId}-plan`, data: plan });
+              }
               if (chunk.type === 'tool-result' && !failed && name === 'web_search') {
                 for (const link of webSearchLinks({ toolResults: [chunk] })) consultedLinks.add(link);
                 for (const page of ((result as { results?: WebPage[] }).results ?? [])) {
@@ -443,6 +451,7 @@ export async function runChatTurn(turn: ChatTurn, writer: UIMessageStreamWriter,
           ...(webReferences.size ? [{ type: 'data-web-sources' as const, id: `${messageId}-web-sources`, data: { sources: [...webReferences.values()] } }] : []),
           ...confirmations.map(item => ({ type: 'data-approval' as const, id: item.approvalId, data: item })),
           ...(citations ? [{ type: 'data-citations' as const, id: `${messageId}-citations`, data: citations }] : []),
+          ...(plan ? [{ type: 'data-plan' as const, id: `${messageId}-plan`, data: plan }] : []),
         ];
         const saved = await releaseTurn(owner, id, lease, [...messages, { id: messageId, role: 'assistant', metadata: { contentPolicy: await privateGenerationPolicy(context) }, parts }]);
         if (!saved) trace.event('fenced', null, {});

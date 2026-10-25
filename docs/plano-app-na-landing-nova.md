@@ -504,14 +504,18 @@ A demo da landing mostra comportamentos que o produto não tem. O dono do produt
 
 6. **Celular, a faixa de abas.** `PhoneTabs` (`shell/phone-canvas.tsx`) fica sob o cabeçalho do canvas do celular. É uma linha que rola de lado, com as abas do canvas em pílulas de 44px, a aberta em `muted` e o ponto azul na aba em que o Lume trabalha, com o mesmo texto para leitores de tela da barra.
 
+1. **Plano antecipado.**
+   - A ferramenta nova `k5_ui_plan` (só para o agente, sempre disponível, também nos casos compartilhados) recebe de 2 a 8 passos, cada um com título e módulo, e não executa nada.
+   - O passo vira a parte `data-plan`, guardada com a mensagem.
+   - `buildPlan` junta os passos declarados com as chamadas reais: cada chamada marca o primeiro passo ainda aberto do mesmo módulo e herda o título dele; chamadas que o plano não previa vêm depois. Passos declarados que nada alcançou ficam `pending` enquanto a vez roda e `cancelled` quando ela termina. O rótulo de trabalho só vira passo quando nenhuma chamada aparece em andamento.
+   - O `PlanCard` mostra o passo pendente com `Circle` em `border-strong` e o título em `muted-foreground`, e o resumo conta os pendentes ("1 de 4 concluídas").
+   - As instruções do agente (`toolInstructions` em `chat-turn.ts`) pedem o plano para três ou mais etapas e não para pedidos de um ou dois passos.
+   - `tests/lume-plan.test.ts` cobre o plano declarado ao vivo e depois de terminado.
+
 ### Pendente
 
 1. **Plano antecipado**
-   - [ ] Uma ferramenta de interface (por exemplo `k5_ui_plan`) com que o modelo declara os passos previstos no começo de um trabalho de várias etapas e os atualiza. Os passos são títulos com o módulo, sem efeito próprio. As chamadas reais continuam sendo as das ferramentas.
-   - [ ] `plan.ts`: estado `pending`. O plano junta os passos declarados com as chamadas reais, que marcam cada passo como em andamento, feito ou falho. Passo declarado e nunca feito termina como `cancelled` quando a vez acaba.
-   - [ ] `PlanCard`: passo pendente com `Circle` em `border-strong` e título em `muted-foreground`, como na demo. O resumo conta "2 de 4 concluídas".
-   - [ ] Instruções do agente: quando declarar um plano (três ou mais etapas) e quando não.
-   - [ ] Testes do contrato da ferramenta e do `buildPlan` com passos declarados (`tests/lume-plan.test.ts`). Conferir com conversas reais que o modelo declara o plano só quando ele ajuda.
+   - [ ] Conferir com conversas reais que o modelo declara o plano só quando ele ajuda (a instância de verificação não tem IA).
 2. **"Lido pelo Lume"**
    - [ ] Levantar se os resultados das ferramentas de leitura do Cofre e do caso identificam os arquivos lidos, e acrescentar o identificador onde faltar. O servidor manda um `touch` por arquivo (o `href` do arquivo), e o canvas aceso marca esses itens.
    - [ ] Cartão do arquivo: `border-brand` e a pílula "Lido pelo Lume" durante a vez e até a pessoa sair do caso.
