@@ -167,10 +167,10 @@ export function NotificationPanel({ open, onOpenChange, onCloseFocus }: { open: 
       <div className="flex items-center gap-5 border-b px-5">
         <button type="button" disabled={busy !== null} aria-pressed={tab === "new"} onClick={() => changeTab("new")} className={tabStyle(tab === "new")}>Novas</button>
         <button type="button" disabled={busy !== null} aria-pressed={tab === "archived"} onClick={() => changeTab("archived")} className={tabStyle(tab === "archived")}>Arquivadas</button>
-        {tab === "new" && items.length > 1 && <Button variant="ghost" size="sm" className="ml-auto min-h-11 md:min-h-8" disabled={busy !== null} onClick={() => void archiveAll()}>{busy === "all" ? "Arquivando…" : "Arquivar todas"}</Button>}
+        {tab === "new" && items.length > 1 && <Button variant="ghost" size="sm" className="ml-auto md:min-h-8" disabled={busy !== null} onClick={() => void archiveAll()}>{busy === "all" ? "Arquivando…" : "Arquivar todas"}</Button>}
       </div>
       <div className="flex justify-end border-b px-5 py-1">
-        <Button variant="ghost" size="sm" className="min-h-11 text-muted-foreground md:min-h-8" disabled={busy !== null} onClick={() => setConfirmDelete(true)}>{busy === 'delete' ? 'Excluindo…' : 'Excluir todas'}</Button>
+        <Button variant="ghost" size="sm" className="text-muted-foreground md:min-h-8" disabled={busy !== null} onClick={() => setConfirmDelete(true)}>{busy === 'delete' ? 'Excluindo…' : 'Excluir todas'}</Button>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-5">
         {error && <p role="alert" className="py-4 text-sm text-destructive">{error}</p>}
@@ -182,7 +182,7 @@ export function NotificationPanel({ open, onOpenChange, onCloseFocus }: { open: 
               {item.summary && <p className="mt-0.5 line-clamp-2 text-[13px] text-muted-foreground">{item.summary}</p>}
               <p className="label-mono mt-1 text-subtle-foreground">{timeLabel.format(new Date(item.createdAt))}</p>
             </a>
-            {tab === "new" && <Button variant="ghost" size="icon" className="size-11 shrink-0 text-muted-foreground md:size-8" disabled={busy !== null} onClick={() => void archive(item)} aria-label={`Arquivar ${item.title}`} title="Arquivar">
+            {tab === "new" && <Button variant="ghost" size="icon" className="shrink-0 text-muted-foreground" disabled={busy !== null} onClick={() => void archive(item)} aria-label={`Arquivar ${item.title}`} title="Arquivar">
               {busy === item.id ? <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Archive aria-hidden="true" />}
             </Button>}
           </article>)}</div>}

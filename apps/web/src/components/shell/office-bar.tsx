@@ -16,7 +16,7 @@ import type { PinnedModules } from './pinned-modules';
 import type { LumeActivity, PanelState } from './shell-context';
 
 /** The bar's 32px icon buttons: quiet until hovered. */
-export const stripButton = 'relative grid size-8 shrink-0 place-items-center rounded-full text-muted-foreground outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring';
+export const stripButton = 'relative grid size-8 shrink-0 place-items-center rounded-full text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring';
 
 const markState = { idle: 'idle', working: 'working', attention: 'attention' } as const;
 
@@ -26,7 +26,7 @@ function Tab({ tab, active, onGo, onClose }: { tab: StripTab; active: boolean; o
   // module's start explains the module instead.
   const title = tab.place !== tab.title ? `${tab.title}: ${tab.place}` : moduleHint(tab.id);
   return (
-    <div data-tab={tab.id} className={cn('flex h-8 shrink-0 items-center rounded-full transition-colors',
+    <div data-tab={tab.id} className={cn('flex h-8 shrink-0 items-center rounded-full transition-colors duration-150 ease-(--ease)',
       active ? 'glass text-foreground' : 'text-muted-foreground hover:bg-accent hover:text-foreground')}>
       <Hint label={title} side="bottom">
         <a href={tab.href} aria-current={active ? 'page' : undefined}

@@ -24,7 +24,7 @@ export function InfoHint({ about, children, side = "top", align = "center", clas
       <Hint label={children} side={side} align={align}>
         <PopoverTrigger asChild>
           <button type="button" aria-label={`Sobre ${about}`}
-            className={cn("inline-grid size-6 shrink-0 place-items-center rounded-full text-subtle-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-expanded:text-foreground max-md:-m-2.5 max-md:size-11", className)}>
+            className={cn("inline-grid size-6 shrink-0 place-items-center rounded-full text-subtle-foreground outline-none transition-colors duration-150 ease-(--ease) hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-expanded:text-foreground max-md:-m-2.5 max-md:size-11", className)}>
             <Info className="size-3.5" aria-hidden="true" />
           </button>
         </PopoverTrigger>

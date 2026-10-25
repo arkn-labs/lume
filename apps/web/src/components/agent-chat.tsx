@@ -227,9 +227,9 @@ function ApprovalStep({ data }: { data: ApprovalData }) {
       {pageApproval && current.state === 'pending' && <PageApprovalReview key={data.approvalId} approvalId={data.approvalId} onReady={setReviewReady} />}
       {googleApproval && current.state === 'pending' && <GoogleApprovalReview approvalId={data.approvalId} onReady={setReviewReady} />}
       {current.state === "pending" ? <div className="flex flex-wrap gap-2">
-        <Button type="button" size="sm" className="h-11 md:h-9" disabled={Boolean(busy) || ((googleApproval || pageApproval) && !reviewReady)} onClick={() => void decide("confirm")}>
+        <Button type="button" size="sm" disabled={Boolean(busy) || ((googleApproval || pageApproval) && !reviewReady)} onClick={() => void decide("confirm")}>
           {busy === "confirm" && <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}Confirmar</Button>
-        <Button type="button" size="sm" variant="ghost" className="h-11 md:h-9" disabled={Boolean(busy)} onClick={() => void decide("cancel")}>Cancelar</Button>
+        <Button type="button" size="sm" variant="ghost" disabled={Boolean(busy)} onClick={() => void decide("cancel")}>Cancelar</Button>
       </div> : <p className={cn("text-[13px]", current.state === "failed" ? "text-destructive" : "text-subtle-foreground")} role="status">
         {current.state === "confirmed" ? "Confirmado" : current.state === "cancelled" ? "Cancelado" : "Não concluído"}{current.result ? ` · ${current.result}` : ""}
         {current.href && <> · <OpenLink href={current.href} /></>}

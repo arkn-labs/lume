@@ -69,7 +69,7 @@ export function VaultBrowser({ initialCases, libraryCount, ownCaseIds, people }:
           <input ref={searchRef} type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar casos" aria-label="Buscar casos"
             className="min-w-0 flex-1 bg-transparent text-base text-foreground outline-none placeholder:text-subtle-foreground md:text-[13.5px]" />
         </label>
-        <Button type="button" size="lg" className="max-md:h-11" onClick={() => { setFailure(""); setCreating(true); }}><Plus aria-hidden="true" className="size-3.5" />Novo caso</Button>
+        <Button type="button" onClick={() => { setFailure(""); setCreating(true); }}><Plus aria-hidden="true" className="size-3.5" />Novo caso</Button>
       </header>
 
       {failure && <p role="alert" className="flex items-start gap-2 text-[13px] text-destructive"><CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />{failure}</p>}

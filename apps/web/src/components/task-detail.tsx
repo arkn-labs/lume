@@ -68,7 +68,7 @@ export function TaskDetail({ taskId, from = 'list' }: { taskId: string; from?: '
     <div className="flex flex-col gap-3">
       {back}
       <CanvasHeader eyebrow={when(activity, today)} title={<span className="break-words">{activity.title}</span>}
-        actions={<Button variant="outline" size="lg" className="max-md:h-11" onClick={() => { setNotice(''); setEditing(true); }}>Editar tarefa</Button>} />
+        actions={<Button variant="outline" onClick={() => { setNotice(''); setEditing(true); }}>Editar tarefa</Button>} />
     </div>
     {notice && <p role="status" className="-mt-3 text-[13px] text-muted-foreground">{notice}</p>}
     {partial && <div className="flex flex-wrap items-center gap-3"><p role="alert" className="text-[13.5px] text-destructive">Alguns vínculos não puderam ser carregados e aparecem sem nome.</p><Button variant="outline" onClick={retry}>Tentar novamente</Button></div>}

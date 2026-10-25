@@ -63,20 +63,20 @@ export function AccessPanel({ clientId, initialEmail, data, onData }: { clientId
         {id => <Input id={id} className="max-md:h-11" type="email" required maxLength={254} autoComplete="off" value={email} disabled={action.pending} onChange={event => setEmail(event.target.value)} />}
       </Field>
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" className="max-md:h-11" disabled={action.pending || (access?.state === 'active' && email.trim().toLowerCase() === access.email.toLowerCase())}>
+        <Button type="submit" disabled={action.pending || (access?.state === 'active' && email.trim().toLowerCase() === access.email.toLowerCase())}>
           {!access ? 'Liberar acesso ao portal' : access.state === 'revoked' ? 'Reativar acesso' : 'Convidar com este e-mail'}
         </Button>
       </div>
       {access?.state === 'active' && <p className="text-[12.5px] text-muted-foreground">Convidar com outro e-mail encerra o acesso atual até que o novo convite seja aceito.</p>}
     </form>}
     {pendingInvite && <div className="flex flex-wrap gap-2">
-      <Button className="max-md:h-11" disabled={action.pending} onClick={() => void issue('resend')}>Reenviar convite</Button>
-      {link && <Button variant="outline" className="max-md:h-11" disabled={action.pending} onClick={() => void copy()}>Copiar link do convite</Button>}
+      <Button disabled={action.pending} onClick={() => void issue('resend')}>Reenviar convite</Button>
+      {link && <Button variant="outline" disabled={action.pending} onClick={() => void copy()}>Copiar link do convite</Button>}
     </div>}
     {link && <Field label="Link do convite (de uso único)">{id => <Input id={id} readOnly className="max-md:h-11" value={link} onFocus={event => event.target.select()} />}</Field>}
     {access && access.state !== 'revoked' && <div>
       <AlertDialog>
-        <AlertDialogTrigger asChild><Button variant="outline" className="max-md:h-11" disabled={action.pending}>Desativar acesso ao portal</Button></AlertDialogTrigger>
+        <AlertDialogTrigger asChild><Button variant="outline" disabled={action.pending}>Desativar acesso ao portal</Button></AlertDialogTrigger>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Desativar o acesso do cliente?</AlertDialogTitle>

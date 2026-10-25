@@ -25,7 +25,7 @@ export function LegalDocument({ title, introduction, sections }: {
       <a href="#documento" className="sr-only focus:not-sr-only focus:block focus:p-4">Ir para o documento</a>
       <header className="flex h-15 items-center border-b border-line print:hidden">
         <Link href="/" aria-label="Lume, página inicial" className="group relative grid h-full w-15 place-items-center text-foreground outline-none">
-          <span aria-hidden="true" className="absolute inset-2 rounded-md transition-colors group-hover:bg-accent group-focus-visible:ring-2 group-focus-visible:ring-ring" />
+          <span aria-hidden="true" className="absolute inset-2 rounded-md transition-colors duration-150 ease-(--ease) group-hover:bg-accent group-focus-visible:ring-2 group-focus-visible:ring-ring" />
           <LumeMark width={22} height={22} className="relative" />
         </Link>
         <Link href="/" className="px-5 text-lg font-medium">Lume</Link>

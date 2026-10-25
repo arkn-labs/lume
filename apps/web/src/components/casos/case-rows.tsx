@@ -40,7 +40,7 @@ function Rows<T>({ load, label, empty, retry, render }: { load: Load<T>; label: 
   if (load.state === "failed") {
     return (
       <div role="alert" className="flex flex-wrap items-center gap-2 text-[13.5px] text-destructive">
-        {load.message}<Button variant="outline" className="max-md:h-11" onClick={retry}>Tentar novamente</Button>
+        {load.message}<Button variant="outline" onClick={retry}>Tentar novamente</Button>
       </div>
     );
   }

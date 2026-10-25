@@ -74,7 +74,7 @@ export function ItemCard({ title, meta, alert = false, icon: Icon, preview, lume
     : action.kind === "route" ? <Link href={action.href} data-card-action className={linkClass}>{title}</Link>
     : <a href={action.href} aria-label={`Baixar ${title}`} data-card-action className={linkClass}>{title}</a>;
   return (
-    <div role="listitem" className={cn("group/card relative -mx-2 flex min-h-14 min-w-0 items-center gap-3 rounded-[10px] px-2 py-1.5 transition-colors hover:bg-accent",
+    <div role="listitem" className={cn("group/card relative -mx-2 flex min-h-14 min-w-0 items-center gap-3 rounded-[10px] px-2 py-1.5 transition-colors duration-150 ease-(--ease) hover:bg-accent",
       "has-[[data-card-action]:focus-visible]:outline-2 has-[[data-card-action]:focus-visible]:outline-offset-2 has-[[data-card-action]:focus-visible]:outline-ring",
       "md:mx-0 md:min-h-0 md:flex-col md:items-stretch md:gap-0 md:overflow-hidden md:rounded-lg md:border md:border-border md:bg-card md:p-0 md:hover:border-border-strong md:hover:bg-card")}>
       <span aria-hidden="true" className="relative hidden h-[118px] w-full overflow-hidden bg-canvas px-4 pt-3.5 md:flex">
@@ -110,7 +110,7 @@ export function ItemMenu({ label, children }: { label: string; children: ReactNo
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
-        <button type="button" aria-label={label} className={cn("flex size-11 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring",
+        <button type="button" aria-label={label} className={cn("flex size-11 items-center justify-center rounded-md text-muted-foreground transition-colors duration-150 ease-(--ease) hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring",
           "md:h-[26px] md:w-[30px] md:rounded-sm md:bg-card md:shadow-[0_0_0_1px_var(--border)]")}>
           <Ellipsis aria-hidden="true" className="size-4" />
         </button>

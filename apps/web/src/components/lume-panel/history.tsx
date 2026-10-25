@@ -30,7 +30,7 @@ export function ConversationList({ conversations, selectedId, loading, onSelect,
         return (
           <li key={conversation.id} className="group/row relative">
             <button type="button" onClick={() => onSelect(conversation.id)} aria-current={current ? "true" : undefined}
-              className={cn("flex min-h-11 w-full items-center gap-3 rounded-md py-2 pr-11 pl-2.5 text-left outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring max-md:min-h-12",
+              className={cn("flex min-h-11 w-full items-center gap-3 rounded-md py-2 pr-11 pl-2.5 text-left outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring max-md:min-h-12",
                 current && "bg-selected hover:bg-selected")}>
               <span className="min-w-0 flex-1 truncate text-sm">{title}</span>
               {/* Relative labels can cross a minute boundary while the HTML is in transit. */}

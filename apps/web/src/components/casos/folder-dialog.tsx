@@ -62,7 +62,7 @@ export function FolderDialog({ caseId, parentId, open, onOpenChange, onCreated }
         <FolderAccessFields caseId={caseId} value={access} onChange={setAccess} idPrefix={`${id}-access`} />
         {failure && <p role="alert" className="flex items-start gap-2 text-[13px] text-destructive"><CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />{failure}</p>}
         <CaseDialogFooter className="justify-end">
-          <Button type="submit" size="lg" disabled={blocked}>{busy && <LoaderCircle aria-hidden="true" className="animate-spin motion-reduce:animate-none" />}{busy ? "Criando…" : "Criar pasta"}</Button>
+          <Button type="submit" disabled={blocked}>{busy && <LoaderCircle aria-hidden="true" className="animate-spin motion-reduce:animate-none" />}{busy ? "Criando…" : "Criar pasta"}</Button>
         </CaseDialogFooter>
       </form>
     </CaseDialog>

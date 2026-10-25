@@ -49,7 +49,7 @@ export function QueueList({ examples, reviews, selectedId, filters, counts, onFi
         const current = example.id === selectedId;
         return <button key={example.id} type="button" role="listitem" aria-current={current ? 'true' : undefined}
           onClick={() => onSelect(example.id)}
-          className={cn('flex min-h-11 items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-ring',
+          className={cn('flex min-h-11 items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left transition-colors duration-150 ease-(--ease) focus-visible:outline-2 focus-visible:outline-ring',
             current ? 'bg-selected' : 'hover:bg-accent')}>
           <span className="flex shrink-0 text-muted-foreground"><StatusMark verdict={reviews.get(example.id)?.verdict} /></span>
           <span className="flex min-w-0 flex-1 flex-col">

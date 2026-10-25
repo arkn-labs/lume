@@ -368,7 +368,7 @@ export function GmailPanel({ initialThreadId, initialDraftId }: { initialThreadI
     const active = folder === item && !digestPeriod;
     const button = <button key={item} type="button" aria-current={folder === item ? 'page' : undefined} aria-label={rail ? labels[item] : undefined}
       onClick={() => chooseFolder(item)}
-      className={cn('flex h-8 shrink-0 items-center gap-2.5 rounded-md text-[13.5px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring',
+      className={cn('flex h-8 shrink-0 items-center gap-2.5 rounded-md text-[13.5px] outline-none transition-colors duration-150 ease-(--ease) focus-visible:ring-2 focus-visible:ring-ring',
         rail ? 'w-8 justify-center' : 'w-full px-2.5', active ? 'bg-selected font-medium text-foreground' : 'text-muted-foreground hover:bg-accent hover:text-foreground')}>
       <Icon aria-hidden="true" className="size-4 shrink-0" />{!rail && labels[item]}
     </button>;
@@ -446,13 +446,13 @@ export function GmailPanel({ initialThreadId, initialDraftId }: { initialThreadI
         <div ref={listScroller} tabIndex={0} role="region" aria-label="Lista de e-mails" className="min-h-0 flex-1 overflow-y-auto overscroll-contain outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
         {listLoading ? <p className="px-4 py-6 text-sm text-muted-foreground">Carregando e-mails…</p>
           : folder === 'DRAFT' ? drafts.length ? <div className="flex flex-col gap-0.5 p-1.5">{drafts.map(item => <button key={item.id} type="button"
-            onClick={() => void openDraft(item.id)} className={cn('block w-full rounded-md px-3 py-3 text-left outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring', editor?.draftId === item.id && 'bg-selected hover:bg-selected')}>
+            onClick={() => void openDraft(item.id)} className={cn('block w-full rounded-md px-3 py-3 text-left outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring', editor?.draftId === item.id && 'bg-selected hover:bg-selected')}>
             <span className="block truncate text-sm font-medium">{item.subject || '(sem assunto)'}</span>
             <span className="block truncate text-xs text-muted-foreground">{item.to.join(', ') || 'Sem destinatário'} · {item.snippet}</span>
           </button>)}</div> : <p className="px-4 py-6 text-sm text-muted-foreground">Nenhum rascunho.</p>
             : threads.length ? visibleThreads.length ? <div className="flex flex-col gap-0.5 p-1.5">{visibleThreads.map(item => <button key={item.id} type="button"
               aria-current={thread?.id === item.id ? 'true' : undefined}
-              onClick={() => void openThread(item.id)} className={cn('relative block w-full rounded-md px-3 py-3 text-left outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring',
+              onClick={() => void openThread(item.id)} className={cn('relative block w-full rounded-md px-3 py-3 text-left outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring',
                 thread?.id === item.id && 'bg-selected hover:bg-selected')}>
               <span className="flex items-baseline justify-between gap-3">
                 <span className={cn('flex min-w-0 items-center gap-1.5 truncate text-sm', item.unread ? 'font-medium' : 'text-muted-foreground')}>{item.unread && <span className="size-1.5 shrink-0 rounded-full bg-foreground" aria-hidden="true" />}{item.from.replace(/<[^<>]*>/g, '').replace(/"/g, '').trim() || item.from}</span>
@@ -528,7 +528,7 @@ export function GmailPanel({ initialThreadId, initialDraftId }: { initialThreadI
                 <span className="truncate">{ref.name}</span><Button type="button" variant="ghost" onClick={() => setEditor({ ...editor,
                   attachments: editor.attachments.filter((_, i) => i !== index) })}>Remover</Button></div>)}</div>}
             <div className="flex flex-wrap items-center gap-2">
-              <Label htmlFor="mail-upload" className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-md border border-input px-3 text-sm transition-colors hover:bg-accent md:h-9">
+              <Label htmlFor="mail-upload" className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-md border border-input px-3 text-sm transition-colors duration-150 ease-(--ease) hover:bg-accent md:h-9">
                 <Paperclip aria-hidden="true" className="size-4" />Anexar arquivo</Label>
               <Input id="mail-upload" type="file" className="sr-only" onChange={event => { const file = event.target.files?.[0]; if (file) void upload(file); event.target.value = ''; }} />
               <Button type="button" variant="outline" onClick={() => setShowVault(value => !value)}>Anexar do Cofre</Button>

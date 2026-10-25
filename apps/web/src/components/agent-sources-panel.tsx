@@ -104,13 +104,13 @@ export function VaultContextSection({ context, onChange, lockedCase = false }: {
               <span className="block truncate">{document.name}</span>
               <span className="block truncate text-xs text-muted-foreground">{document.caseName ?? "Biblioteca"} · {statusLabel(document)}</span>
             </span>
-            <Button variant="ghost" size="icon-sm" className="size-11 shrink-0 md:size-8" onClick={() => toggle(document.id)} aria-label={`Remover ${document.name}`}><X /></Button>
+            <Button variant="ghost" size="icon" className="shrink-0" onClick={() => toggle(document.id)} aria-label={`Remover ${document.name}`}><X /></Button>
           </div>
         ))}
 
         {context.researchReferenceIds.map(id => {
           const reference = references.find(item => item.id === id);
-          return <div key={id} className="flex min-h-12 min-w-0 items-center gap-3 border-b py-2 text-sm"><span className="min-w-0 flex-1"><span className="block truncate">{reference?.material?.title ?? 'Referência do caso'}</span><span className="block text-xs text-muted-foreground">{reference?.material?.kind === 'full_text' ? 'Inteiro teor' : 'Ementa'} · Julgado</span></span><Button variant="ghost" size="icon-sm" className="size-11 shrink-0 md:size-8" onClick={() => toggleReference(id)} aria-label={`Remover referência ${reference?.material?.title ?? id}`}><X /></Button></div>;
+          return <div key={id} className="flex min-h-12 min-w-0 items-center gap-3 border-b py-2 text-sm"><span className="min-w-0 flex-1"><span className="block truncate">{reference?.material?.title ?? 'Referência do caso'}</span><span className="block text-xs text-muted-foreground">{reference?.material?.kind === 'full_text' ? 'Inteiro teor' : 'Ementa'} · Julgado</span></span><Button variant="ghost" size="icon" className="shrink-0" onClick={() => toggleReference(id)} aria-label={`Remover referência ${reference?.material?.title ?? id}`}><X /></Button></div>;
         })}
 
         <div className="mt-7 flex min-w-0 flex-col gap-3">

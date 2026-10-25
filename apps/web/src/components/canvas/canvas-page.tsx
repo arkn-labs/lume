@@ -43,7 +43,7 @@ export function CanvasSection({ title, action, label, className, children }: { t
 /** The quiet text action of a section header. */
 export function CanvasSectionLink({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <Link href={href} className="inline-flex h-7 items-center rounded-full px-2.5 text-[13px] transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+    <Link href={href} className="inline-flex h-7 items-center rounded-full px-2.5 text-[13px] transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
       {children}
     </Link>
   );
@@ -102,7 +102,7 @@ export function CanvasRow({ icon, control, title, detail, meta, status, urgent =
       )}
     </>
   );
-  const rowClass = cn("-mx-2 flex items-center gap-3 rounded-[10px] px-2 text-left transition-colors md:-mx-3 md:rounded-md md:px-3",
+  const rowClass = cn("-mx-2 flex items-center gap-3 rounded-[10px] px-2 text-left transition-colors duration-150 ease-(--ease) md:-mx-3 md:rounded-md md:px-3",
     stacked ? "min-h-14 py-2" : "min-h-[52px] py-1.5 md:min-h-11",
     interactive && "outline-offset-[-2px] outline-ring hover:bg-accent",
     interactive && (stretched ? "relative has-[[data-row-action]:focus-visible]:outline-2" : "focus-visible:outline-2"),
@@ -114,7 +114,7 @@ export function CanvasRow({ icon, control, title, detail, meta, status, urgent =
 
 /** A raised card in a grid of the canvas: 12px corners, a hairline that darkens on hover. As a button, its children must be inline (spans). */
 export function CanvasCard({ href, onClick, className, children }: { href?: string; onClick?: () => void; className?: string; children: ReactNode }) {
-  const cardClass = cn("flex flex-col overflow-hidden rounded-lg border border-border bg-card text-left transition-colors",
+  const cardClass = cn("flex flex-col overflow-hidden rounded-lg border border-border bg-card text-left transition-colors duration-150 ease-(--ease)",
     (href || onClick) && "hover:border-border-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring", className);
   if (href) return <Link href={href} className={cardClass}>{children}</Link>;
   if (onClick) return <button type="button" onClick={onClick} className={cardClass}>{children}</button>;

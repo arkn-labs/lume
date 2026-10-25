@@ -104,7 +104,7 @@ export function BarList({ label, rows, empty }: { label: string; rows: readonly 
   return (
     <ol aria-label={label} className="flex min-w-0 flex-col">
       {rows.map(row => (
-        <li key={row.key} className={cn("relative flex min-w-0 flex-col gap-1.5 rounded-md px-3 py-2.5", row.href && "transition-colors hover:bg-accent has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-ring")}>
+        <li key={row.key} className={cn("relative flex min-w-0 flex-col gap-1.5 rounded-md px-3 py-2.5", row.href && "transition-colors duration-150 ease-(--ease) hover:bg-accent has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-ring")}>
           <div className="flex min-w-0 items-baseline gap-3">
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
               {row.href

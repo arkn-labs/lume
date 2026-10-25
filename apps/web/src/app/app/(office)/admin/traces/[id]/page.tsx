@@ -54,7 +54,7 @@ async function PlatformTracePage({ params }: PageProps<"/app/admin/traces/[id]">
             {events.map(event => (
               <li key={event.seq}>
                 <details className="group rounded-md open:bg-muted/60">
-                  <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-x-4 gap-y-0.5 rounded-md px-3 py-2 outline-offset-[-2px] outline-ring transition-colors hover:bg-accent focus-visible:outline-2 md:min-h-[46px] [&::-webkit-details-marker]:hidden">
+                  <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-x-4 gap-y-0.5 rounded-md px-3 py-2 outline-offset-[-2px] outline-ring transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:outline-2 md:min-h-[46px] [&::-webkit-details-marker]:hidden">
                     <span className="w-16 shrink-0 font-mono text-[12.5px] text-muted-foreground">+{formatMs(event.atMs)}</span>
                     <span className={cn("text-[13.5px]", event.kind === "error" && "text-destructive")}>{traceEventLabels[event.kind] ?? event.kind}</span>
                     {event.name && <span className="min-w-0 truncate font-mono text-[12.5px]">{event.name}</span>}

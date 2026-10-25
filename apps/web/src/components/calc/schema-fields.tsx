@@ -73,8 +73,8 @@ export function SchemaFields({ schema, value, onChange, path = '', label = '', e
     const itemSchema = schema.items;
     return <fieldset className="grid min-w-0 gap-4"><legend className="mb-3 text-[15px] font-medium">{label}</legend>
       {current.length === 0 && <p className="text-sm text-muted-foreground">Nenhum item informado.</p>}
-      {current.map((item, i) => <div key={i} className="grid min-w-0 gap-3 border-l border-border pl-4"><SchemaFields schema={itemSchema} value={item} path={`${path}.${i}`} label={`${label} ${i + 1}`} errors={errors} onChange={next => onChange(current.map((old, j) => j === i ? next : old))} /><Button type="button" variant="ghost" className="max-md:h-11 justify-self-start" disabled={current.length <= (schema.minItems ?? 0)} onClick={() => onChange(current.filter((_, j) => j !== i))}>Remover {label.toLowerCase()} {i + 1}</Button></div>)}
-      <Button type="button" variant="outline" className="max-md:h-11 justify-self-start" disabled={current.length >= (schema.maxItems ?? 240)} onClick={() => onChange([...current, emptyValue(itemSchema)])}>Adicionar {label.toLowerCase()}</Button><FieldError message={error} />
+      {current.map((item, i) => <div key={i} className="grid min-w-0 gap-3 border-l border-border pl-4"><SchemaFields schema={itemSchema} value={item} path={`${path}.${i}`} label={`${label} ${i + 1}`} errors={errors} onChange={next => onChange(current.map((old, j) => j === i ? next : old))} /><Button type="button" variant="ghost" className="justify-self-start" disabled={current.length <= (schema.minItems ?? 0)} onClick={() => onChange(current.filter((_, j) => j !== i))}>Remover {label.toLowerCase()} {i + 1}</Button></div>)}
+      <Button type="button" variant="outline" className="justify-self-start" disabled={current.length >= (schema.maxItems ?? 240)} onClick={() => onChange([...current, emptyValue(itemSchema)])}>Adicionar {label.toLowerCase()}</Button><FieldError message={error} />
     </fieldset>;
   }
   if (schema.const !== undefined) return <p className="text-sm text-muted-foreground">{label}: {options[String(schema.const)] ?? String(schema.const)}</p>;

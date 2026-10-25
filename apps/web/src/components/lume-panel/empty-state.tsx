@@ -151,7 +151,7 @@ export function EmptyState({ userName, subject }: { userName: string; subject: C
         {suggestions.map(({ icon: Icon, text }) => (
           <li key={text}>
             <button type="button" onClick={() => { const composer = aui.composer(); const draft = composer.getState().text; composer.setText(draft.trim() ? `${draft}\n${text}` : text); document.querySelector<HTMLTextAreaElement>('textarea[aria-label="Pergunte ao Lume"]')?.focus(); }}
-              className="-mx-2.5 flex min-h-10 w-[calc(100%+20px)] items-center gap-2.5 rounded-full px-3 py-2 text-left text-sm outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring max-md:min-h-11 max-md:text-[15px]">
+              className="-mx-2.5 flex min-h-10 w-[calc(100%+20px)] items-center gap-2.5 rounded-full px-3 py-2 text-left text-sm outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring max-md:min-h-11 max-md:text-[15px]">
               <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />{text}
             </button>
           </li>

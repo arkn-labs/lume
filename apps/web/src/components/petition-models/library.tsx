@@ -96,7 +96,7 @@ export function PetitionModelsLibrary() {
   return <CanvasPage className="md:gap-6">
     <CanvasMeta title="Modelos de petição" subject={{ kind: 'module', slug: 'petition-models', title: 'Modelos de petição' }} />
     <CanvasHeader eyebrow="Redação" title={<span className="inline-flex flex-wrap items-center gap-3">Modelos de petição<BetaLabel /></span>} actions={
-      <Button className="min-h-11 md:min-h-8" onClick={() => setEditor({ kind: 'new' })}><Plus />Novo modelo</Button>
+      <Button className="md:min-h-8" onClick={() => setEditor({ kind: 'new' })}><Plus />Novo modelo</Button>
     } />
     <p className="text-[13.5px] text-muted-foreground">Bases originais para adaptação e seus próprios textos. Confira fatos, fundamentos e pedidos antes de usar. Seus modelos são pessoais.</p>
     <form className="grid gap-3" onSubmit={event => { event.preventDefault(); const next = query.trim(); if (next === search) void list.refetch(); else setSearch(next); }}>
@@ -104,7 +104,7 @@ export function PetitionModelsLibrary() {
         <Label htmlFor={`${id}-search`}>Buscar modelos</Label>
         <div className="flex min-w-0 gap-2">
           <Input id={`${id}-search`} type="search" value={query} onChange={event => setQuery(event.target.value)} maxLength={200} placeholder="Título ou descrição" className="h-11 min-w-0 flex-1 md:h-9" />
-          <Button type="submit" variant="outline" className="min-h-11 md:min-h-9"><Search />Buscar</Button>
+          <Button type="submit" variant="outline"><Search />Buscar</Button>
         </div>
       </div>
       <div className="grid gap-3 sm:grid-cols-3">
@@ -126,7 +126,7 @@ export function PetitionModelsLibrary() {
         </div>)}
       </div> : <p className="text-sm text-muted-foreground">Nenhum modelo para estes filtros.</p>}
       {moreError && <p role="alert" className="text-sm text-muted-foreground">{moreError}</p>}
-      {state.data.nextCursor && <Button variant="outline" disabled={more} onClick={() => void loadMore()} className="min-h-11 self-start md:min-h-8">{more ? 'Carregando…' : moreError ? 'Tentar novamente' : 'Carregar mais modelos'}</Button>}
+      {state.data.nextCursor && <Button variant="outline" disabled={more} onClick={() => void loadMore()} className="self-start md:min-h-8">{more ? 'Carregando…' : moreError ? 'Tentar novamente' : 'Carregar mais modelos'}</Button>}
     </>}
     {selected && <ModelPreview key={`${selected.kind}:${selected.id}:${selected.version}`} modelRef={selected} onClose={() => setSelected(null)} onCopy={changed} onEdit={model => { setSelected(null); setEditor({ kind: 'edit', model }); }} />}
     {editor && <ModelEditor key={editor.kind === 'new' ? 'new' : editor.model.id} initial={editor.kind === 'edit' ? editor.model : undefined} onClose={() => setEditor(null)} onSaved={changed} />}
@@ -198,8 +198,8 @@ function ModelPreview({ modelRef, onClose, onCopy, onEdit }: { modelRef: ModelRe
         <p className="text-sm text-muted-foreground">{model.description}</p>
         <div aria-label="Texto do modelo" className="max-h-[35dvh] overflow-y-auto whitespace-pre-wrap break-words rounded-md border p-4 text-sm leading-relaxed">{model.content}</div>
         <div className="flex flex-wrap gap-2">
-          <Button variant="outline" disabled={busy} onClick={() => void duplicate()} className="min-h-11 md:min-h-8"><Copy />Duplicar nos meus modelos</Button>
-          {model.kind === 'own' && <Button variant="ghost" disabled={busy} onClick={() => onEdit(model)} className="min-h-11 md:min-h-8">Editar modelo</Button>}
+          <Button variant="outline" disabled={busy} onClick={() => void duplicate()} className="md:min-h-8"><Copy />Duplicar nos meus modelos</Button>
+          {model.kind === 'own' && <Button variant="ghost" disabled={busy} onClick={() => onEdit(model)} className="md:min-h-8">Editar modelo</Button>}
         </div>
         <form onSubmit={event => void instantiate(event)} className="grid gap-4 border-t pt-4">
           <div className="grid gap-1.5"><Label htmlFor={`${id}-title`}>Título do documento</Label><Input id={`${id}-title`} value={title} onChange={event => setTitle(event.target.value)} required maxLength={200} disabled={busy} className="h-11 md:h-9" /></div>
@@ -207,7 +207,7 @@ function ModelPreview({ modelRef, onClose, onCopy, onEdit }: { modelRef: ModelRe
             options={[{ value: 'none', label: casesLoading ? 'Carregando casos…' : 'Sem associação' }, ...cases.map(item => ({ value: item.id, label: item.name }))]} />
           {casesError && <p className="text-sm text-muted-foreground">Não foi possível carregar os casos. Você pode criar um documento sem associação.</p>}
           <p className="text-xs text-muted-foreground">O documento será particular e abrirá no editor. O timbrado configurado será aplicado na exportação.</p>
-          <DialogFooter><Button type="button" variant="outline" disabled={busy} onClick={onClose} className="min-h-11 md:min-h-8">Fechar</Button><Button type="submit" disabled={busy || !title.trim()} className="min-h-11 md:min-h-8">{busy ? 'Preparando…' : 'Criar documento'}</Button></DialogFooter>
+          <DialogFooter><Button type="button" variant="outline" disabled={busy} onClick={onClose} className="md:min-h-8">Fechar</Button><Button type="submit" disabled={busy || !title.trim()} className="md:min-h-8">{busy ? 'Preparando…' : 'Criar documento'}</Button></DialogFooter>
         </form>
       </>}
     </DialogContent>
@@ -242,7 +242,7 @@ function ModelEditor({ initial, onClose, onSaved }: { initial?: PetitionModel; o
         <div className="grid gap-1.5"><Label htmlFor={`${id}-content`}>Texto do modelo</Label><Textarea id={`${id}-content`} value={text.content} required maxLength={100_000} rows={12} className="min-h-56 text-sm leading-relaxed" placeholder="[Destinatário], [parte], [fatos]…" onChange={event => setText(previous => ({ ...previous, content: event.target.value }))} /></div>
       </fieldset>
       {error && <p role="alert" className="text-sm text-muted-foreground">{error}</p>}
-      <DialogFooter><Button type="button" variant="outline" disabled={busy} onClick={onClose} className="min-h-11 md:min-h-8">Cancelar</Button><Button type="submit" disabled={busy || !text.title.trim() || !text.content.trim()} className="min-h-11 md:min-h-8">{busy ? 'Salvando…' : 'Salvar modelo'}</Button></DialogFooter>
+      <DialogFooter><Button type="button" variant="outline" disabled={busy} onClick={onClose} className="md:min-h-8">Cancelar</Button><Button type="submit" disabled={busy || !text.title.trim() || !text.content.trim()} className="md:min-h-8">{busy ? 'Salvando…' : 'Salvar modelo'}</Button></DialogFooter>
     </form>
   </DialogContent></Dialog>;
 }

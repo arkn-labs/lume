@@ -44,7 +44,7 @@ export function ModulesSection({ modules, planActive, configured }: { modules: M
     { header: 'Módulo', width: 'minmax(0, 1fr)', strong: true, cell: item => <span className="inline-flex items-center gap-2">{item.label}{item.open && <Pill tone="accent">Ativo</Pill>}</span>, sub: status },
     { header: 'Por mês', width: '112px', align: 'end', mono: true, cell: item => money(item.priceCents) },
     { header: 'Ações', width: '150px', align: 'end', interactive: true, cell: item => configured && planActive
-      ? <Button variant="outline" className="h-11 gap-2 md:h-8" disabled={pending !== null} onClick={() => void buy(item.module)}
+      ? <Button variant="outline" className="gap-2" disabled={pending !== null} onClick={() => void buy(item.module)}
           aria-label={`${item.open || item.waitingPlan ? 'Adicionar um mês de' : 'Contratar um mês de'} ${item.label}`}>
           {pending === item.module && <LoaderCircle className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
           {pending === item.module ? 'Abrindo…' : item.open || item.waitingPlan ? 'Adicionar mês' : 'Contratar mês'}

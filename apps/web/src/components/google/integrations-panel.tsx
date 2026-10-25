@@ -115,7 +115,6 @@ export function IntegrationsPanel({ children }: { children?: ReactNode }) {
   }
 
   const quiet = 'text-[13.5px] text-muted-foreground';
-  const control = 'h-11 md:h-[34px]';
   const callback = notice || callbackMessages[params.get('google') ?? ''];
   return <CanvasPage className="md:gap-8">
     <CanvasMeta title="Integrações" subject={{ kind: 'module', slug: 'integrations', title: 'Integrações' }} />
@@ -140,7 +139,7 @@ export function IntegrationsPanel({ children }: { children?: ReactNode }) {
     <div id="integrations-panel-connections" role="tabpanel" aria-labelledby="integrations-tab-connections" hidden={tab !== 'connections'} className="flex flex-col gap-10">
       <CanvasSection title="Google" label="Conta Google" action={status && <span className="truncate text-[13px] text-muted-foreground">
         {status.connection ? `${status.connection.email} · ${status.connection.status === 'active' ? 'conectada' : 'reconexão necessária'}` : 'Nenhuma conta conectada'}</span>}>
-        {!status ? error ? <div><Button variant="outline" size="lg" className={control} disabled={Boolean(busy)} onClick={() => void perform('refresh', refresh)}>Tentar novamente</Button></div>
+        {!status ? error ? <div><Button variant="outline" disabled={Boolean(busy)} onClick={() => void perform('refresh', refresh)}>Tentar novamente</Button></div>
           : <p role="status" className={quiet}>Carregando integrações…</p> : <>
           <p className={quiet}>Autorize cada recurso separadamente. E-mails, arquivos e agenda pessoal não são compartilhados com os demais integrantes do escritório.</p>
           {!status.configured && <p className="text-[13.5px]">A integração Google ainda não foi configurada neste ambiente. O responsável pela plataforma precisa configurar o projeto Google Cloud.</p>}
@@ -156,7 +155,7 @@ export function IntegrationsPanel({ children }: { children?: ReactNode }) {
                   <span className="truncate text-sm font-medium">{item.label}</span>
                   <span className="truncate text-[12.5px] text-muted-foreground">{moduleState(status, item)}</span>
                 </span>
-                <Button variant="outline" size="lg" className={control} aria-label={`${action} ${item.label}`} disabled={!available || Boolean(busy)} onClick={() => void connect(item.module)}>
+                <Button variant="outline" aria-label={`${action} ${item.label}`} disabled={!available || Boolean(busy)} onClick={() => void connect(item.module)}>
                   {busy === item.module ? 'Abrindo Google…' : action}
                 </Button>
               </div>;
@@ -164,7 +163,7 @@ export function IntegrationsPanel({ children }: { children?: ReactNode }) {
           </div>
           <p className="text-xs text-muted-foreground">Drive e Docs usam a mesma permissão do Google; ao autorizar um, o outro também pode aparecer como conectado. Sair do Lume encerra sua sessão, mas a sincronização continua.</p>
           {status.connection && <div className="flex flex-col items-start gap-2">
-            <Button variant="outline" size="lg" className={control} disabled={Boolean(busy)} onClick={() => setDisconnect(true)}>Desconectar conta Google</Button>
+            <Button variant="outline" disabled={Boolean(busy)} onClick={() => setDisconnect(true)}>Desconectar conta Google</Button>
             <p className="text-xs text-muted-foreground">A desconexão encerra o acesso de todas as integrações. Cópias já importadas permanecem no Cofre.</p>
           </div>}
         </>}
@@ -193,7 +192,7 @@ export function IntegrationsPanel({ children }: { children?: ReactNode }) {
           </div>
         </fieldset>; })}</div>
         <div className="flex flex-wrap items-center gap-3">
-          <Button size="lg" className={control} disabled={Boolean(busy)} onClick={() => void perform('policy', async () => { const saved = await googleCall<Policy>('policy-save', { version: policy.version, rules: policy.rules }); setPolicy(saved); await refresh(); setNotice('Regras salvas.'); })}>{busy === 'policy' ? 'Salvando…' : 'Salvar regras'}</Button>
+          <Button disabled={Boolean(busy)} onClick={() => void perform('policy', async () => { const saved = await googleCall<Policy>('policy-save', { version: policy.version, rules: policy.rules }); setPolicy(saved); await refresh(); setNotice('Regras salvas.'); })}>{busy === 'policy' ? 'Salvando…' : 'Salvar regras'}</Button>
           <p className="text-xs text-muted-foreground">Versão {policy.version} · Máximo técnico: 500 ações/dia, 100 destinatários, 10 anexos e 25 MB.</p>
         </div>
       </CanvasSection>}

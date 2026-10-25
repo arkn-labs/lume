@@ -39,7 +39,7 @@ export function MemoryPage({ initial, inferred: initialInferred }: { initial: Wo
       <CanvasPage className="md:gap-12 [&_[data-slot=button]]:min-h-11 md:[&_[data-slot=button]]:min-h-[34px]">
         <div className="flex flex-col gap-3">
           <CanvasHeader eyebrow="Perfil" title="Memória do Lume"
-            actions={<Button asChild variant="outline" size="lg"><Link href="/app/profile/lume">Personalizar Lume</Link></Button>} />
+            actions={<Button asChild variant="outline"><Link href="/app/profile/lume">Personalizar Lume</Link></Button>} />
           <p className="max-w-2xl text-[14.5px] leading-[1.6] text-muted-foreground">
             O que o Lume guardou sobre você e o seu jeito de trabalhar, para não perguntar de novo a cada conversa. Só você vê esta memória, e ela vale para este escritório.
           </p>
@@ -133,10 +133,10 @@ function NoteRow({ entry, version, editing, onEdit, onCancel, onChanged }: {
         </div>
         <InlineError message={error} />
         <div className="flex flex-wrap items-center gap-2">
-          <Button type="submit" size="lg" disabled={Boolean(busy) || Boolean(problem) || text.trim() === entry.text}>
+          <Button type="submit" disabled={Boolean(busy) || Boolean(problem) || text.trim() === entry.text}>
             {busy === "save" && <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}Salvar
           </Button>
-          <Button type="button" variant="ghost" size="lg" disabled={Boolean(busy)} onClick={() => { setText(entry.text); setError(""); onCancel(); }}>Cancelar</Button>
+          <Button type="button" variant="ghost" disabled={Boolean(busy)} onClick={() => { setText(entry.text); setError(""); onCancel(); }}>Cancelar</Button>
         </div>
       </form>
     );
@@ -190,7 +190,7 @@ function ResetMemory({ disabled, onCleared }: { disabled: boolean; onCleared: ()
     <div className="flex flex-col items-start gap-3">
       <AlertDialog>
         <AlertDialogTrigger asChild>
-          <Button type="button" variant="destructive" size="lg" disabled={disabled || busy}>
+          <Button type="button" variant="destructive" disabled={disabled || busy}>
             {busy && <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}Apagar toda a memória
           </Button>
         </AlertDialogTrigger>

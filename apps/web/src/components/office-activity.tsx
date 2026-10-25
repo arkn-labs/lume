@@ -97,7 +97,7 @@ export function OfficeActivity({ initial }: { initial: ActivityFiltersState }) {
 
   return <CanvasPage className="gap-5 md:gap-5">
     <CanvasHeader eyebrow="Acessos, documentos, compartilhamentos e ações do Lume no seu escritório" title="Atividade"
-      actions={<Hint label="Baixa em planilha o que a lista mostra, com os filtros atuais."><Button asChild variant="outline" className="max-md:min-h-11"><a href={exportHref} download><Download aria-hidden="true" />Exportar CSV</a></Button></Hint>} />
+      actions={<Hint label="Baixa em planilha o que a lista mostra, com os filtros atuais."><Button asChild variant="outline"><a href={exportHref} download><Download aria-hidden="true" />Exportar CSV</a></Button></Hint>} />
     <OfficeNavigation module="office" view="activity" />
 
     <section aria-label="Últimos 7 dias" className="flex flex-col gap-2">
@@ -168,7 +168,7 @@ export function OfficeActivity({ initial }: { initial: ActivityFiltersState }) {
       </div>}
       {list.hasNextPage && (
         <button type="button" disabled={list.isFetchingNextPage} onClick={() => void list.fetchNextPage()}
-          className="inline-flex h-11 items-center self-start rounded-md px-2 text-[13px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-60 md:-ml-2 md:h-8">
+          className="inline-flex h-11 items-center self-start rounded-md px-2 text-[13px] text-muted-foreground transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-60 md:-ml-2 md:h-8">
           {list.isFetchingNextPage ? 'Carregando…' : 'Mais antigos'}
         </button>
       )}

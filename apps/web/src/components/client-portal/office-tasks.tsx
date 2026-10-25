@@ -45,7 +45,7 @@ export function TasksPanel({ clientId, tasks, reload }: { clientId: string; task
           <span>Pedir um arquivo anexado</span>
         </label>
       </div>
-      <Button type="submit" className="self-start max-md:h-11" disabled={create.pending || !title.trim()}>{create.pending ? 'Enviando…' : 'Enviar pendência'}</Button>
+      <Button type="submit" className="self-start" disabled={create.pending || !title.trim()}>{create.pending ? 'Enviando…' : 'Enviar pendência'}</Button>
       <Failure message={create.error} />{create.notice && <p role="status" className="text-[13.5px]">{create.notice}</p>}
     </form>
 
@@ -57,9 +57,9 @@ export function TasksPanel({ clientId, tasks, reload }: { clientId: string; task
           status={task.state === 'open' && task.overdue ? 'Atrasada' : task.state === 'done' && task.doneAt ? `${stateWords.done} em ${dateTime(task.doneAt)}` : stateWords[task.state]} />
         {task.files.length > 0 && <p className="flex flex-wrap gap-x-4 pb-1 text-[13px]">{task.files.map(file => <a key={file.id} href={file.url} className="inline-flex min-h-11 items-center break-all underline decoration-border-strong underline-offset-4 md:min-h-7">{file.name}</a>)}</p>}
         <div className="flex flex-wrap gap-1 pb-2">
-          {task.state === 'open' && <Button variant="ghost" size="sm" className="max-md:h-11" disabled={change.pending} onClick={() => move('cancel-task', task, 'Pendência cancelada.')}>Cancelar pendência</Button>}
-          {task.state === 'done' && <Button variant="ghost" size="sm" className="max-md:h-11" disabled={change.pending} onClick={() => move('reopen-task', task, 'Pendência reaberta.')}>Reabrir</Button>}
-          {task.state === 'cancelled' && <Button variant="ghost" size="sm" className="max-md:h-11" disabled={change.pending} onClick={() => move('reopen-task', task, 'Pendência reaberta.')}>Pedir de novo</Button>}
+          {task.state === 'open' && <Button variant="ghost" size="sm" disabled={change.pending} onClick={() => move('cancel-task', task, 'Pendência cancelada.')}>Cancelar pendência</Button>}
+          {task.state === 'done' && <Button variant="ghost" size="sm" disabled={change.pending} onClick={() => move('reopen-task', task, 'Pendência reaberta.')}>Reabrir</Button>}
+          {task.state === 'cancelled' && <Button variant="ghost" size="sm" disabled={change.pending} onClick={() => move('reopen-task', task, 'Pendência reaberta.')}>Pedir de novo</Button>}
         </div>
       </div>)}</div> : <EmptyRows>Nenhuma pendência pedida a este cliente.</EmptyRows>}
       <Failure message={change.error} />{change.notice && <p role="status" className="text-[13.5px]">{change.notice}</p>}

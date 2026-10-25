@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils';
  */
 export function sectionTab(active: boolean, className?: string) {
   return cn(
-    'inline-flex h-10 shrink-0 items-center whitespace-nowrap text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset md:text-[13.5px]',
+    'inline-flex h-10 shrink-0 items-center whitespace-nowrap text-sm outline-none transition-colors duration-150 ease-(--ease) focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset md:text-[13.5px]',
     active ? 'font-medium text-foreground shadow-[inset_0_-2px_0_var(--foreground)]' : 'text-muted-foreground hover:text-foreground',
     className,
   );

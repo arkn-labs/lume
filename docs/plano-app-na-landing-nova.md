@@ -10,7 +10,7 @@ Cada frente segue o mesmo formato: **Situação anterior**, **Feito**, **Pendent
 
 | # | Frente | Tamanho | Estado |
 | --- | --- | --- | --- |
-| 1 | Primitivos: botão, pílula de escolha, campos, sobreposições, movimento | M | Pendente |
+| 1 | Primitivos: botão, pílula de escolha, campos, sobreposições, movimento | M | Feito |
 | 2 | Logo novo, sem animação | M | Pendente |
 | 3 | Painel do Lume, sem o nascer do sol | M | Pendente |
 | 4 | Barra e abas | P | Pendente |
@@ -69,26 +69,28 @@ Decididas na revisão:
 
 ### Feito
 
-—
+- **`Button`** é a pílula de tinta da landing: `hover:bg-primary/85`, 14px, sem `opacity` nem `translate-y-px`.
+  - O `default` tem 36px no computador e 44px no celular (`h-9 max-md:h-11`) e passou a ser o tamanho das ações das telas.
+  - O `lg` tem 44px em qualquer largura, para os formulários públicos.
+  - `sm`, `icon`, `icon-sm` e `icon-lg` chegam a 44px no celular sozinhos.
+- **Alturas de toque repetidas.** Um script sobre a AST do TypeScript tirou as que as telas repetiam (`h-11`, `max-md:h-11`, `md:h-[34px]`, `size-11 md:size-8`…). Foram 431 edições em 104 arquivos, só em `<Button>` com `className` literal. No mesmo passo, os `size="lg"` das telas do escritório (34px) passaram ao `default`. As constantes `control = 'h-11 md:h-[34px]'` de Anúncios, Asaas, Integrações e WhatsApp saíram.
+- **`Chip`** é a pílula da landing: 36px (44px no celular), 14px, `bg-secondary` com hover `selected` e, quando escolhido, tinta.
+- **`ChoiceGroup`** (`canvas-controls.tsx`) é o único seletor segmentado. Substituiu o `Segmented` de `agenda-filters.tsx` (Agenda e Google pessoal), o `ViewToggle` de `casos/view-toggle.tsx`, os botões colados de `vault-case-view.tsx`, a grade de período de `email-smart.tsx` e os botões outline com `aria-pressed` de `case-collaboration.tsx`.
+- **`Input`** com 44px no celular. O fechar do `Sheet` chega a 44px pelo próprio `Button`. O `SheetTitle` segue o `DialogTitle` (20px, 400).
+- **Sobreposições.** `Popover` e `Sheet` só esmaecem, em 150ms. `DropdownMenu` e o diálogo já só esmaeciam.
+- **`Command`.** Textos padrão em pt-BR ("Buscar no Lume", "Digite para buscar…"), cantos `rounded-xl`, item realçado em `accent` e atalhos sem `tracking-widest`. O `sidebar.tsx` também perdeu o "Toggle Sidebar".
+- **Transições.** Os 69 `transition-colors` soltos, em 49 arquivos, ganharam `duration-150 ease-(--ease)` (só a curva onde já havia uma duração). `colorShift` em `canvas-controls.tsx` guarda a combinação para código novo.
 
 ### Pendente
 
-- [ ] `Button` `default`:
-  - `bg-primary hover:bg-primary/85`, 14px, `min-h-11 md:min-h-9`;
-  - tirar o `translate-y-px` e o `opacity`;
-  - `lg` com 44px;
-  - tamanhos `icon*` com `max-md:size-11`.
-- [ ] Remover das telas as alturas de toque que o `Button` passa a ter. São as 133 ocorrências; conferir uma a uma, porque algumas são intencionais.
-- [ ] `Chip` como a pílula da landing: 36px (44px no celular), 14px, `bg-secondary hover:bg-selected`, escolhido em tinta.
-- [ ] Criar um `ChoiceGroup` (ou ampliar o `Chip`) para seletores segmentados e trocar os cinco estilos por ele.
-- [ ] `Input` com `min-h-11 md:h-9`. Botão de fechar do `Sheet` com 44px no celular.
-- [ ] `Popover`, `Sheet`, `DropdownMenu` e `Command` só esmaecem, sem slide ou zoom.
-- [ ] `Command`: textos padrão em pt-BR ("Buscar no Lume", "Digite para buscar…"), cantos do diálogo, item realçado em `accent` e atalhos sem `tracking-widest`.
-- [ ] Trocar todo `transition-colors` solto por `transition-colors duration-150 ease-(--ease)`. Uma constante compartilhada, por exemplo `colorShift` em `lib/utils` ou `canvas-controls`, evita repetir.
+- [ ] Conferir no navegador as telas com mais botões (Honorários, WhatsApp, Integrações, Perfil) em desktop e em 390px.
 
 ### Decisões
 
 - A pílula de tinta da landing é o único primário. Não há variante "fade".
+- O `lg` antigo (34px) era o tamanho de fato das ações de tela; ele virou o `default` de 36px, e o `lg` ficou com os 44px da landing.
+- `xs` e `icon-xs` não crescem no celular: são para pontos densos que não são alvo de toque sozinhos.
+- Os botões de envio e as `email-smart` com duração própria ficam para as frentes 3 e 5.
 
 ---
 

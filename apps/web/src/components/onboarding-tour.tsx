@@ -128,16 +128,16 @@ export function OnboardingTour({ children, userId, officeId, whatsappEnabled, ad
           </DialogPrimitive.Description>
           {view === 'tour' && !ready && <p role="status" className="text-sm">Abrindo a tela… <button type="button" className="underline" onClick={() => go(index)}>Tentar novamente</button></p>}
           {view === 'welcome' ? <div className="grid gap-2">
-            <Button className="min-h-11" onClick={() => go(index)}>{index > 0 ? 'Continuar tutorial' : 'Começar tutorial'}</Button>
-            {index > 0 && <Button variant="outline" className="min-h-11" onClick={() => go(0)}>Recomeçar</Button>}
-            <Button asChild variant="outline" className="min-h-11"><Link href={tutorialNavigation.href} onClick={() => close()}>Ver vídeos por módulo</Link></Button>
-            <Button variant="ghost" className="min-h-11" onClick={() => close()}>Agora não</Button>
+            <Button onClick={() => go(index)}>{index > 0 ? 'Continuar tutorial' : 'Começar tutorial'}</Button>
+            {index > 0 && <Button variant="outline" onClick={() => go(0)}>Recomeçar</Button>}
+            <Button asChild variant="outline"><Link href={tutorialNavigation.href} onClick={() => close()}>Ver vídeos por módulo</Link></Button>
+            <Button variant="ghost" onClick={() => close()}>Agora não</Button>
           </div> : <>
             <div role="progressbar" aria-label="Progresso do tutorial" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={index + 1} className="h-0.5 bg-muted"><div className="h-full bg-brand" style={{ width: `${(index + 1) / steps.length * 100}%` }} /></div>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <Button variant="ghost" className="min-h-11 px-2" onClick={() => close()}>Sair do tutorial</Button>
-              <Button variant="outline" className="min-h-11 px-3" disabled={index === 0} onClick={() => go(index - 1)}>Voltar</Button>
-              <Button className="min-h-11 px-3" disabled={!ready} onClick={() => index === steps.length - 1 ? close(true) : go(index + 1)}>{index === steps.length - 1 ? 'Concluir' : 'Próximo'}</Button>
+              <Button variant="ghost" className="px-2" onClick={() => close()}>Sair do tutorial</Button>
+              <Button variant="outline" className="px-3" disabled={index === 0} onClick={() => go(index - 1)}>Voltar</Button>
+              <Button className="px-3" disabled={!ready} onClick={() => index === steps.length - 1 ? close(true) : go(index + 1)}>{index === steps.length - 1 ? 'Concluir' : 'Próximo'}</Button>
             </div>
           </>}
         </DialogPrimitive.Content>

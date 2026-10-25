@@ -59,7 +59,7 @@ export function CalcFamilyForm({ kind, seed, initialDraft, saved, back }: { kind
       <p className="text-xs text-muted-foreground">Cálculo privado. Vincular um caso não compartilha a memória. Valores e enquadramentos precisam de documentos conferidos.</p>
       <SchemaFields schema={jsonSchema} value={input} onChange={value => { setInput(value); setResult(null); }} errors={errors} />
       <Field label="Observações do cálculo">{id => <Textarea id={id} value={notes} maxLength={4000} onChange={event => setNotes(event.target.value)} />}</Field>
-    </fieldset><Failure message={failure} /><div className="flex flex-wrap gap-2"><Button className="max-md:h-11" type="submit" disabled={busy}>{busy ? 'Calculando…' : 'Conferir cálculo'}</Button><Button className="max-md:h-11" type="button" variant="outline" disabled={busy} onClick={() => void submit(true)}>{seed?.id ? 'Salvar nova versão' : 'Salvar cálculo'}</Button></div></form>
+    </fieldset><Failure message={failure} /><div className="flex flex-wrap gap-2"><Button type="submit" disabled={busy}>{busy ? 'Calculando…' : 'Conferir cálculo'}</Button><Button type="button" variant="outline" disabled={busy} onClick={() => void submit(true)}>{seed?.id ? 'Salvar nova versão' : 'Salvar cálculo'}</Button></div></form>
     {result && <CalcResult result={result} />}
   </div>;
 }

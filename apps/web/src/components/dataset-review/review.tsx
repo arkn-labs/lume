@@ -147,14 +147,14 @@ export function DatasetReview() {
 
       <div className="grid min-w-0 gap-5">
         <nav aria-label="Navegar entre exemplos" className="flex items-center gap-2">
-          <Button type="button" variant="outline" className="max-md:h-11 lg:hidden" onClick={() => { setQueueOpen(true); }}>
+          <Button type="button" variant="outline" className="lg:hidden" onClick={() => { setQueueOpen(true); }}>
             <ListChecks aria-hidden="true" />Fila</Button>
           <p className="min-w-0 flex-1 truncate text-[13px] text-muted-foreground">
             {position >= 0 ? `Exemplo ${position + 1} de ${order.length}${order.length !== progress.total ? ' neste filtro' : ''}` : 'Fora do filtro atual'}</p>
           <Hint label="Exemplo anterior (K)"><Button type="button" variant="outline" size="icon" aria-label="Exemplo anterior" aria-keyshortcuts="K"
-            disabled={!previousId || previousId === selected.id} className="max-md:size-11" onClick={() => { select(previousId); }}><ChevronLeft aria-hidden="true" /></Button></Hint>
+            disabled={!previousId || previousId === selected.id} onClick={() => { select(previousId); }}><ChevronLeft aria-hidden="true" /></Button></Hint>
           <Hint label="Próximo exemplo (J)"><Button type="button" variant="outline" size="icon" aria-label="Próximo exemplo" aria-keyshortcuts="J"
-            disabled={!nextId || nextId === selected.id} className="max-md:size-11" onClick={() => { select(nextId); }}><ChevronRight aria-hidden="true" /></Button></Hint>
+            disabled={!nextId || nextId === selected.id} onClick={() => { select(nextId); }}><ChevronRight aria-hidden="true" /></Button></Hint>
         </nav>
 
         {finished ? <div className="grid justify-items-start gap-3 rounded-lg border border-border bg-card p-6">

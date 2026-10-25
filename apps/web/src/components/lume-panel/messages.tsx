@@ -151,7 +151,7 @@ function WorkingLine() {
   return label && !card ? <SmartWorking className="text-sm">{label}</SmartWorking> : null;
 }
 
-const actionButton = "grid size-7 place-items-center rounded-sm text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-md:size-11";
+const actionButton = "grid size-7 place-items-center rounded-sm text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-md:size-11";
 
 export function AssistantMessage() {
   return (

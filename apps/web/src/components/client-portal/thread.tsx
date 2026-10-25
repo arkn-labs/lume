@@ -78,7 +78,7 @@ export function Thread({ mine, load, send, markRead, onUnread, otherName }: {
       <Textarea id={id} value={body} onChange={event => setBody(event.target.value)} maxLength={4000} rows={3} placeholder="Escreva sua mensagem" disabled={action.pending} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Failure message={action.error} />
-        <Button type="submit" className="ml-auto max-md:h-11" disabled={action.pending || !body.trim()}>{action.pending ? 'Enviando…' : 'Enviar mensagem'}</Button>
+        <Button type="submit" className="ml-auto" disabled={action.pending || !body.trim()}>{action.pending ? 'Enviando…' : 'Enviar mensagem'}</Button>
       </div>
     </form>
   </div>;

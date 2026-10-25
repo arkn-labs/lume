@@ -90,11 +90,11 @@ export function UsageEvaluationPanel() {
             <h3 className="mt-1 break-words text-sm font-medium">{example.title}</h3></div>
           <Context example={example} />
           {example.review.kind === 'pending' || editingId === example.id ? <div className="flex flex-wrap gap-2">
-            {reviewChoices[example.kind].map(choice => <Button key={choice.value} data-review-label={choice.value} size="sm" className="h-11 md:h-8" variant="outline" disabled={busy !== null} onClick={() => review(example, choice.value)}>{choice.label}</Button>)}
-            <Button size="sm" className="h-11 md:h-8" variant="ghost" disabled={busy !== null} onClick={() => review(example, 'skip')}>Não consigo conferir</Button>
+            {reviewChoices[example.kind].map(choice => <Button key={choice.value} data-review-label={choice.value} size="sm" variant="outline" disabled={busy !== null} onClick={() => review(example, choice.value)}>{choice.label}</Button>)}
+            <Button size="sm" variant="ghost" disabled={busy !== null} onClick={() => review(example, 'skip')}>Não consigo conferir</Button>
           </div> : <div className="flex flex-wrap items-center gap-2"><p className="text-xs text-muted-foreground">{reviewLabel(example)}</p>
-            <Button size="sm" className="h-11 md:h-8" variant="ghost" disabled={busy !== null} onClick={() => setEditingId(example.id)}>Alterar conferência</Button></div>}
+            <Button size="sm" variant="ghost" disabled={busy !== null} onClick={() => setEditingId(example.id)}>Alterar conferência</Button></div>}
         </article>)}</div>}
-    <Button variant="outline" className="h-11 w-full" asChild><a href="/api/evaluation-examples?export=1" download><Download aria-hidden="true" />Baixar exemplos conferidos</a></Button>
+    <Button variant="outline" className="w-full" asChild><a href="/api/evaluation-examples?export=1" download><Download aria-hidden="true" />Baixar exemplos conferidos</a></Button>
   </div>;
 }

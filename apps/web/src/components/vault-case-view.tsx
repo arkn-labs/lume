@@ -11,6 +11,7 @@ import { useRouter } from "@/components/lume/canvas-navigation";
 import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { CalendarDays, ChevronDown, ChevronRight, CircleAlert, Ellipsis, FolderClosed, FolderLock, FolderPlus, Import, LayoutGrid, List, LoaderCircle, MessageSquare, Pencil, Trash2, UsersRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ChoiceGroup } from "@/components/canvas/canvas-controls";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Hint } from "@/components/ui/tooltip";
@@ -33,8 +34,6 @@ type View = "cards" | "list";
 export type CaseSection = 'all' | 'pages' | 'files' | 'artifacts' | 'processes' | 'references' | 'annexes' | 'participants' | 'tasks' | 'honorarios' | 'activity';
 type Section = CaseSection;
 
-// View modes keep their joined borders and ink selection.
-const segment = "-mt-px -ml-px focus-visible:z-10 aria-pressed:bg-foreground aria-pressed:text-background";
 const sectionLabels: [Section, string][] = [['all', 'Tudo'], ['pages', 'Páginas'], ['files', 'Arquivos'], ['artifacts', 'Artefatos'], ['tasks', 'Tarefas'], ['honorarios', 'Honorários'], ['activity', 'Atividade']];
 
 /** What each section holds, for the hint of its tab or menu item. */
@@ -60,15 +59,13 @@ function CaseSections({ section, external, inFolder, onChange }: { section: Sect
   const honorarios = useModuleOpen('honorarios'), processes = useModuleOpen('publications');
   return <div className="grid w-full grid-cols-3 border-b md:flex md:flex-wrap md:gap-5" role="group" aria-label="Seção do caso">
     {sectionLabels.filter(([value]) => (!inFolder || ['all', 'pages', 'files'].includes(value)) && (value !== 'honorarios' || honorarios)).map(([value, label]) => <Hint key={value} label={sectionHints[value]} side="bottom" align="start"><button type="button" className={sectionTab(section === value)} aria-pressed={section === value} onClick={() => onChange(value)}>{label}</button></Hint>)}
-    {!inFolder && <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" className="min-h-11" aria-label="Mais seções do caso">Mais<ChevronDown aria-hidden="true" /></Button></DropdownMenuTrigger><DropdownMenuContent>{([['processes', 'Processos'], ['annexes', 'Anexos'], ['participants', 'Participantes']] as [Section, string][]).filter(([value]) => value !== 'processes' || (!external && processes)).map(([value, label]) => <Hint key={value} label={sectionHints[value]} side="right"><DropdownMenuItem onSelect={() => onChange(value)}>{label}</DropdownMenuItem></Hint>)}</DropdownMenuContent></DropdownMenu>}
+    {!inFolder && <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" aria-label="Mais seções do caso">Mais<ChevronDown aria-hidden="true" /></Button></DropdownMenuTrigger><DropdownMenuContent>{([['processes', 'Processos'], ['annexes', 'Anexos'], ['participants', 'Participantes']] as [Section, string][]).filter(([value]) => value !== 'processes' || (!external && processes)).map(([value, label]) => <Hint key={value} label={sectionHints[value]} side="right"><DropdownMenuItem onSelect={() => onChange(value)}>{label}</DropdownMenuItem></Hint>)}</DropdownMenuContent></DropdownMenu>}
   </div>;
 }
 
 function ViewToggle({ view, onChange }: { view: View; onChange: (view: View) => void }) {
-  return <div className="flex pt-px pl-px" role="group" aria-label="Modo de exibição">
-    <Hint label="Ver em cartões"><Button type="button" variant="outline" size="icon-sm" className={`size-11 md:size-8 ${segment}`} aria-pressed={view === "cards"} onClick={() => onChange("cards")} aria-label="Ver em cartões"><LayoutGrid aria-hidden="true" /></Button></Hint>
-    <Hint label="Ver em lista"><Button type="button" variant="outline" size="icon-sm" className={`size-11 md:size-8 ${segment}`} aria-pressed={view === "list"} onClick={() => onChange("list")} aria-label="Ver em lista"><List aria-hidden="true" /></Button></Hint>
-  </div>;
+  return <ChoiceGroup label="Modo de exibição" value={view} onChange={onChange}
+    options={[{ value: "cards", label: "Ver em cartões", icon: <LayoutGrid aria-hidden="true" /> }, { value: "list", label: "Ver em lista", icon: <List aria-hidden="true" /> }]} />;
 }
 
 export function VaultCaseView({ vaultCase, folders, path, initialDocuments, initialTotal, folderId, external = false, initialSection = 'all', initialTask }: {
@@ -217,7 +214,7 @@ export function VaultCaseView({ vaultCase, folders, path, initialDocuments, init
       </div>
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         <CaseSharing key={vaultCase.id} caseId={vaultCase.id} name={vaultCase.name} onOpenChange={setSharing} />
-        <Hint label="Leva você ao campo de mensagem do Lume, com este caso como assunto."><Button variant="ghost" className="min-h-11" onClick={askLume}><MessageSquare aria-hidden="true" />Pedir ao Lume</Button></Hint>
+        <Hint label="Leva você ao campo de mensagem do Lume, com este caso como assunto."><Button variant="ghost" onClick={askLume}><MessageSquare aria-hidden="true" />Pedir ao Lume</Button></Hint>
         <DropdownMenu modal={false}>
           <Hint label="Mais ações do caso" side="bottom"><DropdownMenuTrigger asChild><Button ref={moreActions} variant="ghost" className="size-11" aria-label="Mais ações do caso"><Ellipsis aria-hidden="true" /></Button></DropdownMenuTrigger></Hint>
           <DropdownMenuContent align="end" onCloseAutoFocus={event => { if (deleting) event.preventDefault(); }}>
@@ -233,7 +230,7 @@ export function VaultCaseView({ vaultCase, folders, path, initialDocuments, init
     <CaseSections section={section} external={external} inFolder={Boolean(folderId)} onChange={changeSection} />
     {(section === 'all' || section === 'files') && <div className="flex flex-wrap items-center justify-end gap-3 py-3 [&_button]:min-h-11">
       {section === 'files' && <ViewToggle view={view} onChange={setView} />}
-      <Button variant="ghost" className="min-h-11" onClick={toggleFolderForm}><FolderPlus aria-hidden="true" />Nova pasta</Button>
+      <Button variant="ghost" onClick={toggleFolderForm}><FolderPlus aria-hidden="true" />Nova pasta</Button>
       <UploadControl scope="case" caseId={vaultCase.id} folderId={folderId} onError={setFailure} onUploaded={() => void firstPage()} />
     </div>}
     {/* The phone's "•••" menu opens the same confirmation. */}
@@ -317,7 +314,7 @@ function FolderIcon({ folder }: { folder: VaultFolder }) {
 }
 
 function FolderAccessButton({ name, onClick }: { name: string; onClick: () => void }) {
-  return <Button type="button" variant="ghost" size="icon-sm" className="size-11 shrink-0 md:size-8" aria-label={`Quem vê a pasta ${name}`} onClick={onClick}><UsersRound aria-hidden="true" /></Button>;
+  return <Button type="button" variant="ghost" size="icon" className="shrink-0" aria-label={`Quem vê a pasta ${name}`} onClick={onClick}><UsersRound aria-hidden="true" /></Button>;
 }
 
 /** Reserved folders must be emptied before removal so their access rule is preserved. */

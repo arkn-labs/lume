@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils';
 import { focusFirstPlace, LauncherList, type LauncherAccess } from './launcher';
 import { useShell, type CanvasSubject } from './shell-context';
 
-const phoneButton = 'relative grid size-11 shrink-0 place-items-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring';
+const phoneButton = 'relative grid size-11 shrink-0 place-items-center rounded-md text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring';
 
 /** The phone header's way back, as text beside an arrow. */
 export const phoneBack = 'flex h-11 items-center gap-1.5 rounded-md px-2.5 text-[14.5px] text-muted-foreground outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring';

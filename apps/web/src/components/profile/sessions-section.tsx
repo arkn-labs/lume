@@ -59,7 +59,7 @@ export function SessionsSection() {
           ))}
         </ul>}
         {error && <p role="alert" className="text-[13px] text-destructive">{error}</p>}
-        <Button type="button" variant="outline" size="lg" disabled={busy !== null} onClick={() => void endAll()} className="justify-self-start">
+        <Button type="button" variant="outline" disabled={busy !== null} onClick={() => void endAll()} className="justify-self-start">
           {busy === 'all' ? 'Saindo…' : 'Sair de todos os dispositivos'}
         </Button>
       </div>

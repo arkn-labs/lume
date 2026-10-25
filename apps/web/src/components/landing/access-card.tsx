@@ -22,7 +22,7 @@ const look = {
   label: "px-5 text-[13.5px] font-normal text-white/85",
   muted: "text-white/75",
   quiet: "text-white/80 hover:text-white",
-  link: "underline underline-offset-4 transition-colors hover:text-white",
+  link: "underline underline-offset-4 transition-colors duration-150 ease-(--ease) hover:text-white",
   strong: "text-white",
   error: "font-medium text-white",
   chosen: "bg-white/15",
@@ -301,7 +301,7 @@ export function AccessCard({ anchor, fieldPrefix = "", invite, messageClaim, sig
             {pending && <LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
             {step === "email" ? "Continuar" : step === "signup" ? (pending ? "Criando conta…" : "Criar conta") : (pending ? "Entrando…" : "Entrar")}
           </Button>
-          {step === "password" && <Link prefetch={false} href="/recover-password" className={cn("-my-1 inline-flex min-h-11 items-center justify-center self-center px-4 text-sm underline underline-offset-4 transition-colors", look.quiet)}>Esqueci minha senha</Link>}
+          {step === "password" && <Link prefetch={false} href="/recover-password" className={cn("-my-1 inline-flex min-h-11 items-center justify-center self-center px-4 text-sm underline underline-offset-4 transition-colors duration-150 ease-(--ease)", look.quiet)}>Esqueci minha senha</Link>}
         </fieldset>
       </form>
       {step !== "signup" && <p className={cn("mt-4 px-2 text-[13px] leading-relaxed", look.muted)}>

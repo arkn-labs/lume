@@ -83,7 +83,7 @@ export function TermsGate({ updatedLabel, firstTime, signInHref = SIGN_IN_PATH, 
               {pending ? "Registrando…" : "Aceitar e continuar"}
               {pending ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : <ArrowRight className="size-4" aria-hidden="true" />}
             </Button>
-            <Button variant="ghost" className="min-h-11" disabled={pending}
+            <Button variant="ghost" disabled={pending}
               onClick={async () => {
                 // A failed sign-out still leaves the gate; the sign-in page sorts out the session.
                 try { await (portal ? portalAuthClient : authClient).signOut(); } catch { /* the redirect below still runs */ }

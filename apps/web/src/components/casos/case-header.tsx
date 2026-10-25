@@ -41,7 +41,7 @@ export function CaseHeader({ title, client, note, process, people, onShare, menu
         <CaseMenu menu={menu} onMenuClose={onMenuClose} openerRef={menuOpenerRef} />
       </CanvasPhoneActions>
       <div className="flex min-w-0 flex-1 flex-col gap-2 md:min-w-[280px]">
-        <Link href="/app/vault" className="-ml-1.5 hidden h-6 items-center self-start rounded-sm px-1.5 text-[13px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring md:inline-flex">
+        <Link href="/app/vault" className="-ml-1.5 hidden h-6 items-center self-start rounded-sm px-1.5 text-[13px] text-muted-foreground transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring md:inline-flex">
           Cofre
         </Link>
         <h1 className="text-[28px] leading-[1.2] font-normal tracking-[-0.02em] break-words md:text-[34px]">{title}</h1>
@@ -65,7 +65,7 @@ export function CaseHeader({ title, client, note, process, people, onShare, menu
       </div>
       <div className="hidden items-center gap-2 md:flex">
         <PeopleStack people={people} size="lg" className="mr-1" />
-        <Button type="button" variant="outline" size="lg" className="border-border-strong" onClick={onShare}><Share aria-hidden="true" className="size-3.5" />Compartilhar</Button>
+        <Button type="button" variant="outline" className="border-border-strong" onClick={onShare}><Share aria-hidden="true" className="size-3.5" />Compartilhar</Button>
         <CaseMenu menu={menu} onMenuClose={onMenuClose} openerRef={menuOpenerRef} />
       </div>
     </header>

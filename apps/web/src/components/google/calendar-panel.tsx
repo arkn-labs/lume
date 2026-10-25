@@ -11,11 +11,11 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Calendar as CalendarIcon, Plus, Users } from 'lucide-react';
-import { Segmented } from '@/components/agenda-filters';
+import { ChoiceGroup } from '@/components/canvas/canvas-controls';
 import { googleCall, GoogleConnectionNotice, type GoogleStatus, useGoogleAction } from './client';
 
 const quiet = 'h-[30px] text-[13px] text-muted-foreground max-md:h-11';
-const row = '-mx-3 flex flex-wrap items-start gap-3 rounded-md px-3 py-2 transition-colors hover:bg-accent';
+const row = '-mx-3 flex flex-wrap items-start gap-3 rounded-md px-3 py-2 transition-colors duration-150 ease-(--ease) hover:bg-accent';
 const fieldLabel = 'text-xs font-normal text-muted-foreground';
 
 type Calendar = CapabilityOutput<'k5_calendar_list_calendars'>['calendars'][number];
@@ -227,10 +227,10 @@ export function CalendarPanel({day,initialEventId}:{day:string;initialEventId?:s
     <Button variant="outline" onClick={()=>window.location.reload()}>Tentar novamente</Button></div>;
   return <div className="flex min-w-0 flex-col gap-5 max-md:[&_button]:min-h-11 max-md:[&_button]:min-w-11">
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <Segmented label="Agendas pessoais" value={section} onChange={setSection} options={[{value:'mine',label:'Minha agenda'},{value:'shared',label:'Compartilhados com o escritório'}]}/>
+      <ChoiceGroup label="Agendas pessoais" value={section} onChange={setSection} options={[{value:'mine',label:'Minha agenda'},{value:'shared',label:'Compartilhados com o escritório'}]}/>
       <div className="flex flex-wrap gap-2"><Button variant="ghost" className={quiet} disabled={busy} onClick={refresh}>Atualizar</Button>
         {section==='mine'&&enabled&&<Button variant="ghost" className={quiet} disabled={busy} onClick={()=>void sync()}>Sincronizar</Button>}
-        {section==='mine'&&enabled&&calendars.some(c=>c.selected&&!c.readOnly)&&<Button variant="outline" size="lg" className="[&_svg]:size-3.5" disabled={busy} onClick={startNew}><Plus aria-hidden="true"/>Novo evento</Button>}</div>
+        {section==='mine'&&enabled&&calendars.some(c=>c.selected&&!c.readOnly)&&<Button variant="outline" className="[&_svg]:size-3.5" disabled={busy} onClick={startNew}><Plus aria-hidden="true"/>Novo evento</Button>}</div>
     </div>
     {failure&&<p role="alert" className="text-[13.5px] text-destructive">{failure}</p>}
     {notice&&<p role="status" className="text-[13px] text-muted-foreground">{notice}</p>}

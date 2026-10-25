@@ -17,7 +17,7 @@ export function PageApprovalReview({ approvalId, onReady }: { approvalId: string
     }).catch(cause => { if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : 'Não foi possível carregar a proposta.'); });
     return () => controller.abort();
   }, [approvalId, attempt, onReady]);
-  if (error) return <div role="alert" className="text-sm"><p>{error}</p><Button variant="outline" className="mt-2 min-h-11" onClick={() => { setPreview(null); setError(''); onReady(false); setAttempt(value => value + 1); }}>Tentar novamente</Button></div>;
+  if (error) return <div role="alert" className="text-sm"><p>{error}</p><Button variant="outline" className="mt-2" onClick={() => { setPreview(null); setError(''); onReady(false); setAttempt(value => value + 1); }}>Tentar novamente</Button></div>;
   if (!preview) return <p role="status" className="text-sm text-muted-foreground">Carregando proposta…</p>;
   return <div className="min-w-0 text-sm" aria-label="Conteúdo proposto">
     <p>{preview.destination}</p><p className="mt-1 text-xs text-muted-foreground">{preview.audience}{preview.version ? ` Versão atual ${preview.version}.` : ''}</p>

@@ -15,7 +15,8 @@ import { timeZoneLabel } from '@/lib/time-zone-label';
 import { useDebouncedValue } from '@/lib/use-debounced-value';
 import { capabilityQuery, invalidateWorkspaceData, queryErrorMessage, readCapability, useCapabilityQuery, WORKSPACE_KEY } from '@/lib/query/workspace-query';
 import { MonthCard } from './agenda-calendar';
-import { FilterMenu, SearchField, Segmented } from './agenda-filters';
+import { FilterMenu, SearchField } from './agenda-filters';
+import { ChoiceGroup } from '@/components/canvas/canvas-controls';
 import { addDays, AgendaRow, ClientRow, EmptyRows, longDate, RowsLoading, stageLabels, TaskRow, type Names } from './agenda-rows';
 import { AgendaSuggestions } from './agenda-suggestions';
 import { ClientPicker } from './client-picker';
@@ -243,11 +244,11 @@ export function AgendaWorkspace({ initialCaseId, initialClientId, initialActivit
 
   return <CanvasPage width={board ? 'wide' : 'default'} className="gap-5 md:gap-5">
     <CanvasHeader eyebrow={eyebrow || <span aria-hidden="true">&nbsp;</span>} title={head.title}
-      actions={!personal && <Button variant="outline" size="lg" className="max-md:h-11 [&_svg]:size-3.5" aria-busy={opening} onClick={create}><Plus aria-hidden="true" />{opening ? 'Abrindo…' : head.action}</Button>} />
+      actions={!personal && <Button variant="outline" className="[&_svg]:size-3.5" aria-busy={opening} onClick={create}><Plus aria-hidden="true" />{opening ? 'Abrindo…' : head.action}</Button>} />
     {view === 'clients' ? <OfficeNavigation module="office" view="clients" /> : <OfficeNavigation module="calendar" view={view} />}
     {notice && <p role="status" className="text-[13px] text-muted-foreground">{notice}</p>}
     <div className="flex flex-wrap items-center gap-2 md:flex-nowrap">
-      {view === 'calendar' && <Segmented label="Origem da agenda" value={calendarMode} options={sources} onChange={setCalendarMode} />}
+      {view === 'calendar' && <ChoiceGroup label="Origem da agenda" value={calendarMode} options={sources} onChange={setCalendarMode} />}
       {!personal && <>
         <SearchField label={view === 'clients' ? 'Buscar clientes' : view === 'tasks' ? 'Buscar tarefas' : 'Buscar na agenda'} value={query} onChange={filter(setQuery)} className="max-md:order-first max-md:w-full md:w-auto md:max-w-60 md:min-w-36 md:flex-1" />
         {view === 'tasks' && !board && <FilterMenu label="Situação" value={situation} options={situations} onChange={filter(value => setSituation(value as Situation))} />}
@@ -258,7 +259,7 @@ export function AgendaWorkspace({ initialCaseId, initialClientId, initialActivit
       </>}
       <div className="ml-auto flex shrink-0 items-center gap-2">
         <Hint label="Atualizar"><Button variant="ghost" size="icon" aria-label="Atualizar" onClick={refresh} disabled={listQuery.isFetching || markersLoading}><RefreshCw aria-hidden="true" className="size-3.5" /></Button></Hint>
-        {view === 'tasks' && <Segmented label="Visualização das tarefas" value={taskLayout} options={layouts} onChange={changeTaskLayout} />}
+        {view === 'tasks' && <ChoiceGroup label="Visualização das tarefas" value={taskLayout} options={layouts} onChange={changeTaskLayout} />}
       </div>
     </div>
     {view === 'calendar'

@@ -135,7 +135,7 @@ export function VaultAnnexes({ caseId }: { caseId: string }) {
       <VaultDocumentOptionsMore {...options} />
       <div className="grid gap-1.5"><Label htmlFor="annex-petition-text">Ou cole o texto da petição</Label>
         <Textarea id="annex-petition-text" value={petitionText} onChange={event => { invalidate(); setPetitionText(event.target.value); }} rows={4} maxLength={60_000} /></div>
-      <Button type="submit" className="justify-self-start" size="lg" disabled={Boolean(busy) || !scanId || (!petitionId && petitionText.trim().length < 50)}>
+      <Button type="submit" className="justify-self-start" disabled={Boolean(busy) || !scanId || (!petitionId && petitionText.trim().length < 50)}>
         {busy === 'plan' && <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}{busy === 'plan' ? 'Lendo as páginas…' : 'Propor anexos'}</Button>
     </form>
 
@@ -157,7 +157,7 @@ export function VaultAnnexes({ caseId }: { caseId: string }) {
         </div>;
       })}</div>
       <div className="grid gap-1.5 sm:max-w-sm"><Label htmlFor="annex-folder">Pasta de destino</Label><Input id="annex-folder" value={folderName} maxLength={120} onChange={event => { invalidate(); generation.current = null; setFolderName(event.target.value); }} className="h-11 md:h-9" /></div>
-      <Button type="button" size="lg" className="justify-self-start" disabled={Boolean(busy) || plan.scanDocumentId !== scanId || !included.length || invalid} onClick={() => void generate()}>
+      <Button type="button" className="justify-self-start" disabled={Boolean(busy) || plan.scanDocumentId !== scanId || !included.length || invalid} onClick={() => void generate()}>
         {busy === 'files' && <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}{busy === 'files' ? 'Gerando…' : `Gerar ${included.length} ${included.length === 1 ? 'anexo' : 'anexos'}`}</Button>
       {invalid && <p className="text-xs text-destructive">Confira os nomes e as páginas: o PDF tem {plan.pageCount} páginas.</p>}
     </section>}

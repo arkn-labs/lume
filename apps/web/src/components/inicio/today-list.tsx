@@ -19,7 +19,7 @@ const icons: Record<Exclude<TodayKind, 'task'>, ReactNode> = {
 /** The task's lead: an empty square that completes it, drawn like the prototype's task icon. */
 function TaskCheck({ task, checked, disabled, onComplete }: { task: AgendaActivity; checked: boolean; disabled: boolean; onComplete: (task: AgendaActivity) => void }) {
   return (
-    <label className="relative -m-2 flex size-8 cursor-pointer items-center justify-center text-muted-foreground transition-colors hover:text-foreground has-disabled:cursor-default max-md:after:absolute max-md:after:-inset-1.5">
+    <label className="relative -m-2 flex size-8 cursor-pointer items-center justify-center text-muted-foreground transition-colors duration-150 ease-(--ease) hover:text-foreground has-disabled:cursor-default max-md:after:absolute max-md:after:-inset-1.5">
       <input type="checkbox" aria-label={`Concluir ${task.title}`} checked={checked} disabled={disabled} onChange={() => onComplete(task)}
         className="peer absolute inset-0 m-0 cursor-pointer appearance-none rounded-md outline-ring focus-visible:outline-2 focus-visible:-outline-offset-2 disabled:cursor-default" />
       <SquareCheck aria-hidden="true" className="size-4 [&>path]:opacity-0 [&>path]:transition-opacity peer-checked:[&>path]:opacity-100 peer-hover:[&>path]:opacity-60" />

@@ -2,6 +2,7 @@
 
 import { ArrowRight, RotateCcw, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { ChoiceGroup } from '@/components/canvas/canvas-controls';
 import { SmartMark } from '@/components/smart-options';
 import type { DigestPeriod, DigestThread, EmailDigest, EmailInsightResult, ThreadInsight } from '@/lib/google/gmail/insights-contracts';
 import { cn } from '@/lib/utils';
@@ -37,10 +38,10 @@ function ThreadRow({ thread, detail, onOpen }: { thread: DigestThread; detail?: 
     className="group hover-rise block w-full border-b px-1 py-3 text-left transition-colors duration-500 ease-(--ease) hover:text-brand-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
     <span className="flex items-baseline justify-between gap-3">
       <span className={cn('min-w-0 truncate text-sm', thread.unread ? 'font-medium' : 'font-medium')}>{thread.subject}</span>
-      <span className="label-mono shrink-0 text-subtle-foreground transition-colors duration-500 group-hover:text-brand-foreground">{when(thread.date)}</span>
+      <span className="label-mono shrink-0 text-subtle-foreground transition-colors ease-(--ease) duration-500 group-hover:text-brand-foreground">{when(thread.date)}</span>
     </span>
-    <span className="mt-0.5 block truncate text-xs text-muted-foreground transition-colors duration-500 group-hover:text-brand-foreground">{sender(thread.from)}</span>
-    {detail && <span className="mt-1 block text-sm text-muted-foreground transition-colors duration-500 group-hover:text-brand-foreground">{detail}</span>}
+    <span className="mt-0.5 block truncate text-xs text-muted-foreground transition-colors ease-(--ease) duration-500 group-hover:text-brand-foreground">{sender(thread.from)}</span>
+    {detail && <span className="mt-1 block text-sm text-muted-foreground transition-colors ease-(--ease) duration-500 group-hover:text-brand-foreground">{detail}</span>}
   </button>;
 }
 
@@ -54,12 +55,8 @@ export function DigestView({ period, state, onPeriod, onOpenThread, onRetry, onC
       <h2 id="email-digest-title" ref={headingRef} tabIndex={-1} className="text-lg font-medium outline-none">Resumo dos e-mails</h2>
       <Button type="button" variant="ghost" size="icon" aria-label="Fechar resumo" onClick={onClose}><X /></Button>
     </div>
-    <div role="group" aria-label="Período do resumo" className="mt-5 inline-grid grid-cols-3 border border-input">
-      {(Object.keys(periodNames) as DigestPeriod[]).map(value => <button key={value} type="button" aria-pressed={period === value}
-        onClick={() => onPeriod(value)}
-        className={cn('h-9 min-w-20 px-4 text-sm transition-colors duration-300 ease-(--ease) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring max-md:h-11 [&+&]:border-l [&+&]:border-input',
-          period === value ? 'bg-foreground text-background' : 'hover:bg-accent')}>{periodNames[value]}</button>)}
-    </div>
+    <ChoiceGroup label="Período do resumo" className="mt-5" value={period}
+      options={(Object.keys(periodNames) as DigestPeriod[]).map(value => ({ value, label: periodNames[value] }))} onChange={onPeriod} />
     {!period && <p className="py-6 text-sm text-muted-foreground">Escolha o período do resumo.</p>}
     {period && (!state || state.status === 'loading') && <Working>Lendo seus e-mails {periodSpan[period]}…</Working>}
     {state?.status === 'failed' && <div className="py-8"><p role="alert" className="text-sm text-destructive">{state.error}</p>
@@ -107,7 +104,7 @@ export function ThreadInsightView({ state, onUseReply, onRetry, onClose }: {
         className="group hover-rise flex w-full items-start justify-between gap-4 border-b px-1 py-3 text-left transition-colors duration-500 ease-(--ease) hover:text-brand-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
         <span className="min-w-0">
           <span className="block text-sm font-medium">{reply.label}</span>
-          <span className="mt-0.5 line-clamp-2 block text-sm text-muted-foreground transition-colors duration-500 group-hover:text-brand-foreground">{reply.body}</span>
+          <span className="mt-0.5 line-clamp-2 block text-sm text-muted-foreground transition-colors ease-(--ease) duration-500 group-hover:text-brand-foreground">{reply.body}</span>
         </span>
         <ArrowRight aria-hidden="true" className="mt-0.5 size-4 shrink-0 transition-transform duration-300 ease-(--ease) group-hover:translate-x-1" />
       </button>)}

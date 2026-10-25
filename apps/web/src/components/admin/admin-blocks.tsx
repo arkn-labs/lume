@@ -125,7 +125,7 @@ export function AdminPages({ label, page, pages, href, summary }: {
 export function AdminDetailHead({ back, title, sub, actions }: { back: { href: string; label: string }; title: ReactNode; sub?: ReactNode; actions?: ReactNode }) {
   return (
     <div className="flex min-w-0 flex-col gap-1">
-      <Link href={back.href} className="-ml-1.5 inline-flex h-10 items-center gap-1 self-start rounded-sm px-1.5 text-[13px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:h-[26px]">
+      <Link href={back.href} className="-ml-1.5 inline-flex h-10 items-center gap-1 self-start rounded-sm px-1.5 text-[13px] text-muted-foreground transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:h-[26px]">
         <ArrowLeft aria-hidden className="size-3.5" />{back.label}
       </Link>
       <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
@@ -140,10 +140,10 @@ export function AdminDetailHead({ back, title, sub, actions }: { back: { href: s
 }
 
 /** A record's name in a table cell that opens it: 14px medium over a quiet underline. */
-export const adminLink = "rounded-sm text-sm font-medium underline decoration-border-strong underline-offset-[3px] transition-colors hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+export const adminLink = "rounded-sm text-sm font-medium underline decoration-border-strong underline-offset-[3px] transition-colors duration-150 ease-(--ease) hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 /** A secondary action written as text, such as "Comprovante" or "Editar". */
-export const adminQuietAction = "inline-flex items-center rounded-sm text-[13.5px] max-md:min-h-11 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50";
+export const adminQuietAction = "inline-flex items-center rounded-sm text-[13.5px] max-md:min-h-11 text-muted-foreground transition-colors duration-150 ease-(--ease) hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50";
 
 /** The 32px buttons of a block (13px), 44px on the phone. */
 export const adminButton = "h-11 px-3 text-[13px] md:h-8";

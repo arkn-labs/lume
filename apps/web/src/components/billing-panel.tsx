@@ -59,7 +59,7 @@ export function BillingPanel({ overview, meter, extraUsage, returned, hasSubscri
       <CanvasMeta title="Plano" subject={{ kind: 'module', slug: 'billing', title: 'Plano' }} />
       <div className="flex flex-col gap-4 md:gap-6">
         <CanvasHeader eyebrow={active && paidUntil ? `Plano Lume ativo até ${longDay(paidUntil)}` : paidUntil ? `Plano Lume vencido em ${longDay(paidUntil)}` : 'Plano Lume ainda não contratado'} title="Plano" actions={configured &&
-          <Button size="lg" className="h-11 md:h-[34px]" disabled={pending} onClick={() => void pay()}>
+          <Button disabled={pending} onClick={() => void pay()}>
             {pending && <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}
             {pending ? 'Abrindo pagamento…' : active ? 'Adicionar um mês' : 'Pagar um mês'}
           </Button>} />

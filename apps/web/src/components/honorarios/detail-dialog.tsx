@@ -120,6 +120,6 @@ function MutationForm({ action, agreementId, today, back, busy, saved }: { actio
       </> : <Field label={action.kind === 'reverse' ? 'Motivo da correção' : 'Motivo do cancelamento'}>{id => <Textarea id={id} required minLength={3} maxLength={1000} value={reason} onChange={event => setReason(event.target.value)} />}</Field>}
     </fieldset>
     <Failure message={mutation.error} />
-    <div className="flex flex-wrap justify-end gap-2"><Button type="button" size="lg" className="max-md:h-11" variant="outline" disabled={mutation.pending} onClick={back}>Voltar</Button><Button size="lg" className="max-md:h-11" variant={action.kind === 'cancel' ? 'destructive' : 'default'} disabled={mutation.pending} type="submit">{mutation.pending ? 'Salvando…' : action.kind === 'receive' ? 'Salvar recebimento' : action.kind === 'reverse' ? 'Desfazer registro' : 'Confirmar cancelamento'}</Button></div>
+    <div className="flex flex-wrap justify-end gap-2"><Button type="button" variant="outline" disabled={mutation.pending} onClick={back}>Voltar</Button><Button variant={action.kind === 'cancel' ? 'destructive' : 'default'} disabled={mutation.pending} type="submit">{mutation.pending ? 'Salvando…' : action.kind === 'receive' ? 'Salvar recebimento' : action.kind === 'reverse' ? 'Desfazer registro' : 'Confirmar cancelamento'}</Button></div>
   </form>;
 }

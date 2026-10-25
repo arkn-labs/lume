@@ -34,7 +34,7 @@ export function AgentSettings({ initialTemplates, initialCandidates, initialRule
       <CanvasPage className="md:gap-12 [&_[data-slot=button]]:min-h-11 md:[&_[data-slot=button]]:min-h-[34px]">
         <div className="flex flex-col gap-3">
           <CanvasHeader eyebrow="Perfil" title="Personalizar Lume"
-            actions={<Button asChild variant="outline" size="lg"><Link href={lumeProfilePages.memory.href}>{lumeProfilePages.memory.label}</Link></Button>} />
+            actions={<Button asChild variant="outline"><Link href={lumeProfilePages.memory.href}>{lumeProfilePages.memory.label}</Link></Button>} />
           <p className="max-w-2xl text-[14.5px] leading-[1.6] text-muted-foreground">
             Ensine o Lume a escrever e a trabalhar como o seu escritório: as regras de redação, os documentos que ele deve conhecer e o Word com o seu timbrado. O que você define aqui vale para as suas conversas e para os documentos que o Lume produz.
           </p>
@@ -110,7 +110,7 @@ function TemplateBlock({ current, candidates, onChange, onUploaded }: {
     <>
       <input ref={fileRef} type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" className="sr-only" tabIndex={-1}
         onChange={(event) => { const file = event.target.files?.[0]; if (file) void upload(file); }} />
-      <Button type="button" size="lg" variant={current ? "outline" : "default"} disabled={Boolean(busy)} onClick={() => fileRef.current?.click()}>
+      <Button type="button" variant={current ? "outline" : "default"} disabled={Boolean(busy)} onClick={() => fileRef.current?.click()}>
         {busy === "upload" ? <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Upload aria-hidden="true" />}
         {current ? "Trocar por outro .docx" : "Enviar .docx"}
       </Button>

@@ -72,7 +72,7 @@ function DueFilter({ value, onChange }: { value: Due; onChange: (value: Due) => 
           <div className="grid gap-1.5"><Label htmlFor={`${id}-to`} className="text-xs text-muted-foreground">Vencimento até</Label><Input id={`${id}-to`} type="date" className="max-md:h-11" value={draft.to} onChange={event => setDraft(current => ({ ...current, to: event.target.value }))} /></div>
         </div>
         <Failure message={error} />
-        <div className="flex justify-end gap-2"><Button type="button" variant="ghost" className="max-md:h-11" onClick={() => apply({ from: '', to: '' })}>Limpar</Button><Button type="submit" className="max-md:h-11">Aplicar</Button></div>
+        <div className="flex justify-end gap-2"><Button type="button" variant="ghost" onClick={() => apply({ from: '', to: '' })}>Limpar</Button><Button type="submit">Aplicar</Button></div>
       </form>
     </PopoverContent>
   </Popover>;
@@ -118,8 +118,8 @@ export function HonorariosPanel() {
     <CanvasHeader eyebrow={eyebrow || <span aria-hidden="true">&nbsp;</span>}
       title={<span ref={titleRef} tabIndex={-1} className="inline-flex items-center gap-3 outline-none">Honorários<BetaLabel /></span>}
       actions={<>
-        <Button asChild variant="ghost" size="lg" className="text-muted-foreground max-md:h-11"><Link href="/app/honorarios/propostas">Propostas e tabelas OAB</Link></Button>
-        <Button variant="outline" size="lg" className="max-md:h-11 [&_svg]:size-3.5" onClick={event => { opener.current = event.currentTarget; setDialog({ kind: 'create' }); }}><Plus aria-hidden="true" />Novo honorário</Button>
+        <Button asChild variant="ghost" className="text-muted-foreground"><Link href="/app/honorarios/propostas">Propostas e tabelas OAB</Link></Button>
+        <Button variant="outline" className="[&_svg]:size-3.5" onClick={event => { opener.current = event.currentTarget; setDialog({ kind: 'create' }); }}><Plus aria-hidden="true" />Novo honorário</Button>
       </>} />
     {notice && <p role="status" className="text-[13px] text-muted-foreground">{notice}</p>}
     <div className="flex flex-wrap items-center gap-2">
@@ -128,7 +128,7 @@ export function HonorariosPanel() {
       <ReferenceSelect variant="chip" purpose="filter" kind="clients" value={clientId} onChange={filter(setClientId)} optional />
       <ReferenceSelect variant="chip" purpose="filter" kind="cases" value={caseId} onChange={filter(setCaseId)} optional />
       <DueFilter value={due} onChange={filter(setDue)} />
-      {filtered && <Button variant="ghost" className="h-[30px] text-[13px] text-muted-foreground max-md:h-11" onClick={() => { setQuery(''); setClientId(''); setCaseId(''); setDue({ from: '', to: '' }); setOffset(0); }}>Limpar filtros</Button>}
+      {filtered && <Button variant="ghost" className="h-[30px] text-[13px] text-muted-foreground" onClick={() => { setQuery(''); setClientId(''); setCaseId(''); setDue({ from: '', to: '' }); setOffset(0); }}>Limpar filtros</Button>}
     </div>
     <section aria-label={views.find(item => item.value === view)?.label} aria-busy={load.kind === 'loading'} className="flex flex-col gap-3">
       {load.kind === 'loading' ? <RowsLoading label="Carregando honorários" />

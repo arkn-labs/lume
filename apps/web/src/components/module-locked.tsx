@@ -17,7 +17,7 @@ export function ModuleLocked({ access, priceCents }: { access: ModuleAccess; pri
         {access.waitingPlan && access.until
           ? <p>O mês de {access.label} já está pago até {day(access.until)}, mas os módulos extras só funcionam com o Plano Lume em dia. Pague um mês do plano para voltar a usar.</p>
           : <p>{access.label} não faz parte do Plano Lume. Contrate um mês{priceCents ? ` por ${money(priceCents)}` : ''} na página Plano, sem assinatura nem renovação automática. Os dados do módulo continuam guardados enquanto ele estiver fechado.</p>}
-        <Button asChild size="lg" className="h-11 self-start md:h-[34px]"><Link href="/app/billing#modulos">{access.waitingPlan ? 'Abrir Plano' : 'Contratar em Plano'}</Link></Button>
+        <Button asChild className="self-start"><Link href="/app/billing#modulos">{access.waitingPlan ? 'Abrir Plano' : 'Contratar em Plano'}</Link></Button>
       </section>
     </CanvasPage>
   );

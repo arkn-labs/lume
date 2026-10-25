@@ -59,7 +59,7 @@ export function ChatMentionView({
         <button
           type="button"
           onClick={onRemove}
-          className="grid size-6 shrink-0 place-items-center rounded-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-md:size-11"
+          className="grid size-6 shrink-0 place-items-center rounded-sm text-muted-foreground transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-md:size-11"
           aria-label={`Remover menção ${data.label}`}
           title={`Remover menção ${data.label}`}
         >
@@ -81,7 +81,7 @@ export function ChatMentionView({
     return (
       <Link
         href={data.href}
-        className="mt-1.5 mr-1.5 inline-flex max-w-full items-center gap-1.5 rounded-sm bg-background/80 px-2 py-1 text-xs text-foreground transition-colors hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="mt-1.5 mr-1.5 inline-flex max-w-full items-center gap-1.5 rounded-sm bg-background/80 px-2 py-1 text-xs text-foreground transition-colors duration-150 ease-(--ease) hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         aria-label={`Abrir menção ${data.label}`}
       >
         {content}
@@ -260,7 +260,7 @@ export function MentionMenu({
                 }}
                 onMouseEnter={() => onHighlight(index)}
                 onClick={() => onSelect(item)}
-                className={`flex min-h-9 w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-md:min-h-11 ${
+                className={`flex min-h-9 w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-xs transition-colors duration-150 ease-(--ease) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-md:min-h-11 ${
                   active ? "bg-accent text-foreground" : "text-foreground hover:bg-accent/60"
                 }`}
               >

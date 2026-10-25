@@ -48,7 +48,7 @@ const subscribePhone = (onChange: () => void) => {
   return () => media.removeEventListener("change", onChange);
 };
 
-const control = "grid size-[30px] shrink-0 place-items-center rounded-sm text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-auto disabled:cursor-not-allowed disabled:text-subtle-foreground disabled:hover:bg-transparent max-md:size-11";
+const control = "grid size-[30px] shrink-0 place-items-center rounded-sm text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-auto disabled:cursor-not-allowed disabled:text-subtle-foreground disabled:hover:bg-transparent max-md:size-11";
 const round = "grid size-8 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground outline-none transition-opacity hover:opacity-[.88] focus-visible:ring-3 focus-visible:ring-ring/50 max-md:size-11";
 const menuItem = "flex min-h-11 w-full items-center gap-2 rounded-md px-2 text-left text-sm outline-none hover:bg-accent focus-visible:bg-accent disabled:cursor-not-allowed disabled:text-subtle-foreground disabled:hover:bg-transparent md:min-h-9";
 
@@ -210,7 +210,7 @@ export function Composer({ tools, chip }: { tools: ComposerToolsProps; chip?: Co
   // A phone gives the conversation the height: the composer starts at one line there.
   const phone = useSyncExternalStore(subscribePhone, () => window.matchMedia(PHONE).matches, () => false);
   return (
-    <ComposerPrimitive.Root className="relative flex min-w-0 flex-col gap-1.5 rounded-xl border border-border-strong bg-card pt-3 pr-2.5 pb-2 pl-4 shadow-(--shadow-float) transition-colors focus-within:border-ring max-md:px-3">
+    <ComposerPrimitive.Root className="relative flex min-w-0 flex-col gap-1.5 rounded-xl border border-border-strong bg-card pt-3 pr-2.5 pb-2 pl-4 shadow-(--shadow-float) transition-colors duration-150 ease-(--ease) focus-within:border-ring max-md:px-3">
       {activeMention && (
         <MentionMenu
           query={activeMention.query}

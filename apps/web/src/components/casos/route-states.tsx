@@ -26,7 +26,7 @@ export function CasosError({ message, retry }: { message: string; retry?: () => 
     <CanvasPage width="wide" className="md:pt-9">
       <div className="flex flex-col items-start gap-4">
         <p role="alert" className="flex items-start gap-2 text-[13.5px] text-destructive"><CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />{message}</p>
-        {retry && <Button variant="outline" className="max-md:h-11" onClick={() => retry()}>Tentar novamente</Button>}
+        {retry && <Button variant="outline" onClick={() => retry()}>Tentar novamente</Button>}
       </div>
     </CanvasPage>
   );

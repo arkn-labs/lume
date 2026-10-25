@@ -180,7 +180,7 @@ export function ProfilePage({ initial, deletion, meter, emailConfirmation = fals
             <FormError message={saveError} />
             <Done message={saved} />
             <div className="flex flex-wrap items-center gap-2">
-              <Button type="submit" size="lg" disabled={saving || !dirty}>{saving ? 'Salvando…' : 'Salvar perfil'}</Button>
+              <Button type="submit" disabled={saving || !dirty}>{saving ? 'Salvando…' : 'Salvar perfil'}</Button>
               {dirty && !saving && <Button type="button" variant="ghost" onClick={() => { setFields(fieldsOf(profile)); setFieldErrors({}); }}>Descartar alterações</Button>}
             </div>
           </div>
@@ -278,7 +278,7 @@ function EmailForm({ email, confirmation, onChanged }: { email: string; confirma
       </Field>
       <FormError message={error} />
       <Done message={done} />
-      <Button type="submit" variant="outline" size="lg" disabled={busy} className="justify-self-start">{busy ? 'Alterando…' : 'Alterar e-mail'}</Button>
+      <Button type="submit" variant="outline" disabled={busy} className="justify-self-start">{busy ? 'Alterando…' : 'Alterar e-mail'}</Button>
     </form>
   );
 }
@@ -329,7 +329,7 @@ function PasswordForm() {
       </label>
       <FormError message={error} />
       <Done message={done} />
-      <Button type="submit" variant="outline" size="lg" disabled={busy} className="justify-self-start">{busy ? 'Alterando…' : 'Alterar senha'}</Button>
+      <Button type="submit" variant="outline" disabled={busy} className="justify-self-start">{busy ? 'Alterando…' : 'Alterar senha'}</Button>
     </form>
   );
 }

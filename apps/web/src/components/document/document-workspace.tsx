@@ -358,7 +358,7 @@ function DocumentEditor({ resource }: { resource: DocumentRef }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-background">
       <header className="flex min-h-14 shrink-0 items-center gap-1.5 border-b px-2 md:px-4">
-        <Hint label="Voltar à conversa" side="bottom"><Button asChild variant="ghost" size="icon" className="size-11 md:size-9" aria-label="Voltar à conversa"><Link href={backHref}><ArrowLeft /></Link></Button></Hint>
+        <Hint label="Voltar à conversa" side="bottom"><Button asChild variant="ghost" size="icon-lg" aria-label="Voltar à conversa"><Link href={backHref}><ArrowLeft /></Link></Button></Hint>
         <label className="min-w-0 flex-1">
           <span className="sr-only">Título do documento</span>
           <input value={title} onChange={(event) => changeTitle(event.target.value)} maxLength={200} placeholder="Título do documento"
@@ -371,10 +371,10 @@ function DocumentEditor({ resource }: { resource: DocumentRef }) {
         }} onRestored={(read) => void load(true, read)} />
         {!shared && <PublishDocument artifactId={artifact.id} beforePublish={() => save(true)} />}
         <Popover open={exportMenuOpen} onOpenChange={setExportMenuOpen}>
-          <Hint label="Baixa o documento em PDF ou DOCX. A edição atual é salva antes." side="bottom" align="end"><PopoverTrigger asChild><Button className="min-h-11 md:min-h-9" disabled={exporting !== null} aria-label={exporting ? `Exportando ${exporting.toUpperCase()}` : "Exportar documento"}>{exporting ? <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Download aria-hidden="true" />}<span className="hidden sm:inline">{exporting ? "Exportando…" : "Exportar"}</span></Button></PopoverTrigger></Hint>
+          <Hint label="Baixa o documento em PDF ou DOCX. A edição atual é salva antes." side="bottom" align="end"><PopoverTrigger asChild><Button disabled={exporting !== null} aria-label={exporting ? `Exportando ${exporting.toUpperCase()}` : "Exportar documento"}>{exporting ? <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Download aria-hidden="true" />}<span className="hidden sm:inline">{exporting ? "Exportando…" : "Exportar"}</span></Button></PopoverTrigger></Hint>
           <PopoverContent align="end" className="grid w-44 gap-1 p-1">
-            <Button variant="ghost" className="min-h-11 justify-start" onClick={() => void download("pdf")}>Exportar PDF</Button>
-            <Button variant="ghost" className="min-h-11 justify-start" onClick={() => void download("docx")}>Exportar DOCX</Button>
+            <Button variant="ghost" className="justify-start" onClick={() => void download("pdf")}>Exportar PDF</Button>
+            <Button variant="ghost" className="justify-start" onClick={() => void download("docx")}>Exportar DOCX</Button>
           </PopoverContent>
         </Popover>
       </header>
@@ -386,7 +386,7 @@ function DocumentEditor({ resource }: { resource: DocumentRef }) {
           <Hint key={value} label={hint} side="bottom" align="start">
             <button type="button" role="tab" aria-selected={tab === value} aria-controls={`document-${value}`} id={`document-tab-${value}`}
               onClick={() => void openTab(value)}
-              className={cn("relative min-h-11 px-3 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring md:min-h-10",
+              className={cn("relative min-h-11 px-3 text-sm outline-none transition-colors duration-150 ease-(--ease) focus-visible:ring-2 focus-visible:ring-ring md:min-h-10",
                 tab === value ? "font-medium text-foreground after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:bg-brand" : "text-muted-foreground hover:text-foreground")}>
               {label}
             </button>
@@ -395,7 +395,7 @@ function DocumentEditor({ resource }: { resource: DocumentRef }) {
         <span className="ml-auto hidden truncate pl-3 text-xs text-subtle-foreground md:inline">{templateName ? `Modelo: ${templateName}` : "Sem modelo de documento"}</span>
         {!shared && tab === "edit" && (
           <Hint label={!desktop ? "Abre os comentários do documento." : commentsShown ? "Recolhe a coluna de comentários para ampliar o texto." : "Mostra a coluna de comentários ao lado do texto."} side="bottom" align="end">
-            <Button type="button" variant="ghost" size="sm" className="ml-auto min-h-11 md:ml-2 md:min-h-8" onClick={toggleComments}
+            <Button type="button" variant="ghost" size="sm" className="ml-auto md:ml-2 md:min-h-8" onClick={toggleComments}
               {...(desktop ? { "aria-expanded": commentsShown, "aria-controls": "document-comments" } : { "aria-haspopup": "dialog" as const, "aria-expanded": commentsOpen })}>
               {desktop && commentsShown ? <PanelRightClose aria-hidden="true" /> : desktop ? <PanelRightOpen aria-hidden="true" /> : <MessageSquare aria-hidden="true" />}
               Comentários{commentCount > 0 && <span className="font-mono text-xs text-muted-foreground">{commentCount}</span>}
@@ -412,14 +412,14 @@ function DocumentEditor({ resource }: { resource: DocumentRef }) {
       {(lumeChanged || saveState === 'conflict') && (
         <div className="flex flex-wrap items-center gap-2 border-b border-l-2 border-l-brand px-4 py-2 text-sm" role="status">
           <span className="min-w-0 flex-1">{lumeChanged ? 'O Lume alterou este documento enquanto você editava.' : 'Este documento mudou em outro lugar. Suas alterações foram preservadas.'}</span>
-          <Button size="sm" variant="outline" className="min-h-11 md:min-h-8" onClick={() => void load(true)}>{lumeChanged ? 'Ver versão do Lume' : 'Ver versão salva'}</Button>
-          <Button size="sm" variant="ghost" className="min-h-11 md:min-h-8" onClick={() => void keepMine()}>Manter a minha</Button>
+          <Button size="sm" variant="outline" className="md:min-h-8" onClick={() => void load(true)}>{lumeChanged ? 'Ver versão do Lume' : 'Ver versão salva'}</Button>
+          <Button size="sm" variant="ghost" className="md:min-h-8" onClick={() => void keepMine()}>Manter a minha</Button>
         </div>
       )}
       {(error || draftState?.error) && (
         <p className="flex flex-wrap items-center gap-2 border-b px-4 py-2 text-sm text-destructive" role="alert">
           <CircleAlert className="size-4 shrink-0" aria-hidden="true" /><span className="min-w-0 flex-1">{draftState?.error || error}</span>
-          {saveState === "error" && <Button size="sm" variant="outline" className="min-h-11 md:min-h-8" onClick={() => void save(true)}>Tentar salvar novamente</Button>}
+          {saveState === "error" && <Button size="sm" variant="outline" className="md:min-h-8" onClick={() => void save(true)}>Tentar salvar novamente</Button>}
         </p>
       )}
 
@@ -495,7 +495,7 @@ function Versions({ api, current, request, beforeRestore, onRestored }: {
     <Popover open={open} onOpenChange={(next) => { if (next) { setVersions(null); setError(""); } setOpen(next); }}>
       <Hint label="Versões anteriores do documento. Você pode restaurar uma." side="bottom">
         <PopoverTrigger asChild>
-          <Button variant="ghost" size="icon" className="size-11 md:size-9" aria-label="Versões"><History /></Button>
+          <Button variant="ghost" size="icon-lg" aria-label="Versões"><History /></Button>
         </PopoverTrigger>
       </Hint>
       <PopoverContent align="end" className="w-80 p-0">
@@ -513,7 +513,7 @@ function Versions({ api, current, request, beforeRestore, onRestored }: {
                     <p className="text-xs text-muted-foreground">{when(item.createdAt)}</p>
                   </div>
                   {item.version !== current && (
-                    <Button size="sm" variant="ghost" className="min-h-11 md:min-h-8" disabled={busy !== null} onClick={() => void restore(item.version)}>
+                    <Button size="sm" variant="ghost" className="md:min-h-8" disabled={busy !== null} onClick={() => void restore(item.version)}>
                       {busy === item.version && <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}Restaurar
                     </Button>
                   )}

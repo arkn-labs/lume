@@ -23,7 +23,7 @@ const STATE_TONE: Record<StepState, string> = {
 export function OpenStep({ href, title, className }: { href: string; title: string; className?: string }) {
   const documents = useContext(DocumentLinksContext);
   const documentId = documentIdFrom(href);
-  const look = cn("inline-flex h-7 shrink-0 items-center gap-1 rounded-sm px-2 text-[12.5px] text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-md:h-11", className);
+  const look = cn("inline-flex h-7 shrink-0 items-center gap-1 rounded-sm px-2 text-[12.5px] text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-md:h-11", className);
   const icon = <ArrowUpRight className="size-3.5" aria-hidden="true" />;
   if (href.startsWith("/api/")) return <a href={href} download className={look} aria-label={`Baixar: ${title}`}>Baixar{icon}</a>;
   if (documentId && documents) return <button type="button" className={look} aria-label={`Abrir: ${title}`} onClick={() => documents.open(documentId, title)}>Abrir{icon}</button>;

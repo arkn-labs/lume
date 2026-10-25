@@ -69,7 +69,7 @@ export function FeeQuotePanel() {
     <div className="flex flex-col gap-3">
       <QuoteBack onClick={toList} />
       <CanvasHeader eyebrow={`${active.pricing.terms.uf === 'PE' ? 'Pernambuco' : 'Rio Grande do Sul'} · versão ${active.version} de ${active.latestVersion}`} title={<span className="break-words">{active.title}</span>}
-        actions={<Button variant="outline" size="lg" className="max-md:h-11" disabled={loadingVersion || active.billed.length > 0 || active.version !== active.latestVersion} onClick={() => setEditing(true)}>Revisar proposta</Button>} />
+        actions={<Button variant="outline" disabled={loadingVersion || active.billed.length > 0 || active.version !== active.latestVersion} onClick={() => setEditing(true)}>Revisar proposta</Button>} />
     </div>
     <Failure message={error} />
     {active.latestVersion > 1 && <VersionTabs label="Versões da proposta" latest={active.latestVersion} current={active.version} onSelect={version => void openVersion(active.id, version)} />}
@@ -94,7 +94,7 @@ export function FeeQuotePanel() {
     <div className="flex flex-col gap-3">
       <BackLink href="/app/honorarios">Honorários</BackLink>
       <CanvasHeader eyebrow="Tabelas OAB de PE e RS, edição 2026" title={title}
-        actions={<Button variant="outline" size="lg" className="max-md:h-11" onClick={() => { setActive(null); setCalculation(null); setEditing(true); }}>Nova proposta</Button>} />
+        actions={<Button variant="outline" onClick={() => { setActive(null); setCalculation(null); setEditing(true); }}>Nova proposta</Button>} />
     </div>
     {(error || listError) && <div className="flex flex-wrap items-center gap-3"><Failure message={error || listError} /><Button variant="outline" onClick={() => { setError(''); void quotesQuery.refetch(); }}>Tentar novamente</Button></div>}
     {quotes === null ? !error && !listError && <RowsLoading label="Carregando propostas" rows={3} />
@@ -106,11 +106,11 @@ export function FeeQuotePanel() {
   </CanvasPage>;
 }
 
-const download = 'inline-flex h-11 items-center gap-1.5 rounded-md px-2 text-[13px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring md:h-[30px] [&_svg]:size-3.5';
+const download = 'inline-flex h-11 items-center gap-1.5 rounded-md px-2 text-[13px] text-muted-foreground transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring md:h-[30px] [&_svg]:size-3.5';
 
 function QuoteBack({ onClick }: { onClick: () => void }) {
   return <button type="button" onClick={onClick}
-    className="-ml-1.5 inline-flex h-11 items-center gap-1 self-start rounded-sm px-1.5 text-[13px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring md:h-[26px]">
+    className="-ml-1.5 inline-flex h-11 items-center gap-1 self-start rounded-sm px-1.5 text-[13px] text-muted-foreground transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring md:h-[26px]">
     <ArrowLeft aria-hidden="true" className="size-3.5" />Propostas
   </button>;
 }
@@ -167,7 +167,7 @@ function QuoteEditor({ seed, calculation, saved, back }: { seed: FeeQuote | null
     </div>)}</div><Button variant="outline" type="button" className="self-start" disabled={components.length >= 20} onClick={() => { setComponents(current => [...current, emptyComponent()]); setPreview(null); }}>Adicionar componente</Button></section>
     <section className="grid gap-3"><h2 className="text-[17px] tracking-[-0.01em]">Rateio previsto</h2><p className="text-xs text-muted-foreground">Planejamento entre profissionais. Não transfere valores nem concede acesso à proposta.</p>{allocations.map((item, i) => <div key={i} className="grid gap-3 sm:grid-cols-3"><Field label={`Rateio ${i + 1}: profissional`}>{id => <Input id={id} required value={item.name} onChange={event => setAllocations(current => current.map((row, index) => index === i ? { ...row, name: event.target.value } : row))} />}</Field><Field label={`Rateio ${i + 1}: percentual`}>{id => <Input id={id} required value={item.percent} onChange={event => setAllocations(current => current.map((row, index) => index === i ? { ...row, percent: event.target.value.replace(',', '.') } : row))} />}</Field><Button className="self-end" type="button" variant="ghost" onClick={() => setAllocations(current => current.filter((_, index) => index !== i))}>Remover rateio {i + 1}</Button></div>)}<Button className="justify-self-start" type="button" variant="outline" onClick={() => setAllocations(current => [...current, { name: '', percent: '' }])}>Adicionar profissional</Button></section>
     <Field label="Justificativa e observações da precificação">{id => <Textarea id={id} name="justification" maxLength={2000} defaultValue={seed?.pricing.terms.justification} />}</Field>
-    </fieldset><Failure message={error} /><div className="flex flex-wrap gap-2"><Button size="lg" className="max-md:h-11" disabled={busy}>{busy ? 'Salvando…' : 'Salvar proposta'}</Button><Button type="button" variant="outline" size="lg" className="max-md:h-11" disabled={busy} onClick={() => void submit(false)}>Conferir composição</Button><Button type="button" variant="ghost" size="lg" className="max-md:h-11" disabled={busy} onClick={back}>Voltar</Button></div>{preview && <PricingSummary pricing={preview} />}
+    </fieldset><Failure message={error} /><div className="flex flex-wrap gap-2"><Button disabled={busy}>{busy ? 'Salvando…' : 'Salvar proposta'}</Button><Button type="button" variant="outline" disabled={busy} onClick={() => void submit(false)}>Conferir composição</Button><Button type="button" variant="ghost" disabled={busy} onClick={back}>Voltar</Button></div>{preview && <PricingSummary pricing={preview} />}
   </form>;
 }
 
@@ -203,5 +203,5 @@ function BillComponent({ quote, index, saved }: { quote: FeeQuote; index: number
     catch (cause) { setError(cause instanceof Error ? cause.message : 'Não foi possível gerar as parcelas.'); }
     finally { setBusy(false); running.current = false; }
   }
-  return <details><summary className="flex min-h-11 cursor-pointer items-center text-[13.5px] text-foreground underline underline-offset-4 md:min-h-8">{component.due === 'success' ? 'Confirmar êxito e gerar parcelas' : 'Registrar contratação e gerar parcelas'}</summary><form onSubmit={event => void submit(event)} className="grid gap-4 py-4"><fieldset disabled={busy} className="grid gap-4"><p className="text-sm">{component.condition || 'Registre a contratação aprovada antes de gerar valores a receber.'}</p><div className="grid gap-4 sm:grid-cols-2"><Field label={`Componente ${index + 1}: primeiro vencimento`}>{id => <Input id={id} name="date" type="date" required />}</Field><Field label={`Componente ${index + 1}: parcelas`}>{id => <Input id={id} name="count" type="number" min={1} max={120} defaultValue={component.kind === 'monthly' ? component.months : 1} required />}</Field></div>{component.kind === 'percentage' && component.due === 'success' && <Field label={`Componente ${index + 1}: benefício efetivamente obtido (R$)`}>{id => <Input id={id} name="base" inputMode="decimal" required />}</Field>}<Field label={`Componente ${index + 1}: evidência da contratação ou êxito`}>{id => <Textarea id={id} name="evidence" minLength={5} maxLength={2000} required />}</Field><Button className="justify-self-start" size="lg" disabled={busy}>{busy ? 'Gerando…' : 'Gerar parcelas deste componente'}</Button></fieldset><Failure message={error} /></form></details>;
+  return <details><summary className="flex min-h-11 cursor-pointer items-center text-[13.5px] text-foreground underline underline-offset-4 md:min-h-8">{component.due === 'success' ? 'Confirmar êxito e gerar parcelas' : 'Registrar contratação e gerar parcelas'}</summary><form onSubmit={event => void submit(event)} className="grid gap-4 py-4"><fieldset disabled={busy} className="grid gap-4"><p className="text-sm">{component.condition || 'Registre a contratação aprovada antes de gerar valores a receber.'}</p><div className="grid gap-4 sm:grid-cols-2"><Field label={`Componente ${index + 1}: primeiro vencimento`}>{id => <Input id={id} name="date" type="date" required />}</Field><Field label={`Componente ${index + 1}: parcelas`}>{id => <Input id={id} name="count" type="number" min={1} max={120} defaultValue={component.kind === 'monthly' ? component.months : 1} required />}</Field></div>{component.kind === 'percentage' && component.due === 'success' && <Field label={`Componente ${index + 1}: benefício efetivamente obtido (R$)`}>{id => <Input id={id} name="base" inputMode="decimal" required />}</Field>}<Field label={`Componente ${index + 1}: evidência da contratação ou êxito`}>{id => <Textarea id={id} name="evidence" minLength={5} maxLength={2000} required />}</Field><Button className="justify-self-start" disabled={busy}>{busy ? 'Gerando…' : 'Gerar parcelas deste componente'}</Button></fieldset><Failure message={error} /></form></details>;
 }

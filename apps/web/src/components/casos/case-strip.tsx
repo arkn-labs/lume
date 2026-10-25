@@ -15,7 +15,7 @@ export function CaseStrip({ caseId }: { caseId: string }) {
       <span className="min-w-0 flex-1 text-[13.5px]">{attention ? "O Lume precisa de você para continuar neste caso." : "O Lume está trabalhando neste caso."}</span>
       {shell.panel === "collapsed" && (
         <button type="button" onClick={() => shell.setPanel("open")}
-          className="h-7 shrink-0 rounded-sm px-2.5 text-[13px] font-medium transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring max-md:h-11">
+          className="h-7 shrink-0 rounded-sm px-2.5 text-[13px] font-medium transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring max-md:h-11">
           Acompanhar
         </button>
       )}

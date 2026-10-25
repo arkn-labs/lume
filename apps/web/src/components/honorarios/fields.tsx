@@ -87,8 +87,8 @@ export function ReferenceSelect({ kind, value, onChange, optional = false, purpo
       }}>
         <Input autoFocus type="search" className="max-md:h-11" aria-label={clients ? 'Buscar cliente pelo nome' : 'Buscar caso pelo nome'} placeholder={clients ? 'Buscar cliente' : 'Buscar caso'} maxLength={180} value={query} onChange={event => setQuery(event.target.value)} />
         <div className="max-h-64 overflow-y-auto">
-          {optional && <Button type="button" variant="ghost" className="h-auto min-h-11 w-full justify-start font-normal md:min-h-8" aria-pressed={!value} onClick={() => choose(null)}>{emptyLabel}</Button>}
-          {options.map(option => <Button key={option.id} type="button" variant="ghost" className="h-auto min-h-11 w-full justify-start whitespace-normal text-left font-normal md:min-h-8" aria-pressed={value === option.id} onClick={() => choose(option)}>{option.name}</Button>)}
+          {optional && <Button type="button" variant="ghost" className="h-auto w-full justify-start font-normal md:min-h-8" aria-pressed={!value} onClick={() => choose(null)}>{emptyLabel}</Button>}
+          {options.map(option => <Button key={option.id} type="button" variant="ghost" className="h-auto w-full justify-start whitespace-normal text-left font-normal md:min-h-8" aria-pressed={value === option.id} onClick={() => choose(option)}>{option.name}</Button>)}
           {!options.length && <p role="status" className="py-3 text-sm text-muted-foreground">{loading ? 'Carregando opções…' : status || (clients ? 'Nenhum cliente encontrado.' : 'Nenhum caso encontrado.')}</p>}
         </div>
         {options.length > 0 && status && <p role="status" className="text-xs text-muted-foreground">{status}</p>}

@@ -71,10 +71,10 @@ export function ApprovalCard({ data }: { data: ApprovalData }) {
       {current.state === "pending" ? (
         <div className="flex flex-wrap items-center gap-2">
           <span className="min-w-40 flex-1 text-[12.5px] text-muted-foreground max-md:basis-full">O Lume só faz isso com a sua confirmação.</span>
-          <Button type="button" variant="outline" className="max-md:h-11 max-md:flex-1" disabled={Boolean(busy)} onClick={() => void decide("cancel")}>
+          <Button type="button" variant="outline" className="max-md:flex-1" disabled={Boolean(busy)} onClick={() => void decide("cancel")}>
             {busy === "cancel" && <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}Cancelar
           </Button>
-          <Button type="button" className="max-md:h-11 max-md:flex-1" disabled={Boolean(busy) || (googleApproval && !reviewReady)} onClick={() => void decide("confirm")}>
+          <Button type="button" className="max-md:flex-1" disabled={Boolean(busy) || (googleApproval && !reviewReady)} onClick={() => void decide("confirm")}>
             {busy === "confirm" && <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}Confirmar
           </Button>
         </div>

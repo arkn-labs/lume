@@ -5,7 +5,7 @@ import { LiveLumeMark, type LumeMarkState } from "@/components/live-lume-mark";
 import { Hint } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
-const ghost = "grid size-8 shrink-0 place-items-center rounded-sm text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-selected aria-expanded:text-foreground max-md:size-11";
+const ghost = "grid size-8 shrink-0 place-items-center rounded-sm text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-selected aria-expanded:text-foreground max-md:size-11";
 
 /** `hint` says what the button does beyond its name; without one the tooltip is just the name. */
 function HeaderButton({ label, hint, onClick, expanded, controls, className, children, buttonRef }: {

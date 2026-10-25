@@ -46,7 +46,7 @@ function SignForm({ accessId, item, reload }: { accessId: string; item: ClientSi
       {item.message && <p className="mt-2 break-words whitespace-pre-wrap text-sm text-muted-foreground">{item.message}</p>}
     </div>
     <div className="flex flex-wrap items-center gap-3">
-      <Button asChild variant="outline" className="min-h-11 rounded-full"><a href={`${item.documentUrl}?inline=1`} target="_blank" rel="noopener noreferrer">Abrir e ler o documento<span className="sr-only"> (abre em nova aba)</span></a></Button>
+      <Button asChild variant="outline" className="rounded-full"><a href={`${item.documentUrl}?inline=1`} target="_blank" rel="noopener noreferrer">Abrir e ler o documento<span className="sr-only"> (abre em nova aba)</span></a></Button>
       <span className="text-xs text-muted-foreground">{item.firstViewedAt ? `Você abriu o documento em ${dateTime(item.firstViewedAt)}.` : 'Abra o documento para liberar a assinatura.'}</span>
     </div>
     <form onSubmit={event => void sign(event)} className="grid min-w-0 gap-4 rounded-2xl bg-muted p-4" noValidate>
@@ -57,7 +57,7 @@ function SignForm({ accessId, item, reload }: { accessId: string; item: ClientSi
           <span><strong className="font-medium">Li e concordo.</strong> {SIGNATURE_ACCEPTANCE_TEXT}</span>
         </label>
         <p className="text-xs leading-relaxed text-muted-foreground">Ao assinar, o Lume guarda a data e a hora, o seu endereço de IP, o navegador e o hash do documento. É um aceite eletrônico simples, sem certificado digital ICP-Brasil.</p>
-        <Button type="submit" className="min-h-11 w-full rounded-full sm:w-auto" disabled={!item.firstViewedAt || name.trim().split(/\s+/).length < 2 || !agree}>{action.pending ? 'Assinando…' : 'Assinar documento'}</Button>
+        <Button type="submit" className="w-full rounded-full sm:w-auto" disabled={!item.firstViewedAt || name.trim().split(/\s+/).length < 2 || !agree}>{action.pending ? 'Assinando…' : 'Assinar documento'}</Button>
       </fieldset>
       <Failure message={action.error} />{action.notice && <p role="status" className="text-sm">{action.notice}</p>}
     </form>

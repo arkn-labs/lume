@@ -66,7 +66,7 @@ export function PublishDocument({ artifactId, beforePublish }: { artifactId: str
     finally { setBusy(false); }
   }
   return <>
-    <Button variant="ghost" size="icon" className="size-11 md:size-9" aria-label="Publicar no caso" onClick={() => { setPreview(null); setError(''); setOpen(true); }}><Share2 /></Button>
+    <Button variant="ghost" size="icon-lg" aria-label="Publicar no caso" onClick={() => { setPreview(null); setError(''); setOpen(true); }}><Share2 /></Button>
     <Dialog open={open} onOpenChange={value => { if (!busy) setOpen(value); }}>
       <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader><DialogTitle>Publicar no caso</DialogTitle><DialogDescription>Uma cópia será compartilhada. O documento original e a conversa continuam particulares.</DialogDescription></DialogHeader>
@@ -75,17 +75,17 @@ export function PublishDocument({ artifactId, beforePublish }: { artifactId: str
           <label className="grid gap-2 text-sm">Caso<select className="min-h-11 w-full rounded-md border bg-background px-3" value={caseId} onChange={event => { setCaseId(event.target.value); setPath([]); setFolders(null); }}><option value="">Escolha o caso</option>{cases?.map(item => <option value={item.id} key={item.id}>{item.name}</option>)}</select></label>
           {!cases && <p role="status" className="text-sm">Carregando casos…</p>}
           {cases?.length === 0 && <p className="text-sm text-muted-foreground">Você ainda não participa de um caso.</p>}
-          {caseId && <div className="grid gap-2"><p className="text-sm">Pasta de destino</p><div className="flex flex-wrap items-center gap-1"><Button variant="ghost" className="min-h-11" onClick={() => { setPath([]); setFolders(null); }}>Raiz do caso</Button>{path.map((folder, index) => <Button variant="ghost" className="min-h-11" key={folder.id} onClick={() => { setPath(path.slice(0, index + 1)); setFolders(null); }}>{folder.name}</Button>)}</div>
+          {caseId && <div className="grid gap-2"><p className="text-sm">Pasta de destino</p><div className="flex flex-wrap items-center gap-1"><Button variant="ghost" onClick={() => { setPath([]); setFolders(null); }}>Raiz do caso</Button>{path.map((folder, index) => <Button variant="ghost" key={folder.id} onClick={() => { setPath(path.slice(0, index + 1)); setFolders(null); }}>{folder.name}</Button>)}</div>
             {!folders && <p role="status" className="text-sm">Carregando pastas…</p>}
-            {folders?.map(folder => <Button key={folder.id} variant="outline" className="min-h-11 justify-start" onClick={() => { setPath([...path, folder]); setFolders(null); }}>{folder.name}</Button>)}
+            {folders?.map(folder => <Button key={folder.id} variant="outline" className="justify-start" onClick={() => { setPath([...path, folder]); setFolders(null); }}>{folder.name}</Button>)}
             {folders?.length === 0 && <p className="text-sm text-muted-foreground">Nenhuma subpasta neste destino.</p>}
           </div>}
-          <Button className="min-h-11" disabled={!caseId || busy || !folders} onClick={() => void review()}>{busy ? 'Preparando…' : 'Revisar publicação'}</Button>
+          <Button disabled={!caseId || busy || !folders} onClick={() => void review()}>{busy ? 'Preparando…' : 'Revisar publicação'}</Button>
         </div> : <div className="grid min-w-0 gap-4">
           <p className="text-sm">Destino: {preview.destination}</p><p className="text-sm text-muted-foreground">{preview.audience}</p>
           <p className="text-sm">Versão particular {preview.artifactVersion}</p><h3 className="display text-2xl">{preview.title}</h3>
           <pre className="max-h-[40dvh] overflow-auto whitespace-pre-wrap break-words rounded-lg border p-4 font-sans text-sm">{preview.content}</pre>
-          <div className="flex flex-wrap justify-end gap-2"><Button variant="outline" className="min-h-11" disabled={busy} onClick={() => setPreview(null)}>Voltar</Button><Button className="min-h-11" disabled={busy} onClick={() => void publish()}>{busy ? 'Publicando…' : 'Confirmar publicação'}</Button></div>
+          <div className="flex flex-wrap justify-end gap-2"><Button variant="outline" disabled={busy} onClick={() => setPreview(null)}>Voltar</Button><Button disabled={busy} onClick={() => void publish()}>{busy ? 'Publicando…' : 'Confirmar publicação'}</Button></div>
         </div>}
       </DialogContent>
     </Dialog>

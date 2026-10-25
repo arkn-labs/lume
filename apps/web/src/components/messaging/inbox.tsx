@@ -120,22 +120,22 @@ export function MessagesInbox() {
       : selectedId ? <CanvasPage>
         <p role={detailError ? 'alert' : 'status'} className={detailError ? 'text-[13.5px] text-destructive' : status}>{detailError || 'Abrindo conversa…'}</p>
         <div className="flex flex-wrap gap-2">
-          {detailError && <Button variant="outline" size="lg" onClick={refresh} className="h-11 md:h-[34px]">Tentar novamente</Button>}
-          <Button variant="ghost" size="lg" onClick={back} className="h-11 md:h-[34px]">Voltar para as conversas</Button>
+          {detailError && <Button variant="outline" onClick={refresh}>Tentar novamente</Button>}
+          <Button variant="ghost" onClick={back}>Voltar para as conversas</Button>
         </div>
       </CanvasPage>
       : <CanvasPage className="md:gap-6">
         <CanvasHeader eyebrow="Equipe, associados e clientes" title="Mensagens" actions={
-          <Button id="new-message-conversation" type="button" variant="outline" size="lg" className="h-11 md:h-[34px]" onClick={() => setNewOpen(true)}><Plus className="size-3.5" aria-hidden="true" />Nova mensagem</Button>} />
+          <Button id="new-message-conversation" type="button" variant="outline" onClick={() => setNewOpen(true)}><Plus className="size-3.5" aria-hidden="true" />Nova mensagem</Button>} />
         {!threads && !error && <p role="status" className={status}>Carregando conversas…</p>}
-        {error && <div className="flex flex-wrap items-center gap-3"><p role="alert" className="text-[13.5px] text-destructive">{error}</p><Button type="button" variant="outline" size="lg" onClick={refresh} className="h-11 md:h-[34px]">Tentar novamente</Button></div>}
+        {error && <div className="flex flex-wrap items-center gap-3"><p role="alert" className="text-[13.5px] text-destructive">{error}</p><Button type="button" variant="outline" onClick={refresh}>Tentar novamente</Button></div>}
         {threads?.threads.length === 0 && <p className={status}>Nenhuma conversa ainda. Escreva a um associado ou a alguém pelo e-mail.</p>}
         {!!threads?.threads.length && <div role="list" aria-label="Conversas" className="flex flex-col gap-0.5">
           {threads.threads.map(thread => <div role="listitem" key={thread.id}>
             <ThreadRow thread={thread} />
           </div>)}
         </div>}
-        {threads?.nextCursor && <div><Button type="button" variant="ghost" size="lg" className="h-11 md:h-[34px]" disabled={paging} onClick={() => void moreThreads()}>{paging ? 'Carregando…' : 'Mais conversas'}</Button></div>}
+        {threads?.nextCursor && <div><Button type="button" variant="ghost" disabled={paging} onClick={() => void moreThreads()}>{paging ? 'Carregando…' : 'Mais conversas'}</Button></div>}
       </CanvasPage>}
     <NewConversation open={newOpen} onOpenChange={setNewOpen} onCreated={openThread} />
     {share && <SharePicker thread={share.thread} open={share.open} onClose={keepAttempt => setShare(current => keepAttempt && current ? { ...current, open: false } : null)} onShared={() => { setShare(null); refresh(); }} />}

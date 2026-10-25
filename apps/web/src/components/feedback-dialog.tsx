@@ -114,10 +114,10 @@ export function FeedbackDialog({ open, onOpenChange, initialView = 'form', pathn
         {sent !== null ? <div className="grid gap-5">
           <p role="status" className="text-sm leading-6">Recebemos o relato #{sent}. Você será avisado quando ele for resolvido.</p>
           <div className="grid gap-2">
-            <Button type="button" size="lg" className="h-11 w-full" onClick={() => onOpenChange(false)}>Fechar</Button>
+            <Button type="button" className="w-full" onClick={() => onOpenChange(false)}>Fechar</Button>
             <div className="flex items-center justify-between">
-              <Button type="button" variant="ghost" size="lg" className="-ml-2 md:h-9" onClick={showHistory}>Ver seus relatos</Button>
-              <Button type="button" variant="ghost" size="lg" className="-mr-2 md:h-9" onClick={() => setSent(null)}>Enviar outro</Button>
+              <Button type="button" variant="ghost" className="-ml-2" onClick={showHistory}>Ver seus relatos</Button>
+              <Button type="button" variant="ghost" className="-mr-2" onClick={() => setSent(null)}>Enviar outro</Button>
             </div>
           </div>
         </div> : <form onSubmit={submit} className="grid gap-4">
@@ -173,11 +173,11 @@ export function FeedbackDialog({ open, onOpenChange, initialView = 'form', pathn
           </div>
           {error && <p role="alert" className="flex items-start gap-2 text-sm text-destructive"><CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{error}</p>}
           <div className="grid gap-1">
-            <Button type="submit" size="lg" className="h-11 w-full" disabled={busy || message.trim().length < 3}>
+            <Button type="submit" className="w-full" disabled={busy || message.trim().length < 3}>
               {busy ? <><LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" />Enviando…</> : kindChoices[kind].action}
             </Button>
-            <Button type="button" variant="ghost" size="lg" className="mx-auto md:h-9" onClick={showHistory}>Ver seus relatos</Button>
-            <Button type="button" variant="ghost" size="lg" className="mx-auto md:h-9" onClick={() => setView('evaluation')}>Avaliar o Lume</Button>
+            <Button type="button" variant="ghost" className="mx-auto" onClick={showHistory}>Ver seus relatos</Button>
+            <Button type="button" variant="ghost" className="mx-auto" onClick={() => setView('evaluation')}>Avaliar o Lume</Button>
           </div>
         </form>}
       </> : view === 'evaluation' ? <>
