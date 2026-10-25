@@ -36,6 +36,10 @@
   .lume-panel .lume-open-canvas { display: none; }
   .lume-composer-wrap { background: var(--background); padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
 }
+/* The bar's tabs fade at the end that has more of them, 32px at the start and 40px before the clock. */
+.lume-bar-tabs[data-fade-start] { mask-image: linear-gradient(to right, transparent, black 32px); }
+.lume-bar-tabs[data-fade-end] { mask-image: linear-gradient(to right, black calc(100% - 40px), transparent); }
+.lume-bar-tabs[data-fade-start][data-fade-end] { mask-image: linear-gradient(to right, transparent, black 32px, black calc(100% - 40px), transparent); }
 /* While the Lume works, a band of ink runs through the status words, left to right every 2s.
    The words stay muted under reduced motion. */
 @keyframes lume-working-band { from { background-position: 100% 0; } to { background-position: 0 0; } }

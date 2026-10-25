@@ -161,14 +161,14 @@ Over the panel is a side as wide as the panel (`.lume-bar-lume`):
 
 1. The Lume's button (32px). While the panel is open it shows `PanelLeftClose`. While the panel is collapsed it shows the logo, with the 8px `brand` dot at its corner while the Lume works or waits. The panel folds into this button.
 2. The launcher button, "Casos e módulos" (32px, `LayoutGrid`).
-3. Search, "Buscar no escritório" (Ctrl K).
+3. Search, "Buscar no escritório": the icon and its key cap, `Ctrl K` (`⌘ K` on a Mac), as one 32px pill.
 4. The bell. A brand dot shows while anything is unread, and the label counts it.
 5. The theme toggle, a Sun or Moon icon.
-6. The avatar (28px). Its menu holds the name and office, Perfil, "Enviar feedback", "Instalar o Lume" and "Sair".
+6. The avatar (32px). Its menu holds the name and office, Perfil, "Enviar feedback", "Instalar o Lume" and "Sair".
 
 While the panel is collapsed, this side shrinks to its buttons and the tabs move left with the canvas.
 
-Over the canvas are the tabs (`nav` "Abas do canvas"), starting at the canvas's edge, and at the far end the date and time (`bar-clock.tsx`). The tabs scroll and fade before the clock and never run under it or under the Lume side. Icon buttons on the bar are 32px and round, in `muted-foreground`, with an `accent` hover (`stripButton`).
+Over the canvas are the tabs (`nav` "Abas do canvas"), starting at the canvas's edge, and at the far end the date and time (`bar-clock.tsx`). The tabs scroll and never run under the clock or the Lume side: they fade out over 32px at the start once scrolled and over 40px before the clock while more follow, and the open tab scrolls into view clear of the fades (`scroll-px-12`). Icon buttons on the bar are 32px and round, in `muted-foreground`, with an `accent` hover (`stripButton`).
 
 The landing draws the bar with the search as a quiet pill after the tabs, "Buscar" with its `Ctrl K` key cap, and the bell beside it; the key cap is the part to keep wherever search shows on a computer.
 

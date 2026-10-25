@@ -13,7 +13,7 @@ Cada frente segue o mesmo formato: **Situação anterior**, **Feito**, **Pendent
 | 1 | Primitivos: botão, pílula de escolha, campos, sobreposições, movimento | M | Feito |
 | 2 | Logo novo, sem animação | M | Feito |
 | 3 | Painel do Lume, sem o nascer do sol | M | Feito |
-| 4 | Barra e abas | P | Pendente |
+| 4 | Barra e abas | P | Feito |
 | 5 | Telas do canvas: tipo, listas e restos da linguagem antiga | M | Pendente |
 | 6 | Plano e módulos extras | P | Pendente |
 | 7 | Caso e documento | M | Pendente |
@@ -205,15 +205,15 @@ Decididas na revisão:
 
 ### Feito
 
-—
+- **Abas.** A faixa esmaece nas duas pontas conforme a rolagem: 32px no começo quando rolada e 40px antes do relógio quando há mais abas. A aba aberta entra na vista longe dos esmaecimentos (`scroll-px-12`), e há 8px de folga antes do relógio. Na revisão, a aba Início sumia cortada sob o avatar, e a aba aberta encostava no relógio.
+- **Aba ao vivo e botão recolhido.** O ponto azul e o texto para leitores de tela entraram na frente 2, junto com a saída da animação.
+- **Busca.** O botão mostra a tecla `Ctrl K` (`⌘ K` num Mac) ao lado da lupa, numa pílula de 32px.
+- **Avatar.** Tem 32px.
 
 ### Pendente
 
-- [ ] A faixa de abas termina antes do relógio, com o esmaecimento (`mask-image`) no fim e no começo quando rolada; nunca passa por baixo do lado do Lume. Testar com 10 ou mais abas, no claro e no escuro.
-- [ ] Aba ao vivo: ponto `bg-brand` de 8px no lugar do ícone enquanto o Lume trabalha nela. Enquanto espera a pessoa, o mesmo ponto, e o rótulo da aba ganha ", precisa de você" para leitores de tela.
-- [ ] Botão do Lume recolhido: o logo parado, com o ponto azul de estado no canto enquanto o Lume trabalha ou espera.
-- [ ] Busca: a tecla `Ctrl K` (ou `⌘ K`) visível ao lado do ícone num computador, como na demo. Avaliar a pílula "Buscar" completa quando o lado do Lume tiver espaço.
-- [ ] Avatar com 32px.
+- [ ] Conferir no navegador com 10 ou mais abas, no claro e no escuro.
+- [ ] A pílula "Buscar" completa da demo, se o lado do Lume ganhar espaço.
 
 ### Decisões
 

@@ -2,7 +2,7 @@
 
 import { BarClock } from './bar-clock';
 import { Bell, Moon, PanelLeftClose, Search, Sun, X } from 'lucide-react';
-import { useEffect, useRef, useState, type Ref } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type Ref } from 'react';
 import { BetaLabel } from '@/components/ads/beta-label';
 import { LumeLogo } from '@/components/lume-logo';
 import { useThemeToggle } from '@/components/theme-provider';
@@ -14,6 +14,13 @@ import { moduleHint } from './module-hints';
 import { opensInCanvas } from './modules';
 import type { PinnedModules } from './pinned-modules';
 import type { LumeActivity, PanelState } from './shell-context';
+
+/** The search's key cap names the platform's key; a computer that is not a Mac reads Ctrl. */
+const platformSearchKey = () => /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘ K' : 'Ctrl K';
+const noSubscription = () => () => {};
+
+/** Search: the icon and its key cap, a 32px pill. */
+const searchButton = 'flex h-8 shrink-0 items-center gap-1.5 rounded-full px-2 text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring';
 
 /** The bar's 32px icon buttons: quiet until hovered. */
 export const stripButton = 'relative grid size-8 shrink-0 place-items-center rounded-full text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring';
@@ -84,17 +91,24 @@ export function OfficeBar({ access, pinning, tabs, active, unread, panel, activi
   const scroller = useRef<HTMLElement>(null);
   // Tabs that outgrow the bar scroll; the open one is always brought into view.
   useEffect(() => { scroller.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }, [tabs, active]);
-  // While they overflow, the tabs fade out at the bar's end instead of being cut.
-  const [overflow, setOverflow] = useState(false);
+  // While they overflow, the tabs fade out at whichever end has more of them, instead of being cut
+  // under the Lume's side or the clock.
+  const [fade, setFade] = useState({ start: false, end: false });
   useEffect(() => {
     const node = scroller.current;
     if (!node) return;
-    const measure = () => setOverflow(node.scrollWidth > node.clientWidth + 1);
+    const measure = () => {
+      const start = node.scrollLeft > 1;
+      const end = node.scrollLeft + node.clientWidth < node.scrollWidth - 1;
+      setFade(current => current.start === start && current.end === end ? current : { start, end });
+    };
     const observer = new ResizeObserver(measure);
     observer.observe(node);
+    node.addEventListener('scroll', measure, { passive: true });
     measure();
-    return () => observer.disconnect();
+    return () => { observer.disconnect(); node.removeEventListener('scroll', measure); };
   }, [tabs]);
+  const searchKey = useSyncExternalStore(noSubscription, platformSearchKey, () => 'Ctrl K');
   return (
     <header aria-label="Barra do escritório" className="lume-toolbar relative z-[3] hidden h-[52px] flex-none items-center md:flex">
       <div ref={lumeRef} data-bar-lume className="lume-bar-lume flex h-full flex-none items-center gap-1 overflow-hidden pl-1.5 pr-1 ml-2.5">
@@ -109,8 +123,9 @@ export function OfficeBar({ access, pinning, tabs, active, unread, panel, activi
         <span className="lume-bar-spacer min-w-1 flex-1" />
         <Launcher access={access} pinning={pinning} />
         <Hint label="Procura casos, módulos e abas abertas. Atalho: Ctrl K." side="bottom">
-          <button type="button" aria-label="Buscar no escritório" aria-keyshortcuts="Control+K" onClick={onSearch} className={stripButton}>
+          <button type="button" aria-label="Buscar no escritório" aria-keyshortcuts="Control+K Meta+K" onClick={onSearch} className={searchButton}>
             <Search className="size-4" aria-hidden="true" />
+            <kbd aria-hidden="true" className="rounded-sm bg-muted px-1.5 font-sans text-[11px] leading-[18px] text-muted-foreground">{searchKey}</kbd>
           </button>
         </Hint>
         <Hint label="Notificações: atribuições, lembretes e alertas do escritório." side="bottom">
@@ -126,8 +141,8 @@ export function OfficeBar({ access, pinning, tabs, active, unread, panel, activi
         </Hint>
         {account}
       </div>
-      <nav ref={scroller} aria-label="Abas do canvas" data-overflow={overflow || undefined}
-        className="flex h-full min-w-0 flex-1 items-center gap-0.5 overflow-x-auto px-2.5 [scrollbar-width:none] data-overflow:[mask-image:linear-gradient(to_right,black_calc(100%-40px),transparent)] [&::-webkit-scrollbar]:hidden">
+      <nav ref={scroller} aria-label="Abas do canvas" data-fade-start={fade.start || undefined} data-fade-end={fade.end || undefined}
+        className="lume-bar-tabs mr-2 flex h-full min-w-0 flex-1 scroll-px-12 items-center gap-0.5 overflow-x-auto px-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {tabs.map((tab) => <Tab key={tab.id} tab={tab} active={tab.id === active} onGo={onGo} onClose={onClose} />)}
       </nav>
       <BarClock />
