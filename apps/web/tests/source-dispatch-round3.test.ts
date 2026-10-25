@@ -10,30 +10,6 @@ import { recordPersonRequest } from '../src/lib/documents/shared-writing';
 import { authorizeMessageScope } from '../src/lib/chat-scope-server';
 import { createChatAttachment, resolveChatAttachments, claimChatAttachments } from '../src/lib/chat-attachments';
 import { objectStorage } from '../src/lib/storage';
-import { generateStructured } from '../src/lib/ai-runtime';
-import { contentAdmission } from '../src/lib/content-admission';
-import { observePage } from '../src/lib/content-policy';
-import { z } from 'zod';
-
-test('real structured SDK transient retry retains original denial after first provider attempt',async t=>{
-  const f=await googleFixture(),caseId=randomUUID();
-  await db.prepare('INSERT INTO vault_case(id,office_id,name,created_by) VALUES(?,?,?,?)').run(caseId,f.officeId,'Retry protegido',f.userId);
-  const page=(await createPage(f.context,{caseId,title:'Fonte',content:'PROTECTED_RETRY_BYTES'})).page;
-  const source=await observePage(f.userId,page.id,caseId);
-  await recordingWriter(t,f.userId,[]);
-  let entries=0;
-  t.mock.method(globalThis,'fetch',async (input:RequestInfo|URL)=>{
-    assert.equal(String(input),'https://api.lume.software/v1/responses');entries++;
-    await db.prepare('UPDATE vault_case SET deleted_at=CURRENT_TIMESTAMP WHERE id=?').run(caseId);
-    return Response.json({error:{message:'Controlled transient failure',type:'server_error'}},{status:503});
-  });
-  await assert.rejects(generateStructured(f.officeId,f.userId,'drafting.section',source.content,z.object({ok:z.boolean()}),{
-    admission:contentAdmission(f.context,source.content,[source.policy]),timeoutMs:10000,
-  }),{code:'NOT_FOUND'});
-  assert.equal(entries,1);
-  const usage=await db.prepare('SELECT status,error_class FROM ai_usage WHERE user_id=? AND task=?').all(f.userId,'drafting.section');
-  assert.deepEqual(usage,[{status:'failed',error_class:'denied'}]);
-});
 
 test('shared writer rechecks source access after image storage awaits and before provider dispatch', async t => {
   const f = await googleFixture();

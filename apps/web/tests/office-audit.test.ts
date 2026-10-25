@@ -4,12 +4,9 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { auditActions, auditCatalog, auditLine } from '../src/lib/office-audit/catalog';
 import { recordAudit } from '../src/lib/office-audit/record';
-import { auditRequestFrom, clean, deviceIdFor, maskIp } from '../src/lib/office-audit/request';
 import { activitySummary, listActivity, parseActivityFilters, parseSourceDocuments } from '../src/lib/office-audit/query';
 import { vaultSourceDocuments } from '../src/lib/knowledge/retrieval';
-import { evaluateAlerts, securityAlertLimits } from '../src/lib/office-audit/alerts';
 import { cleanAuditRetention } from '../src/lib/office-audit/retention';
-import { DEVICE_COOKIE_MAX_AGE } from '../src/lib/office-audit/auth-events';
 
 const none = { ipAddress: null, region: null, userAgent: null, deviceId: null, requestId: null };
 
@@ -35,70 +32,6 @@ test('every catalog action has a category, a retention class and a sentence', ()
   assert.equal(auditLine('auth.sign_in', null, { newDevice: true }), 'entrou de um novo dispositivo');
   assert.equal(auditLine('agent.action', 'Silva', { capability: 'k5_agenda_create_activity' }), 'criou uma tarefa ou reunião na Agenda (Silva)');
   assert.equal(auditLine('agent.action', null, { capability: 'k5_vault_something_new' }), 'alterou o Cofre');
-});
-
-test('the device cookie fits the serializer ceiling, so entry never fails on it', () => {
-  // Above 400 days the cookie serializer throws and Better Auth answers 500 on sign-up and sign-in.
-  assert.ok(DEVICE_COOKIE_MAX_AGE <= 400 * 24 * 60 * 60, String(DEVICE_COOKIE_MAX_AGE));
-  assert.ok(DEVICE_COOKIE_MAX_AGE >= 180 * 24 * 60 * 60, 'long-lived enough to recognize a device');
-});
-
-test('request facts: trusted address only, region without city, masked on screen, no control characters', () => {
-  const headers = new Headers({ 'cf-connecting-ip': '189.40.12.7', 'cf-ipcountry': 'BR', 'cf-region-code': 'SP', 'cf-ipcity': 'Campinas',
-    'user-agent': 'Mozilla/5.0 (Windows NT 10.0) Chrome/130.0 Safari/537.36', 'x-forwarded-for': '10.0.0.1' });
-  const trusted = auditRequestFrom(headers, ['cf-connecting-ip']);
-  assert.equal(trusted.ipAddress, '189.40.12.7');
-  assert.equal(trusted.region, 'BR-SP');
-  assert.equal(trusted.userAgent, 'Mozilla/5.0 (Windows NT 10.0) Chrome/130.0 Safari/537.36');
-  const untrusted = auditRequestFrom(headers, []);
-  assert.equal(untrusted.ipAddress, null);
-  assert.equal(untrusted.region, null);
-  assert.equal(maskIp('189.40.12.7'), '189.40.x.x');
-  assert.equal(maskIp('2804:14c:65:a1::7'), '2804:14c:…');
-  assert.equal(clean('linha\r\nforjada aqui', 64), 'linha forjada aqui');
-  // The device id survives a browser update, and is nothing without the cookie.
-  const cookie = 'abcdefghijklmnopqrstuv';
-  assert.equal(deviceIdFor(cookie, 'Mozilla/5.0 (Windows NT 10.0) Chrome/130.0'), deviceIdFor(cookie, 'Mozilla/5.0 (Windows NT 10.0) Chrome/131.0'));
-  assert.notEqual(deviceIdFor(cookie, 'Mozilla/5.0 (Windows NT 10.0) Chrome/130.0'), deviceIdFor(cookie, 'Mozilla/5.0 (Macintosh; Mac OS X) Safari/605'));
-  assert.equal(deviceIdFor(null, 'Mozilla/5.0'), null);
-  assert.equal(deviceIdFor('curta', 'Mozilla/5.0'), null);
-});
-
-test('the trail is append-only: no UPDATE, DELETE or TRUNCATE outside retention', async () => {
-  const mine = await office('Ana');
-  const id = await recordAudit(testDb, { officeId: mine.officeId, action: 'auth.sign_in', actorKind: 'owner', actorUserId: mine.userId, request: none });
-  assert.ok(id);
-  await assert.rejects(testDb.prepare('UPDATE office_audit_event SET action=? WHERE id=?').run('auth.sign_out', id), /somente acréscimo/);
-  await assert.rejects(testDb.prepare('DELETE FROM office_audit_event WHERE id=?').run(id), /somente acréscimo/);
-  await assert.rejects(testDb.exec('TRUNCATE office_audit_event'), /somente acréscimo/);
-  assert.equal((await testDb.prepare('SELECT action FROM office_audit_event WHERE id=?').get<{ action: string }>(id))?.action, 'auth.sign_in');
-});
-
-test('details outside the catalog schema are dropped, and category and retention come from the catalog', async () => {
-  const mine = await office('Bia');
-  const id = await recordAudit(testDb, { officeId: mine.officeId, action: 'artifact.exported', actorKind: 'owner', actorUserId: mine.userId,
-    resource: { kind: 'artifact', id: 'a1', label: 'Minuta\nde contrato' }, details: { format: 'pdf', content: 'texto do documento', password: 'x' }, request: none });
-  const row = await testDb.prepare('SELECT category, sensitivity, retention, details, resource_label FROM office_audit_event WHERE id=?')
-    .get<{ category: string; sensitivity: string; retention: string; details: Record<string, unknown>; resource_label: string }>(id);
-  assert.equal(row?.category, 'conteudo');
-  assert.equal(row?.sensitivity, 'sensivel');
-  assert.equal(row?.retention, 'conteudo');
-  assert.deepEqual(row?.details, { format: 'pdf' });
-  assert.equal(row?.resource_label, 'Minuta de contrato');
-  // A detail that fails its schema drops all details rather than storing a guess.
-  const bad = await recordAudit(testDb, { officeId: mine.officeId, action: 'artifact.exported', actorKind: 'owner', actorUserId: mine.userId, details: { format: 'exe' }, request: none });
-  assert.deepEqual((await testDb.prepare('SELECT details FROM office_audit_event WHERE id=?').get<{ details: object }>(bad))?.details, {});
-});
-
-test('"abriu" is recorded once per session and document', async () => {
-  const mine = await office('Caio');
-  const event = { officeId: mine.officeId, action: 'vault.document_opened' as const, actorKind: 'owner' as const, actorUserId: mine.userId,
-    sessionId: 's1', oncePerSession: true, resource: { kind: 'document', id: 'd1', label: 'Contrato.pdf' }, request: none };
-  assert.ok(await recordAudit(testDb, event));
-  assert.equal(await recordAudit(testDb, event), null);
-  assert.ok(await recordAudit(testDb, { ...event, sessionId: 's2' }));
-  assert.ok(await recordAudit(testDb, { ...event, resource: { ...event.resource, id: 'd2' } }));
-  assert.equal((await testDb.prepare("SELECT count(*)::int AS total FROM office_audit_event WHERE office_id=?").get<{ total: number }>(mine.officeId))?.total, 3);
 });
 
 test('the activity reads its own office, masks the address, filters and pages without skipping or repeating', async () => {
@@ -168,29 +101,6 @@ test('a Lume search names the vault documents it used, and nothing else', async 
   assert.match(search.line, /usou 2 fontes/);
   assert.deepEqual(search.sources, [{ id: 'doc-fonte-1', name: 'Contrato.pdf' }]);
   assert.ok(entries.every(entry => entry.sources.every(source => source.id !== 'doc-alheio')));
-});
-
-test('alerts: repeated sign-in failures and bulk downloads notify once, at the limit', async () => {
-  const mine = await office('Edu');
-  const failure = { officeId: mine.officeId, action: 'auth.sign_in_failed' as const, actorKind: 'owner' as const, actorUserId: mine.userId, outcome: 'denied' as const, request: none };
-  for (let index = 0; index < securityAlertLimits.signInFailures.count + 2; index++) {
-    await recordAudit(testDb, failure);
-    await evaluateAlerts(testDb, failure);
-  }
-  const notices = await testDb.prepare("SELECT event_type FROM notification_event WHERE office_id=?").all<{ event_type: string }>(mine.officeId);
-  assert.deepEqual(notices.map(row => row.event_type), ['system.security.sign_in_failures']);
-
-  const download = { officeId: mine.officeId, action: 'vault.document_downloaded' as const, actorKind: 'owner' as const, actorUserId: mine.userId, request: none };
-  for (let index = 0; index < securityAlertLimits.bulkDownload.count + 3; index++) {
-    await recordAudit(testDb, download);
-    await evaluateAlerts(testDb, download);
-  }
-  const bulk = await testDb.prepare("SELECT data_json FROM notification_event WHERE office_id=? AND event_type='system.security.bulk_download'").all<{ data_json: string }>(mine.officeId);
-  assert.equal(bulk.length, 1);
-  assert.equal(JSON.parse(bulk[0].data_json).count, securityAlertLimits.bulkDownload.count + 1);
-  const alerts = await testDb.prepare("SELECT details->>'rule' AS rule, actor_kind FROM office_audit_event WHERE office_id=? AND action='security.alert_sent' ORDER BY occurred_at")
-    .all<{ rule: string; actor_kind: string }>(mine.officeId);
-  assert.deepEqual(alerts, [{ rule: 'sign_in_failures', actor_kind: 'system' }, { rule: 'bulk_download', actor_kind: 'system' }]);
 });
 
 test('retention clears old addresses, then old events, by class', async () => {

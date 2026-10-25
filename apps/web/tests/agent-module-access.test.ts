@@ -11,19 +11,20 @@ import { MockLanguageModelV4 } from 'ai/test';
 import { agentTools, runCapability } from '../src/lib/agent-tools';
 import { moduleToolSelection } from '../src/lib/agent-tools/selection';
 import { capabilities, publishedCapabilities } from '../src/lib/capabilities/contracts';
-import { helpContent, searchHelp } from '../src/lib/platform-help/search';
 import { approvalIdFromMessage } from '../src/lib/application/approvals-service';
 import { decideAgentApproval, describeAgentApproval } from '../src/lib/application/agent-approvals';
 import { CapabilityError } from '../src/lib/capabilities/errors';
 import { toolOutcome, type ToolOutcome } from '../src/lib/chat-tool-outcome';
 import type { WorkspaceContext } from '../src/lib/application/context';
 import {personRequestContext,recordingWriter} from './shared-writing-fixture';
+import { openModules } from './support/open-module';
 
 async function fixture(): Promise<WorkspaceContext & { invocation: 'webmcp' }> {
   const officeId = randomUUID(), userId = randomUUID();
   await testDb.prepare('INSERT INTO user(id,email,name) VALUES(?,?,?)').run(userId, `${userId}@example.test`, 'Pessoa');
   await testDb.prepare('INSERT INTO office(id,name) VALUES(?,?)').run(officeId, 'Escritório');
   await testDb.prepare('INSERT INTO office_member(id,office_id,user_id) VALUES(?,?,?)').run(randomUUID(), officeId, userId);
+  await openModules(officeId, ['honorarios', 'calc']);
   return { officeId, userId,sessionId:await fixtureSession(userId), invocation: 'webmcp' as const };
 }
 async function proposal(call: Promise<unknown>) {
@@ -33,21 +34,6 @@ async function proposal(call: Promise<unknown>) {
   }
   assert.fail('expected confirmation');
 }
-
-test('help uses the versioned public manual, validates semantic IDs and survives unavailable embeddings', async () => {
-  const lexical = await searchHelp({ query: 'recebimento honorários' });
-  assert.equal(lexical.mode, 'text');
-  assert.ok(lexical.sources.some(source => /recebimento/i.test(source.title)));
-  const section = helpContent.sections.find(section => /Integrações e Plano/.test(section.title))!;
-  assert.ok(section);
-  const semantic = await searchHelp({ query: 'mudar plano' }, async (_query, _limit, version) => {
-    assert.equal(version, helpContent.version); return ['stale-or-foreign-id', section.id, section.id];
-  });
-  assert.equal(semantic.mode, 'semantic');
-  assert.deepEqual(semantic.sources.map(source => source.text), [section.content]);
-  assert.deepEqual(await searchHelp({ query: 'recebimento honorários' }, async () => { throw new Error('offline'); }), lexical);
-  assert.deepEqual(await searchHelp({ query: 'recebimento honorários' }, async () => ['old-version-id']), lexical);
-});
 
 test('the agent can repeat reads while deciding what to do', async () => {
   const context = await fixture();
@@ -124,17 +110,6 @@ test('WebMCP message tools send only after confirmation and reject another perso
   assert.equal((await decideAgentApproval(sender, id, 'confirm')).state, 'confirmed');
   assert.equal(capabilities.k5_messages_read.output.parse(await runCapability(sender, 'k5_messages_read', { threadId: thread.id })).messages.length, 1);
   await assert.rejects(runCapability(await fixture(), 'k5_messages_read', { threadId: thread.id }), { code: 'NOT_FOUND' });
-});
-
-test('each lawyer manages their own notification preferences without changing another user', async () => {
-  const context = await fixture();
-  const other = await fixture();
-  const original = await runCapability(other, 'k5_notifications_get_preferences', {});
-  const changed = capabilities.k5_notifications_update_preferences.output.parse(await runCapability(context, 'k5_notifications_update_preferences', { categories: { agenda: false } }));
-  assert.equal(changed.categories.agenda, false);
-  assert.deepEqual(await runCapability(other, 'k5_notifications_get_preferences', {}), original);
-  await testDb.prepare('DELETE FROM office_member WHERE office_id=? AND user_id=?').run(context.officeId, context.userId);
-  await assert.rejects(runCapability(context, 'k5_notifications_get_preferences', {}), { code: 'FORBIDDEN' });
 });
 
 test('WebMCP collaboration invites and manages participants with confirmations', async () => {

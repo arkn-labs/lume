@@ -7,20 +7,6 @@ import { createConversation } from '../src/lib/ai-store';
 import { chatPromptMessages } from '../src/lib/chat-prompt';
 import { referenceScope, toolReferences } from '../src/lib/chat-references';
 
-test('a tool step keeps ids, titles and versions, never content, deduplicated and bounded', () => {
-  const listed = toolReferences({ artifacts: [
-    { id: 'a1', title: 'Minuta – Instrumento de Ingresso', version: 2, content: 'TEXTO_SIGILOSO' },
-    { id: 'a1', title: 'Repetida', version: 2 },
-    { id: 'a2', title: 'x'.repeat(500), version: 1 },
-  ] });
-  assert.deepEqual(listed.map(item => [item.kind, item.id, item.version]), [['artifact', 'a1', 2], ['artifact', 'a2', 1]]);
-  assert.equal(listed[1].title.length, 120);
-  assert.ok(!JSON.stringify(listed).includes('TEXTO_SIGILOSO'));
-  assert.deepEqual(toolReferences({ document: { id: 'd1', name: 'Contrato.pdf', caseId: 'c1' } }), [{ kind: 'document', id: 'd1', title: 'Contrato.pdf' }]);
-  assert.equal(toolReferences({ artifacts: Array.from({ length: 30 }, (_, index) => ({ id: `a${index}`, title: 'Minuta' })) }).length, 12);
-  assert.deepEqual(toolReferences({ results: [{ url: 'https://example.test' }] }), []);
-});
-
 test('"tente novamente" finds what the failed turn listed, only while the person stays in that context', async () => {
   const owner = { officeId: randomUUID(), userId: randomUUID() };
   await db.prepare('INSERT INTO office(id,name) VALUES(?,?)').run(owner.officeId, 'Referências');

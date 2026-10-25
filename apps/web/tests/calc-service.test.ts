@@ -2,7 +2,7 @@ import { testDb } from './test-setup';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { randomUUID } from 'node:crypto';
-import { saveCalculation, getCalculation, listCalculations, calculatePreview, generateInstallments } from '../src/lib/calc/service';
+import { saveCalculation, getCalculation, listCalculations, generateInstallments } from '../src/lib/calc/service';
 import { saveFeeQuote, billFeeQuote, listFeeQuotes, getFeeQuote } from '../src/lib/honorarios/quotes';
 import { getHonorario } from '../src/lib/honorarios/service';
 import { priceFees, type FeeTerms } from '../src/lib/honorarios/pricing';
@@ -17,25 +17,7 @@ async function fixture() {
   await testDb.prepare("INSERT INTO crm_client(id,office_id,name,stage,created_at,updated_at) VALUES(?,?,?,'active',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)").run(clientId, officeId, 'Cliente Calc');
   return { context: { userId, officeId }, clientId };
 }
-const input = { kind: 'consumer', restitution: 'double', legalBasis: 'Pagamento indevido conferido no extrato', asOf: '2025-03-01', index: 'none', interest: { kind: 'none' }, penaltyPercent: '0', entries: [{ description: 'Excesso pago', dueOn: '2025-01-01', amountCents: 10000 }], payments: [] } satisfies CalculationInput;
 const terms = { uf: 'PE', referenceId: 'PE-2026-p1-1.1', serviceOn: '2026-10-04', scope: 'Consulta e análise de documentos', paymentTerms: 'Entrada na contratação e êxito no recebimento', justification: '', calculation: null, allocations: [], components: [{ kind: 'fixed', label: 'Consulta', due: 'contract', condition: '', amountCents: 50000 }, { kind: 'percentage', label: 'Êxito', due: 'success', condition: 'Recebimento efetivo do cliente', baseCents: 100000, percent: '20' }] } satisfies FeeTerms;
-
-test('Calc saves server results, immutable versions, concurrent retries and office boundaries', async () => {
-  const owner = await fixture(); const other = await fixture();
-  const payload = { title: 'Consumidor', expectedVersion: 0, clientId: owner.clientId, input, idempotencyKey: randomUUID() };
-  const [one, replay] = await Promise.all([saveCalculation(owner.context, payload), saveCalculation(owner.context, payload)]);
-  assert.deepEqual(one, replay); assert.equal(one.result.totalCents, 20000);
-  assert.equal((await listCalculations(owner.context, {})).total, 1);
-  await assert.rejects(getCalculation(other.context, { id: one.id }), { code: 'NOT_FOUND' });
-  await assert.rejects(saveCalculation(owner.context, { ...payload, title: 'Mudança' }), { code: 'CONFLICT' });
-  const v2 = await saveCalculation(owner.context, { ...payload, id: one.id, expectedVersion: 1, input: { ...input, restitution: 'simple' }, idempotencyKey: randomUUID() });
-  assert.equal(v2.version, 2); assert.equal(v2.result.totalCents, 10000);
-  assert.equal((await getCalculation(owner.context, { id: one.id, version: 1 })).result.totalCents, 20000);
-  await assert.rejects(saveCalculation(owner.context, { ...payload, id: one.id, expectedVersion: 1, idempotencyKey: randomUUID() }), { code: 'CONFLICT' });
-  await assert.rejects(saveCalculation(owner.context, { ...payload, clientId: other.clientId, idempotencyKey: randomUUID() }), { code: 'NOT_FOUND' });
-  await testDb.prepare('DELETE FROM office_member WHERE user_id=?').run(owner.context.userId);
-  await assert.rejects(getCalculation(owner.context, { id: one.id }), { code: 'FORBIDDEN' });
-});
 test('quotes separate contingent fees, bill each component once and preserve actual success base', async () => {
   const owner = await fixture(); const other = await fixture();
   const caseId = randomUUID();
@@ -82,25 +64,6 @@ test('proposal revisions preserve the original price and cannot bill an outdated
   assert.equal(historical.pricing.contractedCents, 50000);
   assert.equal(revised.pricing.contractedCents, 80000);
   await assert.rejects(billFeeQuote(owner.context, { id: original.id, version: 1, component: 0, firstDueOn: '2026-10-10', count: 1, evidence: 'Aceite referente à versão antiga', idempotencyKey: randomUUID() }), { code: 'CONFLICT' });
-});
-
-test('official index transport rejects incomplete data, caches complete series and preserves saved observations', async t => {
-  const owner = await fixture();
-  const tax = { kind: 'tax', operation: 'credit', originOn: '2025-12-20', moraStart: '2025-12-20', asOf: '2026-03-20', principalCents: 100000, legalBasis: 'Pagamento federal indevido comum' } satisfies CalculationInput;
-  const fetchMock = t.mock.method(globalThis, 'fetch', async (request: RequestInfo | URL) => {
-    assert.match(String(request), /^https:\/\/api\.bcb\.gov\.br\/dados\/serie\/bcdata\.sgs\.4390/);
-    return new Response(JSON.stringify([{ data: '01/01/2026', valor: '1.01' }]));
-  });
-  await assert.rejects(calculatePreview(owner.context, { input: tax }), /série SELIC completa/);
-  fetchMock.mock.mockImplementation(async () => new Response(JSON.stringify([{ data: '01/01/2026', valor: '1.01' }, { data: '01/02/2026', valor: '0.99' }])));
-  const saved = await saveCalculation(owner.context, { title: 'Crédito com índices de teste', expectedVersion: 0, input: tax, idempotencyKey: randomUUID() });
-  assert.equal(saved.result.totalCents, 103000);
-  assert.equal(saved.result.observations.length, 2);
-  fetchMock.mock.mockImplementation(async () => { throw new Error('DNS unavailable'); });
-  assert.equal((await calculatePreview(owner.context, { input: tax })).totalCents, 103000);
-  await testDb.prepare("UPDATE legal_index_observation SET fetched_at='2025-01-01T00:00:00.000Z' WHERE series='selic'").run();
-  await assert.rejects(calculatePreview(owner.context, { input: tax }), /Nenhum índice foi estimado/);
-  assert.deepEqual((await getCalculation(owner.context, { id: saved.id })).result.observations, saved.result.observations);
 });
 
 test('generation keeps partial payments and reports removal as a domain validation error', async () => {

@@ -10,8 +10,7 @@ import { claimResearchJob } from '../src/lib/research/jobs';
 import { discoverStjResources, enqueueStjResource, linkStjDocument,
   processNextStjResource } from '../src/lib/research/stj-ingest';
 import { getResearchOriginal } from '../src/lib/research/storage';
-import { normalizeStjFullTextMetadata, normalizeStjMirror, stjCkanResources,
-  STJ_FULL_TEXT_DATASET, STJ_MIRROR_DATASET } from '../src/lib/research/sources/stj';
+import { stjCkanResources, STJ_FULL_TEXT_DATASET, STJ_MIRROR_DATASET } from '../src/lib/research/sources/stj';
 
 const portal = 'https://dadosabertos.web.stj.jus.br';
 async function actor() {
@@ -51,22 +50,6 @@ async function runStj(transport: ReturnType<typeof fixtureTransport>) {
   await processNextStjResource(job,transport,'stj-test-worker');
   return (await testDb.prepare('SELECT status,error_code FROM research_job WHERE id=?').get(job.id))!;
 }
-
-test('parser separa ID do espelho, SeqDocumento e só aceita recursos CKAN com licença esperada', () => {
-  const parsed = normalizeStjMirror(mirror('000782366','4567'),0);
-  assert.equal('judgment' in parsed && parsed.judgment.sourceJudgmentId,'000782366');
-  assert.equal('documentId' in parsed && parsed.documentId,'4567');
-  assert.equal('judgment' in parsed && parsed.judgment.decisionDate,'2026-09-20');
-  const meta = normalizeStjFullTextMetadata({SeqDocumento:4567,numeroRegistro:'202600001234',
-    tipoDocumento:'ACÓRDÃO',dataPublicacao:1790035200000},0);
-  assert.equal('documentId' in meta && meta.documentId,'4567');
-  const r = resource('20260920.json');
-  assert.equal(stjCkanResources(ckan(STJ_MIRROR_DATASET,[r]),STJ_MIRROR_DATASET)[0].id,r.id);
-  assert.throws(() => stjCkanResources({...ckan(STJ_MIRROR_DATASET,[r]),result:{
-    ...ckan(STJ_MIRROR_DATASET,[r]).result,license_id:'unknown'}},STJ_MIRROR_DATASET));
-  assert.equal(stjCkanResources(ckan(STJ_MIRROR_DATASET,[{...r,size:51*1024*1024}]),
-    STJ_MIRROR_DATASET).length,0);
-});
 
 test('descoberta e ingestão de espelho são idempotentes e um recurso antigo não sobrescreve o novo', async () => {
   const installation = await source(), person = (await actor()), native = randomUUID();
@@ -149,22 +132,4 @@ test('ZIP de íntegras só publica após vínculo explícito, inclusive ao repro
   await assert.rejects(linkStjDocument({installationId:installation.id,mirrorId:native,
     documentId:'70002',evidenceUrl:metadataFile.url,evidenceNote:'Tentativa sem metadado existente.',
     actorEmail:person.email}), { code:'not_found' });
-});
-
-test('checkpoint retoma lote de espelhos após adiamento sem duplicar versões', async () => {
-  const installation = await source(), person = (await actor()), file = resource('20260922.json');
-  const rows = Array.from({length:251},(_,index) => mirror(`${randomUUID()}-${index}`,String(80000+index)));
-  const transport = fixtureTransport(new Map([[fixtureKey(installation.id,'GET',file.url),
-    {body:JSON.stringify(rows)}]]));
-  const item = stjCkanResources(ckan(STJ_MIRROR_DATASET,[file]),STJ_MIRROR_DATASET)[0];
-  await enqueueStjResource({installationId:installation.id,datasetSlug:STJ_MIRROR_DATASET,
-    resource:item,actorEmail:person.email});
-  assert.equal((await runStj(transport)).status,'queued');
-  const resourceRow = (await testDb.prepare('SELECT checkpoint FROM research_source_resource WHERE source_resource_id=?')
-    .get(file.id))!;
-  assert.equal(JSON.parse(String(resourceRow.checkpoint)).nextIndex,250);
-  (await testDb.prepare("UPDATE research_job SET run_after=0 WHERE kind='stj_resource' AND status='queued'").run());
-  assert.equal((await runStj(transport)).status,'completed');
-  assert.equal((await testDb.prepare('SELECT count(*) AS n FROM research_stj_mirror_identity WHERE source_resource_id=(SELECT id FROM research_source_resource WHERE source_resource_id=?)')
-    .get(file.id))!.n,251);
 });

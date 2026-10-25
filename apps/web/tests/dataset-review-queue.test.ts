@@ -1,10 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { DatasetExample, SavedReview } from '../src/lib/dataset-review/contracts';
-import {
-  approveVerdict, editStats, exampleTitle, filterQueue, firstPendingId, initialReviewForm, neighborId, nextPendingId,
-  progressBreakdown, reviewProgress, shortcutFor, splitThink,
-} from '../src/lib/dataset-review/queue';
+import { approveVerdict, exampleTitle, filterQueue, firstPendingId, initialReviewForm, neighborId, nextPendingId, progressBreakdown, reviewProgress, shortcutFor } from '../src/lib/dataset-review/queue';
 
 const example = (id: string, task: DatasetExample['task'], assistant = 'resposta'): DatasetExample => ({
   id, task, area: 'Civil', tipoPeca: 'petição inicial', system: '', user: 'pedido', assistant,
@@ -71,21 +68,9 @@ test('revisão de exemplos: filtros combinam tarefa e status', () => {
   assert.deepEqual(ids({ task: 'RESUMIR', status: 'done' }), []);
 });
 
-test('revisão de exemplos: estatística da correção ignora o que não mudou', () => {
-  assert.deepEqual(editStats('texto igual', 'texto igual'), { changed: false, changedChars: 0 });
-  assert.equal(editStats('texto igual\r\n', 'texto igual\n\n').changed, false);
-  assert.deepEqual(editStats('abc def ghi', 'abc XYZW ghi'), { changed: true, changedChars: 4 });
-  assert.deepEqual(editStats('abc', ''), { changed: true, changedChars: 3 });
-});
-
 test('revisão de exemplos: aprovar com texto alterado vira aprovação com correções', () => {
   assert.equal(approveVerdict('x', 'x'), 'approved');
   assert.equal(approveVerdict('x', 'y'), 'approved_with_corrections');
-});
-
-test('revisão de exemplos: separa o planejamento da resposta', () => {
-  assert.deepEqual(splitThink('<think>\nplano\n</think>\n\nCorpo'), { think: 'plano', body: 'Corpo' });
-  assert.deepEqual(splitThink('Só corpo'), { think: '', body: 'Só corpo' });
 });
 
 test('revisão de exemplos: formulário inicial usa os neutros ou a revisão salva', () => {

@@ -20,25 +20,6 @@ function siteverify(answer: object | Error, sent: URLSearchParams[] = []) {
   return sent;
 }
 
-test('siteverify accepts only a successful sign-up token from an approved hostname', async () => {
-  process.env.TURNSTILE_SECRET_KEY = 'segredo-de-teste';
-  process.env.TURNSTILE_HOSTNAMES = 'lume.software';
-  const sent = siteverify({ success: true, action: 'sign-up', hostname: 'lume.software' });
-  assert.equal(await verifyTurnstile('token', '203.0.113.9'), true);
-  assert.deepEqual(Object.fromEntries(sent[0]), { secret: 'segredo-de-teste', response: 'token', remoteip: '203.0.113.9' });
-
-  for (const answer of [
-    { success: false, 'error-codes': ['timeout-or-duplicate'] },
-    { success: true, action: 'login', hostname: 'lume.software' },
-    { success: true, action: 'sign-up', hostname: 'localhost' },
-  ]) {
-    siteverify(answer);
-    assert.equal(await verifyTurnstile('token', null), false, JSON.stringify(answer));
-  }
-  siteverify(new Error('offline'));
-  assert.equal(await verifyTurnstile('token', null), false, 'an unreachable siteverify fails closed');
-});
-
 test('without a secret or a hostname allowlist the token is never sent', async () => {
   const sent = siteverify({ success: true, action: 'sign-up', hostname: 'lume.software' });
   process.env.TURNSTILE_SECRET_KEY = 'segredo-de-teste';

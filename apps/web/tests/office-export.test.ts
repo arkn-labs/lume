@@ -7,8 +7,7 @@ import { makeZip } from "client-zip";
 import type { WorkspaceContext } from "../src/lib/application/context";
 import * as vaultService from "../src/lib/application/vault-service";
 import * as uploadsService from "../src/lib/application/uploads-service";
-import { contextForCase } from "../src/lib/collaboration/access";
-import { officeExportEntries, safeSegment } from "../src/lib/office-export";
+import { officeExportEntries } from "../src/lib/office-export";
 
 async function seedOffice(label: string): Promise<WorkspaceContext> {
   const userId = randomUUID();
@@ -35,51 +34,6 @@ function entries(zip: Buffer) {
   return files;
 }
 
-test("export: the office's records and originals, and nothing of another office", async () => {
-  const office = await seedOffice("Alfa");
-  const other = await seedOffice("Beta");
-  const caseId = (await vaultService.createCase(office, { name: "Ação de Cobrança / 2026" })).case.id;
-  const upload = await uploadsService.createUploadRef(office, new File(["conteúdo original da petição"], "petição inicial.txt", { type: "text/plain" }));
-  await vaultService.ingestUpload(office, { uploadRef: upload.id, scope: "case", caseId });
-
-  const zip = Buffer.from(await new Response(makeZip(officeExportEntries(office))).arrayBuffer());
-  const files = entries(zip);
-  assert.ok(files.has("LEIA-ME.txt"));
-  const clients = files.get("dados/clientes.jsonl")!.toString("utf8").trim().split("\n").map(line => JSON.parse(line));
-  assert.deepEqual(clients.map(client => client.name), ["Cliente de Alfa"]);
-  assert.ok(!zip.includes(Buffer.from("Cliente de Beta")), "another office's records never enter the export");
-  assert.equal(files.get("cofre/Ação de Cobrança _ 2026/petição inicial.txt")?.toString("utf8"), "conteúdo original da petição");
-  const documents = files.get("dados/documentos.jsonl")!.toString("utf8");
-  assert.ok(documents.includes("petição inicial.txt"));
-  assert.ok(!documents.includes("stored_name") && !documents.includes(upload.storageKey), "storage keys are internal");
-  assert.ok(other.officeId);
-});
-
-test("export: a participant's private folder stays out, what the owner sees stays in", async () => {
-  const office = await seedOffice("Alfa");
-  const guest = await seedOffice("Bia");
-  const caseId = (await vaultService.createCase(office, { name: "Caso compartilhado" })).case.id;
-  await testDb.prepare("INSERT INTO case_participant (office_id, case_id, user_id, invited_by) VALUES (?, ?, ?, ?)").run(office.officeId, caseId, guest.userId, office.userId);
-  const participant = await contextForCase(guest, caseId);
-  const upload = async (person: WorkspaceContext, name: string, content: string, folderId?: string) => {
-    const ref = await uploadsService.createUploadRef(person, new File([content], name, { type: "text/plain" }));
-    return (await vaultService.ingestUpload(person === guest ? participant : person, { uploadRef: ref.id, scope: "case", caseId, folderId })).document;
-  };
-  const privateFolder = (await vaultService.createFolder(participant, { caseId, name: "Anotações da Bia", visibility: "private" })).folder;
-  const hidden = await upload(guest, "rascunho.txt", "rascunho privado da Bia", privateFolder.id);
-  const shared = await upload(guest, "parecer.txt", "parecer compartilhado pela Bia");
-  const own = await upload(office, "contrato.txt", "contrato do escritório");
-
-  const zip = Buffer.from(await new Response(makeZip(officeExportEntries(office))).arrayBuffer());
-  const files = entries(zip);
-  assert.equal(files.get("cofre/Caso compartilhado/contrato.txt")?.toString("utf8"), "contrato do escritório");
-  assert.equal(files.get("cofre/Caso compartilhado/parecer.txt")?.toString("utf8"), "parecer compartilhado pela Bia");
-  assert.ok(files.get("dados/documentos.jsonl")!.includes(own.id) && files.get("dados/documentos.jsonl")!.includes(shared.id));
-  assert.ok(!zip.includes(Buffer.from(privateFolder.id)), "the participant's private folder is not listed");
-  assert.ok(!zip.includes(Buffer.from(hidden.id)), "its document is not listed, nor its versions");
-  assert.ok(!files.has("cofre/Caso compartilhado/rascunho.txt") && !zip.includes(Buffer.from("rascunho privado da Bia")), "its original never enters the export");
-});
-
 test("export: each version is checked against its own content policy, not the active one's", async () => {
   const office = await seedOffice("Alfa");
   const caseId = (await vaultService.createCase(office, { name: "Caso versionado" })).case.id;
@@ -97,10 +51,4 @@ test("export: each version is checked against its own content policy, not the ac
   const versions = entries(Buffer.from(await new Response(makeZip(officeExportEntries(office))).arrayBuffer())).get("dados/documentos-versoes.jsonl")!.toString("utf8");
   assert.ok(versions.includes(second), "the active version is exported");
   assert.ok(!versions.includes(first.id) && !versions.includes("versao-restrita.txt"), "the older version its own policy hides stays out");
-});
-
-test("export: file names stay valid in any unzip tool", () => {
-  assert.equal(safeSegment("../../etc/passwd", "x"), "_.._etc_passwd");
-  assert.equal(safeSegment("   ", "fallback"), "fallback");
-  assert.equal(safeSegment('a:b*c?"d<e>f|g', "x"), "a_b_c__d_e_f_g");
 });

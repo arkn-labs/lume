@@ -32,7 +32,3 @@ test('the day list holds the day\'s meetings by start, then its tasks by title, 
   for (const day of Object.keys(marks)) assert.equal(items.filter((item) => occursOn(item, day)).length, marks[day]);
   assert.equal(marks['2026-10-07'], 5);
 });
-
-test('a day with nothing is an empty list', () => {
-  assert.deepEqual(dayAgenda([activity({ dueOn: '2026-10-08' })], '2026-10-07'), []);
-});

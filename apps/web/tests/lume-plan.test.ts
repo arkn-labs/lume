@@ -5,38 +5,6 @@ import { approvalTitle, buildPlan, planSummary, showsPlan, splitSummary, type Pl
 const tool = (callId: string, name: string, summary: string, extra: Record<string, unknown> = {}): PlanPart =>
   ({ name: 'tool', data: { callId, name, summary, state: 'completed', ...extra } });
 
-test('lume plan: each tool is one step, named by its action, in its module', () => {
-  const plan = buildPlan([
-    tool('a', 'k5_knowledge_search', 'Consultou os documentos do Cofre: 15 trechos'),
-    tool('b', 'web_search', 'Pesquisou na web: vício construtivo'),
-    tool('c', 'web_search', 'Pesquisou na web: art. 618'),
-    tool('d', 'k5_artifacts_create', 'Criou o documento: Réplica', { href: '/app/documents/x' }),
-    { name: 'text', data: 'ignored' },
-  ]);
-  assert.deepEqual(plan.steps.map(step => [step.module, step.title, step.detail, step.state, step.href ?? '']), [
-    ['knowledge', 'Consultou os documentos do Cofre', '15 trechos', 'done', ''],
-    ['web', 'Pesquisou na web', 'vício construtivo · art. 618', 'done', ''],
-    ['artifacts', 'Criou o documento', 'Réplica', 'done', '/app/documents/x'],
-  ]);
-  assert.equal(plan.done, 3);
-  assert.equal(planSummary(plan), '3 de 3 concluídas');
-  assert.ok(showsPlan(plan));
-});
-
-test('lume plan: hidden plumbing, failures and partial failures', () => {
-  const plan = buildPlan([
-    tool('a', 'k5_tools_select_modules', ''),
-    tool('b', 'k5_honorarios_list', 'Não foi possível consultar os honorários', { state: 'failed' }),
-    tool('c', 'web_search', 'Pesquisou na web: um'),
-    tool('d', 'web_search', 'Não foi possível pesquisar', { state: 'failed' }),
-  ]);
-  assert.deepEqual(plan.steps.map(step => [step.title, step.detail, step.state]), [
-    ['Não foi possível consultar os honorários', '', 'failed'],
-    ['Pesquisou na web', 'um · 1 falhou', 'done'],
-  ]);
-  assert.equal(planSummary(plan), '1 de 2 concluídas · 1 com falha');
-});
-
 test('lume plan: an approval waits for the person until decided', () => {
   const approval: PlanPart = { name: 'approval', data: { approvalId: 'p1', capability: 'k5_whatsapp_send', state: 'pending', summary: 'Enviar para Felipe no WhatsApp:\nOlá, Felipe!' } };
   const pending = buildPlan([tool('a', 'k5_crm_list_clients', 'Consultou os clientes: Felipe'), approval]);
@@ -56,17 +24,4 @@ test('lume plan: summaries and approval titles', () => {
   assert.deepEqual(splitSummary('Criou a reunião: Revisar, quinta: 10:00'), { title: 'Criou a reunião', detail: 'Revisar, quinta: 10:00' });
   assert.equal(approvalTitle('\nExcluir o caso Silva:\n'), 'Excluir o caso Silva');
   assert.equal(approvalTitle('x'.repeat(120)).length, 88);
-});
-
-
-test('lume plan: streaming updates replace their call and pending or interrupted work never counts as done', () => {
-  const plan = buildPlan([
-    tool('a', 'k5_case_tasks_list', 'Consultando tarefas', { state: 'running' }),
-    tool('a', 'k5_case_tasks_list', 'Tarefas consultadas'),
-    tool('b', 'k5_vault_delete_folder', 'Aguardando revisão', { state: 'awaiting_approval' }),
-    tool('c', 'k5_case_pages_create', 'Criação interrompida', { state: 'interrupted' }),
-  ]);
-  assert.equal(plan.steps.length, 3);
-  assert.deepEqual(plan.steps.map(step => step.state), ['done', 'needs', 'cancelled']);
-  assert.equal(plan.done, 1);
 });

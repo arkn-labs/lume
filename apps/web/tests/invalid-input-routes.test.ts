@@ -6,6 +6,7 @@ import test, { after } from 'node:test';
 import { authStore, withPostgres } from '../src/lib/database';
 import { createConversation } from '../src/lib/ai-store';
 import { LEGAL_VERSION } from '../src/lib/legal-version';
+import { openModules } from './support/open-module';
 import { requestHeaders } from './support/request-headers';
 
 process.env.BETTER_AUTH_SECRET = randomBytes(48).toString('base64url');
@@ -31,6 +32,7 @@ async function fixture() {
   const { user } = await signup.json();
   const member = await testDb.prepare('SELECT office_id FROM office_member WHERE user_id=?').get<{ office_id: string }>(user.id);
   assert.ok(member);
+  await openModules(member.office_id, ['calc']);
   const call = (path: string, init: RequestInit, handler: (request: Request) => Promise<Response>) => {
     const headers = new Headers({ origin, cookie, ...init.headers as Record<string, string> });
     return withPostgres(pool, () => requestHeaders.run(headers, () => handler(new Request(`${origin}${path}`, { ...init, headers }))));

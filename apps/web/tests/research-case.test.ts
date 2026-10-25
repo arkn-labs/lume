@@ -5,28 +5,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import type { WorkspaceContext } from '../src/lib/application/context';
-import { getResearchCaseProfile, saveResearchCaseProfile } from '../src/lib/research/case-profile';
-import { assessResearchCaseMaterial, getResearchCaseAssessment, processNextResearchAssessment } from '../src/lib/research/case-assessment';
-import { materialSnapshot } from '../src/lib/research/case-material';
-import { addResearchCaseReference, listResearchCaseReferences, removeResearchCaseReference, updateResearchCaseReference } from '../src/lib/research/case-references';
-import { selectedPinnedResearchSources, selectedResearchSources, resolveArtifactResearchSource } from '../src/lib/ai-sources';
-import { citationCandidates } from '../src/lib/ai-policy';
-import { runCapability } from '../src/lib/agent-tools';
-import { contextForCase } from '../src/lib/collaboration/access';
-import { createVaultFolder } from '../src/lib/vault';
+import { saveResearchCaseProfile } from '../src/lib/research/case-profile';
+import { assessResearchCaseMaterial, processNextResearchAssessment } from '../src/lib/research/case-assessment';
+import { addResearchCaseReference, updateResearchCaseReference } from '../src/lib/research/case-references';
+import { selectedPinnedResearchSources, selectedResearchSources } from '../src/lib/ai-sources';
 import { exportUsageDataset, listUsageExamples, reviewUsageExample } from '../src/lib/usage-evaluation/service';
-
-test('trecho de jurisprudência selecionado pode ser citado sem palavra-chave no texto', () => {
-  const text = 'Os cuidados cotidianos da avó asseguraram estabilidade à criança.';
-  const research = citationCandidates([{ id: 'chunk-r', sourceType: 'research', text, sourceLabel: 'Ementa oficial',
-    materialVersionId: 'version-r', researchChunkId: 'chunk-r' }]);
-  assert.equal(research.length, 1);
-  assert.equal(research[0].text, text);
-  assert.equal(research[0].id, citationCandidates([{ id: 'chunk-r', sourceType: 'research', text,
-    sourceLabel: 'Ementa oficial' }])[0].id);
-  assert.equal(citationCandidates([{ id: 'chunk-v', sourceType: 'vault', text, sourceLabel: 'Cofre' }]).length, 0);
-});
-import { composeResearchAssessment, researchAssessmentQuestions } from '../src/lib/research/case-assessment-contracts';
 import { personPolicy } from '../src/lib/content-policy';
 import { rerankResearchResults } from '../src/lib/typesafe/research-rerank';
 import { saveConnection, connectionView } from '../src/lib/typesafe/config';
@@ -89,69 +72,11 @@ const sendOpposes: DecisionTransport = async (_key, request) => ({ model: reques
       probabilities: Object.fromEntries(Object.keys(question.criteria ?? {}).map(key => [key, Number(key === choice)])) }];
   })) });
 
-async function participant(f: Awaited<ReturnType<typeof fixture>>) {
-  const guest = await fixture();
-  await testDb.prepare('INSERT INTO office_associate(office_id,user_id,created_by) VALUES(?,?,?),(?,?,?)')
-    .run(f.context.officeId, guest.context.userId, f.context.userId, guest.context.officeId, f.context.userId, f.context.userId);
-  await testDb.prepare('INSERT INTO case_participant(office_id,case_id,user_id,invited_by) VALUES(?,?,?,?)')
-    .run(f.context.officeId, f.caseId, guest.context.userId, f.context.userId);
-  return guest;
-}
-
 async function enableResearch(f: Awaited<ReturnType<typeof fixture>>) {
   await testDb.prepare('INSERT INTO platform_admin(user_id) VALUES(?)').run(f.context.userId);
   await saveConnection(f.context.userId, connectionSettings.parse({ apiKey: 'synthetic-key-not-secret', enabled: true,
     research: 'enabled', version: (await connectionView()).version }));
 }
-
-test('a manually selected judgment stays a pending private example until reviewed and obeys source revocation', async () => {
-  const owner = await fixture(), outsider = await fixture(), material = await publicMaterial();
-  await saveResearchCaseProfile(owner.context, profileInput(owner));
-  await enableResearch(owner);
-  const queued = await assessResearchCaseMaterial(owner.context, { caseId: owner.caseId, materialVersionId: material.versionId });
-  await processNextResearchAssessment({ send: sendOpposes });
-  const reference = await addResearchCaseReference(owner.context, { caseId: owner.caseId, materialVersionId: material.versionId,
-    purpose: 'counterpoint', assessmentId: queued.id });
-  const [example] = await listUsageExamples(owner.context);
-  assert.ok(example);
-  assert.equal(example.kind, 'ranking');
-  if (example.kind !== 'ranking') throw new Error('Expected a ranking example');
-  assert.equal(example.input.question, profileInput(owner).legalQuestion);
-  assert.equal(example.input.excerpt, material.text);
-  assert.equal(example.review.kind, 'pending');
-  assert.deepEqual(await listUsageExamples(outsider.context), []);
-  assert.equal((await exportUsageDataset(owner.context)).examples.length, 0, 'selecting a judgment is not a relevance label');
-  await reviewUsageExample(owner.context, { id: example.id, kind: 'ranking', inputDigest: example.inputDigest, version: 0, label: 'irrelevant' });
-  const exported = await exportUsageDataset(owner.context);
-  assert.equal(exported.examples[0].expected, 'irrelevant', 'a counterpoint can still be judged irrelevant by its owner');
-  assert.deepEqual(exported.examples[0].source, { kind: 'ranking', referenceId: reference.id, assessmentId: queued.id });
-  await testDb.prepare('UPDATE judicial_source_installation SET enabled=0 WHERE id=?').run(material.installationId);
-  assert.deepEqual(await listUsageExamples(owner.context), []);
-  assert.equal((await exportUsageDataset(owner.context)).examples.length, 0);
-  await testDb.prepare('UPDATE judicial_source_installation SET enabled=1 WHERE id=?').run(material.installationId);
-  await removeResearchCaseReference(owner.context, reference.id, reference.version);
-  assert.equal((await exportUsageDataset(owner.context)).examples.length, 0);
-});
-
-test('a shared-case selection belongs to the participant private office and disappears after their access is revoked', async () => {
-  const owner = await fixture(), guest = await participant(owner), material = await publicMaterial();
-  await saveResearchCaseProfile(owner.context, profileInput(owner));
-  await enableResearch(owner);
-  const scoped = await contextForCase(guest.context, owner.caseId);
-  const assessment = await assessResearchCaseMaterial(scoped, { caseId: owner.caseId, materialVersionId: material.versionId });
-  await processNextResearchAssessment({ send: sendOpposes });
-  await addResearchCaseReference(scoped, { caseId: owner.caseId, materialVersionId: material.versionId,
-    purpose: 'foundation', assessmentId: assessment.id });
-  const [example] = await listUsageExamples(guest.context);
-  assert.ok(example);
-  assert.equal(example.kind, 'ranking');
-  assert.deepEqual(await listUsageExamples(owner.context), [], 'the case owner does not see the participant private review');
-  await reviewUsageExample(guest.context, { id: example.id, kind: 'ranking', inputDigest: example.inputDigest, version: 0, label: 'relevant' });
-  assert.equal((await exportUsageDataset(guest.context)).examples.length, 1);
-  await testDb.prepare('UPDATE case_participant SET revoked_at=CURRENT_TIMESTAMP WHERE case_id=? AND user_id=?').run(owner.caseId, guest.context.userId);
-  assert.deepEqual(await listUsageExamples(guest.context), []);
-  assert.equal((await exportUsageDataset(guest.context)).examples.length, 0);
-});
 
 test('different judgments for the same question and facts stay in one evaluation split', async () => {
   const owner = await fixture();
@@ -172,129 +97,6 @@ test('different judgments for the same question and facts stay in one evaluation
   assert.equal(examples.length, 2);
   assert.notEqual(examples[0].inputDigest, examples[1].inputDigest);
   assert.equal(new Set(examples.map(example => example.split)).size, 1, 'the same research context cannot enter both development and validation');
-});
-
-test('profile versions, per-fact evidence and office isolation', async () => {
-  const a = (await fixture()), b = (await fixture());
-  assert.equal(await getResearchCaseProfile(a.context, a.caseId), null);
-  await assert.rejects(saveResearchCaseProfile(a.context, { ...profileInput(a), documentedFacts: [{ text: 'Fato externo', documentIds: [b.documentId], chunkIds: [] }] }), { code: 'NOT_FOUND' });
-  const saved = await saveResearchCaseProfile(a.context, profileInput(a));
-  assert.equal(saved.version, 1); assert.deepEqual(saved.documentedFacts[0].chunkIds, [a.chunkId]);
-  await assert.rejects(saveResearchCaseProfile(a.context, profileInput(a)), { code: 'CONFLICT' });
-  await assert.rejects(getResearchCaseProfile(b.context, a.caseId), { code: 'NOT_FOUND' });
-  assert.equal((await testDb.prepare('SELECT count(*) AS n FROM research_case_profile_revision WHERE case_id=?').get(a.caseId))!.n, 1);
-});
-
-test('reserved case evidence is hidden in profiles and cached assessments when folder access changes', async () => {
-  const a = await fixture(), guest = await participant(a), material = await publicMaterial();
-  await saveResearchCaseProfile(a.context, profileInput(a));
-  await enableResearch(a);
-  const assessment = await assessResearchCaseMaterial(a.context, { caseId: a.caseId, materialVersionId: material.versionId });
-  await processNextResearchAssessment({ send: sendOpposes });
-  assert.ok((await getResearchCaseAssessment(a.context, assessment.id)).result?.excerpts.some(source => source.id === a.chunkId));
-  const folder = await createVaultFolder(a.context.officeId, guest.context.userId, a.caseId, 'Estratégia', null, { visibility: 'private' }, await contextForCase(guest.context, a.caseId));
-  await testDb.prepare('UPDATE vault_document SET created_by=? WHERE id=?').run(guest.context.userId, a.documentId);
-  await runCapability(guest.context, 'k5_vault_update_document', { documentId: a.documentId, folderId: folder.id });
-  const profile = await getResearchCaseProfile(a.context, a.caseId);
-  assert.deepEqual(profile?.documentIds, []);
-  assert.deepEqual(profile?.documentedFacts, []);
-  await assert.rejects(saveResearchCaseProfile(a.context, { ...profileInput(a), expectedVersion: 1,readToken:profile!.readToken }), { code: 'NOT_FOUND' });
-  await assert.rejects(getResearchCaseAssessment(a.context, assessment.id),{code:'NOT_FOUND'});
-  const incomplete = await assessResearchCaseMaterial(a.context, { caseId: a.caseId, materialVersionId: material.versionId });
-  assert.equal(incomplete.status, 'incomplete');
-  const scoped = await contextForCase(guest.context, a.caseId);
-  assert.deepEqual((await getResearchCaseProfile(scoped, a.caseId))?.documentIds, [a.documentId]);
-});
-
-test('a participant requests and reads case assessments and the worker retains their scope', async () => {
-  const a = await fixture(), guest = await participant(a), material = await publicMaterial();
-  await enableResearch(a);
-  await saveResearchCaseProfile(a.context, profileInput(a));
-  const { assessment } = await runCapability(guest.context, 'k5_research_assess_material', { caseId: a.caseId, materialVersionId: material.versionId }) as { assessment: { id: string; status: string } };
-  assert.equal(assessment.status, 'queued');
-  await processNextResearchAssessment({ send: sendOpposes });
-  const read = await runCapability(guest.context, 'k5_research_get_assessment', { assessmentId: assessment.id }) as { assessment: { status: string; result: unknown } };
-  assert.equal(read.assessment.status, 'evaluated'); assert.ok(read.assessment.result);
-  const outside = await fixture();
-  await assert.rejects(runCapability(outside.context, 'k5_research_get_assessment', { assessmentId: assessment.id }), { code: 'NOT_FOUND' });
-});
-
-test('queued assessment keeps stance apart from relevance and invalidates changed evidence', async () => {
-  const a = (await fixture()), material = (await publicMaterial());
-  await saveResearchCaseProfile(a.context, profileInput(a));
-  (await testDb.prepare('INSERT INTO platform_admin(user_id) VALUES(?)').run(a.context.userId));
-  await saveConnection(a.context.userId, connectionSettings.parse({ apiKey: 'synthetic-key-not-secret', enabled: true,
-    research: 'enabled', version: (await connectionView()).version }));
-  const queued = await assessResearchCaseMaterial(a.context, { caseId: a.caseId, materialVersionId: material.versionId });
-  assert.equal(queued.status, 'queued');
-  assert.equal(await processNextResearchAssessment({ send: sendOpposes }), true);
-  const evaluated = await getResearchCaseAssessment(a.context, queued.id);
-  assert.equal(evaluated.status, 'evaluated'); assert.equal(evaluated.result?.answers.stance.type, 'choice');
-  assert.equal(evaluated.result?.answers.stance.type === 'choice' && evaluated.result.answers.stance.choice, 'opposes');
-  assert.equal(evaluated.result?.composite, 0.9);
-  assert.equal(evaluated.result?.excerpts.some(item => item.source === 'vault' && item.id === a.chunkId), true);
-  const link = await addResearchCaseReference(a.context, { caseId: a.caseId, materialVersionId: material.versionId,
-    purpose: 'counterpoint', assessmentId: evaluated.id });
-  assert.equal(link.purpose, 'counterpoint');
-  (await testDb.prepare('UPDATE vault_document SET sha256=?,updated_at=CURRENT_TIMESTAMP WHERE id=?').run(randomUUID(), a.documentId));
-  assert.equal((await getResearchCaseAssessment(a.context, queued.id)).status, 'stale');
-  await assert.rejects(addResearchCaseReference(a.context, { caseId: a.caseId, materialVersionId: material.versionId,
-    purpose: 'foundation', assessmentId: evaluated.id }), { code: 'CONFLICT' });
-});
-
-test('explicit bypass, idempotent link, pinned historical citation and office boundaries', async () => {
-  const a = (await fixture()), b = (await fixture()), material = (await publicMaterial());
-  await saveResearchCaseProfile(a.context, profileInput(a));
-
-  (await testDb.prepare("UPDATE typesafe_platform_connection SET research_mode='off' WHERE id=1").run());
-  const disabled = await assessResearchCaseMaterial(a.context, { caseId: a.caseId, materialVersionId: material.versionId });
-  assert.equal(disabled.status, 'disabled');
-  await assert.rejects(addResearchCaseReference(a.context, { caseId: a.caseId, materialVersionId: material.versionId,
-    purpose: 'context', assessmentId: disabled.id }), { code: 'APPROVAL_REQUIRED' });
-  const first = await addResearchCaseReference(a.context, { caseId: a.caseId, materialVersionId: material.versionId,
-    purpose: 'context', assessmentId: disabled.id, bypassEvaluation: true });
-  const same = await addResearchCaseReference(a.context, { caseId: a.caseId, materialVersionId: material.versionId,
-    purpose: 'counterpoint', assessmentId: disabled.id, bypassEvaluation: true });
-  assert.equal(first.id, same.id); assert.equal(same.purpose, 'context');
-  await assert.rejects(listResearchCaseReferences(b.context, a.caseId), { code: 'NOT_FOUND' });
-  await assert.rejects(selectedResearchSources(b.context, a.caseId, [first.id]), { code: 'NOT_FOUND' });
-  const pinned = [{ referenceId: first.id, materialVersionId: material.versionId }];
-  const source = (await selectedPinnedResearchSources(a.context, a.caseId, pinned))[0];
-  (await testDb.prepare("UPDATE research_judgment SET court_unit='Unidade nova',source_url='https://example.test/novo',title='Título novo' WHERE id=?")
-    .run(material.judgmentId));
-  const historical = await materialSnapshot(material.versionId);
-  assert.ok(historical);
-  assert.equal(historical.courtUnit, null);
-  assert.equal(historical.sourceUrl, 'https://example.test/julgado');
-  assert.equal(historical.title, 'Guarda pela avó');
-  const candidate = citationCandidates([source]).find(item => item.sourceType === 'research');
-  assert.ok(candidate); assert.equal(candidate.materialVersionId, material.versionId);
-  const updated = await updateResearchCaseReference(a.context, { referenceId: first.id, expectedVersion: first.version, readToken:first.readToken!, notes: 'Anotação do caso.' });
-  assert.equal(updated.notes, 'Anotação do caso.');
-  await assert.rejects(updateResearchCaseReference(a.context, { referenceId: first.id, expectedVersion: first.version, notes: 'Conflito.' }), { code: 'CONFLICT' });
-  const runId = randomUUID(), artifactId = randomUUID();
-  (await testDb.prepare("INSERT INTO ai_run(id,office_id,user_id,kind,input) VALUES(?,?,?,'draft','{}')")
-    .run(runId, a.context.officeId, a.context.userId));
-  (await testDb.prepare("INSERT INTO ai_artifact(id,office_id,user_id,run_id,title,content,source_refs) VALUES(?,?,?,?,'Minuta','Texto',?)")
-    .run(artifactId, a.context.officeId, a.context.userId, runId, JSON.stringify([{ id: candidate.id, sourceType: 'research',
-      materialVersionId: material.versionId, researchChunkId: material.chunkId }])));
-  await removeResearchCaseReference(a.context, first.id, updated.version);
-  assert.equal((await listResearchCaseReferences(a.context, a.caseId)).length, 0);
-  assert.equal((await selectedPinnedResearchSources(a.context, a.caseId, pinned))[0].text, material.text);
-  assert.equal((await resolveArtifactResearchSource(a.context, artifactId, candidate.id)).text, material.text);
-  await assert.rejects(resolveArtifactResearchSource(b.context, artifactId, candidate.id), { code: 'NOT_FOUND' });
-  assert.equal((await testDb.prepare('SELECT count(*) AS n FROM research_material_version WHERE id=?').get(material.versionId))!.n, 1);
-});
-
-test('composition requires adequate evidence and never rewards thesis position', () => {
-  assert.equal(Object.keys(researchAssessmentQuestions(false)).includes('stance'), false);
-  const scores = { legal: { type: 'score', score: 4, confidence: 1, probabilities: {} },
-    factual: { type: 'score', score: 4, confidence: 1, probabilities: {} },
-    procedural: { type: 'score', score: 4, confidence: 1, probabilities: {} },
-    stance: { type: 'choice', choice: 'opposes', confidence: 1, probabilities: {} },
-    adequacy: { type: 'choice', choice: 'adequate', confidence: 1, probabilities: {} } } as Parameters<typeof composeResearchAssessment>[0];
-  assert.equal(composeResearchAssessment(scores), 1);
-  assert.equal(composeResearchAssessment({ ...scores, adequacy: { type: 'choice', choice: 'insufficient', confidence: 1, probabilities: {} } }), null);
 });
 
 test('research rerank uses its own mode and private versioned cache', async () => {

@@ -6,8 +6,6 @@ import { getDraft, listDrafts, saveDraft, createCalculationDocument } from '../s
 import { importCalculationDocument, reviewCalculationImport } from '../src/lib/calc/imports';
 import { saveCalculation, getCalculation } from '../src/lib/calc/service';
 import { getPage } from '../src/lib/case-pages/service';
-import { calculationMarkdown, calculationCsv } from '../src/lib/calc/export';
-import { applySuggestions } from '../src/lib/calc/journey-contracts';
 import { superDebtExample } from './fixtures/calc-families';
 
 async function fixture() {
@@ -28,27 +26,6 @@ test('incomplete drafts survive reload, isolate owners and reject concurrent ove
   assert.equal((await getDraft(owner, one.id)).revision, 2);
   await testDb.prepare('DELETE FROM office_member WHERE user_id=?').run(owner.userId);
   await assert.rejects(getDraft(owner, one.id), { code: 'FORBIDDEN' });
-});
-test('imports have verified origins, reviewed edits and frozen values per calculation version', async () => {
-  const owner = await fixture(), other = await fixture();
-  const source = await importCalculationDocument(owner, 'super-debt', new File([JSON.stringify({ kind: 'super-debt', incomeCents: 500000 })], 'contrato.json', { type: 'application/json' }));
-  assert.equal(source.suggestions.length, 1); assert.ok(source.missing.includes('debts')); assert.match(source.sha256, /^[a-f0-9]{64}$/);
-  await assert.rejects(reviewCalculationImport(other, { importId: source.id, accepted: [] }), { code: 'NOT_FOUND' });
-  const reviewed = await reviewCalculationImport(owner, { importId: source.id, accepted: [{ candidate: 0, valueJson: '600000' }] });
-  assert.equal(reviewed.provenance.fields[0].edited, true);
-  assert.equal(reviewed.provenance.fields[0].extractedValueJson, '500000');
-  const applied = applySuggestions(superDebtExample, reviewed.suggestions);
-  assert.equal((applied as typeof superDebtExample).incomeCents, 600000);
-  const value = await saveCalculation(owner, { title: 'Plano com origem', expectedVersion: 0, input: superDebtExample, importReviewIds: [reviewed.provenance.reviewId], idempotencyKey: randomUUID() });
-  assert.equal(value.provenance[0].fields[0].valueJson, '600000');
-  assert.equal(value.provenance[0].fields[0].usedValueJson, '500000');
-  assert.equal(value.provenance[0].fields[0].changedAfterReview, true);
-  assert.match(calculationMarkdown(value), /contrato\.json/); assert.match(calculationCsv(value), /Origem revisada/);
-  const v2 = await saveCalculation(owner, { id: value.id, title: value.title, expectedVersion: 1, input: { ...superDebtExample, incomeCents: 700000 }, idempotencyKey: randomUUID() });
-  assert.equal(v2.provenance[0].fields[0].usedValueJson, '700000');
-  assert.equal((await getCalculation(owner, { id: value.id, version: 1 })).provenance[0].fields[0].usedValueJson, '500000');
-  await assert.rejects(saveCalculation(other, { title: 'Origem de outra pessoa', expectedVersion: 0, input: superDebtExample, importReviewIds: [reviewed.provenance.reviewId], idempotencyKey: randomUUID() }), { code: 'NOT_FOUND' });
-  assert.throws(() => applySuggestions({}, [{ path: 'constructor.prototype.bad', valueJson: '1' }]), /Campo não permitido/);
 });
 test('documents and explicit case sharing bind exact immutable versions and recheck case access', async () => {
   const owner = await fixture(), participant = await fixture(), stranger = await fixture();

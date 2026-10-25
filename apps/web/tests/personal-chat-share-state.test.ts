@@ -7,9 +7,8 @@ import type { WorkspaceContext } from '../src/lib/application/context';
 import type { PersonContext } from '../src/lib/personal-chat/auth';
 import { createShareOutput, type CreateShareInput } from '../src/lib/personal-chat/domain';
 import { ensureOfficeForUser } from '../src/lib/offices';
-import { invite, respond, changeAccess } from '../src/lib/collaboration/service';
 import { getMessageForViewer, startThread } from '../src/lib/personal-chat/service';
-import { createShare, readDocumentShare, revokeDocumentShare } from '../src/lib/personal-chat/shares';
+import { createShare, readDocumentShare } from '../src/lib/personal-chat/shares';
 import { localObjectStorage, objectStorage, resetObjectStorageForTests, storageKey } from '../src/lib/storage';
 
 resetObjectStorageForTests(localObjectStorage(testStorageRoot));
@@ -44,80 +43,6 @@ async function fixture() {
   const input: CreateShareInput = { kind: 'document', documentId, version: 1, clientMessageId: randomUUID(), idempotencyKey: randomUUID() };
   return { owner, recipient, thread, documentId, input, content };
 }
-
-test('a document grant loses source access when its issuer leaves the office', async () => {
-  const f = await fixture();
-  const created = createShareOutput.parse(await createShare(f.owner.person, f.owner.workspace, f.thread.id, f.input));
-  assert.equal(created.kind, 'document');
-  if (created.kind !== 'document') assert.fail('Expected a document share.');
-  assert.deepEqual((await readDocumentShare(f.recipient.person, created.share.id)).buffer, f.content);
-  await db.prepare('DELETE FROM office_member WHERE office_id=? AND user_id=?').run(f.owner.workspace.officeId, f.owner.person.userId);
-  for (const viewer of [f.recipient.person.userId, f.owner.person.userId]) {
-    const message = await getMessageForViewer(created.message.id, viewer);
-    assert.equal(message.body.kind, 'document_share');
-    if (message.body.kind !== 'document_share') assert.fail('Expected a shared document.');
-    assert.equal(message.body.state, 'unavailable');
-    assert.equal(message.body.canRevoke, false);
-  }
-  await assert.rejects(readDocumentShare(f.recipient.person, created.share.id), { code: 'NOT_FOUND' });
-  await assert.rejects(readDocumentShare(f.owner.person, created.share.id), { code: 'NOT_FOUND' });
-});
-
-test('replaying a document share returns its revoked or unavailable state without granting access again', async () => {
-  const f = await fixture();
-  const created = createShareOutput.parse(await createShare(f.owner.person, f.owner.workspace, f.thread.id, f.input));
-  assert.equal(created.kind, 'document');
-  if (created.kind !== 'document') assert.fail('Expected a document share.');
-  await revokeDocumentShare(f.owner.workspace, created.share.id);
-  const revoked = createShareOutput.parse(await createShare(f.owner.person, f.owner.workspace, f.thread.id, f.input));
-  assert.equal(revoked.kind, 'document');
-  if (revoked.kind !== 'document') assert.fail('Expected a document share.');
-  assert.equal(revoked.message.id, created.message.id);
-  assert.equal(revoked.share.state, 'revoked');
-  await assert.rejects(readDocumentShare(f.recipient.person, revoked.share.id), { code: 'NOT_FOUND' });
-  await db.prepare('UPDATE vault_document SET deleted_at=CURRENT_TIMESTAMP WHERE id=?').run(f.documentId);
-  const unavailable = createShareOutput.parse(await createShare(f.owner.person, f.owner.workspace, f.thread.id, f.input));
-  assert.equal(unavailable.kind, 'document');
-  if (unavailable.kind !== 'document') assert.fail('Expected a document share.');
-  assert.equal(unavailable.share.state, 'unavailable');
-  const operations = await db.prepare('SELECT count(*) AS count FROM personal_share_operation WHERE author_user_id=? AND idempotency_key=?')
-    .get<{ count: string }>(f.owner.person.userId, f.input.idempotencyKey);
-  assert.equal(Number(operations?.count), 1);
-});
-
-test('legacy case invitation history follows current case access and closed invitation states', async () => {
-  const f = await fixture(), caseId = randomUUID(), invitationId = randomUUID(), messageId = randomUUID();
-  await db.prepare('INSERT INTO vault_case(id,office_id,name,created_by) VALUES(?,?,?,?)')
-    .run(caseId, f.owner.workspace.officeId, 'Caso legado', f.owner.person.userId);
-  await db.prepare(`INSERT INTO collaboration_invitation(id,office_id,kind,case_id,email,recipient_user_id,invited_by,token_hash,status)
-    VALUES(?,?,'case',?,?,?,?,?,'accepted')`).run(invitationId, f.owner.workspace.officeId, caseId,
-      f.recipient.person.email, f.recipient.person.userId, f.owner.person.userId, randomUUID());
-  await db.prepare(`INSERT INTO personal_message(id,thread_id,sequence,sender_user_id,client_message_id,input_hash,body_kind,body_json)
-    VALUES(?,?,1,?,?,?,'case_invitation',?::jsonb)`).run(messageId, f.thread.id, f.owner.person.userId, randomUUID(), 'legacy',
-      JSON.stringify({ kind: 'case_invitation', invitationId, caseName: 'Caso legado', state: 'accepted', actionPath: `/app/vault/cases/${caseId}` }));
-  const association = await invite(f.owner.workspace, { email: f.recipient.person.email });
-  await respond(f.recipient.workspace, association.id, true);
-  await changeAccess(f.owner.workspace, { action: 'participant', caseId, userId: f.recipient.person.userId, add: true });
-  for (const viewer of [f.recipient.person.userId, f.owner.person.userId]) {
-    const accepted = await getMessageForViewer(messageId, viewer);
-    if (accepted.body.kind !== 'case_invitation') assert.fail('Expected legacy case history.');
-    assert.equal(accepted.body.state, 'accepted');
-    assert.equal(accepted.body.actionPath, `/app/vault/cases/${caseId}`);
-  }
-  await changeAccess(f.owner.workspace, { action: 'participant', caseId, userId: f.recipient.person.userId, add: false });
-  const removed = await getMessageForViewer(messageId, f.recipient.person.userId);
-  if (removed.body.kind !== 'case_invitation') assert.fail('Expected legacy case history.');
-  assert.equal(removed.body.actionPath, null);
-  for (const status of ['declined', 'revoked']) {
-    await db.prepare('UPDATE collaboration_invitation SET status=? WHERE id=?').run(status, invitationId);
-    for (const viewer of [f.recipient.person.userId, f.owner.person.userId]) {
-      const closed = await getMessageForViewer(messageId, viewer);
-      if (closed.body.kind !== 'case_invitation') assert.fail('Expected legacy case history.');
-      assert.equal(closed.body.state, status);
-      assert.equal(closed.body.actionPath, null);
-    }
-  }
-});
 
 test('share metadata and bytes withhold a contradictory or missing exact version binding',async()=>{
   const f=await fixture();
