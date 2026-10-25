@@ -199,7 +199,7 @@ export function LandingTestimonials() {
   );
 }
 
-const moduleDetails: Record<string, { title: string; description: string }> = {
+export const moduleDetails: Record<string, { title: string; description: string }> = {
   "Clientes": {
     title: "Cadastro e histórico de clientes",
     description: "Reúna dados de contato, áreas de atuação, observações, casos vinculados no Cofre e todas as tarefas e reuniões de cada cliente.",
@@ -230,7 +230,7 @@ const moduleDetails: Record<string, { title: string; description: string }> = {
   },
   "Cálculos": {
     title: "Cálculos jurídicos com memória detalhada",
-    description: "Elabore e versionamento de cálculos com tabela completa da memória de cálculo pronta para conferência.",
+    description: "Elabore cálculos e guarde cada versão, com a tabela completa da memória de cálculo pronta para conferência.",
   },
   "Minutas DOCX": {
     title: "Minutas no modelo Word do escritório",

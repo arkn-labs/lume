@@ -1,0 +1,15 @@
+import { cn } from "@/lib/utils";
+
+/**
+ * The Lume's logo: Lady Justice, blindfolded, with a spark above her open hand, drawn in the text
+ * colour. The supplied artwork's alpha (public/brand/lume-logo-claro.png) is the mask, so one file
+ * serves every ground; the light and dark PNGs in public/brand are the same drawing in white and in
+ * ink, for use outside the page. Its height comes from the class; the width follows the drawing's
+ * 1368 by 1028.
+ */
+export function LumeLogo({ className }: { className?: string }) {
+  return (
+    <span aria-hidden="true" className={cn("inline-block aspect-[1368/1028] shrink-0 bg-current", className)}
+      style={{ maskImage: "url(/brand/lume-logo-claro.png)", WebkitMaskImage: "url(/brand/lume-logo-claro.png)", maskSize: "contain", WebkitMaskSize: "contain", maskRepeat: "no-repeat", WebkitMaskRepeat: "no-repeat" }} />
+  );
+}

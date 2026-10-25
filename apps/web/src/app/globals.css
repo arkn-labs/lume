@@ -362,6 +362,9 @@ html[data-agent-list-open="1"] .agent-chat-history { display: flex; }
    ground behind an overscroll. Glass is the card that sits on its panels.
    --------------------------------------------------------------------------- */
 html:has(.landing-day) { background: #FFFFFF; color-scheme: light; }
+/* The hero's sky: the blue of the film it holds (public/media/themis-nuvens.mp4), flat around it. */
+.landing-day { --day-sky: #0063B8; }
+@theme inline { --color-day-sky: var(--day-sky); }
 /* Fine diagonal lines of light in a sky's top left corner, fading out. */
 @utility sky-lines {
   background: repeating-linear-gradient(-60deg, rgb(255 255 255 / .1) 0 1px, transparent 1px 10px);
