@@ -402,7 +402,7 @@ function FitScale({ width, height, className, children }: { width: number; heigh
  * With motion allowed the section holds the screen while the scroll runs the demonstration through;
  * under reduced motion it is a plain block showing where the demonstration ends, the message waiting.
  */
-export function ReHomeDemo() {
+export function LandingDemo() {
   const [scrolly, setScrolly] = useState(false);
   const [t, setT] = useState(1);
   const section = useRef<HTMLElement>(null);

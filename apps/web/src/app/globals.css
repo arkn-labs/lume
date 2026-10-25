@@ -377,8 +377,6 @@ html:has(.landing-day) { background: #FFFFFF; color-scheme: light; }
   background: radial-gradient(ellipse 50% 100% at 50% 100%, transparent 0%, transparent 42%, var(--horizon-1) 64%, var(--horizon-2) 78%, var(--horizon-3) 89%, transparent 100%);
   mask-image: linear-gradient(180deg, #000 50%, transparent);
 }
-/* The carousel's progress under the view in front (TaskCarousel). */
-@keyframes carousel-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @utility glass {
   background: color-mix(in srgb, var(--card) 74%, transparent);
   border: 1px solid var(--glass-edge);

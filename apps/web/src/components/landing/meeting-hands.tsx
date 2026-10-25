@@ -34,7 +34,7 @@ const SENTENCE = "No Lume, construímos o software jurídico que trabalha ao lad
  * star, and the sentence above them lights up word by word as they come. Under reduced motion the
  * hands are already together and the sentence is whole.
  */
-export function ReHomeMeeting() {
+export function LandingManifesto() {
   const [scrolly, setScrolly] = useState(false);
   const section = useRef<HTMLElement>(null);
 

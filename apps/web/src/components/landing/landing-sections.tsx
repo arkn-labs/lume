@@ -5,7 +5,6 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
 import { X } from "lucide-react";
-import { moduleDetails } from "@/components/landing/landing-motion";
 import { PaperSky } from "@/components/landing/paper-sky";
 import { cn } from "@/lib/utils";
 
@@ -66,7 +65,7 @@ export function ShowreelVideo({ className }: { className?: string }) {
 }
 
 /** The dismissible line above the hero, in ink. */
-export function ReHomeAnnouncement() {
+export function LandingAnnouncement() {
   const [dismissed, setDismissed] = useState(false);
   if (dismissed) return null;
   return (
@@ -84,7 +83,7 @@ export function ReHomeAnnouncement() {
  * A glass pill floating under the top edge. It stays away while the hero's sky (`#${watch}`) fills the
  * top of the screen, where the hero already carries the mark and the access, and comes in once it is passed.
  */
-export function ReHomeHeader({ watch, children }: { watch: string; children: ReactNode }) {
+export function LandingHeader({ watch, children }: { watch: string; children: ReactNode }) {
   const [shown, setShown] = useState(false);
   useEffect(() => {
     const sky = document.getElementById(watch);
@@ -109,6 +108,82 @@ const stages = [
   { title: "Acompanhamento e gestão", text: "Controle prazos, publicações, honorários e quem viu o quê.", tags: ["Prazos", "Publicações", "Honorários", "E-mails", "Auditoria", "+"] },
 ];
 
+/** What a module of a stage includes, opened under it. */
+const moduleDetails: Record<string, { title: string; description: string }> = {
+  "Clientes": {
+    title: "Cadastro e histórico de clientes",
+    description: "Reúna dados de contato, áreas de atuação, observações, casos vinculados no Cofre e todas as tarefas e reuniões de cada cliente.",
+  },
+  "Portal do Cliente": {
+    title: "Portal do Cliente com convite próprio",
+    description: "Compartilhe somente os PDFs, arquivos e cobranças que escolher publicar, com orientação para assinatura pelo gov.br.",
+  },
+  "Propostas OAB": {
+    title: "Propostas e tabelas de honorários OAB",
+    description: "Monte cenários de contratação, êxito estimado e total, mantendo versões organizadas antes de fechar com o cliente.",
+  },
+  "Cofre": {
+    title: "Cofre de casos e documentos",
+    description: "Cada caso é um espaço com páginas, arquivos, pastas públicas ou restritas, participantes e histórico completo.",
+  },
+  "Autos OCR": {
+    title: "Leitura integral de autos e PDFs escaneados",
+    description: "O Lume extrai texto de PDFs digitalizados e documentos longos para responder perguntas com base nos autos reais do caso.",
+  },
+  "Jurisprudência": {
+    title: "Pesquisa de jurisprudência nos tribunais",
+    description: "Busque decisões com ementa, inteiro teor, relevância e link direto para a fonte oficial antes de citar.",
+  },
+  "Marcas WIPO": {
+    title: "Busca de marcas na base WIPO",
+    description: "Consulte registros e pedidos de marca no Global Brand Database com histórico privado por advogado.",
+  },
+  "Cálculos": {
+    title: "Cálculos jurídicos com memória detalhada",
+    description: "Elabore cálculos e guarde cada versão, com a tabela completa da memória de cálculo pronta para conferência.",
+  },
+  "Minutas DOCX": {
+    title: "Minutas no modelo Word do escritório",
+    description: "O Lume redige peças aplicando a fonte, o tamanho, as margens e o espaçamento do modelo DOCX da sua banca.",
+  },
+  "Citações": {
+    title: "Conferência de citações com a fonte",
+    description: "Cada citação da minuta é comparada com a fonte original; o que precisar de atenção aparece destacado para revisão.",
+  },
+  "Revisão": {
+    title: "Quadro de revisão humana",
+    description: "Acompanhe itens para revisão, em revisão e revisados, conferindo fontes, trechos alterados e checklist da peça.",
+  },
+  "Anexos PJe": {
+    title: "Divisão e preparo de anexos para o PJe",
+    description: "Separe PDFs escaneados em arquivos nomeados e prontos para protocolo a partir dos documentos citados na petição.",
+  },
+  "Prazos": {
+    title: "Tarefas, agenda e prazos do caso",
+    description: "Controle prazos processuais, tarefas pessoais ou de casos compartilhados e reuniões sincronizadas com o calendário.",
+  },
+  "Publicações": {
+    title: "Acompanhamento de movimentações e publicações",
+    description: "Vincule o número do processo ao caso para acompanhar novas publicações judiciais diretamente no escritório.",
+  },
+  "Honorários": {
+    title: "Parcelas, baixas e saldos do escritório",
+    description: "Divida honorários em parcelas, acompanhe vencimentos do mês e registre recebimentos com histórico auditável.",
+  },
+  "E-mails": {
+    title: "Caixa de entrada integrada ao caso",
+    description: "Conecte o Gmail para ler mensagens, gerar resumos por período e preparar respostas que só saem após sua confirmação.",
+  },
+  "Auditoria": {
+    title: "Trilha de auditoria imutável do escritório",
+    description: "Consulte entradas, dispositivos, downloads, compartilhamentos e ações do Lume, com exportação em CSV quando precisar.",
+  },
+  "+": {
+    title: "Personalização e integrações do escritório",
+    description: "Adicione regras e base de conhecimento próprias ao Lume, conecte Google Drive e Docs, WhatsApp Business e mensagens.",
+  },
+};
+
 /**
  * The stages of a case, on the page itself, with papers riding the wind behind the text and in front
  * of it and clouds drifting at the section's foot (PaperSky). With motion allowed the section holds
@@ -117,7 +192,7 @@ const stages = [
  * top right. Under reduced motion the four stages stand one under the other. A module opens what it
  * includes in place, under its own stage; one at a time.
  */
-export function ReHomeStages() {
+export function LandingStages() {
   const [open, setOpen] = useState<{ stage: number; tag: string } | null>(null);
   const [scrolly, setScrolly] = useState(false);
   const section = useRef<HTMLElement>(null);
