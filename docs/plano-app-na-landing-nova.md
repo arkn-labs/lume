@@ -1,0 +1,496 @@
+# O aplicativo na linguagem da landing nova
+
+Plano iniciado em 25/10/2026. A landing nova (`/`, antes `/re-home`, commit `2cd0849` no PR #74) passou a ser a única fonte de verdade para a interface, a sensação e a experiência do Lume. O `apps/web/DESIGN.md` foi reescrito com base nela, e a revisão do aplicativo inteiro (código e navegador, em desktop e em 390px, numa instância isolada) apontou o que ainda difere. Este plano reúne todos os ajustes.
+
+Ele sucede o [plano da linguagem da landing anterior](plano-app-linguagem-landing.md), feito para a landing da noite.
+
+Cada frente segue o mesmo formato: **Situação anterior**, **Feito**, **Pendente** e **Decisões**. A entrega é um commit por frente, todas as frentes no mesmo PR, e este documento é atualizado no commit de cada frente.
+
+## Estado geral
+
+| # | Frente | Tamanho | Estado |
+| --- | --- | --- | --- |
+| 1 | Primitivos: botão, pílula de escolha, campos, sobreposições, movimento | M | Pendente |
+| 2 | Logo novo, sem animação | M | Pendente |
+| 3 | Painel do Lume, sem o nascer do sol | M | Pendente |
+| 4 | Barra e abas | P | Pendente |
+| 5 | Telas do canvas: tipo, listas e restos da linguagem antiga | M | Pendente |
+| 6 | Plano e módulos extras | P | Pendente |
+| 7 | Caso e documento | M | Pendente |
+| 8 | Superfícies públicas: acesso, portal, convites, páginas legais, erros, e-mails, ícones | G | Pendente |
+| 9 | Tema escuro alinhado à landing | P | Pendente |
+| 10 | O produto cresce até a demo | G | Pendente |
+| 11 | Fechamento: DESIGN.md, demo e limpeza | P | Pendente |
+
+P, M e G são o tamanho relativo da frente. As frentes 1 a 4 vêm primeiro, porque mudam os primitivos e a moldura que as outras usam. A frente 10 é de produto: cada item tem implementação, testes e revisão próprios, e pode virar um PR à parte se crescer.
+
+## Decisões tomadas
+
+Decididas pelo dono do produto em 25/10/2026:
+
+- **Tema claro e escuro.** O escritório mantém os dois temas: claro por padrão, escuro a um clique. A landing e as superfícies públicas continuam só claras.
+- **Cabeçalho do painel: fica o atual.** Só o logo e os botões (Conversas anteriores, Nova conversa, Recolher). Sem o nome "Lume" e sem a linha de status que a demo desenha.
+- **Sem "trabalhando" no logo.** O logo novo é sempre estático. O símbolo animado (Reflexo) sai de todo o app, e o trabalho do Lume aparece em outros sinais: a linha de trabalho na conversa, o plano, o ponto azul na aba e a faixa do caso.
+- **O produto cresce até a demo.** O que `product-demo.tsx` mostra e o app ainda não faz vira trabalho de produto (frente 10), em vez de a demo ser redesenhada.
+- **O nascer do sol sai.** O arco suave atrás da conversa vazia (`horizon-soft`) e os tokens `--horizon-*` deixam o app.
+
+Decididas na revisão:
+
+- A demo (`product-demo.tsx`) é o alvo visual do escritório, e as telas da landing são o alvo das superfícies públicas.
+- Duas vozes: Geist na landing e nas superfícies públicas, Lora no escritório. Os papéis mono do escritório (datas, prazos, valores, números de processo) continuam em Geist Mono, como na demo.
+- Listas de fatos (perguntas, o que um plano inclui, preços) têm linhas entre as linhas, como na landing. Listas de ação (`CanvasRow`, `DataTable`) continuam sem linhas.
+
+## Como validar cada frente
+
+- Rodar da raiz `pnpm lint`, `pnpm typecheck` e `pnpm test`.
+- Rodar `pnpm build` nas frentes que mexem em rotas, manifesto ou configuração (frentes 2 e 8).
+- Conferir no navegador, numa instância isolada do `verify-lume`, em desktop e em 390px: teclado, foco visível, estados de carregamento, vazio e erro, e os dois temas.
+- Pedir aprovação antes de subir a instância ou o build. Ao final, desligar a instância e apagar o que ela criou.
+- Capturas da revisão de 25/10/2026: `apps/web/.e2e/verify/20261025T090329-ab143e/`, fora do git.
+
+---
+
+## 1. Primitivos: botão, pílula de escolha, campos, sobreposições, movimento
+
+### Situação anterior
+
+- **`ui/button.tsx`.** O `default` desbota no hover (`hover:opacity-[.88]`) e desce 1px ao clicar (`active:translate-y-px`). Tem 32px e 13,5px de texto, sem altura de toque no celular, por isso as telas acrescentam alturas próprias: há 133 ocorrências de `h-11 md:h-…` e `max-md:h-11` em `Button`. O `lg` tem 34px.
+  - A landing usa a pílula de tinta: `bg-primary`, `hover:bg-primary/85`, 14px de texto e `min-h-11 md:min-h-9`.
+- **`Chip` (`canvas/canvas-controls.tsx:47-51`).** Desligado tem contorno; ligado, `bg-selected`. A landing usa `bg-secondary` com hover `selected` e, quando escolhido, tinta (`bg-primary text-primary-foreground`).
+- **Seletores segmentados:** há cinco estilos diferentes.
+  - `casos/view-toggle.tsx:18` e `agenda-filters.tsx:58-64`: trilho `bg-muted` com a opção em `bg-card`.
+  - `vault-case-view.tsx:37`: botões outline colados com `-ml-px`, o escolhido em `bg-foreground`.
+  - `google/email-smart.tsx:58-61`: grade quadrada.
+  - `case-collaboration.tsx:104` e `:133`: `Button` outline com `aria-pressed`, que não mostra o escolhido.
+- **Campos e diálogos.** `ui/input.tsx:10` tem 36px no celular, enquanto o select (`ui/select.tsx:47`) tem 44px. O botão de fechar do `ui/sheet.tsx:79` não tem 44px no celular.
+- **Sobreposições.** `ui/popover.tsx:33` desliza e dá zoom. `ui/sheet.tsx:68` desliza com `duration-200 ease-in-out`. O diálogo só esmaece.
+- **Paleta de comandos.** `ui/command.tsx:33-34` tem textos padrão em inglês ("Command Palette", "Search for a command to run..."). Também força `rounded-lg!` (`:23`, `:52`), usa `bg-muted` no item realçado (`:150`) e `tracking-widest` nos atalhos (`:170`).
+- **Transições.** Há 48 `transition-colors` sem `ease-(--ease)` e só 6 com ele, inclusive nos primitivos (`canvas-page.tsx:50,111,118`, `canvas-controls.tsx:49,152`, `section-tabs.ts`, `office-bar.tsx:19,29`, `panel-header.tsx:8`, `composer.tsx:51,213`, `launcher.tsx:23`, `history.tsx:33`).
+
+### Feito
+
+—
+
+### Pendente
+
+- [ ] `Button` `default`:
+  - `bg-primary hover:bg-primary/85`, 14px, `min-h-11 md:min-h-9`;
+  - tirar o `translate-y-px` e o `opacity`;
+  - `lg` com 44px;
+  - tamanhos `icon*` com `max-md:size-11`.
+- [ ] Remover das telas as alturas de toque que o `Button` passa a ter. São as 133 ocorrências; conferir uma a uma, porque algumas são intencionais.
+- [ ] `Chip` como a pílula da landing: 36px (44px no celular), 14px, `bg-secondary hover:bg-selected`, escolhido em tinta.
+- [ ] Criar um `ChoiceGroup` (ou ampliar o `Chip`) para seletores segmentados e trocar os cinco estilos por ele.
+- [ ] `Input` com `min-h-11 md:h-9`. Botão de fechar do `Sheet` com 44px no celular.
+- [ ] `Popover`, `Sheet`, `DropdownMenu` e `Command` só esmaecem, sem slide ou zoom.
+- [ ] `Command`: textos padrão em pt-BR ("Buscar no Lume", "Digite para buscar…"), cantos do diálogo, item realçado em `accent` e atalhos sem `tracking-widest`.
+- [ ] Trocar todo `transition-colors` solto por `transition-colors duration-150 ease-(--ease)`. Uma constante compartilhada, por exemplo `colorShift` em `lib/utils` ou `canvas-controls`, evita repetir.
+
+### Decisões
+
+- A pílula de tinta da landing é o único primário. Não há variante "fade".
+
+---
+
+## 2. Logo novo, sem animação
+
+### Situação anterior
+
+- O logo novo (`LumeLogo`, Themis vendada com a faísca, máscara de `public/brand/lume-logo-claro.png`) só existe na landing, em `src/components/landing/lume-logo.tsx`.
+- O app desenha o símbolo antigo (`LumeMark`, `public/lume-mark.png`) e sua animação (`LiveLumeMark`, `public/lume-reflexo.webp`). Isso acontece em:
+  - Barra e celular: `office-bar.tsx:35` (aba ao vivo), `office-bar.tsx:104` (botão do Lume recolhido) e `phone-canvas.tsx:124` (pílula "Pedir ao Lume").
+  - Painel: `panel-header.tsx:37` e `empty-state.tsx:144`.
+  - Faixas de trabalho: `casos/case-strip.tsx:14` e `admin/admin-lume-strip.tsx:13`.
+  - Outros componentes do escritório: `smart-options.tsx`, `agenda-suggestions.tsx`, `casos/item-card.tsx`, `document/rich-editor.tsx`, `office-activity.tsx`, `task-board.tsx`, `task-detail.tsx`, `nav-icons.tsx`, `logo.tsx` e `lume/lume-workspace.tsx`.
+  - Superfícies públicas: `auth-shell.tsx`, `client-portal/portal.tsx` e `legal-document.tsx`.
+- `lume-workspace.css:40-56` tem as regras da animação: inversão no claro, troca do símbolo parado pelo animado e a faixa que passa ao fazer hover nas Opções inteligentes.
+- Ícones e arquivos de sistema ainda usam o símbolo antigo, branco sobre `#1b1b1a`: `src/app/icon.svg`, `src/app/favicon.ico`, `public/icons/*.png` (192, 512, maskable, apple-touch), `public/lume.svg`, os ícones de push em `public/sw.js:60,108` e a imagem embutida em `public/offline.html`.
+
+### Feito
+
+—
+
+### Pendente
+
+- [ ] Mover `LumeLogo` para `src/components/lume-logo.tsx`. A landing passa a importar de lá.
+- [ ] Trocar `LumeMark` por `LumeLogo` em todos os arquivos acima. O logo é mais largo (1368 × 1028), então conferir cada lugar pela altura (18px no painel, 22px a 28px nas barras) e ajustar o espaço ao redor.
+- [ ] Remover o `LiveLumeMark`, `public/lume-reflexo.webp` e as regras de animação em `lume-workspace.css`. Os estados (`still`, `idle`, `working`, `attention`) deixam de mudar o logo; os sinais que os substituem estão nas frentes 3 e 4:
+  - aba ao vivo: ponto azul (frente 4);
+  - botão do Lume recolhido: logo parado com ponto azul de estado (frente 4);
+  - pílula "Pedir ao Lume" no celular: logo parado e, enquanto o Lume trabalha, o rótulo "O Lume está trabalhando…" ou "O Lume precisa de você";
+  - faixa do caso e de Administração: logo parado e o texto que já existe ("O Lume está trabalhando neste caso.");
+  - Opções inteligentes: o logo parado; o hover muda só a cor.
+- [ ] Gerar os ícones a partir de um recorte quadrado do logo (a cabeça da Themis com a faísca), em tinta sobre branco ou branco sobre `day-sky`: favicon, `icon.svg`, apple-touch, 192, 512, maskable e os ícones de push. Usar `scripts/generate-pwa-icons.ts`.
+- [ ] Remover `public/lume-mark.png`, `public/lume.svg` e `public/lume-reflexo.webp` quando ninguém mais os usar.
+- [ ] Teste: os testes do service worker e do manifesto que citam ícones, se houver, acompanham os nomes novos.
+
+### Decisões
+
+- O logo é sempre estático, sem animação nem variante "trabalhando".
+- O recorte quadrado para ícones precisa de aprovação visual do dono do produto antes de gerar todos os tamanhos.
+
+---
+
+## 3. Painel do Lume, sem o nascer do sol
+
+### Situação anterior
+
+- **Componentes não usados.** O painel vivo não usa os componentes de `lume-panel/` que batem com a demo. `agent-chat.tsx` importa só `UserMessage` de `messages.tsx` e mantém versões próprias:
+  - **Aprovação.** `ApprovalStep` (`agent-chat.tsx:197-225`) tem `border-brand/40` mesmo depois da decisão, Confirmar antes de um Cancelar ghost e `size="sm"`. Não diz a quem a ação vai e não traz "O Lume só faz isso com a sua confirmação.". O `lume-panel/approval-card.tsx` está pronto e não é usado.
+  - **Resposta.** Sai a 14,5px (`agent-chat.tsx:365`), e os botões (`:377`) usam `hover:bg-muted rounded-md` sem tooltip. O `AssistantMessage` de `messages.tsx` usa 15px.
+  - **Passos.** Um passo isolado aparece dentro de `border-l border-brand/30 pl-3` (`agent-chat.tsx:346`), com o `ToolStep` em `text-subtle-foreground` (`:182`). O `ToolLine`, o `TurnSteps` e o `WorkingLine` de `messages.tsx` e `plan-card.tsx` não são usados.
+  - **Plano.** `buildPlan` (`agent-chat.tsx:344`) é chamado sem o passo em andamento, então o plano nunca mostra o que está rodando.
+- **Estado vazio** (`empty-state.tsx`):
+  - o símbolo animado com 40px;
+  - saudação a 28px com `leading-[1.15]` (`:145`); a demo usa 22px;
+  - frase do dia a 15px (`:148`); a demo usa 14,5px;
+  - sugestões em `rounded-full min-h-10 text-sm` com hover (`:154`); a demo usa linhas de 36px em 13,5px;
+  - o arco do nascer do sol atrás (`ChatHorizon`, `:98-128`, `horizon-soft`).
+- **Compositor** (`composer.tsx`):
+  - o placeholder é "Pergunte ao Lume" (`:246`); a demo e o DESIGN.md usam "Peça algo ao Lume";
+  - o envio desabilitado fica em `opacity-40`;
+  - o hover do envio usa `opacity`, não `bg-primary/85`.
+- **Cantos e telefone.** Os botões de ação de passos e aprovações têm quadrados `rounded-sm` no hover (`plan-card.tsx:26`, `messages.tsx:154`), e o cabeçalho do painel também (`panel-header.tsx:8`). O cabeçalho do plano fica `max-md:sr-only` no celular (`plan-card.tsx:66`), mas a demo no celular mostra "Plano do Lume · N de 4".
+- **Tokens.** `--day-sky` só existe em `.landing-day` (`globals.css:366`), então `bg-day-sky` não pinta nada no app.
+
+### Feito
+
+—
+
+### Pendente
+
+- [ ] `agent-chat.tsx` passa a usar `AssistantMessage`, `TurnSteps`, `ToolLine`, `WorkingLine` e `ApprovalCard` de `lume-panel/`. As partes que só existem no `ApprovalStep` vão para o `ApprovalCard`: a revisão de páginas e do Google e "Continuar esta proposta". Depois, apagar as cópias em `agent-chat.tsx`.
+- [ ] `ApprovalCard` como na demo:
+  - `rounded-lg`, 16px de padding, `border-brand` só enquanto espera;
+  - linha de contexto com o destinatário em `foreground`;
+  - a frase de confirmação;
+  - Cancelar (outline) e Confirmar (tinta).
+- [ ] `buildPlan` recebe o passo em andamento.
+- [ ] Cabeçalho do plano visível no celular.
+- [ ] Estado vazio:
+  - avatar do Lume num círculo `day-sky` de 40px com o logo branco;
+  - saudação a 22px, 400, -0,015em;
+  - frase do dia a 14,5px em `muted-foreground`;
+  - sugestões em linhas de 36px, 13,5px e ícone de 16px.
+- [ ] Tirar o nascer do sol: `ChatHorizon`, o utilitário `horizon-soft` e os tokens `--horizon-1/2/3` de `globals.css` (claro e escuro).
+- [ ] `--day-sky` em `:root`, com valor também no escuro (ver frente 9), e `@theme` com `--color-day-sky`.
+- [ ] Compositor:
+  - placeholder "Peça algo ao Lume";
+  - envio em `bg-primary`, `hover:bg-primary/85`, e `bg-primary/85` quando vazio, em vez de `opacity-40`;
+  - o botão `@` fica.
+- [ ] Botões de ação do painel e do plano em `rounded-full`.
+- [ ] Cabeçalho do painel: fica como está (decisão). Só o logo novo estático, da frente 2, e os cantos redondos dos botões.
+- [ ] Testes: `tests/agent-approvals.test.ts` e `tests/lume-plan.test.ts` cobrem a troca de componente e o passo em andamento.
+
+### Decisões
+
+- O cabeçalho mantém o desenho atual: logo e botões, sem nome nem status.
+- O nascer do sol sai de vez do app. A conversa vazia fica sobre o vidro liso.
+
+---
+
+## 4. Barra e abas
+
+### Situação anterior
+
+- **Abas sobrepostas.** Com muitas abas, a faixa passa por baixo do relógio (`bar-clock.tsx`) e encosta no avatar, sem o esmaecimento do fim. Visto no navegador em 25/10/2026: "Perfil" sob "dom, 25 de out", e "Calendário" cortado colado no avatar.
+- **Aba ao vivo.** A aba em que o Lume trabalha troca o ícone pelo símbolo animado (`office-bar.tsx:35`). A demo usa um ponto `bg-brand` de 8px.
+- **Botão do Lume recolhido.** Mostra o símbolo animado (`office-bar.tsx:104`).
+- **Busca.** Na barra, é só o ícone. A demo mostra a pílula "Buscar" com a tecla `Ctrl K`.
+- **Avatar.** O gatilho tem `size-7` (`account-menu.tsx:28`), o único controle da barra abaixo de 32px.
+
+### Feito
+
+—
+
+### Pendente
+
+- [ ] A faixa de abas termina antes do relógio, com o esmaecimento (`mask-image`) no fim e no começo quando rolada; nunca passa por baixo do lado do Lume. Testar com 10 ou mais abas, no claro e no escuro.
+- [ ] Aba ao vivo: ponto `bg-brand` de 8px no lugar do ícone enquanto o Lume trabalha nela. Enquanto espera a pessoa, o mesmo ponto, e o rótulo da aba ganha ", precisa de você" para leitores de tela.
+- [ ] Botão do Lume recolhido: o logo parado, com o ponto azul de estado no canto enquanto o Lume trabalha ou espera.
+- [ ] Busca: a tecla `Ctrl K` (ou `⌘ K`) visível ao lado do ícone num computador, como na demo. Avaliar a pílula "Buscar" completa quando o lado do Lume tiver espaço.
+- [ ] Avatar com 32px.
+
+### Decisões
+
+- A ordem da barra continua a atual (lado do Lume com Lume, menu, busca, sino, tema e avatar; abas; relógio). Da demo vêm o ponto da aba ao vivo e a tecla da busca.
+
+---
+
+## 5. Telas do canvas: tipo, listas e restos da linguagem antiga
+
+### Situação anterior
+
+- **Títulos em peso 500**, contra 400 na landing:
+  - `case-collaboration.tsx:102,120,131` e `case-artifacts.tsx:21`;
+  - `messaging/conversation.tsx:115` e `whatsapp/inbox.tsx:324`;
+  - `google/drive-panel.tsx:153`, `gmail-panel.tsx:481,484` e `email-smart.tsx:54`;
+  - `admin/admin-blocks.tsx:133`, `onboarding-tour.tsx:125` e `notification-panel.tsx:166`;
+  - `ui/sheet.tsx:122` (`SheetTitle`).
+- **Restos da linguagem antiga:**
+  - `label-mono`, rótulo mono em maiúsculas: `email-smart.tsx:40,70,97,105`, `notification-panel.tsx:183` e `onboarding-tour.tsx:124` ("PRIMEIROS PASSOS");
+  - `square-dot`: `email-smart.tsx:70`;
+  - `page-title`: `gmail-panel.tsx:382`, `app/app/(office)/not-found.tsx:10`, `vault/files/[id]/page.tsx:41` e `[section]/page.tsx:28`;
+  - `display`: `case-pages.tsx:36`, `document-workspace.tsx:365` e `document/publish-document.tsx:86`.
+- **Sombras e cantos fora do padrão:**
+  - anéis falsos com `shadow-[0_0_0_1px_var(--border)]` em `casos/item-card.tsx:31,46,83,114` e `casos/people-stack.tsx:13`;
+  - `shadow-sm` em `admin/usage-charts.tsx:74`;
+  - o holofote do onboarding com preto cru, `border-2` quadrado e escurecimento de 40% (`onboarding-tour.tsx:119`);
+  - `rounded-2xl` em `notification-panel.tsx:164`, `feedback-dialog.tsx:107` e `onboarding-tour.tsx:122`.
+- **Texto de leitura.** Nas telas, `text-pretty` e `text-balance` aparecem 0 vezes, `leading-relaxed` 9 vezes e larguras em `ch` 3 vezes. Os parágrafos explicativos têm 13,5px e nenhuma largura (`modules-section.tsx:58`, `billing-panel.tsx:80`).
+- **Título de tela.** O `CanvasHeader` (`canvas-page.tsx:23`) usa `leading-[1.2] tracking-[-0.02em]`, mais solto que a landing, e o valor está copiado em `vault-case-view.tsx:214`, `vault-browser.tsx:65` e `vault-library.tsx:26`.
+- **Listas de fatos.** Usam `border` (.09) em vez de `line` (.14): `vault-annexes.tsx:147,167`, `case-artifacts.tsx:27`, `document-workspace.tsx:508`, `feedback-dialog.tsx:197` e `notification-panel.tsx:179`.
+- **Movimento.**
+  - `email-smart.tsx:37-43,60,107-112` tem durações de 300ms a 500ms, `hover-rise` e uma seta que desliza.
+  - `reveal.tsx` e `data-reveal` dão entrada animada em `vault-case-view.tsx:199,211`, `profile/profile-page.tsx:205` e `app/app/(office)/[section]/page.tsx:27-29`.
+- **Rótulo de demonstração.** "Demonstração com dados fictícios" é texto solto em `tutorial/[videoId]/page.tsx:35`.
+
+### Feito
+
+—
+
+### Pendente
+
+- [ ] Todos os títulos acima em 400, com o tracking do tamanho (DESIGN.md, Type).
+- [ ] Trocar `label-mono` por rótulo em caixa normal, 13px `muted-foreground`. Tirar `square-dot`. Trocar `page-title` e `display` por `CanvasHeader` ou pelos tamanhos da escala do escritório. Depois, apagar os utilitários de `globals.css` se ninguém mais os usar (a frente 8 cuida das páginas públicas).
+- [ ] Tirar os anéis de sombra, o `shadow-sm` e os `rounded-2xl`. Holofote do onboarding com `overlay` a 25% e cantos `rounded-xl`.
+- [ ] Parágrafos explicativos a 15px, `leading-relaxed text-pretty max-w-[60ch]`. Títulos que quebram com `text-balance`.
+- [ ] `CanvasHeader` com `leading-[1.1] tracking-[-0.025em]`. As telas que copiam o título passam a usar o `CanvasHeader` ou uma classe compartilhada.
+- [ ] Listas de fatos em `border-line`.
+- [ ] `email-smart.tsx` com hover só de cor em 150ms. `reveal.tsx` e `data-reveal` saem do escritório.
+- [ ] O rótulo de demonstração do tutorial vira o `Pill` `muted`.
+
+### Decisões
+
+- Os números de KPI e de tabela continuam em Geist Mono, como na demo. O `tabular-nums` em Geist é da landing.
+
+---
+
+## 6. Plano e módulos extras
+
+### Situação anterior
+
+A tela Plano (`billing-panel.tsx`, `modules-section.tsx`) mostra os mesmos dados da seção de planos da landing, mas com outra cara:
+
+- o preço do plano fica em tiles de KPI com borda, em mono (`billing-panel.tsx:75-78`);
+- os módulos extras ficam num `DataTable` sem linhas, com a coluna "Por mês" em mono (`modules-section.tsx:44-45`);
+- os parágrafos têm 13,5px sem largura.
+
+A landing usa:
+
+- um bloco `rounded-4xl bg-muted` com o Plano Lume, o preço a 40px e o que o plano inclui numa lista com linhas e `Check`;
+- um painel `rounded-xl bg-card` sem borda com os módulos extras, numa lista de fatos com "por mês" depois de cada preço.
+
+### Feito
+
+—
+
+### Pendente
+
+- [ ] Montar a tela Plano no padrão da landing: o bloco do Plano Lume com o prazo, o preço, "Pagar um mês" e o uso; o painel de módulos extras com cada módulo, o estado ("Não contratado", "Contratado até 24/11") e a ação.
+- [ ] Os preços vêm das mesmas fontes da landing (`billingSettings()`, `modulePrices()`).
+- [ ] Preço que não carregar vira uma frase ("Os preços dos módulos extras não puderam ser carregados agora.").
+- [ ] Testes: os de módulos extras e de cobrança continuam valendo; conferir os textos que os testes procuram.
+
+### Decisões
+
+- Esta é a única tela do escritório em que preço é fato, por isso usa o padrão da landing (`tabular-nums` em Lora) e não o mono.
+
+---
+
+## 7. Caso e documento
+
+### Situação anterior
+
+- **Grade "Tudo" do caso** (`case-pages.tsx:43-48`): cartões com `md:rounded-xl` (24px), borda e hover no cartão inteiro, prévia de 112px em `bg-muted` com um ícone genérico grande, e linhas com `border-b` no celular. A demo (`CaseView`) usa cartões `rounded-lg border-border bg-card`, prévia de 88px em `bg-muted/70` com a miniatura da página, e `border-brand` no que o Lume leu.
+- **`casos/item-card.tsx:80-82`:** prévia de 118px em `bg-canvas`, e a etiqueta do Lume em `rounded-sm` com anel falso.
+- **Código morto.** A rota do caso desenha `vault-case-view.tsx` e `case-pages.tsx`. `casos/case-header.tsx` e `casos/case-sections.tsx` não são importados por ninguém.
+- **Documento** (`document-workspace.tsx`), comparado com a demo (`DraftView`):
+  - o título usa `display` (`:365`);
+  - as abas Editar e Página têm sublinhado azul (`:398`), enquanto as abas de seção usam linha de tinta;
+  - os avisos são caixas com faixa `border-l-2 border-l-brand` (`:408`, `:413`);
+  - as citações ficam dentro de "Fontes e citações", fechado (`document-comments.tsx:152`).
+
+  A demo mostra uma linha de status em `brand-ink` com ícone ("Minuta pronta para revisão · 3 citações conferidas") e a lista "Citações conferidas", com `CircleCheck` e "confere com a fonte".
+
+### Feito
+
+—
+
+### Pendente
+
+- [ ] Grade do caso no cartão de arquivo da demo: `rounded-lg`, borda, prévia de 88px em `bg-muted/70` com miniatura (as primeiras linhas de uma página, uma folha, imagens), nome e meta em 12,5px e 11,5px. No celular, linhas sem `border-b`.
+- [ ] `item-card.tsx` no mesmo cartão. A etiqueta do que o Lume escreveu vira pílula `rounded-full` em `brand-ink` sobre `card`, com `--shadow-float`.
+- [ ] Apagar `casos/case-header.tsx` e `casos/case-sections.tsx`.
+- [ ] Documento:
+  - título com o tamanho de título de tela;
+  - abas Editar e Página com o `sectionTab` (linha de tinta);
+  - avisos como linha de status com ícone, sem caixa nem faixa;
+  - lista "Citações conferidas" visível ao pé do texto ou no topo da coluna, com as que conferem e o número das que precisam de atenção (estas continuam como comentários).
+
+### Decisões
+
+- Os comentários continuam sendo a forma da revisão. A lista de citações conferidas soma à coluna e não a substitui.
+
+---
+
+## 8. Superfícies públicas: acesso, portal, convites, páginas legais, erros, e-mails, ícones
+
+### Situação anterior
+
+- **`auth-shell.tsx`** (recuperação de senha, entrada e convite do cliente) ainda é o herói da landing anterior:
+  - gradiente `from-[#0D5093] to-[#12569E]` (`:14`, `:17`);
+  - `themis.webp` (`:16`);
+  - `LumeMark` (`:22`);
+  - título em 500 a 40/52px (`:26`).
+- **Portal do cliente** (`client-portal/portal.tsx`): `bg-[#F1F5FA]` (`:79`), faixa em gradiente `from-[#0D5093] to-[#1F6FCC]` (`:82`) e `LumeMark` (`:87`).
+- **Cartão de acesso** (`access-card.tsx:21,29,30`): hex da paleta anterior (`#0D1B2E`, `#1A2B44`).
+- **Cor do navegador.** O `manifest.ts:13-14` usa `#1A1918`, então a tela de abertura do app instalado é escura. O `theme-color` das telas de acesso e do portal é branco sobre o céu (`layout.tsx`, `theme-provider.tsx:14-15`).
+- **Páginas legais** (`legal-document.tsx`): `LumeMark` (`:29`), `ThemeSwitch` (`:32`), título em `display` (`:37`), barra lisa e rodapé empilhado.
+- **Convite e resgate de mensagem** (`invite/[token]/page.tsx:9`, `messages/claim/[token]/page.tsx:16`): para quem não entrou, é uma página solta com `page-title` em Lora, sem logo e sem moldura, que segue o tema do escritório e pode abrir escura.
+- **Erros.** `not-found.tsx:6` e `error.tsx:9` aparecem em Lora `page-title`, com botão outline e sem logo. `global-error.module.css:19,35` usa Lora, botão com `border-radius: 0` e `color-scheme: light dark`.
+- **Recuperação** (`password-recovery-form.tsx:86`): `Button` padrão, sem os campos e a pílula de 44px do cartão de acesso.
+- **E-mails transacionais** (`lib/auth-email.ts:22-34`, `lib/client-portal/emails.ts:22-34`): Arial, o nome "Lume" em texto no lugar do logo, faixa `#1764D2`, neutros quentes (`#FDFDFB`, `#EBEAE7`, `#1C1B19`) e botão de 6px.
+- **Página offline** (`public/offline.html`): `--brand: #d97757` (terracota), fonte do sistema, variante escura e o símbolo antigo embutido.
+- **Comentário desatualizado:** `globals.css:358-361` ainda cita a landing anterior.
+
+### Feito
+
+—
+
+### Pendente
+
+- [ ] `AuthShell` como o herói da landing:
+  - `bg-day-sky`, o filme (`HeroVideo`) no computador com o azul do céu sobre o lado esquerdo, e `sky-lines`;
+  - `LumeLogo` e "Lume" em branco;
+  - título em Geist 400 de 28px a 40px e um parágrafo a 85% de branco;
+  - o formulário num cartão branco `rounded-xl` com `--shadow-float`.
+- [ ] `HeroVideo` vira componente compartilhado entre a landing e o `AuthShell`.
+- [ ] `viewport.themeColor` `#0063B8` nas rotas do `AuthShell` e em `/client`.
+- [ ] Portal do cliente nos tokens: `bg-canvas` no lugar de `#F1F5FA`, faixa em `bg-day-sky`, `LumeLogo`.
+- [ ] Cartão de acesso nos tokens: `text-foreground` e a pílula de tinta. Formulário de recuperação com os mesmos campos e a mesma pílula do cartão de acesso.
+- [ ] Convite e resgate de mensagem dentro do `AuthShell`, com "Entrar" (tinta) e "Criar conta" (outline), e só no claro (`landing-day`).
+- [ ] Páginas legais, `not-found` e `error`:
+  - `landing-day` e Geist;
+  - o cabeçalho em pílula de vidro da landing (`LandingHeader` sem o comportamento de esconder, ou uma variante fixa);
+  - título em 400, a pílula de tinta e o rodapé em grade com `footer-tribunal.webp`;
+  - sem `ThemeSwitch`.
+- [ ] `global-error`: só claro, botão em pílula e fonte sem serifa do sistema (não carrega fontes do Next).
+- [ ] `manifest.ts`: `background_color` `#FCFDFE` e `theme_color` `#0063B8`.
+- [ ] E-mails: uma moldura compartilhada pelos dois arquivos, com o logo em tinta (`lume-logo-escuro.png`), tinta `#121A26`, o céu `#0063B8` como único destaque, botão em pílula e pilha de fontes Geist com Arial de reserva. Os testes de e-mail (`tests/auth-email.test.ts`, `tests/client-portal-emails.test.ts`) acompanham.
+- [ ] `offline.html` nos tokens claros, com o logo novo e o céu.
+- [ ] Apagar `public/media/themis.webp` quando o `AuthShell` deixar de usá-lo. Atualizar o comentário de `globals.css`.
+- [ ] `pnpm build` e conferência no navegador de todas as rotas públicas, em desktop e em 390px.
+
+### Decisões
+
+- Toda superfície pública é só clara e fala Geist.
+- Lume Labs (`/labs`) continua a exceção escura, de propósito. Só ganha o logo novo, se o dono do produto quiser.
+- PDFs exportados (`lib/pdf-themes/`) são documentos do escritório e ficam fora desta frente.
+
+---
+
+## 9. Tema escuro alinhado à landing
+
+### Situação anterior
+
+O escuro mistura duas famílias:
+
+- **Neutros quentes** da landing antiga: `--background #1A1918`, `--card #222120`, `--muted #2A2927` e `--foreground #E2E0DB`.
+- **Azul frio** da landing nova: `--brand #6AA8F0` e o `--office-sky` noturno azul.
+
+A landing é só clara, então não há uma referência escura direta. A tinta dela (`#121A26`) e o céu (`#0063B8`) apontam para uma noite fria.
+
+### Feito
+
+—
+
+### Pendente
+
+- [ ] Proposta de neutros escuros frios, derivados da tinta da landing (por exemplo `--background #0F141C`, `--card #151B25`, `--muted #1C2430`, `--foreground #E3E8EF`). Os valores ficam para a revisão. Conferir o contraste de `muted-foreground` e `subtle-foreground` (4,5:1).
+- [ ] `--day-sky` no escuro, para o avatar do Lume e as faixas que o usem: o mesmo `#0063B8` ou um azul mais fundo, decidido na revisão.
+- [ ] `--select-chevron`, `sidebar-*` e `theme-color` escuro acompanham os neutros novos.
+- [ ] Conferir no navegador todas as telas no escuro: o vidro (`--glass-edge`), o céu do escritório, os cartões e o foco.
+
+### Decisões
+
+- Os dois temas ficam no escritório (decisão de 25/10/2026). A troca dos neutros é uma proposta de revisão, não uma decisão; se o dono do produto preferir os cinzas quentes, esta frente se reduz ao `--day-sky` escuro.
+
+---
+
+## 10. O produto cresce até a demo
+
+### Situação anterior
+
+A demo da landing mostra comportamentos que o produto não tem. O dono do produto decidiu que o produto cresce até eles:
+
+1. **Plano antecipado.** A demo lista os quatro passos desde o começo, inclusive os pendentes. O app só conhece passos feitos, em andamento, que esperam a pessoa, que falharam ou foram cancelados (`plan.ts`). O modelo decide um passo por vez e não há uma ferramenta de plano.
+2. **"Lido pelo Lume".** Na demo, os arquivos que o Lume lê acendem (`border-brand`) e ganham a pílula "Lido pelo Lume", e a página do caso mostra "atualizada pelo Lume há 1 h". No app, o comando `touch` (`canvas-protocol.ts`) só marca a aba, e só durante a vez.
+3. **Escrita ao vivo.** Na demo, a minuta abre na aba, o texto aparece enquanto o Lume escreve, e a linha "O Lume está escrevendo · seção 2 de 3" acompanha. No app, o documento abre já escrito, e a etapa de redação não manda progresso.
+4. **Citações ao vivo.** Na demo, cada citação é sublinhada em azul e preenchida ao ser conferida, e a lista "Citações conferidas" aparece com "confere com a fonte". No app, a conferência roda depois da resposta e só as citações com problema viram comentários.
+5. **Frase do dia com publicações.** A demo diz "Chegou uma intimação nova do TJSP e a réplica do caso Silva vence na sexta." A frase do app (`empty-state.tsx:67-94`) lê só tarefas e reuniões.
+6. **Celular.** Na demo, o canvas aparece enquanto o Lume escreve, com a faixa de abas, e a conversa volta quando a minuta fica pronta. No app, um lugar que o Lume abre espera atrás da conversa, e o canvas do celular não tem abas.
+
+### Feito
+
+—
+
+### Pendente
+
+1. **Plano antecipado**
+   - [ ] Uma ferramenta de interface (por exemplo `k5_ui_plan`) com que o modelo declara os passos previstos no começo de um trabalho de várias etapas e os atualiza. Os passos são títulos com o módulo, sem efeito próprio. As chamadas reais continuam sendo as das ferramentas.
+   - [ ] `plan.ts`: estado `pending`. O plano junta os passos declarados com as chamadas reais, que marcam cada passo como em andamento, feito ou falho. Passo declarado e nunca feito termina como `cancelled` quando a vez acaba.
+   - [ ] `PlanCard`: passo pendente com `Circle` em `border-strong` e título em `muted-foreground`, como na demo. O resumo conta "2 de 4 concluídas".
+   - [ ] Instruções do agente: quando declarar um plano (três ou mais etapas) e quando não.
+   - [ ] Testes do contrato da ferramenta e do `buildPlan` com passos declarados (`tests/lume-plan.test.ts`). Conferir com conversas reais que o modelo declara o plano só quando ele ajuda.
+2. **"Lido pelo Lume"**
+   - [ ] Levantar se os resultados das ferramentas de leitura do Cofre e do caso identificam os arquivos lidos, e acrescentar o identificador onde faltar. O servidor manda um `touch` por arquivo (o `href` do arquivo), e o canvas aceso marca esses itens.
+   - [ ] Cartão do arquivo: `border-brand` e a pílula "Lido pelo Lume" durante a vez e até a pessoa sair do caso.
+   - [ ] Meta persistente das páginas e documentos que o Lume mudou ("atualizada pelo Lume há 1 h"), lida da Atividade do escritório, que já registra as ações do Lume.
+   - [ ] Testes do `touch` por arquivo (escopo do escritório: só arquivos que a pessoa vê) e da meta.
+3. **Escrita ao vivo no documento**
+   - [ ] A redação de minuta manda progresso por seção num comando novo do `data-canvas` (por exemplo `progress`, com o documento, a seção e o total), transitório como os outros.
+   - [ ] O documento abre na aba no começo da redação, em modo leitura, e recebe o texto por seção. A linha de status mostra "O Lume está escrevendo · seção N de M" com o ponto azul.
+   - [ ] Ao terminar, salva como hoje e volta ao modo de edição. Reload no meio da redação mostra o que já foi salvo.
+   - [ ] Testes do protocolo e do caminho de salvar.
+4. **Citações ao vivo**
+   - [ ] A conferência das citações de uma minuta roda logo depois da escrita, dentro da mesma vez, com progresso por citação.
+   - [ ] No texto, a marca azul por baixo da citação aparece ao ser encontrada e é preenchida ao ser conferida (decorações do editor, como os comentários; nunca no Markdown nem no Word).
+   - [ ] A lista "Citações conferidas" da frente 7 mostra o estado de cada uma. A linha de status fecha em "Minuta pronta para revisão · N citações conferidas".
+   - [ ] Testes da conferência na vez e das decorações.
+5. **Frase do dia com publicações**
+   - [ ] A frase inclui publicações novas dos processos vinculados quando Processos está disponível para o escritório ("Chegou uma publicação nova do TJSP"), e o prazo mais próximo com o nome do caso.
+   - [ ] Continua uma frase só, vinda dos registros, com a ordem: publicação nova, prazo, reunião.
+   - [ ] Testes da montagem da frase.
+6. **Celular**
+   - [ ] Enquanto o Lume escreve um documento, o canvas aparece no celular com o documento ao vivo. Quando a escrita termina, ou quando uma aprovação espera, a conversa volta. A pessoa pode trocar a qualquer momento.
+   - [ ] Faixa de abas no cabeçalho do canvas do celular, rolando de lado, com o ponto azul na aba ao vivo.
+   - [ ] Revisar o DESIGN.md (Phone) e conferir no navegador com teclado virtual e áreas seguras.
+
+### Decisões
+
+- O produto cresce até a demo (decisão de 25/10/2026). A demo não muda.
+- Cada item pode ser entregue sozinho, nesta ordem sugerida: 5, 2, 1, 6, 3 e 4. Os dois últimos dependem do pipeline de redação e são os maiores.
+
+---
+
+## 11. Fechamento: DESIGN.md, demo e limpeza
+
+### Situação anterior
+
+O DESIGN.md foi reescrito em 25/10/2026 com base na landing nova. Ele lista em "What the demo shows" o que a demo promete e o produto ainda não faz.
+
+### Feito
+
+—
+
+### Pendente
+
+- [ ] Atualizar o DESIGN.md no commit de cada frente. Tirar de "What the demo shows" cada item que a frente 10 entregar.
+- [ ] Conferir que a demo (`product-demo.tsx`) continua igual ao app depois das frentes: aprovação, plano, compositor, abas e logo.
+- [ ] Marcar `docs/plano-app-linguagem-landing.md` como substituído por este, mantendo o histórico.
+- [ ] Busca final por restos: `LumeMark`, `lume-reflexo`, `horizon`, `label-mono`, `display`, `page-title`, `#0D5093`, `#0D1B2E`, `opacity-[.88]` e `transition-colors` sem curva.
+
+### Decisões
+
+—
