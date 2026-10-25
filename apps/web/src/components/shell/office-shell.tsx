@@ -9,7 +9,7 @@ import { AccountMenu, type Person } from './account-menu';
 import { OfficeBar } from './office-bar';
 import type { LauncherAccess } from './launcher';
 import { usePanelMotion, type PanelMotionRefs } from './panel-motion';
-import { PhoneBar, PhonePill } from './phone-canvas';
+import { PhoneBar, PhonePill, PhoneTabs } from './phone-canvas';
 import { SearchDialog } from './search-dialog';
 import { ResizeHandle, useStoredWidth } from '@/components/ui/resize-handle';
 import { TooltipProvider } from '@/components/ui/tooltip';
@@ -136,6 +136,7 @@ export function OfficeShell({ userId, officeId, officeName, person, platformAdmi
             className="lume-canvas relative flex h-full min-w-0 flex-1 flex-col overflow-hidden bg-background outline-none md:glass md:mr-2.5 md:rounded-4xl">
             <PhoneBar access={access} unread={unread} pending={pending} onSearch={() => setSearch(true)}
               onNotifications={openNotifications} onFeedback={openFeedback} onLogout={() => void logout()} />
+            <PhoneTabs tabs={tabs} active={active} onGo={go} />
             {error && <p role="alert" className="border-b border-border px-4 py-2 text-[13px] text-destructive">{error}</p>}
             <main id="main-content" tabIndex={-1} className="lume-canvas-content canvas-scroll flex min-h-0 flex-1 flex-col overflow-y-auto max-md:pb-24 [scrollbar-color:var(--border-strong)_transparent] [scrollbar-width:thin]">
               {children}

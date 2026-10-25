@@ -502,6 +502,8 @@ A demo da landing mostra comportamentos que o produto não tem. O dono do produt
    - Lê também a tarefa mais próxima, com o nome do caso, e a próxima reunião. Uma tarefa vencida diz "está atrasada".
    - `tests/day-sentence.test.ts` cobre a ordem, as contagens, o atraso e o dia sem nada.
 
+6. **Celular, a faixa de abas.** `PhoneTabs` (`shell/phone-canvas.tsx`) fica sob o cabeçalho do canvas do celular. É uma linha que rola de lado, com as abas do canvas em pílulas de 44px, a aberta em `muted` e o ponto azul na aba em que o Lume trabalha, com o mesmo texto para leitores de tela da barra.
+
 ### Pendente
 
 1. **Plano antecipado**
@@ -528,7 +530,6 @@ A demo da landing mostra comportamentos que o produto não tem. O dono do produt
 5. **Frase do dia com publicações:** feito. Os alertas não trazem o tribunal, então a frase nomeia o caso ("do caso Silva") em vez do tribunal ("do TJSP").
 6. **Celular**
    - [ ] Enquanto o Lume escreve um documento, o canvas aparece no celular com o documento ao vivo. Quando a escrita termina, ou quando uma aprovação espera, a conversa volta. A pessoa pode trocar a qualquer momento.
-   - [ ] Faixa de abas no cabeçalho do canvas do celular, rolando de lado, com o ponto azul na aba ao vivo.
    - [ ] Revisar o DESIGN.md (Phone) e conferir no navegador com teclado virtual e áreas seguras.
 
 ### Decisões
