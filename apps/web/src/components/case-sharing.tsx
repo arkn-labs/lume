@@ -35,7 +35,7 @@ export function CaseSharing({ caseId, name, onOpenChange }: { caseId: string; na
   return <div className="flex min-w-0 items-center gap-3">
     <div aria-label="Participantes do caso" className="hidden -space-x-2 sm:flex">{people.slice(0, 4).map(person => <span key={person.id} title={person.name}><Avatar name={person.name} className="size-8 border-2 border-background text-[10px]" /></span>)}</div>
     <Dialog open={open} onOpenChange={value => { setOpen(value); onOpenChange(value); }}>
-      <Hint label="Inclui associados no caso, define se o Lume pode atuar nele e mostra o Portal do cliente."><Button variant="outline" className="min-h-11" onClick={() => { setOpen(true); onOpenChange(true); }}><Share2 aria-hidden="true" />Compartilhar</Button></Hint>
+      <Hint label="Inclui associados no caso, define se o Lume pode atuar nele e mostra o Portal do cliente."><Button variant="outline" onClick={() => { setOpen(true); onOpenChange(true); }}><Share2 aria-hidden="true" />Compartilhar</Button></Hint>
       <DialogContent className="lume-menu max-h-[85dvh] overflow-y-auto sm:max-w-xl">
         <DialogHeader><DialogTitle>Compartilhar caso</DialogTitle><DialogDescription>{name}</DialogDescription></DialogHeader>
         <CollaborationPanel caseId={caseId} />
@@ -44,7 +44,7 @@ export function CaseSharing({ caseId, name, onOpenChange }: { caseId: string; na
         <section aria-label="Portal do cliente" className="py-3"><h3 className="font-medium">Portal do cliente</h3><p className="mt-2 text-sm text-muted-foreground">O cliente vê só o que você publicar. O portal é gerenciado separadamente da permissão do Lume.</p>
           {error ? <p role="alert" className="mt-2 text-sm text-destructive">Não foi possível consultar os seus clientes vinculados. <Link className="underline" href={officeHref('clients')}>Abrir clientes</Link></p> : clients === null ? <p role="status" className="mt-2 text-sm text-muted-foreground">Carregando seus clientes vinculados…</p> : clients.length ? clients.map(client => <Link key={client.id} className="mt-2 flex min-h-11 items-center text-sm underline underline-offset-4" href={clientHref(client.id)}>Gerenciar portal de {client.name}</Link>) : <Link className="mt-2 flex min-h-11 items-center text-sm underline underline-offset-4" href={officeHref('clients')}>Vincular um cliente no seu escritório</Link>}
         </section>
-        <Button className="min-h-11" onClick={() => { setOpen(false); onOpenChange(false); }}>Concluir</Button>
+        <Button onClick={() => { setOpen(false); onOpenChange(false); }}>Concluir</Button>
       </DialogContent>
     </Dialog>
   </div>;

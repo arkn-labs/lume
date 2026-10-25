@@ -35,7 +35,7 @@ function Block({ title, action, children }: { title: string; action?: ReactNode;
   </section>;
 }
 
-const quietButton = 'inline-flex min-h-8 items-center gap-1 rounded-full px-2.5 text-[13px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring max-md:min-h-11';
+const quietButton = 'inline-flex min-h-8 items-center gap-1 rounded-full px-2.5 text-[13px] text-muted-foreground transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring max-md:min-h-11';
 
 export function ReviewPanel({ example, existing, drafts, focusOnMount, onSaved }: {
   example: DatasetExample;
@@ -244,16 +244,16 @@ export function ReviewPanel({ example, existing, drafts, focusOnMount, onSaved }
         </p>
         <div className="flex flex-1 gap-2 md:flex-none">
           {mode === 'reject' ? <>
-            <Button type="button" variant="outline" disabled={saving} className="max-md:h-11 max-md:flex-1" onClick={cancelMode}>Voltar<Key>Esc</Key></Button>
-            <Button type="button" variant="destructive" disabled={saving} className="max-md:h-11 max-md:flex-[2]" onClick={confirmReject}>
+            <Button type="button" variant="outline" disabled={saving} className="max-md:flex-1" onClick={cancelMode}>Voltar<Key>Esc</Key></Button>
+            <Button type="button" variant="destructive" disabled={saving} className="max-md:flex-[2]" onClick={confirmReject}>
               {saving ? 'Salvando…' : 'Confirmar reprovação'}</Button>
           </> : <>
-            <Button type="button" variant="destructive" disabled={saving} className="max-md:h-11 max-md:flex-1" onClick={startReject}>Reprovar<Key>R</Key></Button>
+            <Button type="button" variant="destructive" disabled={saving} className="max-md:flex-1" onClick={startReject}>Reprovar<Key>R</Key></Button>
             <Hint label={mode === 'edit' ? 'Volta à resposta do modelo, sem perder o que você escreveu.' : 'Edite a resposta até virar a versão que você assinaria.'}>
-              <Button type="button" variant="outline" disabled={saving} aria-pressed={mode === 'edit'} className="max-md:h-11 max-md:flex-1" onClick={toggleEdit}>
+              <Button type="button" variant="outline" disabled={saving} aria-pressed={mode === 'edit'} className="max-md:flex-1" onClick={toggleEdit}>
                 {mode === 'edit' ? 'Ver texto' : 'Corrigir'}<Key>C</Key></Button>
             </Hint>
-            <Button type="button" disabled={saving} className="max-md:h-11 max-md:flex-[1.5]" onClick={approve}>
+            <Button type="button" disabled={saving} className="max-md:flex-[1.5]" onClick={approve}>
               {saving ? 'Salvando…' : edited.changed ? 'Aprovar com correções' : 'Aprovar'}<Key onPrimary>A</Key></Button>
           </>}
         </div>

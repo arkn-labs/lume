@@ -71,8 +71,8 @@ export function ClientDetail({ clientId }: { clientId: string }) {
       {back}
       <CanvasHeader eyebrow={[stageLabels[client.stage], areas.length ? andList.format(areas) : ''].filter(Boolean).join(' · ')} title={<span className="break-words">{client.name}</span>}
         actions={<>
-          <Button asChild variant="ghost" size="lg" className="text-muted-foreground max-md:h-11"><Link href={`/app/honorarios?clientId=${encoded}`}>Ver honorários deste cliente</Link></Button>
-          <Button variant="outline" size="lg" className="max-md:h-11" onClick={() => setEditing(true)}>Editar cliente</Button>
+          <Button asChild variant="ghost" className="text-muted-foreground"><Link href={`/app/honorarios?clientId=${encoded}`}>Ver honorários deste cliente</Link></Button>
+          <Button variant="outline" onClick={() => setEditing(true)}>Editar cliente</Button>
         </>} />
     </div>
     <Facts items={[
@@ -89,7 +89,7 @@ export function ClientDetail({ clientId }: { clientId: string }) {
           : <EmptyRows>Nenhuma atividade vinculada a este cliente.</EmptyRows>}
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Button asChild variant="ghost" className="-ml-3 text-muted-foreground max-md:h-11 [&_svg]:size-3.5"><Link href={calendarHref('tasks', { clientId, action: 'new' })}><Plus aria-hidden="true" />Nova atividade</Link></Button>
+        <Button asChild variant="ghost" className="-ml-3 text-muted-foreground [&_svg]:size-3.5"><Link href={calendarHref('tasks', { clientId, action: 'new' })}><Plus aria-hidden="true" />Nova atividade</Link></Button>
         {total > PAGE && <div className="flex items-center gap-1"><span className="mr-2 font-mono text-[12.5px] text-muted-foreground">{offset + 1}–{Math.min(offset + PAGE, total)} de {total}</span><Button variant="ghost" disabled={!offset} onClick={() => setOffset(value => value - PAGE)}>Anterior</Button><Button variant="ghost" disabled={offset + PAGE >= total} onClick={() => setOffset(value => value + PAGE)}>Próxima</Button></div>}
       </div>
     </CanvasSection>

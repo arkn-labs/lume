@@ -75,8 +75,8 @@ export function CalcPanel() {
         <CanvasHeader eyebrow={[kindName, `versão ${value.version} de ${value.latestVersion}`, `salvo em ${new Date(value.createdAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}`].filter(Boolean).join(' · ')}
           title={<span className="break-words">{value.title}</span>}
           actions={<>
-            <Button variant="ghost" size="lg" className="text-muted-foreground max-md:h-11" onClick={() => setView({ kind: 'edit', calculator: value.input.kind, seed: { ...value, id: '', title: `${value.title} · cópia`, latestVersion: 0 }, key: Date.now() })}>Duplicar cenário</Button>
-            <Button variant="outline" size="lg" className="max-md:h-11" onClick={() => setView({ kind: 'edit', calculator: value.input.kind, seed: value, key: Date.now() })}>Revisar parâmetros</Button>
+            <Button variant="ghost" className="text-muted-foreground" onClick={() => setView({ kind: 'edit', calculator: value.input.kind, seed: { ...value, id: '', title: `${value.title} · cópia`, latestVersion: 0 }, key: Date.now() })}>Duplicar cenário</Button>
+            <Button variant="outline" onClick={() => setView({ kind: 'edit', calculator: value.input.kind, seed: value, key: Date.now() })}>Revisar parâmetros</Button>
           </>} />
       </div>
       <Failure message={error} />

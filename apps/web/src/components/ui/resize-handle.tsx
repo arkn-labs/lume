@@ -88,7 +88,7 @@ export function ResizeHandle({ label, min, max, value, measure, onResize, onRese
       data-active={active || undefined}
       className={cn('group/resize relative z-10 flex shrink-0 cursor-col-resize touch-none select-none justify-center outline-none', className)}>
       {/* The visible line is 1px; the hit area is the handle's own width. */}
-      <span aria-hidden="true" className="h-full w-px bg-transparent transition-colors group-hover/resize:bg-border-strong group-focus-visible/resize:bg-ring group-data-active/resize:bg-ring" />
+      <span aria-hidden="true" className="h-full w-px bg-transparent transition-colors duration-150 ease-(--ease) group-hover/resize:bg-border-strong group-focus-visible/resize:bg-ring group-data-active/resize:bg-ring" />
     </div>
   );
 }

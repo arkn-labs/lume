@@ -2,8 +2,7 @@
 
 import { useState } from 'react';
 import { CircleAlert, LoaderCircle } from 'lucide-react';
-import { CanvasSection } from '@/components/canvas/canvas-page';
-import { DataTable, Pill, type DataColumn } from '@/components/canvas/canvas-controls';
+import { Pill } from '@/components/canvas/canvas-controls';
 import { Button } from '@/components/ui/button';
 import type { ModuleAccess } from '@/lib/billing/modules';
 
@@ -19,8 +18,9 @@ function status(item: ModuleOffer) {
 }
 
 /**
- * Plano → Módulos extras: the modules sold apart from the plan, each bought one month at a time,
- * with no subscription. A month bought early starts when the months already bought end.
+ * Plano → Módulos extras, the paper panel of the landing's plans block: the modules sold apart from
+ * the plan as a list of facts, each with its state, its price and the action. Each is bought one month
+ * at a time, with no subscription; a month bought early starts when the months already bought end.
  */
 export function ModulesSection({ modules, planActive, configured }: { modules: ModuleOffer[]; planActive: boolean; configured: boolean }) {
   const [pending, setPending] = useState<string | null>(null);
@@ -40,28 +40,39 @@ export function ModulesSection({ modules, planActive, configured }: { modules: M
     }
   }
 
-  const columns: DataColumn<ModuleOffer>[] = [
-    { header: 'Módulo', width: 'minmax(0, 1fr)', strong: true, cell: item => <span className="inline-flex items-center gap-2">{item.label}{item.open && <Pill tone="accent">Ativo</Pill>}</span>, sub: status },
-    { header: 'Por mês', width: '112px', align: 'end', mono: true, cell: item => money(item.priceCents) },
-    { header: 'Ações', width: '150px', align: 'end', interactive: true, cell: item => configured && planActive
-      ? <Button variant="outline" className="h-11 gap-2 md:h-8" disabled={pending !== null} onClick={() => void buy(item.module)}
-          aria-label={`${item.open || item.waitingPlan ? 'Adicionar um mês de' : 'Contratar um mês de'} ${item.label}`}>
-          {pending === item.module && <LoaderCircle className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
-          {pending === item.module ? 'Abrindo…' : item.open || item.waitingPlan ? 'Adicionar mês' : 'Contratar mês'}
-        </Button>
-      : null },
-  ];
-
   return (
-    <CanvasSection title="Módulos extras" label="Módulos extras">
-      <div id="modulos" className="flex flex-col gap-3 scroll-mt-6">
-        <p className="text-[13.5px] text-muted-foreground">
-          Módulos que não fazem parte do Plano Lume. Cada pagamento libera um mês do módulo, sem assinatura nem renovação automática, e funciona enquanto o plano estiver em dia. Os dados ficam guardados quando o mês acaba.
-        </p>
-        {configured && !planActive && <p className="text-[13.5px]">Pague um mês do plano para contratar módulos extras.</p>}
-        <DataTable label="Módulos extras" columns={columns} rows={modules} rowKey={item => item.module} tall empty="Nenhum módulo extra disponível." />
-        {error && <p role="alert" className="flex items-center gap-2 text-[13px] text-destructive"><CircleAlert className="size-3.5 shrink-0" aria-hidden="true" />{error}</p>}
-      </div>
-    </CanvasSection>
+    <section id="modulos" aria-labelledby="modulos-title" className="flex scroll-mt-6 flex-col rounded-xl bg-card p-5 sm:p-8">
+      <h2 id="modulos-title" className="text-[17px] tracking-[-0.01em]">Módulos extras</h2>
+      <p className="mt-2 max-w-[52ch] text-[15px] leading-relaxed text-pretty text-muted-foreground">
+        Módulos que não fazem parte do Plano Lume. Cada pagamento libera um mês do módulo, sem assinatura nem renovação automática, e funciona enquanto o plano estiver em dia. Os dados ficam guardados quando o mês acaba.
+      </p>
+      {configured && !planActive && <p className="mt-3 text-[15px]">Pague um mês do plano para contratar módulos extras.</p>}
+      {modules.length ? (
+        <dl className="mt-6 border-t border-line">
+          {modules.map(item => {
+            const more = item.open || item.waitingPlan;
+            return (
+              <div key={item.module} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line py-3.5">
+                <div className="flex min-w-0 flex-col gap-0.5">
+                  <dt className="flex items-center gap-2 text-[15px]">{item.label}{item.open && <Pill tone="accent">Ativo</Pill>}</dt>
+                  <dd className="text-[13px] text-muted-foreground">{status(item)}</dd>
+                </div>
+                <dd className="flex items-center gap-3">
+                  <span className="text-[15px] tabular-nums">{money(item.priceCents)}<span className="ml-1 text-[13px] text-muted-foreground">por mês</span></span>
+                  {configured && planActive && (
+                    <Button variant="outline" disabled={pending !== null} onClick={() => void buy(item.module)}
+                      aria-label={`${more ? 'Adicionar um mês de' : 'Contratar um mês de'} ${item.label}`}>
+                      {pending === item.module && <LoaderCircle className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
+                      {pending === item.module ? 'Abrindo…' : more ? 'Adicionar mês' : 'Contratar mês'}
+                    </Button>
+                  )}
+                </dd>
+              </div>
+            );
+          })}
+        </dl>
+      ) : <p className="mt-6 text-[15px] text-muted-foreground">Nenhum módulo extra disponível.</p>}
+      {error && <p role="alert" className="mt-3 flex items-center gap-2 text-[13px] text-destructive"><CircleAlert className="size-3.5 shrink-0" aria-hidden="true" />{error}</p>}
+    </section>
   );
 }

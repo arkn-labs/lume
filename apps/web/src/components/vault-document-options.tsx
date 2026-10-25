@@ -34,6 +34,6 @@ export function VaultDocumentOptionsMore({ loading, error, hasMore, loadMore }: 
   return <div className="grid justify-items-start gap-2">
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     {loading ? <p role="status" className="text-sm text-muted-foreground">Carregando arquivos…</p>
-      : (error || hasMore) && <Button type="button" variant="outline" className="min-h-11" onClick={() => void loadMore()}>{error ? 'Tentar carregar arquivos novamente' : 'Carregar mais arquivos'}</Button>}
+      : (error || hasMore) && <Button type="button" variant="outline" onClick={() => void loadMore()}>{error ? 'Tentar carregar arquivos novamente' : 'Carregar mais arquivos'}</Button>}
   </div>;
 }

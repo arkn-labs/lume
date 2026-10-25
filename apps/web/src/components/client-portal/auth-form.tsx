@@ -66,7 +66,7 @@ export function PortalAuthForm(props: Props) {
           <input name="acceptTerms" type="checkbox" className="mt-1 size-4 shrink-0 accent-foreground" />
           <span>Li e aceito os <Link href="/termos-de-uso" target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">Termos de uso<span className="sr-only"> (abre em nova aba)</span></Link> e a <Link href="/politica-privacidade" target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">Política de privacidade<span className="sr-only"> (abre em nova aba)</span></Link>.</span>
         </label>}
-        <Button type="submit" className="mt-1 h-11 w-full text-[15px]">{pending ? 'Aguarde…' : props.mode === 'sign-in' ? 'Entrar no portal' : props.signedInEmail ? 'Aceitar convite' : 'Criar acesso ao portal'}</Button>
+        <Button type="submit" size="lg" className="mt-1 w-full text-[15px]">{pending ? 'Aguarde…' : props.mode === 'sign-in' ? 'Entrar no portal' : props.signedInEmail ? 'Aceitar convite' : 'Criar acesso ao portal'}</Button>
       </fieldset>
     </form>}
     <Failure message={error} />

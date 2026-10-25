@@ -145,7 +145,7 @@ export function TrademarkWorkspace({ initialSearchId }: { initialSearchId: strin
                   }} />
                   <p className="mt-2 text-xs text-muted-foreground">PNG, JPG ou WebP, até 5 MB. A WIPO compara o conteúdo visual por similaridade conceitual.</p>
                 </div>
-                {preview && <Button type="button" variant="ghost" size="icon" className="size-11 md:size-8" aria-label="Remover logotipo" onClick={clearLogo}><X /></Button>}
+                {preview && <Button type="button" variant="ghost" size="icon" aria-label="Remover logotipo" onClick={clearLogo}><X /></Button>}
               </div>
             </Field>
           )}
@@ -167,10 +167,10 @@ export function TrademarkWorkspace({ initialSearchId }: { initialSearchId: strin
           </div>
         </fieldset>
         <div className="flex flex-wrap items-center gap-2">
-          <Button type="submit" size="lg" className="h-11 md:h-[34px]" disabled={busy || running || (kind === 'name' ? name.trim().length < 2 : !file && !uploadId)}>
+          <Button type="submit" disabled={busy || running || (kind === 'name' ? name.trim().length < 2 : !file && !uploadId)}>
             {busy && <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}Pesquisar marcas
           </Button>
-          {running && <Button type="button" variant="outline" size="lg" className="h-11 md:h-[34px]" disabled={busy} onClick={() => void action('k5_research_cancel_trademark_search')}>Cancelar pesquisa</Button>}
+          {running && <Button type="button" variant="outline" disabled={busy} onClick={() => void action('k5_research_cancel_trademark_search')}>Cancelar pesquisa</Button>}
         </div>
       </form>
       {error && <p role="alert" className="text-[13.5px] text-destructive">{error}</p>}
@@ -181,11 +181,11 @@ export function TrademarkWorkspace({ initialSearchId }: { initialSearchId: strin
             <p role="status" className="text-[13px] text-muted-foreground">{running ? view.step : `${view.results.length} obtidos${view.totalReported !== null ? ` de ${view.totalReported}` : ''}`}</p>
           </div>
           {view.error && <div role="alert" className="flex flex-wrap items-center gap-3"><p className="text-[13.5px] text-destructive">{view.error}</p>
-            <Button variant="outline" size="lg" className="h-11 md:h-[34px]" disabled={busy} onClick={() => void action('k5_research_next_trademark_page')}>Tentar novamente</Button></div>}
+            <Button variant="outline" disabled={busy} onClick={() => void action('k5_research_next_trademark_page')}>Tentar novamente</Button></div>}
           {!view.results.length && view.state === 'completed' ? <p className="text-[13.5px] text-muted-foreground">Nenhuma marca encontrada para estes critérios. Tente outro nome, imagem ou filtro.</p>
             : running && !view.results.length ? <p className="flex items-center gap-2 text-[13.5px] text-muted-foreground"><LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />{view.step}… Você pode sair e acompanhar pela Pesquisa.</p> : null}
           {!!view.results.length && <div className="flex flex-col gap-0.5">{view.results.map(result => <TrademarkRow key={result.id} result={result} />)}</div>}
-          {view.hasMore && <div><Button variant="outline" size="lg" className="h-11 md:h-[34px]" disabled={busy || running} onClick={() => void action('k5_research_next_trademark_page')}>{busy || running ? 'Consultando…' : 'Carregar mais resultados'}</Button></div>}
+          {view.hasMore && <div><Button variant="outline" disabled={busy || running} onClick={() => void action('k5_research_next_trademark_page')}>{busy || running ? 'Consultando…' : 'Carregar mais resultados'}</Button></div>}
           {view.state === 'cancelled' && <p className="text-[13.5px] text-muted-foreground">Pesquisa cancelada. Os resultados já obtidos foram preservados.</p>}
           <p className="text-xs leading-5 text-subtle-foreground">A base pode ter lacunas e atrasos de atualização. Nenhum resultado não significa que a marca está disponível. Confira o registro no escritório de origem.</p>
         </section>
@@ -198,7 +198,7 @@ export function TrademarkWorkspace({ initialSearchId }: { initialSearchId: strin
 /** A found trademark: its image, the name that opens it, situation and owner, the WIPO record above the row link. */
 function TrademarkRow({ result }: { result: TrademarkSummary }) {
   const facts = [trademarkSituationLabel(result.situation), result.office ?? result.territory, result.niceClasses.length ? `Nice ${result.niceClasses.join(', ')}` : null].filter(Boolean).join(' · ');
-  return <article className="relative -mx-2 flex items-start gap-3 rounded-[10px] px-2 py-2.5 outline-offset-[-2px] outline-ring transition-colors hover:bg-accent has-[[data-row-action]:focus-visible]:outline-2 md:-mx-3 md:rounded-md md:px-3">
+  return <article className="relative -mx-2 flex items-start gap-3 rounded-[10px] px-2 py-2.5 outline-offset-[-2px] outline-ring transition-colors duration-150 ease-(--ease) hover:bg-accent has-[[data-row-action]:focus-visible]:outline-2 md:-mx-3 md:rounded-md md:px-3">
     {result.representationUrl
       ? <Image src={result.representationUrl} alt={`Representação da marca ${result.name}`} width={40} height={40} unoptimized className="size-10 shrink-0 rounded-sm bg-card object-contain" />
       : <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-sm bg-muted text-muted-foreground"><Search className="size-4" /></span>}

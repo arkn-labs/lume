@@ -26,6 +26,7 @@ const actions: Record<string, string> = {
   k5_documents_start_draft: 'Iniciando a minuta…',
   k5_whatsapp_send: 'Preparando resposta no WhatsApp…',
   k5_ui_open_resource: 'Abrindo…',
+  k5_ui_plan: 'Planejando os passos…',
 };
 
 /**

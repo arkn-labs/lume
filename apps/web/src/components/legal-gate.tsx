@@ -9,6 +9,9 @@ import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
 import { portalAuthClient } from "@/lib/portal-auth-client";
 import type { LegalDocumentKind } from "@/lib/legal-acceptance";
+import { sans } from "@/components/landing/fonts";
+import { LumeLogo } from "@/components/lume-logo";
+import { cn } from "@/lib/utils";
 
 const ACCEPT_TIMEOUT_MS = 15_000;
 
@@ -55,10 +58,11 @@ export function TermsGate({ updatedLabel, firstTime, signInHref = SIGN_IN_PATH, 
   const [checked, setChecked] = useState(false);
   const [missing, setMissing] = useState(false);
   return (
-    <main className="grid min-h-dvh place-items-center bg-background px-5 py-10">
+    <main className={cn(sans.className, "landing-day grid min-h-dvh place-items-center bg-background px-5 py-10 text-foreground")}>
       <section aria-labelledby="terms-title" className="w-full max-w-[560px]">
-        <h1 id="terms-title" className="display mb-6 text-[40px] md:text-[56px]">{firstTime ? "Antes de continuar" : "Atualizamos os termos"}</h1>
-        <div className="grid gap-4 text-base leading-relaxed">
+        <LumeLogo className="mb-8 h-9" />
+        <h1 id="terms-title" className="mb-6 text-[36px] leading-[1.05] font-normal tracking-[-0.03em] text-balance md:text-[48px]">{firstTime ? "Antes de continuar" : "Atualizamos os termos"}</h1>
+        <div className="grid gap-4 text-[16px] leading-relaxed text-pretty">
           <p>{firstTime
             ? "Para usar o Lume, leia e aceite os Termos de uso e a Política de privacidade."
             : `Os Termos de uso e a Política de privacidade foram atualizados em ${updatedLabel}. Para continuar, leia e aceite a nova versão.`}</p>
@@ -78,12 +82,12 @@ export function TermsGate({ updatedLabel, firstTime, signInHref = SIGN_IN_PATH, 
           </div>
           {failure(error)}
           <div className="mt-2 flex flex-wrap items-center gap-3">
-            <Button size="lg" className="h-12 min-w-56 justify-between px-4" disabled={pending}
+            <Button size="lg" className="min-w-56 justify-between text-[15px]" disabled={pending}
               onClick={() => { if (!checked) { setMissing(true); return; } void submit(); }}>
               {pending ? "Registrando…" : "Aceitar e continuar"}
               {pending ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : <ArrowRight className="size-4" aria-hidden="true" />}
             </Button>
-            <Button variant="ghost" className="min-h-11" disabled={pending}
+            <Button variant="ghost" disabled={pending}
               onClick={async () => {
                 // A failed sign-out still leaves the gate; the sign-in page sorts out the session.
                 try { await (portal ? portalAuthClient : authClient).signOut(); } catch { /* the redirect below still runs */ }
@@ -101,15 +105,15 @@ export function AiDataNotice() {
   const { pending, error, submit } = useAcceptance("ai_notice");
   return (
     <section aria-labelledby="ai-notice-title" className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-5 py-10 md:px-8">
-      <div className="border-l-2 border-brand pl-5">
-        <h1 id="ai-notice-title" className="page-title mb-5">Antes de usar o Lume</h1>
-        <div className="grid gap-4 text-base leading-relaxed">
+      <div>
+        <h1 id="ai-notice-title" className="mb-5 text-[28px] leading-[1.15] font-normal tracking-[-0.025em] text-balance">Antes de usar o Lume</h1>
+        <div className="grid gap-4 text-[15px] leading-relaxed text-pretty">
           <p>Para responder, o Lume envia a provedores de inteligência artificial, como OpenAI, Anthropic e Google, o que você escreve, os anexos e os trechos dos documentos consultados. Esse conteúdo é processado como enviado, <strong className="font-medium">sem anonimização</strong>.</p>
           <p>Inclua somente os dados pessoais e as informações sigilosas necessários à tarefa. Antes de tratar dados de clientes ou de terceiros, considere o sigilo profissional e a base legal aplicável. Dados sensíveis, como informações de saúde ou de crianças e adolescentes, pedem cuidado redobrado.</p>
           <p>As respostas podem conter erros. Confira fatos, citações e fontes antes de usá-las em um caso.</p>
           <p className="text-sm text-muted-foreground">Mais detalhes na <Link href="/politica-privacidade#inteligencia-artificial" target="_blank" rel="noopener noreferrer" className="text-foreground underline underline-offset-4">Política de privacidade<span className="sr-only"> (abre em nova aba)</span></Link>.</p>
           {failure(error)}
-          <Button size="lg" className="mt-2 h-12 w-fit min-w-48 justify-between px-4" disabled={pending} onClick={() => void submit()}>
+          <Button size="lg" className="mt-2 w-fit min-w-48 justify-between" disabled={pending} onClick={() => void submit()}>
             {pending ? "Registrando…" : "Entendi"}
             {pending ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : <ArrowRight className="size-4" aria-hidden="true" />}
           </Button>

@@ -135,7 +135,7 @@ export function VaultAnnexes({ caseId }: { caseId: string }) {
       <VaultDocumentOptionsMore {...options} />
       <div className="grid gap-1.5"><Label htmlFor="annex-petition-text">Ou cole o texto da petição</Label>
         <Textarea id="annex-petition-text" value={petitionText} onChange={event => { invalidate(); setPetitionText(event.target.value); }} rows={4} maxLength={60_000} /></div>
-      <Button type="submit" className="justify-self-start" size="lg" disabled={Boolean(busy) || !scanId || (!petitionId && petitionText.trim().length < 50)}>
+      <Button type="submit" className="justify-self-start" disabled={Boolean(busy) || !scanId || (!petitionId && petitionText.trim().length < 50)}>
         {busy === 'plan' && <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}{busy === 'plan' ? 'Lendo as páginas…' : 'Propor anexos'}</Button>
     </form>
 
@@ -144,7 +144,7 @@ export function VaultAnnexes({ caseId }: { caseId: string }) {
     {plan && !result && <section aria-labelledby="annex-review" className="grid gap-4 border-t pt-6">
       <h2 id="annex-review" className="font-medium">Revise antes de gerar</h2>
       <p className="text-sm text-muted-foreground">Ordem de citação na petição. Documentos que a petição não cita começam desmarcados.{plan.uncoveredPages.length ? ` Páginas sem documento identificado: ${plan.uncoveredPages.join(', ')}.` : ''}</p>
-      <div className="divide-y border-y">{plan.items.map((item, index) => {
+      <div className="divide-y divide-line border-y border-line">{plan.items.map((item, index) => {
         const position = plan.items.slice(0, index + 1).filter(other => other.include).length;
         return <div key={index} className="grid gap-3 py-4 md:grid-cols-[auto_minmax(0,1fr)_5rem_5rem_auto] md:items-end">
           <label className="flex min-h-11 items-center gap-2 text-sm md:min-h-9"><input type="checkbox" checked={item.include} onChange={event => update(index, { include: event.target.checked })} className="size-4 accent-primary" /><span className="sr-only">Incluir {item.label}</span></label>
@@ -157,14 +157,14 @@ export function VaultAnnexes({ caseId }: { caseId: string }) {
         </div>;
       })}</div>
       <div className="grid gap-1.5 sm:max-w-sm"><Label htmlFor="annex-folder">Pasta de destino</Label><Input id="annex-folder" value={folderName} maxLength={120} onChange={event => { invalidate(); generation.current = null; setFolderName(event.target.value); }} className="h-11 md:h-9" /></div>
-      <Button type="button" size="lg" className="justify-self-start" disabled={Boolean(busy) || plan.scanDocumentId !== scanId || !included.length || invalid} onClick={() => void generate()}>
+      <Button type="button" className="justify-self-start" disabled={Boolean(busy) || plan.scanDocumentId !== scanId || !included.length || invalid} onClick={() => void generate()}>
         {busy === 'files' && <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}{busy === 'files' ? 'Gerando…' : `Gerar ${included.length} ${included.length === 1 ? 'anexo' : 'anexos'}`}</Button>
       {invalid && <p className="text-xs text-destructive">Confira os nomes e as páginas: o PDF tem {plan.pageCount} páginas.</p>}
     </section>}
 
     {result && <section aria-labelledby="annex-done" className="grid gap-3 border-t pt-6">
       <h2 id="annex-done" className="font-medium">Anexos gerados</h2>
-      <div className="divide-y border-y">{result.documents.map(document => <a key={document.id} href={`/api/vault/documents/${document.id}/download`} className="flex min-h-11 items-center text-sm underline-offset-4 hover:underline">{document.name}</a>)}</div>
+      <div className="divide-y divide-line border-y border-line">{result.documents.map(document => <a key={document.id} href={`/api/vault/documents/${document.id}/download`} className="flex min-h-11 items-center text-sm underline-offset-4 hover:underline">{document.name}</a>)}</div>
       <div className="flex flex-wrap gap-3"><Button asChild variant="outline"><Link href={`/app/vault/cases/${encodeURIComponent(caseId)}?folder=${encodeURIComponent(result.folderId)}`}>Abrir a pasta</Link></Button>
         <Button type="button" variant="ghost" onClick={() => { invalidate(); selection.current = { caseId, scanId: '', epoch: selection.current.epoch + 1 }; setEpoch(selection.current.epoch);setScanId(''); setResult(null); setPlan(null); setError(''); }}>Separar outro PDF</Button></div>
     </section>}

@@ -10,7 +10,7 @@ import { capabilityQuery, invalidateWorkspaceData, queryErrorMessage, useCapabil
 import { localDate } from '@/lib/calendar-days';
 import type { AgendaActivity } from '@/lib/capabilities/agenda';
 import { Button } from './ui/button';
-import { LumeMark } from './lume-mark';
+import { LumeLogo } from './lume-logo';
 import { BackLink, Facts } from './agenda-detail';
 import { dayWord, statusWords } from './agenda-rows';
 import { calendarHref, clientHref } from '@/lib/office-routes';
@@ -68,7 +68,7 @@ export function TaskDetail({ taskId, from = 'list' }: { taskId: string; from?: '
     <div className="flex flex-col gap-3">
       {back}
       <CanvasHeader eyebrow={when(activity, today)} title={<span className="break-words">{activity.title}</span>}
-        actions={<Button variant="outline" size="lg" className="max-md:h-11" onClick={() => { setNotice(''); setEditing(true); }}>Editar tarefa</Button>} />
+        actions={<Button variant="outline" onClick={() => { setNotice(''); setEditing(true); }}>Editar tarefa</Button>} />
     </div>
     {notice && <p role="status" className="-mt-3 text-[13px] text-muted-foreground">{notice}</p>}
     {partial && <div className="flex flex-wrap items-center gap-3"><p role="alert" className="text-[13.5px] text-destructive">Alguns vínculos não puderam ser carregados e aparecem sem nome.</p><Button variant="outline" onClick={retry}>Tentar novamente</Button></div>}
@@ -87,7 +87,7 @@ export function TaskDetail({ taskId, from = 'list' }: { taskId: string; from?: '
       <p className="max-w-[68ch] text-[14.5px] leading-relaxed break-words whitespace-pre-wrap text-muted-foreground">{activity.notes || 'Sem observações.'}</p>
     </CanvasSection>
     {activity.agentConversationId && <Link href={`/app/agents?conversationId=${encodeURIComponent(activity.agentConversationId)}${activity.caseId ? `&caseId=${encodeURIComponent(activity.caseId)}` : ''}`}
-      className="inline-flex min-h-11 items-center gap-2 self-start rounded-md text-[13.5px] text-brand-ink hover:underline focus-visible:outline-2 focus-visible:outline-ring md:min-h-8"><LumeMark aria-hidden="true" className="size-4" />Abrir sessão do Lume</Link>}
+      className="inline-flex min-h-11 items-center gap-2 self-start rounded-md text-[13.5px] text-brand-ink hover:underline focus-visible:outline-2 focus-visible:outline-ring md:min-h-8"><LumeLogo className="h-3.5" />Abrir sessão do Lume</Link>}
     {editing && <AgendaEditor mode="activity" fields="task-details" activity={activity} cases={caseList} clients={clientRecord ? [clientRecord] : []} members={memberList} day={today} caseId="" clientId="" timeZone={Intl.DateTimeFormat().resolvedOptions().timeZone}
       close={() => setEditing(false)} saved={() => { setEditing(false); setNotice('Tarefa atualizada.'); }} />}
   </CanvasPage>;

@@ -98,10 +98,9 @@
   --shell-header: calc(3.75rem + 1px);
   --ease: cubic-bezier(.16, 1, .3, 1);   /* expo out: fast start, long settle */
   --shadow-float: 0 1px 2px rgb(18 26 38 / .05), 0 12px 32px rgb(18 26 38 / .09);
-  /* A quiet rim of morning sky for the Lume's chat, over a dome of whatever is behind. */
-  --horizon-1: rgb(176 210 245 / .55);
-  --horizon-2: rgb(203 226 250 / .5);
-  --horizon-3: rgb(229 240 253 / .6);
+  /* The landing's hero sky, the blue of its film (public/media/themis-nuvens.mp4): the Lume's avatar,
+     the access screens and the portal's band. */
+  --day-sky: #0063B8;
   /* The office's ground on a computer: the landing's pale morning sky, faint enough to work under. */
   --office-sky:
     radial-gradient(40% 30% at 12% 8%, rgb(255 255 255 / .5), transparent 70%),
@@ -112,30 +111,32 @@
 
 .dark {
   color-scheme: dark;
-  --background: #1A1918;
-  --foreground: #E2E0DB;
-  --canvas: #0E0D0C;
-  --pane: #1E1D1B;
-  --panel: #2A2927;
-  --panel-foreground: #E2E0DB;
-  --card: #222120;
-  --card-foreground: #E2E0DB;
-  --popover: #222120;
-  --popover-foreground: #E2E0DB;
+  /* Cool neutrals drawn from the landing's ink (#121A26), so the night matches the blue of the brand. */
+  --background: #0F141C;
+  --foreground: #E3E8EF;
+  --canvas: #0A0E14;
+  --pane: #121821;
+  --panel: #1C2430;
+  --panel-foreground: #E3E8EF;
+  --card: #151B25;
+  --card-foreground: #E3E8EF;
+  --popover: #151B25;
+  --popover-foreground: #E3E8EF;
   --brand: #6AA8F0;
   --brand-foreground: #0B1524;
   --brand-ink: #8EBDF4;
   --brand-soft: rgb(106 168 240 / .16);
   --chart-mark: #4F8FDB;
-  --primary: #F3F1EC;
-  --primary-foreground: #161514;
-  --secondary: #2A2927;
-  --secondary-foreground: #E2E0DB;
-  --muted: #2A2927;
-  --muted-foreground: #A19F9B;
-  --subtle-foreground: #8A8884;
+  --primary: #EEF2F7;
+  --primary-foreground: #0F141C;
+  --secondary: #1C2430;
+  --secondary-foreground: #E3E8EF;
+  --muted: #1C2430;
+  /* 7.5:1 and 6:1 on the background, 6.3:1 and 5:1 on muted. */
+  --muted-foreground: #9AA6B6;
+  --subtle-foreground: #8794A6;
   --accent: rgb(255 255 255 / .05);
-  --accent-foreground: #E2E0DB;
+  --accent-foreground: #E3E8EF;
   --selected: rgb(255 255 255 / .085);
   --destructive: #FF9C94;
   --border-strong: rgb(255 255 255 / .14);
@@ -144,21 +145,18 @@
   --input: rgb(255 255 255 / .14);
   --ring: #6AA8F0;
   --overlay: #000000;
-  --horizon-1: rgb(20 48 98 / .7);
-  --horizon-2: rgb(45 96 170 / .45);
-  --horizon-3: rgb(120 170 235 / .3);
   /* A deep blue night. */
   --office-sky:
     radial-gradient(44% 30% at 14% 6%, rgb(120 140 200 / .14), transparent 70%),
     linear-gradient(180deg, #121A2E 0%, #0F1524 55%, #0D1019 100%);
   --glass-edge: rgb(255 255 255 / .08);
-  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23A19F9B' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-  --sidebar: #131211;
-  --sidebar-foreground: #E2E0DB;
-  --sidebar-primary: #F3F1EC;
-  --sidebar-primary-foreground: #161514;
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239AA6B6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  --sidebar: #0C1118;
+  --sidebar-foreground: #E3E8EF;
+  --sidebar-primary: #EEF2F7;
+  --sidebar-primary-foreground: #0F141C;
   --sidebar-accent: rgb(255 255 255 / .07);
-  --sidebar-accent-foreground: #E2E0DB;
+  --sidebar-accent-foreground: #E3E8EF;
   --sidebar-border: rgb(255 255 255 / .08);
   --sidebar-ring: #6AA8F0;
   --shadow-float: 0 1px 2px rgb(0 0 0 / .4), 0 16px 40px rgb(0 0 0 / .45);
@@ -308,47 +306,10 @@ html[data-agent-list-open="1"] .agent-chat-history { display: flex; }
   }
 }
 
-/* The landing and the recovery screens set the mono roles in Lora too.
+/* The landing sets the mono roles in Lora too (it puts Geist Mono back inside the product it draws).
    On :root so dialogs and menus portaled into body follow. */
 :root:has(.type-lora) {
   --font-geist-mono: var(--font-lora);
-}
-
-/* Display voice: the grotesque set large and tight, for the auth heading and the landing. */
-@utility display {
-  font-family: var(--font-lora), ui-serif, Georgia, serif;
-  font-weight: 450;
-  letter-spacing: -.045em;
-  line-height: .95;
-}
-
-/* Page titles: the one large heading of a page, in the body's face. */
-@utility page-title {
-  font-family: var(--font-lora), ui-serif, Georgia, serif;
-  font-weight: 400;
-  font-size: 28px;
-  letter-spacing: -.02em;
-  line-height: 1.15;
-  @media (width >= 48rem) { font-size: 34px; }
-}
-
-/* Labels in mono caps: section names, meta and the text of arrow links. */
-@utility label-mono {
-  font-family: var(--font-geist-mono), ui-monospace, monospace;
-  font-size: 12px;
-  font-weight: 400;
-  letter-spacing: .02em;
-  line-height: 1.3;
-  text-transform: uppercase;
-}
-
-/* The small square that leads a mono label or a list item. */
-@utility square-dot {
-  display: inline-block;
-  width: .5rem;
-  height: .5rem;
-  flex-shrink: 0;
-  background: currentColor;
 }
 
 /* Clears the mobile tab bar and the home indicator. */
@@ -362,20 +323,13 @@ html[data-agent-list-open="1"] .agent-chat-history { display: flex; }
    ground behind an overscroll. Glass is the card that sits on its panels.
    --------------------------------------------------------------------------- */
 html:has(.landing-day) { background: #FFFFFF; color-scheme: light; }
-/* The hero's sky: the blue of the film it holds (public/media/themis-nuvens.mp4), flat around it. */
+/* The hero's sky (--day-sky, set in :root), flat around the film it holds. */
 .landing-day { --day-sky: #0063B8; }
 @theme inline { --color-day-sky: var(--day-sky); }
 /* Fine diagonal lines of light in a sky's top left corner, fading out. */
 @utility sky-lines {
   background: repeating-linear-gradient(-60deg, rgb(255 255 255 / .1) 0 1px, transparent 1px 10px);
   mask-image: linear-gradient(135deg, #000 0%, transparent 60%);
-}
-/* The office's sunrise, behind the empty conversation of the Lume panel: the rim alone, in the
-   theme's quiet hues, over the surface it sits on. It sinks into the surface at its foot. The canvas
-   pages never carry it. */
-@utility horizon-soft {
-  background: radial-gradient(ellipse 50% 100% at 50% 100%, transparent 0%, transparent 42%, var(--horizon-1) 64%, var(--horizon-2) 78%, var(--horizon-3) 89%, transparent 100%);
-  mask-image: linear-gradient(180deg, #000 50%, transparent);
 }
 @utility glass {
   background: color-mix(in srgb, var(--card) 74%, transparent);

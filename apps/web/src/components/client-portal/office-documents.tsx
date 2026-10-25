@@ -78,7 +78,7 @@ export function DocumentsPanel({ clientId, data, work, reload }: { clientId: str
 
   return <div className="flex min-w-0 flex-col gap-8">
     <form className="flex max-w-2xl flex-col gap-4" onSubmit={event => void submit(event)}>
-      <h3 className="text-[15px] font-semibold">Enviar documento ao cliente</h3>
+      <h3 className="text-[15px] font-medium">Enviar documento ao cliente</h3>
       <div className="grid gap-4 md:grid-cols-2">
         <Field label="De onde vem o documento">{id => <select id={id} className={controlClass} value={mode} disabled={send.pending} onChange={event => changeMode(event.target.value as Mode)}>
           <option value="vault">Cofre (PDF)</option><option value="artifact">Documento do Lume</option><option value="file">PDF já publicado no portal</option></select>}</Field>
@@ -92,29 +92,29 @@ export function DocumentsPanel({ clientId, data, work, reload }: { clientId: str
       </label>
       {asking && <Field label="Recado ao cliente (opcional)">{id => <Textarea id={id} rows={2} maxLength={1000} value={message} disabled={send.pending} onChange={event => setMessage(event.target.value)} />}</Field>}
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit" className="max-md:h-11" disabled={send.pending || !chosen || (mode === 'file' && !asking)}>{send.pending ? 'Enviando…' : asking ? 'Enviar para assinatura' : 'Publicar para o cliente'}</Button>
+        <Button type="submit" disabled={send.pending || !chosen || (mode === 'file' && !asking)}>{send.pending ? 'Enviando…' : asking ? 'Enviar para assinatura' : 'Publicar para o cliente'}</Button>
       </div>
       <p className="max-w-[68ch] text-[12.5px] leading-relaxed text-muted-foreground">A assinatura é um aceite eletrônico simples: o cliente digita o nome completo e marca “li e concordo”. O Lume guarda a data e a hora, o endereço de IP, o navegador e o hash do documento. Não é assinatura com certificado ICP-Brasil.</p>
       <Failure message={send.error} />{send.notice && <p role="status" className="text-[13.5px]">{send.notice}</p>}
     </form>
 
     <section aria-label="Assinaturas" className="flex min-w-0 flex-col gap-2">
-      <h3 className="text-[15px] font-semibold">Assinaturas</h3>
+      <h3 className="text-[15px] font-medium">Assinaturas</h3>
       {work.signatures.length ? <div className="flex flex-col gap-0.5">{work.signatures.map(signature => <SignatureRow key={signature.id} clientId={clientId} signature={signature} reload={reload} />)}</div>
         : <EmptyRows>Nenhum documento enviado para assinatura.</EmptyRows>}
     </section>
 
     <section aria-label="Arquivos do portal" className="flex min-w-0 flex-col gap-2">
-      <h3 className="text-[15px] font-semibold">Arquivos trocados</h3>
+      <h3 className="text-[15px] font-medium">Arquivos trocados</h3>
       {data.files.length ? <div className="flex flex-col gap-0.5">{data.files.map(row => <CanvasRow key={row.id} title={<a href={row.url} className="underline decoration-border-strong underline-offset-4 after:absolute after:inset-0">{row.name}</a>} stacked className="relative"
         detail={`${row.kind === 'published' ? 'Publicado pelo escritório' : row.kind === 'proof' ? 'Comprovante para conferência' : row.taskId ? 'Anexo de uma pendência' : 'Enviado pelo cliente'} · ${dateTime(row.createdAt)}`}
         status={row.kind === 'proof' ? <Link className="relative z-[1] underline" href={`/app/honorarios?clientId=${encodeURIComponent(clientId)}`}>Conferir nos honorários</Link> : undefined}
-        control={<Button variant="ghost" size="sm" className="max-md:h-11" disabled={files.pending} aria-label={`Retirar ${row.name} do portal`}
+        control={<Button variant="ghost" size="sm" disabled={files.pending} aria-label={`Retirar ${row.name} do portal`}
           onClick={() => void files.run(async () => { await portalMutation('remove-file', { clientId, fileId: row.id }); reload(); return 'Arquivo retirado do portal.'; })}>Retirar</Button>} />)}</div>
         : <EmptyRows>Nenhum arquivo publicado ou enviado.</EmptyRows>}
       <form className="mt-2 flex max-w-xl flex-col gap-3 border-t pt-4" onSubmit={event => { event.preventDefault(); void publishFile(); }}>
         <Field label="Publicar PDF do computador (até 20 MB)">{id => <Input id={id} className="max-md:h-11" type="file" accept=".pdf,application/pdf" disabled={files.pending} onChange={event => { setFile(event.target.files?.[0] ?? null); upload.current = crypto.randomUUID(); }} />}</Field>
-        <Button type="submit" variant="outline" className="self-start max-md:h-11" disabled={files.pending || !file}>Publicar PDF para o cliente</Button>
+        <Button type="submit" variant="outline" className="self-start" disabled={files.pending || !file}>Publicar PDF para o cliente</Button>
       </form>
       <p className="text-[12.5px] text-muted-foreground">Cobranças se publicam dentro da parcela, em Honorários. Comprovantes enviados pelo cliente aguardam a sua conferência e não dão baixa automática.</p>
       <Failure message={files.error} />{files.notice && <p role="status" className="text-[13.5px]">{files.notice}</p>}
@@ -129,9 +129,9 @@ function SignatureRow({ clientId, signature, reload }: { clientId: string; signa
     <CanvasRow stacked title={signature.title} detail={signatureStatus(signature)} meta={dateTime(signature.requestedAt)} urgent={signature.state === 'pending'}
       status={signature.state === 'signed' ? 'Assinado' : signature.state === 'cancelled' ? 'Cancelado' : 'Pendente'} />
     <div className="flex flex-wrap items-center gap-1 pb-2">
-      <Button asChild variant="ghost" size="sm" className="max-md:h-11"><a href={signature.documentUrl}>Baixar documento</a></Button>
-      {signature.state === 'signed' && <Button variant="ghost" size="sm" className="max-md:h-11" aria-expanded={open} onClick={() => setOpen(value => !value)}>{open ? 'Ocultar registro' : 'Ver registro da assinatura'}</Button>}
-      {signature.state === 'pending' && <Button variant="ghost" size="sm" className="max-md:h-11" disabled={action.pending}
+      <Button asChild variant="ghost" size="sm"><a href={signature.documentUrl}>Baixar documento</a></Button>
+      {signature.state === 'signed' && <Button variant="ghost" size="sm" aria-expanded={open} onClick={() => setOpen(value => !value)}>{open ? 'Ocultar registro' : 'Ver registro da assinatura'}</Button>}
+      {signature.state === 'pending' && <Button variant="ghost" size="sm" disabled={action.pending}
         onClick={() => void action.run(async () => { await portalMutation('cancel-signature', { clientId, requestId: signature.id }); reload(); })}>Cancelar pedido</Button>}
     </div>
     {open && signature.state === 'signed' && <dl className="mb-3 grid min-w-0 gap-x-6 gap-y-2 rounded-xl bg-muted px-4 py-3 text-[13px] sm:grid-cols-[auto_minmax(0,1fr)]">

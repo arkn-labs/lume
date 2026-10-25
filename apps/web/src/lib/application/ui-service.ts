@@ -7,6 +7,12 @@ import { assertCapabilityAllowed, type WorkspaceContext } from './context';
 import { authorizedCanvasResource } from '@/lib/canvas-resources';
 import { calendarHref, clientHref } from '@/lib/office-routes';
 
+/** The plan the Lume declares: nothing runs; the steps go back so the stream can show them. */
+export async function declarePlan(context: WorkspaceContext, input: CapabilityInput<'k5_ui_plan'>): Promise<CapabilityOutput<'k5_ui_plan'>> {
+  await assertCapabilityAllowed(context, 'k5_ui_plan');
+  return { steps: input.steps };
+}
+
 export async function openResource(
   context: WorkspaceContext,
   input: CapabilityInput<'k5_ui_open_resource'>

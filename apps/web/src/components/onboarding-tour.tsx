@@ -115,29 +115,29 @@ export function OnboardingTour({ children, userId, officeId, whatsappEnabled, ad
     {children}
     <DialogPrimitive.Root open={view !== 'closed'} onOpenChange={open => { if (!open) close(); }}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className={`fixed inset-0 z-50 ${view === 'tour' && ready && placement.spotlight ? '' : 'bg-overlay/40'}`} />
-        {view === 'tour' && ready && placement.spotlight && <div aria-hidden="true" data-tutorial="spotlight" className="pointer-events-none fixed z-[51] border-2 border-brand shadow-[0_0_0_9999px_rgb(0_0_0/0.45)] motion-safe:transition-[top,left,width,height] motion-safe:duration-300" style={placement.spotlight} />}
+        <DialogPrimitive.Overlay className={`fixed inset-0 z-50 ${view === 'tour' && ready && placement.spotlight ? '' : 'bg-overlay/25 dark:bg-overlay/50'}`} />
+        {view === 'tour' && ready && placement.spotlight && <div aria-hidden="true" data-tutorial="spotlight" className="pointer-events-none fixed z-[51] rounded-xl outline-2 outline-offset-2 outline-ring shadow-[0_0_0_9999px_color-mix(in_srgb,var(--overlay)_25%,transparent)] motion-safe:transition-[top,left,width,height] motion-safe:duration-300" style={placement.spotlight} />}
         <DialogPrimitive.Content ref={card} aria-describedby="tutorial-description" onInteractOutside={event => event.preventDefault()}
           onCloseAutoFocus={event => { event.preventDefault(); const target = opener.current?.isConnected && opener.current.getBoundingClientRect().width ? opener.current : document.getElementById('main-content'); target?.focus(); }}
-          className={`fixed z-[52] grid rounded-2xl max-h-[calc(100dvh-2rem)] gap-4 overflow-y-auto border border-line bg-popover p-5 text-popover-foreground shadow-[var(--shadow-float)] outline-none ${view === 'welcome' ? 'top-1/2 left-1/2 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2' : 'motion-safe:transition-[top,left] motion-safe:duration-300'}`}
+          className={`fixed z-[52] grid rounded-xl max-h-[calc(100dvh-2rem)] gap-4 overflow-y-auto border border-line bg-popover p-5 text-popover-foreground shadow-[var(--shadow-float)] outline-none ${view === 'welcome' ? 'top-1/2 left-1/2 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2' : 'motion-safe:transition-[top,left] motion-safe:duration-300'}`}
           style={view === 'tour' ? placement.card : undefined}>
-          <p className="label-mono text-muted-foreground" aria-live="polite">{view === 'welcome' ? 'Primeiros passos' : `${index + 1} de ${steps.length}`}</p>
-          <DialogPrimitive.Title className="text-xl font-medium tracking-tight">{view === 'welcome' ? 'Conheça o Lume' : step?.title}</DialogPrimitive.Title>
+          <p className="text-[13px] text-muted-foreground" aria-live="polite">{view === 'welcome' ? 'Primeiros passos' : `${index + 1} de ${steps.length}`}</p>
+          <DialogPrimitive.Title className="text-xl leading-[1.3] font-normal tracking-[-0.015em]">{view === 'welcome' ? 'Conheça o Lume' : step?.title}</DialogPrimitive.Title>
           <DialogPrimitive.Description id="tutorial-description" className="text-sm leading-relaxed text-muted-foreground">
             {view === 'welcome' ? 'Um passeio pelas telas para você encontrar o que precisa. Avance no seu ritmo ou saia a qualquer momento. O tutorial não altera seus dados.' : step?.description}
           </DialogPrimitive.Description>
           {view === 'tour' && !ready && <p role="status" className="text-sm">Abrindo a tela… <button type="button" className="underline" onClick={() => go(index)}>Tentar novamente</button></p>}
           {view === 'welcome' ? <div className="grid gap-2">
-            <Button className="min-h-11" onClick={() => go(index)}>{index > 0 ? 'Continuar tutorial' : 'Começar tutorial'}</Button>
-            {index > 0 && <Button variant="outline" className="min-h-11" onClick={() => go(0)}>Recomeçar</Button>}
-            <Button asChild variant="outline" className="min-h-11"><Link href={tutorialNavigation.href} onClick={() => close()}>Ver vídeos por módulo</Link></Button>
-            <Button variant="ghost" className="min-h-11" onClick={() => close()}>Agora não</Button>
+            <Button onClick={() => go(index)}>{index > 0 ? 'Continuar tutorial' : 'Começar tutorial'}</Button>
+            {index > 0 && <Button variant="outline" onClick={() => go(0)}>Recomeçar</Button>}
+            <Button asChild variant="outline"><Link href={tutorialNavigation.href} onClick={() => close()}>Ver vídeos por módulo</Link></Button>
+            <Button variant="ghost" onClick={() => close()}>Agora não</Button>
           </div> : <>
             <div role="progressbar" aria-label="Progresso do tutorial" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={index + 1} className="h-0.5 bg-muted"><div className="h-full bg-brand" style={{ width: `${(index + 1) / steps.length * 100}%` }} /></div>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <Button variant="ghost" className="min-h-11 px-2" onClick={() => close()}>Sair do tutorial</Button>
-              <Button variant="outline" className="min-h-11 px-3" disabled={index === 0} onClick={() => go(index - 1)}>Voltar</Button>
-              <Button className="min-h-11 px-3" disabled={!ready} onClick={() => index === steps.length - 1 ? close(true) : go(index + 1)}>{index === steps.length - 1 ? 'Concluir' : 'Próximo'}</Button>
+              <Button variant="ghost" className="px-2" onClick={() => close()}>Sair do tutorial</Button>
+              <Button variant="outline" className="px-3" disabled={index === 0} onClick={() => go(index - 1)}>Voltar</Button>
+              <Button className="px-3" disabled={!ready} onClick={() => index === steps.length - 1 ? close(true) : go(index + 1)}>{index === steps.length - 1 ? 'Concluir' : 'Próximo'}</Button>
             </div>
           </>}
         </DialogPrimitive.Content>

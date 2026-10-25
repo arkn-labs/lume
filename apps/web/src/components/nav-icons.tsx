@@ -1,11 +1,11 @@
 import { Briefcase, Calculator, CalendarDays, ClipboardCheck, CreditCard, FileText, FolderLock, House, Mail, MailOpen, Megaphone, MessageCircle, MessagesSquare, Plug, Search, Wallet } from "lucide-react";
-import type { ComponentType, SVGProps } from "react";
-import { LumeMark } from "./lume-mark";
+import type { ComponentType } from "react";
+import { LumeLogo } from "./lume-logo";
 import type { NavSlug } from "@/lib/navigation";
 
-export const navIcons: Record<NavSlug, ComponentType<SVGProps<SVGSVGElement>>> = {
+export const navIcons: Record<NavSlug, ComponentType<{ className?: string }>> = {
   "command-center": House,
-  agents: LumeMark,
+  agents: LumeLogo,
   vault: FolderLock,
   research: Search,
   publications: MailOpen,

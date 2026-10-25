@@ -280,6 +280,7 @@ const routes: Record<CapabilityName, Route> = {
   },
   k5_judicial_mark_alert_read: { method: 'PATCH', path: (i) => `/api/judicial/alerts/${id(i.alertId)}`, body: (i) => i },
   k5_ui_open_resource: { method: 'POST', path: () => '/api/ui/open', body: (i) => i },
+  k5_ui_plan: { method: 'POST', path: () => '/api/capabilities/k5_ui_plan', body: (i) => i },
   k5_session_end_global: { method: 'POST', path: () => '/api/session/global-logout' },
 };
 

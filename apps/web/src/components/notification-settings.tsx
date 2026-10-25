@@ -182,7 +182,7 @@ export function NotificationSettings() {
 
   return (
     <section aria-labelledby="notification-preferences" className="grid gap-6">
-      <h2 id="notification-preferences" className="text-lg font-medium">Notificações</h2>
+      <h2 id="notification-preferences" className="text-lg tracking-[-0.01em]">Notificações</h2>
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       {notice && <p role="status" className="text-sm">{notice}</p>}
       {preferences && <>
@@ -196,7 +196,7 @@ export function NotificationSettings() {
         </div>
         <fieldset className="grid gap-2"><legend className="mb-1 text-sm font-medium">Categorias</legend>{Object.entries(categoryLabels).map(([key, label]) => <label key={key} className="flex min-h-10 items-center gap-2 text-sm"><input type="checkbox" className="size-4 accent-foreground" checked={preferences.categories[key as NotificationCategory]} onChange={(event) => setPreferences({ ...preferences, categories: { ...preferences.categories, [key]: event.target.checked } })} />{label}</label>)}</fieldset>
         <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" className="size-4 accent-foreground" checked={preferences.pushEnabled} onChange={(event) => setPreferences({ ...preferences, pushEnabled: event.target.checked })} />Permitir avisos do sistema nos dispositivos ativados</label>
-        <Button className="w-fit min-h-11 md:min-h-9" disabled={busy === "preferences"} onClick={() => void savePreferences()}>{busy === "preferences" ? "Salvando…" : "Salvar preferências"}</Button>
+        <Button className="w-fit" disabled={busy === "preferences"} onClick={() => void savePreferences()}>{busy === "preferences" ? "Salvando…" : "Salvar preferências"}</Button>
       </>}
 
       <div className="border-t pt-5">
@@ -205,14 +205,14 @@ export function NotificationSettings() {
           {support === "unsupported" && <p className="text-sm">Sem suporte neste navegador.</p>}
           {support === "unavailable" && <p className="text-sm">Avisos do sistema ainda não estão configurados neste ambiente.</p>}
           {support === "blocked" && <p className="text-sm">Permissão bloqueada. Libere as notificações nas configurações do navegador.</p>}
-          {support === "ready" && pushStatus !== "active" && <Button variant="outline" className="min-h-11 md:min-h-9" disabled={pushStatus === "activating"} onClick={() => void activatePush()}><Bell aria-hidden="true" />{pushStatus === "activating" ? "Ativando…" : pushStatus === "failed" ? "Tentar ativar novamente" : "Ativar neste dispositivo"}</Button>}
+          {support === "ready" && pushStatus !== "active" && <Button variant="outline" disabled={pushStatus === "activating"} onClick={() => void activatePush()}><Bell aria-hidden="true" />{pushStatus === "activating" ? "Ativando…" : pushStatus === "failed" ? "Tentar ativar novamente" : "Ativar neste dispositivo"}</Button>}
           {pushStatus === "active" && <p className="text-sm font-medium">Ativadas neste dispositivo</p>}
-          {pushStatus === "active" && currentDevice && <Button variant="outline" className="min-h-11 md:min-h-9" disabled={busy === `test-${currentDevice.id}`} onClick={() => void sendTest(currentDevice)}>{busy === `test-${currentDevice.id}` ? "Enfileirando…" : "Enviar teste"}</Button>}
+          {pushStatus === "active" && currentDevice && <Button variant="outline" disabled={busy === `test-${currentDevice.id}`} onClick={() => void sendTest(currentDevice)}>{busy === `test-${currentDevice.id}` ? "Enfileirando…" : "Enviar teste"}</Button>}
         </div>
         {(support === "unsupported" || support === "blocked") && /iPhone|iPad/.test(navigator.userAgent) && <p className="mt-3 text-sm text-muted-foreground">No iPhone ou iPad, instale o Lume na Tela de Início pelo Safari e ative os avisos dentro do aplicativo instalado.</p>}
       </div>
 
-      {devices.length > 0 && <div className="border-t pt-5"><h3 className="font-medium">Dispositivos</h3><div className="mt-2">{devices.map((device) => <div key={device.id} className="flex flex-wrap items-center gap-3 border-b py-3 text-sm"><span className="min-w-0 flex-1 truncate">{device.deviceId === (typeof window === "undefined" ? "" : deviceId()) ? "Este dispositivo" : device.deviceLabel || "Dispositivo"}</span><span className="text-muted-foreground">{device.state === "active" ? "Ativo" : "Revogado"}</span>{device.state === "active" && <Button variant="ghost" className="min-h-11 md:min-h-9" disabled={busy === device.id} onClick={() => void revokeDevice(device)}>{busy === device.id ? "Revogando…" : "Revogar"}</Button>}</div>)}</div></div>}
+      {devices.length > 0 && <div className="border-t pt-5"><h3 className="font-medium">Dispositivos</h3><div className="mt-2">{devices.map((device) => <div key={device.id} className="flex flex-wrap items-center gap-3 border-b py-3 text-sm"><span className="min-w-0 flex-1 truncate">{device.deviceId === (typeof window === "undefined" ? "" : deviceId()) ? "Este dispositivo" : device.deviceLabel || "Dispositivo"}</span><span className="text-muted-foreground">{device.state === "active" ? "Ativo" : "Revogado"}</span>{device.state === "active" && <Button variant="ghost" disabled={busy === device.id} onClick={() => void revokeDevice(device)}>{busy === device.id ? "Revogando…" : "Revogar"}</Button>}</div>)}</div></div>}
     </section>
   );
 }

@@ -20,7 +20,7 @@ const RECENT_CASES = 3;
 
 export type LauncherAccess = ModuleFlags & { platformAdmin: boolean };
 
-const rowClass = 'flex min-h-11 min-w-0 items-center gap-2.5 rounded-md px-2.5 text-left text-[15px] outline-none md:text-[13.5px] transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:ring-2 focus-visible:ring-ring md:min-h-[34px]';
+const rowClass = 'flex min-h-11 min-w-0 items-center gap-2.5 rounded-md px-2.5 text-left text-[15px] outline-none md:text-[13.5px] transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:bg-accent focus-visible:ring-2 focus-visible:ring-ring md:min-h-[34px]';
 const headingClass = 'px-2.5 pt-2 pb-1 text-xs font-medium text-muted-foreground';
 
 /** The row for the page on screen: same path, and the same view where the address names one. */
@@ -130,7 +130,7 @@ export function Launcher({ access, pinning }: { access: LauncherAccess; pinning:
         <Hint label="Seus casos recentes e todos os módulos. Fixe na barra os que mais usa." side="bottom">
           <PopoverTrigger asChild>
             <button type="button" aria-label="Casos e módulos" data-tutorial="navigation"
-              className={cn('grid size-8 shrink-0 place-items-center rounded-sm outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring', open ? 'bg-selected text-foreground' : 'text-muted-foreground')}>
+              className={cn('grid size-8 shrink-0 place-items-center rounded-sm outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring', open ? 'bg-selected text-foreground' : 'text-muted-foreground')}>
               <LayoutGrid className="size-4" aria-hidden="true" />
             </button>
           </PopoverTrigger>

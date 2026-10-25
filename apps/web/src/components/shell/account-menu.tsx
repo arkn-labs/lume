@@ -25,8 +25,8 @@ export function AccountMenu({ person, officeName, pending, onFeedback, onLogout 
         <Hint label="Seu perfil, feedback, instalação do app e sair." side="bottom" align="end">
           <DropdownMenuTrigger asChild>
             <button ref={trigger} type="button" aria-label={`Conta de ${person.name}`}
-              className="ml-1 grid size-7 shrink-0 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background">
-              <Avatar name={person.name} src={person.avatarUrl} className="size-7 text-[11px] font-medium" />
+              className="ml-1 grid size-8 shrink-0 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background">
+              <Avatar name={person.name} src={person.avatarUrl} className="size-8 text-xs font-medium" />
             </button>
           </DropdownMenuTrigger>
         </Hint>

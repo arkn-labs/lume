@@ -18,13 +18,13 @@ export function CaseArtifacts({ caseId, caseName }: { caseId: string; caseName: 
   const [saving, setSaving] = useState<string | null>(null);
   const [saved, setSaved] = useState('');
   return <section aria-label="Artefatos do caso" className="py-4">
-    <h2 className="text-lg font-medium">Artefatos do caso</h2>
+    <h2 className="text-lg tracking-[-0.01em]">Artefatos do caso</h2>
     <p className="mt-1 text-sm text-muted-foreground">Seus documentos privados vinculados ao caso e as cópias salvas no Cofre.</p>
     {saved && <p role="status" className="mt-3 text-sm">{saved}</p>}
     {error ? <div className="mt-4"><p role="alert" className="text-sm text-destructive">{error}</p><Button variant="outline" onClick={invalidateWorkspaceData}>Tentar novamente</Button></div>
       : items === null ? <p role="status" className="py-4 text-sm">Carregando artefatos…</p>
       : items.length === 0 ? <p className="py-4 text-sm text-muted-foreground">Nenhum artefato vinculado a este caso ainda.</p>
-      : <div className="mt-4 divide-y">{items.map(item => <article key={`${item.place}:${item.id}`} className="min-w-0 py-3">
+      : <div className="mt-4 divide-y divide-line">{items.map(item => <article key={`${item.place}:${item.id}`} className="min-w-0 py-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Link href={item.href} className="min-w-0 rounded-lg px-2 py-1 hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring">
             <span className="block truncate text-sm font-medium">{item.title}</span>

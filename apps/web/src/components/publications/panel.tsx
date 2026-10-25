@@ -131,7 +131,7 @@ export function PublicationsPanel() {
     <CanvasMeta title="Processos" subject={{ kind: 'module', slug: 'publications', title: 'Processos' }} />
     <CanvasHeader eyebrow="Diário de Justiça Eletrônico Nacional · CNJ" title={<span className="inline-flex flex-wrap items-center gap-3">Processos<BetaLabel /></span>} />
     <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">Busque publicações e acompanhe novas ocorrências pela OAB. Esta consulta cobre o DJEN; carteira histórica e andamentos completos ficam fora desta etapa. Confira os prazos na fonte oficial.</p>
-    {(error || stateError) && <p role="alert" className="text-sm text-destructive">{error || stateError} <Button variant="ghost" className="max-md:h-11" onClick={() => { setError(''); setRevision(value => value + 1); void loadState(); }}>Tentar novamente</Button></p>}
+    {(error || stateError) && <p role="alert" className="text-sm text-destructive">{error || stateError} <Button variant="ghost" onClick={() => { setError(''); setRevision(value => value + 1); void loadState(); }}>Tentar novamente</Button></p>}
     {!state && !error && <p role="status" className="text-sm text-muted-foreground">Carregando acompanhamentos…</p>}
     {state?.source.kind === 'unavailable' && <p role="status" className="text-sm text-muted-foreground">{sourceLabels[state.source.reason]} Os resultados já coletados continuam disponíveis.</p>}
     <CanvasSection title="Consultar publicações">
@@ -145,7 +145,7 @@ export function PublicationsPanel() {
           <Field label="Até" htmlFor={`${id}-to`}><Input id={`${id}-to`} type="date" className="max-md:h-11" value={period.to} onChange={event => setPeriod(value => ({ ...value, to: event.target.value }))} required /></Field>
         </div>
         <p className="text-xs text-muted-foreground">Até 31 dias por busca. O acompanhamento verifica novas publicações periodicamente, mesmo com o Lume fechado.</p>
-        <div className="flex flex-wrap gap-2"><Button type="submit" disabled={busy || !available} className="max-md:h-11">Buscar publicações</Button><Button type="button" variant="outline" disabled={busy || !available} className="max-md:h-11" onClick={() => void monitor()}>Ativar acompanhamento</Button></div>
+        <div className="flex flex-wrap gap-2"><Button type="submit" disabled={busy || !available}>Buscar publicações</Button><Button type="button" variant="outline" disabled={busy || !available} onClick={() => void monitor()}>Ativar acompanhamento</Button></div>
       </form>
     </CanvasSection>
     <CanvasSection title="OABs acompanhadas">
@@ -158,10 +158,10 @@ export function PublicationsPanel() {
           {watch.latestJob && <p className="text-xs text-muted-foreground">{jobLabels[watch.latestJob.status]}{watch.latestJob.errorMessage ? `: ${watch.latestJob.errorMessage}` : ''}</p>}
           {watch.suspendedReason && <p className="text-xs text-muted-foreground">{watch.suspendedReason}</p>}
         </div>
-        <div className="flex flex-wrap gap-1"><Button variant="ghost" disabled={busy || (!available && watch.status !== 'active')} className="max-md:h-11" aria-label={`${watch.status === 'active' ? 'Pausar' : 'Retomar'} ${registration(watch)}`} onClick={() => void change(watch, watch.status === 'active' ? 'paused' : 'active')}>{watch.status === 'active' ? 'Pausar' : 'Retomar'}</Button><Button variant="ghost" disabled={busy} className="max-md:h-11" aria-label={`Encerrar ${registration(watch)}`} onClick={() => void change(watch, 'cancelled')}>Encerrar</Button></div>
+        <div className="flex flex-wrap gap-1"><Button variant="ghost" disabled={busy || (!available && watch.status !== 'active')} aria-label={`${watch.status === 'active' ? 'Pausar' : 'Retomar'} ${registration(watch)}`} onClick={() => void change(watch, watch.status === 'active' ? 'paused' : 'active')}>{watch.status === 'active' ? 'Pausar' : 'Retomar'}</Button><Button variant="ghost" disabled={busy} aria-label={`Encerrar ${registration(watch)}`} onClick={() => void change(watch, 'cancelled')}>Encerrar</Button></div>
       </div>)}</div>
     </CanvasSection>
-    {selection && <CanvasSection title={`Publicações · ${selection.label}`} action={<Button variant="ghost" disabled={busy} className="max-md:h-11" onClick={() => { setExpanded(false); setRevision(value => value + 1); }}>Atualizar resultados</Button>}>
+    {selection && <CanvasSection title={`Publicações · ${selection.label}`} action={<Button variant="ghost" disabled={busy} onClick={() => { setExpanded(false); setRevision(value => value + 1); }}>Atualizar resultados</Button>}>
       {currentJob && <p role="status" className="text-sm text-muted-foreground">{jobLabels[currentJob.status]} · {formatDate(currentJob.coverage.from)} a {formatDate(currentJob.coverage.to)}{currentJob.coverage.totalReported !== null ? ` · ${currentJob.coverage.totalReported} resultado(s) informado(s) pela fonte` : ''}</p>}
       {currentJob?.errorMessage && <p role="alert" className="text-sm text-destructive">{currentJob.errorMessage}</p>}
       {currentJob && !currentJob.coverage.complete && !pending && <p className="text-sm text-muted-foreground">Cobertura incompleta. Os resultados abaixo não representam todo o período consultado.</p>}
@@ -170,7 +170,7 @@ export function PublicationsPanel() {
       {!results && !resultError && <p role="status" className="text-sm text-muted-foreground">Carregando publicações…</p>}
       {results?.publications.length === 0 && <p className="text-sm text-muted-foreground">{pending ? 'Aguarde a conclusão da coleta para conferir os resultados.' : currentJob?.coverage.complete ? 'Nenhuma publicação encontrada neste período.' : 'Nenhuma publicação carregada para este acompanhamento.'}</p>}
       <div className="flex flex-col divide-y divide-border">{results?.publications.map(publication => <Publication key={publication.id} publication={publication} />)}</div>
-      {results?.nextCursor && <Button variant="outline" disabled={busy} className="self-start max-md:h-11" onClick={() => void more()}>Carregar mais publicações</Button>}
+      {results?.nextCursor && <Button variant="outline" disabled={busy} className="self-start" onClick={() => void more()}>Carregar mais publicações</Button>}
     </CanvasSection>}
   </CanvasPage>;
 }

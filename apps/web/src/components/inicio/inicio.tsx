@@ -28,7 +28,7 @@ const plural = (count: number, one: string, many: string) => `${count} ${count =
 /** A figure that opens where it comes from: a KPI tile as a link. */
 function Stat({ label, value, href, tone }: { label: string; value: ReactNode; href: string; tone?: 'urgent' }) {
   return (
-    <Link href={href} className="flex min-w-0 flex-col gap-1 rounded-lg border border-border bg-card px-4 py-3.5 transition-colors hover:border-border-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+    <Link href={href} className="flex min-w-0 flex-col gap-1 rounded-lg border border-border bg-card px-4 py-3.5 transition-colors duration-150 ease-(--ease) hover:border-border-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
       <span className="flex items-center gap-1.5 text-[12.5px] text-muted-foreground">
         {tone === 'urgent' && <span aria-hidden="true" className="size-1.5 rounded-full bg-brand" />}{label}
       </span>
@@ -108,7 +108,7 @@ export function Inicio() {
       <CanvasMeta title="Início" subject={{ kind: 'office' }} />
       <CanvasHeader title="Hoje" eyebrow={<span className="block min-h-[1lh]">{!listLoading && daySentence(due, late, nextMeeting)}</span>}
         actions={
-          <Button asChild variant="outline" size="lg" className="max-md:h-11 [&_svg]:size-3.5"><Link href={calendarHref('tasks', { action: 'new' })}><Plus aria-hidden="true" />Nova tarefa</Link></Button>} />
+          <Button asChild variant="outline" className="[&_svg]:size-3.5"><Link href={calendarHref('tasks', { action: 'new' })}><Plus aria-hidden="true" />Nova tarefa</Link></Button>} />
 
       <nav aria-label="Resumo do dia" className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Stat label="Vencem hoje" value={listLoading ? '–' : due} href={calendarHref('tasks')} />

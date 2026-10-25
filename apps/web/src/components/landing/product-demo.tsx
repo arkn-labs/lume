@@ -9,7 +9,7 @@ import {
   Image as ImageIcon, LayoutGrid, LoaderCircle, MessageCircle, Mic, PanelLeft, Plus, Search, SquarePen, type LucideIcon,
 } from "lucide-react";
 import { appMono } from "@/components/landing/fonts";
-import { LumeLogo } from "@/components/landing/lume-logo";
+import { LumeLogo } from "@/components/lume-logo";
 import { cn } from "@/lib/utils";
 
 if (typeof window !== "undefined") gsap.registerPlugin(useGSAP, ScrollTrigger);

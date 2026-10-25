@@ -12,7 +12,7 @@ function ThemeColor() {
   useEffect(() => {
     // The landing keeps its own sky in the browser's bar.
     if (document.querySelector(".landing-day")) return;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", resolvedTheme === "dark" ? "#1A1918" : "#FCFDFE");
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", resolvedTheme === "dark" ? "#0F141C" : "#FCFDFE");
   }, [resolvedTheme]);
   return null;
 }

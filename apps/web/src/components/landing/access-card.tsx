@@ -18,22 +18,22 @@ import { cn } from "@/lib/utils";
 /** The card is set straight on the landing's sky photograph or panel, in white, with no frame under it. */
 const look = {
   frame: "w-full max-w-[520px] text-left text-white",
-  field: "h-12 rounded-full border-transparent bg-white px-5 text-[15px] text-[#0D1B2E] placeholder:text-[#0D1B2E]/45 focus-visible:border-white focus-visible:ring-white/45 md:text-[15px]",
+  field: "h-12 rounded-full border-transparent bg-white px-5 text-[15px] text-foreground placeholder:text-foreground/45 focus-visible:border-white focus-visible:ring-white/45 md:text-[15px]",
   label: "px-5 text-[13.5px] font-normal text-white/85",
   muted: "text-white/75",
   quiet: "text-white/80 hover:text-white",
-  link: "underline underline-offset-4 transition-colors hover:text-white",
+  link: "underline underline-offset-4 transition-colors duration-150 ease-(--ease) hover:text-white",
   strong: "text-white",
   error: "font-medium text-white",
   chosen: "bg-white/15",
-  reveal: "text-[#0D1B2E]/55 hover:bg-transparent hover:text-[#0D1B2E]",
-  button: "h-12 bg-[#0D1B2E] text-white hover:bg-[#1A2B44] hover:opacity-100",
+  reveal: "text-foreground/55 hover:bg-transparent hover:text-foreground",
+  button: "h-12 bg-primary text-primary-foreground hover:bg-primary/85",
 };
 const noop = () => () => {};
 /** In the sign-up, the four fields pair up in two columns; everything else spans both. */
 const wide = "sm:col-span-2";
 
-// Registration wakes GSAP's ticker; Workers forbid timers during SSR imports (see reveal.tsx).
+// Registration wakes GSAP's ticker; Workers forbid timers during SSR imports.
 if (typeof window !== "undefined") gsap.registerPlugin(useGSAP);
 
 /** The e-mail first; then the password when the address has an account, or the sign-up when it does not. */
@@ -301,7 +301,7 @@ export function AccessCard({ anchor, fieldPrefix = "", invite, messageClaim, sig
             {pending && <LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
             {step === "email" ? "Continuar" : step === "signup" ? (pending ? "Criando conta…" : "Criar conta") : (pending ? "Entrando…" : "Entrar")}
           </Button>
-          {step === "password" && <Link prefetch={false} href="/recover-password" className={cn("-my-1 inline-flex min-h-11 items-center justify-center self-center px-4 text-sm underline underline-offset-4 transition-colors", look.quiet)}>Esqueci minha senha</Link>}
+          {step === "password" && <Link prefetch={false} href="/recover-password" className={cn("-my-1 inline-flex min-h-11 items-center justify-center self-center px-4 text-sm underline underline-offset-4 transition-colors duration-150 ease-(--ease)", look.quiet)}>Esqueci minha senha</Link>}
         </fieldset>
       </form>
       {step !== "signup" && <p className={cn("mt-4 px-2 text-[13px] leading-relaxed", look.muted)}>

@@ -6,13 +6,12 @@ import { after } from 'next/server';
 import { personalEmailSettings, sendPersonalEmail } from './personal-chat/email-transport';
 import { captureOperationalError } from './observability/report';
 import { turnstileEnabled, verifyTurnstile } from './turnstile';
-import { verificationEmail } from './auth-email';
+import { emailChangeNotice, passwordResetEmail, verificationEmail } from './auth-email';
 
 const secret = process.env.BETTER_AUTH_SECRET;
 if (!secret || secret.length < 32) throw new Error('Configure BETTER_AUTH_SECRET com pelo menos 32 caracteres. Em dev, execute pnpm db:setup.');
 const idleSeconds = Number(process.env.SESSION_IDLE_SECONDS ?? 28800);
 if (!Number.isInteger(idleSeconds) || idleSeconds < 60) throw new Error('SESSION_IDLE_SECONDS deve ser um inteiro de pelo menos 60 segundos.');
-const escapeHtml = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 const settings = {
   emailVerification: { enabled: () => Boolean(personalEmailSettings()), send: async ({ user, url, change }: { user: { id: string; email: string }; url: string; change?: { previousEmail: string } }) => {
@@ -21,19 +20,14 @@ const settings = {
       if (result.state !== 'accepted') captureOperationalError(new Error('Verification email was not accepted.'), 'auth.email-verification.delivery', { code: result.code });
       // The current address hears about the request, so a change nobody asked for is noticed.
       if (change) {
-        const notice = await sendPersonalEmail({ to: change.previousEmail, subject: 'Pedido de troca do seu e-mail no Lume',
-          text: `Pediram para trocar o e-mail da sua conta no Lume para ${user.email}. Nada muda até esse endereço confirmar a troca.
-
-Se não foi você, troque sua senha em Perfil e encerre as outras sessões.`,
-          html: `<p>Pediram para trocar o e-mail da sua conta no Lume para ${escapeHtml(user.email)}. Nada muda até esse endereço confirmar a troca.</p><p>Se não foi você, troque sua senha em Perfil e encerre as outras sessões.</p>` });
+        const notice = await sendPersonalEmail({ to: change.previousEmail, ...emailChangeNotice({ newEmail: user.email, origin: new URL(url).origin }) });
         if (notice.state !== 'accepted') captureOperationalError(new Error('Email change notice was not accepted.'), 'auth.email-change.notice', { code: notice.code });
       }
     });
   } },
   passwordReset: { enabled: () => Boolean(personalEmailSettings()), send: async ({ user, url }: { user: { id: string; email: string }; url: string }) => {
     after(async () => {
-      const result = await sendPersonalEmail({ to: user.email, subject: 'Redefina sua senha no Lume', text: `Para redefinir sua senha, abra este link: ${url}\nSe não fez o pedido, ignore esta mensagem.`,
-        html: `<p>Para redefinir sua senha, abra: ${url.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;')}</p><p>Se não fez o pedido, ignore esta mensagem.</p>` });
+      const result = await sendPersonalEmail({ to: user.email, ...passwordResetEmail({ url }) });
       if (result.state !== 'accepted') captureOperationalError(new Error('Password reset email was not accepted.'), 'auth.password-reset.delivery');
     });
   } },

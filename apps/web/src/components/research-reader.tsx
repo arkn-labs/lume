@@ -116,7 +116,7 @@ function ResearchReaderContent({ judgmentId, searchId }: { judgmentId: string; s
           {judgment.caseNumber && <p className="font-mono text-[12.5px] text-muted-foreground">Processo {judgment.caseNumber}</p>}
           {searchId&&<p className="text-xs text-muted-foreground">{judgment.snapshot?'Leitura da versão fixada na pesquisa.':'Histórico legado sem snapshot completo; esta leitura usa o acervo atual.'}</p>}
           {judgment.snapshot?.identity!=='consistent'&&<p className="text-xs text-muted-foreground">Identidade pendente de conferência.</p>}
-          {judgment.snapshot?.ementa&&<Button type="button" variant="ghost" className="self-start max-md:h-11" onClick={()=>{if(judgment.snapshot)void navigator.clipboard.writeText(copyResearchEmenta(judgment.snapshot)).catch(()=>setError('Não foi possível copiar. Selecione o texto no leitor.'));}}>Copiar ementa com citação</Button>}
+          {judgment.snapshot?.ementa&&<Button type="button" variant="ghost" className="self-start" onClick={()=>{if(judgment.snapshot)void navigator.clipboard.writeText(copyResearchEmenta(judgment.snapshot)).catch(()=>setError('Não foi possível copiar. Selecione o texto no leitor.'));}}>Copiar ementa com citação</Button>}
         </div>
         <div className="grid gap-8 lg:grid-cols-2">
           <MaterialSection kind="ementa" material={ementa} fallback={judgment.ementa} busy={busy} onRequest={() => void requestMaterial('ementa')} />
@@ -145,8 +145,8 @@ function MaterialSection({ kind, material, fallback, busy, onRequest }: {
     {text ? <div className="whitespace-pre-wrap break-words text-[14.5px] leading-[1.7]">{text}</div> : <p className="text-[13.5px] text-subtle-foreground">{statusText(status, kind)}.</p>}
     {material?.unavailableReason && !text && <p className="text-[13px] text-muted-foreground">{researchSourceMessage(material.unavailableReason)}</p>}
     {(original || retry) && <div className="flex flex-wrap gap-2">
-      {original && <Button asChild variant="outline" size="lg" className="h-11 md:h-[34px]"><a href={`/api/research/materials/${encodeURIComponent(original.id)}/original`} target="_blank" rel="noopener noreferrer">{original.mimeType === 'application/pdf' ? 'Abrir original' : 'Baixar original'}</a></Button>}
-      {retry && <Button type="button" variant="outline" size="lg" className="h-11 md:h-[34px]" disabled={busy} onClick={onRequest}>{busy && <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}Tentar obter</Button>}
+      {original && <Button asChild variant="outline"><a href={`/api/research/materials/${encodeURIComponent(original.id)}/original`} target="_blank" rel="noopener noreferrer">{original.mimeType === 'application/pdf' ? 'Abrir original' : 'Baixar original'}</a></Button>}
+      {retry && <Button type="button" variant="outline" disabled={busy} onClick={onRequest}>{busy && <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}Tentar obter</Button>}
     </div>}
   </CanvasSection>;
 }

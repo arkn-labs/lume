@@ -30,7 +30,7 @@ export function AgentRules({ initial }: { initial: RulesState }) {
   ];
   const characters = used(entries.map(entry => entry.rule));
   const newButton = (primary: boolean) => (
-    <Button type="button" variant={primary ? "default" : "outline"} size="lg" onClick={() => setEditing("new")}><Plus aria-hidden="true" />{primary ? "Criar a primeira regra" : "Nova regra"}</Button>
+    <Button type="button" variant={primary ? "default" : "outline"} onClick={() => setEditing("new")}><Plus aria-hidden="true" />{primary ? "Criar a primeira regra" : "Nova regra"}</Button>
   );
 
   return (
@@ -97,7 +97,7 @@ function RuleRow({ scope, rule, editable, onEdit, onSaved }: {
         <p className={`mt-1 line-clamp-2 text-sm ${rule.enabled ? "text-muted-foreground" : "text-subtle-foreground"}`}>{rule.content}</p>
         <InlineError message={error} className="mt-1" />
       </div>
-      {editable && <Button type="button" variant="ghost" className="min-h-11 shrink-0 md:min-h-9" onClick={onEdit} aria-label={`Editar ${rule.title}`}>Editar</Button>}
+      {editable && <Button type="button" variant="ghost" className="shrink-0" onClick={onEdit} aria-label={`Editar ${rule.title}`}>Editar</Button>}
     </div>
   );
 }
@@ -164,12 +164,12 @@ function RuleForm({ scope, rule, placeholder, onDone }: {
       </div>
       <InlineError message={error} />
       <div className="flex flex-wrap items-center gap-2">
-        <Button type="submit" className="min-h-11 md:min-h-9" disabled={busy || !title.trim() || !content.trim()}>
+        <Button type="submit" disabled={busy || !title.trim() || !content.trim()}>
           {busy && !confirmDelete && <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}Salvar
         </Button>
-        <Button type="button" variant="ghost" className="min-h-11 md:min-h-9" disabled={busy} onClick={() => onDone(null)}>Cancelar</Button>
+        <Button type="button" variant="ghost" disabled={busy} onClick={() => onDone(null)}>Cancelar</Button>
         {rule && (
-          <Button type="button" variant="ghost" className="min-h-11 text-destructive hover:text-destructive md:ml-auto md:min-h-9" disabled={busy} onClick={() => void remove()}>
+          <Button type="button" variant="ghost" className="text-destructive hover:text-destructive md:ml-auto" disabled={busy} onClick={() => void remove()}>
             {confirmDelete ? "Confirmar exclusão" : "Excluir"}
           </Button>
         )}

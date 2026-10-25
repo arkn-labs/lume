@@ -10,7 +10,7 @@ export default function AgentSettingsError({ retry, reset }: { retry?: () => voi
     <CanvasHeader title="Personalizar Lume" />
     <div className="flex flex-wrap items-center gap-3">
       <p role="alert" className="text-[13.5px] text-destructive">Não foi possível abrir as configurações do Lume.</p>
-      <Button variant="outline" size="lg" className="h-11 md:h-[34px]" onClick={retry ?? reset}>Tentar novamente</Button>
+      <Button variant="outline" onClick={retry ?? reset}>Tentar novamente</Button>
     </div>
   </CanvasPage>;
 }

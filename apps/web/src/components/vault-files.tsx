@@ -66,12 +66,12 @@ export function usePolledDocuments(query: string, initial: VaultDocument[], init
 /** Under the files: where the list is, and the way to the next 50 when there are more. */
 export function DocumentPagination({ total, offset, loading, error, previous, next, retry }: ReturnType<typeof usePolledDocuments>['pagination']) {
   return <div className="flex flex-col gap-2">
-    {error && <div role="alert" className="flex flex-wrap items-center gap-2 text-[13px] text-destructive">{error}<Button variant="outline" className="max-md:h-11" onClick={() => void retry()} disabled={loading}>Tentar novamente</Button></div>}
+    {error && <div role="alert" className="flex flex-wrap items-center gap-2 text-[13px] text-destructive">{error}<Button variant="outline" onClick={() => void retry()} disabled={loading}>Tentar novamente</Button></div>}
     <nav aria-label="Páginas de arquivos" className="flex flex-wrap items-center justify-between gap-3">
       <p role="status" className="text-[12.5px] text-muted-foreground">{total <= documentPageSize ? '' : loading ? 'Carregando arquivos…' : `${offset + 1}–${Math.min(offset + documentPageSize, total)} de ${total} arquivos`}</p>
       {total > documentPageSize && <div className="flex gap-2">
-        <Button variant="ghost" className="max-md:h-11" disabled={loading || offset === 0} onClick={() => void previous()}>Anterior</Button>
-        <Button variant="ghost" className="max-md:h-11" disabled={loading || offset + documentPageSize >= total} onClick={() => void next()}>Próxima</Button>
+        <Button variant="ghost" disabled={loading || offset === 0} onClick={() => void previous()}>Anterior</Button>
+        <Button variant="ghost" disabled={loading || offset + documentPageSize >= total} onClick={() => void next()}>Próxima</Button>
       </div>}
     </nav>
   </div>;
@@ -139,7 +139,7 @@ export function UploadControl({ scope, caseId, folderId, disabled, onUploaded, o
           if (files.length) void send(files);
         }}
       />
-      <Button type="button" variant="ghost" className="text-muted-foreground max-md:h-11" disabled={busy || disabled} onClick={() => input.current?.click()}>
+      <Button type="button" variant="ghost" className="text-muted-foreground" disabled={busy || disabled} onClick={() => input.current?.click()}>
         {busy ? <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Upload aria-hidden="true" className="size-3.5" />}
         <span aria-live="polite">{progress ? (progress.total > 1 ? `Enviando ${progress.current} de ${progress.total}…` : "Enviando…") : "Enviar arquivos"}</span>
       </Button>

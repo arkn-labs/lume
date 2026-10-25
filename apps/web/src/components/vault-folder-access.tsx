@@ -90,7 +90,7 @@ export function FolderAccessDialog({ caseId, folder, open, onOpenChange, onSaved
     <FolderAccessFields caseId={caseId} value={value} onChange={setValue} idPrefix={`folder-${folder.id}`} />
     {error && <p role="alert" className="text-[13px] text-destructive">{error}</p>}
     <CaseDialogFooter className="justify-end">
-      <Button type="button" size="lg" disabled={busy || (value.visibility === "restricted" && !value.memberIds.length)} onClick={() => void save()}>
+      <Button type="button" disabled={busy || (value.visibility === "restricted" && !value.memberIds.length)} onClick={() => void save()}>
         {busy && <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}{busy ? "Salvando…" : "Salvar acesso"}
       </Button>
     </CaseDialogFooter>

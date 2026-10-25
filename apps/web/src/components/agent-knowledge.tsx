@@ -108,7 +108,7 @@ function KnowledgeGroup({ entries, candidates, onChange, onUploaded }: {
     <>
       <input ref={fileRef} type="file" accept={DOCUMENT_ACCEPT} className="sr-only" tabIndex={-1}
         onChange={(event) => { const file = event.target.files?.[0]; if (file) void upload(file); }} />
-      <Button type="button" variant={entries.length ? "outline" : "default"} size="lg" disabled={Boolean(busy)} onClick={() => fileRef.current?.click()}>
+      <Button type="button" variant={entries.length ? "outline" : "default"} disabled={Boolean(busy)} onClick={() => fileRef.current?.click()}>
         {busy === "upload" ? <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Upload aria-hidden="true" />}Enviar arquivo
       </Button>
       <label htmlFor={selectId} className="sr-only">Adicionar do Cofre</label>
@@ -208,7 +208,7 @@ function KnowledgeRow({ copies, item, editable, onSaved, onRemoved }: {
               <legend className="sr-only">Como o Lume usa {item.name}</legend>
               <div className="inline-flex max-w-full rounded-full bg-muted p-0.5 max-md:flex">
                 {(Object.keys(modeLabel) as KnowledgeMode[]).map((mode) => (
-                  <label key={mode} className="relative flex min-h-10 min-w-0 flex-1 cursor-pointer items-center justify-center rounded-full px-3.5 text-center text-[13px] leading-tight text-muted-foreground transition-colors has-[:checked]:bg-background has-[:checked]:font-medium has-[:checked]:text-foreground has-[:checked]:shadow-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60 md:min-h-8">
+                  <label key={mode} className="relative flex min-h-10 min-w-0 flex-1 cursor-pointer items-center justify-center rounded-full px-3.5 text-center text-[13px] leading-tight text-muted-foreground transition-colors duration-150 ease-(--ease) has-[:checked]:bg-background has-[:checked]:font-medium has-[:checked]:text-foreground has-[:checked]:shadow-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60 md:min-h-8">
                     <input type="radio" name={`${id}-mode`} value={mode} checked={item.mode === mode} className="sr-only"
                       onChange={() => { if (item.mode !== mode) void save(mode, note); }} />
                     {modeLabel[mode]}

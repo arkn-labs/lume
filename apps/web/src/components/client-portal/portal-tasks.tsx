@@ -11,7 +11,7 @@ export function PortalTasks({ accessId, tasks, reload, className }: { accessId: 
   const open = tasks.filter(task => task.state === 'open');
   const done = tasks.filter(task => task.state === 'done');
   return <section aria-labelledby="portal-tasks" className={className}>
-    <h2 id="portal-tasks" className="border-b pb-4 text-[19px] font-medium tracking-[-0.015em]">Pendências</h2>
+    <h2 id="portal-tasks" className="border-b pb-4 text-[19px] tracking-[-0.015em]">Pendências</h2>
     {open.length ? <div className="divide-y">{open.map(task => <TaskItem key={task.id} accessId={accessId} task={task} reload={reload} />)}</div>
       : <p className="py-6 text-sm text-muted-foreground">Nenhuma pendência no momento. Quando o escritório pedir algo, aparece aqui.</p>}
     {done.length > 0 && <div className="border-t pt-4">
@@ -48,10 +48,10 @@ function TaskItem({ accessId, task, reload }: { accessId: string; task: PortalTa
     <form onSubmit={event => void attach(event)} className="grid min-w-0 gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
       <Field label="Anexar arquivo (PDF, DOCX, PNG ou JPG, até 20 MB)">{id => <Input id={id} ref={input} className="min-h-11" type="file" accept=".pdf,.docx,.png,.jpg,.jpeg" disabled={action.pending}
         onChange={event => { setFile(event.target.files?.[0] ?? null); attempt.current = crypto.randomUUID(); }} />}</Field>
-      <Button type="submit" variant="outline" className="min-h-11 rounded-full" disabled={action.pending || !file}>{action.pending ? 'Enviando…' : 'Enviar arquivo'}</Button>
+      <Button type="submit" variant="outline" className="rounded-full" disabled={action.pending || !file}>{action.pending ? 'Enviando…' : 'Enviar arquivo'}</Button>
     </form>
     <div>
-      <Button className="min-h-11 rounded-full" disabled={action.pending || (task.wantsFile && !task.files.length)}
+      <Button className="rounded-full" disabled={action.pending || (task.wantsFile && !task.files.length)}
         onClick={() => void action.run(async () => { await portalPost(`${base}/tasks/${encodeURIComponent(task.id)}`, {}); reload(); return 'Pendência marcada como feita.'; })}>Marcar como feita</Button>
       {task.wantsFile && !task.files.length && <p className="mt-2 text-xs text-muted-foreground">Anexe o arquivo pedido para poder marcar como feita.</p>}
     </div>

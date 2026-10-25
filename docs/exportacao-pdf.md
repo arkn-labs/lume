@@ -10,7 +10,7 @@ No runtime Cloudflare, o servidor autoriza a leitura e chama o processador priva
 
 O limite de entrada é 16 MB, com timeout de 90 segundos por conversão e duas conversões simultâneas por processo. Falhas deixam o documento editável e permitem tentar novamente ou exportar DOCX.
 
-`apps/web/tests/document-pdf.test.ts` faz conversão real e verifica texto em português, tabela, timbrado, rodapé, múltiplas páginas e descarte do conteúdo anterior do modelo. Requer LibreOffice no ambiente de testes.
+`apps/web/tests/document-pdf.test.ts` cobre o limite de entrada (413) e o conversor ausente (503), sem LibreOffice. O CI não instala o LibreOffice, e nenhum teste faz a conversão real; ela é conferida no navegador, pela receita `document-pdf` do verify-lume.
 
 ## PDF do Lume (PDFcn)
 

@@ -49,7 +49,7 @@ export function PortalManager({ clientId, clientName, initialEmail }: { clientId
   const markRead = useCallback(() => portalPost('/api/client-portal/manage', { operation: 'mark-read', data: { clientId } }), [clientId]);
   const clearUnread = useCallback(() => setWork(current => current && current.messages.unread ? { ...current, messages: { ...current.messages, unread: 0 } } : current), []);
 
-  return <CanvasSection title="Portal do cliente" label="Portal do cliente" action={<Button variant="ghost" className="max-md:h-11" onClick={reload}>Atualizar portal</Button>}>
+  return <CanvasSection title="Portal do cliente" label="Portal do cliente" action={<Button variant="ghost" onClick={reload}>Atualizar portal</Button>}>
     <div role="tablist" aria-label="Seções do portal do cliente" className={sectionTabRow}>
       {tabs.map(([id, label]) => <button key={id} type="button" role="tab" id={`portal-tab-${id}`} aria-selected={tab === id} aria-controls={`portal-panel-${id}`} className={sectionTab(tab === id)} onClick={() => setTab(id)}>
         {label}{counts[id] && <span className="ml-2 font-mono text-[12px] text-muted-foreground">{counts[id]}</span>}

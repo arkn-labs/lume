@@ -7,6 +7,8 @@ import { invalidateWorkspaceData, queryErrorMessage, useWorkspaceQuery } from '@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { useRouter } from '@/components/lume/canvas-navigation';
 import { Button } from '@/components/ui/button';
+import { viewTitle } from '@/components/canvas/canvas-page';
+import { AuthShell } from '@/components/auth-shell';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { OfficeNavigation } from './office-navigation';
@@ -155,7 +157,7 @@ export function CollaborationPanel({ caseId }: { caseId?: string }) {
   }
 
   return <div className={`flex min-w-0 flex-1 flex-col px-5 py-6 md:px-10 md:py-10 ${buttonSize}`}>
-    <h1 className="page-title border-b pb-5 max-md:sr-only">Escritório</h1><OfficeNavigation module="office" view="associates" />
+    <h1 className={`${viewTitle} border-b pb-5 max-md:sr-only`}>Escritório</h1><OfficeNavigation module="office" view="associates" />
     <div className="flex flex-wrap items-center justify-between gap-3 border-b py-5">
       <p className="max-w-2xl text-sm text-muted-foreground">Advogados que trabalham com você. Cada um pode incluir o outro como participante nos próprios casos.</p>
       <Hint label="O convite vale 7 dias e não é enviado por e-mail: você compartilha o link, ou a pessoa o vê na conta dela se já usa o Lume."><Button disabled={busy} onClick={() => setFormOpen(value => !value)} aria-expanded={formOpen}>{formOpen ? 'Fechar convite' : 'Convidar associado'}</Button></Hint>
@@ -192,14 +194,14 @@ export function InvitationAcceptance({ token }: { token: string }) {
   useEffect(() => { let cancelled = false; void fetch(`/api/collaboration?token=${encodeURIComponent(token)}`, { cache: 'no-store' }).then(async response => {
     const result = await response.json(); if (!response.ok) throw new Error(result.error); if (!cancelled) setInvitation(result.invitation);
   }).catch(e => { if (!cancelled) setError(e instanceof Error ? e.message : 'Não foi possível carregar o convite.'); }); return () => { cancelled = true; }; }, [token]);
-  return <div className="mx-auto w-full max-w-xl px-5 py-10"><h1 className="page-title">Convite para colaborar</h1>
-    {error && <p role="alert" className="mt-5 text-sm text-destructive">{error}</p>}
-    {!invitation && !error && <p role="status" className="mt-5">Carregando convite…</p>}
-    {done ? <p role="status" className="mt-5">Resposta registrada.</p> : invitation && <div className="mt-6 grid gap-4 border-y py-6"><p>{invitation.inviterName} convidou você para ser associado no Lume.</p><p className="text-sm text-muted-foreground">A associação não libera arquivos: cada um escolhe em quais dos próprios casos o outro participa.</p>
+  return <AuthShell title="Convite para colaborar"><div className="text-[15px] leading-relaxed">
+    {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+    {!invitation && !error && <p role="status">Carregando convite…</p>}
+    {done ? <p role="status">Resposta registrada.</p> : invitation && <div className="grid gap-4"><p>{invitation.inviterName} convidou você para ser associado no Lume.</p><p className="text-sm text-muted-foreground">A associação não libera arquivos: cada um escolhe em quais dos próprios casos o outro participa.</p>
       {invitation.status !== 'pending' || Date.parse(invitation.expiresAt) <= openedAt ? <p>Este convite já foi respondido, cancelado ou expirou.</p> : <div className="flex gap-3">{[true, false].map(accept => <Button key={String(accept)} variant={accept ? 'default' : 'ghost'} disabled={busy} onClick={async () => {
         setBusy(true); setError(''); try { await call({ action: 'respond', id: invitation.id, accept, token }); if (accept) { router.push(officeHref('associates')); router.refresh(); } else setDone(true); }
         catch (e) { setError(e instanceof Error ? e.message : 'Não foi possível responder.'); } finally { setBusy(false); }
       }}>{accept ? 'Aceitar convite' : 'Recusar'}</Button>)}</div>}</div>}
-    <Link href={officeHref('associates')} className="mt-6 inline-block text-sm underline underline-offset-4">Ver meus convites</Link>
-  </div>;
+    <Link href={officeHref('associates')} className="mt-6 inline-flex min-h-11 items-center text-sm underline underline-offset-4">Ver meus convites</Link>
+  </div></AuthShell>;
 }

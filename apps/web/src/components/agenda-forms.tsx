@@ -111,7 +111,7 @@ export function AgendaEditor({ activity, client, mode, fields = 'all', initialKi
       </fieldset>
       </div>
       {error && <p role="alert" className="border-t border-border px-6 pt-3 text-[13px] text-destructive">{error}</p>}
-      <DialogFooter className={error ? 'mx-0 mb-0 border-t-0' : 'mx-0 mb-0'}><Button type="button" variant="outline" size="lg" className="max-md:h-11" disabled={busy} onClick={close}>Cancelar</Button><Button type="submit" size="lg" className="max-md:h-11" disabled={busy}>{busy ? 'Salvando…' : onConfirm ? 'Confirmar e salvar' : 'Salvar'}</Button></DialogFooter>
+      <DialogFooter className={error ? 'mx-0 mb-0 border-t-0' : 'mx-0 mb-0'}><Button type="button" variant="outline" disabled={busy} onClick={close}>Cancelar</Button><Button type="submit" disabled={busy}>{busy ? 'Salvando…' : onConfirm ? 'Confirmar e salvar' : 'Salvar'}</Button></DialogFooter>
     </form>
   </DialogContent></Dialog>;
 }

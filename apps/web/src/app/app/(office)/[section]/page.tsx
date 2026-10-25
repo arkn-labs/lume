@@ -1,7 +1,7 @@
 import { officePage } from '@/components/lume/canvas-leaf';
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
-import { Reveal } from '@/components/reveal';
+import { CanvasHeader, CanvasPage } from '@/components/canvas/canvas-page';
 import { appNavigation } from '@/lib/navigation';
 import { requireWorkspace } from '@/lib/session';
 
@@ -24,10 +24,10 @@ async function SectionPage({ params, searchParams }: Props) {
     if (conversationId) intent.set('conversationId', conversationId);
     redirect(`${destination}?${intent}`);
   }
-  return <Reveal className="w-full max-w-5xl px-5 py-6 md:px-10 md:py-10">
-    <h1 className="page-title" data-reveal>{item.label}</h1>
-    <p className="grid min-h-[50dvh] place-items-center text-subtle-foreground" data-reveal>Em breve</p>
-  </Reveal>;
+  return <CanvasPage>
+    <CanvasHeader title={item.label} />
+    <p className="text-[15px] text-muted-foreground">Em breve.</p>
+  </CanvasPage>;
 }
 
 export default officePage('/app/[section]', SectionPage);

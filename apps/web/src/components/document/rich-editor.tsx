@@ -7,7 +7,7 @@ import StarterKit from "@tiptap/starter-kit";
 import { Markdown } from "@tiptap/markdown";
 import { TableKit } from "@tiptap/extension-table";
 import { ArrowUp, Bold, Heading2, Italic, List, ListOrdered, LoaderCircle, MessageSquarePlus, Quote, Redo2, Table, Undo2 } from "lucide-react";
-import { LumeMark } from "@/components/lume-mark";
+import { LumeLogo } from "@/components/lume-logo";
 import { ChangeHighlight, changeHighlightKey, highlightDecorations } from "./change-highlight";
 import { CommentMarks, commentDecorations, commentMarksKey, type CommentAnchor } from "./comment-marks";
 import { blockTexts, changedBlocks } from "./change-blocks";
@@ -178,7 +178,7 @@ export const RichEditor = forwardRef<RichEditorHandle, {
 });
 
 function TableAction({ onClick, children }: { onClick: () => void; children: ReactNode }) {
-  return <Button type="button" variant="ghost" size="sm" className="min-h-11 px-2 text-[13px] md:min-h-8" onClick={onClick}>{children}</Button>;
+  return <Button type="button" variant="ghost" size="sm" className="px-2 text-[13px] md:min-h-8" onClick={onClick}>{children}</Button>;
 }
 
 function Tool({ label, pressed, disabled, onClick, children }: { label: string; pressed?: boolean; disabled?: boolean; onClick: () => void; children: ReactNode }) {
@@ -241,15 +241,15 @@ function SelectionMenu({ editor, onAsk, onComment }: {
         <div className="flex items-center gap-0.5 p-0.5">
           {onComment && (
             <Hint label="Anota o trecho para você. Só você vê; o comentário vai ao Lume quando você usa “Enviar ao Lume”." side="top">
-              <Button type="button" variant="ghost" size="sm" className="min-h-11 md:min-h-8" onMouseDown={(event) => event.preventDefault()} onClick={() => start("comment")}>
+              <Button type="button" variant="ghost" size="sm" className="md:min-h-8" onMouseDown={(event) => event.preventDefault()} onClick={() => start("comment")}>
                 <MessageSquarePlus className="size-4" aria-hidden="true" />Comentar
               </Button>
             </Hint>
           )}
           {onAsk && (
             <Hint label="Manda o trecho ao Lume, no painel, com o seu pedido de mudança." side="top">
-              <Button type="button" variant="ghost" size="sm" className="min-h-11 md:min-h-8" onMouseDown={(event) => event.preventDefault()} onClick={() => start("ask")}>
-                <LumeMark className="size-4" />Pedir ao Lume
+              <Button type="button" variant="ghost" size="sm" className="md:min-h-8" onMouseDown={(event) => event.preventDefault()} onClick={() => start("ask")}>
+                <LumeLogo className="h-3.5" />Pedir ao Lume
               </Button>
             </Hint>
           )}
@@ -261,7 +261,7 @@ function SelectionMenu({ editor, onAsk, onComment }: {
             <input id="document-selection" autoFocus value={value} onChange={(event) => setValue(event.target.value)} maxLength={2000} disabled={busy}
               onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); reset(); editor.commands.focus(); } }}
               placeholder={comment ? "Comente este trecho" : "O que mudar neste trecho?"} className="h-11 min-w-0 flex-1 rounded-md border bg-background px-3 text-sm outline-none placeholder:text-subtle-foreground focus-visible:ring-2 focus-visible:ring-ring md:h-9" />
-            <Button type="submit" size="icon" className="size-11 md:size-9" disabled={busy || !value.trim()} aria-label={comment ? "Salvar comentário" : "Enviar ao Lume"}>
+            <Button type="submit" size="icon-lg" disabled={busy || !value.trim()} aria-label={comment ? "Salvar comentário" : "Enviar ao Lume"}>
               {busy ? <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <ArrowUp aria-hidden="true" />}
             </Button>
           </div>

@@ -26,7 +26,7 @@ export function TutorialPlayer({ title, media, revision }: { title: string; medi
     </video>
     {failed && <div role="alert" aria-label="Falha no vídeo" className="flex flex-wrap items-center gap-2">
       <p className="text-[13.5px]">Não foi possível carregar o vídeo. Tente novamente ou baixe o arquivo para assistir.</p>
-      <Button type="button" variant="outline" size="lg" className="h-11 md:h-[34px]" onClick={() => { setFailed(false); player.current?.load(); }}>Tentar novamente</Button>
+      <Button type="button" variant="outline" onClick={() => { setFailed(false); player.current?.load(); }}>Tentar novamente</Button>
     </div>}
     <div className="-ml-2.5 flex flex-wrap gap-1">
       <Button asChild variant="ghost" className={trailAction}><a href={source} download><Download aria-hidden="true" />Baixar vídeo</a></Button>

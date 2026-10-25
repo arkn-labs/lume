@@ -57,12 +57,11 @@ export function AsaasConnectionPanel() {
 
   const connection = status?.connection;
   const quiet = 'text-[13.5px] text-muted-foreground';
-  const control = 'h-11 md:h-[34px]';
   return <CanvasSection title="Asaas" label="Asaas" action={connection && <span className="truncate text-[13px] text-muted-foreground">{asaasEnvironmentLabel(connection.environment)}</span>}>
     <p className={quiet}>Conecte a conta do Asaas do escritório para cobrar as parcelas dos honorários com PIX, boleto ou cartão.</p>
     {notice && <p role="status" className="text-[13.5px]">{notice}</p>}
     {error && <div className="flex flex-wrap items-center gap-3"><p role="alert" className="text-[13.5px] text-destructive">{error}</p>
-      {!status && <Button variant="outline" size="lg" className={control} disabled={loading} onClick={() => { setLoading(true); setError(''); setRevision(value => value + 1); }}>Tentar novamente</Button>}</div>}
+      {!status && <Button variant="outline" disabled={loading} onClick={() => { setLoading(true); setError(''); setRevision(value => value + 1); }}>Tentar novamente</Button>}</div>}
     {loading && !status ? <p role="status" className={quiet}>Carregando conexão…</p> : status && <>
       {connection ? <dl className="flex flex-col text-[13.5px]">
         {[
@@ -77,9 +76,9 @@ export function AsaasConnectionPanel() {
         </div>)}
       </dl> : <p className={quiet}>Nenhuma conta do Asaas conectada.</p>}
       {connection && status.canManage && <div className="flex flex-wrap gap-2">
-        <Button size="lg" className={control} disabled={pending} onClick={() => void mutate('PATCH')}>{pending ? 'Aguarde…' : 'Verificar novamente'}</Button>
-        <Button variant="outline" size="lg" className={control} disabled={pending} aria-expanded={editKey} onClick={() => { setEditKey(value => !value); setApiKey(''); }}>Atualizar chave</Button>
-        <Button variant="outline" size="lg" className={control} disabled={pending} onClick={() => setConfirmDisconnect(true)}>Desconectar</Button>
+        <Button disabled={pending} onClick={() => void mutate('PATCH')}>{pending ? 'Aguarde…' : 'Verificar novamente'}</Button>
+        <Button variant="outline" disabled={pending} aria-expanded={editKey} onClick={() => { setEditKey(value => !value); setApiKey(''); }}>Atualizar chave</Button>
+        <Button variant="outline" disabled={pending} onClick={() => setConfirmDisconnect(true)}>Desconectar</Button>
       </div>}
       {status.canManage && (!connection || editKey) && <form className="flex max-w-xl flex-col items-start gap-3" onSubmit={event => { event.preventDefault(); void mutate('POST'); }}>
         <div className="flex w-full flex-col gap-1.5">
@@ -88,7 +87,7 @@ export function AsaasConnectionPanel() {
             className="h-11 md:h-9" value={apiKey} onChange={event => setApiKey(event.target.value)} aria-describedby="asaas-key-help" />
           <p id="asaas-key-help" className="text-xs leading-5 text-muted-foreground">Crie a chave no Asaas, em Integrações › Chaves de API, e cole-a completa, começando por $aact_. Uma chave de sandbox conecta o ambiente de testes. A chave é guardada criptografada e não aparece de novo.</p>
         </div>
-        <Button type="submit" size="lg" className={control} disabled={pending || !apiKey.trim()}>{pending ? 'Verificando…' : connection ? 'Verificar e atualizar chave' : 'Verificar e conectar'}</Button>
+        <Button type="submit" disabled={pending || !apiKey.trim()}>{pending ? 'Verificando…' : connection ? 'Verificar e atualizar chave' : 'Verificar e conectar'}</Button>
       </form>}
       {!status.canManage && <p className={quiet}>Um administrador do escritório pode conectar a conta do Asaas.</p>}
     </>}

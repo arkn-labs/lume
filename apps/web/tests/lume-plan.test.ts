@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { approvalTitle, buildPlan, planSummary, showsPlan, splitSummary, type PlanPart } from '../src/components/lume-panel/plan';
+import { approvalTitle, buildPlan, planSummary, showsPlan, splitSummary, toolStepsOf, type PlanPart } from '../src/components/lume-panel/plan';
 
 const tool = (callId: string, name: string, summary: string, extra: Record<string, unknown> = {}): PlanPart =>
   ({ name: 'tool', data: { callId, name, summary, state: 'completed', ...extra } });
@@ -24,4 +24,39 @@ test('lume plan: summaries and approval titles', () => {
   assert.deepEqual(splitSummary('Criou a reunião: Revisar, quinta: 10:00'), { title: 'Criou a reunião', detail: 'Revisar, quinta: 10:00' });
   assert.equal(approvalTitle('\nExcluir o caso Silva:\n'), 'Excluir o caso Silva');
   assert.equal(approvalTitle('x'.repeat(120)).length, 88);
+});
+
+test('lume plan: tool steps follow their approval, once per call', () => {
+  const parts: PlanPart[] = [
+    { name: 'tool', data: { callId: 'c1', name: 'k5_whatsapp_send', summary: 'Enviar mensagem', state: 'awaiting_approval', approvalId: 'p1', href: '/app/whatsapp' } },
+    { name: 'tool', data: { callId: 'c2', name: 'k5_vault_list_cases', summary: 'Consultou o Cofre', state: 'running', canvasAction: 'touch' } },
+    { name: 'tool', data: { callId: 'c2', name: 'k5_vault_list_cases', summary: 'Consultou o Cofre: 3 casos', state: 'completed', canvasAction: 'touch' } },
+    { name: 'tool', data: { callId: 'c3', name: 'k5_ui_plumbing', state: 'completed' } },
+    { name: 'approval', data: { approvalId: 'p1', state: 'confirmed', summary: 'Enviar mensagem' } },
+  ];
+  assert.deepEqual(toolStepsOf(parts), [
+    { callId: 'c1', name: 'k5_whatsapp_send', summary: 'Ação confirmada.', state: 'completed', href: '/app/whatsapp', canvasAction: undefined },
+    { callId: 'c2', name: 'k5_vault_list_cases', summary: 'Consultou o Cofre: 3 casos', state: 'completed', href: undefined, canvasAction: 'touch' },
+  ]);
+});
+
+test('lume plan: declared steps wait, real calls mark the first open step of their module', () => {
+  const plan: PlanPart = { name: 'plan', data: { steps: [
+    { title: 'Ler a contestação e os laudos', module: 'vault' },
+    { title: 'Redigir a réplica', module: 'artifacts' },
+    { title: 'Agendar a reunião com o cliente', module: 'agenda' },
+    { title: 'Avisar o cliente', module: 'whatsapp' },
+  ] } };
+  const parts = [plan, tool('p', 'k5_ui_plan', 'Planejou os passos'), tool('a', 'k5_vault_get_document', 'Leu o laudo: Laudo técnico.pdf'), tool('b', 'k5_artifacts_draft', 'Redigiu: Réplica', { state: 'running' })];
+  const live = buildPlan(parts, { running: 'Redigindo o documento…' });
+  assert.deepEqual(live.steps.map(step => [step.title, step.state]), [
+    ['Ler a contestação e os laudos', 'done'], ['Redigir a réplica', 'running'], ['Agendar a reunião com o cliente', 'pending'], ['Avisar o cliente', 'pending'],
+  ]);
+  assert.equal(planSummary(live), '1 de 4 concluídas');
+  assert.equal(showsPlan(live), true);
+  // Once the turn ends, a declared step nothing reached reads as cancelled; an unforeseen step follows the plan.
+  const ended = buildPlan([...parts.slice(0, 3), tool('b', 'k5_artifacts_draft', 'Redigiu: Réplica'), tool('c', 'k5_calc_run', 'Calculou: correção')]);
+  assert.deepEqual(ended.steps.map(step => [step.title, step.state]), [
+    ['Ler a contestação e os laudos', 'done'], ['Redigir a réplica', 'done'], ['Agendar a reunião com o cliente', 'cancelled'], ['Avisar o cliente', 'cancelled'], ['Calculou', 'done'],
+  ]);
 });

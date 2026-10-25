@@ -98,7 +98,7 @@ export function CaseFormDialog({ record, open, onOpenChange, onSaved }: {
         )}
         {failure && <p role="alert" className="flex items-start gap-2 text-[13px] text-destructive"><CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />{failure}</p>}
         <CaseDialogFooter className="justify-end">
-          <Button type="submit" size="lg" disabled={busy}>
+          <Button type="submit" disabled={busy}>
             {busy && <LoaderCircle aria-hidden="true" className="animate-spin motion-reduce:animate-none" />}{editing ? "Salvar caso" : "Criar caso"}
           </Button>
         </CaseDialogFooter>

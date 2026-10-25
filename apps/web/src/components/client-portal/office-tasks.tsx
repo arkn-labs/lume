@@ -35,7 +35,7 @@ export function TasksPanel({ clientId, tasks, reload }: { clientId: string; task
 
   return <div className="flex min-w-0 flex-col gap-8">
     <form className="flex max-w-2xl flex-col gap-4" onSubmit={event => void submit(event)}>
-      <h3 className="text-[15px] font-semibold">Pedir uma providência ao cliente</h3>
+      <h3 className="text-[15px] font-medium">Pedir uma providência ao cliente</h3>
       <Field label="O que o cliente precisa fazer">{id => <Input id={id} className="max-md:h-11" required maxLength={160} placeholder="Ex.: enviar RG e comprovante de endereço" value={title} disabled={create.pending} onChange={event => setTitle(event.target.value)} />}</Field>
       <Field label="Detalhes (opcional)">{id => <Textarea id={id} rows={2} maxLength={2000} value={description} disabled={create.pending} onChange={event => setDescription(event.target.value)} />}</Field>
       <div className="grid gap-4 sm:grid-cols-2">
@@ -45,21 +45,21 @@ export function TasksPanel({ clientId, tasks, reload }: { clientId: string; task
           <span>Pedir um arquivo anexado</span>
         </label>
       </div>
-      <Button type="submit" className="self-start max-md:h-11" disabled={create.pending || !title.trim()}>{create.pending ? 'Enviando…' : 'Enviar pendência'}</Button>
+      <Button type="submit" className="self-start" disabled={create.pending || !title.trim()}>{create.pending ? 'Enviando…' : 'Enviar pendência'}</Button>
       <Failure message={create.error} />{create.notice && <p role="status" className="text-[13.5px]">{create.notice}</p>}
     </form>
 
     <section aria-label="Pendências do cliente" className="flex min-w-0 flex-col gap-2">
-      <h3 className="text-[15px] font-semibold">Pendências</h3>
+      <h3 className="text-[15px] font-medium">Pendências</h3>
       {tasks.length ? <div className="flex flex-col gap-1">{tasks.map(task => <div key={task.id} className="flex min-w-0 flex-col">
         <CanvasRow stacked title={task.title} urgent={task.overdue} meta={task.dueOn ? dayLabel(task.dueOn) : undefined}
           detail={task.description ?? (task.wantsFile ? 'Pede um arquivo anexado' : undefined)}
           status={task.state === 'open' && task.overdue ? 'Atrasada' : task.state === 'done' && task.doneAt ? `${stateWords.done} em ${dateTime(task.doneAt)}` : stateWords[task.state]} />
         {task.files.length > 0 && <p className="flex flex-wrap gap-x-4 pb-1 text-[13px]">{task.files.map(file => <a key={file.id} href={file.url} className="inline-flex min-h-11 items-center break-all underline decoration-border-strong underline-offset-4 md:min-h-7">{file.name}</a>)}</p>}
         <div className="flex flex-wrap gap-1 pb-2">
-          {task.state === 'open' && <Button variant="ghost" size="sm" className="max-md:h-11" disabled={change.pending} onClick={() => move('cancel-task', task, 'Pendência cancelada.')}>Cancelar pendência</Button>}
-          {task.state === 'done' && <Button variant="ghost" size="sm" className="max-md:h-11" disabled={change.pending} onClick={() => move('reopen-task', task, 'Pendência reaberta.')}>Reabrir</Button>}
-          {task.state === 'cancelled' && <Button variant="ghost" size="sm" className="max-md:h-11" disabled={change.pending} onClick={() => move('reopen-task', task, 'Pendência reaberta.')}>Pedir de novo</Button>}
+          {task.state === 'open' && <Button variant="ghost" size="sm" disabled={change.pending} onClick={() => move('cancel-task', task, 'Pendência cancelada.')}>Cancelar pendência</Button>}
+          {task.state === 'done' && <Button variant="ghost" size="sm" disabled={change.pending} onClick={() => move('reopen-task', task, 'Pendência reaberta.')}>Reabrir</Button>}
+          {task.state === 'cancelled' && <Button variant="ghost" size="sm" disabled={change.pending} onClick={() => move('reopen-task', task, 'Pendência reaberta.')}>Pedir de novo</Button>}
         </div>
       </div>)}</div> : <EmptyRows>Nenhuma pendência pedida a este cliente.</EmptyRows>}
       <Failure message={change.error} />{change.notice && <p role="status" className="text-[13.5px]">{change.notice}</p>}

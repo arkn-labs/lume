@@ -8,9 +8,14 @@ import { useLumeWorkspace } from './lume/workspace-context';
 import { sectionTab } from './section-tabs';
 import { CaseTasks, CaseHonorarios, CaseRecentActivity, CaseLumePolicy } from './case-collaboration';
 import { useRouter } from "@/components/lume/canvas-navigation";
-import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { useCanvasActive } from "@/components/lume/canvas-host";
+import { clearReads } from "@/components/lume/lume-reads";
 import { CalendarDays, ChevronDown, ChevronRight, CircleAlert, Ellipsis, FolderClosed, FolderLock, FolderPlus, Import, LayoutGrid, List, LoaderCircle, MessageSquare, Pencil, Trash2, UsersRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ChoiceGroup } from "@/components/canvas/canvas-controls";
+import { cn } from "@/lib/utils";
+import { viewTitle } from "@/components/canvas/canvas-page";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Hint } from "@/components/ui/tooltip";
@@ -33,8 +38,6 @@ type View = "cards" | "list";
 export type CaseSection = 'all' | 'pages' | 'files' | 'artifacts' | 'processes' | 'references' | 'annexes' | 'participants' | 'tasks' | 'honorarios' | 'activity';
 type Section = CaseSection;
 
-// View modes keep their joined borders and ink selection.
-const segment = "-mt-px -ml-px focus-visible:z-10 aria-pressed:bg-foreground aria-pressed:text-background";
 const sectionLabels: [Section, string][] = [['all', 'Tudo'], ['pages', 'Páginas'], ['files', 'Arquivos'], ['artifacts', 'Artefatos'], ['tasks', 'Tarefas'], ['honorarios', 'Honorários'], ['activity', 'Atividade']];
 
 /** What each section holds, for the hint of its tab or menu item. */
@@ -60,15 +63,13 @@ function CaseSections({ section, external, inFolder, onChange }: { section: Sect
   const honorarios = useModuleOpen('honorarios'), processes = useModuleOpen('publications');
   return <div className="grid w-full grid-cols-3 border-b md:flex md:flex-wrap md:gap-5" role="group" aria-label="Seção do caso">
     {sectionLabels.filter(([value]) => (!inFolder || ['all', 'pages', 'files'].includes(value)) && (value !== 'honorarios' || honorarios)).map(([value, label]) => <Hint key={value} label={sectionHints[value]} side="bottom" align="start"><button type="button" className={sectionTab(section === value)} aria-pressed={section === value} onClick={() => onChange(value)}>{label}</button></Hint>)}
-    {!inFolder && <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" className="min-h-11" aria-label="Mais seções do caso">Mais<ChevronDown aria-hidden="true" /></Button></DropdownMenuTrigger><DropdownMenuContent>{([['processes', 'Processos'], ['annexes', 'Anexos'], ['participants', 'Participantes']] as [Section, string][]).filter(([value]) => value !== 'processes' || (!external && processes)).map(([value, label]) => <Hint key={value} label={sectionHints[value]} side="right"><DropdownMenuItem onSelect={() => onChange(value)}>{label}</DropdownMenuItem></Hint>)}</DropdownMenuContent></DropdownMenu>}
+    {!inFolder && <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" aria-label="Mais seções do caso">Mais<ChevronDown aria-hidden="true" /></Button></DropdownMenuTrigger><DropdownMenuContent>{([['processes', 'Processos'], ['annexes', 'Anexos'], ['participants', 'Participantes']] as [Section, string][]).filter(([value]) => value !== 'processes' || (!external && processes)).map(([value, label]) => <Hint key={value} label={sectionHints[value]} side="right"><DropdownMenuItem onSelect={() => onChange(value)}>{label}</DropdownMenuItem></Hint>)}</DropdownMenuContent></DropdownMenu>}
   </div>;
 }
 
 function ViewToggle({ view, onChange }: { view: View; onChange: (view: View) => void }) {
-  return <div className="flex pt-px pl-px" role="group" aria-label="Modo de exibição">
-    <Hint label="Ver em cartões"><Button type="button" variant="outline" size="icon-sm" className={`size-11 md:size-8 ${segment}`} aria-pressed={view === "cards"} onClick={() => onChange("cards")} aria-label="Ver em cartões"><LayoutGrid aria-hidden="true" /></Button></Hint>
-    <Hint label="Ver em lista"><Button type="button" variant="outline" size="icon-sm" className={`size-11 md:size-8 ${segment}`} aria-pressed={view === "list"} onClick={() => onChange("list")} aria-label="Ver em lista"><List aria-hidden="true" /></Button></Hint>
-  </div>;
+  return <ChoiceGroup label="Modo de exibição" value={view} onChange={onChange}
+    options={[{ value: "cards", label: "Ver em cartões", icon: <LayoutGrid aria-hidden="true" /> }, { value: "list", label: "Ver em lista", icon: <List aria-hidden="true" /> }]} />;
 }
 
 export function VaultCaseView({ vaultCase, folders, path, initialDocuments, initialTotal, folderId, external = false, initialSection = 'all', initialTask }: {
@@ -84,6 +85,10 @@ export function VaultCaseView({ vaultCase, folders, path, initialDocuments, init
 }) {
   const router = useRouter();
   const { controller } = useLumeWorkspace();
+  // The files the Lume read stay lit until the person leaves the case (its place goes to the background or closes).
+  const caseActive = useCanvasActive();
+  useEffect(() => { if (!caseActive) clearReads(); }, [caseActive]);
+  useEffect(() => () => clearReads(), []);
   const query = `caseId=${encodeURIComponent(vaultCase.id)}&folderId=${folderId ? encodeURIComponent(folderId) : "root"}`;
   const { documents, setDocuments, refresh, firstPage, pagination } = usePolledDocuments(query, initialDocuments, initialTotal);
   const [view, setView] = useState<View>("cards");
@@ -135,7 +140,7 @@ export function VaultCaseView({ vaultCase, folders, path, initialDocuments, init
     if (resource?.kind !== 'case' || resource.caseId !== vaultCase.id) { setFailure('Aguarde o contexto do caso carregar.'); return; }
     controller.dispatch({ type: 'mode', mode: 'floating' });
     controller.dispatch({ type: 'mobile', mobile: 'chat' });
-    requestAnimationFrame(() => document.querySelector<HTMLTextAreaElement>('textarea[aria-label="Pergunte ao Lume"]')?.focus());
+    requestAnimationFrame(() => document.querySelector<HTMLTextAreaElement>('textarea[aria-label="Peça algo ao Lume"]')?.focus());
   }
 
   // On a phone these two stay in the header whatever section is open, so they bring the files back.
@@ -196,7 +201,7 @@ export function VaultCaseView({ vaultCase, folders, path, initialDocuments, init
   }
 
   return <div className="flex min-h-0 flex-1 flex-col px-8 pt-6 pb-16 max-md:px-5 max-md:pt-5">
-    <nav aria-label="Trilha" className="flex flex-wrap items-center gap-1 text-sm text-muted-foreground" data-reveal>
+    <nav aria-label="Trilha" className="flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
       <Link href="/app/vault" className="rounded-md hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Cofre</Link>
       <ChevronRight className="size-3.5" aria-hidden="true" />
       <Link href={base} className="max-w-56 truncate rounded-md hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-current={folderId ? undefined : "page"}>{vaultCase.name}</Link>
@@ -208,16 +213,16 @@ export function VaultCaseView({ vaultCase, folders, path, initialDocuments, init
       ))}
     </nav>
 
-    <div className="mt-3 flex flex-wrap items-start justify-between gap-4 pb-5" data-reveal>
+    <div className="mt-3 flex flex-wrap items-start justify-between gap-4 pb-5">
       <div className="min-w-0">
         {/* The record's name stays whole on a phone (DESIGN.md, "Mobile"); one line from md up. */}
-        <h1 className="text-[28px] leading-[1.2] font-normal tracking-[-0.02em] break-words md:text-[34px]">{vaultCase.name}</h1>
+        <h1 className={cn(viewTitle, "break-words")}>{vaultCase.name}</h1>
         {vaultCase.description && <p className="mt-2 max-w-2xl text-sm text-muted-foreground">{vaultCase.description}</p>}
         {vaultCase.client.name && <p className="mt-2 text-sm text-muted-foreground">{vaultCase.client.name}</p>}
       </div>
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         <CaseSharing key={vaultCase.id} caseId={vaultCase.id} name={vaultCase.name} onOpenChange={setSharing} />
-        <Hint label="Leva você ao campo de mensagem do Lume, com este caso como assunto."><Button variant="ghost" className="min-h-11" onClick={askLume}><MessageSquare aria-hidden="true" />Pedir ao Lume</Button></Hint>
+        <Hint label="Leva você ao campo de mensagem do Lume, com este caso como assunto."><Button variant="ghost" onClick={askLume}><MessageSquare aria-hidden="true" />Pedir ao Lume</Button></Hint>
         <DropdownMenu modal={false}>
           <Hint label="Mais ações do caso" side="bottom"><DropdownMenuTrigger asChild><Button ref={moreActions} variant="ghost" className="size-11" aria-label="Mais ações do caso"><Ellipsis aria-hidden="true" /></Button></DropdownMenuTrigger></Hint>
           <DropdownMenuContent align="end" onCloseAutoFocus={event => { if (deleting) event.preventDefault(); }}>
@@ -233,7 +238,7 @@ export function VaultCaseView({ vaultCase, folders, path, initialDocuments, init
     <CaseSections section={section} external={external} inFolder={Boolean(folderId)} onChange={changeSection} />
     {(section === 'all' || section === 'files') && <div className="flex flex-wrap items-center justify-end gap-3 py-3 [&_button]:min-h-11">
       {section === 'files' && <ViewToggle view={view} onChange={setView} />}
-      <Button variant="ghost" className="min-h-11" onClick={toggleFolderForm}><FolderPlus aria-hidden="true" />Nova pasta</Button>
+      <Button variant="ghost" onClick={toggleFolderForm}><FolderPlus aria-hidden="true" />Nova pasta</Button>
       <UploadControl scope="case" caseId={vaultCase.id} folderId={folderId} onError={setFailure} onUploaded={() => void firstPage()} />
     </div>}
     {/* The phone's "•••" menu opens the same confirmation. */}
@@ -317,7 +322,7 @@ function FolderIcon({ folder }: { folder: VaultFolder }) {
 }
 
 function FolderAccessButton({ name, onClick }: { name: string; onClick: () => void }) {
-  return <Button type="button" variant="ghost" size="icon-sm" className="size-11 shrink-0 md:size-8" aria-label={`Quem vê a pasta ${name}`} onClick={onClick}><UsersRound aria-hidden="true" /></Button>;
+  return <Button type="button" variant="ghost" size="icon" className="shrink-0" aria-label={`Quem vê a pasta ${name}`} onClick={onClick}><UsersRound aria-hidden="true" /></Button>;
 }
 
 /** Reserved folders must be emptied before removal so their access rule is preserved. */

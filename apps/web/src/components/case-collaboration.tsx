@@ -6,6 +6,7 @@ import { useCallback, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { WORKSPACE_KEY } from '@/lib/query/workspace-query';
 import { Button } from '@/components/ui/button';
+import { ChoiceGroup } from '@/components/canvas/canvas-controls';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -99,9 +100,9 @@ export function CaseTasks({caseId,selectedTask}:{caseId:string;selectedTask?:str
   }
   const visible=(data?.tasks ?? []).filter(task=>archived ? ['completed','cancelled'].includes(task.status) : ['pending','in_progress'].includes(task.status));
   return <section aria-label="Tarefas compartilhadas" className="min-w-0">
-    <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-2xl font-medium">Tarefas</h2><Button onClick={()=>open()} disabled={busy}>Nova tarefa</Button></div>
+    <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-2xl tracking-[-0.02em]">Tarefas</h2><Button onClick={()=>open()} disabled={busy}>Nova tarefa</Button></div>
     <p className="mt-2 text-sm text-muted-foreground">Todos do caso podem colaborar. Conversas com o Lume ficam particulares.</p>
-    <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Lista de tarefas"><Button variant="outline" aria-pressed={!archived} onClick={()=>setArchived(false)}>Abertas</Button><Button variant="outline" aria-pressed={archived} onClick={()=>setArchived(true)}>Arquivadas</Button><Button variant="ghost" onClick={()=>void load()}>Atualizar tarefas</Button></div>
+    <div className="mt-4 flex flex-wrap items-center gap-2"><ChoiceGroup label="Lista de tarefas" value={archived ? 'archived' : 'open'} options={[{value:'open',label:'Abertas'},{value:'archived',label:'Arquivadas'}]} onChange={value=>setArchived(value==='archived')} /><Button variant="ghost" onClick={()=>void load()}>Atualizar tarefas</Button></div>
     {loading && <p role="status" className="py-4 text-sm">Carregando tarefas…</p>}
     <Failure error={error} retry={()=>void load()} />
     {failure && <p role="alert" className="py-3 text-sm text-destructive">{failure}</p>}
@@ -128,9 +129,9 @@ export function CaseHonorarios({caseId}:{caseId:string}) {
   const [view,setView]=useState('pending'),[offset,setOffset]=useState(0);
   const {data,error,loading,load}=useCaseData<FeeProjection>(`/api/cases/${caseId}/honorarios?view=${view}&offset=${offset}`);
   const feeStates:Record<string,string>={pending:'Pendente',partial:'Recebido em parte',received:'Recebido',cancelled:'Cancelado'};
-  return <section aria-label="Honorários do caso" className="min-w-0"><div className="flex flex-wrap justify-between gap-3"><h2 className="text-2xl font-medium">Honorários</h2><Button variant="outline" asChild><Link href={`/app/honorarios?caseId=${encodeURIComponent(caseId)}`}>Abrir Honorários</Link></Button></div>
+  return <section aria-label="Honorários do caso" className="min-w-0"><div className="flex flex-wrap justify-between gap-3"><h2 className="text-2xl tracking-[-0.02em]">Honorários</h2><Button variant="outline" asChild><Link href={`/app/honorarios?caseId=${encodeURIComponent(caseId)}`}>Abrir Honorários</Link></Button></div>
     <p className="mt-2 text-sm text-muted-foreground">Os participantes consultam os valores. Só quem criou gerencia os honorários.</p>
-    <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Estado dos honorários">{[['pending','Pendentes'],['received','Recebidos'],['cancelled','Cancelados']].map(([value,label])=><Button key={value} variant="outline" aria-pressed={view===value} onClick={()=>{setView(value);setOffset(0);}}>{label}</Button>)}</div>
+    <ChoiceGroup label="Estado dos honorários" className="mt-4" value={view} options={[{value:'pending',label:'Pendentes'},{value:'received',label:'Recebidos'},{value:'cancelled',label:'Cancelados'}]} onChange={value=>{setView(value);setOffset(0);}} />
     {loading && <p role="status" className="py-4 text-sm">Carregando honorários…</p>}<Failure error={error} retry={()=>void load()} />
     {data && <><p className="py-4 text-sm">Total {money(data.summary.totalCents)} · Recebido {money(data.summary.receivedCents)} · Pendente {money(data.summary.pendingCents)}</p>
       {!data.installments.length && <p className="py-4 text-sm text-muted-foreground">Nenhum honorário neste estado para o caso.</p>}
@@ -141,7 +142,7 @@ export function CaseHonorarios({caseId}:{caseId:string}) {
 }
 export function CaseRecentActivity({caseId}:{caseId:string}) {
   const {data,error,loading,load}=useCaseData<{activity:CaseActivity[]}>(`/api/cases/${caseId}/activity`);
-  return <section aria-label="Atividade do caso"><div className="flex flex-wrap justify-between gap-3"><h2 className="text-2xl font-medium">Atividade</h2><Button variant="outline" onClick={()=>void load()}>Atualizar atividade</Button></div>
+  return <section aria-label="Atividade do caso"><div className="flex flex-wrap justify-between gap-3"><h2 className="text-2xl tracking-[-0.02em]">Atividade</h2><Button variant="outline" onClick={()=>void load()}>Atualizar atividade</Button></div>
     <p className="mt-2 text-sm text-muted-foreground">Versões de páginas, acessos, arquivos e tarefas disponíveis para você. As tarefas mostram criação e estado atual.</p>
     {loading && <p role="status" className="py-4 text-sm">Carregando atividade…</p>}<Failure error={error} retry={()=>void load()} />
     {data && !data.activity.length && <p className="py-5 text-sm text-muted-foreground">Nenhuma atividade disponível neste caso.</p>}

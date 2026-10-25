@@ -78,6 +78,28 @@ export function canvasCommandFor(step: FinishedStep, effect: 'read' | 'write' | 
   return { action, href: step.href, ...(tabTitle ? { title: tabTitle } : {}) };
 }
 
+/** The Cofre file a reading tool went through, as its canvas address. */
+export const vaultFileHref = (id: string) => `/app/vault/files/${encodeURIComponent(id)}`;
+/** At most this many files light up per call; a search that hits many documents marks the first. */
+const MAX_READ_TOUCHES = 6;
+const record = (value: unknown) => value && typeof value === 'object' ? value as Record<string, unknown> : null;
+const idOf = (value: unknown, key: string) => { const id = record(value)?.[key]; return typeof id === 'string' && id ? id : null; };
+
+/**
+ * The Cofre files a reading tool actually read, one `touch` each, so the case shows them lit as the
+ * Lume reads ("Lido pelo Lume"). Only what the tool returned counts: the document it opened, the
+ * source it read, or the documents its search drew passages from.
+ */
+export function readTouches(name: string, result: unknown): CanvasCommand[] {
+  const data = record(result);
+  if (!data) return [];
+  const ids = name === 'k5_vault_get_document' ? [idOf(data.document, 'id')]
+    : name === 'k5_knowledge_get_source' ? [idOf(data.source, 'documentId')]
+    : name === 'k5_knowledge_search' && Array.isArray(data.sources) ? data.sources.map(source => idOf(source, 'documentId'))
+    : [];
+  return [...new Set(ids.filter((id): id is string => id !== null))].slice(0, MAX_READ_TOUCHES).map(id => ({ action: 'touch', href: vaultFileHref(id) }));
+}
+
 const quoted = (text: string) => `"${text.replace(/["\n<>]/g, ' ').trim()}"`;
 
 function subjectLine(subject: CanvasSubject) {

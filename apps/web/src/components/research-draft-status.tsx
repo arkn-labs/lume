@@ -38,7 +38,7 @@ export function ResearchDraftStatus({ runId, caseId }: { runId: string; caseId: 
   return <>
     <CanvasTrail back={{ href: back, label: caseId ? 'Caso' : 'Pesquisa' }} icon={caseId ? <Briefcase /> : <Scale />} current="Minuta" />
     <CanvasPage>
-      <CanvasHeader eyebrow="Pesquisa" title="Minuta" actions={run?.artifactId && <Button asChild size="lg" className="h-11 md:h-[34px]"><Link href={`/app/documents/${encodeURIComponent(run.artifactId)}`}>Abrir minuta</Link></Button>} />
+      <CanvasHeader eyebrow="Pesquisa" title="Minuta" actions={run?.artifactId && <Button asChild><Link href={`/app/documents/${encodeURIComponent(run.artifactId)}`}>Abrir minuta</Link></Button>} />
       {loading && <p role="status" className="text-[13.5px] text-muted-foreground">Carregando minuta…</p>}
       {error && <p role="alert" className="flex gap-2 text-[13.5px] text-destructive"><CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{error}</p>}
       {state && <p aria-live="polite" className="text-[14.5px]">{state}</p>}

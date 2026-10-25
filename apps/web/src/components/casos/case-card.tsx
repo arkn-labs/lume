@@ -22,7 +22,7 @@ export function CaseCard({ href, title, icon: Icon, client, summary, footer, peo
   menu?: ReactNode;
 }) {
   return (
-    <div role="listitem" className={cn("group/card relative flex min-w-0 flex-col overflow-hidden rounded-lg border border-border bg-card transition-colors hover:border-border-strong md:h-[248px]",
+    <div role="listitem" className={cn("group/card relative flex min-w-0 flex-col overflow-hidden rounded-lg border border-border bg-card transition-colors duration-150 ease-(--ease) hover:border-border-strong md:h-[248px]",
       "has-[[data-card-action]:focus-visible]:outline-2 has-[[data-card-action]:focus-visible]:outline-offset-2 has-[[data-card-action]:focus-visible]:outline-ring")}>
       <span className="flex min-w-0 items-center gap-2 border-b border-border px-3.5 py-3">
         <Icon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
