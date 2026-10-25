@@ -36,14 +36,14 @@ Set in `:root` and `.dark` in `globals.css` and used through Tailwind classes su
 
 | Token | Light | Dark | Use |
 | --- | --- | --- | --- |
-| `background` | `#FCFDFE` | `#1A1918` | The landing's paper, the canvas, and the shell ground and the panel on a phone |
-| `pane` | `#F9FBFD` | `#1E1D1B` | Sunken areas inside the panel; the panel itself is glass on a computer |
-| `card`, `popover` | `#FFFFFF` | `#222120` | Cards, KPI tiles, the plan and approval cards, the composer, menus and dialogs, the landing's inner panels |
-| `muted`, `secondary` | `#EDF1F6` | `#2A2927` | Sunken fills: the person's message, the context chip, choice pills at rest, the landing's plan block, avatars without a photo, `kbd` |
-| `foreground` | `#121A26` | `#E2E0DB` | Text, the landing's ink |
-| `muted-foreground` | `#5D6979` | `#A19F9B` | Secondary text and paragraphs, row icons, eyebrows, inactive tabs |
-| `subtle-foreground` | `#677283` | `#8A8884` | Placeholders and quiet notes ("© 2026 Lume"), 4.5:1 on `background` |
-| `primary` | `#121A26` | `#F3F1EC` | The ink pill: primary buttons, the send button, a chosen choice pill, the announcement line, with `primary-foreground` (`#F9FBFD`, `#161514`) |
+| `background` | `#FCFDFE` | `#0F141C` | The landing's paper, the canvas, and the shell ground and the panel on a phone |
+| `pane` | `#F9FBFD` | `#121821` | Sunken areas inside the panel; the panel itself is glass on a computer |
+| `card`, `popover` | `#FFFFFF` | `#151B25` | Cards, KPI tiles, the plan and approval cards, the composer, menus and dialogs, the landing's inner panels |
+| `muted`, `secondary` | `#EDF1F6` | `#1C2430` | Sunken fills: the person's message, the context chip, choice pills at rest, the landing's plan block, avatars without a photo, `kbd` |
+| `foreground` | `#121A26` | `#E3E8EF` | Text, the landing's ink |
+| `muted-foreground` | `#5D6979` | `#9AA6B6` | Secondary text and paragraphs, row icons, eyebrows, inactive tabs |
+| `subtle-foreground` | `#677283` | `#8794A6` | Placeholders and quiet notes ("© 2026 Lume"), 4.5:1 on `background` and on `muted` |
+| `primary` | `#121A26` | `#EEF2F7` | The ink pill: primary buttons, the send button, a chosen choice pill, the announcement line, with `primary-foreground` (`#F9FBFD`, `#0F141C`) |
 | `accent` | ink at 4.5% | white at 5% | Hover fills |
 | `selected` | ink at 7% | white at 8.5% | The current launcher row, the open conversation, a choice pill under the pointer |
 | `border` | ink at 9% | white at 8% | Hairlines inside content: cards, tab strips, table headers, dialog footers |
@@ -57,8 +57,8 @@ Set in `:root` and `.dark` in `globals.css` and used through Tailwind classes su
 | `ring` | `#4A8BE0` | `#6AA8F0` | Focus rings and the composer's focus border |
 | `destructive` | `#B3261E` | `#FF9C94` | Error text and the destructive button |
 | `overlay` | `#121A26` | `#000000` | The dim behind dialogs and sheets, at 25% (50% in dark) |
-| `canvas` | `#F1F4F8` | `#0E0D0C` | Flat ground for the sidebar shell and quiet bands. The office's ground on a computer is `--office-sky`. The sidebar tokens repeat its value |
-| `panel` | `#E6EBF1` | `#2A2927` | Flat grey blocks |
+| `canvas` | `#F1F4F8` | `#0A0E14` | Flat ground for the sidebar shell and quiet bands. The office's ground on a computer is `--office-sky`. The sidebar tokens repeat its value |
+| `panel` | `#E6EBF1` | `#1C2430` | Flat grey blocks |
 | `chart-mark` | `#245E96` | `#4F8FDB` | The one series of a chart |
 | `day-sky` | `#0063B8` | `#0063B8` | The landing's hero sky, the blue of its film (`themis-nuvens.mp4`), and the frame of the presentation film; in the office, the Lume's avatar. Set in `:root` |
 | `--shadow-float` | `0 1px 2px` and `0 12px 32px`, ink at 5% and 9% | `0 1px 2px` and `0 16px 40px`, black at 40% and 45% | What floats: the panel, glass, the landing's header pill, the phone pill, menus, dialogs, the scroll-to-latest button |
@@ -506,7 +506,7 @@ All UI text is pt-BR, in sentence case and plain words, in the landing's voice: 
 
 ## Daylight by default
 
-Light, the landing's daylight, is the default for everyone. `ThemeProvider` (`src/components/theme-provider.tsx`, `defaultTheme="light"`, `enableSystem`) stores the person's choice under `k5-theme`. Dark stays one click away in the office (the bar's Sun or Moon, `useThemeToggle`) as the same system with other token values: warm greys under the same sky blue, on a deep blue night. Brand fills keep their own text. `theme-color` follows the theme in the office (`#FCFDFE` in light, `#1A1918` in dark, from `ThemeColor`). The landing and every public surface are light only: `.landing-day` sets the light tokens whatever the person saved, `html:has(.landing-day)` keeps the overscroll white, and `ThemeColor` leaves the page's own `theme-color` alone there (`#0063B8`, the sky, on the landing). Public surfaces carry no theme switch, and the manifest's colors follow the light ground.
+Light, the landing's daylight, is the default for everyone. `ThemeProvider` (`src/components/theme-provider.tsx`, `defaultTheme="light"`, `enableSystem`) stores the person's choice under `k5-theme`. Dark stays one click away in the office (the bar's Sun or Moon, `useThemeToggle`) as the same system with other token values: cool neutrals drawn from the landing's ink under the same sky blue, on a deep blue night, every text step at 5:1 or more on its ground. Brand fills keep their own text. `theme-color` follows the theme in the office (`#FCFDFE` in light, `#0F141C` in dark, from `ThemeColor`). The landing and every public surface are light only: `.landing-day` sets the light tokens whatever the person saved, `html:has(.landing-day)` keeps the overscroll white, and `ThemeColor` leaves the page's own `theme-color` alone there (`#0063B8`, the sky, on the landing). Public surfaces carry no theme switch, and the manifest's colors follow the light ground.
 
 ## Logo
 

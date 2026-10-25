@@ -18,7 +18,7 @@ Cada frente segue o mesmo formato: **Situação anterior**, **Feito**, **Pendent
 | 6 | Plano e módulos extras | P | Feito |
 | 7 | Caso e documento | M | Feito |
 | 8 | Superfícies públicas: acesso, portal, convites, páginas legais, erros, e-mails, ícones | G | Feito |
-| 9 | Tema escuro alinhado à landing | P | Pendente |
+| 9 | Tema escuro alinhado à landing | P | Feito |
 | 10 | O produto cresce até a demo | G | Pendente |
 | 11 | Fechamento: DESIGN.md, demo e limpeza | P | Pendente |
 
@@ -446,18 +446,38 @@ A landing é só clara, então não há uma referência escura direta. A tinta d
 
 ### Feito
 
-—
+- **Neutros frios** derivados da tinta da landing, no lugar dos cinzas quentes:
+
+  | Token | Antes | Depois |
+  | --- | --- | --- |
+  | `background` | `#1A1918` | `#0F141C` |
+  | `card`, `popover` | `#222120` | `#151B25` |
+  | `muted`, `secondary`, `panel` | `#2A2927` | `#1C2430` |
+  | `pane` | `#1E1D1B` | `#121821` |
+  | `canvas` | `#0E0D0C` | `#0A0E14` |
+  | `foreground` | `#E2E0DB` | `#E3E8EF` |
+  | `primary` / `primary-foreground` | `#F3F1EC` / `#161514` | `#EEF2F7` / `#0F141C` |
+  | `muted-foreground` | `#A19F9B` | `#9AA6B6` |
+  | `subtle-foreground` | `#8A8884` | `#8794A6` |
+  | `sidebar` | `#131211` | `#0C1118` |
+
+- **Contraste calculado.**
+  - `muted-foreground`: 7,5:1 no fundo e 6,3:1 em `muted`.
+  - `subtle-foreground`: 6:1 no fundo e 5,1:1 em `muted`. Antes eram 4,96:1.
+  - `brand-ink`: 9,4:1.
+- **Acompanharam os neutros** o `--select-chevron`, os `sidebar-*` e o `theme-color` escuro (`#0F141C`, em `ThemeColor`).
+- **`--day-sky` no escuro** é o mesmo `#0063B8` (definido na frente 2): o avatar do Lume, com o logo branco, funciona sobre os dois fundos.
+- **Conferido no navegador:** Início, painel, caso e Agenda no celular, no escuro.
 
 ### Pendente
 
-- [ ] Proposta de neutros escuros frios, derivados da tinta da landing (por exemplo `--background #0F141C`, `--card #151B25`, `--muted #1C2430`, `--foreground #E3E8EF`). Os valores ficam para a revisão. Conferir o contraste de `muted-foreground` e `subtle-foreground` (4,5:1).
-- [ ] `--day-sky` no escuro, para o avatar do Lume e as faixas que o usem: o mesmo `#0063B8` ou um azul mais fundo, decidido na revisão.
-- [ ] `--select-chevron`, `sidebar-*` e `theme-color` escuro acompanham os neutros novos.
-- [ ] Conferir no navegador todas as telas no escuro: o vidro (`--glass-edge`), o céu do escritório, os cartões e o foco.
+- [ ] Passar as outras telas no escuro, uma a uma (E-mails, Mensagens, documento, Administração).
+- [ ] Na Agenda, no celular, a barra de filtros quebra em duas linhas (`flex-wrap`); o DESIGN.md pede rolagem lateral. Isso vem de antes, e os chips maiores da frente 1 deixaram mais visível.
 
 ### Decisões
 
-- Os dois temas ficam no escritório (decisão de 25/10/2026). A troca dos neutros é uma proposta de revisão, não uma decisão; se o dono do produto preferir os cinzas quentes, esta frente se reduz ao `--day-sky` escuro.
+- Os dois temas ficam no escritório (decisão de 25/10/2026).
+- Os cinzas frios propostos foram aprovados pelo dono do produto em 25/10/2026.
 
 ---
 
