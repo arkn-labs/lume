@@ -60,3 +60,18 @@ Decisões gerais, tomadas com o dono do produto em 24/10/2026:
 - Sem assinatura recorrente de módulo, como pedido: cada pagamento é um mês.
 - Não vende módulo com o plano vencido, porque o mês não funcionaria. Um mês comprado com o plano em dia continua contando os dias se o plano vencer no meio; a página avisa que o módulo espera o plano.
 - Um mês vale um mês do calendário a partir do início, como o plano.
+
+## 3. Administração: preços e cortesias
+
+**Situação anterior.** A administração gerava links de um mês ou da assinatura do plano, reembolsava, cancelava a renovação e concedia uso extra (`grantUsageByAdmin`). Não havia preço de módulo nem liberação manual.
+
+**Feito.**
+- Administração → Financeiro ganha **Preços dos módulos extras**: um campo por módulo, salvo por `PUT /api/platform/modules` (`setModulePrice`). O preço vai de R$ 1,00 a R$ 100.000,00, e cada mudança fica registrada em `platform_audit_log` (`module.price_changed`, de e para). Checkouts já abertos mantêm o preço.
+- Administração → Clientes → escritório ganha **Módulos extras**: situação de cada módulo e o formulário para liberar um módulo até uma data, com motivo (`grantModule`, `module.granted`). Um `requestId` por envio faz a liberação valer uma vez só, mesmo repetida. O histórico lista compras e cortesias, quem deu e o período, com "Encerrar" para cortesias ativas (`revokeModuleGrant`, `module.revoked`). Rota: `POST /api/platform/offices/[officeId]/modules`.
+- Pagamentos da administração mostram "Um mês de X" para compras de módulo. O reembolso pelo painel avisa que o mês é encerrado na hora e que os meses seguintes são antecipados.
+
+**Pendente.** Rodar os testes. Conferir no navegador os dois blocos novos em desktop e celular, com teclado, e o estado vazio do histórico.
+
+**Decisões.**
+- Uma cortesia vai até o fim do dia escolhido no horário de Brasília, e no máximo um ano à frente.
+- Um mês comprado só termina antes do prazo por reembolso, para que pagamento e acesso não se desencontrem. "Encerrar" vale só para cortesias.
