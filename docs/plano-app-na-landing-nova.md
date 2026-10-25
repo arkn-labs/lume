@@ -16,7 +16,7 @@ Cada frente segue o mesmo formato: **Situação anterior**, **Feito**, **Pendent
 | 4 | Barra e abas | P | Feito |
 | 5 | Telas do canvas: tipo, listas e restos da linguagem antiga | M | Feito |
 | 6 | Plano e módulos extras | P | Feito |
-| 7 | Caso e documento | M | Pendente |
+| 7 | Caso e documento | M | Feito |
 | 8 | Superfícies públicas: acesso, portal, convites, páginas legais, erros, e-mails, ícones | G | Pendente |
 | 9 | Tema escuro alinhado à landing | P | Pendente |
 | 10 | O produto cresce até a demo | G | Pendente |
@@ -338,18 +338,24 @@ A landing usa:
 
 ### Feito
 
-—
+- **Grade "Tudo" do caso.** `case-pages.tsx` passou a usar o `ItemGrid` e o `ItemCard`, os mesmos da Biblioteca e das pastas. Páginas mostram as primeiras linhas (sem repetir o título). Arquivos mostram a folha, ou as imagens quando são fotos, e o mesmo `documentMeta` com a falha em vermelho. No celular, as linhas não têm `border-b`.
+- **`ItemCard` no cartão da demo.**
+  - `rounded-lg` com borda, prévia de 88px em `bg-muted/70`, folha de 54% com linhas de 3px em `border-strong`, nome a 12,5px e meta a 11,5px, em colunas de 200px a 12px.
+  - A etiqueta do Lume virou pílula `rounded-full` em `brand-ink` sobre `card` com `--shadow-float`.
+  - O ••• flutua com o mesmo `--shadow-float`.
+  - Saíram os anéis falsos (`shadow-[0_0_0_1px_var(--border)]`).
+- **Código morto.** Saíram `casos/case-header.tsx` e `casos/case-sections.tsx`.
+- **Documento.**
+  - O título perdeu o `display` e tem 22px/26px, -0,02em.
+  - As abas Editar e Página usam `sectionTab` (linha de tinta), como as abas de seção.
+  - Os avisos "Pedido enviado ao Lume" e "O Lume alterou este documento" viraram linhas de status em `brand-ink`, com ponto azul ou ícone, sem caixa nem faixa `border-l-2`.
+- **"Citações conferidas".** O componente novo `document/checked-citations.tsx` fica no topo da coluna de comentários (e na folha do celular). Ele lê a última conferência guardada com `GET /api/artifacts/:id/citations`, rota que já existia e que a interface não usava. Mostra as citações que conferem, com `CircleCheck` em `brand-ink` e "confere com a fonte", e conta as que precisam de atenção nos comentários. Avisa quando a conferência é de uma versão anterior e relê depois de "Conferir citações".
 
 ### Pendente
 
-- [ ] Grade do caso no cartão de arquivo da demo: `rounded-lg`, borda, prévia de 88px em `bg-muted/70` com miniatura (as primeiras linhas de uma página, uma folha, imagens), nome e meta em 12,5px e 11,5px. No celular, linhas sem `border-b`.
-- [ ] `item-card.tsx` no mesmo cartão. A etiqueta do que o Lume escreveu vira pílula `rounded-full` em `brand-ink` sobre `card`, com `--shadow-float`.
-- [ ] Apagar `casos/case-header.tsx` e `casos/case-sections.tsx`.
-- [ ] Documento:
-  - título com o tamanho de título de tela;
-  - abas Editar e Página com o `sectionTab` (linha de tinta);
-  - avisos como linha de status com ícone, sem caixa nem faixa;
-  - lista "Citações conferidas" visível ao pé do texto ou no topo da coluna, com as que conferem e o número das que precisam de atenção (estas continuam como comentários).
+- [ ] "Citações conferidas" no navegador com um documento real conferido (a instância de verificação não tem IA, então não há conferência).
+- [ ] O cabeçalho da grade "Tudo" ainda põe "Nova página" numa linha própria, abaixo de "Nova pasta" e "Enviar arquivos". As três ações podem ficar na mesma linha.
+- [ ] A lista de versões do documento é uma lista de ações e manteve as divisórias, à espera de revisão.
 
 ### Decisões
 

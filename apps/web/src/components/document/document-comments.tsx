@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Check, LoaderCircle, Pencil, RotateCcw, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Hint } from '@/components/ui/tooltip';
@@ -113,9 +113,11 @@ export function useReviewComments({ artifactId, version, enabled, refresh, onSen
 }
 
 /** The comments beside the text: one card per open point, the resolved ones folded below. */
-export function DocumentComments({ comments, dirty, rechecking, onRecheck, active, onActivate, references }: {
+export function DocumentComments({ comments, dirty, rechecking, onRecheck, active, onActivate, references, citations }: {
   comments: ReviewComments; dirty: boolean; rechecking: boolean; onRecheck(): void;
   active: string | null; onActivate(key: string): void; references: ArtifactReference[];
+  /** The checked citations, shown at the top of the column. */
+  citations?: ReactNode;
 }) {
   const { items, error, busy, open } = comments;
   const resolved = items?.filter(item => !isOpen(item)) ?? [];
@@ -133,6 +135,7 @@ export function DocumentComments({ comments, dirty, rechecking, onRecheck, activ
       <p id="document-comments-send" className="mt-1.5 text-xs text-muted-foreground">{send.reason ?? 'O Lume ajusta o documento numa nova versão, comentário por comentário.'}</p>
     </div>
     <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
+      {citations}
       {dirty && <p role="status" className="mb-3 text-xs text-muted-foreground">Salvando o documento antes de responder…</p>}
       {!items && !error && <div role="status" aria-label="Carregando comentários" className="flex flex-col gap-2">{[0, 1, 2].map(index => <div key={index} className="h-24 rounded-lg bg-muted" />)}</div>}
       {items && open.length === 0 && <p className="py-6 text-[13px] text-muted-foreground">Nenhum comentário aberto. Selecione um trecho do texto e escolha “Comentar”. O Lume também comenta aqui os pontos que pedem conferência e as citações que a fonte não sustenta.</p>}

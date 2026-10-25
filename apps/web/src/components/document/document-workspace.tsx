@@ -17,6 +17,8 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { useStoredLayout } from "@/components/ui/resize-handle";
 import { cn } from "@/lib/utils";
+import { sectionTab, sectionTabRow } from "@/components/section-tabs";
+import { CheckedCitations } from "./checked-citations";
 import type { Typography } from "@/lib/document-export";
 import type { RichEditorHandle } from "./rich-editor";
 import { DocumentComments, useReviewComments, type ArtifactReference, type ValidationIssue } from "./document-comments";
@@ -111,6 +113,8 @@ function DocumentEditor({ resource }: { resource: DocumentRef }) {
   // The previous version's blocks, when a reload came from the Lume, so its changes can be marked.
   const [highlightAgainst, setHighlightAgainst] = useState<string[] | null>(null);
   const [rechecking, setRechecking] = useState(false);
+  // Bumped after each recheck, so the checked citations read the new result.
+  const [citationRun, setCitationRun] = useState(0);
   const [activeComment, setActiveComment] = useState<string | null>(null);
   const [commentsOpen, setCommentsOpen] = useState(false);
   // From `lg` the column can fold away for a wider text; the choice is kept in this browser.
@@ -273,6 +277,7 @@ function DocumentEditor({ resource }: { resource: DocumentRef }) {
       if (!await save(true)) return;
       const response = await fetch(`${api}/citations`, { method: "POST", cache: "no-store" });
       if (!response.ok) throw new Error(await errorMessage(response, "Não foi possível conferir as citações."));
+      setCitationRun(value => value + 1);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Não foi possível conferir as citações.");
     } finally { setRechecking(false); }
@@ -350,7 +355,8 @@ function DocumentEditor({ resource }: { resource: DocumentRef }) {
     setFoldedComments(commentsShown ? "1" : null);
   }
   const commentPanel = <DocumentComments comments={comments} dirty={saveState !== "saved"} rechecking={rechecking} onRecheck={() => void recheckCitations()}
-    active={activeComment} onActivate={(key) => showComment(key, 'list')} references={artifact.references ?? []} />;
+    active={activeComment} onActivate={(key) => showComment(key, 'list')} references={artifact.references ?? []}
+    citations={shared ? null : <CheckedCitations api={api} version={artifact.version} refresh={citationRun} />} />;
   const status = saveState === "saving" ? "Salvando…" : saveState === "dirty" ? "Alterações não salvas" : saveState === "conflict" ? "Conflito de versão"
     : saveState === "error" ? "Não salvo" : "Salvo";
   const backHref = shared ? `/app/vault/cases/${encodeURIComponent(resource.caseId)}?section=pages` : artifact.conversationId ? `/app/agents?conversationId=${encodeURIComponent(artifact.conversationId)}` : "/app/agents";
@@ -362,7 +368,7 @@ function DocumentEditor({ resource }: { resource: DocumentRef }) {
         <label className="min-w-0 flex-1">
           <span className="sr-only">Título do documento</span>
           <input value={title} onChange={(event) => changeTitle(event.target.value)} maxLength={200} placeholder="Título do documento"
-            className="display w-full truncate bg-transparent text-[22px] outline-none placeholder:text-subtle-foreground focus-visible:underline focus-visible:decoration-brand focus-visible:underline-offset-4 md:text-[26px]" />
+            className="w-full truncate bg-transparent text-[22px] leading-tight tracking-[-0.02em] outline-none placeholder:text-subtle-foreground focus-visible:underline focus-visible:decoration-brand focus-visible:underline-offset-4 md:text-[26px]" />
         </label>
         <span className={cn("hidden shrink-0 text-xs sm:inline", saveState === "conflict" || saveState === "error" ? "text-destructive" : "text-muted-foreground")} aria-live="polite">{status}</span>
         <Versions api={api} request={request} current={artifact.version} beforeRestore={async () => {
@@ -381,13 +387,12 @@ function DocumentEditor({ resource }: { resource: DocumentRef }) {
       <p className="border-b px-4 py-2 text-xs text-muted-foreground">{shared ? "Compartilhado com quem tem acesso à pasta e às fontes utilizadas." : "Particular. Só você pode acessar este documento."}</p>
       {exportError && <p role="alert" className="border-b px-4 py-3 text-sm text-destructive">{exportError}</p>}
 
-      <div className="flex shrink-0 items-center gap-1 border-b px-2 md:px-4" role="tablist" aria-label="Modo do documento">
+      <div className={cn(sectionTabRow, "shrink-0 items-center px-4")} role="tablist" aria-label="Modo do documento">
         {([["edit", "Editar", "Escreva e formate o texto. Os comentários ficam ao lado."], ["page", "Página", "Mostra como o documento fica nas páginas da exportação."]] as const).map(([value, label, hint]) => (
           <Hint key={value} label={hint} side="bottom" align="start">
             <button type="button" role="tab" aria-selected={tab === value} aria-controls={`document-${value}`} id={`document-tab-${value}`}
               onClick={() => void openTab(value)}
-              className={cn("relative min-h-11 px-3 text-sm outline-none transition-colors duration-150 ease-(--ease) focus-visible:ring-2 focus-visible:ring-ring md:min-h-10",
-                tab === value ? "font-medium text-foreground after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:bg-brand" : "text-muted-foreground hover:text-foreground")}>
+              className={sectionTab(tab === value, "max-md:h-11")}>
               {label}
             </button>
           </Hint>
@@ -405,12 +410,14 @@ function DocumentEditor({ resource }: { resource: DocumentRef }) {
       </div>
 
       {asked && !lumeChanged && (
-        <div className="flex flex-wrap items-center gap-2 border-b border-l-2 border-l-brand px-4 py-2 text-sm" role="status">
+        <div className="flex flex-wrap items-center gap-2 px-4 py-2 text-[13px] text-brand-ink" role="status">
+          <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-brand" />
           <span className="min-w-0 flex-1">Pedido enviado ao Lume. A alteração aparece aqui quando ele terminar.</span>
         </div>
       )}
       {(lumeChanged || saveState === 'conflict') && (
-        <div className="flex flex-wrap items-center gap-2 border-b border-l-2 border-l-brand px-4 py-2 text-sm" role="status">
+        <div className="flex flex-wrap items-center gap-2 px-4 py-2 text-[13px] text-brand-ink" role="status">
+          <CircleAlert aria-hidden="true" className="size-4 shrink-0" />
           <span className="min-w-0 flex-1">{lumeChanged ? 'O Lume alterou este documento enquanto você editava.' : 'Este documento mudou em outro lugar. Suas alterações foram preservadas.'}</span>
           <Button size="sm" variant="outline" className="md:min-h-8" onClick={() => void load(true)}>{lumeChanged ? 'Ver versão do Lume' : 'Ver versão salva'}</Button>
           <Button size="sm" variant="ghost" className="md:min-h-8" onClick={() => void keepMine()}>Manter a minha</Button>
