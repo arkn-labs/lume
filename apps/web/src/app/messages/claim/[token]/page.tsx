@@ -5,7 +5,10 @@ import { getSession } from '@/lib/session';
 import { AddressClaim } from '@/components/messaging/address-claim';
 import { parseMessageClaimToken } from '@/components/messaging/claim-token';
 import { Button } from '@/components/ui/button';
+import { AuthShell } from '@/components/auth-shell';
 
+// The access frame is the landing's sky, and so is the browser's bar.
+export const viewport = { themeColor: '#0063B8' };
 export const metadata = { title: 'Confirmar endereço', robots: { index: false, follow: false }, referrer: 'no-referrer' as const };
 
 export default async function MessageClaimPage({ params }: { params: Promise<{ token: string }> }) {
@@ -13,5 +16,10 @@ export default async function MessageClaimPage({ params }: { params: Promise<{ t
   if (!token) notFound();
   const session = await getSession();
   if (session) return <AddressClaim token={token} email={session.user.email} />;
-  return <main className="mx-auto w-full max-w-xl px-5 py-12 md:py-20"><h1 className="page-title">Você recebeu uma mensagem</h1><p className="my-6 text-sm leading-relaxed">Entre ou crie sua conta com o e-mail que recebeu o convite. Depois, confirme seu endereço para continuar.</p><div className="flex flex-wrap gap-3"><Button asChild><Link href={accessPath("entrar", { messageClaim: token })}>Entrar</Link></Button><Button variant="outline" asChild><Link href={accessPath("criar", { messageClaim: token })}>Criar conta</Link></Button></div></main>;
+  return <AuthShell title="Você recebeu uma mensagem" subtitle="Entre ou crie sua conta com o e-mail que recebeu o convite. Depois, confirme seu endereço para continuar.">
+    <div className="grid gap-3">
+      <Button asChild size="lg" className="w-full text-[15px]"><Link href={accessPath("entrar", { messageClaim: token })}>Entrar</Link></Button>
+      <Button asChild size="lg" variant="outline" className="w-full text-[15px]"><Link href={accessPath("criar", { messageClaim: token })}>Criar conta</Link></Button>
+    </div>
+  </AuthShell>;
 }

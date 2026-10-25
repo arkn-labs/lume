@@ -18,7 +18,7 @@ import { cn } from "@/lib/utils";
 /** The card is set straight on the landing's sky photograph or panel, in white, with no frame under it. */
 const look = {
   frame: "w-full max-w-[520px] text-left text-white",
-  field: "h-12 rounded-full border-transparent bg-white px-5 text-[15px] text-[#0D1B2E] placeholder:text-[#0D1B2E]/45 focus-visible:border-white focus-visible:ring-white/45 md:text-[15px]",
+  field: "h-12 rounded-full border-transparent bg-white px-5 text-[15px] text-foreground placeholder:text-foreground/45 focus-visible:border-white focus-visible:ring-white/45 md:text-[15px]",
   label: "px-5 text-[13.5px] font-normal text-white/85",
   muted: "text-white/75",
   quiet: "text-white/80 hover:text-white",
@@ -26,14 +26,14 @@ const look = {
   strong: "text-white",
   error: "font-medium text-white",
   chosen: "bg-white/15",
-  reveal: "text-[#0D1B2E]/55 hover:bg-transparent hover:text-[#0D1B2E]",
-  button: "h-12 bg-[#0D1B2E] text-white hover:bg-[#1A2B44] hover:opacity-100",
+  reveal: "text-foreground/55 hover:bg-transparent hover:text-foreground",
+  button: "h-12 bg-primary text-primary-foreground hover:bg-primary/85",
 };
 const noop = () => () => {};
 /** In the sign-up, the four fields pair up in two columns; everything else spans both. */
 const wide = "sm:col-span-2";
 
-// Registration wakes GSAP's ticker; Workers forbid timers during SSR imports (see reveal.tsx).
+// Registration wakes GSAP's ticker; Workers forbid timers during SSR imports.
 if (typeof window !== "undefined") gsap.registerPlugin(useGSAP);
 
 /** The e-mail first; then the password when the address has an account, or the sign-up when it does not. */

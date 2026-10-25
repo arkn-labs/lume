@@ -77,9 +77,9 @@ export function ClientPortal({ accesses }: { accesses: { id: string; officeName:
   const dueCharges = data?.charges.filter(charge => charge.status === 'pending' || charge.status === 'partial') ?? [];
   const badge: Record<Tab, number> = { inicio: 0, documentos: toSign, mensagens: unread, pendencias: openTasks.length, pagamentos: dueCharges.length };
 
-  return <div className={cn(sans.className, 'min-h-dvh bg-[#F1F5FA] text-foreground')}>
+  return <div className={cn(sans.className, 'min-h-dvh bg-canvas text-foreground')}>
     {/* The portal's band: the landing's sky, the mark, the title and the way out. */}
-    <header className="relative isolate overflow-hidden bg-linear-to-b from-[#0D5093] to-[#1F6FCC] text-white">
+    <header className="relative isolate overflow-hidden bg-day-sky text-white">
       <div aria-hidden="true" className="sky-lines pointer-events-none absolute top-0 left-0 -z-10 h-full w-[min(100%,720px)]" />
       <div className="mx-auto w-full max-w-6xl px-5 pt-[calc(1rem+env(safe-area-inset-top))] pb-16 md:px-10 md:pb-20">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -90,7 +90,7 @@ export function ClientPortal({ accesses }: { accesses: { id: string; officeName:
         </div>
         <div className="mt-10 flex flex-wrap items-end justify-between gap-4 md:mt-14">
           <div className="grid gap-2">
-            <h1 className="text-[36px] leading-[1.05] tracking-[-0.035em] md:text-[48px]">Portal do cliente</h1>
+            <h1 className="text-[36px] leading-[1.05] font-normal tracking-[-0.03em] md:text-[48px]">Portal do cliente</h1>
             <p className="text-[16px] text-white/80">{data ? `${data.officeName} · ${data.clientName}` : access ? `${access.officeName} · ${access.clientName}` : 'Documentos, assinaturas, mensagens e pendências com o seu escritório.'}</p>
           </div>
         </div>
@@ -102,7 +102,7 @@ export function ClientPortal({ accesses }: { accesses: { id: string; officeName:
         <nav aria-label="Seções do portal" className={cn(card, 'p-2 md:p-2')}>
           <div role="tablist" className="flex gap-1 overflow-x-auto [scrollbar-width:none]">
             {tabs.map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={tab === id} aria-controls={`client-panel-${id}`} id={`client-tab-${id}`} onClick={() => setTab(id)}
-              className={cn('inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full px-4 text-[15px] outline-none transition-colors duration-150 ease-(--ease) focus-visible:ring-2 focus-visible:ring-ring', tab === id ? 'bg-foreground font-medium text-background' : 'text-muted-foreground hover:bg-muted hover:text-foreground')}>
+              className={cn('inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full px-4 text-[15px] outline-none transition-colors duration-150 ease-(--ease) focus-visible:ring-2 focus-visible:ring-ring', tab === id ? 'bg-primary text-primary-foreground' : 'bg-secondary text-foreground hover:bg-selected')}>
               {label}{badge[id] > 0 && <span className={cn('inline-flex min-w-5 items-center justify-center rounded-full px-1.5 font-mono text-[12px]', tab === id ? 'bg-background/20' : 'bg-muted')}><span aria-hidden="true">{badge[id]}</span><span className="sr-only"> {id === 'mensagens' ? 'novas' : id === 'documentos' ? 'para assinar' : 'em aberto'}</span></span>}
             </button>)}
           </div>

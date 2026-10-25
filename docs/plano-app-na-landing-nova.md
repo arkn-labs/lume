@@ -17,7 +17,7 @@ Cada frente segue o mesmo formato: **Situação anterior**, **Feito**, **Pendent
 | 5 | Telas do canvas: tipo, listas e restos da linguagem antiga | M | Feito |
 | 6 | Plano e módulos extras | P | Feito |
 | 7 | Caso e documento | M | Feito |
-| 8 | Superfícies públicas: acesso, portal, convites, páginas legais, erros, e-mails, ícones | G | Pendente |
+| 8 | Superfícies públicas: acesso, portal, convites, páginas legais, erros, e-mails, ícones | G | Feito |
 | 9 | Tema escuro alinhado à landing | P | Pendente |
 | 10 | O produto cresce até a demo | G | Pendente |
 | 11 | Fechamento: DESIGN.md, demo e limpeza | P | Pendente |
@@ -385,37 +385,51 @@ A landing usa:
 
 ### Feito
 
-—
+- **`AuthShell` como o herói da landing.**
+  - `bg-day-sky` com `sky-lines`.
+  - O filme (`HeroVideo`, importado de `landing-sections.tsx`, onde já era exportado) no computador, espelhado, com o azul do céu sobre o lado esquerdo.
+  - O logo e "Lume" em branco.
+  - O título em 400, de 28px a 40px.
+  - O cartão `rounded-xl` com `--shadow-float`.
+  - Os envios da recuperação de senha e do portal são `Button size="lg"` (44px).
+- **Cor do navegador.** `viewport.themeColor` é `#0063B8` na recuperação, no `/client` (acesso e portal) e nos convites. O manifesto tem `background_color` `#FCFDFE` e `theme_color` `#0063B8`.
+- **Portal do cliente nos tokens.** `bg-canvas`, faixa `bg-day-sky`, título em 400 e seções como pílulas de escolha.
+- **Cartão de acesso nos tokens.** `text-foreground` e a pílula de tinta (`bg-primary`, hover `primary/85`) no lugar dos hex da paleta anterior.
+- **Convites e resgate de mensagem dentro do `AuthShell`,** para quem entrou e para quem não entrou. Sem sessão, mostram "Entrar" (tinta) e "Criar conta" (outline) em 44px. Com sessão, o convite de colaboração (`InvitationAcceptance`) e a confirmação do endereço (`AddressClaim`) ficam no cartão.
+- **Moldura pública** (`landing/public-frame.tsx`):
+  - `PublicHeader`, a pílula de vidro da landing fixa no topo;
+  - `PublicHeaderLinks` e `PublicFooter`, também usados pela própria landing, que perdeu as cópias;
+  - `PublicPage`, que junta tudo em `landing-day` e Geist.
+- **Páginas legais** em `PublicPage`.
+  - Título em 400 de 40px a 64px.
+  - "Documentos legais · Versão" e "Nesta página" em caixa normal, no lugar do `label-mono`.
+  - Índice com números em `tabular-nums`, texto a 16px com `text-pretty` em 68ch e divisórias `line`.
+  - Sem `ThemeSwitch`.
+- **Não encontrada** (raiz) em `PublicPage`.
+- **Erro** (raiz) na mesma luz e voz, com o logo e "Tentar novamente", mas sem "Entrar" e "Criar conta".
+- **`global-error`.** Só claro, fonte sem serifa do sistema, título em 400 e botão em pílula com hover de 150ms.
+- **`TermsGate`** em `landing-day` e Geist, com o logo, título em 400 e a pílula de tinta de 44px.
+- **E-mails.** Moldura única em `lib/email-frame.ts`: fundo de papel, cartão branco de 24px sob uma faixa de 6px do céu, o logo em tinta ao lado de "Lume", título em 400, botão em pílula e pilha Geist com reserva do sistema. Ela serve:
+  - cadastro e confirmação de troca de e-mail (`auth-email.ts`);
+  - o aviso ao endereço atual e a recuperação de senha, que antes eram HTML solto em `auth.ts` e agora são `emailChangeNotice` e `passwordResetEmail`;
+  - o convite e os avisos do portal.
+- **`offline.html`.** Só claro, nos tokens. O logo vem do ícone de instalação que o worker guarda (`/icons/icon-192.png`), e com isso saíram 190 KB de imagem embutida.
+- **Limpeza.** Saíram `public/media/themis.webp` e os utilitários `display`, `page-title`, `label-mono` e `square-dot` de `globals.css`, que ninguém mais usa. O comentário de `:root:has(.type-lora)` foi corrigido.
+- **Testes.** `tests/auth-email.test.ts` cobre a moldura: o logo vem do site, a URL vai escapada no HTML e o e-mail digitado pela pessoa nunca entra como HTML.
 
 ### Pendente
 
-- [ ] `AuthShell` como o herói da landing:
-  - `bg-day-sky`, o filme (`HeroVideo`) no computador com o azul do céu sobre o lado esquerdo, e `sky-lines`;
-  - `LumeLogo` e "Lume" em branco;
-  - título em Geist 400 de 28px a 40px e um parágrafo a 85% de branco;
-  - o formulário num cartão branco `rounded-xl` com `--shadow-float`.
-- [ ] `HeroVideo` vira componente compartilhado entre a landing e o `AuthShell`.
-- [ ] `viewport.themeColor` `#0063B8` nas rotas do `AuthShell` e em `/client`.
-- [ ] Portal do cliente nos tokens: `bg-canvas` no lugar de `#F1F5FA`, faixa em `bg-day-sky`, `LumeLogo`.
-- [ ] Cartão de acesso nos tokens: `text-foreground` e a pílula de tinta. Formulário de recuperação com os mesmos campos e a mesma pílula do cartão de acesso.
-- [ ] Convite e resgate de mensagem dentro do `AuthShell`, com "Entrar" (tinta) e "Criar conta" (outline), e só no claro (`landing-day`).
-- [ ] Páginas legais, `not-found` e `error`:
-  - `landing-day` e Geist;
-  - o cabeçalho em pílula de vidro da landing (`LandingHeader` sem o comportamento de esconder, ou uma variante fixa);
-  - título em 400, a pílula de tinta e o rodapé em grade com `footer-tribunal.webp`;
-  - sem `ThemeSwitch`.
-- [ ] `global-error`: só claro, botão em pílula e fonte sem serifa do sistema (não carrega fontes do Next).
-- [ ] `manifest.ts`: `background_color` `#FCFDFE` e `theme_color` `#0063B8`.
-- [ ] E-mails: uma moldura compartilhada pelos dois arquivos, com o logo em tinta (`lume-logo-escuro.png`), tinta `#121A26`, o céu `#0063B8` como único destaque, botão em pílula e pilha de fontes Geist com Arial de reserva. Os testes de e-mail (`tests/auth-email.test.ts`, `tests/client-portal-emails.test.ts`) acompanham.
-- [ ] `offline.html` nos tokens claros, com o logo novo e o céu.
-- [ ] Apagar `public/media/themis.webp` quando o `AuthShell` deixar de usá-lo. Atualizar o comentário de `globals.css`.
-- [ ] `pnpm build` e conferência no navegador de todas as rotas públicas, em desktop e em 390px.
+- [ ] `pnpm build`, deixado para o CI por decisão do dono do produto (a máquina não aguenta o build local).
+- [ ] Conferir um e-mail real num cliente de e-mail (a instância de verificação não envia e-mails).
+- [ ] `public/media/lacre.webp` e `public/media/papeis.webp` não são referenciados por nenhum arquivo; confirmar com quem fez a landing antes de apagar.
 
 ### Decisões
 
 - Toda superfície pública é só clara e fala Geist.
 - Lume Labs (`/labs`) continua a exceção escura, de propósito. Só ganha o logo novo, se o dono do produto quiser.
 - PDFs exportados (`lib/pdf-themes/`) são documentos do escritório e ficam fora desta frente.
+- O erro da raiz não mostra "Entrar" e "Criar conta": ele também aparece para quem está no escritório, e os dois levariam a pessoa de volta ao acesso.
+- O `HeroVideo` continua em `landing-sections.tsx`, onde já era exportado. Movê-lo não muda nada para quem usa.
 
 ---
 

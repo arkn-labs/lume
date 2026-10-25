@@ -304,47 +304,10 @@ html[data-agent-list-open="1"] .agent-chat-history { display: flex; }
   }
 }
 
-/* The landing and the recovery screens set the mono roles in Lora too.
+/* The landing sets the mono roles in Lora too (it puts Geist Mono back inside the product it draws).
    On :root so dialogs and menus portaled into body follow. */
 :root:has(.type-lora) {
   --font-geist-mono: var(--font-lora);
-}
-
-/* Display voice: the grotesque set large and tight, for the auth heading and the landing. */
-@utility display {
-  font-family: var(--font-lora), ui-serif, Georgia, serif;
-  font-weight: 450;
-  letter-spacing: -.045em;
-  line-height: .95;
-}
-
-/* Page titles: the one large heading of a page, in the body's face. */
-@utility page-title {
-  font-family: var(--font-lora), ui-serif, Georgia, serif;
-  font-weight: 400;
-  font-size: 28px;
-  letter-spacing: -.02em;
-  line-height: 1.15;
-  @media (width >= 48rem) { font-size: 34px; }
-}
-
-/* Labels in mono caps: section names, meta and the text of arrow links. */
-@utility label-mono {
-  font-family: var(--font-geist-mono), ui-monospace, monospace;
-  font-size: 12px;
-  font-weight: 400;
-  letter-spacing: .02em;
-  line-height: 1.3;
-  text-transform: uppercase;
-}
-
-/* The small square that leads a mono label or a list item. */
-@utility square-dot {
-  display: inline-block;
-  width: .5rem;
-  height: .5rem;
-  flex-shrink: 0;
-  background: currentColor;
 }
 
 /* Clears the mobile tab bar and the home indicator. */

@@ -83,7 +83,7 @@ export function PasswordRecoveryForm(props: Props) {
           <div className="grid gap-1.5"><Label htmlFor="recovery-password">Nova senha</Label><Input {...fieldProps('password')} className={field} type="password" required minLength={8} maxLength={128} autoComplete="new-password" />{fieldError('password')}</div>
           <div className="grid gap-1.5"><Label htmlFor="recovery-confirmPassword">Confirmar nova senha</Label><Input {...fieldProps('confirmPassword')} className={field} type="password" required minLength={8} maxLength={128} autoComplete="new-password" />{fieldError('confirmPassword')}</div>
         </>}
-        <Button type="submit" className="mt-1 w-full text-[15px]">{pending ? 'Aguarde…' : props.mode === 'recover' ? 'Solicitar recuperação' : 'Salvar nova senha'}</Button>
+        <Button type="submit" size="lg" className="mt-1 w-full text-[15px]">{pending ? 'Aguarde…' : props.mode === 'recover' ? 'Solicitar recuperação' : 'Salvar nova senha'}</Button>
       </fieldset>
     </form>;
   const messages = <>
