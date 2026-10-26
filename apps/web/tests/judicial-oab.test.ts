@@ -79,9 +79,20 @@ test('OAB search sends both official filters, stores silent receipts and isolate
   assert.equal((await getOabSearch(context,again.job.id)).publications[0]?.id,page.publications[0]?.id);
   assert.equal((await testDb.prepare('SELECT count(*) AS n FROM judicial_publication WHERE office_id=?').get<{n:number}>(context.officeId))?.n,1);
   assert.equal((await testDb.prepare('SELECT count(*) AS n FROM judicial_oab_match WHERE office_id=?').get<{n:number}>(context.officeId))?.n,2);
+  // Migration 0119 lets the Lume read what the office collected from DJEN, and only that office.
   const agent={...context,invocation:'agent'} satisfies WorkspaceContext;
-  assert.equal((await listJudicialPublications(agent,{})).publications.length,0);
-  await assert.rejects(getJudicialPublication(agent,{publicationId:page.publications[0].id}),{code:'FORBIDDEN'});
+  const publicationId=page.publications[0].id;
+  assert.deepEqual((await listJudicialPublications(agent,{})).publications.map(item=>item.id),[publicationId]);
+  assert.equal((await getJudicialPublication(agent,{publicationId})).body,'Publicação para a advogada.');
+  assert.equal((await listJudicialPublications({...other,invocation:'agent'},{})).publications.length,0);
+  await assert.rejects(getJudicialPublication({...other,invocation:'agent'},{publicationId}),{code:'NOT_FOUND'});
+  await testDb.prepare("UPDATE judicial_source_installation SET permission_ai='nao_esclarecido' WHERE id=?").run(sourceId);
+  try {
+    assert.equal((await listJudicialPublications(agent,{})).publications.length,0);
+    await assert.rejects(getJudicialPublication(agent,{publicationId}),{code:'FORBIDDEN'});
+  } finally {
+    await testDb.prepare("UPDATE judicial_source_installation SET permission_ai='permitido' WHERE id=?").run(sourceId);
+  }
 });
 
 test('a silent OAB cache does not consume a later tracked-case notification',async()=>{

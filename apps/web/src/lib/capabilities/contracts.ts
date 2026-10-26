@@ -648,7 +648,7 @@ export const capabilities = {
   },
   k5_judicial_list_publications: { untrustedResult: true,
     module: 'judicial', effect: 'read',
-    description: 'Lista as publicações coletadas para os casos do escritório, da mais recente para a mais antiga. Publicação de diário não substitui intimação oficial.',
+    description: 'Lista as publicações coletadas pelo escritório, da mais recente para a mais antiga: as dos processos vinculados a casos e as do acompanhamento por OAB. O trecho mostra só o começo do texto; para resumir uma publicação, abra-a com k5_judicial_get_publication. Publicação de diário não substitui intimação oficial.',
     input: z.object({
       caseId: identifier.optional(), linkId: identifier.optional(), installationId: identifier.optional(),
       limit: z.number().int().min(1).max(50).default(20),
@@ -696,7 +696,7 @@ export const capabilities = {
   },
   k5_judicial_list_alerts: {
     module: 'judicial', effect: 'read',
-    description: 'Lista os eventos observados pelo Lume: publicação nova, achado histórico de backfill, correção ou falha de atualização.',
+    description: 'Lista os eventos observados pelo Lume: publicação nova, achado histórico de backfill, correção ou falha de atualização. Quando subjectKind é publication, subjectId é a publicação a abrir com k5_judicial_get_publication.',
     input: z.object({
       caseId: identifier.optional(), installationId: identifier.optional(),
       unreadOnly: z.boolean().default(false), limit: z.number().int().min(1).max(50).default(20),

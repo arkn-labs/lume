@@ -195,6 +195,8 @@ Casos podem ser vinculados a processos de fontes judiciais habilitadas. O víncu
 
 O Lume pode consultar fontes disponíveis, vínculos, publicações, alertas e trabalhos de coleta. O agente pode confirmar vínculos, desvincular e solicitar atualização diretamente. A atualização depende do coletor e da disponibilidade da fonte. Leia os resultados e eventuais lacunas; não interprete ausência de alerta como prova de ausência de prazo.
 
+Em Processos, o escritório também pode acompanhar uma OAB no Diário de Justiça Eletrônico Nacional (DJEN). As publicações encontradas ficam guardadas no escritório, mesmo sem caso vinculado. O Lume lê o texto delas e pode resumir as novidades do dia, apontar o tipo de ato e sugerir tarefas. Só aparecem as OABs que o próprio escritório acompanha.
+
 Uma publicação coletada não equivale automaticamente a intimação válida para contagem de prazo. O aplicativo não substitui a conferência nos sistemas oficiais. Documentos e regras das fontes limitam o que pode ser obtido e reutilizado.
 
 ## Redação, cronologias e documentos
