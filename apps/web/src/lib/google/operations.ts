@@ -132,6 +132,9 @@ async function reserveOperation(context: WorkspaceContext, spec: OperationSpec<u
       const decision = gate(policy.rules, spec, used);
       if (decision.kind === 'blocked') throw new CapabilityError('FORBIDDEN', decision.reason);
       if (decision.kind === 'invalid') throw new CapabilityError('INVALID', decision.reason);
+      // The agent acts alone unless the person chose the manual mode, which asks before every write.
+      const manual = context.invocation === 'agent' && context.permissionMode === 'manual';
+      if (!confirmed && manual) return { kind: 'needs_approval', reason: 'O modo Manual pede sua confirmação antes de o Lume agir no Google.' };
       if (decision.kind === 'needs_confirmation' && !confirmed && context.invocation !== 'agent') return { kind: 'needs_approval', reason: decision.reason };
       if (decision.kind === 'automatic' && !confirmed && context.invocation !== 'agent' && context.untrustedContent?.seen)
         return { kind: 'needs_approval', reason: 'Esta conversa leu conteúdo de terceiros; confirme antes de executar.' };
@@ -304,7 +307,8 @@ export type OperationOutcome<T> = { operation: OperationDto; result: T | null };
 export async function runGoogleOperation<T>(context: WorkspaceContext, spec: OperationSpec<T>): Promise<OperationOutcome<T>> {
   const connection = await requireConnection(context, spec.module);
   const { approvalId: rawApproval, idempotencyKey: rawKey, ...args } = spec.input;
-  const approvalId = typeof rawApproval === 'string' && rawApproval ? rawApproval : null;
+  // A proposal confirmed in the chat may come back without its id in the input, which some schemas drop.
+  const approvalId = typeof rawApproval === 'string' && rawApproval ? rawApproval : context.manualApprovalId ?? null;
   const key = approvalId ? `approval:${approvalId}` : typeof rawKey === 'string' && rawKey ? `key:${rawKey}` : `once:${randomUUID()}`;
   const requestHash = digest({ capability: spec.capabilityName, args });
   const policy = await readPolicy(context.officeId);
@@ -319,7 +323,7 @@ export async function runGoogleOperation<T>(context: WorkspaceContext, spec: Ope
   }
   const admission = await reserveOperation(context, spec as OperationSpec<unknown>, connection, key, requestHash, storedArgs, Boolean(approvalId), approvalId);
   if (admission.kind === 'needs_approval') {
-    await requireAndConsumeApproval(context, spec.capabilityName, undefined, approvalInput, spec.targetResourceId ?? null, null, `${spec.describe}. ${admission.reason}`);
+    await requireAndConsumeApproval(context, spec.capabilityName, undefined, approvalInput, spec.targetResourceId ?? null, null, `${spec.describe}. ${admission.reason}`, { force: true });
     throw new CapabilityError('APPROVAL_REQUIRED', admission.reason);
   }
   if (admission.kind === 'existing') return replay(context, admission.row, requestHash, connection, spec, args);

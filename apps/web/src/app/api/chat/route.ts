@@ -96,7 +96,8 @@ export async function POST(request: Request) {
         request: { documentIds: scope.documentIds, caseId: scope.caseId, researchReferenceIds: scope.researchReferenceIds,
           canvas: body.canvas, canvasHref: scope.canvasHref, document: scope.document, selection: scope.selection,
           ...(scope.mentions?.length ? { mentions: scope.mentions } : {}),
-          attachments: original ? [] : body.attachments.filter(item => !item.mediaType.startsWith('image/') && !item.mediaType.startsWith('audio/')), timeZone: body.timeZone },
+          attachments: original ? [] : body.attachments.filter(item => !item.mediaType.startsWith('image/') && !item.mediaType.startsWith('audio/')), timeZone: body.timeZone,
+          permissionMode: body.permissionMode },
       });
     } catch (error) {
       await releaseTurn(owner, id, lease);

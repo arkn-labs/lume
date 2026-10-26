@@ -71,7 +71,7 @@ export async function createApprovalProposal(
     INSERT INTO capability_approval (id, office_id, user_id, capability_name, normalized_input, target_resource_id, target_version, status, expires_at,origin_context)
     VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?,?::jsonb)
   `).run(id, (context.caseScope?.homeOfficeId ?? context.officeId), context.userId, capabilityName, normalizedInput, inferredResourceId, inferredVersion, expiresAt,
-    JSON.stringify({ invocation: context.invocation, conversationId: context.conversationId, submissionId: context.submissionId, generationId: context.generationId, caseScope: context.caseScope, officeId: context.officeId }));
+    JSON.stringify({ invocation: context.invocation, conversationId: context.conversationId, submissionId: context.submissionId, generationId: context.generationId, caseScope: context.caseScope, officeId: context.officeId, permissionMode: context.permissionMode }));
 
   return await db.prepare('SELECT * FROM capability_approval WHERE id=?').get(id) as ApprovalRow;
 }
@@ -134,9 +134,11 @@ export async function requireAndConsumeApproval(
   targetResourceId?: string | null,
   targetVersion?: number | null,
   description = 'Esta operação requer confirmação explícita antes de ser executada.',
-  options: { allowConsumedRetry?: boolean } = {},
+  options: { allowConsumedRetry?: boolean; force?: boolean } = {},
 ) {
-  if (context.invocation === 'agent' && !approvalId) return;
+  // The manual gate already checked and consumed this proposal for the same call.
+  if (approvalId && context.confirmedApprovalId === approvalId) return;
+  if (context.invocation === 'agent' && !approvalId && !options.force) return;
   if (!approvalId) {
     const proposal = await createApprovalProposal(context, capabilityName, inputForProposal, targetResourceId, targetVersion);
     throw new CapabilityError('APPROVAL_REQUIRED', `${description} Proposta registrada [id: ${proposal.id}].`);
@@ -210,6 +212,37 @@ export const agentConfirmedCapabilities = [
   'k5_gmail_save_draft', 'k5_gmail_delete_draft', 'k5_gmail_send', 'k5_docs_edit', 'k5_drive_rename_file', 'k5_drive_upload_version',
   'k5_drive_share_file', 'k5_drive_revoke_permission',
 ] as const;
+
+/** Writes to Google; in manual mode they ask through the Google operation's own proposal and review. */
+export const googleOperationCapabilities: ReadonlySet<string> = new Set([
+  'k5_calendar_create_event', 'k5_calendar_update_event', 'k5_calendar_cancel_event', 'k5_calendar_respond',
+  'k5_gmail_modify_thread', 'k5_gmail_save_draft', 'k5_gmail_delete_draft', 'k5_gmail_send',
+  'k5_drive_rename_file', 'k5_drive_upload_version', 'k5_drive_share_file', 'k5_drive_revoke_permission', 'k5_docs_edit',
+]);
+
+/** Bookkeeping the manual mode leaves alone: marking something read changes nothing the person would review. */
+const manualExempt: ReadonlySet<string> = new Set([
+  'k5_notifications_read', 'k5_notifications_read_all', 'k5_notifications_archive', 'k5_messages_mark_read',
+  'k5_judicial_mark_alert_read', 'k5_artifacts_verify', 'k5_conversations_create',
+]);
+
+/**
+ * Whether the manual mode stops this agent call for Confirmar at the tool gate. Reads always run,
+ * since the model needs their answer to continue; Google writes and shared notes are asked by their
+ * own services, which show the review the card needs.
+ */
+export function manualGate(context: WorkspaceContext, name: string, effect: 'read' | 'write') {
+  return context.invocation === 'agent' && context.permissionMode === 'manual' && effect === 'write'
+    && !manualExempt.has(name) && !googleOperationCapabilities.has(name) && !name.startsWith('k5_case_pages_');
+}
+
+/** The manual mode's question before an agent write runs, or its confirmed run. Returns the context the call continues with. */
+export async function requireManualApproval(context: WorkspaceContext, name: string, input: Record<string, unknown>, description: string): Promise<WorkspaceContext> {
+  const { approvalId: given, ...proposal } = input;
+  const approvalId = typeof given === 'string' ? given : context.manualApprovalId;
+  await requireAndConsumeApproval(context, name, approvalId, proposal, null, null, description, { force: true });
+  return { ...context, confirmedApprovalId: approvalId };
+}
 
 export async function requireAgentApproval(
   context: WorkspaceContext,

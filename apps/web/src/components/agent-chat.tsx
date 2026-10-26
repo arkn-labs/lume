@@ -1,5 +1,6 @@
 "use client";
 
+import { readPermissionMode } from './lume-panel/permission-mode';
 import { invalidateWorkspaceData, isWriteCapability } from '@/lib/query/invalidation';
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { UIMessage } from "ai";
@@ -165,7 +166,7 @@ function RuntimeThread({ conversationId, identityKey, messages, onFilesSent, onM
       const attachmentIds = message?.parts.flatMap(part => part.type === 'data-attachment' && part.data && typeof part.data === 'object' && 'id' in part.data ? [part.data.id] : []) ?? [];
       const scope = body?.frozenScope as MessageScope | undefined;
       if (!scope && trigger !== 'regenerate-message') throw new Error('O contexto do pedido não foi definido. Tente novamente.');
-      return { body: { ...scope, canvas: body?.canvas, sharedProposalId: body?.sharedProposalId ?? null, conversationId, attachmentIds, message, trigger, messageId, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone } };
+      return { body: { ...scope, canvas: body?.canvas, sharedProposalId: body?.sharedProposalId ?? null, conversationId, attachmentIds, message, trigger, messageId, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, permissionMode: readPermissionMode() } };
     },
     fetch: async (input, init) => {
       const response = await fetch(input, init);
