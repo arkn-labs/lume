@@ -227,8 +227,9 @@ export async function ingestPublications(input: IngestPublicationsInput, db: Tra
         id, office_id, installation_id, record_id, link_id, snapshot_id, source_publication_id,
         cnj_number, edition, page, official_hash, body,
         made_available_on, published_on, source_updated_at,
-        version, supersedes_id, revision_kind, fingerprint
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        version, supersedes_id, revision_kind, fingerprint,
+        court_acronym, organ_name, class_name, communication_kind, document_kind
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(office_id, installation_id, fingerprint) DO NOTHING
     `).bind(
       id, input.officeId, input.installation.id, recordId, resolvedLinkId, snapshotId,
@@ -236,6 +237,8 @@ export async function ingestPublications(input: IngestPublicationsInput, db: Tra
       publication.officialHash, publication.body,
       publication.madeAvailableOn, publication.publishedOn, publication.sourceUpdatedAt,
       supersedes ? 2 : 1, supersedes, publication.revisionKind, fingerprint.value,
+      publication.courtAcronym ?? null, publication.organName ?? null, publication.className ?? null,
+      publication.communicationKind ?? null, publication.documentKind ?? null,
     ), db.prepare(`UPDATE judicial_publication SET link_id=? WHERE office_id=? AND installation_id=? AND fingerprint=?
       AND link_id IS NULL AND ?::text IS NOT NULL`).bind(resolvedLinkId,input.officeId,input.installation.id,fingerprint.value,resolvedLinkId),
     db.prepare(`INSERT INTO judicial_alert(
@@ -290,13 +293,19 @@ export type PublicationSummary = {
   supersedesId: string | null;
   snapshotId: string;
   collectedAt: string;
+  courtAcronym: string | null;
+  organName: string | null;
+  className: string | null;
+  communicationKind: string | null;
+  documentKind: string | null;
   excerpt: string;
 };
 
 const SELECT_PUBLICATION = `
   SELECT p.id, p.installation_id, i.court_code, i.court_name, p.link_id, l.case_id, c.name AS case_name,
          p.cnj_number, p.edition, p.page, p.made_available_on, p.published_on, p.revision_kind,
-         p.supersedes_id, p.snapshot_id, s.collected_at, p.body
+         p.supersedes_id, p.snapshot_id, s.collected_at, p.body,
+         p.court_acronym, p.organ_name, p.class_name, p.communication_kind, p.document_kind
   FROM judicial_publication p
   JOIN judicial_source_installation i ON i.id = p.installation_id
   JOIN judicial_snapshot s ON s.id = p.snapshot_id
@@ -310,6 +319,8 @@ type PublicationRow = {
   cnj_number: string | null; edition: string | null; page: string | null;
   made_available_on: string | null; published_on: string | null; revision_kind: string;
   supersedes_id: string | null; snapshot_id: string; collected_at: string; body: string;
+  court_acronym: string | null; organ_name: string | null; class_name: string | null;
+  communication_kind: string | null; document_kind: string | null;
 };
 
 function toSummary(row: PublicationRow, excerptLength: number): PublicationSummary {
@@ -330,13 +341,18 @@ function toSummary(row: PublicationRow, excerptLength: number): PublicationSumma
     supersedesId: row.supersedes_id,
     snapshotId: row.snapshot_id,
     collectedAt: row.collected_at,
+    courtAcronym: row.court_acronym,
+    organName: row.organ_name,
+    className: row.class_name,
+    communicationKind: row.communication_kind,
+    documentKind: row.document_kind,
     excerpt: row.body.length > excerptLength ? `${row.body.slice(0, excerptLength).trimEnd()}…` : row.body,
   };
 }
 
 export async function listPublications(
   officeId: string,
-  filter: { caseId?: string; linkId?: string; installationId?: string; limit?: number; aiOnly?: boolean } = {},
+  filter: { caseId?: string; linkId?: string; installationId?: string; from?: string; to?: string; limit?: number; aiOnly?: boolean } = {},
 ): Promise<PublicationSummary[]> {
   const clauses = ['p.office_id = ?'];
   const params: (string | number | null)[] = [officeId];
@@ -344,6 +360,9 @@ export async function listPublications(
   if (filter.caseId) { clauses.push('l.case_id = ?'); params.push(filter.caseId); }
   if (filter.linkId) { clauses.push('p.link_id = ?'); params.push(filter.linkId); }
   if (filter.installationId) { clauses.push('p.installation_id = ?'); params.push(filter.installationId); }
+  // The day a publication reached the gazette: disponibilização, or publicação when the source gave only that.
+  if (filter.from) { clauses.push('COALESCE(p.made_available_on, p.published_on) >= ?'); params.push(filter.from); }
+  if (filter.to) { clauses.push('COALESCE(p.made_available_on, p.published_on) <= ?'); params.push(filter.to); }
   const limit = Math.max(1, Math.min(filter.limit ?? 25, 100));
   const rows = await database.prepare(
     `${SELECT_PUBLICATION} WHERE ${clauses.join(' AND ')}

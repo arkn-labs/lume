@@ -44,7 +44,7 @@ test.after(()=>resetTransport());
 function stub(from:string,to:string,publications:Array<{id:string;texto:string}>,onRequest?:()=>Promise<void>) {
   const map=new Map([[fixtureKey(sourceId,'GET','api/v1/comunicacao',{
     numeroOab:identity.oabNumber,ufOab:identity.uf,dataDisponibilizacaoInicio:from,dataDisponibilizacaoFim:to,itensPorPagina:100,pagina:1,
-  }),{body:JSON.stringify({count:publications.length,items:publications.map(item=>({...item,numeroProcesso:'00000010520258260100',dataDisponibilizacao:today()}))})}]]);
+  }),{body:JSON.stringify({count:publications.length,items:publications.map(item=>({...item,numeroProcesso:'00000010520258260100',dataDisponibilizacao:today(),siglaTribunal:'TJSP',nomeOrgao:'1ª Vara Cível',tipoDocumento:'Despacho'}))})}]]);
   setFixtureTransport(map,onRequest);
 }
 
@@ -83,6 +83,9 @@ test('OAB search sends both official filters, stores silent receipts and isolate
   const agent={...context,invocation:'agent'} satisfies WorkspaceContext;
   const publicationId=page.publications[0].id;
   assert.deepEqual((await listJudicialPublications(agent,{})).publications.map(item=>item.id),[publicationId]);
+  const [listed]=(await listJudicialPublications(agent,{from:today(),to:today()})).publications;
+  assert.deepEqual([listed?.id,listed?.courtAcronym,listed?.organName,listed?.documentKind],[publicationId,'TJSP','1ª Vara Cível','Despacho']);
+  assert.equal((await listJudicialPublications(agent,{from:'2999-01-01'})).publications.length,0);
   assert.equal((await getJudicialPublication(agent,{publicationId})).body,'Publicação para a advogada.');
   assert.equal((await listJudicialPublications({...other,invocation:'agent'},{})).publications.length,0);
   await assert.rejects(getJudicialPublication({...other,invocation:'agent'},{publicationId}),{code:'NOT_FOUND'});
