@@ -17,6 +17,7 @@ import { hasAcceptedAny, hasAcceptedCurrent } from '@/lib/legal-acceptance';
 import { LEGAL_UPDATED_LABEL, LEGAL_VERSION } from '@/lib/legal-version';
 import { planTaskModel } from '@/lib/ai-connections';
 import { planReadsImages } from '@/lib/ai-assignments-core';
+import { voiceNoteAvailable } from '@/lib/audio-transcription';
 import { WorkspaceQueryProvider } from '@/lib/query/workspace-query-provider';
 import { lockedModules } from '@/lib/billing/modules';
 import { ModuleAccessProvider } from '@/components/module-access';
@@ -47,6 +48,7 @@ export default async function OfficeLayout({ children }: { children: React.React
     planTaskModel('transcription.voice_note').catch(() => null),
     lockedModules(office.officeId),
   ]);
+  const voiceNote = await voiceNoteAvailable(transcriptionPlan);
   const invitationCount = Number(invitationRow?.n ?? 0);
   return (
     <WorkspaceQueryProvider key={`${user.id}:${office.officeId}`}>
@@ -54,7 +56,7 @@ export default async function OfficeLayout({ children }: { children: React.React
     <OnboardingTour key={`${user.id}:${office.officeId}`} userId={user.id} officeId={office.officeId} platformAdmin={platformAdmin} whatsappEnabled={whatsappEnabled} adsEnabled={adsEnabled}>
     <DocumentDraftsProvider key={`${user.id}:${office.officeId}`}>
     <LumeWorkspace key={`${user.id}:${office.officeId}`} identity={{ userId: user.id, officeId: office.officeId }}
-      aiNoticeAccepted={aiNoticeAccepted} modalities={{ image: chatPlan ? planReadsImages(chatPlan) : false, audio: transcriptionPlan?.status === 'ready' }}
+      aiNoticeAccepted={aiNoticeAccepted} modalities={{ image: chatPlan ? planReadsImages(chatPlan) : false, audio: voiceNote }}
       officeName={office.officeName} platformAdmin={platformAdmin} whatsappEnabled={whatsappEnabled} adsEnabled={adsEnabled}
       person={{ name: user.name, avatarUrl: avatarUrl(user.id, photo?.avatarVersion ?? null) }}>
         <InvitationNotice count={invitationCount} />

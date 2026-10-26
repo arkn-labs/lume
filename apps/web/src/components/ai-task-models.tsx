@@ -43,7 +43,7 @@ async function api(url: string, method: string, body: object) {
 function PlanSummary({ plan, level, root }: { plan: TaskModelPlan; level: Level; root: AiTaskGroup }) {
   if (plan.status === "unavailable") return <p className="flex items-start gap-2 text-destructive text-sm"><CircleAlert className="mt-0.5 size-4 shrink-0" />{plan.message}</p>;
   if (plan.status === "unconfigured") return <p className="text-sm text-subtle-foreground">{plan.message}</p>;
-  if (plan.status === "disabled") return <p className="text-sm text-muted-foreground">{plan.reason === "unsupported" ? "Indisponível: o modelo do Agente não ouve áudio e não há conexão OpenAI ou Google ativa. Escolha um modelo de transcrição." : "Desativada."}</p>;
+  if (plan.status === "disabled") return <p className="text-sm text-muted-foreground">{plan.reason === "unsupported" ? "Whisper do Cloudflare: o modelo do Agente não ouve áudio e não há conexão OpenAI ou Google ativa, então a gravação é transcrita pelo Workers AI. Escolha um modelo de transcrição para usar outro." : "Desativada."}</p>;
   const from = (origin: Origin) => sameLevel(origin, level) ? "definido aqui"
     : origin.scope === "default" ? (root === "transcription" ? "padrão do Lume: o provider do Agente ou, se ele não ouve áudio, uma conexão OpenAI ou Google" : "padrão do Lume: primeira conexão ativa")
     : `herdado de ${labelOf(origin)}`;
@@ -86,7 +86,7 @@ function Reach({ level, assignments }: { level: Level; assignments: Map<string, 
   return <p className="text-muted-foreground text-xs sm:col-span-2">
     {follow.length ? `Vale para: ${follow.join(", ")}.` : "Nenhuma tarefa segue este nível agora."}
     {own.length ? ` Continuam com escolha própria: ${own.join(", ")}.` : ""}
-    {voiceNote ? " A nota de voz segue o provider do Agente: na OpenAI usa o modelo de transcrição; com um modelo que não ouve áudio (como o Claude), usa uma conexão OpenAI ou Google ativa e, sem ela, o microfone é desligado." : ""}
+    {voiceNote ? " A nota de voz segue o provider do Agente: na OpenAI usa o modelo de transcrição; com um modelo que não ouve áudio (como o Claude), usa uma conexão OpenAI ou Google ativa e, sem ela, o Whisper do Cloudflare." : ""}
   </p>;
 }
 
@@ -145,7 +145,7 @@ function Editor({ level, item, overview, catalogs, assignments, onSaved, onCance
       <div className="grid gap-1.5 sm:col-span-2">
         <div className="flex items-center gap-1">
           <Label className={fieldLabel} htmlFor={`${id}-mode`}>Modelo</Label>
-          <InfoHint about="a escolha do modelo" align="start">Herdar usa o modelo do nível acima. Escolher conexão e modelo define um modelo próprio para este nível, e o que estiver abaixo e herdar passa a segui-lo.{transcription && " A transcrição converte a gravação do microfone em texto; sem modelo próprio, segue o provider do Agente quando ele ouve áudio e, se não ouve, usa uma conexão OpenAI ou Google ativa."}</InfoHint>
+          <InfoHint about="a escolha do modelo" align="start">Herdar usa o modelo do nível acima. Escolher conexão e modelo define um modelo próprio para este nível, e o que estiver abaixo e herdar passa a segui-lo.{transcription && " A transcrição converte a gravação do microfone em texto; sem modelo próprio, segue o provider do Agente quando ele ouve áudio e, se não ouve, usa uma conexão OpenAI ou Google ativa ou, sem ela, o Whisper do Cloudflare."}</InfoHint>
         </div>
         <Select value={draft.model} onValueChange={value => setDraft({ ...draft, model: value as Draft["model"] })}>
           <SelectTrigger id={`${id}-mode`} className="w-full"><SelectValue /></SelectTrigger>
