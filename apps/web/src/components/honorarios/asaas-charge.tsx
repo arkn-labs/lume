@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
 import { asaasChargeDto, asaasPaymentLabel, type AsaasCharge, type AsaasPayment } from '@/lib/asaas/contracts';
@@ -74,14 +73,15 @@ export function AsaasChargeSection({ installmentId, busy, changed }: { installme
     });
   }
 
+  // Without an Asaas account the installment has no charge to show; Integrações no longer offers one.
+  if (charge && !charge.connection) return null;
   const active = charge?.active;
   const past = charge?.history.filter(payment => payment.id !== active?.id) ?? [];
   return <section aria-labelledby={`asaas-${installmentId}`} className="grid min-w-0 gap-3 border-y border-border py-4">
     <h3 id={`asaas-${installmentId}`} className="text-[17px] tracking-[-0.01em]">Cobrança pelo Asaas</h3>
     {!charge ? <>{error ? <><Failure message={error} /><Button variant="outline" className="justify-self-start" onClick={() => setRevision(value => value + 1)}>Tentar novamente</Button></> : <p role="status" className="text-[13.5px] text-muted-foreground">Carregando cobrança do Asaas…</p>}</>
-      : !charge.connection ? <p className="text-[13.5px] text-muted-foreground">Para emitir PIX, boleto ou cartão pelo Lume, <Link className="underline underline-offset-4" href="/app/integrations">conecte a conta do Asaas em Integrações</Link>.</p>
       : <>
-        {charge.connection.environment === 'sandbox' && <p className="text-[13.5px] text-muted-foreground">Conta de sandbox: as cobranças são de teste e não movimentam dinheiro.</p>}
+        {charge.connection?.environment === 'sandbox' && <p className="text-[13.5px] text-muted-foreground">Conta de sandbox: as cobranças são de teste e não movimentam dinheiro.</p>}
         {active ? <>
           <dl className="grid gap-1 text-[13.5px] sm:grid-cols-[140px_1fr]">
             <dt className="text-muted-foreground">Situação</dt><dd>{asaasPaymentLabel(active)}</dd>

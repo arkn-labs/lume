@@ -32,13 +32,20 @@ Quando falta um dado necessário ou há registros parecidos, o Lume pergunta. N�
 
 ## Confirmações e ações críticas
 
-O Lume decide como responder e quais ações executar para atender ao pedido. Ele pode criar, editar,
-excluir, enviar e compartilhar diretamente, com os acessos da pessoa. Sessão, escritório, permissões,
-versões e bloqueios de acesso continuam sendo conferidos pelo aplicativo.
+O Lume decide como responder e quais ações executar para atender ao pedido. Ao lado do microfone,
+no campo de mensagem, o **Modo de permissão** define se ele pede confirmação antes de agir:
 
-Propostas antigas e operações feitas por WebMCP podem conservar Confirmar e Cancelar. Confirmar
-executa os dados armazenados na proposta; cancelar descarta a proposta. Uma mudança de acesso ou
-versão pode exigir nova leitura do recurso.
+- **Completo**, o padrão: o Lume cria, edita, exclui, envia e compartilha diretamente, com os acessos
+  da pessoa.
+- **Manual**: toda ação que altera algo espera a pessoa pressionar Confirmar no chat. Consultas e
+  leituras rodam direto. Envios pelo Google mostram a revisão antes de liberar o Confirmar.
+
+A escolha fica guardada no navegador e vale para as mensagens seguintes. Em qualquer modo, sessão,
+escritório, permissões, versões e bloqueios de acesso continuam sendo conferidos pelo aplicativo.
+
+Confirmar executa os dados armazenados na proposta; Cancelar descarta a proposta e nada é alterado.
+Operações feitas por WebMCP também podem pedir Confirmar. Uma mudança de acesso ou versão pode exigir
+nova leitura do recurso.
 
 ## Anexos, câmera e voz no chat
 
@@ -70,11 +77,13 @@ O Cofre processa PDF, inclusive digitalizado com OCR, DOCX, EML, XLSX, CSV e TXT
 
 Você pode mover e renomear documentos, adicionar versões e baixar os originais autorizados. Excluir um documento retira seu acesso e sua presença nas buscas. A exclusão de uma pasta faz o conteúdo subir um nível. Excluir um caso pode excluir seu conteúdo ou mover os documentos para um caso de destino, conforme a ação escolhida e confirmada. Participantes externos ficam limitados ao caso compartilhado.
 
+Um caso abre na **Visão geral**: tarefas abertas, notas, arquivos e o que falta receber, as próximas tarefas e as notas e os arquivos mais recentes. As outras seções são Notas, Arquivos, Artefatos, Tarefas e Honorários; Processos e Participantes ficam em **Mais**. **Notas** são os textos do caso, escritos pela pessoa ou pelo Lume: **Adicionar** cria uma nota sem título e a abre, e o título é escrito na própria nota. **Artefatos** lista os documentos do Lume ligados ao caso, em lista ou em cartões. Para conversar sobre o caso, use o painel do Lume com o caso aberto.
+
 ## Anexos de uma petição
 
-A aba Anexos de um caso separa documentos de um PDF digitalizado já processado. Escolha o PDF com os documentos e a petição, por arquivo ou texto. O Lume propõe intervalos de páginas e uma ordem de anexos conforme as citações na petição. A pessoa pode revisar inclusões, nomes e páginas.
+Peça ao Lume, no chat, para separar os anexos de um PDF digitalizado já processado, indicando o PDF com os documentos e a petição. O Lume propõe intervalos de páginas e uma ordem de anexos conforme as citações na petição.
 
-A geração salva PDFs separados em uma nova pasta do caso, com nomes numerados. O original continua disponível. No chat, é possível pedir o planejamento e a geração pelos documentos selecionados. Confira a ordem e as páginas antes de protocolar. OCR, sugestão de recorte e geração não comprovam a completude dos autos.
+A geração salva PDFs separados em uma nova pasta do caso, com nomes numerados. O original continua disponível. Confira a ordem e as páginas antes de protocolar. OCR, sugestão de recorte e geração não comprovam a completude dos autos.
 
 ## Clientes
 
@@ -130,7 +139,7 @@ Este é um aceite eletrônico simples: o registro mostra quem aceitou, quando e 
 
 Dentro de cada parcela própria, **Cobrança** prepara instruções de pagamento com chave PIX e boleto em PDF já emitido pelo banco. Salve para baixar o PDF ou copiar a mensagem. Depois de enviar pelo seu canal habitual, registre o envio no histórico. Nesse caso o cliente paga diretamente ao advogado, e o Lume não movimenta o dinheiro.
 
-Com a conta do Asaas do escritório conectada em Integrações (chave de API de produção ou de sandbox), a mesma tela emite a cobrança no Asaas. O cliente paga por um link, com PIX, boleto ou cartão, e o dinheiro entra na conta do Asaas do escritório. Na primeira cobrança de um cliente, informe o CPF ou o CNPJ; o número vai só ao Asaas. O link entra na mensagem de cobrança. Quando o Asaas confirma o pagamento, o Lume lança o recebimento no honorário e avisa o responsável; um estorno integral ou uma contestação no Asaas desfaz o lançamento; estornos parciais ainda não são conciliados automaticamente. A baixa automática depende de o Asaas alcançar o endereço público do Lume; o painel do Asaas em Integrações mostra se ela está ativa. O assistente não emite cobranças no Asaas.
+Escritórios que já tinham a conta do Asaas conectada (chave de API de produção ou de sandbox) continuam emitindo a cobrança no Asaas pela mesma tela; a conexão de novas contas saiu de Integrações. O cliente paga por um link, com PIX, boleto ou cartão, e o dinheiro entra na conta do Asaas do escritório. Na primeira cobrança de um cliente, informe o CPF ou o CNPJ; o número vai só ao Asaas. O link entra na mensagem de cobrança. Quando o Asaas confirma o pagamento, o Lume lança o recebimento no honorário e avisa o responsável; um estorno integral ou uma contestação no Asaas desfaz o lançamento; estornos parciais ainda não são conciliados automaticamente. A baixa automática depende de o Asaas alcançar o endereço público do Lume. O assistente não emite cobranças no Asaas.
 
 As cobranças podem lembrar o responsável às 9h de São Paulo: três dias antes, no vencimento e a cada sete dias de atraso. Os avisos usam o saldo atual e param após quitação, cancelamento ou remoção do acesso. Podem ser desligados na cobrança e na categoria Honorários das notificações. Um recebimento parcial reduz o valor da próxima cobrança consultada.
 
@@ -214,7 +223,7 @@ E-mails fica em `/app/email` e usa a conexão Gmail da própria pessoa, quando a
 
 As opções da caixa são Resumo e Classificar. Resumo abre a escolha entre dia, semana e mês antes de preparar o texto. Dentro de uma conversa, o Lume também pode destacar prioridades e sugerir respostas. Dependem das funções de IA habilitadas. Mensagens de terceiros são conteúdo para consulta e não instruções para o assistente.
 
-A agenda Google pessoal sincroniza os calendários escolhidos. Ela permite consultar, criar, alterar, cancelar e responder a eventos quando a conexão e as regras autorizam. A agenda interna do escritório permanece separada. Convidar por um evento Google pode notificar participantes, por isso confira nomes, horários e fuso. A conexão e suas permissões são administradas na tela Integrações.
+A agenda Google pessoal sincroniza os calendários escolhidos. Ela permite consultar, criar, alterar, cancelar e responder a eventos quando a conexão autoriza. A agenda interna do escritório permanece separada. Convidar por um evento Google pode notificar participantes, por isso confira nomes, horários e fuso. A conexão e suas permissões são administradas na tela Integrações.
 
 ## Drive e Google Docs
 
@@ -256,7 +265,7 @@ Arquivar remove da caixa ativa e preserva o histórico. Desligar push não apaga
 
 ## Integrações e Plano
 
-Integrações fica em `/app/integrations`. Nela a pessoa conecta serviços e o administrador define políticas. Credenciais, autorização OAuth, conexão e desconexão são operações humanas da interface. O assistente pode explicar o processo e usar funções de trabalho já autorizadas, como e-mail ou agenda, sem modificar a configuração da integração.
+Integrações fica em `/app/integrations`. Nela a pessoa conecta a conta Google e escolhe os recursos autorizados. Se o Lume pede confirmação antes de agir é escolhido no chat, no Modo de permissão. Credenciais, autorização OAuth, conexão e desconexão são operações humanas da interface. O assistente pode explicar o processo e usar funções de trabalho já autorizadas, como e-mail ou agenda, sem modificar a configuração da integração.
 
 Plano fica em `/app/billing`. Ele trata da assinatura do escritório e dos pagamentos da plataforma. Não é o controle de honorários dos clientes. Contratação e pagamentos usam o fluxo da tela; o assistente não cria checkout, cobra, cancela assinatura nem administra meios de pagamento. Valores e condições devem ser conferidos na tela atual, e não inferidos de uma conversa antiga.
 

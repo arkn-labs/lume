@@ -57,7 +57,7 @@ import * as portal from '@/lib/application/portal-agent-service';
 import { delegateAgentTask } from '@/lib/application/task-delegation';
 import { getAgentSettings, changeAgentSettings } from '@/lib/application/agent-settings-service';
 import { searchPlatformHelp } from '@/lib/platform-help/service';
-import { centrallyConfirmed, requireAgentApproval } from '@/lib/application/approvals-service';
+import { centrallyConfirmed, manualGate, requireAgentApproval, requireManualApproval } from '@/lib/application/approvals-service';
 
 type Executor = (context: WorkspaceContext, input: never) => unknown;
 
@@ -333,11 +333,14 @@ async function runAuditedCapability<N extends CapabilityName>(
 
   const execute = async () => {
     ran = true;
+    // "Manual": the action waits for Confirmar in the chat; its confirmed run comes back here with the proposal.
+    const running = manualGate(authorized, name, capability.effect)
+      ? await requireManualApproval(authorized, name, input, capability.description) : authorized;
     if (centrallyConfirmed(name) && !(capability.preparation === 'research-content' && input.change)) {
       const { approvalId, ...proposal } = input;
-      await requireAgentApproval(authorized, name, typeof approvalId === 'string' ? approvalId : undefined, proposal, null, capability.description);
+      await requireAgentApproval(running, name, typeof approvalId === 'string' ? approvalId : undefined, proposal, null, capability.description);
     }
-    const result = await (executors[name] as (context: WorkspaceContext, input: unknown) => unknown)(authorized, input);
+    const result = await (executors[name] as (context: WorkspaceContext, input: unknown) => unknown)(running, input);
 
     const dto = capability.output.parse(result);
     return dto && typeof dto === 'object' ? mapContentResult(dto, result) : dto;
@@ -554,14 +557,14 @@ export function toolSummary(name: string, result: unknown, failed: boolean): str
     k5_artifacts_draft: 'Criou o documento',
     k5_artifacts_revise: 'Alterou o documento',
     k5_artifacts_create: 'Criou o documento',
-    k5_case_pages_list: 'Consultou as páginas do caso',
-    k5_case_pages_get: 'Leu a página compartilhada',
-    k5_case_pages_create: 'Criou a página compartilhada',
-    k5_case_pages_update: 'Salvou a página compartilhada',
+    k5_case_pages_list: 'Consultou as notas do caso',
+    k5_case_pages_get: 'Leu a nota do caso',
+    k5_case_pages_create: 'Criou a nota do caso',
+    k5_case_pages_update: 'Salvou a nota do caso',
     k5_case_pages_publish: 'Publicou a cópia no caso',
-    k5_case_pages_versions: 'Consultou as versões da página',
-    k5_case_pages_restore: 'Restaurou a página compartilhada',
-    k5_case_pages_export: 'Preparou a exportação da página',
+    k5_case_pages_versions: 'Consultou as versões da nota',
+    k5_case_pages_restore: 'Restaurou a nota do caso',
+    k5_case_pages_export: 'Preparou a exportação da nota',
     k5_artifacts_edit: 'Alterou o documento',
     k5_artifacts_list: 'Listou documentos do Lume',
     k5_artifacts_get: 'Leu o documento',

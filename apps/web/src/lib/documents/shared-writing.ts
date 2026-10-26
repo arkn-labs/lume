@@ -14,6 +14,7 @@ import { canonicalInput } from '@/lib/application/approvals-service';
 import { artifactPolicy, assertExternalDelivery, bytesDigest, assertPolicyAccess, combinePolicy, contentDigest, observeDocument, observePage, observeResearch, parsePolicy, personPolicy, privateGenerationPolicy, requireShareEligible, type ContentSource, type SubmittedImage } from '@/lib/content-policy';
 import type { StoredMessageScope } from '@/lib/lume-workspace';
 import { observeMentionedSources } from '@/lib/chat-mentions';
+import { selectionInSource } from './selection-match';
 import { DOCX_MIME, docxImages } from '@/lib/docx-images';
 import type { ChatAttachmentRow } from '@/lib/chat-attachments';
 import { MAX_CHAT_ATTACHMENTS, MAX_CHAT_FILE_BYTES } from '@/lib/chat-attachment-contract';
@@ -49,9 +50,11 @@ export async function recordPersonRequest(context: WorkspaceContext, conversatio
     policy.observed.push({ kind: 'artifact', id: scope.document.id, version: String(row.version), digest: policy.digest });
     inputs.push({ title: row.title, content: row.content, policy });
   }
+  // A selection is only a pointer into the open document. One that is not in its saved version (the
+  // text changed after selecting) is dropped, so the request runs on the whole document instead of failing.
   if (scope.selection) {
     const source = inputs.at(-1);
-    if (!source || !source.content.includes(scope.selection.excerpt)) throw new CapabilityError('CONFLICT', 'Salve o documento e selecione o trecho novamente antes de pedir ao Lume.');
+    if (!source || !selectionInSource(source.content, scope.selection.excerpt)) delete scope.selection;
   }
   if (scope.mentions?.length) {
     inputs.push(...await observeMentionedSources(context, scope.mentions, new Set(scope.documentIds)));

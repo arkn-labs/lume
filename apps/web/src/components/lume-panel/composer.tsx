@@ -8,6 +8,7 @@ import { Hint } from "@/components/ui/tooltip";
 import { ChatCamera } from "@/components/chat-camera";
 import { ChatAttachmentView } from "@/components/chat-attachment";
 import { ChatMentionView, MentionMenu, useMentionSearch } from "./chat-mention-view";
+import { PermissionModeControl } from "./permission-mode";
 import { useVoiceRecorder, VoiceLevel } from "@/components/voice-recorder";
 import { DOCUMENT_ACCEPT, IMAGE_ACCEPT, type Modalities } from "@/lib/ai-modalities";
 import type { ChatAttachment } from "@/lib/chat-attachment-contract";
@@ -296,7 +297,7 @@ export function Composer({ tools, chip }: { tools: ComposerToolsProps; chip?: Co
         }}
         className="max-h-[25dvh] w-full resize-none bg-transparent py-0.5 text-[14.5px] leading-normal text-foreground outline-none placeholder:text-subtle-foreground max-md:text-base"
       />
-      <div className="grid min-w-0 grid-cols-[auto_auto_minmax(0,1fr)_auto_auto] items-center gap-1">
+      <div className="grid min-w-0 grid-cols-[auto_auto_minmax(0,1fr)_auto_auto_auto] items-center gap-1">
         <AttachMenu {...tools} voice={voice} />
         {voice.state !== "recording" && (
           <HintedControl hint={MENTION_HINT} bare={voice.state === "idle"}>
@@ -314,7 +315,8 @@ export function Composer({ tools, chip }: { tools: ComposerToolsProps; chip?: Co
         <span className="col-start-3 row-start-1 min-w-0">
           {voice.state === "recording" ? <VoiceLevel analyser={voice.analyser} seconds={voice.seconds} /> : <span aria-label="Contexto da próxima mensagem" className="block min-w-0">{tools.contextReady && chip ? <ContextChip chip={chip} hint={<>{CONTEXT_HINT}<br />{tools.contextLabel}</>} /> : <span className="block truncate text-xs text-muted-foreground">Carregando contexto…</span>}</span>}
         </span>
-        <span className="col-start-4 row-start-1">
+        <span className="col-start-4 row-start-1"><PermissionModeControl disabled={voice.state !== "idle"} /></span>
+        <span className="col-start-5 row-start-1">
         {voice.state === "recording" ? (
           <Hint label="Descartar gravação"><button type="button" onClick={voice.cancel} aria-label="Descartar gravação" className={control}><Trash2 className="size-4" /></button></Hint>
         ) : (
@@ -323,7 +325,7 @@ export function Composer({ tools, chip }: { tools: ComposerToolsProps; chip?: Co
           </HintedControl>
         )}
         </span>
-        <span className="col-start-5 row-start-1">
+        <span className="col-start-6 row-start-1">
         {voice.state === "recording" ? (
           <Hint label="Parar gravação e enviar"><button type="button" onClick={voice.finish} className={round} aria-label="Parar gravação e enviar"><Square className="size-3.5 fill-current" /></button></Hint>
         ) : voice.state === "transcribing" ? (

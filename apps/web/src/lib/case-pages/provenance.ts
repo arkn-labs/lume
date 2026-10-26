@@ -13,7 +13,7 @@ export function mergeDependencies(...sets: SourceDependency[][]): SourceDependen
 export async function sourceAccess(userId: string, sources: SourceDependency[], db: Transaction = database) {
   await assertSourceGuards(userId, await legacyGuards(sources, db), db);
 }
-export function unavailable() { return new CapabilityError('NOT_FOUND', 'Página ou fonte não encontrada ou acesso removido.'); }
+export function unavailable() { return new CapabilityError('NOT_FOUND', 'Nota ou fonte não encontrada ou acesso removido.'); }
 
 export async function documentDependencies(ids: string[], db: Transaction = database): Promise<SourceDependency[]> {
   const dependencies: SourceDependency[] = [];

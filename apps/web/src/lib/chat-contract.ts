@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { canvasContextSchema } from './canvas-protocol';
 import { messageScopeSchema } from './chat-scope';
+import { permissionModes } from './permission-mode';
 
 const messageSchema = z.object({ id: z.string(), role: z.enum(['user', 'assistant', 'system']), parts: z.array(z.object({ type: z.string(), text: z.string().refine((text) => text.length <= 20000, 'Escreva uma mensagem de até 20 mil caracteres.').optional() }).passthrough()).max(100) });
 // Audio belongs to one turn and is never stored as a document.
@@ -23,4 +24,5 @@ export const chatRequestSchema = z.object({
   document: messageScopeSchema.shape.document,
   selection: messageScopeSchema.shape.selection,
   mentions: messageScopeSchema.shape.mentions,
+  permissionMode: z.enum(permissionModes).optional().catch(undefined),
 });

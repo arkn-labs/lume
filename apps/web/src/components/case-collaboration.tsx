@@ -12,7 +12,6 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { selectStyle } from '@/lib/agenda-client';
 import { caseTaskFields, type CaseTask } from '@/lib/case-tasks/contracts';
-import type { CaseActivity } from '@/lib/case-collaboration';
 import type { z } from 'zod';
 
 async function call<T>(url: string, input?: unknown, method = 'POST', signal?: AbortSignal): Promise<T> {
@@ -27,7 +26,7 @@ const states: Record<CaseTask['status'],string> = { pending:'Pendente',in_progre
 const money = (cents: number) => (cents/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 
 /** A case route read through the workspace cache, with the interface the sections below share. */
-function useCaseData<T>(url: string) {
+export function useCaseData<T>(url: string) {
   const queryClient = useQueryClient();
   const key = useMemo(() => [...WORKSPACE_KEY, 'case-route', url], [url]);
   const query = useQuery({ queryKey: key, queryFn: ({ signal }) => call<T>(url, undefined, 'GET', signal) });
@@ -138,14 +137,5 @@ export function CaseHonorarios({caseId}:{caseId:string}) {
       {data.installments.map(row=><div key={row.id} className="flex flex-wrap justify-between gap-3 border-b py-4"><div className="min-w-0"><p className="font-medium break-words">{row.title}</p><p className="mt-1 text-sm text-muted-foreground">Parcela {row.number} de {row.installmentCount} · {row.dueOn.split('-').reverse().join('/')} · {feeStates[row.status]}</p><p className="mt-1 text-sm">{money(row.amountCents)} · Saldo {money(row.pendingCents)}</p></div><Button variant="outline" asChild><Link href={`/app/honorarios?agreementId=${encodeURIComponent(row.agreementId)}`}>{row.canManage ? 'Gerenciar honorário' : 'Consultar honorário'}</Link></Button></div>)}
       <div className="mt-4 flex flex-wrap gap-2"><Button variant="outline" disabled={offset===0} onClick={()=>setOffset(Math.max(0,offset-50))}>Anteriores</Button><Button variant="outline" disabled={offset+50>=data.total} onClick={()=>setOffset(offset+50)}>Próximos</Button></div>
     </>}
-  </section>;
-}
-export function CaseRecentActivity({caseId}:{caseId:string}) {
-  const {data,error,loading,load}=useCaseData<{activity:CaseActivity[]}>(`/api/cases/${caseId}/activity`);
-  return <section aria-label="Atividade do caso"><div className="flex flex-wrap justify-between gap-3"><h2 className="text-2xl tracking-[-0.02em]">Atividade</h2><Button variant="outline" onClick={()=>void load()}>Atualizar atividade</Button></div>
-    <p className="mt-2 text-sm text-muted-foreground">Versões de páginas, acessos, arquivos e tarefas disponíveis para você. As tarefas mostram criação e estado atual.</p>
-    {loading && <p role="status" className="py-4 text-sm">Carregando atividade…</p>}<Failure error={error} retry={()=>void load()} />
-    {data && !data.activity.length && <p className="py-5 text-sm text-muted-foreground">Nenhuma atividade disponível neste caso.</p>}
-    {data?.activity.map(item=><Link key={item.id} href={item.href} className="flex min-h-11 flex-wrap justify-between gap-3 border-b py-4 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"><span className="min-w-0 flex-1 basis-48"><span className="block font-medium break-words">{item.title}</span><span className="mt-1 block text-sm text-muted-foreground">{item.actor ? item.actor+' · ' : ''}{item.detail}</span></span><time dateTime={item.at} className="font-mono text-xs text-muted-foreground">{new Date(item.at).toLocaleString('pt-BR')}</time></Link>)}
   </section>;
 }

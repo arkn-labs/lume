@@ -25,7 +25,7 @@ export function pageLines(excerpt: string, title: string) {
 export function PageItem({ page, href }: { page: CasePage; href: string }) {
   return (
     <ItemCard title={page.title} icon={FileText} preview={{ kind: "page", lines: pageLines(page.excerpt, page.title) }}
-      meta={<span suppressHydrationWarning>{`Página · atualizada ${page.createdByAgent ? "pelo Lume " : ""}${ago(page.updatedAt)}`}</span>}
+      meta={<span suppressHydrationWarning>{`Nota · atualizada ${page.createdByAgent ? "pelo Lume " : ""}${ago(page.updatedAt)}`}</span>}
       action={{ kind: "tab", href, tab: page.title }} />
   );
 }

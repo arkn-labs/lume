@@ -25,6 +25,7 @@ import { DocumentComments, useReviewComments, type ArtifactReference, type Valid
 import { DocumentConflictError, type DocumentDraftRevision } from '@/lib/document-drafts';
 import { useDocumentDraft, useDocumentDrafts } from './document-drafts-provider';
 import { useLumeState, useLumeWorkspace } from '@/components/lume/workspace-context';
+import { NEW_NOTE_TITLE } from '@/lib/case-pages/contracts';
 
 // The editor and the page renderer are the heavy parts; they load when a document opens.
 const RichEditor = dynamic(() => import("./rich-editor").then((module) => module.RichEditor), {
@@ -126,6 +127,14 @@ function DocumentEditor({ resource }: { resource: DocumentRef }) {
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
 
   const editorRef = useRef<RichEditorHandle>(null);
+  const titleRef = useRef<HTMLInputElement>(null);
+  // A note "Adicionar" just made opens with its title selected, so the person names it first.
+  const namedNew = useRef(false);
+  useEffect(() => {
+    if (phase !== 'ready' || namedNew.current || !shared || !storedArtifact) return;
+    namedNew.current = true;
+    if (storedArtifact.title === NEW_NOTE_TITLE && !storedArtifact.content.trim()) { titleRef.current?.focus(); titleRef.current?.select(); }
+  }, [phase, shared, storedArtifact]);
 
   const request = useCallback(async (url: string, init?: RequestInit) => {
     const read = draft.captureRevision();
@@ -364,10 +373,10 @@ function DocumentEditor({ resource }: { resource: DocumentRef }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-background">
       <header className="flex min-h-14 shrink-0 items-center gap-1.5 border-b px-2 md:px-4">
-        <Hint label="Voltar à conversa" side="bottom"><Button asChild variant="ghost" size="icon-lg" aria-label="Voltar à conversa"><Link href={backHref}><ArrowLeft /></Link></Button></Hint>
+        <Hint label={shared ? "Voltar ao caso" : "Voltar à conversa"} side="bottom"><Button asChild variant="ghost" size="icon-lg" aria-label={shared ? "Voltar ao caso" : "Voltar à conversa"}><Link href={backHref}><ArrowLeft /></Link></Button></Hint>
         <label className="min-w-0 flex-1">
           <span className="sr-only">Título do documento</span>
-          <input value={title} onChange={(event) => changeTitle(event.target.value)} maxLength={200} placeholder="Título do documento"
+          <input ref={titleRef} value={title} onChange={(event) => changeTitle(event.target.value)} maxLength={200} placeholder={shared ? "Título da nota" : "Título do documento"}
             className="w-full truncate bg-transparent text-[22px] leading-tight tracking-[-0.02em] outline-none placeholder:text-subtle-foreground focus-visible:underline focus-visible:decoration-brand focus-visible:underline-offset-4 md:text-[26px]" />
         </label>
         <span className={cn("hidden shrink-0 text-xs sm:inline", saveState === "conflict" || saveState === "error" ? "text-destructive" : "text-muted-foreground")} aria-live="polite">{status}</span>
@@ -412,7 +421,7 @@ function DocumentEditor({ resource }: { resource: DocumentRef }) {
       {asked && !lumeChanged && (
         <div className="flex flex-wrap items-center gap-2 px-4 py-2 text-[13px] text-brand-ink" role="status">
           <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-brand" />
-          <span className="min-w-0 flex-1">Pedido enviado ao Lume. A alteração aparece aqui quando ele terminar.</span>
+          <span className="min-w-0 flex-1">Pedido enviado ao Lume. A resposta segue no painel, e o que ele mudar aparece aqui.</span>
         </div>
       )}
       {(lumeChanged || saveState === 'conflict') && (

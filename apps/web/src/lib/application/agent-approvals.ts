@@ -4,7 +4,7 @@ import { documentHref } from '@/lib/document-ref';
 import { canonicalCanvasHref } from '@/lib/lume-workspace';
 import { database } from '@/lib/database';
 import { CapabilityError } from '@/lib/capabilities/errors';
-import type { CapabilityName } from '@/lib/capabilities/contracts';
+import { capabilities, type CapabilityName } from '@/lib/capabilities/contracts';
 import { findVaultCase, findVaultDocument, findVaultFolder } from '@/lib/vault';
 import { findCaseLink } from '@/lib/judicial/repositories/links';
 import { ownedArtifact } from '@/lib/ai-store';
@@ -210,7 +210,8 @@ export async function describeAgentApproval(context: WorkspaceContext, capabilit
     case 'k5_drive_revoke_permission': return 'Remover um acesso ao arquivo do Drive';
     case 'k5_case_tasks_create':
     case 'k5_case_tasks_update': return `Publicar a tarefa compartilhada ${text(input.title)}. ${text(input.notes)}. Estado ${text(input.status)}. Prazo ${text(input.dueOn)}. Responsável ${text(input.assigneeId) || 'sem responsável'}`;
-    default: return 'Executar esta ação';
+    // Any other action the manual mode asks about: what the tool does, in its own first sentence.
+    default: return (capabilities as Record<string, { description?: string }>)[capability]?.description?.split(/(?<=\.)\s/)[0] ?? 'Executar esta ação';
   }
 }
 
@@ -254,7 +255,8 @@ export function resourceHref(name: string, result: unknown): string | undefined 
  */
 export async function decideAgentApproval(context: WorkspaceContext, approvalId: string, decision: 'confirm' | 'cancel') {
   const row = await getApprovalProposal(context, approvalId);
-  if (!isConfirmed(row.capability_name)) throw new CapabilityError('FORBIDDEN', 'Esta confirmação não pode ser feita pelo chat.');
+  // A proposal of the manual mode may be any of the agent's writes; the others keep the fixed list.
+  if (!isConfirmed(row.capability_name) && row.origin_context?.permissionMode !== 'manual') throw new CapabilityError('FORBIDDEN', 'Esta confirmação não pode ser feita pelo chat.');
   if(decision==='confirm') {
     const execution={...context,invocation:'agent' as const,...row.origin_context,userId:context.userId,sessionId:context.sessionId};
     const checkedInput=JSON.parse(row.normalized_input) as Record<string,unknown>;
@@ -288,7 +290,7 @@ export async function decideAgentApproval(context: WorkspaceContext, approvalId:
     if (!row.capability_name.startsWith('k5_case_pages_') || row.status === 'pending') await approveProposal(context, approvalId);
     const input = { ...(JSON.parse(row.normalized_input) as Record<string, unknown>), approvalId };
     try {
-      const result = await runCapability({ ...context, invocation: 'agent', ...row.origin_context, userId: context.userId, sessionId: context.sessionId }, row.capability_name as CapabilityName, input);
+      const result = await runCapability({ ...context, invocation: 'agent', ...row.origin_context, userId: context.userId, sessionId: context.sessionId, manualApprovalId: approvalId }, row.capability_name as CapabilityName, input);
       part = { state: 'confirmed', result: toolSummary(row.capability_name, result, false), href: resourceHref(row.capability_name, result) };
     } catch (error) {
       part = { state: 'failed', result: error instanceof CapabilityError ? error.message : 'Não foi possível concluir a ação.' };

@@ -8,7 +8,7 @@ import { DocumentWorkspace } from '@/components/document/document-workspace';
 import { CanvasResource } from '@/components/lume/workspace-context';
 import { documentHref } from '@/lib/document-ref';
 
-export const metadata = { title: 'Página do caso' };
+export const metadata = { title: 'Nota do caso' };
 async function CasePage({ params }: { params: Promise<{ id: string; pageId: string }> }) {
   const { id: caseId, pageId: id } = await params;
   const document = { kind: 'case-page' as const, caseId, id };

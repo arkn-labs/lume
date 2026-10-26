@@ -117,7 +117,7 @@ async function resolveCandidate(context: WorkspaceContext, item: CandidateRow): 
         id: page.id,
         caseId: page.caseId,
         label: page.title,
-        detail: 'Página do caso',
+        detail: 'Nota do caso',
         href: `/app/vault/cases/${encodeURIComponent(page.caseId)}/pages/${encodeURIComponent(page.id)}`,
       };
     }
@@ -416,7 +416,7 @@ export async function resolveMentionedTurnContext(
       policies.push(observed.policy);
       dependencies.push({ kind: 'page', id: page.id, caseId: page.caseId });
       promptBlocks.push(
-        `Página do caso mencionada (@${page.title}): caseId=${page.caseId}, pageId=${page.id}, versão=${page.version}.\nConteúdo da página:\n${page.content.slice(0, 30_000)}`,
+        `Nota do caso mencionada (@${page.title}): caseId=${page.caseId}, pageId=${page.id}, versão=${page.version}.\nConteúdo da nota:\n${page.content.slice(0, 30_000)}`,
       );
       continue;
     }

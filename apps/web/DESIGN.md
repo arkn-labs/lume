@@ -28,7 +28,7 @@ The UI is built on [shadcn/ui](https://ui.shadcn.com) (Radix, `radix-nova` prese
 
 The office layout mounts `LumeWorkspace` once. Its controller owns authorized resources, navigation, draft saves and the scope frozen for each message. `OfficeShell` draws the redesigned chrome through `useRedesignShellState`; it does not create a second navigation store or a second chat runtime. Client canvas metadata never grants access.
 
-All current case sections stay available: pages, files, artifacts, tasks, fees, activity and participants. References return with Pesquisa. Personalization lives in Perfil → Lume. Notifications, feedback and onboarding dialogs stay centered and rounded on desktop and mobile.
+A case's sections are Visão geral, Notas, Arquivos, Artefatos, Tarefas, Honorários, Processos and Participantes. References return with Pesquisa. Personalization lives in Perfil → Lume. Notifications, feedback and onboarding dialogs stay centered and rounded on desktop and mobile.
 
 ## Tokens
 
@@ -265,7 +265,7 @@ While the turn runs and no plan card shows it, the answer ends in one working li
 
 ### Approval card
 
-The Lume executes agent actions directly. Existing approvals and WebMCP can still ask for confirmation. `ApprovalCard` (`approval-card.tsx`) is the only shape that question takes. It is never a modal and never a chip.
+The composer's "Modo de permissão" decides whether the Lume asks. In Completo (the default) it executes agent actions directly. In Manual every action that changes something waits for Confirmar, while reads run. WebMCP can still ask for confirmation in either mode. `ApprovalCard` (`approval-card.tsx`) is the only shape that question takes. It is never a modal and never a chip.
 
 - A `rounded-lg` `card` with 16px padding, outlined in `brand` while it waits and in `border` after.
 - A 13px context line in `muted-foreground` with the module icon, naming who it goes to in `foreground` ("Mensagem para Felipe Antunes da Silva"), then the content itself at 14px.
@@ -285,6 +285,7 @@ Confirmar runs on the server exactly the action the Lume proposed. While an appr
 
 - attach (`Plus`, 30px), a menu with "Tirar foto", "Documento ou planilha" and "Escolher imagem"
 - the context chip, the canvas subject: 26px, `rounded-sm`, `muted`, 12.5px, with the subject's icon, at most 250px ("O Lume vê: Silva vs. Construtora Horizonte")
+- the permission mode, "Modo de permissão": a 30px quiet pill with the mode's icon, its name ("Manual" or "Completo", icon only on a small phone) and a chevron. It opens a menu of the two modes, each with one sentence. The choice is kept per browser and rides with every message
 - the microphone, "Gravar áudio"
 - send, a 32px ink circle that becomes a stop square ("Parar resposta") while a turn runs
 
@@ -405,16 +406,19 @@ Overlays dim and never blur. `backdrop-filter` breaks stacking in some Safari ve
 
 A case (`/app/vault/cases/<id>`) is a space:
 
-- The header has the way back to "Cofre", the name, "cliente · área", the mono process number with the court, the people (30px avatars), "Compartilhar" and a "•••" menu: Editar caso, Conversar sobre o caso, Tarefas e Agenda, Importar do Google Drive, Excluir caso. On a phone, Compartilhar and the menu move to the canvas header.
+- The header has the way back to "Cofre", the name, "cliente · área", the mono process number with the court, the people (30px avatars), "Compartilhar" and a "•••" menu: Tarefas e Agenda, Nova pasta, Editar caso, Importar do Google Drive, Excluir caso. There is no "Pedir ao Lume" button: the panel already reads the open case. On a phone, Compartilhar and the menu move to the canvas header.
 - The Lume strip (`CaseStrip`) shows only while the Lume works in the case or waits on the person: `brand-soft`, the logo, "O Lume está trabalhando neste caso." and "Acompanhar" when the panel is collapsed.
-- Sections are tabs with mono counts: Tudo, Páginas, Arquivos, Tarefas, Honorários, Processos, Anexos. Referências stays hidden while Pesquisa is not released. A case shared from another office hides Tarefas, Honorários and Processos. "Nova pasta" and "Enviar arquivos" end the row.
+- Sections are tabs: Visão geral, Notas, Arquivos, Artefatos, Tarefas, Honorários, and under "Mais" Processos and Participantes. Referências stays hidden while Pesquisa is not released. A case shared from another office hides Tarefas, Honorários and Processos. Inside a folder only Notas and Arquivos show, and the folder opens on Arquivos. "Nova pasta" and "Enviar arquivos" sit above the files in Arquivos.
+- Visão geral is the case's small dashboard: a `KpiRow` (Tarefas abertas, Notas, Arquivos, and A receber when Honorários is open), then two columns from `lg`: "Próximas tarefas" (open tasks by due date, the brand dot when due today or late, "Ver todas") and "Recentes" (notes and files, newest first, "Ver arquivos"). Each row opens its place.
+- Notas holds the case's texts. "Adicionar" creates a note named "Nota sem título" and opens it with the title selected, so the person names it in the note itself.
+- Artefatos is only the list of the Lume's documents for the case, as cards or rows (`ViewToggle`), each with "Salvar no Cofre" in its "•••" when it is still private.
 - Items are cards (`ItemGrid`, columns of at least 210px) with a 118px preview: a page's first lines, a sheet of paper, image tiles or a folder. Items the Lume wrote carry its mark. On a phone items are rows with a 36px tile. Folders open in place under a trail.
 
-"Enviar arquivos" sends one file per request, in order, and the button counts ("Enviando 2 de 5…"). A failure names its file and the rest continue. "Nova pasta" asks who sees the folder: "Todos do caso", "Só eu" or chosen people. Ancestors restrict descendants. The share dialog adds associates, lists Participantes and manages "Portal do cliente". Anexos turns a scanned PDF and the petition into PJe files: "Propor anexos", "Revise antes de gerar", "Gerar N anexos".
+"Enviar arquivos" sends one file per request, in order, and the button counts ("Enviando 2 de 5…"). A failure names its file and the rest continue. "Nova pasta" asks who sees the folder: "Todos do caso", "Só eu" or chosen people. Ancestors restrict descendants. The share dialog adds associates, lists Participantes and manages "Portal do cliente". Splitting a scanned PDF into PJe annexes is asked of the Lume in the chat.
 
 **Documento** (`/app/documents/<id>`) has no `CanvasPage`. A sticky 44px bar holds the trail (the case, or "Conversa"), the title, the save state in words ("Salvando…", "Alterações não salvas", "Salvo"), the tabs Editar and Página, then Versões and Exportar. On a phone the trail hides: a page opened from a case goes back with "Caso" in the canvas header, and Versões and Exportar move there too. Editar is rich text in the Word template's font, size, alignment and spacing, in a 640px column. Página draws the export as pages. Saving is automatic after a pause. Review happens in comments beside the text (see Artifact review).
 
-After the Lume changes the document, each changed block carries the 2px `brand` rule for 6 seconds, and the first one scrolls into view. The marks never enter the text. When the person has unsaved edits, a line with the rule offers "Ver versão do Lume" or "Manter a minha". Selecting text shows "Pedir ao Lume", which becomes one input ("O que mudar neste trecho?").
+After the Lume changes the document, each changed block carries the 2px `brand` rule for 6 seconds, and the first one scrolls into view. The marks never enter the text. When the person has unsaved edits, a line with the rule offers "Ver versão do Lume" or "Manter a minha". Selecting text shows "Pedir ao Lume", which becomes one input ("O que pedir sobre este trecho?"): a change, a review or an explanation.
 
 **Calendário** (`/app/calendar`) opens on Agenda; its section tabs are Agenda and Tarefas (`?view=tasks`), and a task opens at `/app/calendar/tasks/<id>`. **Escritório** (`/app/office`) opens on Clientes, under section tabs that add Associados and Atividade; Associados lists the invitations received and sent, so there is no Convites tab, and a client opens at `/app/office/clients/<id>`. The old `/app/agenda` addresses redirect to these. In both, the eyebrow counts ("3 abertas, 1 atrasada") or names the date. The one action is "Nova tarefa", "Nova reunião" or "Novo cliente". A toolbar holds one line: the search, filter chips (Situação, Relacionamento, Área, Caso, Cliente), Atualizar and the list or board switch.
 

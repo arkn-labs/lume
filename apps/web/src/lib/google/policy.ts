@@ -102,14 +102,14 @@ export type GateDecision =
  */
 export function evaluateRule(rules: PolicyRules, action: GoogleAction, metrics: ActionMetrics, usedToday: number): GateDecision {
   const feature = googleActions[action].module;
-  if (!rules.modules[feature]) return { kind: 'blocked', reason: 'O administrador desativou este recurso do Google no escritório.' };
+  if (!rules.modules[feature]) return { kind: 'blocked', reason: 'Este recurso do Google está desativado no escritório.' };
   const rule = rules.actions[action];
-  if (rule.mode === 'blocked') return { kind: 'blocked', reason: `O administrador bloqueou esta ação: ${googleActions[action].label.toLowerCase()}.` };
+  if (rule.mode === 'blocked') return { kind: 'blocked', reason: `Esta ação está bloqueada no escritório: ${googleActions[action].label.toLowerCase()}.` };
   if ((metrics.recipients ?? 0) > technicalLimits.maxRecipients) return { kind: 'invalid', reason: `Use no máximo ${technicalLimits.maxRecipients} destinatários.` };
   if ((metrics.attachments ?? 0) > technicalLimits.maxAttachments) return { kind: 'invalid', reason: `Use no máximo ${technicalLimits.maxAttachments} anexos.` };
   if ((metrics.attachmentBytes ?? 0) > technicalLimits.maxAttachmentBytes) return { kind: 'invalid', reason: 'Os anexos excedem 25 MB.' };
   if (usedToday >= technicalLimits.dailyLimit) return { kind: 'invalid', reason: 'O limite técnico diário desta ação foi atingido.' };
-  if (rule.mode === 'confirmation') return { kind: 'needs_confirmation', reason: 'As regras do escritório pedem sua confirmação para esta ação.' };
+  if (rule.mode === 'confirmation') return { kind: 'needs_confirmation', reason: 'Confirme esta ação antes de ela ser feita no Google.' };
   const over = (limit: number | null, value: number | undefined) => limit !== null && (value ?? 0) > limit;
   if (rule.dailyLimit !== null && usedToday >= rule.dailyLimit) return { kind: 'needs_confirmation', reason: 'O limite diário automático desta ação foi atingido; confirme esta operação.' };
   if (over(rule.maxRecipients, metrics.recipients)) return { kind: 'needs_confirmation', reason: 'A quantidade de destinatários passa do limite automático; confirme esta operação.' };

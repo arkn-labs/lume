@@ -3,15 +3,15 @@
 import Link from "next/link";
 import { CasePages } from "./case-pages";
 import { CaseArtifacts } from './case-artifacts';
+import { CaseOverview } from './case-overview';
 import { CaseSharing } from './case-sharing';
-import { useLumeWorkspace } from './lume/workspace-context';
 import { sectionTab } from './section-tabs';
-import { CaseTasks, CaseHonorarios, CaseRecentActivity, CaseLumePolicy } from './case-collaboration';
+import { CaseTasks, CaseHonorarios, CaseLumePolicy } from './case-collaboration';
 import { useRouter } from "@/components/lume/canvas-navigation";
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { useCanvasActive } from "@/components/lume/canvas-host";
 import { clearReads } from "@/components/lume/lume-reads";
-import { CalendarDays, ChevronDown, ChevronRight, CircleAlert, Ellipsis, FolderClosed, FolderLock, FolderPlus, Import, LayoutGrid, List, LoaderCircle, MessageSquare, Pencil, Trash2, UsersRound } from "lucide-react";
+import { CalendarDays, ChevronDown, ChevronRight, CircleAlert, Ellipsis, FolderClosed, FolderLock, FolderPlus, Import, LayoutGrid, List, LoaderCircle, Pencil, Trash2, UsersRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ChoiceGroup } from "@/components/canvas/canvas-controls";
 import { cn } from "@/lib/utils";
@@ -27,7 +27,6 @@ import { CaseDelete } from "@/components/vault-case-delete";
 import { JudicialCaseLinks } from "@/components/judicial-case-links";
 import { useModuleOpen } from "@/components/module-access";
 import { ResearchCaseReferences } from "@/components/research-case-references";
-import { VaultAnnexes } from "@/components/vault-annexes";
 import { DrivePanel } from "@/components/google/drive-panel";
 import { CollaborationPanel } from './collaboration-panel';
 import { FolderAccessDialog, FolderAccessFields, visibilityNote, type FolderAccessValue } from './vault-folder-access';
@@ -35,23 +34,21 @@ import type { VaultCase, VaultDocument, VaultFolder } from "@/lib/vault";
 import { calendarHref } from '@/lib/office-routes';
 
 type View = "cards" | "list";
-export type CaseSection = 'all' | 'pages' | 'files' | 'artifacts' | 'processes' | 'references' | 'annexes' | 'participants' | 'tasks' | 'honorarios' | 'activity';
+export type CaseSection = 'all' | 'pages' | 'files' | 'artifacts' | 'processes' | 'references' | 'participants' | 'tasks' | 'honorarios';
 type Section = CaseSection;
 
-const sectionLabels: [Section, string][] = [['all', 'Tudo'], ['pages', 'Páginas'], ['files', 'Arquivos'], ['artifacts', 'Artefatos'], ['tasks', 'Tarefas'], ['honorarios', 'Honorários'], ['activity', 'Atividade']];
+const sectionLabels: [Section, string][] = [['all', 'Visão geral'], ['pages', 'Notas'], ['files', 'Arquivos'], ['artifacts', 'Artefatos'], ['tasks', 'Tarefas'], ['honorarios', 'Honorários']];
 
 /** What each section holds, for the hint of its tab or menu item. */
 const sectionHints: Record<Section, string> = {
-  all: 'Tudo o que há neste nível: páginas, pastas e arquivos.',
-  pages: 'Textos escritos no Lume, por você ou pelo Lume, como minutas e pareceres.',
+  all: 'Um resumo do caso: tarefas, notas, arquivos e honorários.',
+  pages: 'Textos do caso, escritos por você ou pelo Lume, como minutas e pareceres.',
   files: 'Arquivos enviados ao caso, organizados em pastas.',
   artifacts: 'Documentos do Lume ligados a este caso: os privados, só seus, e as cópias salvas no Cofre.',
   tasks: 'Tarefas e reuniões ligadas a este caso.',
   honorarios: 'Honorários e parcelas ligados a este caso.',
-  activity: 'O que aconteceu neste caso há pouco: versões, acessos, arquivos e tarefas.',
   processes: 'Processos judiciais vinculados a este caso.',
   references: 'Julgados e materiais de pesquisa guardados neste caso.',
-  annexes: 'Divide um PDF digitalizado em anexos numerados para protocolar. Você revisa antes de gerar.',
   participants: 'Quem trabalha neste caso com você e se o Lume pode atuar nele.',
 };
 
@@ -62,8 +59,8 @@ function countLabel(count: number) {
 function CaseSections({ section, external, inFolder, onChange }: { section: Section; external: boolean; inFolder: boolean; onChange: (section: Section) => void }) {
   const honorarios = useModuleOpen('honorarios'), processes = useModuleOpen('publications');
   return <div className="grid w-full grid-cols-3 border-b md:flex md:flex-wrap md:gap-5" role="group" aria-label="Seção do caso">
-    {sectionLabels.filter(([value]) => (!inFolder || ['all', 'pages', 'files'].includes(value)) && (value !== 'honorarios' || honorarios)).map(([value, label]) => <Hint key={value} label={sectionHints[value]} side="bottom" align="start"><button type="button" className={sectionTab(section === value)} aria-pressed={section === value} onClick={() => onChange(value)}>{label}</button></Hint>)}
-    {!inFolder && <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" aria-label="Mais seções do caso">Mais<ChevronDown aria-hidden="true" /></Button></DropdownMenuTrigger><DropdownMenuContent>{([['processes', 'Processos'], ['annexes', 'Anexos'], ['participants', 'Participantes']] as [Section, string][]).filter(([value]) => value !== 'processes' || (!external && processes)).map(([value, label]) => <Hint key={value} label={sectionHints[value]} side="right"><DropdownMenuItem onSelect={() => onChange(value)}>{label}</DropdownMenuItem></Hint>)}</DropdownMenuContent></DropdownMenu>}
+    {sectionLabels.filter(([value]) => (!inFolder || ['pages', 'files'].includes(value)) && (value !== 'honorarios' || honorarios)).map(([value, label]) => <Hint key={value} label={sectionHints[value]} side="bottom" align="start"><button type="button" className={sectionTab(section === value)} aria-pressed={section === value} onClick={() => onChange(value)}>{label}</button></Hint>)}
+    {!inFolder && <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" aria-label="Mais seções do caso">Mais<ChevronDown aria-hidden="true" /></Button></DropdownMenuTrigger><DropdownMenuContent>{([['processes', 'Processos'], ['participants', 'Participantes']] as [Section, string][]).filter(([value]) => value !== 'processes' || (!external && processes)).map(([value, label]) => <Hint key={value} label={sectionHints[value]} side="right"><DropdownMenuItem onSelect={() => onChange(value)}>{label}</DropdownMenuItem></Hint>)}</DropdownMenuContent></DropdownMenu>}
   </div>;
 }
 
@@ -84,7 +81,6 @@ export function VaultCaseView({ vaultCase, folders, path, initialDocuments, init
   initialTask?: string;
 }) {
   const router = useRouter();
-  const { controller } = useLumeWorkspace();
   // The files the Lume read stay lit until the person leaves the case (its place goes to the background or closes).
   const caseActive = useCanvasActive();
   useEffect(() => { if (!caseActive) clearReads(); }, [caseActive]);
@@ -133,14 +129,6 @@ export function VaultCaseView({ vaultCase, folders, path, initialDocuments, init
   function changeSection(next: Section) {
     setSection(next);
     if (next !== "files") { setCreatingFolder(false); setDriveOpen(false); }
-  }
-
-  function askLume() {
-    const resource = controller.getSnapshot().resource;
-    if (resource?.kind !== 'case' || resource.caseId !== vaultCase.id) { setFailure('Aguarde o contexto do caso carregar.'); return; }
-    controller.dispatch({ type: 'mode', mode: 'floating' });
-    controller.dispatch({ type: 'mobile', mobile: 'chat' });
-    requestAnimationFrame(() => document.querySelector<HTMLTextAreaElement>('textarea[aria-label="Peça algo ao Lume"]')?.focus());
   }
 
   // On a phone these two stay in the header whatever section is open, so they bring the files back.
@@ -222,7 +210,6 @@ export function VaultCaseView({ vaultCase, folders, path, initialDocuments, init
       </div>
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         <CaseSharing key={vaultCase.id} caseId={vaultCase.id} name={vaultCase.name} onOpenChange={setSharing} />
-        <Hint label="Leva você ao campo de mensagem do Lume, com este caso como assunto."><Button variant="ghost" onClick={askLume}><MessageSquare aria-hidden="true" />Pedir ao Lume</Button></Hint>
         <DropdownMenu modal={false}>
           <Hint label="Mais ações do caso" side="bottom"><DropdownMenuTrigger asChild><Button ref={moreActions} variant="ghost" className="size-11" aria-label="Mais ações do caso"><Ellipsis aria-hidden="true" /></Button></DropdownMenuTrigger></Hint>
           <DropdownMenuContent align="end" onCloseAutoFocus={event => { if (deleting) event.preventDefault(); }}>
@@ -236,8 +223,8 @@ export function VaultCaseView({ vaultCase, folders, path, initialDocuments, init
       </div>
     </div>
     <CaseSections section={section} external={external} inFolder={Boolean(folderId)} onChange={changeSection} />
-    {(section === 'all' || section === 'files') && <div className="flex flex-wrap items-center justify-end gap-3 py-3 [&_button]:min-h-11">
-      {section === 'files' && <ViewToggle view={view} onChange={setView} />}
+    {section === 'files' && <div className="flex flex-wrap items-center justify-end gap-3 py-3 [&_button]:min-h-11">
+      <ViewToggle view={view} onChange={setView} />
       <Button variant="ghost" onClick={toggleFolderForm}><FolderPlus aria-hidden="true" />Nova pasta</Button>
       <UploadControl scope="case" caseId={vaultCase.id} folderId={folderId} onError={setFailure} onUploaded={() => void firstPage()} />
     </div>}
@@ -259,19 +246,17 @@ export function VaultCaseView({ vaultCase, folders, path, initialDocuments, init
     {failure && <p className="mt-4 flex items-start gap-2 text-sm text-destructive" role="alert"><CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{failure}</p>}
 
     <div className="mt-5 min-h-0 overflow-auto">
-      {section === 'all' && <><CasePages key={`${vaultCase.id}:${folderId ?? 'root'}`} caseId={vaultCase.id} folderId={folderId} documents={documents} /><DocumentPagination {...pagination} /></>}
+      {section === 'all' && !folderId && <CaseOverview caseId={vaultCase.id} documents={documents} totalDocuments={vaultCase.documentCount} external={external} />}
       {section === 'pages' && <CasePages caseId={vaultCase.id} folderId={folderId} />}
-      {section === 'artifacts' && <CaseArtifacts key={vaultCase.id} caseId={vaultCase.id} caseName={vaultCase.name} />}
+      {section === 'artifacts' && <CaseArtifacts key={vaultCase.id} caseId={vaultCase.id} />}
       {section === 'tasks' && <CaseTasks key={vaultCase.id} caseId={vaultCase.id} selectedTask={initialTask} />}
       {section === 'honorarios' && <CaseHonorarios key={vaultCase.id} caseId={vaultCase.id} />}
-      {section === 'activity' && <CaseRecentActivity key={vaultCase.id} caseId={vaultCase.id} />}
       {section === 'participants' && !sharing && <><CaseLumePolicy key={vaultCase.id} caseId={vaultCase.id} /><CollaborationPanel caseId={vaultCase.id} /></>}
       {section === "files" && driveOpen && <DrivePanel initialCaseId={vaultCase.id} initialFolderId={folderId} onImported={firstPage} />}
       {!folderId && section === "processes" && <JudicialCaseLinks caseId={vaultCase.id} />}
       {!folderId && section === "references" && <ResearchCaseReferences caseId={vaultCase.id} external={external} />}
-      {!folderId && section === "annexes" && <VaultAnnexes caseId={vaultCase.id} />}
 
-      {(section === "files" || section === 'all') && shownFolders.length > 0 && (view === "cards" ? (
+      {section === "files" && shownFolders.length > 0 && (view === "cards" ? (
         <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {shownFolders.map((folder) => (
             <div key={folder.id} className="relative min-w-0">

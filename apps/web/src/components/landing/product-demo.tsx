@@ -236,7 +236,7 @@ function CaseView({ t }: { t: number }) {
         </div>
       </div>
       <div className="grid grid-cols-3 gap-3">
-        {[["Réplica à contestação", t >= T.tab ? "Página · rascunho do Lume" : null], ["Sobre o caso", "Página · atualizada pelo Lume há 1 h"], ["Cronologia dos fatos", "Página · 12 eventos"]].filter(([, meta]) => meta).map(([title, meta]) => (
+        {[["Réplica à contestação", t >= T.tab ? "Nota · rascunho do Lume" : null], ["Sobre o caso", "Nota · atualizada pelo Lume há 1 h"], ["Cronologia dos fatos", "Nota · 12 eventos"]].filter(([, meta]) => meta).map(([title, meta]) => (
           <div key={title} className="flex flex-col gap-0.5 rounded-lg border border-border bg-card px-3.5 py-3">
             <span className="flex items-center gap-1.5 text-[13.5px]"><FileText className="size-3.5 shrink-0 text-muted-foreground" />{title}</span>
             <span className="text-[12px] text-muted-foreground">{meta}</span>
