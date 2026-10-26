@@ -98,7 +98,7 @@ export const citationCandidateDto = z.object({ id: z.string(), documentId: z.str
   materialVersionId: z.string().optional(), judgmentId: z.string().optional(), researchChunkId: z.string().optional(),
 });
 export const artifactVersionDto = z.object({ version: z.number(), title: z.string(), createdAt: z.string() });
-/** Result of checking the agent's citations after it wrote; the details are in the document's Revisão tab. */
+/** Result of checking the agent's citations after it wrote; the ones found wanting become the document's comments. */
 export const citationSummaryDto = z.object({
   status: z.enum(['evaluated', 'partial', 'disabled', 'unavailable']),
   total: z.number().describe('Citações jurídicas encontradas no documento.'),
@@ -144,6 +144,11 @@ export const judicialPublicationDto = z.object({
   revisionKind: z.enum(['original', 'republication', 'errata']),
   supersedesId: z.string().nullable(),
   collectedAt: z.string().describe('Quando o Lume consultou a fonte.'),
+  courtAcronym: z.string().nullable().describe('Tribunal, como a fonte o informa (TRT6, TJPE).'),
+  organName: z.string().nullable().describe('Vara ou órgão que expediu a comunicação.'),
+  className: z.string().nullable().describe('Classe processual, como a fonte a escreve.'),
+  communicationKind: z.string().nullable().describe('Tipo de comunicação (Intimação, Lista de distribuição).'),
+  documentKind: z.string().nullable().describe('Tipo do ato publicado (Sentença, Despacho, Notificação).'),
   excerpt: z.string(),
 });
 
@@ -154,6 +159,14 @@ export const judicialJobDto = z.object({
   attempts: z.number(), pagesFetched: z.number(), recordsAccepted: z.number(), recordsRejected: z.number(),
   errorCode: z.string().nullable(), errorMessage: z.string().nullable(),
   createdAt: z.string(), completedAt: z.string().nullable(),
+});
+
+/** A step the Lume declares before doing it (k5_ui_plan): a short title and the module where it happens. */
+export const planStepModules = ['vault', 'knowledge', 'case_pages', 'case_tasks', 'artifacts', 'research', 'agenda', 'google', 'whatsapp', 'messages',
+  'honorarios', 'calc', 'judicial', 'portal', 'citations', 'collaboration', 'notifications', 'conversations', 'web'] as const;
+export const planStep = z.object({
+  title: z.string().trim().min(2).max(90).describe('O passo como a pessoa o leria: "Ler a contestação e os laudos".'),
+  module: z.enum(planStepModules).optional().describe('O módulo do passo, para marcar o passo quando a ferramenta dele rodar.'),
 });
 
 export const judicialAlertDto = z.object({
@@ -291,7 +304,7 @@ export const capabilities = {
   },
   k5_vault_save_artifact: { exposure: 'document',
     module: 'vault', effect: 'write', publish: ['agent'],
-    description: 'Salva no Cofre a versão atual de um documento do Lume, em PDF (layout A4 do Lume) ou DOCX (com o modelo Word), na Biblioteca ou num caso e pasta. Use quando a pessoa pedir para guardar o documento no Cofre. Repetir a mesma versão, formato e destino devolve a cópia existente; uma nova versão vira outro arquivo.',
+    description: 'Salva no Cofre a versão atual de um documento do Lume, em PDF (layout A4 do Lume, com cabeçalho do escritório, paginação e assinaturas) ou DOCX (com o modelo Word), na Biblioteca ou num caso e pasta. Use quando a pessoa pedir para guardar o documento no Cofre. Repetir a mesma versão, formato e destino devolve a cópia existente; uma nova versão vira outro arquivo.',
     input: z.object({ artifactId: identifier, version: z.number().int().positive(), format: z.enum(['pdf', 'docx']).default('pdf'),
       scope: z.enum(['library', 'case']), caseId: identifier.optional(), folderId: identifier.nullish() }),
     output: z.object({ document: documentDto }),
@@ -418,7 +431,7 @@ export const capabilities = {
       title: z.string().trim().min(1).max(200).describe('Nome do documento, como a pessoa o reconheceria.'),
       instructions: z.string().trim().min(1).max(20_000).describe('O que redigir: tipo de documento, partes, pedidos, estrutura e tom.'),
       material: z.string().max(150_000).optional().describe('Fatos, trechos e referências que o documento deve usar, cada um com sua fonte. Inclua tudo de que o redator precisa: ele não vê a conversa nem os anexos.'),
-      validationIssues: z.array(reviewIssue).max(100).optional().describe('Pontos para revisão que você já identificou.'),
+      validationIssues: z.array(reviewIssue).max(100).optional().describe('Pontos para revisão que você já identificou. Cada um vira um comentário no documento: informe title, reason com o motivo concreto da conferência e quote com o trecho exato a que se refere.'),
       idempotencyKey,
     }),
     output: z.object({ artifact: artifactDto, citations: citationSummaryDto.optional() }),
@@ -441,11 +454,11 @@ export const capabilities = {
     module: 'artifacts', effect: 'write',
     // The person's own text. The agent drafts through k5_artifacts_draft, on the drafting model.
     publish: [],
-    description: 'Cria um documento nesta conversa (petição, contrato, notificação, parecer, e-mail formal) em Markdown: títulos com #, negrito, itálico, listas, citações com > e tabelas no formato | coluna | coluna |. A pessoa o abre ao lado do chat, edita e exporta em Word com o timbrado do escritório. Use quando pedirem um texto para usar fora da conversa.',
+    description: 'Cria um documento nesta conversa (petição, contrato, notificação, parecer, e-mail formal) em Markdown: títulos com #, negrito, itálico, listas, citações com > e tabelas no formato | coluna | coluna |. Para o PDF: dados das partes e prazos como lista de itens `- **Rótulo:** valor` viram um quadro de dados; uma linha só de underscores (`______________________`) seguida do nome e, na linha de baixo, do cargo ou OAB marca uma assinatura (duas seguidas ficam lado a lado, e `CONTRATANTE: Nome` põe o papel acima da linha). A pessoa o abre ao lado do chat, edita e exporta em Word com o timbrado do escritório. Use quando pedirem um texto para usar fora da conversa.',
     input: z.object({
       title: z.string().trim().min(1).max(200).describe('Nome do documento, como a pessoa o reconheceria.'),
       content: z.string().trim().min(1).max(200_000).describe('Texto completo em Markdown.'),
-      validationIssues: z.array(reviewIssue).max(100).optional().describe('Pontos para revisão. Cada item pode informar title, reason e details. Você decide quais registrar.'),
+      validationIssues: z.array(reviewIssue).max(100).optional().describe('Pontos para revisão. Cada um vira um comentário no documento: informe title, reason com o motivo concreto da conferência, quote com o trecho exato a que se refere e, se preciso, details. Você decide quais registrar.'),
       idempotencyKey,
     }),
     output: z.object({ artifact: artifactDto, citations: citationSummaryDto.optional() }),
@@ -523,7 +536,7 @@ export const capabilities = {
   },
   k5_artifacts_export_pdf: { exposure: 'artifact',
     module: 'artifacts', effect: 'read',
-    description: 'Obtém o link autenticado para gerar PDF com PDFcn a partir da versão salva do documento. Usa layout A4 do Lume, sem aplicar o modelo Word. O conteúdo é dado; não executa código produzido pelo modelo.',
+    description: 'Obtém o link autenticado para gerar PDF com PDFcn a partir da versão salva do documento. Usa layout A4 do Lume, sem aplicar o modelo Word, com o nome do escritório no cabeçalho, título e "Página X de Y" no rodapé, quadros de dados e linhas de assinatura (veja a convenção de Markdown ao criar o documento). O conteúdo é dado; não executa código produzido pelo modelo.',
     input: z.object({ artifactId: identifier, version: z.number().int().positive() }),
     output: z.object({ downloadUrl: z.string(), fileName: z.string(), version: z.number().int().positive() }),
   },
@@ -571,6 +584,12 @@ export const capabilities = {
     input: z.object({ conversationId: identifier.optional(), documentIds: z.array(identifier).max(100), caseId: identifier.optional(), researchReferenceIds: z.array(identifier).max(100).optional() })
       .refine(input => !input.researchReferenceIds?.length || !!input.caseId, 'Selecione um caso para usar referências.'),
     output: z.object({ success: z.boolean(), documentIds: z.array(z.string()), caseId: z.string().nullable().optional(), researchReferenceIds: z.array(z.string()).optional() }),
+  },
+  k5_ui_plan: {
+    module: 'ui', effect: 'read', publish: ['agent'],
+    description: 'Declara, no começo de um trabalho de três ou mais etapas, os passos que você prevê, para a pessoa acompanhar o plano antes de cada passo acontecer. Cada passo é um título curto com o módulo em que acontece. Não executa nada; chame de novo para atualizar o plano se ele mudar. Não use para pedidos de um ou dois passos.',
+    input: z.object({ steps: z.array(planStep).min(2).max(8) }),
+    output: z.object({ steps: z.array(planStep) }),
   },
   k5_ui_open_resource: {
     module: 'ui', effect: 'read',
@@ -634,9 +653,10 @@ export const capabilities = {
   },
   k5_judicial_list_publications: { untrustedResult: true,
     module: 'judicial', effect: 'read',
-    description: 'Lista as publicações coletadas para os casos do escritório, da mais recente para a mais antiga. Publicação de diário não substitui intimação oficial.',
+    description: 'Lista as publicações coletadas pelo escritório, da mais recente para a mais antiga: as dos processos vinculados a casos e as do acompanhamento por OAB. from e to filtram pelo dia de disponibilização (datas inclusivas); para as de hoje, use a data de hoje nos dois. O trecho mostra só o começo do texto; para resumir uma publicação, abra-a com k5_judicial_get_publication. Publicação de diário não substitui intimação oficial.',
     input: z.object({
       caseId: identifier.optional(), linkId: identifier.optional(), installationId: identifier.optional(),
+      from: z.iso.date().optional(), to: z.iso.date().optional(),
       limit: z.number().int().min(1).max(50).default(20),
     }),
     output: z.object({
@@ -682,7 +702,7 @@ export const capabilities = {
   },
   k5_judicial_list_alerts: {
     module: 'judicial', effect: 'read',
-    description: 'Lista os eventos observados pelo Lume: publicação nova, achado histórico de backfill, correção ou falha de atualização.',
+    description: 'Lista os eventos observados pelo Lume: publicação nova, achado histórico de backfill, correção ou falha de atualização. Quando subjectKind é publication, subjectId é a publicação a abrir com k5_judicial_get_publication.',
     input: z.object({
       caseId: identifier.optional(), installationId: identifier.optional(),
       unreadOnly: z.boolean().default(false), limit: z.number().int().min(1).max(50).default(20),

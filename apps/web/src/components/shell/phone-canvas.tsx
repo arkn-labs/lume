@@ -2,17 +2,19 @@
 
 import { useCanvasActive } from '@/components/lume/canvas-host';
 import { ArrowLeft, ArrowUp, Bell, Bug, Download, LayoutGrid, LogOut, Moon, Search, Sun } from 'lucide-react';
-import { useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { LiveLumeMark } from '@/components/live-lume-mark';
+import { LumeLogo } from '@/components/lume-logo';
 import { InstallHelp, useInstallApp } from '@/components/pwa-provider';
 import { useThemeToggle } from '@/components/theme-provider';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
 import { focusFirstPlace, LauncherList, type LauncherAccess } from './launcher';
 import { useShell, type CanvasSubject } from './shell-context';
+import type { StripTab } from '@/components/lume/redesign-shell-state';
+import { opensInCanvas } from './modules';
 
-const phoneButton = 'relative grid size-11 shrink-0 place-items-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring';
+const phoneButton = 'relative grid size-11 shrink-0 place-items-center rounded-md text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring';
 
 /** The phone header's way back, as text beside an arrow. */
 export const phoneBack = 'flex h-11 items-center gap-1.5 rounded-md px-2.5 text-[14.5px] text-muted-foreground outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring';
@@ -40,12 +42,42 @@ export function CanvasPhoneBack({ children }: { children: ReactNode }) {
   return <PhoneSlot id={PHONE_BACK}><span data-phone-back className="contents">{children}</span></PhoneSlot>;
 }
 
-const markState = { idle: 'idle', working: 'working', attention: 'attention' } as const;
-
-function pillLabel(subject: CanvasSubject) {
+function pillLabel(subject: CanvasSubject, state: 'idle' | 'working' | 'attention') {
+  // While the Lume works the logo stays still; the words say what it is doing.
+  if (state === 'attention') return 'O Lume precisa de você';
+  if (state === 'working') return 'O Lume está trabalhando…';
   if (subject.kind === 'case') return 'Pedir ao Lume sobre este caso';
   if (subject.kind === 'document') return 'Pedir ao Lume sobre esta página';
   return 'Pedir ao Lume';
+}
+
+/**
+ * The canvas's tabs on a phone, as the landing's demo draws them: one row under the header that
+ * scrolls sideways, the open tab on `muted`, and the 8px brand dot on the tab where the Lume works.
+ */
+export function PhoneTabs({ tabs, active, onGo }: { tabs: readonly StripTab[]; active: string; onGo(tab: StripTab): void }) {
+  const strip = useRef<HTMLElement>(null);
+  useEffect(() => { strip.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }, [tabs, active]);
+  if (tabs.length < 2) return null;
+  return (
+    <nav ref={strip} aria-label="Abas do canvas" className="flex h-[52px] flex-none items-center gap-1 overflow-x-auto border-b border-border px-2 scroll-px-2 [scrollbar-width:none] md:hidden [&::-webkit-scrollbar]:hidden">
+      {tabs.map(tab => {
+        const Icon = tab.icon;
+        const current = tab.id === active;
+        const work = tab.mark === 'attention' ? ', precisa de você' : tab.mark === 'working' ? ', o Lume está trabalhando' : '';
+        return (
+          <a key={tab.id} href={tab.href} aria-current={current ? 'page' : undefined}
+            onClick={(event) => { if (!opensInCanvas(event)) return; event.preventDefault(); onGo(tab); }}
+            className={cn('flex h-11 shrink-0 items-center gap-2 rounded-full px-3.5 text-[14px] outline-none transition-colors duration-150 ease-(--ease) focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
+              current ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-accent hover:text-foreground')}>
+            {tab.mark ? <span aria-hidden="true" className="grid size-4 place-items-center"><span className="size-2 rounded-full bg-brand" /></span>
+              : <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
+            <span className="max-w-[160px] truncate">{tab.title}{work && <span className="sr-only">{work}</span>}</span>
+          </a>
+        );
+      })}
+    </nav>
+  );
 }
 
 export type PhoneMenuProps = {
@@ -121,8 +153,8 @@ export function PhonePill() {
   return (
     <button type="button" onClick={() => shell.setPanel('open')}
       className="lume-phone-pill absolute inset-x-4 bottom-[calc(18px+env(safe-area-inset-bottom))] z-[4] flex h-[52px] items-center gap-2.5 rounded-full border border-border-strong bg-card px-4 text-left text-[15px] text-muted-foreground shadow-[var(--shadow-float)] outline-none focus-visible:ring-2 focus-visible:ring-ring md:hidden">
-      <LiveLumeMark state={markState[shell.activity.state]} className="size-[26px] shrink-0 text-foreground" />
-      <span className="min-w-0 flex-1 truncate">{pillLabel(shell.subject)}</span>
+      <LumeLogo className="h-[22px] text-foreground" />
+      <span className={cn("min-w-0 flex-1 truncate", shell.activity.state !== 'idle' && "text-brand-ink")}>{pillLabel(shell.subject, shell.activity.state)}</span>
       <ArrowUp className="size-[18px] shrink-0" aria-hidden="true" />
     </button>
   );

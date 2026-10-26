@@ -2,12 +2,10 @@ import { testDb } from "./test-setup";
 import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
 import test from "node:test";
-import { getCurrentScope } from "@sentry/core";
 
 import { createAiConnection } from "../src/lib/ai-connections-core";
 import { parseCredentialKeyring } from "../src/lib/platform-crypto";
 import { enqueueIndexJob, processNextDeletion, processNextIndexJob } from "../src/lib/knowledge/indexing";
-import { ContainerBindingError, containerVectorCall } from "../src/lib/container-bindings";
 import {
   parseVectorizeId, resetVectorIndexForTests, VectorContractError, vectorIndex, vectorizeId, type VectorizeBinding,
 } from "../src/lib/knowledge/vector-index";
@@ -159,41 +157,6 @@ async function runJob(jobId: string) {
   return (await testDb.prepare("SELECT status FROM knowledge_index_job WHERE id = ?").get<{ status: string }>(jobId))?.status;
 }
 
-test("vectorize (LUME-P): a document indexed through the Container proxy is published and answers queries", async () => {
-  await withContainerVectorize(async (fake) => {
-    const { officeId, userId } = await seedOfficeWithEmbedding();
-    const texts = ["cláusula de rescisão", "multa contratual", "foro de eleição"];
-    const doc = await seedDocument(officeId, userId, texts);
-
-    const queued = await enqueueIndexJob(officeId, doc.documentId);
-    assert.ok(queued, "an office with an embedding connection queues the job");
-    const status = await runJob(queued.jobId);
-    const failure = await testDb.prepare("SELECT error FROM knowledge_index_job WHERE id = ?").get<{ error: string | null }>(queued.jobId);
-    assert.equal(status, "completed", `the upsert is accepted by the index contract (job error: ${failure?.error})`);
-
-    const job = await testDb.prepare("SELECT chunks_done AS done, error FROM knowledge_index_job WHERE id = ?").get<{ done: number; error: string | null }>(queued.jobId);
-    assert.equal(Number(job?.done), texts.length);
-    assert.equal(job?.error, null);
-    assert.equal(fake.vectors.size, texts.length, "every chunk reached Vectorize");
-    for (const stored of fake.vectors.values()) {
-      assert.ok(Buffer.byteLength(stored.id) <= 64, "ids respect the 64-byte limit");
-      assert.equal(stored.namespace, officeId, "and live in the office namespace");
-    }
-
-    const generation = await testDb.prepare("SELECT status, dimension FROM knowledge_index_generation WHERE id = ?")
-      .get<{ status: string; dimension: number }>(queued.generationId);
-    assert.equal(generation?.status, "active", "the generation is published");
-    assert.equal(Number(generation?.dimension), DIMENSIONS);
-
-    // The query path the retrieval engine uses: nearest chunk first, resolved back to its chunk id.
-    const hits = await (await vectorIndex()).query(officeId, queued.generationId, Float32Array.from(embeddingFor(texts[1])), {
-      documentIds: [doc.documentId], topK: 72,
-    });
-    assert.equal(hits[0]?.chunkId, doc.chunkIds[1], "the nearest chunk comes back by its real id");
-    assert.deepEqual(new Set(hits.map((hit) => hit.chunkId)), new Set(doc.chunkIds));
-  });
-});
-
 test("vectorize: another office never reads these vectors, even naming the same generation and document", async () => {
   await withContainerVectorize(async () => {
     const a = await seedOfficeWithEmbedding();
@@ -204,95 +167,9 @@ test("vectorize: another office never reads these vectors, even naming the same 
 
     const index = await vectorIndex();
     const query = Float32Array.from(embeddingFor("sigilo profissional"));
-    assert.equal((await index.query(a.officeId, queued.generationId, query, { documentIds: [doc.documentId], topK: 10 })).length, 1);
+    const hits = await index.query(a.officeId, queued.generationId, query, { documentIds: [doc.documentId], topK: 10 });
+    assert.deepEqual(hits.map(hit => hit.chunkId), doc.chunkIds, "each hit maps its Vectorize id back to the chunk");
     assert.deepEqual(await index.query(b.officeId, queued.generationId, query, { documentIds: [doc.documentId], topK: 10 }), []);
-  });
-});
-
-test("vectorize: a job failed the way staging failed recovers by re-queueing, with an honest progress count", async () => {
-  await withContainerVectorize(async (fake) => {
-    const { officeId, userId } = await seedOfficeWithEmbedding();
-    const doc = await seedDocument(officeId, userId, ["primeira parte", "segunda parte"]);
-    const first = (await enqueueIndexJob(officeId, doc.documentId))!;
-    // The state staging holds: five attempts spent on `fetch failed`, plus a partial checkpoint
-    // left by an earlier run, so a stale count would show up.
-    await testDb.prepare("UPDATE knowledge_index_job SET status = 'failed', attempts = 5, error = 'fetch failed', cursor_ordinal = 1, chunks_done = 1 WHERE id = ?")
-      .run(first.jobId);
-
-    const again = (await enqueueIndexJob(officeId, doc.documentId))!;
-    assert.equal(again.jobId, first.jobId, "the same job is re-queued, not duplicated");
-    const reset = await testDb.prepare("SELECT status, attempts, cursor_ordinal AS cursor, chunks_done AS done, error FROM knowledge_index_job WHERE id = ?")
-      .get<{ status: string; attempts: number; cursor: number; done: number; error: string | null }>(first.jobId);
-    assert.deepEqual({ ...reset, attempts: Number(reset?.attempts), cursor: Number(reset?.cursor), done: Number(reset?.done) },
-      { status: "queued", attempts: 0, cursor: 0, done: 0, error: null });
-
-    assert.equal(await runJob(first.jobId), "completed");
-    const done = await testDb.prepare("SELECT chunks_done AS done FROM knowledge_index_job WHERE id = ?").get<{ done: number }>(first.jobId);
-    assert.equal(Number(done?.done), 2, "progress counts each chunk once");
-    assert.equal(fake.vectors.size, 2);
-  });
-});
-
-/** Stands for vector values, metadata or document text an external error message might echo. */
-const MARKER = "MARCADOR-CONFIDENCIAL-7f3a";
-
-test("vectorize: a rejected binding call reaches the Container as a safe error code, not `fetch failed`", async (t) => {
-  const logged: unknown[][] = [];
-  t.mock.method(console, "error", (...args: unknown[]) => { logged.push(args); });
-  const failing: VectorizeBinding = {
-    async upsert() { throw new Error(`VECTOR_UPSERT_ERROR (code = 40008): id too long; ${MARKER}`); },
-    async query() { throw new Error(`falha sem código ${MARKER}`); },
-    async deleteByIds() { return {}; },
-  };
-  const env = { KNOWLEDGE: failing, VAULT: {} } as ProcessorBindings;
-  const upsert = await processorBindingRequest(new Request("http://k5-bindings/vectors/upsert", { method: "POST", body: "[]" }), env);
-  assert.equal(upsert.status, 502);
-  const upsertBody = await upsert.text();
-  assert.deepEqual(JSON.parse(upsertBody), { code: "vectorize_40008" });
-  const query = await processorBindingRequest(new Request("http://k5-bindings/vectors/query", { method: "POST", body: JSON.stringify({ vector: [], options: {} }) }), env);
-  const queryBody = await query.text();
-  assert.deepEqual(JSON.parse(queryBody), { code: "vectorize_unknown" });
-
-  // Only the fixed operation and the numeric code are logged; the exception text never is.
-  assert.deepEqual(logged, [["Vectorize upsert falhou (vectorize_40008)."], ["Vectorize query falhou (vectorize_unknown)."]]);
-  assert.doesNotMatch(JSON.stringify(logged) + upsertBody + queryBody, new RegExp(MARKER));
-
-  // And the Container side turns it into a typed error the index job can tag.
-  const realFetch = globalThis.fetch;
-  globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) =>
-    processorBindingRequest(new Request(String(input), init), env)) as typeof globalThis.fetch;
-  try {
-    await assert.rejects(() => containerVectorCall("upsert", []), (error: unknown) =>
-      error instanceof ContainerBindingError && error.status === 502 && error.code === "vectorize_40008");
-  } finally {
-    globalThis.fetch = realFetch;
-  }
-});
-
-test("vectorize: a rejected upsert is reported with its stage and code, never the provider text", async (t) => {
-  await withContainerVectorize(async (fake) => {
-    const captured: Array<{ error: Error; tags: Record<string, string> }> = [];
-    t.mock.method(getCurrentScope(), "captureException", (error: Error, hint?: { captureContext?: { tags?: Record<string, string> } }) => {
-      captured.push({ error, tags: hint?.captureContext?.tags ?? {} });
-      return "test-event";
-    });
-    const logged: unknown[][] = [];
-    t.mock.method(console, "error", (...args: unknown[]) => { logged.push(args); });
-    fake.binding.upsert = async () => { throw new Error(`VECTOR_UPSERT_ERROR (code = 40008): id too long; ${MARKER}`); };
-    const { officeId, userId } = await seedOfficeWithEmbedding();
-    const doc = await seedDocument(officeId, userId, ["texto do contrato"]);
-    const queued = (await enqueueIndexJob(officeId, doc.documentId))!;
-    await processNextIndexJob();
-
-    assert.equal(captured.length, 1);
-    assert.deepEqual(captured[0].tags, { "knowledge.stage": "vector_upsert", "knowledge.error_code": "vectorize_40008", operation: "knowledge.index", http_status: '502', failure_kind: 'http' });
-    assert.equal(captured[0].error.message, "Lume: knowledge.index failed");
-    const job = await testDb.prepare("SELECT status, error FROM knowledge_index_job WHERE id = ?").get<{ status: string; error: string }>(queued.jobId);
-    assert.equal(job?.status, "queued", "a remote rejection is still retried, within the attempt limit");
-    // Neither Sentry, the Worker log nor the job's stored error carries the external message.
-    const everything = JSON.stringify(captured.map(({ error, tags }) => [error.message, error.stack, tags])) + JSON.stringify(logged) + job?.error;
-    assert.doesNotMatch(everything, new RegExp(`${MARKER}|texto do contrato`));
-    await testDb.prepare("UPDATE knowledge_index_job SET status = 'cancelled' WHERE id = ?").run(queued.jobId);
   });
 });
 

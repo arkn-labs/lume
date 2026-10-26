@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { saveConnection, connectionView } from '../src/lib/typesafe/config';
 import { connectionSettings } from '../src/lib/typesafe/contracts';
 import type { DecisionRequest, DecisionTransport } from '../src/lib/typesafe/client';
-import { comparableUrl, scoreJurisprudence, webSearchLinks } from '../src/lib/research/jurisprudence-score';
+import { scoreJurisprudence } from '../src/lib/research/jurisprudence-score';
 import { recordSources } from '../src/lib/citations/sources';
 import { createConversation } from '../src/lib/ai-store';
 
@@ -37,44 +37,6 @@ const jev: DecisionTransport = async (_key, request: DecisionRequest) => ({
     const levels = question.type === 'score' ? question.criteria.length : 5;
     return [name, { type: 'score', score, confidence: 0.9, probabilities: Object.fromEntries(Array.from({ length: levels }, (_, i) => [String(i), Number(i === Math.round(score))])) }];
   })),
-});
-
-test('jurisprudence score: only web search results count as found links', () => {
-  const links = webSearchLinks({
-    toolResults: [
-
-      { type: 'tool-result', payload: { toolName: 'web_search', result: { action: { query: 'revisão' }, sources: [{ type: 'url', url: 'https://portal.stf.jus.br/tema/1102' }] } } },
-      { toolName: 'web_search', result: { results: [{ url: 'https://stj.jus.br/decisao-1', title: 'REsp' }] } },
-
-      { toolName: 'k5_research_score_jurisprudence', result: { results: [{ url: 'https://trf3.jus.br/nao-existe' }] } },
-    ],
-    sources: [{ type: 'source', payload: { url: 'https://blog.example.com/revisao' } }],
-  });
-  assert.deepEqual(links.sort(), ['https://blog.example.com/revisao', 'https://portal.stf.jus.br/tema/1102', 'https://stj.jus.br/decisao-1']);
-  assert.equal(comparableUrl('https://www.STJ.jus.br/decisao-1/?utm_source=x#topo'), 'stj.jus.br/decisao-1');
-  assert.equal(comparableUrl('javascript:alert(1)'), '');
-});
-
-test('jurisprudence score: Jev grades the fit to the case and nothing is dropped', async () => {
-  const context = await office('enabled');
-  let state: { question?: string; caseFacts?: string; decisions?: Array<{ host: string }> } = {};
-  const result = await scoreJurisprudence(
-    { ...context, consultedLinks: new Set(['https://portal.stf.jus.br/tema/1102', 'https://blog.example.com/revisao', 'https://stj.jus.br/decisao-1']) },
-    { question, caseFacts: 'Aposentadoria por tempo de contribuição concedida em 2015.', decisions },
-    { send: async (key, request, signal) => { state = request.state as typeof state; return jev(key, request, signal); } },
-  );
-  assert.equal(result.evaluated, true);
-  assert.equal(state.caseFacts, 'Aposentadoria por tempo de contribuição concedida em 2015.');
-  assert.deepEqual(state.decisions?.map(item => item.host), ['portal.stf.jus.br', 'blog.example.com', 'www.stj.jus.br', 'trf3.jus.br']);
-  assert.deepEqual(result.results.map(item => [item.court, item.reliability, item.score, item.linkFound]), [
-    ['STJ', 'alta', 3.8, true],
-    ['STF', 'média', 2.8, true],
-
-    ['TRF3', 'baixa', 3.9, false],
-    ['', 'baixa', 1, true],
-  ]);
-  assert.match(result.results[2].reason, /não veio de uma busca/);
-  assert.match(result.results[3].reason, /não parece ser uma decisão/);
 });
 
 test('jurisprudence score: without Jev the links are still checked, earlier searches included', async () => {

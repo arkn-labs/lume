@@ -1,13 +1,10 @@
-import { officePage } from '@/components/lume/canvas-leaf';
-import { requireWorkspace } from '@/lib/session';
-import { ClientDetail } from '@/components/client-detail';
+import { redirect } from 'next/navigation';
+import { legacyAgendaHref, queryOf } from '@/lib/office-routes';
 
-export const metadata = { title: 'Cliente' };
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
-async function ClientPage({ params }: { params: Promise<{ id: string }> }) {
-  await requireWorkspace();
-  const { id } = await params;
-  return <ClientDetail key={id} clientId={id} />;
+/** A client's old address, still in notifications and messages, opens it in Escritório. */
+export default async function LegacyClientPage({ params, searchParams }: Props) {
+  const [{ id }, search] = await Promise.all([params, searchParams]);
+  redirect(legacyAgendaHref(`/app/agenda/clients/${encodeURIComponent(id)}${queryOf(search)}`)!);
 }
-
-export default officePage('/app/agenda/clients/[id]', ClientPage);

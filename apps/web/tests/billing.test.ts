@@ -3,7 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { abacatePayClient, AbacatePayError, signWebhookBody, verifyWebhook, type AbacatePayClient, type CheckoutStatus } from '../src/lib/billing/abacatepay';
-import { billingOverview, handleBillingWebhook, settleCheckout, startExtraUsageCheckout, startPlanCheckout, syncPendingCheckouts } from '../src/lib/billing/office-billing';
+import { billingOverview, handleBillingWebhook, settleCheckout, startExtraUsageCheckout, startModuleCheckout, startPlanCheckout, syncPendingCheckouts } from '../src/lib/billing/office-billing';
+import { moduleAccess, setModulePrice } from '../src/lib/billing/modules';
 import { POST as webhookPost } from '../src/app/api/billing/webhook/route';
 import { createClientCheckout, clientBillingAction, platformFinance, refreshClientBilling } from '../src/lib/billing/platform-billing';
 import { handleSubscriptionWebhook, subscriptionsForOffice } from '../src/lib/billing/subscriptions';
@@ -318,6 +319,55 @@ test('extra usage is a one-time checkout that raises the limit once, without a m
   fake.client.refundCheckout = async target => { fake.checkouts.get(target)!.status = 'REFUNDED'; return { id: 'refund_1', status: 'COMPLETE' }; };
   await clientBillingAction(actor, payer.officeId, id, 'refund', fake.client);
   assert.equal((await usageStatus(payer.officeId)).limitMicro, 5_000_000);
+});
+
+test('a month of an extra module needs a paid plan, opens the module once, stacks early purchases and closes on refund', async () => {
+  const actor = await platformActor(), payer = await office(), fake = fakeAbacate();
+  const access = async () => (await moduleAccess(payer.officeId)).find(item => item.module === 'calc')!;
+  await assert.rejects(startModuleCheckout(payer, 'calc', fake.client), /Plano Lume em dia/);
+  await assert.rejects(startModuleCheckout(payer, 'research', fake.client), /Escolha um dos módulos extras/, 'an unreleased module is not sold');
+  await assert.rejects(startModuleCheckout(payer, 'vault', fake.client), /Escolha um dos módulos extras/, 'a base module is not sold');
+  await settleCheckout((await startPlanCheckout(payer, fake.client)).url.split('/').pop()!, 'PAID');
+  const planUntil = await paidUntil(payer.officeId);
+  assert.equal((await access()).open, false);
+
+  await setModulePrice(actor, 'calc', 3900);
+  const { url } = await startModuleCheckout(payer, 'calc', fake.client);
+  const first = url.split('/').pop()!;
+  assert.deepEqual(fake.calls.filter(call => call.name === 'createProduct').at(-1)?.input,
+    { externalId: 'lume-modulo-calc-3900', name: 'Módulo Cálculos jurídicos do Lume', price: 3900, description: 'Um mês do módulo extra Cálculos jurídicos para o escritório.' });
+  assert.equal((await startModuleCheckout(payer, 'calc', fake.client)).url, url, 'the pending month is reused');
+  assert.notEqual((await startModuleCheckout(payer, 'honorarios', fake.client)).url, url, 'another module is another payment, even at the same price');
+
+  const before = new Date();
+  fake.checkouts.get(first)!.status = 'PAID';
+  assert.equal(await handleBillingWebhook({ id: `log_${randomUUID()}`, event: 'checkout.completed', data: { checkout: { id: first, status: 'PAID' } } }, undefined, fake.client), 'applied');
+  assert.equal(await settleCheckout(first, 'PAID'), false);
+  const opened = await access();
+  assert.deepEqual([opened.open, opened.source], [true, 'purchase']);
+  assert.ok(Math.abs(Date.parse(opened.until!) - monthFrom(before).getTime()) < 60_000);
+  assert.equal(await paidUntil(payer.officeId), planUntil, 'a module never extends the plan');
+  assert.equal((await usageStatus(payer.officeId)).window.kind, 'plan', 'nor marks a usage window');
+  assert.deepEqual((await billingOverview(payer.officeId)).checkouts.filter(row => row.id === first).map(row => [row.kind, row.module, row.amount, row.periodEnd]), [['MODULE', 'calc', 3900, null]]);
+
+  await testDb.prepare("UPDATE billing_checkout SET created_at = created_at - interval '1 hour' WHERE id = ?").run(first);
+  const second = (await startModuleCheckout(payer, 'calc', fake.client)).url.split('/').pop()!;
+  await settleCheckout(second, 'PAID');
+  const stacked = Date.parse((await access()).until!);
+  assert.ok(Math.abs(stacked - monthFrom(new Date(opened.until!)).getTime()) < 60_000, 'an early month starts when the bought one ends');
+
+  // A refunded first month closes, and the second moves back to fill its place.
+  fake.client.refundCheckout = async target => { fake.checkouts.get(target)!.status = 'REFUNDED'; return { id: 'refund_1', status: 'COMPLETE' }; };
+  await clientBillingAction(actor, payer.officeId, first, 'refund', fake.client);
+  const refunded = await access();
+  assert.equal(refunded.open, true);
+  // Months differ in length, so the moved month ends within a few days of the refunded one.
+  assert.ok(Math.abs(Date.parse(refunded.until!) - Date.parse(opened.until!)) < 4 * 86_400_000);
+
+  // A bought month counts only while the plan is paid.
+  await testDb.prepare("UPDATE office_billing SET paid_until = CURRENT_TIMESTAMP - interval '1 day' WHERE office_id = ?").run(payer.officeId);
+  const lapsed = await access();
+  assert.deepEqual([lapsed.open, lapsed.waitingPlan], [false, true]);
 });
 
 test('webhooks are applied once per delivery id and ignore checkouts this app did not open', async () => {

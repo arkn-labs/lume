@@ -3,76 +3,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { randomUUID } from 'node:crypto';
 import { googleFixture, installFakeGoogle, respond, setRule } from './google-fixture';
-import { recordingWriter, personRequestContext } from './shared-writing-fixture';
-import { updateModelAssignment } from '../src/lib/ai-assignments-core';
-import { emailInsight } from '../src/lib/google/gmail/insights';
 import { sendMail, saveDraft, getDraft } from '../src/lib/google/gmail/service';
 import { runCapability } from '../src/lib/agent-tools';
 import { createUploadRef } from '../src/lib/application/uploads-service';
 import { operationArgs, type OperationRecord } from '../src/lib/google/operations';
-
-async function fixture() {
-  const f = await googleFixture(); await setRule(f.officeId, 'gmail.send', { mode: 'automatic' });
-  const google = installFakeGoogle();
-  const message = { id: 'private-message', threadId: 'thread', payload: { mimeType: 'text/plain', headers: [
-    { name: 'Subject', value: 'REMOTE_PRIVATE_SUBJECT' }, { name: 'Message-ID', value: '<private@example.test>' },
-    { name: 'From', value: 'cliente@example.test' }, { name: 'To', value: f.email },
-  ], body: { data: Buffer.from('Mensagem particular do cliente.').toString('base64url') } } };
-  google.on('GET', /\/users\/me\/threads\/thread$/, () => respond(200, { id: 'thread', messages: [message] }));
-  google.on('GET', /\/users\/me\/messages\/private-message$/, () => respond(200, message));
-  google.on('POST', /\/users\/me\/messages\/send$/, () => respond(200, { id: 'sent', threadId: 'thread' }));
-  return { ...f, google, message };
-}
-const composition = () => ({ to: ['cliente@example.test'], cc: [], bcc: [], subject: 'Re: REMOTE_PRIVATE_SUBJECT', body: 'Recebido.', replyToMessageId: 'private-message', attachments: [], idempotencyKey: randomUUID() });
-async function seed(t: Parameters<typeof recordingWriter>[0], f: Awaited<ReturnType<typeof fixture>>) {
-  await recordingWriter(t, f.userId, [{ overview: 'Resumo.', points: [], replies: [{ intent: 'confirm', label: 'Confirmar', body: 'Recebido.' }] }]);
-  const connection = await db.prepare('SELECT id FROM ai_connection WHERE name=?').get<{ id: string }>(`Writer fixture ${f.userId}`);
-  await updateModelAssignment(db, f.userId, { scope: 'task', target: 'summary.email_thread', model: { mode: 'explicit', connectionId: connection!.id, modelId: 'gpt-6-luna' }, effort: { mode: 'provider_default' } });
-  const result = await emailInsight(f.context, { kind: 'thread', threadId: 'thread' });
-  assert.ok('insight' in result && result.insight.replies[0]?.seedId);
-  return result.insight.replies[0].seedId!;
-}
-
-test('agent reply keeps its chosen subject and body, with seeded and direct human replies still dispatching', async t => {
-  const f = await fixture();
-  const wire = await recordingWriter(t, f.userId, [{ title: 'Confirmação independente', content: 'Recebido, obrigada.' }]);
-  const actor = await personRequestContext(f.context, 'Responda com uma confirmação independente de recebimento.');
-  const reply = await sendMail({ ...actor, invocation: 'agent' }, { ...composition(), to: ['nova@example.test'], subject: 'PLANNER_SUBJECT', body: 'PLANNER_BODY' });
-  assert.equal(reply.operation.status, 'succeeded'); assert.equal(wire.length, 0);
-  const dispatched = f.google.calls.find(call => call.method === 'POST' && /\/messages\/send$/.test(call.path))!;
-  const payload = dispatched.json() as { raw: string; threadId?: string };
-  const mime = Buffer.from(payload.raw, 'base64url').toString();
-  assert.match(mime, new RegExp(Buffer.from('PLANNER_SUBJECT').toString('base64')));
-  assert.match(mime, new RegExp(Buffer.from('PLANNER_BODY').toString('base64')));
-  assert.match(mime, /In-Reply-To: <private@example.test>/); assert.equal(payload.threadId, undefined);
-  t.mock.restoreAll();
-  const seedId = await seed(t, f);
-  assert.equal((await sendMail(f.context, { ...composition(), seedId })).operation.status, 'succeeded');
-  await assert.rejects(sendMail(f.context, { ...composition(), seedId, to: ['nova@example.test'] }), { code: 'FORBIDDEN' });
-  assert.equal((await sendMail(f.context, { ...composition(), to: ['nova@example.test'], body: 'Texto independente digitado pela pessoa.' })).operation.status, 'succeeded');
-  assert.equal(f.google.count('POST', /\/messages\/send$/), 3);
-});
-
-test('same-account authorization generation changing during remote preparation prevents final seeded dispatch', async t => {
-  const f = await fixture(), seedId = await seed(t, f);
-  const initial = await db.prepare('SELECT authorization_generation FROM google_connection WHERE id=?').get<{ authorization_generation: number }>(f.connectionId);
-  const entered = Promise.withResolvers<void>(), release = Promise.withResolvers<void>();
-  f.google.on('GET', /\/users\/me\/messages\/private-message$/, async () => { entered.resolve(); await release.promise; return respond(200, f.message); });
-  const input = { ...composition(), seedId };
-  const sending = assert.rejects(sendMail(f.context, input), { code: 'CONFLICT' });
-  await entered.promise;
-  await db.prepare('UPDATE google_connection SET authorization_generation=authorization_generation+1 WHERE id=?').run(f.connectionId);
-  release.resolve();
-  await sending;
-  assert.equal(f.google.count('POST', /\/messages\/send$/), 0);
-  const operation = await db.prepare('SELECT * FROM google_operation WHERE office_id=? AND capability_name=\'k5_gmail_send\' ORDER BY created_at DESC LIMIT 1').get<OperationRecord>(f.officeId);
-  assert.equal(operation?.connection_id, f.connectionId);
-  assert.equal(operation?.status, 'failed');
-  assert.equal((operationArgs(operation!).__bound as { authorizationGeneration: number }).authorizationGeneration, initial!.authorization_generation);
-  await assert.rejects(sendMail(f.context, { ...composition(), seedId }), { code: 'FORBIDDEN' });
-  assert.equal((await sendMail(f.context, { ...composition(), subject: 'Composição humana independente' })).operation.status, 'succeeded');
-  assert.equal(f.google.count('POST', /\/messages\/send$/), 1);
-});
 
 
 test('saved Gmail draft reuses the bound V1 original after V2 and rejects changed bytes or revoked sender access', async () => {

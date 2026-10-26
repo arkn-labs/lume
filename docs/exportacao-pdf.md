@@ -10,4 +10,22 @@ No runtime Cloudflare, o servidor autoriza a leitura e chama o processador priva
 
 O limite de entrada é 16 MB, com timeout de 90 segundos por conversão e duas conversões simultâneas por processo. Falhas deixam o documento editável e permitem tentar novamente ou exportar DOCX.
 
-`apps/web/tests/document-pdf.test.ts` faz conversão real e verifica texto em português, tabela, timbrado, rodapé, múltiplas páginas e descarte do conteúdo anterior do modelo. Requer LibreOffice no ambiente de testes.
+`apps/web/tests/document-pdf.test.ts` cobre o limite de entrada (413) e o conversor ausente (503), sem LibreOffice. O CI não instala o LibreOffice, e nenhum teste faz a conversão real; ela é conferida no navegador, pela receita `document-pdf` do verify-lume.
+
+## PDF do Lume (PDFcn)
+
+O PDF que o agente entrega (`k5_artifacts_export_pdf`, `k5_vault_save_artifact` em PDF) e o PDF do Lume gerado pelo servidor (`engine=pdfcn`, páginas de caso) são montados por `src/lib/document-pdfcn-node.tsx` com componentes do registro [pdfcn](https://www.pdfcn.dev/docs/registry) sobre o Forme, sem LibreOffice e sem serviço externo. O pdfcn não oferece servidor MCP nem API de geração: o "MCP" da documentação dele é o do shadcn, para escolher componentes no editor. Os componentes ficam copiados em `src/components/pdf/` (veja `NOTICE.md`).
+
+O layout inclui:
+
+- **Cabeçalho** fixo com o nome do escritório, tomado do escritório da sessão autenticada (nunca do texto do documento). Sem nome, o cabeçalho é omitido.
+- **Rodapé** fixo com o título do documento e "Página X de Y".
+- **Títulos junto do texto**: um título fica na mesma página do parágrafo curto (até 700 caracteres) ou da tabela pequena (até 8 linhas) que o segue. Linhas de tabela nunca se partem.
+- **Quadro de dados**: lista de itens `- **Rótulo:** valor` (dois ou mais itens, todos nesse formato) vira rótulo à esquerda e valor à direita. Qualquer outra lista continua lista.
+- **Assinaturas**: uma linha só de underscores (`______________________`) com o nome logo abaixo, sem linha em branco, e o cargo ou a OAB na linha seguinte. `CONTRATANTE: Nome` põe o papel acima da linha. Assinaturas seguidas ficam duas por linha, e o parágrafo de fecho que as antecede acompanha a página delas. Uma linha divisória comum (`---` ou underscores com linha em branco depois) continua divisória.
+
+A convenção de Markdown consta nas instruções do redator (`conversation-drafting.ts`) e nas descrições das ferramentas, para o agente escrever documentos já nesse formato.
+
+O QR Code e os blocos de relatório do registro não são usados: não há destino estável para um QR e os documentos jurídicos não seguem esses modelos. A exportação por modelo Word (LibreOffice) acima não muda.
+
+`apps/web/tests/document-pdfcn.test.ts` cobre o mapeamento do Markdown (sem banco) e renderiza PDFs reais para verificar cabeçalho, paginação, quadro de dados e assinaturas.

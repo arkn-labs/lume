@@ -39,7 +39,7 @@ function BasisField({ label, name, initial = '' }: { label: string; name: string
 /** The way back to the list above a calculation, the button form of the detail pages' back link. */
 export function CalcBack({ onClick, disabled }: { onClick: () => void; disabled?: boolean }) {
   return <button type="button" disabled={disabled} onClick={onClick}
-    className="-ml-1.5 inline-flex h-11 items-center gap-1 self-start rounded-sm px-1.5 text-[13px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50 md:h-[26px]">
+    className="-ml-1.5 inline-flex h-11 items-center gap-1 self-start rounded-sm px-1.5 text-[13px] text-muted-foreground transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50 md:h-[26px]">
     <ArrowLeft aria-hidden="true" className="size-3.5" />Cálculos
   </button>;
 }
@@ -179,10 +179,10 @@ export function CalcForm({ kind, seed, initialDraft, saved, back }: { kind: Calc
           <BasisField label="Contrato, modalidade, data e fonte da taxa alternativa" name="fundamento" initial={revision?.rateSource} /><p className="text-sm text-muted-foreground">Compara prestações mensais regulares. Encargos e carência podem ser discriminados nos parâmetros avançados. A mora exige outra apuração. A diferença para uma taxa de referência não determina abusividade.</p>
         </>}
         <Field label="Observações do cálculo">{id => <Textarea id={id} name="notas" maxLength={4000} defaultValue={seed?.notes ?? ''} />}</Field>
-        {!['consumer', 'tax'].includes(kind) && <details open={Object.keys(extraSchema.parse(initial ?? {})).length > 0} className="grid min-w-0 gap-4"><summary className="min-h-11 cursor-pointer py-2 text-[15px] font-medium">Parâmetros avançados</summary><div className="mt-4 grid min-w-0 gap-5"><SchemaFields schema={z.toJSONSchema(extraSchema, { io: 'input' })} value={extra} path="" errors={fieldErrors} onChange={value => { setExtra(value); setDirty(true); setResult(null); }} />{(kind === 'pension' || kind === 'rent') && <Button type="button" variant="outline" className="max-md:h-11 justify-self-start" onClick={() => void regenerate()}>Regenerar parcelas preservando pagamentos</Button>}</div></details>}
+        {!['consumer', 'tax'].includes(kind) && <details open={Object.keys(extraSchema.parse(initial ?? {})).length > 0} className="grid min-w-0 gap-4"><summary className="min-h-11 cursor-pointer py-2 text-[15px] font-medium">Parâmetros avançados</summary><div className="mt-4 grid min-w-0 gap-5"><SchemaFields schema={z.toJSONSchema(extraSchema, { io: 'input' })} value={extra} path="" errors={fieldErrors} onChange={value => { setExtra(value); setDirty(true); setResult(null); }} />{(kind === 'pension' || kind === 'rent') && <Button type="button" variant="outline" className="justify-self-start" onClick={() => void regenerate()}>Regenerar parcelas preservando pagamentos</Button>}</div></details>}
       </fieldset>
       <Failure message={error} />
-      <div className="flex flex-wrap gap-2"><Button type="submit" size="lg" className="max-md:h-11" disabled={busy}>{busy ? 'Calculando…' : 'Conferir cálculo'}</Button><Button type="button" variant="outline" size="lg" className="max-md:h-11" disabled={busy} onClick={() => void submit(true)}>{seed ? 'Salvar nova versão' : 'Salvar cálculo'}</Button></div>
+      <div className="flex flex-wrap gap-2"><Button type="submit" disabled={busy}>{busy ? 'Calculando…' : 'Conferir cálculo'}</Button><Button type="button" variant="outline" disabled={busy} onClick={() => void submit(true)}>{seed ? 'Salvar nova versão' : 'Salvar cálculo'}</Button></div>
     </form></CalcValidation>
     {result && <CalcResult result={result} saved={!dirty ? seed : undefined} />}
     {!result && dirty && <p className="text-[13.5px] text-muted-foreground">Confira o cálculo para ver o resultado destas alterações.</p>}

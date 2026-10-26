@@ -8,7 +8,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Columns2, Maximize2, Minimize2, PanelLeftClose } from 'lucide-react';
 import { AgentChat, clearIdentityChatCache } from '@/components/agent-chat';
 import { AiDataNotice } from '@/components/legal-gate';
-import { LumeMark } from '@/components/lume-mark';
+import { LumeLogo } from '@/components/lume-logo';
 import { CanvasLoading } from './canvas-loading';
 import { useDocumentDrafts } from '@/components/document/document-drafts-provider';
 import { authClient } from '@/lib/auth-client';
@@ -17,6 +17,7 @@ import { CanvasResourceReadError, canonicalCanvasHref, LumeWorkspaceController, 
 import { WorkspaceContext, type WorkspaceActions } from './workspace-context';
 import type { WorkspaceMenuProps } from './workspace-menu';
 import { OfficeShell } from '@/components/shell/office-shell';
+import { Hint } from '@/components/ui/tooltip';
 import { CanvasHost, CanvasRegistry, CanvasFailure, canvasViewKey, type CanvasLeaf } from './canvas-host';
 import { registerWorkspaceNavigator } from './canvas-navigation';
 
@@ -408,7 +409,8 @@ export function LumeWorkspace({ identity, aiNoticeAccepted, modalities, children
       if (!sender.current) throw new Error('Abra uma conversa para pedir ao Lume.');
       const resource = controller.getSnapshot().resource;
       if (resource?.kind !== 'document' || documentKey(resource.document) !== documentKey(request.document)) throw new Error('Aguarde o documento carregar antes de pedir ao Lume.');
-      controller.selectExcerpt({ document: request.document, excerpt: request.excerpt });
+      // Replies to the comments speak for the whole document, so they carry no excerpt.
+      controller.selectExcerpt(request.excerpt ? { document: request.document, excerpt: request.excerpt } : undefined);
       try {
         sender.current(request.instruction);
         controller.dispatch({ type: 'mode', mode: 'floating' });
@@ -434,14 +436,16 @@ export function LumeWorkspace({ identity, aiNoticeAccepted, modalities, children
   }
   // On a computer the office bar's Lume button collapses the panel; the panel's own button serves the phone.
   const panelControls = <>
-    <button type="button" className="lume-icon" aria-label={state.mode === 'focused' ? 'Voltar ao painel flutuante' : 'Ampliar conversa'} onClick={() => mode(state.mode === 'focused' ? 'floating' : 'focused')}>{state.mode === 'focused' ? <Minimize2 /> : <Maximize2 />}</button>
+    <Hint label={state.mode === 'focused' ? 'Devolve o canvas ao lado da conversa.' : 'A conversa ocupa toda a janela e o canvas fica escondido.'} side="bottom">
+      <button type="button" className="lume-icon" aria-label={state.mode === 'focused' ? 'Voltar ao painel flutuante' : 'Ampliar conversa'} onClick={() => mode(state.mode === 'focused' ? 'floating' : 'focused')}>{state.mode === 'focused' ? <Minimize2 /> : <Maximize2 />}</button>
+    </Hint>
     <button type="button" className="lume-icon lume-icon-phone" aria-label="Recolher o Lume" onClick={() => mode('collapsed')}><PanelLeftClose /></button>
   </>;
   if (expired) return null;
   return <WorkspaceContext value={actions}><CanvasRegistry value={publish}><CanvasFailure value={loadFailed}>
     <OfficeShell userId={identity.userId} officeId={identity.officeId} {...menu}
       lume={<>
-        {!aiNoticeAccepted && <header className="lume-panel-header"><LumeMark width={22} height={22} /><span className="font-medium">Lume</span><div className="ml-auto flex gap-1">{panelControls}</div></header>}
+        {!aiNoticeAccepted && <header className="lume-panel-header"><LumeLogo className="h-[22px]" /><div className="ml-auto flex gap-1">{panelControls}</div></header>}
         {aiNoticeAccepted ? <AgentChat identityKey={`${identity.userId}:${identity.officeId}`} displayName={menu.person.name} modalities={modalities} panelControls={panelControls} /> : <div className="min-h-0 flex-1 overflow-y-auto"><AiDataNotice /></div>}
         {state.mode === 'focused' && <button type="button" className="lume-open-canvas" onClick={() => mode('floating')}><Columns2 className="size-4" />Abrir canvas</button>}
       </>}>

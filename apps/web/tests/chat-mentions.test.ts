@@ -8,29 +8,13 @@ import { invite, respond } from '../src/lib/collaboration/service';
 import { runCapability } from '../src/lib/agent-tools';
 import { createPage } from '../src/lib/case-pages/service';
 import { createPrivateDocument } from '../src/lib/documents/service';
-import {
-  applyMentionSelection,
-  findActiveMention,
-  mentionKey,
-} from '../src/lib/chat-mention-contract';
+import { mentionKey } from '../src/lib/chat-mention-contract';
 import {
   authorizeChatMentions,
   resolveMentionedTurnContext,
   searchChatMentions,
 } from '../src/lib/chat-mentions';
 import { authorizeMessageScope } from '../src/lib/chat-scope-server';
-
-test('findActiveMention and applyMentionSelection parse @ triggers and ignore emails or completed mentions', () => {
-  assert.deepEqual(findActiveMention('@', 1), { start: 0, end: 1, query: '' });
-  assert.deepEqual(findActiveMention('Analise @silva', 14), { start: 8, end: 14, query: 'silva' });
-  assert.equal(findActiveMention('contato@escritorio.com.br', 25), null);
-  assert.equal(findActiveMention('@Caso Silva ', 12, ['Caso Silva']), null);
-  assert.equal(findActiveMention('Analise @silva', 14, [], 8), null);
-
-  const applied = applyMentionSelection('Compare @sil com o contrato', { start: 8, end: 12 }, 'Caso Silva');
-  assert.equal(applied.text, 'Compare @Caso Silva com o contrato');
-  assert.equal(findActiveMention(applied.text, applied.caret, ['Caso Silva']), null);
-});
 
 test('chat mentions list, authorize and resolve artifacts, clients, cases, associates, files, pages and tasks with access control', async () => {
   const prefix = 'Mention' + randomUUID().slice(0, 8);

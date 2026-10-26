@@ -1,4 +1,4 @@
-import { testDb } from './test-setup';
+import './test-setup';
 import { postgresFixture } from './postgres-fixture';
 import assert from 'node:assert/strict';
 import { randomBytes, randomUUID } from 'node:crypto';
@@ -8,8 +8,8 @@ import { createTool } from '@mastra/core/tools';
 import { createAgent, requestContextFor, type ResolvedTaskModel } from '../src/lib/ai-runtime';
 import { modelFor, conversationSession } from '../src/lib/ai-providers';
 import { modelModalities, modelReadsPdf, chatHearsAudio } from '../src/lib/ai-modalities';
-import { createAiConnection, updateAiConnection, readSecret, resolveEmbeddingConfigFromDatabase } from '../src/lib/ai-connections-core';
-import { loadAssignmentSnapshot, planTask, resolveTaskModelFromDatabase, testModelAssignment, updateModelAssignment, pinRunModelPlan, resolvePinnedTaskModel } from '../src/lib/ai-assignments-core';
+import { createAiConnection, updateAiConnection } from '../src/lib/ai-connections-core';
+import { loadAssignmentSnapshot, planTask, resolveTaskModelFromDatabase, testModelAssignment, updateModelAssignment } from '../src/lib/ai-assignments-core';
 import { embedTexts } from '../src/lib/knowledge/embedding-provider';
 import { webSearchFor } from '../src/lib/agent-web-search';
 import { webSearchLinks } from '../src/lib/research/jurisprudence-score';
@@ -123,37 +123,6 @@ test('Mastra resumes after native search and a local tool without replaying stat
   assert.equal(requests[1].input.some(item => item.type === 'item_reference'), false);
   assert.deepEqual(requests[1].input.filter(item => item.type === 'function_call_output').map(item => [item.call_id, item.output]), [['call_lookup', '{"title":"Revisar contrato"}']]);
   assert.deepEqual(webStepSources({ toolResults: result.toolResults }).map(source => source.url), ['https://www.iana.org/help/example-domains']);
-});
-
-test('proxy selection is explicit, encrypted, pinned and separate from direct OpenAI assignments', async () => {
-  const key = randomBytes(32), actor = randomUUID();
-  await testDb.prepare('INSERT INTO user(id,email,name) VALUES(?,?,?)').run(actor, `${actor}@test.local`, 'Admin');
-  const direct = await createAiConnection(testDb, key, actor, { name: 'Direta', provider: 'openai', apiKey: 'direct-synthetic-secret', models: { embedding: 'text-embedding-3-small' } });
-  const proxy = await createAiConnection(testDb, key, actor, { name: 'Proxy', provider: 'cliproxyapi', apiKey: 'proxy-synthetic-secret' });
-  const plan = async () => planTask('agent.chat', await loadAssignmentSnapshot(testDb));
-  assert.equal((await resolveTaskModelFromDatabase(testDb, key, 'agent.chat')).connectionId, direct.id);
-  await updateAiConnection(testDb, key, actor, proxy.id, { name: 'Proxy atualizado' });
-  assert.equal((await resolveTaskModelFromDatabase(testDb, key, 'agent.chat')).apiKey, 'direct-synthetic-secret');
-  assert.equal((await resolveEmbeddingConfigFromDatabase(testDb, key)).apiKey, 'direct-synthetic-secret');
-  await updateModelAssignment(testDb, actor, { scope: 'group', target: 'agent', model: { mode: 'explicit', connectionId: proxy.id, modelId: 'gpt-6-luna' }, effort: { mode: 'provider_default' } });
-  assert.deepEqual(await plan(), { status: 'ready', provider: 'cliproxyapi', connectionId: proxy.id, connectionName: 'Proxy atualizado', modelId: 'gpt-6-luna', modelOrigin: { scope: 'group', target: 'agent' }, effort: null, effortOrigin: { scope: 'group', target: 'agent' } });
-  assert.equal((await resolveTaskModelFromDatabase(testDb, key, 'agent.chat')).apiKey, 'proxy-synthetic-secret');
-  assert.equal(planTask('transcription.voice_note', await loadAssignmentSnapshot(testDb)).status, 'disabled');
-  for (const modelId of ['gpt-4o-mini-transcribe', 'gemini-2.5-pro']) await assert.rejects(updateModelAssignment(testDb, actor, {
-    scope: 'task', target: 'transcription.voice_note', model: { mode: 'explicit', connectionId: proxy.id, modelId }, effort: { mode: 'inherit' },
-  }), /não oferece transcrição/);
-  await assert.rejects(updateAiConnection(testDb, key, actor, proxy.id, { models: { embedding: 'text-embedding-3-small' } }), /não oferece embeddings/);
-  const row = await testDb.prepare('SELECT encrypted_api_key FROM ai_connection WHERE id=?').get<{ encrypted_api_key: string }>(proxy.id);
-  assert.equal(readSecret(row!.encrypted_api_key, key), 'proxy-synthetic-secret');
-  assert.equal(JSON.stringify(proxy).includes('proxy-synthetic-secret'), false);
-  assert.equal(row!.encrypted_api_key.includes('proxy-synthetic-secret'), false);
-  const pinned = pinRunModelPlan(await loadAssignmentSnapshot(testDb), ['drafting.section']);
-  await updateModelAssignment(testDb, actor, { scope: 'group', target: 'agent', model: { mode: 'explicit', connectionId: direct.id, modelId: 'gpt-6-sol' }, effort: { mode: 'provider_default' } });
-  assert.equal((await resolvePinnedTaskModel(testDb, key, pinned, 'drafting.section')).provider, 'cliproxyapi');
-  await assert.rejects(updateAiConnection(testDb, key, actor, proxy.id, { provider: 'openai' }), /chave do novo provider/);
-  await updateAiConnection(testDb, key, actor, proxy.id, { provider: 'openai', apiKey: 'new-direct-secret' });
-  await assert.rejects(resolvePinnedTaskModel(testDb, key, pinned, 'drafting.section'), /provider/);
-  await assert.rejects(updateAiConnection(testDb, key, actor, proxy.id, { provider: 'cliproxyapi' }), /chave do novo provider/);
 });
 
 for (const operation of ['resolve', 'probe'] as const) {

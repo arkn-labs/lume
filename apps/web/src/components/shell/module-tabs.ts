@@ -1,11 +1,12 @@
 import { PLACES_PER_MODULE, resourceKey, type CanvasResource } from '@/lib/lume-workspace';
-import { appNavigation, navIsBeta } from '@/lib/navigation';
+import { currentHref } from '@/lib/office-routes';
+import { appNavigation, navIsBeta, navIsReleased } from '@/lib/navigation';
 import type { LauncherAccess } from './launcher';
 import { HOME_HREF, placeOf, type PlaceIcon } from './places';
 
 /**
  * The strip holds one tab per module. Everything a module opens (a case, a document, a view of
- * Escritório) shows inside that module's tab, which remembers the last place it showed.
+ * Calendário or Escritório) shows inside that module's tab, which remembers the last place it showed.
  * Places outside the modules (Perfil, Plano, Tutorial, Administração…) share one extra tab at the end.
  */
 export type ModuleTab = { id: string; root: string; title: string; icon: PlaceIcon; beta: boolean };
@@ -18,13 +19,23 @@ const titles: Partial<Record<string, string>> = { 'command-center': 'Início', v
 /** The Lume is the panel; Integrações and Plano are the office's settings and open in the extra tab. */
 const outside = new Set(['agents', 'integrations', 'billing']);
 
-export function moduleTabs({ whatsappEnabled, adsEnabled }: LauncherAccess): ModuleTab[] {
+/** Every module that can hold a tab, BETA ones included, in the order of the navigation definitions. */
+export function availableModuleTabs({ whatsappEnabled, adsEnabled }: LauncherAccess): ModuleTab[] {
   return appNavigation
-    .filter((item) => !outside.has(item.slug) && !navIsBeta(item) && (item.slug !== 'whatsapp' || whatsappEnabled) && (item.slug !== 'ads' || adsEnabled))
+    .filter((item) => !outside.has(item.slug) && navIsReleased(item) && (item.slug !== 'whatsapp' || whatsappEnabled) && (item.slug !== 'ads' || adsEnabled))
     .map((item) => {
       const root = item.slug === 'command-center' ? HOME_HREF : `/app/${item.slug}`;
       return { id: moduleOf(root), root, title: titles[item.slug] ?? item.label, icon: placeOf(root).icon, beta: navIsBeta(item) };
     });
+}
+
+/**
+ * The modules pinned to the bar. Until the person picks their own, the bar holds every module that is
+ * not BETA.
+ */
+export function moduleTabs(access: LauncherAccess, pins: readonly string[] | null = null): ModuleTab[] {
+  const available = availableModuleTabs(access);
+  return pins ? available.filter((tab) => pins.includes(tab.id)) : available.filter((tab) => !tab.beta);
 }
 
 /**
@@ -65,9 +76,9 @@ export function followModules(previous: ModuleFollow, tabs: readonly CanvasResou
   return { follow: { recent, seen, current: currentKey } satisfies ModuleFollow, stale };
 }
 
-/** The module tab a route shows in. Cases, Cofre files and documents belong to Cofre. */
+/** The module tab a route shows in. Cases, Cofre files and documents belong to Cofre; the old Escritório addresses to Calendário or Escritório. */
 export function moduleOf(href: string): string {
-  const url = new URL(href, 'http://lume.invalid');
+  const url = new URL(currentHref(href), 'http://lume.invalid');
   const section = url.pathname.split('/')[2] ?? '';
   if (!section || section === 'command-center') return 'inicio';
   if (section === 'documents') return 'vault';

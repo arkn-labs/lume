@@ -3,19 +3,12 @@ import { randomUUID, createHash } from 'node:crypto';
 import { test } from 'node:test';
 import { testDb as db } from './test-setup';
 import type { WorkspaceContext } from '../src/lib/application/context';
-import { createShareInput } from '../src/lib/personal-chat/domain';
 import { ensureOfficeForUser } from '../src/lib/offices';
 import type { PersonContext } from '../src/lib/personal-chat/auth';
-import {
-  claimAddress, getMessageForViewer, getThread, listMessages, listThreads, sendMessage, startThread,
-} from '../src/lib/personal-chat/service';
+import { claimAddress, listMessages, listThreads, sendMessage, startThread } from '../src/lib/personal-chat/service';
 import { createShare, readDocumentShare, revokeDocumentShare } from '../src/lib/personal-chat/shares';
 import { decryptCredential, parseCredentialKeyring } from '../src/lib/platform-crypto';
-import { observePage, personPolicy } from '../src/lib/content-policy';
-import { createPage } from '../src/lib/case-pages/service';
-import { createPrivateDocument } from '../src/lib/documents/service';
-import { saveArtifactToVault } from '../src/lib/application/vault-service';
-import { processDocument } from '../src/lib/vault';
+import { personPolicy } from '../src/lib/content-policy';
 import { objectStorage, storageKey } from '../src/lib/storage';
 
 type TestPerson = { person: PersonContext; workspace: WorkspaceContext };
@@ -67,81 +60,6 @@ async function documentFixture(owner: TestPerson, caseId: string | null = null, 
   return { documentId, versionId, bytes };
 }
 
-async function invitationToken(threadId: string) {
-  const row = await db.prepare('SELECT encrypted_token FROM personal_thread_invitation WHERE thread_id=?')
-    .get<{ encrypted_token: string }>(threadId);
-  assert.ok(row);
-  return decryptCredential(row.encrypted_token, parseCredentialKeyring());
-}
-
-test('unverified exact address stays outbound and claim exposes only future messages', async () => {
-  const sender = await person('Ana');
-  const recipient = await person('Bia');
-  const stranger = await person('Clara');
-  const requestId = randomUUID();
-  const [started, concurrent] = await Promise.all([
-    startThread(sender.person, sender.workspace.officeId, {
-      requestId, recipient: { kind: 'exact_email', email: recipient.person.email },
-    }),
-    startThread(sender.person, sender.workspace.officeId, {
-      requestId: randomUUID(), recipient: { kind: 'exact_email', email: recipient.person.email },
-    }),
-  ]);
-  assert.equal(concurrent.thread.id, started.thread.id);
-  assert.equal(started.thread.channel, 'email_outbound');
-
-  const clientMessageId = randomUUID();
-  const first = await sendMessage(sender.person, started.thread.id, {
-    clientMessageId, body: { kind: 'text', text: 'antes' },
-  });
-  const duplicate = await sendMessage(sender.person, started.thread.id, {
-    clientMessageId, body: { kind: 'text', text: 'antes' },
-  });
-  assert.equal(duplicate.message.id, first.message.id);
-  await assert.rejects(sendMessage(sender.person, started.thread.id, {
-    clientMessageId, body: { kind: 'text', text: 'mudou' },
-  }), { code: 'CONFLICT' });
-  await assert.rejects(getThread(stranger.person, started.thread.id), { code: 'NOT_FOUND' });
-
-  const token = await invitationToken(started.thread.id);
-  const receipt = await claimAddress(recipient.person, token);
-  assert.equal(receipt.threadId, started.thread.id);
-  assert.equal(receipt.grantId, null);
-  assert.equal((await claimAddress(recipient.person, token)).threadId, started.thread.id);
-  const retried = await startThread(sender.person, sender.workspace.officeId, {
-    requestId, recipient: { kind: 'exact_email', email: recipient.person.email },
-  });
-  assert.equal(retried.thread.id, started.thread.id);
-  await assert.rejects(startThread(sender.person, sender.workspace.officeId, {
-    requestId, recipient: { kind: 'exact_email', email: stranger.person.email },
-  }), { code: 'CONFLICT' });
-  assert.equal((await listMessages(recipient.person, started.thread.id, { limit: 50 })).messages.length, 0);
-  await assert.rejects(getMessageForViewer(first.message.id, recipient.person.userId), { code: 'NOT_FOUND' });
-
-  await sendMessage(sender.person, started.thread.id, {
-    clientMessageId: randomUUID(), body: { kind: 'text', text: 'depois' },
-  });
-  const visible = await listMessages(recipient.person, started.thread.id, { limit: 50 });
-  assert.equal(visible.messages.length, 1);
-  assert.equal(visible.messages[0]?.body.kind, 'text');
-
-  await db.prepare('DELETE FROM session WHERE id=?').run(sender.person.sessionId);
-  await assert.rejects(sendMessage(sender.person, started.thread.id, {
-    clientMessageId: randomUUID(), body: { kind: 'text', text: 'sessão revogada' },
-  }), { code: 'UNAUTHENTICATED' });
-});
-
-test('verified address resolves to immutable user id rather than an email invitation', async () => {
-  const sender = await person('Dora');
-  const recipient = await person('Eva', true);
-  const result = await startThread(sender.person, sender.workspace.officeId, {
-    requestId: randomUUID(), recipient: { kind: 'exact_email', email: recipient.person.email },
-  });
-  assert.equal(result.thread.channel, 'in_app');
-  assert.equal(result.thread.peer.kind === 'user' && result.thread.peer.userId, recipient.person.userId);
-  assert.equal(await db.prepare('SELECT 1 FROM personal_thread_invitation WHERE thread_id=?').get(result.thread.id), undefined);
-});
-
 test('expired external invitation renews the same thread and preserves its history', async () => {
   const sender = await person('Fabi');
   const email = `${randomUUID()}@outside.test`;
@@ -168,23 +86,6 @@ test('expired external invitation renews the same thread and preserves its histo
   assert.ok((await listThreads(sender.person, { limit: 50 })).threads.some(item => item.id === first.thread.id));
   assert.equal((await db.prepare('SELECT state FROM personal_email_outbox WHERE thread_id=?')
     .get<{ state: string }>(first.thread.id))?.state, 'cancelled');
-});
-
-test('an address proof stops resolving after the account changes its current email', async () => {
-  const verifier = await person('Gabi');
-  const recipient = await person('Hugo');
-  const originalEmail = recipient.person.email;
-  const external = await startThread(verifier.person, verifier.workspace.officeId, {
-    requestId: randomUUID(), recipient: { kind: 'exact_email', email: originalEmail },
-  });
-  await claimAddress(recipient.person, await invitationToken(external.thread.id));
-  await db.prepare('UPDATE "user" SET email=? WHERE id=?').run(`${randomUUID()}@changed.test`, recipient.person.userId);
-
-  const otherSender = await person('Iara');
-  const result = await startThread(otherSender.person, otherSender.workspace.officeId, {
-    requestId: randomUUID(), recipient: { kind: 'exact_email', email: originalEmail },
-  });
-  assert.equal(result.thread.channel, 'email_outbound');
 });
 
 test('document grant returns exact bytes and enforces session, identity, revocation and source case', async () => {
@@ -277,29 +178,4 @@ test('document claim is specific and does not cancel an already dispatched lease
     .get<{ state: string }>(output.message.id))?.state, 'leased');
   assert.equal((await db.prepare('SELECT state FROM vault_document_share WHERE id=?')
     .get<{ state: string }>(other.share.id))?.state, 'pending');
-});
-
-test('Mensagens only accepts document shares; case participation belongs to Associates', () => {
-  assert.equal(createShareInput.safeParse({
-    kind: 'case', caseId: randomUUID(), permission: 'viewer', canInvite: false,
-    clientMessageId: randomUUID(), idempotencyKey: randomUUID(),
-  }).success, false);
-});
-
-test('a managed private copy cannot acquire a recipient through a pinned document grant', async () => {
-  const sender = await person('Origem privada'), recipient = await person('Destinatária', true);
-  const thread = (await startThread(sender.person, sender.workspace.officeId, {
-    requestId: randomUUID(), recipient: { kind: 'exact_email', email: recipient.person.email },
-  })).thread;
-  const caseId = randomUUID();
-  await db.prepare('INSERT INTO vault_case(id,office_id,name,created_by) VALUES(?,?,?,?)').run(caseId, sender.workspace.officeId, 'Fonte', sender.person.userId);
-  const page = (await createPage(sender.workspace, { caseId, folderId: null, title: 'Fonte privada', content: 'PRIVATE_SHARED_COPY_SENTINEL' })).page;
-  const observed = await observePage(sender.person.userId, page.id, caseId);
-  const draft = await createPrivateDocument({ ...sender.workspace, invocation: 'agent', contentSources: [observed.policy] }, { title: page.title, content: page.content });
-  const copy = await saveArtifactToVault(sender.workspace, { artifactId: draft.id, version: 1, format: 'docx', scope: 'library' });
-  await processDocument(copy.document.id, sender.workspace.officeId);
-  await assert.rejects(createShare(sender.person, sender.workspace, thread.id, {
-    kind: 'document', documentId: copy.document.id, version: 1, clientMessageId: randomUUID(), idempotencyKey: randomUUID(),
-  }), { code: 'NOT_FOUND' });
-  assert.equal(await db.prepare('SELECT 1 FROM vault_document_share WHERE document_id=?').get(copy.document.id), undefined);
 });

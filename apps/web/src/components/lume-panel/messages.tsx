@@ -1,9 +1,11 @@
 "use client";
 
-import { useContext, useMemo } from "react";
+import { useContext, useEffect, useMemo } from "react";
 import { ActionBarPrimitive, MessagePrimitive, useAuiState } from "@assistant-ui/react";
 import { Copy, ExternalLink, RefreshCw } from "lucide-react";
 import { Markdown } from "@/components/markdown";
+import { InfoHint } from "@/components/ui/info-hint";
+import { Hint } from "@/components/ui/tooltip";
 import { SmartWorking } from "@/components/smart-options";
 import { ChatAttachmentView } from "@/components/chat-attachment";
 import { ChatMentionView } from "./chat-mention-view";
@@ -12,8 +14,8 @@ import type { CitationItem } from "@/lib/citations/verdict";
 import { citationLabel, sourceHref, toReview } from "@/lib/citations/labels";
 import { citationMarkdown, webReference } from "@/lib/citations/web-references";
 import { ApprovalCard } from "./approval-card";
-import { ApprovalDecisionsContext, WorkingContext } from "./chat-context";
-import { buildPlan, showsPlan, type PlanPart } from "./plan";
+import { ApprovalDecisionsContext, DocumentLinksContext, WorkingContext } from "./chat-context";
+import { buildPlan, showsPlan, toolStepsOf, type PlanPart } from "./plan";
 import { PlanCard, ToolLine } from "./plan-card";
 
 export function UserMessage() {
@@ -84,7 +86,10 @@ function CitationsList({ data }: { data: { items?: CitationItem[] } }) {
   return (
     <section aria-label="Citações da resposta" className="mt-4 grid gap-2">
       {pending.length > 0 && <>
-        <h3 className="text-sm font-medium">Citações para conferir</h3>
+        <div className="flex items-center gap-1">
+          <h3 className="text-sm font-medium">Citações para conferir</h3>
+          <InfoHint about="as citações para conferir" side="bottom" align="start">Leis e julgados citados na resposta que as fontes consultadas nesta conversa não sustentam por completo. Confira cada um antes de usar.</InfoHint>
+        </div>
         <ul className="grid gap-3">
           {pending.map((item) => (
             <li key={item.id} className="grid gap-0.5">
@@ -116,7 +121,7 @@ function WebSources({ data }: { data: unknown }) {
 
 const assistantParts = {
   Text: AssistantText,
-  data: { by_name: { tool: () => null, approval: ApprovalCard, jurisprudence: JurisprudenceList, citations: CitationsList, "web-sources": WebSources } },
+  data: { by_name: { tool: () => null, plan: () => null, approval: ApprovalCard, jurisprudence: JurisprudenceList, citations: CitationsList, "web-sources": WebSources } },
 };
 
 /** The plan of this message, with the running step while it is the turn in progress. */
@@ -133,7 +138,11 @@ function useTurnPlan() {
 
 /** What the turn did, above the answer: one plan card when it took several steps, a quiet line per step otherwise. */
 function TurnSteps() {
-  const { plan, card } = useTurnPlan();
+  const { parts, plan, card } = useTurnPlan();
+  // The canvas follows the Lume: each step it sees may open what it created or refetch what it changed.
+  const documents = useContext(DocumentLinksContext);
+  const steps = useMemo(() => toolStepsOf(parts), [parts]);
+  useEffect(() => { for (const step of steps) documents?.step?.(step); }, [steps, documents]);
   if (card) return <PlanCard plan={plan} />;
   const finished = plan.steps.filter((step) => step.state !== "running");
   if (!finished.length) return null;
@@ -146,7 +155,7 @@ function WorkingLine() {
   return label && !card ? <SmartWorking className="text-sm">{label}</SmartWorking> : null;
 }
 
-const actionButton = "grid size-7 place-items-center rounded-sm text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-md:size-11";
+const actionButton = "grid size-7 place-items-center rounded-full text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-md:size-11";
 
 export function AssistantMessage() {
   return (
@@ -160,8 +169,8 @@ export function AssistantMessage() {
         </MessagePrimitive.Error>
       </div>
       <ActionBarPrimitive.Root className="-ml-1.5 mt-1 flex min-h-7 items-center gap-0.5 transition-opacity md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100">
-        <ActionBarPrimitive.Copy className={actionButton} aria-label="Copiar resposta"><Copy className="size-3.5" /></ActionBarPrimitive.Copy>
-        <ActionBarPrimitive.Reload className={actionButton} aria-label="Gerar novamente"><RefreshCw className="size-3.5" /></ActionBarPrimitive.Reload>
+        <Hint label="Copia o texto desta resposta." side="bottom"><ActionBarPrimitive.Copy className={actionButton} aria-label="Copiar resposta"><Copy className="size-3.5" /></ActionBarPrimitive.Copy></Hint>
+        <Hint label="Pede ao Lume uma nova resposta para a mesma pergunta." side="bottom"><ActionBarPrimitive.Reload className={actionButton} aria-label="Gerar novamente"><RefreshCw className="size-3.5" /></ActionBarPrimitive.Reload></Hint>
       </ActionBarPrimitive.Root>
     </MessagePrimitive.Root>
   );

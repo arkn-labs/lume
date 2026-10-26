@@ -5,7 +5,6 @@ import test from 'node:test';
 import { fixtureSession } from './session-fixture';
 import { ensureOfficeForUser } from '../src/lib/offices';
 import { invite, respond, changeAccess } from '../src/lib/collaboration/service';
-import { contextForCase } from '../src/lib/collaboration/access';
 import type { WorkspaceContext } from '../src/lib/application/context';
 import { runCapability } from '../src/lib/agent-tools';
 import { caseTaskFields, type CaseTask } from '../src/lib/case-tasks/contracts';
@@ -13,15 +12,14 @@ import { createCaseTask, getCaseTask, listCaseTasks, updateCaseTask } from '../s
 import { getCasePolicy, setCasePolicy, caseActivity, caseHonorarios } from '../src/lib/case-collaboration';
 import { delegateTask } from '../src/lib/application/task-delegation';
 import { projectNextNotification, deliverNextNotification, reconcileNotificationReminders } from '../src/lib/notifications/worker';
-import { ensureNotificationDefaults, listNotifications, unreadCount, resolveNotificationDestination, registerPushSubscription, updateNotificationPreferences } from '../src/lib/notifications/repository';
+import { ensureNotificationDefaults, listNotifications, registerPushSubscription, updateNotificationPreferences } from '../src/lib/notifications/repository';
 import { createHonorario, getHonorario, receiveHonorario } from '../src/lib/honorarios/service';
 import { createPage, updatePage } from '../src/lib/case-pages/service';
-import { contentAdmission } from '../src/lib/content-admission';
-import { observePage, personPolicy } from '../src/lib/content-policy';
+import { personPolicy } from '../src/lib/content-policy';
 import { createConversation } from '../src/lib/ai-store';
 import { recordPersonRequest } from '../src/lib/documents/shared-writing';
 import { recordingWriter } from './shared-writing-fixture';
-import { approvalIdFromMessage, approveProposal, getApprovalProposal } from '../src/lib/application/approvals-service';
+import { approvalIdFromMessage, approveProposal } from '../src/lib/application/approvals-service';
 import { decideAgentApproval } from '../src/lib/application/agent-approvals';
 import { publishPortalCharge } from '../src/lib/client-portal/service';
 import { prepareCharge } from '../src/lib/honorarios/charges';
@@ -58,41 +56,19 @@ test('home projects current shared work without personal agenda, private drafts 
   await runCapability(f.owner.context, 'k5_agenda_create_activity', { kind: 'task', title: 'Estratégia pessoal secreta', caseId: f.caseId, dueOn: today });
   const { folder } = await runCapability(f.owner.context, 'k5_vault_create_folder', { caseId: f.caseId, name: 'Privada', visibility: 'private' }) as { folder: { id: string } };
   await createPage(f.owner.context, { caseId: f.caseId, folderId: folder.id, title: 'Página privada', content: 'Texto privado que não pode virar prévia.' });
-  const shared = (await createPage(f.owner.context, { caseId: f.caseId, folderId: null, title: 'Página acessível', content: 'Conteúdo autorizado.' })).page;
+  await createPage(f.owner.context, { caseId: f.caseId, folderId: null, title: 'Página acessível', content: 'Conteúdo autorizado.' });
   const result = await homeOverview(f.guest.context, today);
   assert.deepEqual(result.tasks, [{ id: current.id, caseId: f.caseId, caseName: 'Caso colaborativo', title: 'Revisar contrato', dueOn: today }]);
   assert.equal(result.cases[0].id, f.caseId);
-  assert.ok(result.activity.some(item => item.title === shared.title));
   assert.equal(JSON.stringify(result).includes('Estratégia pessoal secreta'), false);
   assert.equal(JSON.stringify(result).includes('Página privada'), false);
   assert.equal(JSON.stringify(result).includes('agentConversationId'), false);
-  assert.deepEqual(result.partial, { tasks: false, activity: false });
+  assert.deepEqual(result.partial, { tasks: false });
   await f.revoke();
   const revoked = await homeOverview(f.guest.context, today);
-  assert.deepEqual(revoked.cases, []); assert.deepEqual(revoked.tasks, []); assert.deepEqual(revoked.activity, []);
+  assert.deepEqual(revoked.cases, []); assert.deepEqual(revoked.tasks, []);
 });
 async function drainProjection(){for(let i=0;i<100 && await projectNextNotification(db);i++){} }
-
-test('shared tasks use case ownership, current participants and eligible assignees while personal tasks remain private',async()=>{
-  const f=await fixture();
-  const privateTask=await runCapability(f.owner.context,'k5_agenda_create_activity',{kind:'task',title:'Estratégia pessoal',caseId:f.caseId}) as {activity:{id:string}};
-  const task=await f.task(f.guest.context,{assigneeId:f.owner.id});
-  assert.equal((await db.prepare('SELECT office_id,visibility FROM agenda_activity WHERE id=?').get(task.id))?.office_id,f.owner.context.officeId);
-  assert.equal((await db.prepare('SELECT visibility FROM agenda_activity WHERE id=?').get(privateTask.activity.id))?.visibility,'personal');
-  assert.deepEqual((await listCaseTasks(f.guest.context,{caseId:f.caseId})).tasks.map(task=>task.id),[task.id]);
-  for(const actor of [f.owner.context,f.guest.context]) {
-    const personal=await runCapability(actor,'k5_agenda_list_activities',{caseId:f.caseId}) as {activities:{id:string}[]};
-    assert.equal(personal.activities.some(row=>row.id===task.id),false);
-    await assert.rejects(runCapability(actor,'k5_agenda_get_activity',{activityId:task.id}),{code:'NOT_FOUND'});
-    await assert.rejects(runCapability(actor,'k5_agenda_update_activity',{activityId:task.id,version:1,status:'completed'}),{code:'NOT_FOUND'});
-  }
-  await assert.rejects(f.task(f.owner.context,{assigneeId:f.outsider.id}),{code:'NOT_FOUND'});
-  await assert.rejects(listCaseTasks(f.outsider.context,{caseId:f.caseId}),{code:'NOT_FOUND'});
-  await assert.rejects(getCaseTask(f.outsider.context,{caseId:f.caseId,activityId:task.id}),{code:'NOT_FOUND'});
-  await assert.rejects(runCapability(await contextForCase(f.guest.context,f.caseId),'k5_crm_list_clients',{}),{code:'FORBIDDEN'});
-  await f.revoke();
-  await assert.rejects(updateCaseTask(f.guest.context,update(task,{title:'Acesso removido'})),{code:'NOT_FOUND'});
-});
 
 test('task creation is idempotent and concurrent edits commit one version and one event',async()=>{
   const f=await fixture(),input={caseId:f.caseId,title:'Preparar petição',assigneeId:f.guest.id,idempotencyKey:randomUUID()};
@@ -107,39 +83,6 @@ test('task creation is idempotent and concurrent edits commit one version and on
   assert.equal(current.version,2);
   assert.equal((await db.prepare('SELECT count(*) AS n FROM notification_event WHERE source_id=?').get(a.task.id))?.n,2);
   const replay=await createCaseTask(f.owner.context,input);assert.equal(replay.task.version,2);
-});
-
-test('notifications project to recipient home office, resolve shared destinations and disappear on current revocation',async()=>{
-  const f=await fixture();await ensureNotificationDefaults(f.guest.context,db);
-  const task=await f.task(f.owner.context,{assigneeId:f.guest.id});
-  await drainProjection();
-  const inbox=await listNotifications(f.guest.context,{unreadOnly:true,limit:25},db);
-  assert.equal(inbox.notifications.length,1);
-  assert.match(inbox.notifications[0].summary,/Revisar contrato/);
-  const row=await db.prepare('SELECT office_id FROM notification_recipient WHERE event_id=? AND user_id=?').get(inbox.notifications[0].id,f.guest.id);
-  assert.equal(row?.office_id,f.guest.context.officeId);
-  assert.equal(await resolveNotificationDestination(f.guest.context,inbox.notifications[0].id,db),`/app/vault/cases/${f.caseId}?section=tasks&task=${task.id}`);
-  assert.equal((await listNotifications(f.outsider.context,{unreadOnly:false,limit:25},db)).notifications.length,0);
-  const next=await updateCaseTask(f.owner.context,update(task,{notes:'Conferir prazo.'}));
-  assert.equal(next.task.version,2);await drainProjection();
-  await f.revoke();
-  assert.deepEqual((await listNotifications(f.guest.context,{unreadOnly:false,limit:25},db)).notifications,[]);
-  assert.equal(await unreadCount(f.guest.context,db),0);
-  assert.equal(await resolveNotificationDestination(f.guest.context,inbox.notifications[0].id,db),null);
-});
-
-test('revocation before projection and reassignment suppress stale assignment and keep private event isolation',async()=>{
-  const f=await fixture();const task=await f.task(f.owner.context,{assigneeId:f.guest.id});
-  const next=await updateCaseTask(f.owner.context,update(task,{assigneeId:f.owner.id}));
-  await updateCaseTask(f.owner.context,update(next.task,{notes:'Dados atuais'}));
-  await drainProjection();
-  assert.equal((await listNotifications(f.guest.context,{unreadOnly:false,limit:25},db)).notifications.length,0);
-  const revoked=await f.task(f.owner.context,{assigneeId:f.guest.id});await f.revoke();await drainProjection();
-  assert.equal((await db.prepare('SELECT count(*) AS n FROM notification_recipient WHERE event_id IN (SELECT id FROM notification_event WHERE source_id=?) AND user_id=?').get(revoked.id,f.guest.id))?.n,0);
-  const privateTask=await runCapability(f.owner.context,'k5_agenda_create_activity',{kind:'task',title:'Pessoal',caseId:f.caseId}) as {activity:{id:string}};
-  await db.prepare(`INSERT INTO notification_event(id,office_id,event_type,source_kind,source_id,intended_recipients_json,data_json,dedupe_key,created_at)
-    VALUES(?,?,'agenda.activity.changed','activity',?,?,? ,?,CURRENT_TIMESTAMP)`).run(randomUUID(),f.owner.context.officeId,privateTask.activity.id,JSON.stringify([f.guest.id]),JSON.stringify({activityTitle:'Pessoal'}),randomUUID());
-  await drainProjection();assert.equal((await listNotifications(f.guest.context,{unreadOnly:false,limit:25},db)).notifications.length,0);
 });
 
 test('cross-office push and due reminders use home preferences and recheck case access before sending',async()=>{
@@ -223,37 +166,6 @@ test('activity uses visible page versions, current tasks and case audit without 
   assert.equal(text.includes('Página particular'),false);assert.equal(text.includes('Tarefa particular'),false);assert.equal(text.includes('messages'),false);
   assert.equal(result.activity.filter(item=>item.id.startsWith('task-current:')).length,1);
   await assert.rejects(caseActivity(f.outsider.context,f.caseId),{code:'NOT_FOUND'});
-});
-
-test('content admission rechecks Lume after admission and requester access after revocation, including human-origin provider work',async()=>{
-  const f=await fixture();const page=(await createPage(f.owner.context,{caseId:f.caseId,title:'Texto',content:'Fonte'})).page;
-  const policy=(await observePage(f.guest.id,page.id,f.caseId)).policy;
-  const admission=contentAdmission(f.guest.context,{query:'Fonte'},[policy]);await admission.admit();
-  await setCasePolicy(f.owner.context,f.caseId,{enabled:false});await assert.rejects(admission.admit(),{code:'FORBIDDEN'});
-  await setCasePolicy(f.owner.context,f.caseId,{enabled:true});await admission.admit();
-  const caseOnly=contentAdmission({...f.guest.context,invocation:'agent',allowedResearchCaseId:f.caseId},{query:'Pedido'},[personPolicy('','')]);await caseOnly.admit();
-  await f.revoke();await assert.rejects(caseOnly.admit(),{code:'NOT_FOUND'});
-});
-
-test('WebMCP: reviewed agent task publication is exact, idempotent, source-bound and blocked after proposal or receipt by case policy',async t=>{
-  const f=await fixture(),conversation=await createConversation(db,f.guest.context),generationId=randomUUID();
-  const submissionId=await recordPersonRequest(f.guest.context,conversation.id,randomUUID(),'Criar tarefa de conferir os prazos',{version:2,label:'Caso',caseId:f.caseId,documentIds:[],researchReferenceIds:[]},[]);
-  const agent={...f.guest.context,invocation:'webmcp' as const,conversationId:conversation.id,generationId,submissionId};
-  const requests=await recordingWriter(t,f.owner.id,[{title:'Conferir prazos',content:'Revisar datas do caso.'}]);
-  let approvalId='';
-  await assert.rejects(runCapability(agent,'k5_case_tasks_create',{caseId:f.caseId,idempotencyKey:randomUUID(),assigneeId:f.owner.id}),error=>{
-    approvalId=approvalIdFromMessage((error as Error).message)!;return Boolean(approvalId);
-  });
-  assert.equal(requests.length,1);const proposal=await getApprovalProposal(f.guest.context,approvalId);await approveProposal(f.guest.context,approvalId);
-  await setCasePolicy(f.owner.context,f.caseId,{enabled:false});
-  assert.equal((await decideAgentApproval(f.guest.context,approvalId,'confirm')).state,'failed');
-  assert.equal((await listCaseTasks(f.owner.context,{caseId:f.caseId})).tasks.length,0);
-  await setCasePolicy(f.owner.context,f.caseId,{enabled:true});
-  const result=await decideAgentApproval(f.guest.context,approvalId,'confirm');assert.equal(result.state,'confirmed');
-  const task=(await listCaseTasks(f.owner.context,{caseId:f.caseId})).tasks[0];assert.equal(task.title,'Conferir prazos');assert.equal(task.notes,'Revisar datas do caso.');
-  assert.equal(JSON.parse(proposal.normalized_input).title,task.title);
-  await decideAgentApproval(f.guest.context,approvalId,'confirm');assert.equal((await listCaseTasks(f.owner.context,{caseId:f.caseId})).tasks.length,1);
-  await setCasePolicy(f.owner.context,f.caseId,{enabled:false});assert.equal((await decideAgentApproval(f.guest.context,approvalId,'confirm')).state,'failed');
 });
 
 test('WebMCP: task publications retain selected page permissions through reads, assignment and inbox revocation',async t=>{

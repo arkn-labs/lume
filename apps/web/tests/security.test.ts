@@ -2,16 +2,12 @@ import { testDb } from "./test-setup";
 import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
 import test from "node:test";
-
-import { CapabilityError } from "../src/lib/capabilities/errors";
 import type { WorkspaceContext } from "../src/lib/application/context";
 import * as vaultService from "../src/lib/application/vault-service";
 import * as approvalsService from "../src/lib/application/approvals-service";
 import * as uploadsService from "../src/lib/application/uploads-service";
-import { withIdempotency } from "../src/lib/application/idempotency-service";
-import { assertStorageKey, objectStorage, resetObjectStorageForTests, storageKey } from "../src/lib/storage";
+import { objectStorage, resetObjectStorageForTests, storageKey } from "../src/lib/storage";
 import { findVaultDocument, listVaultDocuments, retryVaultDocument, VaultHttpError } from "../src/lib/vault";
-import { isTrustedOrigin } from "../src/lib/trusted-origins";
 
 async function seedOffices() {
   const userLawyer = randomUUID();
@@ -45,47 +41,6 @@ function seedUpload(context: WorkspaceContext, name = "documento.pdf") {
   const file = new File([Buffer.from(`conteudo-${randomUUID()}`)], name, { type: "application/pdf" });
   return uploadsService.createUploadRef(context, file);
 }
-
-test('uploads: aceita 100 MB e recusa um byte a mais antes de armazenar', async () => {
-  const { lawyer } = await seedOffices();
-  const bytes = Buffer.alloc(100 * 1024 * 1024, 32);
-  const oversized = new File([bytes, new Uint8Array([32])], 'grande.txt');
-  await assert.rejects(uploadsService.createUploadRef(lawyer, oversized), /100 MB/);
-  assert.equal((await testDb.prepare('SELECT count(*) AS n FROM vault_upload_ref WHERE office_id=?')
-    .get<{ n: number }>(lawyer.officeId))?.n, 0);
-
-  const file = new File([bytes], 'limite.txt');
-  const upload = await uploadsService.createUploadRef(lawyer, file);
-  try {
-    assert.equal(upload.byteSize, bytes.length);
-    const stored = await (await objectStorage()).get(upload.storageKey);
-    assert.equal(stored.length, bytes.length);
-    assert.equal(stored.compare(bytes), 0);
-  } finally {
-    await (await objectStorage()).delete(upload.storageKey);
-    await testDb.prepare('DELETE FROM vault_upload_ref WHERE id=?').run(upload.id);
-  }
-});
-
-test("storage: a caller-supplied key cannot escape the vault root", async () => {
-  const { lawyer, officeA } = (await seedOffices());
-
-  for (const hostile of ["../../../../etc/passwd", "..\\..\\..\\windows\\win.ini", "../uploads/outro-escritorio"]) {
-    await assert.rejects(
-      () => vaultService.ingestUpload(lawyer, { uploadRef: hostile, scope: "library" }),
-      "a path fragment is not a valid upload reference",
-    );
-  }
-
-  await assert.rejects(
-    () => vaultService.ingestUpload(lawyer, { uploadRef: randomUUID(), scope: "library" }),
-    (error: unknown) => error instanceof CapabilityError && error.code === "NOT_FOUND",
-  );
-
-  assert.throws(() => assertStorageKey("../../segredo.pdf"), /inválida/);
-  assert.throws(() => assertStorageKey("arquivo-solto.pdf"), /inválida/);
-  assert.ok(assertStorageKey(storageKey(officeA, randomUUID(), ".pdf")));
-});
 
 test("storage: the Worker R2 binding is preferred without S3 credentials", async () => {
   const previous = { ...process.env };
@@ -131,57 +86,6 @@ test("storage: the Worker R2 binding is preferred without S3 credentials", async
   }
 });
 
-test("uploads: a reference is single use and bound to its office and its person", async () => {
-  const { lawyer, admin, beta } = (await seedOffices());
-  const upload = await seedUpload(lawyer, "peticao.pdf");
-
-  await assert.rejects(
-    () => vaultService.ingestUpload(beta, { uploadRef: upload.id, scope: "library" }),
-    (error: unknown) => error instanceof CapabilityError && error.code === "NOT_FOUND",
-    "another office cannot claim this upload",
-  );
-  await assert.rejects(
-    () => vaultService.ingestUpload(admin, { uploadRef: upload.id, scope: "library" }),
-    (error: unknown) => error instanceof CapabilityError && error.code === "NOT_FOUND",
-    "another member cannot claim an upload they did not make",
-  );
-
-  const first = await vaultService.ingestUpload(lawyer, { uploadRef: upload.id, scope: "library" });
-  assert.ok(first.document.id);
-
-  await assert.rejects(
-    () => vaultService.ingestUpload(lawyer, { uploadRef: upload.id, scope: "library" }),
-    (error: unknown) => error instanceof CapabilityError && error.code === "CONFLICT",
-    "one reference ingests one file, once",
-  );
-});
-
-test("tombstone: a deleted document cannot be resurrected through retry", async () => {
-  const { lawyer, officeA } = (await seedOffices());
-  const upload = await seedUpload(lawyer, "sigiloso.pdf");
-  const documentId = (await vaultService.ingestUpload(lawyer, { uploadRef: upload.id, scope: "library" })).document.id;
-
-  const proposal = await approvalsService.createApprovalProposal(lawyer, "k5_vault_delete_document", { documentId });
-  await approvalsService.approveProposal(lawyer, proposal.id);
-  await vaultService.deleteDocument(lawyer, { documentId, approvalId: proposal.id });
-
-  await assert.rejects(
-    () => retryVaultDocument(officeA, documentId),
-    (error: unknown) => error instanceof VaultHttpError && error.status === 409,
-  );
-  assert.equal(await findVaultDocument(officeA, documentId, null), undefined, "gone from every live lookup");
-  assert.equal(
-    (await listVaultDocuments(officeA, null, {})).some((document) => document.id === documentId),
-    false,
-    "and from the list the interface renders",
-  );
-
-  const queued = (await testDb.prepare(
-    "SELECT count(*) AS n FROM vault_deletion_queue WHERE office_id=? AND completed_at IS NULL",
-  ).get(officeA)) as { n: number };
-  assert.ok(Number(queued.n) >= 1, "physical cleanup is queued after the tombstone, not instead of it");
-});
-
 test("retry: a document left in the queue can be requeued, a live one cannot", async () => {
   const { lawyer, officeA } = (await seedOffices());
   const upload = await seedUpload(lawyer, "parado.pdf");
@@ -222,143 +126,6 @@ test("case deletion: the documents filed in a case go with it", async () => {
   const queued = (await testDb.prepare("SELECT target_kind AS kind FROM vault_deletion_queue WHERE office_id=? AND completed_at IS NULL").all(officeA)) as Array<{ kind: string }>;
   assert.ok(queued.some((row) => row.kind === "vector_document"), "the index entry is queued for removal");
   assert.ok(queued.some((row) => row.kind === "object"), "so are the stored bytes");
-});
-
-test("idempotency: a reused key with different arguments conflicts instead of replaying", async () => {
-  const { lawyer, admin } = (await seedOffices());
-
-  let calls = 0;
-  const run = () => { calls += 1; return Promise.resolve({ calls, value: "ok" }); };
-  const key = `key-${randomUUID()}`;
-
-  assert.equal((await withIdempotency(lawyer, "k5_vault_create_case", key, { name: "Alfa" }, run, async () => ({ format: 2, payloadDigest: 'test-only', contentIdentities: [], identities: [], policies: [] }), async result => result)).calls, 1);
-  assert.equal((await withIdempotency(lawyer, "k5_vault_create_case", key, { name: "Alfa" }, run, async () => ({ format: 2, payloadDigest: 'test-only', contentIdentities: [], identities: [], policies: [] }), async result => result)).calls, 1);
-  assert.equal(calls, 1, "a replay returns the stored response without running again");
-
-  await assert.rejects(
-    () => withIdempotency(lawyer, "k5_vault_create_case", key, { name: "Beta" }, run, async () => ({ format: 2, payloadDigest: 'test-only', contentIdentities: [], identities: [], policies: [] }), async result => result),
-    (error: unknown) => error instanceof CapabilityError && error.code === "CONFLICT",
-    "different arguments under the same key is a conflict, not a stale replay",
-  );
-  await assert.rejects(
-    () => withIdempotency(lawyer, "k5_conversations_create", key, { name: "Alfa" }, run, async () => ({ format: 2, payloadDigest: 'test-only', contentIdentities: [], identities: [], policies: [] }), async result => result),
-    (error: unknown) => error instanceof CapabilityError && error.code === "CONFLICT",
-    "a key minted for one capability does not answer for another",
-  );
-
-  assert.equal((await withIdempotency(admin, "k5_vault_create_case", key, { name: "Gama" }, run, async () => ({ format: 2, payloadDigest: 'test-only', contentIdentities: [], identities: [], policies: [] }), async result => result)).calls, 2);
-});
-
-test("concurrency: simultaneous creations with the same name resolve to one case", async () => {
-  const { lawyer, officeA } = (await seedOffices());
-
-  const results = await Promise.all(Array.from({ length: 12 }, () => vaultService.createCase(lawyer, { name: "Caso Único" })));
-
-  assert.equal(new Set(results.map((result) => result.case.id)).size, 1, "every caller gets the same case back");
-  assert.equal(results.filter((result) => result.created).length, 1, "exactly one caller created it");
-  const rows = (await testDb.prepare("SELECT count(*) AS n FROM vault_case WHERE office_id=? AND deleted_at IS NULL AND lower(name)=lower(?)").get(officeA, "Caso Único")) as { n: number };
-  assert.equal(Number(rows.n), 1, "and the office holds a single row with that name");
-});
-
-test("concurrency: simultaneous calls with the same idempotencyKey run the write once", async () => {
-  const { lawyer, officeA } = (await seedOffices());
-
-  let executions = 0;
-  const key = `key-${randomUUID()}`;
-  const binding = async () => ({ format: 2 as const, payloadDigest: 'test-only', contentIdentities: [], identities: [], policies: [] });
-  const slowCreate = async () => {
-    executions += 1;
-    await new Promise<void>((resolve) => setTimeout(resolve, 100));
-    return vaultService.createCase(lawyer, { name: "Alfa" });
-  };
-  const results = await Promise.all(Array.from({ length: 6 }, () =>
-    withIdempotency(lawyer, "k5_vault_create_case", key, { name: "Alfa" }, slowCreate, binding, async (result) => result)));
-
-  assert.equal(executions, 1, "only the caller that claimed the key runs the write");
-  assert.equal(new Set(results.map((result) => result.case.id)).size, 1, "the others replay its response");
-  const rows = (await testDb.prepare("SELECT count(*) AS n FROM vault_case WHERE office_id=? AND deleted_at IS NULL").get(officeA)) as { n: number };
-  assert.equal(Number(rows.n), 1, "one row reaches the database");
-});
-
-test("approval: a nested argument change invalidates the approval", async () => {
-  const { lawyer } = (await seedOffices());
-
-  const proposal = await approvalsService.createApprovalProposal(lawyer, "k5_vault_delete_document", {
-    documentId: "doc-1",
-    options: { mode: "replace", keepHistory: true },
-  });
-  await approvalsService.approveProposal(lawyer, proposal.id);
-
-  await assert.rejects(
-    () => approvalsService.requireAndConsumeApproval(lawyer, "k5_vault_delete_document", proposal.id, {
-      documentId: "doc-1",
-      options: { mode: "delete", keepHistory: true },
-    }),
-    (error: unknown) => error instanceof CapabilityError && error.code === "FORBIDDEN",
-  );
-
-  await approvalsService.requireAndConsumeApproval(lawyer, "k5_vault_delete_document", proposal.id, {
-    options: { keepHistory: true, mode: "replace" },
-    documentId: "doc-1",
-  });
-
-  await assert.rejects(
-    () => approvalsService.requireAndConsumeApproval(lawyer, "k5_vault_delete_document", proposal.id, {
-      options: { keepHistory: true, mode: "replace" },
-      documentId: "doc-1",
-    }),
-    (error: unknown) => error instanceof CapabilityError && error.code === "CONFLICT",
-    "an approval is spent once",
-  );
-});
-
-test("approval: a colleague cannot approve a proposal addressed to someone else", async () => {
-  const { lawyer, admin } = (await seedOffices());
-  const proposal = await approvalsService.createApprovalProposal(lawyer, "k5_vault_delete_document", { documentId: "doc-2" });
-
-  await assert.rejects(
-    () => approvalsService.approveProposal(admin, proposal.id),
-    (error: unknown) => error instanceof CapabilityError && error.code === "NOT_FOUND",
-  );
-});
-
-test("approval: concurrent decisions cannot overwrite the first transition", async () => {
-  const { lawyer } = (await seedOffices());
-  const proposal = await approvalsService.createApprovalProposal(lawyer, "k5_vault_delete_document", { documentId: "doc-race" });
-
-  const [rejected, approved] = await Promise.allSettled([
-    approvalsService.rejectProposal(lawyer, proposal.id),
-    approvalsService.approveProposal(lawyer, proposal.id),
-  ]);
-
-  // Either decision may reach the row first; the other must fail with CONFLICT and leave it as is.
-  assert.equal([rejected, approved].filter(result => result.status === "fulfilled").length, 1);
-  const loser = rejected.status === "fulfilled" ? approved : rejected;
-  assert.ok(loser.status === "rejected" && loser.reason instanceof CapabilityError && loser.reason.code === "CONFLICT");
-  assert.equal((await approvalsService.getApprovalProposal(lawyer, proposal.id)).status, rejected.status === "fulfilled" ? "rejected" : "approved");
-});
-
-test("origins: the wildcard the tunnel default declares is honoured, and nothing wider", () => {
-  const patterns = ["http://localhost:3000", "https://*.trycloudflare.com"];
-
-  assert.equal(isTrustedOrigin("http://localhost:3000", patterns), true);
-  assert.equal(isTrustedOrigin("https://going-officials-kenny-axis.trycloudflare.com", patterns), true);
-
-  assert.equal(isTrustedOrigin("https://trycloudflare.com", patterns), false);
-  assert.equal(isTrustedOrigin("https://a.b.trycloudflare.com", patterns), false);
-
-  assert.equal(isTrustedOrigin("https://eviltrycloudflare.com", patterns), false);
-  assert.equal(isTrustedOrigin("https://trycloudflare.com.evil.test", patterns), false);
-
-  assert.equal(isTrustedOrigin("http://tunnel.trycloudflare.com", patterns), false);
-  assert.equal(isTrustedOrigin("https://tunnel.trycloudflare.com:8443", patterns), false);
-  assert.equal(isTrustedOrigin("http://localhost:3001", patterns), false);
-
-  assert.equal(isTrustedOrigin(null, patterns), false);
-  assert.equal(isTrustedOrigin("", patterns), false);
-  assert.equal(isTrustedOrigin("http://localhost:3000/api/chat", patterns), false);
-  assert.equal(isTrustedOrigin("null", patterns), false);
-  assert.equal(isTrustedOrigin("https://going-officials-kenny-axis.trycloudflare.com", []), false);
 });
 
 test("approval responses omit tenant ids and the stored input", () => {

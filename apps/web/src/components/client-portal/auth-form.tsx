@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils';
 import { portalCall } from './client';
 import { LEGAL_VERSION } from '@/lib/legal-version';
 
-type Props = { mode: 'sign-in'; invite?: string } | { mode: 'invite'; token: string; email: string; officeName: string; clientName: string; signedInEmail?: string };
+type Props = { mode: 'sign-in'; invite?: string; email?: string } | { mode: 'invite'; token: string; email: string; officeName: string; clientName: string; signedInEmail?: string };
 export function PortalAuthForm(props: Props) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
@@ -49,8 +49,8 @@ export function PortalAuthForm(props: Props) {
     </div>
   </AuthShell>;
   const subtitle = props.mode === 'invite'
-    ? <span className="break-words">{props.officeName} convidou {props.clientName} para acessar documentos e pagamentos com o e-mail {props.email}.</span>
-    : 'Os documentos e os pagamentos que o seu escritório compartilhou com você.';
+    ? <span className="break-words">{props.officeName} convidou {props.clientName} para o portal do cliente, onde você acompanha documentos, assina o que for enviado, conversa com o advogado e vê as pendências. Escolha a sua senha para entrar com o e-mail {props.email}.</span>
+    : 'Documentos, assinaturas, mensagens e pendências com o seu escritório.';
   const links = <>
     {props.mode === 'sign-in' && <Link className="inline-flex min-h-11 items-center underline underline-offset-4" href="/client/recover-password">Esqueci minha senha</Link>}
     {props.mode === 'invite' && !props.signedInEmail && <Link className="inline-flex min-h-11 items-center underline underline-offset-4" href={`/client/sign-in?invite=${encodeURIComponent(props.token)}`}>Já tenho uma conta</Link>}
@@ -59,14 +59,14 @@ export function PortalAuthForm(props: Props) {
     {mismatch ? <p role="alert" className="text-sm">Esta sessão do portal pertence a {props.signedInEmail}. Saia e entre com o e-mail do convite.</p> : <form onSubmit={submit} className="grid gap-5">
       <fieldset disabled={pending} className="grid min-w-0 gap-4">
         {props.mode === 'invite' && !props.signedInEmail && <Field label="Nome completo">{id => <Input id={id} className="h-11 text-[15px] md:text-[15px]" name="name" required minLength={2} maxLength={120} autoComplete="name" defaultValue={props.clientName} />}</Field>}
-        {props.mode === 'sign-in' && <Field label="E-mail">{id => <Input id={id} className="h-11 text-[15px] md:text-[15px]" name="email" type="email" required maxLength={254} autoComplete="email" />}</Field>}
+        {props.mode === 'sign-in' && <Field label="E-mail">{id => <Input id={id} className="h-11 text-[15px] md:text-[15px]" name="email" type="email" required maxLength={254} autoComplete="email" defaultValue={props.mode === 'sign-in' ? props.email : undefined} />}</Field>}
         {(props.mode === 'sign-in' || !props.signedInEmail) && <Field label={props.mode === 'sign-in' ? 'Senha' : 'Nova senha'}>{id => <Input id={id} className="h-11 text-[15px] md:text-[15px]" name="password" type="password" required minLength={props.mode === 'sign-in' ? 1 : 8} maxLength={128} autoComplete={props.mode === 'sign-in' ? 'current-password' : 'new-password'} value={password} onChange={event => setPassword(event.target.value)} />}</Field>}
         {props.mode === 'invite' && !props.signedInEmail && <Field label="Confirmar nova senha">{id => <Input id={id} className="h-11 text-[15px] md:text-[15px]" type="password" required minLength={8} maxLength={128} autoComplete="new-password" value={confirm} onChange={event => setConfirm(event.target.value)} />}</Field>}
         {props.mode === 'invite' && !props.signedInEmail && <label className="flex min-h-11 cursor-pointer items-start gap-3 text-sm leading-relaxed">
           <input name="acceptTerms" type="checkbox" className="mt-1 size-4 shrink-0 accent-foreground" />
           <span>Li e aceito os <Link href="/termos-de-uso" target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">Termos de uso<span className="sr-only"> (abre em nova aba)</span></Link> e a <Link href="/politica-privacidade" target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">Política de privacidade<span className="sr-only"> (abre em nova aba)</span></Link>.</span>
         </label>}
-        <Button type="submit" className="mt-1 h-11 w-full text-[15px]">{pending ? 'Aguarde…' : props.mode === 'sign-in' ? 'Entrar no portal' : props.signedInEmail ? 'Aceitar convite' : 'Criar acesso ao portal'}</Button>
+        <Button type="submit" size="lg" className="mt-1 w-full text-[15px]">{pending ? 'Aguarde…' : props.mode === 'sign-in' ? 'Entrar no portal' : props.signedInEmail ? 'Aceitar convite' : 'Criar acesso ao portal'}</Button>
       </fieldset>
     </form>}
     <Failure message={error} />

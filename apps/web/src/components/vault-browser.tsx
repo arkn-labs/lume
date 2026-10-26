@@ -4,7 +4,8 @@ import { useRef, useState } from "react";
 import { CircleAlert, Folder, Layers, Plus, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
-import { CanvasPage, CanvasRow } from "@/components/canvas/canvas-page";
+import { CanvasPage, CanvasRow, viewTitle } from "@/components/canvas/canvas-page";
+import { cn } from "@/lib/utils";
 import { CaseDelete } from "@/components/vault-case-delete";
 import { CaseCard, CaseGrid } from "@/components/casos/case-card";
 import { ItemMenu } from "@/components/casos/item-card";
@@ -62,14 +63,14 @@ export function VaultBrowser({ initialCases, libraryCount, ownCaseIds, people }:
   return (
     <CanvasPage width="wide" className="md:gap-6 md:pt-9">
       <header className="flex flex-wrap items-center gap-3">
-        <h1 className="min-w-0 flex-1 text-[28px] leading-[1.2] font-normal tracking-[-0.02em] md:text-[34px]">Cofre</h1>
+        <h1 className={cn(viewTitle, "min-w-0 flex-1")}>Cofre</h1>
         <ViewToggle view={view} onChange={setView} />
         <label className="flex h-11 items-center gap-2 rounded-md border border-border-strong px-2.5 text-muted-foreground focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring max-md:order-last max-md:w-full md:h-[34px] md:w-60">
           <Search aria-hidden="true" className="size-3.5 shrink-0" />
           <input ref={searchRef} type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar casos" aria-label="Buscar casos"
             className="min-w-0 flex-1 bg-transparent text-base text-foreground outline-none placeholder:text-subtle-foreground md:text-[13.5px]" />
         </label>
-        <Button type="button" size="lg" className="max-md:h-11" onClick={() => { setFailure(""); setCreating(true); }}><Plus aria-hidden="true" className="size-3.5" />Novo caso</Button>
+        <Button type="button" onClick={() => { setFailure(""); setCreating(true); }}><Plus aria-hidden="true" className="size-3.5" />Novo caso</Button>
       </header>
 
       {failure && <p role="alert" className="flex items-start gap-2 text-[13px] text-destructive"><CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />{failure}</p>}

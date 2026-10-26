@@ -77,7 +77,8 @@ test('portal shows only explicitly published files and charges; a proof never se
   await assert.rejects(portal.downloadClientFile(f.client, f.accessId, published.id), { code: 'NOT_FOUND' });
   const management = await portal.managePortal(f.context, f.clientId); assert.equal(management.access?.state, 'active');
   await portal.revokePortal(f.context, { clientId: f.clientId, version: management.access!.version });
-  await assert.rejects(portal.clientPortal(f.client, f.accessId), { code: 'NOT_FOUND' });
+  // Disabling the access ends the client's portal sessions with it.
+  await assert.rejects(portal.clientPortal(f.client, f.accessId), { code: 'UNAUTHENTICATED' });
 });
 
 test('a cancelled fee keeps its boleto and proofs out of the portal, even when the cancel lands mid-upload', async t => {
@@ -140,7 +141,7 @@ test('a file read paused in storage cannot complete after the portal access is r
     await enteredPromise;
     const manage = await portal.managePortal(f.context, f.clientId); assert.ok(manage.access);
     await portal.revokePortal(f.context, { clientId: f.clientId, version: manage.access.version });
-    resume(); await assert.rejects(downloading, { code: 'NOT_FOUND' });
+    resume(); await assert.rejects(downloading, { code: 'UNAUTHENTICATED' });
   } finally { resume(); resetObjectStorageForTests(storage); }
 });
 
@@ -269,7 +270,7 @@ test('real logout and revoke wait behind an authorized upload and prevent all la
       assert.equal((await upload)[0].status, 'fulfilled');
       const result = (await revocation)[0]; assert.equal(result.status, 'fulfilled');
       if (mutation === 'logout' && result.status === 'fulfilled') assert.equal((result.value as Response).status, 200);
-      await assert.rejects(portal.clientPortal(f.client, f.accessId), { code: mutation === 'logout' ? 'UNAUTHENTICATED' : 'NOT_FOUND' });
+      await assert.rejects(portal.clientPortal(f.client, f.accessId), { code: 'UNAUTHENTICATED' });
     } finally { await holder.query('ROLLBACK').catch(() => undefined); holder.release(); await upload; await revocation; }
   }
 });

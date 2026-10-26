@@ -81,7 +81,7 @@ export function EmailFrame({ html, title }: { html: string; title: string }) {
   return <div className="mt-5">
     {remote && !showImages && <p className="mb-3 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
       Imagens externas bloqueadas para proteger sua privacidade.
-      <button type="button" onClick={() => setShowImages(true)} className="font-medium text-foreground underline decoration-foreground/30 underline-offset-4 transition-colors hover:decoration-current focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Mostrar imagens</button>
+      <button type="button" onClick={() => setShowImages(true)} className="font-medium text-foreground underline decoration-foreground/30 underline-offset-4 transition-colors duration-150 ease-(--ease) hover:decoration-current focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Mostrar imagens</button>
     </p>}
     {/* allow-same-origin without allow-scripts lets the page measure the frame; nothing inside can run. */}
     <iframe ref={frame} title={title} srcDoc={source} sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"

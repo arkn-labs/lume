@@ -5,6 +5,7 @@ import type { WorkspaceContext } from '@/lib/application/context';
 import { NotificationRequestError, type NotificationCategory, type NotificationEventType, type NotificationPreferenceInput, type NotificationView, type PushSubscriptionInput } from './contracts';
 import { categoryForEvent, eventCopy, isTimeZone } from './policy';
 import { endpointHash, encryptPushSubscription, publicPushConfiguration, validatePushSubscription } from './subscriptions';
+import { calendarHref, clientHref, officeHref } from '@/lib/office-routes';
 
 const notificationAccess = `(e.source_kind<>'activity' AND e.office_id=r.office_id OR e.source_kind='activity' AND lume_activity_notification_allowed(e.source_id,r.user_id,e.event_type,e.source_version,e.data_json))`;
 
@@ -300,14 +301,22 @@ export function pushConfigurationView() {
 }
 
 export async function resolveNotificationDestination(context: WorkspaceContext, eventId: string, db: Database = defaultDatabase) {
-  const row = await db.prepare(`SELECT e.source_kind,e.source_id,e.event_type,e.office_id FROM notification_recipient r
+  const row = await db.prepare(`SELECT e.source_kind,e.source_id,e.event_type,e.office_id,e.data_json FROM notification_recipient r
     JOIN notification_event e ON e.id=r.event_id
     WHERE r.event_id=? AND r.office_id=? AND r.user_id=? AND ${notificationAccess}`)
-    .get<{ source_kind: string; source_id: string | null; event_type: string; office_id: string }>(eventId, context.officeId, context.userId);
+    .get<{ source_kind: string; source_id: string | null; event_type: string; office_id: string; data_json: string }>(eventId, context.officeId, context.userId);
   if (!row) return null;
   await markNotificationRead(context, eventId, db);
+  if (row.event_type.startsWith('portal.')) {
+    // The client's page, on the tab of what happened. The client is read back in this office before the link is given.
+    const clientId = parseData(row.data_json).clientId;
+    if (typeof clientId === 'string' && await db.prepare('SELECT 1 FROM crm_client WHERE office_id=? AND id=?').get(context.officeId, clientId)) {
+      const tab = row.event_type === 'portal.message.received' ? 'mensagens' : row.event_type === 'portal.document.signed' ? 'documentos' : row.event_type === 'portal.task.completed' ? 'pendencias' : 'acesso';
+      return `${clientHref(clientId)}?portal=${tab}`;
+    }
+  }
   if (row.event_type === 'system.feedback.resolved') return '/app/command-center?feedback=relatos';
-  if (row.event_type.startsWith('system.security.')) return row.event_type === 'system.security.new_device' ? '/app/profile#profile-sessions' : '/app/agenda?view=activity&categoria=acesso';
+  if (row.event_type.startsWith('system.security.')) return row.event_type === 'system.security.new_device' ? '/app/profile#profile-sessions' : officeHref('activity', { categoria: 'acesso' });
   if (row.source_kind === 'honorario' && row.source_id) {
     const installment = await db.prepare(`SELECT a.id FROM honorario_installment i JOIN honorario_agreement a ON a.office_id=i.office_id AND a.id=i.agreement_id
       WHERE i.id=? AND i.office_id=? AND a.created_by=?`).get<{ id: string }>(row.source_id, context.officeId, context.userId);
@@ -317,7 +326,7 @@ export async function resolveNotificationDestination(context: WorkspaceContext, 
     const activity = await db.prepare('SELECT case_id,visibility FROM agenda_activity WHERE id=? AND office_id=? AND lume_activity_visible(id,?)')
       .get<{ case_id: string | null; visibility: string }>(row.source_id,row.office_id,context.userId);
     if (activity?.visibility === 'case') return '/app/vault/cases/'+encodeURIComponent(activity.case_id!)+'?section=tasks&task='+encodeURIComponent(row.source_id);
-    if (activity) return '/app/agenda?activityId='+encodeURIComponent(row.source_id);
+    if (activity) return calendarHref('tasks', { activityId: row.source_id });
   }
   if (row.source_kind === 'case' && row.source_id && await db.prepare('SELECT 1 FROM vault_case WHERE id=? AND office_id=? AND deleted_at IS NULL').get(row.source_id, context.officeId)) {
     return `/app/vault/cases/${encodeURIComponent(row.source_id)}`;

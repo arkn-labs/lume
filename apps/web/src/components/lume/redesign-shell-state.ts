@@ -6,7 +6,7 @@ import { useLumeState, useLumeWorkspace } from './workspace-context';
 import { canvasViewKey, resourceKey, type CanvasResource } from '@/lib/lume-workspace';
 import type { CanvasSubject, LumeActivity, Shell } from '@/components/shell/shell-context';
 import type { LauncherAccess } from '@/components/shell/launcher';
-import { EXTRA_TAB, followModules, initialFollow, moduleOf, modulePlaces, moduleTabs, type ModuleTab } from '@/components/shell/module-tabs';
+import { availableModuleTabs, EXTRA_TAB, followModules, initialFollow, moduleOf, modulePlaces, type ModuleTab } from '@/components/shell/module-tabs';
 import { HOME_HREF, placeOf } from '@/components/shell/places';
 
 /** A module's tab as drawn: where it leads now, and what it shows there. */
@@ -26,7 +26,11 @@ const subscribeMobile = (listener: () => void) => {
   media.addEventListener('change', listener);
   return () => media.removeEventListener('change', listener);
 };
-export function useRedesignShellState(access: LauncherAccess): ShellState {
+/**
+ * The bar's tabs: the pinned modules, then any other module the person has open, which can be closed,
+ * and the extra tab.
+ */
+export function useRedesignShellState(access: LauncherAccess, pins: readonly string[]): ShellState {
   const { saveOpen, drafts } = useDocumentDrafts();
   const { controller, navigate, openResource } = useLumeWorkspace();
   const state = useLumeState();
@@ -42,9 +46,9 @@ export function useRedesignShellState(access: LauncherAccess): ShellState {
     for (const resource of stale) controller.dispatch({ type: 'close', key: resourceKey(resource) });
   }, [controller, state.tabs, state.resource]);
   const active = moduleOf(state.href);
-  // Closing the extra tab returns to the module the person came from.
-  const lastModule = useRef('inicio');
-  useLayoutEffect(() => { if (active !== EXTRA_TAB) lastModule.current = active; }, [active]);
+  // Closing a tab returns to the module the person came from.
+  const lastModules = useRef<string[]>(['inicio']);
+  useLayoutEffect(() => { lastModules.current = [active, ...lastModules.current.filter(id => id !== active)].slice(0, 8); }, [active]);
 
   const tabs = useMemo<StripTab[]>(() => {
     const places = modulePlaces(follow);
@@ -55,15 +59,17 @@ export function useRedesignShellState(access: LauncherAccess): ShellState {
     // A module's tab shows the live mark while the Lume works on a place it holds, or in the conversation's case.
     const touched = activity.state === 'idle' ? null : state.tabs.find(resource => resourceKey(resource) === activity.place);
     const markOf = (id: string) => activity.state !== 'idle' && (touched && moduleOf(touched.href) === id || activity.caseId && id === 'vault') ? activity.state : null;
-    const modules = moduleTabs(access).map(tab => {
+    const modules = availableModuleTabs(access).flatMap(tab => {
       const resource = placed(tab.id);
-      return { ...tab, href: resource?.href ?? tab.root, place: resource?.title ?? tab.title, closable: false, mark: markOf(tab.id) };
+      const pinned = pins.includes(tab.id);
+      if (!pinned && !resource && tab.id !== active) return [];
+      return [{ ...tab, href: resource?.href ?? tab.root, place: resource?.title ?? tab.title, closable: !pinned, mark: markOf(tab.id) }];
     });
     const extra = placed(EXTRA_TAB) ?? (active === EXTRA_TAB ? state.resource : null);
     if (!extra) return modules;
     const place = placeOf(extra.href);
     return [...modules, { id: EXTRA_TAB, root: extra.href, href: extra.href, title: extra.title, place: extra.title, icon: place.icon, beta: false, closable: true, mark: markOf(EXTRA_TAB) }];
-  }, [access, active, activity, follow, state.resource, state.tabs]);
+  }, [access, pins, active, activity, follow, state.resource, state.tabs]);
 
   const setPanel = useCallback<Shell['setPanel']>(next => {
     const mobile = window.matchMedia('(max-width: 767px)').matches;
@@ -83,14 +89,16 @@ export function useRedesignShellState(access: LauncherAccess): ShellState {
     const here = canvasViewKey(controller.getSnapshot().href);
     void navigate(tab.id !== EXTRA_TAB && here === canvasViewKey(tab.href) && here !== canvasViewKey(tab.root) ? tab.root : tab.href);
   }, [controller, navigate]);
-  // Closing the extra tab closes every place it holds, not only the one it shows.
+  // Closing a tab closes every place it holds, not only the one it shows.
   const close = useCallback((tab: StripTab) => {
-    if (tab.id !== EXTRA_TAB) return;
-    const back = tabs.find(item => item.id === lastModule.current)?.href ?? HOME_HREF;
+    if (!tab.closable) return;
+    const others = tabs.filter(item => item.id !== tab.id);
+    const back = lastModules.current.map(id => others.find(item => item.id === id)).find(Boolean)?.href
+      ?? (moduleOf(HOME_HREF) !== tab.id ? HOME_HREF : others[0]?.href);
     const finish = async () => {
       if (!await saveOpen() || drafts.hasUnsaved()) return;
-      if (moduleOf(controller.getSnapshot().href) === EXTRA_TAB && !await navigate(back)) return;
-      for (const resource of controller.getSnapshot().tabs) if (moduleOf(resource.href) === EXTRA_TAB) controller.dispatch({ type: 'close', key: resourceKey(resource) });
+      if (moduleOf(controller.getSnapshot().href) === tab.id && (!back || !await navigate(back))) return;
+      for (const resource of controller.getSnapshot().tabs) if (moduleOf(resource.href) === tab.id) controller.dispatch({ type: 'close', key: resourceKey(resource) });
     };
     void finish();
   }, [controller, navigate, saveOpen, drafts, tabs]);

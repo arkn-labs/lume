@@ -9,18 +9,23 @@ import { documentApi, documentHref, documentKey, type DocumentRef } from "@/lib/
 import { CanvasResourceReadError } from "@/lib/lume-workspace";
 import { PublishDocument } from "./publish-document";
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
-import { ArrowLeft, CircleAlert, Download, History, LoaderCircle } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { ArrowLeft, CircleAlert, Download, History, LoaderCircle, MessageSquare, PanelRightClose, PanelRightOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Hint } from "@/components/ui/tooltip";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { useStoredLayout } from "@/components/ui/resize-handle";
 import { cn } from "@/lib/utils";
+import { sectionTab, sectionTabRow } from "@/components/section-tabs";
+import { CheckedCitations } from "./checked-citations";
 import type { Typography } from "@/lib/document-export";
 import type { RichEditorHandle } from "./rich-editor";
-import { DocumentReview, type ArtifactReference, type StoredCitations, type ValidationIssue } from "./document-review";
-import { toReview } from "@/lib/citations/labels";
+import { DocumentComments, useReviewComments, type ArtifactReference, type ValidationIssue } from "./document-comments";
 import { DocumentConflictError, type DocumentDraftRevision } from '@/lib/document-drafts';
 import { useDocumentDraft, useDocumentDrafts } from './document-drafts-provider';
 import { useLumeState, useLumeWorkspace } from '@/components/lume/workspace-context';
+import { NEW_NOTE_TITLE } from '@/lib/case-pages/contracts';
 
 // The editor and the page renderer are the heavy parts; they load when a document opens.
 const RichEditor = dynamic(() => import("./rich-editor").then((module) => module.RichEditor), {
@@ -32,10 +37,17 @@ type Artifact = {
   id: string; title: string; content: string; version: number; status: string;
   references: ArtifactReference[]; validationIssues: ValidationIssue[]; conversationId: string | null;
 };
-type Tab = "edit" | "page" | "review";
+type Tab = "edit" | "page";
 type Version = { version: number; title: string; createdAt: string };
 
 const AUTOSAVE_MS = 1500;
+/** From `lg` the comments sit beside the text; below it they open in a sheet. */
+const DESKTOP = "(min-width: 1024px)";
+const subscribeDesktop = (listener: () => void) => {
+  const media = window.matchMedia(DESKTOP);
+  media.addEventListener("change", listener);
+  return () => media.removeEventListener("change", listener);
+};
 const emptyDraft = () => null;
 
 function unwrap(value: unknown): Artifact | null {
@@ -101,15 +113,28 @@ function DocumentEditor({ resource }: { resource: DocumentRef }) {
   const [asked, setAsked] = useState(false);
   // The previous version's blocks, when a reload came from the Lume, so its changes can be marked.
   const [highlightAgainst, setHighlightAgainst] = useState<string[] | null>(null);
-  const [citations, setCitations] = useState<StoredCitations | null>(null);
-  const [humanPending, setHumanPending] = useState<{ version: number; count: number } | null>(null);
-  const onHumanPendingChange = useCallback((count: number) => setHumanPending({ version: artifact?.version ?? 0, count }), [artifact?.version]);
   const [rechecking, setRechecking] = useState(false);
+  // Bumped after each recheck, so the checked citations read the new result.
+  const [citationRun, setCitationRun] = useState(0);
+  const [activeComment, setActiveComment] = useState<string | null>(null);
+  const [commentsOpen, setCommentsOpen] = useState(false);
+  // From `lg` the column can fold away for a wider text; the choice is kept in this browser.
+  const [foldedComments, setFoldedComments] = useStoredLayout("document-comments");
+  // A comment chosen in the text opens a folded column for this visit without changing the choice.
+  const [peeking, setPeeking] = useState(false);
   const [exporting, setExporting] = useState<"pdf" | "docx" | null>(null);
   const [exportError, setExportError] = useState("");
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
 
   const editorRef = useRef<RichEditorHandle>(null);
+  const titleRef = useRef<HTMLInputElement>(null);
+  // A note "Adicionar" just made opens with its title selected, so the person names it first.
+  const namedNew = useRef(false);
+  useEffect(() => {
+    if (phase !== 'ready' || namedNew.current || !shared || !storedArtifact) return;
+    namedNew.current = true;
+    if (storedArtifact.title === NEW_NOTE_TITLE && !storedArtifact.content.trim()) { titleRef.current?.focus(); titleRef.current?.select(); }
+  }, [phase, shared, storedArtifact]);
 
   const request = useCallback(async (url: string, init?: RequestInit) => {
     const read = draft.captureRevision();
@@ -182,18 +207,6 @@ function DocumentEditor({ resource }: { resource: DocumentRef }) {
       .catch(() => undefined);
     return () => controller.abort();
   }, [active, api, draft, fetchArtifact, fail, request]);
-
-  // The citation check of the stored text; the Lume's writes refresh it on the server.
-  const storedVersion = artifact?.version;
-  useEffect(() => {
-    if (!active || !storedVersion || shared) return;
-    const controller = new AbortController();
-    fetch(`${api}/citations`, { signal: controller.signal, cache: "no-store" })
-      .then(async (response) => response.ok ? await response.json() as StoredCitations : null)
-      .then((body) => { if (body && !controller.signal.aborted) setCitations(body); })
-      .catch(() => undefined);
-    return () => controller.abort();
-  }, [active, api, storedVersion, shared]);
 
   /** Saves what is on screen. `snapshot` also records a version in the history. */
   const save = useCallback((snapshot: boolean, leaving = false) => draft.save(async sent => {
@@ -273,7 +286,7 @@ function DocumentEditor({ resource }: { resource: DocumentRef }) {
       if (!await save(true)) return;
       const response = await fetch(`${api}/citations`, { method: "POST", cache: "no-store" });
       if (!response.ok) throw new Error(await errorMessage(response, "Não foi possível conferir as citações."));
-      setCitations(await response.json() as StoredCitations);
+      setCitationRun(value => value + 1);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Não foi possível conferir as citações.");
     } finally { setRechecking(false); }
@@ -315,6 +328,20 @@ function DocumentEditor({ resource }: { resource: DocumentRef }) {
     finally { setExporting(null); }
   }
 
+  const comments = useReviewComments({
+    artifactId: artifact?.id ?? '', version: artifact?.version ?? 0, enabled: active && !shared && !!artifact, refresh: rechecking,
+    onSend: async (message) => { await ask({ excerpt: '', instruction: message }); },
+  });
+  const anchors = useMemo(() => comments.open.flatMap(item => item.quote ? [{ key: item.key, quote: item.quote }] : []), [comments.open]);
+  const desktop = useSyncExternalStore(subscribeDesktop, () => window.matchMedia(DESKTOP).matches, () => true);
+  // A comment chosen in the list shows its text; one chosen in the text shows its card.
+  const showComment = useCallback((key: string, from: 'list' | 'text') => {
+    setActiveComment(key);
+    if (from === 'list') { setCommentsOpen(false); requestAnimationFrame(() => editorRef.current?.revealComment(key)); }
+    else if (!window.matchMedia(DESKTOP).matches) setCommentsOpen(true);
+    else setPeeking(true);
+  }, []);
+
   if (phase === "loading") {
     return <div className="grid flex-1 place-items-center text-sm text-muted-foreground" role="status"><span className="flex items-center gap-2"><LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />Abrindo documento…</span></div>;
   }
@@ -329,9 +356,16 @@ function DocumentEditor({ resource }: { resource: DocumentRef }) {
     );
   }
 
-  const issues = artifact.validationIssues ?? [];
-  const pendingCitations = citations?.review ? toReview(citations.review.items).length : 0;
-  const reviewCount = humanPending?.version === artifact.version ? humanPending.count : issues.length + pendingCitations;
+  const commentCount = comments.items ? comments.open.length : 0;
+  const commentsShown = foldedComments !== "1" || peeking;
+  function toggleComments() {
+    if (!desktop) { setCommentsOpen(true); return; }
+    setPeeking(false);
+    setFoldedComments(commentsShown ? "1" : null);
+  }
+  const commentPanel = <DocumentComments comments={comments} dirty={saveState !== "saved"} rechecking={rechecking} onRecheck={() => void recheckCitations()}
+    active={activeComment} onActivate={(key) => showComment(key, 'list')} references={artifact.references ?? []}
+    citations={shared ? null : <CheckedCitations api={api} version={artifact.version} refresh={citationRun} />} />;
   const status = saveState === "saving" ? "Salvando…" : saveState === "dirty" ? "Alterações não salvas" : saveState === "conflict" ? "Conflito de versão"
     : saveState === "error" ? "Não salvo" : "Salvo";
   const backHref = shared ? `/app/vault/cases/${encodeURIComponent(resource.caseId)}?section=pages` : artifact.conversationId ? `/app/agents?conversationId=${encodeURIComponent(artifact.conversationId)}` : "/app/agents";
@@ -339,11 +373,11 @@ function DocumentEditor({ resource }: { resource: DocumentRef }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-background">
       <header className="flex min-h-14 shrink-0 items-center gap-1.5 border-b px-2 md:px-4">
-        <Button asChild variant="ghost" size="icon" className="size-11 md:size-9" aria-label="Voltar à conversa"><Link href={backHref}><ArrowLeft /></Link></Button>
+        <Hint label={shared ? "Voltar ao caso" : "Voltar à conversa"} side="bottom"><Button asChild variant="ghost" size="icon-lg" aria-label={shared ? "Voltar ao caso" : "Voltar à conversa"}><Link href={backHref}><ArrowLeft /></Link></Button></Hint>
         <label className="min-w-0 flex-1">
           <span className="sr-only">Título do documento</span>
-          <input value={title} onChange={(event) => changeTitle(event.target.value)} maxLength={200} placeholder="Título do documento"
-            className="display w-full truncate bg-transparent text-[22px] outline-none placeholder:text-subtle-foreground focus-visible:underline focus-visible:decoration-brand focus-visible:underline-offset-4 md:text-[26px]" />
+          <input ref={titleRef} value={title} onChange={(event) => changeTitle(event.target.value)} maxLength={200} placeholder={shared ? "Título da nota" : "Título do documento"}
+            className="w-full truncate bg-transparent text-[22px] leading-tight tracking-[-0.02em] outline-none placeholder:text-subtle-foreground focus-visible:underline focus-visible:decoration-brand focus-visible:underline-offset-4 md:text-[26px]" />
         </label>
         <span className={cn("hidden shrink-0 text-xs sm:inline", saveState === "conflict" || saveState === "error" ? "text-destructive" : "text-muted-foreground")} aria-live="polite">{status}</span>
         <Versions api={api} request={request} current={artifact.version} beforeRestore={async () => {
@@ -352,60 +386,77 @@ function DocumentEditor({ resource }: { resource: DocumentRef }) {
         }} onRestored={(read) => void load(true, read)} />
         {!shared && <PublishDocument artifactId={artifact.id} beforePublish={() => save(true)} />}
         <Popover open={exportMenuOpen} onOpenChange={setExportMenuOpen}>
-          <PopoverTrigger asChild><Button className="min-h-11 md:min-h-9" disabled={exporting !== null} aria-label={exporting ? `Exportando ${exporting.toUpperCase()}` : "Exportar documento"}>{exporting ? <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Download aria-hidden="true" />}<span className="hidden sm:inline">{exporting ? "Exportando…" : "Exportar"}</span></Button></PopoverTrigger>
+          <Hint label="Baixa o documento em PDF ou DOCX. A edição atual é salva antes." side="bottom" align="end"><PopoverTrigger asChild><Button disabled={exporting !== null} aria-label={exporting ? `Exportando ${exporting.toUpperCase()}` : "Exportar documento"}>{exporting ? <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Download aria-hidden="true" />}<span className="hidden sm:inline">{exporting ? "Exportando…" : "Exportar"}</span></Button></PopoverTrigger></Hint>
           <PopoverContent align="end" className="grid w-44 gap-1 p-1">
-            <Button variant="ghost" className="min-h-11 justify-start" onClick={() => void download("pdf")}>Exportar PDF</Button>
-            <Button variant="ghost" className="min-h-11 justify-start" onClick={() => void download("docx")}>Exportar DOCX</Button>
+            <Button variant="ghost" className="justify-start" onClick={() => void download("pdf")}>Exportar PDF</Button>
+            <Button variant="ghost" className="justify-start" onClick={() => void download("docx")}>Exportar DOCX</Button>
           </PopoverContent>
         </Popover>
       </header>
       <p className="border-b px-4 py-2 text-xs text-muted-foreground">{shared ? "Compartilhado com quem tem acesso à pasta e às fontes utilizadas." : "Particular. Só você pode acessar este documento."}</p>
       {exportError && <p role="alert" className="border-b px-4 py-3 text-sm text-destructive">{exportError}</p>}
 
-      <div className="flex shrink-0 items-center gap-1 border-b px-2 md:px-4" role="tablist" aria-label="Modo do documento">
-        {([["edit", "Editar"], ["page", "Página"], ["review", reviewCount ? `Revisão (${reviewCount})` : "Revisão"]] as const).filter(([value]) => !shared || value !== "review").map(([value, label]) => (
-          <button key={value} type="button" role="tab" aria-selected={tab === value} aria-controls={`document-${value}`} id={`document-tab-${value}`}
-            onClick={() => void openTab(value)}
-            className={cn("relative min-h-11 px-3 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring md:min-h-10",
-              tab === value ? "font-medium text-foreground after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:bg-brand" : "text-muted-foreground hover:text-foreground")}>
-            {label}
-          </button>
+      <div className={cn(sectionTabRow, "shrink-0 items-center px-4")} role="tablist" aria-label="Modo do documento">
+        {([["edit", "Editar", "Escreva e formate o texto. Os comentários ficam ao lado."], ["page", "Página", "Mostra como o documento fica nas páginas da exportação."]] as const).map(([value, label, hint]) => (
+          <Hint key={value} label={hint} side="bottom" align="start">
+            <button type="button" role="tab" aria-selected={tab === value} aria-controls={`document-${value}`} id={`document-tab-${value}`}
+              onClick={() => void openTab(value)}
+              className={sectionTab(tab === value, "max-md:h-11")}>
+              {label}
+            </button>
+          </Hint>
         ))}
         <span className="ml-auto hidden truncate pl-3 text-xs text-subtle-foreground md:inline">{templateName ? `Modelo: ${templateName}` : "Sem modelo de documento"}</span>
+        {!shared && tab === "edit" && (
+          <Hint label={!desktop ? "Abre os comentários do documento." : commentsShown ? "Recolhe a coluna de comentários para ampliar o texto." : "Mostra a coluna de comentários ao lado do texto."} side="bottom" align="end">
+            <Button type="button" variant="ghost" size="sm" className="ml-auto md:ml-2 md:min-h-8" onClick={toggleComments}
+              {...(desktop ? { "aria-expanded": commentsShown, "aria-controls": "document-comments" } : { "aria-haspopup": "dialog" as const, "aria-expanded": commentsOpen })}>
+              {desktop && commentsShown ? <PanelRightClose aria-hidden="true" /> : desktop ? <PanelRightOpen aria-hidden="true" /> : <MessageSquare aria-hidden="true" />}
+              Comentários{commentCount > 0 && <span className="font-mono text-xs text-muted-foreground">{commentCount}</span>}
+            </Button>
+          </Hint>
+        )}
       </div>
 
       {asked && !lumeChanged && (
-        <div className="flex flex-wrap items-center gap-2 border-b border-l-2 border-l-brand px-4 py-2 text-sm" role="status">
-          <span className="min-w-0 flex-1">Pedido enviado ao Lume. A alteração aparece aqui quando ele terminar.</span>
+        <div className="flex flex-wrap items-center gap-2 px-4 py-2 text-[13px] text-brand-ink" role="status">
+          <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-brand" />
+          <span className="min-w-0 flex-1">Pedido enviado ao Lume. A resposta segue no painel, e o que ele mudar aparece aqui.</span>
         </div>
       )}
       {(lumeChanged || saveState === 'conflict') && (
-        <div className="flex flex-wrap items-center gap-2 border-b border-l-2 border-l-brand px-4 py-2 text-sm" role="status">
+        <div className="flex flex-wrap items-center gap-2 px-4 py-2 text-[13px] text-brand-ink" role="status">
+          <CircleAlert aria-hidden="true" className="size-4 shrink-0" />
           <span className="min-w-0 flex-1">{lumeChanged ? 'O Lume alterou este documento enquanto você editava.' : 'Este documento mudou em outro lugar. Suas alterações foram preservadas.'}</span>
-          <Button size="sm" variant="outline" className="min-h-11 md:min-h-8" onClick={() => void load(true)}>{lumeChanged ? 'Ver versão do Lume' : 'Ver versão salva'}</Button>
-          <Button size="sm" variant="ghost" className="min-h-11 md:min-h-8" onClick={() => void keepMine()}>Manter a minha</Button>
+          <Button size="sm" variant="outline" className="md:min-h-8" onClick={() => void load(true)}>{lumeChanged ? 'Ver versão do Lume' : 'Ver versão salva'}</Button>
+          <Button size="sm" variant="ghost" className="md:min-h-8" onClick={() => void keepMine()}>Manter a minha</Button>
         </div>
       )}
       {(error || draftState?.error) && (
         <p className="flex flex-wrap items-center gap-2 border-b px-4 py-2 text-sm text-destructive" role="alert">
           <CircleAlert className="size-4 shrink-0" aria-hidden="true" /><span className="min-w-0 flex-1">{draftState?.error || error}</span>
-          {saveState === "error" && <Button size="sm" variant="outline" className="min-h-11 md:min-h-8" onClick={() => void save(true)}>Tentar salvar novamente</Button>}
+          {saveState === "error" && <Button size="sm" variant="outline" className="md:min-h-8" onClick={() => void save(true)}>Tentar salvar novamente</Button>}
         </p>
       )}
 
       <div id="document-edit" role="tabpanel" aria-labelledby="document-tab-edit" hidden={tab !== "edit"} className="flex min-h-0 flex-1 flex-col data-[hidden]:hidden" data-hidden={tab !== "edit" || undefined}>
         <RichEditor key={editorKey} ref={editorRef} initialMarkdown={editorSeed} onChange={changeContent} onSave={() => void save(true)}
-          style={typographyStyle(typography)} label="Texto do documento" onAsk={ask} highlightAgainst={highlightAgainst} />
+          style={typographyStyle(typography)} label="Texto do documento" onAsk={ask} highlightAgainst={highlightAgainst}
+          onComment={shared ? undefined : ({ quote, body }) => comments.add(quote, body)}
+          comments={shared ? undefined : anchors} activeComment={activeComment} onCommentClick={(key) => showComment(key, 'text')}
+          aside={!shared && desktop ? <aside id="document-comments" aria-label="Comentários do documento" hidden={!commentsShown} className={cn("flex w-[320px] shrink-0 flex-col border-l", !commentsShown && "hidden")}>{commentPanel}</aside> : undefined} />
       </div>
+      {!shared && !desktop && (
+        <Sheet open={commentsOpen} onOpenChange={setCommentsOpen}>
+          <SheetContent side="bottom" className="flex max-h-[min(88dvh,900px)] flex-col gap-0 p-0">
+            <SheetTitle className="sr-only">Comentários do documento</SheetTitle>
+            {commentPanel}
+          </SheetContent>
+        </Sheet>
+      )}
       {tab === "page" && (
         <div id="document-page" role="tabpanel" aria-labelledby="document-tab-page" className="flex min-h-0 flex-1 flex-col">
           <PagePreview api={api} version={artifact.version} request={request} />
-        </div>
-      )}
-      {tab === "review" && (
-        <div id="document-review" role="tabpanel" aria-labelledby="document-tab-review" className="flex min-h-0 flex-1 flex-col">
-          <DocumentReview artifactId={artifact.id} version={artifact.version} dirty={saveState !== "saved"} references={artifact.references ?? []}
-            rechecking={rechecking} onRecheck={() => void recheckCitations()} onPendingChange={onHumanPendingChange} />
         </div>
       )}
     </div>
@@ -458,9 +509,11 @@ function Versions({ api, current, request, beforeRestore, onRestored }: {
 
   return (
     <Popover open={open} onOpenChange={(next) => { if (next) { setVersions(null); setError(""); } setOpen(next); }}>
-      <PopoverTrigger asChild>
-        <Button variant="ghost" size="icon" className="size-11 md:size-9" aria-label="Versões"><History /></Button>
-      </PopoverTrigger>
+      <Hint label="Versões anteriores do documento. Você pode restaurar uma." side="bottom">
+        <PopoverTrigger asChild>
+          <Button variant="ghost" size="icon-lg" aria-label="Versões"><History /></Button>
+        </PopoverTrigger>
+      </Hint>
       <PopoverContent align="end" className="w-80 p-0">
         <p className="border-b px-4 py-3 text-sm font-medium">Versões</p>
         <div className="max-h-80 overflow-y-auto">
@@ -476,7 +529,7 @@ function Versions({ api, current, request, beforeRestore, onRestored }: {
                     <p className="text-xs text-muted-foreground">{when(item.createdAt)}</p>
                   </div>
                   {item.version !== current && (
-                    <Button size="sm" variant="ghost" className="min-h-11 md:min-h-8" disabled={busy !== null} onClick={() => void restore(item.version)}>
+                    <Button size="sm" variant="ghost" className="md:min-h-8" disabled={busy !== null} onClick={() => void restore(item.version)}>
                       {busy === item.version && <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}Restaurar
                     </Button>
                   )}

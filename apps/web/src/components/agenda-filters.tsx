@@ -1,6 +1,5 @@
 'use client';
 
-import type { ReactNode } from 'react';
 import { Check, Search } from 'lucide-react';
 import { Chip } from '@/components/canvas/canvas-controls';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -45,20 +44,3 @@ export function SearchField({ label, value, onChange, className }: { label: stri
   );
 }
 
-/** Two or more options on a sunken pill, the chosen one raised (the prototype's grid and list switch). */
-export function Segmented<Value extends string>({ label, value, options, onChange, className }: {
-  label: string; value: Value; onChange: (value: Value) => void; className?: string;
-  options: readonly { value: Value; label: string; icon?: ReactNode }[];
-}) {
-  return (
-    <div role="group" aria-label={label} className={cn('flex shrink-0 rounded-full bg-muted p-0.5', className)}>
-      {options.map(option => (
-        <button key={option.value} type="button" aria-pressed={value === option.value} aria-label={option.icon ? option.label : undefined} onClick={() => onChange(option.value)}
-          className={cn('flex h-10 min-w-11 items-center justify-center gap-1.5 rounded-full px-2.5 text-[13px] transition-colors focus-visible:outline-2 focus-visible:outline-ring md:h-7 md:min-w-[30px]',
-            value === option.value ? 'bg-card font-medium text-foreground' : 'text-muted-foreground hover:text-foreground')}>
-          {option.icon ?? option.label}
-        </button>
-      ))}
-    </div>
-  );
-}

@@ -24,7 +24,7 @@ import type { Transport } from './transport';
  * versions and raw snapshots let a changed response be corrected without querying it again.
  */
 
-export const DJEN_PARSER_VERSION = 'djen-2026-10-oab';
+export const DJEN_PARSER_VERSION = 'djen-2026-10-detalhes';
 
 const COMMUNICATION_PATH = 'api/v1/comunicacao';
 const MAX_PAGE_SIZE = 100;
@@ -114,6 +114,11 @@ function toPublication(raw: RawCommunication): NormalizedPublication | null {
     publishedOn: published?.value ?? null,
     sourceUpdatedAt: updated?.value ?? null,
     revisionKind: revisionKind(raw),
+    courtAcronym: pick(raw, 'siglaTribunal', 'sigla_tribunal'),
+    organName: pick(raw, 'nomeOrgao', 'nome_orgao'),
+    className: pick(raw, 'nomeClasse', 'nome_classe'),
+    communicationKind: pick(raw, 'tipoComunicacao', 'tipo_comunicacao'),
+    documentKind: pick(raw, 'tipoDocumento', 'tipo_documento'),
   };
 }
 

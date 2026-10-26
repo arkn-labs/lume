@@ -1,63 +1,39 @@
 "use client";
 
+import { readPermissionMode } from './lume-panel/permission-mode';
 import { invalidateWorkspaceData, isWriteCapability } from '@/lib/query/invalidation';
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { GoogleApprovalReview } from '@/components/google/client';
-import { PageApprovalReview } from '@/components/document/page-approval-review';
 import type { UIMessage } from "ai";
 import { DefaultChatTransport } from "ai";
 import { useChat } from "@ai-sdk/react";
 import { useLumeState, useLumeWorkspace } from '@/components/lume/workspace-context';
 import { accessLost, ConversationReadError, storedMessageScope } from '@/lib/chat-scope';
 import { canonicalCanvasHref, type MessageScope } from '@/lib/lume-workspace';
-import {
-  ActionBarPrimitive,
-  AssistantRuntimeProvider,
-  AuiIf,
-  MessagePrimitive,
-  ThreadPrimitive,
-  useAuiState,
-} from "@assistant-ui/react";
+import { AssistantRuntimeProvider, ThreadPrimitive } from "@assistant-ui/react";
 import { useAISDKRuntime } from "@assistant-ui/ai-sdk";
-import {
-  ArrowDown,
-  Check,
-  CircleAlert,
-  ExternalLink,
-  Copy,
-
-
-  LoaderCircle,
-  RefreshCw,
-} from "lucide-react";
+import { ArrowDown, CircleAlert, LoaderCircle } from "lucide-react";
 import type { AgentContext } from "@/components/agent-sources-panel";
 import { readListOpen, subscribeListOpen, writeListOpen, serverListOpen } from "@/lib/agent-history";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Markdown } from "@/components/markdown";
 import { Button } from "@/components/ui/button";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { type Modalities } from "@/lib/ai-modalities";
-import { cn } from "@/lib/utils";
 import { attachmentPart, MAX_CHAT_ATTACHMENTS, MAX_CHAT_FILE_BYTES, MAX_CHAT_IMAGE_BYTES, type ChatAttachment } from '@/lib/chat-attachment-contract';
 import { MAX_CHAT_MENTIONS, mentionKey, mentionPart, type ChatMention } from '@/lib/chat-mention-contract';
-import type { CitationItem } from "@/lib/citations/verdict";
-import { citationLabel, sourceHref, toReview } from "@/lib/citations/labels";
-import { SmartWorking } from "@/components/smart-options";
-import { THINKING, toolModule, type ChatStatus } from "@/lib/chat-status";
-import { applyApprovalDecisions, approvalDecision, type ApprovalDecision } from "@/lib/chat-approval-state";
-import { citationMarkdown, webReference } from "@/lib/citations/web-references";
+import { THINKING, type ChatStatus } from "@/lib/chat-status";
+import { applyApprovalDecisions, type ApprovalDecision } from "@/lib/chat-approval-state";
 
 import { Composer, type ComposerToolsProps } from '@/components/lume-panel/composer';
 import { EmptyState } from '@/components/lume-panel/empty-state';
 import { ConversationList } from '@/components/lume-panel/history';
 import { PanelHeader } from '@/components/lume-panel/panel-header';
-import { UserMessage } from '@/components/lume-panel/messages';
-import { PlanCard } from '@/components/lume-panel/plan-card';
-import { buildPlan, showsPlan, MODULE_LABELS, panelStatus } from '@/components/lume-panel/plan';
-import { DocumentLinksContext as PlanLinksContext } from '@/components/lume-panel/chat-context';
+import { AssistantMessage, UserMessage } from '@/components/lume-panel/messages';
+import { buildPlan, type ToolStepData } from '@/components/lume-panel/plan';
+import { ApprovalDecisionsContext, ConversationIdContext, DocumentLinksContext, SharedProposalContext, WorkingContext, documentKeyFrom, type DocumentLinks } from '@/components/lume-panel/chat-context';
 import { subjectChip } from '@/components/lume-panel/icons';
 import { resourceSubject } from '@/components/lume/redesign-shell-state';
 import { useShell } from '@/components/shell/shell-context';
+import { clearReads, markRead } from '@/components/lume/lume-reads';
 import { canvasCommandSchema, isCanvasHref } from '@/lib/canvas-protocol';
 import { resourceKey } from '@/lib/lume-workspace';
 
@@ -136,254 +112,12 @@ function chatErrorMessage(error: unknown): string {
   return raw || "Não foi possível enviar a mensagem.";
 }
 
-function AssistantText({ text }: { text: string }) {
-  const content = useAuiState(state => state.message.content);
-  const sources = content.flatMap(part => {
-    if (part.type !== 'data' || part.name !== 'web-sources') return [];
-    const parsed = webReference.array().safeParse(part.data && typeof part.data === 'object' && 'sources' in part.data ? part.data.sources : []);
-    return parsed.success ? parsed.data : [];
-  });
-  return <Markdown text={citationMarkdown(text, sources)} />;
-}
-
-type StepData = { callId?: string; name?: string; summary?: string; state?: string; href?: string; canvasAction?: 'open' | 'touch' };
-
-type DocumentLinks = { open: (id: string) => void; openResource: (href: string) => void; openOrReloadFromToolStep: (step: StepData) => void; changed: (key: string) => void };
-const DocumentLinksContext = createContext<DocumentLinks | null>(null);
-const DOCUMENT_PREFIX = "/app/documents/";
-const documentKeyFrom = (href?: string) => {
-  const artifact = href && /^\/app\/documents\/([^/]+)$/.exec(href);
-  if (artifact) return `artifact:${decodeURIComponent(artifact[1])}`;
-  const page = href && /^\/app\/vault\/cases\/([^/]+)\/pages\/([^/]+)$/.exec(href);
-  return page ? `case-page:${decodeURIComponent(page[1])}:${decodeURIComponent(page[2])}` : null;
-};
-const documentIdFrom = (href?: string) => href?.startsWith(DOCUMENT_PREFIX) ? decodeURIComponent(href.slice(DOCUMENT_PREFIX.length)) : null;
-
-function OpenLink({ href }: { href: string }) {
-  const documents = useContext(DocumentLinksContext);
-  const documentId = documentIdFrom(href);
-  if (href.startsWith('/api/')) return <a href={href} download className="text-brand-ink underline-offset-4 hover:underline focus-visible:underline">Baixar</a>;
-  if (documentId && documents) {
-    return <button type="button" onClick={() => documents.open(documentId)} className="text-brand-ink underline-offset-4 hover:underline focus-visible:underline focus-visible:outline-none">Abrir</button>;
-  }
-  if (documents && canonicalCanvasHref(href)) return <button type="button" onClick={() => documents.openResource(href)} className="text-brand-ink underline-offset-4 hover:underline">Abrir</button>;
-  return null;
-}
-
-function ToolStep({ data }: { data: StepData }) {
-  const documents = useContext(DocumentLinksContext);
-  useEffect(() => { if (data) documents?.openOrReloadFromToolStep(data); }, [data, documents]);
-  if (!data?.summary) return null;
-  const failed = data.state === "failed";
-  const moduleSlug = toolModule(data.name ?? '');
-  const running = data.state === 'running';
-  const waiting = data.state === 'awaiting_approval' || data.state === 'interrupted' || data.state === 'cancelled';
-  return (
-    <p className={cn("mb-2 flex items-start gap-2 text-[13px] leading-5", failed ? "text-destructive" : "text-subtle-foreground")}>
-      {running ? <LoaderCircle className="mt-0.5 size-3.5 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : failed || waiting ? <CircleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" /> : <Check className="mt-0.5 size-3.5 shrink-0 text-brand-ink" aria-hidden="true" />}
-      <span className="min-w-0"><span className="mr-2 font-medium text-foreground">{moduleSlug ? MODULE_LABELS[moduleSlug] : null}</span>{data.summary}{data.href && <> · <OpenLink href={data.href} /></>}</span>
-    </p>
-  );
-}
-
-const ConversationIdContext = createContext("");
-const SharedProposalContext = createContext<{ selected: string | null; select: (id: string | null) => void } | null>(null);
-const ApprovalDecisionsContext = createContext<{
-  decisions: ReadonlyMap<string, ApprovalDecision>;
-  record: (id: string, decision: ApprovalDecision) => void;
-} | null>(null);
-type ApprovalData = { preparedContent?: boolean; approvalId: string; capability?: string; summary: string; state: "pending" | "confirmed" | "cancelled" | "failed"; result?: string; href?: string };
-
-function ApprovalStep({ data }: { data: ApprovalData }) {
-  const conversationId = useContext(ConversationIdContext);
-  const documents = useContext(DocumentLinksContext);
-  const decisions = useContext(ApprovalDecisionsContext);
-  const sharedProposal = useContext(SharedProposalContext);
-  const pageApproval = !!data?.preparedContent || (data?.capability?.startsWith('k5_case_pages_') ?? false);
-  const googleApproval = /^k5_(gmail|calendar|drive|docs)_/.test(data?.capability ?? '') &&
-    !['k5_calendar_discard_pending', 'k5_calendar_unshare_event'].includes(data.capability ?? '');
-  const [reviewReady, setReviewReady] = useState(false);
-  const [busy, setBusy] = useState<"" | "confirm" | "cancel">("");
-  const [error, setError] = useState("");
-  if (!data?.approvalId) return null;
-  const current = decisions?.decisions.get(data.approvalId) ?? data;
-  async function decide(decision: "confirm" | "cancel") {
-    setBusy(decision); setError("");
-    try {
-      const response = await fetch(`/api/chat/approvals/${encodeURIComponent(data.approvalId)}`, {
-        method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ decision, conversationId }),
-      });
-      const body = await response.json().catch(() => ({})) as ApprovalData & { error?: string };
-      if (!response.ok) throw new Error(body.error || "Não foi possível concluir. Peça de novo ao Lume.");
-      decisions?.record(data.approvalId, approvalDecision.parse(body));
-      const changedDocument = body.state === "confirmed" ? documentKeyFrom(body.href) : null;
-      if (changedDocument) documents?.changed(changedDocument);
-    } catch (failure) { setError(failure instanceof Error ? failure.message : "Não foi possível concluir."); }
-    finally { setBusy(""); }
-  }
-  return (
-    <div className="mt-3 grid gap-3 rounded-lg border border-brand/40 bg-card p-3.5" role="group" aria-label="Confirmação">
-      <p className="whitespace-pre-wrap break-words text-sm text-foreground">{data.preparedContent ? 'Revise o conteúdo preparado e quem poderá acessá-lo.' : pageApproval ? 'Revisar o conteúdo e o destino da página.' : data.summary}</p>
-      {pageApproval && current.state === 'pending' && <PageApprovalReview key={data.approvalId} approvalId={data.approvalId} onReady={setReviewReady} />}
-      {googleApproval && current.state === 'pending' && <GoogleApprovalReview approvalId={data.approvalId} onReady={setReviewReady} />}
-      {current.state === "pending" ? <div className="flex flex-wrap gap-2">
-        <Button type="button" size="sm" className="h-11 md:h-9" disabled={Boolean(busy) || ((googleApproval || pageApproval) && !reviewReady)} onClick={() => void decide("confirm")}>
-          {busy === "confirm" && <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}Confirmar</Button>
-        <Button type="button" size="sm" variant="ghost" className="h-11 md:h-9" disabled={Boolean(busy)} onClick={() => void decide("cancel")}>Cancelar</Button>
-      </div> : <p className={cn("text-[13px]", current.state === "failed" ? "text-destructive" : "text-subtle-foreground")} role="status">
-        {current.state === "confirmed" ? "Confirmado" : current.state === "cancelled" ? "Cancelado" : "Não concluído"}{current.result ? ` · ${current.result}` : ""}
-        {current.href && <> · <OpenLink href={current.href} /></>}
-      </p>}
-      {['k5_case_pages_create', 'k5_case_pages_update'].includes(data.capability ?? '') && current.state !== 'cancelled' && <Button type="button" size="sm" variant="ghost" onClick={() => sharedProposal?.select(data.approvalId)}>
-        {sharedProposal?.selected === data.approvalId ? 'Proposta selecionada para continuar' : 'Continuar esta proposta'}
-      </Button>}
-         {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
-    </div>
-  );
-}
-
-type JurisprudenceData = {
-  results?: Array<{ title: string; court: string; caseNumber: string | null; date: string | null; url: string; summary: string; relevanceLabel: string | null }>;
-  note?: string;
-};
-
-function JurisprudenceList({ data }: { data: JurisprudenceData }) {
-  const results = data?.results ?? [];
-  const host = (url: string) => { try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return ""; } };
-  return (
-    <section aria-label="Jurisprudência encontrada na web" className="mt-4 grid gap-2">
-      <h3 className="text-sm font-medium">Jurisprudência na web</h3>
-      {results.length ? <ol className="divide-y border-y">
-        {results.map((item) => (
-          <li key={item.url} className="grid gap-1 py-3">
-            <a href={item.url} target="_blank" rel="noopener noreferrer" className="group inline-flex items-start gap-1.5 text-sm font-medium leading-6 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-              <span className="min-w-0 break-words">{item.title}</span><ExternalLink className="mt-1.5 size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" /><span className="sr-only"> (abre em nova aba)</span>
-            </a>
-            <p className="text-[13px] leading-5 text-subtle-foreground">
-              {[item.court, item.caseNumber, item.date, host(item.url)].filter(Boolean).join(" · ")}
-              {item.relevanceLabel && <> · <span className="text-brand-ink">{item.relevanceLabel}</span></>}
-            </p>
-            {item.summary && <p className="line-clamp-3 text-[13px] leading-5 text-muted-foreground">{item.summary}</p>}
-          </li>
-        ))}
-      </ol> : null}
-      {data?.note && <p className="text-xs text-subtle-foreground">{data.note} Confira o inteiro teor antes de citar.</p>}
-    </section>
-  );
-}
-
-function CitationsList({ data }: { data: { items?: CitationItem[] } }) {
-  const items = data?.items ?? [];
-  const pending = toReview(items);
-  const confirmed = items.length - pending.length;
-  if (!items.length) return null;
-  return (
-    <section aria-label="Citações da resposta" className="mt-4 grid gap-2">
-      {pending.length > 0 && <>
-        <h3 className="text-sm font-medium">Citações para conferir</h3>
-        <ul className="divide-y border-y">
-          {pending.map((item) => (
-            <li key={item.id} className="grid gap-0.5 py-2.5">
-              <p className="text-sm font-medium leading-6">{item.text}</p>
-              <p className="text-[13px] leading-5 text-subtle-foreground">
-                {citationLabel(item)}
-                {item.source && <> · {sourceHref(item.source.url)
-                  ? <a href={sourceHref(item.source.url)!} target="_blank" rel="noopener noreferrer" className="text-brand-ink underline-offset-4 hover:underline">{item.source.title || "fonte"}<span className="sr-only"> (abre em nova aba)</span></a>
-                  : item.source.title}</>}
-              </p>
-            </li>
-          ))}
-        </ul>
-      </>}
-      {confirmed > 0 && <p className="text-xs text-subtle-foreground">{confirmed === 1 ? "1 citação confere" : `${confirmed} citações conferem`} com as fontes consultadas nesta conversa.</p>}
-    </section>
-  );
-}
-
-function WebSources({ data }: { data: unknown }) {
-  const parsed = webReference.array().safeParse(data && typeof data === 'object' && 'sources' in data ? data.sources : []);
-  if (!parsed.success || !parsed.data.length) return null;
-  const sources = [...new Map(parsed.data.map(source => [source.url, source])).values()];
-  return <details className="mt-3 text-[13px] text-subtle-foreground">
-    <summary className="cursor-pointer focus-visible:outline focus-visible:outline-ring">Fontes da pesquisa ({sources.length})</summary>
-    <div className="mt-2 grid gap-2">{sources.map(source => <a key={source.url} href={source.url} target="_blank" rel="noopener noreferrer" className="break-words underline underline-offset-4">{source.title || source.url}</a>)}</div>
-  </details>;
-}
-
-function ToolActivity() {
-  const documents = useContext(DocumentLinksContext);
-  const content = useAuiState(state => state.message.content);
-  const steps = new Map<string, StepData>();
-  for (const [index, part] of content.entries()) {
-    if (part.type !== 'data' || part.name !== 'tool' || !part.data || typeof part.data !== 'object') continue;
-    const data = part.data;
-    if (!('summary' in data) || typeof data.summary !== 'string') continue;
-    const step: StepData = {
-      summary: data.summary,
-      name: 'name' in data && typeof data.name === 'string' ? data.name : undefined,
-      callId: 'callId' in data && typeof data.callId === 'string' ? data.callId : undefined,
-      canvasAction: 'canvasAction' in data && (data.canvasAction === 'open' || data.canvasAction === 'touch') ? data.canvasAction : undefined,
-      href: 'href' in data && typeof data.href === 'string' ? data.href : undefined,
-      state: 'state' in data && typeof data.state === 'string' ? data.state : undefined,
-    };
-    if (step.state === 'awaiting_approval' && 'approvalId' in data) {
-      const approval = content.find(part => part.type === 'data' && part.name === 'approval' && part.data && typeof part.data === 'object' && 'approvalId' in part.data && part.data.approvalId === data.approvalId);
-      if (approval?.type === 'data' && approval.data && typeof approval.data === 'object' && 'state' in approval.data) {
-        const state = approval.data.state;
-        if (state === 'confirmed' || state === 'cancelled' || state === 'failed') {
-          step.state = state === 'confirmed' ? 'completed' : state;
-          step.summary = state === 'confirmed' ? 'Ação confirmada.' : state === 'cancelled' ? 'Ação cancelada.' : 'A ação não foi concluída.';
-        }
-      }
-    }
-    steps.set(step.callId ?? `unknown-${index}`, step);
-  }
-  const values = [...steps.values()];
-  useEffect(() => { for (const step of values) documents?.openOrReloadFromToolStep(step); });
-  const decisions = useContext(ApprovalDecisionsContext)?.decisions;
-  const plan = buildPlan(content.flatMap(part => part.type === 'data' ? [{ name: part.name, data: part.data }] : []), { decisions });
-  if (showsPlan(plan)) return <PlanCard plan={plan} />;
-  if (!steps.size) return null;
-  return <div aria-label="Atividade do Lume" className="mb-4 border-l border-brand/30 pl-3">{[...steps].map(([key, step]) => <ToolStep key={key} data={step} />)}</div>;
-}
-
-const assistantParts = { Text: AssistantText, data: { by_name: { tool: () => null, approval: ApprovalStep, jurisprudence: JurisprudenceList, citations: CitationsList, 'web-sources': WebSources } } };
-
-const WorkingContext = createContext("");
 const UserNameContext = createContext('');
 
 function ChatWelcome() {
   const name = useContext(UserNameContext);
   const { resource } = useLumeState();
   return <EmptyState userName={name} subject={resourceSubject(resource)} />;
-}
-
-function AssistantMessage() {
-  const working = useContext(WorkingContext);
-  return (
-    <MessagePrimitive.Root className="group flex w-full flex-col gap-1.5 text-[15px] leading-[1.6]">
-      <div className="min-w-0 text-[14.5px] leading-[1.6] text-foreground max-md:text-[15px]">
-        <ToolActivity />
-        <MessagePrimitive.Parts components={assistantParts} />
-        <MessagePrimitive.If last>
-          <AuiIf condition={(state) => state.thread.isRunning}>
-            <SmartWorking className="not-first:mt-3">{working || THINKING}</SmartWorking>
-          </AuiIf>
-        </MessagePrimitive.If>
-        <MessagePrimitive.Error>
-          <p className="mt-2 text-sm text-destructive" role="alert">Não foi possível concluir a resposta. Tente novamente.</p>
-        </MessagePrimitive.Error>
-      </div>
-      <ActionBarPrimitive.Root className="mt-1 flex min-h-7 items-center gap-1 transition-opacity md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100">
-        <ActionBarPrimitive.Copy className="grid size-11 place-items-center md:size-7 rounded-md text-muted-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label="Copiar resposta">
-          <Copy className="size-3.5" />
-        </ActionBarPrimitive.Copy>
-        <ActionBarPrimitive.Reload className="grid size-11 place-items-center md:size-7 rounded-md text-muted-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label="Gerar novamente">
-          <RefreshCw className="size-3.5" />
-        </ActionBarPrimitive.Reload>
-      </ActionBarPrimitive.Root>
-    </MessagePrimitive.Root>
-  );
 }
 
 function LumeThread({ tools }: { tools: ComposerToolsProps }) {
@@ -399,7 +133,7 @@ function LumeThread({ tools }: { tools: ComposerToolsProps }) {
         <ThreadPrimitive.Messages components={{ UserMessage, AssistantMessage }} />
       </div>
       <ThreadPrimitive.ViewportFooter className="lume-composer-wrap sticky bottom-0 z-10 mt-auto shrink-0 px-5 pt-3 pb-3 max-md:px-4">
-        {away && <ThreadPrimitive.ScrollToBottom aria-label="Voltar ao mais recente" behavior="auto" className="absolute -top-12 left-1/2 grid size-11 -translate-x-1/2 place-items-center rounded-full border bg-background shadow-[var(--shadow-float)] outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring disabled:hidden"><ArrowDown className="size-4" /></ThreadPrimitive.ScrollToBottom>}
+        {away && <ThreadPrimitive.ScrollToBottom aria-label="Voltar ao mais recente" behavior="auto" className="absolute -top-12 left-1/2 grid size-9 -translate-x-1/2 place-items-center rounded-full border border-border bg-card shadow-[var(--shadow-float)] outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:ring-2 max-md:size-11 focus-visible:ring-ring disabled:hidden"><ArrowDown className="size-4" /></ThreadPrimitive.ScrollToBottom>}
         <Composer tools={tools} chip={subjectChip(resourceSubject(resource))} />
       </ThreadPrimitive.ViewportFooter>
     </ThreadPrimitive.Viewport>
@@ -432,7 +166,7 @@ function RuntimeThread({ conversationId, identityKey, messages, onFilesSent, onM
       const attachmentIds = message?.parts.flatMap(part => part.type === 'data-attachment' && part.data && typeof part.data === 'object' && 'id' in part.data ? [part.data.id] : []) ?? [];
       const scope = body?.frozenScope as MessageScope | undefined;
       if (!scope && trigger !== 'regenerate-message') throw new Error('O contexto do pedido não foi definido. Tente novamente.');
-      return { body: { ...scope, canvas: body?.canvas, sharedProposalId: body?.sharedProposalId ?? null, conversationId, attachmentIds, message, trigger, messageId, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone } };
+      return { body: { ...scope, canvas: body?.canvas, sharedProposalId: body?.sharedProposalId ?? null, conversationId, attachmentIds, message, trigger, messageId, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, permissionMode: readPermissionMode() } };
     },
     fetch: async (input, init) => {
       const response = await fetch(input, init);
@@ -451,7 +185,9 @@ function RuntimeThread({ conversationId, identityKey, messages, onFilesSent, onM
     onData: part => {
       if (part.type === 'data-canvas') {
         const parsed = canvasCommandSchema.safeParse(part.data);
-        if (parsed.success) setActivityHref(parsed.data.href);
+        // A file the Lume read lights up in its case; the tab it marks stays the place the turn works on.
+        if (parsed.success && parsed.data.action === 'touch' && parsed.data.href.startsWith('/app/vault/files/')) markRead(parsed.data.href);
+        else if (parsed.success) setActivityHref(parsed.data.href);
       }
       if (part.type === 'data-status') setWorking((part.data as ChatStatus).label);
       if (part.type === 'data-scope' && part.data && typeof part.data === 'object' && 'label' in part.data) {
@@ -492,6 +228,7 @@ function RuntimeThread({ conversationId, identityKey, messages, onFilesSent, onM
     setRunTarget(controller.getSnapshot().resource?.title ?? tools.contextLabel);
     setRunHref(scope.canvasHref);
     setActivityHref(undefined);
+    clearReads();
     const requestOptions = { ...options, body: { ...options?.body, sharedProposalId: selectedProposalRef.current, frozenScope: scope, canvas: { subject: resourceSubject(controller.getSnapshot().resource), tabs: controller.getSnapshot().tabs.filter(resource => isCanvasHref(resource.href)).slice(0, 16).map(resource => ({ href: resource.href, title: resource.title })) } } };
     if (message && (tools.pendingFiles.length || tools.pendingMentions.length)) {
       const parts = 'parts' in message && message.parts ? message.parts : 'text' in message ? [{ type: 'text' as const, text: message.text ?? '' }] : [];
@@ -513,6 +250,7 @@ function RuntimeThread({ conversationId, identityKey, messages, onFilesSent, onM
     setRunTarget(originalScope?.label ?? 'Contexto do pedido original');
     setRunHref(originalScope?.canvasHref);
     setActivityHref(undefined);
+    clearReads();
     return chat.regenerate(options);
   };
   const stopTurn = async () => {
@@ -530,13 +268,12 @@ function RuntimeThread({ conversationId, identityKey, messages, onFilesSent, onM
   const latest = chat.messages.findLast(message => message.role === 'assistant');
   const plan = buildPlan(latest?.parts.flatMap(part => part.type.startsWith('data-') && 'data' in part ? [{ name: part.type.slice(5), data: part.data }] : []) ?? [], { running: running ? working || THINKING : null, decisions });
   const activityState = running ? 'working' : plan.needs ? 'attention' : 'idle';
-  const activityStatus = panelStatus(plan, running);
   const setActivity = shell?.setActivity;
   useEffect(() => {
     const snapshot = controller.getSnapshot();
     const touched = snapshot.tabs.find(tab => tab.href === (activityHref ?? runHref));
-    setActivity?.({ state: activityState, status: activityStatus, caseId: storedMessageScope(chat.messages.findLast(message => message.role === 'user'))?.caseId, place: touched ? resourceKey(touched) : undefined });
-  }, [activityState, activityStatus, activityHref, runHref, controller, setActivity, chat.messages]);
+    setActivity?.({ state: activityState, caseId: storedMessageScope(chat.messages.findLast(message => message.role === 'user'))?.caseId, place: touched ? resourceKey(touched) : undefined });
+  }, [activityState, activityHref, runHref, controller, setActivity, chat.messages]);
   useEffect(() => () => setActivity?.({ state: 'idle' }), [setActivity]);
   const currentTools = { ...tools, contextReady: tools.contextReady && !reconnecting, runningTarget: running && (runHref !== controller.getSnapshot().resource?.href || runTarget !== tools.contextLabel) ? runTarget : null };
   return <ConversationIdContext.Provider value={conversationId}><WorkingContext.Provider value={chat.status === 'submitted' ? '' : working}>
@@ -552,7 +289,6 @@ function RuntimeThread({ conversationId, identityKey, messages, onFilesSent, onM
 export function AgentChat({ identityKey, displayName = '', modalities = { image: false, audio: false }, panelControls }: { identityKey: string; displayName?: string; modalities?: Modalities; panelControls: React.ReactNode }) {
   const { controller, openResource, conversationIntent } = useLumeWorkspace();
   const workspace = useLumeState();
-  const shell = useShell();
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const activeConversation = useRef<string | null>(null);
@@ -780,9 +516,9 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
   }, [openResource]);
   const documentLinks = useMemo<DocumentLinks>(() => ({
     open: openDocument,
-    openResource: href => { void openResource(href); },
+    follow: command => { if (command.action === 'open') void openResource(command.href); },
     changed: key => controller.dispatch({ type: 'changed', key }),
-    openOrReloadFromToolStep: step => {
+    step: (step: ToolStepData) => {
       if (!step.callId || loadedCalls.has(step.callId) || handledCalls.current.has(step.callId)) return;
       if (step.state !== 'completed' || !step.name) return;
       // A tool that changed office data makes the cached screens refetch what is on view.
@@ -804,9 +540,8 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
   return (
     <UserNameContext value={displayName}><TooltipProvider>
       <DocumentLinksContext.Provider value={documentLinks}>
-      <PlanLinksContext value={{ open: openDocument, follow: command => { if (command.action === 'open') void openResource(command.href); } }}>
       <div className="agent-chat flex min-h-0 flex-1 flex-col overflow-hidden">
-        <PanelHeader mark={shell?.activity.state ?? 'idle'} status={shell?.activity.status ?? ''} historyOpen={listOpen} onHistory={toggleList} onNew={() => void createConversation().catch(cause => setError(chatErrorMessage(cause)))} panelControls={panelControls} historyRef={historyToggle} />
+        <PanelHeader historyOpen={listOpen} onHistory={toggleList} onNew={() => void createConversation().catch(cause => setError(chatErrorMessage(cause)))} panelControls={panelControls} historyRef={historyToggle} />
      {error && <p className="flex items-start gap-2 border-b px-4 py-2 text-sm text-destructive md:px-8" role="alert"><CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{error}</p>}
 
         <div data-chat-frame className="relative flex min-h-0 flex-1">
@@ -863,7 +598,6 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
 
         </div>
       </div>
-      </PlanLinksContext>
       </DocumentLinksContext.Provider>
     </TooltipProvider></UserNameContext>
   );

@@ -39,7 +39,7 @@ export function UsageSection({ meter, options, configured }: { meter: Meter; opt
           <p className="text-[13.5px] font-medium">Uso extra</p>
           <div role="group" aria-label="Comprar uso extra" className="flex flex-wrap gap-2">
             {options.map(({ percent, priceCents }) => (
-              <Button key={percent} variant="outline" size="lg" className="h-11 gap-2 md:h-[34px]" disabled={pending !== null} onClick={() => void buy(percent)}>
+              <Button key={percent} variant="outline" className="gap-2" disabled={pending !== null} onClick={() => void buy(percent)}>
                 +{percent}% do limite
                 <span className="font-mono text-[12.5px] text-muted-foreground">{pending === percent ? <LoaderCircle className="size-3.5 animate-spin motion-reduce:animate-none" aria-label="Abrindo pagamento" /> : money(priceCents)}</span>
               </Button>

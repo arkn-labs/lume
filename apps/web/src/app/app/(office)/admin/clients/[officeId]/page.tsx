@@ -7,10 +7,13 @@ import { BillingError } from '@/lib/billing/office-billing';
 import { usageAdminOverview } from '@/lib/billing/usage';
 import { PlatformClientBilling } from '@/components/platform-client-billing';
 import { AdminMeta } from '@/components/admin/admin-meta';
+import { AdminGrid } from '@/components/admin/admin-blocks';
+import { moduleAccess, moduleHistory } from '@/lib/billing/modules';
+import { PlatformClientModules } from '@/components/platform-client-modules';
 
 export const metadata = { title: 'Cliente · Administração' };
 
-/** One client office: WhatsApp, plan, usage, charges, subscriptions and payments. */
+/** One client office: WhatsApp, plan, usage, charges, subscriptions, payments and extra modules. */
 async function ClientPage({ params, searchParams }: PageProps<'/app/admin/clients/[officeId]'>) {
   if (!await requirePlatformPage()) notFound();
   const { officeId } = await params;
@@ -20,10 +23,11 @@ async function ClientPage({ params, searchParams }: PageProps<'/app/admin/client
     if (error instanceof BillingError && error.status === 404) notFound();
     throw error;
   });
-  const usage = await usageAdminOverview(officeId, 10);
+  const [usage, access, history] = await Promise.all([usageAdminOverview(officeId, 10), moduleAccess(officeId), moduleHistory(officeId)]);
   return <>
     <AdminMeta title={data.office.name} />
     <PlatformClientBilling data={data} usage={usage} />
+    <div className="mt-6"><AdminGrid><PlatformClientModules officeId={officeId} access={access} history={history} /></AdminGrid></div>
   </>;
 }
 

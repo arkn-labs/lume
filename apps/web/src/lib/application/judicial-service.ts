@@ -90,6 +90,11 @@ function toPublicationDto(publication: PublicationSummary) {
     revisionKind: publication.revisionKind,
     supersedesId: publication.supersedesId,
     collectedAt: publication.collectedAt,
+    courtAcronym: publication.courtAcronym,
+    organName: publication.organName,
+    className: publication.className,
+    communicationKind: publication.communicationKind,
+    documentKind: publication.documentKind,
     excerpt: publication.excerpt,
   };
 }
@@ -228,6 +233,7 @@ export async function listJudicialPublications(
   if (input.linkId) await requireLink(context, input.linkId);
   const publications = await listPublications(context.officeId, {
     caseId: input.caseId, linkId: input.linkId, installationId: input.installationId,
+    from: input.from, to: input.to,
     limit: input.limit ?? 20,
     aiOnly: Boolean(context.invocation),
   });

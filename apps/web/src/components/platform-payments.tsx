@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import type { FinancePayment } from '@/lib/billing/platform-billing';
 import { formatUsd } from '@/lib/billing/usage-pricing';
+import { appNavigation } from '@/lib/navigation';
 import { DataTable, Pill, type DataColumn } from './canvas/canvas-controls';
 import { adminLink, adminQuietAction } from './admin/admin-blocks';
 
@@ -12,8 +13,10 @@ export const paymentStatuses = { PENDING: 'Aguardando pagamento', PAID: 'Pago', 
 const paymentPills: Record<FinancePayment['status'], string> = { PENDING: 'Aguardando', PAID: 'Pago', REFUNDED: 'Reembolsado', EXPIRED: 'Expirado', CANCELLED: 'Cancelado' };
 export const PAYMENTS_PER_PAGE = 25;
 
+const moduleNames = Object.fromEntries(appNavigation.map(item => [item.slug, item.label])) as Record<string, string>;
 const kindLabel = (payment: FinancePayment) =>
-  `${payment.kind === 'SUBSCRIPTION' ? 'Assinatura mensal' : payment.kind === 'CREDITS' ? `Uso extra (${formatUsd(payment.extraUsageMicro ?? 0)})` : 'Um mês avulso'}${payment.devMode ? ' · Teste' : ''}`;
+  `${payment.kind === 'SUBSCRIPTION' ? 'Assinatura mensal' : payment.kind === 'CREDITS' ? `Uso extra (${formatUsd(payment.extraUsageMicro ?? 0)})`
+    : payment.kind === 'MODULE' && payment.module ? `Um mês de ${moduleNames[payment.module] ?? payment.module}` : 'Um mês avulso'}${payment.devMode ? ' · Teste' : ''}`;
 const refundPending = (payment: FinancePayment) => Boolean(payment.actionStatus && payment.actionStatus !== 'SUCCEEDED');
 
 /**

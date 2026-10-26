@@ -7,7 +7,7 @@ import type { CalculationResult, SavedCalculation } from '@/lib/calc/contracts';
 import { familyLabels } from './family-labels';
 
 const columns = ['Parcela / rubrica', 'Data', 'Principal', 'Correção', 'Juros', 'Multa', 'Pagamento', 'Saldo / valor'];
-const exportLink = 'inline-flex h-11 items-center gap-1.5 rounded-md px-2 text-[13px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring md:h-8 [&_svg]:size-3.5';
+const exportLink = 'inline-flex h-11 items-center gap-1.5 rounded-md px-2 text-[13px] text-muted-foreground transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring md:h-8 [&_svg]:size-3.5';
 
 /** The result of a calculation: the total on a raised tile, the exports, and the full memory as a table. */
 export function CalcResult({ result, saved }: { result: CalculationResult; saved?: SavedCalculation }) {

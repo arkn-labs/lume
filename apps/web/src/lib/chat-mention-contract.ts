@@ -39,7 +39,7 @@ export const CHAT_MENTION_KIND_LABELS: Record<ChatMentionKind, string> = {
   case: 'Caso',
   associate: 'Associado',
   file: 'Arquivo do Cofre',
-  page: 'Página do caso',
+  page: 'Nota do caso',
   task: 'Tarefa',
 };
 

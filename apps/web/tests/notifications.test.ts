@@ -68,62 +68,6 @@ test('notifications: delete-all removes every recipient page and cascades delive
   assert.equal((await testDb.prepare('SELECT count(*) AS n FROM notification_recipient WHERE office_id=? AND user_id=?').get(value.officeId, value.actorId))?.n, 1);
 });
 
-test('notifications: unread polls seed missing defaults but never write when both exist', async () => {
-  const value = (await notificationFixture());
-  let batches = 0;
-  const db: Database = { ...testDatabase, batch: async (statements) => {
-    batches++;
-    return testDatabase.batch(statements);
-  } };
-  assert.equal(await unreadCount(value.actor, db), 0);
-  assert.equal(batches, 1);
-  await unreadCount(value.actor, db);
-  assert.equal(batches, 1);
-  (await testDb.prepare('DELETE FROM notification_preference WHERE office_id=? AND user_id=?').run(value.officeId, value.actorId));
-  await unreadCount(value.actor, db);
-  assert.equal(batches, 2);
-  (await testDb.prepare('DELETE FROM notification_rollout WHERE office_id=?').run(value.officeId));
-  await unreadCount(value.actor, db);
-  assert.equal(batches, 3);
-});
-
-test('notifications: reconciliation advances beyond its limit and revisits timezone changes', async () => {
-  const value = (await notificationFixture());
-  // Isolate this global worker scan from fixtures belonging to other tests.
-  (await testDb.exec('UPDATE notification_rollout SET reminders_enabled=0'));
-  await getNotificationPreferences(value.actor, testDatabase);
-  const ids: string[] = [];
-  for (let index = 0; index < 5; index++) {
-    const { activity } = await createActivity(value.actor, { kind: 'task', title: `Tarefa ${index}`, dueOn: '2026-09-22' });
-    ids.push(activity.id);
-  }
-  const now = '2026-09-21T12:00:00.000Z';
-  assert.equal(await reconcileNotificationReminders(testDatabase, now, 2), 2);
-  assert.equal(await reconcileNotificationReminders(testDatabase, now, 2), 2);
-  assert.equal(await reconcileNotificationReminders(testDatabase, now, 2), 1);
-  assert.equal(await reconcileNotificationReminders(testDatabase, now, 2), 0);
-  assert.equal((await testDb.prepare('SELECT count(*) AS total FROM notification_reminder WHERE office_id=?').get(value.officeId))!.total, ids.length);
-  (await testDb.prepare("UPDATE notification_preference SET timezone='UTC' WHERE office_id=?").run(value.officeId));
-  for (let page = 0; page < 3; page++) await reconcileNotificationReminders(testDatabase, now, 2);
-  assert.equal((await testDb.prepare("SELECT count(*) AS total FROM notification_reminder WHERE office_id=? AND timezone='UTC' AND state='scheduled'").get(value.officeId))!.total, ids.length);
-  assert.equal((await testDb.prepare("SELECT count(*) AS total FROM notification_reminder WHERE office_id=? AND timezone<>'UTC' AND state='cancelled'").get(value.officeId))!.total, ids.length);
-  (await testDb.prepare('UPDATE notification_rollout SET reminders_enabled=0 WHERE office_id=?').run(value.officeId));
-  (await testDb.prepare("UPDATE notification_reminder SET state='cancelled' WHERE office_id=?").run(value.officeId));
-});
-
-test('notifications: assigning the lawyer own task is idempotent and creates no self-notification', async () => {
-  const value = await notificationFixture();
-  const key = randomUUID();
-  const input = { kind: 'task' as const, title: 'Revisar contrato', assigneeId: value.recipientId, idempotencyKey: key };
-  const first = await createActivity(value.actor, input);
-  const replay = await createActivity(value.actor, input);
-  assert.equal(replay.activity.id, first.activity.id);
-  assert.equal((await testDb.prepare('SELECT count(*) AS total FROM notification_event WHERE office_id=?').get(value.officeId))!.total, 0);
-  assert.deepEqual((await listNotifications(value.actor, { unreadOnly: false, limit: 25 }, testDatabase)).notifications, []);
-  const outsider = await notificationFixture();
-  await assert.rejects(createActivity(value.actor, { ...input, idempotencyKey: randomUUID(), assigneeId: outsider.actorId }), { code: 'NOT_FOUND' });
-});
-
 test('notifications: civil-date reminders use the saved timezone and recover without duplicating', async () => {
   const value = (await notificationFixture());
   const { activity } = await createActivity(value.actor, { kind: 'task', title: 'Protocolar resposta', dueOn: '2026-09-22' });

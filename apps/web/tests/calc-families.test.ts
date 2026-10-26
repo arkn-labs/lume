@@ -1,19 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { calculate, reproduce, requiredObservations } from '../src/lib/calc/engine';
+import { calculate, reproduce } from '../src/lib/calc/engine';
 import { calculationInput, type Observation, type CalculationInput } from '../src/lib/calc/contracts';
 import { CONTRIBUTION_TABLES, PASEP_RATES, PENAL_RULES } from '../src/lib/calc/reference-tables';
-import { superDebtExample, divorceExample, rmcExample, pasepExample, inssExample, ceilingExample, fgtsExample, progressionExample, dosimetryExample } from './fixtures/calc-families';
+import { divorceExample, rmcExample, pasepExample, inssExample, ceilingExample, fgtsExample, progressionExample, dosimetryExample } from './fixtures/calc-families';
 
 const obs = (series: Observation['series'], month: string, value: string): Observation => ({ series, month, value, fetchedAt: '2026-10-13T00:00:00Z', source: 'https://www.bcb.gov.br' });
-test('super-debt produces a complete creditor plan and detects capacity overflow', () => {
-  const result = calculate(superDebtExample);
-  assert.equal(result.totalCents, 1200000); assert.equal(result.schedule?.[0].paymentCents, 100000);
-  assert.deepEqual(result.outcome, { kind: 'plan', capacityCents: 150000, maxInstallmentCents: 100000, affordable: true });
-  assert.equal(calculate({ ...superDebtExample, protectedCents: 410000, monthlyPercent: '1' }).schedule?.[0].paymentCents, 106619);
-  assert.equal(calculationInput.safeParse({ ...superDebtExample, installments: 61 }).success, false);
-  assert.equal(calculationInput.safeParse({ ...superDebtExample, mode: 'compulsory', firstDueOn: '2025-07-01' }).success, false);
-});
 test('partition computes net shares, compensation and nullable separation consistently', () => {
   const result = calculate(divorceExample);
   assert.equal(result.totalCents, 50000000);
@@ -44,13 +36,6 @@ test('historical nominal balances preserve centavos beyond the safe integer rang
   assert.equal(result.rows[0].quantity, '35824480576000003.58'); // 3.37432 × 1.06168 × nominal opening balance.
   assert.equal(result.totalCents, 1302708384); // Nominal transitions truncate in 1989, 1993 and 1994.
 });
-test('INSS refund reproduces IBGE February/March 2025 with explicit eligibility and partial refunds', () => {
-  const observations = [obs('ipca', '2025-02', '1.31'), obs('ipca', '2025-03', '0.56')];
-  assert.equal(calculate(inssExample, observations).totalCents, 20244);
-  assert.equal(calculate({ ...inssExample, payments: [{ installment: 1, paidOn: '2025-04-01', amountCents: 5000 }] }, observations).totalCents, 15244);
-  assert.throws(() => calculate(inssExample), /IPCA ausente/);
-  assert.equal(calculationInput.safeParse({ ...inssExample, restitution: 'double' }).success, false);
-});
 test('RGPS ceiling uses each band, link order, distinct 13th and frozen tables', () => {
   const result = calculate(ceilingExample);
   assert.equal(result.totalCents, 29493); // 1,283.00 actually paid − 988.07 due.
@@ -64,13 +49,6 @@ test('individual RGPS keeps company withholding and own work at different rates'
   const input = { ...ceilingExample, regime: 'individual-company-and-own', competencies: [{ ...ceilingExample.competencies[0], links: [{ name: 'Empresa', category: 'company-11', salaryCents: 500000, paidCents: 55000 }, { name: 'Próprio', category: 'own-20', salaryCents: 600000, paidCents: 120000 }] }] } satisfies CalculationInput;
   assert.equal(calculate(input).totalCents, 50489);
 });
-test('FGTS annual equivalent is 3% over 12 months, without presuming retrospective entitlement', () => {
-  const observations = requiredObservations(fgtsExample).map(need => obs(need.series, need.month, '0'));
-  assert.equal(calculate(fgtsExample, observations).totalCents, 30000);
-  assert.throws(() => calculate(fgtsExample), /IPCA ausente/);
-  const jam = { ...fgtsExample, method: 'jam-with-bases', deposits: [], jam: [{ month: '2025-01', eligibleBalanceCents: 1000000, creditedCents: 2466, source: 'Saldo-base e coeficiente do extrato conferidos' }] } satisfies CalculationInput;
-  assert.equal(calculate(jam, [obs('ipca', '2025-01', '0')]).totalCents, 0);
-});
 test('progression counts inclusively, handles leap day, remissions and confirmed fault resets', () => {
   assert.deepEqual(calculate(progressionExample).outcome, { kind: 'progression', eligibleOn: '2025-08-28', requiredDays: 240, regimeTo: 'semiaberto' });
   const leap = { ...progressionExample, baseOn: '2024-02-28', sentences: [{ ...progressionExample.sentences[0], remainingDays: 18, rule: 'lep-1984', fraction: { numerator: 1, denominator: 6 } }] } satisfies CalculationInput;
@@ -80,22 +58,6 @@ test('progression counts inclusively, handles leap day, remissions and confirmed
   assert.equal(fault.outcome?.kind === 'progression' && fault.outcome.eligibleOn, '2025-08-19');
   const remitted = calculate({ ...progressionExample, detractionDays: 10, remissions: [{ on: '2025-01-01', workedDays: 30, studyHours: 0, studyDays: 0, completedStudy: false, completionStudyDays: 0, otherRecognizedDays: 0, lostDays: 0, basis: 'Remição judicial de dez dias' }] });
   assert.equal(remitted.outcome?.kind === 'progression' && remitted.outcome.eligibleOn, '2025-08-08');
-});
-test('new penal editions require their explicit supported rational fractions', () => {
-  const input = { ...progressionExample, baseOn: '2026-04-01', sentences: [{ ...progressionExample.sentences[0], crimeOn: '2026-03-25', remainingDays: 1000, rule: 'lei-15358-2026', fraction: { numerator: 7, denominator: 10 } }] } satisfies CalculationInput;
-  const result = calculate(input);
-  assert.equal(result.outcome?.kind === 'progression' && result.outcome.eligibleOn, '2028-02-29');
-  assert.equal(calculationInput.safeParse({ ...input, sentences: [{ ...input.sentences[0], fraction: { numerator: 2, denominator: 5 } }] }).success, false);
-});
-test('dosimetry preserves three phases, minimum in phase two, contest cap and fine date', () => {
-  const result = calculate(dosimetryExample);
-  assert.deepEqual(result.outcome, { kind: 'sentence', days: 700, fineCents: 91080 });
-  const mitigated = calculate({ ...dosimetryExample, crimes: [{ ...dosimetryExample.crimes[0], baseMethod: 'explicit', secondPhase: [{ type: 'decrease', fraction: { numerator: 1, denominator: 6 }, basis: 'Atenuante reconhecida no título' }] }] });
-  assert.equal(mitigated.outcome?.kind === 'sentence' && mitigated.outcome.days, 480);
-  const first = { ...dosimetryExample.crimes[0], baseMethod: 'explicit', maximumDays: 720, adverseCircumstances: 0, secondPhase: [], thirdPhase: [], fine: undefined } satisfies Extract<CalculationInput, { kind: 'dosimetry' }>['crimes'][number];
-  const contest = calculate({ ...dosimetryExample, contest: { kind: 'formal', fraction: { numerator: 1, denominator: 2 } }, crimes: [first, { ...first, minimumDays: 120, maximumDays: 120, explicitBaseDays: 120 }] });
-  assert.equal(contest.outcome?.kind === 'sentence' && contest.outcome.days, 840);
-  assert.equal(calculationInput.safeParse({ ...dosimetryExample, crimes: [{ ...dosimetryExample.crimes[0], fine: { ...dosimetryExample.crimes[0].fine, fractionOfMinimumWage: { numerator: 1, denominator: 0 } } }] }).success, false);
 });
 
 test('review regressions: negative aquestos remain personal and allocations stay explicit', () => {

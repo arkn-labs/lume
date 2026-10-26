@@ -3,6 +3,7 @@ import type { CapabilityInput } from '@/lib/capabilities/contracts';
 import type { WorkspaceContext } from './context';
 import { requireAgentApproval } from './approvals-service';
 import * as portal from '@/lib/client-portal/service';
+import { deliverInvitation } from '@/lib/client-portal/notify';
 import { ownedChatAttachment } from '@/lib/chat-attachments';
 import { CapabilityError } from '@/lib/capabilities/errors';
 import { personPolicy, artifactPolicy, assertExternalDelivery } from '@/lib/content-policy';
@@ -23,7 +24,10 @@ async function confirm<N extends PortalWrite>(context: WorkspaceContext, name: N
 
 export async function invitePortal(context: WorkspaceContext, input: CapabilityInput<'k5_portal_invite'>) {
   await confirm(context, 'k5_portal_invite', input);
-  return portal.invitePortal(context, input);
+  const invited = await portal.invitePortal(context, input);
+  // Same as the screen: the invitation goes by e-mail where sending is set up.
+  const delivery = await deliverInvitation(context.officeId, input.clientId, invited.invitationPath);
+  return { ...await portal.managePortal(context, input.clientId), invitationPath: invited.invitationPath, delivery };
 }
 export async function revokePortal(context: WorkspaceContext, input: CapabilityInput<'k5_portal_revoke'>) {
   await confirm(context, 'k5_portal_revoke', input);

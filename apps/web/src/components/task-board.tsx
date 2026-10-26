@@ -10,9 +10,10 @@ import {
 } from '@dnd-kit/core';
 import type { AgendaActivity } from '@/lib/capabilities/agenda';
 import { cn } from '@/lib/utils';
-import { LumeMark } from './lume-mark';
+import { LumeLogo } from './lume-logo';
 import { contextOf, dayMonth, isUrgent, type Names } from './agenda-rows';
 import { taskColumns, type TaskStatus } from './task-moves';
+import { taskHref } from '@/lib/office-routes';
 
 const columnOrder: readonly string[] = taskColumns.map(column => column.status);
 const keyboardCodes = { start: ['Space', 'Enter'], cancel: ['Escape', 'Tab'], end: ['Space', 'Enter'] };
@@ -66,7 +67,7 @@ function Card({ activity, today, names, saving, busy, delegate, restoreFocusRef 
   const about = contextOf(activity, names);
   return <article ref={setNodeRef} aria-busy={saving} className={cn('flex flex-col gap-1.5 rounded-lg border border-border bg-card py-2.5 pr-1.5 pl-3 transition-[border-color,opacity] hover:border-border-strong', isDragging && 'opacity-40')}>
     <div className="flex items-start justify-between gap-1">
-      <Link href={`/app/agenda/tasks/${encodeURIComponent(activity.id)}?from=kanban`} prefetch={false} className="min-w-0 py-0.5 text-sm font-medium wrap-anywhere underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-ring">{activity.title}</Link>
+      <Link href={taskHref(activity.id, 'kanban')} prefetch={false} className="min-w-0 py-0.5 text-sm font-medium wrap-anywhere underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-ring">{activity.title}</Link>
       <button ref={node => { grip.current = node; setActivatorNodeRef(node); }} type="button" aria-label={`Arrastar ${activity.title}`} {...attributes} {...listeners}
         className="-mt-0.5 flex size-11 shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-muted-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring aria-disabled:cursor-default aria-disabled:opacity-40 md:size-7">
         <GripVertical aria-hidden="true" className="size-4" />
@@ -76,9 +77,9 @@ function Card({ activity, today, names, saving, busy, delegate, restoreFocusRef 
     <p className="flex items-center gap-1.5 font-mono text-[12.5px]">{isUrgent(activity, today) && <span aria-hidden="true" className="size-1.5 rounded-full bg-brand" />}{dueLabel(activity, today)}{overdue && <span className="font-sans text-xs text-muted-foreground">atrasada</span>}</p>
     {saving && <p role="status" className="text-xs text-muted-foreground">Salvando…</p>}
     {activity.agentConversationId ? open
-      ? <button type="button" className={lumeAction} disabled={busy} onClick={() => delegate(activity)}><LumeMark aria-hidden="true" className="size-3.5" />Abrir sessão do Lume</button>
-      : <Link className={lumeAction} href={`/app/agents?conversationId=${encodeURIComponent(activity.agentConversationId)}${activity.caseId ? `&caseId=${encodeURIComponent(activity.caseId)}` : ''}`}><LumeMark aria-hidden="true" className="size-3.5" />Abrir sessão do Lume</Link>
-      : open && <button type="button" className={lumeAction} disabled={busy} onClick={() => delegate(activity)}><LumeMark aria-hidden="true" className="size-3.5" />Delegar ao Lume</button>}
+      ? <button type="button" className={lumeAction} disabled={busy} onClick={() => delegate(activity)}><LumeLogo className="h-3" />Abrir sessão do Lume</button>
+      : <Link className={lumeAction} href={`/app/agents?conversationId=${encodeURIComponent(activity.agentConversationId)}${activity.caseId ? `&caseId=${encodeURIComponent(activity.caseId)}` : ''}`}><LumeLogo className="h-3" />Abrir sessão do Lume</Link>
+      : open && <button type="button" className={lumeAction} disabled={busy} onClick={() => delegate(activity)}><LumeLogo className="h-3" />Delegar ao Lume</button>}
   </article>;
 }
 

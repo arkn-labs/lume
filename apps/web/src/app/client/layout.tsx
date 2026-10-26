@@ -1,10 +1,12 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { getPortalSession } from '@/lib/client-portal/session';
 import { TermsGate } from '@/components/legal-gate';
 import { database } from '@/lib/database';
 import { hasAcceptedAny, hasAcceptedCurrent } from '@/lib/legal-acceptance';
 import { LEGAL_UPDATED_LABEL, LEGAL_VERSION } from '@/lib/legal-version';
 export const metadata: Metadata = { title: 'Portal do cliente', referrer: 'no-referrer', robots: { index: false, follow: false } };
+// The access screens and the portal's band are the landing's sky, and so is the browser's bar.
+export const viewport: Viewport = { themeColor: '#0063B8' };
 export default async function ClientLayout({ children }: { children: React.ReactNode }) {
   const session = await getPortalSession();
   if (session) {

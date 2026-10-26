@@ -1,6 +1,7 @@
 import type { Browser, BrowserContext, Page } from '@cloudflare/puppeteer';
 import { z } from 'zod';
 import { activityDto } from '../capabilities/agenda';
+import { calendarHref } from '@/lib/office-routes';
 
 export const BROWSER_JOURNEY_TIMEOUT_MS = 330_000;
 const ACTION_TIMEOUT_MS = 30_000;
@@ -248,7 +249,7 @@ export async function runBrowserJourneys(browser: Browser, credentials: {
         await currentPage.waitForSelector('[role="dialog"]', { hidden: true });
       });
       const activity = await stage('agenda_load', async () => {
-        await go(currentPage, origin, '/app/agenda?view=tasks');
+        await go(currentPage, origin, calendarHref('tasks'));
         await waitForAgenda(currentPage);
         const existing = activityListSchema.parse(await browserJson(currentPage, '/api/agenda/activities/list', { query: TASK_TITLE, kind: 'task', limit: 2 }));
         if (existing.total > 1 || existing.activities.some(item => item.title !== TASK_TITLE || !item.notes.startsWith(TASK_NOTE))) {
@@ -258,7 +259,7 @@ export async function runBrowserJourneys(browser: Browser, credentials: {
       });
       const savedActivity = await stage('agenda_save', async () => {
         if (activity) {
-          await go(currentPage, origin, `/app/agenda?view=tasks&activityId=${encodeURIComponent(activity.id)}`);
+          await go(currentPage, origin, calendarHref('tasks', { activityId: activity.id }));
           await currentPage.waitForSelector('section[aria-label="Detalhes"]', { visible: true });
           await clickButton(currentPage, 'Editar');
         } else {
@@ -283,7 +284,7 @@ export async function runBrowserJourneys(browser: Browser, credentials: {
         return saved;
       });
       await stage('agenda_read', async () => {
-        await go(currentPage, origin, `/app/agenda?view=tasks&activityId=${encodeURIComponent(savedActivity.id)}`);
+        await go(currentPage, origin, calendarHref('tasks', { activityId: savedActivity.id }));
         await currentPage.waitForFunction(({ title, notes }) => {
           const detail = document.querySelector('section[aria-label="Detalhes"]');
           return detail?.querySelector('h2')?.textContent === title && detail.textContent?.includes(notes);

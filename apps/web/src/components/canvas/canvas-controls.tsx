@@ -1,6 +1,7 @@
 import type { ComponentProps, CSSProperties, ReactNode } from "react";
 import Link from "next/link";
 import { ChevronDown } from "lucide-react";
+import { Hint } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
 /**
@@ -20,7 +21,7 @@ export function CanvasTrail({ back, icon, current, actions }: {
   current: ReactNode;
   actions?: ReactNode;
 }) {
-  const backClass = "flex h-11 shrink-0 items-center gap-1.5 rounded-full px-2 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring md:h-7 [&_svg]:size-3.5";
+  const backClass = "flex h-11 shrink-0 items-center gap-1.5 rounded-full px-2 text-muted-foreground transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring md:h-7 [&_svg]:size-3.5";
   const backBody = <><span aria-hidden="true" className="flex">{icon}</span>{back.label}</>;
   return (
     <div className="sticky top-0 z-[2] flex h-11 shrink-0 items-center gap-1.5 border-b border-border bg-background px-2 text-[13px] md:px-4">
@@ -38,7 +39,13 @@ export function CanvasTrail({ back, icon, current, actions }: {
 /** A quiet action on the trail: 30px (44px on a phone) in the secondary ink. */
 export const trailAction = "h-11 gap-1.5 px-2.5 text-[13px] text-muted-foreground md:h-[30px] [&_svg]:size-3.5";
 
-/** A filter: 30px (44px on a phone), a hairline when off, the selected fill and medium weight when on. */
+/** Hover and focus change color only, over the landing's 150ms and its curve. */
+export const colorShift = "transition-colors duration-150 ease-(--ease)";
+
+/**
+ * The landing's module pill, for a choice or a filter: 36px (44px on a phone), 14px, `secondary`
+ * with a `selected` hover when off, ink when on.
+ */
 export function Chip({ pressed = false, menu = false, className, children, ...props }: ComponentProps<"button"> & {
   pressed?: boolean;
   /** Opens a menu of options (a dropdown trigger): shows a chevron and leaves aria-pressed to the toggles. */
@@ -46,12 +53,48 @@ export function Chip({ pressed = false, menu = false, className, children, ...pr
 }) {
   return (
     <button type="button" aria-pressed={menu ? undefined : pressed} className={cn(
-      "inline-flex h-[30px] shrink-0 items-center gap-1.5 rounded-full border px-3 text-[13px] max-md:h-11 whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50",
-      pressed ? "border-transparent bg-selected font-medium text-foreground" : "border-border text-muted-foreground hover:bg-accent",
+      "inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full px-3.5 text-sm whitespace-nowrap max-md:h-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50 [&_svg:not([class*='size-'])]:size-3.5",
+      colorShift,
+      pressed ? "bg-primary text-primary-foreground" : "bg-secondary text-foreground hover:bg-selected aria-expanded:bg-selected",
       className)} {...props}>
       {children}
       {menu && <ChevronDown aria-hidden="true" className="size-3" />}
     </button>
+  );
+}
+
+export type Choice<Value extends string> = {
+  value: Value;
+  label: string;
+  /** Draws the option as a round icon pill; its label becomes its name and its hint. */
+  icon?: ReactNode;
+  /** Explains an option with text, as a hint. */
+  hint?: string;
+};
+
+/**
+ * One choice among a few, as a row of `Chip`s: the one look for every segmented toggle (grid or
+ * list, Escritório or Google pessoal, Abertas or Arquivadas). The chosen pill is ink.
+ */
+export function ChoiceGroup<Value extends string>({ label, value, options, onChange, className }: {
+  label: string;
+  /** Nothing is chosen yet while it is null. */
+  value: Value | null;
+  options: readonly Choice<Value>[];
+  onChange: (value: Value) => void;
+  className?: string;
+}) {
+  return (
+    <div role="group" aria-label={label} className={cn("flex shrink-0 items-center gap-1", className)}>
+      {options.map(option => (
+        <Hint key={option.value} label={option.hint ?? (option.icon ? option.label : undefined)}>
+          <Chip pressed={value === option.value} aria-label={option.icon ? option.label : undefined}
+            className={option.icon ? "w-9 px-0 max-md:w-11" : undefined} onClick={() => onChange(option.value)}>
+            {option.icon ?? option.label}
+          </Chip>
+        </Hint>
+      ))}
+    </div>
   );
 }
 
@@ -141,7 +184,7 @@ export function DataTable<Row>({ label, columns, rows, rowKey, rowHref, tall = f
           <div role="row" className="px-3 py-3"><span role="cell" className="text-[13.5px] text-muted-foreground">{empty}</span></div>
         ) : rows.map(row => (
           <div key={rowKey(row)} role="row" className={cn(
-            "flex flex-wrap items-baseline gap-x-3 gap-y-0.5 rounded-md px-3 py-2 transition-colors hover:bg-accent md:grid md:grid-cols-(--columns) md:items-center md:gap-4 md:py-[7px]",
+            "flex flex-wrap items-baseline gap-x-3 gap-y-0.5 rounded-md px-3 py-2 transition-colors duration-150 ease-(--ease) hover:bg-accent md:grid md:grid-cols-(--columns) md:items-center md:gap-4 md:py-[7px]",
             tall ? "md:min-h-[58px]" : "md:min-h-[46px]", highlight?.(row) && "bg-brand-soft hover:bg-brand-soft",
             rowHref && "relative outline-offset-[-2px] outline-ring has-[[data-row-link]:focus-visible]:outline-2")}>
             {columns.map((column, index) => {

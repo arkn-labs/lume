@@ -2,6 +2,8 @@ import { officePage } from '@/components/lume/canvas-leaf';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { CanvasResource } from '@/components/lume/workspace-context';
+import { viewTitle } from '@/components/canvas/canvas-page';
+import { buttonVariants } from '@/components/ui/button';
 import { requireWorkspace } from '@/lib/session';
 import { workspaceContext } from '@/lib/application/context';
 import { authorizedCanvasResource } from '@/lib/canvas-resources';
@@ -12,6 +14,7 @@ import { database } from '@/lib/database';
 import { auditActorKind } from '@/lib/office-audit/capabilities';
 import { listActivity } from '@/lib/office-audit/query';
 import { recordAuditLater } from '@/lib/office-audit/record';
+import { officeHref } from '@/lib/office-routes';
 
 export const metadata = { title: 'Arquivo do Cofre' };
 const historyTime = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Sao_Paulo' });
@@ -37,8 +40,8 @@ async function VaultFilePage({ params }: { params: Promise<{ id: string }> }) {
     <CanvasResource resource={resource} />
     <article className="w-full max-w-4xl px-5 py-6 md:px-10 md:py-10">
       <Link href={back} className="inline-flex min-h-11 items-center text-sm text-muted-foreground underline underline-offset-4">{file.caseName ?? 'Biblioteca'}</Link>
-      <h1 className="page-title mt-3 break-words">{file.name}</h1>
-      <a href={`/api/vault/documents/${encodeURIComponent(id)}/download`} download className="my-5 inline-flex min-h-11 items-center rounded-md bg-primary px-4 text-sm text-primary-foreground">Baixar original</a>
+      <h1 className={`${viewTitle} mt-3 break-words`}>{file.name}</h1>
+      <a href={`/api/vault/documents/${encodeURIComponent(id)}/download`} download className={buttonVariants({ className: "my-5" })}>Baixar original</a>
       {file.status === 'failed' ? <p role="alert" className="text-sm text-destructive">{file.errorMessage ?? 'Não foi possível processar este arquivo.'}</p>
         : file.status !== 'ready' ? <p role="status" className="text-sm text-muted-foreground">Arquivo em processamento. O original está disponível para baixar.</p>
         : <section aria-label="Texto extraído do arquivo" className="grid gap-6 border-t pt-6">
@@ -53,7 +56,7 @@ async function VaultFilePage({ params }: { params: Promise<{ id: string }> }) {
             <time dateTime={entry.occurredAt} className="shrink-0 font-mono text-[12.5px] text-muted-foreground">{historyTime.format(new Date(entry.occurredAt))}</time>
           </li>)}
         </ol>
-        <Link href="/app/agenda?view=activity&categoria=conteudo" className="inline-flex min-h-11 items-center justify-self-start text-[13px] text-muted-foreground underline underline-offset-4 md:min-h-8">Ver toda a atividade</Link>
+        <Link href={officeHref('activity', { categoria: 'conteudo' })} className="inline-flex min-h-11 items-center justify-self-start text-[13px] text-muted-foreground underline underline-offset-4 md:min-h-8">Ver toda a atividade</Link>
       </section>}
     </article>
   </>;

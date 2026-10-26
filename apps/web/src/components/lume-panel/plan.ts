@@ -1,11 +1,12 @@
 import { statusModule, toolModule, type ToolModule } from "@/lib/chat-status";
 
 /**
- * The Lume's plan for one turn, read from what the turn actually did. The model decides one step at
- * a time, so there is no list of future steps: the plan is the finished tool calls, the actions that
- * wait for the person, and the step running now.
+ * The Lume's plan for one turn. When the work takes several steps the Lume declares them first
+ * (k5_ui_plan, kept as the message's `plan` part), and they wait as `pending`; each tool call that
+ * runs marks the first declared step of its module. Without a declaration the plan is what the turn
+ * did: the finished tool calls, the actions that wait for the person, and the step running now.
  */
-export type StepState = "done" | "failed" | "running" | "needs" | "cancelled";
+export type StepState = "done" | "failed" | "running" | "needs" | "cancelled" | "pending";
 
 export type PlanStep = {
   id: string;
@@ -19,6 +20,9 @@ export type PlanStep = {
 
 export type Plan = { steps: PlanStep[]; done: number; needs: number; failed: number };
 
+/** The tool that declares the plan is plumbing: it never shows as a step of its own. */
+export const PLAN_TOOL = "k5_ui_plan";
+
 /** A part of the assistant message as the thread holds it: `data-tool` and `data-approval`. */
 export type PlanPart = { name: string; data: unknown };
 
@@ -29,7 +33,7 @@ type ApprovalOutcome = { state: ApprovalState; result?: string };
 export const PLAN_MIN_STEPS = 2;
 
 export const MODULE_LABELS: Record<ToolModule, string> = {
-  case_pages: 'Páginas', case_tasks: 'Tarefas do caso',
+  case_pages: 'Notas', case_tasks: 'Tarefas do caso',
   vault: "Cofre", knowledge: "Cofre", runs: "Documentos", artifacts: "Documentos", conversations: "Conversas",
   memory: "Memória", citations: "Citações", ui: "Lume", session: "Sessão", platform: "Plataforma", judicial: "Processos",
   agenda: "Agenda", research: "Pesquisa", google: "Google", whatsapp: "WhatsApp", honorarios: "Honorários",
@@ -42,7 +46,7 @@ const text = (record: Record<string, unknown>, key: string) => typeof record[key
 const recordOf = (value: unknown) => value && typeof value === "object" ? value as Record<string, unknown> : null;
 
 /** "Pesquisou na web: vício construtivo" → action and detail. A summary without a colon is all action. */
-function splitSummary(summary: string): { title: string; detail: string } {
+export function splitSummary(summary: string): { title: string; detail: string } {
   const colon = summary.indexOf(":");
   if (colon < 0) return { title: summary.trim(), detail: "" };
   return { title: summary.slice(0, colon).trim(), detail: summary.slice(colon + 1).trim() };
@@ -53,8 +57,8 @@ type ToolCall = { callId: string; name: string; summary: string; failed: boolean
 function toolCall(data: unknown, index: number): ToolCall | null {
   const record = recordOf(data);
   const summary = record && text(record, "summary");
-  // Calls without a summary are the Lume's own plumbing; they were never shown.
-  if (!record || !summary) return null;
+  // Calls without a summary are the Lume's own plumbing; they were never shown. Nor is the plan's own call.
+  if (!record || !summary || text(record, "name") === PLAN_TOOL) return null;
   return {
     callId: text(record, "callId") ?? `call-${index}`,
     name: text(record, "name") ?? `tool-${index}`,
@@ -95,7 +99,7 @@ const APPROVAL_DETAIL: Record<ApprovalState, string> = {
 const APPROVAL_STEP: Record<ApprovalState, StepState> = { pending: "needs", confirmed: "done", cancelled: "cancelled", failed: "failed" };
 
 /** The first line of what the Lume asks to do, without the colon that introduces its content. */
-function approvalTitle(summary: string): string {
+export function approvalTitle(summary: string): string {
   const line = summary.split("\n").find((value) => value.trim())?.trim() ?? "";
   const title = line.replace(/:$/, "");
   return title.length > 90 ? `${title.slice(0, 87)}…` : title;
@@ -117,6 +121,37 @@ function approvalStep(data: unknown, decisions: ReadonlyMap<string, ApprovalOutc
   };
 }
 
+/** The steps the Lume declared for this message, the latest declaration winning. */
+function declaredSteps(parts: readonly PlanPart[]): { title: string; module: ToolModule | null }[] {
+  const plan = parts.findLast((part) => part.name === "plan");
+  const steps = recordOf(plan?.data)?.steps;
+  if (!Array.isArray(steps)) return [];
+  return steps.flatMap((step) => {
+    const record = recordOf(step);
+    const title = record && text(record, "title");
+    return title ? [{ title, module: (text(record, "module") as ToolModule | undefined) ?? null }] : [];
+  });
+}
+
+/**
+ * Lays what the turn did over what the Lume declared: each real step marks the first declared step of
+ * its module that is still open and takes its title; real steps no declaration foresaw follow it. A
+ * declared step nothing reached waits while the turn runs, and reads as cancelled once it ends.
+ */
+function overDeclared(declared: { title: string; module: ToolModule | null }[], real: PlanStep[], running: boolean): PlanStep[] {
+  if (!declared.length) return real;
+  const planned: PlanStep[] = declared.map((step, index) => ({ id: `planned-${index}`, module: step.module, title: step.title, detail: "", state: running ? "pending" : "cancelled" }));
+  const taken = new Set<number>();
+  const extra: PlanStep[] = [];
+  for (const step of real) {
+    const index = planned.findIndex((item, at) => !taken.has(at) && item.module !== null && item.module === step.module);
+    if (index < 0) { extra.push(step); continue; }
+    taken.add(index);
+    planned[index] = { ...step, id: step.id, title: planned[index].title, detail: step.state === "running" ? step.title : step.detail };
+  }
+  return [...planned, ...extra];
+}
+
 /**
  * Builds the plan of one assistant message. `running` is the status line of the turn in progress
  * ("Consultando o Cofre…"), only for the newest message while it runs.
@@ -126,8 +161,10 @@ export function buildPlan(parts: readonly PlanPart[], options: { running?: strin
   const approvals = parts.flatMap((part) => part.name === "approval" ? [approvalStep(part.data, options.decisions ?? new Map())].filter((step): step is PlanStep => step !== null) : []);
   const uniqueCalls = [...new Map(calls.map(call => [call.callId, call])).values()];
   const approvalTools = new Set(parts.flatMap(part => part.name === 'approval' && recordOf(part.data) ? [text(recordOf(part.data)!, 'capability')] : []));
-  const steps = [...toolSteps(uniqueCalls.filter(call => !(call.state === 'needs' && approvalTools.has(call.name)))), ...approvals];
-  if (options.running) steps.push({ id: "running", module: statusModule(options.running), title: options.running, detail: "", state: "running" });
+  const real = [...toolSteps(uniqueCalls.filter(call => !(call.state === 'needs' && approvalTools.has(call.name)))), ...approvals];
+  // The status line stands for the running step only while no tool call is already showing as running.
+  if (options.running && !real.some((step) => step.state === "running")) real.push({ id: "running", module: statusModule(options.running), title: options.running, detail: "", state: "running" });
+  const steps = overDeclared(declaredSteps(parts), real, Boolean(options.running));
   return {
     steps,
     done: steps.filter((step) => step.state === "done").length,
@@ -136,7 +173,39 @@ export function buildPlan(parts: readonly PlanPart[], options: { running?: strin
   };
 }
 
-/** Whether the turn reads as a plan: enough finished or waiting steps, not counting the one running. */
+/** One tool step as the thread streams it, for the effects that follow it (the canvas opening what it made). */
+export type ToolStepData = { callId?: string; name?: string; summary: string; state?: string; href?: string; canvasAction?: "open" | "touch" };
+
+/**
+ * The tool steps of one assistant message, once per call. A step that waited for an approval takes
+ * the approval's outcome: confirmed reads as completed, so what it created opens like any other.
+ */
+export function toolStepsOf(parts: readonly PlanPart[]): ToolStepData[] {
+  const steps = new Map<string, ToolStepData>();
+  for (const [index, part] of parts.entries()) {
+    const data = part.name === "tool" ? recordOf(part.data) : null;
+    const summary = data && text(data, "summary");
+    if (!data || !summary) continue;
+    const action = text(data, "canvasAction");
+    const step: ToolStepData = {
+      summary, name: text(data, "name"), callId: text(data, "callId"), href: text(data, "href"), state: text(data, "state"),
+      canvasAction: action === "open" || action === "touch" ? action : undefined,
+    };
+    const approvalId = text(data, "approvalId");
+    if (step.state === "awaiting_approval" && approvalId) {
+      const approval = parts.map((other) => other.name === "approval" ? recordOf(other.data) : null).find((other) => other && text(other, "approvalId") === approvalId);
+      const state = approval && text(approval, "state");
+      if (state === "confirmed" || state === "cancelled" || state === "failed") {
+        step.state = state === "confirmed" ? "completed" : state;
+        step.summary = state === "confirmed" ? "Ação confirmada." : state === "cancelled" ? "Ação cancelada." : "A ação não foi concluída.";
+      }
+    }
+    steps.set(step.callId ?? `unknown-${index}`, step);
+  }
+  return [...steps.values()];
+}
+
+/** Whether the turn reads as a plan: enough finished, waiting or declared steps, not counting the one running. */
 export function showsPlan(plan: Plan): boolean {
   return plan.steps.filter((step) => step.state !== "running").length >= PLAN_MIN_STEPS;
 }
@@ -148,10 +217,4 @@ export function planSummary(plan: Plan): string {
   if (plan.needs) parts.push(plan.needs === 1 ? "1 precisa de você" : `${plan.needs} precisam de você`);
   if (plan.failed) parts.push(plan.failed === 1 ? "1 com falha" : `${plan.failed} com falha`);
   return parts.join(" · ");
-}
-
-/** The header's status: "trabalhando · 2 de 4 tarefas" while running, "precisa de você" while an action waits. */
-export function panelStatus(plan: Plan | null, running: boolean): string {
-  if (running) return plan && plan.steps.length > 1 ? `trabalhando · ${plan.done} de ${plan.steps.length} tarefas` : "trabalhando";
-  return plan?.needs ? "precisa de você" : "";
 }

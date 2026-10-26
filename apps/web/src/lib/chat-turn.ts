@@ -1,6 +1,7 @@
 import 'server-only';
 import { observeVaultFile, bytesDigest, assertPolicyAccess, observePage, observeResearch, artifactPolicy, uncertainPolicy, privateGenerationPolicy } from './content-policy';
 import { isWhatsAppEnabled } from '@/lib/whatsapp/rollout';
+import { lockedModules } from '@/lib/billing/modules';
 import { randomUUID } from 'node:crypto';
 import type { UIMessage, UIMessageStreamWriter } from 'ai';
 import type { z } from 'zod';
@@ -34,7 +35,7 @@ import { CHECKING_CITATIONS, THINKING, WRITING, toolStatus, type ChatStatus } fr
 import { capabilities, type Capability } from '@/lib/capabilities/contracts';
 import { clockContext } from '@/lib/chat-clock';
 import { moduleResource } from '@/lib/lume-workspace';
-import { canvasCommandFor, canvasPrompt } from '@/lib/canvas-protocol';
+import { canvasCommandFor, canvasPrompt, readTouches } from '@/lib/canvas-protocol';
 import { instructionsPrompt } from '@/lib/agent-instructions';
 import { knowledgePrompt } from '@/lib/agent-knowledge';
 import { artifactProvenance, documentDependencies, mergeDependencies, readProvenance, recordProvenance, sourceAccess } from '@/lib/case-pages/provenance';
@@ -57,7 +58,7 @@ export type ChatTurn = {
   conversationId: string;
   /** The answer is stored, and the conversation freed, only while this lease is the turn's (chat-lease.ts). */
   lease: TurnLease;
-  request: Pick<z.output<typeof chatRequestSchema>, 'documentIds' | 'caseId' | 'researchReferenceIds' | 'attachments' | 'timeZone' | 'document' | 'selection' | 'canvasHref' | 'canvas' | 'mentions'>;
+  request: Pick<z.output<typeof chatRequestSchema>, 'documentIds' | 'caseId' | 'researchReferenceIds' | 'attachments' | 'timeZone' | 'document' | 'selection' | 'canvasHref' | 'canvas' | 'mentions' | 'permissionMode'>;
 };
 
 type CitationPart = { status: string; items: CitationItem[] };
@@ -75,10 +76,18 @@ const PENDING_PDF_PAGES = 90;
 const uncompressedPdfPageEstimate = (bytes: Buffer) => bytes.toString('latin1').match(/\/Type\s*\/Page(?![s\w])/g)?.length ?? 0;
 
 const toolInstructions = `Você é o Lume, assistente do escritório. Responda em português brasileiro.
-Você decide como responder, quais ferramentas usar e quais ações executar para atender ao pedido. As ações do agente executam diretamente com os acessos da pessoa.
+Você decide como responder, quais ferramentas usar e quais ações executar para atender ao pedido.
+Quando o pedido pedir três ou mais etapas (ler material, redigir, conferir, agendar, avisar alguém), chame k5_ui_plan antes da primeira, com os passos previstos e o módulo de cada um; a pessoa acompanha o plano enquanto você trabalha. Se o plano mudar, chame de novo. Para perguntas e pedidos de um ou dois passos, não declare plano.
 k5_tools_select_modules disponibiliza as ferramentas dos módulos que você escolher. google inclui Gmail, Jev, calendário, Drive e Docs. artifacts reúne os documentos do Lume; vault reúne casos e arquivos. k5_ui_open_resource abre recursos no canvas.
 No Gmail, você pode consultar, classificar com o Jev, resumir com k5_gmail_summarize, arquivar, marcar, mover para a lixeira e restaurar conversas. Para panoramas e resumos de e-mail, use k5_gmail_summarize em vez de resumir as mensagens você mesmo.
-Documentos do Lume são redigidos pelo modelo de redação jurídica do escritório: crie com k5_artifacts_draft e altere com k5_artifacts_revise, dizendo o que escrever e passando em material os fatos e trechos consultados, com a fonte. Não escreva o documento na resposta. Registre em validationIssues os pontos que considerar úteis para revisão, com o motivo e o contexto necessário.`;
+Documentos do Lume são redigidos pelo modelo de redação jurídica do escritório: crie com k5_artifacts_draft e altere com k5_artifacts_revise, dizendo o que escrever e passando em material os fatos e trechos consultados, com a fonte. Não escreva o documento na resposta. Registre em validationIssues os pontos que considerar úteis para revisão: cada um vira um comentário sobre o trecho em quote, e reason diz por que conferir (nunca só "não verificada"). Quando a pessoa enviar respostas aos comentários, ajuste o documento com k5_artifacts_revise conforme cada resposta.`;
+
+/** What the person's "Modo de permissão" means for this turn's actions. */
+function permissionInstructions(mode: ChatTurn['request']['permissionMode']) {
+  return mode === 'manual'
+    ? 'Modo de permissão: Manual. Toda ação que altera algo espera a pessoa pressionar Confirmar no chat antes de rodar; consultas rodam direto. Proponha uma ação por vez, diga o que ela fará e não repita a chamada enquanto a confirmação estiver pendente.'
+    : 'Modo de permissão: Completo. As ações executam diretamente com os acessos da pessoa, sem pedir confirmação.';
+}
 
 export async function runChatTurn(turn: ChatTurn, writer: UIMessageStreamWriter, stop: AbortSignal) {
   const { workspace, conversationId: id, request: body, lease } = turn;
@@ -89,7 +98,7 @@ export async function runChatTurn(turn: ChatTurn, writer: UIMessageStreamWriter,
   try {
     const consultedLinks = new Set<string>();
     const context: WorkspaceContext = { ...workspace, invocation: 'agent', contentSources: [], signal, conversationId: id, consultedLinks,
-      allowedResearchCaseId: body.caseId, allowedResearchReferenceIds: body.researchReferenceIds };
+      allowedResearchCaseId: body.caseId, allowedResearchReferenceIds: body.researchReferenceIds, permissionMode: body.permissionMode };
     const stored = await conversation(database, owner, id);
     if (!stored) return;
     context.billingOrigin = turn.billingOriginId ? await persistedBillingOrigin(database, owner, turn.billingOriginId) : await captureBillingOrigin(owner, id);
@@ -127,7 +136,7 @@ export async function runChatTurn(turn: ChatTurn, writer: UIMessageStreamWriter,
       : 'Nenhuma referência jurídica foi selecionada para esta conversa.';
 
     const approvals: ApprovalRequest[] = [];
-    const officeTools = agentTools(context, request => approvals.push(request), { whatsappEnabled: await isWhatsAppEnabled(context.officeId) });
+    const officeTools = agentTools(context, request => approvals.push(request), { whatsappEnabled: await isWhatsAppEnabled(context.officeId), lockedModules: await lockedModules(context.officeId) });
     const chatModel = await resolveTaskModel('agent.chat');
     const provider = chatModel.provider;
     const [writingRules, knowledge, learned] = await Promise.all([instructionsPrompt(owner, 'chat', context.contentSources), knowledgePrompt(owner, { policies: context.contentSources }), honchoContext(owner)]);
@@ -135,7 +144,7 @@ export async function runChatTurn(turn: ChatTurn, writer: UIMessageStreamWriter,
     const focused = focusedId ? await ownedArtifact(database, owner, focusedId) : undefined;
     const focusedPage = body.document?.kind === 'case-page' ? (await getPage(context, { caseId: body.document.caseId, pageId: body.document.id })).page : null;
     let documentFocus = focused ? documentFocusPrompt(focused, body.selection?.excerpt) : focusedPage
-      ? `Página compartilhada aberta: caseId=${focusedPage.caseId}, pageId=${focusedPage.id}, versão=${focusedPage.version}.` : '';
+      ? `Nota do caso aberta: caseId=${focusedPage.caseId}, pageId=${focusedPage.id}, versão=${focusedPage.version}.` : '';
     const previousProvenance = await readProvenance(context, 'conversation', id);
     let historyRevoked = false;
     if (previousProvenance) {
@@ -204,7 +213,7 @@ export async function runChatTurn(turn: ChatTurn, writer: UIMessageStreamWriter,
     const { agent, config } = await createAgent(
       chatModel,
       [
-        toolInstructions, ...[writingRules, knowledge].filter(Boolean), memoryInstructions, ...(learned ? [learned] : []), clockContext(new Date(), body.timeZone ?? 'America/Sao_Paulo'),
+        toolInstructions, permissionInstructions(body.permissionMode), ...[writingRules, knowledge].filter(Boolean), memoryInstructions, ...(learned ? [learned] : []), clockContext(new Date(), body.timeZone ?? 'America/Sao_Paulo'),
         selectedFileManifest, ...(canvasDescription ? [canvasDescription] : []),
         `Contexto visível quando a pessoa enviou este pedido: ${JSON.stringify(visibleContext)}.`,
         researchScope,
@@ -239,6 +248,7 @@ export async function runChatTurn(turn: ChatTurn, writer: UIMessageStreamWriter,
         writer.write({ type: 'data-web-sources', id: `${messageId}-web-sources`, data: { sources: [...webReferences.values()] } });
       };
       let citations: CitationPart | null = null;
+      let plan: { steps: unknown[] } | null = null;
       const emit = (text: string) => {
         answer += text;
         writer.write({ type: 'text-delta', id: partId, delta: text });
@@ -383,6 +393,13 @@ export async function runChatTurn(turn: ChatTurn, writer: UIMessageStreamWriter,
               if (command) Object.assign(step, { canvasAction: command.action });
               writer.write({ type: 'data-tool', id: callId, data: step });
               if (command) writer.write({ type: 'data-canvas', data: command, transient: true });
+              if (!failed) for (const touch of readTouches(name, result)) writer.write({ type: 'data-canvas', data: touch, transient: true });
+              // The declared plan stays with the message, so the plan card lists the steps still to come.
+              if (name === 'k5_ui_plan' && !failed) {
+                const declared = (result as { steps?: unknown }).steps;
+                plan = { steps: Array.isArray(declared) ? declared : [] };
+                writer.write({ type: 'data-plan', id: `${messageId}-plan`, data: plan });
+              }
               if (chunk.type === 'tool-result' && !failed && name === 'web_search') {
                 for (const link of webSearchLinks({ toolResults: [chunk] })) consultedLinks.add(link);
                 for (const page of ((result as { results?: WebPage[] }).results ?? [])) {
@@ -442,6 +459,7 @@ export async function runChatTurn(turn: ChatTurn, writer: UIMessageStreamWriter,
           ...(webReferences.size ? [{ type: 'data-web-sources' as const, id: `${messageId}-web-sources`, data: { sources: [...webReferences.values()] } }] : []),
           ...confirmations.map(item => ({ type: 'data-approval' as const, id: item.approvalId, data: item })),
           ...(citations ? [{ type: 'data-citations' as const, id: `${messageId}-citations`, data: citations }] : []),
+          ...(plan ? [{ type: 'data-plan' as const, id: `${messageId}-plan`, data: plan }] : []),
         ];
         const saved = await releaseTurn(owner, id, lease, [...messages, { id: messageId, role: 'assistant', metadata: { contentPolicy: await privateGenerationPolicy(context) }, parts }]);
         if (!saved) trace.event('fenced', null, {});

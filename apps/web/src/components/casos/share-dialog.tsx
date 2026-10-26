@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { initials } from "@/lib/profile-contract";
 import { CaseDialog, CaseDialogFooter } from "./case-dialog";
+import { clientHref, officeHref } from '@/lib/office-routes';
 
 type Person = { id: string; name: string; email: string };
 type Overview = { associates: Person[]; participants: Person[]; owner: Person | null; isOwner: boolean; viewerId: string };
@@ -107,13 +108,13 @@ export function ShareDialog({ caseId, caseName, client, open, onOpenChange }: {
               {candidates.map((person) => <option key={person.id} value={person.id}>{person.name} · {person.email}</option>)}
             </select>
           </label>
-          <Button type="submit" className="h-11 md:h-9" disabled={busy || !chosen}>{busy && <LoaderCircle aria-hidden="true" className="animate-spin motion-reduce:animate-none" />}Adicionar</Button>
+          <Button type="submit" disabled={busy || !chosen}>{busy && <LoaderCircle aria-hidden="true" className="animate-spin motion-reduce:animate-none" />}Adicionar</Button>
         </form>
       )}
 
       {error && (
         <p role="alert" className="flex flex-wrap items-center gap-2 text-[13px] text-destructive">
-          {error}{!data && <Button variant="outline" className="max-md:h-11" onClick={() => void load()}>Tentar novamente</Button>}
+          {error}{!data && <Button variant="outline" onClick={() => void load()}>Tentar novamente</Button>}
         </p>
       )}
       {notice && <p role="status" className="text-[13px]">{notice}</p>}
@@ -151,8 +152,8 @@ export function ShareDialog({ caseId, caseName, client, open, onOpenChange }: {
               <span className="text-sm">Portal do cliente</span>
               <span className="text-[12.5px] leading-[1.45] text-muted-foreground">{client ? portalLine(client, portal) : "Ligue um cliente do escritório a este caso para publicar no portal."}</span>
             </span>
-            <Button asChild variant="outline" size="sm" className="h-11 border-border-strong px-2.5 text-[13px] md:h-[30px]">
-              <Link href={client ? `/app/agenda/clients/${client.id}` : "/app/agenda?view=clients"}>{client ? "Gerenciar" : "Ver clientes"}</Link>
+            <Button asChild variant="outline" size="sm" className="border-border-strong px-2.5 text-[13px]">
+              <Link href={client ? clientHref(client.id) : officeHref("clients")}>{client ? "Gerenciar" : "Ver clientes"}</Link>
             </Button>
           </div>
         </div>
@@ -160,12 +161,12 @@ export function ShareDialog({ caseId, caseName, client, open, onOpenChange }: {
 
       <CaseDialogFooter>
         {data?.isOwner && (
-          <Button asChild variant="ghost" size="lg" className="px-2.5 text-muted-foreground">
-            <Link href="/app/agenda?view=associates"><UserPlus aria-hidden="true" className="size-3.5" />Convidar novo associado</Link>
+          <Button asChild variant="ghost" className="px-2.5 text-muted-foreground">
+            <Link href={officeHref("associates")}><UserPlus aria-hidden="true" className="size-3.5" />Convidar novo associado</Link>
           </Button>
         )}
         <span className="flex-1" />
-        <Button type="button" size="lg" className="px-4" onClick={() => onOpenChange(false)}>Concluir</Button>
+        <Button type="button" className="px-4" onClick={() => onOpenChange(false)}>Concluir</Button>
       </CaseDialogFooter>
     </CaseDialog>
   );
@@ -177,7 +178,7 @@ function Removal({ busy, label, name, title, description, onConfirm }: {
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
-        <Button variant="ghost" size="sm" className="h-11 px-2 text-[13px] text-muted-foreground hover:text-foreground md:h-[30px]" disabled={busy}
+        <Button variant="ghost" size="sm" className="px-2 text-[13px] text-muted-foreground hover:text-foreground" disabled={busy}
           aria-label={label === "Remover" ? `Remover ${name}` : undefined}>{label}</Button>
       </AlertDialogTrigger>
       <AlertDialogContent>

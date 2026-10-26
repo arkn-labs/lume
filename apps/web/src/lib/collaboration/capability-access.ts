@@ -6,7 +6,7 @@ import { assertLumeAdmission, type WorkspaceContext } from '@/lib/application/co
 import { contextForCase, documentAccess } from './access';
 
 export const sharedCaseCapabilities = new Set<CapabilityName>([
-  'k5_collaboration_case_activity', 'k5_agenda_delegate_task',
+  'k5_collaboration_case_activity', 'k5_agenda_delegate_task', 'k5_ui_plan',
   'k5_case_tasks_list', 'k5_case_tasks_get', 'k5_case_tasks_create', 'k5_case_tasks_update',
   'k5_case_pages_list', 'k5_case_pages_get', 'k5_case_pages_create', 'k5_case_pages_update',
   'k5_case_pages_publish', 'k5_case_pages_versions', 'k5_case_pages_restore', 'k5_case_pages_export',

@@ -1,0 +1,148 @@
+# Depot CI Migration
+# Source: .github\workflows\ci.yml
+#
+# Changes made:
+# - Changed GitHub runs-on labels to their Depot equivalents
+
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  # A new push supersedes the run it interrupted; only the tip of a branch matters.
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# The jobs run in parallel; the slowest one sets the wall-clock time instead of their sum.
+jobs:
+  static:
+    runs-on: depot-ubuntu-latest # was: ubuntu-latest. Mapped standard GitHub runner to Depot equivalent.
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: package.json
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
+      - run: pnpm typecheck
+
+  test:
+    # scripts/test-postgres.ts starts its own embedded PostgreSQL; no service container needed.
+    runs-on: depot-ubuntu-latest # was: ubuntu-latest. Mapped standard GitHub runner to Depot equivalent.
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: package.json
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+
+  build:
+    # Compiles the Next.js production build, as deploy does, against a throwaway database.
+    runs-on: depot-ubuntu-latest # was: ubuntu-latest. Mapped standard GitHub runner to Depot equivalent.
+    timeout-minutes: 15
+    services:
+      # Throwaway database for db:setup and the build's page collection.
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: k5
+          POSTGRES_PASSWORD: ci-build-only
+          POSTGRES_DB: k5_ci
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U k5 -d k5_ci"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      # Compilation values only; staging secrets stay out of PR builds.
+      DATABASE_URL: postgresql://k5:ci-build-only@127.0.0.1:5432/k5_ci
+      BETTER_AUTH_SECRET: ci-build-only-secret-not-used-at-runtime-000000
+      BETTER_AUTH_URL: http://localhost:3000
+      K5_CREDENTIALS_KEY: Y2ktYnVpbGQtb25seS1rZXktbm90LXVzZWQtYXQtcnQ=
+      SENTRY_ENABLED: 'false'
+      NEXT_PUBLIC_SENTRY_ENABLED: 'false'
+      # Source maps are uploaded by deploy.yml, from the build it publishes; this build only compiles.
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: package.json
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build Next.js
+        # Migrate the service database before parallel page collection.
+        run: |
+          pnpm db:setup
+          pnpm build
+
+  cloudflare:
+    # Compile the deployed runtime without deploying or accessing Cloudflare resources.
+    runs-on: depot-ubuntu-latest # was: ubuntu-latest. Mapped standard GitHub runner to Depot equivalent.
+    timeout-minutes: 15
+    services:
+      # Throwaway database for db:setup and the build's page collection.
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: k5
+          POSTGRES_PASSWORD: ci-build-only
+          POSTGRES_DB: k5_ci
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U k5 -d k5_ci"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      # Compilation values only; staging secrets stay out of PR builds.
+      DATABASE_URL: postgresql://k5:ci-build-only@127.0.0.1:5432/k5_ci
+      BETTER_AUTH_SECRET: ci-build-only-secret-not-used-at-runtime-000000
+      BETTER_AUTH_URL: http://localhost:3000
+      K5_CREDENTIALS_KEY: Y2ktYnVpbGQtb25seS1rZXktbm90LXVzZWQtYXQtcnQ=
+      SENTRY_ENABLED: 'false'
+      NEXT_PUBLIC_SENTRY_ENABLED: 'false'
+      WRANGLER_SEND_METRICS: 'false'
+      # Source maps are uploaded by deploy.yml, from the build it publishes; this build only compiles.
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: package.json
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm db:setup
+      - run: pnpm --filter @k5/web build:vinext
+
+  migrations:
+    # Migrations are append-only: editing a file that already ran leaves every existing database
+    # on the old schema with no way to notice.
+    runs-on: depot-ubuntu-latest # was: ubuntu-latest. Mapped standard GitHub runner to Depot equivalent.
+    timeout-minutes: 10
+    if: github.event_name == 'pull_request'
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Refuse edits to applied migrations
+        run: |
+          base="${{ github.event.pull_request.base.sha }}"
+          changed=$(git diff --name-only --diff-filter=MD "$base"...HEAD -- 'apps/web/db/postgres/*.sql')
+          if [ -n "$changed" ]; then
+            echo "Estas migrações já aplicadas foram alteradas ou removidas:"
+            echo "$changed"
+            echo "Crie uma nova migração em vez de editar uma existente."
+            exit 1
+          fi
+          echo "Nenhuma migração existente foi alterada."

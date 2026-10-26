@@ -17,7 +17,7 @@ const browser = await chromium.launch();
 try {
   const context = await browser.newContext({ storageState: '.data/tutorial/session.json' });
   const page = await context.newPage();
-  await page.goto(`${baseURL}/app/agenda?view=team`);
+  await page.goto(`${baseURL}/app/office?view=associates`);
   await page.getByRole('button', { name: 'Convidar para equipe', exact: true }).waitFor();
   if (await page.getByText(peer.name, { exact: true }).count()) {
     console.log('O colega fictício já participa do escritório demo.');
@@ -39,7 +39,7 @@ try {
     await peerPage.locator('#access-form').getByRole('button', { name: 'Entrar', exact: true }).click();
     await peerPage.waitForURL('**/app/**', { timeout: 60_000 });
     await peerPage.getByRole('button', { name: 'Agora não', exact: true }).click();
-    await peerPage.goto(`${baseURL}/app/agenda?view=invites`);
+    await peerPage.goto(`${baseURL}/app/office?view=associates`);
     await peerPage.getByRole('button', { name: 'Aceitar convite', exact: true }).click();
     await visible(peerPage.getByText('Convite aceito.', { exact: true }), 60_000);
     await peerContext.storageState({ path: '.data/tutorial/colleague-session.json' });

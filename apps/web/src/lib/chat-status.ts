@@ -26,6 +26,7 @@ const actions: Record<string, string> = {
   k5_documents_start_draft: 'Iniciando a minuta…',
   k5_whatsapp_send: 'Preparando resposta no WhatsApp…',
   k5_ui_open_resource: 'Abrindo…',
+  k5_ui_plan: 'Planejando os passos…',
 };
 
 /**
@@ -34,7 +35,7 @@ const actions: Record<string, string> = {
  * tests/chat-status.test.ts keeps it equal to `capabilities[name].module`.
  */
 const places: ReadonlyArray<readonly [prefix: string, place: string, module: ToolModule]> = [
-  ['k5_case_pages_', 'as páginas do caso', 'case_pages'], ['k5_case_tasks_', 'as tarefas do caso', 'case_tasks'],
+  ['k5_case_pages_', 'as notas do caso', 'case_pages'], ['k5_case_tasks_', 'as tarefas do caso', 'case_tasks'],
   ['k5_honorarios_', 'os honorários', 'honorarios'], ['k5_calc_', 'os cálculos', 'calc'],
   ['k5_messages_', 'as mensagens', 'messages'], ['k5_collaboration_', 'os associados e os convites', 'collaboration'],
   ['k5_notifications_', 'as notificações', 'notifications'], ['k5_agent_settings_', 'as preferências do Lume', 'agent_settings'],

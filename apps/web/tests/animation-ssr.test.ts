@@ -3,12 +3,12 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 
-test('reveal can be imported for SSR without starting animation timers', () => {
+test('the access card can be imported for SSR without starting animation timers', () => {
     // Workers reject timers during module initialization. A fresh process also
     // prevents an already-awake GSAP ticker from hiding this regression.
     const result = spawnSync(process.execPath, ['--import', 'tsx', '--input-type=module', '--eval', `
       globalThis.setTimeout = () => { throw new Error('Animation timer started during SSR import'); };
-      await import('./src/components/reveal.tsx');
+      await import('./src/components/landing/access-card.tsx');
     `], {
       cwd: fileURLToPath(new URL('..', import.meta.url)),
       encoding: 'utf8',

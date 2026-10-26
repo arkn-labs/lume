@@ -10,7 +10,7 @@ export function NewResearchMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" size="lg" className="h-11 md:h-[34px]"><Plus className="size-3.5" aria-hidden="true" />Nova pesquisa</Button>
+        <Button variant="outline"><Plus className="size-3.5" aria-hidden="true" />Nova pesquisa</Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuItem asChild><Link href="/app/research?mode=jurisprudence"><Scale aria-hidden="true" />Jurisprudência</Link></DropdownMenuItem>

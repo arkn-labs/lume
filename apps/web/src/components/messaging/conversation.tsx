@@ -112,18 +112,18 @@ export function Conversation({ thread, draft, attempt, revision, onDraft, onSend
     }}>
       <div className={cn(column, 'flex flex-col gap-5 pt-6 pb-4 md:pt-10')}>
         <header className="flex flex-col gap-1">
-          <h1 ref={title} tabIndex={-1} id="messaging-conversation-title" className="truncate text-[22px] font-medium tracking-[-0.02em] outline-none md:text-2xl">{peerName}</h1>
+          <h1 ref={title} tabIndex={-1} id="messaging-conversation-title" className="truncate text-[22px] tracking-[-0.02em] outline-none md:text-2xl">{peerName}</h1>
           <p className="text-[13px] text-muted-foreground">{thread.channel === 'in_app' ? thread.peer.email : 'Suas mensagens saem por e-mail. Respostas por e-mail não aparecem aqui.'}</p>
         </header>
         {!history && !error && <p role="status" className="text-[13.5px] text-muted-foreground">Carregando mensagens…</p>}
-        {error && <div className="flex flex-wrap items-center gap-3"><p role="alert" className="text-[13.5px] text-destructive">{error}</p><Button type="button" variant="outline" size="lg" className="h-11 md:h-[34px]" onClick={() => setRefresh(value => value + 1)}>Tentar novamente</Button></div>}
-        {history?.olderCursor && <Button type="button" variant="ghost" size="lg" className="h-11 self-center text-muted-foreground md:h-[34px]" disabled={paging} onClick={() => void older()}>{paging ? 'Carregando…' : 'Mensagens anteriores'}</Button>}
+        {error && <div className="flex flex-wrap items-center gap-3"><p role="alert" className="text-[13.5px] text-destructive">{error}</p><Button type="button" variant="outline" onClick={() => setRefresh(value => value + 1)}>Tentar novamente</Button></div>}
+        {history?.olderCursor && <Button type="button" variant="ghost" className="self-center text-muted-foreground" disabled={paging} onClick={() => void older()}>{paging ? 'Carregando…' : 'Mensagens anteriores'}</Button>}
         {history?.messages.length === 0 && <p className="text-[13.5px] text-muted-foreground">Envie a primeira mensagem para iniciar a conversa.</p>}
         {history?.messages.map(message => <MessageEntry key={message.id} message={message} onChanged={onChanged} />)}
       </div>
     </div>
     <form className={cn(column, 'relative shrink-0 pt-2 pb-4 md:pb-6')} onSubmit={submit}>
-      {awayFromEnd && <Button type="button" variant="outline" size="sm" className="absolute -top-9 left-1/2 h-11 -translate-x-1/2 rounded-full bg-card shadow-[var(--shadow-float)] md:h-7" onClick={() => { nearEnd.current = true; setAwayFromEnd(false); if (viewport.current) viewport.current.scrollTop = viewport.current.scrollHeight; if (currentHistory.current) void markRead(currentHistory.current.messages); }}><ArrowDown aria-hidden="true" />Mensagens recentes</Button>}
+      {awayFromEnd && <Button type="button" variant="outline" size="sm" className="absolute -top-9 left-1/2 -translate-x-1/2 rounded-full bg-card shadow-[var(--shadow-float)] md:h-7" onClick={() => { nearEnd.current = true; setAwayFromEnd(false); if (viewport.current) viewport.current.scrollTop = viewport.current.scrollHeight; if (currentHistory.current) void markRead(currentHistory.current.messages); }}><ArrowDown aria-hidden="true" />Mensagens recentes</Button>}
       {attempt?.error && <p role="alert" className="mb-2 text-[13.5px] text-destructive">{attempt.error}</p>}
       {attempt?.phase === 'unknown' && <p className="mb-2 text-[13.5px]">O envio ainda não foi confirmado. Confira esta mensagem antes de escrever outra.</p>}
       <div className="flex flex-col gap-1.5 rounded-[14px] border border-border-strong bg-card pt-2.5 pr-2.5 pb-2 pl-3.5 transition-shadow focus-within:ring-3 focus-within:ring-ring/30">
@@ -133,9 +133,9 @@ export function Conversation({ thread, draft, attempt, revision, onDraft, onSend
           placeholder={thread.channel === 'email_outbound' ? 'Escreva um e-mail' : 'Escreva uma mensagem'}
           onKeyDown={event => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }} />
         <div className="flex items-center gap-1">
-          <Button id="personal-message-share" type="button" variant="ghost" className="-ml-1.5 h-11 gap-1.5 px-2 text-[13px] text-muted-foreground md:h-[30px]" onClick={onShare}><Paperclip aria-hidden="true" />Compartilhar do Cofre</Button>
+          <Button id="personal-message-share" type="button" variant="ghost" className="-ml-1.5 gap-1.5 px-2 text-[13px] text-muted-foreground" onClick={onShare}><Paperclip aria-hidden="true" />Compartilhar do Cofre</Button>
           <span className="flex-1" />
-          <Button type="submit" size="icon" disabled={!draft.trim() || sending} className="size-11 rounded-full md:size-8"
+          <Button type="submit" size="icon" disabled={!draft.trim() || sending} className="rounded-full"
             aria-label={sending ? 'Enviando…' : attempt?.phase === 'unknown' ? 'Conferir envio' : thread.channel === 'email_outbound' ? 'Enviar por e-mail' : 'Enviar'}>
             {sending ? <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <ArrowUp aria-hidden="true" />}
           </Button>
@@ -170,7 +170,7 @@ function MessageEntry({ message, onChanged }: { message: Message; onChanged: () 
         {!revoked && body.canRevoke && (body.state === 'active' || body.state === 'pending_claim') && (confirmRevoke ? <div className="flex flex-col gap-2"><p className="text-[13.5px]">Remover o acesso a este documento?</p><div className="flex flex-wrap gap-2"><Button type="button" variant="destructive" disabled={revoking} onClick={() => void revoke()} className={quiet}>{revoking ? 'Removendo…' : 'Remover acesso'}</Button><Button type="button" variant="ghost" disabled={revoking} onClick={() => setConfirmRevoke(false)} className={quiet}>Cancelar</Button></div></div>
           : <Button type="button" variant="ghost" onClick={() => setConfirmRevoke(true)} className={cn(quiet, 'self-start text-muted-foreground')}>Remover acesso</Button>)}
       </>}
-      {body.kind === 'case_invitation' && <div className="flex flex-col gap-1.5"><p className="break-words text-sm font-medium">{body.caseName}</p><p className="text-xs text-muted-foreground">{invitationLabels[body.state]}</p>{actionPath && <Button variant="outline" size="lg" className="h-11 self-start md:h-[34px]" asChild><Link href={actionPath}>{actionPath.startsWith('/app/vault/cases/') ? 'Abrir caso' : 'Ver convite'}</Link></Button>}</div>}
+      {body.kind === 'case_invitation' && <div className="flex flex-col gap-1.5"><p className="break-words text-sm font-medium">{body.caseName}</p><p className="text-xs text-muted-foreground">{invitationLabels[body.state]}</p>{actionPath && <Button variant="outline" className="self-start" asChild><Link href={actionPath}>{actionPath.startsWith('/app/vault/cases/') ? 'Abrir caso' : 'Ver convite'}</Link></Button>}</div>}
       {error && <p role="alert" className="text-[13.5px] text-destructive">{error}</p>}
     </div>
     <p className="px-1 text-xs text-muted-foreground">

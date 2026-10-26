@@ -52,7 +52,7 @@ export function DataSection({ initial }: { initial: DeletionRequest | null }) {
             <h3 className="text-sm font-medium">Exportar dados</h3>
             <p className="text-[13.5px] text-muted-foreground">Um arquivo ZIP com clientes, casos, agenda, honorários, conversas e documentos do Lume, além do original de cada documento do Cofre. Pode levar alguns minutos em um acervo grande.</p>
           </div>
-          <Button asChild variant="outline" size="lg" className="justify-self-start">
+          <Button asChild variant="outline" className="justify-self-start">
             <a href="/api/office/export" download><Download className="size-4" aria-hidden="true" />Exportar dados</a>
           </Button>
         </div>
@@ -66,7 +66,7 @@ export function DataSection({ initial }: { initial: DeletionRequest | null }) {
           </div>
           {error && <p role="alert" className="flex items-center gap-2 text-[13.5px] text-destructive"><CircleAlert className="size-4 shrink-0" aria-hidden="true" />{error}</p>}
           {deletion
-            ? <Button variant="outline" size="lg" disabled={busy} onClick={() => void cancel()} className="justify-self-start">{busy ? 'Cancelando…' : 'Cancelar exclusão'}</Button>
+            ? <Button variant="outline" disabled={busy} onClick={() => void cancel()} className="justify-self-start">{busy ? 'Cancelando…' : 'Cancelar exclusão'}</Button>
             : confirming
               ? <form onSubmit={request} noValidate className="grid gap-3 rounded-lg border border-border bg-card p-4">
                   <div className="grid gap-1.5">
@@ -74,11 +74,11 @@ export function DataSection({ initial }: { initial: DeletionRequest | null }) {
                     <Input id="deletion-password" type="password" autoComplete="current-password" maxLength={128} value={password} onChange={event => setPassword(event.target.value)} />
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    <Button type="submit" variant="destructive" size="lg" disabled={busy}>{busy ? 'Agendando…' : 'Agendar exclusão'}</Button>
-                    <Button type="button" variant="ghost" size="lg" disabled={busy} onClick={() => { setConfirming(false); setPassword(''); setError(''); }}>Voltar</Button>
+                    <Button type="submit" variant="destructive" disabled={busy}>{busy ? 'Agendando…' : 'Agendar exclusão'}</Button>
+                    <Button type="button" variant="ghost" disabled={busy} onClick={() => { setConfirming(false); setPassword(''); setError(''); }}>Voltar</Button>
                   </div>
                 </form>
-              : <Button variant="destructive" size="lg" onClick={() => setConfirming(true)} className="justify-self-start">Excluir conta</Button>}
+              : <Button variant="destructive" onClick={() => setConfirming(true)} className="justify-self-start">Excluir conta</Button>}
         </div>
       </div>
     </section>

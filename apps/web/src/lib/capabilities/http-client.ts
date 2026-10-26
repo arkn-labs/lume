@@ -245,6 +245,8 @@ const routes: Record<CapabilityName, Route> = {
       if (i.caseId) params.set('caseId', String(i.caseId));
       if (i.linkId) params.set('linkId', String(i.linkId));
       if (i.installationId) params.set('installationId', String(i.installationId));
+      if (i.from) params.set('from', String(i.from));
+      if (i.to) params.set('to', String(i.to));
       if (i.limit) params.set('limit', String(i.limit));
       const query = params.toString();
       return query ? `/api/judicial/publications?${query}` : '/api/judicial/publications';
@@ -280,6 +282,7 @@ const routes: Record<CapabilityName, Route> = {
   },
   k5_judicial_mark_alert_read: { method: 'PATCH', path: (i) => `/api/judicial/alerts/${id(i.alertId)}`, body: (i) => i },
   k5_ui_open_resource: { method: 'POST', path: () => '/api/ui/open', body: (i) => i },
+  k5_ui_plan: { method: 'POST', path: () => '/api/capabilities/k5_ui_plan', body: (i) => i },
   k5_session_end_global: { method: 'POST', path: () => '/api/session/global-logout' },
 };
 

@@ -71,7 +71,7 @@ export function TrademarkReader({ resultId }: { resultId: string }) {
         </div>
         {pending && <p role="status" className="flex items-center gap-2 text-[13.5px] text-muted-foreground"><LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />Obtendo detalhes na WIPO… Você pode sair e voltar a esta página.</p>}
         {detail.detailError && <div role="alert" className="flex flex-wrap items-center gap-3"><p className="text-[13.5px] text-destructive">{detail.detailError}</p>
-          <Button variant="outline" size="lg" className="h-11 md:h-[34px]" disabled={busy} onClick={async () => { setBusy(true); try { await load(undefined, true); } finally { setBusy(false); } }}>Tentar novamente</Button></div>}
+          <Button variant="outline" disabled={busy} onClick={async () => { setBusy(true); try { await load(undefined, true); } finally { setBusy(false); } }}>Tentar novamente</Button></div>}
         {!!detail.fields.length && <CanvasSection title="Registro">
           <dl className="flex flex-col">{detail.fields.map((field, index) => <div key={`${field.label}-${index}`} className="grid gap-1 py-3 sm:grid-cols-[minmax(0,200px)_minmax(0,1fr)] sm:gap-6">
             <dt className="text-[13px] text-muted-foreground">{fieldLabel(field.label)}</dt><dd className="whitespace-pre-wrap break-words text-[13.5px] leading-6">{field.value}</dd></div>)}</dl>

@@ -17,6 +17,8 @@ import {
 } from '@/lib/capabilities/contracts';
 import { CapabilityError } from '@/lib/capabilities/errors';
 import { UsageLimitError } from '@/lib/billing/usage';
+import { assertModuleOpen, capabilityModules, ModuleLockedError } from '@/lib/billing/modules';
+import type { ExtraModule } from '@/lib/navigation';
 import { assertCapabilityAllowed, assertSourcesAdmitted, type WorkspaceContext } from '@/lib/application/context';
 import { approvalIdFromMessage } from '@/lib/application/approvals-service';
 import * as vault from '@/lib/application/vault-service';
@@ -55,7 +57,7 @@ import * as portal from '@/lib/application/portal-agent-service';
 import { delegateAgentTask } from '@/lib/application/task-delegation';
 import { getAgentSettings, changeAgentSettings } from '@/lib/application/agent-settings-service';
 import { searchPlatformHelp } from '@/lib/platform-help/service';
-import { centrallyConfirmed, requireAgentApproval } from '@/lib/application/approvals-service';
+import { centrallyConfirmed, manualGate, requireAgentApproval, requireManualApproval } from '@/lib/application/approvals-service';
 
 type Executor = (context: WorkspaceContext, input: never) => unknown;
 
@@ -236,6 +238,7 @@ const executors: { [N in CapabilityName]: Executor } = {
   k5_judicial_list_alerts: judicial.listJudicialAlerts,
   k5_judicial_mark_alert_read: judicial.markJudicialAlertRead,
   k5_ui_open_resource: ui.openResource,
+  k5_ui_plan: ui.declarePlan,
   k5_session_end_global: () => endGlobalSession(),
   k5_google_get_status: google.getStatus,
   k5_google_get_policy: google.getPolicy,
@@ -313,6 +316,10 @@ async function runAuditedCapability<N extends CapabilityName>(
       !capability.publish?.includes(context.invocation)) {
     throw new CapabilityError('FORBIDDEN', 'Esta ação da Pesquisa precisa ser feita na interface.');
   }
+  const extraModule = capabilityModules[capability.module];
+  if (extraModule) await assertModuleOpen(context.officeId, extraModule).catch(error => {
+    throw error instanceof ModuleLockedError ? new CapabilityError('FORBIDDEN', error.message) : error;
+  });
   await assertCapabilityAllowed(context, name);
   const confirming = rawInput && typeof rawInput === 'object' && 'approvalId' in rawInput;
   const parsed = (context.invocation === 'webmcp' && !confirming ? capability.agentInput ?? capability.input : capability.input).safeParse(rawInput);
@@ -326,11 +333,14 @@ async function runAuditedCapability<N extends CapabilityName>(
 
   const execute = async () => {
     ran = true;
+    // "Manual": the action waits for Confirmar in the chat; its confirmed run comes back here with the proposal.
+    const running = manualGate(authorized, name, capability.effect)
+      ? await requireManualApproval(authorized, name, input, capability.description) : authorized;
     if (centrallyConfirmed(name) && !(capability.preparation === 'research-content' && input.change)) {
       const { approvalId, ...proposal } = input;
-      await requireAgentApproval(authorized, name, typeof approvalId === 'string' ? approvalId : undefined, proposal, null, capability.description);
+      await requireAgentApproval(running, name, typeof approvalId === 'string' ? approvalId : undefined, proposal, null, capability.description);
     }
-    const result = await (executors[name] as (context: WorkspaceContext, input: unknown) => unknown)(authorized, input);
+    const result = await (executors[name] as (context: WorkspaceContext, input: unknown) => unknown)(running, input);
 
     const dto = capability.output.parse(result);
     return dto && typeof dto === 'object' ? mapContentResult(dto, result) : dto;
@@ -359,9 +369,10 @@ async function runAuditedCapability<N extends CapabilityName>(
 
 export type ApprovalRequest = { preparedContent?: boolean; toolCallId?: string; capability: CapabilityName; approvalId: string; input: Record<string, unknown> };
 
-export function agentTools(context: WorkspaceContext, onApproval?: (request: ApprovalRequest) => void, options: { whatsappEnabled?: boolean } = {}) {
+export function agentTools(context: WorkspaceContext, onApproval?: (request: ApprovalRequest) => void, options: { whatsappEnabled?: boolean; lockedModules?: readonly ExtraModule[] } = {}) {
   return Object.fromEntries(publishedCapabilities('agent')
     .filter(name => capabilities[name].module !== 'whatsapp' || options.whatsappEnabled)
+    .filter(name => !options.lockedModules?.includes(capabilityModules[capabilities[name].module]!))
     .map((name) => [name, toolFor(name, context, onApproval)]));
 }
 
@@ -546,14 +557,14 @@ export function toolSummary(name: string, result: unknown, failed: boolean): str
     k5_artifacts_draft: 'Criou o documento',
     k5_artifacts_revise: 'Alterou o documento',
     k5_artifacts_create: 'Criou o documento',
-    k5_case_pages_list: 'Consultou as páginas do caso',
-    k5_case_pages_get: 'Leu a página compartilhada',
-    k5_case_pages_create: 'Criou a página compartilhada',
-    k5_case_pages_update: 'Salvou a página compartilhada',
+    k5_case_pages_list: 'Consultou as notas do caso',
+    k5_case_pages_get: 'Leu a nota do caso',
+    k5_case_pages_create: 'Criou a nota do caso',
+    k5_case_pages_update: 'Salvou a nota do caso',
     k5_case_pages_publish: 'Publicou a cópia no caso',
-    k5_case_pages_versions: 'Consultou as versões da página',
-    k5_case_pages_restore: 'Restaurou a página compartilhada',
-    k5_case_pages_export: 'Preparou a exportação da página',
+    k5_case_pages_versions: 'Consultou as versões da nota',
+    k5_case_pages_restore: 'Restaurou a nota do caso',
+    k5_case_pages_export: 'Preparou a exportação da nota',
     k5_artifacts_edit: 'Alterou o documento',
     k5_artifacts_list: 'Listou documentos do Lume',
     k5_artifacts_get: 'Leu o documento',
@@ -584,6 +595,7 @@ export function toolSummary(name: string, result: unknown, failed: boolean): str
     k5_judicial_list_alerts: 'Consultou a caixa de eventos',
     k5_judicial_mark_alert_read: 'Marcou evento como lido',
     k5_ui_open_resource: 'Abriu recurso na interface',
+    k5_ui_plan: 'Planejou os passos',
     k5_session_end_global: 'Encerrou todas as sessões',
     k5_platform_list_offices: 'Consultou escritórios na plataforma',
     k5_platform_list_connections: 'Consultou conexões de IA',

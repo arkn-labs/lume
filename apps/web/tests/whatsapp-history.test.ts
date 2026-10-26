@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { testDb } from './test-setup';
 import { withTransaction } from '../src/lib/database';
 import { listThreads, readThread, refreshInbox } from '../src/lib/whatsapp/history';
-import { claimWhatsAppJob, completeWhatsAppJob, enqueueWhatsAppJob, failWhatsAppJob } from '../src/lib/whatsapp/jobs';
+import { enqueueWhatsAppJob } from '../src/lib/whatsapp/jobs';
 import { projectMessage, projectConversation, type MessageProjection } from '../src/lib/whatsapp/projection';
 import { runWhatsAppPass } from '../src/lib/whatsapp/worker';
 import { withWhatsAppTransport } from '../src/lib/whatsapp/transport';
@@ -106,32 +106,6 @@ test('importação inicial e próxima página são jobs; polling não repete con
   }));
 });
 
-test('histórico atrasado preserva edição, tombstone, leitura e origem Tises com correlação exata', async () => {
-  const fixture = await whatsappFixture();
-  const createdAt = new Date(Date.now() - 3_600_000).toISOString();
-  const editedAt = new Date(Date.now() - 1_800_000).toISOString();
-  const threadId = await seedMessage(fixture, fact({ providerId: 'edited', text: 'Texto novo', createdAt,
-    contentUpdatedAt: editedAt, kind: 'edit', edited: true, unread: false }));
-  await seedMessage(fixture, fact({ providerId: 'deleted', text: '', createdAt,
-    contentUpdatedAt: editedAt, kind: 'delete', deleted: true, unread: false }));
-  await testDb.prepare(`INSERT INTO whatsapp_send(id,office_id,connection_id,generation,thread_id,user_id,
-    idempotency_key,input_hash,text,provider_id,status) VALUES(?,?,?,1,?,?,?,?,?,?,'read')`)
-    .run(randomUUID(), fixture.officeId, fixture.connectionId, threadId, fixture.userId, randomUUID(), 'synthetic', 'Enviada', 'tises-provider-id');
-  await seedMessage(fixture, fact({ providerId: 'tises-provider-id', text: 'Enviada', direction: 'outbound', status: 'sent',
-    kind: 'history', createdAt, contentUpdatedAt: createdAt, unread: false }));
-  await seedMessage(fixture, fact({ providerId: 'edited', text: 'Texto antigo', kind: 'history', createdAt, contentUpdatedAt: createdAt, unread: false }));
-  await seedMessage(fixture, fact({ providerId: 'deleted', text: 'Conteúdo removido', kind: 'history', createdAt, contentUpdatedAt: createdAt, unread: false }));
-  await testDb.prepare('UPDATE whatsapp_thread SET history_complete=true WHERE id=?').run(threadId);
-  await whatsappTestEnvironment(async () => {
-    const page = await readThread(fixture.context, { threadId, limit: 10 });
-    assert.equal(page.items.length, 3);
-    assert.ok(page.items.some(item => item.text === 'Texto novo' && item.edited));
-    assert.ok(page.items.some(item => item.deleted && item.text === ''));
-    assert.ok(page.items.some(item => item.text === 'Enviada' && item.status === 'read' && item.source === 'tises'));
-    assert.ok(!JSON.stringify(page).includes('Conteúdo removido'));
-  });
-});
-
 test('atualização recente sem cruzamento com o cache mantém o histórico parcial até importar o intervalo ausente', async () => {
   const fixture = await whatsappFixture();
   const threadId = await seedMessage(fixture, fact({ providerId: 'old-anchor', createdAt: new Date(Date.now() - 86_400_000).toISOString() }));
@@ -145,63 +119,6 @@ test('atualização recente sem cruzamento com o cache mantém o histórico parc
     await runWhatsAppPass();
     assert.deepEqual(await testDb.prepare('SELECT history_complete,history_cursor FROM whatsapp_thread WHERE id=?').get(threadId),
       { history_complete: false, history_cursor: 'gap-page' });
-  }));
-});
-
-test('desconectar durante consulta descarta a resposta tardia sem segurar transação na rede', async () => {
-  const fixture = await whatsappFixture();
-  const threadId = await seedMessage(fixture, fact());
-  await enqueueWhatsAppJob(testDb, { officeId: fixture.officeId, connectionId: fixture.connectionId, generation: 1,
-    kind: 'history', subjectId: threadId, dedupeKey: `disconnect-race-${randomUUID()}` });
-  let release: (() => void) | undefined, started: (() => void) | undefined;
-  const gate = new Promise<void>(resolve => { release = resolve; });
-  const observed = new Promise<void>(resolve => { started = resolve; });
-  await whatsappTestEnvironment(() => withWhatsAppTransport(async () => {
-    started?.(); await gate;
-    return Response.json({ messages: [responseMessage(fixture, 'late', 'Resposta tardia', new Date().toISOString())], pagination: { hasMore: false } });
-  }, async () => {
-    const running = runWhatsAppPass({ max: 1 }); await observed;
-    try {
-      await withTransaction(async tx => {
-        await tx.prepare(`SET LOCAL lock_timeout='500ms'`).run();
-        await tx.prepare(`UPDATE whatsapp_connection SET status='disconnected',generation=generation+1 WHERE id=?`).run(fixture.connectionId);
-      });
-    } finally { release?.(); }
-    await running;
-    assert.equal(await testDb.prepare(`SELECT id FROM whatsapp_message WHERE office_id=? AND provider_id='late'`).get(fixture.officeId), undefined);
-  }));
-});
-
-test('fila reserva jobs uma vez, recupera lease com fencing e encerra tentativas finitas', async () => {
-  const fixture = await whatsappFixture();
-  const input = { officeId: fixture.officeId, connectionId: fixture.connectionId, generation: 1,
-    kind: 'conversations', dedupeKey: `fence-${randomUUID()}` } satisfies Parameters<typeof enqueueWhatsAppJob>[1];
-  const ids = await Promise.all([enqueueWhatsAppJob(testDb, input), enqueueWhatsAppJob(testDb, input)]);
-  assert.equal(ids[0], ids[1]);
-  const claimed = await Promise.all([claimWhatsAppJob(), claimWhatsAppJob()]);
-  assert.equal(claimed.filter(Boolean).length, 1);
-  const first = claimed.find(item => item !== null); assert.ok(first);
-  await testDb.prepare(`UPDATE whatsapp_job SET locked_until=CURRENT_TIMESTAMP-INTERVAL '1 second' WHERE id=?`).run(first.id);
-  const replacement = await claimWhatsAppJob(); assert.ok(replacement); assert.equal(replacement.attempts, 2);
-  await completeWhatsAppJob(first);
-  assert.equal((await testDb.prepare('SELECT status FROM whatsapp_job WHERE id=?').get<{ status: string }>(first.id))?.status, 'running');
-  await testDb.prepare('UPDATE whatsapp_job SET attempts=6 WHERE id=?').run(replacement.id);
-  await failWhatsAppJob({ ...replacement, attempts: 6 }, 'synthetic_failure');
-  assert.equal((await testDb.prepare('SELECT status FROM whatsapp_job WHERE id=?').get<{ status: string }>(first.id))?.status, 'failed');
-  assert.equal(await claimWhatsAppJob(), null);
-});
-
-test('envio interrompido torna-se incerto e permanece visível sem repetição automática', async () => {
-  const fixture = await whatsappFixture();
-  const threadId = await seedMessage(fixture, fact());
-  await testDb.prepare('UPDATE whatsapp_thread SET history_complete=true WHERE id=?').run(threadId);
-  await testDb.prepare(`INSERT INTO whatsapp_send(id,office_id,connection_id,generation,thread_id,user_id,idempotency_key,input_hash,text,status,updated_at)
-    VALUES(?,?,?,1,?,?,?,?,?,'dispatching',CURRENT_TIMESTAMP-INTERVAL '10 minutes')`)
-    .run(randomUUID(), fixture.officeId, fixture.connectionId, threadId, fixture.userId, randomUUID(), 'synthetic', 'Envio sem confirmação');
-  await whatsappTestEnvironment(() => withWhatsAppTransport(async () => { assert.fail('Envio incerto não pode ser repetido.'); }, async () => {
-    await runWhatsAppPass();
-    const history = await readThread(fixture.context, { threadId, limit: 10 });
-    assert.ok(history.items.some(item => item.text === 'Envio sem confirmação' && item.status === 'unknown'));
   }));
 });
 

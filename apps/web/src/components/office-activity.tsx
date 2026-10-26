@@ -6,6 +6,8 @@ import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
 import { Download, FileText, KeyRound, Plug, Settings2, Share2, Trash2 } from 'lucide-react';
 import { CanvasHeader, CanvasPage, CanvasRow } from '@/components/canvas/canvas-page';
 import { Chip, Kpi, KpiRow } from '@/components/canvas/canvas-controls';
+import { InfoHint } from '@/components/ui/info-hint';
+import { Hint } from '@/components/ui/tooltip';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
@@ -14,7 +16,7 @@ import { auditCategories, auditCategoryLabels, type AuditCategory } from '@/lib/
 import type { ActivityEntry } from '@/lib/office-audit/query';
 import { WORKSPACE_KEY, queryErrorMessage } from '@/lib/query/workspace-query';
 import { cn } from '@/lib/utils';
-import { LumeMark } from './lume-mark';
+import { LumeLogo } from './lume-logo';
 import { OfficeNavigation } from './office-navigation';
 
 const ZONE = 'America/Sao_Paulo';
@@ -25,7 +27,7 @@ const fullFormat = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'long', timeSty
 
 const icons: Record<AuditCategory, ReactNode> = {
   acesso: <KeyRound />, conteudo: <FileText />, compartilhamento: <Share2 />, exclusao: <Trash2 />,
-  lume: <LumeMark className="text-foreground" />, integracoes: <Plug />, configuracoes: <Settings2 />,
+  lume: <LumeLogo className="size-4 text-foreground" />, integracoes: <Plug />, configuracoes: <Settings2 />,
 };
 const outcomes: Record<string, string> = { ok: 'Concluído', denied: 'Negado', error: 'Falhou', pending: 'Em andamento', unknown: 'Sem confirmação' };
 const periods = [{ value: '7', label: 'Últimos 7 dias' }, { value: '30', label: 'Últimos 30 dias' }, { value: '90', label: 'Últimos 90 dias' }] as const;
@@ -95,11 +97,14 @@ export function OfficeActivity({ initial }: { initial: ActivityFiltersState }) {
 
   return <CanvasPage className="gap-5 md:gap-5">
     <CanvasHeader eyebrow="Acessos, documentos, compartilhamentos e ações do Lume no seu escritório" title="Atividade"
-      actions={<Button asChild variant="outline" className="max-md:min-h-11"><a href={exportHref} download><Download aria-hidden="true" />Exportar CSV</a></Button>} />
-    <OfficeNavigation view="activity" />
+      actions={<Hint label="Baixa em planilha o que a lista mostra, com os filtros atuais."><Button asChild variant="outline"><a href={exportHref} download><Download aria-hidden="true" />Exportar CSV</a></Button></Hint>} />
+    <OfficeNavigation module="office" view="activity" />
 
     <section aria-label="Últimos 7 dias" className="flex flex-col gap-2">
-      <h2 className="text-xs font-medium text-muted-foreground">Últimos 7 dias</h2>
+      <div className="flex items-center gap-1">
+        <h2 className="text-xs font-medium text-muted-foreground">Últimos 7 dias</h2>
+        <InfoHint about="os números dos últimos 7 dias" align="start">Entradas e Dispositivos contam os acessos à conta; Downloads e exportações, os arquivos que saíram do Lume; Ações do Lume, o que ele fez em seu nome. O ponto na lista marca eventos sensíveis.</InfoHint>
+      </div>
       <KpiRow>
         <Kpi label="Entradas" value={summary ? <>{summary.signIns}{summary.failures > 0 && <span className="ml-2 align-middle font-sans text-[12.5px] text-muted-foreground">{summary.failures} com senha errada</span>}</> : '—'} />
         <Kpi label="Dispositivos" value={summary?.devices ?? '—'} />
@@ -150,7 +155,7 @@ export function OfficeActivity({ initial }: { initial: ActivityFiltersState }) {
           <ol className="flex flex-col gap-0.5">
             {items.map(entry => (
               <li key={`${entry.source}:${entry.id}`}>
-                <CanvasRow stacked icon={entry.actorKind === 'agent' ? <LumeMark className="text-foreground" /> : icons[entry.category]}
+                <CanvasRow stacked icon={entry.actorKind === 'agent' ? <LumeLogo className="size-4 text-foreground" /> : icons[entry.category]}
                   onClick={() => setOpen(entry)} label={`${entry.actor} ${entry.line}. Ver detalhes`} urgent={entry.sensitive}
                   title={<span className="whitespace-normal">{entry.actor} {entry.line}</span>}
                   detail={<>{auditCategoryLabels[entry.category]}{entry.outcome !== 'ok' && <> · <span className={cn(entry.outcome === 'error' && 'text-destructive')}>{outcomes[entry.outcome] ?? entry.outcome}</span></>}</>}
@@ -163,7 +168,7 @@ export function OfficeActivity({ initial }: { initial: ActivityFiltersState }) {
       </div>}
       {list.hasNextPage && (
         <button type="button" disabled={list.isFetchingNextPage} onClick={() => void list.fetchNextPage()}
-          className="inline-flex h-11 items-center self-start rounded-md px-2 text-[13px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-60 md:-ml-2 md:h-8">
+          className="inline-flex h-11 items-center self-start rounded-md px-2 text-[13px] text-muted-foreground transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-60 md:-ml-2 md:h-8">
           {list.isFetchingNextPage ? 'Carregando…' : 'Mais antigos'}
         </button>
       )}
@@ -191,7 +196,7 @@ function EventDetail({ entry }: { entry: ActivityEntry }) {
   const resource = entry.resource;
   return <>
     <div className="flex flex-col gap-1 border-b border-border px-5 py-4">
-      <SheetTitle className="text-base font-medium">{entry.actor} {entry.line}</SheetTitle>
+      <SheetTitle className="text-base">{entry.actor} {entry.line}</SheetTitle>
       <SheetDescription className="text-[13px]">{auditCategoryLabels[entry.category]}{entry.sensitive ? ' · evento sensível' : ''}</SheetDescription>
     </div>
     <dl className="px-5 py-2">

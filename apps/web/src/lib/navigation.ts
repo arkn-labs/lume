@@ -2,17 +2,18 @@ export const appNavigation = [
   { slug: "command-center", label: "Início", short: "Início" },
   { slug: "agents", label: "Lume", short: "Lume" },
   { slug: "vault", label: "Cofre", short: "Cofre" },
-  { slug: "research", label: "Pesquisa", short: "Pesquisa", beta: true },
-  { slug: "publications", label: "Processos", short: "Processos", beta: true },
-  { slug: "petition-models", label: "Modelos de petição", short: "Modelos", beta: true },
-  { slug: "dataset-review", label: "Revisão de exemplos", short: "Revisão", beta: true },
-  { slug: "agenda", label: "Escritório", short: "Escritório" },
-  { slug: "honorarios", label: "Honorários", short: "Honorários", beta: true },
-  { slug: "calc", label: "Cálculos jurídicos", short: "Calc", beta: true },
+  { slug: "research", label: "Pesquisa", short: "Pesquisa", beta: true, extra: true },
+  { slug: "publications", label: "Processos", short: "Processos", beta: true, extra: true },
+  { slug: "petition-models", label: "Modelos de petição", short: "Modelos", beta: true, extra: true },
+  { slug: "dataset-review", label: "Revisão de exemplos", short: "Revisão", beta: true, extra: true },
+  { slug: "calendar", label: "Calendário", short: "Calendário" },
+  { slug: "office", label: "Escritório", short: "Escritório" },
+  { slug: "honorarios", label: "Honorários", short: "Honorários", beta: true, extra: true },
+  { slug: "calc", label: "Cálculos jurídicos", short: "Calc", beta: true, extra: true },
   { slug: "email", label: "E-mails", short: "E-mails" },
   { slug: "messages", label: "Mensagens", short: "Mensagens" },
   { slug: "whatsapp", label: "WhatsApp", short: "WhatsApp" },
-  { slug: "ads", label: "Anúncios", short: "Anúncios", beta: true },
+  { slug: "ads", label: "Anúncios", short: "Anúncios", beta: true, extra: true },
   { slug: "integrations", label: "Integrações", short: "Integrações" },
   { slug: "billing", label: "Plano", short: "Plano" },
 ] as const;
@@ -23,16 +24,41 @@ export function navIsBeta(item: (typeof appNavigation)[number]): boolean {
   return "beta" in item && item.beta;
 }
 
-export const officeSections = [
-  { slug: 'tasks', label: 'Tarefas' }, { slug: 'calendar', label: 'Agenda' }, { slug: 'clients', label: 'Clientes' },
-  { slug: 'associates', label: 'Associados' }, { slug: 'invites', label: 'Convites' }, { slug: 'activity', label: 'Atividade' },
-] as const;
+/**
+ * Extra modules are sold apart from the plan: an office opens one only during a month it bought, or
+ * one a platform administrator granted. Every other module comes with the plan.
+ */
+type ExtraItem = Extract<(typeof appNavigation)[number], { extra: true }>;
+export type ExtraModule = ExtraItem["slug"];
+export const extraModuleSlugs: readonly ExtraModule[] = appNavigation.filter((item): item is ExtraItem => "extra" in item && item.extra).map(item => item.slug);
+
+export function isExtraModule(slug: string): slug is ExtraModule {
+  return (extraModuleSlugs as readonly string[]).includes(slug);
+}
+
+/** Modules still being developed: their code stays, but the interface does not offer or open them. */
+export const unreleasedModules: ReadonlySet<NavSlug> = new Set<NavSlug>(["research"]);
+
+export function navIsReleased(item: (typeof appNavigation)[number]): boolean {
+  return !unreleasedModules.has(item.slug);
+}
+
+/** Tabs inside the Calendário module. */
+export const calendarSections = [{ slug: 'calendar', label: 'Agenda' }, { slug: 'tasks', label: 'Tarefas' }] as const;
+
+/** Tabs inside the Escritório module; the invitations received sit inside Associados. */
+export const officeSections = [{ slug: 'clients', label: 'Clientes' }, { slug: 'associates', label: 'Associados' }, { slug: 'activity', label: 'Atividade' }] as const;
 
 /** Shown only to platform administrators in the workspace launcher. */
 export const adminNavigation = { href: "/app/admin", label: "Administração", short: "Admin" } as const;
 
 /** The person's own page, reached from the workspace account menu. */
 export const profileNavigation = { href: "/app/profile", label: "Perfil" } as const;
+/** The pages of Perfil → Lume: how the Lume works for the person, and what it remembers about them. */
+export const lumeProfilePages = {
+  settings: { href: "/app/profile/lume", label: "Personalizar Lume" },
+  memory: { href: "/app/profile/memory", label: "Memória do Lume" },
+} as const;
 export const tutorialNavigation = { href: '/app/tutorial', label: 'Tutorial' } as const;
 
 /** Tabs inside the Administração module. */

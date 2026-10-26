@@ -21,7 +21,7 @@ type WriteName = 'k5_case_pages_create' | 'k5_case_pages_update' | 'k5_case_page
 type Mutation = { caseId: string; folderId: string | null; pageId?: string; version?: number; title: string; content: string; policy: ContentPolicy };
 type PageApproval = { mutation: Mutation | null; content_policy: unknown; source_dependencies: unknown; conversation_id: string | null; result_page_id: string | null; result_version: number | null };
 const view = (row: PageRow): CasePage => ({ id: row.id, caseId: row.case_id, folderId: row.folder_id, title: row.title, content: row.content, version: row.version, updatedAt: String(row.updated_at) });
-const conflict = () => new CapabilityError('CONFLICT', 'Esta página mudou. Suas alterações foram preservadas. Leia a versão atual antes de salvar.');
+const conflict = () => new CapabilityError('CONFLICT', 'Esta nota mudou. Suas alterações foram preservadas. Leia a versão atual antes de salvar.');
 
 async function destination(context: WorkspaceContext, caseId: string, folderId: string | null, db: Transaction = database) {
   if (context.caseScope && context.caseScope.caseId !== caseId) throw unavailable();
@@ -202,8 +202,11 @@ export async function approvalPreview(context: WorkspaceContext, approvalId: str
 
 async function mutate(context: WorkspaceContext, name: WriteName, raw: Record<string, unknown>) {
   await assertCapabilityAllowed(context, name);
-  const { approvalId, ...input } = raw;
-  if (!approvalId && context.invocation !== 'agent' && (context.invocation || name === 'k5_case_pages_publish')) {
+  const { approvalId: given, ...input } = raw;
+  const approvalId = given ?? context.manualApprovalId;
+  // The agent writes notes directly, unless the person chose the manual mode: then it proposes, like WebMCP.
+  const proposes = context.invocation === 'agent' ? context.permissionMode === 'manual' : Boolean(context.invocation) || name === 'k5_case_pages_publish';
+  if (!approvalId && proposes) {
     const proposal = await proposePageWrite(context, name, input);
     throw new CapabilityError('APPROVAL_REQUIRED', `Confira o conteúdo e o destino antes de compartilhar. Proposta registrada [id: ${proposal.approvalId}].`);
   }
@@ -233,7 +236,7 @@ async function mutate(context: WorkspaceContext, name: WriteName, raw: Record<st
     const result = await writePage(context, name, mutation, tx);
     if (approval) {
       await tx.prepare("UPDATE capability_approval SET status='consumed',consumed_at=CURRENT_TIMESTAMP,chat_result=? WHERE id=?")
-        .run(JSON.stringify({ state: 'confirmed', result: 'Página compartilhada salva.', href: documentHref({ kind: 'case-page', caseId: result.page.caseId, id: result.page.id }) }), approval.id);
+        .run(JSON.stringify({ state: 'confirmed', result: 'Nota salva no caso.', href: documentHref({ kind: 'case-page', caseId: result.page.caseId, id: result.page.id }) }), approval.id);
       await tx.prepare('UPDATE case_page_approval SET result_page_id=?,result_version=? WHERE approval_id=?').run(result.page.id, result.page.version, approval.id);
     }
     return result;

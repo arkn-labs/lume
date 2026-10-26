@@ -7,6 +7,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import type { Choice } from '@/lib/agenda-client';
 import { localDate } from '@/lib/calendar-days';
 import { legalAreaLabels, type AgendaActivity, type CrmClient } from '@/lib/capabilities/agenda';
+import { clientHref, taskHref } from '@/lib/office-routes';
 
 /** A task's situation in the words of the board's columns. */
 export const statusWords = { pending: 'A fazer', in_progress: 'Em andamento', completed: 'Concluída', cancelled: 'Cancelada' } as const;
@@ -79,7 +80,7 @@ export function TaskRow({ activity, today, names, busy, onToggle }: { activity: 
       meta={activity.dueOn ? activity.dueOn === today ? 'hoje' : dayMonth(activity.dueOn) : 'sem data'}
       status={overdue && activity.status === 'pending' ? 'Atrasada' : statusWords[activity.status]}
       urgent={isUrgent(activity, today)}
-      href={`/app/agenda/tasks/${encodeURIComponent(activity.id)}`} label={activity.title} />
+      href={taskHref(activity.id)} label={activity.title} />
   );
 }
 
@@ -99,7 +100,7 @@ export function AgendaRow({ activity, today, names, onOpen }: { activity: Agenda
       meta={meeting ? clockTime(activity.startsAt!) : date ? dayMonth(date) : ''}
       status={date ? dayWord(date, today, { withDate: meeting }) : undefined}
       urgent={!meeting && isUrgent(activity, today)} label={activity.title}
-      {...(meeting ? { onClick: () => onOpen(activity) } : { href: `/app/agenda/tasks/${encodeURIComponent(activity.id)}` })} />
+      {...(meeting ? { onClick: () => onOpen(activity) } : { href: taskHref(activity.id) })} />
   );
 }
 
@@ -112,7 +113,7 @@ export function ClientRow({ client }: { client: CrmClient }) {
       detail={[stageLabels[client.stage], areas.length ? andList.format(areas) : ''].filter(Boolean).join(' · ')}
       meta={cases ? `${cases} ${cases === 1 ? 'caso' : 'casos'}` : 'sem caso'}
       status={[client.city, client.state].filter(Boolean).join('/') || undefined}
-      href={`/app/agenda/clients/${encodeURIComponent(client.id)}`} label={client.name} />
+      href={clientHref(client.id)} label={client.name} />
   );
 }
 

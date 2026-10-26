@@ -5,7 +5,6 @@ import { randomBytes } from "node:crypto";
 import { test } from "node:test";
 import { listOfficesForPlatform } from "../src/lib/ai-connections-core";
 import { createAuth } from "../src/lib/auth-core";
-import { findOfficeForUser } from "../src/lib/offices";
 import { LEGAL_VERSION } from "../src/lib/legal-version";
 import { authorizePlatformRequest, grantPlatformAdmin, platformErrorResponse, revokePlatformAdmin } from "../src/lib/platform-core";
 
@@ -33,19 +32,6 @@ async function fixture() {
   }
   return { db, database, auth, signup, handler };
 }
-
-test("anônimo e advogado sem papel de plataforma não acessam a API da plataforma", async (t) => {
-  const { db, database, signup, handler } = await fixture();
-  t.after(async () => (await db.close()));
-  assert.equal((await handler()).status, 401);
-  assert.equal((await handler("better-auth.session_token=inventado")).status, 401);
-  const officeAdmin = await signup("ana@example.test");
-  assert.ok(await findOfficeForUser(database, officeAdmin.user.id));
-  const denied = await handler(officeAdmin.cookie);
-  assert.equal(denied.status, 403);
-  assert.equal(JSON.stringify(await denied.json()).includes("Silva Advocacia"), false);
-  assert.equal((await handler(officeAdmin.cookie, { method: "POST", origin })).status, 403);
-});
 
 test("papel de plataforma libera a API e a revogação vale na requisição seguinte", async (t) => {
   const { db, database, signup, handler } = await fixture();

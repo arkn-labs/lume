@@ -30,14 +30,14 @@ export function ConversationList({ conversations, selectedId, loading, onSelect,
         return (
           <li key={conversation.id} className="group/row relative">
             <button type="button" onClick={() => onSelect(conversation.id)} aria-current={current ? "true" : undefined}
-              className={cn("flex min-h-11 w-full items-center gap-3 rounded-md py-2 pr-11 pl-2.5 text-left outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring max-md:min-h-12",
+              className={cn("flex min-h-11 w-full items-center gap-3 rounded-md py-2 pr-11 pl-2.5 text-left outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring max-md:min-h-12",
                 current && "bg-selected hover:bg-selected")}>
               <span className="min-w-0 flex-1 truncate text-sm">{title}</span>
               {/* Relative labels can cross a minute boundary while the HTML is in transit. */}
               <span suppressHydrationWarning className="shrink-0 font-mono text-[12.5px] text-muted-foreground">{formatConversationTime(conversation.updatedAt)}</span>
             </button>
             <button type="button" onClick={() => onDelete(conversation.id)} aria-label={`Excluir ${title}`}
-              className="absolute top-1/2 right-1 grid size-8 -translate-y-1/2 place-items-center rounded-sm text-muted-foreground opacity-0 outline-none transition hover:bg-accent hover:text-foreground focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring group-hover/row:opacity-100 max-md:size-11 max-md:opacity-100">
+              className="absolute top-1/2 right-1 grid size-8 -translate-y-1/2 place-items-center rounded-full text-muted-foreground opacity-0 outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring group-hover/row:opacity-100 max-md:size-11 max-md:opacity-100">
               <Trash2 className="size-4" aria-hidden="true" />
             </button>
           </li>

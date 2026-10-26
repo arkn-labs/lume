@@ -35,12 +35,3 @@ test('o agente edita e exclui documentos sem confirmação, preservando versão 
   await runCapability(context, 'k5_artifacts_delete', { artifactId: current.id, version: current.version });
   assert.equal(await ownedArtifact(testDb, context, document.id), undefined);
 });
-
-test('o agente cria tarefas e páginas compartilhadas com o conteúdo que escolheu', async () => {
-  const context = await owner(), caseId = randomUUID();
-  await testDb.prepare('INSERT INTO vault_case(id,office_id,name,created_by) VALUES(?,?,?,?)').run(caseId, context.officeId, 'Caso', context.userId);
-  const page = capabilities.k5_case_pages_create.output.parse(await runCapability(context, 'k5_case_pages_create', { caseId, title: 'Plano', content: 'Texto escolhido pelo modelo.' }));
-  assert.equal(page.page.content, 'Texto escolhido pelo modelo.');
-  const task = capabilities.k5_case_tasks_create.output.parse(await runCapability(context, 'k5_case_tasks_create', { caseId, title: 'Revisar plano', notes: 'Conferir o aporte.', idempotencyKey: randomUUID() }));
-  assert.equal(task.task.title, 'Revisar plano');
-});

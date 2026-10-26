@@ -78,13 +78,13 @@ export function SharePicker({ thread, open, onClose, onShared }: {
       <DialogTitle className="break-words pr-10">Compartilhar com {peerName}</DialogTitle>
       <DialogDescription>Escolha um documento do Cofre e confira o acesso antes de enviar.</DialogDescription>
       <label className="grid gap-2 text-sm">Buscar documento<Input value={query} onChange={event => setQuery(event.target.value)} disabled={disabled} maxLength={180} className="min-h-11 md:min-h-9" /></label>
-      {error && <div className="space-y-2"><p role="alert" className="text-sm text-destructive">{error}</p>{!attempt && <Button type="button" variant="ghost" onClick={() => setRevision(value => value + 1)} className="min-h-11 md:min-h-9">Tentar novamente</Button>}</div>}
+      {error && <div className="space-y-2"><p role="alert" className="text-sm text-destructive">{error}</p>{!attempt && <Button type="button" variant="ghost" onClick={() => setRevision(value => value + 1)}>Tentar novamente</Button>}</div>}
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain border-y py-1">
         {loading ? <p role="status" className="py-5 text-sm text-muted-foreground">Carregando o Cofre…</p> : <>
           {page && (page.documents.length ? page.documents.map(document => <button type="button" key={document.id} disabled={disabled} aria-pressed={selection?.id === document.id} className={cn('block w-full rounded-md px-3 py-2.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:opacity-50', selection?.id === document.id ? 'bg-selected' : 'hover:bg-accent')} onClick={() => setSelection(document)}>
             <span className="block truncate text-sm font-medium">{document.name}</span><span className="mt-1 block text-xs text-muted-foreground">Versão {document.currentVersion} · {document.caseName || 'Biblioteca'}</span>
           </button>) : <p className="py-5 text-sm text-muted-foreground">Nenhum documento disponível para compartilhar.</p>)}
-          {page?.nextCursor && <Button type="button" variant="ghost" disabled={paging || disabled} onClick={() => void more()} className="my-2 min-h-11 w-full md:min-h-9">{paging ? 'Carregando…' : 'Carregar mais'}</Button>}
+          {page?.nextCursor && <Button type="button" variant="ghost" disabled={paging || disabled} onClick={() => void more()} className="my-2 w-full">{paging ? 'Carregando…' : 'Carregar mais'}</Button>}
         </>}
       </div>
       {selection && <div className="space-y-3 text-sm">
@@ -93,7 +93,7 @@ export function SharePicker({ thread, open, onClose, onShared }: {
         {thread.channel === 'email_outbound' && <p className="text-muted-foreground">O link será enviado por e-mail. O acesso exige entrar com o endereço destinatário.</p>}
       </div>}
       {attempt && !busy && <p role="status" className="border-l-2 border-brand pl-3 text-sm">O resultado ainda não foi confirmado. Confira o mesmo compartilhamento antes de criar outro.</p>}
-      <Button type="button" disabled={!selection || busy} onClick={() => void share()} className="min-h-11 w-full md:min-h-9">{busy ? 'Confirmando…' : attempt ? 'Conferir compartilhamento' : 'Compartilhar documento'}</Button>
+      <Button type="button" disabled={!selection || busy} onClick={() => void share()} className="w-full">{busy ? 'Confirmando…' : attempt ? 'Conferir compartilhamento' : 'Compartilhar documento'}</Button>
     </DialogContent>
   </Dialog>;
 }

@@ -16,7 +16,7 @@ import type { CapabilityName } from '@/lib/capabilities/contracts';
 
 export type DraftingBrief = { title: string; instructions: string; material?: string };
 
-const issueSchema = z.object({ title: z.string(), reason: z.string() });
+const issueSchema = z.object({ title: z.string(), reason: z.string(), quote: z.string().nullable() });
 const draftSchema = z.object({ content: z.string().min(1).max(200_000), issues: z.array(issueSchema).max(50) });
 const revisionSchema = z.object({
   title: z.string().nullable(),
@@ -26,7 +26,9 @@ const revisionSchema = z.object({
 
 const drafterInstructions = `Você é o redator jurídico do Lume. Redija em português brasileiro.
 O pedido e o material vêm do assistente que conversa com a pessoa. Use somente os fatos, trechos e referências do material; não invente fatos, leis, julgados nem fontes. O que faltar para a peça, marque no texto entre colchetes e registre em issues com o motivo.
-O conteúdo é Markdown: títulos com #, negrito, itálico, listas, citações com > e tabelas no formato | coluna | coluna |.`;
+Cada item de issues vira um comentário no documento, que o advogado responde: title nomeia o ponto, reason diz por que ele precisa de conferência (o que pode estar errado e o que conferir, nunca só "não verificada") e quote copia o trecho exato do documento a que o ponto se refere, curto, ou null se ele não se refere a um trecho. Registre só citações de lei ou julgado que mereçam conferência por um motivo concreto.
+O conteúdo é Markdown: títulos com #, negrito, itálico, listas, citações com > e tabelas no formato | coluna | coluna |.
+Para o PDF: dados das partes e prazos como lista de itens "- **Rótulo:** valor" viram um quadro de dados; uma linha só de underscores ("______________________") seguida do nome e, na linha de baixo, do cargo ou OAB marca uma assinatura (duas seguidas ficam lado a lado, e "CONTRATANTE: Nome" põe o papel acima da linha).`;
 
 async function brief(context: WorkspaceContext, policies: ContentPolicy[], input: DraftingBrief) {
   const rules = await instructionsPrompt(context, 'documents', policies);
@@ -47,7 +49,7 @@ async function generate<T extends z.ZodType>(context: WorkspaceContext, capabili
 }
 
 const reviewIssues = (issues: z.infer<typeof issueSchema>[]) => issues.filter(issue => issue.title.trim() && issue.reason.trim())
-  .map(issue => ({ title: issue.title.trim().slice(0, 200), reason: issue.reason.trim().slice(0, 4000) }));
+  .map(issue => ({ title: issue.title.trim().slice(0, 200), reason: issue.reason.trim().slice(0, 4000), ...issue.quote?.trim() ? { quote: issue.quote.trim().slice(0, 500) } : {} }));
 
 export async function draftDocument(context: WorkspaceContext, input: DraftingBrief) {
   const policies: ContentPolicy[] = [];

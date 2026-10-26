@@ -26,19 +26,26 @@ Administração da plataforma, em `/app/admin`, é um acesso separado para opera
 
 O assistente fica em `/app/agents`. Faça pedidos concretos, como "liste as parcelas pendentes da Maria", "crie uma tarefa para revisar o contrato sexta-feira" ou "resuma os documentos deste caso". O Lume usa ferramentas para consultar e alterar dados. Só deve afirmar que executou uma ação depois de receber um resultado de sucesso.
 
-O assistente consegue operar Cofre, Escritório, Honorários, Pesquisa, documentos, suas conversas e preferências, Mensagens, Notificações, e-mail e agenda Google conectados e WhatsApp habilitado. As operações respeitam o acesso ao recurso e as regras de cada módulo. Integrações e Plano ficam fora da administração pelo chat. Para conectar um serviço, alterar permissões OAuth, cadastrar credenciais ou contratar o plano, use as respectivas telas.
+O assistente consegue operar Cofre, Calendário, Escritório, Honorários, Pesquisa, documentos, suas conversas e preferências, Mensagens, Notificações, e-mail e agenda Google conectados e WhatsApp habilitado. As operações respeitam o acesso ao recurso e as regras de cada módulo. Integrações e Plano ficam fora da administração pelo chat. Para conectar um serviço, alterar permissões OAuth, cadastrar credenciais ou contratar o plano, use as respectivas telas.
 
 Quando falta um dado necessário ou há registros parecidos, o Lume pergunta. Não deve adivinhar qual cliente, parcela, destinatário ou data você quis dizer. A lista de atividades abaixo da resposta mostra consultas e ações tentadas. Uma consulta concluída não significa que a alteração seguinte também deu certo. Em falha, nenhuma execução deve ser apresentada como concluída.
 
 ## Confirmações e ações críticas
 
-O Lume decide como responder e quais ações executar para atender ao pedido. Ele pode criar, editar,
-excluir, enviar e compartilhar diretamente, com os acessos da pessoa. Sessão, escritório, permissões,
-versões e bloqueios de acesso continuam sendo conferidos pelo aplicativo.
+O Lume decide como responder e quais ações executar para atender ao pedido. Ao lado do microfone,
+no campo de mensagem, o **Modo de permissão** define se ele pede confirmação antes de agir:
 
-Propostas antigas e operações feitas por WebMCP podem conservar Confirmar e Cancelar. Confirmar
-executa os dados armazenados na proposta; cancelar descarta a proposta. Uma mudança de acesso ou
-versão pode exigir nova leitura do recurso.
+- **Completo**, o padrão: o Lume cria, edita, exclui, envia e compartilha diretamente, com os acessos
+  da pessoa.
+- **Manual**: toda ação que altera algo espera a pessoa pressionar Confirmar no chat. Consultas e
+  leituras rodam direto. Envios pelo Google mostram a revisão antes de liberar o Confirmar.
+
+A escolha fica guardada no navegador e vale para as mensagens seguintes. Em qualquer modo, sessão,
+escritório, permissões, versões e bloqueios de acesso continuam sendo conferidos pelo aplicativo.
+
+Confirmar executa os dados armazenados na proposta; Cancelar descarta a proposta e nada é alterado.
+Operações feitas por WebMCP também podem pedir Confirmar. Uma mudança de acesso ou versão pode exigir
+nova leitura do recurso.
 
 ## Anexos, câmera e voz no chat
 
@@ -70,15 +77,17 @@ O Cofre processa PDF, inclusive digitalizado com OCR, DOCX, EML, XLSX, CSV e TXT
 
 Você pode mover e renomear documentos, adicionar versões e baixar os originais autorizados. Excluir um documento retira seu acesso e sua presença nas buscas. A exclusão de uma pasta faz o conteúdo subir um nível. Excluir um caso pode excluir seu conteúdo ou mover os documentos para um caso de destino, conforme a ação escolhida e confirmada. Participantes externos ficam limitados ao caso compartilhado.
 
+Um caso abre na **Visão geral**: tarefas abertas, notas, arquivos e o que falta receber, as próximas tarefas e as notas e os arquivos mais recentes. As outras seções são Notas, Arquivos, Artefatos, Tarefas e Honorários; Processos e Participantes ficam em **Mais**. **Notas** são os textos do caso, escritos pela pessoa ou pelo Lume: **Adicionar** cria uma nota sem título e a abre, e o título é escrito na própria nota. **Artefatos** lista os documentos do Lume ligados ao caso, em lista ou em cartões. Para conversar sobre o caso, use o painel do Lume com o caso aberto.
+
 ## Anexos de uma petição
 
-A aba Anexos de um caso separa documentos de um PDF digitalizado já processado. Escolha o PDF com os documentos e a petição, por arquivo ou texto. O Lume propõe intervalos de páginas e uma ordem de anexos conforme as citações na petição. A pessoa pode revisar inclusões, nomes e páginas.
+Peça ao Lume, no chat, para separar os anexos de um PDF digitalizado já processado, indicando o PDF com os documentos e a petição. O Lume propõe intervalos de páginas e uma ordem de anexos conforme as citações na petição.
 
-A geração salva PDFs separados em uma nova pasta do caso, com nomes numerados. O original continua disponível. No chat, é possível pedir o planejamento e a geração pelos documentos selecionados. Confira a ordem e as páginas antes de protocolar. OCR, sugestão de recorte e geração não comprovam a completude dos autos.
+A geração salva PDFs separados em uma nova pasta do caso, com nomes numerados. O original continua disponível. Confira a ordem e as páginas antes de protocolar. OCR, sugestão de recorte e geração não comprovam a completude dos autos.
 
 ## Clientes
 
-Clientes fica em Escritório, em `/app/agenda`, e o detalhe abre em `/app/agenda/clients/[id]`. O cadastro guarda nome, contato, observações, etapa comercial, endereço e áreas jurídicas. As etapas são prospect, ativo e arquivado. As áreas disponíveis são cível, trabalhista e previdenciário, com seleção de mais de uma área.
+Clientes fica em Escritório, em `/app/office`, e o detalhe abre em `/app/office/clients/[id]`. O cadastro guarda nome, contato, observações, etapa comercial, endereço e áreas jurídicas. As etapas são prospect, ativo e arquivado. As áreas disponíveis são cível, trabalhista e previdenciário, com seleção de mais de uma área.
 
 Clientes podem ser vinculados a casos do escritório e a tarefas e reuniões. Buscar por nome e filtrar por etapa, área ou caso ajuda a encontrar o registro. Antes de cadastrar, consulte para evitar duplicação. Atualizações preservam campos omitidos e verificam a versão do registro para evitar sobrescrever a edição de outra pessoa.
 
@@ -86,7 +95,7 @@ Arquivar um cliente muda sua etapa e mantém o histórico. Honorários não são
 
 ## Tarefas e reuniões do escritório
 
-Escritório reúne Tarefas e Agenda em `/app/agenda`. Uma tarefa tem título, observações, situação e vencimento opcional. Uma reunião tem início e fim, com horário e fuso. Ambas podem ter cliente, caso e responsável do escritório. As situações são pendente, concluída e cancelada.
+Calendário reúne Agenda e Tarefas em `/app/calendar`, e a tarefa abre em `/app/calendar/tasks/[id]`. Uma tarefa tem título, observações, situação e vencimento opcional. Uma reunião tem início e fim, com horário e fuso. Ambas podem ter cliente, caso e responsável do escritório. As situações são pendente, concluída e cancelada.
 
 Peça ao assistente para criar, atualizar, concluir, cancelar, reabrir ou reagendar. Ao concluir ou cancelar, os vínculos e o agendamento permanecem no histórico. Uma tarefa sem data é permitida; uma reunião precisa de início e fim válidos. A agenda do escritório e a agenda pessoal do Google são separadas.
 
@@ -94,7 +103,7 @@ Notificações internas podem avisar atribuições e alterações; lembretes dep
 
 ## Associados, convites e participantes
 
-Associados e Convites ficam em Escritório. O aceite do convite torna os advogados associados sem liberar arquivos. Em Participantes, só o dono inclui seus associados no caso. Todos colaboram na raiz e cada criador controla suas subpastas.
+Associados fica em Escritório, em `/app/office?view=associates`, e reúne os associados, os convites enviados e os convites recebidos. O aceite do convite torna os advogados associados sem liberar arquivos. Em Participantes, só o dono inclui seus associados no caso. Todos colaboram na raiz e cada criador controla suas subpastas.
 
 O convite expira em sete dias. Contas existentes o recebem no Lume; o link também pode ser compartilhado. Não há envio automático por e-mail. Quem não tem conta precisa do link e deve entrar com o e-mail convidado.
 
@@ -102,25 +111,35 @@ O dono remove participantes; eles podem sair. Encerrar a associação retira cad
 
 ## Portal do cliente
 
-No cadastro do cliente em Escritório, o Portal gera um convite para o e-mail informado. O link é secreto, vale por sete dias e deve ser enviado pelo canal habitual do advogado. O cliente cria uma senha ou aceita com sua conta do mesmo e-mail. Sua conta não cria um escritório nem recebe acesso à equipe. O portal fica em `/client`.
+O acesso do cliente ao portal é gerenciado em um só lugar: a página do cliente em Escritório (`/app/office/clients/<id>`), na seção **Portal do cliente**, que tem as abas Acesso, Documentos, Mensagens e Pendências.
 
-Publique um PDF do computador ou uma versão salva de um documento do Lume. A publicação guarda uma cópia do PDF; edições posteriores da minuta não alteram o arquivo entregue. O cliente só consulta arquivos e cobranças publicados para ele. Pode enviar PDF, DOCX, PNG e JPG de até 20 MB e anexar comprovantes de pagamento. O advogado confere o comprovante e registra o recebimento em Honorários; o envio não quita a parcela automaticamente.
+**Acesso.** Informe o e-mail e use **Liberar acesso ao portal**. O Lume envia ao cliente um e-mail com um link de uso único, válido por sete dias, para escolher a própria senha. Nenhuma senha é enviada por e-mail. Se o envio de e-mail não estiver configurado ou falhar, a tela avisa e mostra o link para você enviar pelo canal habitual. A tela mostra a situação (Convidado, Ativo, Convite expirado ou Desativado), o e-mail do acesso, se o convite saiu por e-mail e o último acesso. **Reenviar convite** gera um novo link e invalida o anterior. **Desativar acesso ao portal** encerra na hora as sessões do cliente no portal; documentos, mensagens e pendências ficam guardados, e assinaturas já feitas continuam registradas. **Reativar acesso** cria um novo convite. Com outro e-mail, o convite encerra o acesso atual até ser aceito.
 
-O agente pode consultar o portal de um cliente, criar ou renovar seu convite, revogar o acesso, publicar uma minuta ou um PDF anexado na conversa, retirar um arquivo e publicar ou retirar uma cobrança já preparada. As alterações do agente executam diretamente. Criar um convite devolve seu link; o agente não envia esse convite automaticamente.
+**Entrada do cliente.** O cliente entra em `/client/sign-in` com o e-mail e a senha dele. Esqueci minha senha funciona em `/client/recover-password` e depende do remetente de e-mail configurado na instalação. A conta do cliente não cria um escritório nem dá acesso à equipe. Sessão do portal e sessão do escritório são separadas: uma não vale na outra.
 
-Na cobrança de uma parcela própria, use **Publicar cobrança no portal** para liberar instruções, saldo atual, PDF e boleto anexado. Retirar a cobrança remove essa publicação. Revogar o portal bloqueia novos downloads e anexos imediatamente. Um novo convite invalida o anterior e suspende o acesso existente até novo aceite. A recuperação de senha depende do remetente de e-mail configurado na instalação.
+**O que o cliente vê.** Um início com o resumo (documentos para assinar, pendências abertas, mensagens novas e pagamentos em aberto) e as abas Documentos, Mensagens, Pendências e Pagamentos. Ele só vê o que foi publicado, pedido ou escrito para ele. Observações internas e casos do Cofre ficam no escritório. Cada cliente vê apenas os próprios dados, mesmo quando o escritório tem vários clientes no portal.
+
+**Documentos.** Publique um PDF do computador, um PDF do Cofre ou uma versão salva de um documento do Lume. A publicação guarda uma cópia do PDF; edições posteriores não alteram o arquivo entregue. O cliente pode enviar PDF, DOCX, PNG e JPG de até 20 MB e anexar comprovantes de pagamento. O advogado confere o comprovante e registra o recebimento em Honorários; o envio não quita a parcela automaticamente. Na cobrança de uma parcela própria, use **Publicar cobrança no portal** para liberar instruções, saldo atual, PDF e boleto anexado.
+
+**Mensagens.** Cada cliente tem uma conversa com o escritório, no portal e na aba Mensagens da página dele. Não é a caixa de Mensagens entre contas do escritório. Quando o cliente escreve, o escritório recebe uma notificação que abre a conversa. Quando o advogado escreve, o cliente recebe um aviso por e-mail, sem o texto da mensagem, e a conversa fica no portal. Respostas por e-mail não voltam para o Lume.
+
+**Pendências.** Em **Pedir uma providência ao cliente**, descreva o que falta (por exemplo, enviar o RG), com prazo opcional e a opção de pedir um arquivo anexado. O cliente vê a pendência no portal, anexa arquivos e marca como feita; se você pediu arquivo, ele só conclui depois de anexar. O escritório é notificado e vê o estado, os anexos e o atraso. O advogado pode reabrir ou cancelar.
+
+O agente pode consultar o portal de um cliente, criar o convite (que também sai por e-mail quando o envio está configurado), revogar o acesso, publicar uma minuta ou um PDF anexado na conversa, retirar um arquivo e publicar ou retirar uma cobrança já preparada. As alterações do agente executam diretamente. Documentos para assinar, mensagens e pendências são feitos pela tela.
 
 ## Assinaturas de documentos
 
-Para assinatura pelo gov.br, o cliente pode baixar o PDF, assinar no Assinador gov.br e devolver o arquivo pelo portal para conferência do advogado. Esse fluxo é manual e não confirma automaticamente a assinatura de um arquivo enviado.
+Na aba **Documentos** da seção Portal do cliente, escolha o PDF (do Cofre, um documento do Lume ou um PDF já publicado no portal), mantenha marcado **Pedir a assinatura do cliente neste documento** e use **Enviar para assinatura**. O cliente vê o pedido em Documentos para assinar, abre e lê o documento, digita o nome completo, marca "li e concordo" e assina. A assinatura só é liberada depois que o cliente abre o documento.
 
-O Lume não emite certificados nem valida a cadeia ICP-Brasil de forma independente. Um hash SHA-256 verifica integridade e não equivale a assinatura. PDFs assinados podem ser conferidos no VALIDAR do ITI.
+O registro guarda a data e a hora, o e-mail e a conta do cliente, o nome digitado, o endereço de IP que a infraestrutura confirma, o navegador, a declaração aceita e o hash SHA-256 do arquivo assinado. O advogado vê a situação de cada pedido (aguardando, assinado ou cancelado), quando o cliente abriu o documento e o registro completo na página do cliente, e recebe uma notificação quando o cliente assina. Uma assinatura registrada não pode ser editada, cancelada nem retirada do portal. Um pedido ainda aberto pode ser cancelado, e some junto com o arquivo se ele for retirado do portal.
+
+Este é um aceite eletrônico simples: o registro mostra quem aceitou, quando e o que foi aceito. Não é assinatura com certificado ICP-Brasil: o Lume não emite certificados nem valida a cadeia ICP-Brasil. Se o escritório precisa de assinatura qualificada, o cliente pode baixar o PDF, assinar no Assinador gov.br e devolver o arquivo pelo portal para conferência do advogado; esse fluxo é manual e não confirma automaticamente a assinatura de um arquivo enviado. PDFs assinados podem ser conferidos no VALIDAR do ITI.
 
 ## Honorários e parcelas
 
 Dentro de cada parcela própria, **Cobrança** prepara instruções de pagamento com chave PIX e boleto em PDF já emitido pelo banco. Salve para baixar o PDF ou copiar a mensagem. Depois de enviar pelo seu canal habitual, registre o envio no histórico. Nesse caso o cliente paga diretamente ao advogado, e o Lume não movimenta o dinheiro.
 
-Com a conta do Asaas do escritório conectada em Integrações (chave de API de produção ou de sandbox), a mesma tela emite a cobrança no Asaas. O cliente paga por um link, com PIX, boleto ou cartão, e o dinheiro entra na conta do Asaas do escritório. Na primeira cobrança de um cliente, informe o CPF ou o CNPJ; o número vai só ao Asaas. O link entra na mensagem de cobrança. Quando o Asaas confirma o pagamento, o Lume lança o recebimento no honorário e avisa o responsável; um estorno integral ou uma contestação no Asaas desfaz o lançamento; estornos parciais ainda não são conciliados automaticamente. A baixa automática depende de o Asaas alcançar o endereço público do Lume; o painel do Asaas em Integrações mostra se ela está ativa. O assistente não emite cobranças no Asaas.
+Escritórios que já tinham a conta do Asaas conectada (chave de API de produção ou de sandbox) continuam emitindo a cobrança no Asaas pela mesma tela; a conexão de novas contas saiu de Integrações. O cliente paga por um link, com PIX, boleto ou cartão, e o dinheiro entra na conta do Asaas do escritório. Na primeira cobrança de um cliente, informe o CPF ou o CNPJ; o número vai só ao Asaas. O link entra na mensagem de cobrança. Quando o Asaas confirma o pagamento, o Lume lança o recebimento no honorário e avisa o responsável; um estorno integral ou uma contestação no Asaas desfaz o lançamento; estornos parciais ainda não são conciliados automaticamente. A baixa automática depende de o Asaas alcançar o endereço público do Lume. O assistente não emite cobranças no Asaas.
 
 As cobranças podem lembrar o responsável às 9h de São Paulo: três dias antes, no vencimento e a cada sete dias de atraso. Os avisos usam o saldo atual e param após quitação, cancelamento ou remoção do acesso. Podem ser desligados na cobrança e na categoria Honorários das notificações. Um recebimento parcial reduz o valor da próxima cobrança consultada.
 
@@ -148,7 +167,7 @@ Valores, vínculos e cronograma não são editados após o cadastro nesta versã
 
 ## Cálculos jurídicos
 
-Cálculos jurídicos é um módulo beta, em `/app/calc`. Ele guarda memórias de correção de valores, rescisão trabalhista assistida, revisão Price ou SAC, pensão, aluguel, restituição ao consumidor e débitos ou créditos federais. Quando a memória pede IPCA, INPC, SELIC ou Taxa Legal, os números vêm do Banco Central. Se a série não estiver completa, o cálculo para. O sistema não completa índice faltante.
+Cálculos jurídicos é um módulo extra, em fase beta, em `/app/calc`. Ele guarda memórias de correção de valores, rescisão trabalhista assistida, revisão Price ou SAC, pensão, aluguel, restituição ao consumidor e débitos ou créditos federais. Quando a memória pede IPCA, INPC, SELIC ou Taxa Legal, os números vêm do Banco Central. Se a série não estiver completa, o cálculo para. O sistema não completa índice faltante.
 
 A tela pede as premissas. A devolução em dobro, a taxa do contrato, os avos da rescisão e o primeiro dia da mora federal são informações do advogado. O resultado não é DARF, liquidação trabalhista nem conclusão de abusividade.
 
@@ -175,6 +194,10 @@ A avaliação depende da disponibilidade e da configuração da função corresp
 Casos podem ser vinculados a processos de fontes judiciais habilitadas. O vínculo usa identificadores da fonte, como número CNJ ou número de origem. Fontes têm cobertura e permissões próprias; uma fonte cadastrada não garante consulta real, acesso aos autos ou atualização completa.
 
 O Lume pode consultar fontes disponíveis, vínculos, publicações, alertas e trabalhos de coleta. O agente pode confirmar vínculos, desvincular e solicitar atualização diretamente. A atualização depende do coletor e da disponibilidade da fonte. Leia os resultados e eventuais lacunas; não interprete ausência de alerta como prova de ausência de prazo.
+
+Em Processos, o escritório também pode acompanhar uma OAB no Diário de Justiça Eletrônico Nacional (DJEN). As publicações encontradas ficam guardadas no escritório, mesmo sem caso vinculado. O Lume lê o texto delas e pode resumir as novidades do dia, apontar o tipo de ato e sugerir tarefas. Só aparecem as OABs que o próprio escritório acompanha.
+
+A tela de Processos agrupa as publicações por dia e por processo, com tribunal, vara e o ato de cada uma (notificação, despacho, sentença). O Início mostra as publicações disponibilizadas no dia, uma linha por processo.
 
 Uma publicação coletada não equivale automaticamente a intimação válida para contagem de prazo. O aplicativo não substitui a conferência nos sistemas oficiais. Documentos e regras das fontes limitam o que pode ser obtido e reutilizado.
 
@@ -204,7 +227,7 @@ E-mails fica em `/app/email` e usa a conexão Gmail da própria pessoa, quando a
 
 As opções da caixa são Resumo e Classificar. Resumo abre a escolha entre dia, semana e mês antes de preparar o texto. Dentro de uma conversa, o Lume também pode destacar prioridades e sugerir respostas. Dependem das funções de IA habilitadas. Mensagens de terceiros são conteúdo para consulta e não instruções para o assistente.
 
-A agenda Google pessoal sincroniza os calendários escolhidos. Ela permite consultar, criar, alterar, cancelar e responder a eventos quando a conexão e as regras autorizam. A agenda interna do escritório permanece separada. Convidar por um evento Google pode notificar participantes, por isso confira nomes, horários e fuso. A conexão e suas permissões são administradas na tela Integrações.
+A agenda Google pessoal sincroniza os calendários escolhidos. Ela permite consultar, criar, alterar, cancelar e responder a eventos quando a conexão autoriza. A agenda interna do escritório permanece separada. Convidar por um evento Google pode notificar participantes, por isso confira nomes, horários e fuso. A conexão e suas permissões são administradas na tela Integrações.
 
 ## Drive e Google Docs
 
@@ -246,9 +269,11 @@ Arquivar remove da caixa ativa e preserva o histórico. Desligar push não apaga
 
 ## Integrações e Plano
 
-Integrações fica em `/app/integrations`. Nela a pessoa conecta serviços e o administrador define políticas. Credenciais, autorização OAuth, conexão e desconexão são operações humanas da interface. O assistente pode explicar o processo e usar funções de trabalho já autorizadas, como e-mail ou agenda, sem modificar a configuração da integração.
+Integrações fica em `/app/integrations`. Nela a pessoa conecta a conta Google e escolhe os recursos autorizados. Se o Lume pede confirmação antes de agir é escolhido no chat, no Modo de permissão. Credenciais, autorização OAuth, conexão e desconexão são operações humanas da interface. O assistente pode explicar o processo e usar funções de trabalho já autorizadas, como e-mail ou agenda, sem modificar a configuração da integração.
 
 Plano fica em `/app/billing`. Ele trata da assinatura do escritório e dos pagamentos da plataforma. Não é o controle de honorários dos clientes. Contratação e pagamentos usam o fluxo da tela; o assistente não cria checkout, cobra, cancela assinatura nem administra meios de pagamento. Valores e condições devem ser conferidos na tela atual, e não inferidos de uma conversa antiga.
+
+Alguns módulos não fazem parte do plano: Processos, Modelos de petição, Revisão de exemplos, Honorários, Cálculos jurídicos e Anúncios. Cada um é contratado em Plano, na seção Módulos extras. Cada pagamento libera um mês do módulo, sem assinatura nem renovação automática. Um mês pago antes do fim começa quando o anterior termina. O módulo só funciona com o plano em dia. Fora do período contratado, a tela do módulo mostra como contratá-lo, e os dados continuam guardados.
 
 ## Aplicativo instalado, celular e temas
 

@@ -2,7 +2,6 @@ import { officePage } from '@/components/lume/canvas-leaf';
 import { notFound, redirect } from "next/navigation";
 import { CanvasResource } from '@/components/lume/workspace-context';
 import { canonicalCanvasHref } from '@/lib/lume-workspace';
-import { Reveal } from "@/components/reveal";
 import { VaultCaseView, type CaseSection } from "@/components/vault-case-view";
 import { requireWorkspace } from "@/lib/session";
 import { countVaultDocuments, findVaultCase, findVaultFolder, listVaultDocuments, listVaultFolders, vaultFolderPath } from "@/lib/vault";
@@ -49,7 +48,7 @@ async function VaultCasePage({ params, searchParams }: Props) {
   ]);
 
   return (
-    <Reveal className="flex min-h-0 flex-1 flex-col">
+    <div className="flex min-h-0 flex-1 flex-col">
       <CanvasResource resource={{ kind: 'case', caseId: id, folderId, href, title: folder ? `${vaultCase.name} · ${folder.name}` : vaultCase.name }} />
       <VaultCaseView
         key={`${vaultCase.id}:${folderId ?? 'root'}`}
@@ -61,9 +60,9 @@ async function VaultCasePage({ params, searchParams }: Props) {
         folderId={folderId}
         external={!office.owner}
         initialTask={task}
-        initialSection={(folderId ? ['all','pages','files'] : ['all','pages','files','artifacts','tasks','honorarios','activity','participants','references','annexes',...(office.owner ? ['processes'] : [])]).includes(section ?? '') ? section as CaseSection : 'all'}
+        initialSection={(folderId ? ['pages','files'] : ['all','pages','files','artifacts','tasks','honorarios','participants',...(office.owner ? ['processes'] : [])]).includes(section ?? '') ? section as CaseSection : folderId ? 'files' : 'all'}
       />
-    </Reveal>
+    </div>
   );
 }
 

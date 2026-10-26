@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { calendarHref, officeHref } from '@/lib/office-routes';
 
 /**
  * What the Lume panel and the server tell each other about the canvas. With each message the panel
@@ -13,7 +14,7 @@ export function isCanvasHref(href: string): boolean {
 const canvasHref = z.string().max(2048).refine(isCanvasHref, 'Endereço fora do canvas.');
 const title = z.string().trim().max(300);
 
-const canvasSubjectSchema = z.discriminatedUnion('kind', [
+export const canvasSubjectSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('office') }),
   z.object({ kind: z.literal('module'), slug: z.string().max(80), title }),
   z.object({ kind: z.literal('case'), caseId: z.string().max(64), title }),
@@ -40,15 +41,14 @@ export type CanvasCommand = z.infer<typeof canvasCommandSchema>;
 /** Modules the Lume can open by name, with the address and title of their tab. */
 export const canvasModules = {
   inicio: { href: '/app/command-center', title: 'Início' },
-  tarefas: { href: '/app/agenda?view=tasks', title: 'Tarefas' },
-  agenda: { href: '/app/agenda?view=calendar', title: 'Agenda' },
-  clientes: { href: '/app/agenda?view=clients', title: 'Clientes' },
+  tarefas: { href: calendarHref('tasks'), title: 'Tarefas' },
+  agenda: { href: calendarHref('calendar'), title: 'Agenda' },
+  clientes: { href: officeHref('clients'), title: 'Clientes' },
   casos: { href: '/app/vault', title: 'Cofre' },
   biblioteca: { href: '/app/vault/library', title: 'Biblioteca' },
   honorarios: { href: '/app/honorarios', title: 'Honorários' },
   propostas: { href: '/app/honorarios/propostas', title: 'Propostas' },
   calculos: { href: '/app/calc', title: 'Cálculos' },
-  pesquisa: { href: '/app/research', title: 'Pesquisa' },
   publicacoes: { href: '/app/publications', title: 'Processos' },
   modelos: { href: '/app/petition-models', title: 'Modelos de petição' },
   mensagens: { href: '/app/messages', title: 'Mensagens' },
@@ -76,6 +76,28 @@ export function canvasCommandFor(step: FinishedStep, effect: 'read' | 'write' | 
   const changed = effect === 'write' && !outsideWrites.test(step.name);
   const action = step.name === 'k5_ui_open_resource' || changed ? 'open' : 'touch';
   return { action, href: step.href, ...(tabTitle ? { title: tabTitle } : {}) };
+}
+
+/** The Cofre file a reading tool went through, as its canvas address. */
+export const vaultFileHref = (id: string) => `/app/vault/files/${encodeURIComponent(id)}`;
+/** At most this many files light up per call; a search that hits many documents marks the first. */
+const MAX_READ_TOUCHES = 6;
+const record = (value: unknown) => value && typeof value === 'object' ? value as Record<string, unknown> : null;
+const idOf = (value: unknown, key: string) => { const id = record(value)?.[key]; return typeof id === 'string' && id ? id : null; };
+
+/**
+ * The Cofre files a reading tool actually read, one `touch` each, so the case shows them lit as the
+ * Lume reads ("Lido pelo Lume"). Only what the tool returned counts: the document it opened, the
+ * source it read, or the documents its search drew passages from.
+ */
+export function readTouches(name: string, result: unknown): CanvasCommand[] {
+  const data = record(result);
+  if (!data) return [];
+  const ids = name === 'k5_vault_get_document' ? [idOf(data.document, 'id')]
+    : name === 'k5_knowledge_get_source' ? [idOf(data.source, 'documentId')]
+    : name === 'k5_knowledge_search' && Array.isArray(data.sources) ? data.sources.map(source => idOf(source, 'documentId'))
+    : [];
+  return [...new Set(ids.filter((id): id is string => id !== null))].slice(0, MAX_READ_TOUCHES).map(id => ({ action: 'touch', href: vaultFileHref(id) }));
 }
 
 const quoted = (text: string) => `"${text.replace(/["\n<>]/g, ' ').trim()}"`;

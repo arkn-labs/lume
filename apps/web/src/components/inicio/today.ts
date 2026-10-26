@@ -2,10 +2,12 @@ import { localDate } from '@/lib/calendar-days';
 import type { AgendaActivity } from '@/lib/capabilities/agenda';
 import type { CapabilityOutput } from '@/lib/capabilities/contracts';
 import type { HonorarioInstallment } from '@/lib/honorarios/contracts';
+import { calendarHref, taskHref } from '@/lib/office-routes';
+import { actsPhrase, courtLine, groupByProcess, processTitle } from '@/lib/judicial/publication-display';
 
-export type JudicialAlert = CapabilityOutput<'k5_judicial_list_alerts'>['alerts'][number];
+export type JudicialPublication = CapabilityOutput<'k5_judicial_list_publications'>['publications'][number];
 
-export type TodayKind = 'task' | 'case-task' | 'meeting' | 'fee' | 'publication';
+export type TodayKind = 'task' | 'case-task' | 'meeting' | 'fee';
 
 /** One line of the Hoje list: something that needs the person today, from the office's own data. */
 export type TodayItem = {
@@ -32,7 +34,6 @@ export type TodaySources = {
   caseTasks: CaseTask[];
   meetings: AgendaActivity[];
   fees: HonorarioInstallment[];
-  alerts: JudicialAlert[];
 };
 
 /** The person's civil day, in the browser's zone like the rest of the agenda. */
@@ -59,7 +60,7 @@ function taskItem(task: AgendaActivity, day: Day, caseNames: Record<string, stri
     detail: task.caseId ? caseNames[task.caseId] ?? null : null,
     when: late ? shortDate(task.dueOn) : 'hoje', dateTime: task.dueOn,
     urgent: late ? 'Atrasada' : null,
-    href: `/app/agenda/tasks/${encodeURIComponent(task.id)}`,
+    href: taskHref(task.id),
     sortAt: endOf(task.dueOn), activity: task,
   };
 }
@@ -84,7 +85,7 @@ function meetingItem(meeting: AgendaActivity, day: Day, caseNames: Record<string
     // A meeting that began before today and is still on shows the day, not yesterday's time.
     when: starts < day.start ? 'hoje' : clock(starts), dateTime: meeting.startsAt,
     urgent: null,
-    href: `/app/agenda?view=calendar&activityId=${encodeURIComponent(meeting.id)}`,
+    href: calendarHref('calendar', { activityId: meeting.id }),
     sortAt: starts.getTime(),
   };
 }
@@ -103,19 +104,6 @@ function feeItem(fee: HonorarioInstallment, day: Day): TodayItem {
   };
 }
 
-function publicationItem(alert: JudicialAlert, day: Day): TodayItem | null {
-  if (!alert.caseId) return null;
-  const at = new Date(alert.createdAt);
-  return {
-    key: `publication:${alert.id}`, kind: 'publication', title: 'Publicação nova',
-    detail: joined(alert.caseName, alert.summary),
-    when: at >= day.start ? clock(at) : shortDate(localDate(at)), dateTime: alert.createdAt,
-    urgent: 'Nova',
-    href: `/app/vault/cases/${encodeURIComponent(alert.caseId)}`,
-    sortAt: at.getTime(),
-  };
-}
-
 /** What needs the person today: urgent items first, then in the order the day brings them. */
 export function todayItems(sources: TodaySources, day: Day, caseNames: Record<string, string>): TodayItem[] {
   const items = [
@@ -123,9 +111,29 @@ export function todayItems(sources: TodaySources, day: Day, caseNames: Record<st
     ...sources.caseTasks.map((task) => caseTaskItem(task, day)),
     ...sources.meetings.map((meeting) => meetingItem(meeting, day, caseNames)),
     ...sources.fees.filter((fee) => fee.dueOn <= day.tomorrow).map((fee) => feeItem(fee, day)),
-    ...sources.alerts.filter((alert) => alert.eventKind === 'new_publication' && !alert.read).map((alert) => publicationItem(alert, day)),
   ].filter((item): item is TodayItem => item !== null);
   return items.sort((a, b) => Number(!a.urgent) - Number(!b.urgent) || a.sortAt - b.sortAt || a.key.localeCompare(b.key));
+}
+
+/** One line of "Publicações de hoje": a proceeding, the acts published for it and where. */
+export type PublicationRow = { key: string; title: string; detail: string | null; count: number; href: string };
+
+/**
+ * The day's publications by proceeding, newest first as they arrive. A linked case opens the case;
+ * the rest open Processos on the proceeding.
+ */
+export function publicationRows(publications: JudicialPublication[]): PublicationRow[] {
+  return groupByProcess(publications).map((group) => {
+    const first = group.publications[0];
+    const caseId = group.publications.find((item) => item.caseId)?.caseId;
+    const caseName = group.publications.find((item) => item.caseName)?.caseName ?? null;
+    return {
+      key: group.key, title: processTitle({ ...first, caseName }), count: group.publications.length,
+      detail: joined(actsPhrase(group.publications), courtLine(first)),
+      href: caseId ? `/app/vault/cases/${encodeURIComponent(caseId)}`
+        : group.cnjNumber ? `/app/publications?processo=${encodeURIComponent(group.cnjNumber)}` : '/app/publications',
+    };
+  });
 }
 
 /** "Terça-feira, 6 de outubro". */
@@ -144,15 +152,6 @@ export function updatedLabel(updatedAt: string, now: Date) {
   if (at >= day.start) return `atualizado há ${Math.floor(minutes / 60)} h`;
   if (at >= new Date(day.start.getFullYear(), day.start.getMonth(), day.start.getDate() - 1)) return 'atualizado ontem';
   return `atualizado em ${shortDate(localDate(at))}`;
-}
-
-/** The time of something the Lume did: "09:14" today, "ontem", or the date. */
-export function doneLabel(at: string, now: Date) {
-  const instant = new Date(at);
-  const day = dayOf(now);
-  if (instant >= day.start) return clock(instant);
-  if (instant >= new Date(day.start.getFullYear(), day.start.getMonth(), day.start.getDate() - 1)) return 'ontem';
-  return shortDate(localDate(instant));
 }
 
 export function initials(name: string) {

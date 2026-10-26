@@ -46,6 +46,8 @@ export const oabPublicationSchema = z.object({
   id: z.string(), cnjNumber: z.string().nullable(), courtName: z.string(), body: z.string(),
   madeAvailableOn: z.string().nullable(), publishedOn: z.string().nullable(), collectedAt: z.string(),
   revisionKind: z.enum(['original', 'republication', 'errata']),
+  courtAcronym: z.string().nullable(), organName: z.string().nullable(), className: z.string().nullable(),
+  communicationKind: z.string().nullable(), documentKind: z.string().nullable(),
 });
 export type OabPublication = z.infer<typeof oabPublicationSchema>;
 export const oabPublicationPageSchema = z.object({ publications: z.array(oabPublicationSchema), nextCursor: z.string().nullable() });

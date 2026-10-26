@@ -2,21 +2,21 @@
 
 import Link from "next/link";
 import { useId, useRef, useState } from "react";
-import { ArrowLeft, CircleAlert, FileText, LoaderCircle, Upload } from "lucide-react";
+import { FileText, LoaderCircle, Upload, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { CanvasTrail } from "@/components/canvas/canvas-controls";
+import { CanvasHeader, CanvasPage } from "@/components/canvas/canvas-page";
+import { CanvasMeta } from "@/components/shell/shell-context";
 import type { TemplateCandidate, TemplateView } from "@/lib/agent-profile";
 import { AgentRules, type RulesState } from "@/components/agent-rules";
 import { AgentKnowledge, type KnowledgeState } from "@/components/agent-knowledge";
+import { EmptyState, InlineError, SettingsSection, errorMessage } from "@/components/agent-settings-parts";
 import type { KnowledgeCandidate } from "@/lib/agent-knowledge";
+import { lumeProfilePages } from "@/lib/navigation";
 
 type Templates = { office: TemplateView | null; personal: TemplateView | null };
 
 const statusLabel: Record<string, string> = { queued: "Na fila", processing: "Processando", ready: "Pronto", failed: "Falhou no processamento" };
-
-async function errorMessage(response: Response, fallback: string) {
-  const body = (await response.json().catch(() => null)) as { error?: string } | null;
-  return body?.error ?? fallback;
-}
 
 export function AgentSettings({ initialTemplates, initialCandidates, initialRules, initialKnowledge, knowledgeCandidates }: {
   initialTemplates: Templates; initialCandidates: TemplateCandidate[]; initialRules: RulesState;
@@ -28,29 +28,34 @@ export function AgentSettings({ initialTemplates, initialCandidates, initialRule
   if (seed !== initialTemplates) { setSeed(initialTemplates); setTemplates(initialTemplates); setCandidates(initialCandidates); }
 
   return (
-    <div className="w-full max-w-3xl px-5 py-6 md:px-10 md:py-10">
-      <div className="flex items-center gap-2">
-        <Button asChild variant="ghost" size="icon" className="-ml-2 size-11 md:size-9" aria-label="Voltar ao perfil"><Link href="/app/profile"><ArrowLeft /></Link></Button>
-        <h1 className="page-title">Personalizar Lume</h1>
-      </div>
-
-      <AgentRules initial={initialRules} />
-
-      <AgentKnowledge initial={initialKnowledge} initialCandidates={knowledgeCandidates} />
-
-      <section aria-labelledby="template-heading" className="mt-10 border-t pt-8">
-        <h2 id="template-heading" className="font-medium">Modelo de documento</h2>
-        <p className="mt-1 text-sm text-muted-foreground">O Word com o timbrado do escritório. Documentos e minutas do Lume saem nele ao exportar, quando nenhum outro modelo foi escolhido.</p>
-        <div className="mt-4 divide-y border-y">
-          <TemplateRow current={templates.personal ?? templates.office}
-            candidates={candidates} onChange={setTemplates} onUploaded={(document) => setCandidates((list) => [document, ...list])} />
+    <>
+      <CanvasMeta title="Perfil" subject={{ kind: "module", slug: "profile", title: "Perfil" }} />
+      <CanvasTrail back={{ href: "/app/profile", label: "Perfil" }} icon={<User />} current="Personalizar Lume" />
+      <CanvasPage className="md:gap-12 [&_[data-slot=button]]:min-h-11 md:[&_[data-slot=button]]:min-h-[34px]">
+        <div className="flex flex-col gap-3">
+          <CanvasHeader eyebrow="Perfil" title="Personalizar Lume"
+            actions={<Button asChild variant="outline"><Link href={lumeProfilePages.memory.href}>{lumeProfilePages.memory.label}</Link></Button>} />
+          <p className="max-w-2xl text-[14.5px] leading-[1.6] text-muted-foreground">
+            Ensine o Lume a escrever e a trabalhar como o seu escritório: as regras de redação, os documentos que ele deve conhecer e o Word com o seu timbrado. O que você define aqui vale para as suas conversas e para os documentos que o Lume produz.
+          </p>
         </div>
-      </section>
-    </div>
+
+        <AgentRules initial={initialRules} />
+
+        <AgentKnowledge initial={initialKnowledge} initialCandidates={knowledgeCandidates} />
+
+        <SettingsSection id="template-heading" title="Modelo de documento"
+          description="O Word com o timbrado do escritório. Documentos e minutas do Lume saem nele ao exportar, quando nenhum outro modelo foi escolhido."
+          meter={<p className="text-[12.5px] text-muted-foreground">{(templates.personal ?? templates.office) ? "Timbrado em uso" : "Sem timbrado"}</p>}>
+          <TemplateBlock current={templates.personal ?? templates.office}
+            candidates={candidates} onChange={setTemplates} onUploaded={(document) => setCandidates((list) => [document, ...list])} />
+        </SettingsSection>
+      </CanvasPage>
+    </>
   );
 }
 
-function TemplateRow({ current, candidates, onChange, onUploaded }: {
+function TemplateBlock({ current, candidates, onChange, onUploaded }: {
   current: TemplateView | null;
   candidates: TemplateCandidate[];
   onChange: (templates: Templates) => void;
@@ -101,38 +106,48 @@ function TemplateRow({ current, candidates, onChange, onUploaded }: {
     }
   }
 
+  const controls = (
+    <>
+      <input ref={fileRef} type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" className="sr-only" tabIndex={-1}
+        onChange={(event) => { const file = event.target.files?.[0]; if (file) void upload(file); }} />
+      <Button type="button" variant={current ? "outline" : "default"} disabled={Boolean(busy)} onClick={() => fileRef.current?.click()}>
+        {busy === "upload" ? <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Upload aria-hidden="true" />}
+        {current ? "Trocar por outro .docx" : "Enviar .docx"}
+      </Button>
+      <label htmlFor={selectId} className="sr-only">Escolher do Cofre</label>
+      <select id={selectId} value="" disabled={Boolean(busy) || candidates.length === 0}
+        onChange={(event) => { if (event.target.value) void choose(event.target.value); }}
+        className="h-11 min-w-0 max-w-full flex-1 bg-background text-[13.5px] md:h-[34px] md:max-w-72">
+        <option value="">{candidates.length ? "Ou escolher do Cofre" : "Nenhum .docx no Cofre"}</option>
+        {candidates.filter((item) => item.id !== current?.documentId).map((item) => (
+          <option key={item.id} value={item.id}>{item.caseName ? `${item.name} · ${item.caseName}` : item.name}</option>
+        ))}
+      </select>
+      {busy === "save" && <span role="status" className="text-[13px] text-muted-foreground">Salvando…</span>}
+    </>
+  );
+
   return (
-    <div className="py-4">
-      <div className="min-w-0">
-        {current ? (
-          <p className="flex min-w-0 items-center gap-2 text-sm">
+    <div className="flex flex-col gap-3">
+      {current ? (
+        <>
+          <div className="flex min-h-11 items-center gap-3 rounded-xl border border-border bg-card px-4 py-2">
             <FileText className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-            <span className="truncate">{current.name}</span>
-            <span className="shrink-0 text-[13px] text-muted-foreground">· {statusLabel[current.status] ?? current.status}</span>
-          </p>
-        ) : <p className="text-sm text-subtle-foreground">Nenhum. Os documentos saem em Word sem timbrado.</p>}
-
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-            <label htmlFor={selectId} className="sr-only">Escolher do Cofre</label>
-            <select id={selectId} value="" disabled={Boolean(busy) || candidates.length === 0}
-              onChange={(event) => { if (event.target.value) void choose(event.target.value); }}
-              className="h-11 min-w-0 max-w-full flex-1 rounded-md border bg-background px-3 text-sm md:h-9 md:max-w-72">
-              <option value="">{candidates.length ? "Escolher do Cofre" : "Nenhum .docx no Cofre"}</option>
-              {candidates.filter((item) => item.id !== current?.documentId).map((item) => (
-                <option key={item.id} value={item.id}>{item.caseName ? `${item.name} · ${item.caseName}` : item.name}</option>
-              ))}
-            </select>
-            <input ref={fileRef} type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" className="sr-only" tabIndex={-1}
-              onChange={(event) => { const file = event.target.files?.[0]; if (file) void upload(file); }} />
-            <Button type="button" variant="outline" className="min-h-11 md:min-h-9" disabled={Boolean(busy)} onClick={() => fileRef.current?.click()}>
-              {busy === "upload" ? <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Upload aria-hidden="true" />}Enviar .docx
-            </Button>
-            {current && <Button type="button" variant="ghost" className="min-h-11 md:min-h-9" disabled={Boolean(busy)} onClick={() => void choose(null)}>Remover</Button>}
-            {busy === "save" && <span role="status" className="text-[13px] text-muted-foreground">Salvando…</span>}
-        </div>
-
-        {error && <p role="alert" className="mt-2 flex items-start gap-2 text-sm text-destructive"><CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{error}</p>}
-      </div>
+            <div className="flex min-w-0 flex-1 flex-col md:flex-row md:items-baseline md:gap-2.5">
+              <span className="truncate text-sm font-medium">{current.name}</span>
+              <span className="text-[12.5px] text-muted-foreground md:text-[13.5px]">{statusLabel[current.status] ?? current.status}</span>
+            </div>
+            <Button type="button" variant="ghost" disabled={Boolean(busy)} onClick={() => void choose(null)}>Remover</Button>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">{controls}</div>
+        </>
+      ) : (
+        <EmptyState title="Nenhum timbrado definido"
+          actions={controls}>
+          Sem um modelo, os documentos saem em Word sem cabeçalho nem rodapé. Envie o .docx do escritório e minutas e documentos do Lume já saem com o seu timbrado.
+        </EmptyState>
+      )}
+      <InlineError message={error} />
     </div>
   );
 }

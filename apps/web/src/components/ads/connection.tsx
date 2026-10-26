@@ -67,16 +67,15 @@ export function AdsConnection() {
 
   const connection = status?.connection;
   const quiet = 'text-[13.5px] text-muted-foreground';
-  const control = 'h-11 md:h-[34px]';
   return <CanvasPage className="md:gap-8">
     <CanvasMeta title="Anúncios" subject={{ kind: 'module', slug: 'ads', title: 'Anúncios' }} />
     <CanvasHeader eyebrow={<span className="flex items-center gap-2">Conta de anúncios do escritório<BetaLabel /></span>} title="Anúncios"
-      actions={<Button asChild variant="outline" size="lg" className={control}><a href="https://ads.openai.com" target="_blank" rel="noopener noreferrer">Abrir OpenAI Ads<ArrowUpRight className="size-3.5" aria-hidden="true" /><span className="sr-only">, abre em nova aba</span></a></Button>} />
+      actions={<Button asChild variant="outline"><a href="https://ads.openai.com" target="_blank" rel="noopener noreferrer">Abrir OpenAI Ads<ArrowUpRight className="size-3.5" aria-hidden="true" /><span className="sr-only">, abre em nova aba</span></a></Button>} />
     <CanvasSection title="Conta do ChatGPT Ads" label="Conta do ChatGPT Ads">
       <p className={quiet}>Conecte a conta de anúncios do escritório e confira o acesso à OpenAI. Este beta valida a conexão; criação, publicação e gestão de campanhas ainda não estão disponíveis no Lume.</p>
       {notice && <p role="status" className="text-[13.5px]">{notice}</p>}
       {error && <div className="flex flex-wrap items-center gap-3"><p role="alert" className="text-[13.5px] text-destructive">{error}</p>
-        <Button variant="outline" size="lg" className={control} disabled={pending || loading} onClick={() => void reload()}>Recarregar conexão</Button></div>}
+        <Button variant="outline" disabled={pending || loading} onClick={() => void reload()}>Recarregar conexão</Button></div>}
       {loading ? <p role="status" className={quiet}>Carregando conexão…</p> : status && <>
         {connection ? <>
           <dl className="flex flex-col text-[13.5px]">
@@ -93,14 +92,14 @@ export function AdsConnection() {
           </dl>
           <p className="text-xs text-muted-foreground">O acesso à API não confirma a liberação para veicular anúncios. Países disponíveis, revisões e condições de veiculação precisam ser conferidos no OpenAI Ads.</p>
           {status.canManage && <div className="flex flex-wrap gap-2">
-            <Button size="lg" className={control} disabled={pending} onClick={() => void mutate('PATCH')}>{pending ? 'Aguarde…' : 'Verificar novamente'}</Button>
-            <Button size="lg" variant="outline" className={control} disabled={pending} onClick={() => { setEditKey(value => !value); setApiKey(''); }}>Atualizar chave</Button>
-            <Button size="lg" variant="ghost" className={control} disabled={pending} onClick={() => setConfirmDisconnect(true)}>Desconectar</Button>
+            <Button disabled={pending} onClick={() => void mutate('PATCH')}>{pending ? 'Aguarde…' : 'Verificar novamente'}</Button>
+            <Button variant="outline" disabled={pending} onClick={() => { setEditKey(value => !value); setApiKey(''); }}>Atualizar chave</Button>
+            <Button variant="ghost" disabled={pending} onClick={() => setConfirmDisconnect(true)}>Desconectar</Button>
           </div>}
           {confirmDisconnect && <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4">
             <p className="text-[13.5px]">Desconectar remove a chave do Lume. Campanhas existentes continuam no OpenAI Ads; esta ação não pausa anúncios nem revoga a chave na OpenAI.</p>
-            <div className="flex flex-wrap gap-2"><Button variant="destructive" size="lg" className={control} disabled={pending} onClick={() => void mutate('DELETE')}>Confirmar desconexão</Button>
-              <Button variant="ghost" size="lg" className={control} disabled={pending} onClick={() => setConfirmDisconnect(false)}>Cancelar</Button></div>
+            <div className="flex flex-wrap gap-2"><Button variant="destructive" disabled={pending} onClick={() => void mutate('DELETE')}>Confirmar desconexão</Button>
+              <Button variant="ghost" disabled={pending} onClick={() => setConfirmDisconnect(false)}>Cancelar</Button></div>
           </div>}
         </> : <p className={quiet}>Nenhuma conta de anúncios conectada.</p>}
         {status.canManage && (!connection || editKey) && <form className="flex max-w-xl flex-col items-start gap-3" onSubmit={event => { event.preventDefault(); void mutate('POST'); }}>
@@ -110,7 +109,7 @@ export function AdsConnection() {
               className="h-11 md:h-9" value={apiKey} onChange={event => setApiKey(event.target.value)} aria-describedby="ads-key-help" />
             <p id="ads-key-help" className="text-xs leading-5 text-muted-foreground">Use a chave da conta do escritório, criada nas configurações do OpenAI Ads. Ela será armazenada criptografada e não será exibida novamente.</p>
           </div>
-          <Button type="submit" size="lg" className={control} disabled={pending || !apiKey.trim()}>{pending ? 'Verificando…' : connection ? 'Verificar e atualizar chave' : 'Verificar e conectar'}</Button>
+          <Button type="submit" disabled={pending || !apiKey.trim()}>{pending ? 'Verificando…' : connection ? 'Verificar e atualizar chave' : 'Verificar e conectar'}</Button>
         </form>}
         {!status.canManage && <p className={quiet}>Um administrador do escritório pode conectar e verificar a conta.</p>}
       </>}

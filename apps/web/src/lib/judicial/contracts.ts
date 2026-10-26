@@ -202,6 +202,12 @@ export const normalizedPublicationSchema = z.object({
   publishedOn: z.string().nullable(),
   sourceUpdatedAt: z.string().nullable(),
   revisionKind: z.enum(['original', 'republication', 'errata']),
+  /** What the source says about the proceeding and the act, as it says it ("TRT6", "Sentença (Outras)"). */
+  courtAcronym: z.string().nullable().optional(),
+  organName: z.string().nullable().optional(),
+  className: z.string().nullable().optional(),
+  communicationKind: z.string().nullable().optional(),
+  documentKind: z.string().nullable().optional(),
   rawPayloadIndex: z.number().int().nonnegative().optional(),
 });
 export type NormalizedPublication = z.infer<typeof normalizedPublicationSchema>;

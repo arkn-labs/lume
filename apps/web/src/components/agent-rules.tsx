@@ -1,11 +1,12 @@
 "use client";
 
 import { useId, useState, type FormEvent } from "react";
-import { CircleAlert, LoaderCircle, Plus } from "lucide-react";
+import { LoaderCircle, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { EmptyState, InlineError, SettingsSection, UsageBar, errorMessage } from "@/components/agent-settings-parts";
 import type { AppliesTo, Instruction, InstructionScope } from "@/lib/agent-instructions";
 
 export type RulesState = { office: Instruction[]; personal: Instruction[]; budget: number };
@@ -15,11 +16,6 @@ const placeholders = [
   "Endereçamento: use \"Excelentíssimo Senhor Doutor Juiz de Direito\" nas petições iniciais.",
   "Parágrafos de no máximo seis linhas. Evite latinismos quando houver termo equivalente em português.",
 ];
-
-async function errorMessage(response: Response, fallback: string) {
-  const body = (await response.json().catch(() => null)) as { error?: string } | null;
-  return body?.error ?? fallback;
-}
 
 const used = (rules: Instruction[]) => rules.reduce((sum, rule) => sum + (rule.enabled ? rule.content.trim().length : 0), 0);
 
@@ -32,32 +28,39 @@ export function AgentRules({ initial }: { initial: RulesState }) {
     ...state.office.map(rule => ({ rule, scope: "office" as const })),
     ...state.personal.map(rule => ({ rule, scope: "personal" as const })),
   ];
+  const characters = used(entries.map(entry => entry.rule));
+  const newButton = (primary: boolean) => (
+    <Button type="button" variant={primary ? "default" : "outline"} onClick={() => setEditing("new")}><Plus aria-hidden="true" />{primary ? "Criar a primeira regra" : "Nova regra"}</Button>
+  );
 
   return (
-    <section aria-labelledby="rules-heading" className="flex flex-col gap-1">
-      <h2 id="rules-heading" className="text-[17px] tracking-[-0.01em]">Regras de escrita</h2>
-      <p className="text-[13.5px] text-muted-foreground">Como o Lume escreve: tom, forma, vocabulário. As regras não mudam o cuidado com fontes e citações jurídicas.</p>
-      <p className="text-xs text-muted-foreground" aria-live="polite">Ativas: {used(entries.map(entry => entry.rule)).toLocaleString("pt-BR")} caracteres</p>
-      <div className="mt-2 divide-y divide-border">
-        {entries.length === 0 && editing !== "new" && <p className="py-2 text-[13.5px] text-muted-foreground">Nenhuma regra definida.</p>}
-        {entries.map(({ rule, scope }) => editing === rule.id
-          ? <RuleForm key={rule.id} scope={scope} rule={rule} placeholder={placeholders[0]} onDone={(next) => {
-              setEditing(null);
-              if (next === "deleted") replace(scope, (list) => list.filter((item) => item.id !== rule.id));
-              else if (next) replace(scope, (list) => list.map((item) => item.id === rule.id ? next : item));
-            }} />
-          : <RuleRow key={rule.id} scope={scope} rule={rule} editable onEdit={() => setEditing(rule.id)}
-              onSaved={(next) => replace(scope, (list) => list.map((item) => item.id === next.id ? next : item))} />)}
-        {editing === "new" && <RuleForm scope="personal" placeholder={placeholders[1]} onDone={(next) => {
-          setEditing(null);
-          if (next && next !== "deleted") replace("personal", (list) => [...list, next]);
-        }} />}
-      </div>
-
-      {editing !== "new" && (
-        <Button type="button" variant="ghost" size="lg" className="mt-1 h-11 self-start md:h-[34px]" onClick={() => setEditing("new")}><Plus aria-hidden="true" />Nova regra</Button>
+    <SettingsSection id="rules-heading" title="Regras de escrita"
+      description="Como o Lume escreve: tom, forma, vocabulário. As regras não mudam o cuidado com fontes e citações jurídicas."
+      meter={<UsageBar label="Regras ativas" used={characters} limit={state.budget}
+        valueText={`${characters.toLocaleString("pt-BR")} de ${state.budget.toLocaleString("pt-BR")}`} />}>
+      {entries.length === 0 && editing !== "new" && (
+        <EmptyState title="Nenhuma regra ainda" actions={newButton(true)}>
+          Escreva uma vez como o escritório redige, como o tratamento ao juiz ou o tamanho dos parágrafos, e o Lume segue em toda conversa e em todo documento.
+        </EmptyState>
       )}
-    </section>
+      {(entries.length > 0 || editing === "new") && (
+        <div className="flex flex-col gap-3">
+          {entries.map(({ rule, scope }) => editing === rule.id
+            ? <RuleForm key={rule.id} scope={scope} rule={rule} placeholder={placeholders[0]} onDone={(next) => {
+                setEditing(null);
+                if (next === "deleted") replace(scope, (list) => list.filter((item) => item.id !== rule.id));
+                else if (next) replace(scope, (list) => list.map((item) => item.id === rule.id ? next : item));
+              }} />
+            : <RuleRow key={rule.id} scope={scope} rule={rule} editable onEdit={() => setEditing(rule.id)}
+                onSaved={(next) => replace(scope, (list) => list.map((item) => item.id === next.id ? next : item))} />)}
+          {editing === "new" && <RuleForm scope="personal" placeholder={placeholders[1]} onDone={(next) => {
+            setEditing(null);
+            if (next && next !== "deleted") replace("personal", (list) => [...list, next]);
+          }} />}
+        </div>
+      )}
+      {entries.length > 0 && editing !== "new" && <div>{newButton(false)}</div>}
+    </SettingsSection>
   );
 }
 
@@ -83,18 +86,18 @@ function RuleRow({ scope, rule, editable, onEdit, onSaved }: {
   }
 
   return (
-    <div className="flex items-start gap-3 py-3">
+    <div className="flex items-start gap-3 rounded-xl border border-border bg-card p-4">
       {editable && (
         <input type="checkbox" checked={rule.enabled} disabled={busy} onChange={() => void toggle()}
           aria-label={`${rule.enabled ? "Desativar" : "Ativar"} ${rule.title}`} className="mt-1 size-5 shrink-0 accent-primary md:size-4" />
       )}
       <div className="min-w-0 flex-1">
         <p className="text-sm font-medium">{rule.title}</p>
-        <p className="text-[13px] text-muted-foreground">{appliesLabel[rule.appliesTo]}{rule.enabled ? "" : " · Desativada"}</p>
+        <p className="text-[13px] text-muted-foreground">{appliesLabel[rule.appliesTo]} · {rule.content.trim().length.toLocaleString("pt-BR")} caracteres{rule.enabled ? "" : " · Desativada"}</p>
         <p className={`mt-1 line-clamp-2 text-sm ${rule.enabled ? "text-muted-foreground" : "text-subtle-foreground"}`}>{rule.content}</p>
-        {error && <p role="alert" className="mt-1 flex items-start gap-2 text-sm text-destructive"><CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{error}</p>}
+        <InlineError message={error} className="mt-1" />
       </div>
-      {editable && <Button type="button" variant="ghost" className="min-h-11 shrink-0 md:min-h-9" onClick={onEdit} aria-label={`Editar ${rule.title}`}>Editar</Button>}
+      {editable && <Button type="button" variant="ghost" className="shrink-0" onClick={onEdit} aria-label={`Editar ${rule.title}`}>Editar</Button>}
     </div>
   );
 }
@@ -143,7 +146,7 @@ function RuleForm({ scope, rule, placeholder, onDone }: {
   }
 
   return (
-    <form onSubmit={submit} className="grid gap-4 py-4" aria-label={rule ? `Editar ${rule.title}` : "Nova regra"}>
+    <form onSubmit={submit} className="grid gap-4 rounded-xl bg-muted/60 p-4 md:p-5" aria-label={rule ? `Editar ${rule.title}` : "Nova regra"}>
       <div className="grid gap-1.5">
         <Label htmlFor={`${id}-title`}>Título</Label>
         <Input id={`${id}-title`} value={title} onChange={(event) => setTitle(event.target.value)} maxLength={120} required autoFocus className="h-11 md:h-9" placeholder="Endereçamento" />
@@ -155,18 +158,18 @@ function RuleForm({ scope, rule, placeholder, onDone }: {
       </div>
       <div className="grid gap-1.5 md:max-w-72">
         <Label htmlFor={`${id}-applies`}>Vale para</Label>
-        <select id={`${id}-applies`} value={appliesTo} onChange={(event) => setAppliesTo(event.target.value as AppliesTo)} className="h-11 rounded-md border bg-background px-3 text-sm md:h-9">
+        <select id={`${id}-applies`} value={appliesTo} onChange={(event) => setAppliesTo(event.target.value as AppliesTo)} className="h-11 bg-background text-sm md:h-9">
           {(Object.keys(appliesLabel) as AppliesTo[]).map((value) => <option key={value} value={value}>{appliesLabel[value]}</option>)}
         </select>
       </div>
-      {error && <p role="alert" className="flex items-start gap-2 text-sm text-destructive"><CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{error}</p>}
+      <InlineError message={error} />
       <div className="flex flex-wrap items-center gap-2">
-        <Button type="submit" className="min-h-11 md:min-h-9" disabled={busy || !title.trim() || !content.trim()}>
+        <Button type="submit" disabled={busy || !title.trim() || !content.trim()}>
           {busy && !confirmDelete && <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}Salvar
         </Button>
-        <Button type="button" variant="ghost" className="min-h-11 md:min-h-9" disabled={busy} onClick={() => onDone(null)}>Cancelar</Button>
+        <Button type="button" variant="ghost" disabled={busy} onClick={() => onDone(null)}>Cancelar</Button>
         {rule && (
-          <Button type="button" variant="ghost" className="min-h-11 text-destructive hover:text-destructive md:ml-auto md:min-h-9" disabled={busy} onClick={() => void remove()}>
+          <Button type="button" variant="ghost" className="text-destructive hover:text-destructive md:ml-auto" disabled={busy} onClick={() => void remove()}>
             {confirmDelete ? "Confirmar exclusão" : "Excluir"}
           </Button>
         )}

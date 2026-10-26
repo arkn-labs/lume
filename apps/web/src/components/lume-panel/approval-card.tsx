@@ -3,19 +3,22 @@
 import { useContext, useState } from "react";
 import { Check, CircleAlert, CircleMinus, LoaderCircle, ShieldCheck } from "lucide-react";
 import { GoogleApprovalReview } from "@/components/google/client";
+import { PageApprovalReview } from "@/components/document/page-approval-review";
 import { Button } from "@/components/ui/button";
 import { approvalDecision } from "@/lib/chat-approval-state";
 import { toolModule } from "@/lib/chat-status";
 import { isCanvasHref } from "@/lib/canvas-protocol";
 import { cn } from "@/lib/utils";
-import { ApprovalDecisionsContext, ConversationIdContext, DocumentLinksContext } from "./chat-context";
+import { ApprovalDecisionsContext, ConversationIdContext, DocumentLinksContext, SharedProposalContext, documentKeyFrom } from "./chat-context";
 import { MODULE_ICONS } from "./icons";
 import { MODULE_LABELS } from "./plan";
 import { OpenStep } from "./plan-card";
 
-export type ApprovalData = { approvalId: string; capability?: string; summary: string; state: "pending" | "confirmed" | "cancelled" | "failed"; result?: string; href?: string };
+export type ApprovalData = { approvalId: string; capability?: string; summary: string; state: "pending" | "confirmed" | "cancelled" | "failed"; result?: string; href?: string; preparedContent?: boolean };
 
-const GOOGLE_WITHOUT_REVIEW = new Set(["k5_calendar_discard_pending", "k5_calendar_share_event", "k5_calendar_unshare_event"]);
+const PROPOSALS = new Set(["k5_case_pages_create", "k5_case_pages_update"]);
+
+const GOOGLE_WITHOUT_REVIEW = new Set(["k5_calendar_discard_pending", "k5_calendar_unshare_event"]);
 const OUTCOME = { confirmed: "Confirmado", cancelled: "Cancelado", failed: "Não concluído" } as const;
 
 /** "Enviar para Felipe no WhatsApp:\nOlá…" → the line that says what it is, and the content itself. */
@@ -34,9 +37,13 @@ export function ApprovalCard({ data }: { data: ApprovalData }) {
   const conversationId = useContext(ConversationIdContext);
   const documents = useContext(DocumentLinksContext);
   const decisions = useContext(ApprovalDecisionsContext);
+  const sharedProposal = useContext(SharedProposalContext);
   const capability = data?.capability ?? "";
   const googleApproval = /^k5_(gmail|calendar|drive|docs)_/.test(capability) && !GOOGLE_WITHOUT_REVIEW.has(capability);
+  // A page the Lume prepared is reviewed in place, its content and who will see it, before Confirmar unlocks.
+  const pageApproval = !!data?.preparedContent || capability.startsWith("k5_case_pages_");
   const [reviewReady, setReviewReady] = useState(false);
+  const reviewed = !(googleApproval || pageApproval) || reviewReady;
   const [busy, setBusy] = useState<"" | "confirm" | "cancel">("");
   const [error, setError] = useState("");
   if (!data?.approvalId) return null;
@@ -44,7 +51,9 @@ export function ApprovalCard({ data }: { data: ApprovalData }) {
   const pending = current.state === "pending";
   const area = toolModule(capability);
   const Icon = area ? MODULE_ICONS[area] : ShieldCheck;
-  const { context, body } = splitApproval(data.summary, area ? MODULE_LABELS[area] : "Ação do Lume");
+  const split = splitApproval(data.summary, area ? MODULE_LABELS[area] : "Ação do Lume");
+  const { context } = split;
+  const body = data.preparedContent ? "Revise o conteúdo preparado e quem poderá acessá-lo." : pageApproval ? "Revise o conteúdo e o destino da página." : split.body;
 
   async function decide(decision: "confirm" | "cancel") {
     setBusy(decision); setError("");
@@ -55,7 +64,9 @@ export function ApprovalCard({ data }: { data: ApprovalData }) {
       const result = await response.json().catch(() => ({})) as ApprovalData & { error?: string };
       if (!response.ok) throw new Error(result.error || "Não foi possível concluir. Peça de novo ao Lume.");
       decisions?.record(data.approvalId, approvalDecision.parse(result));
-      // A confirmed action is the Lume's change too: the canvas brings up what it touched.
+      // A confirmed action is the Lume's change too: an open document reloads, and the canvas brings up what it touched.
+      const changed = result.state === "confirmed" ? documentKeyFrom(result.href) : null;
+      if (changed) documents?.changed?.(changed);
       if (result.state === "confirmed" && result.href && isCanvasHref(result.href)) documents?.follow({ action: "open", href: result.href });
     } catch (failure) { setError(failure instanceof Error ? failure.message : "Não foi possível concluir."); }
     finally { setBusy(""); }
@@ -67,14 +78,15 @@ export function ApprovalCard({ data }: { data: ApprovalData }) {
         <Icon className="mt-0.5 size-4 shrink-0" aria-hidden="true" /><span className="min-w-0 break-words">{context}</span>
       </p>
       <p className="text-sm leading-[1.55] break-words whitespace-pre-wrap text-foreground max-md:text-[15px]">{body}</p>
+      {pageApproval && pending && <PageApprovalReview key={data.approvalId} approvalId={data.approvalId} onReady={setReviewReady} />}
       {googleApproval && pending && <GoogleApprovalReview approvalId={data.approvalId} onReady={setReviewReady} />}
       {current.state === "pending" ? (
         <div className="flex flex-wrap items-center gap-2">
           <span className="min-w-40 flex-1 text-[12.5px] text-muted-foreground max-md:basis-full">O Lume só faz isso com a sua confirmação.</span>
-          <Button type="button" variant="outline" className="max-md:h-11 max-md:flex-1" disabled={Boolean(busy)} onClick={() => void decide("cancel")}>
+          <Button type="button" variant="outline" className="max-md:flex-1" disabled={Boolean(busy)} onClick={() => void decide("cancel")}>
             {busy === "cancel" && <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}Cancelar
           </Button>
-          <Button type="button" className="max-md:h-11 max-md:flex-1" disabled={Boolean(busy) || (googleApproval && !reviewReady)} onClick={() => void decide("confirm")}>
+          <Button type="button" className="max-md:flex-1" disabled={Boolean(busy) || !reviewed} onClick={() => void decide("confirm")}>
             {busy === "confirm" && <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}Confirmar
           </Button>
         </div>
@@ -84,6 +96,11 @@ export function ApprovalCard({ data }: { data: ApprovalData }) {
           <span>{OUTCOME[current.state]}{current.result ? ` · ${current.result}` : ""}</span>
           {current.href && <OpenStep href={current.href} title={context} className="-my-1" />}
         </p>
+      )}
+      {PROPOSALS.has(capability) && current.state !== "cancelled" && sharedProposal && (
+        <Button type="button" variant="ghost" size="sm" className="self-start" aria-pressed={sharedProposal.selected === data.approvalId} onClick={() => sharedProposal.select(data.approvalId)}>
+          {sharedProposal.selected === data.approvalId ? "Proposta selecionada para continuar" : "Continuar esta proposta"}
+        </Button>
       )}
       {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
     </div>

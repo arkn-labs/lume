@@ -15,6 +15,7 @@ import { ChargeForm } from './charge-form';
 import { PricingSummary } from './quote-panel';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { WORKSPACE_KEY } from '@/lib/query/workspace-query';
+import { clientHref } from '@/lib/office-routes';
 
 const methods: Record<HonorarioReceipt['method'], string> = { pix: 'Pix', transfer: 'Transferência', cash: 'Dinheiro', card: 'Cartão', boleto: 'Boleto', other: 'Outro' };
 export const installmentStatus: Record<HonorarioInstallment['status'], string> = { pending: 'A receber', partial: 'Recebida em parte', received: 'Recebida', cancelled: 'Cancelada' };
@@ -40,7 +41,7 @@ export function DetailHonorarioDialog({ agreementId, today, close, changed }: { 
         : action ? <MutationForm key={action.kind === 'receive' ? action.installment.id : action.kind === 'reverse' ? action.receipt.id : 'cancel'} action={action} agreementId={agreementId} today={today} back={() => setAction(null)} busy={setBusy} saved={next => { setDetail(next); setAction(null); changed(); }} />
         : <>
         <div className="flex flex-col gap-1 text-[13.5px]">
-          <p className="flex flex-wrap gap-x-2">{agreement.canManage ? <Link className={linkClass} href={`/app/agenda/clients/${encodeURIComponent(agreement.clientId)}`}>{agreement.clientName}</Link> : <span>{agreement.clientName}</span>}
+          <p className="flex flex-wrap gap-x-2">{agreement.canManage ? <Link className={linkClass} href={clientHref(agreement.clientId)}>{agreement.clientName}</Link> : <span>{agreement.clientName}</span>}
             {agreement.caseId && <><span aria-hidden="true" className="text-muted-foreground">·</span><Link className={linkClass} href={`/app/vault/cases/${encodeURIComponent(agreement.caseId)}`}>{agreement.caseName ?? 'Abrir caso'}</Link></>}</p>
           {agreement.notes && <p className="whitespace-pre-wrap break-words text-muted-foreground">{agreement.notes}</p>}
         </div>
@@ -119,6 +120,6 @@ function MutationForm({ action, agreementId, today, back, busy, saved }: { actio
       </> : <Field label={action.kind === 'reverse' ? 'Motivo da correção' : 'Motivo do cancelamento'}>{id => <Textarea id={id} required minLength={3} maxLength={1000} value={reason} onChange={event => setReason(event.target.value)} />}</Field>}
     </fieldset>
     <Failure message={mutation.error} />
-    <div className="flex flex-wrap justify-end gap-2"><Button type="button" size="lg" className="max-md:h-11" variant="outline" disabled={mutation.pending} onClick={back}>Voltar</Button><Button size="lg" className="max-md:h-11" variant={action.kind === 'cancel' ? 'destructive' : 'default'} disabled={mutation.pending} type="submit">{mutation.pending ? 'Salvando…' : action.kind === 'receive' ? 'Salvar recebimento' : action.kind === 'reverse' ? 'Desfazer registro' : 'Confirmar cancelamento'}</Button></div>
+    <div className="flex flex-wrap justify-end gap-2"><Button type="button" variant="outline" disabled={mutation.pending} onClick={back}>Voltar</Button><Button variant={action.kind === 'cancel' ? 'destructive' : 'default'} disabled={mutation.pending} type="submit">{mutation.pending ? 'Salvando…' : action.kind === 'receive' ? 'Salvar recebimento' : action.kind === 'reverse' ? 'Desfazer registro' : 'Confirmar cancelamento'}</Button></div>
   </form>;
 }

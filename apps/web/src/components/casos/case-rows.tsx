@@ -8,6 +8,7 @@ import { Calendar, SquareCheck, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CanvasRow } from "@/components/canvas/canvas-page";
 import { brl, civilDayMonth, dayMonthTime } from "./labels";
+import { taskHref } from '@/lib/office-routes';
 
 type Task = { id: string; kind: "task" | "meeting"; title: string; status: string; dueOn: string | null; startsAt: string | null };
 type Installment = { id: string; agreementId: string; number: number; installmentCount: number; title: string; clientName: string;
@@ -39,7 +40,7 @@ function Rows<T>({ load, label, empty, retry, render }: { load: Load<T>; label: 
   if (load.state === "failed") {
     return (
       <div role="alert" className="flex flex-wrap items-center gap-2 text-[13.5px] text-destructive">
-        {load.message}<Button variant="outline" className="max-md:h-11" onClick={retry}>Tentar novamente</Button>
+        {load.message}<Button variant="outline" onClick={retry}>Tentar novamente</Button>
       </div>
     );
   }
@@ -57,7 +58,7 @@ export function CaseTasks({ caseId }: { caseId: string }) {
     <Rows load={load} label="Tarefas do caso" empty="Nenhuma tarefa aberta neste caso." retry={retry}
       render={(task) => (
         <div key={task.id} role="listitem">
-          <CanvasRow stacked href={`/app/agenda/tasks/${task.id}`} icon={task.kind === "meeting" ? <Calendar /> : <SquareCheck />} title={task.title}
+          <CanvasRow stacked href={taskHref(task.id)} icon={task.kind === "meeting" ? <Calendar /> : <SquareCheck />} title={task.title}
             detail={task.kind === "meeting" ? "Reunião" : taskStatus[task.status] ?? task.status}
             meta={<span suppressHydrationWarning>{task.dueOn ? civilDayMonth(task.dueOn) : task.startsAt ? dayMonthTime(task.startsAt) : "sem data"}</span>} />
         </div>

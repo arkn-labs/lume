@@ -32,9 +32,9 @@ export function MonthCard({ day, markers, onChange, showMarkers, status }: {
   return (
     <section aria-label="Calendário mensal" className="rounded-lg border border-border bg-card p-3">
       <div className="mb-1 flex items-center justify-between gap-2">
-        <Button variant="ghost" size="icon-sm" className="max-md:size-11" aria-label="Mês anterior" onClick={() => onChange(localDate(new Date(year, month - 1, 1)))}><ChevronLeft /></Button>
+        <Button variant="ghost" size="icon-sm" aria-label="Mês anterior" onClick={() => onChange(localDate(new Date(year, month - 1, 1)))}><ChevronLeft /></Button>
         <h2 className="text-[13.5px] font-medium" aria-live="polite">{monthLabel(date)}</h2>
-        <Button variant="ghost" size="icon-sm" className="max-md:size-11" aria-label="Próximo mês" onClick={() => onChange(localDate(new Date(year, month + 1, 1)))}><ChevronRight /></Button>
+        <Button variant="ghost" size="icon-sm" aria-label="Próximo mês" onClick={() => onChange(localDate(new Date(year, month + 1, 1)))}><ChevronRight /></Button>
       </div>
       <div className="grid grid-cols-7 text-center text-[11px] text-subtle-foreground" aria-hidden="true">{weekLetters.map((label, i) => <span key={i} className="py-1.5">{label}</span>)}</div>
       <div className="grid grid-cols-7 gap-y-0.5">
@@ -54,7 +54,7 @@ export function MonthCard({ day, markers, onChange, showMarkers, status }: {
               onChange(next);
               requestAnimationFrame(() => document.querySelector<HTMLButtonElement>(`button[data-calendar-day="${next}"]`)?.focus());
             }}
-            className={cn('relative mx-auto flex size-10 items-center justify-center rounded-md font-mono text-[12.5px] transition-colors focus-visible:outline-2 focus-visible:outline-ring md:size-8',
+            className={cn('relative mx-auto flex size-10 items-center justify-center rounded-md font-mono text-[12.5px] transition-colors duration-150 ease-(--ease) focus-visible:outline-2 focus-visible:outline-ring md:size-8',
               chosen ? 'bg-primary text-primary-foreground' : value === today ? 'bg-selected font-medium' : 'hover:bg-accent')}>
             {i + 1}
             {marked && <span aria-hidden="true" className={cn('absolute bottom-1 left-1/2 size-1 -translate-x-1/2 rounded-full', chosen ? 'bg-primary-foreground' : 'bg-muted-foreground')} />}
@@ -63,7 +63,7 @@ export function MonthCard({ day, markers, onChange, showMarkers, status }: {
       </div>
       <div className="mt-2 flex items-center justify-between gap-2 border-t border-border pt-2">
         {showMarkers ? <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><span className="size-1 rounded-full bg-muted-foreground" aria-hidden="true" />Dias com atividades</p> : <span />}
-        <Button variant="ghost" size="sm" className="max-md:h-11" onClick={() => onChange(today)}>Hoje</Button>
+        <Button variant="ghost" size="sm" onClick={() => onChange(today)}>Hoje</Button>
       </div>
       {status}
     </section>

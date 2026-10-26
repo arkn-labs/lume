@@ -4,6 +4,7 @@ import { Bug, CircleUser, Download, LogOut } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Avatar } from '@/components/profile/avatar';
 import { InstallHelp, useInstallApp } from '@/components/pwa-provider';
+import { Hint } from '@/components/ui/tooltip';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { profileNavigation } from '@/lib/navigation';
 import { useShell } from './shell-context';
@@ -21,12 +22,14 @@ export function AccountMenu({ person, officeName, pending, onFeedback, onLogout 
   return (
     <>
       <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <button ref={trigger} type="button" aria-label={`Conta de ${person.name}`}
-            className="ml-1 grid size-7 shrink-0 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background">
-            <Avatar name={person.name} src={person.avatarUrl} className="size-7 text-[11px] font-medium" />
-          </button>
-        </DropdownMenuTrigger>
+        <Hint label="Seu perfil, feedback, instalação do app e sair." side="bottom" align="end">
+          <DropdownMenuTrigger asChild>
+            <button ref={trigger} type="button" aria-label={`Conta de ${person.name}`}
+              className="ml-1 grid size-8 shrink-0 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background">
+              <Avatar name={person.name} src={person.avatarUrl} className="size-8 text-xs font-medium" />
+            </button>
+          </DropdownMenuTrigger>
+        </Hint>
         <DropdownMenuContent align="end" sideOffset={10} className="w-64">
           <div className="flex items-center gap-2.5 px-3 py-2">
             <Avatar name={person.name} src={person.avatarUrl} className="size-8 text-[11px] font-medium" />
@@ -40,7 +43,9 @@ export function AccountMenu({ person, officeName, pending, onFeedback, onLogout 
           <DropdownMenuItem onSelect={() => onFeedback(trigger.current!)}><Bug aria-hidden="true" />Enviar feedback</DropdownMenuItem>
           {!installed && <DropdownMenuItem onSelect={() => { void install().then(setHelp); }}><Download aria-hidden="true" />Instalar o Lume</DropdownMenuItem>}
           <span aria-hidden="true" className="mx-1 my-1 block h-px bg-border" />
-          <DropdownMenuItem disabled={pending} title="Encerrar sessão em todos os dispositivos" onSelect={onLogout}><LogOut aria-hidden="true" />{pending ? 'Saindo…' : 'Sair'}</DropdownMenuItem>
+          <Hint label="Encerra a sessão em todos os dispositivos." side="left">
+            <DropdownMenuItem disabled={pending} onSelect={onLogout}><LogOut aria-hidden="true" />{pending ? 'Saindo…' : 'Sair'}</DropdownMenuItem>
+          </Hint>
         </DropdownMenuContent>
       </DropdownMenu>
       <InstallHelp open={help} onOpenChange={setHelp} onCloseFocus={() => trigger.current?.focus()} />

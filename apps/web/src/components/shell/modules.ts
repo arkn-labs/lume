@@ -2,7 +2,7 @@
 
 import { type MouseEvent } from 'react';
 import { useCapabilityQuery } from '@/lib/query/workspace-query';
-import { adminNavigation, appNavigation, navIsBeta, officeSections, profileNavigation } from '@/lib/navigation';
+import { adminNavigation, appNavigation, navIsBeta, navIsReleased, profileNavigation } from '@/lib/navigation';
 import { placeOf, type PlaceIcon } from './places';
 
 export type ModuleFlags = { whatsappEnabled: boolean; adsEnabled: boolean };
@@ -13,19 +13,14 @@ const entry = (href: string, beta = false): ShellEntry => {
   return { href, label: place.title, icon: place.icon, beta };
 };
 
-/** Escritório opens straight on its three main views, as the prototype lists Agenda, Tarefas and Clientes. */
-const ESCRITORIO_VIEWS = officeSections.slice(0, 3);
-
 /**
  * The office's modules in the order of the navigation definitions. The Lume itself is the panel, so it
  * is not a canvas module.
  */
 export function moduleEntries({ whatsappEnabled, adsEnabled }: ModuleFlags): ShellEntry[] {
   return appNavigation
-    .filter((item) => item.slug !== 'agents' && (item.slug !== 'whatsapp' || whatsappEnabled) && (item.slug !== 'ads' || adsEnabled))
-    .flatMap((item) => item.slug === 'agenda'
-      ? ESCRITORIO_VIEWS.map((view) => entry(`/app/agenda?view=${view.slug}`))
-      : [entry(`/app/${item.slug}`, navIsBeta(item))]);
+    .filter((item) => item.slug !== 'agents' && navIsReleased(item) && (item.slug !== 'whatsapp' || whatsappEnabled) && (item.slug !== 'ads' || adsEnabled))
+    .map((item) => entry(`/app/${item.slug}`, navIsBeta(item)));
 }
 
 export const profileEntry = entry(profileNavigation.href);

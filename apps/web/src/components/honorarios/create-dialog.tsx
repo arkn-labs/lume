@@ -71,7 +71,7 @@ export function CreateHonorarioDialog({ clientId: initialClientId, caseId: initi
         </div>
         <div className="grid gap-3 border-t border-border px-6 py-4">
           <Failure message={mutation.error} />
-          <div className="flex flex-wrap justify-end gap-2"><Button type="button" variant="outline" size="lg" className="max-md:h-11" disabled={mutation.pending} onClick={close}>Voltar</Button><Button type="submit" size="lg" className="max-md:h-11" disabled={mutation.pending || !installments.length}>{mutation.pending ? 'Cadastrando…' : 'Cadastrar honorário'}</Button></div>
+          <div className="flex flex-wrap justify-end gap-2"><Button type="button" variant="outline" disabled={mutation.pending} onClick={close}>Voltar</Button><Button type="submit" disabled={mutation.pending || !installments.length}>{mutation.pending ? 'Cadastrando…' : 'Cadastrar honorário'}</Button></div>
         </div>
       </form>
     </DialogContent>

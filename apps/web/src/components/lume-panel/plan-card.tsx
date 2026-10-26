@@ -2,27 +2,28 @@
 
 import { useContext } from "react";
 import Link from "next/link";
-import { ArrowUpRight, CircleAlert, CircleCheck, CircleMinus, LoaderCircle } from "lucide-react";
+import { ArrowUpRight, Circle, CircleAlert, CircleCheck, CircleMinus, LoaderCircle } from "lucide-react";
+import { InfoHint } from "@/components/ui/info-hint";
 import { cn } from "@/lib/utils";
 import { DocumentLinksContext, documentIdFrom } from "./chat-context";
 import { MODULE_ICONS } from "./icons";
 import { MODULE_LABELS, planSummary, type Plan, type PlanStep, type StepState } from "./plan";
 
 const STATE_ICON: Record<StepState, typeof CircleCheck> = {
-  done: CircleCheck, running: LoaderCircle, needs: CircleAlert, failed: CircleAlert, cancelled: CircleMinus,
+  done: CircleCheck, running: LoaderCircle, needs: CircleAlert, failed: CircleAlert, cancelled: CircleMinus, pending: Circle,
 };
 const STATE_LABEL: Record<StepState, string> = {
-  done: "Concluída", running: "Em andamento", needs: "Precisa de você", failed: "Não concluída", cancelled: "Cancelada",
+  done: "Concluída", running: "Em andamento", needs: "Precisa de você", failed: "Não concluída", cancelled: "Cancelada", pending: "Pendente",
 };
 const STATE_TONE: Record<StepState, string> = {
-  done: "text-foreground", running: "text-brand-ink", needs: "text-brand-ink", failed: "text-destructive", cancelled: "text-subtle-foreground",
+  done: "text-foreground", running: "text-brand-ink", needs: "text-brand-ink", failed: "text-destructive", cancelled: "text-subtle-foreground", pending: "text-border-strong",
 };
 
 /** "Abrir": a document opens in the canvas (or beside the chat), a download downloads, a page navigates. */
 export function OpenStep({ href, title, className }: { href: string; title: string; className?: string }) {
   const documents = useContext(DocumentLinksContext);
   const documentId = documentIdFrom(href);
-  const look = cn("inline-flex h-7 shrink-0 items-center gap-1 rounded-sm px-2 text-[12.5px] text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-md:h-11", className);
+  const look = cn("inline-flex h-7 shrink-0 items-center gap-1 rounded-full px-2.5 text-[12.5px] text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-md:h-11", className);
   const icon = <ArrowUpRight className="size-3.5" aria-hidden="true" />;
   if (href.startsWith("/api/")) return <a href={href} download className={look} aria-label={`Baixar: ${title}`}>Baixar{icon}</a>;
   if (documentId && documents) return <button type="button" className={look} aria-label={`Abrir: ${title}`} onClick={() => documents.open(documentId, title)}>Abrir{icon}</button>;
@@ -39,7 +40,7 @@ function StepIcon({ state, className }: { state: StepState; className?: string }
 
 function StepRow({ step }: { step: PlanStep }) {
   const ModuleIcon = step.module ? MODULE_ICONS[step.module] : null;
-  const reached = step.state !== "cancelled";
+  const reached = step.state !== "cancelled" && step.state !== "pending";
   return (
     <li className="flex items-start gap-2.5 rounded-md p-2">
       <StepIcon state={step.state} />
@@ -62,8 +63,9 @@ function StepRow({ step }: { step: PlanStep }) {
 export function PlanCard({ plan }: { plan: Plan }) {
   return (
     <section aria-label="Plano do Lume" className="overflow-hidden rounded-lg border border-border bg-card">
-      <header className="flex flex-wrap items-center gap-x-2 border-b border-border px-3.5 py-2.5 text-[13px] max-md:sr-only">
+      <header className="flex flex-wrap items-center gap-x-2 border-b border-border px-3.5 py-2.5 text-[13px]">
         <h3 className="text-[15px]">Plano do Lume</h3>
+        <InfoHint about="o plano do Lume" side="bottom" align="start" className="max-md:hidden">Os passos deste pedido. Num trabalho de várias etapas o Lume lista os passos previstos no começo e marca cada um quando acontece. Um passo marcado como “Precisa de você” espera a sua resposta.</InfoHint>
         <span className="text-muted-foreground" aria-live="polite">{planSummary(plan)}</span>
       </header>
       <ol className="flex flex-col p-1.5 max-md:p-1">{plan.steps.map((step) => <StepRow key={step.id} step={step} />)}</ol>

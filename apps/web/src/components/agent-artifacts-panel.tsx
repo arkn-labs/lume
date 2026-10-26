@@ -157,7 +157,7 @@ function ArtifactRow({ icon, title, detail, copies, actions, saving, conversatio
         </div>
         <div className="flex shrink-0 items-center gap-1">
           {actions}
-          {!saving && <Button variant="outline" size="sm" className="h-11 md:h-8" onClick={onOpenSave}>Salvar no Cofre</Button>}
+          {!saving && <Button variant="outline" size="sm" onClick={onOpenSave}>Salvar no Cofre</Button>}
         </div>
       </div>
       {saving && <SaveForm conversationId={conversationId} source={source} onSaved={onSaved} onCancel={onCloseSave} />}
@@ -261,7 +261,7 @@ export function AgentArtifactsPanel({ conversationId, context, onChange, onOpenD
               {artifacts.attachments.map(attachment => (
                 <ArtifactRow key={attachment.id} icon={<Paperclip className="size-4" />} title={attachment.name}
                   detail={size(attachment.byteSize)} copies={attachment.copies}
-                  actions={<Button asChild variant="ghost" size="icon-sm" className="size-11 md:size-8"><a href={attachment.url} target="_blank" rel="noreferrer" aria-label={`Abrir ${attachment.name}`}><Download /></a></Button>}
+                  actions={<Button asChild variant="ghost" size="icon"><a href={attachment.url} target="_blank" rel="noreferrer" aria-label={`Abrir ${attachment.name}`}><Download /></a></Button>}
                   saving={saving === attachment.id} conversationId={conversationId} source={{ kind: "attachment", id: attachment.id }}
                   onSaved={done} onOpenSave={() => { setSaved(null); setSaving(attachment.id); }} onCloseSave={() => setSaving(null)} />
               ))}

@@ -4,7 +4,7 @@ import { documentHref } from '@/lib/document-ref';
 import { canonicalCanvasHref } from '@/lib/lume-workspace';
 import { database } from '@/lib/database';
 import { CapabilityError } from '@/lib/capabilities/errors';
-import type { CapabilityName } from '@/lib/capabilities/contracts';
+import { capabilities, type CapabilityName } from '@/lib/capabilities/contracts';
 import { findVaultCase, findVaultDocument, findVaultFolder } from '@/lib/vault';
 import { findCaseLink } from '@/lib/judicial/repositories/links';
 import { ownedArtifact } from '@/lib/ai-store';
@@ -22,6 +22,7 @@ import { agentSettingsCapabilities } from '@/lib/capabilities/agent-settings';
 import { getAgentSettings } from './agent-settings-service';
 import { getThread } from '@/lib/personal-chat/service';
 import { approvalDecision, type ApprovalDecision } from '@/lib/chat-approval-state';
+import { calendarHref, clientHref, officeHref } from '@/lib/office-routes';
 
 export type AgentApprovalState = 'pending' | 'confirmed' | 'cancelled' | 'failed';
 export type AgentApprovalPart = { preparedContent?: boolean; approvalId: string; capability: string; summary: string; state: AgentApprovalState; result?: string; href?: string };
@@ -209,7 +210,8 @@ export async function describeAgentApproval(context: WorkspaceContext, capabilit
     case 'k5_drive_revoke_permission': return 'Remover um acesso ao arquivo do Drive';
     case 'k5_case_tasks_create':
     case 'k5_case_tasks_update': return `Publicar a tarefa compartilhada ${text(input.title)}. ${text(input.notes)}. Estado ${text(input.status)}. Prazo ${text(input.dueOn)}. Responsável ${text(input.assigneeId) || 'sem responsável'}`;
-    default: return 'Executar esta ação';
+    // Any other action the manual mode asks about: what the tool does, in its own first sentence.
+    default: return (capabilities as Record<string, { description?: string }>)[capability]?.description?.split(/(?<=\.)\s/)[0] ?? 'Executar esta ação';
   }
 }
 
@@ -220,22 +222,22 @@ export function resourceHref(name: string, result: unknown): string | undefined 
   if (name === 'k5_ui_open_resource' && 'path' in result && typeof result.path === 'string') return canonicalCanvasHref(result.path) ?? undefined;
   if (name.startsWith('k5_honorarios_')) return '/app/honorarios';
   if (name.startsWith('k5_messages_')) return '/app/messages';
-  if (name.startsWith('k5_collaboration_')) return '/app/agenda?view=associates';
+  if (name.startsWith('k5_collaboration_')) return officeHref('associates');
   const value = result as Record<string, { id?: string; caseId?: string | null } | string | undefined>;
   const id = (key: string) => { const item = value[key]; return item && typeof item === 'object' && typeof item.id === 'string' ? item.id : undefined; };
   const task=value.task;
   if(name.startsWith('k5_case_tasks_') && task && typeof task==='object' && task.caseId && task.id) return '/app/vault/cases/'+encodeURIComponent(task.caseId)+'?section=tasks&task='+encodeURIComponent(task.id);
   const page = value.page;
   if (name.startsWith('k5_case_pages_') && page && typeof page === 'object' && page.id && page.caseId) return documentHref({ kind: 'case-page', id: page.id, caseId: page.caseId });
-  if (name.startsWith('k5_agenda_') && id('activity')) return `/app/agenda?activityId=${encodeURIComponent(id('activity')!)}`;
-  if (name.startsWith('k5_crm_') && id('client')) return `/app/agenda/clients/${encodeURIComponent(id('client')!)}`;
+  if (name.startsWith('k5_agenda_') && id('activity')) return calendarHref('tasks', { activityId: id('activity')! });
+  if (name.startsWith('k5_crm_') && id('client')) return clientHref(id('client')!);
   if (name.startsWith('k5_vault_') && id('case')) return `/app/vault/cases/${encodeURIComponent(id('case')!)}`;
   const document = value.document;
   if (name.startsWith('k5_vault_') && document && typeof document === 'object' && document.caseId) return `/app/vault/cases/${encodeURIComponent(document.caseId)}`;
   if (name.startsWith('k5_artifacts_') && id('artifact')) return `/app/documents/${encodeURIComponent(id('artifact')!)}`;
   if ((name === 'k5_artifacts_export_pdf' || name === 'k5_artifacts_export_docx') && typeof value.downloadUrl === 'string') return value.downloadUrl;
   if ((name === 'k5_vault_import_chat_attachment' || name === 'k5_vault_save_artifact') && document && typeof document === 'object') return '/app/vault/library';
-  if (name.startsWith('k5_calendar_') && id('event')) return `/app/agenda?view=calendar&personalEventId=${encodeURIComponent(id('event')!)}`;
+  if (name.startsWith('k5_calendar_') && id('event')) return calendarHref('calendar', { personalEventId: id('event')! });
   if (name.startsWith('k5_whatsapp_') && typeof value.threadId === 'string') return `/app/whatsapp?thread=${encodeURIComponent(value.threadId)}`;
   if (name.startsWith('k5_gmail_') && typeof value.threadId === 'string') return `/app/email?thread=${encodeURIComponent(value.threadId)}`;
   if (name.startsWith('k5_gmail_') && id('draft')) return `/app/email?draft=${encodeURIComponent(id('draft')!)}`;
@@ -253,7 +255,8 @@ export function resourceHref(name: string, result: unknown): string | undefined 
  */
 export async function decideAgentApproval(context: WorkspaceContext, approvalId: string, decision: 'confirm' | 'cancel') {
   const row = await getApprovalProposal(context, approvalId);
-  if (!isConfirmed(row.capability_name)) throw new CapabilityError('FORBIDDEN', 'Esta confirmação não pode ser feita pelo chat.');
+  // A proposal of the manual mode may be any of the agent's writes; the others keep the fixed list.
+  if (!isConfirmed(row.capability_name) && row.origin_context?.permissionMode !== 'manual') throw new CapabilityError('FORBIDDEN', 'Esta confirmação não pode ser feita pelo chat.');
   if(decision==='confirm') {
     const execution={...context,invocation:'agent' as const,...row.origin_context,userId:context.userId,sessionId:context.sessionId};
     const checkedInput=JSON.parse(row.normalized_input) as Record<string,unknown>;
@@ -287,7 +290,7 @@ export async function decideAgentApproval(context: WorkspaceContext, approvalId:
     if (!row.capability_name.startsWith('k5_case_pages_') || row.status === 'pending') await approveProposal(context, approvalId);
     const input = { ...(JSON.parse(row.normalized_input) as Record<string, unknown>), approvalId };
     try {
-      const result = await runCapability({ ...context, invocation: 'agent', ...row.origin_context, userId: context.userId, sessionId: context.sessionId }, row.capability_name as CapabilityName, input);
+      const result = await runCapability({ ...context, invocation: 'agent', ...row.origin_context, userId: context.userId, sessionId: context.sessionId, manualApprovalId: approvalId }, row.capability_name as CapabilityName, input);
       part = { state: 'confirmed', result: toolSummary(row.capability_name, result, false), href: resourceHref(row.capability_name, result) };
     } catch (error) {
       part = { state: 'failed', result: error instanceof CapabilityError ? error.message : 'Não foi possível concluir a ação.' };

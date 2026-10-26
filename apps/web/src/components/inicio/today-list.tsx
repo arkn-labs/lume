@@ -1,24 +1,24 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { Calendar, Folder, Gavel, SquareCheck, Wallet } from 'lucide-react';
+import { Calendar, Folder, SquareCheck, Wallet } from 'lucide-react';
 import { CanvasRow } from '@/components/canvas/canvas-page';
 import type { AgendaActivity } from '@/lib/capabilities/agenda';
 import type { TodayItem, TodayKind } from './today';
+import { calendarHref } from '@/lib/office-routes';
 
 const VISIBLE_ROWS = 8;
 
 const icons: Record<Exclude<TodayKind, 'task'>, ReactNode> = {
   meeting: <Calendar />,
   fee: <Wallet />,
-  publication: <Gavel />,
   'case-task': <Folder />,
 };
 
 /** The task's lead: an empty square that completes it, drawn like the prototype's task icon. */
 function TaskCheck({ task, checked, disabled, onComplete }: { task: AgendaActivity; checked: boolean; disabled: boolean; onComplete: (task: AgendaActivity) => void }) {
   return (
-    <label className="relative -m-2 flex size-8 cursor-pointer items-center justify-center text-muted-foreground transition-colors hover:text-foreground has-disabled:cursor-default max-md:after:absolute max-md:after:-inset-1.5">
+    <label className="relative -m-2 flex size-8 cursor-pointer items-center justify-center text-muted-foreground transition-colors duration-150 ease-(--ease) hover:text-foreground has-disabled:cursor-default max-md:after:absolute max-md:after:-inset-1.5">
       <input type="checkbox" aria-label={`Concluir ${task.title}`} checked={checked} disabled={disabled} onChange={() => onComplete(task)}
         className="peer absolute inset-0 m-0 cursor-pointer appearance-none rounded-md outline-ring focus-visible:outline-2 focus-visible:-outline-offset-2 disabled:cursor-default" />
       <SquareCheck aria-hidden="true" className="size-4 [&>path]:opacity-0 [&>path]:transition-opacity peer-checked:[&>path]:opacity-100 peer-hover:[&>path]:opacity-60" />
@@ -37,14 +37,15 @@ function Rows({ items, busy, onComplete }: { items: TodayItem[]; busy: string | 
 }
 
 /**
- * The Hoje list: what needs the person today, from the agenda, the cases, the fees and the courts.
+ * The Hoje list: what needs the person today, from the agenda, the cases and the fees. The courts'
+ * publications have their own section beside it (`TodayPublications`).
  * What is late leads under its own label; the rest follows in the order the day brings it.
  */
 export function TodayList({ items, loading, failed, busy, onComplete, onRetry }: {
   items: TodayItem[]; loading: boolean; failed: boolean; busy: string | null;
   onComplete: (task: AgendaActivity) => void; onRetry: () => void;
 }) {
-  const late = items.filter((item) => item.urgent && item.kind !== 'publication');
+  const late = items.filter((item) => item.urgent);
   const rest = items.filter((item) => !late.includes(item));
   const visibleLate = late.slice(0, VISIBLE_ROWS);
   const visibleRest = rest.slice(0, Math.max(0, VISIBLE_ROWS - visibleLate.length));
@@ -59,8 +60,8 @@ export function TodayList({ items, loading, failed, busy, onComplete, onRetry }:
           {visibleRest.length > 0 && <p className={`${label} pt-3`}>Hoje</p>}
         </>}
         <Rows items={visibleRest} busy={busy} onComplete={onComplete} />
-        {hidden > 0 && <CanvasRow href="/app/agenda?view=tasks" title={`Mais ${hidden} no Escritório`} className="text-muted-foreground" />}
-        {!items.length && !failed && <p className="py-3 text-sm text-muted-foreground">Nada para hoje. Nenhuma tarefa, reunião, parcela ou publicação pendente.</p>}
+        {hidden > 0 && <CanvasRow href={calendarHref('tasks')} title={`Mais ${hidden} no Calendário`} className="text-muted-foreground" />}
+        {!items.length && !failed && <p className="py-3 text-sm text-muted-foreground">Nada para hoje. Nenhuma tarefa, reunião ou parcela pendente.</p>}
       </>}
       {failed && (
         <p role="alert" className="flex flex-wrap items-baseline gap-x-2 py-3 text-sm text-muted-foreground">

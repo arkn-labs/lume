@@ -22,7 +22,7 @@ type Access = { id: string; office_id: string; client_id: string; office_name: s
 const missing = () => new CapabilityError('NOT_FOUND', 'Acesso ou arquivo não encontrado.');
 const conflict = () => new CapabilityError('CONFLICT', 'O acesso mudou. Atualize a página antes de continuar.');
 const cancelled = () => new CapabilityError('CONFLICT', 'Esta cobrança foi cancelada.');
-const fileFields = `f.id,f.name,f.kind,f.mime_type AS mimeType,f.byte_size AS byteSize,f.created_at AS createdAt,f.installment_id AS installmentId,u.name AS createdByName`;
+const fileFields = `f.id,f.name,f.kind,f.mime_type AS mimeType,f.byte_size AS byteSize,f.created_at AS createdAt,f.installment_id AS installmentId,f.task_id AS taskId,u.name AS createdByName`;
 
 async function clientAccess(context: ClientContext, accessId: string, tx: Transaction = database, lock = false) {
   context.signal?.throwIfAborted();
@@ -41,6 +41,11 @@ async function staff(context: WorkspaceContext, clientId: string, write = false,
   return context;
 }
 export { clientAccess as requireClientPortalAccess, staff as requirePortalStaff };
+export type { Access as PortalAccess };
+/** The client's name for an audit line; read in the office of the session. */
+export async function portalClientName(context: Pick<WorkspaceContext, 'officeId'>, clientId: string) {
+  return (await database.prepare('SELECT name FROM crm_client WHERE office_id=? AND id=?').get<{ name: string }>(context.officeId, clientId))?.name ?? null;
+}
 function files(rows: unknown[], base: string) {
   return contract.portalFileDto.array().parse(rows.map(row => {
     const file = z.object({ id: z.string() }).passthrough().parse(row);
@@ -50,7 +55,8 @@ function files(rows: unknown[], base: string) {
 
 export async function managePortal(context: WorkspaceContext, clientId: string) {
   context = await staff(context, clientId);
-  const access = await database.prepare(`SELECT id,email,version,expires_at AS expiresAt,accepted_at AS acceptedAt,
+  const access = await database.prepare(`SELECT id,email,version,expires_at AS expiresAt,accepted_at AS acceptedAt,last_access_at AS lastAccessAt,
+    invite_sent_at AS inviteSentAt,invite_delivery AS inviteDelivery,
     CASE WHEN revoked_at IS NOT NULL THEN 'revoked' WHEN accepted_at IS NOT NULL THEN 'active' WHEN expires_at<=CURRENT_TIMESTAMP THEN 'expired' ELSE 'invited' END AS state
     FROM client_portal_access WHERE office_id=? AND client_id=?`).get(context.officeId, clientId);
   const rows = await database.prepare(`SELECT ${fileFields},f.content_policy,f.sha256,f.source_ref,f.created_by FROM client_portal_file f JOIN "user" u ON u.id=f.created_by
@@ -73,7 +79,8 @@ export async function invitePortal(context: WorkspaceContext, raw: unknown) {
     if ((current?.version ?? 0) !== input.version) throw conflict();
     await tx.prepare(`INSERT INTO client_portal_access(id,office_id,client_id,email,token_hash,expires_at,invited_by)
       VALUES(?,?,?,?,?,CURRENT_TIMESTAMP+INTERVAL '7 days',?) ON CONFLICT(office_id,client_id) DO UPDATE SET email=EXCLUDED.email,token_hash=EXCLUDED.token_hash,
-      expires_at=EXCLUDED.expires_at,invited_by=EXCLUDED.invited_by,user_id=NULL,accepted_at=NULL,revoked_at=NULL,version=client_portal_access.version+1,updated_at=CURRENT_TIMESTAMP`)
+      expires_at=EXCLUDED.expires_at,invited_by=EXCLUDED.invited_by,user_id=NULL,accepted_at=NULL,revoked_at=NULL,last_access_at=NULL,invite_sent_at=NULL,invite_delivery=NULL,
+      version=client_portal_access.version+1,updated_at=CURRENT_TIMESTAMP`)
       .run(randomUUID(), context.officeId, input.clientId, input.email, invitationHash(token), context.userId);
     await staff(context, input.clientId, true, tx);
   });
@@ -84,12 +91,31 @@ export async function revokePortal(context: WorkspaceContext, raw: unknown) {
   await aclTransaction(async tx => {
     await tx.prepare('SELECT id FROM crm_client WHERE office_id=? AND id=? FOR UPDATE').get(context.officeId, input.clientId);
     await staff(context, input.clientId, true, tx);
-    const result = await tx.prepare(`UPDATE client_portal_access SET revoked_at=CURRENT_TIMESTAMP,token_hash=NULL,version=version+1,updated_at=CURRENT_TIMESTAMP
-      WHERE office_id=? AND client_id=? AND version=?`).run(context.officeId, input.clientId, input.version);
-    if (!result.changes) throw conflict();
+    const current = await tx.prepare('SELECT user_id FROM client_portal_access WHERE office_id=? AND client_id=? AND version=? FOR UPDATE')
+      .get<{ user_id: string | null }>(context.officeId, input.clientId, input.version);
+    if (!current) throw conflict();
+    await tx.prepare(`UPDATE client_portal_access SET revoked_at=CURRENT_TIMESTAMP,token_hash=NULL,version=version+1,updated_at=CURRENT_TIMESTAMP
+      WHERE office_id=? AND client_id=?`).run(context.officeId, input.clientId);
+    // Disabling is immediate: the person's portal sessions end with the access, not at their expiry.
+    if (current.user_id) await tx.prepare("DELETE FROM session WHERE \"userId\"=? AND realm='portal'").run(current.user_id);
     await staff(context, input.clientId, true, tx);
   });
   return managePortal(context, input.clientId);
+}
+/** A new link for an invitation that has not been accepted, to the same address. The old link stops working. */
+export async function resendPortalInvite(context: WorkspaceContext, raw: unknown) {
+  const input = contract.resendPortalInput.parse(raw); context = await staff(context, input.clientId, true);
+  const token = randomBytes(32).toString('base64url');
+  await aclTransaction(async tx => {
+    await tx.prepare('SELECT id FROM crm_client WHERE office_id=? AND id=? FOR UPDATE').get(context.officeId, input.clientId);
+    await staff(context, input.clientId, true, tx);
+    const result = await tx.prepare(`UPDATE client_portal_access SET token_hash=?,expires_at=CURRENT_TIMESTAMP+INTERVAL '7 days',invited_by=?,invite_sent_at=NULL,invite_delivery=NULL,
+      version=version+1,updated_at=CURRENT_TIMESTAMP WHERE office_id=? AND client_id=? AND version=? AND accepted_at IS NULL AND revoked_at IS NULL`)
+      .run(invitationHash(token), context.userId, context.officeId, input.clientId, input.version);
+    if (!result.changes) throw conflict();
+    await staff(context, input.clientId, true, tx);
+  });
+  return { ...(await managePortal(context, input.clientId)), invitationPath: `/client/invite/${token}` };
 }
 export async function portalChoices(context: ClientContext) {
   if (!await database.prepare("SELECT 1 FROM session WHERE id=? AND userId=? AND realm='portal' AND expiresAt>clock_timestamp()").get(context.sessionId, context.userId))
@@ -154,7 +180,7 @@ function validateFile(file: File, published: boolean) {
     throw new CapabilityError('INVALID', published ? 'Publique um PDF de até 20 MB.' : 'Envie PDF, DOCX, PNG ou JPG de até 20 MB.');
   return name;
 }
-async function storeFile(context: WorkspaceContext | ClientContext, input: { officeId: string; clientId: string; userId: string; file: File; kind: 'published' | 'upload' | 'proof'; installmentId: string | null; idempotencyKey: string; sourceRef?: string; policy?: ContentPolicy; authorization?: ContentPolicy }, authorize: (tx: Transaction) => Promise<void>) {
+async function storeFile(context: WorkspaceContext | ClientContext, input: { officeId: string; clientId: string; userId: string; file: File; kind: 'published' | 'upload' | 'proof'; installmentId: string | null; taskId?: string | null; idempotencyKey: string; sourceRef?: string; policy?: ContentPolicy; authorization?: ContentPolicy }, authorize: (tx: Transaction) => Promise<void>) {
   z.string().uuid().parse(input.idempotencyKey);
   const name = validateFile(input.file, input.kind === 'published');
   const bytes = Buffer.from(await input.file.arrayBuffer());
@@ -174,12 +200,12 @@ async function storeFile(context: WorkspaceContext | ClientContext, input: { off
       const policy = { ...input.policy ?? personPolicy('', ''), digest: hash };
       await assertExternalDelivery(input.userId, policy, tx);
       if ('officeId' in context && context.invocation) await assertSourcesAdmitted(policy, tx);
-      await tx.prepare(`INSERT INTO client_portal_file(id,office_id,client_id,kind,installment_id,name,mime_type,byte_size,storage_key,sha256,created_by,idempotency_key,source_ref,content_policy)
-        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?::jsonb) ON CONFLICT(office_id,client_id,created_by,idempotency_key) DO NOTHING`)
-        .run(id, input.officeId, input.clientId, input.kind, input.installmentId, name.file, name.mimeType, bytes.length, key, hash, input.userId, input.idempotencyKey, input.sourceRef ?? null, JSON.stringify(policy));
-      const row = await tx.prepare('SELECT id,name,kind,installment_id,sha256,source_ref FROM client_portal_file WHERE office_id=? AND client_id=? AND created_by=? AND idempotency_key=?')
-        .get<{ id: string; name: string; kind: string; installment_id: string | null; sha256: string; source_ref: string | null }>(input.officeId, input.clientId, input.userId, input.idempotencyKey);
-      if (!row || (row.sha256 !== hash && !input.sourceRef) || row.name !== name.file || row.kind !== input.kind || row.installment_id !== input.installmentId || row.source_ref !== (input.sourceRef ?? null)) throw conflict();
+      await tx.prepare(`INSERT INTO client_portal_file(id,office_id,client_id,kind,installment_id,task_id,name,mime_type,byte_size,storage_key,sha256,created_by,idempotency_key,source_ref,content_policy)
+        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?::jsonb) ON CONFLICT(office_id,client_id,created_by,idempotency_key) DO NOTHING`)
+        .run(id, input.officeId, input.clientId, input.kind, input.installmentId, input.taskId ?? null, name.file, name.mimeType, bytes.length, key, hash, input.userId, input.idempotencyKey, input.sourceRef ?? null, JSON.stringify(policy));
+      const row = await tx.prepare('SELECT id,name,kind,installment_id,task_id,sha256,source_ref FROM client_portal_file WHERE office_id=? AND client_id=? AND created_by=? AND idempotency_key=?')
+        .get<{ id: string; name: string; kind: string; installment_id: string | null; task_id: string | null; sha256: string; source_ref: string | null }>(input.officeId, input.clientId, input.userId, input.idempotencyKey);
+      if (!row || (row.sha256 !== hash && !input.sourceRef) || row.name !== name.file || row.kind !== input.kind || row.installment_id !== input.installmentId || row.task_id !== (input.taskId ?? null) || row.source_ref !== (input.sourceRef ?? null)) throw conflict();
       await authorize(tx);
       if (input.authorization) await assertPolicyAccess(input.userId, input.authorization, tx);
       await assertExternalDelivery(input.userId, policy, tx);
@@ -206,16 +232,18 @@ export async function publishPortalArtifact(context: WorkspaceContext, raw: unkn
   const sourceRef = `artifact:${input.artifactId}:v${input.version}:template:${template ? JSON.stringify(template.identity) : 'none'}`;
   const replay = await database.prepare('SELECT id,source_ref FROM client_portal_file WHERE office_id=? AND client_id=? AND created_by=? AND idempotency_key=?')
     .get<{ id: string; source_ref: string | null }>(context.officeId, input.clientId, context.userId, input.idempotencyKey);
-  if (replay) { if (replay.source_ref !== sourceRef) throw conflict(); await readFile(context.officeId, input.clientId, replay.id); await assertWorkspaceSession(context); return { id: replay.id }; }
+  if (replay) { if (replay.source_ref !== sourceRef) throw conflict(); await readPortalFile(context.officeId, input.clientId, replay.id); await assertWorkspaceSession(context); return { id: replay.id }; }
   const bytes = await exportPdf(await exportDocument(artifact.content, template?.bytes));
   return publishPortalFile(context, input.clientId, new File([new Uint8Array(bytes)], `${artifact.title.slice(0,220)}.pdf`, { type: 'application/pdf' }), input.idempotencyKey, sourceRef, policy, template?.authorization);
 
 }
-export async function uploadClientFile(context: ClientContext, accessId: string, file: File, idempotencyKey: string, installmentId: string | null) {
+export async function uploadClientFile(context: ClientContext, accessId: string, file: File, idempotencyKey: string, installmentId: string | null, taskId: string | null = null) {
   const access = await clientAccess(context, accessId);
+  if (installmentId && taskId) throw new CapabilityError('INVALID', 'Escolha uma cobrança ou uma pendência, não as duas.');
   if (installmentId) await chargeForClient(access, installmentId, true);
-  return storeFile(context, { officeId: access.office_id, clientId: access.client_id, userId: context.userId, file, kind: installmentId ? 'proof' : 'upload', installmentId, idempotencyKey }, async tx => {
+  return storeFile(context, { officeId: access.office_id, clientId: access.client_id, userId: context.userId, file, kind: installmentId ? 'proof' : 'upload', installmentId, taskId, idempotencyKey }, async tx => {
     await clientAccess(context, accessId, tx, true);
+    if (taskId && !await tx.prepare("SELECT 1 FROM portal_task WHERE office_id=? AND client_id=? AND id=? AND state='open' FOR SHARE").get(access.office_id, access.client_id, taskId)) throw missing();
     if (!installmentId) return;
     const charge = await tx.prepare(`SELECT a.cancelled_at FROM client_portal_charge p JOIN honorario_installment i ON i.office_id=p.office_id AND i.id=p.installment_id
       JOIN honorario_agreement a ON a.office_id=i.office_id AND a.id=i.agreement_id WHERE p.office_id=? AND p.client_id=? AND p.installment_id=? FOR SHARE OF a`)
@@ -239,7 +267,7 @@ async function visiblePortalFiles(rows: Record<string, unknown>[]) {
   }
   return visible;
 }
-async function readFile(officeId: string, clientId: string, fileId: string) {
+export async function readPortalFile(officeId: string, clientId: string, fileId: string) {
   const row = await database.prepare('SELECT name,mime_type,storage_key,sha256,created_by,source_ref,content_policy FROM client_portal_file WHERE id=? AND office_id=? AND client_id=? AND revoked_at IS NULL')
     .get<{ name: string; mime_type: string; storage_key: string; sha256: string; created_by: string; source_ref: string | null; content_policy: unknown }>(fileId, officeId, clientId);
   if (!row) throw missing();
@@ -251,19 +279,30 @@ async function readFile(officeId: string, clientId: string, fileId: string) {
 }
 export async function downloadClientFile(context: ClientContext, accessId: string, fileId: string) {
   const access = await clientAccess(context, accessId);
-  const file = await readFile(access.office_id, access.client_id, fileId);
+  const file = await readPortalFile(access.office_id, access.client_id, fileId);
   await clientAccess(context, accessId);
   if (!await database.prepare('SELECT 1 FROM client_portal_file WHERE id=? AND office_id=? AND revoked_at IS NULL').get(fileId, access.office_id)) throw missing();
+  // The first time the client gets the bytes of a document waiting for a signature is part of its record.
+  await database.prepare("UPDATE portal_signature_request SET first_viewed_at=clock_timestamp() WHERE office_id=? AND client_id=? AND file_id=? AND state='pending' AND first_viewed_at IS NULL")
+    .run(access.office_id, access.client_id, fileId);
   return file;
 }
 export async function downloadManagedFile(context: WorkspaceContext, clientId: string, fileId: string) {
   context = await staff(context, clientId);
-  const file = await readFile(context.officeId, clientId, fileId); await staff(context, clientId);
+  const file = await readPortalFile(context.officeId, clientId, fileId); await staff(context, clientId);
   return file;
 }
 export async function removePortalFile(context: WorkspaceContext, clientId: string, fileId: string) {
   context = await staff(context, clientId, true);
-  await database.prepare('UPDATE client_portal_file SET revoked_at=CURRENT_TIMESTAMP WHERE id=? AND office_id=? AND client_id=?').run(fileId, context.officeId, clientId);
+  await aclTransaction(async tx => {
+    await staff(context, clientId, true, tx);
+    // A signed document is the record of the signature: it stays. A pending request goes with the file.
+    if (await tx.prepare("SELECT 1 FROM portal_signature_request WHERE office_id=? AND client_id=? AND file_id=? AND state='signed'").get(context.officeId, clientId, fileId))
+      throw new CapabilityError('CONFLICT', 'Este documento já foi assinado e não pode ser retirado do portal.');
+    await tx.prepare("UPDATE portal_signature_request SET state='cancelled',cancelled_at=CURRENT_TIMESTAMP,cancelled_by=? WHERE office_id=? AND client_id=? AND file_id=? AND state='pending'")
+      .run(context.userId, context.officeId, clientId, fileId);
+    await tx.prepare('UPDATE client_portal_file SET revoked_at=CURRENT_TIMESTAMP WHERE id=? AND office_id=? AND client_id=?').run(fileId, context.officeId, clientId);
+  });
   return { removed: true };
 }
 export async function downloadClientCharge(context: ClientContext, accessId: string, installmentId: string, format: 'pdf' | 'boleto', version: string | null) {
@@ -287,4 +326,17 @@ export async function downloadClientCharge(context: ClientContext, accessId: str
   const current = await chargeForClient(access, installmentId, true);
   if (!current.pdfUrl || current.version !== charge.version || current.installment.pendingCents !== charge.installment.pendingCents) throw conflict();
   return { bytes, name: 'cobranca.pdf', mimeType: 'application/pdf' };
+}
+/** A PDF of the Cofre goes to the client as a copy: the original stays, with the policy of the version that was read. */
+export async function publishPortalVaultDocument(context: WorkspaceContext, raw: unknown) {
+  const input = contract.publishVaultInput.parse(raw); context = await staff(context, input.clientId, true);
+  const before = await vaultPolicy(input.documentId);
+  await assertExternalDelivery(context.userId, before);
+  if (context.invocation) await assertSourcesAdmitted(before);
+  const document = await readVaultDocumentFile(context.officeId, input.documentId, context.userId);
+  if (document.mimeType !== 'application/pdf') throw new CapabilityError('INVALID', 'Publique no portal um PDF do Cofre.');
+  const policy = await vaultPolicy(input.documentId);
+  if (policy.digest !== before.digest) throw conflict();
+  const name = /\.pdf$/i.test(document.name) ? document.name : `${document.name.slice(0, 250)}.pdf`;
+  return publishPortalFile(context, input.clientId, new File([new Uint8Array(document.buffer)], name, { type: 'application/pdf' }), input.idempotencyKey, `vault:${input.documentId}:${policy.digest}`, policy);
 }

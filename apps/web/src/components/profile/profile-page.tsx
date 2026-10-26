@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { authClient } from '@/lib/auth-client';
+import { lumeProfilePages } from '@/lib/navigation';
 import { avatarMaxBytes, avatarSize, profileInput, type ProfileCard, type ProfileInput } from '@/lib/profile-contract';
 import { Avatar } from './avatar';
 import { ProfileSummary } from './person-card';
@@ -179,7 +180,7 @@ export function ProfilePage({ initial, deletion, meter, emailConfirmation = fals
             <FormError message={saveError} />
             <Done message={saved} />
             <div className="flex flex-wrap items-center gap-2">
-              <Button type="submit" size="lg" disabled={saving || !dirty}>{saving ? 'Salvando…' : 'Salvar perfil'}</Button>
+              <Button type="submit" disabled={saving || !dirty}>{saving ? 'Salvando…' : 'Salvar perfil'}</Button>
               {dirty && !saving && <Button type="button" variant="ghost" onClick={() => { setFields(fieldsOf(profile)); setFieldErrors({}); }}>Descartar alterações</Button>}
             </div>
           </div>
@@ -201,12 +202,15 @@ export function ProfilePage({ initial, deletion, meter, emailConfirmation = fals
 
       <Access email={profile.email} emailConfirmation={emailConfirmation} onEmailChanged={email => { setProfile(current => ({ ...current, email })); router.refresh(); }} />
       <SessionsSection />
-      <section aria-labelledby="profile-lume" className="grid gap-6 border-y border-line py-8 lg:grid-cols-[16rem_1fr]" data-reveal>
+      <section aria-labelledby="profile-lume" className="grid gap-6 border-y border-line py-8 lg:grid-cols-[16rem_1fr]">
         <div className="grid content-start gap-3">
           <ProfileSectionHead title="Lume" id="profile-lume" />
-          <p className="text-sm text-muted-foreground">Suas regras, conhecimentos e modelo de Word para o assistente.</p>
+          <p className="text-sm text-muted-foreground">Suas regras, conhecimentos e modelo de Word para o assistente, e o que ele guardou na memória sobre você.</p>
         </div>
-        <Button asChild variant="outline" className="justify-self-start"><Link href="/app/profile/lume">Personalizar Lume</Link></Button>
+        <div className="flex flex-wrap content-start gap-2">
+          <Button asChild variant="outline"><Link href={lumeProfilePages.settings.href}>{lumeProfilePages.settings.label}</Link></Button>
+          <Button asChild variant="outline"><Link href={lumeProfilePages.memory.href}>{lumeProfilePages.memory.label}</Link></Button>
+        </div>
       </section>
       <DataSection initial={deletion} />
     </CanvasPage>
@@ -274,7 +278,7 @@ function EmailForm({ email, confirmation, onChanged }: { email: string; confirma
       </Field>
       <FormError message={error} />
       <Done message={done} />
-      <Button type="submit" variant="outline" size="lg" disabled={busy} className="justify-self-start">{busy ? 'Alterando…' : 'Alterar e-mail'}</Button>
+      <Button type="submit" variant="outline" disabled={busy} className="justify-self-start">{busy ? 'Alterando…' : 'Alterar e-mail'}</Button>
     </form>
   );
 }
@@ -325,7 +329,7 @@ function PasswordForm() {
       </label>
       <FormError message={error} />
       <Done message={done} />
-      <Button type="submit" variant="outline" size="lg" disabled={busy} className="justify-self-start">{busy ? 'Alterando…' : 'Alterar senha'}</Button>
+      <Button type="submit" variant="outline" disabled={busy} className="justify-self-start">{busy ? 'Alterando…' : 'Alterar senha'}</Button>
     </form>
   );
 }
