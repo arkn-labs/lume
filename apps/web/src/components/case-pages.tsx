@@ -1,54 +1,60 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import { invalidateWorkspaceData, queryErrorMessage, useWorkspaceQuery } from '@/lib/query/workspace-query';
-import { File, FileText, Image as ImageIcon, Plus } from 'lucide-react';
+import { FileText, LoaderCircle, Plus } from 'lucide-react';
 import { ItemCard, ItemGrid } from './casos/item-card';
 import { pageLines } from './casos/case-items';
-import { documentMeta, isImage } from './casos/labels';
+import { ago } from './casos/labels';
 import { Button } from './ui/button';
-import { Input } from './ui/input';
-import { Label } from './ui/label';
 import { useLumeWorkspace } from './lume/workspace-context';
 import { documentHref } from '@/lib/document-ref';
-import type { CasePage } from '@/lib/case-pages/contracts';
-import type { VaultDocument } from '@/lib/vault';
+import { NEW_NOTE_TITLE, type CasePage } from '@/lib/case-pages/contracts';
 
-/** The preview is the page's text flattened, so it may open with the title the card already shows. */
+/** The preview is the note's text flattened, so it may open with the title the card already shows. */
 const withoutTitle = (preview: string, title: string) => preview.trimStart().startsWith(title) ? preview.trimStart().slice(title.length) : preview;
 
-export function CasePages({ caseId, folderId, documents }: { caseId: string; folderId: string | null; documents?: VaultDocument[] }) {
+export type CaseNote = Omit<CasePage, 'content'>;
+
+/** The case's notes, read through the workspace cache the overview shares. */
+export function useCaseNotes(caseId: string, folderId: string | null) {
+  const list = useWorkspaceQuery<{ pages: CaseNote[] }>(['case-pages', caseId, folderId], `/api/cases/${encodeURIComponent(caseId)}/pages${folderId ? `?folderId=${encodeURIComponent(folderId)}` : ''}`, { keepPrevious: false });
+  return { notes: list.data?.pages ?? null, error: list.error };
+}
+
+/** "Adicionar" makes an untitled note and opens it; the title is written in the note itself. */
+export function AddNote({ caseId, folderId, onError }: { caseId: string; folderId: string | null; onError: (message: string) => void }) {
   const { navigate } = useLumeWorkspace();
-  const [actionError, setError] = useState('');
-  const [creating, setCreating] = useState(false);
-  const [title, setTitle] = useState('');
   const [busy, setBusy] = useState(false);
-  const api = `/api/cases/${encodeURIComponent(caseId)}/pages`;
-  const list = useWorkspaceQuery<{ pages: Omit<CasePage, 'content'>[] }>(['case-pages', caseId, folderId], `${api}${folderId ? `?folderId=${encodeURIComponent(folderId)}` : ''}`, { keepPrevious: false });
-  const pages = list.data?.pages ?? null;
-  const error = actionError || (!pages && list.error ? queryErrorMessage(list.error, 'Não foi possível abrir as páginas.') : '');
-  async function create(event: FormEvent) {
-    event.preventDefault(); setBusy(true); setError('');
+  async function create() {
+    setBusy(true); onError('');
     try {
-      const response = await fetch(api, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ folderId, title, content: '' }) });
-      const body = await response.json();
-      if (!response.ok) throw new Error(body.error ?? 'Não foi possível criar a página.');
+      const response = await fetch(`/api/cases/${encodeURIComponent(caseId)}/pages`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ folderId, title: NEW_NOTE_TITLE, content: '' }) });
+      const body = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(body?.error ?? 'Não foi possível criar a nota.');
+      invalidateWorkspaceData();
       await navigate(documentHref({ kind: 'case-page', caseId, id: body.page.id }));
-    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Não foi possível criar a página.'); }
+    } catch (cause) { onError(cause instanceof Error ? cause.message : 'Não foi possível criar a nota.'); }
     finally { setBusy(false); }
   }
-  return <section aria-label="Páginas do caso" className="min-w-0">
-    <div className="flex flex-wrap items-center justify-between gap-3 py-3"><h2 className={documents ? 'sr-only' : 'text-[17px] tracking-[-0.01em]'}>{documents ? 'Páginas e arquivos' : 'Páginas'}</h2><Button className="ml-auto" onClick={() => setCreating(value => !value)}><Plus aria-hidden="true" />Nova página</Button></div>
-    {creating && <form onSubmit={create} className="grid gap-3 border-b py-4"><Label htmlFor="case-page-title">Nome da página</Label><Input id="case-page-title" value={title} onChange={event => setTitle(event.target.value)} maxLength={200} required autoFocus /><p className="text-sm text-muted-foreground">Compartilhada com quem tem acesso a esta pasta do caso.</p><Button className="justify-self-start" disabled={busy || !title.trim()}>{busy ? 'Criando…' : 'Criar página'}</Button></form>}
-    {error && <div role="alert" className="py-4 text-sm text-destructive">{error}<Button variant="ghost" onClick={() => { setError(''); invalidateWorkspaceData(); }}>Tentar novamente</Button></div>}
-    {!pages && !error && <p role="status" className="py-4 text-sm text-muted-foreground">Carregando páginas…</p>}
-    {pages?.length === 0 && !documents?.length && <p className="py-8 text-sm text-muted-foreground">{documents ? 'Nenhuma página ou arquivo nesta pasta.' : 'Nenhuma página nesta pasta. Crie a primeira para trabalhar com os participantes.'}</p>}
-    {(pages?.length || documents?.length) ? <ItemGrid label={documents ? 'Páginas e arquivos' : 'Lista de páginas'}>
-      {pages?.map(page => <ItemCard key={page.id} title={page.title} icon={FileText} preview={{ kind: 'page', lines: pageLines(withoutTitle(page.preview ?? '', page.title), page.title) }}
-        meta={`Página · Versão ${page.version} · ${new Date(page.updatedAt).toLocaleDateString('pt-BR')}`}
-        action={{ kind: 'route', href: documentHref({ kind: 'case-page', caseId, id: page.id }) }} />)}
-      {documents?.map(file => <ItemCard key={file.id} title={file.name} icon={isImage(file) ? ImageIcon : File} preview={{ kind: isImage(file) ? 'images' : 'paper' }}
-        meta={documentMeta(file)} alert={file.status === 'failed'} action={{ kind: 'route', href: `/app/vault/files/${encodeURIComponent(file.id)}` }} />)}
-    </ItemGrid> : null}
+  return <Button onClick={() => void create()} disabled={busy}>{busy ? <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Plus aria-hidden="true" />}{busy ? 'Criando…' : 'Adicionar'}</Button>;
+}
+
+export function NoteCard({ caseId, note }: { caseId: string; note: CaseNote }) {
+  return <ItemCard title={note.title} icon={FileText} preview={{ kind: 'page', lines: pageLines(withoutTitle(note.preview ?? '', note.title), note.title) }}
+    meta={<span suppressHydrationWarning>{`Nota · atualizada ${ago(note.updatedAt)}`}</span>}
+    action={{ kind: 'route', href: documentHref({ kind: 'case-page', caseId, id: note.id }) }} />;
+}
+
+export function CasePages({ caseId, folderId }: { caseId: string; folderId: string | null }) {
+  const [actionError, setError] = useState('');
+  const { notes, error: loadError } = useCaseNotes(caseId, folderId);
+  const error = actionError || (!notes && loadError ? queryErrorMessage(loadError, 'Não foi possível abrir as notas.') : '');
+  return <section aria-label="Notas do caso" className="min-w-0">
+    <div className="flex justify-end py-3"><AddNote caseId={caseId} folderId={folderId} onError={setError} /></div>
+    {error && <div role="alert" className="flex flex-wrap items-center gap-3 py-4 text-sm text-destructive">{error}<Button variant="ghost" onClick={() => { setError(''); invalidateWorkspaceData(); }}>Tentar novamente</Button></div>}
+    {!notes && !error && <p role="status" className="py-4 text-sm text-muted-foreground">Carregando notas…</p>}
+    {notes?.length === 0 && <p className="py-8 text-sm text-muted-foreground">Nenhuma nota neste caso ainda.</p>}
+    {notes?.length ? <ItemGrid label="Notas do caso">{notes.map(note => <NoteCard key={note.id} caseId={caseId} note={note} />)}</ItemGrid> : null}
   </section>;
 }

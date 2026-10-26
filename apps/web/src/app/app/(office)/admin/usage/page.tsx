@@ -40,7 +40,7 @@ const traceFilters = [['', 'Todas'], ['failed', 'Com falha'], ['halted', 'Interr
 const featureLabels: Record<UsageFeature, string> = {
   lume: 'Conversas com o Lume', vault: 'Documentos enviados ao Cofre', research: 'Pesquisas de jurisprudência',
   agenda: 'Tarefas e compromissos', artifacts: 'Peças e documentos do Lume', runs: 'Cronologias e minutas',
-  casePages: 'Páginas de caso', calc: 'Cálculos jurídicos', feeQuotes: 'Propostas de honorários', signatures: 'Pedidos de assinatura',
+  casePages: 'Notas de caso', calc: 'Cálculos jurídicos', feeQuotes: 'Propostas de honorários', signatures: 'Pedidos de assinatura',
 };
 const sourceLabels: Record<UsageErrorSource, string> = { ai: 'IA', lume: 'Lume', vault: 'Cofre', research: 'Pesquisa', run: 'Cronologia ou minuta' };
 const runKinds: Record<string, string> = { chronology: 'Cronologia', draft: 'Minuta' };

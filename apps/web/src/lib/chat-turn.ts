@@ -137,7 +137,7 @@ export async function runChatTurn(turn: ChatTurn, writer: UIMessageStreamWriter,
     const focused = focusedId ? await ownedArtifact(database, owner, focusedId) : undefined;
     const focusedPage = body.document?.kind === 'case-page' ? (await getPage(context, { caseId: body.document.caseId, pageId: body.document.id })).page : null;
     let documentFocus = focused ? documentFocusPrompt(focused, body.selection?.excerpt) : focusedPage
-      ? `Página compartilhada aberta: caseId=${focusedPage.caseId}, pageId=${focusedPage.id}, versão=${focusedPage.version}.` : '';
+      ? `Nota do caso aberta: caseId=${focusedPage.caseId}, pageId=${focusedPage.id}, versão=${focusedPage.version}.` : '';
     const previousProvenance = await readProvenance(context, 'conversation', id);
     let historyRevoked = false;
     if (previousProvenance) {

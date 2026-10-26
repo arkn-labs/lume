@@ -33,7 +33,7 @@ type ApprovalOutcome = { state: ApprovalState; result?: string };
 export const PLAN_MIN_STEPS = 2;
 
 export const MODULE_LABELS: Record<ToolModule, string> = {
-  case_pages: 'Páginas', case_tasks: 'Tarefas do caso',
+  case_pages: 'Notas', case_tasks: 'Tarefas do caso',
   vault: "Cofre", knowledge: "Cofre", runs: "Documentos", artifacts: "Documentos", conversations: "Conversas",
   memory: "Memória", citations: "Citações", ui: "Lume", session: "Sessão", platform: "Plataforma", judicial: "Processos",
   agenda: "Agenda", research: "Pesquisa", google: "Google", whatsapp: "WhatsApp", honorarios: "Honorários",

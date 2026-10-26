@@ -60,7 +60,7 @@ async function VaultCasePage({ params, searchParams }: Props) {
         folderId={folderId}
         external={!office.owner}
         initialTask={task}
-        initialSection={(folderId ? ['all','pages','files'] : ['all','pages','files','artifacts','tasks','honorarios','activity','participants','annexes',...(office.owner ? ['processes'] : [])]).includes(section ?? '') ? section as CaseSection : 'all'}
+        initialSection={(folderId ? ['pages','files'] : ['all','pages','files','artifacts','tasks','honorarios','participants',...(office.owner ? ['processes'] : [])]).includes(section ?? '') ? section as CaseSection : folderId ? 'files' : 'all'}
       />
     </div>
   );

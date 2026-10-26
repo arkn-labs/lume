@@ -21,7 +21,7 @@ type WriteName = 'k5_case_pages_create' | 'k5_case_pages_update' | 'k5_case_page
 type Mutation = { caseId: string; folderId: string | null; pageId?: string; version?: number; title: string; content: string; policy: ContentPolicy };
 type PageApproval = { mutation: Mutation | null; content_policy: unknown; source_dependencies: unknown; conversation_id: string | null; result_page_id: string | null; result_version: number | null };
 const view = (row: PageRow): CasePage => ({ id: row.id, caseId: row.case_id, folderId: row.folder_id, title: row.title, content: row.content, version: row.version, updatedAt: String(row.updated_at) });
-const conflict = () => new CapabilityError('CONFLICT', 'Esta página mudou. Suas alterações foram preservadas. Leia a versão atual antes de salvar.');
+const conflict = () => new CapabilityError('CONFLICT', 'Esta nota mudou. Suas alterações foram preservadas. Leia a versão atual antes de salvar.');
 
 async function destination(context: WorkspaceContext, caseId: string, folderId: string | null, db: Transaction = database) {
   if (context.caseScope && context.caseScope.caseId !== caseId) throw unavailable();
@@ -233,7 +233,7 @@ async function mutate(context: WorkspaceContext, name: WriteName, raw: Record<st
     const result = await writePage(context, name, mutation, tx);
     if (approval) {
       await tx.prepare("UPDATE capability_approval SET status='consumed',consumed_at=CURRENT_TIMESTAMP,chat_result=? WHERE id=?")
-        .run(JSON.stringify({ state: 'confirmed', result: 'Página compartilhada salva.', href: documentHref({ kind: 'case-page', caseId: result.page.caseId, id: result.page.id }) }), approval.id);
+        .run(JSON.stringify({ state: 'confirmed', result: 'Nota salva no caso.', href: documentHref({ kind: 'case-page', caseId: result.page.caseId, id: result.page.id }) }), approval.id);
       await tx.prepare('UPDATE case_page_approval SET result_page_id=?,result_version=? WHERE approval_id=?').run(result.page.id, result.page.version, approval.id);
     }
     return result;
