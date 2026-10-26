@@ -1,12 +1,14 @@
 import 'server-only';
-import { resolveTaskModel } from './ai-connections';
+import { planTaskModel, resolveTaskModel } from './ai-connections';
 import { AiConnectionError } from './ai-connections-core';
+import type { ResolvedTaskModel, TaskModelPlan } from './ai-assignments-core';
 import { chatHearsAudio } from './ai-modalities';
 import { isTranscriptionModel } from './ai-tasks';
 import { createAgent, errorClass, recordUsage, requestContextFor } from './ai-runtime';
 import { billingOwner, type BillingOwner } from './billing/origin';
 import { database } from './database';
 import { assertUsage } from './billing/usage';
+import { transcribeWithWorkersAi, workersAi, WORKERS_AI_TRANSCRIPTION_MODEL } from './workers-ai-transcription';
 
 type Audio = { mediaType: string; bytes: Buffer };
 
@@ -38,7 +40,8 @@ const MAX_VOICE_BYTES = 20 * 1024 * 1024;
  * A recording turned into text by the transcription task: a transcription model on its endpoint, or
  * a model that hears audio itself (Gemini). When the agent runs on a model that hears none (Claude), the
  * resolver points the task at an OpenAI or Google connection instead (see transcriptionFallback in
- * ai-assignments-core.ts), and the usage is recorded against that connection. The composer's voice note and the audio sent with a
+ * ai-assignments-core.ts), and the usage is recorded against that connection. With no such connection,
+ * Whisper on Workers AI transcribes it (workers-ai-transcription.ts). The composer's voice note and the audio sent with a
  * message both come through here; the text is what the person sees and sends.
  */
 export async function transcribeVoiceNote(owner: BillingOwner & { userId: string }, audio: Audio, signal?: AbortSignal) {
@@ -47,6 +50,10 @@ export async function transcribeVoiceNote(owner: BillingOwner & { userId: string
   await assertUsage(financialOwner.officeId, financialOwner.userId);
   let config;
   try { config = await resolveTaskModel('transcription.voice_note'); } catch (error) {
+    if (error instanceof AiConnectionError && error.code === 'task_disabled') {
+      const ai = await workersAiFallback(await planTaskModel('transcription.voice_note'));
+      if (ai) return transcribeOnWorkersAi(owner, ai, audio, signal);
+    }
     if (error instanceof AiConnectionError && (error.code === 'task_disabled' || error.code === 'not_found')) throw new TranscriptionError('unsupported');
     if (error instanceof AiConnectionError && error.code === 'unavailable') throw new TranscriptionError('unavailable', error.message);
     throw error;
@@ -76,6 +83,38 @@ export async function transcribeVoiceNote(owner: BillingOwner & { userId: string
       await recordUsage(owner.officeId, owner.userId, config, config.task, 'failed', undefined, { billingOrigin: owner.billingOrigin, durationMs: performance.now() - started, errorClass: errorClass(error) })
         .catch(() => undefined);
     }
+    throw error;
+  }
+}
+
+/**
+ * Whisper on Workers AI serves only where the platform has nobody who hears audio: a transcription
+ * turned off in Administração › IA stays off.
+ */
+async function workersAiFallback(plan: TaskModelPlan | null) {
+  return plan?.status === 'disabled' && plan.reason === 'unsupported' ? workersAi() : null;
+}
+
+/** Whether the composer's microphone works: the task resolves, or Whisper on Workers AI covers it. */
+export async function voiceNoteAvailable(plan: TaskModelPlan | null) {
+  return plan?.status === 'ready' || Boolean(await workersAiFallback(plan));
+}
+
+// No connection serves it; the row only says which model ran. Workers AI reports no tokens, so nothing is charged.
+const WORKERS_AI_USAGE = {
+  task: 'transcription.voice_note', provider: 'cloudflare', modelId: WORKERS_AI_TRANSCRIPTION_MODEL, apiKey: '', connectionId: 'workers-ai',
+  effort: null, modelSource: 'fallback:workers-ai', effortSource: 'default',
+} as unknown as ResolvedTaskModel;
+
+async function transcribeOnWorkersAi(owner: BillingOwner & { userId: string }, ai: NonNullable<Awaited<ReturnType<typeof workersAi>>>, audio: Audio, signal?: AbortSignal) {
+  const started = performance.now();
+  try {
+    const text = await transcribeWithWorkersAi(ai, audio.bytes, signal);
+    await recordUsage(owner.officeId, owner.userId, WORKERS_AI_USAGE, WORKERS_AI_USAGE.task, 'completed', undefined, { billingOrigin: owner.billingOrigin, durationMs: performance.now() - started });
+    return text;
+  } catch (error) {
+    await recordUsage(owner.officeId, owner.userId, WORKERS_AI_USAGE, WORKERS_AI_USAGE.task, 'failed', undefined, { billingOrigin: owner.billingOrigin, durationMs: performance.now() - started, errorClass: errorClass(error) })
+      .catch(() => undefined);
     throw error;
   }
 }

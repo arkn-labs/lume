@@ -63,7 +63,7 @@ function HintedControl({ hint, bare, children }: { hint?: string; bare?: boolean
   return <Hint label={hint}>{bare ? children : <span className="inline-flex">{children}</span>}</Hint>;
 }
 
-const ATTACH_HINT = "Anexa documentos ou fotos só a esta conversa, até 6 por mensagem. Eles não vão para o Cofre.";
+const ATTACH_HINT = "Anexa documentos ou fotos só a esta conversa, até 6 por mensagem. Ctrl + V cola uma imagem copiada. Eles não vão para o Cofre.";
 const MENTION_HINT = "Aponta ao Lume um caso, cliente, arquivo ou tarefa para ele usar nesta mensagem. Digitar @ no texto faz o mesmo.";
 const MIC_HINT = "Grava a sua voz, transcreve e envia como mensagem. A gravação não fica guardada.";
 const CONTEXT_HINT = "O Lume lê o que está aberto no canvas. Abra outro caso ou módulo para mudar o assunto.";
@@ -109,6 +109,25 @@ function AttachMenu({ modalities, uploading, onPickFiles, voice }: ComposerTools
     </Popover>
     {cameraOpen && <ChatCamera onClose={() => setCameraOpen(false)} onPhoto={(file) => onPickFiles([file])} />}
   </>;
+}
+
+const PASTED_EXTENSIONS: Record<string, string> = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" };
+
+/**
+ * The images on the clipboard, named so the person tells them apart in the chips: a screenshot comes
+ * as "image.png". A copy from Excel or Word also carries a picture of the text; that one pastes as text.
+ */
+function pastedImages(data: DataTransfer): File[] {
+  if (data.getData("text/plain").trim()) return [];
+  const images = [...data.files].filter((file) => file.type.startsWith("image/"));
+  const time = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }).replace(":", "h");
+  return images.map((file, index) => {
+    const extension = PASTED_EXTENSIONS[file.type];
+    // Other formats keep their name, and the server says which ones it takes.
+    if (!extension) return file;
+    const name = `Imagem colada ${time}${images.length > 1 ? ` (${index + 1})` : ""}.${extension}`;
+    return new File([file], name, { type: file.type, lastModified: file.lastModified });
+  });
 }
 
 /** What the canvas shows, so the person knows what "isto" means to the Lume. */
@@ -247,6 +266,14 @@ export function Composer({ tools, chip }: { tools: ComposerToolsProps; chip?: Co
         maxRows={10}
         placeholder="Peça algo ao Lume"
         aria-label="Peça algo ao Lume"
+        addAttachmentOnPaste={false}
+        onPaste={(event) => {
+          const images = pastedImages(event.clipboardData);
+          if (!images.length) return;
+          event.preventDefault();
+          if (!tools.modalities.image) { tools.onError("O Lume não lê imagens nesta configuração."); return; }
+          if (voice.state === "idle") tools.onPickFiles(images);
+        }}
         onChange={(event) => {
           setCaretPos(event.currentTarget.selectionStart ?? event.currentTarget.value.length);
           setHighlightedIndex(0);
