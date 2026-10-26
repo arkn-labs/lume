@@ -14,7 +14,8 @@ import { CapabilityRequestError, invalidateWorkspaceData, useCapabilityQuery, us
 import { DayCalendar } from './day-calendar';
 import { RecentCases } from './recent-cases';
 import { TodayList } from './today-list';
-import { dayOf, todayItems, type Day } from './today';
+import { TodayPublications } from './today-publications';
+import { dayOf, publicationRows, todayItems, type Day } from './today';
 import { useNow } from './use-minute';
 import { calendarHref } from '@/lib/office-routes';
 
@@ -67,7 +68,7 @@ export function Inicio() {
   const tasks = useCapabilityQuery('k5_agenda_list_activities', { kind: 'task', openOnly: true, dueTo: today, limit: LIST_LIMIT }, { enabled: ready });
   const meetings = useCapabilityQuery('k5_agenda_list_activities', { kind: 'meeting', openOnly: true, from: day?.start.toISOString(), to: weekEnd?.toISOString(), limit: LIST_LIMIT }, { enabled: ready });
   const fees = useCapabilityQuery('k5_honorarios_list', { view: 'pending', dueTo: monthEnd, limit: LIST_LIMIT }, { enabled: ready });
-  const alerts = useCapabilityQuery('k5_judicial_list_alerts', { unreadOnly: true, limit: LIST_LIMIT }, { enabled: ready });
+  const publications = useCapabilityQuery('k5_judicial_list_publications', { from: today, to: today, limit: LIST_LIMIT }, { enabled: ready });
   const notifications = useCapabilityQuery('k5_notifications_list', { unreadOnly: true, limit: 4 });
   const cases = useCapabilityQuery('k5_vault_list_cases', {});
   const home = useWorkspaceQuery<HomeOverview>(['home', today], ready ? `/api/home?today=${today}` : null);
@@ -82,14 +83,16 @@ export function Inicio() {
     caseTasks: home.data?.tasks ?? [],
     meetings: todayMeetings.filter((item) => !now || new Date(item.endsAt ?? item.startsAt!) >= now),
     fees: fees.data?.installments ?? [],
-    alerts: alerts.data?.alerts ?? [],
-  }, day, caseNames), [day, now, tasks.data, home.data, todayMeetings, fees.data, alerts.data, caseNames]);
+  }, day, caseNames), [day, now, tasks.data, home.data, todayMeetings, fees.data, caseNames]);
+  const publishedToday = useMemo(() => publicationRows(publications.data?.publications ?? []), [publications.data]);
+  // Without Processos the office has no publications to show, and the section stays out.
+  const publicationsShown = !(publications.error && unavailable(publications.error));
   const nextMeeting = (meetings.data?.activities ?? []).find((item) => item.startsAt && now && new Date(item.startsAt) >= now);
-  const sources = [tasks, meetings, fees, alerts];
+  const sources = [tasks, meetings, fees];
   const listLoading = !day || sources.some((query) => query.isPending && query.fetchStatus !== 'idle') || home.isPending;
   const listFailed = sources.some((query) => query.error && !unavailable(query.error)) || Boolean(home.error) || Boolean(home.data?.partial.tasks);
 
-  const late = items.filter((item) => item.urgent && item.kind !== 'publication').length;
+  const late = items.filter((item) => item.urgent).length;
   const due = items.filter((item) => (item.kind === 'task' || item.kind === 'case-task') && !item.urgent).length;
   const feesAvailable = Boolean(fees.data);
 
@@ -127,6 +130,8 @@ export function Inicio() {
           <CanvasSection title="Para hoje" label="Para hoje" action={<CanvasSectionLink href={calendarHref('tasks')}>Ver tarefas</CanvasSectionLink>}>
             <TodayList items={items} loading={listLoading} failed={listFailed} busy={busy} onComplete={(task) => void complete(task)} onRetry={invalidateWorkspaceData} />
           </CanvasSection>
+          {publicationsShown && <TodayPublications rows={publishedToday} loading={!day || (publications.isPending && publications.fetchStatus !== 'idle')}
+            failed={Boolean(publications.error)} onRetry={invalidateWorkspaceData} />}
           <div>
             <RecentCases now={now} cases={home.error ? null : (home.data?.cases ?? []).slice(0, 3).map((item) => ({ id: item.id, name: item.name, summary: item.description, updatedAt: item.updatedAt, people: [] }))} />
           </div>

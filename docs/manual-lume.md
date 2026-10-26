@@ -197,6 +197,8 @@ O Lume pode consultar fontes disponíveis, vínculos, publicações, alertas e t
 
 Em Processos, o escritório também pode acompanhar uma OAB no Diário de Justiça Eletrônico Nacional (DJEN). As publicações encontradas ficam guardadas no escritório, mesmo sem caso vinculado. O Lume lê o texto delas e pode resumir as novidades do dia, apontar o tipo de ato e sugerir tarefas. Só aparecem as OABs que o próprio escritório acompanha.
 
+A tela de Processos agrupa as publicações por dia e por processo, com tribunal, vara e o ato de cada uma (notificação, despacho, sentença). O Início mostra as publicações disponibilizadas no dia, uma linha por processo.
+
 Uma publicação coletada não equivale automaticamente a intimação válida para contagem de prazo. O aplicativo não substitui a conferência nos sistemas oficiais. Documentos e regras das fontes limitam o que pode ser obtido e reutilizado.
 
 ## Redação, cronologias e documentos

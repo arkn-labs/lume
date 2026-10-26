@@ -60,13 +60,40 @@ Verificação em produção (somente leitura, 26/10/2026): a única OAB acompanh
 - Cada comunicação aparece sozinha, com o número CNJ sem máscara e o botão "Ler publicação". Dois itens do mesmo processo parecem duplicados, mas são comunicações diferentes (por exemplo, uma intimação e um aviso de distribuição).
 - O conector (`connectors/djen.ts`) guarda corpo, número e datas, e descarta tribunal, órgão ou vara, tipo de comunicação e classe.
 
-### Pendente
+- O formulário de busca ocupava o topo, e as publicações só apareciam depois de clicar na OAB. A tela tinha título, subtítulo e parágrafo de aviso, mais três linhas de estado por OAB e por consulta.
 
-- Agrupar por processo; mostrar tribunal, vara e tipo de ato; destacar o que é de hoje e o que não foi lido.
-- Guardar os campos que hoje se perdem e avaliar se os snapshots brutos permitem reprocessar o que já foi coletado.
+### Feito
+
+- Migration `0120_judicial_publication_details.sql`: `judicial_publication` ganha `court_acronym`, `organ_name`, `class_name`, `communication_kind` e `document_kind`. O backfill tira esses campos do JSON bruto guardado em cada snapshot e pula payloads que não são objeto JSON com `items`. Uma consulta de leitura em produção (26/10/2026) casou as 55 publicações existentes com seus snapshots.
+- O conector do DJEN (`djen-2026-10-detalhes`) guarda esses campos na coleta. O fingerprint usa o id da fonte, então nada é duplicado.
+- `k5_judicial_list_publications` passa a devolver os campos novos e aceita `from` e `to` (dia de disponibilização). O Lume pode pedir "as de hoje" direto.
+- O alerta de publicação por OAB diz o que saiu, onde e em qual processo ("Notificação no TRT19 (Vara do Trabalho de São Luís do Quitunde), processo 0000614-70.2026.5.19.0056. Publicação no DJEN para OAB 32303/PE.").
+- `lib/judicial/publication-display.ts` ajusta o texto que a fonte manda: classe em caixa alta vira frase ("Ação trabalhista - rito ordinário"), "Despacho_Intimação_Intimação (Outros)" vira "Despacho" e o número sai formatado. Também agrupa por processo.
+- Tela de Processos (`publications/panel.tsx`):
+  - Abre direto nas publicações da primeira OAB, agrupadas por dia e por processo, com o ato de cada uma; o texto abre no próprio item.
+  - A busca avulsa e a ativação foram para o diálogo "Consultar OAB".
+  - O acompanhamento virou uma lista de fatos no fim da página, e o estado da coleta só aparece quando há problema.
+- DESIGN.md descreve a tela.
+
+### Decisões
+
+- Os links do DJEN para o sistema do tribunal ficam fora da tela, pela cautela registrada em `lib/judicial/contracts.ts` (Resolução CNJ 455/2022: acessar o conteúdo pode aperfeiçoar a intimação).
+- Não há estado de "lida" por publicação. O ponto `brand` marca as de hoje.
 
 ## Frente 4: resumo do dia no Início
 
-### Pendente
+### Situação anterior
 
-- Um bloco "Publicações de hoje", com uma linha por processo e link para Processos.
+O Início só mostrava, em "Para hoje", alertas de publicação ligados a um caso do Cofre (`publicationItem` descartava os outros). As publicações do acompanhamento por OAB, que não têm caso, nunca apareciam.
+
+### Feito
+
+- Seção "Publicações de hoje" (`inicio/today-publications.tsx`), depois de "Para hoje": uma linha por processo com o caso ou a classe, os atos, o tribunal e a vara, e a contagem quando há mais de uma publicação. Depois de seis linhas, mostra "Mais N em Processos". A linha abre o caso ou Processos já no processo (`?processo=`).
+- A seção usa `k5_judicial_list_publications` com `from` e `to` iguais a hoje. Sem o módulo Processos, ela não aparece.
+- As publicações saíram de "Para hoje" para não aparecerem duas vezes.
+- DESIGN.md e o manual atualizados; testes em `tests/inicio-today.test.ts` e `tests/publication-display.test.ts`.
+
+### Decisões
+
+- "Hoje" é o dia de disponibilização no DJEN, não o dia da coleta nem o estado de lido do alerta. Uma publicação de ontem não lida não aparece no Início; ela continua em Processos.
+- Sem resumo por IA no Início: o resumo é pedido ao Lume no chat, que agora lê o texto (frente 1).
