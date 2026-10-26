@@ -421,7 +421,7 @@ function DocumentEditor({ resource }: { resource: DocumentRef }) {
       {asked && !lumeChanged && (
         <div className="flex flex-wrap items-center gap-2 px-4 py-2 text-[13px] text-brand-ink" role="status">
           <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-brand" />
-          <span className="min-w-0 flex-1">Pedido enviado ao Lume. A alteração aparece aqui quando ele terminar.</span>
+          <span className="min-w-0 flex-1">Pedido enviado ao Lume. A resposta segue no painel, e o que ele mudar aparece aqui.</span>
         </div>
       )}
       {(lumeChanged || saveState === 'conflict') && (
