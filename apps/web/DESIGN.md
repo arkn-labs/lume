@@ -60,7 +60,7 @@ Set in `:root` and `.dark` in `globals.css` and used through Tailwind classes su
 | `canvas` | `#F1F4F8` | `#0A0E14` | Flat ground for the sidebar shell and quiet bands. The office's ground on a computer is `--office-sky`. The sidebar tokens repeat its value |
 | `panel` | `#E6EBF1` | `#1C2430` | Flat grey blocks |
 | `chart-mark` | `#245E96` | `#4F8FDB` | The one series of a chart |
-| `day-sky` | `#0063B8` | `#0063B8` | The landing's hero sky, the blue of its film (`themis-nuvens.mp4`), and the frame of the presentation film; in the office, the Lume's avatar. Set in `:root` |
+| `day-sky` | `#0063B8` | `#0063B8` | The landing's hero sky, the blue of its film (`themis-nuvens.mp4`), and the frame of the presentation film. Set in `:root` |
 | `--shadow-float` | `0 1px 2px` and `0 12px 32px`, ink at 5% and 9% | `0 1px 2px` and `0 16px 40px`, black at 40% and 45% | What floats: the panel, glass, the landing's header pill, the phone pill, menus, dialogs, the scroll-to-latest button |
 | `--ease` | `cubic-bezier(.16, 1, .3, 1)` | same | Expo out, for every transition: `ease-(--ease)` |
 | `--office-sky` | the landing's pale morning sky | a deep blue night | The office's ground on a computer (`.lume-workspace`) |
@@ -240,7 +240,7 @@ The header is 52px: the logo (22px tall), still, and nothing beside it; the work
 
 The empty state sits at the foot of the thread, above the composer, on the panel's plain glass:
 
-- the Lume's avatar: a 40px `day-sky` circle with the logo in white, as on the landing
+- the logo alone in ink, 28px tall (`h-7`), with no circle behind it, as on the landing
 - a greeting by hour and first name, 22px ("Boa tarde, Ana.")
 - one sentence about the day from the records (`lib/day-sentence.ts`): new court publications when Processos is open to the office, the nearest deadline with its case, the next meeting; 14.5px in `muted-foreground`, then "Por onde começamos?" ("Chegou uma publicação nova do caso Silva e há uma reunião às 15:00. Por onde começamos?")
 - up to four suggestions as 36px rows with a 16px icon in `muted-foreground` and 13.5px text, chosen by the canvas subject: a case ("Resuma este caso"), a document ("Revise este documento"), Agenda, Honorários, Pesquisa or the office
@@ -518,7 +518,7 @@ Light, the landing's daylight, is the default for everyone. `ThemeProvider` (`sr
 
 ## Logo
 
-The logo is Lady Justice, blindfolded, with a spark above her open hand (`LumeLogo`, `src/components/lume-logo.tsx`). The supplied drawing's alpha (`public/brand/lume-logo-claro.png`) is a mask in `currentColor`, so one file serves every ground; `lume-logo-claro` and `lume-logo-escuro` (PNG and WebP) are the same drawing in white and in ink, for e-mails, documents and anything outside the page. Its height comes from the class and its width follows the drawing (1368 by 1028): `h-7` in the landing's header, `h-11` on the sky, `h-16` in the footer, 22px in the panel's header, 18px in the strips, 12px to 14px beside a word ("Pedir ao Lume", "Abrir sessão do Lume"). Given a square (`size-4`, a row's icon slot), the whole drawing fits inside it, never cropped. Beside it, "Lume" is set in 500. On the sky it is white; on paper, ink; as the Lume's avatar, white on a 40px `day-sky` circle.
+The logo is Lady Justice, blindfolded, with a spark above her open hand (`LumeLogo`, `src/components/lume-logo.tsx`). The supplied drawing's alpha (`public/brand/lume-logo-claro.png`) is a mask in `currentColor`, so one file serves every ground; `lume-logo-claro` and `lume-logo-escuro` (PNG and WebP) are the same drawing in white and in ink, for e-mails, documents and anything outside the page. Its height comes from the class and its width follows the drawing (1368 by 1028): `h-7` in the landing's header, `h-11` on the sky, `h-16` in the footer, 22px in the panel's header, 18px in the strips, 12px to 14px beside a word ("Pedir ao Lume", "Abrir sessão do Lume"). Given a square (`size-4`, a row's icon slot), the whole drawing fits inside it, never cropped. Beside it, "Lume" is set in 500. On the sky it is white; on paper, ink, including the empty panel, where it stands alone at 28px with no circle.
 
 The logo is still everywhere, by decision: it has no working state and no animation (see Motion). The Lume's work shows in the working line, the plan, the brand dot and the strips.
 

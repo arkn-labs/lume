@@ -174,7 +174,7 @@ function Panel({ t, phone = false }: { t: number; phone?: boolean }) {
       <div className="flex min-h-0 flex-1 flex-col justify-end gap-4 overflow-hidden px-4 pb-4 mask-[linear-gradient(to_bottom,transparent,#000_56px)] [&>*]:shrink-0">
         {!sent ? (
           <div className="flex flex-col gap-3 pb-2">
-            <span className="grid size-10 place-items-center rounded-full bg-day-sky"><LumeLogo className="h-[18px] text-white" /></span>
+            <span className="flex"><LumeLogo className="h-7" /></span>
             <p className="text-[22px] leading-tight tracking-[-0.015em]">Boa tarde, Helena.</p>
             <p className="text-[14.5px] leading-normal text-muted-foreground">Chegou uma intimação nova do TJSP e a réplica do caso Silva vence na sexta. Por onde começamos?</p>
             <ul className="mt-1 flex flex-col">

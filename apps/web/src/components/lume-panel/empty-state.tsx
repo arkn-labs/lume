@@ -99,7 +99,7 @@ function useDaySentence() {
   return day ? `${day} ${ASK}` : ASK;
 }
 
-/** The empty conversation, on the panel's plain glass: the avatar, a greeting by name and hour, the day in one line, and what to ask. */
+/** The empty conversation, on the panel's plain glass: the logo, a greeting by name and hour, the day in one line, and what to ask. */
 export function EmptyState({ userName, subject }: { userName: string; subject: CanvasSubject | null }) {
   const aui = useAui();
   const sentence = useDaySentence();
@@ -108,7 +108,7 @@ export function EmptyState({ userName, subject }: { userName: string; subject: C
   return (
     <div className="flex flex-1 flex-col justify-end gap-[22px] pb-1">
       <div className="flex flex-col gap-3">
-        <span aria-hidden="true" className="grid size-10 place-items-center rounded-full bg-day-sky text-white"><LumeLogo className="h-[18px]" /></span>
+        <span aria-hidden="true" className="flex"><LumeLogo className="h-7" /></span>
         <h2 suppressHydrationWarning className="text-[22px] leading-[1.25] font-normal tracking-[-0.015em]">
           {greeting(new Date().getHours())}{firstName ? `, ${firstName}` : ""}.
         </h2>
