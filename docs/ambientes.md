@@ -55,14 +55,11 @@ pnpm --filter @k5/web deploy:vinext
 pnpm --filter @k5/web notifications:deploy
 ```
 
-O Worker web é publicado pelo GitHub Actions (`.github/workflows/deploy.yml`) quando o CI passa num push ao `main`.
-- **Aprovação:** o job usa o environment `production`, com aprovação obrigatória do responsável pelo repositório, restrito ao `main`. Aprove em **Actions → Deploy → Review deployments**.
-- **Secrets:** ficam no environment, fora do alcance de PRs:
-  - `CLOUDFLARE_API_TOKEN`;
-  - `DATABASE_URL_UNPOOLED` e `PROCESSOR_DATABASE_URL`, para as migrações;
-  - `SENTRY_AUTH_TOKEN`, do repositório.
-- **O que o job faz:** roda `deploy:vinext`, que aplica as migrações pendentes, compila com o Sentry ligado e source maps do próprio build, e publica o Worker e o container `LumeProcessor`.
-- **Sem cancelamento:** o deploy fica fora do `ci.yml`, cujo push novo cancela a execução anterior, para nunca ser interrompido entre as migrações e a publicação.
+O Worker web é publicado pelo [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/) da Cloudflare a cada push ao `main`, sem aprovação manual. O CI roda na Depot (`.depot/workflows/ci.yml`) e não bloqueia o deploy: o que protege a produção é o PR passar no CI antes do merge.
+- **Configuração** (Worker `lume` → Settings → Build): repositório `araujodgdev/lume`, branch `main`, diretório raiz vazio (a raiz do monorepo), sem comando de build, comando de deploy `pnpm --filter @k5/web deploy:workers-builds`. Desative os builds de outras branches: o comando de preview do Workers Builds não migra nem publica containers.
+- **Variáveis e secrets do build:** `DATABASE_URL_UNPOOLED` e `PROCESSOR_DATABASE_URL`, para as migrações, e `SENTRY_AUTH_TOKEN`. O token da Cloudflare é o que o próprio Workers Builds gera.
+- **O que o comando faz** (`scripts/deploy-workers-builds.ts`): sobe um PostgreSQL descartável (`embedded-postgres`) para o `db:setup` e a coleta de páginas do build, e roda `deploy:vinext`, que aplica as migrações pendentes, compila com o Sentry ligado e source maps do próprio build, e publica o Worker e o container `LumeProcessor`. As URLs de produção só chegam a esse último passo, porque o `db:setup` prefere `DATABASE_URL_UNPOOLED` a `DATABASE_URL`.
+- **Concorrência:** dois pushes seguidos podem gerar dois builds. As migrações usam um advisory lock (`src/lib/db/migrate.ts`), então nunca correm juntas. A publicação que terminar por último fica no ar, mesmo que seja de um commit anterior. Se isso acontecer, o próximo push corrige, ou use **Retry build** no build mais recente.
 - **Workers de fundo:** `notifications:deploy` e o Worker de integrações continuam manuais.
 
 `deploy:vinext` já compila antes de publicar, então rodar `build:vinext` antes dele, na máquina local, compila duas vezes.
