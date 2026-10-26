@@ -1,7 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { Calendar, Folder, Gavel, SquareCheck, Wallet } from 'lucide-react';
+import { Calendar, Folder, SquareCheck, Wallet } from 'lucide-react';
 import { CanvasRow } from '@/components/canvas/canvas-page';
 import type { AgendaActivity } from '@/lib/capabilities/agenda';
 import type { TodayItem, TodayKind } from './today';
@@ -12,7 +12,6 @@ const VISIBLE_ROWS = 8;
 const icons: Record<Exclude<TodayKind, 'task'>, ReactNode> = {
   meeting: <Calendar />,
   fee: <Wallet />,
-  publication: <Gavel />,
   'case-task': <Folder />,
 };
 
@@ -38,14 +37,15 @@ function Rows({ items, busy, onComplete }: { items: TodayItem[]; busy: string | 
 }
 
 /**
- * The Hoje list: what needs the person today, from the agenda, the cases, the fees and the courts.
+ * The Hoje list: what needs the person today, from the agenda, the cases and the fees. The courts'
+ * publications have their own section beside it (`TodayPublications`).
  * What is late leads under its own label; the rest follows in the order the day brings it.
  */
 export function TodayList({ items, loading, failed, busy, onComplete, onRetry }: {
   items: TodayItem[]; loading: boolean; failed: boolean; busy: string | null;
   onComplete: (task: AgendaActivity) => void; onRetry: () => void;
 }) {
-  const late = items.filter((item) => item.urgent && item.kind !== 'publication');
+  const late = items.filter((item) => item.urgent);
   const rest = items.filter((item) => !late.includes(item));
   const visibleLate = late.slice(0, VISIBLE_ROWS);
   const visibleRest = rest.slice(0, Math.max(0, VISIBLE_ROWS - visibleLate.length));
@@ -61,7 +61,7 @@ export function TodayList({ items, loading, failed, busy, onComplete, onRetry }:
         </>}
         <Rows items={visibleRest} busy={busy} onComplete={onComplete} />
         {hidden > 0 && <CanvasRow href={calendarHref('tasks')} title={`Mais ${hidden} no Calendário`} className="text-muted-foreground" />}
-        {!items.length && !failed && <p className="py-3 text-sm text-muted-foreground">Nada para hoje. Nenhuma tarefa, reunião, parcela ou publicação pendente.</p>}
+        {!items.length && !failed && <p className="py-3 text-sm text-muted-foreground">Nada para hoje. Nenhuma tarefa, reunião ou parcela pendente.</p>}
       </>}
       {failed && (
         <p role="alert" className="flex flex-wrap items-baseline gap-x-2 py-3 text-sm text-muted-foreground">

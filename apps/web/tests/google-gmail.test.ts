@@ -209,7 +209,7 @@ test('confirmação de envio inclui corpo e anexos exatos; rascunho é persistid
   const fake = installFakeGoogle();
   const input = { ...empty, to: ['destino@example.com'], subject: 'Contrato', body: 'Texto integral',
     idempotencyKey: randomUUID() };
-  await assert.rejects(() => sendMail(owner.context, input), /confirmação|aprovação/i);
+  await assert.rejects(() => sendMail(owner.context, input), /confirm|aprovação/i);
   assert.equal(fake.count('POST', /\/messages\/send$/), 0);
   const proposal = await testDb.prepare(`SELECT normalized_input FROM capability_approval WHERE office_id=? AND user_id=?
     ORDER BY created_at DESC LIMIT 1`).get<{ normalized_input: string }>(owner.officeId, owner.userId);

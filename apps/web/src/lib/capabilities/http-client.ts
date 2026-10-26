@@ -245,6 +245,8 @@ const routes: Record<CapabilityName, Route> = {
       if (i.caseId) params.set('caseId', String(i.caseId));
       if (i.linkId) params.set('linkId', String(i.linkId));
       if (i.installationId) params.set('installationId', String(i.installationId));
+      if (i.from) params.set('from', String(i.from));
+      if (i.to) params.set('to', String(i.to));
       if (i.limit) params.set('limit', String(i.limit));
       const query = params.toString();
       return query ? `/api/judicial/publications?${query}` : '/api/judicial/publications';

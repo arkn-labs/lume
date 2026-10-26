@@ -10,6 +10,7 @@ import { enqueueJob, findJob, type SyncJob } from './jobs/queue';
 import { ingestPublications, type IngestOutcome } from './repositories/evidence';
 import { publicationFingerprint, alertDedupeKey } from './normalization/fingerprint';
 import { overlappingWindow } from './normalization/dates';
+import { oabAlertSummary } from './publication-display';
 import { oabIdentitySchema, oabRequestSchema, oabSearchInputSchema, oabWatchChangeSchema, oabWatchInputSchema,
   type OabRequest, type OabSearchInput, type OabWatchInput, type OabWatchChange, type OabWatch,
   type OabJob, type OabState, type OabPublicationPage, type OabPublication, type OabSourceAvailability } from './oab-contracts';
@@ -218,7 +219,8 @@ export async function commitOabCollection(job: SyncJob, leaseOwner:string, reque
         const alert=await db.prepare(`INSERT INTO judicial_alert(id,office_id,event_kind,subject_kind,subject_id,summary,dedupe_key)
           VALUES(?,? ,?,'publication',?,?,?) ON CONFLICT(office_id,dedupe_key) DO NOTHING RETURNING id`)
           .get<{id:string}>(randomUUID(),job.officeId,publication.revisionKind==='original'?'new_publication':'correction',row.id,
-            `Publicação no DJEN para OAB ${request.oabNumber}/${request.uf}.`,dedupe);
+            oabAlertSummary({cnjNumber:publication.cnjNumber,courtAcronym:publication.courtAcronym??null,organName:publication.organName??null,
+              className:publication.className??null,communicationKind:publication.communicationKind??null,documentKind:publication.documentKind??null},request),dedupe);
         if (alert) {
           outcome.alerts+=1;
           const now=new Date().toISOString();
@@ -275,17 +277,20 @@ async function publicationPage(officeId:string,target:{kind:'job'|'watch';id:str
     catch { throw new CapabilityError('INVALID','Página de publicações inválida.'); }
   }
   const rows=await database.prepare(`SELECT DISTINCT p.id,p.cnj_number,i.court_name,p.body,p.made_available_on,p.published_on,s.collected_at,p.revision_kind,
+    p.court_acronym,p.organ_name,p.class_name,p.communication_kind,p.document_kind,
     COALESCE(p.made_available_on,p.published_on,'') AS sort_date FROM judicial_oab_match m
     JOIN judicial_publication p ON p.id=m.publication_id AND p.office_id=m.office_id
     JOIN judicial_source_installation i ON i.id=p.installation_id JOIN judicial_snapshot s ON s.id=p.snapshot_id
     WHERE m.office_id=? AND ${target.kind==='job'?'m.job_id':'m.watch_id'}=?
     ${after?"AND (COALESCE(p.made_available_on,p.published_on,''),p.id)<(?,?)":''}
     ORDER BY sort_date DESC,p.id DESC LIMIT ?`).all<{id:string;cnj_number:string|null;court_name:string;body:string;made_available_on:string|null;
-      published_on:string|null;collected_at:string;revision_kind:OabPublication['revisionKind'];sort_date:string}>(
+      published_on:string|null;collected_at:string;revision_kind:OabPublication['revisionKind'];sort_date:string;
+      court_acronym:string|null;organ_name:string|null;class_name:string|null;communication_kind:string|null;document_kind:string|null}>(
         officeId,target.id,...(after?[after.date,after.id]:[]),size+1);
   const selected=rows.slice(0,size),last=selected.at(-1);
   return {publications:selected.map(row=>({id:row.id,cnjNumber:row.cnj_number,courtName:row.court_name,body:row.body,
-    madeAvailableOn:row.made_available_on,publishedOn:row.published_on,collectedAt:row.collected_at,revisionKind:row.revision_kind})),
+    madeAvailableOn:row.made_available_on,publishedOn:row.published_on,collectedAt:row.collected_at,revisionKind:row.revision_kind,
+    courtAcronym:row.court_acronym,organName:row.organ_name,className:row.class_name,communicationKind:row.communication_kind,documentKind:row.document_kind})),
     nextCursor:rows.length>size&&last?Buffer.from(JSON.stringify({date:last.sort_date,id:last.id})).toString('base64url'):null};
 }
 

@@ -144,6 +144,11 @@ export const judicialPublicationDto = z.object({
   revisionKind: z.enum(['original', 'republication', 'errata']),
   supersedesId: z.string().nullable(),
   collectedAt: z.string().describe('Quando o Lume consultou a fonte.'),
+  courtAcronym: z.string().nullable().describe('Tribunal, como a fonte o informa (TRT6, TJPE).'),
+  organName: z.string().nullable().describe('Vara ou órgão que expediu a comunicação.'),
+  className: z.string().nullable().describe('Classe processual, como a fonte a escreve.'),
+  communicationKind: z.string().nullable().describe('Tipo de comunicação (Intimação, Lista de distribuição).'),
+  documentKind: z.string().nullable().describe('Tipo do ato publicado (Sentença, Despacho, Notificação).'),
   excerpt: z.string(),
 });
 
@@ -648,9 +653,10 @@ export const capabilities = {
   },
   k5_judicial_list_publications: { untrustedResult: true,
     module: 'judicial', effect: 'read',
-    description: 'Lista as publicações coletadas para os casos do escritório, da mais recente para a mais antiga. Publicação de diário não substitui intimação oficial.',
+    description: 'Lista as publicações coletadas pelo escritório, da mais recente para a mais antiga: as dos processos vinculados a casos e as do acompanhamento por OAB. from e to filtram pelo dia de disponibilização (datas inclusivas); para as de hoje, use a data de hoje nos dois. O trecho mostra só o começo do texto; para resumir uma publicação, abra-a com k5_judicial_get_publication. Publicação de diário não substitui intimação oficial.',
     input: z.object({
       caseId: identifier.optional(), linkId: identifier.optional(), installationId: identifier.optional(),
+      from: z.iso.date().optional(), to: z.iso.date().optional(),
       limit: z.number().int().min(1).max(50).default(20),
     }),
     output: z.object({
@@ -696,7 +702,7 @@ export const capabilities = {
   },
   k5_judicial_list_alerts: {
     module: 'judicial', effect: 'read',
-    description: 'Lista os eventos observados pelo Lume: publicação nova, achado histórico de backfill, correção ou falha de atualização.',
+    description: 'Lista os eventos observados pelo Lume: publicação nova, achado histórico de backfill, correção ou falha de atualização. Quando subjectKind é publication, subjectId é a publicação a abrir com k5_judicial_get_publication.',
     input: z.object({
       caseId: identifier.optional(), installationId: identifier.optional(),
       unreadOnly: z.boolean().default(false), limit: z.number().int().min(1).max(50).default(20),

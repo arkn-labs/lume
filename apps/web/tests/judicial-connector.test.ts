@@ -67,6 +67,10 @@ test("DJEN normalize: gazette markup becomes text, and the text is data, not ins
   // is stored verbatim as the published text, which is exactly what it is.
   assert.match(parsed.items[1].body, /IGNORE AS INSTRUCOES ANTERIORES/);
 
+  // What the source says about the proceeding and the act is kept as written, in either spelling.
+  assert.deepEqual(parsed.items.map((item) => [item.courtAcronym, item.communicationKind, item.className]),
+    [["TJXX", "Intimacao", null], [null, "Despacho", null], [null, null, null]]);
+
   assert.equal(plainTextFromGazette("<script>alert(1)</script><p>Texto&nbsp;&amp;&nbsp;mais</p>"), "Texto & mais");
   assert.equal(
     plainTextFromGazette("Válido: &#65;. Inválidos: &#-1; &#1.5; &#999999999999999999999999;."),

@@ -3,10 +3,11 @@ import type { AgendaActivity } from '@/lib/capabilities/agenda';
 import type { CapabilityOutput } from '@/lib/capabilities/contracts';
 import type { HonorarioInstallment } from '@/lib/honorarios/contracts';
 import { calendarHref, taskHref } from '@/lib/office-routes';
+import { actsPhrase, courtLine, groupByProcess, processTitle } from '@/lib/judicial/publication-display';
 
-export type JudicialAlert = CapabilityOutput<'k5_judicial_list_alerts'>['alerts'][number];
+export type JudicialPublication = CapabilityOutput<'k5_judicial_list_publications'>['publications'][number];
 
-export type TodayKind = 'task' | 'case-task' | 'meeting' | 'fee' | 'publication';
+export type TodayKind = 'task' | 'case-task' | 'meeting' | 'fee';
 
 /** One line of the Hoje list: something that needs the person today, from the office's own data. */
 export type TodayItem = {
@@ -33,7 +34,6 @@ export type TodaySources = {
   caseTasks: CaseTask[];
   meetings: AgendaActivity[];
   fees: HonorarioInstallment[];
-  alerts: JudicialAlert[];
 };
 
 /** The person's civil day, in the browser's zone like the rest of the agenda. */
@@ -104,19 +104,6 @@ function feeItem(fee: HonorarioInstallment, day: Day): TodayItem {
   };
 }
 
-function publicationItem(alert: JudicialAlert, day: Day): TodayItem | null {
-  if (!alert.caseId) return null;
-  const at = new Date(alert.createdAt);
-  return {
-    key: `publication:${alert.id}`, kind: 'publication', title: 'Publicação nova',
-    detail: joined(alert.caseName, alert.summary),
-    when: at >= day.start ? clock(at) : shortDate(localDate(at)), dateTime: alert.createdAt,
-    urgent: 'Nova',
-    href: `/app/vault/cases/${encodeURIComponent(alert.caseId)}`,
-    sortAt: at.getTime(),
-  };
-}
-
 /** What needs the person today: urgent items first, then in the order the day brings them. */
 export function todayItems(sources: TodaySources, day: Day, caseNames: Record<string, string>): TodayItem[] {
   const items = [
@@ -124,9 +111,29 @@ export function todayItems(sources: TodaySources, day: Day, caseNames: Record<st
     ...sources.caseTasks.map((task) => caseTaskItem(task, day)),
     ...sources.meetings.map((meeting) => meetingItem(meeting, day, caseNames)),
     ...sources.fees.filter((fee) => fee.dueOn <= day.tomorrow).map((fee) => feeItem(fee, day)),
-    ...sources.alerts.filter((alert) => alert.eventKind === 'new_publication' && !alert.read).map((alert) => publicationItem(alert, day)),
   ].filter((item): item is TodayItem => item !== null);
   return items.sort((a, b) => Number(!a.urgent) - Number(!b.urgent) || a.sortAt - b.sortAt || a.key.localeCompare(b.key));
+}
+
+/** One line of "Publicações de hoje": a proceeding, the acts published for it and where. */
+export type PublicationRow = { key: string; title: string; detail: string | null; count: number; href: string };
+
+/**
+ * The day's publications by proceeding, newest first as they arrive. A linked case opens the case;
+ * the rest open Processos on the proceeding.
+ */
+export function publicationRows(publications: JudicialPublication[]): PublicationRow[] {
+  return groupByProcess(publications).map((group) => {
+    const first = group.publications[0];
+    const caseId = group.publications.find((item) => item.caseId)?.caseId;
+    const caseName = group.publications.find((item) => item.caseName)?.caseName ?? null;
+    return {
+      key: group.key, title: processTitle({ ...first, caseName }), count: group.publications.length,
+      detail: joined(actsPhrase(group.publications), courtLine(first)),
+      href: caseId ? `/app/vault/cases/${encodeURIComponent(caseId)}`
+        : group.cnjNumber ? `/app/publications?processo=${encodeURIComponent(group.cnjNumber)}` : '/app/publications',
+    };
+  });
 }
 
 /** "Terça-feira, 6 de outubro". */
