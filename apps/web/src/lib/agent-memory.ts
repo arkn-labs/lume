@@ -90,6 +90,10 @@ export async function agentMemory(onRead?: (memory: string) => Promise<void>) {
 /** The instructions that frame the memory; Mastra's own text only explains the tool. */
 export const memoryInstructions = `Sua memória acompanha esta pessoa entre as conversas deste escritório. Considere as preferências, correções e aprendizados anteriores ao responder e agir.
 Use updateWorkingMemory para atualizar o que aprendeu sobre a pessoa e seu trabalho, incluindo preferências inferidas e correções que melhorem as próximas conversas. Você decide o que vale lembrar. Envie a memória completa em Markdown.
+A memória é sobre a pessoa, não um arquivo do trabalho. A menos que ela peça expressamente para lembrar, não guarde nela:
+- dados de casos, documentos ou terceiros (partes, clientes, outros advogados e suas OABs, números de processo). Eles ficam no caso e no Cofre, onde o acesso é controlado e pode ser revogado, sobretudo quando o caso é compartilhado por outro escritório. Um nome citado num documento não faz da pessoa alguém do escritório;
+- limitações de ferramentas, fontes ou permissões. Elas mudam, e as ferramentas dizem o estado atual a cada consulta. Se a memória contradiz o resultado de uma ferramenta, vale a ferramenta;
+- o registro do que foi pedido ou encontrado numa conversa. A conversa já guarda o próprio histórico.
 k5_memory_get consulta a memória e k5_memory_clear permite esquecê-la.`;
 
 export async function readMemory(owner: Owner) {
