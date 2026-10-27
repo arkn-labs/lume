@@ -2,17 +2,28 @@ import { testDb } from './test-setup';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { abacatePayClient, AbacatePayError, signWebhookBody, verifyWebhook, type AbacatePayClient, type CheckoutStatus } from '../src/lib/billing/abacatepay';
-import { billingOverview, handleBillingWebhook, settleCheckout, startExtraUsageCheckout, startModuleCheckout, startPlanCheckout, syncPendingCheckouts } from '../src/lib/billing/office-billing';
+import { withAsaasTransport } from '../src/lib/asaas/provider';
+import { applyPayment, billingOverview, billingSettings, handleBillingWebhook, startExtraUsageCheckout, startModuleCheckout, startPlanCheckout, syncPendingCheckouts } from '../src/lib/billing/office-billing';
 import { moduleAccess, setModulePrice } from '../src/lib/billing/modules';
 import { POST as webhookPost } from '../src/app/api/billing/webhook/route';
 import { createClientCheckout, clientBillingAction, platformFinance, refreshClientBilling } from '../src/lib/billing/platform-billing';
-import { handleSubscriptionWebhook, subscriptionsForOffice } from '../src/lib/billing/subscriptions';
+import { subscriptionsForOffice } from '../src/lib/billing/subscriptions';
 import { withTransaction } from '../src/lib/database';
 import { usageStatus } from '../src/lib/billing/usage';
+import { fakeBillingAsaas } from './asaas-billing-fake';
 
+const KEY = '$aact_hmlg_billing_test';
+const TOKEN = 't'.repeat(40);
+process.env.BILLING_ASAAS_API_KEY = KEY;
+process.env.BILLING_ASAAS_WEBHOOK_TOKEN = TOKEN;
+process.env.BILLING_ASAAS_RETURN_BASE_URL = 'https://lume.example.test';
 process.env.BILLING_PLAN_PRICE_CENTS = '19900';
-process.env.BETTER_AUTH_URL = 'https://tises.example.test/';
+process.env.BETTER_AUTH_URL = 'https://lume.example.test';
+delete process.env.BILLING_ALLOW_SANDBOX;
+if (process.env.NODE_ENV === 'production') Reflect.set(process.env, 'NODE_ENV', 'test');
+
+type Transport = (input: string | URL, init?: RequestInit) => Promise<Response>;
+const via = <T>(transport: Transport, action: () => Promise<T>) => withAsaasTransport(transport, action);
 
 async function office() {
   const officeId = randomUUID(), userId = randomUUID();
@@ -21,572 +32,619 @@ async function office() {
   await testDb.prepare('INSERT INTO office_member(id,office_id,user_id) VALUES(?,?,?)').run(randomUUID(), officeId, userId);
   return { officeId, userId, email: `${userId}@example.test`, name: 'Pessoa' };
 }
-
-/** An in-memory AbacatePay: products by externalId, checkouts by id, and every call recorded. */
-function fakeAbacate() {
-  const products = new Map<string, { id: string; externalId: string; price: number }>();
-  const checkouts = new Map<string, { id: string; externalId?: string; url: string; amount: number; status: CheckoutStatus; devMode: boolean; receiptUrl: string | null }>();
-  const calls: { name: string; input?: unknown }[] = [];
-  const client: AbacatePayClient = {
-    ...abacatePayClient('unused', async () => { throw new Error('Unexpected provider request'); }),
-    async getProduct(externalId) {
-      calls.push({ name: 'getProduct', input: externalId });
-      const product = products.get(externalId);
-      if (!product) throw new AbacatePayError(404, 'Product not found');
-      return product;
-    },
-    async createProduct(input) {
-      calls.push({ name: 'createProduct', input });
-      const product = { id: `prod_${randomUUID()}`, externalId: input.externalId, price: input.price };
-      products.set(input.externalId, product);
-      return product;
-    },
-    async createCustomer(input) { calls.push({ name: 'createCustomer', input }); return { id: `cust_${randomUUID()}` }; },
-    async createCheckout(input) {
-      calls.push({ name: 'createCheckout', input });
-      const id = `bill_${randomUUID()}`;
-      // Charged at the product's price, as AbacatePay does; extra usage has its own.
-      const amount = [...products.values()].find(product => product.id === input.items[0]?.id)?.price ?? 19_900;
-      const checkout = { id, externalId: input.externalId, url: `https://app.abacatepay.com/pay/${id}`, amount, status: 'PENDING' as const, devMode: true, receiptUrl: null };
-      checkouts.set(id, checkout);
-      return checkout;
-    },
-    async getCheckout(id) {
-      calls.push({ name: 'getCheckout', input: id });
-      const checkout = checkouts.get(id);
-      if (!checkout) throw new AbacatePayError(404, 'Billing not found');
-      return checkout;
-    },
-  };
-  client.getSubscriptionCheckout = client.getCheckout;
-  client.getCheckoutByExternalId = client.getSubscriptionCheckoutByExternalId = async externalId => {
-    const checkout = [...checkouts.values()].find(row => row.externalId === externalId);
-    if (!checkout) throw new AbacatePayError(404, 'Billing not found');
-    return checkout;
-  };
-  return { client, calls, checkouts };
-}
-
-const paidUntil = async (officeId: string) => (await billingOverview(officeId)).paidUntil;
-const monthFrom = (from: Date) => { const next = new Date(from); next.setUTCMonth(next.getUTCMonth() + 1); return next; };
-
 async function platformActor() {
   const actor = await office();
   await testDb.prepare('INSERT INTO platform_admin(user_id) VALUES(?)').run(actor.userId);
   return actor.userId;
 }
+const paidUntil = async (officeId: string) => (await billingOverview(officeId)).paidUntil;
+const monthFrom = (from: Date) => { const next = new Date(from); next.setUTCMonth(next.getUTCMonth() + 1); return next; };
+const checkoutIdOf = (url: string) => url.split('/').pop()!;
+const refundCalls = (remote: ReturnType<typeof fakeBillingAsaas>) =>
+  remote.state.calls.filter(call => call.method === 'POST' && /\/refund$/.test(call.url.pathname)).length;
 
 test('platform billing authorizes every action and verifies the target office membership', async () => {
   const actor = await platformActor(), payer = await office(), other = await office();
-  const fake = fakeAbacate();
-  await assert.rejects(createClientCheckout(other.userId,payer.officeId,payer.userId,false,fake.client), /Acesso restrito/);
-  await assert.rejects(createClientCheckout(actor,payer.officeId,other.userId,false,fake.client), /advogado deste cliente/);
-  assert.equal(fake.calls.length,0);
-  const opened = await createClientCheckout(actor,payer.officeId,payer.userId,false,fake.client);
-  const id = opened.url.split('/').pop()!;
-  await settleCheckout(id,'PAID');
-  await assert.rejects(clientBillingAction(actor,other.officeId,id,'refund',fake.client), /não encontrada neste cliente/);
-  await testDb.prepare('DELETE FROM platform_admin WHERE user_id=?').run(actor);
-  await assert.rejects(clientBillingAction(actor,payer.officeId,id,'refund',fake.client), /Acesso restrito/);
+  const remote = fakeBillingAsaas(KEY);
+  await via(remote.handler, async () => {
+    await assert.rejects(createClientCheckout(other.userId, payer.officeId, payer.userId, false), /Acesso restrito/);
+    await assert.rejects(createClientCheckout(actor, payer.officeId, other.userId, false), /advogado deste cliente/);
+    assert.equal(remote.state.checkouts.length, 0);
+    const opened = await createClientCheckout(actor, payer.officeId, payer.userId, false);
+    const id = checkoutIdOf(opened.url);
+    const payment = remote.pay(id);
+    await syncPendingCheckouts(payer.officeId);
+    assert.ok(await paidUntil(payer.officeId));
+    await assert.rejects(clientBillingAction(actor, other.officeId, id, 'refund'), /não encontrada neste cliente/);
+    await testDb.prepare('DELETE FROM platform_admin WHERE user_id=?').run(actor);
+    await assert.rejects(clientBillingAction(actor, payer.officeId, id, 'refund'), /Acesso restrito/);
+    assert.equal(payment.status, 'RECEIVED');
+  });
 });
 
 test('refund is scoped, audited, confirmed and submitted only once under concurrency', async () => {
-  const actor = await platformActor(), payer = await office(), fake = fakeAbacate();
-  const id = (await startPlanCheckout(payer,fake.client)).url.split('/').pop()!;
-  fake.checkouts.get(id)!.status='PAID'; await settleCheckout(id,'PAID');
-  let refunds=0;
-  fake.client.refundCheckout = async target => { refunds++; await new Promise(resolve=>setTimeout(resolve,30)); fake.checkouts.get(target)!.status='REFUNDED'; return {id:'refund_1',status:'COMPLETE'}; };
-  await Promise.allSettled([clientBillingAction(actor,payer.officeId,id,'refund',fake.client),clientBillingAction(actor,payer.officeId,id,'refund',fake.client)]);
-  await clientBillingAction(actor,payer.officeId,id,'refund',fake.client);
-  assert.equal(refunds,1);
-  assert.equal((await billingOverview(payer.officeId)).checkouts[0].status,'REFUNDED');
-  assert.equal((await testDb.prepare('SELECT status FROM billing_action WHERE target_id=?').get<{status:string}>(id))?.status,'SUCCEEDED');
-  assert.ok(await testDb.prepare("SELECT 1 FROM platform_audit_log WHERE actor_user_id=? AND office_id=? AND action='billing.refund_requested'").get(actor,payer.officeId));
+  const actor = await platformActor(), payer = await office();
+  const remote = fakeBillingAsaas(KEY);
+  await via(remote.handler, async () => {
+    const id = checkoutIdOf((await startPlanCheckout(payer)).url);
+    remote.pay(id);
+    await syncPendingCheckouts(payer.officeId);
+    await Promise.allSettled([clientBillingAction(actor, payer.officeId, id, 'refund'), clientBillingAction(actor, payer.officeId, id, 'refund')]);
+    await clientBillingAction(actor, payer.officeId, id, 'refund');
+    assert.equal(refundCalls(remote), 1);
+    assert.equal((await billingOverview(payer.officeId)).checkouts[0].status, 'REFUNDED');
+    assert.equal((await testDb.prepare('SELECT status FROM billing_action WHERE target_id=?').get<{ status: string }>(id))?.status, 'SUCCEEDED');
+    assert.ok(await testDb.prepare("SELECT 1 FROM platform_audit_log WHERE actor_user_id=? AND office_id=? AND action='billing.refund_requested'").get(actor, payer.officeId));
+  });
 });
 
 test('an uncertain refund is reconciled, never resent after a network failure', async () => {
-  const actor = await platformActor(), payer = await office(), fake = fakeAbacate();
-  const id = (await startPlanCheckout(payer,fake.client)).url.split('/').pop()!;
-  fake.checkouts.get(id)!.status='PAID'; await settleCheckout(id,'PAID');
-  let refunds=0;
-  fake.client.refundCheckout = async () => { refunds++; throw new AbacatePayError(0,'timeout'); };
-  await assert.rejects(clientBillingAction(actor,payer.officeId,id,'refund',fake.client), /confirmação ainda/);
-  await assert.rejects(clientBillingAction(actor,payer.officeId,id,'refund',fake.client), /já foi solicitada/);
-  fake.checkouts.get(id)!.status='REFUNDED';
-  await refreshClientBilling(actor,payer.officeId,fake.client);
-  assert.equal(refunds,1);
-  assert.equal((await testDb.prepare('SELECT status FROM billing_action WHERE target_id=?').get<{status:string}>(id))?.status,'SUCCEEDED');
+  const actor = await platformActor(), payer = await office();
+  const remote = fakeBillingAsaas(KEY);
+  let refunds = 0;
+  const flaky: Transport = async (input, init) => {
+    if (init?.method === 'POST' && /\/refund$/.test(new URL(String(input)).pathname)) { refunds++; return new Response('upstream', { status: 503 }); }
+    return remote.handler(input, init);
+  };
+  const id = await via(remote.handler, async () => {
+    const checkoutId = checkoutIdOf((await startPlanCheckout(payer)).url);
+    remote.pay(checkoutId);
+    await syncPendingCheckouts(payer.officeId);
+    return checkoutId;
+  });
+  await via(flaky, async () => {
+    await assert.rejects(clientBillingAction(actor, payer.officeId, id, 'refund'), /confirmação ainda não chegou/);
+    await assert.rejects(clientBillingAction(actor, payer.officeId, id, 'refund'), /já foi solicitada/);
+  });
+  const paymentId = (await testDb.prepare('SELECT payment_id AS "paymentId" FROM billing_checkout WHERE id=?').get<{ paymentId: string }>(id))!.paymentId;
+  remote.setPaymentStatus(paymentId, 'REFUNDED');
+  await via(remote.handler, () => refreshClientBilling(actor, payer.officeId));
+  assert.equal(refunds, 1);
+  assert.equal((await testDb.prepare('SELECT status FROM billing_action WHERE target_id=?').get<{ status: string }>(id))?.status, 'SUCCEEDED');
+  assert.equal((await billingOverview(payer.officeId)).checkouts[0].status, 'REFUNDED');
 });
 
 test('a provider refusal preserves paid time and a faster webhook cannot be downgraded by a stale API read', async () => {
-  const actor=await platformActor(),payer=await office(),fake=fakeAbacate();
-  const id=(await startPlanCheckout(payer,fake.client)).url.split('/').pop()!;
-  fake.checkouts.get(id)!.status='PAID'; await settleCheckout(id,'PAID');
-  const before=await paidUntil(payer.officeId);
-  fake.client.refundCheckout=async ()=>{throw new AbacatePayError(400,'Saldo insuficiente para realizar o reembolso.');};
-  await assert.rejects(clientBillingAction(actor,payer.officeId,id,'refund',fake.client),/Saldo insuficiente/);
-  assert.equal(await paidUntil(payer.officeId),before);
-  assert.equal((await billingOverview(payer.officeId)).checkouts[0].status,'PAID');
-  fake.client.refundCheckout=async ()=>{await settleCheckout(id,'REFUNDED');return {id:'refund',status:'COMPLETE'};};
-  await clientBillingAction(actor,payer.officeId,id,'refund',fake.client);
-  assert.equal((await testDb.prepare("SELECT status FROM billing_action WHERE target_id=? AND status<>'FAILED'").get<{status:string}>(id))?.status,'SUCCEEDED');
+  const actor = await platformActor(), payer = await office();
+  const remote = fakeBillingAsaas(KEY);
+  const refusing: Transport = async (input, init) => {
+    if (init?.method === 'POST' && /\/refund$/.test(new URL(String(input)).pathname))
+      return Response.json({ errors: [{ description: 'Saldo insuficiente para realizar o reembolso.' }] }, { status: 400 });
+    return remote.handler(input, init);
+  };
+  const id = await via(remote.handler, async () => {
+    const checkoutId = checkoutIdOf((await startPlanCheckout(payer)).url);
+    remote.pay(checkoutId);
+    await syncPendingCheckouts(payer.officeId);
+    return checkoutId;
+  });
+  const before = await paidUntil(payer.officeId);
+  await via(refusing, () => assert.rejects(clientBillingAction(actor, payer.officeId, id, 'refund'), /Saldo insuficiente/));
+  assert.equal(await paidUntil(payer.officeId), before);
+  assert.equal((await billingOverview(payer.officeId)).checkouts[0].status, 'PAID');
+  const paymentId = (await testDb.prepare('SELECT payment_id AS "paymentId" FROM billing_checkout WHERE id=?').get<{ paymentId: string }>(id))!.paymentId;
+  const webhookFirst: Transport = async (input, init) => {
+    if (init?.method === 'POST' && /\/refund$/.test(new URL(String(input)).pathname)) {
+      remote.setPaymentStatus(paymentId, 'REFUNDED');
+      await handleBillingWebhook({ id: randomUUID(), event: 'PAYMENT_REFUNDED', payment: { id: paymentId } });
+    }
+    return remote.handler(input, init);
+  };
+  await via(webhookFirst, () => clientBillingAction(actor, payer.officeId, id, 'refund'));
+  assert.equal((await testDb.prepare("SELECT status FROM billing_action WHERE target_id=? AND status<>'FAILED'").get<{ status: string }>(id))?.status, 'SUCCEEDED');
+  assert.ok(new Date((await paidUntil(payer.officeId))!).getTime() < new Date(before!).getTime());
 });
 
-test('subscription lifecycle credits each checkout once, preserves paid time on cancel, ignores foreign subscriptions', async () => {
-  const actor = await platformActor(), payer = await office(), fake = fakeAbacate();
-  process.env.ABACATEPAY_WEBHOOK_SECRET='test-secret';
-  fake.client.createSubscription=fake.client.createCheckout;
-  fake.client.getSubscriptionCheckout=fake.client.getCheckout;
-  const first = await createClientCheckout(actor,payer.officeId,payer.userId,true,fake.client);
-  assert.equal((await createClientCheckout(actor,payer.officeId,payer.userId,true,fake.client)).url,first.url);
-  const id=first.url.split('/').pop()!;
-  const sub = { id: `subs_${randomUUID()}`,checkoutId:id,status:'ACTIVE' as 'ACTIVE'|'CANCELLED',amount:19900,devMode:true,updatedAt:new Date().toISOString() };
-  fake.client.getSubscription=async ()=>sub;
-  fake.client.listCheckoutSubscriptions=async ()=>[sub];
-  const payload = { id:randomUUID(),event:'subscription.completed',data:{subscription:{id:sub.id,updatedAt:sub.updatedAt},checkout:{id,status:'PAID',amount:19900}} };
-  await settleCheckout(id,'PAID'); // Return-page reconciliation can precede the webhook.
-  const initial = await paidUntil(payer.officeId);
-  await Promise.all([handleSubscriptionWebhook(payload,fake.client),handleSubscriptionWebhook(payload,fake.client)]);
-  assert.equal(await paidUntil(payer.officeId),initial);
-  await assert.rejects(createClientCheckout(actor,payer.officeId,payer.userId,true,fake.client), /já tem uma assinatura/);
-  const renewalId=`bill_${randomUUID()}`;
-  const renewal={...payload,id:randomUUID(),event:'subscription.renewed',data:{...payload.data,checkout:{id:renewalId,status:'PAID',amount:19900}}};
-  await handleSubscriptionWebhook(renewal,fake.client);
-  await handleSubscriptionWebhook({...renewal,id:randomUUID()},fake.client);
-  const renewed=await paidUntil(payer.officeId);
-  assert.ok(new Date(renewed!).getTime()>new Date(initial!).getTime());
-  assert.equal((await billingOverview(payer.officeId)).checkouts.length,2);
-  await assert.rejects(clientBillingAction(actor,payer.officeId,renewalId,'refund',fake.client), /Somente pagamentos avulsos/);
-  fake.client.cancelSubscription=async ()=>{sub.status='CANCELLED';return sub;};
-  await clientBillingAction(actor,payer.officeId,sub.id,'cancel',fake.client);
-  assert.equal(await paidUntil(payer.officeId),renewed);
-  await handleSubscriptionWebhook({...payload,id:randomUUID()},fake.client);
-  assert.equal((await subscriptionsForOffice(payer.officeId))[0].status,'CANCELLED');
-  fake.client.getSubscription=async ()=>({...sub,id:'subs_foreign',checkoutId:'bill_foreign'});
-  assert.equal(await handleSubscriptionWebhook({...payload,id:randomUUID(),data:{...payload.data,subscription:{id:'subs_foreign'}}},fake.client),'ignored');
+test('subscription lifecycle credits each payment once, preserves paid time on cancel, ignores foreign subscriptions', async () => {
+  const actor = await platformActor(), payer = await office();
+  const remote = fakeBillingAsaas(KEY);
+  await via(remote.handler, async () => {
+    const first = await createClientCheckout(actor, payer.officeId, payer.userId, true);
+    assert.equal((await createClientCheckout(actor, payer.officeId, payer.userId, true)).url, first.url);
+    const checkoutId = checkoutIdOf(first.url);
+    const paid = remote.pay(checkoutId, { billingType: 'CREDIT_CARD' });
+    const subscriptionId = paid.subscription!;
+    await syncPendingCheckouts(payer.officeId);
+    const initial = await paidUntil(payer.officeId);
+    assert.ok(initial);
+    assert.equal((await subscriptionsForOffice(payer.officeId))[0].status, 'ACTIVE');
+    assert.equal((await subscriptionsForOffice(payer.officeId))[0].providerId, subscriptionId);
+    await assert.rejects(createClientCheckout(actor, payer.officeId, payer.userId, true), /já tem uma assinatura ativa/);
+
+    const renewal = remote.renew(subscriptionId);
+    assert.equal(await handleBillingWebhook({ id: randomUUID(), event: 'PAYMENT_CONFIRMED', payment: { id: renewal.id } }), 'applied');
+    assert.equal(await handleBillingWebhook({ id: randomUUID(), event: 'PAYMENT_CONFIRMED', payment: { id: renewal.id } }), 'ignored');
+    const renewed = await paidUntil(payer.officeId);
+    assert.ok(new Date(renewed!).getTime() > new Date(initial!).getTime());
+    assert.equal((await billingOverview(payer.officeId)).checkouts.length, 2);
+    assert.ok((await billingOverview(payer.officeId)).checkouts.some(row => row.id === renewal.id));
+
+    const overdue = remote.renew(subscriptionId);
+    remote.setPaymentStatus(overdue.id, 'OVERDUE');
+    await handleBillingWebhook({ id: randomUUID(), event: 'PAYMENT_OVERDUE', payment: { id: overdue.id } });
+    assert.equal((await subscriptionsForOffice(payer.officeId))[0].paymentFailed, true);
+    remote.setPaymentStatus(overdue.id, 'CONFIRMED');
+    await handleBillingWebhook({ id: randomUUID(), event: 'PAYMENT_CONFIRMED', payment: { id: overdue.id } });
+    assert.equal((await subscriptionsForOffice(payer.officeId))[0].paymentFailed, false);
+    const afterOverduePaid = await paidUntil(payer.officeId);
+    assert.ok(new Date(afterOverduePaid!).getTime() > new Date(renewed!).getTime());
+
+    await clientBillingAction(actor, payer.officeId, subscriptionId, 'cancel');
+    assert.equal(await paidUntil(payer.officeId), afterOverduePaid);
+    assert.equal((await subscriptionsForOffice(payer.officeId))[0].status, 'CANCELLED');
+    await handleBillingWebhook({ id: randomUUID(), event: 'SUBSCRIPTION_UPDATED', subscription: { id: subscriptionId } });
+    assert.equal((await subscriptionsForOffice(payer.officeId))[0].status, 'CANCELLED');
+
+    remote.state.subscriptions.push({ id: 'sub_foreign', status: 'ACTIVE', checkoutSession: 'chk_foreign', customer: 'cus_foreign', value: 199, deleted: false });
+    assert.equal(await handleBillingWebhook({ id: randomUUID(), event: 'SUBSCRIPTION_CREATED', subscription: { id: 'sub_foreign' } }), 'ignored');
+  });
+});
+
+test('a subscription renewal arriving only via sync is credited, and refunding it removes exactly its month', async () => {
+  const actor = await platformActor(), payer = await office();
+  const remote = fakeBillingAsaas(KEY);
+  await via(remote.handler, async () => {
+    const checkoutId = checkoutIdOf((await startPlanCheckout(payer, { recurring: true })).url);
+    const paid = remote.pay(checkoutId, { billingType: 'CREDIT_CARD' });
+    await syncPendingCheckouts(payer.officeId);
+    const first = await paidUntil(payer.officeId);
+    const renewal = remote.renew(paid.subscription!);
+    await syncPendingCheckouts(payer.officeId);
+    const second = await paidUntil(payer.officeId);
+    assert.ok(new Date(second!).getTime() > new Date(first!).getTime());
+    assert.equal((await billingOverview(payer.officeId)).checkouts.length, 2);
+    await syncPendingCheckouts(payer.officeId);
+    assert.equal(await paidUntil(payer.officeId), second, 'syncing again does not credit twice');
+    await clientBillingAction(actor, payer.officeId, renewal.id, 'refund');
+    assert.equal(new Date((await paidUntil(payer.officeId))!).getTime(), new Date(first!).getTime());
+    assert.equal((await billingOverview(payer.officeId)).checkouts.find(row => row.id === renewal.id)?.status, 'REFUNDED');
+  });
 });
 
 test('financial totals separate sandbox from production and apply filters to all matching payments', async () => {
-  const payer = await office(), fake = fakeAbacate();
-  await testDb.prepare('UPDATE office SET name=? WHERE id=?').run(`Finance ${payer.officeId}`,payer.officeId);
-  const id=(await startPlanCheckout(payer,fake.client)).url.split('/').pop()!;
-  await settleCheckout(id,'PAID');
-  const filters={sandbox:true,days:30 as const,status:'',query:payer.officeId,page:1};
-  assert.equal((await platformFinance(filters)).summary.received,19900);
-  assert.equal((await platformFinance({...filters,sandbox:false})).summary.received,0);
-  await settleCheckout(id,'REFUNDED');
-  const result=await platformFinance(filters);
-  assert.equal(result.summary.refunded,19900);
-  assert.equal(result.summary.received-result.summary.refunded,0);
-  assert.equal((await platformFinance({...filters,status:'PAID'})).payments.length,0);
-});
-
-test('subscriptions created from a shared checkout each credit their own payment without duplicating retries', async () => {
-  const payer=await office(),fake=fakeAbacate();
-  fake.client.createSubscription=fake.client.createCheckout;
-  const checkoutId=(await startPlanCheckout(payer,fake.client,{recurring:true})).url.split('/').pop()!;
-  let providerId=`subs_${randomUUID()}`;
-  fake.client.getSubscription=async ()=>({id:providerId,checkoutId,status:'ACTIVE',amount:19900,devMode:true,updatedAt:new Date().toISOString()});
-  function payload() { return {id:randomUUID(),event:'subscription.completed',data:{subscription:{id:providerId},checkout:{id:checkoutId,status:'PAID',amount:19900},payment:{id:`char_${providerId}`}}}; }
-  await handleSubscriptionWebhook(payload(),fake.client);
-  const first=await paidUntil(payer.officeId);
-  providerId=`subs_${randomUUID()}`;
-  await handleSubscriptionWebhook(payload(),fake.client);
-  const second=await paidUntil(payer.officeId);
-  await handleSubscriptionWebhook(payload(),fake.client);
-  assert.equal(await paidUntil(payer.officeId),second);
-  assert.ok(new Date(second!).getTime()>new Date(first!).getTime());
-  assert.equal((await subscriptionsForOffice(payer.officeId)).length,2);
-  assert.equal((await billingOverview(payer.officeId)).checkouts.length,2);
-});
-
-test('the v2 client uses subscription checkout endpoints separately from subscription management', async () => {
-  const seen: {url:string;body:unknown}[]=[];
-  const client=abacatePayClient('fake',async(url,init)=>{
-    seen.push({url,body:init.body ? JSON.parse(String(init.body)):null});
-    return Response.json({success:true,data:{id:'test'}});
-  });
-  await client.getSubscriptionCheckout('bill_one');
-  await client.listCheckoutSubscriptions('bill_one');
-  await client.getSubscription('subs_one');
-  await client.cancelSubscription('subs_one');
-  await client.createSubscription({items:[{id:'prod_one',quantity:1}]});
-  assert.deepEqual(seen.map(item=>new URL(item.url).pathname),['/v2/subscriptions/checkouts/get','/v2/subscriptions/list','/v2/subscriptions/get','/v2/subscriptions/cancel','/v2/subscriptions/create']);
-  assert.equal(new URL(seen[1].url).searchParams.get('checkoutId'),'bill_one');
-  assert.deepEqual(seen[3].body,{id:'subs_one'});
-  assert.deepEqual((seen[4].body as {methods:string[]}).methods,['CARD']);
-});
-
-test('webhook verification needs the registered secret and AbacatePay\'s signature over the raw body', () => {
-  const body = JSON.stringify({ id: 'log_1', event: 'checkout.completed' });
-  const signature = signWebhookBody(body);
-  assert.equal(verifyWebhook(body, signature, 's3cret', 's3cret'), true);
-  assert.equal(verifyWebhook(body, signature, 'other', 's3cret'), false);
-  assert.equal(verifyWebhook(body, signature, null, 's3cret'), false);
-  assert.equal(verifyWebhook(`${body} `, signature, 's3cret', 's3cret'), false);
-  assert.equal(verifyWebhook(body, null, 's3cret', 's3cret'), false);
-  assert.equal(verifyWebhook(body, signature, '', ''), false);
-});
-
-test('the client sends the bearer key and turns an error envelope into AbacatePayError', async () => {
-  const seen: { url: string; init: RequestInit }[] = [];
-  const client = abacatePayClient('abc_dev_key', async (url, init) => {
-    seen.push({ url, init });
-    if (url.includes('/checkouts/get')) return Response.json({ data: null, success: false, error: 'Billing not found' }, { status: 404 });
-    return Response.json({ data: { id: 'bill_1', url: 'https://app.abacatepay.com/pay/bill_1', amount: 100, status: 'PENDING', devMode: true }, success: true, error: null });
-  });
-  const created = await client.createCheckout({ items: [{ id: 'prod_1', quantity: 1 }] });
-  assert.equal(created.id, 'bill_1');
-  assert.equal(seen[0].url, 'https://api.abacatepay.com/v2/checkouts/create');
-  assert.equal((seen[0].init.headers as Record<string, string>).authorization, 'Bearer abc_dev_key');
-  await assert.rejects(client.getCheckout('bill_x'), (error: unknown) => error instanceof AbacatePayError && error.status === 404 && error.message === 'Billing not found');
-  assert.equal(seen[1].url, 'https://api.abacatepay.com/v2/checkouts/get?id=bill_x');
-});
-
-test('opening a checkout creates the plan product and customer once and reuses a recent pending checkout', async () => {
   const payer = await office();
-  const abacate = fakeAbacate();
-  const first = await startPlanCheckout(payer, abacate.client);
-  const again = await startPlanCheckout(payer, abacate.client);
-  assert.equal(again.url, first.url);
-  assert.deepEqual(abacate.calls.map(call => call.name), ['getProduct', 'createProduct', 'createCustomer', 'createCheckout']);
-  const checkout = abacate.calls.find(call => call.name === 'createCheckout')!.input as { completionUrl: string; returnUrl: string; items: unknown[] };
-  assert.equal(checkout.completionUrl, 'https://tises.example.test/app/billing?pagamento=concluido');
-  assert.equal(checkout.returnUrl, 'https://tises.example.test/app/billing');
-  const overview = await billingOverview(payer.officeId);
-  assert.equal(overview.active, false);
-  assert.equal(overview.checkouts.length, 1);
-  assert.equal(overview.checkouts[0].status, 'PENDING');
+  const remote = fakeBillingAsaas(KEY);
+  await via(remote.handler, async () => {
+    await testDb.prepare('UPDATE office SET name=? WHERE id=?').run(`Finance ${payer.officeId}`, payer.officeId);
+    const id = checkoutIdOf((await startPlanCheckout(payer)).url);
+    const payment = remote.pay(id);
+    await syncPendingCheckouts(payer.officeId);
+    const filters = { sandbox: true, days: 30 as const, status: '', query: payer.officeId, page: 1 };
+    assert.equal((await platformFinance(filters)).summary.received, 19900);
+    assert.equal((await platformFinance({ ...filters, sandbox: false })).summary.received, 0);
+    remote.setPaymentStatus(payment.id, 'REFUNDED');
+    await handleBillingWebhook({ id: randomUUID(), event: 'PAYMENT_REFUNDED', payment: { id: payment.id } });
+    const result = await platformFinance(filters);
+    assert.equal(result.summary.refunded, 19900);
+    assert.equal(result.summary.received - result.summary.refunded, 0);
+    assert.equal((await platformFinance({ ...filters, status: 'PAID' })).payments.length, 0);
+  });
+});
+
+test('opening a checkout stores the Asaas link, product key and expiry, and reuses a recent pending checkout', async () => {
+  const payer = await office();
+  const remote = fakeBillingAsaas(KEY);
+  await via(remote.handler, async () => {
+    const first = await startPlanCheckout(payer);
+    const again = await startPlanCheckout(payer);
+    assert.equal(again.url, first.url);
+    assert.equal(remote.state.checkouts.length, 1);
+    const sent = remote.state.checkouts[0];
+    assert.deepEqual(sent.chargeTypes, ['DETACHED']);
+    assert.deepEqual(sent.billingTypes, ['PIX', 'CREDIT_CARD']);
+    assert.equal(sent.minutesToExpire, 60);
+    assert.equal(sent.items[0].value, 199);
+    assert.equal(sent.callback.successUrl, 'https://lume.example.test/app/billing?pagamento=concluido');
+    assert.equal(sent.callback.cancelUrl, 'https://lume.example.test/app/billing');
+    assert.equal(sent.callback.expiredUrl, 'https://lume.example.test/app/billing');
+    const row = await testDb.prepare(`SELECT product_id AS "productId", provider, status,
+      EXTRACT(EPOCH FROM expires_at - created_at) AS "expirySeconds" FROM billing_checkout WHERE id=?`)
+      .get<{ productId: string; provider: string; status: string; expirySeconds: number }>(sent.id);
+    assert.deepEqual([row?.productId, row?.provider, row?.status], ['lume-plano-mensal-19900', 'asaas', 'PENDING']);
+    assert.ok(row!.expirySeconds > 59 * 60 && row!.expirySeconds <= 60 * 60);
+    const reservation = await testDb.prepare('SELECT id FROM billing_checkout_reservation WHERE checkout_id=?').get<{ id: string }>(sent.id);
+    assert.equal(sent.externalReference, reservation?.id);
+    const overview = await billingOverview(payer.officeId);
+    assert.equal(overview.active, false);
+    assert.equal(overview.checkouts.length, 1);
+  });
 });
 
 test('a payment credits one month once, early renewals stack and a refund removes its month', async () => {
   const payer = await office();
-  const abacate = fakeAbacate();
-  const { url } = await startPlanCheckout(payer, abacate.client);
-  const firstId = url.split('/').pop()!;
+  const remote = fakeBillingAsaas(KEY);
+  await via(remote.handler, async () => {
+    const firstId = checkoutIdOf((await startPlanCheckout(payer)).url);
+    const firstPayment = remote.pay(firstId);
+    const before = new Date();
+    await syncPendingCheckouts(payer.officeId);
+    await syncPendingCheckouts(payer.officeId);
+    const month = await usageStatus(payer.officeId);
+    assert.equal(month.window.kind, 'plan');
+    assert.equal(month.limitMicro, 20_000_000);
+    const afterFirst = new Date((await paidUntil(payer.officeId))!);
+    assert.ok(Math.abs(afterFirst.getTime() - monthFrom(before).getTime()) < 60_000);
 
-  const before = new Date();
-  assert.equal(await settleCheckout(firstId, 'PAID', 'https://app.abacatepay.com/receipt/1'), true);
-  assert.equal(await settleCheckout(firstId, 'PAID'), false, 'a second confirmation is a no-op');
-  // The paid month is the office's usage window now, with the plan's limit.
-  const month = await usageStatus(payer.officeId);
-  assert.equal(month.window.kind, 'plan');
-  assert.equal(month.limitMicro, 20_000_000);
-  const afterFirst = new Date((await paidUntil(payer.officeId))!);
-  assert.ok(Math.abs(afterFirst.getTime() - monthFrom(before).getTime()) < 60_000);
+    await testDb.prepare("UPDATE billing_checkout SET created_at = created_at - interval '1 hour' WHERE id = ?").run(firstId);
+    const secondId = checkoutIdOf((await startPlanCheckout(payer)).url);
+    assert.notEqual(secondId, firstId);
+    const secondPayment = remote.pay(secondId);
+    await syncPendingCheckouts(payer.officeId);
+    const afterSecond = new Date((await paidUntil(payer.officeId))!);
+    assert.ok(Math.abs(afterSecond.getTime() - monthFrom(afterFirst).getTime()) < 60_000);
 
-  // Paying while active adds a month to the end of the current one.
-  await testDb.prepare("UPDATE billing_checkout SET created_at = created_at - interval '1 hour' WHERE id = ?").run(firstId);
-  const second = (await startPlanCheckout(payer, abacate.client)).url.split('/').pop()!;
-  assert.notEqual(second, firstId);
-  await settleCheckout(second, 'PAID');
-  const afterSecond = new Date((await paidUntil(payer.officeId))!);
-  assert.ok(Math.abs(afterSecond.getTime() - monthFrom(afterFirst).getTime()) < 60_000);
+    remote.setPaymentStatus(secondPayment.id, 'REFUNDED');
+    assert.equal(await handleBillingWebhook({ id: randomUUID(), event: 'PAYMENT_REFUNDED', payment: { id: secondPayment.id } }), 'applied');
+    assert.equal(new Date((await paidUntil(payer.officeId))!).getTime(), afterFirst.getTime());
+    assert.equal((await usageStatus(payer.officeId)).window.kind, 'plan', 'the first month still holds the window');
+    remote.setPaymentStatus(secondPayment.id, 'CONFIRMED');
+    assert.equal(await handleBillingWebhook({ id: randomUUID(), event: 'PAYMENT_CONFIRMED', payment: { id: secondPayment.id } }), 'ignored', 'a refunded checkout is never credited again');
 
-  assert.equal(await settleCheckout(second, 'REFUNDED'), true);
-  assert.equal(await settleCheckout(second, 'REFUNDED'), false);
-  assert.equal(new Date((await paidUntil(payer.officeId))!).getTime(), afterFirst.getTime());
-  assert.equal((await usageStatus(payer.officeId)).window.kind, 'plan', 'the first month still holds the window');
-  assert.equal(await settleCheckout(second, 'PAID'), false, 'a refunded checkout is never credited again');
+    const overview = await billingOverview(payer.officeId);
+    assert.equal(overview.active, true);
+    assert.deepEqual(overview.checkouts.map(row => row.status), ['REFUNDED', 'PAID']);
+    assert.equal(overview.checkouts[1].receiptUrl, firstPayment.transactionReceiptUrl);
+    assert.equal((await testDb.prepare('SELECT asaas_customer_id AS "customerId" FROM office_billing WHERE office_id=?')
+      .get<{ customerId: string }>(payer.officeId))?.customerId, firstPayment.customer);
+  });
+});
 
-  const overview = await billingOverview(payer.officeId);
-  assert.equal(overview.active, true);
-  assert.deepEqual(overview.checkouts.map(row => row.status), ['REFUNDED', 'PAID']);
-  assert.equal(overview.checkouts[1].receiptUrl, 'https://app.abacatepay.com/receipt/1');
+test('refunding a month that starts on the 31st restores the exact prior expiry', async () => {
+  const payer = await office();
+  const remote = fakeBillingAsaas(KEY);
+  await via(remote.handler, async () => {
+    const id = checkoutIdOf((await startPlanCheckout(payer)).url);
+    const payment = remote.pay(id);
+    const original = '2030-01-31T12:00:00.000Z';
+    await testDb.prepare('INSERT INTO office_billing(office_id, paid_until) VALUES(?, ?) ON CONFLICT (office_id) DO UPDATE SET paid_until = EXCLUDED.paid_until').run(payer.officeId, original);
+    assert.equal(await applyPayment({ ...payment }), 'applied');
+    assert.equal(new Date((await paidUntil(payer.officeId))!).toISOString(), '2030-02-28T12:00:00.000Z');
+    remote.setPaymentStatus(payment.id, 'REFUNDED');
+    assert.equal(await applyPayment({ ...payment, status: 'REFUNDED' }), 'applied');
+    assert.equal(new Date((await paidUntil(payer.officeId))!).toISOString(), original);
+  });
 });
 
 test('extra usage is a one-time checkout that raises the limit once, without a month, and a refund takes it back', async () => {
-  const actor = await platformActor(), payer = await office(), fake = fakeAbacate();
-  const { url } = await startExtraUsageCheckout(payer, 25, fake.client);
-  const id = url.split('/').pop()!;
-  // A quarter of the US$ 20 limit, US$ 5, at R$ 5,50 with 30% margin, 6% tax and 3% fee.
-  assert.deepEqual(fake.calls.find(call => call.name === 'createProduct')?.input,
-    { externalId: 'lume-uso-extra-5000000-4509', name: 'Uso extra do Lume', price: 4509, description: 'Mais 25% do limite de uso do mês.' });
-  // A different share is a different payment; the same one is reused while pending.
-  assert.equal((await startExtraUsageCheckout(payer, 25, fake.client)).url, url);
-  assert.notEqual((await startExtraUsageCheckout(payer, 50, fake.client)).url, url);
+  const actor = await platformActor(), payer = await office();
+  const remote = fakeBillingAsaas(KEY);
+  await via(remote.handler, async () => {
+    const { url } = await startExtraUsageCheckout(payer, 25);
+    const id = checkoutIdOf(url);
+    const row = await testDb.prepare('SELECT product_id AS "productId", amount FROM billing_checkout WHERE id=?').get<{ productId: string; amount: number }>(id);
+    assert.deepEqual([row?.productId, row?.amount], ['lume-uso-extra-5000000-4509', 4509]);
+    assert.equal((await startExtraUsageCheckout(payer, 25)).url, url);
+    assert.notEqual((await startExtraUsageCheckout(payer, 50)).url, url);
 
-  fake.checkouts.get(id)!.status = 'PAID';
-  const event = { id: `log_${randomUUID()}`, event: 'checkout.completed', data: { checkout: { id, status: 'PAID' } } };
-  assert.equal(await handleBillingWebhook(event, undefined, fake.client), 'applied');
-  assert.equal(await settleCheckout(id, 'PAID'), false);
-  assert.equal((await usageStatus(payer.officeId)).limitMicro, 10_000_000);
-  const overview = await billingOverview(payer.officeId);
-  assert.equal(overview.paidUntil, null, 'extra usage never extends the plan');
-  const row = overview.checkouts.find(checkout => checkout.id === id)!;
-  assert.deepEqual([row.kind, row.extraUsageMicro, row.amount, row.status], ['CREDITS', 5_000_000, 4509, 'PAID']);
+    const payment = remote.pay(id);
+    assert.equal(await handleBillingWebhook({ id: randomUUID(), event: 'PAYMENT_CONFIRMED', payment: { id: payment.id } }), 'applied');
+    assert.equal(await handleBillingWebhook({ id: randomUUID(), event: 'PAYMENT_CONFIRMED', payment: { id: payment.id } }), 'ignored');
+    assert.equal((await usageStatus(payer.officeId)).limitMicro, 10_000_000);
+    const overview = await billingOverview(payer.officeId);
+    assert.equal(overview.paidUntil, null, 'extra usage never extends the plan');
+    const credited = overview.checkouts.find(checkout => checkout.id === id)!;
+    assert.deepEqual([credited.kind, credited.extraUsageMicro, credited.amount, credited.status], ['CREDITS', 5_000_000, 4509, 'PAID']);
 
-  fake.client.refundCheckout = async target => { fake.checkouts.get(target)!.status = 'REFUNDED'; return { id: 'refund_1', status: 'COMPLETE' }; };
-  await clientBillingAction(actor, payer.officeId, id, 'refund', fake.client);
-  assert.equal((await usageStatus(payer.officeId)).limitMicro, 5_000_000);
+    await clientBillingAction(actor, payer.officeId, id, 'refund');
+    assert.equal((await usageStatus(payer.officeId)).limitMicro, 5_000_000);
+  });
 });
 
 test('a month of an extra module needs a paid plan, opens the module once, stacks early purchases and closes on refund', async () => {
-  const actor = await platformActor(), payer = await office(), fake = fakeAbacate();
-  const access = async () => (await moduleAccess(payer.officeId)).find(item => item.module === 'calc')!;
-  await assert.rejects(startModuleCheckout(payer, 'calc', fake.client), /Plano Lume em dia/);
-  await assert.rejects(startModuleCheckout(payer, 'research', fake.client), /Escolha um dos módulos extras/, 'an unreleased module is not sold');
-  await assert.rejects(startModuleCheckout(payer, 'vault', fake.client), /Escolha um dos módulos extras/, 'a base module is not sold');
-  await settleCheckout((await startPlanCheckout(payer, fake.client)).url.split('/').pop()!, 'PAID');
-  const planUntil = await paidUntil(payer.officeId);
-  assert.equal((await access()).open, false);
+  const actor = await platformActor(), payer = await office();
+  const remote = fakeBillingAsaas(KEY);
+  await via(remote.handler, async () => {
+    const access = async () => (await moduleAccess(payer.officeId)).find(item => item.module === 'calc')!;
+    await assert.rejects(startModuleCheckout(payer, 'calc'), /Plano Lume em dia/);
+    await assert.rejects(startModuleCheckout(payer, 'research'), /Escolha um dos módulos extras/, 'an unreleased module is not sold');
+    await assert.rejects(startModuleCheckout(payer, 'vault'), /Escolha um dos módulos extras/, 'a base module is not sold');
+    const planId = checkoutIdOf((await startPlanCheckout(payer)).url);
+    remote.pay(planId);
+    await syncPendingCheckouts(payer.officeId);
+    const planUntil = await paidUntil(payer.officeId);
+    assert.equal((await access()).open, false);
 
-  await setModulePrice(actor, 'calc', 3900);
-  const { url } = await startModuleCheckout(payer, 'calc', fake.client);
-  const first = url.split('/').pop()!;
-  assert.deepEqual(fake.calls.filter(call => call.name === 'createProduct').at(-1)?.input,
-    { externalId: 'lume-modulo-calc-3900', name: 'Módulo Cálculos jurídicos do Lume', price: 3900, description: 'Um mês do módulo extra Cálculos jurídicos para o escritório.' });
-  assert.equal((await startModuleCheckout(payer, 'calc', fake.client)).url, url, 'the pending month is reused');
-  assert.notEqual((await startModuleCheckout(payer, 'honorarios', fake.client)).url, url, 'another module is another payment, even at the same price');
+    await setModulePrice(actor, 'calc', 3900);
+    const { url } = await startModuleCheckout(payer, 'calc');
+    const first = checkoutIdOf(url);
+    const stored = await testDb.prepare('SELECT product_id AS "productId" FROM billing_checkout WHERE id=?').get<{ productId: string }>(first);
+    assert.equal(stored?.productId, 'lume-modulo-calc-3900');
+    assert.equal((await startModuleCheckout(payer, 'calc')).url, url, 'the pending month is reused');
+    assert.notEqual((await startModuleCheckout(payer, 'honorarios')).url, url, 'another module is another payment, even at the same price');
 
-  const before = new Date();
-  fake.checkouts.get(first)!.status = 'PAID';
-  assert.equal(await handleBillingWebhook({ id: `log_${randomUUID()}`, event: 'checkout.completed', data: { checkout: { id: first, status: 'PAID' } } }, undefined, fake.client), 'applied');
-  assert.equal(await settleCheckout(first, 'PAID'), false);
-  const opened = await access();
-  assert.deepEqual([opened.open, opened.source], [true, 'purchase']);
-  assert.ok(Math.abs(Date.parse(opened.until!) - monthFrom(before).getTime()) < 60_000);
-  assert.equal(await paidUntil(payer.officeId), planUntil, 'a module never extends the plan');
-  assert.equal((await usageStatus(payer.officeId)).window.kind, 'plan', 'nor marks a usage window');
-  assert.deepEqual((await billingOverview(payer.officeId)).checkouts.filter(row => row.id === first).map(row => [row.kind, row.module, row.amount, row.periodEnd]), [['MODULE', 'calc', 3900, null]]);
+    const before = new Date();
+    const payment = remote.pay(first);
+    assert.equal(await handleBillingWebhook({ id: randomUUID(), event: 'PAYMENT_CONFIRMED', payment: { id: payment.id } }), 'applied');
+    const opened = await access();
+    assert.deepEqual([opened.open, opened.source], [true, 'purchase']);
+    assert.ok(Math.abs(Date.parse(opened.until!) - monthFrom(before).getTime()) < 60_000);
+    assert.equal(await paidUntil(payer.officeId), planUntil, 'a module never extends the plan');
+    assert.equal((await usageStatus(payer.officeId)).window.kind, 'plan', 'nor marks a usage window');
+    assert.deepEqual((await billingOverview(payer.officeId)).checkouts.filter(row => row.id === first).map(row => [row.kind, row.module, row.amount, row.periodEnd]), [['MODULE', 'calc', 3900, null]]);
 
-  await testDb.prepare("UPDATE billing_checkout SET created_at = created_at - interval '1 hour' WHERE id = ?").run(first);
-  const second = (await startModuleCheckout(payer, 'calc', fake.client)).url.split('/').pop()!;
-  await settleCheckout(second, 'PAID');
-  const stacked = Date.parse((await access()).until!);
-  assert.ok(Math.abs(stacked - monthFrom(new Date(opened.until!)).getTime()) < 60_000, 'an early month starts when the bought one ends');
+    await testDb.prepare("UPDATE billing_checkout SET created_at = created_at - interval '1 hour' WHERE id = ?").run(first);
+    const second = checkoutIdOf((await startModuleCheckout(payer, 'calc')).url);
+    remote.pay(second);
+    await syncPendingCheckouts(payer.officeId);
+    const stacked = Date.parse((await access()).until!);
+    assert.ok(Math.abs(stacked - monthFrom(new Date(opened.until!)).getTime()) < 60_000, 'an early month starts when the bought one ends');
 
-  // A refunded first month closes, and the second moves back to fill its place.
-  fake.client.refundCheckout = async target => { fake.checkouts.get(target)!.status = 'REFUNDED'; return { id: 'refund_1', status: 'COMPLETE' }; };
-  await clientBillingAction(actor, payer.officeId, first, 'refund', fake.client);
-  const refunded = await access();
-  assert.equal(refunded.open, true);
-  // Months differ in length, so the moved month ends within a few days of the refunded one.
-  assert.ok(Math.abs(Date.parse(refunded.until!) - Date.parse(opened.until!)) < 4 * 86_400_000);
+    await clientBillingAction(actor, payer.officeId, first, 'refund');
+    const refunded = await access();
+    assert.equal(refunded.open, true);
+    assert.ok(Math.abs(Date.parse(refunded.until!) - Date.parse(opened.until!)) < 4 * 86_400_000);
 
-  // A bought month counts only while the plan is paid.
-  await testDb.prepare("UPDATE office_billing SET paid_until = CURRENT_TIMESTAMP - interval '1 day' WHERE office_id = ?").run(payer.officeId);
-  const lapsed = await access();
-  assert.deepEqual([lapsed.open, lapsed.waitingPlan], [false, true]);
+    await testDb.prepare("UPDATE office_billing SET paid_until = CURRENT_TIMESTAMP - interval '1 day' WHERE office_id = ?").run(payer.officeId);
+    const lapsed = await access();
+    assert.deepEqual([lapsed.open, lapsed.waitingPlan], [false, true]);
+  });
 });
 
-test('webhooks are applied once per delivery id and ignore checkouts this app did not open', async () => {
+test('webhooks are applied once per delivery id and ignore payments this app did not open', async () => {
   const payer = await office();
-  const abacate = fakeAbacate();
-  const id = (await startPlanCheckout(payer, abacate.client)).url.split('/').pop()!;
-  const delivery = { id: `log_${randomUUID()}`, event: 'checkout.completed', apiVersion: 2, devMode: true, data: { checkout: { id, status: 'PAID', receiptUrl: 'https://app.abacatepay.com/receipt/2', future: { field: true } } } };
-  assert.equal(await handleBillingWebhook(delivery), 'applied');
-  assert.equal(await handleBillingWebhook(delivery), 'duplicate');
-  assert.equal(await handleBillingWebhook({ id: `log_${randomUUID()}`, event: 'checkout.completed', data: { checkout: { id: 'bill_elsewhere' } } }), 'ignored');
-  assert.equal(await handleBillingWebhook({ id: `log_${randomUUID()}`, event: 'payout.completed', data: {} }), 'ignored');
-  assert.equal((await billingOverview(payer.officeId)).active, true);
+  const remote = fakeBillingAsaas(KEY);
+  await via(remote.handler, async () => {
+    const id = checkoutIdOf((await startPlanCheckout(payer)).url);
+    const payment = remote.pay(id);
+    const delivery = { id: `evt_${randomUUID()}`, event: 'PAYMENT_CONFIRMED', payment: { id: payment.id } };
+    assert.equal(await handleBillingWebhook(delivery), 'applied');
+    assert.equal(await handleBillingWebhook(delivery), 'duplicate');
+    assert.equal(await handleBillingWebhook({ id: randomUUID(), event: 'PAYMENT_CONFIRMED', payment: { id: 'pay_elsewhere' } }), 'ignored');
+    assert.equal(await handleBillingWebhook({ id: randomUUID(), event: 'CHECKOUT_PAID', checkout: { id: 'chk_elsewhere' } }), 'ignored');
+    assert.equal(await handleBillingWebhook({ id: randomUUID(), event: 'PAYMENT_CREATED', payment: { id: payment.id } }), 'ignored');
+    assert.equal((await billingOverview(payer.officeId)).active, true);
+  });
 });
 
-test('returning to the page settles pending checkouts from AbacatePay', async () => {
+test('a forged webhook body does not credit: only the payment read back from Asaas counts', async () => {
   const payer = await office();
-  const abacate = fakeAbacate();
-  const paid = (await startPlanCheckout(payer, abacate.client)).url.split('/').pop()!;
-  abacate.checkouts.get(paid)!.status = 'PAID';
-  await syncPendingCheckouts(payer.officeId, abacate.client);
-  assert.equal((await billingOverview(payer.officeId)).active, true);
+  const remote = fakeBillingAsaas(KEY);
+  await via(remote.handler, async () => {
+    const id = checkoutIdOf((await startPlanCheckout(payer)).url);
+    const payment = remote.pay(id);
+    remote.setPaymentStatus(payment.id, 'PENDING');
+    const forged = { id: randomUUID(), event: 'PAYMENT_CONFIRMED', payment: { id: payment.id, status: 'CONFIRMED', value: 0.01 } };
+    assert.equal(await handleBillingWebhook(forged), 'ignored');
+    assert.equal(await paidUntil(payer.officeId), null);
+    assert.equal((await billingOverview(payer.officeId)).checkouts[0].status, 'PENDING');
+  });
+});
 
-  await testDb.prepare("UPDATE billing_checkout SET created_at = created_at - interval '1 hour' WHERE id = ?").run(paid);
-  const expired = (await startPlanCheckout(payer, abacate.client)).url.split('/').pop()!;
-  abacate.checkouts.get(expired)!.status = 'EXPIRED';
-  await syncPendingCheckouts(payer.officeId, abacate.client);
-  const overview = await billingOverview(payer.officeId);
-  assert.deepEqual(overview.checkouts.map(row => row.status), ['EXPIRED', 'PAID']);
+test('a payment whose value differs from the checkout does not credit', async () => {
+  const payer = await office();
+  const remote = fakeBillingAsaas(KEY);
+  await via(remote.handler, async () => {
+    const id = checkoutIdOf((await startPlanCheckout(payer)).url);
+    remote.pay(id, { value: 100 });
+    await syncPendingCheckouts(payer.officeId);
+    assert.equal(await paidUntil(payer.officeId), null);
+    assert.equal((await billingOverview(payer.officeId)).checkouts[0].status, 'PENDING');
+  });
+});
+
+test('returning to the page settles pending checkouts, and an old pending checkout expires with no age limit', async () => {
+  const payer = await office();
+  const remote = fakeBillingAsaas(KEY);
+  await via(remote.handler, async () => {
+    const paidId = checkoutIdOf((await startPlanCheckout(payer)).url);
+    remote.pay(paidId);
+    await syncPendingCheckouts(payer.officeId);
+    assert.equal((await billingOverview(payer.officeId)).active, true);
+
+    await testDb.prepare("UPDATE billing_checkout SET created_at = created_at - interval '1 hour' WHERE id = ?").run(paidId);
+    const oldId = checkoutIdOf((await startPlanCheckout(payer)).url);
+    await testDb.prepare("UPDATE billing_checkout SET created_at = CURRENT_TIMESTAMP - interval '40 days', expires_at = CURRENT_TIMESTAMP - interval '1 day' WHERE id = ?").run(oldId);
+    await syncPendingCheckouts(payer.officeId);
+    const overview = await billingOverview(payer.officeId);
+    assert.equal(overview.checkouts.find(row => row.id === oldId)?.status, 'EXPIRED');
+    assert.equal(overview.checkouts.find(row => row.id === paidId)?.status, 'PAID');
+  });
 });
 
 test('concurrent checkout requests for one office open a single payment', async () => {
   for (let attempt = 0; attempt < 8; attempt++) {
     const payer = await office();
-    const abacate = fakeAbacate();
-    const results = await Promise.allSettled(Array.from({ length: 4 }, () => startPlanCheckout(payer, abacate.client)));
-    const urls = results.flatMap(result => result.status === 'fulfilled' ? [result.value.url] : []);
-    assert.equal(new Set(urls).size, 1, `attempt ${attempt}`);
-    for (const result of results) if (result.status === 'rejected') assert.equal(result.reason.status, 409);
-    assert.equal(abacate.calls.filter(call => call.name === 'createCheckout').length, 1, `attempt ${attempt}`);
-    assert.equal(abacate.calls.filter(call => call.name === 'createCustomer').length, 1, `attempt ${attempt}`);
+    const remote = fakeBillingAsaas(KEY);
+    await via(remote.handler, async () => {
+      const results = await Promise.allSettled(Array.from({ length: 4 }, () => startPlanCheckout(payer)));
+      const urls = results.flatMap(result => result.status === 'fulfilled' ? [result.value.url] : []);
+      assert.equal(new Set(urls).size, 1, `attempt ${attempt}`);
+      for (const result of results) if (result.status === 'rejected') assert.equal((result.reason as { status: number }).status, 409);
+      assert.equal(remote.state.checkouts.length, 1, `attempt ${attempt}`);
+    });
   }
-});
-
-test('a provider outage while reading the product never attempts to create it', async () => {
-  const payer = await office();
-  const abacate = fakeAbacate();
-  abacate.client.getProduct = async () => { throw new AbacatePayError(503, 'Unavailable'); };
-  await assert.rejects(startPlanCheckout(payer, abacate.client));
-  assert.equal(abacate.calls.length, 0);
 });
 
 test('checkout creation releases the office transaction before provider calls and fences expired owners', async () => {
-  const payer = await office(), fake = fakeAbacate();
+  const payer = await office();
+  const remote = fakeBillingAsaas(KEY);
   let entered!: () => void, release!: () => void;
   const started = new Promise<void>(resolve => { entered = resolve; });
   const paused = new Promise<void>(resolve => { release = resolve; });
-  const createCustomer = fake.client.createCustomer;
-  fake.client.createCustomer = async input => { entered(); await paused; return createCustomer(input); };
-  const opening = startPlanCheckout(payer,fake.client);
-  const rejected = assert.rejects(opening, /cobrança está sendo preparada/);
+  let first = true;
+  const transport: Transport = async (input, init) => {
+    if (first && init?.method === 'POST' && new URL(String(input)).pathname === '/v3/checkouts') { first = false; entered(); await paused; }
+    return remote.handler(input, init);
+  };
+  const opening = via(transport, () => startPlanCheckout(payer));
   await started;
   try {
-    const unlocked = await withTransaction(tx => tx.prepare('SELECT pg_try_advisory_xact_lock(hashtextextended(?,0)) AS acquired').get<{acquired:boolean}>(`billing-checkout:${payer.officeId}`));
-    assert.equal(unlocked?.acquired,true);
-    await assert.rejects(startPlanCheckout(payer,fake.client), /cobrança está sendo preparada/);
+    const unlocked = await withTransaction(tx => tx.prepare('SELECT pg_try_advisory_xact_lock(hashtextextended(?,0)) AS acquired').get<{ acquired: boolean }>(`billing-checkout:${payer.officeId}`));
+    assert.equal(unlocked?.acquired, true);
+    await via(remote.handler, () => assert.rejects(startPlanCheckout(payer), /cobrança está sendo preparada/));
+    // A dispatched reservation is fenced by its state, not by the preparation lease.
     await testDb.prepare("UPDATE billing_checkout_reservation SET lease_until=CURRENT_TIMESTAMP - interval '1 second' WHERE office_id=?").run(payer.officeId);
-    fake.client.createCustomer = createCustomer;
-    await startPlanCheckout(payer,fake.client);
+    await via(remote.handler, () => assert.rejects(startPlanCheckout(payer), /cobrança está sendo preparada/));
   } finally { release(); }
-  await rejected;
-  assert.equal(fake.calls.filter(call => call.name==='createCheckout').length,1);
+  assert.ok((await opening).url);
+  assert.equal(remote.state.checkouts.length, 1);
+  assert.equal((await billingOverview(payer.officeId)).checkouts.length, 1);
 });
 
-for (const recurring of [false,true]) test(`a failed local attachment recovers the ${recurring ? 'subscription' : 'one-time'} checkout by its durable externalId`, async t => {
-  const payer = await office(), fake = fakeAbacate();
-  fake.client.createSubscription = fake.client.createCheckout;
-  const suffix = randomUUID().replaceAll('-','');
-  const fault = `billing_fault_${suffix}`;
-  await testDb.exec(`CREATE FUNCTION ${fault}() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
-    IF NEW.office_id = '${payer.officeId}' THEN RAISE EXCEPTION 'injected attachment failure'; END IF;
-    RETURN NEW; END $$;
-    CREATE TRIGGER ${fault} BEFORE INSERT ON billing_checkout FOR EACH ROW EXECUTE FUNCTION ${fault}();`);
-  t.after(async () => { await testDb.exec(`DROP TRIGGER IF EXISTS ${fault} ON billing_checkout; DROP FUNCTION IF EXISTS ${fault}();`); });
-  await assert.rejects(startPlanCheckout(payer,fake.client,{recurring}), /injected attachment failure/);
-  assert.ok(await testDb.prepare('SELECT customer_id FROM office_billing WHERE office_id=? AND customer_id IS NOT NULL').get(payer.officeId));
-  assert.equal((await billingOverview(payer.officeId)).checkouts.length,0);
-  assert.equal((await testDb.prepare('SELECT state FROM billing_checkout_reservation WHERE office_id=?').get<{state:string}>(payer.officeId))?.state,'CREATING');
-  const checkout = [...fake.checkouts.values()][0];
-  checkout.status = 'PAID';
-  await testDb.exec(`DROP TRIGGER ${fault} ON billing_checkout`);
-  if (recurring) {
-    const sub = {id:`subs_${randomUUID()}`,checkoutId:checkout.id,status:'ACTIVE' as const,amount:19900,devMode:true,updatedAt:new Date().toISOString()};
-    fake.client.getSubscription = async () => sub;
-    await handleSubscriptionWebhook({id:randomUUID(),event:'subscription.completed',data:{subscription:{id:sub.id},checkout}},fake.client);
-  } else {
-    await handleBillingWebhook({id:randomUUID(),event:'checkout.completed',data:{checkout}},testDb,fake.client);
-  }
-  const until = await paidUntil(payer.officeId);
-  assert.ok(until);
-  await syncPendingCheckouts(payer.officeId,fake.client);
-  assert.equal(await paidUntil(payer.officeId),until);
-  assert.equal((await billingOverview(payer.officeId)).checkouts[0].id,checkout.id);
-  assert.equal(fake.calls.filter(call => call.name==='createCheckout').length,1);
-  assert.equal(fake.calls.filter(call => call.name==='createCustomer').length,1);
-  if (recurring) assert.equal((await subscriptionsForOffice(payer.officeId)).length,1);
-});
-
-test('a lost checkout response is recovered without a second POST and a missing result stays uncertain', async () => {
-  const payer = await office(), fake = fakeAbacate();
-  const create = fake.client.createCheckout;
-  fake.client.createCheckout = async input => { await create(input); throw new AbacatePayError(0,'connection lost'); };
-  await assert.rejects(startPlanCheckout(payer,fake.client), /Não foi possível abrir/);
-  const find = fake.client.getCheckoutByExternalId;
-  fake.client.getCheckoutByExternalId = async () => { throw new AbacatePayError(404,'Billing not found'); };
-  await assert.rejects(startPlanCheckout(payer,fake.client), /cobrança está sendo preparada/);
-  fake.client.getCheckoutByExternalId = find;
-  const recovered = await startPlanCheckout(payer,fake.client);
-  assert.equal(recovered.url,[...fake.checkouts.values()][0].url);
-  assert.equal(fake.calls.filter(call=>call.name==='createCheckout').length,1);
-});
-
-test('old subscription links are reused only until the provider confirms expiration or cancellation', async () => {
-  for (const terminal of ['EXPIRED','CANCELLED'] as const) {
-    const payer = await office(), fake = fakeAbacate();
-    fake.client.createSubscription = fake.client.createCheckout;
-    const original = await startPlanCheckout(payer,fake.client,{recurring:true});
-    const id = original.url.split('/').pop()!;
-    await testDb.prepare("UPDATE billing_checkout SET created_at=CURRENT_TIMESTAMP - interval '30 days' WHERE id=?").run(id);
-    assert.equal((await startPlanCheckout(payer,fake.client,{recurring:true})).url,original.url);
-    fake.checkouts.get(id)!.status = terminal;
-    assert.notEqual((await startPlanCheckout(payer,fake.client,{recurring:true})).url,original.url);
-    assert.equal((await subscriptionsForOffice(payer.officeId)).find(row=>row.checkoutId===id)?.status,terminal);
+test('a lost or unanswered creation releases the reservation immediately, and a refusal can be retried', async () => {
+  for (const outcome of ['lost', 'unanswered', 'reject'] as const) {
+    const payer = await office();
+    const remote = fakeBillingAsaas(KEY);
+    await via(remote.handler, async () => {
+      remote.state.next = outcome;
+      await assert.rejects(startPlanCheckout(payer), /Não foi possível abrir o pagamento agora/);
+      assert.equal((await testDb.prepare('SELECT state FROM billing_checkout_reservation WHERE office_id=?').get<{ state: string }>(payer.officeId))?.state, 'FAILED');
+      const opened = await startPlanCheckout(payer);
+      assert.ok(opened.url);
+      assert.equal((await billingOverview(payer.officeId)).checkouts.length, 1);
+    });
   }
 });
 
-test('refresh reconciles later actions after a provider failure but surfaces unexpected errors', async () => {
-  const actor = await platformActor(), payer = await office(), fake = fakeAbacate();
-  const first = (await startPlanCheckout(payer,fake.client)).url.split('/').pop()!;
-  await settleCheckout(first,'PAID');
-  const second = (await startPlanCheckout(payer,fake.client)).url.split('/').pop()!;
-  await settleCheckout(second,'PAID');
-  for (const id of [first,second]) await testDb.prepare("INSERT INTO billing_action(id,office_id,actor_user_id,target_id,action,status) VALUES(?,?,?,?,'refund','UNCERTAIN')").run(randomUUID(),payer.officeId,actor,id);
-  const get = fake.client.getCheckout;
-  const queried: string[] = [];
-  fake.client.getCheckout = async id => {
-    queried.push(id);
-    if (id===first) throw new AbacatePayError(503,'Unavailable');
-    return {...await get(id),status:'REFUNDED'};
-  };
-  await refreshClientBilling(actor,payer.officeId,fake.client);
-  assert.deepEqual(new Set(queried),new Set([first,second]));
-  assert.equal((await testDb.prepare('SELECT status FROM billing_action WHERE target_id=?').get<{status:string}>(second))?.status,'SUCCEEDED');
-  assert.equal((await testDb.prepare('SELECT status FROM billing_action WHERE target_id=?').get<{status:string}>(first))?.status,'UNCERTAIN');
-  fake.client.getCheckout = async () => { throw new Error('unexpected failure'); };
-  await assert.rejects(refreshClientBilling(actor,payer.officeId,fake.client), /unexpected failure/);
+test('an expired subscription link opens a new checkout instead of reusing the old one', async () => {
+  const payer = await office();
+  const remote = fakeBillingAsaas(KEY);
+  await via(remote.handler, async () => {
+    const original = await startPlanCheckout(payer, { recurring: true });
+    const id = checkoutIdOf(original.url);
+    assert.equal((await startPlanCheckout(payer, { recurring: true })).url, original.url);
+    await testDb.prepare("UPDATE billing_checkout SET created_at=CURRENT_TIMESTAMP - interval '2 hours', expires_at=CURRENT_TIMESTAMP - interval '1 minute' WHERE id=?").run(id);
+    const reopened = await startPlanCheckout(payer, { recurring: true });
+    assert.notEqual(reopened.url, original.url);
+    assert.equal((await subscriptionsForOffice(payer.officeId)).find(row => row.checkoutId === id)?.status, 'EXPIRED');
+  });
+});
+
+test('refresh reconciles uncertain actions from Asaas and tolerates an unavailable provider', async () => {
+  const actor = await platformActor(), payer = await office();
+  const remote = fakeBillingAsaas(KEY);
+  const ids = await via(remote.handler, async () => {
+    const opened: string[] = [];
+    for (let index = 0; index < 2; index++) {
+      const id = checkoutIdOf((await startPlanCheckout(payer)).url);
+      remote.pay(id);
+      await syncPendingCheckouts(payer.officeId);
+      await testDb.prepare("UPDATE billing_checkout SET created_at = created_at - interval '1 hour' WHERE id = ?").run(id);
+      opened.push(id);
+    }
+    return opened;
+  });
+  for (const id of ids) await testDb.prepare("INSERT INTO billing_action(id,office_id,actor_user_id,target_id,action,status,dispatched_at) VALUES(?,?,?,?,'refund','UNCERTAIN',CURRENT_TIMESTAMP)").run(randomUUID(), payer.officeId, actor, id);
+  const firstPayment = (await testDb.prepare('SELECT payment_id AS "paymentId" FROM billing_checkout WHERE id=?').get<{ paymentId: string }>(ids[0]))!.paymentId;
+  remote.setPaymentStatus(firstPayment, 'REFUNDED');
+  await via(remote.handler, () => refreshClientBilling(actor, payer.officeId));
+  assert.equal((await testDb.prepare('SELECT status FROM billing_action WHERE target_id=?').get<{ status: string }>(ids[0]))?.status, 'SUCCEEDED');
+  assert.equal((await testDb.prepare('SELECT status FROM billing_action WHERE target_id=?').get<{ status: string }>(ids[1]))?.status, 'UNCERTAIN');
+  // An unavailable Asaas leaves uncertain actions untouched instead of failing the refresh.
+  const unavailable: Transport = async () => new Response('upstream', { status: 503 });
+  await via(unavailable, () => refreshClientBilling(actor, payer.officeId));
+  assert.equal((await testDb.prepare('SELECT status FROM billing_action WHERE target_id=?').get<{ status: string }>(ids[1]))?.status, 'UNCERTAIN');
 });
 
 test('a request interrupted before dispatch is resumed once by refresh', async t => {
-  const actor = await platformActor(), payer = await office(), fake = fakeAbacate();
-  const id = (await startPlanCheckout(payer,fake.client)).url.split('/').pop()!;
-  await settleCheckout(id,'PAID');
-  let refunds = 0;
-  fake.client.refundCheckout = async () => { refunds++; fake.checkouts.get(id)!.status='REFUNDED'; return {id:'refund_1',status:'COMPLETE'}; };
-  const fault = `dispatch_fault_${randomUUID().replaceAll('-','')}`;
+  const actor = await platformActor(), payer = await office();
+  const remote = fakeBillingAsaas(KEY);
+  const id = await via(remote.handler, async () => {
+    const checkoutId = checkoutIdOf((await startPlanCheckout(payer)).url);
+    remote.pay(checkoutId);
+    await syncPendingCheckouts(payer.officeId);
+    return checkoutId;
+  });
+  const fault = `dispatch_fault_${randomUUID().replaceAll('-', '')}`;
   await testDb.exec(`CREATE FUNCTION ${fault}() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
     IF NEW.target_id = '${id}' AND NEW.dispatched_at IS NOT NULL THEN RAISE EXCEPTION 'injected dispatch failure'; END IF;
     RETURN NEW; END $$;
     CREATE TRIGGER ${fault} BEFORE UPDATE ON billing_action FOR EACH ROW EXECUTE FUNCTION ${fault}();`);
   t.after(async () => { await testDb.exec(`DROP TRIGGER IF EXISTS ${fault} ON billing_action; DROP FUNCTION IF EXISTS ${fault}();`); });
-  await assert.rejects(clientBillingAction(actor,payer.officeId,id,'refund',fake.client), /injected dispatch failure/);
-  assert.equal(refunds,0);
-  assert.equal((await testDb.prepare('SELECT status FROM billing_action WHERE target_id=?').get<{status:string}>(id))?.status,'REQUESTED');
+  await via(remote.handler, () => assert.rejects(clientBillingAction(actor, payer.officeId, id, 'refund'), /injected dispatch failure/));
+  assert.equal(refundCalls(remote), 0);
+  assert.equal((await testDb.prepare('SELECT status FROM billing_action WHERE target_id=?').get<{ status: string }>(id))?.status, 'REQUESTED');
   await testDb.exec(`DROP TRIGGER ${fault} ON billing_action`);
-  await Promise.all([refreshClientBilling(actor,payer.officeId,fake.client),refreshClientBilling(actor,payer.officeId,fake.client)]);
-  assert.equal(refunds,1);
-  assert.equal((await testDb.prepare('SELECT status FROM billing_action WHERE target_id=?').get<{status:string}>(id))?.status,'SUCCEEDED');
+  await via(remote.handler, async () => {
+    await Promise.all([refreshClientBilling(actor, payer.officeId), refreshClientBilling(actor, payer.officeId)]);
+  });
+  assert.equal(refundCalls(remote), 1);
+  assert.equal((await testDb.prepare('SELECT status FROM billing_action WHERE target_id=?').get<{ status: string }>(id))?.status, 'SUCCEEDED');
 });
 
-test('refunding a month that starts on the 31st restores the exact prior expiry', async () => {
+test('a sandbox key with NODE_ENV=production credits nothing and reports billing as not configured', async () => {
   const payer = await office();
-  const abacate = fakeAbacate();
-  const id = (await startPlanCheckout(payer, abacate.client)).url.split('/').pop()!;
-  const original = '2030-01-31T12:00:00.000Z';
-  await testDb.prepare('UPDATE office_billing SET paid_until = ? WHERE office_id = ?').run(original, payer.officeId);
-  await settleCheckout(id, 'PAID');
-  assert.equal(new Date((await paidUntil(payer.officeId))!).toISOString(), '2030-02-28T12:00:00.000Z');
-  await settleCheckout(id, 'REFUNDED');
-  assert.equal(new Date((await paidUntil(payer.officeId))!).toISOString(), original);
+  const remote = fakeBillingAsaas(KEY);
+  const id = await via(remote.handler, async () => {
+    const checkoutId = checkoutIdOf((await startPlanCheckout(payer)).url);
+    remote.pay(checkoutId);
+    return checkoutId;
+  });
+  const payment = remote.state.payments[0];
+  const previous = process.env.NODE_ENV;
+  Reflect.set(process.env, 'NODE_ENV', 'production');
+  try {
+    assert.equal(billingSettings().configured, false);
+    assert.equal((await billingOverview(payer.officeId)).configured, false);
+    assert.equal(await applyPayment({ ...payment }), 'ignored');
+    await assert.rejects(startPlanCheckout(payer), /ainda não foram configurados/);
+    const response = await webhookPost(new Request('https://lume.example.test/api/billing/webhook', {
+      method: 'POST', headers: { 'asaas-access-token': TOKEN }, body: JSON.stringify({ id: randomUUID(), event: 'PAYMENT_CONFIRMED', payment: { id: payment.id } }),
+    }));
+    assert.equal(response.status, 404);
+  } finally {
+    if (previous === undefined) Reflect.deleteProperty(process.env, 'NODE_ENV'); else Reflect.set(process.env, 'NODE_ENV', previous);
+  }
+  assert.equal(await paidUntil(payer.officeId), null);
+  assert.equal(id.length > 0, true);
 });
 
-test('the client rejects an unsuccessful or empty success envelope', async () => {
-  for (const envelope of [{ success: false, data: {} }, { success: true, data: null }]) {
-    const client = abacatePayClient('test', async () => Response.json(envelope));
-    await assert.rejects(client.getCheckout('bill_1'), AbacatePayError);
+test('webhook route authenticates deliveries, caps the body while streaming and credits once, even concurrently', async () => {
+  const payer = await office();
+  const other = await office();
+  const remote = fakeBillingAsaas(KEY);
+  await via(remote.handler, async () => {
+    const id = checkoutIdOf((await startPlanCheckout(payer)).url);
+    const payment = remote.pay(id);
+    const body = JSON.stringify({ id: `evt_${randomUUID()}`, event: 'PAYMENT_CONFIRMED', payment: { id: payment.id } });
+    const request = (raw = body, token: string | null = TOKEN) => new Request('https://lume.example.test/api/billing/webhook', {
+      method: 'POST', headers: token === null ? {} : { 'asaas-access-token': token }, body: raw,
+    });
+    assert.equal((await webhookPost(request(body, null))).status, 401);
+    assert.equal((await webhookPost(request(body, 'wrong-token'))).status, 401);
+    assert.equal(await paidUntil(payer.officeId), null);
+    for (const raw of ['null', '[]', '123', '{']) assert.equal((await webhookPost(request(raw))).status, 400);
+    assert.equal((await webhookPost(request(JSON.stringify({ pad: 'x'.repeat(70_000) })))).status, 413);
+    const responses = await Promise.all(Array.from({ length: 4 }, () => webhookPost(request())));
+    assert.ok(responses.every(response => response.status === 200));
+    const expiry = new Date((await paidUntil(payer.officeId))!);
+    assert.ok(Math.abs(expiry.getTime() - monthFrom(new Date()).getTime()) < 60_000);
+    assert.equal(await paidUntil(other.officeId), null);
+  });
+});
+
+test('webhook route keeps a delivery queued when Asaas rate-limits or refuses the key', async () => {
+  const payer = await office();
+  const remote = fakeBillingAsaas(KEY);
+  let refusal = 0;
+  const limited = async (input: string | URL, init?: RequestInit) => refusal && new URL(String(input)).pathname.startsWith('/v3/payments/')
+    ? Response.json({ errors: [{ description: 'Recusado' }] }, { status: refusal }) : remote.handler(input, init);
+  await via(limited, async () => {
+    const id = checkoutIdOf((await startPlanCheckout(payer)).url);
+    const payment = remote.pay(id);
+    const body = JSON.stringify({ id: `evt_${randomUUID()}`, event: 'PAYMENT_CONFIRMED', payment: { id: payment.id } });
+    const deliver = () => webhookPost(new Request('https://lume.example.test/api/billing/webhook', { method: 'POST', headers: { 'asaas-access-token': TOKEN }, body }));
+    for (const status of [429, 403, 401]) {
+      refusal = status;
+      assert.equal((await deliver()).status, 500);
+    }
+    assert.equal(await paidUntil(payer.officeId), null);
+    refusal = 0;
+    assert.equal((await deliver()).status, 200);
+    assert.ok(await paidUntil(payer.officeId));
+  });
+});
+
+test('webhook route answers 404 when the token is not configured', async () => {
+  const previous = process.env.BILLING_ASAAS_WEBHOOK_TOKEN;
+  delete process.env.BILLING_ASAAS_WEBHOOK_TOKEN;
+  try {
+    const response = await webhookPost(new Request('https://lume.example.test/api/billing/webhook', {
+      method: 'POST', headers: { 'asaas-access-token': TOKEN }, body: '{}',
+    }));
+    assert.equal(response.status, 404);
+  } finally {
+    if (previous === undefined) delete process.env.BILLING_ASAAS_WEBHOOK_TOKEN; else process.env.BILLING_ASAAS_WEBHOOK_TOKEN = previous;
   }
 });
 
-test('webhook route authenticates raw deliveries and credits once, even concurrently', async (t) => {
-  const previousSecret = process.env.ABACATEPAY_WEBHOOK_SECRET;
-  process.env.ABACATEPAY_WEBHOOK_SECRET = 'local-test-secret';
-  t.after(() => {
-    if (previousSecret === undefined) delete process.env.ABACATEPAY_WEBHOOK_SECRET;
-    else process.env.ABACATEPAY_WEBHOOK_SECRET = previousSecret;
-  });
-  const payer = await office();
-  const other = await office();
-  const abacate = fakeAbacate();
-  const id = (await startPlanCheckout(payer, abacate.client)).url.split('/').pop()!;
-  const body = JSON.stringify({ id: `log_${randomUUID()}`, event: 'checkout.completed', data: { checkout: { id } } });
-  const request = (raw = body, signature = signWebhookBody(raw), secret = 'local-test-secret') => new Request(`https://tises.example.test/api/billing/webhook?webhookSecret=${secret}`, {
-    method: 'POST', headers: { 'x-webhook-signature': signature }, body: raw,
-  });
-  assert.equal((await webhookPost(request(body, 'invalid'))).status, 401);
-  assert.equal((await webhookPost(request(body, signWebhookBody(body), 'wrong'))).status, 401);
-  assert.equal(await paidUntil(payer.officeId), null);
-  for (const raw of ['null', '[]', '123', '{']) assert.equal((await webhookPost(request(raw))).status, 400);
-  const responses = await Promise.all(Array.from({ length: 4 }, () => webhookPost(request())));
-  assert.ok(responses.every(response => response.status === 204));
-  const expiry = new Date((await paidUntil(payer.officeId))!);
-  assert.ok(Math.abs(expiry.getTime() - monthFrom(new Date()).getTime()) < 60_000);
-  assert.equal(await paidUntil(other.officeId), null);
-});

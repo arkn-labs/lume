@@ -1,7 +1,7 @@
 import { apiError, apiWorkspace } from '@/lib/workspace-api';
 import { BillingError, startPlanCheckout } from '@/lib/billing/office-billing';
 
-/** Opens the AbacatePay checkout for one month of the plan. */
+/** Opens the Asaas checkout for one month of the plan. */
 export async function POST(request: Request) {
   try {
     const { user, office } = await apiWorkspace(request, true);

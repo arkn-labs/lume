@@ -5,7 +5,7 @@ import { BillingError, startModuleCheckout } from '@/lib/billing/office-billing'
 
 const body = z.strictObject({ module: z.string().min(1).max(40) });
 
-/** Opens the AbacatePay checkout for one month of an extra module. */
+/** Opens the Asaas checkout for one month of an extra module. */
 export async function POST(request: Request) {
   try {
     const { user, office } = await apiWorkspace(request, true);

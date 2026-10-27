@@ -141,7 +141,7 @@ Avaliação de 26/10/2026, com o código em `5d79b6b`:
 
 ## Frente 2: cobrança e baixa pelo Asaas
 
-### Fazer
+### Feito
 
 - **Checkout.** `startPlanCheckout`, `startExtraUsageCheckout` e `startModuleCheckout` abrem o
   checkout no Asaas.
@@ -168,7 +168,16 @@ Avaliação de 26/10/2026, com o código em `5d79b6b`:
 - **Assinatura.** Cada cobrança paga credita um mês: a primeira na linha do checkout, as seguintes
   em uma linha nova com id = id da cobrança. Uma cobrança vencida marca `payment_failed`; a
   remoção ou inativação marca `CANCELLED`.
-- **Página Plano.** A página e os textos citam o Asaas.
+- **Ações da administração.** As mesmas funções de domínio atendem a plataforma, por isso entram
+  nesta frente:
+  - `createClientCheckout` gera o link avulso ou de assinatura pelo Asaas;
+  - o reembolso usa `POST /payments/{payment_id}/refund`, com o valor total, e vale para qualquer
+    cobrança paga, inclusive as de assinatura, o que o Asaas permite. A confirmação chega por
+    `PAYMENT_REFUNDED` ou pela atualização;
+  - o cancelamento usa `DELETE /subscriptions/{id}`;
+  - `refreshClientBilling` relê cobranças, assinaturas e ações incertas, e mantém a regra de nunca
+    reenviar uma ação já despachada.
+- **Cliente da AbacatePay.** `src/lib/billing/abacatepay.ts` sai junto, porque nada mais o usa.
 - **Testes.** `tests/billing.test.ts` é reescrito sobre o fake do Asaas e mantém os cenários de
   hoje: concorrência, idempotência, mês exato no estorno, módulos, uso extra, isolamento entre
   escritórios e autenticação do webhook. Entram cenários novos:
@@ -178,34 +187,56 @@ Avaliação de 26/10/2026, com o código em `5d79b6b`:
   - pendente antigo expira;
   - resposta perdida libera a reserva.
 
-## Frente 3: administração financeira
+### Decisões
+
+- **Uma função aplica a cobrança.** `applyPayment` é a única que credita ou estorna, e só recebe
+  cobranças relidas da API. O webhook nunca usa valor ou situação que vêm no corpo.
+- **Renovações.** Cada cobrança de assinatura vira uma linha própria, com id = id da cobrança. As
+  cobranças futuras que o Asaas gera aparecem como pendentes com o link da fatura. A conciliação
+  de checkouts pendentes ignora essas linhas (`payment_id` preenchido).
+- **Pagamento em dobro.** Um checkout pago duas vezes (por exemplo, PIX abandonado e pago depois
+  do cartão) credita só a primeira cobrança confirmada. A segunda fica para reembolso manual.
+- **Respostas do webhook.** Recebe 200 a recusa definitiva do Asaas: dado inválido ou cobrança
+  inexistente. Limite de consultas (429), chave sem permissão (403), chave inválida (401) e
+  indisponibilidade recebem 500, para o Asaas reenviar.
+- **Teste de erro inesperado.** O teste "refresh … surfaces unexpected errors" virou "tolera
+  provedor indisponível", porque o provider já converte qualquer falha de transporte em
+  `unavailable`.
+- **Erro 403.** O provider passou a guardar o 403 em `upstream`, para a plataforma distinguir uma
+  chave sem permissão.
+
+### Validação
+
+- `tests/billing.test.ts` reescrito sobre o Asaas simulado.
+- `billing`, `asaas-billing` e `asaas` passaram: 38 testes, nenhuma falha.
+- Lint dos arquivos alterados passou, e o `tsc` passou excluindo os caches antigos `.next-*` e
+  `playwright-report/`.
+- O comportamento com uma cobrança paga de verdade no sandbox fica para a validação manual da
+  frente 4.
+
+## Frente 3: telas e textos
 
 ### Fazer
 
-- **Link do cliente.** `createClientCheckout` gera o link avulso ou de assinatura pelo Asaas.
-- **Reembolso.** `POST /payments/{payment_id}/refund` com o valor total. Vale para qualquer
-  cobrança paga, inclusive as de assinatura, o que o Asaas permite. A confirmação chega por
-  `PAYMENT_REFUNDED` ou pela atualização.
-- **Cancelamento.** `DELETE /subscriptions/{id}`.
-- **Atualização.** `refreshClientBilling` relê cobranças, assinaturas e ações incertas, e mantém a
-  regra de nunca reenviar uma ação já despachada.
-- **Telas.** O financeiro e o cliente da plataforma mostram "Sandbox" ou "Produção" e o texto do
-  reembolso.
+- **Página Plano.** A página, o painel de cobrança e as mensagens citam o Asaas. O texto de
+  "aguardando confirmação" vale para PIX e cartão.
+- **Plataforma.** O financeiro e o cliente da plataforma mostram "Sandbox" ou "Produção" e o novo
+  texto do reembolso, agora permitido também nas cobranças de assinatura.
+- **Termos de uso e Política de privacidade.** O operador de pagamento passa a ser o Asaas. O
+  texto jurídico fica para revisão humana.
 
-## Frente 4: remoção da AbacatePay e documentação
+## Frente 4: limpeza, documentação e validação
 
 ### Fazer
 
-- **Código.** Remover `src/lib/billing/abacatepay.ts`, as variáveis `ABACATEPAY_*` (inclusive em
-  `worker-configuration.d.ts`) e qualquer código morto.
+- **Configuração.** Remover as variáveis `ABACATEPAY_*` (inclusive em `worker-configuration.d.ts`) e
+  qualquer código morto que tenha sobrado.
 - **Documentação.**
   - Atualizar o README do app, `docs/administracao-financeira.md`, `docs/ambientes.md` e
     `docs/dominio-lume.md`.
   - Atualizar as receitas do verify-lume (`billing-subscription`, `credits`), nas cópias de
     `.claude` e de `.agents`.
   - Marcar `docs/validacao-abacatepay.md` como histórico.
-- **Termos de uso e Política de privacidade.** O operador de pagamento passa a ser o Asaas. O
-  texto jurídico fica para revisão humana.
 - **Validação manual no sandbox.** Checkout avulso pago com PIX e com cartão, retorno à página
   Plano, webhook real, estorno e assinatura, em instância isolada do verify-lume com URL pública.
 

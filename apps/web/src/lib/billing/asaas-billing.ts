@@ -23,6 +23,7 @@ const deletedSchema = z.object({ deleted: z.boolean(), id });
 const paymentListSchema = z.object({ data: z.array(paymentSchema), hasMore: z.boolean() });
 
 export type BillingAsaasPayment = z.infer<typeof paymentSchema>;
+export type BillingAsaasSubscription = z.infer<typeof subscriptionSchema>;
 export type BillingAsaasWebhook = z.infer<typeof webhookSchema>;
 export type BillingAsaasWebhookInput = {
   name: string; url: string; email?: string; enabled: boolean; interrupted: boolean; apiVersion: 3;

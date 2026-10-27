@@ -48,7 +48,7 @@ async function readBounded(response: Response) {
 
 function failure(status: number, text: string): AsaasProviderError {
   if (status === 401) return new AsaasProviderError(422, 'O Asaas não aceitou a chave. Confira se ela foi copiada completa, começando por $aact_.', 'unauthorized');
-  if (status === 403) return new AsaasProviderError(422, 'O Asaas recusou a operação para esta chave. Confira as permissões da chave e os IPs autorizados na conta.', 'rejected');
+  if (status === 403) return new AsaasProviderError(422, 'O Asaas recusou a operação para esta chave. Confira as permissões da chave e os IPs autorizados na conta.', 'rejected', status);
   if (status === 429) return new AsaasProviderError(429, 'O Asaas limitou as consultas. Aguarde um instante e tente novamente.', 'rejected');
   if (status >= 400 && status < 500) {
     let parsed: z.infer<typeof asaasErrors> | undefined;

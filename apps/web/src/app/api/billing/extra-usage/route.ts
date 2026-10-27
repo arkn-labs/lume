@@ -6,7 +6,7 @@ import { isExtraUsagePercent } from '@/lib/billing/usage-pricing';
 
 const body = z.strictObject({ percent: z.number().refine(isExtraUsagePercent) });
 
-/** Opens the AbacatePay checkout for extra usage. */
+/** Opens the Asaas checkout for extra usage. */
 export async function POST(request: Request) {
   try {
     const { user, office } = await apiWorkspace(request, true);
