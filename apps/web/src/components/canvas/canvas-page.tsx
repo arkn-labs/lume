@@ -7,7 +7,7 @@ type Width = "default" | "wide";
 /** A view inside the canvas: one centered column, 880px for modules and 1120px for wide views. */
 export function CanvasPage({ width = "default", className, children }: { width?: Width; className?: string; children: ReactNode }) {
   return (
-    <div className={cn("mx-auto flex w-full flex-col gap-4 px-4 pt-[18px] pb-24 md:gap-10 md:px-12 md:pt-10 md:pb-16",
+    <div className={cn("mx-auto flex w-full flex-col gap-4 px-4 pt-[18px] pb-10 md:gap-10 md:px-12 md:pt-10 md:pb-16",
       width === "default" ? "max-w-[880px]" : "max-w-[1120px] md:px-10 md:pt-7", className)}>
       {children}
     </div>

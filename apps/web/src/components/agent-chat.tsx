@@ -128,12 +128,12 @@ function LumeThread({ tools }: { tools: ComposerToolsProps }) {
       const el = event.currentTarget;
       setAway(el.scrollHeight - el.scrollTop - el.clientHeight > 240);
     }}>
-      <div className="flex min-w-0 flex-1 flex-col gap-4 px-5 pt-[18px] max-md:px-4">
+      <div className="lume-thread-messages flex min-w-0 flex-1 flex-col gap-4 px-5 pt-[18px] max-md:px-4">
         <ThreadPrimitive.Empty><ChatWelcome /></ThreadPrimitive.Empty>
         <ThreadPrimitive.Messages components={{ UserMessage, AssistantMessage }} />
       </div>
       <ThreadPrimitive.ViewportFooter className="lume-composer-wrap sticky bottom-0 z-10 mt-auto shrink-0 px-5 pt-3 pb-3 max-md:px-4">
-        {away && <ThreadPrimitive.ScrollToBottom aria-label="Voltar ao mais recente" behavior="auto" className="absolute -top-12 left-1/2 grid size-9 -translate-x-1/2 place-items-center rounded-full border border-border bg-card shadow-[var(--shadow-float)] outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:ring-2 max-md:size-11 focus-visible:ring-ring disabled:hidden"><ArrowDown className="size-4" /></ThreadPrimitive.ScrollToBottom>}
+        {away && <ThreadPrimitive.ScrollToBottom aria-label="Voltar ao mais recente" behavior="auto" className="lume-scroll-latest absolute -top-12 left-1/2 grid size-9 -translate-x-1/2 place-items-center rounded-full border border-border bg-card shadow-[var(--shadow-float)] outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:ring-2 max-md:size-11 focus-visible:ring-ring disabled:hidden"><ArrowDown className="size-4" /></ThreadPrimitive.ScrollToBottom>}
         <Composer tools={tools} chip={subjectChip(resourceSubject(resource))} />
       </ThreadPrimitive.ViewportFooter>
     </ThreadPrimitive.Viewport>

@@ -4,7 +4,8 @@ import { CALENDAR_PATH, OFFICE_PATH, defaultCalendarView, defaultOfficeView, leg
 import { adminNavigation, appNavigation, profileNavigation, tutorialNavigation, type NavSlug } from './navigation';
 
 export type PanelMode = 'floating' | 'focused' | 'collapsed';
-export type MobileSurface = 'chat' | 'canvas';
+/** On a phone: the whole conversation, the composer alone over the canvas, or the canvas. */
+export type MobileSurface = 'chat' | 'prompt' | 'canvas';
 export type CanvasResource = { href: string; title: string } & (
   | { kind: 'module'; slug: NavSlug | 'admin' | 'profile' | 'tutorial' }
   | { kind: 'case'; caseId: string; folderId: string | null }

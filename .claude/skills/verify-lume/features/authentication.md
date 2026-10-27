@@ -17,7 +17,7 @@ A new user creates an account and an office in one step, signs in with e-mail an
 
 - `/sign-up`, or the "Criar conta" link on `/sign-in`.
 - `/sign-in`, or the "Entrar" link on `/sign-up`.
-- "Sair" at the bottom of the desktop sidebar. On mobile it is inside "Mais" (`dialog "Mais opções"`).
+- "Sair" at the bottom of the desktop sidebar. On mobile it is `button "Sair"` in the bottom bar (`group "Barra do Lume"`).
 
 ## Driving it with e2e
 
