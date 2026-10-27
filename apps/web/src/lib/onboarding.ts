@@ -4,7 +4,7 @@ import { calendarHref, officeHref } from '@/lib/office-routes';
 export type TutorialAccess = { whatsappEnabled: boolean; adsEnabled: boolean; platformAdmin: boolean };
 export type TutorialStep = { id: string; title: string; description: string; href: string; target: string; module?: NavSlug | 'admin' };
 
-const steps: TutorialStep[] = [
+const steps = [
   { id: 'home', title: 'Seu dia começa aqui', description: 'O Início reúne tarefas pendentes, reuniões, casos e clientes. Os atalhos abrem os mesmos cadastros disponíveis no Escritório.', href: '/app/command-center', target: '#main-content h1' },
   { id: 'navigation', title: 'Cada área tem seu lugar', description: 'Os módulos fixados têm aba no topo e guardam a última tela aberta. Use o alfinete ao lado de cada módulo deste menu para fixá-lo ou tirá-lo da barra. Os que estão em BETA ficam na seção BETA, e também na busca. A conversa acompanha você. No celular, o menu da barra inferior abre casos e módulos, e o botão do Lume abre a conversa.', href: '/app/command-center', target: '[data-tutorial="navigation"]' },
   { id: 'clients', title: 'Comece pelo cliente', description: 'Cadastre o contato em Novo cliente. Ao abrir sua ficha, você encontra os casos e as atividades vinculadas. Revisores podem consultar os dados compartilhados.', href: officeHref('clients'), target: '[aria-label="Visões do escritório"]', module: 'office' },
@@ -22,11 +22,14 @@ const steps: TutorialStep[] = [
   { id: 'associates', title: 'Trabalhe com outros advogados', description: 'Em Associados, convide advogados da plataforma para trabalhar com você e responda aos convites que receber. Depois, escolha quais associados participam de cada caso em Participantes, dentro do Cofre.', href: officeHref('associates'), target: '[aria-label="Visões do escritório"]', module: 'office' },
   { id: 'plan', title: 'Consulte o plano do escritório', description: 'A área Plano mostra a situação da assinatura. Quando os pagamentos estão habilitados, você pode acessar o checkout e consultar os pagamentos.', href: '/app/billing', target: '#main-content h1', module: 'billing' },
   { id: 'admin', title: 'Administre a plataforma', description: 'Esta área é exclusiva da administração da plataforma. Ela reúne clientes, feedback, configurações de IA e execuções. O seu escritório continua separado desse acesso.', href: '/app/admin', target: '#main-content h1', module: 'admin' },
-  { id: 'finish', title: 'Continue no seu ritmo', description: 'Abra Tutorial no menu sempre que quiser rever estes passos. Seu progresso fica salvo neste navegador, separado por pessoa e escritório. O menu da conta reúne perfil, tema, instalação, feedback e saída.', href: '/app/command-center', target: '[data-tutorial="navigation"]' },
-];
+  { id: 'finish', title: 'Continue no seu ritmo', description: 'Abra Tutorial no menu sempre que quiser rever estes passos. Seu progresso fica salvo na sua conta e vale em qualquer aparelho. O menu da conta reúne perfil, tema, instalação, feedback e saída.', href: '/app/command-center', target: '[data-tutorial="navigation"]' },
+] as const satisfies readonly TutorialStep[];
 
-export function tutorialSteps(access: TutorialAccess) {
-  return steps.filter(step => (step.module === undefined || step.module === 'admin' || !unreleasedModules.has(step.module))
+/** Every step id, for checking the place the tour saves. */
+export const tutorialStepIds = steps.map(step => step.id) as [(typeof steps)[number]['id'], ...(typeof steps)[number]['id'][]];
+
+export function tutorialSteps(access: TutorialAccess): TutorialStep[] {
+  return steps.filter((step: TutorialStep) => (step.module === undefined || step.module === 'admin' || !unreleasedModules.has(step.module))
     && (step.module !== 'whatsapp' || access.whatsappEnabled)
     && (step.module !== 'ads' || access.adsEnabled) && (step.module !== 'admin' || access.platformAdmin));
 }

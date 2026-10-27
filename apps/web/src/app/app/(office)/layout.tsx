@@ -11,6 +11,7 @@ import { isWhatsAppEnabled } from '@/lib/whatsapp/rollout';
 import { isAdsEnabled } from '@/lib/ads/rollout';
 import { avatarUrl } from '@/lib/profile-contract';
 import { OnboardingTour } from '@/components/onboarding-tour';
+import { tourStep } from '@/lib/onboarding-state';
 import { DocumentDraftsProvider } from '@/components/document/document-drafts-provider';
 import { TermsGate } from '@/components/legal-gate';
 import { hasAcceptedAny, hasAcceptedCurrent } from '@/lib/legal-acceptance';
@@ -36,7 +37,7 @@ export default async function OfficeLayout({ children }: { children: React.React
   if (!accepted)
     return <TermsGate version={LEGAL_VERSION} updatedLabel={LEGAL_UPDATED_LABEL} firstTime={!anyAccepted} />;
   const { office, user } = workspace;
-  const [whatsappEnabled, adsEnabled, invitationRow, photo, platformAdmin, aiNoticeAccepted, chatPlan, transcriptionPlan, locked] = await Promise.all([
+  const [whatsappEnabled, adsEnabled, invitationRow, photo, platformAdmin, aiNoticeAccepted, chatPlan, transcriptionPlan, locked, savedTourStep] = await Promise.all([
     isWhatsAppEnabled(office.officeId),
     isAdsEnabled({ officeId: office.officeId, userId: user.id }),
     database.prepare(`SELECT count(*) AS n FROM collaboration_invitation
@@ -47,13 +48,14 @@ export default async function OfficeLayout({ children }: { children: React.React
     planTaskModel('agent.chat').catch(() => null),
     planTaskModel('transcription.voice_note').catch(() => null),
     lockedModules(office.officeId),
+    tourStep({ userId: user.id, officeId: office.officeId }),
   ]);
   const voiceNote = await voiceNoteAvailable(transcriptionPlan);
   const invitationCount = Number(invitationRow?.n ?? 0);
   return (
     <WorkspaceQueryProvider key={`${user.id}:${office.officeId}`}>
     <ModuleAccessProvider locked={locked}>
-    <OnboardingTour key={`${user.id}:${office.officeId}`} userId={user.id} officeId={office.officeId} platformAdmin={platformAdmin} whatsappEnabled={whatsappEnabled} adsEnabled={adsEnabled}>
+    <OnboardingTour key={`${user.id}:${office.officeId}`} userId={user.id} officeId={office.officeId} savedStep={savedTourStep} platformAdmin={platformAdmin} whatsappEnabled={whatsappEnabled} adsEnabled={adsEnabled}>
     <DocumentDraftsProvider key={`${user.id}:${office.officeId}`}>
     <LumeWorkspace key={`${user.id}:${office.officeId}`} identity={{ userId: user.id, officeId: office.officeId }}
       aiNoticeAccepted={aiNoticeAccepted} modalities={{ image: chatPlan ? planReadsImages(chatPlan) : false, audio: voiceNote }}
