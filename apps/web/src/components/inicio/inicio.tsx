@@ -12,6 +12,7 @@ import type { AgendaActivity } from '@/lib/capabilities/agenda';
 import type { HomeOverview } from '@/lib/home-overview';
 import { CapabilityRequestError, invalidateWorkspaceData, useCapabilityQuery, useWorkspaceQuery } from '@/lib/query/workspace-query';
 import { DayCalendar } from './day-calendar';
+import { FirstSteps } from './first-steps';
 import { RecentCases } from './recent-cases';
 import { TodayList } from './today-list';
 import { TodayPublications } from './today-publications';
@@ -127,6 +128,7 @@ export function Inicio() {
 
       <div className="grid min-w-0 gap-8 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-10">
         <div className="flex min-w-0 flex-col gap-8 md:gap-10">
+          <FirstSteps />
           <CanvasSection title="Para hoje" label="Para hoje" action={<CanvasSectionLink href={calendarHref('tasks')}>Ver tarefas</CanvasSectionLink>}>
             <TodayList items={items} loading={listLoading} failed={listFailed} busy={busy} onComplete={(task) => void complete(task)} onRetry={invalidateWorkspaceData} />
           </CanvasSection>

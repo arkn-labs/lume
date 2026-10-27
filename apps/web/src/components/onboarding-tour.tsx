@@ -15,6 +15,14 @@ export function useTutorial() { return useContext(TutorialContext); }
 type View = 'closed' | 'welcome' | 'tour';
 type Placement = { card: CSSProperties; spotlight: CSSProperties | null };
 
+/** Saves the tour's place on the account. The browser's copy goes once the account holds it; until then it is the fallback. */
+function persistTour(storageKey: string, value: string) {
+  try { localStorage.setItem(storageKey, value); } catch { /* Storage may be unavailable in a private browser. */ }
+  void fetch('/api/onboarding', { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ tour: value }) })
+    .then(response => { if (response.ok) localStorage.removeItem(storageKey); })
+    .catch(() => { /* The choice still holds in this tab and in this browser's copy. */ });
+}
+
 export function TutorialTrigger({ onOpen, className = '' }: { onOpen?: () => void; className?: string }) {
   const open = useContext(TutorialContext);
   return <button type="button" aria-label="Tutorial do Lume" data-tutorial="trigger" onClick={() => { onOpen?.(); open(); }}
@@ -23,12 +31,14 @@ export function TutorialTrigger({ onOpen, className = '' }: { onOpen?: () => voi
   </button>;
 }
 
-export function OnboardingTour({ children, userId, officeId, whatsappEnabled, adsEnabled, platformAdmin }: TutorialAccess & { children: ReactNode; userId: string; officeId: string }) {
+/** `savedStep`: the tour's place saved on the account, so leaving it in one browser holds in all of them. */
+export function OnboardingTour({ children, userId, officeId, savedStep, whatsappEnabled, adsEnabled, platformAdmin }: TutorialAccess & { children: ReactNode; userId: string; officeId: string; savedStep: string | null }) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
   const steps = useMemo(() => tutorialSteps({ whatsappEnabled, adsEnabled, platformAdmin }), [whatsappEnabled, adsEnabled, platformAdmin]);
   const storageKey = tutorialStorageKey(userId, officeId);
+  const saved = useRef(savedStep);
   const [view, setView] = useState<View>('closed');
   const [index, setIndex] = useState(0);
   const [placement, setPlacement] = useState<Placement>({ card: {}, spotlight: null });
@@ -44,17 +54,22 @@ export function OnboardingTour({ children, userId, officeId, whatsappEnabled, ad
   useEffect(() => {
     const timer = window.setTimeout(() => {
       if (manuallyOpened.current) return;
-      try {
-        const saved = localStorage.getItem(storageKey);
-        setIndex(Math.max(0, steps.findIndex(item => item.id === saved)));
-        setView(saved === null ? 'welcome' : 'closed');
-      } catch { setView('closed'); }
+      // Before the account kept it, the place lived only in this browser: carry it over once.
+      let legacy: string | null = null;
+      if (saved.current === null) try { legacy = localStorage.getItem(storageKey); } catch { /* Storage may be unavailable in a private browser. */ }
+      if (legacy !== null) {
+        saved.current = legacy === 'completed' || steps.some(item => item.id === legacy) ? legacy : 'dismissed';
+        persistTour(storageKey, saved.current);
+      }
+      setIndex(Math.max(0, steps.findIndex(item => item.id === saved.current)));
+      setView(saved.current === null ? 'welcome' : 'closed');
     }, 0);
     return () => window.clearTimeout(timer);
   }, [storageKey, steps]);
 
   function save(value: string) {
-    try { localStorage.setItem(storageKey, value); } catch { /* Storage may be unavailable in a private browser. */ }
+    saved.current = value;
+    persistTour(storageKey, value);
   }
 
   function close(completed = false) {
@@ -107,7 +122,7 @@ export function OnboardingTour({ children, userId, officeId, whatsappEnabled, ad
   function open() {
     manuallyOpened.current = true;
     opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    try { setIndex(Math.max(0, steps.findIndex(item => item.id === localStorage.getItem(storageKey)))); } catch { setIndex(0); }
+    setIndex(Math.max(0, steps.findIndex(item => item.id === saved.current)));
     setView('welcome');
   }
 

@@ -8,10 +8,28 @@ O tour navega pelas telas com Voltar e Próximo, destaca o controle apresentado 
 sair com Escape. O foco fica dentro do diálogo; ao sair, volta ao acionador ou ao conteúdo.
 O cartão se ajusta à tela e respeita redução de movimento. As etapas não escrevem dados.
 
-O progresso fica em localStorage, na chave `lume:tutorial:v1:<userId>:<officeId>`.
-Ele não é sincronizado entre dispositivos. Bloqueio de armazenamento não impede abrir o
-tutorial manualmente. WhatsApp, Anúncios e Administração só entram no tour quando a sessão
-tem acesso a essas áreas; a verificação de autorização no servidor permanece em cada rota.
+O progresso fica na conta, em `onboarding_state.tour_step` (por pessoa e escritório), e vale em
+qualquer navegador. O layout do escritório lê esse valor no servidor: com qualquer valor salvo
+(etapa, `dismissed` ou `completed`), o tour não abre sozinho, só pelo botão Tutorial. Enquanto o
+servidor não confirma a gravação, o navegador guarda uma cópia na chave
+`lume:tutorial:v1:<userId>:<officeId>`. Quem dispensou o tour antes desta mudança tem essa
+chave copiada para a conta no primeiro acesso. WhatsApp, Anúncios e Administração só entram no
+tour quando a sessão tem acesso a essas áreas; a verificação de autorização no servidor permanece
+em cada rota.
+
+## Primeiros passos no Início
+
+O Início mostra uma lista curta com o caminho mais comum do escritório: cadastrar um cliente,
+criar um caso no Cofre com um documento, pedir algo ao Lume sobre o caso e criar uma tarefa com
+prazo. Cada passo se marca sozinho quando o registro existe no escritório. O passo do Lume conta
+pedidos da pessoa enviados com um caso ou documento no contexto. Enquanto nenhum documento do
+caso está pronto, ele aparece como "Processando o documento…". A pessoa pode pular um passo ou
+dispensar a lista. As duas escolhas ficam em `onboarding_state` e valem em qualquer aparelho. A
+lista some de vez quando é dispensada ou quando todos os passos estão concluídos ou pulados.
+
+Os passos e textos estão em `apps/web/src/lib/onboarding-checklist.ts`. A leitura e a gravação
+ficam em `apps/web/src/lib/onboarding-state.ts`, atrás de `GET`/`PATCH /api/onboarding`, e o
+cartão em `apps/web/src/components/inicio/first-steps.tsx`.
 
 As etapas estão em `apps/web/src/lib/onboarding.ts` e o diálogo em
 `apps/web/src/components/onboarding-tour.tsx`. A página autenticada `/app/tutorial` apresenta
@@ -24,16 +42,11 @@ em [apps/tutorials](../apps/tutorials/README.md).
 
 ## Verificação
 
-`apps/web/e2e/onboarding.e2e.ts` usa desktop e celular, percorre as etapas, volta, pausa,
-recarrega, retoma, confere o foco por teclado e conclui o tour. Também verifica a entrada na
-biblioteca, filtros, acesso por teclado, páginas individuais, arquivos de cada
-vídeo, módulo vazio, endereço desconhecido e falha de carregamento. Roda no CI com a
-[suíte e2e](../apps/web/README.md#testes-end-to-end); para repeti-lo:
-
-```sh
-pnpm --filter @k5/web exec e2e run e2e/onboarding.e2e.ts
-```
-Também execute lint, typecheck, testes e build a partir da raiz.
+`apps/web/tests/onboarding.test.ts` cobre as etapas do tour por acesso, o lugar do tour salvo
+na conta, a marcação de cada passo pelos registros do próprio escritório, o isolamento entre
+escritórios, pular, dispensar e o fim da lista. O tour e o cartão não têm teste de navegador:
+confira em um navegador real, no desktop e no celular, com teclado. Também execute lint,
+typecheck, testes e build a partir da raiz.
 
 ## Reprodução na Cloudflare
 
