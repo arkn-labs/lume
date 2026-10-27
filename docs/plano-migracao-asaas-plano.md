@@ -1,0 +1,223 @@
+# Migração dos pagamentos do Lume da AbacatePay para o Asaas
+
+Objetivo: o Plano Lume, o uso extra, os módulos extras e as assinaturas passam a ser pagos pelo
+Asaas Checkout, na conta Asaas da Lume Labs. A AbacatePay sai do código.
+
+Escopo decidido em 27/10/2026:
+
+- **Forma de pagamento:** Asaas Checkout, a página hospedada pelo Asaas. O avulso aceita PIX e
+  cartão; a assinatura é recorrente no cartão. O Lume não pede CPF/CNPJ: quem paga preenche os
+  dados na página. A alternativa, uma fatura por `POST /payments`, foi descartada porque exigiria
+  pedir CPF/CNPJ no Lume antes do primeiro pagamento.
+- **AbacatePay:** sai inteira do código. As linhas antigas ficam no banco como histórico.
+- **Validação:** a conta sandbox da Lume Labs serve para validar o fluxo de verdade.
+
+Cada frente tem um commit, e todas vão no mesmo PR.
+
+## Situação anterior
+
+Avaliação de 26/10/2026, com o código em `5d79b6b`:
+
+- `src/lib/billing/abacatepay.ts` é o cliente v2 da AbacatePay.
+  - `office-billing.ts` abre o checkout de um mês do plano, do uso extra (`CREDITS`) ou de um módulo
+    (`MODULE`). O app identifica a cobrança pela reserva em `billing_checkout_reservation` e pelo
+    `externalId`.
+  - `subscriptions.ts` cuida das assinaturas.
+  - `platform-billing.ts` reúne as ações da administração: link avulso ou de assinatura, reembolso,
+    cancelamento e atualização.
+- **Produção só cobra em teste.** O Worker `lume` usa a chave de Dev mode da loja Plik, e as 15
+  cobranças de produção são `dev_mode=true`. Como `credit()` não olha o ambiente, quem paga com o
+  cartão de teste `4242…` recebe mês de plano, uso extra de IA (custo real) ou módulos.
+- **O webhook confia no corpo.** A chave do HMAC da AbacatePay é pública, então só o
+  `webhookSecret` da URL autentica a entrega.
+  - `checkout.completed` credita o que o corpo diz, sem consultar a API.
+  - `subscription.renewed` credita qualquer `checkout.id` e valor que vierem no corpo.
+  - O segredo trafega na query string, e o Worker guarda logs e traces.
+- **Cobranças pendentes ficam para sempre.** Avulsos pendentes com mais de 7 dias não são mais
+  consultados. Em produção, 13 cobranças estão PENDING, ao menos 9 delas fora da janela, e inflam o
+  total "pendente" do financeiro.
+- **Uma resposta perdida trava o escritório.** Quando a resposta da criação se perde, a reserva
+  fica `CREATING` até a AbacatePay devolver o checkout pelo `externalId`. Enquanto isso, o
+  escritório não abre plano, uso extra nem módulo.
+- **A permissão da chave está incompleta.** `.env.example` não lista `SUBSCRIPTION:DELETE` nem
+  `REFUND:CREATE`, que o cancelamento e o reembolso usam.
+- **O Asaas já existe no repo, mas para outro fim.** Ele é usado na conta de cada escritório para
+  cobrar honorários: `src/lib/asaas/*`, migrações 0071–0073 e `docs/plano-integracao-asaas.md`.
+  `src/lib/asaas/provider.ts` (`asaasRequest`, `withAsaasTransport`) já resolve timeout, limite de
+  resposta, `redirect: 'manual'` e erros em pt-BR, e `tests/asaas-fake.ts` simula a API.
+
+### Comportamento do Asaas confirmado no sandbox (27/10/2026)
+
+- **Conta sandbox:** "LUME LABS INOVA SIMPLES (I.S.)", pessoa jurídica, situação APPROVED. Não tinha
+  chave PIX, e sem ela o checkout com PIX é recusado ("é necessário criar uma chave Pix"). Uma chave
+  EVP foi criada no sandbox. A produção também vai precisar de uma.
+- **Criação:** `POST /v3/checkouts` devolve `id`, `link` (a URL para o pagador), `status: ACTIVE`,
+  `externalReference` e o resto do pedido. Funciona no avulso (`DETACHED`, PIX + cartão) e na
+  recorrência (`RECURRENT`, cartão, `subscription.cycle = MONTHLY`).
+- **Consulta:** `GET /v3/checkouts/{id}` e a listagem de checkouts respondem 404, ou seja, não
+  existe consulta de checkout. O estado vem dos webhooks `CHECKOUT_*` e das cobranças geradas, que
+  `GET /v3/payments?checkoutSession=<id>` lista. A assinatura também tem o campo `checkoutSession`.
+- **Callback:** o objeto `callback` (`successUrl`, `cancelUrl`, `expiredUrl`) é obrigatório, e o
+  Asaas recusa URLs `http://localhost`.
+- **Cliente:** `customer` com id inexistente é recusado ("O campo customer é inválido"). Sem
+  `customer`, quem paga preenche os dados.
+- **Cancelamento:** `POST /v3/checkouts/{id}/cancel` devolve `status: CANCELED`.
+- **Webhook:** autentica pelo header `asaas-access-token`, com `authToken` de 32 a 255 caracteres.
+  A entrega é at least once, e o `id` do evento identifica a entrega. A fila para depois de 15
+  falhas seguidas.
+
+## Decisões gerais
+
+- **Configuração:** `BILLING_ASAAS_API_KEY` (chave da conta Lume Labs) e
+  `BILLING_ASAAS_WEBHOOK_TOKEN` (32–255 caracteres) substituem `ABACATEPAY_API_KEY` e
+  `ABACATEPAY_WEBHOOK_SECRET`. `BILLING_PLAN_PRICE_CENTS` continua. `BILLING_ASAAS_RETURN_BASE_URL`
+  é opcional: é a base HTTPS pública dos callbacks e, vazia, vale `BETTER_AUTH_URL`.
+- **Ambiente:** vem do prefixo da chave, `$aact_prod_` para produção e `$aact_hmlg_` para sandbox.
+  Uma chave sem prefixo deixa os pagamentos desconfigurados.
+  - `dev_mode` passa a significar sandbox.
+  - Com `NODE_ENV=production`, uma chave de sandbox só vale com `BILLING_ALLOW_SANDBOX=true`. Assim,
+    o cartão de teste nunca libera nada na produção por engano.
+- **Nunca confiar no corpo do webhook.** O webhook só aponta o que mudou; o Lume relê a cobrança
+  (`GET /payments/{id}`) ou a assinatura (`GET /subscriptions/{id}`) antes de creditar ou estornar.
+  - O valor pago precisa bater com o valor da cobrança, e o ambiente com o da linha.
+  - Uma cobrança que não é do Lume é ignorada.
+- **Cliente reaproveitado.** Depois do primeiro pagamento, o `customer` da cobrança fica em
+  `office_billing.asaas_customer_id`, e os checkouts seguintes do escritório o reaproveitam.
+- **Reaproveitamento e expiração.** O checkout expira em 60 min (`minutesToExpire`). Um pendente é
+  reaproveitado por 30 min, para o link ter sempre ao menos meia hora. Passado `expires_at` sem
+  cobrança paga, a cobrança vira `EXPIRED`, qualquer que seja a idade.
+- **Resposta perdida.** Sem consulta de checkout, um checkout cuja resposta se perdeu não tem link
+  conhecido, então ninguém consegue pagá-lo. A reserva vira `FAILED` na hora e libera o escritório;
+  o checkout órfão expira sozinho.
+- **Mesma rota.** O webhook continua em `/api/billing/webhook`, agora autenticado pelo header. O
+  cadastro na conta é feito por script (`pnpm --filter @k5/web billing:webhook`), não a cada
+  requisição.
+- **Subagentes escrevem o código.** A orquestração revisa, roda lint, typecheck e os testes de
+  cobrança (`pnpm --filter @k5/web test tests/billing.test.ts tests/asaas.test.ts`), valida no
+  sandbox e faz o commit de cada frente.
+
+## Frente 1: base Asaas da plataforma
+
+### Feito
+
+- Migração `0121_billing_asaas.sql`:
+  - `billing_checkout`: `provider` (`abacatepay` | `asaas`, as linhas antigas viram `abacatepay`,
+    padrão novo `asaas`), `expires_at TIMESTAMPTZ` e `customer_id TEXT`;
+  - `billing_subscription`: `provider`, com a mesma regra;
+  - `office_billing`: `asaas_customer_id TEXT`;
+  - o histórico da AbacatePay é encerrado: PENDING vira EXPIRED, reservas `PREPARING`/`CREATING`
+    viram `FAILED`, e assinaturas `PENDING`/`ACTIVE` viram `CANCELLED`.
+- `src/lib/billing/asaas-billing.ts`, sobre `asaasRequest`, com esquemas zod só dos campos usados:
+  - `billingSettings()`: chave, ambiente, `configured`, a trava de sandbox em produção, o token do
+    webhook e a base dos callbacks;
+  - checkouts: `createCheckout` e `cancelCheckout`;
+  - cobranças: `listPayments({ checkoutSession | subscription })`, `getPayment` e `refundPayment`;
+  - assinaturas: `getSubscription` e `deleteSubscription`;
+  - webhooks: `listWebhooks`, `createWebhook` e `updateWebhook`.
+- `scripts/billing-webhook.ts` e o script `billing:webhook` cadastram ou atualizam, de forma
+  idempotente, o webhook "Lume — Plano":
+  - endereço `<BETTER_AUTH_URL>/api/billing/webhook`, com `sendType: SEQUENTIALLY`;
+  - eventos de checkout, de cobrança e de assinatura;
+  - `authToken = BILLING_ASAAS_WEBHOOK_TOKEN`.
+- `tests/asaas-fake.ts` ganha a conta de cobrança da plataforma, no host `api-sandbox.asaas.com`:
+  checkouts, cobranças geradas por checkout e assinatura, pagamento simulado, estorno, assinaturas
+  e webhooks.
+- `.env.example` recebe as variáveis novas, mas a AbacatePay continua até a frente 4.
+- **Testes.** `tests/asaas-billing.test.ts` cobre configuração e trava de sandbox, formato dos
+  checkouts, paginação, recusas e o cadastro idempotente do webhook.
+- **Validação no sandbox real:**
+  - checkout avulso e recorrente criados e cancelados pelo cliente novo;
+  - `listPayments({ checkoutSession })` respondeu;
+  - assinatura inexistente vira `AsaasProviderError` `rejected`, com upstream 404.
+
+### Decisões
+
+- **Script do webhook.** `billing:webhook` roda com `--conditions=react-server`, porque o módulo é
+  `server-only`.
+- **Endereço do webhook.** Usa `BETTER_AUTH_URL`, porque a entrega precisa chegar ao app.
+  `BILLING_ASAAS_RETURN_BASE_URL` vale só para os retornos do pagador.
+- **Histórico da AbacatePay.** A migração encerra o histórico na hora, e não na frente 4. Toda
+  cobrança antiga é de sandbox e não terá mais cliente para ser conferida.
+
+## Frente 2: cobrança e baixa pelo Asaas
+
+### Fazer
+
+- **Checkout.** `startPlanCheckout`, `startExtraUsageCheckout` e `startModuleCheckout` abrem o
+  checkout no Asaas.
+  - Avulso: `DETACHED`, com PIX e cartão.
+  - Assinatura: `RECURRENT`, com cartão, `cycle MONTHLY` e primeira cobrança no dia.
+  - `externalReference` = id da reserva. O item leva o nome do produto e o valor em reais.
+  - `product_id` guarda a chave do produto (`lume-plano-mensal-19900` etc.).
+- **Cobranças pendentes.** `syncPendingCheckouts` lê `GET /payments?checkoutSession=` de cada
+  cobrança pendente, sem limite de idade:
+  - paga (`CONFIRMED`, `RECEIVED`, `RECEIVED_IN_CASH`) → `credit`, que grava `payment_id`,
+    `customer_id`, o comprovante e o cliente do escritório;
+  - estornada ou contestada → `refund`;
+  - sem cobrança e com `expires_at` vencido → `EXPIRED`.
+- **Crédito.** `credit` só credita quando o valor bate com a cobrança e o ambiente com a linha.
+- **Webhook.** `/api/billing/webhook` passa a funcionar assim:
+  - Compara o header `asaas-access-token` em tempo constante e lê o corpo com limite de 64 KB.
+  - Evento repetido não tem efeito.
+  - `PAYMENT_*`: relê a cobrança e decide pelo `checkoutSession` ou pela `subscription` dela.
+  - `CHECKOUT_PAID`: confere as cobranças do checkout.
+  - `CHECKOUT_EXPIRED` e `CHECKOUT_CANCELED`: marcam a cobrança pendente.
+  - `SUBSCRIPTION_*`: relê a assinatura e a liga pelo `checkoutSession`.
+  - Responde 200 a tudo que foi tratado ou ignorado, e 500 só quando o banco ou o Asaas falham,
+    para o Asaas reenviar.
+- **Assinatura.** Cada cobrança paga credita um mês: a primeira na linha do checkout, as seguintes
+  em uma linha nova com id = id da cobrança. Uma cobrança vencida marca `payment_failed`; a
+  remoção ou inativação marca `CANCELLED`.
+- **Página Plano.** A página e os textos citam o Asaas.
+- **Testes.** `tests/billing.test.ts` é reescrito sobre o fake do Asaas e mantém os cenários de
+  hoje: concorrência, idempotência, mês exato no estorno, módulos, uso extra, isolamento entre
+  escritórios e autenticação do webhook. Entram cenários novos:
+  - corpo forjado não credita;
+  - valor divergente não credita;
+  - sandbox em produção não libera nada;
+  - pendente antigo expira;
+  - resposta perdida libera a reserva.
+
+## Frente 3: administração financeira
+
+### Fazer
+
+- **Link do cliente.** `createClientCheckout` gera o link avulso ou de assinatura pelo Asaas.
+- **Reembolso.** `POST /payments/{payment_id}/refund` com o valor total. Vale para qualquer
+  cobrança paga, inclusive as de assinatura, o que o Asaas permite. A confirmação chega por
+  `PAYMENT_REFUNDED` ou pela atualização.
+- **Cancelamento.** `DELETE /subscriptions/{id}`.
+- **Atualização.** `refreshClientBilling` relê cobranças, assinaturas e ações incertas, e mantém a
+  regra de nunca reenviar uma ação já despachada.
+- **Telas.** O financeiro e o cliente da plataforma mostram "Sandbox" ou "Produção" e o texto do
+  reembolso.
+
+## Frente 4: remoção da AbacatePay e documentação
+
+### Fazer
+
+- **Código.** Remover `src/lib/billing/abacatepay.ts`, as variáveis `ABACATEPAY_*` (inclusive em
+  `worker-configuration.d.ts`) e qualquer código morto.
+- **Documentação.**
+  - Atualizar o README do app, `docs/administracao-financeira.md`, `docs/ambientes.md` e
+    `docs/dominio-lume.md`.
+  - Atualizar as receitas do verify-lume (`billing-subscription`, `credits`), nas cópias de
+    `.claude` e de `.agents`.
+  - Marcar `docs/validacao-abacatepay.md` como histórico.
+- **Termos de uso e Política de privacidade.** O operador de pagamento passa a ser o Asaas. O
+  texto jurídico fica para revisão humana.
+- **Validação manual no sandbox.** Checkout avulso pago com PIX e com cartão, retorno à página
+  Plano, webhook real, estorno e assinatura, em instância isolada do verify-lume com URL pública.
+
+## Pendências fora do código
+
+- **Conta Asaas de produção.** A Lume Labs precisa estar aprovada para produção e ter uma chave
+  PIX. Depois:
+  - configurar no Worker `lume` os secrets `BILLING_ASAAS_API_KEY` (`$aact_prod_`) e
+    `BILLING_ASAAS_WEBHOOK_TOKEN`;
+  - rodar `billing:webhook`;
+  - remover `ABACATEPAY_API_KEY` e `ABACATEPAY_WEBHOOK_SECRET`.
+- **Painel da AbacatePay.** Excluir os webhooks antigos no painel.
+- **Comportamento em produção até lá.** Depois do deploy e enquanto a chave de produção não for
+  configurada, a página Plano mostra os pagamentos como não configurados. É o comportamento
+  desejado no lugar da produção em modo de teste.
