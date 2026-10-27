@@ -1734,7 +1734,7 @@
 
                                      ],
                         "environment":  null,
-                        "expected":  "one outline button per package opens the AbacatePay checkout; only listed packages are accepted.",
+                        "expected":  "one outline button per package opens the Asaas checkout; only listed packages are accepted.",
                         "checkId":  "credits-packages",
                         "featureId":  "credits",
                         "notes":  null,

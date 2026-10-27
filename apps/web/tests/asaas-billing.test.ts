@@ -117,6 +117,33 @@ test('platform payments paginate, read, refund and subscriptions delete', async 
   }));
 });
 
+test('findSubscriptionByCheckout pages client-side and stops on an old page', async () => {
+  const remote = fakeBillingAsaas(key);
+  await withEnv({ BILLING_ASAAS_API_KEY: key, NODE_ENV: 'development' }, () => withAsaasTransport(remote.handler, async () => {
+    const sub = (index: number, checkoutSession: string, dateCreated: string) => ({
+      id: `sub_${index}`, status: 'ACTIVE', checkoutSession, customer: 'cus_test', value: 199, deleted: false, dateCreated,
+    });
+    for (let index = 0; index < 101; index++) remote.state.subscriptions.push(sub(index, 'chk_other', '2026-10-27'));
+    remote.state.subscriptions.push(sub(101, 'chk_target', '2026-10-27'));
+    const found = await billing.findSubscriptionByCheckout('chk_target', new Date('2026-10-27T12:00:00Z'));
+    assert.equal(found?.id, 'sub_101');
+    const listCalls = () => remote.state.calls.filter(call => call.url.pathname === '/v3/subscriptions');
+    assert.deepEqual(listCalls().map(call => call.url.searchParams.get('offset')), ['0', '100']);
+    assert.equal(listCalls()[0].url.searchParams.get('includeDeleted'), 'true');
+    assert.equal(listCalls()[0].url.searchParams.get('sort'), 'dateCreated');
+    // A list filtered by checkoutSession on the server would have hidden this; the fake ignores it.
+    assert.equal(await billing.findSubscriptionByCheckout('chk_missing', new Date('2026-10-27T12:00:00Z')), null);
+  }));
+  const stale = fakeBillingAsaas(key);
+  await withEnv({ BILLING_ASAAS_API_KEY: key, NODE_ENV: 'development' }, () => withAsaasTransport(stale.handler, async () => {
+    for (let index = 0; index < 150; index++) stale.state.subscriptions.push({
+      id: `sub_old_${index}`, status: 'ACTIVE', checkoutSession: 'chk_other', customer: 'cus_test', value: 199, deleted: false, dateCreated: '2026-10-20',
+    });
+    assert.equal(await billing.findSubscriptionByCheckout('chk_target', new Date('2026-10-27T12:00:00Z')), null);
+    assert.equal(stale.state.calls.filter(call => call.url.pathname === '/v3/subscriptions').length, 1, 'an all-old page stops paging despite hasMore');
+  }));
+});
+
 test('billing webhook registration creates once then updates without exposing its token', async () => {
   const remote = fakeBillingAsaas(key);
   await withEnv({

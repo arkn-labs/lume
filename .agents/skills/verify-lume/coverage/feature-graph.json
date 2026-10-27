@@ -104,7 +104,7 @@
                          },
                          {
                              "id":  "payment-sandbox",
-                             "title":  "AbacatePay sandbox",
+                             "title":  "Asaas sandbox (plano)",
                              "scope":  "Chaves e webhook de teste; evitar cobrança real. Não necessário para consultar saldo/estado indisponível.",
                              "source":  "apps/web/src/lib/billing/office-billing.ts"
                          },
@@ -1275,7 +1275,7 @@
                                         },
                                         {
                                             "id":  "credits-packages",
-                                            "expected":  "one outline button per package opens the AbacatePay checkout; only listed packages are accepted.",
+                                            "expected":  "one outline button per package opens the Asaas checkout; only listed packages are accepted.",
                                             "status":  "not-run"
                                         },
                                         {
@@ -3307,7 +3307,7 @@
                                         }
                                     ],
                          "steps":  [
-                                       "Confira o estado sem pagamentos e depois use apenas AbacatePay sandbox autorizado.",
+                                       "Confira o estado sem pagamentos e depois use apenas o sandbox do Asaas autorizado.",
                                        "Abra checkout em duas abas do escritório de teste e compare cobrança/link.",
                                        "Confirme/repita evento no sandbox, recarregue Plano e confira estado, extrato e isolamento."
                                    ],

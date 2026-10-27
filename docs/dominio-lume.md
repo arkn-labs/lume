@@ -20,23 +20,28 @@ usou atualizações de secrets, sem republicar o código da aplicação.
 - Cliente Google OAuth existente: origem e callback publicados substituídos pelo novo domínio; localhost preservado.
 - Google Auth: domínio autorizado e homepage `https://lume.software` confirmados. O aplicativo permanece em Testing. A chave Picker existente não tinha restrições por hostname, portanto não precisava de substituição de referrer.
 - Webhook Zernio existente: `https://lume.software/api/whatsapp/webhook`, preservando segredo, eventos e escopo.
-- AbacatePay: webhook v2 **Lume sandbox**, `webh_dev_Drz5LPqkPBmZUCwKjmG5W2p4`, em `https://lume.software/api/billing/webhook`, usando o segredo existente. Eventos: `checkout.completed`, `checkout.refunded`, `subscription.completed`, `subscription.renewed`, `subscription.cancelled` e `subscription.payment_failed`.
+- Histórico — AbacatePay: webhook v2 **Lume sandbox**, `webh_dev_Drz5LPqkPBmZUCwKjmG5W2p4`, em `https://lume.software/api/billing/webhook`, usando o segredo existente. Eventos: `checkout.completed`, `checkout.refunded`, `subscription.completed`, `subscription.renewed`, `subscription.cancelled` e `subscription.payment_failed`. Os pagamentos migraram para o Asaas; estes webhooks devem ser excluídos no painel da AbacatePay.
 
 Os dois webhooks antigos da AbacatePay continuam cadastrados no hostname antigo.
 O painel só permite excluir, não editar, e seus registros históricos foram preservados.
 O webhook do outro aplicativo, Plik, não foi alterado.
 
-## AbacatePay em produção: pendente
+## Histórico — AbacatePay em produção (não aconteceu)
 
 A loja atual, **Plik**, informa que a produção exige aceite dos termos e verificação
 documental da empresa, com análise de até sete dias úteis. O fluxo foi aberto para
 o titular concluir. Nenhuma cobrança foi criada e a chave publicada continua em sandbox.
+Esta pendência ficou sem efeito: os pagamentos migraram para o Asaas antes da ativação.
 
-Após aprovação, configurar uma chave de produção para o Lume no secret
-`ABACATEPAY_API_KEY` do Worker `lume` e cadastrar o webhook no ambiente de produção,
-com o segredo correspondente em `ABACATEPAY_WEBHOOK_SECRET`. As permissões usadas
-pelo módulo financeiro estão em [Administração financeira](administracao-financeira.md).
-Não substituir a chave local de desenvolvimento por uma chave de produção.
+## Asaas em produção: pendente
+
+A conta Asaas da Lume Labs precisa estar aprovada para produção e ter uma chave Pix.
+Depois disso: configurar no Worker `lume` os secrets `BILLING_ASAAS_API_KEY`
+(`$aact_prod_`) e `BILLING_ASAAS_WEBHOOK_TOKEN`, rodar
+`pnpm --filter @k5/web billing:webhook` e remover `ABACATEPAY_API_KEY` e
+`ABACATEPAY_WEBHOOK_SECRET`. As permissões usadas pelo módulo financeiro estão em
+[Administração financeira](administracao-financeira.md). Não substituir a chave local
+de desenvolvimento por uma chave de produção.
 
 ## Validação
 
@@ -48,7 +53,7 @@ Não substituir a chave local de desenvolvimento por uma chave de produção.
 - Dry runs dos três Workers passaram. O web usou `--containers-rollout=none`, pois o Docker local não estava disponível; nenhuma imagem de Container foi alterada.
 - `pnpm db:setup`: falhou na conexão/configuração do PostgreSQL local. Os testes usaram seu PostgreSQL temporário e os builds concluíram; nenhuma migração remota foi executada.
 - HTTPS: homepage, sign-in e endpoint de sessão responderam 200. Os Workers de fundo responderam 404, conforme seus handlers.
-- Webhooks sem assinatura foram recusados. O segredo existente da AbacatePay foi validado com corpo inválido assinado, recusado antes de processar eventos financeiros.
+- Histórico: webhooks sem assinatura foram recusados. O segredo então existente da AbacatePay foi validado com corpo inválido assinado, recusado antes de processar eventos financeiros.
 
 As verificações HTTP não substituem um login completo, consentimento Google ou
 entrega real de evento do provedor. Cookies, instalação PWA e permissão de notificações

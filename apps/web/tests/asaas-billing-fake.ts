@@ -14,7 +14,7 @@ export type BillingPayment = {
   paymentDate: string | null; confirmedDate: string | null; deleted: boolean;
 };
 export type BillingSubscription = {
-  id: string; status: string; checkoutSession: string; customer: string; value: number; deleted: boolean;
+  id: string; status: string; checkoutSession: string; customer: string; value: number; deleted: boolean; dateCreated?: string;
 };
 export type BillingWebhook = {
   id: string; name: string; url: string; email?: string; enabled: boolean; interrupted: boolean;
@@ -79,8 +79,21 @@ export function fakeBillingAsaas(apiKey: string) {
     if (path === '/v3/payments' && method === 'GET') {
       const checkoutSession = url.searchParams.get('checkoutSession'), subscription = url.searchParams.get('subscription');
       const offset = Number(url.searchParams.get('offset') ?? 0), limit = Number(url.searchParams.get('limit') ?? 10);
-      const filtered = state.payments.filter(row => (!checkoutSession || row.checkoutSession === checkoutSession) && (!subscription || row.subscription === subscription));
+      const filtered = state.payments.filter(row => (!checkoutSession || (row.checkoutSession === checkoutSession && !row.subscription)) && (!subscription || row.subscription === subscription));
       return Response.json({ object: 'list', data: filtered.slice(offset, offset + limit), hasMore: offset + limit < filtered.length, limit, offset, totalCount: filtered.length });
+    }
+    if (path === '/v3/subscriptions' && method === 'GET') {
+      const offset = Number(url.searchParams.get('offset') ?? 0), limit = Number(url.searchParams.get('limit') ?? 10);
+      const includeDeleted = url.searchParams.get('includeDeleted') === 'true', deletedOnly = url.searchParams.get('deletedOnly') === 'true';
+      const customer = url.searchParams.get('customer'), status = url.searchParams.get('status');
+      let filtered = state.subscriptions.filter(row => (deletedOnly ? row.deleted : includeDeleted || !row.deleted)
+        && (!customer || row.customer === customer) && (!status || row.status === status));
+      if (url.searchParams.get('sort') === 'dateCreated') {
+        const direction = url.searchParams.get('order') === 'asc' ? 1 : -1;
+        filtered = [...filtered].sort((a, b) => direction * (a.dateCreated ?? '').localeCompare(b.dateCreated ?? ''));
+      }
+      const data = filtered.slice(offset, offset + limit).map(row => ({ dateCreated: '2026-10-27', ...row }));
+      return Response.json({ object: 'list', data, hasMore: offset + limit < filtered.length, limit, offset, totalCount: filtered.length });
     }
     const paymentMatch = /^\/v3\/payments\/([^/]+)(\/refund)?$/.exec(path);
     if (paymentMatch) {
@@ -121,7 +134,7 @@ export function fakeBillingAsaas(apiKey: string) {
         const first = payment(checkout, options, null);
         subscription = {
           id: `sub_${randomUUID()}`, status: 'ACTIVE', checkoutSession: checkout.id,
-          customer: first.customer, value: first.value, deleted: false,
+          customer: first.customer, value: first.value, deleted: false, dateCreated: new Date().toISOString().slice(0, 10),
         };
         state.subscriptions.push(subscription); first.subscription = subscription.id;
         return first;

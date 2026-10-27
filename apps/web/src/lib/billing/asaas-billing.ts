@@ -15,6 +15,9 @@ const subscriptionSchema = z.object({
   id, status: z.string().min(1).max(60), checkoutSession: id.nullish(), customer: id,
   value: z.number().nonnegative(), deleted: z.boolean().nullish(),
 });
+const subscriptionListSchema = z.object({
+  data: z.array(subscriptionSchema.extend({ dateCreated: z.string().max(40).nullish() })), hasMore: z.boolean(),
+});
 const webhookSchema = z.object({
   id, name: z.string().min(1).max(200), url: z.string().min(1).max(1_000), email: z.string().max(320).nullish(),
   enabled: z.boolean(), interrupted: z.boolean(), sendType: z.string().min(1).max(40), events: z.array(z.string().max(80)),
@@ -97,6 +100,24 @@ export async function listPayments(filter: { checkoutSession: string } | { subsc
     if (!page.hasMore || page.data.length === 0) return payments;
     offset += page.data.length;
   }
+}
+
+export async function findSubscriptionByCheckout(checkoutId: string, createdSince: Date) {
+  const day = createdSince.toISOString().slice(0, 10);
+  const cutoff = new Date(`${day}T00:00:00Z`);
+  cutoff.setUTCDate(cutoff.getUTCDate() - 1);
+  const cutoffDay = cutoff.toISOString().slice(0, 10);
+  let offset = 0;
+  for (let page = 0; page < 10; page++) {
+    const query = new URLSearchParams({ includeDeleted: 'true', limit: '100', offset: String(offset), order: 'desc', sort: 'dateCreated' });
+    const result = await request('GET', `/subscriptions?${query}`, subscriptionListSchema);
+    const found = result.data.find(row => row.checkoutSession === checkoutId);
+    if (found) return found;
+    if (!result.hasMore || result.data.length === 0) return null;
+    if (result.data.every(row => row.dateCreated && row.dateCreated.slice(0, 10) < cutoffDay)) return null;
+    offset += result.data.length;
+  }
+  return null;
 }
 
 export const getPayment = (id: string) => request('GET', `/payments/${encodeURIComponent(id)}`, paymentSchema);

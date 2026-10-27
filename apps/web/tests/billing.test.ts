@@ -213,6 +213,30 @@ test('a subscription renewal arriving only via sync is credited, and refunding i
   });
 });
 
+test('a subscription checkout paid with no webhook is credited on sync and never expires', async () => {
+  const payer = await office();
+  const remote = fakeBillingAsaas(KEY);
+  await via(remote.handler, async () => {
+    const checkoutId = checkoutIdOf((await startPlanCheckout(payer, { recurring: true })).url);
+    const paid = remote.pay(checkoutId, { billingType: 'CREDIT_CARD' });
+    assert.ok(paid.subscription);
+    assert.equal((await testDb.prepare('SELECT status FROM billing_checkout WHERE id=?').get<{ status: string }>(checkoutId))?.status, 'PENDING');
+    await testDb.prepare("UPDATE billing_checkout SET expires_at=CURRENT_TIMESTAMP - interval '1 day' WHERE id=?").run(checkoutId);
+    const before = new Date();
+    await syncPendingCheckouts(payer.officeId);
+    const row = await testDb.prepare('SELECT status,payment_id AS "paymentId" FROM billing_checkout WHERE id=?').get<{ status: string; paymentId: string }>(checkoutId);
+    assert.deepEqual([row?.status, row?.paymentId], ['PAID', paid.id]);
+    const [subscription] = await subscriptionsForOffice(payer.officeId);
+    assert.deepEqual([subscription.status, subscription.providerId], ['ACTIVE', paid.subscription]);
+    const untilText = await paidUntil(payer.officeId);
+    const until = new Date(untilText!);
+    assert.ok(Math.abs(until.getTime() - monthFrom(before).getTime()) < 60_000, 'exactly one month is credited');
+    await syncPendingCheckouts(payer.officeId);
+    assert.equal(await paidUntil(payer.officeId), untilText, 'syncing again does not credit twice');
+    assert.equal((await billingOverview(payer.officeId)).checkouts.length, 1);
+  });
+});
+
 test('financial totals separate sandbox from production and apply filters to all matching payments', async () => {
   const payer = await office();
   const remote = fakeBillingAsaas(KEY);

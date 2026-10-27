@@ -108,9 +108,9 @@ VAPID, HTTPS ou localhost, service worker e permissão/suporte de navegador. Há
 
 Necessário para validar publicação do service worker/offline; dev pode pular esse cenário. Fonte: [apps/web/e2e/pwa.e2e.ts](../../../../apps/web/e2e/pwa.e2e.ts).
 
-### payment-sandbox — AbacatePay sandbox
+### payment-sandbox — Asaas sandbox (plano)
 
-Chaves e webhook de teste; evitar cobrança real. Não necessário para consultar saldo/estado indisponível. Fonte: [apps/web/src/lib/billing/office-billing.ts](../../../../apps/web/src/lib/billing/office-billing.ts).
+Chave sandbox do Asaas (`$aact_hmlg_…`, lida de `apps/web/.data/billing/asaas-sandbox.key`, sem imprimir), `BILLING_ASAAS_WEBHOOK_TOKEN` e `BILLING_ASAAS_RETURN_BASE_URL` pública em HTTPS (o Asaas recusa `localhost`); a conta sandbox precisa de uma chave Pix. Sem webhook, a baixa acontece ao voltar para `/app/billing`, que relê a cobrança. Evitar cobrança real. Não necessário para consultar saldo/estado indisponível. Fonte: [apps/web/src/lib/billing/office-billing.ts](../../../../apps/web/src/lib/billing/office-billing.ts).
 
 ### asaas-sandbox — Asaas sandbox e webhook
 

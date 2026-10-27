@@ -60,8 +60,11 @@ o responsável deve validar:
    sobretudo o uso limitado dos dados Google e eventuais intermediários.
 6. A execução das obrigações de comunicação de incidentes e alterações materiais.
 
-AbacatePay permanece fora do escopo de ativação em produção. A redação de cobrança
-é condicionada à oferta e ao fluxo disponíveis; não afirma que a conta já está
+O operador de pagamentos passou a ser o Asaas (antes era a AbacatePay); nos Termos
+de uso e na Política de privacidade só o nome do fornecedor mudou, e as datas de
+versão foram mantidas. A produção continua pendente até a conta Asaas da Lume Labs
+ser aprovada para produção e ter uma chave Pix, então a redação de cobrança é
+condicionada à oferta e ao fluxo disponíveis; não afirma que a conta já está
 habilitada para receber pagamentos reais.
 
 ## Fontes primárias consultadas

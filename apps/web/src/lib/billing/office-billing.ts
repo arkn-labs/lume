@@ -4,7 +4,7 @@ import { PLAN_NAME } from './plan-copy';
 import { database as defaultDatabase, withTransaction, type Database, type Transaction } from '../database';
 import { AsaasProviderError } from '../asaas/provider';
 import {
-  BillingAsaasError, billingAsaasSettings, createCheckout, getPayment, getSubscription, listPayments, toCents,
+  BillingAsaasError, billingAsaasSettings, createCheckout, findSubscriptionByCheckout, getPayment, getSubscription, listPayments, toCents,
   type BillingAsaasPayment,
 } from './asaas-billing';
 import { bindAsaasSubscription, markSubscriptionCancelled } from './subscriptions';
@@ -271,12 +271,24 @@ export async function applyPayment(payment: BillingAsaasPayment, db: Database = 
   return 'ignored';
 }
 
+async function settleCheckoutPayments(checkoutId: string, kind: CheckoutKind, createdAt: Date | string, db: Database = defaultDatabase): Promise<'applied' | 'ignored'> {
+  let outcome: 'applied' | 'ignored' = 'ignored';
+  const payments = await listPayments({ checkoutSession: checkoutId });
+  for (const payment of payments) if (await applyPayment(payment, db) === 'applied') outcome = 'applied';
+  if (kind !== 'SUBSCRIPTION' || payments.some(payment => paidStatuses.has(payment.status))) return outcome;
+  const subscription = await findSubscriptionByCheckout(checkoutId, new Date(createdAt));
+  if (!subscription) return outcome;
+  await bindAsaasSubscription(subscription);
+  for (const payment of await listPayments({ subscription: subscription.id })) if (await applyPayment(payment, db) === 'applied') outcome = 'applied';
+  return outcome;
+}
+
 export async function syncPendingCheckouts(officeId: string, db: Database = defaultDatabase) {
-  const pending = await db.prepare(`SELECT id FROM billing_checkout WHERE office_id=? AND provider='asaas' AND status='PENDING' AND payment_id IS NULL ORDER BY created_at`).all<{ id: string }>(officeId);
-  for (const { id } of pending) {
+  const pending = await db.prepare(`SELECT id,kind,created_at AS "createdAt" FROM billing_checkout WHERE office_id=? AND provider='asaas' AND status='PENDING' AND payment_id IS NULL ORDER BY created_at`).all<{ id: string; kind: CheckoutKind; createdAt: string }>(officeId);
+  for (const row of pending) {
+    const id = row.id;
     try {
-      const payments = await listPayments({ checkoutSession: id });
-      for (const payment of payments) await applyPayment(payment,db);
+      await settleCheckoutPayments(id, row.kind, row.createdAt, db);
       await withTransaction(async tx => {
         const expired = await tx.prepare(`UPDATE billing_checkout SET status='EXPIRED' WHERE id=? AND office_id=? AND provider='asaas' AND status='PENDING' AND expires_at<CURRENT_TIMESTAMP RETURNING id`).get(id,officeId);
         if (expired) await tx.prepare("UPDATE billing_subscription SET status='EXPIRED' WHERE checkout_id=? AND office_id=? AND status='PENDING'").run(id,officeId);
@@ -313,13 +325,13 @@ export async function handleBillingWebhook(payload: WebhookPayload, db: Database
     } catch (error) { if (!providerMissing(error)) throw error; }
   } else if (event === 'CHECKOUT_PAID' && typeof payload.checkout?.id === 'string') {
     const checkoutId = payload.checkout.id;
-    if (await db.prepare("SELECT 1 FROM billing_checkout WHERE id=? AND provider='asaas'").get(checkoutId)) {
-      for (const payment of await listPayments({ checkoutSession: checkoutId })) if (await applyPayment(payment,db) === 'applied') outcome = 'applied';
-    }
+    const checkout = await db.prepare('SELECT kind,created_at AS "createdAt" FROM billing_checkout WHERE id=? AND provider=\'asaas\'').get<{ kind: CheckoutKind; createdAt: string }>(checkoutId);
+    if (checkout) outcome = await settleCheckoutPayments(checkoutId, checkout.kind, checkout.createdAt, db);
   } else if ((event === 'CHECKOUT_EXPIRED' || event === 'CHECKOUT_CANCELED') && typeof payload.checkout?.id === 'string') {
     const checkoutId = payload.checkout.id;
-    if (await db.prepare("SELECT 1 FROM billing_checkout WHERE id=? AND provider='asaas' AND status='PENDING'").get(checkoutId)) {
-      for (const payment of await listPayments({ checkoutSession: checkoutId })) await applyPayment(payment,db);
+    const checkout = await db.prepare('SELECT kind,created_at AS "createdAt" FROM billing_checkout WHERE id=? AND provider=\'asaas\' AND status=\'PENDING\'').get<{ kind: CheckoutKind; createdAt: string }>(checkoutId);
+    if (checkout) {
+      await settleCheckoutPayments(checkoutId, checkout.kind, checkout.createdAt, db);
       const status = event === 'CHECKOUT_EXPIRED' ? 'EXPIRED' : 'CANCELLED';
       outcome = await withTransaction(async tx => {
         const changed = await tx.prepare("UPDATE billing_checkout SET status=? WHERE id=? AND provider='asaas' AND status='PENDING'").run(status,checkoutId);

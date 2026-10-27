@@ -240,18 +240,74 @@ Avaliação de 26/10/2026, com o código em `5d79b6b`:
 
 ## Frente 4: limpeza, documentação e validação
 
-### Fazer
+### Feito
 
-- **Configuração.** Remover as variáveis `ABACATEPAY_*` (inclusive em `worker-configuration.d.ts`) e
-  qualquer código morto que tenha sobrado.
+- **Configuração.** `ABACATEPAY_*` saiu do `.env.example` e de `worker-configuration.d.ts`.
 - **Documentação.**
-  - Atualizar o README do app, `docs/administracao-financeira.md`, `docs/ambientes.md` e
-    `docs/dominio-lume.md`.
-  - Atualizar as receitas do verify-lume (`billing-subscription`, `credits`), nas cópias de
-    `.claude` e de `.agents`.
-  - Marcar `docs/validacao-abacatepay.md` como histórico.
-- **Validação manual no sandbox.** Checkout avulso pago com PIX e com cartão, retorno à página
-  Plano, webhook real, estorno e assinatura, em instância isolada do verify-lume com URL pública.
+  - O README do app, `docs/administracao-financeira.md`, `docs/ambientes.md`,
+    `docs/dominio-lume.md` e `docs/documentos-legais.md` descrevem o Asaas.
+  - As receitas do verify-lume foram atualizadas nas cópias de `.claude` e de `.agents`, que
+    continuam idênticas.
+  - `docs/validacao-abacatepay.md` ficou marcado como histórico.
+  - Planos e auditorias datados não mudaram.
+- **Correção encontrada no sandbox.** O Asaas não devolve a primeira cobrança de uma assinatura
+  em `GET /payments?checkoutSession=`, nem filtra `GET /subscriptions` por `checkoutSession`,
+  embora as duas tragam o id do checkout. Sem webhook, a assinatura paga nunca seria creditada e
+  viraria `EXPIRED`.
+  - `findSubscriptionByCheckout` lista as assinaturas recentes (mais novas primeiro, até
+    10 páginas) e filtra pelo `checkoutSession`.
+  - `settleCheckoutPayments` usa essa busca na página Plano e nos webhooks `CHECKOUT_*` antes de
+    qualquer expiração.
+  - O Asaas simulado dos testes passou a se comportar como o real.
+
+### Validação no sandbox real (27/10/2026)
+
+Rodou numa instância isolada do verify-lume, com a chave sandbox da Lume Labs. O pagamento foi
+feito à mão na página do Asaas, porque o reCAPTCHA recusa navegador automatizado.
+
+- **Mês do plano por PIX.**
+  - O botão "Pagar um mês" abriu o checkout.
+  - A cobrança foi confirmada pela API do sandbox, e a releitura ao voltar a `/app/billing`
+    creditou o mês (até 27/11).
+  - Ficaram gravados `payment_id`, `customer_id`, o comprovante e
+    `office_billing.asaas_customer_id`.
+- **Uso extra (+25%, R$ 45,09) no cartão.** Ficou pago, e o limite de uso subiu.
+- **Assinatura no cartão (link pela API da administração).** O webhook em formato real
+  (`SUBSCRIPTION_CREATED`, `PAYMENT_CONFIRMED`), com token, ligou a assinatura e creditou mais
+  um mês (até 27/12).
+  - A entrega repetida não teve efeito.
+  - Sem token ou com token errado: 401.
+  - Corpo forjado com cobrança inexistente: 200 sem efeito.
+  - A busca nova achou a assinatura real em uma chamada.
+- **Reembolso no cartão pela administração.** `REFUNDED` no Asaas e no Lume, a ação ficou
+  `SUCCEEDED` e o uso extra saiu do limite.
+- **Reembolso do PIX.** O Asaas recusou com "Saldo insuficiente" (conta sandbox sem saldo). A
+  ação ficou `FAILED`, o mês continuou pago e a mensagem do Asaas chegou à tela.
+- **Cancelamento da assinatura.** `INACTIVE`/excluída no Asaas e `CANCELLED` no Lume, com o
+  prazo pago preservado.
+- **Telas.** A página Plano cita o Asaas, mostra "Assinatura mensal" na cobrança pendente e o
+  comprovante nas pagas. A 390 px não há rolagem horizontal, e "Adicionar um mês" fica
+  acessível.
+- **Testes.** `billing`, `asaas-billing` e `asaas` passaram: 40 testes, nenhuma falha.
+- **Limpeza.** A instância, o banco temporário e `.next-verify` foram removidos. As capturas
+  ficam em `apps/web/.e2e/verify/20261027T133553-1c9e9e/`, ignorado pelo Git.
+
+### Pendente
+
+- **Webhook real.** Falta a entrega real do Asaas, que precisa de URL pública: validar no
+  ambiente publicado depois de `billing:webhook`.
+- **Reembolso de PIX.** Falta repetir com saldo disponível.
+- **Revisão jurídica** dos Termos de uso e da Política de privacidade (frente 3).
+- **Suíte completa e build.** `pnpm test` completo e `pnpm build` ficam para a CI do PR, por
+  causa da memória local.
+
+### Decisões
+
+- **Validação manual.** O pagamento na página do Asaas fica manual. O reCAPTCHA bloqueia o
+  Playwright, com ou sem janela.
+- **Clientes no Asaas.** Cada checkout aberto antes do primeiro pagamento do escritório cria um
+  cliente novo no Asaas, porque quem paga preenche os dados na página. O cliente só é
+  reaproveitado depois que `asaas_customer_id` é gravado.
 
 ## Pendências fora do código
 
