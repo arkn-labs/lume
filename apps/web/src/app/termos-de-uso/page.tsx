@@ -49,7 +49,7 @@ const sections: LegalSection[] = [
   ] },
   { id: "contratacao", title: "Planos, cobrança e renovação", paragraphs: [
     "Preço, moeda, periodicidade, limites de uso, eventual período de teste e condições de renovação são os apresentados na oferta e no fluxo de contratação. O cadastro, isoladamente, não autoriza cobranças não informadas. Recursos pagos dependem da contratação correspondente. Consumos adicionais somente podem ser cobrados quando previstos e autorizados.",
-    "Quando disponível, o pagamento é processado por fornecedor especializado, como AbacatePay. O Lume recebe informações necessárias à conciliação, como identificador, valor, situação e período da assinatura. Uma tela ou transação de teste não comprova pagamento real. A liberação depende da confirmação válida do pagamento e das condições da oferta.",
+    "Quando disponível, o pagamento é processado por fornecedor especializado, como o Asaas. O Lume recebe informações necessárias à conciliação, como identificador, valor, situação e período da assinatura. Uma tela ou transação de teste não comprova pagamento real. A liberação depende da confirmação válida do pagamento e das condições da oferta.",
     "Renovação automática somente se aplica quando informada e autorizada na contratação. Alterações de preço para períodos futuros serão comunicadas antes da cobrança, permitindo ao contratante decidir sobre a continuidade. A alteração não modifica retroativamente o preço de um período já pago.",
   ] },
   { id: "cancelamento", title: "Cancelamento, reembolso e encerramento", paragraphs: [

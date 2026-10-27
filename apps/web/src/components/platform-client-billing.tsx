@@ -17,7 +17,7 @@ import { PlatformPayments, PAYMENTS_PER_PAGE, formatMoney, formatDate } from './
 import { PlatformClientWhatsApp } from './platform-client-whatsapp';
 import { PlatformClientUsage } from './platform-client-usage';
 
-type Confirmation = { action: 'refund' | 'cancel'; targetId: string; amount: number; sandbox: boolean; extraUsage?: boolean; module?: boolean };
+type Confirmation = { action: 'refund' | 'cancel'; targetId: string; amount: number; sandbox: boolean; extraUsage?: boolean; module?: boolean; subscription?: boolean };
 const subscriptionStatuses: Record<string,string> = { PENDING: 'Aguardando adesão', ACTIVE: 'Ativa', CANCELLED: 'Cancelada', EXPIRED: 'Expirada' };
 const actionStatuses: Record<string,string> = { REQUESTED: 'Solicitada', SUCCEEDED: 'Confirmada', FAILED: 'Recusada', UNCERTAIN: 'Aguardando confirmação' };
 
@@ -69,8 +69,8 @@ export function PlatformClientBilling({ data, usage }: { data: ClientBilling; us
   function actions(payment: FinancePayment) {
     return <>
       {payment.status === 'PENDING' && <button type="button" className={adminQuietAction} onClick={()=>void copy(payment.url, 'payments')}>Copiar link</button>}
-      {payment.status === 'PAID' && payment.kind !== 'SUBSCRIPTION' && !payment.actionStatus && <button type="button" disabled={busy} className={adminQuietAction}
-        onClick={()=>setConfirmation({ action: 'refund',targetId: payment.id,amount: payment.amount,sandbox: payment.devMode,extraUsage: payment.kind === 'CREDITS',module: payment.kind === 'MODULE' })}>Reembolsar</button>}
+      {payment.status === 'PAID' && payment.refundable && !payment.actionStatus && <button type="button" disabled={busy} className={adminQuietAction}
+        onClick={()=>setConfirmation({ action: 'refund',targetId: payment.id,amount: payment.amount,sandbox: payment.devMode,extraUsage: payment.kind === 'CREDITS',module: payment.kind === 'MODULE',subscription: payment.kind === 'SUBSCRIPTION' })}>Reembolsar</button>}
     </>;
   }
   const unconfigured = !data.overview.configured && <AdminNote icon={Info}>Os pagamentos ainda não foram configurados neste ambiente.</AdminNote>;
@@ -120,7 +120,7 @@ export function PlatformClientBilling({ data, usage }: { data: ClientBilling; us
         <AdminBlockHead id="subscriptions" level={3} title="Assinaturas" actions={renewing &&
           <Button variant="outline" disabled={busy} className={adminButton} onClick={()=>setConfirmation({ action: 'cancel',targetId: renewing.providerId!,amount: renewing.amount,sandbox: renewing.devMode })}>Cancelar renovação</Button>
         } />
-        {failing && <AdminNote icon={CircleAlert}>Falha na última cobrança. Aguardando nova tentativa da AbacatePay.</AdminNote>}
+        {failing && <AdminNote icon={CircleAlert}>A última cobrança da assinatura não foi paga e continua em aberto no Asaas.</AdminNote>}
         <DataTable label="Assinaturas do cliente" tall rows={data.subscriptions} rowKey={subscription => subscription.id} empty="Nenhuma assinatura criada para este cliente." columns={[
           { header: 'Assinatura', width: 'minmax(0, 1fr)', cell: subscription => `Assinatura mensal${subscription.devMode ? ' · Teste' : ''}`,
             sub: subscription => `${formatMoney(subscription.amount)} por mês` },
@@ -152,7 +152,7 @@ export function PlatformClientBilling({ data, usage }: { data: ClientBilling; us
     </AdminGrid>
 
     <AlertDialog open={Boolean(confirmation)} onOpenChange={open=>{ if (!open && !busy) { setConfirmation(null); setNotice(null); } }}><AlertDialogContent>
-      <AlertDialogHeader><AlertDialogTitle>{confirmation?.action === 'refund' ? 'Confirmar reembolso integral' : 'Cancelar renovação mensal'}</AlertDialogTitle><AlertDialogDescription>{data.office.name} · {formatMoney(confirmation?.amount ?? 0)}{confirmation?.sandbox ? ' · Pagamento de teste' : ''}. {confirmation?.action === 'refund' ? (confirmation.extraUsage ? 'O valor integral será devolvido e o uso extra será retirado do limite, mesmo que já tenha sido usado. Esta ação não pode ser desfeita.' : confirmation.module ? 'O valor integral será devolvido e o mês do módulo será encerrado na hora; meses comprados depois dele são antecipados. Esta ação não pode ser desfeita.' : 'O valor integral será devolvido, e o mês correspondente deixa de contar como mês do plano, com seu limite de uso. Esta ação não pode ser desfeita.') : 'Nenhuma nova cobrança será feita nesta assinatura. O período já pago será preservado. Para voltar, o cliente precisará concluir uma nova adesão.'}</AlertDialogDescription></AlertDialogHeader>
+      <AlertDialogHeader><AlertDialogTitle>{confirmation?.action === 'refund' ? 'Confirmar reembolso integral' : 'Cancelar renovação mensal'}</AlertDialogTitle><AlertDialogDescription>{data.office.name} · {formatMoney(confirmation?.amount ?? 0)}{confirmation?.sandbox ? ' · Pagamento de teste' : ''}. {confirmation?.action === 'refund' ? (confirmation.extraUsage ? 'O valor integral será devolvido e o uso extra será retirado do limite, mesmo que já tenha sido usado. Esta ação não pode ser desfeita.' : confirmation.module ? 'O valor integral será devolvido e o mês do módulo será encerrado na hora; meses comprados depois dele são antecipados. Esta ação não pode ser desfeita.' : confirmation.subscription ? 'O valor integral deste mês será devolvido, e o mês correspondente deixa de contar como mês do plano, com seu limite de uso. A assinatura não será cancelada e as próximas cobranças continuam. Esta ação não pode ser desfeita.' : 'O valor integral será devolvido, e o mês correspondente deixa de contar como mês do plano, com seu limite de uso. Esta ação não pode ser desfeita.') : 'Nenhuma nova cobrança será feita nesta assinatura. O período já pago será preservado. Para voltar, o cliente precisará concluir uma nova adesão.'}</AlertDialogDescription></AlertDialogHeader>
       <NoticeLine notice={notice} place="dialog" />
       <AlertDialogFooter><AlertDialogCancel disabled={busy}>Voltar</AlertDialogCancel><Button disabled={busy} onClick={()=>confirmation && void command({ action: confirmation.action,targetId: confirmation.targetId }, confirmation.action === 'refund' ? 'payments' : 'subscriptions', 'dialog')}>{busy ? 'Aguarde…' : confirmation?.action === 'refund' ? 'Confirmar reembolso' : 'Confirmar cancelamento'}</Button></AlertDialogFooter>
     </AlertDialogContent></AlertDialog>

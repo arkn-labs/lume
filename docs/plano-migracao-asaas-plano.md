@@ -216,7 +216,7 @@ Avaliação de 26/10/2026, com o código em `5d79b6b`:
 
 ## Frente 3: telas e textos
 
-### Fazer
+### Feito
 
 - **Página Plano.** A página, o painel de cobrança e as mensagens citam o Asaas. O texto de
   "aguardando confirmação" vale para PIX e cartão.
@@ -224,6 +224,19 @@ Avaliação de 26/10/2026, com o código em `5d79b6b`:
   texto do reembolso, agora permitido também nas cobranças de assinatura.
 - **Termos de uso e Política de privacidade.** O operador de pagamento passa a ser o Asaas. O
   texto jurídico fica para revisão humana.
+
+- **Página Plano.** Cobranças de assinatura não pagas aparecem com o rótulo "Assinatura mensal".
+- **Reembolso na plataforma.** A tela usa o campo `refundable` (cobrança do Asaas com
+  `payment_id`), e linhas antigas da AbacatePay não oferecem reembolso. A confirmação de
+  reembolso de uma cobrança de assinatura avisa que a assinatura continua.
+- **Assinatura com fatura vencida.** O aviso agora diz que a última cobrança não foi paga e
+  continua em aberto no Asaas.
+
+### Pendente
+
+- **Revisão jurídica.** Nos Termos de uso e na Política de privacidade só o nome do fornecedor
+  mudou, e as datas de versão foram mantidas.
+- **Navegador.** Conferir as telas em desktop e celular na validação da frente 4.
 
 ## Frente 4: limpeza, documentação e validação
 

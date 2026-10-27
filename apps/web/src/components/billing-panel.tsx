@@ -26,7 +26,7 @@ const statuses: Record<BillingCheckoutRow['status'], string> = {
 const paymentColumns: DataColumn<BillingCheckoutRow>[] = [
   { header: 'Data', width: '96px', mono: true, cell: checkout => shortDay(checkout.paidAt ?? checkout.createdAt) },
   { header: 'Situação', width: 'minmax(0, 1fr)', cell: checkout => statuses[checkout.status],
-    sub: checkout => checkout.kind === 'CREDITS' ? 'Uso extra' : checkout.module ? `Módulo ${moduleNames[checkout.module]}`
+    sub: checkout => checkout.kind === 'CREDITS' ? 'Uso extra' : checkout.kind === 'SUBSCRIPTION' && checkout.status !== 'PAID' ? 'Assinatura mensal' : checkout.module ? `Módulo ${moduleNames[checkout.module]}`
       : checkout.status === 'PAID' && checkout.periodEnd ? `Até ${shortDay(checkout.periodEnd)}` : null },
   { header: 'Valor', width: '120px', align: 'end', mono: true, cell: checkout => money(checkout.amount) },
   { header: 'Ações', width: '120px', align: 'end', interactive: true, cell: checkout =>
@@ -86,8 +86,8 @@ export function BillingPanel({ overview, meter, extraUsage, returned, hasSubscri
               <dd className="tabular-nums">{paidUntil ? longDay(paidUntil) : 'Ainda não contratado'}</dd>
             </div>
           </dl>
-          <p className="mt-4 max-w-[60ch] text-[15px] leading-relaxed text-pretty text-muted-foreground">Cada pagamento soma um mês ao prazo, e cada mês do plano tem seu próprio limite de uso da IA. PIX ou cartão, na página segura da AbacatePay.</p>
-          {hasSubscription && <p className="mt-3 max-w-[60ch] text-[15px] leading-relaxed text-pretty">Assinatura mensal ativa, com renovação automática. Para gerenciar ou cancelar, fale com a administração do Lume. Um pagamento avulso adiciona um mês além da assinatura.</p>}
+          <p className="mt-4 max-w-[60ch] text-[15px] leading-relaxed text-pretty text-muted-foreground">Cada pagamento soma um mês ao prazo, e cada mês do plano tem seu próprio limite de uso da IA. PIX ou cartão, na página segura do Asaas.</p>
+          {hasSubscription && <p className="mt-3 max-w-[60ch] text-[15px] leading-relaxed text-pretty">Assinatura mensal ativa no cartão, com renovação automática. Para gerenciar ou cancelar, fale com a administração do Lume. Um pagamento avulso adiciona um mês além da assinatura.</p>}
           <ul aria-label="O que o plano inclui" className="mt-6 grid gap-x-6 border-t border-line @xl:grid-cols-2">
             {PLAN_INCLUDES.map(item => (
               <li key={item} className="flex items-start gap-2.5 border-b border-line py-3 text-[15px] leading-snug">
