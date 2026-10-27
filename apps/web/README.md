@@ -449,90 +449,95 @@ O teste isolado `pnpm --filter @k5/web exec tsx scripts/verify-pwa-update.ts` in
 um servidor temporário e verifica duas atualizações com abas abertas: remove os JS/CSS
 antigos do servidor e confirma carregamento pelo cache, sem perder o formulário.
 
-## Plano e pagamentos (AbacatePay)
+## Plano e pagamentos (Asaas)
 
 Cada advogado administra a mensalidade do seu escritório em **Plano** (`/app/billing`).
-O pagamento usa o checkout hospedado da AbacatePay (PIX ou cartão):
-`POST /api/billing/checkout` cria (uma vez) o produto `tises-plano-mensal-<centavos>` e o cliente
-na AbacatePay e devolve a URL do checkout. Um checkout pendente dos últimos 30 minutos é reaproveitado,
-inclusive quando chegam pedidos simultâneos do mesmo escritório (lock transacional no PostgreSQL).
-Cada pagamento confirmado soma um mês a `office_billing.paid_until`, a partir do fim do prazo
-atual quando o plano ainda está ativo; um reembolso remove exatamente o mês daquele pagamento
-(migração 0026). Por enquanto nada é bloqueado sem pagamento.
+O pagamento usa o [Asaas Checkout](https://docs.asaas.com/docs/checkout-asaas), a página
+hospedada pelo Asaas: o avulso (um mês do plano, uso extra ou módulo) aceita PIX e cartão,
+e a assinatura é recorrente no cartão. Quem paga preenche os dados na página do Asaas; o
+Lume não pede CPF/CNPJ. `POST /api/billing/checkout` abre o checkout e devolve a URL.
+Um checkout pendente é reaproveitado por 30 minutos — o checkout expira em 60 minutos
+(`minutesToExpire`), então o link reaproveitado tem sempre ao menos meia hora — inclusive
+quando chegam pedidos simultâneos do mesmo escritório (lock transacional no PostgreSQL).
+Cada pagamento confirmado soma um mês a `office_billing.paid_until`, a partir do fim do
+prazo atual quando o plano ainda está ativo; um reembolso remove exatamente o mês daquele
+pagamento. Por enquanto nada é bloqueado sem pagamento. Depois do primeiro pagamento, o
+`customer` da cobrança fica em `office_billing.asaas_customer_id` e os checkouts seguintes
+do escritório o reaproveitam.
 
-A confirmação chega por dois caminhos, e o mês é creditado uma única vez: o webhook
-`POST /api/billing/webhook` (confere o `webhookSecret` da URL e a assinatura HMAC do corpo,
-e ignora entregas repetidas pelo `id`) e a própria página Plano, que consulta os checkouts
-pendentes ao abrir. Por isso o fluxo também funciona localmente, onde nenhum webhook chega.
+A confirmação chega por dois caminhos, e o mês é creditado uma única vez. O webhook
+`POST /api/billing/webhook` só aponta o que mudou: o Lume relê a cobrança
+(`GET /payments/{id}`) ou a assinatura antes de creditar ou estornar, confere se o valor
+pago bate com o da cobrança e se o ambiente bate com o da linha, e ignora cobranças que
+não são do Lume. A própria página Plano faz a mesma conciliação ao abrir
+(`syncPendingCheckouts`), inclusive das renovações sem webhook. Por isso o fluxo também
+funciona localmente, onde nenhum webhook chega: basta voltar a `/app/billing` depois de
+pagar para a baixa acontecer pela releitura. Passado `expires_at` sem cobrança paga, a
+cobrança vira `EXPIRED`, qualquer que seja a idade.
 
-Configure `ABACATEPAY_API_KEY` (a chave de Dev mode simula pagamentos; use o cartão
-`4242 4242 4242 4242`), `ABACATEPAY_WEBHOOK_SECRET` e, se quiser, `BILLING_PLAN_PRICE_CENTS`
-(padrão R$ 199,00). Cadastre o endpoint HTTPS público
-`<BETTER_AUTH_URL>/api/billing/webhook`, informe o mesmo segredo no campo `secret` da AbacatePay
-e assine os eventos `checkout.completed` e `checkout.refunded`. O provedor acrescenta
-`?webhookSecret=<secret>` nas entregas.
+Configure `BILLING_ASAAS_API_KEY` (o prefixo define o ambiente: `$aact_prod_` cobra em
+produção, `$aact_hmlg_` usa o sandbox; outro prefixo desativa os pagamentos),
+`BILLING_ASAAS_WEBHOOK_TOKEN` (32 a 255 caracteres) e, se quiser,
+`BILLING_PLAN_PRICE_CENTS` (padrão R$ 199,00; é o valor do item do checkout e mudar o
+preço afeta somente checkouts novos). A conta Asaas da Lume Labs precisa ter uma chave
+Pix cadastrada, senão o checkout com PIX é recusado. Com `NODE_ENV=production`, uma chave
+de sandbox só vale com `BILLING_ALLOW_SANDBOX=true` (só para homologação); sem isso, o
+cartão de teste nunca libera nada na produção por engano. Cadastre o webhook na conta com
+`pnpm --filter @k5/web billing:webhook`: o script cadastra ou atualiza, de forma
+idempotente, o webhook "Lume — Plano" em `<BETTER_AUTH_URL>/api/billing/webhook`, com
+`sendType: SEQUENTIALLY` e os eventos de [checkout](https://docs.asaas.com/docs/eventos-para-checkout),
+de [cobrança](https://docs.asaas.com/docs/webhook-para-cobrancas) e de
+[assinatura](https://docs.asaas.com/docs/eventos-para-assinaturas). A entrega autentica
+pelo header `asaas-access-token`, é at least once e o `id` do evento identifica a entrega.
+`BILLING_ASAAS_RETURN_BASE_URL` é a base HTTPS pública dos retornos do pagador
+(`successUrl`, `cancelUrl`, `expiredUrl`); vazia, vale `BETTER_AUTH_URL`. O Asaas recusa
+URLs `http://localhost`, então abrir pagamentos num ambiente local exige uma URL pública
+(por exemplo, um túnel temporário) nessa variável.
 
-O staging usa `https://k5-staging.k5-web.workers.dev/api/billing/webhook`, com a chave de
-**Dev mode** e os dois segredos no Worker Cloudflare. A validação de PIX, cartão e webhook está
-registrada em [validação AbacatePay](../../docs/validacao-abacatepay.md). Isso não habilita cobranças
-reais: produção exige chave e webhook próprios no ambiente de produção da AbacatePay.
+Enquanto a chave de produção não for configurada, a página Plano mostra os pagamentos
+como não configurados. A produção continua pendente até a conta Asaas da Lume Labs ser
+aprovada para produção e ter uma chave Pix; a validação antiga, com a AbacatePay em Dev
+mode, está registrada como histórico em
+[validação AbacatePay](../../docs/validacao-abacatepay.md).
 
 ### Administração financeira
 
 `/app/admin/finance` reúne somente cobranças criadas pelo Lume, com filtros de cliente, período,
-situação e ambiente. Testes e produção ficam separados; os totais são brutos, antes das taxas,
-e o valor após reembolsos não representa saldo disponível na AbacatePay. A lista de Clientes abre
+situação e ambiente (Teste ou Produção). Os totais são brutos, antes das taxas,
+e o valor após reembolsos não representa saldo disponível no Asaas. A lista de Clientes abre
 `/app/admin/clients/[officeId]`, com histórico paginado, comprovantes, assinaturas e ações auditadas.
 
 Administradores **da plataforma** podem gerar/copiar um link avulso ou de assinatura mensal,
-reembolsar integralmente um avulso pago, atualizar as cobranças e cancelar a renovação de uma
-assinatura ativa. As mutações verificam sessão, papel de plataforma, origem e vínculo do recurso
+reembolsar integralmente qualquer pagamento pago do Asaas — inclusive cobranças de
+assinatura, que o Asaas permite [estornar](https://docs.asaas.com/reference/estornar-cobranca) —,
+atualizar as cobranças e cancelar uma assinatura ativa. As mutações verificam sessão, papel de plataforma, origem e vínculo do recurso
 com o escritório. O responsável selecionado precisa ser o advogado dono daquele escritório;
-o cadastro de cobrança existente é reutilizado. Não há envio automático de mensagens.
+o cliente do Asaas já conhecido do escritório é reutilizado. Não há envio automático de mensagens.
 
-A assinatura usa o produto `tises-assinatura-mensal-<centavos>`, com `cycle: MONTHLY`, e checkout
-no cartão. Só fica ativa após a adesão do cliente. Não se abre outro link enquanto houver assinatura
-ativa ou aguardando adesão. O cancelamento preserva o prazo pago; retomar requer nova adesão.
-Reembolso de assinatura **não é suportado pela API v2**. As migrações 0027/0028 distinguem os IDs
-do checkout (`bill_`), assinatura (`subs_`) e pagamentos; múltiplas adesões ao mesmo link são
-registradas separadamente. Solicitações de reembolso/cancelamento são gravadas antes do envio;
+A assinatura é um checkout recorrente no cartão, com `cycle: MONTHLY` e primeira cobrança
+no dia. Só fica ativa após a adesão do cliente. Não se abre outro link enquanto houver assinatura
+ativa ou aguardando adesão. O cancelamento apaga a assinatura no Asaas
+(`DELETE /subscriptions/{id}`) e preserva o prazo pago; retomar requer nova adesão.
+Cada cobrança paga da assinatura credita um mês; as renovações viram linhas próprias, com
+o link da fatura quando ainda não pagas. Cobranças antigas da AbacatePay aparecem no
+histórico, mas não oferecem reembolso (`refundable` exige cobrança do Asaas com
+`payment_id`). Solicitações de reembolso/cancelamento são gravadas antes do envio;
 em caso de timeout, o botão de atualização consulta o resultado sem repetir a operação.
 
-Permissões da chave: `CHECKOUT:CREATE`, `CHECKOUT:READ`, `SUBSCRIPTION:CREATE`,
-`SUBSCRIPTION:READ`, `SUBSCRIPTION:DELETE`, `REFUND:CREATE`, `CUSTOMER:CREATE`,
-`PRODUCT:CREATE`, `PRODUCT:READ`. Configuração de webhooks é feita separadamente; a chave do
-aplicativo não precisa gerenciá-los. Nunca coloque a chave no frontend.
+Se a resposta da criação de um checkout se perder, a reserva é liberada na hora
+(`FAILED`) e o escritório pode tentar de novo: sem consulta de checkout no Asaas, um
+checkout cuja resposta se perdeu não tem link conhecido, então ninguém consegue pagá-lo,
+e ele expira sozinho. Pedidos de reembolso/cancelamento gravados, mas ainda não
+despachados, são retomados ao atualizar. Depois da marca de despacho, o Lume somente
+consulta o resultado. Se uma ação continuar em "Aguardando confirmação", confira o ID da
+cobrança/assinatura no painel do Asaas antes de qualquer ação manual; após confirmação no
+provedor, atualize novamente no Lume. Não apague registros de auditoria nem libere uma
+tentativa incerta por tempo decorrido. Um cancelamento necessário pode ser concluído no
+painel do provedor após conferir o estado; a atualização importará a confirmação.
 
-Além dos eventos avulsos, registre `subscription.completed`, `subscription.renewed`,
-`subscription.cancelled` e `subscription.payment_failed` no mesmo endpoint/segredo. A renovação
-depende desses eventos; a consulta ao voltar do checkout recupera apenas o primeiro pagamento.
-Cada evento é associado a um checkout do Lume por consulta ao provedor, nunca pelo e-mail ou por
-metadados enviados pelo cliente. Uma renovação soma um mês uma única vez, mesmo se a confirmação
-chegar por mais de um caminho. Eventos atrasados não reativam uma assinatura cancelada.
-
-A migração `0029_billing_checkout_reservation.sql` registra a identidade de criação antes de
-contatar a AbacatePay. As chamadas externas não mantêm uma transação PostgreSQL aberta. Se a
-resposta se perder ou a gravação local falhar, **Atualizar pagamentos**, o retorno à página Plano
-ou um webhook recuperam o checkout pelo `externalId` persistido, sem repetir a criação.
-Preparações interrompidas antes do envio podem ser retomadas após cinco minutos. Uma criação
-já enviada não expira automaticamente: uma consulta sem resultado ainda pode ser temporária.
-
-Pedidos de reembolso/cancelamento gravados, mas ainda não despachados, são retomados ao atualizar.
-Depois da marca de despacho, o Lume somente consulta o resultado. Se a operação continuar
-incerta, confira o ID da cobrança/assinatura no painel da AbacatePay antes de qualquer ação
-manual; após confirmação no provedor, atualize novamente no Lume. Não apague registros de
-auditoria nem libere uma tentativa incerta por tempo decorrido. Para uma criação sem resultado,
-use o ID de `billing_checkout_reservation` como `externalId` na consulta ao provedor e encaminhe
-essa referência ao suporte se a ambiguidade persistir. Um cancelamento necessário pode ser
-concluído no painel do provedor após conferir o estado; a atualização importará a confirmação.
-
-Links de assinatura pendentes são consultados mesmo após sete dias e só substituídos quando o
-provedor confirma expiração/cancelamento. Uma falha de consulta de uma ação não impede a
+Links de assinatura pendentes são consultados sem limite de idade e só substituídos
+quando o provedor confirma expiração/cancelamento. Uma falha de consulta de uma ação não impede a
 reconciliação das demais; erros internos de banco ou programação continuam sendo propagados.
-
-Referências: [assinaturas](https://docs.abacatepay.com/pages/subscriptions/get),
-[eventos](https://docs.abacatepay.com/pages/webhooks/events/subscriptions),
-[limites do reembolso](https://docs.abacatepay.com/pages/payment/refund).
 
 ### Uso e limite de uso
 

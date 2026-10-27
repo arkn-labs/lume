@@ -32,7 +32,6 @@ interface __BaseEnv_CloudflareEnv {
 	GOOGLE_PICKER_APP_ID: string;
 	GOOGLE_PICKER_API_KEY: string;
 	EXA_API_KEY: string;
-	ABACATEPAY_API_KEY: string;
 	PROCESSORS: DurableObjectNamespace<import("./src/workers/web").LumeProcessor>;
 	CHAT_RUNS: DurableObjectNamespace<import("./src/workers/web").LumeChatRun>;
 	TRADEMARK_RUNS: DurableObjectNamespace<import("./src/workers/web").LumeTrademarkRun>;
@@ -49,5 +48,5 @@ type StringifyValues<EnvType extends Record<string, unknown>> = {
 	[Binding in keyof EnvType]: EnvType[Binding] extends string ? EnvType[Binding] : string;
 };
 declare namespace NodeJS {
-	interface ProcessEnv extends StringifyValues<Pick<Cloudflare.Env, "CLOUDFLARE_ACCOUNT_ID" | "FLAGSHIP_APP_ID" | "PROCESSORS_ENABLED" | "SENTRY_ENVIRONMENT" | "SENTRY_TRACES_SAMPLE_RATE" | "NODE_ENV" | "VECTOR_INDEX_BACKEND" | "VAULT_STORAGE_BACKEND" | "BETTER_AUTH_URL" | "BETTER_AUTH_SECRET" | "SESSION_IDLE_SECONDS" | "BETTER_AUTH_TRUSTED_ORIGINS" | "K5_CREDENTIALS_KEY" | "DATABASE_URL" | "DATABASE_URL_UNPOOLED" | "GOOGLE_OAUTH_CLIENT_ID" | "GOOGLE_OAUTH_CLIENT_SECRET" | "GOOGLE_OAUTH_REDIRECT_URI" | "GOOGLE_PICKER_APP_ID" | "GOOGLE_PICKER_API_KEY" | "EXA_API_KEY" | "ABACATEPAY_API_KEY">> {}
+	interface ProcessEnv extends StringifyValues<Pick<Cloudflare.Env, "CLOUDFLARE_ACCOUNT_ID" | "FLAGSHIP_APP_ID" | "PROCESSORS_ENABLED" | "SENTRY_ENVIRONMENT" | "SENTRY_TRACES_SAMPLE_RATE" | "NODE_ENV" | "VECTOR_INDEX_BACKEND" | "VAULT_STORAGE_BACKEND" | "BETTER_AUTH_URL" | "BETTER_AUTH_SECRET" | "SESSION_IDLE_SECONDS" | "BETTER_AUTH_TRUSTED_ORIGINS" | "K5_CREDENTIALS_KEY" | "DATABASE_URL" | "DATABASE_URL_UNPOOLED" | "GOOGLE_OAUTH_CLIENT_ID" | "GOOGLE_OAUTH_CLIENT_SECRET" | "GOOGLE_OAUTH_REDIRECT_URI" | "GOOGLE_PICKER_APP_ID" | "GOOGLE_PICKER_API_KEY" | "EXA_API_KEY">> {}
 }

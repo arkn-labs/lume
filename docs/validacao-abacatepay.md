@@ -1,3 +1,5 @@
+> **Registro histórico (27/09/2026).** Este documento descreve a validação da integração antiga, com a AbacatePay. Os pagamentos do Lume migraram para o Asaas; o estado atual está no [plano de migração para o Asaas](plano-migracao-asaas-plano.md). O texto abaixo não foi reescrito.
+
 # Validação AbacatePay — 27/09/2026
 
 Integração v2 validada em Dev mode, sem cobrança real, no ambiente local e em

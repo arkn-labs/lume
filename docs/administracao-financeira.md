@@ -1,13 +1,20 @@
 # Administração financeira — 27/09/2026
 
-Implementação publicada em [Lume staging](https://k5-staging.k5-web.workers.dev/app/admin/finance?environment=sandbox), com a AbacatePay em sandbox. Nenhuma cobrança real foi realizada.
+> **Atualização (migração para o Asaas).** Os pagamentos do Lume saíram da AbacatePay
+> para o Asaas Checkout. O texto corrente abaixo já descreve o Asaas; as seções
+> "Configuração implantada", "Evidências de execução", "Verificações" e "Revisão do
+> PR #23" são o registro histórico da implantação com a AbacatePay, em 27/09/2026, e
+> não foram reescritas. O estado atual da migração está no
+> [plano de migração para o Asaas](plano-migracao-asaas-plano.md).
+
+Implementação publicada em [Lume staging](https://k5-staging.k5-web.workers.dev/app/admin/finance?environment=sandbox). Os pagamentos usam o Asaas Checkout, na conta Asaas da Lume Labs; a produção continua pendente até essa conta ser aprovada para produção e ter uma chave Pix.
 
 ## Fluxos disponíveis
 
 - **Administração → Financeiro:** recebimentos, reembolsos, saldo após reembolsos (antes de taxas), valores pendentes, assinaturas ativas e histórico paginado. Filtros por período, cliente, situação e ambiente. Os totais incluem apenas cobranças associadas a escritórios do Lume, sem incorporar pagamentos de outros aplicativos da loja.
 - **Administração → Clientes → escritório:** prazo pago, histórico, assinaturas e últimas ações com o administrador responsável.
-- Gerar e copiar link de um mês avulso por R$ 199,00 (PIX/cartão) ou de assinatura mensal por R$ 199,00 (cartão). O cliente conclui a adesão na AbacatePay.
-- Reembolsar integralmente um pagamento avulso e retirar o período correspondente após confirmação. A API da AbacatePay não permite reembolso de cobranças de assinatura.
+- Gerar e copiar link de um mês avulso por R$ 199,00 (PIX/cartão) ou de assinatura mensal por R$ 199,00 (cartão). O cliente conclui a adesão no Asaas Checkout.
+- Reembolsar integralmente qualquer pagamento pago do Asaas, inclusive cobranças de assinatura, e retirar o período correspondente após confirmação. O cancelamento de assinatura apaga a assinatura no Asaas (`DELETE /subscriptions/{id}`).
 - Cancelar renovação automática preservando o período pago. Para retomar, gerar uma nova adesão; para acrescentar um mês avulso, gerar uma nova cobrança.
 
 As mutações exigem administrador da plataforma, sessão válida, origem autorizada e vínculo do pagamento ao escritório selecionado. Ações são auditadas e protegidas contra repetição concorrente. Uma resposta incerta permanece em confirmação, sem repetir o pedido financeiro. Webhooks e a ação **Atualizar pagamentos** reconciliam o resultado.
@@ -44,12 +51,27 @@ A renovação de um ciclo futuro e a falha de pagamento foram verificadas por te
 
 Capturas locais não versionadas em `apps/web/playwright-report/abacatepay/`: `finance-desktop.png`, `finance-mobile.png`, `client-mobile.png`, `client-staging.png`, `finance-staging.png` e `client-card-refunded.png`.
 
+## Configuração atual (Asaas)
+
+- Secrets no Worker `lume`: `BILLING_ASAAS_API_KEY` (`$aact_prod_` em produção,
+  `$aact_hmlg_` no sandbox) e `BILLING_ASAAS_WEBHOOK_TOKEN` (32 a 255 caracteres).
+- A conta Asaas da Lume Labs precisa ter uma chave Pix cadastrada, senão o checkout
+  com PIX é recusado.
+- Webhook "Lume — Plano" cadastrado com `pnpm --filter @k5/web billing:webhook`, em
+  `<BETTER_AUTH_URL>/api/billing/webhook`, com os eventos de checkout, de cobrança e
+  de assinatura. A baixa também acontece pela releitura quando a pessoa volta à
+  página Plano, sem depender do webhook.
+- Produção pendente até a conta ser aprovada para produção e ter uma chave Pix;
+  enquanto isso, a página Plano mostra os pagamentos como não configurados.
+
 ## Referências
 
-- [Reembolso e limitações](https://docs.abacatepay.com/pages/payment/refund)
-- [Consulta de assinatura](https://docs.abacatepay.com/pages/subscriptions/get)
-- [Eventos de assinatura](https://docs.abacatepay.com/pages/webhooks/events/subscriptions)
-- [Validação inicial da integração avulsa](validacao-abacatepay.md)
+- [Asaas Checkout](https://docs.asaas.com/docs/checkout-asaas)
+- [Eventos de checkout](https://docs.asaas.com/docs/eventos-para-checkout)
+- [Webhook para cobranças](https://docs.asaas.com/docs/webhook-para-cobrancas)
+- [Eventos de assinatura](https://docs.asaas.com/docs/eventos-para-assinaturas)
+- [Estornar cobrança](https://docs.asaas.com/reference/estornar-cobranca)
+- Histórico: [validação inicial da integração avulsa com a AbacatePay](validacao-abacatepay.md)
 
 ## Revisão do PR #23
 

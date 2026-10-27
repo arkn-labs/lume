@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { requirePlatformRequest } from '@/lib/platform';
 import { platformErrorResponse, readPlatformJson } from '@/lib/platform-core';
 import { BillingError } from '@/lib/billing/office-billing';
-import { AbacatePayError } from '@/lib/billing/abacatepay';
+import { AsaasProviderError } from '@/lib/asaas/provider';
 import { clientBillingAction, createClientCheckout, refreshClientBilling } from '@/lib/billing/platform-billing';
 
 const command = z.discriminatedUnion('action', [
@@ -22,7 +22,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ off
     return Response.json({ success: true });
   } catch (error) {
     if (error instanceof BillingError) return Response.json({ error: error.message }, { status: error.status });
-    if (error instanceof AbacatePayError) return Response.json({ error: 'Não foi possível consultar a AbacatePay. Tente novamente em instantes.' }, { status: 502 });
+    if (error instanceof AsaasProviderError) return Response.json({ error: 'Não foi possível consultar o Asaas. Tente novamente em instantes.' }, { status: 502 });
     return platformErrorResponse(error);
   }
 }

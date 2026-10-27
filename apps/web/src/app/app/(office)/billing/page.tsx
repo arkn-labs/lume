@@ -2,7 +2,7 @@ import { officePage } from '@/components/lume/canvas-leaf';
 import { requireWorkspace } from '@/lib/session';
 import { billingOverview, billingSettings, syncPendingCheckouts } from '@/lib/billing/office-billing';
 import { BillingPanel } from '@/components/billing-panel';
-import { subscriptionsForOffice, syncOfficeSubscriptions } from '@/lib/billing/subscriptions';
+import { subscriptionsForOffice } from '@/lib/billing/subscriptions';
 import { usageMeter, usageSettings } from '@/lib/billing/usage';
 import { EXTRA_USAGE_PERCENTS, extraUsageMicro, extraUsagePriceCents } from '@/lib/billing/usage-pricing';
 import { moduleAccess, modulePrices } from '@/lib/billing/modules';
@@ -16,9 +16,8 @@ type Props = { searchParams: Promise<{ pagamento?: string }> };
 async function BillingPage({ searchParams }: Props) {
   const { office, user } = await requireWorkspace();
   // Coming back from the checkout, the payment may be settled before the webhook arrives (and
-  // locally no webhook arrives at all), so the pending checkouts are read from AbacatePay first.
+  // locally no webhook arrives at all), so pending payments are read back from Asaas first.
   if (billingSettings().configured) await syncPendingCheckouts(office.officeId).catch(() => undefined);
-  if (billingSettings().configured) await syncOfficeSubscriptions(office.officeId).catch(() => undefined);
   const overview = await billingOverview(office.officeId);
   const { pagamento } = await searchParams;
   const [subscriptions, meter, settings, access, prices, adsEnabled] = await Promise.all([subscriptionsForOffice(office.officeId), usageMeter(office.officeId, user.id), usageSettings(),

@@ -31,7 +31,7 @@ Na execução, se a entrada continuar ausente, registrar blocked com tentativa/c
 - PWA em dev pode pular service worker; esse resultado não aprova offline.
 - Calc abre sete modalidades, mas calcula principalmente Consumidor/Tributário no e2e; demais fórmulas e BCB precisam de prova.
 - Tutorial confere mídia/atributos; observar reprodução real. Página administrativa tem gate, MP4 publicado é público.
-- Asaas/AbacatePay, Google, WhatsApp, Ads e e-mail/push precisam de cenários de teste configurados. Recusa sem configuração só prova esse estado.
+- Asaas, Google, WhatsApp, Ads e e-mail/push precisam de cenários de teste configurados. Recusa sem configuração só prova esse estado.
 - Receitas sem Test têm roteiro manual: NO_TESTS é lacuna de automação, não prova de bug.
 
 O JSON diferencia revisão de fonte de execução e mantém todos os itens pendentes. Testes de serviço ajudam a investigar, mas não substituem a prova da jornada do usuário.

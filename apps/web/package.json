@@ -25,6 +25,7 @@
     "notifications:deploy": "tsx scripts/build-notifications.ts --deploy",
     "judicial:admin": "node --conditions=react-server --import tsx scripts/judicial-admin.ts",
     "platform:admin": "tsx scripts/platform-admin.ts",
+    "billing:webhook": "node --conditions=react-server --import tsx scripts/billing-webhook.ts",
     "office:purge": "node --conditions=react-server --import tsx scripts/office-purge.ts",
     "restore:check": "node --conditions=react-server --import tsx scripts/restore-check.ts",
     "sentry:verify": "tsx scripts/verify-sentry.ts",
