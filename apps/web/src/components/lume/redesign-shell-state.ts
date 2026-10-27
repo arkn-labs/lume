@@ -73,10 +73,10 @@ export function useRedesignShellState(access: LauncherAccess, pins: readonly str
 
   const setPanel = useCallback<Shell['setPanel']>(next => {
     const mobile = window.matchMedia('(max-width: 767px)').matches;
-    controller.dispatch({ type: 'mode', mode: mobile ? 'floating' : next === 'open' ? 'floating' : 'collapsed' });
-    controller.dispatch({ type: 'mobile', mobile: next === 'open' ? 'chat' : 'canvas' });
+    controller.dispatch({ type: 'mode', mode: mobile || next !== 'collapsed' ? 'floating' : 'collapsed' });
+    controller.dispatch({ type: 'mobile', mobile: next === 'collapsed' ? 'canvas' : next === 'prompt' && mobile ? 'prompt' : 'chat' });
     requestAnimationFrame(() => {
-      const target = next === 'open' ? document.querySelector<HTMLElement>('#lume-panel textarea') ?? document.getElementById('lume-panel') : document.getElementById('main-content');
+      const target = next !== 'collapsed' ? document.querySelector<HTMLElement>('#lume-panel textarea') ?? document.getElementById('lume-panel') : document.getElementById('main-content');
       target?.focus();
     });
   }, [controller]);
@@ -110,10 +110,17 @@ export function useRedesignShellState(access: LauncherAccess, pins: readonly str
     const label = title.trim().slice(0, 200);
     if (label && label !== resource.title) controller.dispatch({ type: 'authorized', resource: { ...resource, title: label } });
   }, [controller, state.resource]);
+  // A message sent from the phone's composer alone opens the whole conversation, where the answer shows.
+  const working = activity.state === 'working';
+  const wasWorking = useRef(working);
+  useLayoutEffect(() => {
+    if (working && !wasWorking.current && isMobile && controller.getSnapshot().mobile === 'prompt') controller.dispatch({ type: 'mobile', mobile: 'chat' });
+    wasWorking.current = working;
+  }, [working, isMobile, controller]);
   const subject = useMemo(() => resourceSubject(state.resource), [state.resource]);
   const shell = useMemo<Shell>(() => ({
     subject, places: tabs.map(tab => ({ href: tab.href, title: tab.place })),
-    open, describe, panel: state.mode === 'collapsed' || state.mobile === 'canvas' && isMobile ? 'collapsed' : 'open',
+    open, describe, panel: isMobile ? ({ chat: 'open', prompt: 'prompt', canvas: 'collapsed' } as const)[state.mobile] : state.mode === 'collapsed' ? 'collapsed' : 'open',
     setPanel, activity, setActivity,
   }), [subject, tabs, open, describe, state.mode, state.mobile, isMobile, setPanel, activity]);
   return { shell, tabs, active, go, close };

@@ -61,7 +61,7 @@ Set in `:root` and `.dark` in `globals.css` and used through Tailwind classes su
 | `panel` | `#E6EBF1` | `#1C2430` | Flat grey blocks |
 | `chart-mark` | `#245E96` | `#4F8FDB` | The one series of a chart |
 | `day-sky` | `#0063B8` | `#0063B8` | The landing's hero sky, the blue of its film (`themis-nuvens.mp4`), and the frame of the presentation film. Set in `:root` |
-| `--shadow-float` | `0 1px 2px` and `0 12px 32px`, ink at 5% and 9% | `0 1px 2px` and `0 16px 40px`, black at 40% and 45% | What floats: the panel, glass, the landing's header pill, the phone pill, menus, dialogs, the scroll-to-latest button |
+| `--shadow-float` | `0 1px 2px` and `0 12px 32px`, ink at 5% and 9% | `0 1px 2px` and `0 16px 40px`, black at 40% and 45% | What floats: the panel, glass, the landing's header pill, the phone's Lume button and composer, menus, dialogs, the scroll-to-latest button |
 | `--ease` | `cubic-bezier(.16, 1, .3, 1)` | same | Expo out, for every transition: `ease-(--ease)` |
 | `--office-sky` | the landing's pale morning sky | a deep blue night | The office's ground on a computer (`.lume-workspace`) |
 | `--glass-edge` | white at 70% | white at 8% | The hairline of `glass` |
@@ -71,7 +71,7 @@ On the older `Sistema.dc.html` board, `background` is "Canvas", `pane` is "Paine
 `brand` marks only these things:
 
 - the 8px dot that marks where the Lume works or waits: a canvas tab, the collapsed Lume button
-- the 6px urgent dot on a row, and the unread dot on the bell and the phone menu
+- the 6px urgent dot on a row, and the unread dot on the bell
 - running and waiting plan steps, in `brand-ink`
 - the outline of an approval card while it waits
 - the Lume strip of a case and of Administração, in `brand-soft`
@@ -140,7 +140,7 @@ Wide corners, and pills for whatever the person presses or types in. The steps a
 | 24px | `rounded-xl` | Dialogs, menus, popovers, search, bottom sheets, the notification and feedback panels, the composer, a panel inside a landing block |
 | 28px | `rounded-4xl` | The panel and the canvas on a computer, the landing's blocks (the plan, the presentation film) |
 | 20px | `rounded-[20px]` | The person's message |
-| Round | `rounded-full` | Buttons, icon buttons, inputs, selects, pickers, choice pills and filter `Chip`s, segmented toggles, canvas tabs, the landing's header, avatars, dots, `Pill`, the phone pill |
+| Round | `rounded-full` | Buttons, icon buttons, inputs, selects, pickers, choice pills and filter `Chip`s, segmented toggles, canvas tabs, the landing's header, avatars, dots, `Pill`, the phone's Lume button |
 
 ## Office shell
 
@@ -153,7 +153,7 @@ Wide corners, and pills for whatever the person presses or types in. The steps a
 
 ### Collapsed
 
-Ctrl J or the Lume's button on the bar ("Recolher o Lume", "Abrir o Lume") collapses and opens the panel. The workspace controller changes the panel mode without unmounting the conversation. Collapsing focuses the canvas, and opening focuses the composer. On a phone the panel's own "Recolher o Lume" does the same. "Ampliar conversa" hides the canvas: the panel fills the row under the bar, and the conversation fills that panel from edge to edge.
+Ctrl J or the Lume's button on the bar ("Recolher o Lume", "Abrir o Lume") collapses and opens the panel. The workspace controller changes the panel mode without unmounting the conversation. Collapsing focuses the canvas, and opening focuses the composer. On a phone the bottom bar's Lume button opens the composer over the canvas (see Phone). "Ampliar conversa" hides the canvas: the panel fills the row under the bar, and the conversation fills that panel from edge to edge.
 
 ### Office bar
 
@@ -220,12 +220,13 @@ Ctrl K opens "Buscar no escritório", a command dialog 560px wide, 64px from the
 
 ### Phone
 
-Below `md` one surface has the whole screen, and the Lume comes first. The head script collapses the panel only when the address points at a view other than `/app`, `/app/command-center` or `/app/agents`, such as a notification link. On a phone the choice lasts for the visit.
+Below `md` the controls sit at the foot of the screen, within the thumb's reach, and the top of the screen belongs to the view (decision of 26/10/2026; the landing's phone still draws a bar of tabs on top, and the office does not follow it there). The Lume has three states, kept as the panel's phone surface (`chat`, `prompt`, `canvas`). The head script collapses the panel only when the address points at a view other than `/app`, `/app/command-center` or `/app/agents`, such as a notification link. On a phone the choice lasts for the visit.
 
-- The panel fills the screen on `background`, with no float, border or corners. Its header is 56px under a hairline, and the collapse button becomes "Abrir o canvas do escritório" (`Layers`).
-- The canvas header is 56px plus the top safe area: "Lume" with a back arrow, the view's own actions (`CanvasPhoneActions` renders them here), "Buscar" and "Mais opções". All are 44px. Under it, the canvas's tabs scroll sideways in one 52px row (`PhoneTabs`), as on the landing's phone: 44px pills, the open one on `muted`, and the 8px `brand` dot where the Lume works. A view with a parent replaces "Lume" with its own way back through `CanvasPhoneBack`: a page opened from a case shows "Caso".
-- "Mais opções" opens a bottom sheet with the launcher list and a row with Sair, Notificações, "Enviar feedback", "Instalar Lume" and the theme. Its grid icon carries the unread dot.
-- A floating pill brings the Lume back. It is 52px, round, on `card` with `border-strong` and `--shadow-float`, 16px from the sides and 18px above the safe area. It shows the logo and "Pedir ao Lume", "Pedir ao Lume sobre este caso" or "Pedir ao Lume sobre esta página". It hides while a field has focus and on views with their own composer.
+- **Collapsed** (`canvas`): the canvas has the whole screen above the bottom bar (`PhoneDock`, "Barra do Lume"), which sits on `background` under a hairline and clears the bottom safe area. It has no tabs and no module buttons. In order: the Lume's button, then Perfil (the avatar), Sair, Buscar, the theme, "Casos e módulos" (`Menu`) and Notificações. The Lume's button is a 48px circle on `card` with `border-strong` and `--shadow-float`, showing the logo. Its name is "Pedir ao Lume", "Pedir ao Lume sobre este caso" or "Pedir ao Lume sobre esta página", and while the Lume works or waits it carries the 8px `brand` dot and reads "O Lume está trabalhando…" or "O Lume precisa de você". The other buttons are 44px (40px at the narrowest phones), with the unread dot on the bell and the count in its name. The bar steps aside while a field in the canvas has focus.
+- "Casos e módulos" opens a sheet from the left with the launcher list, then "Enviar feedback" and "Instalar Lume". Modules change from there or from Buscar, whose "Abas abertas" also returns to a mounted place.
+- **Composer** (`prompt`): the Lume's button opens the composer over the canvas, in place of the bottom bar, focused. It is the panel showing only its composer, under a hairline with 28px top corners and `--shadow-float`; the thread, the header and the history stay hidden. Above the composer on the right are "Recolher o Lume" (`ChevronDown`), which returns to the bottom bar, and "Ampliar conversa" (`Maximize2`). Esc also returns to the bar. Sending a message opens the whole conversation, where the answer shows. Until the person accepts the AI data notice, the Lume's button opens the whole panel instead.
+- **Conversation** (`chat`): the panel fills the screen on `background`, with no float, border or corners. Its header is 56px under a hairline, and its last button, "Reduzir conversa" (`Minimize2`), returns to the composer over the canvas.
+- The canvas header appears only while a view puts something in it: its own actions through `CanvasPhoneActions`, or its way back through `CanvasPhoneBack` (a page opened from a case shows "Caso"). It is 56px under a hairline, with 44px buttons.
 - Opening a place from the panel collapses the panel, so the canvas shows. A place the Lume opens while it works waits behind the conversation instead.
 
 ## Lume panel
@@ -318,11 +319,11 @@ A document the Lume writes therefore opens by itself in a canvas tab (`/app/docu
 
 Views compose the primitives in `src/components/canvas/canvas-page.tsx`.
 
-**`CanvasPage`** is one centered column: `default` for modules, `wide` for grids, boards, tables and Administração. The 96px foot on a phone clears the pill.
+**`CanvasPage`** is one centered column: `default` for modules, `wide` for grids, boards, tables and Administração. The foot is 40px on a phone, where the bottom bar sits under the canvas instead of floating over it.
 
 | Width | Max | Computer padding | Phone padding | Gap |
 | --- | --- | --- | --- | --- |
-| `default` | 880px | 48px sides, 40px top, 64px bottom | 16px sides, 18px top, 96px bottom | 40px, 16px on a phone |
+| `default` | 880px | 48px sides, 40px top, 64px bottom | 16px sides, 18px top, 40px bottom | 40px, 16px on a phone |
 | `wide` | 1120px | 40px sides, 28px top, 64px bottom | same | same |
 
 **`CanvasHeader`** takes `eyebrow`, `title` and `actions`. The eyebrow is 13px `muted-foreground` and adds context: a date, counts, an address. The title is the view's only `h1`. Actions sit on the right and wrap under the title on a narrow screen. One primary action per view, usually an outline button with its `Plus`.
@@ -475,12 +476,12 @@ Under reduced motion the global rule in `globals.css` stops every animation and 
 
 - The viewport is `viewport-fit=cover` with `interactive-widget=resizes-content` (`src/app/layout.tsx`), so the keyboard resizes the layout and the composer stays visible.
 - `md` (768px) splits phone from computer. Use `max-md:` for phone overrides.
-- Use `dvh`, never `vh`. Respect the safe areas: the canvas header pads the top inset, and the pill, sheets and panels clear the bottom one.
+- Use `dvh`, never `vh`. Respect the safe areas: the shell pads the top inset, and the bottom bar, sheets and panels clear the bottom one.
 - The composer's text is 16px on a phone and starts at one row.
 - Nothing widens the page. Grids use `minmax(0, …)` tracks, toolbars use `min-w-0`, and long names truncate.
 - Tab strips and chip bars scroll sideways. They never wrap or cut a word.
 - A view's header actions move into the canvas header with `CanvasPhoneActions`, and its way back with `CanvasPhoneBack`.
-- Views with their own scroll regions lock the canvas scroll (`.canvas-scroll:has(…)`) and hide the pill.
+- Views with their own scroll regions lock the canvas scroll (`.canvas-scroll:has(…)`).
 
 ## Accessibility
 
@@ -566,7 +567,7 @@ The app's icons (`scripts/generate-pwa-icons.ts`) are the whole logo in ink, sca
 
 - Pages the Lume changed say so in their meta ("atualizada pelo Lume há 1 h").
 - A draft opens in its tab as the Lume writes it, under "O Lume está escrevendo · seção N de M", and its citations are underlined as they are found and filled as they are checked, ending in the "Citações conferidas" list.
-- On a phone the canvas shows the draft while the Lume writes it, and the conversation comes back when the writing ends or an approval waits (the strip of tabs is built: `PhoneTabs`).
+- On a phone the canvas shows the draft while the Lume writes it, and the conversation comes back when the writing ends or an approval waits (the phone has no strip of tabs since 26/10/2026: modules change from the bottom bar's menu).
 
 Two parts of the demo do not apply: the panel header keeps the logo alone (no name, no status), and the logo never animates. Remove each item above from this list as it ships.
 

@@ -9,7 +9,7 @@ import { AccountMenu, type Person } from './account-menu';
 import { OfficeBar } from './office-bar';
 import type { LauncherAccess } from './launcher';
 import { usePanelMotion, type PanelMotionRefs } from './panel-motion';
-import { PhoneBar, PhonePill, PhoneTabs } from './phone-canvas';
+import { PhoneDock, PhoneHeader } from './phone-canvas';
 import { SearchDialog } from './search-dialog';
 import { ResizeHandle, useStoredWidth } from '@/components/ui/resize-handle';
 import { TooltipProvider } from '@/components/ui/tooltip';
@@ -93,7 +93,7 @@ export function OfficeShell({ userId, officeId, officeName, person, platformAdmi
       if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return;
       const key = event.key.toLowerCase();
       if (key === 'k') { event.preventDefault(); setSearch((value) => !value); }
-      if (key === 'j') { event.preventDefault(); setPanel(panel === 'open' ? 'collapsed' : 'open'); }
+      if (key === 'j') { event.preventDefault(); setPanel(panel === 'collapsed' ? 'open' : 'collapsed'); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -125,6 +125,11 @@ export function OfficeShell({ userId, officeId, officeName, person, platformAdmi
         <div ref={row} className="relative flex min-h-0 flex-1 md:pb-2.5">
           <div ref={slot} className="lume-panel-slot relative z-[2] flex h-full w-full flex-none md:ml-2.5">
             <aside ref={aside} id="lume-panel" aria-label="Lume" tabIndex={-1} inert={shell.panel === 'collapsed'}
+              onKeyDown={event => {
+                // Esc folds the phone's composer back into the bar; menus opened from it close on their own.
+                if (event.key !== 'Escape' || event.defaultPrevented || shell.panel !== 'prompt' || !event.currentTarget.contains(event.target as Node)) return;
+                event.preventDefault(); setPanel('collapsed');
+              }}
               className="lume-panel relative flex h-full w-full flex-none flex-col overflow-hidden bg-background outline-none md:glass md:rounded-4xl">
               {lume}
             </aside>
@@ -134,14 +139,13 @@ export function OfficeShell({ userId, officeId, officeName, person, platformAdmi
             measure={() => slot.current?.getBoundingClientRect().width ?? 0} onResize={setPanelWidth} onReset={() => setPanelWidth(null)} />
           <section tabIndex={-1} aria-label="Canvas do escritório"
             className="lume-canvas relative flex h-full min-w-0 flex-1 flex-col overflow-hidden bg-background outline-none md:glass md:mr-2.5 md:rounded-4xl">
-            <PhoneBar access={access} unread={unread} pending={pending} onSearch={() => setSearch(true)}
-              onNotifications={openNotifications} onFeedback={openFeedback} onLogout={() => void logout()} />
-            <PhoneTabs tabs={tabs} active={active} onGo={go} />
+            <PhoneHeader />
             {error && <p role="alert" className="border-b border-border px-4 py-2 text-[13px] text-destructive">{error}</p>}
-            <main id="main-content" tabIndex={-1} className="lume-canvas-content canvas-scroll flex min-h-0 flex-1 flex-col overflow-y-auto max-md:pb-24 [scrollbar-color:var(--border-strong)_transparent] [scrollbar-width:thin]">
+            <main id="main-content" tabIndex={-1} className="lume-canvas-content canvas-scroll flex min-h-0 flex-1 flex-col overflow-y-auto [scrollbar-color:var(--border-strong)_transparent] [scrollbar-width:thin]">
               {children}
             </main>
-            <PhonePill />
+            <PhoneDock access={access} person={person} unread={unread} pending={pending} onSearch={() => setSearch(true)}
+              onNotifications={openNotifications} onFeedback={openFeedback} onLogout={() => void logout()} />
           </section>
         </div>
       </div>

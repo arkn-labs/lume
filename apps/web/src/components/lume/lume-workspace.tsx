@@ -5,7 +5,7 @@ import { documentKey } from '@/lib/document-ref';
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { Columns2, Maximize2, Minimize2, PanelLeftClose } from 'lucide-react';
+import { ChevronDown, Columns2, Maximize2, Minimize2 } from 'lucide-react';
 import { AgentChat, clearIdentityChatCache } from '@/components/agent-chat';
 import { AiDataNotice } from '@/components/legal-gate';
 import { LumeLogo } from '@/components/lume-logo';
@@ -419,8 +419,12 @@ export function LumeWorkspace({ identity, aiNoticeAccepted, modalities, children
     },
   }), [controller, navigate, openResource, invalidateResource, conversationIntent]);
 
-  const chatHidden = mobile ? state.mobile !== 'chat' : state.mode === 'collapsed';
-  const canvasHidden = mobile ? state.mobile !== 'canvas' : state.mode === 'focused';
+  const chatHidden = mobile ? state.mobile === 'canvas' : state.mode === 'collapsed';
+  const canvasHidden = mobile ? state.mobile === 'chat' : state.mode === 'focused';
+  // The phone's composer alone has no room for the AI data notice: it opens the whole panel instead.
+  useEffect(() => {
+    if (mobile && state.mobile === 'prompt' && !aiNoticeAccepted) controller.dispatch({ type: 'mobile', mobile: 'chat' });
+  }, [mobile, state.mobile, aiNoticeAccepted, controller]);
   useLayoutEffect(() => {
     const active = document.activeElement;
     const panel = document.getElementById('lume-panel');
@@ -429,22 +433,32 @@ export function LumeWorkspace({ identity, aiNoticeAccepted, modalities, children
     if (canvasHidden && canvas?.contains(active)) panel?.focus();
   }, [chatHidden, canvasHidden]);
 
+  /** On a phone: the whole conversation, or its composer alone over the canvas. */
+  function phone(surface: 'chat' | 'prompt' | 'canvas') {
+    controller.dispatch({ type: 'mobile', mobile: surface });
+    requestAnimationFrame(() => (surface === 'canvas' ? document.getElementById('main-content') : document.querySelector<HTMLElement>('#lume-panel textarea') ?? document.getElementById('lume-panel'))?.focus());
+  }
   function mode(next: PanelMode) {
     controller.dispatch({ type: 'mode', mode: mobile ? 'floating' : next });
     if (mobile) controller.dispatch({ type: 'mobile', mobile: next === 'collapsed' ? 'canvas' : 'chat' });
     requestAnimationFrame(() => document.getElementById(next === 'collapsed' ? 'main-content' : 'lume-panel')?.focus());
   }
-  // On a computer the office bar's Lume button collapses the panel; the panel's own button serves the phone.
+  // On a computer the office bar's Lume button collapses the panel. On a phone the conversation
+  // shrinks back to its composer over the canvas, where the bar's Lume button opened it.
   const panelControls = <>
     <Hint label={state.mode === 'focused' ? 'Devolve o canvas ao lado da conversa.' : 'A conversa ocupa toda a janela e o canvas fica escondido.'} side="bottom">
-      <button type="button" className="lume-icon" aria-label={state.mode === 'focused' ? 'Voltar ao painel flutuante' : 'Ampliar conversa'} onClick={() => mode(state.mode === 'focused' ? 'floating' : 'focused')}>{state.mode === 'focused' ? <Minimize2 /> : <Maximize2 />}</button>
+      <button type="button" className="lume-icon lume-icon-computer" aria-label={state.mode === 'focused' ? 'Voltar ao painel flutuante' : 'Ampliar conversa'} onClick={() => mode(state.mode === 'focused' ? 'floating' : 'focused')}>{state.mode === 'focused' ? <Minimize2 /> : <Maximize2 />}</button>
     </Hint>
-    <button type="button" className="lume-icon lume-icon-phone" aria-label="Recolher o Lume" onClick={() => mode('collapsed')}><PanelLeftClose /></button>
+    <button type="button" className="lume-icon lume-icon-phone" aria-label="Reduzir conversa" onClick={() => phone('prompt')}><Minimize2 /></button>
   </>;
   if (expired) return null;
   return <WorkspaceContext value={actions}><CanvasRegistry value={publish}><CanvasFailure value={loadFailed}>
     <OfficeShell userId={identity.userId} officeId={identity.officeId} {...menu}
       lume={<>
+        {mobile && state.mobile === 'prompt' && <div className="lume-prompt-bar">
+          <button type="button" className="lume-icon" aria-label="Recolher o Lume" onClick={() => phone('canvas')}><ChevronDown /></button>
+          <button type="button" className="lume-icon" aria-label="Ampliar conversa" onClick={() => phone('chat')}><Maximize2 /></button>
+        </div>}
         {!aiNoticeAccepted && <header className="lume-panel-header"><LumeLogo className="h-[22px]" /><div className="ml-auto flex gap-1">{panelControls}</div></header>}
         {aiNoticeAccepted ? <AgentChat identityKey={`${identity.userId}:${identity.officeId}`} displayName={menu.person.name} modalities={modalities} panelControls={panelControls} /> : <div className="min-h-0 flex-1 overflow-y-auto"><AiDataNotice /></div>}
         {state.mode === 'focused' && <button type="button" className="lume-open-canvas" onClick={() => mode('floating')}><Columns2 className="size-4" />Abrir canvas</button>}

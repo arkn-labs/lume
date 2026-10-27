@@ -31,6 +31,17 @@
   .lume-workspace { padding-top: env(safe-area-inset-top, 0px); }
   .lume-workspace[data-mobile-surface="canvas"] .lume-panel-slot { display: none; }
   .lume-workspace[data-mobile-surface="chat"] .lume-canvas { display: none; }
+  .lume-icon-computer { display: none; }
+  /* The canvas header shows only while a view puts its way back or actions in it. */
+  .lume-phone-head { display: none; }
+  .lume-phone-head:has([data-phone-back], #canvas-phone-actions > *) { display: flex; }
+  /* The Lume's composer alone, over the canvas, in place of the bottom bar. The thread, the header and
+     the history wait for "Ampliar conversa". */
+  .lume-workspace[data-mobile-surface="prompt"] .lume-phone-dock { display: none; }
+  .lume-workspace[data-mobile-surface="prompt"] .lume-panel-slot { position: absolute; inset-inline: 0; bottom: 0; z-index: 4; height: auto; max-height: 100%; }
+  .lume-workspace[data-mobile-surface="prompt"] .lume-panel { height: auto; border-top: 1px solid var(--border); border-radius: 28px 28px 0 0; box-shadow: var(--shadow-float); }
+  .lume-workspace[data-mobile-surface="prompt"] :is(.lume-panel-header, .agent-chat-history, .lume-thread-messages, .lume-scroll-latest) { display: none; }
+  .lume-prompt-bar { display: flex; flex: none; justify-content: flex-end; gap: 2px; padding: 6px 8px 0; }
   .lume-panel-header { height: 56px; border-bottom: 1px solid var(--border); }
   .lume-icon { min-width: 44px; min-height: 44px; }
   .lume-panel .lume-open-canvas { display: none; }
