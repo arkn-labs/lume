@@ -128,16 +128,21 @@ export function VaultCaseView({ vaultCase, folders, path, initialDocuments, init
   // Leaving Arquivos closes what belongs to it, so no button stays marked open over a hidden panel.
   function changeSection(next: Section) {
     setSection(next);
+    // The section lives in the address, replaced in place: links can open a section, and the tab on screen always matches the URL.
+    const url = new URL(window.location.href);
+    if (next === "all") url.searchParams.delete("section"); else url.searchParams.set("section", next);
+    if (next !== "tasks") url.searchParams.delete("task");
+    window.history.replaceState(null, "", url);
     if (next !== "files") { setCreatingFolder(false); setDriveOpen(false); }
   }
 
   // On a phone these two stay in the header whatever section is open, so they bring the files back.
   function toggleFolderForm() {
     setFailure("");
-    if (section !== "files") { setSection("files"); setCreatingFolder(true); } else setCreatingFolder((value) => !value);
+    if (section !== "files") { changeSection("files"); setCreatingFolder(true); } else setCreatingFolder((value) => !value);
   }
   function toggleDrive() {
-    if (section !== "files") { setSection("files"); setDriveOpen(true); } else setDriveOpen((open) => !open);
+    if (section !== "files") { changeSection("files"); setDriveOpen(true); } else setDriveOpen((open) => !open);
   }
 
   // The new folder joins the list as soon as the server answers; the page refresh that follows only
@@ -190,7 +195,7 @@ export function VaultCaseView({ vaultCase, folders, path, initialDocuments, init
 
   return <div className="flex min-h-0 flex-1 flex-col px-8 pt-6 pb-16 max-md:px-5 max-md:pt-5">
     <nav aria-label="Trilha" className="flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
-      <Link href="/app/vault" className="rounded-md hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Cofre</Link>
+      <Link href="/app/vault" className="rounded-md hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Casos</Link>
       <ChevronRight className="size-3.5" aria-hidden="true" />
       <Link href={base} className="max-w-56 truncate rounded-md hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-current={folderId ? undefined : "page"}>{vaultCase.name}</Link>
       {path.map((folder, index) => (

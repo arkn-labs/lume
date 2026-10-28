@@ -63,7 +63,7 @@ export function VaultBrowser({ initialCases, libraryCount, ownCaseIds, people }:
   return (
     <CanvasPage width="wide" className="md:gap-6 md:pt-9">
       <header className="flex flex-wrap items-center gap-3">
-        <h1 className={cn(viewTitle, "min-w-0 flex-1")}>Cofre</h1>
+        <h1 className={cn(viewTitle, "min-w-0 flex-1")}>Casos</h1>
         <ViewToggle view={view} onChange={setView} />
         <label className="flex h-11 items-center gap-2 rounded-md border border-border-strong px-2.5 text-muted-foreground focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring max-md:order-last max-md:w-full md:h-[34px] md:w-60">
           <Search aria-hidden="true" className="size-3.5 shrink-0" />

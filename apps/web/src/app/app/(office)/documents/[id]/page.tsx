@@ -5,6 +5,7 @@ import { requireWorkspace } from '@/lib/session';
 import { workspaceContext } from '@/lib/application/context';
 import { authorizedCanvasResource } from '@/lib/canvas-resources';
 import { CanvasResource } from '@/components/lume/workspace-context';
+import { artifactCaseId } from '@/lib/case-artifacts';
 import { CapabilityError } from '@/lib/capabilities/errors';
 import { notFound } from 'next/navigation';
 
@@ -17,7 +18,8 @@ async function DocumentPage({ params }: PageProps<"/app/documents/[id]">) {
     if (error instanceof CapabilityError && error.code === 'NOT_FOUND') notFound();
     throw error;
   });
-  return <><CanvasResource resource={resource} /><DocumentWorkspace resource={{ kind: 'artifact', id }} /></>;
+  const artifactCase = await artifactCaseId({ userId: workspace.user.id, officeId: workspace.office.officeId }, id);
+  return <><CanvasResource resource={resource} /><DocumentWorkspace resource={{ kind: 'artifact', id }} artifactCase={artifactCase} /></>;
 }
 
 export default officePage('/app/documents/[id]', DocumentPage);

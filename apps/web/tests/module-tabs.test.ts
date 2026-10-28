@@ -40,6 +40,18 @@ test('a pin saved on the former Escritório module pins both modules it became',
   assert.deepEqual(moduleTabs({ whatsappEnabled: false, adsEnabled: false, platformAdmin: false }, parsePins('["agenda"]')).map(tab => tab.id), ['calendar', 'office']);
 });
 
+test('a document never becomes the place the Casos tab leads to', () => {
+  const doc: CanvasResource = { kind: 'document', document: { kind: 'artifact', id: 'd1' }, href: '/app/documents/d1', title: 'Minuta' };
+  const onlyDoc = run([{ tabs: [home, doc], current: doc }]);
+  assert.equal(modulePlaces(onlyDoc.follow).vault, undefined);
+  const afterCase = run([
+    { tabs: [home, caseA], current: caseA },
+    { tabs: [home, caseA, doc], current: doc },
+  ]);
+  assert.equal(modulePlaces(afterCase.follow).vault, 'case:a:');
+  assert.deepEqual(afterCase.tabs.map(tab => tab.href), ['/app/command-center', '/app/vault/cases/a', '/app/documents/d1']);
+});
+
 test('a revoked place leaves its module on the module start', () => {
   const { follow } = run([
     { tabs: [home, caseA], current: caseA },

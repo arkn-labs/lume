@@ -10,7 +10,7 @@ import { CanvasResourceReadError } from "@/lib/lume-workspace";
 import { PublishDocument } from "./publish-document";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
-import { ArrowLeft, CircleAlert, Download, History, LoaderCircle, MessageSquare, PanelRightClose, PanelRightOpen } from "lucide-react";
+import { ArrowLeft, ChevronRight, CircleAlert, Download, History, LoaderCircle, MessageSquare, PanelRightClose, PanelRightOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Hint } from "@/components/ui/tooltip";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -81,11 +81,12 @@ function typographyStyle(typography: Typography | null): CSSProperties {
 }
 
 export type DocumentAsk = { document: DocumentRef; title: string; excerpt: string; instruction: string };
-export function DocumentWorkspace({ resource }: { resource: DocumentRef }) {
-  return <DocumentEditor key={documentKey(resource)} resource={resource} />;
+export type DocumentCaseTrail = { caseId: string; caseName: string };
+export function DocumentWorkspace({ resource, artifactCase = null }: { resource: DocumentRef; artifactCase?: DocumentCaseTrail | null }) {
+  return <DocumentEditor key={documentKey(resource)} resource={resource} artifactCase={artifactCase} />;
 }
 
-function DocumentEditor({ resource }: { resource: DocumentRef }) {
+function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; artifactCase: DocumentCaseTrail | null }) {
   const active = useCanvasActive();
   const router = useRouter();
   const api = documentApi(resource);
@@ -368,12 +369,17 @@ function DocumentEditor({ resource }: { resource: DocumentRef }) {
     citations={shared ? null : <CheckedCitations api={api} version={artifact.version} refresh={citationRun} />} />;
   const status = saveState === "saving" ? "Salvando…" : saveState === "dirty" ? "Alterações não salvas" : saveState === "conflict" ? "Conflito de versão"
     : saveState === "error" ? "Não salvo" : "Salvo";
-  const backHref = shared ? `/app/vault/cases/${encodeURIComponent(resource.caseId)}?section=pages` : artifact.conversationId ? `/app/agents?conversationId=${encodeURIComponent(artifact.conversationId)}` : "/app/agents";
+  const caseHref = artifactCase ? `/app/vault/cases/${encodeURIComponent(artifactCase.caseId)}` : null;
+  const back = shared ? { href: `/app/vault/cases/${encodeURIComponent(resource.caseId)}?section=pages`, label: "Voltar ao caso" }
+    : caseHref ? { href: `${caseHref}?section=artifacts`, label: "Voltar ao caso" }
+    : artifact.conversationId ? { href: `/app/agents?conversationId=${encodeURIComponent(artifact.conversationId)}`, label: "Voltar à conversa" }
+    : { href: "/app/vault", label: "Voltar aos casos" };
+  const backHref = back.href;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-background">
       <header className="flex min-h-14 shrink-0 items-center gap-1.5 border-b px-2 md:px-4">
-        <Hint label={shared ? "Voltar ao caso" : "Voltar à conversa"} side="bottom"><Button asChild variant="ghost" size="icon-lg" aria-label={shared ? "Voltar ao caso" : "Voltar à conversa"}><Link href={backHref}><ArrowLeft /></Link></Button></Hint>
+        <Hint label={back.label} side="bottom"><Button asChild variant="ghost" size="icon-lg" aria-label={back.label}><Link href={backHref}><ArrowLeft /></Link></Button></Hint>
         <label className="min-w-0 flex-1">
           <span className="sr-only">Título do documento</span>
           <input ref={titleRef} value={title} onChange={(event) => changeTitle(event.target.value)} maxLength={200} placeholder={shared ? "Título da nota" : "Título do documento"}
@@ -393,6 +399,15 @@ function DocumentEditor({ resource }: { resource: DocumentRef }) {
           </PopoverContent>
         </Popover>
       </header>
+      {!shared && artifactCase && caseHref && (
+        <nav aria-label="Trilha" className="flex flex-wrap items-center gap-1 border-b px-4 py-2 text-[13px] text-muted-foreground">
+          <Link href="/app/vault" className="rounded-md hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Casos</Link>
+          <ChevronRight className="size-3.5" aria-hidden="true" />
+          <Link href={caseHref} className="max-w-56 truncate rounded-md hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{artifactCase.caseName}</Link>
+          <ChevronRight className="size-3.5" aria-hidden="true" />
+          <Link href={`${caseHref}?section=artifacts`} className="rounded-md hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Artefatos</Link>
+        </nav>
+      )}
       <p className="border-b px-4 py-2 text-xs text-muted-foreground">{shared ? "Compartilhado com quem tem acesso à pasta e às fontes utilizadas." : "Particular. Só você pode acessar este documento."}</p>
       {exportError && <p role="alert" className="border-b px-4 py-3 text-sm text-destructive">{exportError}</p>}
 
