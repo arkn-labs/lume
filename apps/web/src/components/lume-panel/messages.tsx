@@ -1,6 +1,6 @@
 "use client";
 
-import { useContext, useEffect, useMemo } from "react";
+import { useContext, useEffect, useId, useMemo, useState } from "react";
 import { ActionBarPrimitive, MessagePrimitive, useAuiState } from "@assistant-ui/react";
 import { Copy, ExternalLink, RefreshCw, Workflow } from "lucide-react";
 import { Markdown } from "@/components/markdown";
@@ -16,8 +16,8 @@ import { citationLabel, sourceHref, toReview } from "@/lib/citations/labels";
 import { citationMarkdown, webReference } from "@/lib/citations/web-references";
 import { ApprovalCard } from "./approval-card";
 import { ApprovalDecisionsContext, DocumentLinksContext, WorkingContext } from "./chat-context";
-import { buildPlan, showsPlan, toolStepsOf, type PlanPart } from "./plan";
-import { PlanCard, ToolLine } from "./plan-card";
+import { buildPlan, collapsedPlanSummary, latestPlanStep, planDefaultExpanded, showsPlan, toolStepsOf, type Plan, type PlanPart } from "./plan";
+import { PlanCard, PlanDisclosure, PlanStepList, ToolLine } from "./plan-card";
 
 function UserText({ text }: { text: string }) {
   const workflows = workflowsInText(text);
@@ -137,38 +137,66 @@ function useTurnPlan() {
   const decisions = useContext(ApprovalDecisionsContext)?.decisions;
   const parts = useMemo<PlanPart[]>(() => content.flatMap((part) => part.type === "data" ? [{ name: part.name, data: part.data }] : []), [content]);
   const label = running ? working || THINKING : null;
-  const plan = buildPlan(parts, { running: label, decisions });
-  return { parts, plan, label, card: showsPlan(plan) };
+  const plan = useMemo(() => buildPlan(parts, { running: label, decisions }), [parts, label, decisions]);
+  return { parts, plan, label, running, card: showsPlan(plan) };
 }
 
-/** What the turn did, above the answer: one plan card when it took several steps, a quiet line per step otherwise. */
-function TurnSteps() {
-  const { parts, plan, card } = useTurnPlan();
+/** What the turn did, above the answer: the plan card while a declared plan runs, one live line otherwise, and one collapsed row once the turn ends. */
+function TurnSteps({ parts, plan, card, running }: { parts: PlanPart[]; plan: Plan; card: boolean; running: boolean }) {
   // The canvas follows the Lume: each step it sees may open what it created or refetch what it changed.
   const documents = useContext(DocumentLinksContext);
   const steps = useMemo(() => toolStepsOf(parts), [parts]);
   useEffect(() => { for (const step of steps) documents?.step?.(step); }, [steps, documents]);
-  if (card) return <PlanCard plan={plan} />;
-  const finished = plan.steps.filter((step) => step.state !== "running");
-  if (!finished.length) return null;
-  return <div aria-label="Atividade do Lume" className="flex flex-col gap-1.5">{finished.map((step) => <ToolLine key={step.id} step={step} />)}</div>;
+  const [override, setOverride] = useState<boolean | null>(null);
+  const listId = useId();
+  if (!plan.steps.length) return null;
+
+  const fullList = card ? (
+    <section aria-label="Plano do Lume" className="overflow-hidden rounded-lg border border-border bg-card"><PlanStepList plan={plan} /></section>
+  ) : (
+    <div aria-label="Atividade do Lume" className="flex flex-col gap-1.5">{plan.steps.map((step) => <ToolLine key={step.id} step={step} />)}</div>
+  );
+
+  if (running) {
+    if (plan.declared) return <PlanCard plan={plan} running />;
+    // Without a declared plan only the current step shows; the rest waits behind "e mais N ações".
+    const real = plan.steps.filter((step) => step.id !== "running");
+    const current = real.find((step) => step.state === "running") ?? latestPlanStep({ ...plan, steps: real });
+    if (!current) return null;
+    const others = real.filter((step) => step.id !== current.id);
+    const expanded = override ?? false;
+    const visible = expanded ? real : [current];
+    return (
+      <div aria-label="Atividade do Lume" className="flex flex-col gap-1.5">
+        <div id={listId} className="flex flex-col gap-1.5">{visible.map((step) => <ToolLine key={step.id} step={step} />)}</div>
+        {others.length > 0 && <button type="button" aria-expanded={expanded} aria-controls={listId} onClick={() => setOverride(!expanded)} className="inline-flex min-h-8 items-center self-start rounded-full px-2 text-[13px] text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-md:min-h-11">{expanded ? "Mostrar menos" : `e mais ${others.length} ${others.length === 1 ? "ação" : "ações"}`}</button>}
+      </div>
+    );
+  }
+
+  const expanded = override ?? planDefaultExpanded(plan, false);
+  return (
+    <PlanDisclosure summary={collapsedPlanSummary(plan)} expanded={expanded} onToggle={() => setOverride(!expanded)}>
+      {fullList}
+    </PlanDisclosure>
+  );
 }
 
-/** The line under the answer while the turn runs, unless the plan card already shows the running step. */
-function WorkingLine() {
-  const { label, card } = useTurnPlan();
-  return label && !card ? <SmartWorking className="text-sm">{label}</SmartWorking> : null;
+/** The line under the answer while the turn runs, unless the declared plan card already shows the running step. */
+function WorkingLine({ label, planCard }: { label: string | null; planCard: boolean }) {
+  return label && !planCard ? <SmartWorking className="text-sm">{label}</SmartWorking> : null;
 }
 
 const actionButton = "grid size-7 place-items-center rounded-full text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-md:size-11";
 
 export function AssistantMessage() {
+  const { parts, plan, label, running, card } = useTurnPlan();
   return (
     <MessagePrimitive.Root className="group flex flex-col">
       <div className="flex flex-col gap-3 text-[15px] leading-[1.6] text-foreground max-md:text-[15.5px]">
-        <TurnSteps />
+        <TurnSteps parts={parts} plan={plan} card={card} running={running} />
         <MessagePrimitive.Parts components={assistantParts} />
-        <WorkingLine />
+        <WorkingLine label={label} planCard={plan.declared} />
         <MessagePrimitive.Error>
           <p className="text-sm text-destructive" role="alert">Não foi possível concluir a resposta. Tente novamente.</p>
         </MessagePrimitive.Error>

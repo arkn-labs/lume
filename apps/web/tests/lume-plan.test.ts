@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { approvalTitle, buildPlan, planSummary, showsPlan, splitSummary, toolStepsOf, type PlanPart } from '../src/components/lume-panel/plan';
+import { approvalTitle, buildPlan, collapsedPlanSummary, latestPlanStep, planDefaultExpanded, planNeedsAttention, planSummary, showsPlan, splitSummary, toolStepsOf, type PlanPart } from '../src/components/lume-panel/plan';
 
 const tool = (callId: string, name: string, summary: string, extra: Record<string, unknown> = {}): PlanPart =>
   ({ name: 'tool', data: { callId, name, summary, state: 'completed', ...extra } });
@@ -59,4 +59,39 @@ test('lume plan: declared steps wait, real calls mark the first open step of the
   assert.deepEqual(ended.steps.map(step => [step.title, step.state]), [
     ['Ler a contestação e os laudos', 'done'], ['Redigir a réplica', 'done'], ['Agendar a reunião com o cliente', 'cancelled'], ['Avisar o cliente', 'cancelled'], ['Calculou', 'done'],
   ]);
+  assert.equal(ended.declared, true);
+});
+
+test('lume plan: the collapsed row summarises a declared plan and plain actions', () => {
+  const declared: PlanPart = { name: 'plan', data: { steps: [{ title: 'Ler os autos', module: 'vault' }, { title: 'Redigir', module: 'artifacts' }] } };
+  const plan = buildPlan([declared, tool('a', 'k5_vault_get_document', 'Leu: autos'), tool('b', 'k5_artifacts_draft', 'Redigiu: minuta')]);
+  assert.equal(collapsedPlanSummary(plan), 'Plano · 2 de 2 etapas concluídas');
+  const actions = buildPlan([tool('a', 'k5_vault_list_cases', 'Consultou o Cofre'), tool('b', 'k5_calc_run', 'Calculou'), tool('c', 'k5_vault_list_cases', 'Consultou o Cofre: de novo')]);
+  assert.equal(actions.declared, false);
+  assert.equal(collapsedPlanSummary(actions), '2 ações');
+  assert.equal(collapsedPlanSummary(buildPlan([tool('a', 'k5_vault_list_cases', 'Consultou o Cofre')])), '1 ação');
+});
+
+test('lume plan: a turn stays open after it ends only when a step failed or needs the person', () => {
+  const done = buildPlan([tool('a', 'k5_vault_list_cases', 'Consultou o Cofre')]);
+  assert.equal(planNeedsAttention(done), false);
+  assert.equal(planDefaultExpanded(done, false), false);
+  assert.equal(planDefaultExpanded(done, true), true);
+  const failed = buildPlan([tool('a', 'k5_vault_list_cases', 'Consultou o Cofre', { state: 'failed' })]);
+  assert.equal(planNeedsAttention(failed), true);
+  assert.equal(planDefaultExpanded(failed, false), true);
+  assert.equal(collapsedPlanSummary(failed), '1 ação · 1 com falha');
+  const approval: PlanPart = { name: 'approval', data: { approvalId: 'p1', capability: 'k5_whatsapp_send', state: 'pending', summary: 'Enviar para Felipe' } };
+  const waiting = buildPlan([approval]);
+  assert.equal(planNeedsAttention(waiting), true);
+  assert.equal(planDefaultExpanded(waiting, false), true);
+  assert.equal(collapsedPlanSummary(waiting), '1 ação · 1 precisa de você');
+});
+
+test('lume plan: the step shown on its own while running is the running one, else the latest', () => {
+  const plan = buildPlan([tool('a', 'k5_vault_list_cases', 'Consultou o Cofre'), tool('b', 'k5_calc_run', 'Calculou', { state: 'running' })]);
+  assert.equal(latestPlanStep(plan)?.id, 'b');
+  const ended = buildPlan([tool('a', 'k5_vault_list_cases', 'Consultou o Cofre'), tool('b', 'k5_calc_run', 'Calculou')]);
+  assert.equal(latestPlanStep(ended)?.id, 'b');
+  assert.equal(latestPlanStep(buildPlan([])), null);
 });

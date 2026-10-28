@@ -1,8 +1,8 @@
 "use client";
 
-import { useContext } from "react";
+import { useContext, useId, type ReactNode } from "react";
 import Link from "next/link";
-import { ArrowUpRight, Circle, CircleAlert, CircleCheck, CircleMinus, LoaderCircle } from "lucide-react";
+import { ArrowUpRight, ChevronDown, Circle, CircleAlert, CircleCheck, CircleMinus, LoaderCircle } from "lucide-react";
 import { InfoHint } from "@/components/ui/info-hint";
 import { cn } from "@/lib/utils";
 import { DocumentLinksContext, documentIdFrom } from "./chat-context";
@@ -59,16 +59,38 @@ function StepRow({ step }: { step: PlanStep }) {
   );
 }
 
+/** The declared plan's steps as one list, without the card around them. */
+export function PlanStepList({ plan }: { plan: Plan }) {
+  return <ol className="flex flex-col p-1.5 max-md:p-1">{plan.steps.map((step) => <StepRow key={step.id} step={step} />)}</ol>;
+}
+
+/**
+ * One row that hides or shows the turn's steps. The person's choice is kept by the caller, so it
+ * wins over the default (open while running or when a step needs the person, closed after the turn).
+ */
+export function PlanDisclosure({ summary, expanded, onToggle, children }: { summary: string; expanded: boolean; onToggle: () => void; children: ReactNode }) {
+  const id = useId();
+  return (
+    <div>
+      <button type="button" aria-expanded={expanded} aria-controls={id} onClick={onToggle} className="flex min-h-9 w-full items-center gap-2 rounded-md px-2 text-left text-[13px] text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-md:min-h-11">
+        <ChevronDown className={cn("size-4 shrink-0 transition-transform duration-150 ease-(--ease) motion-reduce:transition-none", !expanded && "-rotate-90")} aria-hidden="true" />
+        <span className="min-w-0 flex-1 break-words">{summary}</span>
+      </button>
+      {expanded && <div id={id} className="mt-1.5">{children}</div>}
+    </div>
+  );
+}
+
 /** The turn's steps in one card, updated in place: done, running, waiting for the person. */
-export function PlanCard({ plan }: { plan: Plan }) {
+export function PlanCard({ plan, running = false }: { plan: Plan; running?: boolean }) {
   return (
     <section aria-label="Plano do Lume" className="overflow-hidden rounded-lg border border-border bg-card">
       <header className="flex flex-wrap items-center gap-x-2 border-b border-border px-3.5 py-2.5 text-[13px]">
         <h3 className="text-[15px]">Plano do Lume</h3>
         <InfoHint about="o plano do Lume" side="bottom" align="start" className="max-md:hidden">Os passos deste pedido. Num trabalho de várias etapas o Lume lista os passos previstos no começo e marca cada um quando acontece. Um passo marcado como “Precisa de você” espera a sua resposta.</InfoHint>
-        <span className="text-muted-foreground" aria-live="polite">{planSummary(plan)}</span>
+        <span className="text-muted-foreground" aria-live={running ? "polite" : undefined}>{planSummary(plan)}</span>
       </header>
-      <ol className="flex flex-col p-1.5 max-md:p-1">{plan.steps.map((step) => <StepRow key={step.id} step={step} />)}</ol>
+      <PlanStepList plan={plan} />
     </section>
   );
 }
@@ -77,9 +99,11 @@ export function PlanCard({ plan }: { plan: Plan }) {
 export function ToolLine({ step }: { step: PlanStep }) {
   const ModuleIcon = step.module ? MODULE_ICONS[step.module] : null;
   const failed = step.state === "failed";
+  const running = step.state === "running";
   return (
     <p className={cn("flex items-center gap-2 text-[13px] leading-5", failed ? "text-destructive" : "text-muted-foreground")}>
       {failed ? <CircleAlert className="size-3.5 shrink-0" aria-hidden="true" />
+        : running ? <LoaderCircle className="size-3.5 shrink-0 animate-spin text-brand-ink motion-reduce:animate-none" aria-hidden="true" />
         : ModuleIcon ? <ModuleIcon className="size-3.5 shrink-0" aria-hidden="true" /> : <CircleCheck className="size-3.5 shrink-0" aria-hidden="true" />}
       <span className="min-w-0 flex-1 break-words">{step.title}{step.detail && <span className="text-subtle-foreground">: {step.detail}</span>}</span>
       {step.href && <OpenStep href={step.href} title={step.title} className="-my-1" />}
