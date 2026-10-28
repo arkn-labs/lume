@@ -4,7 +4,7 @@ import { useState } from 'react';
 import type { OfficeSearchHit } from '@/lib/office-search-contract';
 import { useWorkspaceQuery } from '@/lib/query/workspace-query';
 import { useDebouncedValue } from '@/lib/use-debounced-value';
-import { CircleHelp, Folder } from 'lucide-react';
+import { FolderIcon, QuestionIcon } from '@/components/ui/icons';
 import { useTutorial } from '@/components/onboarding-tour';
 import { Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import type { LauncherAccess } from './launcher';
@@ -63,13 +63,13 @@ export function SearchDialog({ open, onOpenChange, access, places }: { open: boo
         </CommandGroup>
         {cases.status === 'ready' && cases.cases.length > 0 && (
           <CommandGroup heading="Casos">
-            {cases.cases.filter(item => !results?.hits.some(hit => hit.kind === 'case' && hit.id === item.id)).map((item) => <Item key={item.id} value={`caso ${item.name} ${item.id}`} icon={Folder} label={item.name} onSelect={() => go(caseHref(item.id), item.name)} />)}
+            {cases.cases.filter(item => !results?.hits.some(hit => hit.kind === 'case' && hit.id === item.id)).map((item) => <Item key={item.id} value={`caso ${item.name} ${item.id}`} icon={FolderIcon} label={item.name} onSelect={() => go(caseHref(item.id), item.name)} />)}
           </CommandGroup>
         )}
         {cases.status === 'error' && <p role="status" className="px-3 py-2 text-[13px] text-muted-foreground">Não foi possível carregar os casos.</p>}
         <CommandGroup heading="Módulos e conta">
           {modules.map((item) => <Item key={item.href} value={`modulo ${item.label}`} icon={item.icon} label={item.label} onSelect={() => go(item.href, item.label)} />)}
-          <Item value="modulo Tutorial do Lume" icon={CircleHelp} label="Tutorial" onSelect={() => { onOpenChange(false); openTutorial(); }} />
+          <Item value="modulo Tutorial do Lume" icon={QuestionIcon} label="Tutorial" onSelect={() => { onOpenChange(false); openTutorial(); }} />
         </CommandGroup>
         {beta.length > 0 && <CommandGroup heading="BETA">
           {beta.map((item) => <Item key={item.href} value={`beta ${item.label}`} icon={item.icon} label={item.label} onSelect={() => go(item.href, item.label)} />)}

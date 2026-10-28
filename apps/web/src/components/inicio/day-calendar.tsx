@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { Calendar, SquareCheck } from 'lucide-react';
+import { CalendarBlankIcon, CheckSquareIcon } from '@/components/ui/icons';
 import { MonthCard } from '@/components/agenda-calendar';
 import { CanvasRow, CanvasSection, CanvasSectionLink } from '@/components/canvas/canvas-page';
 import { calendarDays, localDate } from '@/lib/calendar-days';
@@ -66,7 +66,7 @@ export function DayCalendar({ today, caseNames }: { today: string | null; caseNa
                 <button type="button" onClick={() => void query.refetch()} className="rounded-sm text-foreground underline underline-offset-4 outline-ring focus-visible:outline-2 focus-visible:outline-offset-2">Tentar novamente</button></p>
             : visible.length ? <>
                 {visible.map((item) => (
-                  <CanvasRow key={item.id} stacked icon={item.kind === 'task' ? <SquareCheck /> : <Calendar />} title={item.title}
+                  <CanvasRow key={item.id} stacked icon={item.kind === 'task' ? <CheckSquareIcon /> : <CalendarBlankIcon />} title={item.title}
                     detail={item.caseId ? caseNames[item.caseId] : undefined}
                     href={item.kind === 'task' ? taskHref(item.id) : calendarHref('calendar', { activityId: item.id })}
                     meta={item.kind === 'task' ? 'prazo' : <time dateTime={item.startsAt!}>{meetingTime(item, day)}</time>} />

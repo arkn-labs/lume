@@ -1,6 +1,6 @@
 'use client';
 
-import { Bug, CircleUser, Download, LogOut } from 'lucide-react';
+import { BugIcon, DownloadSimpleIcon, SignOutIcon, UserCircleIcon } from '@/components/ui/icons';
 import { useRef, useState } from 'react';
 import { Avatar } from '@/components/profile/avatar';
 import { InstallHelp, useInstallApp } from '@/components/pwa-provider';
@@ -39,12 +39,12 @@ export function AccountMenu({ person, officeName, pending, onFeedback, onLogout 
             </div>
           </div>
           <span aria-hidden="true" className="mx-1 my-1 block h-px bg-border" />
-          <DropdownMenuItem onSelect={() => shell?.open(profileNavigation.href, profileNavigation.label)}><CircleUser aria-hidden="true" />{profileNavigation.label}</DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => onFeedback(trigger.current!)}><Bug aria-hidden="true" />Enviar feedback</DropdownMenuItem>
-          {!installed && <DropdownMenuItem onSelect={() => { void install().then(setHelp); }}><Download aria-hidden="true" />Instalar o Lume</DropdownMenuItem>}
+          <DropdownMenuItem onSelect={() => shell?.open(profileNavigation.href, profileNavigation.label)}><UserCircleIcon aria-hidden="true" />{profileNavigation.label}</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => onFeedback(trigger.current!)}><BugIcon aria-hidden="true" />Enviar feedback</DropdownMenuItem>
+          {!installed && <DropdownMenuItem onSelect={() => { void install().then(setHelp); }}><DownloadSimpleIcon aria-hidden="true" />Instalar o Lume</DropdownMenuItem>}
           <span aria-hidden="true" className="mx-1 my-1 block h-px bg-border" />
           <Hint label="Encerra a sessão em todos os dispositivos." side="left">
-            <DropdownMenuItem disabled={pending} onSelect={onLogout}><LogOut aria-hidden="true" />{pending ? 'Saindo…' : 'Sair'}</DropdownMenuItem>
+            <DropdownMenuItem disabled={pending} onSelect={onLogout}><SignOutIcon aria-hidden="true" />{pending ? 'Saindo…' : 'Sair'}</DropdownMenuItem>
           </Hint>
         </DropdownMenuContent>
       </DropdownMenu>

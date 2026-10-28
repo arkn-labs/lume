@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { CircleAlert, Folder, Layers, Plus, Search } from "lucide-react";
+import { FolderIcon, MagnifyingGlassIcon, PlusIcon, StackIcon, WarningCircleIcon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { CanvasPage, CanvasRow, viewTitle } from "@/components/canvas/canvas-page";
@@ -66,24 +66,24 @@ export function VaultBrowser({ initialCases, libraryCount, ownCaseIds, people }:
         <h1 className={cn(viewTitle, "min-w-0 flex-1")}>Casos</h1>
         <ViewToggle view={view} onChange={setView} />
         <label className="flex h-11 items-center gap-2 rounded-md border border-border-strong px-2.5 text-muted-foreground focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring max-md:order-last max-md:w-full md:h-[34px] md:w-60">
-          <Search aria-hidden="true" className="size-3.5 shrink-0" />
+          <MagnifyingGlassIcon aria-hidden="true" className="size-3.5 shrink-0" />
           <input ref={searchRef} type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar casos" aria-label="Buscar casos"
             className="min-w-0 flex-1 bg-transparent text-base text-foreground outline-none placeholder:text-subtle-foreground md:text-[13.5px]" />
         </label>
-        <Button type="button" onClick={() => { setFailure(""); setCreating(true); }}><Plus aria-hidden="true" className="size-3.5" />Novo caso</Button>
+        <Button type="button" onClick={() => { setFailure(""); setCreating(true); }}><PlusIcon aria-hidden="true" className="size-3.5" />Novo caso</Button>
       </header>
 
-      {failure && <p role="alert" className="flex items-start gap-2 text-[13px] text-destructive"><CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />{failure}</p>}
+      {failure && <p role="alert" className="flex items-start gap-2 text-[13px] text-destructive"><WarningCircleIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />{failure}</p>}
 
       {view === "grid" ? (
         <CaseGrid label="Casos">
           {shown.map((item) => (
-            <CaseCard key={item.id} href={href(item)} title={item.name} icon={Folder} client={item.client.name} summary={item.description}
+            <CaseCard key={item.id} href={href(item)} title={item.name} icon={FolderIcon} client={item.client.name} summary={item.description}
               footer={<span suppressHydrationWarning>{fileCount(item.documentCount)} · {updated(item)}</span>}
               people={people[item.id]} menu={menu(item)} />
           ))}
           {!query.trim() && (
-            <CaseCard href={LIBRARY_HREF} title={LIBRARY_TITLE} icon={Layers} client="Arquivos fora de um caso"
+            <CaseCard href={LIBRARY_HREF} title={LIBRARY_TITLE} icon={StackIcon} client="Arquivos fora de um caso"
               summary="Modelos, procurações e materiais que servem a mais de um caso." footer={fileCount(libraryCount)} />
           )}
         </CaseGrid>
@@ -91,7 +91,7 @@ export function VaultBrowser({ initialCases, libraryCount, ownCaseIds, people }:
         <div role="list" aria-label="Casos" className="flex flex-col gap-0.5 md:max-w-[760px]">
           {shown.map((item) => (
             <div key={item.id} role="listitem" className="flex min-w-0 items-center gap-1">
-              <CanvasRow stacked href={href(item)} icon={<Folder />} title={item.name} className="min-w-0 flex-1"
+              <CanvasRow stacked href={href(item)} icon={<FolderIcon />} title={item.name} className="min-w-0 flex-1"
                 detail={[item.client.name, item.description].filter(Boolean).join(" · ") || undefined}
                 meta={<span suppressHydrationWarning>{dayMonth(item.updatedAt)}</span>} status={isShared(item.id) ? "compartilhado" : fileCount(item.documentCount)} />
               {menu(item) ?? <span aria-hidden="true" className="w-11 shrink-0 md:w-[30px]" />}
@@ -99,7 +99,7 @@ export function VaultBrowser({ initialCases, libraryCount, ownCaseIds, people }:
           ))}
           {!query.trim() && (
             <div role="listitem" className="flex min-w-0 items-center gap-1">
-              <CanvasRow stacked href={LIBRARY_HREF} icon={<Layers />} title={LIBRARY_TITLE} detail="Arquivos fora de um caso" status={fileCount(libraryCount)} className="min-w-0 flex-1" />
+              <CanvasRow stacked href={LIBRARY_HREF} icon={<StackIcon />} title={LIBRARY_TITLE} detail="Arquivos fora de um caso" status={fileCount(libraryCount)} className="min-w-0 flex-1" />
               <span aria-hidden="true" className="w-11 shrink-0 md:w-[30px]" />
             </div>
           )}

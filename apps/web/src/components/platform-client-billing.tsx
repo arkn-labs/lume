@@ -2,7 +2,7 @@
 
 import { useRouter } from '@/components/lume/canvas-navigation';
 import { useState } from 'react';
-import { CircleAlert, History, Info } from 'lucide-react';
+import { ClockCounterClockwiseIcon, InfoIcon, WarningCircleIcon } from '@/components/ui/icons';
 import type { ClientBilling, FinancePayment } from '@/lib/billing/platform-billing';
 import type { UsageAdminOverview } from '@/lib/billing/usage';
 import { Button } from './ui/button';
@@ -28,7 +28,7 @@ type Notice = { place: Place; tone: 'status' | 'alert'; text: string };
 function NoticeLine({ notice, place }: { notice: Notice | null; place: Place }) {
   if (notice?.place !== place) return null;
   if (notice.tone === 'status') return <p role="status" className="text-[12.5px] text-muted-foreground">{notice.text}</p>;
-  return <p role="alert" className="flex items-start gap-2 text-[13.5px] text-destructive"><CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />{notice.text}</p>;
+  return <p role="alert" className="flex items-start gap-2 text-[13.5px] text-destructive"><WarningCircleIcon aria-hidden className="mt-0.5 size-4 shrink-0" />{notice.text}</p>;
 }
 
 export function PlatformClientBilling({ data, usage }: { data: ClientBilling; usage: UsageAdminOverview }) {
@@ -73,7 +73,7 @@ export function PlatformClientBilling({ data, usage }: { data: ClientBilling; us
         onClick={()=>setConfirmation({ action: 'refund',targetId: payment.id,amount: payment.amount,sandbox: payment.devMode,extraUsage: payment.kind === 'CREDITS',module: payment.kind === 'MODULE',subscription: payment.kind === 'SUBSCRIPTION' })}>Reembolsar</button>}
     </>;
   }
-  const unconfigured = !data.overview.configured && <AdminNote icon={Info}>Os pagamentos ainda não foram configurados neste ambiente.</AdminNote>;
+  const unconfigured = !data.overview.configured && <AdminNote icon={InfoIcon}>Os pagamentos ainda não foram configurados neste ambiente.</AdminNote>;
 
   return <>
     <AdminDetailHead back={{ href: '/app/admin/clients', label: 'Voltar para clientes' }} title={data.office.name}
@@ -110,8 +110,8 @@ export function PlatformClientBilling({ data, usage }: { data: ClientBilling; us
           </Field>
           <Button variant="outline" disabled={busy || !memberId || !data.overview.configured || (recurring && openSubscription)} className={adminButton} onClick={()=>void command({ action: 'checkout',memberId,recurring }, 'charge')}>{busy ? 'Aguarde…' : 'Gerar link de pagamento'}</Button>
         </AdminFields>
-        {!recurring && openSubscription && <AdminNote icon={Info}>Este cliente já tem uma assinatura ativa ou aguardando adesão. Uma cobrança avulsa será adicional.</AdminNote>}
-        {!people && <AdminNote icon={Info}>O cliente precisa de um advogado cadastrado para gerar uma cobrança.</AdminNote>}
+        {!recurring && openSubscription && <AdminNote icon={InfoIcon}>Este cliente já tem uma assinatura ativa ou aguardando adesão. Uma cobrança avulsa será adicional.</AdminNote>}
+        {!people && <AdminNote icon={InfoIcon}>O cliente precisa de um advogado cadastrado para gerar uma cobrança.</AdminNote>}
         {linkField('charge')}
         <NoticeLine notice={notice} place="charge" />
       </AdminBlock>
@@ -120,7 +120,7 @@ export function PlatformClientBilling({ data, usage }: { data: ClientBilling; us
         <AdminBlockHead id="subscriptions" level={3} title="Assinaturas" actions={renewing &&
           <Button variant="outline" disabled={busy} className={adminButton} onClick={()=>setConfirmation({ action: 'cancel',targetId: renewing.providerId!,amount: renewing.amount,sandbox: renewing.devMode })}>Cancelar renovação</Button>
         } />
-        {failing && <AdminNote icon={CircleAlert}>A última cobrança da assinatura não foi paga e continua em aberto no Asaas.</AdminNote>}
+        {failing && <AdminNote icon={WarningCircleIcon}>A última cobrança da assinatura não foi paga e continua em aberto no Asaas.</AdminNote>}
         <DataTable label="Assinaturas do cliente" tall rows={data.subscriptions} rowKey={subscription => subscription.id} empty="Nenhuma assinatura criada para este cliente." columns={[
           { header: 'Assinatura', width: 'minmax(0, 1fr)', cell: subscription => `Assinatura mensal${subscription.devMode ? ' · Teste' : ''}`,
             sub: subscription => `${formatMoney(subscription.amount)} por mês` },
@@ -141,7 +141,7 @@ export function PlatformClientBilling({ data, usage }: { data: ClientBilling; us
 
       <AdminBlock card labelledBy="activity">
         <AdminBlockHead id="activity" level={3} title="Últimas ações" />
-        {data.actions.length === 0 ? <AdminNote icon={History}>Nenhum reembolso ou cancelamento.</AdminNote> : (
+        {data.actions.length === 0 ? <AdminNote icon={ClockCounterClockwiseIcon}>Nenhum reembolso ou cancelamento.</AdminNote> : (
           <DataTable label="Últimas ações de cobrança" rows={data.actions} rowKey={action => action.id} columns={[
             { header: 'Ação', width: 'minmax(0, 1fr)', cell: action => `${action.action === 'refund' ? 'Reembolso' : 'Cancelamento'} · ${actionStatuses[action.status] ?? action.status}` },
             { header: 'Quem', width: '190px', cell: action => action.actorName ?? 'Administrador removido' },

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { z } from 'zod';
-import { Download, RotateCw } from 'lucide-react';
+import { ArrowClockwiseIcon, DownloadSimpleIcon } from '@/components/ui/icons';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { examplesResponse, kindLabels, reviewChoices, reviewSchema, type ExampleReview, type UsageExample } from '@/lib/usage-evaluation/contracts';
@@ -80,7 +80,7 @@ export function UsageEvaluationPanel() {
           <option value="all">Todos</option>{Object.entries(kindLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
       </div>
-      <Button variant="outline" size="icon" className="size-11" aria-label="Atualizar exemplos" onClick={load} disabled={busy !== null}><RotateCw aria-hidden="true" /></Button>
+      <Button variant="outline" size="icon" className="size-11" aria-label="Atualizar exemplos" onClick={load} disabled={busy !== null}><ArrowClockwiseIcon aria-hidden="true" /></Button>
     </div>
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     {examples === null ? <p role="status" className="text-sm text-muted-foreground">Carregando seus exemplos…</p>
@@ -95,6 +95,6 @@ export function UsageEvaluationPanel() {
           </div> : <div className="flex flex-wrap items-center gap-2"><p className="text-xs text-muted-foreground">{reviewLabel(example)}</p>
             <Button size="sm" variant="ghost" disabled={busy !== null} onClick={() => setEditingId(example.id)}>Alterar conferência</Button></div>}
         </article>)}</div>}
-    <Button variant="outline" className="w-full" asChild><a href="/api/evaluation-examples?export=1" download><Download aria-hidden="true" />Baixar exemplos conferidos</a></Button>
+    <Button variant="outline" className="w-full" asChild><a href="/api/evaluation-examples?export=1" download><DownloadSimpleIcon aria-hidden="true" />Baixar exemplos conferidos</a></Button>
   </div>;
 }

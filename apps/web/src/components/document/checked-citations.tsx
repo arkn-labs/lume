@@ -1,6 +1,6 @@
 'use client';
 
-import { CircleCheck } from 'lucide-react';
+import { CheckCircleIcon } from '@/components/ui/icons';
 import { useWorkspaceQuery } from '@/lib/query/workspace-query';
 import type { CitationItem, CitationReview } from '@/lib/citations/verdict';
 
@@ -23,7 +23,7 @@ export function CheckedCitations({ api, version, refresh }: { api: string; versi
       <h3 id="checked-citations" className="text-[12.5px] font-medium text-muted-foreground">Citações conferidas</h3>
       {checked.map(item => (
         <p key={item.id} className="flex items-start gap-2 text-[13px] leading-5">
-          <CircleCheck className="mt-0.5 size-4 shrink-0 text-brand-ink" aria-hidden="true" />
+          <CheckCircleIcon className="mt-0.5 size-4 shrink-0 text-brand-ink" aria-hidden="true" />
           <span className="min-w-0 flex-1 break-words">{item.text}</span>
           <span className="shrink-0 text-xs text-muted-foreground">confere com a fonte</span>
         </p>

@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useId, useMemo, useState, type FormEvent } from 'react';
-import { ChevronRight, Search } from 'lucide-react';
+import { CaretRightIcon, MagnifyingGlassIcon } from '@/components/ui/icons';
 import { z } from 'zod';
 import { BetaLabel } from '@/components/ads/beta-label';
 import { CanvasHeader, CanvasPage, CanvasSection } from '@/components/canvas/canvas-page';
@@ -165,7 +165,7 @@ export function PublicationsPanel() {
   return <CanvasPage>
     <CanvasMeta title="Processos" subject={{ kind: 'module', slug: 'publications', title: 'Processos' }} />
     <CanvasHeader eyebrow={eyebrow} title={<span className="inline-flex flex-wrap items-center gap-3">Processos<BetaLabel /></span>}
-      actions={<Button variant="outline" disabled={!state} onClick={() => setDialog(true)}><Search aria-hidden="true" />Consultar OAB</Button>} />
+      actions={<Button variant="outline" disabled={!state} onClick={() => setDialog(true)}><MagnifyingGlassIcon aria-hidden="true" />Consultar OAB</Button>} />
     {(error || stateError) && <p role="alert" className="flex flex-wrap items-baseline gap-x-2 text-sm text-destructive">{error || stateError}
       <button type="button" className="rounded-sm text-foreground underline underline-offset-4 outline-ring focus-visible:outline-2 focus-visible:outline-offset-2" onClick={() => { setError(''); setRevision(value => value + 1); void loadState(); }}>Tentar novamente</button></p>}
     {!state && !stateError && <p role="status" className="text-sm text-muted-foreground">Carregando acompanhamentos…</p>}
@@ -247,7 +247,7 @@ function PublicationItem({ publication, open }: { publication: OabPublication; o
   return <li className="flex flex-col">
     <button type="button" aria-expanded={shown} aria-controls={id} onClick={() => setShown(value => !value)}
       className="-mx-2 flex min-h-11 items-center gap-2 rounded-md px-2 text-left text-sm outline-ring transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:outline-2 md:-mx-3 md:min-h-9 md:px-3">
-      <ChevronRight aria-hidden="true" className={cn('size-4 shrink-0 text-muted-foreground', shown && 'rotate-90')} />
+      <CaretRightIcon aria-hidden="true" className={cn('size-4 shrink-0 text-muted-foreground', shown && 'rotate-90')} />
       <span className="min-w-0 flex-1 truncate">{actLabel(publication)}{revision && <span className="text-muted-foreground"> · {revision}</span>}</span>
       <span className="shrink-0 text-[12.5px] text-muted-foreground">{shown ? 'Ocultar texto' : 'Ler'}</span>
     </button>

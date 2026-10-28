@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { invalidateWorkspaceData, queryErrorMessage, useWorkspaceQuery } from '@/lib/query/workspace-query';
-import { FileText, LoaderCircle, Plus } from 'lucide-react';
+import { CircleNotchIcon, FileTextIcon, PlusIcon } from '@/components/ui/icons';
 import { ItemCard, ItemGrid } from './casos/item-card';
 import { pageLines } from './casos/case-items';
 import { ago } from './casos/labels';
@@ -37,11 +37,11 @@ export function AddNote({ caseId, folderId, onError }: { caseId: string; folderI
     } catch (cause) { onError(cause instanceof Error ? cause.message : 'Não foi possível criar a nota.'); }
     finally { setBusy(false); }
   }
-  return <Button onClick={() => void create()} disabled={busy}>{busy ? <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Plus aria-hidden="true" />}{busy ? 'Criando…' : 'Adicionar'}</Button>;
+  return <Button onClick={() => void create()} disabled={busy}>{busy ? <CircleNotchIcon className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <PlusIcon aria-hidden="true" />}{busy ? 'Criando…' : 'Adicionar'}</Button>;
 }
 
 export function NoteCard({ caseId, note }: { caseId: string; note: CaseNote }) {
-  return <ItemCard title={note.title} icon={FileText} preview={{ kind: 'page', lines: pageLines(withoutTitle(note.preview ?? '', note.title), note.title) }}
+  return <ItemCard title={note.title} icon={FileTextIcon} preview={{ kind: 'page', lines: pageLines(withoutTitle(note.preview ?? '', note.title), note.title) }}
     meta={<span suppressHydrationWarning>{`Nota · atualizada ${ago(note.updatedAt)}`}</span>}
     action={{ kind: 'route', href: documentHref({ kind: 'case-page', caseId, id: note.id }) }} />;
 }

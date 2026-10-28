@@ -1,7 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { Calendar, Check, Clock, Users, X } from 'lucide-react';
+import { CalendarBlankIcon, CheckIcon, ClockIcon, UsersIcon, XIcon } from '@/components/ui/icons';
 import { CanvasRow } from '@/components/canvas/canvas-page';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { Choice } from '@/lib/agenda-client';
@@ -62,8 +62,8 @@ function TaskCheck({ activity, disabled, onToggle }: { activity: AgendaActivity;
     <label className="group/check relative -m-2 flex size-8 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:text-foreground has-disabled:cursor-default max-md:after:absolute max-md:after:-inset-1.5">
       <input type="checkbox" aria-label={`${done ? 'Reabrir' : 'Concluir'} ${activity.title}`} checked={done} disabled={disabled} onChange={onToggle}
  className="peer size-[13px] appearance-none rounded-[3px] border border-current checked:border-transparent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring disabled:opacity-50" />
- <Check aria-hidden="true" className="pointer-events-none absolute size-2.5 opacity-0 group-hover/check:opacity-70 peer-checked:hidden peer-disabled:hidden" />
- <Check aria-hidden="true" className="pointer-events-none absolute hidden size-4 peer-checked:block" />
+ <CheckIcon aria-hidden="true" className="pointer-events-none absolute size-2.5 opacity-0 group-hover/check:opacity-70 peer-checked:hidden peer-disabled:hidden" />
+ <CheckIcon aria-hidden="true" className="pointer-events-none absolute hidden size-4 peer-checked:block" />
  </label>
  );
 }
@@ -73,7 +73,7 @@ export function TaskRow({ activity, today, names, busy, onToggle }: { activity: 
  const open = isOpen(activity);
  const overdue = open && Boolean(activity.dueOn) && activity.dueOn! < today;
  const lead = activity.status ==='cancelled'
-    ? { icon: <X /> }
+    ? { icon: <XIcon /> }
     : { control: <TaskCheck activity={activity} disabled={busy} onToggle={() => onToggle(activity)} /> };
   return (
     <CanvasRow stacked {...lead} title={activity.title} detail={contextOf(activity, names)}
@@ -96,7 +96,7 @@ export function AgendaRow({ activity, today, names, onOpen }: { activity: Agenda
     ? [`${clockTime(activity.startsAt!)} às ${clockTime(activity.endsAt!)}`, about].filter(Boolean).join(' · ')
     : [isOpen(activity) ? 'Prazo' : statusWords[activity.status], about].filter(Boolean).join(' · ');
   return (
-    <CanvasRow stacked icon={meeting ? <Calendar /> : <Clock />} title={activity.title} detail={detail}
+    <CanvasRow stacked icon={meeting ? <CalendarBlankIcon /> : <ClockIcon />} title={activity.title} detail={detail}
       meta={meeting ? clockTime(activity.startsAt!) : date ? dayMonth(date) : ''}
       status={date ? dayWord(date, today, { withDate: meeting }) : undefined}
       urgent={!meeting && isUrgent(activity, today)} label={activity.title}
@@ -109,7 +109,7 @@ export function ClientRow({ client }: { client: CrmClient }) {
   const areas = client.legalAreas.map(area => legalAreaLabels[area]);
   const cases = client.caseIds.length;
   return (
-    <CanvasRow stacked icon={<Users />} title={client.name}
+    <CanvasRow stacked icon={<UsersIcon />} title={client.name}
       detail={[stageLabels[client.stage], areas.length ? andList.format(areas) : ''].filter(Boolean).join(' · ')}
       meta={cases ? `${cases} ${cases === 1 ? 'caso' : 'casos'}` : 'sem caso'}
       status={[client.city, client.state].filter(Boolean).join('/') || undefined}

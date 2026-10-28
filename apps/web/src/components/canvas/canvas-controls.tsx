@@ -1,6 +1,6 @@
 import type { ComponentProps, CSSProperties, ReactNode } from "react";
 import Link from "next/link";
-import { ChevronDown } from "lucide-react";
+import { CaretDownIcon } from "@/components/ui/icons";
 import { Hint } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
@@ -58,7 +58,7 @@ export function Chip({ pressed = false, menu = false, className, children, ...pr
       pressed ? "bg-primary text-primary-foreground" : "bg-secondary text-foreground hover:bg-selected aria-expanded:bg-selected",
       className)} {...props}>
       {children}
-      {menu && <ChevronDown aria-hidden="true" className="size-3" />}
+      {menu && <CaretDownIcon aria-hidden="true" className="size-3" />}
     </button>
   );
 }

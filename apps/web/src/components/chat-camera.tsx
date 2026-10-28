@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from 'react';
-import { Camera, LoaderCircle, RotateCcw } from 'lucide-react';
+import { ArrowCounterClockwiseIcon, CameraIcon, CircleNotchIcon } from '@/components/ui/icons';
 import { Button } from './ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from './ui/dialog';
 
@@ -56,13 +56,13 @@ export function ChatCamera({onClose,onPhoto}:{onClose:()=>void;onPhoto:(file:Fil
       <div className="relative flex min-h-40 items-center justify-center overflow-hidden rounded-lg bg-muted">
         {photo ? <img src={photo.url} alt="Foto capturada para conferir antes de anexar" className="max-h-[52dvh] w-full object-contain" /> /* eslint-disable-line @next/next/no-img-element */
           : <video ref={video} autoPlay muted playsInline onLoadedData={()=>setReady(true)} className="max-h-[52dvh] w-full object-contain" aria-label="Prévia da câmera" />}
-        {!photo&&!ready&&!error&&<LoaderCircle aria-label="Abrindo câmera" className="absolute size-6 animate-spin motion-reduce:animate-none" />}
+        {!photo&&!ready&&!error&&<CircleNotchIcon aria-label="Abrindo câmera" className="absolute size-6 animate-spin motion-reduce:animate-none" />}
       </div>
       {error&&<p role="alert" className="text-sm text-destructive">{error}</p>}
       <input ref={nativeInput} type="file" accept="image/*" capture="environment" aria-label="Foto do dispositivo" className="sr-only" onChange={event=>{const file=event.target.files?.[0];if(file){onPhoto(file);onClose();}}} />
       <div className="flex flex-wrap justify-end gap-2">
-        {photo ? <><Button variant="outline" onClick={()=>{setPhoto(null);setReady(false);setError('');setAttempt(value=>value+1);}}><RotateCcw />Tirar outra</Button><Button onClick={()=>{onPhoto(photo.file);onClose();}}>Anexar foto</Button></>
-          : <><Button variant="outline" onClick={()=>nativeInput.current?.click()}>Escolher foto</Button><Button disabled={!ready||!!error} onClick={()=>void capture()}><Camera />Capturar</Button></>}
+        {photo ? <><Button variant="outline" onClick={()=>{setPhoto(null);setReady(false);setError('');setAttempt(value=>value+1);}}><ArrowCounterClockwiseIcon />Tirar outra</Button><Button onClick={()=>{onPhoto(photo.file);onClose();}}>Anexar foto</Button></>
+          : <><Button variant="outline" onClick={()=>nativeInput.current?.click()}>Escolher foto</Button><Button disabled={!ready||!!error} onClick={()=>void capture()}><CameraIcon />Capturar</Button></>}
       </div>
     </DialogContent>
   </Dialog>;

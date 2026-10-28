@@ -1,24 +1,24 @@
-import { Briefcase, Calculator, CalendarDays, ClipboardCheck, CreditCard, FileText, FolderLock, House, Mail, MailOpen, Megaphone, MessageCircle, MessagesSquare, Plug, Search, Wallet } from "lucide-react";
+import { BriefcaseIcon, CalculatorIcon, CalendarDotsIcon, ChatCircleIcon, ChatsIcon, ClipboardTextIcon, CreditCardIcon, EnvelopeIcon, EnvelopeOpenIcon, FileTextIcon, FolderLockIcon, HouseIcon, MagnifyingGlassIcon, MegaphoneIcon, PlugIcon, WalletIcon } from "@/components/ui/icons";
 import type { ComponentType } from "react";
 import { LumeLogo } from "./lume-logo";
 import type { NavSlug } from "@/lib/navigation";
 
 export const navIcons: Record<NavSlug, ComponentType<{ className?: string }>> = {
-  "command-center": House,
+  "command-center": HouseIcon,
   agents: LumeLogo,
-  vault: FolderLock,
-  research: Search,
-  publications: MailOpen,
-  "petition-models": FileText,
-  "dataset-review": ClipboardCheck,
-  calendar: CalendarDays,
-  office: Briefcase,
-  honorarios: Wallet,
-  calc: Calculator,
-  email: Mail,
-  messages: MessagesSquare,
-  whatsapp: MessageCircle,
-  ads: Megaphone,
-  integrations: Plug,
-  billing: CreditCard,
+  vault: FolderLockIcon,
+  research: MagnifyingGlassIcon,
+  publications: EnvelopeOpenIcon,
+  "petition-models": FileTextIcon,
+  "dataset-review": ClipboardTextIcon,
+  calendar: CalendarDotsIcon,
+  office: BriefcaseIcon,
+  honorarios: WalletIcon,
+  calc: CalculatorIcon,
+  email: EnvelopeIcon,
+  messages: ChatsIcon,
+  whatsapp: ChatCircleIcon,
+  ads: MegaphoneIcon,
+  integrations: PlugIcon,
+  billing: CreditCardIcon,
 };

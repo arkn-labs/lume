@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useWorkspaceQuery, WORKSPACE_KEY } from '@/lib/query/workspace-query';
-import { ArrowLeft, ChevronLeft, ChevronRight, File, Inbox, Mails, PanelLeftClose, PanelLeftOpen, Paperclip, PenLine, Search, Send, Star, type LucideIcon } from 'lucide-react';
+import { ArrowLeftIcon, CaretLeftIcon, CaretRightIcon, EnvelopeSimpleIcon, FileIcon, MagnifyingGlassIcon, PaperPlaneRightIcon, PaperclipIcon, PencilLineIcon, SidebarSimpleIcon, StarIcon, TrayIcon, type AppIcon } from '@/components/ui/icons';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -32,7 +32,7 @@ type Editor = { composeId?: string; seedId?: string; draftId?: string; to: strin
 type VaultCase = { id: string; name: string };
 const blank = (): Editor => ({ to: '', cc: '', bcc: '', subject: '', body: '', replyToMessageId: null, attachments: [] });
 const labels = { INBOX: 'Recebidos', STARRED: 'Com estrela', SENT: 'Enviados', DRAFT: 'Rascunhos', ALL: 'Todos' } as const;
-const folderIcons: Record<keyof typeof labels, LucideIcon> = { INBOX: Inbox, STARRED: Star, SENT: Send, DRAFT: File, ALL: Mails };
+const folderIcons: Record<keyof typeof labels, AppIcon> = { INBOX: TrayIcon, STARRED: StarIcon, SENT: PaperPlaneRightIcon, DRAFT: FileIcon, ALL: EnvelopeSimpleIcon };
 type Folder = keyof typeof labels;
 const categoryLabels: Record<EmailTriageItem['category'], string> = {
   clients: 'Clientes', proceedings: 'Processos', finance: 'Financeiro', scheduling: 'Agenda',
@@ -379,10 +379,10 @@ export function GmailPanel({ initialThreadId, initialDraftId }: { initialThreadI
     {/* On a phone the title is hidden (the header names the module); without actions the bar has
         nothing to show, so it takes no room instead of leaving an empty strip. */}
     <div className={cn('flex shrink-0 items-center justify-between gap-3 border-b border-line px-5 py-3 md:h-(--shell-header) md:px-10 md:py-0', !enabled && 'max-md:border-b-0 max-md:p-0')}>
-      <h1 className="text-[22px] leading-none tracking-[-0.015em] max-md:sr-only">E-mails</h1>
+      <h1 className="font-heading text-[22px] leading-none tracking-[-0.015em] max-md:sr-only">E-mails</h1>
       {enabled && <div className="flex items-center gap-1 lg:hidden">
         <SmartOptions options={mailboxOptions} onSelect={onMailboxOption} busy={digestBusy || triageBusy} align="end" />
-        <Button type="button" onClick={compose}><PenLine aria-hidden="true" />Escrever</Button>
+        <Button type="button" onClick={compose}><PencilLineIcon aria-hidden="true" />Escrever</Button>
       </div>}
     </div>
     {status && !enabled ? <div className="px-5 md:px-10"><GoogleConnectionNotice status={status} module="gmail" /></div> : null}
@@ -397,13 +397,13 @@ export function GmailPanel({ initialThreadId, initialDraftId }: { initialThreadI
         className={cn('hidden shrink-0 flex-col border-r border-line lg:flex', navFolded ? 'lg:w-14' : 'lg:w-[var(--email-nav-width,14rem)]')}>
         <div className={cn('flex gap-1 p-2', navFolded ? 'flex-col items-center' : 'items-center')}>
           {navFolded ? <>
-            <Tooltip><TooltipTrigger asChild><Button type="button" variant="ghost" size="icon" aria-label="Mostrar pastas" aria-expanded={false} onClick={() => foldNav(false)}><PanelLeftOpen aria-hidden="true" /></Button></TooltipTrigger>
+            <Tooltip><TooltipTrigger asChild><Button type="button" variant="ghost" size="icon" aria-label="Mostrar pastas" aria-expanded={false} onClick={() => foldNav(false)}><SidebarSimpleIcon aria-hidden="true" /></Button></TooltipTrigger>
               <TooltipContent side="right">Mostrar pastas</TooltipContent></Tooltip>
-            <Tooltip><TooltipTrigger asChild><Button type="button" size="icon" aria-label="Escrever" onClick={compose}><PenLine aria-hidden="true" /></Button></TooltipTrigger>
+            <Tooltip><TooltipTrigger asChild><Button type="button" size="icon" aria-label="Escrever" onClick={compose}><PencilLineIcon aria-hidden="true" /></Button></TooltipTrigger>
               <TooltipContent side="right">Escrever</TooltipContent></Tooltip>
-          </> : <Button type="button" className="min-w-0 flex-1 justify-start" onClick={compose}><PenLine aria-hidden="true" />Escrever</Button>}
+          </> : <Button type="button" className="min-w-0 flex-1 justify-start" onClick={compose}><PencilLineIcon aria-hidden="true" />Escrever</Button>}
           <SmartOptions options={mailboxOptions} onSelect={onMailboxOption} busy={digestBusy || triageBusy} />
-          {!navFolded && <Tooltip><TooltipTrigger asChild><Button type="button" variant="ghost" size="icon" aria-label="Recolher pastas" aria-expanded onClick={() => foldNav(true)}><PanelLeftClose aria-hidden="true" /></Button></TooltipTrigger>
+          {!navFolded && <Tooltip><TooltipTrigger asChild><Button type="button" variant="ghost" size="icon" aria-label="Recolher pastas" aria-expanded onClick={() => foldNav(true)}><SidebarSimpleIcon aria-hidden="true" /></Button></TooltipTrigger>
             <TooltipContent side="right">Recolher pastas</TooltipContent></Tooltip>}
         </div>
         <nav aria-label="Pastas de e-mail" className={cn('flex flex-col gap-0.5 px-2 py-1', navFolded && 'items-center')}>
@@ -420,7 +420,7 @@ export function GmailPanel({ initialThreadId, initialDraftId }: { initialThreadI
         </nav>
         {folder !== 'DRAFT' && <form onSubmit={(event: FormEvent) => { event.preventDefault(); invalidateTriage(); if (listScroller.current) listScroller.current.scrollTop = 0; setSearch(query.trim()); setPageToken(undefined); setPrevious([]); setRevision(current => current + 1); }}
           role="search" className="shrink-0 border-b px-3 py-2.5"><div className="relative">
-            <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+            <MagnifyingGlassIcon aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input aria-label="Buscar e-mails" placeholder="Buscar no Gmail" value={query} enterKeyHint="search"
               onChange={event => setQuery(event.target.value)} maxLength={500} className="pl-9" />
             <Button type="submit" variant="ghost" className="sr-only">Buscar</Button></div></form>}
@@ -467,16 +467,16 @@ export function GmailPanel({ initialThreadId, initialDraftId }: { initialThreadI
         </div>
         <div className="flex shrink-0 items-center justify-end gap-1 border-t px-2 py-2">
           <Button type="button" variant="ghost" size="icon" aria-label="Página anterior" disabled={!previous.length}
-            onClick={() => { invalidateTriage(); if (listScroller.current) listScroller.current.scrollTop = 0; setPageToken(previous.at(-1)); setPrevious(items => items.slice(0, -1)); }}><ChevronLeft /></Button>
+            onClick={() => { invalidateTriage(); if (listScroller.current) listScroller.current.scrollTop = 0; setPageToken(previous.at(-1)); setPrevious(items => items.slice(0, -1)); }}><CaretLeftIcon /></Button>
           <Button type="button" variant="ghost" size="icon" aria-label="Próxima página" disabled={!nextToken}
-            onClick={() => { invalidateTriage(); if (listScroller.current) listScroller.current.scrollTop = 0; setPrevious(items => [...items, pageToken]); setPageToken(nextToken ?? undefined); }}><ChevronRight /></Button>
+            onClick={() => { invalidateTriage(); if (listScroller.current) listScroller.current.scrollTop = 0; setPrevious(items => [...items, pageToken]); setPageToken(nextToken ?? undefined); }}><CaretRightIcon /></Button>
         </div>
       </div>
       <ResizeHandle label="Largura da lista de e-mails" className="-mx-1 hidden w-2 lg:flex" min={260} max={640} value={listWidth}
         measure={() => listColumn.current?.getBoundingClientRect().width ?? 384} onResize={setListWidth} onReset={() => setListWidth(null)} />
       <section className={cn('min-h-0 min-w-0 flex-1 flex-col px-5 lg:flex lg:px-8', detailVisible ? 'flex' : 'max-lg:hidden')} aria-label="Mensagem selecionada">
         {detailVisible && <Button type="button" variant="ghost" className="my-2 shrink-0 self-start lg:hidden" onClick={resetDetail}>
-          <ArrowLeft aria-hidden="true" />Voltar à lista</Button>}
+          <ArrowLeftIcon aria-hidden="true" />Voltar à lista</Button>}
         {thread && <div className="flex shrink-0 items-center justify-between gap-3 border-b py-4">
           <h2 ref={detailHeading} tabIndex={-1} className="min-w-0 text-lg outline-none tracking-[-0.01em]">{thread.subject || '(sem assunto)'}</h2>
           <SmartOptions options={threadOptions} onSelect={() => { if (thread) loadInsight(thread.id); }} busy={threadBusy} align="end" />
@@ -504,7 +504,7 @@ export function GmailPanel({ initialThreadId, initialDraftId }: { initialThreadI
                   <option value="">Escolha um caso</option>{cases.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
                 <p className="text-xs text-muted-foreground">A cópia passa a seguir as permissões e a retenção do Cofre.</p></div>
               {mail.attachments.map(file => <div key={file.partId} className="flex min-h-11 items-center justify-between gap-3 border-b py-2 text-sm">
-                <span className="min-w-0 truncate"><Paperclip aria-hidden="true" className="mr-2 inline size-4" />{file.filename} · {Math.ceil(file.size / 1024)} KB</span>
+                <span className="min-w-0 truncate"><PaperclipIcon aria-hidden="true" className="mr-2 inline size-4" />{file.filename} · {Math.ceil(file.size / 1024)} KB</span>
                 {file.importable && <Button type="button" variant="outline" disabled={busy || !selectedCase}
                   onClick={() => void importPart(mail.id, file.partId)}>Importar</Button>}
               </div>)}
@@ -529,7 +529,7 @@ export function GmailPanel({ initialThreadId, initialDraftId }: { initialThreadI
                   attachments: editor.attachments.filter((_, i) => i !== index) })}>Remover</Button></div>)}</div>}
             <div className="flex flex-wrap items-center gap-2">
               <Label htmlFor="mail-upload" className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-md border border-input px-3 text-sm transition-colors duration-150 ease-(--ease) hover:bg-accent md:h-9">
-                <Paperclip aria-hidden="true" className="size-4" />Anexar arquivo</Label>
+                <PaperclipIcon aria-hidden="true" className="size-4" />Anexar arquivo</Label>
               <Input id="mail-upload" type="file" className="sr-only" onChange={event => { const file = event.target.files?.[0]; if (file) void upload(file); event.target.value = ''; }} />
               <Button type="button" variant="outline" onClick={() => setShowVault(value => !value)}>Anexar do Cofre</Button>
             </div>

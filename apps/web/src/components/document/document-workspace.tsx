@@ -11,7 +11,7 @@ import { PublishDocument } from "./publish-document";
 import { DeleteArtifactDialog } from "./delete-artifact-dialog";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
-import { ArrowLeft, ChevronRight, CircleAlert, Download, History, LoaderCircle, MessageSquare, PanelRightClose, PanelRightOpen, Trash2 } from "lucide-react";
+import { ArrowLeftIcon, CaretRightIcon, ChatIcon, CircleNotchIcon, ClockCounterClockwiseIcon, DownloadSimpleIcon, SidebarSimpleIcon, TrashIcon, WarningCircleIcon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
 import { Hint } from "@/components/ui/tooltip";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -347,7 +347,7 @@ function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; art
   }, []);
 
   if (phase === "loading") {
-    return <div className="grid flex-1 place-items-center text-sm text-muted-foreground" role="status"><span className="flex items-center gap-2"><LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />Abrindo documento…</span></div>;
+    return <div className="grid flex-1 place-items-center text-sm text-muted-foreground" role="status"><span className="flex items-center gap-2"><CircleNotchIcon className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />Abrindo documento…</span></div>;
   }
   if (phase === "missing" || !artifact) {
     return (
@@ -393,7 +393,7 @@ function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; art
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-background">
       <header className="flex min-h-14 shrink-0 items-center gap-1.5 border-b px-2 md:px-4">
-        <Hint label={back.label} side="bottom"><Button asChild variant="ghost" size="icon-lg" aria-label={back.label}><Link href={backHref}><ArrowLeft /></Link></Button></Hint>
+        <Hint label={back.label} side="bottom"><Button asChild variant="ghost" size="icon-lg" aria-label={back.label}><Link href={backHref}><ArrowLeftIcon /></Link></Button></Hint>
         <label className="min-w-0 flex-1">
           <span className="sr-only">Título do documento</span>
           <input ref={titleRef} value={title} onChange={(event) => changeTitle(event.target.value)} maxLength={200} placeholder={shared ? "Título da nota" : "Título do documento"}
@@ -408,12 +408,12 @@ function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; art
         {!shared && (
           <Hint label="Exclui definitivamente este documento e todo o seu histórico." side="bottom">
             <Button type="button" variant="ghost" aria-label="Excluir documento" className="shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={(event) => { deleteTriggerRef.current = event.currentTarget; setConfirmingDelete(true); }}>
-              <Trash2 aria-hidden="true" /><span className="hidden sm:inline">Excluir</span>
+              <TrashIcon aria-hidden="true" /><span className="hidden sm:inline">Excluir</span>
             </Button>
           </Hint>
         )}
         <Popover open={exportMenuOpen} onOpenChange={setExportMenuOpen}>
-          <Hint label="Baixa o documento em PDF ou DOCX. A edição atual é salva antes." side="bottom" align="end"><PopoverTrigger asChild><Button disabled={exporting !== null} aria-label={exporting ? `Exportando ${exporting.toUpperCase()}` : "Exportar documento"}>{exporting ? <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Download aria-hidden="true" />}<span className="hidden sm:inline">{exporting ? "Exportando…" : "Exportar"}</span></Button></PopoverTrigger></Hint>
+          <Hint label="Baixa o documento em PDF ou DOCX. A edição atual é salva antes." side="bottom" align="end"><PopoverTrigger asChild><Button disabled={exporting !== null} aria-label={exporting ? `Exportando ${exporting.toUpperCase()}` : "Exportar documento"}>{exporting ? <CircleNotchIcon className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <DownloadSimpleIcon aria-hidden="true" />}<span className="hidden sm:inline">{exporting ? "Exportando…" : "Exportar"}</span></Button></PopoverTrigger></Hint>
           <PopoverContent align="end" className="grid w-44 gap-1 p-1">
             <Button variant="ghost" className="justify-start" onClick={() => void download("pdf")}>Exportar PDF</Button>
             <Button variant="ghost" className="justify-start" onClick={() => void download("docx")}>Exportar DOCX</Button>
@@ -425,9 +425,9 @@ function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; art
       {!shared && artifactCase && caseHref && (
         <nav aria-label="Trilha" className="flex flex-wrap items-center gap-1 border-b px-4 py-2 text-[13px] text-muted-foreground">
           <Link href="/app/vault" className="rounded-md hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Casos</Link>
-          <ChevronRight className="size-3.5" aria-hidden="true" />
+          <CaretRightIcon className="size-3.5" aria-hidden="true" />
           <Link href={caseHref} className="max-w-56 truncate rounded-md hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{artifactCase.caseName}</Link>
-          <ChevronRight className="size-3.5" aria-hidden="true" />
+          <CaretRightIcon className="size-3.5" aria-hidden="true" />
           <Link href={`${caseHref}?section=artifacts`} className="rounded-md hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Artefatos</Link>
         </nav>
       )}
@@ -449,7 +449,7 @@ function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; art
           <Hint label={!desktop ? "Abre os comentários do documento." : commentsShown ? "Recolhe a coluna de comentários para ampliar o texto." : "Mostra a coluna de comentários ao lado do texto."} side="bottom" align="end">
             <Button type="button" variant="ghost" size="sm" className="ml-auto md:ml-2 md:min-h-8" onClick={toggleComments}
               {...(desktop ? { "aria-expanded": commentsShown, "aria-controls": "document-comments" } : { "aria-haspopup": "dialog" as const, "aria-expanded": commentsOpen })}>
-              {desktop && commentsShown ? <PanelRightClose aria-hidden="true" /> : desktop ? <PanelRightOpen aria-hidden="true" /> : <MessageSquare aria-hidden="true" />}
+              {desktop ? <SidebarSimpleIcon className="-scale-x-100" aria-hidden="true" /> : <ChatIcon aria-hidden="true" />}
               Comentários{commentCount > 0 && <span className="font-mono text-xs text-muted-foreground">{commentCount}</span>}
             </Button>
           </Hint>
@@ -464,7 +464,7 @@ function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; art
       )}
       {(lumeChanged || saveState === 'conflict') && (
         <div className="flex flex-wrap items-center gap-2 px-4 py-2 text-[13px] text-brand-ink" role="status">
-          <CircleAlert aria-hidden="true" className="size-4 shrink-0" />
+          <WarningCircleIcon aria-hidden="true" className="size-4 shrink-0" />
           <span className="min-w-0 flex-1">{lumeChanged ? 'O Lume alterou este documento enquanto você editava.' : 'Este documento mudou em outro lugar. Suas alterações foram preservadas.'}</span>
           <Button size="sm" variant="outline" className="md:min-h-8" onClick={() => void load(true)}>{lumeChanged ? 'Ver versão do Lume' : 'Ver versão salva'}</Button>
           <Button size="sm" variant="ghost" className="md:min-h-8" onClick={() => void keepMine()}>Manter a minha</Button>
@@ -472,7 +472,7 @@ function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; art
       )}
       {(error || draftState?.error) && (
         <p className="flex flex-wrap items-center gap-2 border-b px-4 py-2 text-sm text-destructive" role="alert">
-          <CircleAlert className="size-4 shrink-0" aria-hidden="true" /><span className="min-w-0 flex-1">{draftState?.error || error}</span>
+          <WarningCircleIcon className="size-4 shrink-0" aria-hidden="true" /><span className="min-w-0 flex-1">{draftState?.error || error}</span>
           {saveState === "error" && <Button size="sm" variant="outline" className="md:min-h-8" onClick={() => void save(true)}>Tentar salvar novamente</Button>}
         </p>
       )}
@@ -549,7 +549,7 @@ function Versions({ api, current, request, beforeRestore, onRestored }: {
     <Popover open={open} onOpenChange={(next) => { if (next) { setVersions(null); setError(""); } setOpen(next); }}>
       <Hint label="Versões anteriores do documento. Você pode restaurar uma." side="bottom">
         <PopoverTrigger asChild>
-          <Button variant="ghost" size="icon-lg" aria-label="Versões"><History /></Button>
+          <Button variant="ghost" size="icon-lg" aria-label="Versões"><ClockCounterClockwiseIcon /></Button>
         </PopoverTrigger>
       </Hint>
       <PopoverContent align="end" className="w-80 p-0">
@@ -568,7 +568,7 @@ function Versions({ api, current, request, beforeRestore, onRestored }: {
                   </div>
                   {item.version !== current && (
                     <Button size="sm" variant="ghost" className="md:min-h-8" disabled={busy !== null} onClick={() => void restore(item.version)}>
-                      {busy === item.version && <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}Restaurar
+                      {busy === item.version && <CircleNotchIcon className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}Restaurar
                     </Button>
                   )}
                 </div>

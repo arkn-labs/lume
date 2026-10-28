@@ -1,7 +1,7 @@
 "use client";
 
 import { forwardRef, useCallback, useEffect, useRef, useState } from "react";
-import { Archive, Bell, LoaderCircle } from "lucide-react";
+import { ArchiveIcon, BellIcon, CircleNotchIcon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
@@ -29,7 +29,7 @@ export const NotificationTrigger = forwardRef<HTMLButtonElement, { unread: numbe
     const label = unread > 0 ? `Notificações, ${unread} não ${unread === 1 ? "lida" : "lidas"}` : "Notificações";
     return <Button ref={ref} variant="ghost" size="icon" onClick={event => onOpen(event.currentTarget)} aria-label={label} title={label}
       className={cn("relative size-11 text-muted-foreground hover:text-foreground md:size-9", className)}>
-      <Bell aria-hidden="true" />
+      <BellIcon aria-hidden="true" />
       {unread > 0 && <span aria-hidden="true" className="absolute top-2 right-2 size-1.5 rounded-full bg-brand" />}
     </Button>;
   });
@@ -183,7 +183,7 @@ export function NotificationPanel({ open, onOpenChange, onCloseFocus }: { open: 
               <p className="mt-1 font-mono text-[12.5px] text-muted-foreground">{timeLabel.format(new Date(item.createdAt))}</p>
             </a>
             {tab === "new" && <Button variant="ghost" size="icon" className="shrink-0 text-muted-foreground" disabled={busy !== null} onClick={() => void archive(item)} aria-label={`Arquivar ${item.title}`} title="Arquivar">
-              {busy === item.id ? <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Archive aria-hidden="true" />}
+              {busy === item.id ? <CircleNotchIcon className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <ArchiveIcon aria-hidden="true" />}
             </Button>}
           </article>)}</div>}
         {nextCursor && !loading && <div className="py-3"><Button variant="outline" className="w-full" disabled={loadingMore} onClick={() => void load(tab, nextCursor)}>{loadingMore ? "Carregando…" : "Carregar mais"}</Button></div>}

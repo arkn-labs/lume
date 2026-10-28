@@ -4,10 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "re
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
-import {
-  ArrowUp, ArrowUpRight, Bell, Calendar, Check, CircleAlert, CircleCheck, Circle, FileText, Folder, History, House,
-  Image as ImageIcon, LayoutGrid, LoaderCircle, MessageCircle, Mic, PanelLeft, Plus, Search, SquarePen, type LucideIcon,
-} from "lucide-react";
+import { ArrowUpIcon, ArrowUpRightIcon, BellIcon, CalendarBlankIcon, ChatCircleIcon, CheckCircleIcon, CheckIcon, CircleIcon, CircleNotchIcon, ClockCounterClockwiseIcon, FileTextIcon, FolderIcon, HouseIcon, ImageIcon, MagnifyingGlassIcon, MicrophoneIcon, NotePencilIcon, PlusIcon, SidebarSimpleIcon, SquaresFourIcon, WarningCircleIcon, type AppIcon } from "@/components/ui/icons";
 import { appMono } from "@/components/landing/fonts";
 import { LumeLogo } from "@/components/lume-logo";
 import { cn } from "@/lib/utils";
@@ -55,16 +52,16 @@ const REQUEST = "Prepare a réplica do caso Silva e avise o Felipe.";
 const CASE = "Silva vs. Construtora Horizonte";
 
 type StepState = "pending" | "running" | "done" | "needs";
-type Step = { module: string; Icon: LucideIcon; title: string; detail?: string; state: StepState; open?: boolean };
+type Step = { module: string; Icon: AppIcon; title: string; detail?: string; state: StepState; open?: boolean };
 
 function steps(t: number, section: number): Step[] {
   const state = (a: number, b: number, needs = false): StepState => (t < a ? "pending" : t < b ? "running" : needs ? "needs" : "done");
   const written = state(T.write[0], T.write[1]);
   return [
-    { module: "Cofre", Icon: Folder, title: "Ler a contestação e o laudo técnico", state: state(T.read[0], T.read[1]), detail: t >= T.read[1] ? "15 arquivos lidos · 3 argumentos da ré" : undefined, open: t >= T.read[1] },
-    { module: "Agenda", Icon: Calendar, title: "Reservar um horário para revisar a minuta", state: state(T.agenda[0], T.agenda[1]), detail: t >= T.agenda[1] ? "Quinta, 08/10, às 10:00, um dia antes do prazo" : undefined, open: t >= T.agenda[1] },
-    { module: "Documentos", Icon: FileText, title: "Escrever a minuta da réplica", state: written, detail: written === "running" ? `Escrevendo a seção ${section} de 3` : written === "done" ? "3 citações conferidas com a fonte" : undefined, open: written === "done" },
-    { module: "Mensagens", Icon: MessageCircle, title: "Preparar o aviso ao cliente", state: state(T.message[0], T.message[1], true), detail: t >= T.message[1] ? "Precisa de você: aprovar a mensagem abaixo" : undefined },
+    { module: "Cofre", Icon: FolderIcon, title: "Ler a contestação e o laudo técnico", state: state(T.read[0], T.read[1]), detail: t >= T.read[1] ? "15 arquivos lidos · 3 argumentos da ré" : undefined, open: t >= T.read[1] },
+    { module: "Agenda", Icon: CalendarBlankIcon, title: "Reservar um horário para revisar a minuta", state: state(T.agenda[0], T.agenda[1]), detail: t >= T.agenda[1] ? "Quinta, 08/10, às 10:00, um dia antes do prazo" : undefined, open: t >= T.agenda[1] },
+    { module: "Documentos", Icon: FileTextIcon, title: "Escrever a minuta da réplica", state: written, detail: written === "running" ? `Escrevendo a seção ${section} de 3` : written === "done" ? "3 citações conferidas com a fonte" : undefined, open: written === "done" },
+    { module: "Mensagens", Icon: ChatCircleIcon, title: "Preparar o aviso ao cliente", state: state(T.message[0], T.message[1], true), detail: t >= T.message[1] ? "Precisa de você: aprovar a mensagem abaixo" : undefined },
   ];
 }
 
@@ -101,7 +98,7 @@ function drafted(t: number) {
 /* ------------------------------------------------------------------------------------------------ */
 
 function StepIcon({ state }: { state: StepState }) {
-  const Icon = state === "done" ? CircleCheck : state === "running" ? LoaderCircle : state === "needs" ? CircleAlert : Circle;
+  const Icon = state === "done" ? CheckCircleIcon : state === "running" ? CircleNotchIcon : state === "needs" ? WarningCircleIcon : CircleIcon;
   return <Icon className={cn("mt-px size-4 shrink-0", state === "done" ? "text-foreground" : state === "pending" ? "text-border-strong" : "text-brand-ink", state === "running" && "animate-spin motion-reduce:animate-none")} />;
 }
 
@@ -124,7 +121,7 @@ function PlanCard({ t, section }: { t: number; section: number }) {
               <span className={cn("text-[13.5px] leading-[1.4]", state === "pending" ? "text-muted-foreground" : "text-foreground")}>{title}</span>
               {detail && <span className="text-[12.5px] leading-[1.45] text-muted-foreground">{detail}</span>}
             </span>
-            {open && <span className="inline-flex h-7 shrink-0 items-center gap-1 rounded-sm px-2 text-[12.5px] text-muted-foreground">Abrir<ArrowUpRight className="size-3.5" /></span>}
+            {open && <span className="inline-flex h-7 shrink-0 items-center gap-1 rounded-sm px-2 text-[12.5px] text-muted-foreground">Abrir<ArrowUpRightIcon className="size-3.5" /></span>}
           </li>
         ))}
       </ol>
@@ -136,7 +133,7 @@ function Approval({ t }: { t: number }) {
   return (
     <div className="flex flex-col gap-3 rounded-lg border border-brand bg-card p-4" style={{ opacity: seg(t, T.approval, T.approval + 0.02) }}>
       <p className="flex items-start gap-2 text-[13px] leading-5 text-muted-foreground">
-        <MessageCircle className="mt-0.5 size-4 shrink-0" />
+        <ChatCircleIcon className="mt-0.5 size-4 shrink-0" />
         <span>Mensagem para <span className="text-foreground">Felipe Antunes da Silva</span></span>
       </p>
       <p className="text-sm leading-[1.55] text-foreground">Olá, Felipe! A Construtora Horizonte apresentou a contestação e já estamos preparando a réplica. O prazo vence na sexta, 09/10. Assim que protocolarmos, aviso você por aqui.</p>
@@ -165,9 +162,9 @@ function Panel({ t, phone = false }: { t: number; phone?: boolean }) {
         {working && <span className="lume-working-label truncate text-[13px] text-muted-foreground">trabalhando · {list.filter((step) => step.state === "done").length} de 4 tarefas</span>}
         {waiting && <span className="text-[13px] text-brand-ink">espera você</span>}
         <span className="flex-1" />
-        <History className="mx-1.5 size-4 shrink-0 text-muted-foreground" />
-        <SquarePen className="mx-1.5 size-4 shrink-0 text-muted-foreground" />
-        {!phone && <PanelLeft className="mx-1.5 size-4 shrink-0 text-muted-foreground" />}
+        <ClockCounterClockwiseIcon className="mx-1.5 size-4 shrink-0 text-muted-foreground" />
+        <NotePencilIcon className="mx-1.5 size-4 shrink-0 text-muted-foreground" />
+        {!phone && <SidebarSimpleIcon className="mx-1.5 size-4 shrink-0 text-muted-foreground" />}
       </header>
 
       {/* The thread keeps its newest message at the foot, the oldest leaving at the top, as it scrolls. */}
@@ -178,8 +175,8 @@ function Panel({ t, phone = false }: { t: number; phone?: boolean }) {
             <p className="text-[22px] leading-tight tracking-[-0.015em]">Boa tarde, Helena.</p>
             <p className="text-[14.5px] leading-normal text-muted-foreground">Chegou uma intimação nova do TJSP e a réplica do caso Silva vence na sexta. Por onde começamos?</p>
             <ul className="mt-1 flex flex-col">
-              {[[FileText, "Preparar a réplica do caso Silva e avisar o cliente"], [MessageCircle, "Resumir a intimação nova do TJSP"], [Calendar, "O que vence nesta semana?"]].map(([Icon, text]) => {
-                const Glyph = Icon as LucideIcon;
+              {[[FileTextIcon, "Preparar a réplica do caso Silva e avisar o cliente"], [ChatCircleIcon, "Resumir a intimação nova do TJSP"], [CalendarBlankIcon, "O que vence nesta semana?"]].map(([Icon, text]) => {
+                const Glyph = Icon as AppIcon;
                 return <li key={text as string} className="flex min-h-9 items-center gap-2.5 text-[13.5px]"><Glyph className="size-4 shrink-0 text-muted-foreground" />{text as string}</li>;
               })}
             </ul>
@@ -201,11 +198,11 @@ function Panel({ t, phone = false }: { t: number; phone?: boolean }) {
             {!sent && typed ? <>{typed}<span className="ml-px inline-block h-[1.05em] w-[2px] translate-y-[3px] bg-brand" /></> : <span className="text-subtle-foreground">Peça algo ao Lume</span>}
           </p>
           <div className="flex items-center gap-1">
-            <Plus className="mx-1.5 size-4 text-muted-foreground" />
-            <span className="inline-flex h-[26px] min-w-0 items-center gap-1.5 rounded-sm bg-muted px-[9px] text-[12.5px] text-muted-foreground"><Folder className="size-3.5 shrink-0" /><span className="truncate">{CASE}</span></span>
+            <PlusIcon className="mx-1.5 size-4 text-muted-foreground" />
+            <span className="inline-flex h-[26px] min-w-0 items-center gap-1.5 rounded-sm bg-muted px-[9px] text-[12.5px] text-muted-foreground"><FolderIcon className="size-3.5 shrink-0" /><span className="truncate">{CASE}</span></span>
             <span className="flex-1" />
-            <Mic className="mx-1.5 size-4 text-muted-foreground" />
-            <span className={cn("grid size-8 place-items-center rounded-full", typed && !sent ? "bg-primary text-primary-foreground" : "bg-primary/85 text-primary-foreground")}><ArrowUp className="size-4" /></span>
+            <MicrophoneIcon className="mx-1.5 size-4 text-muted-foreground" />
+            <span className={cn("grid size-8 place-items-center rounded-full", typed && !sent ? "bg-primary text-primary-foreground" : "bg-primary/85 text-primary-foreground")}><ArrowUpIcon className="size-4" /></span>
           </div>
         </div>
       </div>
@@ -238,7 +235,7 @@ function CaseView({ t }: { t: number }) {
       <div className="grid grid-cols-3 gap-3">
         {[["Réplica à contestação", t >= T.tab ? "Nota · rascunho do Lume" : null], ["Sobre o caso", "Nota · atualizada pelo Lume há 1 h"], ["Cronologia dos fatos", "Nota · 12 eventos"]].filter(([, meta]) => meta).map(([title, meta]) => (
           <div key={title} className="flex flex-col gap-0.5 rounded-lg border border-border bg-card px-3.5 py-3">
-            <span className="flex items-center gap-1.5 text-[13.5px]"><FileText className="size-3.5 shrink-0 text-muted-foreground" />{title}</span>
+            <span className="flex items-center gap-1.5 text-[13.5px]"><FileTextIcon className="size-3.5 shrink-0 text-muted-foreground" />{title}</span>
             <span className="text-[12px] text-muted-foreground">{meta}</span>
           </div>
         ))}
@@ -256,10 +253,10 @@ function CaseView({ t }: { t: number }) {
                 )}
               </div>
               <div className="flex flex-col gap-0.5 px-3 py-2.5">
-                <span className="flex min-w-0 items-center gap-1.5 text-[12.5px]">{file.photos ? <ImageIcon className="size-3.5 shrink-0 text-muted-foreground" /> : <FileText className="size-3.5 shrink-0 text-muted-foreground" />}<span className="truncate">{file.name}</span></span>
+                <span className="flex min-w-0 items-center gap-1.5 text-[12.5px]">{file.photos ? <ImageIcon className="size-3.5 shrink-0 text-muted-foreground" /> : <FileTextIcon className="size-3.5 shrink-0 text-muted-foreground" />}<span className="truncate">{file.name}</span></span>
                 <span className="truncate text-[11.5px] text-muted-foreground">{file.meta}</span>
               </div>
-              {lit && <span className="absolute top-2 right-2 inline-flex h-6 items-center gap-1 rounded-full bg-card px-2 text-[11.5px] text-brand-ink shadow-(--shadow-float)"><Check className="size-3" />Lido pelo Lume</span>}
+              {lit && <span className="absolute top-2 right-2 inline-flex h-6 items-center gap-1 rounded-full bg-card px-2 text-[11.5px] text-brand-ink shadow-(--shadow-float)"><CheckIcon className="size-3" />Lido pelo Lume</span>}
             </div>
           );
         })}
@@ -275,9 +272,9 @@ function DraftView({ t, compact = false }: { t: number; compact?: boolean }) {
   const ready = t >= T.write[1];
   return (
     <div className={cn("flex flex-col pt-6", compact ? "px-5" : "px-10")}>
-      {!compact && <p className="flex items-center gap-1.5 text-[13px] text-muted-foreground"><Folder className="size-3.5" />{CASE}<span className="text-subtle-foreground">/</span><span className="text-foreground">Réplica à contestação</span></p>}
+      {!compact && <p className="flex items-center gap-1.5 text-[13px] text-muted-foreground"><FolderIcon className="size-3.5" />{CASE}<span className="text-subtle-foreground">/</span><span className="text-foreground">Réplica à contestação</span></p>}
       <p className={cn("flex items-center gap-2 text-[13px]", !compact && "mt-5", ready ? "text-brand-ink" : "text-muted-foreground")}>
-        {ready ? <CircleCheck className="size-4" /> : <span className="size-2 rounded-full bg-brand" />}
+        {ready ? <CheckCircleIcon className="size-4" /> : <span className="size-2 rounded-full bg-brand" />}
         {ready ? "Minuta pronta para revisão · 3 citações conferidas" : t < T.cites[0] ? `O Lume está escrevendo · seção ${section} de 3` : "O Lume está conferindo as citações"}
       </p>
       <h4 className="mt-3 text-[26px] leading-tight tracking-[-0.02em]">Réplica à contestação</h4>
@@ -303,7 +300,7 @@ function DraftView({ t, compact = false }: { t: number; compact?: boolean }) {
             const checked = t >= citeAt(index);
             return (
               <p key={citation} className="flex items-center gap-2 text-[13px]">
-                {checked ? <CircleCheck className="size-4 text-brand-ink" /> : <LoaderCircle className="size-4 animate-spin text-muted-foreground motion-reduce:animate-none" />}
+                {checked ? <CheckCircleIcon className="size-4 text-brand-ink" /> : <CircleNotchIcon className="size-4 animate-spin text-muted-foreground motion-reduce:animate-none" />}
                 {citation}
                 <span className="flex-1" />
                 {checked && <span className="text-[12px] text-muted-foreground">confere com a fonte</span>}
@@ -316,7 +313,7 @@ function DraftView({ t, compact = false }: { t: number; compact?: boolean }) {
   );
 }
 
-function Tab({ Icon, title, active, live }: { Icon: LucideIcon; title: string; active?: boolean; live?: boolean }) {
+function Tab({ Icon, title, active, live }: { Icon: AppIcon; title: string; active?: boolean; live?: boolean }) {
   return (
     <span className={cn("flex h-8 shrink-0 items-center gap-[7px] rounded-full px-3 text-[13.5px]", active ? "glass text-foreground" : "text-muted-foreground")}>
       {live ? <span className="size-2 rounded-full bg-brand" /> : <Icon className="size-3.5 shrink-0 text-muted-foreground" />}
@@ -332,8 +329,8 @@ function Canvas({ t, bare = false }: { t: number; bare?: boolean }) {
     <div className="glass relative flex h-full min-w-0 flex-col overflow-hidden rounded-4xl">
       {bare && (
         <div className="flex h-12 shrink-0 items-center gap-1 border-b border-border px-3">
-          <Tab Icon={Folder} title={CASE} active={!draft} />
-          {draft && <Tab Icon={FileText} title="Réplica à contestação" active live={t < T.write[1]} />}
+          <Tab Icon={FolderIcon} title={CASE} active={!draft} />
+          {draft && <Tab Icon={FileTextIcon} title="Réplica à contestação" active live={t < T.write[1]} />}
         </div>
       )}
       <div className="relative min-h-0 flex-1 overflow-hidden">{draft ? <DraftView t={t} compact={bare} /> : <CaseView t={t} />}</div>
@@ -347,14 +344,14 @@ export function DemoWindow({ t }: { t: number }) {
   return (
     <div className="flex size-full flex-col overflow-hidden rounded-[22px] font-serif text-foreground" style={{ background: "var(--office-sky)", ["--font-geist-mono" as string]: appMono.style.fontFamily }}>
       <div className="flex h-12 shrink-0 items-center gap-1 px-3">
-        <LayoutGrid className="mx-2 size-4 text-muted-foreground" />
+        <SquaresFourIcon className="mx-2 size-4 text-muted-foreground" />
         <span className="w-[320px]" />
-        <Tab Icon={House} title="Início" />
-        <Tab Icon={Folder} title={CASE} active={!draft} />
-        {draft && <Tab Icon={FileText} title="Réplica à contestação" active live={t < T.write[1]} />}
+        <Tab Icon={HouseIcon} title="Início" />
+        <Tab Icon={FolderIcon} title={CASE} active={!draft} />
+        {draft && <Tab Icon={FileTextIcon} title="Réplica à contestação" active live={t < T.write[1]} />}
         <span className="flex-1" />
-        <span className="inline-flex h-8 items-center gap-2 rounded-full border border-border bg-card/70 px-3 text-[13px] text-muted-foreground"><Search className="size-3.5" />Buscar<span className="rounded-sm bg-muted px-1.5 font-mono text-[11px]">Ctrl K</span></span>
-        <Bell className="mx-2.5 size-4 text-muted-foreground" />
+        <span className="inline-flex h-8 items-center gap-2 rounded-full border border-border bg-card/70 px-3 text-[13px] text-muted-foreground"><MagnifyingGlassIcon className="size-3.5" />Buscar<span className="rounded-sm bg-muted px-1.5 font-mono text-[11px]">Ctrl K</span></span>
+        <BellIcon className="mx-2.5 size-4 text-muted-foreground" />
       </div>
       <div className="flex min-h-0 flex-1 gap-2.5 px-2.5 pb-2.5">
         <div className="w-[392px] shrink-0"><Panel t={t} /></div>

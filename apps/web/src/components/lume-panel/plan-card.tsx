@@ -2,15 +2,15 @@
 
 import { useContext, useId, type ReactNode } from "react";
 import Link from "next/link";
-import { ArrowUpRight, ChevronDown, Circle, CircleAlert, CircleCheck, CircleMinus, LoaderCircle } from "lucide-react";
+import { ArrowUpRightIcon, CaretDownIcon, CheckCircleIcon, CircleIcon, CircleNotchIcon, MinusCircleIcon, WarningCircleIcon } from "@/components/ui/icons";
 import { InfoHint } from "@/components/ui/info-hint";
 import { cn } from "@/lib/utils";
 import { DocumentLinksContext, documentIdFrom } from "./chat-context";
 import { MODULE_ICONS } from "./icons";
 import { MODULE_LABELS, planSummary, type Plan, type PlanStep, type StepState } from "./plan";
 
-const STATE_ICON: Record<StepState, typeof CircleCheck> = {
-  done: CircleCheck, running: LoaderCircle, needs: CircleAlert, failed: CircleAlert, cancelled: CircleMinus, pending: Circle,
+const STATE_ICON: Record<StepState, typeof CheckCircleIcon> = {
+  done: CheckCircleIcon, running: CircleNotchIcon, needs: WarningCircleIcon, failed: WarningCircleIcon, cancelled: MinusCircleIcon, pending: CircleIcon,
 };
 const STATE_LABEL: Record<StepState, string> = {
   done: "Concluída", running: "Em andamento", needs: "Precisa de você", failed: "Não concluída", cancelled: "Cancelada", pending: "Pendente",
@@ -24,7 +24,7 @@ export function OpenStep({ href, title, className }: { href: string; title: stri
   const documents = useContext(DocumentLinksContext);
   const documentId = documentIdFrom(href);
   const look = cn("inline-flex h-7 shrink-0 items-center gap-1 rounded-full px-2.5 text-[12.5px] text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-md:h-11", className);
-  const icon = <ArrowUpRight className="size-3.5" aria-hidden="true" />;
+  const icon = <ArrowUpRightIcon className="size-3.5" aria-hidden="true" />;
   if (href.startsWith("/api/")) return <a href={href} download className={look} aria-label={`Baixar: ${title}`}>Baixar{icon}</a>;
   if (documentId && documents) return <button type="button" className={look} aria-label={`Abrir: ${title}`} onClick={() => documents.open(documentId, title)}>Abrir{icon}</button>;
   return <Link href={href} className={look} aria-label={`Abrir: ${title}`}>Abrir{icon}</Link>;
@@ -73,7 +73,7 @@ export function PlanDisclosure({ summary, expanded, onToggle, children }: { summ
   return (
     <div>
       <button type="button" aria-expanded={expanded} aria-controls={id} onClick={onToggle} className="flex min-h-9 w-full items-center gap-2 rounded-md px-2 text-left text-[13px] text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-md:min-h-11">
-        <ChevronDown className={cn("size-4 shrink-0 transition-transform duration-150 ease-(--ease) motion-reduce:transition-none", !expanded && "-rotate-90")} aria-hidden="true" />
+        <CaretDownIcon className={cn("size-4 shrink-0 transition-transform duration-150 ease-(--ease) motion-reduce:transition-none", !expanded && "-rotate-90")} aria-hidden="true" />
         <span className="min-w-0 flex-1 break-words">{summary}</span>
       </button>
       {expanded && <div id={id} className="mt-1.5">{children}</div>}
@@ -102,9 +102,9 @@ export function ToolLine({ step }: { step: PlanStep }) {
   const running = step.state === "running";
   return (
     <p className={cn("flex items-center gap-2 text-[13px] leading-5", failed ? "text-destructive" : "text-muted-foreground")}>
-      {failed ? <CircleAlert className="size-3.5 shrink-0" aria-hidden="true" />
-        : running ? <LoaderCircle className="size-3.5 shrink-0 animate-spin text-brand-ink motion-reduce:animate-none" aria-hidden="true" />
-        : ModuleIcon ? <ModuleIcon className="size-3.5 shrink-0" aria-hidden="true" /> : <CircleCheck className="size-3.5 shrink-0" aria-hidden="true" />}
+      {failed ? <WarningCircleIcon className="size-3.5 shrink-0" aria-hidden="true" />
+        : running ? <CircleNotchIcon className="size-3.5 shrink-0 animate-spin text-brand-ink motion-reduce:animate-none" aria-hidden="true" />
+        : ModuleIcon ? <ModuleIcon className="size-3.5 shrink-0" aria-hidden="true" /> : <CheckCircleIcon className="size-3.5 shrink-0" aria-hidden="true" />}
       <span className="min-w-0 flex-1 break-words">{step.title}{step.detail && <span className="text-subtle-foreground">: {step.detail}</span>}</span>
       {step.href && <OpenStep href={step.href} title={step.title} className="-my-1" />}
     </p>

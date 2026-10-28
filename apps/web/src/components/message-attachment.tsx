@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Download, FileText } from 'lucide-react';
+import { DownloadSimpleIcon, FileTextIcon } from '@/components/ui/icons';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 
@@ -34,8 +34,8 @@ export function MessageAttachment({ filename, mimeType, url, downloadUrl = url }
     {!failed && video && <video controls preload="metadata" src={url} aria-label={filename} className="max-h-72 max-w-full" onError={() => setFailed(true)} />}
     {failed && <p role="status" className="text-muted-foreground">Não foi possível carregar este anexo. O acesso pode ter sido removido.</p>}
     <div className="flex flex-wrap gap-2">
-      {document && <Button type="button" variant="outline" onClick={() => setOpen(true)}><FileText aria-hidden="true" />Pré-visualizar</Button>}
-      <Button variant="ghost" asChild><a href={downloadUrl} download={filename}><Download aria-hidden="true" />Baixar</a></Button>
+      {document && <Button type="button" variant="outline" onClick={() => setOpen(true)}><FileTextIcon aria-hidden="true" />Pré-visualizar</Button>}
+      <Button variant="ghost" asChild><a href={downloadUrl} download={filename}><DownloadSimpleIcon aria-hidden="true" />Baixar</a></Button>
     </div>
     {!image && !audio && !video && !document && <p className="text-xs text-muted-foreground">Pré-visualização indisponível para este formato.</p>}
     <Dialog open={open} onOpenChange={setOpen}>

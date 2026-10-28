@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState, type FormEvent } from "react";
-import { LoaderCircle, Plus } from "lucide-react";
+import { CircleNotchIcon, PlusIcon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -30,7 +30,7 @@ export function AgentRules({ initial }: { initial: RulesState }) {
   ];
   const characters = used(entries.map(entry => entry.rule));
   const newButton = (primary: boolean) => (
-    <Button type="button" variant={primary ? "default" : "outline"} onClick={() => setEditing("new")}><Plus aria-hidden="true" />{primary ? "Criar a primeira regra" : "Nova regra"}</Button>
+    <Button type="button" variant={primary ? "default" : "outline"} onClick={() => setEditing("new")}><PlusIcon aria-hidden="true" />{primary ? "Criar a primeira regra" : "Nova regra"}</Button>
   );
 
   return (
@@ -165,7 +165,7 @@ function RuleForm({ scope, rule, placeholder, onDone }: {
       <InlineError message={error} />
       <div className="flex flex-wrap items-center gap-2">
         <Button type="submit" disabled={busy || !title.trim() || !content.trim()}>
-          {busy && !confirmDelete && <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}Salvar
+          {busy && !confirmDelete && <CircleNotchIcon className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}Salvar
         </Button>
         <Button type="button" variant="ghost" disabled={busy} onClick={() => onDone(null)}>Cancelar</Button>
         {rule && (

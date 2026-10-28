@@ -1,6 +1,6 @@
 "use client";
 
-import { History, Layers, PanelLeft, SquarePen } from "lucide-react";
+import { ClockCounterClockwiseIcon, NotePencilIcon, SidebarSimpleIcon, StackIcon } from "@/components/ui/icons";
 import { LumeLogo } from "@/components/lume-logo";
 import { Hint } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
@@ -35,12 +35,12 @@ export function PanelHeader({ historyOpen, onHistory, onNew, onCollapse, panelCo
     <header className="lume-panel-header flex h-[52px] min-w-0 shrink-0 items-center gap-2 pr-2.5 pl-3.5 max-md:h-14 max-md:gap-1 max-md:border-b max-md:border-border max-md:pr-1.5 max-md:pl-4">
       <LumeLogo className="h-[22px] max-md:h-6" />
       <span className="flex-1" />
-      <HeaderButton buttonRef={historyRef} label={historyOpen ? "Ocultar conversas" : "Mostrar conversas"} hint="Conversas anteriores: reabra uma ou apague as que não quer mais." onClick={onHistory} expanded={historyOpen} controls={historyOpen ? "agent-conversations" : undefined}><History className="size-4" /></HeaderButton>
-      <HeaderButton label="Nova conversa" hint="Começa do zero. A conversa atual continua no histórico." onClick={onNew}><SquarePen className="size-4" /></HeaderButton>
+      <HeaderButton buttonRef={historyRef} label={historyOpen ? "Ocultar conversas" : "Mostrar conversas"} hint="Conversas anteriores: reabra uma ou apague as que não quer mais." onClick={onHistory} expanded={historyOpen} controls={historyOpen ? "agent-conversations" : undefined}><ClockCounterClockwiseIcon className="size-4" /></HeaderButton>
+      <HeaderButton label="Nova conversa" hint="Começa do zero. A conversa atual continua no histórico." onClick={onNew}><NotePencilIcon className="size-4" /></HeaderButton>
       {panelControls}
       {onCollapse && <>
-        <HeaderButton label="Recolher o Lume" hint="Recolhe o painel e dá o espaço todo ao canvas. A conversa continua. Atalho: Ctrl J." onClick={onCollapse} className="max-md:hidden"><PanelLeft className="size-4" /></HeaderButton>
-        <HeaderButton label="Abrir o canvas do escritório" onClick={onCollapse} className="md:hidden"><Layers className="size-5" /></HeaderButton>
+        <HeaderButton label="Recolher o Lume" hint="Recolhe o painel e dá o espaço todo ao canvas. A conversa continua. Atalho: Ctrl J." onClick={onCollapse} className="max-md:hidden"><SidebarSimpleIcon className="size-4" /></HeaderButton>
+        <HeaderButton label="Abrir o canvas do escritório" onClick={onCollapse} className="md:hidden"><StackIcon className="size-5" /></HeaderButton>
       </>}
     </header>
   );

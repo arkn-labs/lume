@@ -11,7 +11,7 @@ import { useRouter } from "@/components/lume/canvas-navigation";
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { useCanvasActive } from "@/components/lume/canvas-host";
 import { clearReads } from "@/components/lume/lume-reads";
-import { CalendarDays, ChevronDown, ChevronRight, CircleAlert, Ellipsis, FolderClosed, FolderLock, FolderPlus, Import, LayoutGrid, List, LoaderCircle, Pencil, Trash2, UsersRound } from "lucide-react";
+import { ArrowSquareInIcon, CalendarDotsIcon, CaretDownIcon, CaretRightIcon, CircleNotchIcon, DotsThreeIcon, FolderLockIcon, FolderPlusIcon, FolderSimpleIcon, ListBulletsIcon, PencilSimpleIcon, SquaresFourIcon, TrashIcon, UsersThreeIcon, WarningCircleIcon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
 import { ChoiceGroup } from "@/components/canvas/canvas-controls";
 import { cn } from "@/lib/utils";
@@ -60,13 +60,13 @@ function CaseSections({ section, external, inFolder, onChange }: { section: Sect
   const honorarios = useModuleOpen('honorarios'), processes = useModuleOpen('publications');
   return <div className="grid w-full grid-cols-3 border-b md:flex md:flex-wrap md:gap-5" role="group" aria-label="Seção do caso">
     {sectionLabels.filter(([value]) => (!inFolder || ['pages', 'files'].includes(value)) && (value !== 'honorarios' || honorarios)).map(([value, label]) => <Hint key={value} label={sectionHints[value]} side="bottom" align="start"><button type="button" className={sectionTab(section === value)} aria-pressed={section === value} onClick={() => onChange(value)}>{label}</button></Hint>)}
-    {!inFolder && <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" aria-label="Mais seções do caso">Mais<ChevronDown aria-hidden="true" /></Button></DropdownMenuTrigger><DropdownMenuContent>{([['processes', 'Processos'], ['participants', 'Participantes']] as [Section, string][]).filter(([value]) => value !== 'processes' || (!external && processes)).map(([value, label]) => <Hint key={value} label={sectionHints[value]} side="right"><DropdownMenuItem onSelect={() => onChange(value)}>{label}</DropdownMenuItem></Hint>)}</DropdownMenuContent></DropdownMenu>}
+    {!inFolder && <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" aria-label="Mais seções do caso">Mais<CaretDownIcon aria-hidden="true" /></Button></DropdownMenuTrigger><DropdownMenuContent>{([['processes', 'Processos'], ['participants', 'Participantes']] as [Section, string][]).filter(([value]) => value !== 'processes' || (!external && processes)).map(([value, label]) => <Hint key={value} label={sectionHints[value]} side="right"><DropdownMenuItem onSelect={() => onChange(value)}>{label}</DropdownMenuItem></Hint>)}</DropdownMenuContent></DropdownMenu>}
   </div>;
 }
 
 function ViewToggle({ view, onChange }: { view: View; onChange: (view: View) => void }) {
   return <ChoiceGroup label="Modo de exibição" value={view} onChange={onChange}
-    options={[{ value: "cards", label: "Ver em cartões", icon: <LayoutGrid aria-hidden="true" /> }, { value: "list", label: "Ver em lista", icon: <List aria-hidden="true" /> }]} />;
+    options={[{ value: "cards", label: "Ver em cartões", icon: <SquaresFourIcon aria-hidden="true" /> }, { value: "list", label: "Ver em lista", icon: <ListBulletsIcon aria-hidden="true" /> }]} />;
 }
 
 export function VaultCaseView({ vaultCase, folders, path, initialDocuments, initialTotal, folderId, external = false, initialSection = 'all', initialTask }: {
@@ -196,11 +196,11 @@ export function VaultCaseView({ vaultCase, folders, path, initialDocuments, init
   return <div className="flex min-h-0 flex-1 flex-col px-8 pt-6 pb-16 max-md:px-5 max-md:pt-5">
     <nav aria-label="Trilha" className="flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
       <Link href="/app/vault" className="rounded-md hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Casos</Link>
-      <ChevronRight className="size-3.5" aria-hidden="true" />
+      <CaretRightIcon className="size-3.5" aria-hidden="true" />
       <Link href={base} className="max-w-56 truncate rounded-md hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-current={folderId ? undefined : "page"}>{vaultCase.name}</Link>
       {path.map((folder, index) => (
         <span key={folder.id} className="flex items-center gap-1">
-          <ChevronRight className="size-3.5" aria-hidden="true" />
+          <CaretRightIcon className="size-3.5" aria-hidden="true" />
           <Link href={href(folder.id)} aria-current={index === path.length - 1 ? "page" : undefined} className="max-w-48 truncate rounded-md hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{folder.name}</Link>
         </span>
       ))}
@@ -216,13 +216,13 @@ export function VaultCaseView({ vaultCase, folders, path, initialDocuments, init
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         <CaseSharing key={vaultCase.id} caseId={vaultCase.id} name={vaultCase.name} onOpenChange={setSharing} />
         <DropdownMenu modal={false}>
-          <Hint label="Mais ações do caso" side="bottom"><DropdownMenuTrigger asChild><Button ref={moreActions} variant="ghost" className="size-11" aria-label="Mais ações do caso"><Ellipsis aria-hidden="true" /></Button></DropdownMenuTrigger></Hint>
+          <Hint label="Mais ações do caso" side="bottom"><DropdownMenuTrigger asChild><Button ref={moreActions} variant="ghost" className="size-11" aria-label="Mais ações do caso"><DotsThreeIcon aria-hidden="true" /></Button></DropdownMenuTrigger></Hint>
           <DropdownMenuContent align="end" onCloseAutoFocus={event => { if (deleting) event.preventDefault(); }}>
-            {!external && <DropdownMenuItem asChild><Link href={agendaHref}><CalendarDays aria-hidden="true" />Tarefas e Agenda</Link></DropdownMenuItem>}
-            <DropdownMenuItem onSelect={toggleFolderForm}><FolderPlus aria-hidden="true" />Nova pasta</DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => setEditing(value => !value)}><Pencil aria-hidden="true" />{editing ? 'Fechar edição' : 'Editar caso'}</DropdownMenuItem>
-            {!external && <DropdownMenuItem onSelect={toggleDrive}><Import aria-hidden="true" />{driveLabel}</DropdownMenuItem>}
-            {!external && <DropdownMenuItem variant="destructive" onSelect={() => setDeleting(true)}><Trash2 aria-hidden="true" />Excluir caso</DropdownMenuItem>}
+            {!external && <DropdownMenuItem asChild><Link href={agendaHref}><CalendarDotsIcon aria-hidden="true" />Tarefas e Agenda</Link></DropdownMenuItem>}
+            <DropdownMenuItem onSelect={toggleFolderForm}><FolderPlusIcon aria-hidden="true" />Nova pasta</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => setEditing(value => !value)}><PencilSimpleIcon aria-hidden="true" />{editing ? 'Fechar edição' : 'Editar caso'}</DropdownMenuItem>
+            {!external && <DropdownMenuItem onSelect={toggleDrive}><ArrowSquareInIcon aria-hidden="true" />{driveLabel}</DropdownMenuItem>}
+            {!external && <DropdownMenuItem variant="destructive" onSelect={() => setDeleting(true)}><TrashIcon aria-hidden="true" />Excluir caso</DropdownMenuItem>}
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
@@ -230,7 +230,7 @@ export function VaultCaseView({ vaultCase, folders, path, initialDocuments, init
     <CaseSections section={section} external={external} inFolder={Boolean(folderId)} onChange={changeSection} />
     {section === 'files' && <div className="flex flex-wrap items-center justify-end gap-3 py-3 [&_button]:min-h-11">
       <ViewToggle view={view} onChange={setView} />
-      <Button variant="ghost" onClick={toggleFolderForm}><FolderPlus aria-hidden="true" />Nova pasta</Button>
+      <Button variant="ghost" onClick={toggleFolderForm}><FolderPlusIcon aria-hidden="true" />Nova pasta</Button>
       <UploadControl scope="case" caseId={vaultCase.id} folderId={folderId} onError={setFailure} onUploaded={() => void firstPage()} />
     </div>}
     {/* The phone's "•••" menu opens the same confirmation. */}
@@ -239,7 +239,7 @@ export function VaultCaseView({ vaultCase, folders, path, initialDocuments, init
     {section === "files" && creatingFolder && <form onSubmit={submitFolder} className="grid gap-4 border-b py-4 sm:grid-cols-2 sm:items-start">
       <div className="grid gap-1.5"><Label htmlFor="folder-name">Nome da pasta</Label><Input id="folder-name" value={folderName} onChange={(event) => setFolderName(event.target.value)} maxLength={120} className="min-w-0" required /></div>
       <FolderAccessFields caseId={vaultCase.id} value={folderAccess} onChange={setFolderAccess} idPrefix="new-folder" />
-      <Button type="submit" className="justify-self-start" disabled={!folderName.trim() || savingFolder || (folderAccess.visibility === "restricted" && !folderAccess.memberIds.length)}>{savingFolder && <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}{savingFolder ? "Criando…" : "Criar pasta"}</Button>
+      <Button type="submit" className="justify-self-start" disabled={!folderName.trim() || savingFolder || (folderAccess.visibility === "restricted" && !folderAccess.memberIds.length)}>{savingFolder && <CircleNotchIcon className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}{savingFolder ? "Criando…" : "Criar pasta"}</Button>
     </form>}
     {accessFolder && <FolderAccessDialog key={accessFolder.id} caseId={vaultCase.id} folder={accessFolder} open onOpenChange={(open) => { if (!open) setAccessFolder(null); }} onSaved={(folder) => {
       setAccessChanges((current) => ({ ...current, [folder.id]: { visibility: folder.visibility, memberIds: folder.memberIds } }));
@@ -248,7 +248,7 @@ export function VaultCaseView({ vaultCase, folders, path, initialDocuments, init
 
     {editing && <CaseDetailsForm vaultCase={vaultCase} onSaved={() => { setEditing(false); router.refresh(); }} onError={setFailure} />}
 
-    {failure && <p className="mt-4 flex items-start gap-2 text-sm text-destructive" role="alert"><CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{failure}</p>}
+    {failure && <p className="mt-4 flex items-start gap-2 text-sm text-destructive" role="alert"><WarningCircleIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{failure}</p>}
 
     <div className="mt-5 min-h-0 overflow-auto">
       {section === 'all' && !folderId && <CaseOverview caseId={vaultCase.id} documents={documents} totalDocuments={vaultCase.documentCount} external={external} />}
@@ -307,12 +307,12 @@ export function VaultCaseView({ vaultCase, folders, path, initialDocuments, init
 }
 
 function FolderIcon({ folder }: { folder: VaultFolder }) {
-  const Icon = folder.visibility === "private" ? FolderLock : folder.visibility === "restricted" ? UsersRound : FolderClosed;
+  const Icon = folder.visibility === "private" ? FolderLockIcon : folder.visibility === "restricted" ? UsersThreeIcon : FolderSimpleIcon;
   return <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />;
 }
 
 function FolderAccessButton({ name, onClick }: { name: string; onClick: () => void }) {
-  return <Button type="button" variant="ghost" size="icon" className="shrink-0" aria-label={`Quem vê a pasta ${name}`} onClick={onClick}><UsersRound aria-hidden="true" /></Button>;
+  return <Button type="button" variant="ghost" size="icon" className="shrink-0" aria-label={`Quem vê a pasta ${name}`} onClick={onClick}><UsersThreeIcon aria-hidden="true" /></Button>;
 }
 
 /** Reserved folders must be emptied before removal so their access rule is preserved. */
@@ -320,7 +320,7 @@ function FolderDelete({ name, hidden = false, onConfirm, className }: { name: st
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
-        <Button type="button" variant="ghost" size="icon-sm" className={`size-11 shrink-0 md:size-8 ${className ?? ""}`} aria-label={`Remover pasta ${name}`}><Trash2 aria-hidden="true" /></Button>
+        <Button type="button" variant="ghost" size="icon-sm" className={`size-11 shrink-0 md:size-8 ${className ?? ""}`} aria-label={`Remover pasta ${name}`}><TrashIcon aria-hidden="true" /></Button>
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
@@ -366,7 +366,7 @@ function CaseDetailsForm({ vaultCase, onSaved, onError }: { vaultCase: VaultCase
       <div className="grid gap-1.5"><Label htmlFor="edit-case-name">Título</Label><Input id="edit-case-name" value={name} onChange={(event) => setName(event.target.value)} maxLength={180} required /></div>
       <div className="grid gap-1.5"><Label htmlFor="edit-case-description">Descrição</Label><Textarea id="edit-case-description" value={description} onChange={(event) => setDescription(event.target.value)} className="min-h-20 resize-y" maxLength={4000} /></div>
       <button type="button" className="flex min-h-11 w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-8" aria-expanded={advanced} onClick={() => setAdvanced((value) => !value)}>
-        <ChevronRight className={`size-4 transition-transform ${advanced ? "rotate-90" : ""}`} aria-hidden="true" />Dados do cliente (opcional)
+        <CaretRightIcon className={`size-4 transition-transform ${advanced ? "rotate-90" : ""}`} aria-hidden="true" />Dados do cliente (opcional)
       </button>
       {advanced && <div className="grid gap-4 sm:grid-cols-2">
         <div className="grid gap-1.5"><Label htmlFor="edit-client-name">Nome</Label><Input id="edit-client-name" value={client.name} onChange={(event) => setClient({ ...client, name: event.target.value })} maxLength={180} /></div>
@@ -375,7 +375,7 @@ function CaseDetailsForm({ vaultCase, onSaved, onError }: { vaultCase: VaultCase
         <div className="grid gap-1.5"><Label htmlFor="edit-client-phone">Telefone</Label><Input id="edit-client-phone" value={client.phone} onChange={(event) => setClient({ ...client, phone: event.target.value })} maxLength={40} /></div>
         <div className="grid gap-1.5 sm:col-span-2"><Label htmlFor="edit-client-notes">Observações</Label><Textarea id="edit-client-notes" value={client.notes} onChange={(event) => setClient({ ...client, notes: event.target.value })} className="min-h-20 resize-y" maxLength={4000} /></div>
       </div>}
-      <div><Button type="submit" disabled={busy}>{busy && <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}Salvar caso</Button></div>
+      <div><Button type="submit" disabled={busy}>{busy && <CircleNotchIcon className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}Salvar caso</Button></div>
     </form>
   );
 }

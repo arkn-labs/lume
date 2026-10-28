@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { z } from 'zod';
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowUpRightIcon } from '@/components/ui/icons';
 import { BetaLabel } from '@/components/ads/beta-label';
 import { CanvasHeader, CanvasPage, CanvasSection } from '@/components/canvas/canvas-page';
 import { CanvasMeta } from '@/components/shell/shell-context';
@@ -70,7 +70,7 @@ export function AdsConnection() {
   return <CanvasPage className="md:gap-8">
     <CanvasMeta title="Anúncios" subject={{ kind: 'module', slug: 'ads', title: 'Anúncios' }} />
     <CanvasHeader eyebrow={<span className="flex items-center gap-2">Conta de anúncios do escritório<BetaLabel /></span>} title="Anúncios"
-      actions={<Button asChild variant="outline"><a href="https://ads.openai.com" target="_blank" rel="noopener noreferrer">Abrir OpenAI Ads<ArrowUpRight className="size-3.5" aria-hidden="true" /><span className="sr-only">, abre em nova aba</span></a></Button>} />
+      actions={<Button asChild variant="outline"><a href="https://ads.openai.com" target="_blank" rel="noopener noreferrer">Abrir OpenAI Ads<ArrowUpRightIcon className="size-3.5" aria-hidden="true" /><span className="sr-only">, abre em nova aba</span></a></Button>} />
     <CanvasSection title="Conta do ChatGPT Ads" label="Conta do ChatGPT Ads">
       <p className={quiet}>Conecte a conta de anúncios do escritório e confira o acesso à OpenAI. Este beta valida a conexão; criação, publicação e gestão de campanhas ainda não estão disponíveis no Lume.</p>
       {notice && <p role="status" className="text-[13.5px]">{notice}</p>}

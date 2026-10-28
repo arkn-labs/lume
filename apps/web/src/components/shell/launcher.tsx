@@ -1,6 +1,6 @@
 'use client';
 
-import { CircleHelp, Folder, Layers, LayoutGrid, Pin } from 'lucide-react';
+import { FolderIcon, PushPinIcon, QuestionIcon, SquaresFourIcon, StackIcon } from '@/components/ui/icons';
 import { usePathname, useSearchParams } from '@/components/lume/canvas-navigation';
 import { useMemo, useState, type ReactNode } from 'react';
 import { BetaLabel } from '@/components/ads/beta-label';
@@ -55,7 +55,7 @@ function Row({ href, icon: Icon, label, beta, note, pin, onPick }: { href: strin
         <button type="button" aria-pressed={pin.pinned} aria-label={action} onClick={pin.onToggle}
           className={cn('absolute top-1/2 right-1 grid size-7 -translate-y-1/2 place-items-center rounded-sm outline-none transition-[opacity,color,background-color] hover:bg-background/70 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring',
             pin.pinned ? 'text-foreground' : 'text-muted-foreground opacity-0 group-hover/pin:opacity-100 group-focus-within/pin:opacity-100 pointer-coarse:opacity-100')}>
-          <Pin className={cn('size-3.5', pin.pinned && 'fill-current')} aria-hidden="true" />
+          <PushPinIcon weight={pin.pinned ? 'fill' : 'regular'} className="size-3.5" aria-hidden="true" />
         </button>
       </Hint>
     </div>
@@ -97,10 +97,10 @@ export function LauncherList({ access, active, pinning, onDone }: { access: Laun
     <nav aria-label="Casos e módulos" className="flex flex-col">
       {access.platformAdmin && <Group label="Plataforma"><Row {...adminEntry} note="Só a equipe Lume" onPick={pick} /></Group>}
       <Group label="Casos">
-        {recent.map((item) => <Row key={item.id} href={caseHref(item.id)} icon={Folder} label={item.name} onPick={pick} />)}
+        {recent.map((item) => <Row key={item.id} href={caseHref(item.id)} icon={FolderIcon} label={item.name} onPick={pick} />)}
         {cases.status === 'loading' && <span role="status" className="px-2.5 py-2 text-[13px] text-muted-foreground">Carregando casos…</span>}
         {cases.status === 'error' && <span role="status" className="px-2.5 py-2 text-[13px] text-muted-foreground">Não foi possível carregar os casos.</span>}
-        <Row href="/app/vault" icon={Layers} label="Todos os casos" pin={pinOf('/app/vault')} onPick={pick} />
+        <Row href="/app/vault" icon={StackIcon} label="Todos os casos" pin={pinOf('/app/vault')} onPick={pick} />
       </Group>
       <Group label="Módulos" grid>{modules.map(entryRow)}</Group>
       {beta.length > 0 && <Group label="BETA" hint="Módulos ainda em desenvolvimento: já funcionam, mas podem mudar e ter limitações. Você pode fixá-los na barra como os outros.">{beta.map(entryRow)}</Group>}
@@ -108,7 +108,7 @@ export function LauncherList({ access, active, pinning, onDone }: { access: Laun
       <div className="grid grid-cols-2 gap-x-0.5">
         <Row {...profileEntry} onPick={pick} />
         <button type="button" aria-label="Tutorial do Lume" className={rowClass} onClick={() => { onDone(); openTutorial(); }}>
-          <CircleHelp className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />Tutorial
+          <QuestionIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />Tutorial
         </button>
       </div>
     </nav>
@@ -131,7 +131,7 @@ export function Launcher({ access, pinning }: { access: LauncherAccess; pinning:
           <PopoverTrigger asChild>
             <button type="button" aria-label="Casos e módulos" data-tutorial="navigation"
               className={cn('grid size-8 shrink-0 place-items-center rounded-sm outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring', open ? 'bg-selected text-foreground' : 'text-muted-foreground')}>
-              <LayoutGrid className="size-4" aria-hidden="true" />
+              <SquaresFourIcon className="size-4" aria-hidden="true" />
             </button>
           </PopoverTrigger>
         </Hint>

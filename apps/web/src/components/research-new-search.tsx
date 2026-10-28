@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Plus, Scale, Search } from 'lucide-react';
+import { MagnifyingGlassIcon, PlusIcon, ScalesIcon } from '@/components/ui/icons';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
@@ -10,11 +10,11 @@ export function NewResearchMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline"><Plus className="size-3.5" aria-hidden="true" />Nova pesquisa</Button>
+        <Button variant="outline"><PlusIcon className="size-3.5" aria-hidden="true" />Nova pesquisa</Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <DropdownMenuItem asChild><Link href="/app/research?mode=jurisprudence"><Scale aria-hidden="true" />Jurisprudência</Link></DropdownMenuItem>
-        <DropdownMenuItem asChild><Link href="/app/research?mode=trademarks"><Search aria-hidden="true" />Marca</Link></DropdownMenuItem>
+        <DropdownMenuItem asChild><Link href="/app/research?mode=jurisprudence"><ScalesIcon aria-hidden="true" />Jurisprudência</Link></DropdownMenuItem>
+        <DropdownMenuItem asChild><Link href="/app/research?mode=trademarks"><MagnifyingGlassIcon aria-hidden="true" />Marca</Link></DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );

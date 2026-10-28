@@ -6,7 +6,7 @@ import { BubbleMenu } from "@tiptap/react/menus";
 import StarterKit from "@tiptap/starter-kit";
 import { Markdown } from "@tiptap/markdown";
 import { TableKit } from "@tiptap/extension-table";
-import { ArrowUp, Bold, Heading2, Italic, List, ListOrdered, LoaderCircle, MessageSquarePlus, Quote, Redo2, Table, Undo2 } from "lucide-react";
+import { ArrowUUpLeftIcon, ArrowUUpRightIcon, ArrowUpIcon, ChatTextIcon, CircleNotchIcon, ListBulletsIcon, ListNumbersIcon, QuotesIcon, TableIcon, TextBIcon, TextHTwoIcon, TextItalicIcon } from "@/components/ui/icons";
 import { LumeLogo } from "@/components/lume-logo";
 import { ChangeHighlight, changeHighlightKey, highlightDecorations } from "./change-highlight";
 import { CommentMarks, commentDecorations, commentMarksKey, type CommentAnchor } from "./comment-marks";
@@ -136,17 +136,17 @@ export const RichEditor = forwardRef<RichEditorHandle, {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="sticky top-0 z-10 flex items-center gap-0.5 overflow-x-auto border-b border-border bg-background px-2 py-1 text-muted-foreground [scrollbar-width:none] md:flex-wrap md:justify-center md:overflow-visible md:px-6" role="toolbar" aria-label="Formatação">
-        <Tool label="Título de seção" pressed={active?.heading} onClick={() => chain().toggleHeading({ level: 2 }).run()}><Heading2 /></Tool>
-        <Tool label="Negrito" pressed={active?.bold} onClick={() => chain().toggleBold().run()}><Bold /></Tool>
-        <Tool label="Itálico" pressed={active?.italic} onClick={() => chain().toggleItalic().run()}><Italic /></Tool>
+        <Tool label="Título de seção" pressed={active?.heading} onClick={() => chain().toggleHeading({ level: 2 }).run()}><TextHTwoIcon /></Tool>
+        <Tool label="Negrito" pressed={active?.bold} onClick={() => chain().toggleBold().run()}><TextBIcon /></Tool>
+        <Tool label="Itálico" pressed={active?.italic} onClick={() => chain().toggleItalic().run()}><TextItalicIcon /></Tool>
         <span className="mx-1 h-5 w-px bg-border" aria-hidden="true" />
-        <Tool label="Lista" pressed={active?.bullet} onClick={() => chain().toggleBulletList().run()}><List /></Tool>
-        <Tool label="Lista numerada" pressed={active?.ordered} onClick={() => chain().toggleOrderedList().run()}><ListOrdered /></Tool>
-        <Tool label="Citação" pressed={active?.quote} onClick={() => chain().toggleBlockquote().run()}><Quote /></Tool>
-        <Tool label="Inserir tabela" disabled={active?.table} onClick={() => chain().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()}><Table /></Tool>
+        <Tool label="Lista" pressed={active?.bullet} onClick={() => chain().toggleBulletList().run()}><ListBulletsIcon /></Tool>
+        <Tool label="Lista numerada" pressed={active?.ordered} onClick={() => chain().toggleOrderedList().run()}><ListNumbersIcon /></Tool>
+        <Tool label="Citação" pressed={active?.quote} onClick={() => chain().toggleBlockquote().run()}><QuotesIcon /></Tool>
+        <Tool label="Inserir tabela" disabled={active?.table} onClick={() => chain().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()}><TableIcon /></Tool>
         <span className="mx-1 h-5 w-px bg-border" aria-hidden="true" />
-        <Tool label="Desfazer" disabled={!active?.undo} onClick={() => chain().undo().run()}><Undo2 /></Tool>
-        <Tool label="Refazer" disabled={!active?.redo} onClick={() => chain().redo().run()}><Redo2 /></Tool>
+        <Tool label="Desfazer" disabled={!active?.undo} onClick={() => chain().undo().run()}><ArrowUUpLeftIcon /></Tool>
+        <Tool label="Refazer" disabled={!active?.redo} onClick={() => chain().redo().run()}><ArrowUUpRightIcon /></Tool>
         {active?.table && (
           <div className="flex flex-wrap items-center gap-0.5 md:ml-2 md:border-l md:pl-2" role="group" aria-label="Tabela">
             <TableAction onClick={() => chain().addRowAfter().run()}>+ linha</TableAction>
@@ -242,7 +242,7 @@ function SelectionMenu({ editor, onAsk, onComment }: {
           {onComment && (
             <Hint label="Anota o trecho para você. Só você vê; o comentário vai ao Lume quando você usa “Enviar ao Lume”." side="top">
               <Button type="button" variant="ghost" size="sm" className="md:min-h-8" onMouseDown={(event) => event.preventDefault()} onClick={() => start("comment")}>
-                <MessageSquarePlus className="size-4" aria-hidden="true" />Comentar
+                <ChatTextIcon className="size-4" aria-hidden="true" />Comentar
               </Button>
             </Hint>
           )}
@@ -262,7 +262,7 @@ function SelectionMenu({ editor, onAsk, onComment }: {
               onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); reset(); editor.commands.focus(); } }}
               placeholder={comment ? "Comente este trecho" : "O que pedir sobre este trecho?"} className="h-11 min-w-0 flex-1 rounded-md border bg-background px-3 text-sm outline-none placeholder:text-subtle-foreground focus-visible:ring-2 focus-visible:ring-ring md:h-9" />
             <Button type="submit" size="icon-lg" disabled={busy || !value.trim()} aria-label={comment ? "Salvar comentário" : "Enviar ao Lume"}>
-              {busy ? <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <ArrowUp aria-hidden="true" />}
+              {busy ? <CircleNotchIcon className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <ArrowUpIcon aria-hidden="true" />}
             </Button>
           </div>
           {error && <p role="alert" className="px-1 text-xs text-destructive">{error}</p>}

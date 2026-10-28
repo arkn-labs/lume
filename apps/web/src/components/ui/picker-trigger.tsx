@@ -1,5 +1,5 @@
 import * as React from "react"
-import { ChevronDown } from "lucide-react"
+import { CaretDownIcon } from "@/components/ui/icons"
 import { cn } from "@/lib/utils"
 
 /**
@@ -18,7 +18,7 @@ function PickerTrigger({ className, children, ...props }: React.ComponentProps<"
       {...props}
     >
       <span className="min-w-0 truncate">{children}</span>
-      <ChevronDown className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+      <CaretDownIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
     </button>
   )
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import { CircleCheck, File, FileText, Image as ImageIcon } from 'lucide-react';
+import { CheckCircleIcon, FileIcon, FileTextIcon, ImageIcon } from '@/components/ui/icons';
 import { CanvasRow, CanvasSection, CanvasSectionLink } from './canvas/canvas-page';
 import { Kpi, KpiRow } from './canvas/canvas-controls';
 import { Button } from './ui/button';
@@ -38,8 +38,8 @@ export function CaseOverview({ caseId, documents, totalDocuments, external }: { 
   const open = tasks.data ? upcoming(tasks.data.tasks) : null;
   const day = today();
   const recent = [
-    ...(notes ?? []).map(note => ({ key: `note:${note.id}`, title: note.title, kind: 'Nota', at: note.updatedAt, icon: <FileText />, href: documentHref({ kind: 'case-page', caseId, id: note.id }) })),
-    ...documents.map(file => ({ key: `file:${file.id}`, title: file.name, kind: 'Arquivo', at: file.createdAt, icon: isImage(file) ? <ImageIcon /> : <File />, href: `/app/vault/files/${encodeURIComponent(file.id)}` })),
+    ...(notes ?? []).map(note => ({ key: `note:${note.id}`, title: note.title, kind: 'Nota', at: note.updatedAt, icon: <FileTextIcon />, href: documentHref({ kind: 'case-page', caseId, id: note.id }) })),
+    ...documents.map(file => ({ key: `file:${file.id}`, title: file.name, kind: 'Arquivo', at: file.createdAt, icon: isImage(file) ? <ImageIcon /> : <FileIcon />, href: `/app/vault/files/${encodeURIComponent(file.id)}` })),
   ].sort((a, b) => b.at.localeCompare(a.at)).slice(0, RECENT);
 
   return <div className="flex flex-col gap-8 py-4">
@@ -54,7 +54,7 @@ export function CaseOverview({ caseId, documents, totalDocuments, external }: { 
         {tasks.error ? <div className="flex flex-wrap items-center gap-3"><p role="alert" className="text-sm text-destructive">{tasks.error}</p><Button variant="outline" onClick={() => void tasks.load()}>Tentar novamente</Button></div>
           : !open ? <p role="status" className="text-sm text-muted-foreground">Carregando tarefas…</p>
           : !open.length ? <p className="text-sm text-muted-foreground">Nenhuma tarefa aberta neste caso.</p>
-          : <div>{open.slice(0, UPCOMING).map(task => <CanvasRow key={task.id} icon={<CircleCheck />} title={task.title}
+          : <div>{open.slice(0, UPCOMING).map(task => <CanvasRow key={task.id} icon={<CheckCircleIcon />} title={task.title}
             detail={[states[task.status], tasks.data?.members.find(member => member.id === task.assigneeId)?.name].filter(Boolean).join(' · ')}
             meta={task.dueOn ? civilDayMonth(task.dueOn) : undefined} urgent={Boolean(task.dueOn && task.dueOn <= day)}
             href={`${base}?section=tasks&task=${encodeURIComponent(task.id)}`} />)}

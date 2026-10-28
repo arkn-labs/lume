@@ -5,7 +5,7 @@ import dynamic from 'next/dynamic';
 import { useRouter } from '@/components/lume/canvas-navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Columns3, List, Plus, RefreshCw } from 'lucide-react';
+import { ArrowsClockwiseIcon, KanbanIcon, ListBulletsIcon, PlusIcon } from '@/components/ui/icons';
 import { CanvasHeader, CanvasPage } from '@/components/canvas/canvas-page';
 import { Button } from '@/components/ui/button';
 import { agendaCall } from '@/lib/agenda-client';
@@ -44,7 +44,7 @@ const heads: Record<View, { title: string; action: string; empty: string; loadin
 const situations = [{ value: 'open', label: 'Abertas' }, { value: 'completed', label: 'Concluídas' }, { value: 'cancelled', label: 'Canceladas' }] as const;
 const stageOptions = [{ value: '', label: 'Todos' }, ...Object.entries(stageLabels).map(([value, label]) => ({ value, label }))];
 const areaOptions = [{ value: '', label: 'Todas' }, ...legalAreas.map(area => ({ value: area, label: legalAreaLabels[area] }))];
-const layouts = [{ value: 'list', label: 'Ver em lista', icon: <List className="size-3.5" aria-hidden="true" /> }, { value: 'kanban', label: 'Ver em quadro', icon: <Columns3 className="size-3.5" aria-hidden="true" /> }] as const;
+const layouts = [{ value: 'list', label: 'Ver em lista', icon: <ListBulletsIcon className="size-3.5" aria-hidden="true" /> }, { value: 'kanban', label: 'Ver em quadro', icon: <KanbanIcon className="size-3.5" aria-hidden="true" /> }] as const;
 const sources = [
   { value: 'office', label: 'Escritório', hint: 'A agenda do escritório, com reuniões e tarefas ligadas a casos e clientes.' },
   { value: 'personal', label: 'Google pessoal', hint: 'Os eventos da sua agenda Google. Precisa da conexão em Integrações.' },
@@ -244,7 +244,7 @@ export function AgendaWorkspace({ initialCaseId, initialClientId, initialActivit
 
   return <CanvasPage width={board ? 'wide' : 'default'} className="gap-5 md:gap-5">
     <CanvasHeader eyebrow={eyebrow || <span aria-hidden="true">&nbsp;</span>} title={head.title}
-      actions={!personal && <Button variant="outline" className="[&_svg]:size-3.5" aria-busy={opening} onClick={create}><Plus aria-hidden="true" />{opening ? 'Abrindo…' : head.action}</Button>} />
+      actions={!personal && <Button variant="outline" className="[&_svg]:size-3.5" aria-busy={opening} onClick={create}><PlusIcon aria-hidden="true" />{opening ? 'Abrindo…' : head.action}</Button>} />
     {view === 'clients' ? <OfficeNavigation module="office" view="clients" /> : <OfficeNavigation module="calendar" view={view} />}
     {notice && <p role="status" className="text-[13px] text-muted-foreground">{notice}</p>}
     <div className="flex flex-wrap items-center gap-2 md:flex-nowrap">
@@ -258,7 +258,7 @@ export function AgendaWorkspace({ initialCaseId, initialClientId, initialActivit
         {view !== 'clients' && <ClientPicker variant="chip" label="Cliente" emptyLabel="Todos os clientes" value={clientId} choices={clients} onChange={(id, client) => { filter(setClientId)(id); if (client) setExtraClients(current => [...current.filter(item => item.id !== client.id), client]); }} />}
       </>}
       <div className="ml-auto flex shrink-0 items-center gap-2">
-        <Hint label="Atualizar"><Button variant="ghost" size="icon" aria-label="Atualizar" onClick={refresh} disabled={listQuery.isFetching || markersLoading}><RefreshCw aria-hidden="true" className="size-3.5" /></Button></Hint>
+        <Hint label="Atualizar"><Button variant="ghost" size="icon" aria-label="Atualizar" onClick={refresh} disabled={listQuery.isFetching || markersLoading}><ArrowsClockwiseIcon aria-hidden="true" className="size-3.5" /></Button></Hint>
         {view === 'tasks' && <ChoiceGroup label="Visualização das tarefas" value={taskLayout} options={layouts} onChange={changeTaskLayout} />}
       </div>
     </div>

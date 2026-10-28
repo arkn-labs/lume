@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Info } from "lucide-react";
+import { InfoIcon } from "@/components/ui/icons";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Hint } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
@@ -25,7 +25,7 @@ export function InfoHint({ about, children, side = "top", align = "center", clas
         <PopoverTrigger asChild>
           <button type="button" aria-label={`Sobre ${about}`}
             className={cn("inline-grid size-6 shrink-0 place-items-center rounded-full text-subtle-foreground outline-none transition-colors duration-150 ease-(--ease) hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-expanded:text-foreground max-md:-m-2.5 max-md:size-11", className)}>
-            <Info className="size-3.5" aria-hidden="true" />
+            <InfoIcon className="size-3.5" aria-hidden="true" />
           </button>
         </PopoverTrigger>
       </Hint>

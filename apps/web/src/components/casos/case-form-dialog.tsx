@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState, type FormEvent } from "react";
-import { ChevronRight, CircleAlert, LoaderCircle } from "lucide-react";
+import { CaretRightIcon, CircleNotchIcon, WarningCircleIcon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -83,7 +83,7 @@ export function CaseFormDialog({ record, open, onOpenChange, onSaved }: {
         </Field>
         <button type="button" aria-expanded={advanced} onClick={() => setAdvanced((value) => !value)}
           className="-my-1 flex min-h-11 w-fit items-center gap-1 rounded-sm text-[13px] text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring md:min-h-8">
-          <ChevronRight aria-hidden="true" className={`size-4 transition-transform motion-reduce:transition-none ${advanced ? "rotate-90" : ""}`} />Dados do cliente (opcional)
+          <CaretRightIcon aria-hidden="true" className={`size-4 transition-transform motion-reduce:transition-none ${advanced ? "rotate-90" : ""}`} />Dados do cliente (opcional)
         </button>
         {advanced && (
           <div className="grid gap-3.5 sm:grid-cols-2">
@@ -96,10 +96,10 @@ export function CaseFormDialog({ record, open, onOpenChange, onSaved }: {
             </Field>
           </div>
         )}
-        {failure && <p role="alert" className="flex items-start gap-2 text-[13px] text-destructive"><CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />{failure}</p>}
+        {failure && <p role="alert" className="flex items-start gap-2 text-[13px] text-destructive"><WarningCircleIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />{failure}</p>}
         <CaseDialogFooter className="justify-end">
           <Button type="submit" disabled={busy}>
-            {busy && <LoaderCircle aria-hidden="true" className="animate-spin motion-reduce:animate-none" />}{editing ? "Salvar caso" : "Criar caso"}
+            {busy && <CircleNotchIcon aria-hidden="true" className="animate-spin motion-reduce:animate-none" />}{editing ? "Salvar caso" : "Criar caso"}
           </Button>
         </CaseDialogFooter>
       </form>

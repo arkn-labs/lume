@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, memo, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Check, Copy } from "lucide-react";
+import { CheckIcon, CopyIcon } from "@/components/ui/icons";
 import { type Token, type Tokens } from "marked";
 import { blockKey, lexMarkdown, lexMarkdownIncremental, tableToTsv, trimStreamingMarkers, type MarkdownLexCache } from "@/lib/markdown-blocks";
 
@@ -79,7 +79,7 @@ function CopyTextButton({ value, label, visibleLabel = "Copiar" }: { value: stri
       aria-label={label}
       className="inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-xs text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-md:min-h-11"
     >
-      {copied ? <Check className="size-3.5" aria-hidden="true" /> : <Copy className="size-3.5" aria-hidden="true" />}
+      {copied ? <CheckIcon className="size-3.5" aria-hidden="true" /> : <CopyIcon className="size-3.5" aria-hidden="true" />}
       <span>{copied ? "Copiado" : visibleLabel}</span>
       <span role="status" aria-live="polite" className="sr-only">{copied ? "Copiado" : ""}</span>
     </button>

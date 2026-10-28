@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState, type RefObject } from 'react';
-import { LoaderCircle } from 'lucide-react';
+import { CircleNotchIcon } from '@/components/ui/icons';
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { invalidateWorkspaceData } from '@/lib/query/workspace-query';
@@ -70,7 +70,7 @@ export function DeleteArtifactDialog({ artifactId, version, open, onOpenChange, 
         <AlertDialogFooter>
           <AlertDialogCancel disabled={deleting}>Cancelar</AlertDialogCancel>
           <Button type="button" variant="destructive" disabled={deleting} onClick={() => void deleteArtifact()}>
-            {deleting && <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}
+            {deleting && <CircleNotchIcon className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}
             {deleting ? 'Excluindo…' : 'Excluir'}
           </Button>
         </AlertDialogFooter>

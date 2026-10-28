@@ -2,7 +2,7 @@ import { AdminCanvas } from '@/components/admin/admin-canvas';
 import { officePage } from '@/components/lume/canvas-leaf';
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Filter } from "lucide-react";
+import { FunnelIcon } from "@/components/ui/icons";
 import { requirePlatformPage } from "@/lib/platform";
 import { listPlatformAudit, platformAuditOffice } from "@/lib/audit";
 import { auditDetails, platformAuditFilters, platformAuditLabel } from "@/lib/audit-format";
@@ -42,7 +42,7 @@ async function PlatformAuditPage({ searchParams }: PageProps<"/app/admin/audit">
             <AdminFilterChip key={slug} pressed={group === slug} href={href({ group: slug, office })}>{label}</AdminFilterChip>
           ))}
         </AdminBar>
-        {office && <AdminNote icon={Filter}>
+        {office && <AdminNote icon={FunnelIcon}>
           Só o escritório {officeName ?? "removido"}. <Link href={href({ group })} className={adminFooterLink}>Ver todos</Link>
         </AdminNote>}
         <DataTable label="Registros de auditoria" tall rows={entries} rowKey={entry => entry.id}

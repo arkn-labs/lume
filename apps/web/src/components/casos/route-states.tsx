@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleAlert } from "lucide-react";
+import { WarningCircleIcon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CanvasPage } from "@/components/canvas/canvas-page";
@@ -25,7 +25,7 @@ export function CasosError({ message, retry }: { message: string; retry?: () => 
   return (
     <CanvasPage width="wide" className="md:pt-9">
       <div className="flex flex-col items-start gap-4">
-        <p role="alert" className="flex items-start gap-2 text-[13.5px] text-destructive"><CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />{message}</p>
+        <p role="alert" className="flex items-start gap-2 text-[13.5px] text-destructive"><WarningCircleIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />{message}</p>
         {retry && <Button variant="outline" onClick={() => retry()}>Tentar novamente</Button>}
       </div>
     </CanvasPage>

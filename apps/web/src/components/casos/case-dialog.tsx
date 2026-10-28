@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { X } from "lucide-react";
+import { XIcon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
@@ -30,7 +30,7 @@ export function CaseDialog({ open, onOpenChange, title, description, className, 
             {description && <DialogDescription className="text-[13px] text-muted-foreground">{description}</DialogDescription>}
           </div>
           <DialogClose asChild>
-            <Button variant="ghost" size="icon" className="size-11 shrink-0 text-muted-foreground md:size-[30px]" aria-label="Fechar"><X className="size-4" /></Button>
+            <Button variant="ghost" size="icon" className="size-11 shrink-0 text-muted-foreground md:size-[30px]" aria-label="Fechar"><XIcon className="size-4" /></Button>
           </DialogClose>
         </div>
         {children}

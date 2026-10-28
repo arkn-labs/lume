@@ -5,7 +5,7 @@ import { documentKey } from '@/lib/document-ref';
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { ChevronDown, Columns2, Maximize2, Minimize2 } from 'lucide-react';
+import { ArrowsInIcon, ArrowsOutIcon, CaretDownIcon, ColumnsIcon } from '@/components/ui/icons';
 import { AgentChat, clearIdentityChatCache } from '@/components/agent-chat';
 import { AiDataNotice } from '@/components/legal-gate';
 import { LumeLogo } from '@/components/lume-logo';
@@ -447,21 +447,21 @@ export function LumeWorkspace({ identity, aiNoticeAccepted, modalities, children
   // shrinks back to its composer over the canvas, where the bar's Lume button opened it.
   const panelControls = <>
     <Hint label={state.mode === 'focused' ? 'Devolve o canvas ao lado da conversa.' : 'A conversa ocupa toda a janela e o canvas fica escondido.'} side="bottom">
-      <button type="button" className="lume-icon lume-icon-computer" aria-label={state.mode === 'focused' ? 'Voltar ao painel flutuante' : 'Ampliar conversa'} onClick={() => mode(state.mode === 'focused' ? 'floating' : 'focused')}>{state.mode === 'focused' ? <Minimize2 /> : <Maximize2 />}</button>
+      <button type="button" className="lume-icon lume-icon-computer" aria-label={state.mode === 'focused' ? 'Voltar ao painel flutuante' : 'Ampliar conversa'} onClick={() => mode(state.mode === 'focused' ? 'floating' : 'focused')}>{state.mode === 'focused' ? <ArrowsInIcon /> : <ArrowsOutIcon />}</button>
     </Hint>
-    <button type="button" className="lume-icon lume-icon-phone" aria-label="Reduzir conversa" onClick={() => phone('prompt')}><Minimize2 /></button>
+    <button type="button" className="lume-icon lume-icon-phone" aria-label="Reduzir conversa" onClick={() => phone('prompt')}><ArrowsInIcon /></button>
   </>;
   if (expired) return null;
   return <WorkspaceContext value={actions}><CanvasRegistry value={publish}><CanvasFailure value={loadFailed}>
     <OfficeShell userId={identity.userId} officeId={identity.officeId} {...menu}
       lume={<>
         {mobile && state.mobile === 'prompt' && <div className="lume-prompt-bar">
-          <button type="button" className="lume-icon" aria-label="Recolher o Lume" onClick={() => phone('canvas')}><ChevronDown /></button>
-          <button type="button" className="lume-icon" aria-label="Ampliar conversa" onClick={() => phone('chat')}><Maximize2 /></button>
+          <button type="button" className="lume-icon" aria-label="Recolher o Lume" onClick={() => phone('canvas')}><CaretDownIcon /></button>
+          <button type="button" className="lume-icon" aria-label="Ampliar conversa" onClick={() => phone('chat')}><ArrowsOutIcon /></button>
         </div>}
         {!aiNoticeAccepted && <header className="lume-panel-header"><LumeLogo className="h-[22px]" /><div className="ml-auto flex gap-1">{panelControls}</div></header>}
         {aiNoticeAccepted ? <AgentChat identityKey={`${identity.userId}:${identity.officeId}`} displayName={menu.person.name} modalities={modalities} panelControls={panelControls} /> : <div className="min-h-0 flex-1 overflow-y-auto"><AiDataNotice /></div>}
-        {state.mode === 'focused' && <button type="button" className="lume-open-canvas" onClick={() => mode('floating')}><Columns2 className="size-4" />Abrir canvas</button>}
+        {state.mode === 'focused' && <button type="button" className="lume-open-canvas" onClick={() => mode('floating')}><ColumnsIcon className="size-4" />Abrir canvas</button>}
       </>}>
       <div hidden={leaves.length > 0} aria-hidden={leaves.length > 0}>{children}</div>
       <CanvasHost leaves={leaves} active={state.revokedHref === state.href ? null : activeView}

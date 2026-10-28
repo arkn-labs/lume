@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react";
 import { useRouter } from "@/components/lume/canvas-navigation";
-import { CircleAlert, LoaderCircle } from "lucide-react";
+import { CircleNotchIcon, WarningCircleIcon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -42,11 +42,11 @@ function Fields({ draft, setDraft, requireKey, keyHint, serves = [] }: { draft: 
     {draft.provider === "cliproxyapi" && <p id={`${id}-proxy`} className="text-[12.5px] text-muted-foreground">O CLIProxyAPI responde pelo endereço fixo do Lume, api.lume.software. A conexão só atende as tarefas em que você escolhê-la em Modelos por tarefa. Ele não oferece transcrição nem embeddings.</p>}
     <div className="grid gap-1.5"><Label className={fieldLabel} htmlFor={`${id}-key`}>{requireKey ? "Chave da API" : "Nova chave da API"}</Label><Input id={`${id}-key`} className={touch} type="password" value={draft.apiKey} onChange={(event) => setDraft({ ...draft, apiKey: event.target.value })} placeholder={requireKey ? "Cole a chave" : keyHint ? `Atual: ${keyHint}. Deixe em branco para manter.` : "Deixe em branco para manter"} required={requireKey} autoComplete="new-password" /></div>
     <label className="flex min-h-11 items-center gap-2 text-sm md:min-h-0"><input type="checkbox" checked={draft.enabled} onChange={(event) => setDraft({ ...draft, enabled: event.target.checked })} className="size-4 accent-foreground" />Conexão ativa</label>
-    {!draft.enabled && serves.length > 0 && <p className="flex items-start gap-2 text-destructive text-sm"><CircleAlert className="mt-0.5 size-4 shrink-0" />Ao salvar desativada, param de responder: {serves.join(", ")}. Elas não passam para outra conexão sozinhas.</p>}
+    {!draft.enabled && serves.length > 0 && <p className="flex items-start gap-2 text-destructive text-sm"><WarningCircleIcon className="mt-0.5 size-4 shrink-0" />Ao salvar desativada, param de responder: {serves.join(", ")}. Elas não passam para outra conexão sozinhas.</p>}
   </div>;
 }
 
-function ErrorText({ message }: { message: string }) { return <p className="flex items-start gap-2 text-[13.5px] text-destructive" role="alert"><CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />{message}</p>; }
+function ErrorText({ message }: { message: string }) { return <p className="flex items-start gap-2 text-[13.5px] text-destructive" role="alert"><WarningCircleIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />{message}</p>; }
 
 
 type Notice = { tone: "status" | "alert"; text: string };
@@ -84,11 +84,11 @@ function EditConnection({ connection, serves, onDone }: { connection: AiConnecti
     </fieldset>
     {error && <ErrorText message={error} />}
     <div className="flex flex-wrap items-center gap-2">
-      <Button type="submit" className={adminButton} disabled={Boolean(busy)}>{busy === "save" && <LoaderCircle aria-hidden="true" className="animate-spin motion-reduce:animate-none" />}Salvar alterações</Button>
+      <Button type="submit" className={adminButton} disabled={Boolean(busy)}>{busy === "save" && <CircleNotchIcon aria-hidden="true" className="animate-spin motion-reduce:animate-none" />}Salvar alterações</Button>
       <AlertDialog>
         <AlertDialogTrigger asChild>
           <Button type="button" variant="ghost" className={`${adminButton} text-destructive`} disabled={Boolean(busy)}>
-            {busy === "delete" && <LoaderCircle aria-hidden="true" className="animate-spin motion-reduce:animate-none" />}Excluir
+            {busy === "delete" && <CircleNotchIcon aria-hidden="true" className="animate-spin motion-reduce:animate-none" />}Excluir
           </Button>
         </AlertDialogTrigger>
         <AlertDialogContent>
@@ -126,7 +126,7 @@ function NewConnection({ onDone }: { onDone: (notice: Notice) => void }) {
     <fieldset disabled={busy} className="contents"><Fields draft={draft} setDraft={setDraft} requireKey /></fieldset>
     {error && <ErrorText message={error} />}
     <div className="flex items-center gap-3">
-      <Button type="submit" className={adminButton} disabled={busy}>{busy && <LoaderCircle aria-hidden="true" className="animate-spin motion-reduce:animate-none" />}Criar conexão</Button>
+      <Button type="submit" className={adminButton} disabled={busy}>{busy && <CircleNotchIcon aria-hidden="true" className="animate-spin motion-reduce:animate-none" />}Criar conexão</Button>
       {busy && <span role="status" className="text-xs text-muted-foreground">Criando…</span>}
     </div>
   </form>;

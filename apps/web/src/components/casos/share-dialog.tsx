@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "@/components/lume/canvas-navigation";
-import { Globe, LoaderCircle, Lock, UserPlus } from "lucide-react";
+import { CircleNotchIcon, GlobeIcon, LockIcon, UserPlusIcon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { initials } from "@/lib/profile-contract";
@@ -101,14 +101,14 @@ export function ShareDialog({ caseId, caseName, client, open, onOpenChange }: {
       {data?.isOwner && (
         <form onSubmit={add} className="flex gap-2 max-md:flex-col">
           <label className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-md border border-border-strong px-2.5 text-muted-foreground focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring md:h-9">
-            <UserPlus aria-hidden="true" className="size-3.5 shrink-0" />
+            <UserPlusIcon aria-hidden="true" className="size-3.5 shrink-0" />
             <select value={chosen} onChange={(event) => setChosen(event.target.value)} aria-label="Associado para adicionar ao caso" disabled={!candidates.length}
               className="h-full min-w-0 flex-1 bg-transparent text-base text-foreground outline-none disabled:text-subtle-foreground md:text-[13.5px]">
               <option value="">{candidates.length ? "Escolha entre seus associados" : data.associates.length ? "Todos os seus associados já participam" : "Você ainda não tem associados"}</option>
               {candidates.map((person) => <option key={person.id} value={person.id}>{person.name} · {person.email}</option>)}
             </select>
           </label>
-          <Button type="submit" disabled={busy || !chosen}>{busy && <LoaderCircle aria-hidden="true" className="animate-spin motion-reduce:animate-none" />}Adicionar</Button>
+          <Button type="submit" disabled={busy || !chosen}>{busy && <CircleNotchIcon aria-hidden="true" className="animate-spin motion-reduce:animate-none" />}Adicionar</Button>
         </form>
       )}
 
@@ -141,13 +141,13 @@ export function ShareDialog({ caseId, caseName, client, open, onOpenChange }: {
       </div>
 
       <p className="-mt-1.5 flex items-center gap-2 text-[12.5px] text-muted-foreground">
-        <Lock aria-hidden="true" className="size-3.5 shrink-0" />Conversas com o Lume, as páginas que você escreve com ele e a memória de cada pessoa continuam pessoais.
+        <LockIcon aria-hidden="true" className="size-3.5 shrink-0" />Conversas com o Lume, as páginas que você escreve com ele e a memória de cada pessoa continuam pessoais.
       </p>
 
       {data?.isOwner && (
         <div className="flex flex-col gap-1 border-t border-border pt-3.5">
           <div className="flex min-h-[52px] items-center gap-3">
-            <span aria-hidden="true" className="flex w-8 shrink-0 justify-center text-muted-foreground"><Globe className="size-[18px]" /></span>
+            <span aria-hidden="true" className="flex w-8 shrink-0 justify-center text-muted-foreground"><GlobeIcon className="size-[18px]" /></span>
             <span className="flex min-w-0 flex-1 flex-col gap-px">
               <span className="text-sm">Portal do cliente</span>
               <span className="text-[12.5px] leading-[1.45] text-muted-foreground">{client ? portalLine(client, portal) : "Ligue um cliente do escritório a este caso para publicar no portal."}</span>
@@ -162,7 +162,7 @@ export function ShareDialog({ caseId, caseName, client, open, onOpenChange }: {
       <CaseDialogFooter>
         {data?.isOwner && (
           <Button asChild variant="ghost" className="px-2.5 text-muted-foreground">
-            <Link href={officeHref("associates")}><UserPlus aria-hidden="true" className="size-3.5" />Convidar novo associado</Link>
+            <Link href={officeHref("associates")}><UserPlusIcon aria-hidden="true" className="size-3.5" />Convidar novo associado</Link>
           </Button>
         )}
         <span className="flex-1" />

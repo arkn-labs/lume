@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useId, useState } from 'react';
-import { CircleAlert } from 'lucide-react';
+import { WarningCircleIcon } from '@/components/ui/icons';
 import { Button } from '@/components/ui/button';
 import { AdminBlock, AdminBlockHead, AdminFact, AdminFacts, AdminNote, adminButton } from '@/components/admin/admin-blocks';
 import type { CredentialRotationStatus } from '@/lib/credential-rotation';
@@ -64,11 +64,11 @@ export function CredentialRotation() {
         <Button variant="outline" className={adminButton} disabled={busy || !canRotate} onClick={() => void run(true)}>Atualizar proteção das credenciais</Button>
       </>} />
       <AdminNote>As chaves ficam cifradas. Trocar a proteção é sempre manual e fica fora do Lume.</AdminNote>
-      {error && <p role="alert" className="flex items-start gap-2 text-[13.5px] text-destructive"><CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />{error}</p>}
+      {error && <p role="alert" className="flex items-start gap-2 text-[13.5px] text-destructive"><WarningCircleIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />{error}</p>}
       {message && <p role="status" className="text-[12.5px] text-muted-foreground">{message}</p>}
       {status && <>
         <AdminFacts><AdminFact label="Chave ativa" mono>{status.keyId}</AdminFact></AdminFacts>
-        {status.unreadable > 0 && <p role="alert" className="flex items-start gap-2 text-[13.5px] text-destructive"><CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+        {status.unreadable > 0 && <p role="alert" className="flex items-start gap-2 text-[13.5px] text-destructive"><WarningCircleIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
           Não foi possível ler {status.unreadable} credenciais. Verifique o chaveiro do ambiente antes de continuar.</p>}
         {!status.enabled && <p className="text-[13.5px] text-muted-foreground">Nenhuma rotação preparada. A nova chave deve ser configurada pelo responsável pela infraestrutura.</p>}
         {status.enabled && status.pending > 0 && <label className="flex items-start gap-2.5 text-[13.5px]">

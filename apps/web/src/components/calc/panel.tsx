@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { z } from 'zod';
-import { Calculator } from 'lucide-react';
+import { CalculatorIcon } from '@/components/ui/icons';
 import { BetaLabel } from '@/components/ads/beta-label';
 import { CanvasCard, CanvasHeader, CanvasPage, CanvasRow, CanvasSection } from '@/components/canvas/canvas-page';
 import { EmptyRows, RowsLoading } from '@/components/agenda-rows';
@@ -110,7 +110,7 @@ export function CalcPanel() {
       {error && <div className="flex flex-wrap items-center gap-3"><Failure message={error} /><Button variant="outline" onClick={() => { setError(''); void listQuery.refetch(); void draftsQuery.refetch(); }}>Tentar novamente</Button></div>}
       {!list ? !error && <RowsLoading label="Carregando cálculos" rows={3} />
         : list.items.length === 0 ? <EmptyRows>{search ? 'Nenhum cálculo salvo para esta busca.' : 'Nenhum cálculo salvo ainda.'}</EmptyRows>
-        : <div className="flex flex-col gap-0.5">{list.items.map(item => <CanvasRow key={item.id} stacked icon={<Calculator />} title={item.title}
+        : <div className="flex flex-col gap-0.5">{list.items.map(item => <CanvasRow key={item.id} stacked icon={<CalculatorIcon />} title={item.title}
           detail={`Versão ${item.version} · atualizado em ${new Date(item.updatedAt).toLocaleDateString('pt-BR')}`} meta={item.kind === 'progression' || item.kind === 'dosimetry' ? 'Memória penal' : money(item.totalCents)}
           onClick={busy ? undefined : () => void open(item.id)} label={item.title} />)}</div>}
       {list && list.total > PAGE && <div className="flex items-center justify-between gap-3 pt-2">

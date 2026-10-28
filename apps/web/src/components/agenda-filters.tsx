@@ -1,6 +1,6 @@
 'use client';
 
-import { Check, Search } from 'lucide-react';
+import { CheckIcon, MagnifyingGlassIcon } from '@/components/ui/icons';
 import { Chip } from '@/components/canvas/canvas-controls';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
@@ -25,7 +25,7 @@ export function FilterMenu({ label, value, options, onChange }: { label: string;
         {options.map(option => (
           <DropdownMenuItem key={option.value} role="menuitemradio" aria-checked={option.value === value} onSelect={() => onChange(option.value)}>
             <span className="min-w-0 flex-1 truncate">{option.label}</span>
-            {option.value === value && <Check aria-hidden="true" />}
+            {option.value === value && <CheckIcon aria-hidden="true" />}
           </DropdownMenuItem>
         ))}
       </DropdownMenuContent>
@@ -37,7 +37,7 @@ export function FilterMenu({ label, value, options, onChange }: { label: string;
 export function SearchField({ label, value, onChange, className }: { label: string; value: string; onChange: (value: string) => void; className?: string }) {
   return (
     <label className={cn('flex h-11 min-w-0 items-center gap-2 rounded-md border border-input px-2.5 text-muted-foreground focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 md:h-[34px] md:w-60', className)}>
-      <Search aria-hidden="true" className="size-3.5 shrink-0" />
+      <MagnifyingGlassIcon aria-hidden="true" className="size-3.5 shrink-0" />
       <input type="search" aria-label={label} placeholder={label} value={value} onChange={event => onChange(event.target.value)}
         className="min-w-0 flex-1 bg-transparent text-base text-foreground outline-none placeholder:text-subtle-foreground md:text-[13.5px]" />
     </label>

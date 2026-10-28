@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useRef, useState } from "react";
-import { Download, WifiOff } from "lucide-react";
+import { DownloadSimpleIcon, WifiSlashIcon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -124,7 +124,7 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
     <PwaContext.Provider value={{ installed, install }}>
       {children}
       {(offline || waiting) && <aside aria-label="Estado do aplicativo" className="fixed inset-x-3 top-[calc(env(safe-area-inset-top)+.75rem)] z-50 mx-auto flex max-w-lg flex-wrap items-center gap-3 rounded-lg border bg-popover p-3 text-popover-foreground shadow-(--shadow-float)">
-        {offline ? <p role="status" className="flex items-center gap-2 text-sm"><WifiOff className="size-4 shrink-0" aria-hidden="true" />Sem conexão. Conecte-se para salvar alterações.</p> : <>
+        {offline ? <p role="status" className="flex items-center gap-2 text-sm"><WifiSlashIcon className="size-4 shrink-0" aria-hidden="true" />Sem conexão. Conecte-se para salvar alterações.</p> : <>
           <p role="status" className="min-w-0 flex-1 text-sm">Nova versão disponível. Salve seu trabalho antes de atualizar.</p>
           <Button variant="outline" disabled={updating} onClick={update}>{updating ? "Atualizando…" : "Atualizar agora"}</Button>
           {updateError && <p role="alert" className="text-destructive text-xs">{updateError}</p>}
@@ -159,8 +159,8 @@ export function InstallApp({ className, label }: { className?: string; label?: s
   if (installed) return null;
   return <>
     {label
-      ? <Button ref={button} variant="secondary" onClick={() => { void install().then(setHelp); }} className={cn("h-11 gap-2 px-4 text-[14px] md:h-10", className)}><Download aria-hidden="true" />{label}</Button>
-      : <Button ref={button} variant="ghost" size="icon" onClick={() => { void install().then(setHelp); }} aria-label="Instalar Lume" title="Instalar Lume" className={cn("size-11 text-muted-foreground hover:text-foreground md:size-9", className)}><Download aria-hidden="true" /></Button>}
+      ? <Button ref={button} variant="secondary" onClick={() => { void install().then(setHelp); }} className={cn("h-11 gap-2 px-4 text-[14px] md:h-10", className)}><DownloadSimpleIcon aria-hidden="true" />{label}</Button>
+      : <Button ref={button} variant="ghost" size="icon" onClick={() => { void install().then(setHelp); }} aria-label="Instalar Lume" title="Instalar Lume" className={cn("size-11 text-muted-foreground hover:text-foreground md:size-9", className)}><DownloadSimpleIcon aria-hidden="true" /></Button>}
     <InstallHelp open={help} onOpenChange={setHelp} onCloseFocus={() => button.current?.focus()} />
   </>;
 }

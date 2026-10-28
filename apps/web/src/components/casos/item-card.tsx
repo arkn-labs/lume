@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Check, Ellipsis, type LucideIcon } from "lucide-react";
+import { CheckIcon, DotsThreeIcon, type AppIcon } from "@/components/ui/icons";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { LumeLogo } from "@/components/lume-logo";
 import { CanvasLink } from "@/components/shell/canvas-link";
@@ -62,7 +62,7 @@ export function ItemCard({ title, meta, alert = false, icon: Icon, preview, lume
   meta: ReactNode;
   /** The second line reports a failure. */
   alert?: boolean;
-  icon: LucideIcon;
+  icon: AppIcon;
   preview: ItemPreview;
   /** Made by the Lume, as the data records it: the "Lume" pill over the preview. */
   lume?: boolean;
@@ -84,7 +84,7 @@ export function ItemCard({ title, meta, alert = false, icon: Icon, preview, lume
         <Preview title={title} preview={preview} />
         {read ? (
           <span className="absolute top-2 right-2 inline-flex h-6 items-center gap-1 rounded-full bg-card px-2 text-[11.5px] text-brand-ink shadow-(--shadow-float)">
-            <Check className="size-3" aria-hidden="true" />Lido pelo Lume
+            <CheckIcon className="size-3" aria-hidden="true" />Lido pelo Lume
           </span>
         ) : lume && (
           <span className="absolute top-2 right-2 inline-flex h-6 items-center gap-1 rounded-full bg-card px-2 text-[11.5px] text-brand-ink shadow-(--shadow-float)">
@@ -120,7 +120,7 @@ export function ItemMenu({ label, children }: { label: string; children: ReactNo
       <DropdownMenuTrigger asChild>
         <button type="button" aria-label={label} className={cn("flex size-11 items-center justify-center rounded-md text-muted-foreground transition-colors duration-150 ease-(--ease) hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring",
           "md:h-[26px] md:w-[30px] md:rounded-full md:bg-card md:shadow-(--shadow-float)")}>
-          <Ellipsis aria-hidden="true" className="size-4" />
+          <DotsThreeIcon aria-hidden="true" className="size-4" />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">{children}</DropdownMenuContent>

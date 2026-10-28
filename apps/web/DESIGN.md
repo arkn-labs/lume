@@ -1,6 +1,6 @@
 # Lume design system
 
-The office is a bar across the top and two surfaces under it, floating on a pale morning sky. The Lume panel is glass on the left, and the canvas on the right is the same glass. It shows the work: Início, cases, documents and modules, one tab per module that is not in BETA. The person asks in the panel, the Lume acts, and the canvas shows what it touched. Everything is ink on cool white paper, set in Lora. The Lume's color is the landing's sky blue, in both themes.
+The office is a bar across the top and two surfaces under it, floating on a pale morning sky. The Lume panel is glass on the left, and the canvas on the right is the same glass. It shows the work: Início, cases, documents and modules, one tab per module that is not in BETA. The person asks in the panel, the Lume acts, and the canvas shows what it touched. Everything is ink on cool white paper: the interface and the conversation in DM Sans, titles and documents in Lora. The Lume's color is the landing's sky blue, in both themes.
 
 ## The landing is the reference
 
@@ -19,7 +19,7 @@ The UI is built on [shadcn/ui](https://ui.shadcn.com) (Radix, `radix-nova` prese
 
 1. **The Lume comes first.** The panel sits beside every view and holds the only conversation. A view never adds its own chat, a shortcut tile to the Lume or a second logo. What the Lume does shows in the panel as a plan, and in the canvas as the tab, row or block it changed.
 2. **Cases are spaces.** A case is a place with its people, its sections and its items drawn as previews, not a folder in a drive. Each case opens in its own canvas tab, and the Lume reads the open case as the subject of the conversation.
-3. **Ink plus one brand color.** Hierarchy comes from size, tracking and the ink ramp, not from weight. `brand` is the landing's sky blue in both themes, and appears only where the Lume acts or where something needs the person. Modules have no color, and icons are strokes in the text color.
+3. **Ink plus one brand color.** Hierarchy comes from size, tracking and the ink ramp, not from weight. `brand` is the landing's sky blue in both themes, and appears only where the Lume acts or where something needs the person. Modules have no color, and icons are line drawings in the text color.
 4. **Real data only.** Every name, figure and sentence on screen comes from the office's records or the Lume's work. The empty panel builds its day sentence from the agenda, and its suggestions offer only what the Lume can do from the open view. No view ships sample content. The landing invents no numbers or clients outside its product demo, which says "Demonstração com dados fictícios" beside it, and its prices are the ones offices pay.
 5. **Quiet states.** Empty and error states are one short pt-BR sentence in `muted-foreground`, with "Tentar novamente" where a retry helps ("Os preços dos módulos extras não puderam ser carregados agora."). Loading shows the shape of what is coming in static `muted` blocks. No illustrations and no colored alert boxes.
 6. **Daylight and room.** The landing's feel is a calm day: white paper, wide margins, large headings at regular weight, short paragraphs in `muted-foreground` at a reading width, and one ink action per block. A screen says one thing at a time; it never fills space with cards, badges or labels.
@@ -79,7 +79,7 @@ On the older `Sistema.dc.html` board, `background` is "Canvas", `pane` is "Paine
 - the accent `Pill`, for a status that needs the person
 - the 2px rule on the Lume's results: changed document blocks, its e-mail summaries, saved-copy notices
 - a Cofre file the Lume read: its card's border and the "Lido pelo Lume" pill, in `brand-ink`
-- a document's status line while the Lume works on it ("Pedido enviado ao Lume…") and the checked citations' `CircleCheck`
+- a document's status line while the Lume works on it ("Pedido enviado ao Lume…") and the checked citations' `CheckCircleIcon`
 - the underline of a citation or a commented quote in a document, and its fill once checked or chosen
 - focus rings and the composer's focus border
 
@@ -87,9 +87,10 @@ On the landing `brand` marks the same things inside the product demo, and nothin
 
 ## Type
 
-Two voices, as on the landing:
+The office reads like a desk: a quiet sans for the tools, a book face for what is written. The landing keeps its two voices.
 
-- **Lora** (`--font-lora`) is the office's face and the product's: `font-sans`, `font-serif` and `font-heading` all resolve to it, and `<html>` carries `font-sans`, so anything without another class is Lora. The landing draws the product in Lora (`DemoWindow` sets `font-serif`) and sets its one manifesto in it (`meeting-hands.tsx`).
+- **DM Sans** (`--font-dm-sans`, variable, latin and latin-ext, loaded in `app/layout.tsx`) is the interface and the conversation: `font-sans` resolves to it and `<html>` carries `font-sans`, so anything without another class is DM Sans. Rows, controls, menus, the composer and the Lume's answers are set in it.
+- **Lora** (`--font-lora`) sets titles and documents: `font-heading` and `font-serif` resolve to it. Titles take `font-heading`: the view title (`viewTitle`), `CanvasSection`, `DialogTitle`, `SheetTitle`, the empty panel's greeting and the conversation titles. Document text takes `font-serif`: the editor falls back to it when the Word template names no font (`.document-prose`), and the page preview, the release preview, a proposed page, a Cofre file's text, a model's text, Drive's document text and a judgment's full text are set in it. The landing draws the product in Lora (`DemoWindow` sets `font-serif`) and sets its one manifesto in it (`meeting-hands.tsx`); Lume Labs is Lora too.
 - **Geist** (`sans` in `src/components/landing/fonts.ts`, applied with `sans.className`) is the landing's voice: its headings, paragraphs, pills and footer. Every public surface outside the office speaks it too: the access and recovery screens, the client portal, invitations, the legal pages, errors and e-mails.
 
 Geist Mono stays for the office's mono roles, so figures line up in columns. A `type-lora` element on the page swaps `--font-geist-mono` for Lora on `:root`, so portaled dialogs and menus follow; the landing has it and puts Geist Mono back inside the product it draws (`appMono`). The landing sets its own figures in Geist with `tabular-nums` ("R$ 199,00").
@@ -111,20 +112,20 @@ Reading text follows the landing: paragraphs that explain are 15px to 17px in `m
 | Price | 40px, -0.03em, `tabular-nums` | The plan |
 | Interface | 13.5px to 15px | Pills, links, rows of facts |
 
-**Office scale** (Lora):
+**Office scale** (Lora for the titles, DM Sans for the rest):
 
 | Role | Size | Where |
 | --- | --- | --- |
-| View title | 34px, 400, leading 1.1, -0.025em (28px on a phone) | `CanvasHeader`, the view titles that draw their own `h1` |
-| Section | 17px, 400, -0.01em | `CanvasSection`, profile sections |
-| Dialog title | 20px, 400, -0.015em | `DialogTitle` |
-| Greeting | 22px, 400, -0.015em | The empty panel |
+| View title | Lora, 34px, 400, leading 1.1, -0.025em (28px on a phone) | `CanvasHeader`, the view titles that draw their own `h1` |
+| Section | Lora, 17px, 400, -0.01em | `CanvasSection`, profile sections |
+| Dialog title | Lora, 20px, 400, -0.015em | `DialogTitle` |
+| Greeting | Lora, 22px, 400, -0.015em | The empty panel |
 | Conversation | 15px at 1.6 for the Lume, 15px at 1.55 for the person | The thread, at 15.5px on a phone |
 | Interface | 14px for row titles and buttons, 13.5px in inputs, tabs and table cells | Rows, controls |
 | Meta | 12.5px to 13px in `muted-foreground` | Eyebrows (13px), row details, statuses |
 | Mono | Geist Mono, 12.5px (`font-mono text-[12.5px]`), never a sentence | Times, dates, deadlines, process numbers, values, counts |
 
-Icons are lucide, drawn with a 1.5 stroke (`svg.lucide` in `globals.css`): 16px in rows and buttons, 14px in tabs and chips, 18px in the phone bars. Icons take the text color or `muted-foreground`.
+Icons are Phosphor at the regular weight, imported from `src/components/ui/icons.ts` (`AppIcon` is their type). That module wraps Phosphor's server-safe icons, so they render in server and client components, sets 24px until a `size-*` class or a parent rule sizes them and hides them from screen readers unless they get a name. Sizes: 16px in rows and buttons, 14px in tabs and chips, 18px in the phone bars. A filled glyph (the stop square, a pinned pin) takes `weight="fill"`, never a `fill-*` class. Add a new glyph to `icons.ts` before using it. Icons take the text color or `muted-foreground`.
 
 The utilities `display`, `page-title`, `label-mono` and `square-dot` belong to an older language. Canvas views, the panel and the landing don't use them, and no new screen should: a label is sentence case in `muted-foreground`, never mono capitals.
 
@@ -258,7 +259,7 @@ While the turn runs and no plan card shows it, the answer ends in one working li
 
 `PlanCard` (`plan-card.tsx`) is a `rounded-lg` `card` with a hairline, and a hairline under its header. Its header reads "Plano do Lume" and a summary such as "2 de 4 concluídas · 1 precisa de você". Each step is a row:
 
-- a 16px state icon, with the state as screen-reader text: done (`CircleCheck`, ink), running (`LoaderCircle`, `brand-ink`), needs the person (`CircleAlert`, `brand-ink`), failed (`destructive`), cancelled (`subtle-foreground`)
+- a 16px state icon, with the state as screen-reader text: done (`CheckCircleIcon`, ink), running (`CircleNotchIcon`, `brand-ink`), needs the person (`WarningCircleIcon`, `brand-ink`), failed (`destructive`), cancelled (`subtle-foreground`)
 - the module (12px icon and name) over the step's title (13.5px) and detail (12.5px, two lines at most)
 - "Abrir" or "Baixar" for what the step created
 
@@ -374,7 +375,7 @@ The controls in `src/components/canvas/canvas-controls.tsx` and `src/components/
 
 **`Button`** (`src/components/ui/button.tsx`) is the landing's pill. `default` is the ink pill: `bg-primary` in medium weight, 14px, and `hover:bg-primary/85`, 36px on a computer and 44px on a phone (`h-9 max-md:h-11`), so views never add their own phone heights. It is also the size of a view's actions. Other sizes: `sm` 28px, `lg` 44px at every width (the landing's "Criar conta", the access card and the forms of the public surfaces), `icon` 32px, `icon-sm` 28px and `icon-lg` 36px, all of them 44px on a phone; `xs` and `icon-xs` (24px) are for dense spots that are not touch targets of their own. `outline` is drawn in `input`, and `outline`, `ghost` and `secondary` take an `accent` fill on hover. A quiet link is text in `muted-foreground` that turns `foreground` on hover, with no fill. `destructive` is outlined in red with a faint red hover. Color is all that changes: no press nudge, no fade of the whole button. A leading action may put its arrow at the far end with `justify-between`.
 
-**Inputs** are pills outlined in `input`, their text 16px in: 36px on a computer and 44px on a phone, like selects. Text areas take 18px corners. A field's error is a 12px `destructive` line under it. A form-level error is an inline `CircleAlert` and red text, never a filled box. A form that needs a choice checks it itself (`noValidate`) and says what is missing under the field.
+**Inputs** are pills outlined in `input`, their text 16px in: 36px on a computer and 44px on a phone, like selects. Text areas take 18px corners. A field's error is a 12px `destructive` line under it. A form-level error is an inline `WarningCircleIcon` and red text, never a filled box. A form that needs a choice checks it itself (`noValidate`) and says what is missing under the field.
 
 **Selects** look the same everywhere. A native `select`, `SelectTrigger` and `PickerTrigger` (`src/components/ui/picker-trigger.tsx`) are pills outlined in `input`, start their text 16px in and draw the chevron in `muted-foreground` 14px from the right. For native selects this is one unlayered rule in `globals.css`, so a component's `px-*` cannot move the text or the arrow. A select inside a sentence opts out with `data-inline`. A choice that needs searching uses one picker, never a search field beside a select.
 
@@ -579,7 +580,7 @@ Review is a set of comments on the text, as in a shared document (`document-comm
 - A card shows the point in medium weight, the quote with a brand rule, the reason, "Detalhes" and the source when there is one. The person answers in the card ("Responder"), edits the answer, or resolves it ("Resolver"); resolved comments fold under "Resolvidos", with "Reabrir".
 - Selecting text offers "Comentar" beside "Pedir ao Lume" in the selection menu. The person's comment (`artifact_comment`, up to 500 characters of quote and 2,000 of text) is "Seu comentário": they edit it, delete it ("Excluir") or resolve it, and it goes to the Lume as written. It belongs to the document, not a version, and only its author sees it.
 - "Enviar ao Lume" heads the column, beside the title. It sends every answered comment and every open comment of the person's in one message, each with its point, quote and answer, and marks them "Enviado ao Lume". When the Lume writes the next version, those comments are resolved. Answers follow their comments into the person's later versions. The button reads "Enviar N ao Lume"; when it is disabled, the line under it says why (nothing open, everything already sent, or the Lume's points still unanswered).
-- "Citações conferidas" heads the column (`document/checked-citations.tsx`), from the latest stored check (`GET /api/artifacts/:id/citations`): each citation that matches its source with a `CircleCheck` in `brand-ink` and "confere com a fonte", then how many need a look in the comments, and the version it checked when it is an older one. It shows nothing until a check found citations.
+- "Citações conferidas" heads the column (`document/checked-citations.tsx`), from the latest stored check (`GET /api/artifacts/:id/citations`): each citation that matches its source with a `CheckCircleIcon` in `brand-ink` and "confere com a fonte", then how many need a look in the comments, and the version it checked when it is an older one. It shows nothing until a check found citations.
 - "Fontes e citações" folds at the foot of the column: the document's sources and "Conferir citações", which saves and runs the citation check again. The Lume already checks the citations of each version it writes, so this is the recheck after the person edits. Loading shows three quiet card shapes; with nothing open, one line says where comments come from.
 - From `lg` the column folds away for a wider text. "Comentários" with the open count, at the end of the Editar/Página row beside the template name, toggles it (`PanelRightClose`/`PanelRightOpen`, `aria-expanded`, `aria-controls="document-comments"`); the column stays mounted, hidden, so replies being typed are kept, and nothing animates. The choice is kept per browser (`lume:document-comments`). Clicking a comment's mark in the text opens a folded column for that visit only. Below `lg` the same button opens the bottom sheet.
 

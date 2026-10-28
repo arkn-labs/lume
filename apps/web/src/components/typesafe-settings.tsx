@@ -1,7 +1,7 @@
 'use client';
 
 import { useId, useState } from 'react';
-import { CircleAlert, Info } from 'lucide-react';
+import { InfoIcon, WarningCircleIcon } from '@/components/ui/icons';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { DataTable, Field } from './canvas/canvas-controls';
@@ -71,11 +71,11 @@ export function TypesafeSettings({ initial }: { initial: ConnectionView }) {
             ) },
           ]} />
         </fieldset>
-        <AdminNote icon={Info}>Avaliar sem aplicar também envia dados ao TypeSafe e consome o orçamento. Ative depois de avaliar os resultados. O custo é da plataforma.</AdminNote>
+        <AdminNote icon={InfoIcon}>Avaliar sem aplicar também envia dados ao TypeSafe e consome o orçamento. Ative depois de avaliar os resultados. O custo é da plataforma.</AdminNote>
         {busy && <p role="status" className="text-[12.5px] text-muted-foreground">Processando…</p>}
         {notice && (notice.tone === 'status'
           ? <p role="status" className="text-[12.5px] text-muted-foreground">{notice.text}</p>
-          : <p role="alert" className="flex items-start gap-2 text-[13.5px] text-destructive"><CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />{notice.text}</p>)}
+          : <p role="alert" className="flex items-start gap-2 text-[13.5px] text-destructive"><WarningCircleIcon aria-hidden className="mt-0.5 size-4 shrink-0" />{notice.text}</p>)}
       </form>
     </AdminBlock>
   );

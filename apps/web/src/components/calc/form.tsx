@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { z } from 'zod';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeftIcon } from '@/components/ui/icons';
 import { CanvasHeader } from '@/components/canvas/canvas-page';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -40,7 +40,7 @@ function BasisField({ label, name, initial = '' }: { label: string; name: string
 export function CalcBack({ onClick, disabled }: { onClick: () => void; disabled?: boolean }) {
   return <button type="button" disabled={disabled} onClick={onClick}
     className="-ml-1.5 inline-flex h-11 items-center gap-1 self-start rounded-sm px-1.5 text-[13px] text-muted-foreground transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50 md:h-[26px]">
-    <ArrowLeft aria-hidden="true" className="size-3.5" />Cálculos
+    <ArrowLeftIcon aria-hidden="true" className="size-3.5" />Cálculos
   </button>;
 }
 

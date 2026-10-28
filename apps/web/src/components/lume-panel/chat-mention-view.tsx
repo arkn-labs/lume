@@ -2,20 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import {
-  AtSign,
-  BookOpen,
-  Check,
-  CheckSquare,
-  FilePenLine,
-  FileText,
-  FolderKanban,
-  User,
-  Users,
-  Workflow,
-  X,
-  Zap,
-} from "lucide-react";
+import { AtIcon, BookOpenIcon, CheckIcon, CheckSquareIcon, FileTextIcon, FolderSimpleIcon, LightningIcon, PencilLineIcon, TreeStructureIcon, UserIcon, UsersIcon, XIcon } from "@/components/ui/icons";
 import {
   CHAT_MENTION_KIND_LABELS,
   type ChatMention,
@@ -26,19 +13,19 @@ import type { ComposerTriggerKind } from "@/lib/composer-trigger";
 export function ChatMentionIcon({ kind, className = "size-3.5 shrink-0 text-muted-foreground" }: { kind: ChatMentionKind; className?: string }) {
   switch (kind) {
     case "artifact":
-      return <FilePenLine className={className} aria-hidden="true" />;
+      return <PencilLineIcon className={className} aria-hidden="true" />;
     case "client":
-      return <User className={className} aria-hidden="true" />;
+      return <UserIcon className={className} aria-hidden="true" />;
     case "case":
-      return <FolderKanban className={className} aria-hidden="true" />;
+      return <FolderSimpleIcon className={className} aria-hidden="true" />;
     case "associate":
-      return <Users className={className} aria-hidden="true" />;
+      return <UsersIcon className={className} aria-hidden="true" />;
     case "file":
-      return <FileText className={className} aria-hidden="true" />;
+      return <FileTextIcon className={className} aria-hidden="true" />;
     case "page":
-      return <BookOpen className={className} aria-hidden="true" />;
+      return <BookOpenIcon className={className} aria-hidden="true" />;
     case "task":
-      return <CheckSquare className={className} aria-hidden="true" />;
+      return <CheckSquareIcon className={className} aria-hidden="true" />;
   }
 }
 
@@ -65,7 +52,7 @@ export function ChatMentionView({
           aria-label={`Remover menção ${data.label}`}
           title={`Remover menção ${data.label}`}
         >
-          <X className="size-3.5" aria-hidden="true" />
+          <XIcon className="size-3.5" aria-hidden="true" />
         </button>
       </div>
     );
@@ -234,13 +221,13 @@ export function ComposerMenu({
     <div className="absolute bottom-full left-0 right-0 z-30 mb-1.5 overflow-hidden rounded-lg border border-border bg-popover text-popover-foreground [box-shadow:var(--shadow-float)]">
       <div className="flex items-center justify-between gap-2 border-b border-border/70 px-3 py-1.5 text-[11px] text-muted-foreground">
         <span className="inline-flex min-w-0 items-center gap-1.5 truncate font-medium text-foreground">
-          {kind === "mention" ? <AtSign className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" /> : kind === "command" ? <Zap className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" /> : <Workflow className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />}
+          {kind === "mention" ? <AtIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" /> : kind === "command" ? <LightningIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" /> : <TreeStructureIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />}
           <span className="truncate">{header.title}</span>
         </span>
         <div className="flex shrink-0 items-center gap-2">
           <span className="max-md:hidden">â†‘â†“ navegar Â· Enter selecionar Â· Esc fechar</span>
           <button type="button" onClick={onClose} className="grid size-6 place-items-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:hidden" aria-label={header.closeLabel}>
-            <X className="size-3.5" aria-hidden="true" />
+            <XIcon className="size-3.5" aria-hidden="true" />
           </button>
         </div>
       </div>
@@ -265,7 +252,7 @@ export function ComposerMenu({
               </span>
               <span className="flex shrink-0 items-center gap-1.5 text-[11px] text-muted-foreground">
                 {item.description ? <span className="max-w-44 truncate">{item.description}</span> : null}
-                {item.alreadySelected ? <Check className="size-3.5 text-foreground" aria-label="JÃ¡ incluÃ­do" /> : null}
+                {item.alreadySelected ? <CheckIcon className="size-3.5 text-foreground" aria-label="JÃ¡ incluÃ­do" /> : null}
               </span>
             </button>
           );

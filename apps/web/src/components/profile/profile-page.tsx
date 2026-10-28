@@ -4,7 +4,7 @@ import Link from "next/link";
 
 import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useRouter } from '@/components/lume/canvas-navigation';
-import { CircleAlert } from 'lucide-react';
+import { WarningCircleIcon } from '@/components/ui/icons';
 import { CanvasHeader, CanvasPage } from '@/components/canvas/canvas-page';
 import { CanvasMeta } from '@/components/shell/shell-context';
 import { Button } from '@/components/ui/button';
@@ -52,7 +52,7 @@ async function squarePhoto(file: File): Promise<Blob> {
 }
 
 function FormError({ message }: { message: string }) {
-  return message ? <p role="alert" className="flex items-center gap-2 text-[13.5px] text-destructive"><CircleAlert className="size-4 shrink-0" aria-hidden="true" />{message}</p> : null;
+  return message ? <p role="alert" className="flex items-center gap-2 text-[13.5px] text-destructive"><WarningCircleIcon className="size-4 shrink-0" aria-hidden="true" />{message}</p> : null;
 }
 
 function Done({ message }: { message: string }) {

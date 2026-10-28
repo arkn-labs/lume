@@ -1,6 +1,6 @@
 import { officePage } from '@/components/lume/canvas-leaf';
 import Link from 'next/link';
-import { Play } from 'lucide-react';
+import { PlayIcon } from '@/components/ui/icons';
 import { requireWorkspace } from '@/lib/session';
 import { database } from '@/lib/database';
 import { isPlatformAdmin } from '@/lib/platform-core';
@@ -38,7 +38,7 @@ async function TutorialPage({ searchParams }: { searchParams: Promise<{ modulo?:
     </div>}
     {selected.map(module => <CanvasSection key={module.id} title={module.title} label={module.title}>
       <div className="flex flex-col gap-0.5">
-        {module.videos.map(video => <CanvasRow key={video.id} stacked icon={<Play />} href={`${tutorialNavigation.href}/${video.id}`} label={`Assistir: ${video.title}`}
+        {module.videos.map(video => <CanvasRow key={video.id} stacked icon={<PlayIcon />} href={`${tutorialNavigation.href}/${video.id}`} label={`Assistir: ${video.title}`}
           title={video.title} detail={video.description} meta={tutorialDuration(video.durationSeconds)} />)}
       </div>
     </CanvasSection>)}

@@ -1,4 +1,4 @@
-import { Folder } from 'lucide-react';
+import { FolderIcon } from '@/components/ui/icons';
 import { CanvasCard, CanvasSection, CanvasSectionLink } from '@/components/canvas/canvas-page';
 import { initials, updatedLabel } from './today';
 import type { RecentCase } from './types';
@@ -24,7 +24,7 @@ function CaseCard({ item, now }: { item: RecentCase; now: Date | null }) {
   return (
     <CanvasCard href={`/app/vault/cases/${encodeURIComponent(item.id)}`} className="h-[172px]">
       <span className="flex w-full items-center gap-2 px-3.5 pt-[13px] pb-2">
-        <Folder aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+        <FolderIcon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
         <span className="truncate text-sm font-medium">{item.name}</span>
       </span>
       <span className="min-h-0 flex-1 overflow-hidden px-3.5 text-[12.5px] leading-[1.5] text-muted-foreground">{item.summary}</span>

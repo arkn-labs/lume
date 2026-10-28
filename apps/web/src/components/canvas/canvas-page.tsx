@@ -15,7 +15,7 @@ export function CanvasPage({ width = "default", className, children }: { width?:
 }
 
 /** A view's title, at the landing's tight leading: 28px on a phone, 34px from `md`, 400. */
-export const viewTitle = "text-[28px] leading-[1.1] font-normal tracking-[-0.025em] text-balance md:text-[34px]";
+export const viewTitle = "font-heading text-[28px] leading-[1.1] font-normal tracking-[-0.025em] text-balance md:text-[34px]";
 
 /** The view's header: a short line above the title, the title, and its actions on the right. */
 export function CanvasHeader({ eyebrow, title, actions, className }: { eyebrow?: ReactNode; title: ReactNode; actions?: ReactNode; className?: string }) {
@@ -35,7 +35,7 @@ export function CanvasSection({ title, action, label, className, children }: { t
   return (
     <section aria-label={label} className={cn("flex flex-col gap-3", className)}>
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="text-[17px] tracking-[-0.01em]">{title}</h2>
+        <h2 className="font-heading text-[17px] tracking-[-0.01em]">{title}</h2>
         {action}
       </div>
       {children}

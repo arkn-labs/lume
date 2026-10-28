@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Share2 } from 'lucide-react';
+import { ShareNetworkIcon } from '@/components/ui/icons';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useLumeWorkspace } from '@/components/lume/workspace-context';
@@ -77,7 +77,7 @@ export function PublishDocument({ artifactId, beforePublish, fixedCaseId, open: 
     finally { setBusy(false); }
   }
   return <>
-    {showTrigger && <Button variant="ghost" size="icon-lg" aria-label="Publicar no caso" onClick={() => { setPreview(null); setError(''); setOpen(true); }}><Share2 /></Button>}
+    {showTrigger && <Button variant="ghost" size="icon-lg" aria-label="Publicar no caso" onClick={() => { setPreview(null); setError(''); setOpen(true); }}><ShareNetworkIcon /></Button>}
     <Dialog open={open} onOpenChange={value => { if (!busy) setOpen(value); }}>
       <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader><DialogTitle>Publicar no caso</DialogTitle><DialogDescription>Uma cópia será compartilhada. O documento original e a conversa continuam particulares.</DialogDescription></DialogHeader>
@@ -96,7 +96,7 @@ export function PublishDocument({ artifactId, beforePublish, fixedCaseId, open: 
           <p className="text-sm">Destino: {preview.destination}</p><p className="text-sm text-muted-foreground">{preview.audience}</p>
           {preview.releaseUncertain && <p className="text-sm text-brand-ink">Este documento foi gerado pela Lume. Confira o conteúdo: ao liberar, quem participa do caso poderá ler esta cópia.</p>}
           <p className="text-sm">Versão particular {preview.artifactVersion}</p><h3 className="text-xl leading-[1.3] tracking-[-0.015em]">{preview.title}</h3>
-          <pre className="max-h-[40dvh] overflow-auto whitespace-pre-wrap break-words rounded-lg border p-4 font-sans text-sm">{preview.content}</pre>
+          <pre className="max-h-[40dvh] overflow-auto whitespace-pre-wrap break-words rounded-lg border p-4 font-serif text-sm">{preview.content}</pre>
           <div className="flex flex-wrap justify-end gap-2"><Button variant="outline" disabled={busy} onClick={() => setPreview(null)}>Voltar</Button><Button disabled={busy} onClick={() => void publish()}>{busy ? 'Publicando…' : 'Confirmar publicação'}</Button></div>
         </div>}
       </DialogContent>

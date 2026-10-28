@@ -2,7 +2,7 @@
 
 import { useContext, useEffect, useId, useMemo, useState } from "react";
 import { ActionBarPrimitive, MessagePrimitive, useAuiState } from "@assistant-ui/react";
-import { Copy, ExternalLink, RefreshCw, Workflow } from "lucide-react";
+import { ArrowSquareOutIcon, ArrowsClockwiseIcon, CopyIcon, TreeStructureIcon } from "@/components/ui/icons";
 import { Markdown } from "@/components/markdown";
 import { InfoHint } from "@/components/ui/info-hint";
 import { Hint } from "@/components/ui/tooltip";
@@ -21,7 +21,7 @@ import { PlanCard, PlanDisclosure, PlanStepList, ToolLine } from "./plan-card";
 
 function UserText({ text }: { text: string }) {
   const workflows = workflowsInText(text);
-  return <>{text}{workflows.length > 0 && <span className="mt-1.5 flex flex-wrap gap-1.5">{workflows.map((workflow) => <span key={workflow.id} className="inline-flex max-w-full items-center gap-1.5 rounded-sm bg-background/80 px-2 py-1 text-xs text-foreground"><Workflow className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" /><span className="truncate font-medium">Fluxo · {workflow.label}</span></span>)}</span>}</>;
+  return <>{text}{workflows.length > 0 && <span className="mt-1.5 flex flex-wrap gap-1.5">{workflows.map((workflow) => <span key={workflow.id} className="inline-flex max-w-full items-center gap-1.5 rounded-sm bg-background/80 px-2 py-1 text-xs text-foreground"><TreeStructureIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" /><span className="truncate font-medium">Fluxo · {workflow.label}</span></span>)}</span>}</>;
 }
 export function UserMessage() {
   return (
@@ -66,7 +66,7 @@ function JurisprudenceList({ data }: { data: JurisprudenceData }) {
         {results.map((item) => (
           <li key={item.url} className="grid gap-1">
             <a href={item.url} target="_blank" rel="noopener noreferrer" className="group inline-flex items-start gap-1.5 text-sm font-medium leading-6 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-              <span className="min-w-0 break-words">{item.title}</span><ExternalLink className="mt-1.5 size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" /><span className="sr-only"> (abre em nova aba)</span>
+              <span className="min-w-0 break-words">{item.title}</span><ArrowSquareOutIcon className="mt-1.5 size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" /><span className="sr-only"> (abre em nova aba)</span>
             </a>
             <p className="text-[13px] leading-5 text-subtle-foreground">
               {[item.court, item.caseNumber, item.date, hostOf(item.url)].filter(Boolean).join(" · ")}
@@ -204,8 +204,8 @@ export function AssistantMessage() {
         </MessagePrimitive.Error>
       </div>
       <ActionBarPrimitive.Root className="-ml-1.5 mt-1 flex min-h-7 items-center gap-0.5 transition-opacity md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100">
-        <Hint label="Copia o texto desta resposta." side="bottom"><ActionBarPrimitive.Copy className={actionButton} aria-label="Copiar resposta"><Copy className="size-3.5" /></ActionBarPrimitive.Copy></Hint>
-        <Hint label="Pede ao Lume uma nova resposta para a mesma pergunta." side="bottom"><ActionBarPrimitive.Reload className={actionButton} aria-label="Gerar novamente"><RefreshCw className="size-3.5" /></ActionBarPrimitive.Reload></Hint>
+        <Hint label="Copia o texto desta resposta." side="bottom"><ActionBarPrimitive.Copy className={actionButton} aria-label="Copiar resposta"><CopyIcon className="size-3.5" /></ActionBarPrimitive.Copy></Hint>
+        <Hint label="Pede ao Lume uma nova resposta para a mesma pergunta." side="bottom"><ActionBarPrimitive.Reload className={actionButton} aria-label="Gerar novamente"><ArrowsClockwiseIcon className="size-3.5" /></ActionBarPrimitive.Reload></Hint>
       </ActionBarPrimitive.Root>
     </MessagePrimitive.Root>
   );

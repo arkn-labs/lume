@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ChevronDown, ChevronUp } from 'lucide-react';
+import { CaretDownIcon, CaretUpIcon } from '@/components/ui/icons';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
@@ -140,7 +140,7 @@ export function ReviewPanel({ example, existing, drafts, focusOnMount, onSaved }
 
     <Block title="Pedido ao modelo" action={promptLong && <button type="button" className={quietButton} aria-expanded={promptOpen}
       onClick={() => setPromptOpen(open => !open)}>
-      {promptOpen ? <>Recolher<ChevronUp aria-hidden="true" className="size-3.5" /></> : <>Ver completo<ChevronDown aria-hidden="true" className="size-3.5" /></>}
+      {promptOpen ? <>Recolher<CaretUpIcon aria-hidden="true" className="size-3.5" /></> : <>Ver completo<CaretDownIcon aria-hidden="true" className="size-3.5" /></>}
     </button>}>
       <div className={cn('rounded-lg border border-border bg-card px-4 py-3 text-[13.5px] leading-relaxed whitespace-pre-wrap text-muted-foreground',
         promptLong && !promptOpen && 'line-clamp-4')}>{example.user}</div>
@@ -183,7 +183,7 @@ export function ReviewPanel({ example, existing, drafts, focusOnMount, onSaved }
       <button type="button" className={cn(quietButton, 'justify-self-start')} aria-expanded={detailsOpen}
         onClick={() => setDetailsOpen(open => !open)}>
         {mode === 'reject' ? 'Motivo da reprovação' : 'Detalhes da avaliação (opcional)'}
-        {detailsOpen ? <ChevronUp aria-hidden="true" className="size-3.5" /> : <ChevronDown aria-hidden="true" className="size-3.5" />}
+        {detailsOpen ? <CaretUpIcon aria-hidden="true" className="size-3.5" /> : <CaretDownIcon aria-hidden="true" className="size-3.5" />}
         <Key>D</Key>
       </button>
       {detailsOpen && <div className="grid gap-5 rounded-lg border border-border bg-card p-4">

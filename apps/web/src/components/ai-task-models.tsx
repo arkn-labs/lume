@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react";
 import { useRouter } from "@/components/lume/canvas-navigation";
-import { CircleAlert, LoaderCircle } from "lucide-react";
+import { CircleNotchIcon, WarningCircleIcon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
 import { InfoHint } from "@/components/ui/info-hint";
 import { Input } from "@/components/ui/input";
@@ -41,7 +41,7 @@ async function api(url: string, method: string, body: object) {
 
 /** The resolved model in one line, and where its model and effort come from in a second. */
 function PlanSummary({ plan, level, root }: { plan: TaskModelPlan; level: Level; root: AiTaskGroup }) {
-  if (plan.status === "unavailable") return <p className="flex items-start gap-2 text-destructive text-sm"><CircleAlert className="mt-0.5 size-4 shrink-0" />{plan.message}</p>;
+  if (plan.status === "unavailable") return <p className="flex items-start gap-2 text-destructive text-sm"><WarningCircleIcon className="mt-0.5 size-4 shrink-0" />{plan.message}</p>;
   if (plan.status === "unconfigured") return <p className="text-sm text-subtle-foreground">{plan.message}</p>;
   if (plan.status === "disabled") return <p className="text-sm text-muted-foreground">{plan.reason === "unsupported" ? "Whisper do Cloudflare: o modelo do Agente não ouve áudio e não há conexão OpenAI ou Google ativa, então a gravação é transcrita pelo Workers AI. Escolha um modelo de transcrição para usar outro." : "Desativada."}</p>;
   const from = (origin: Origin) => sameLevel(origin, level) ? "definido aqui"
@@ -201,11 +201,11 @@ function Editor({ level, item, overview, catalogs, assignments, onSaved, onCance
         </div>}
       <Reach level={level} assignments={assignments} />
       <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
-        <Button type="submit" className={adminButton} disabled={busy || (draft.model === "explicit" && (!connection || !draft.modelId.trim()))}>{busy && <LoaderCircle className="animate-spin motion-reduce:animate-none" />}Salvar</Button>
+        <Button type="submit" className={adminButton} disabled={busy || (draft.model === "explicit" && (!connection || !draft.modelId.trim()))}>{busy && <CircleNotchIcon className="animate-spin motion-reduce:animate-none" />}Salvar</Button>
         <Button type="button" variant="outline" className={adminButton} onClick={onCancel}>Cancelar</Button>
         {busy && <span role="status" className="text-muted-foreground text-xs">Salvando…</span>}
       </div>
-      {error && <p role="alert" className="flex items-start gap-2 text-destructive text-sm sm:col-span-2"><CircleAlert className="mt-0.5 size-4 shrink-0" />{error}</p>}
+      {error && <p role="alert" className="flex items-start gap-2 text-destructive text-sm sm:col-span-2"><WarningCircleIcon className="mt-0.5 size-4 shrink-0" />{error}</p>}
     </fieldset>
   </form>;
 }
@@ -277,7 +277,7 @@ export function AiTaskModels({ initial, catalogs }: { initial: AssignmentOvervie
     ]} />
     {result && (result.tone === "status"
       ? <p role="status" className="text-[12.5px] text-muted-foreground">{result.text}</p>
-      : <p role="alert" className="flex items-start gap-2 text-[13.5px] text-destructive"><CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />{result.text}</p>)}
+      : <p role="alert" className="flex items-start gap-2 text-[13.5px] text-destructive"><WarningCircleIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />{result.text}</p>)}
     <Dialog open={Boolean(item)} onOpenChange={open => { if (!open) setEditing(null); }}>
       {editing && item && root && <DialogContent>
         <DialogHeader>

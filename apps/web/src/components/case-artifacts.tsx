@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { File, FileText } from 'lucide-react';
+import { FileIcon, FileTextIcon } from '@/components/ui/icons';
 import { Button } from './ui/button';
 import { DropdownMenuItem } from './ui/dropdown-menu';
 import { CanvasRow } from './canvas/canvas-page';
@@ -51,12 +51,12 @@ export function CaseArtifacts({ caseId }: { caseId: string }) {
       : items.length === 0 ? <p className="py-8 text-sm text-muted-foreground">Nenhum artefato neste caso ainda.</p>
       : view === 'grid' ? <ItemGrid label="Artefatos do caso">{items.map(item => {
         const menu = menuFor(item);
-        return <ItemCard key={`${item.place}:${item.id}`} title={item.title} icon={item.place === 'private' ? FileText : File} preview={{ kind: 'paper' }} lume
+        return <ItemCard key={`${item.place}:${item.id}`} title={item.title} icon={item.place === 'private' ? FileTextIcon : FileIcon} preview={{ kind: 'paper' }} lume
           meta={<span suppressHydrationWarning>{meta(item)}</span>} action={{ kind: 'route', href: item.href }}
           menu={menu} />;
       })}</ItemGrid>
       : <div role="list" aria-label="Artefatos do caso">{items.map(item => <div role="listitem" key={`${item.place}:${item.id}`} className="flex min-w-0 items-center gap-1">
-        <CanvasRow className="min-w-0 flex-1" icon={item.place === 'private' ? <FileText /> : <File />} title={item.title} href={item.href}
+        <CanvasRow className="min-w-0 flex-1" icon={item.place === 'private' ? <FileTextIcon /> : <FileIcon />} title={item.title} href={item.href}
           detail={<span suppressHydrationWarning>{meta(item)}</span>} />
         {menuFor(item)}
       </div>)}</div>}

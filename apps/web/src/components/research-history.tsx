@@ -1,4 +1,4 @@
-import { Scale, Search } from 'lucide-react';
+import { MagnifyingGlassIcon, ScalesIcon } from '@/components/ui/icons';
 import { CanvasHeader, CanvasPage, CanvasRow } from '@/components/canvas/canvas-page';
 import { BetaLabel } from '@/components/ads/beta-label';
 import { CanvasMeta } from '@/components/shell/shell-context';
@@ -55,7 +55,7 @@ export function ResearchHistory({ judgments, trademarks }: { judgments: readonly
         <div role="list" aria-label="Pesquisas recentes" className="flex flex-col gap-0.5">
           {rows.map(row => (
             <div role="listitem" key={`${row.kind}:${row.id}`}>
-              <CanvasRow stacked icon={row.kind === 'jurisprudence' ? <Scale /> : <Search />}
+              <CanvasRow stacked icon={row.kind === 'jurisprudence' ? <ScalesIcon /> : <MagnifyingGlassIcon />}
                 href={`/app/research?mode=${row.kind}&search=${encodeURIComponent(row.id)}`}
                 title={row.title} detail={row.detail} meta={dayMonth.format(row.date)} status={researchWhen(row.date)} />
             </div>

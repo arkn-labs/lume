@@ -1,7 +1,7 @@
 'use client';
 
 import { useCanvasActive } from '@/components/lume/canvas-host';
-import { Bell, Bug, Download, LogOut, Menu, Moon, Search, Sun } from 'lucide-react';
+import { BellIcon, BugIcon, DownloadSimpleIcon, ListIcon, MagnifyingGlassIcon, MoonIcon, SignOutIcon, SunIcon } from '@/components/ui/icons';
 import { useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { LumeLogo } from '@/components/lume-logo';
@@ -108,19 +108,19 @@ export function PhoneDock({ access, person, unread, pending, onSearch, onNotific
           <Avatar name={person.name} src={person.avatarUrl} className="size-7 text-[10px]" />
         </button>
         <button type="button" aria-label={pending ? 'Saindo…' : 'Sair'} title="Encerrar sessão em todos os dispositivos" disabled={pending} onClick={() => void onLogout()} className={cn(phoneButton, 'disabled:opacity-60')}>
-          <LogOut className="size-[18px]" aria-hidden="true" />
+          <SignOutIcon className="size-[18px]" aria-hidden="true" />
         </button>
-        <button type="button" aria-label="Buscar" onClick={onSearch} className={phoneButton}><Search className="size-[18px]" aria-hidden="true" /></button>
+        <button type="button" aria-label="Buscar" onClick={onSearch} className={phoneButton}><MagnifyingGlassIcon className="size-[18px]" aria-hidden="true" /></button>
         <button type="button" aria-label={theme.label} disabled={!theme.mounted} onClick={theme.toggle} className={phoneButton}>
-          {theme.dark ? <Sun className="size-[18px]" aria-hidden="true" /> : <Moon className="size-[18px]" aria-hidden="true" />}
+          {theme.dark ? <SunIcon className="size-[18px]" aria-hidden="true" /> : <MoonIcon className="size-[18px]" aria-hidden="true" />}
         </button>
         <span data-tutorial="trigger" className="flex">
           <button ref={opener} type="button" aria-label="Casos e módulos" aria-haspopup="dialog" aria-expanded={menu} data-tutorial="navigation" onClick={() => setMenu(true)} className={phoneButton}>
-            <Menu className="size-[18px]" aria-hidden="true" />
+            <ListIcon className="size-[18px]" aria-hidden="true" />
           </button>
         </span>
         <button ref={bell} type="button" aria-label={bellLabel} onClick={() => { if (bell.current) onNotifications(bell.current); }} className={phoneButton}>
-          <Bell className="size-[18px]" aria-hidden="true" />
+          <BellIcon className="size-[18px]" aria-hidden="true" />
           {unread > 0 && <span aria-hidden="true" className="absolute top-2.5 right-2.5 size-1.5 rounded-full bg-brand" />}
         </button>
       </div>
@@ -129,8 +129,8 @@ export function PhoneDock({ access, person, unread, pending, onSearch, onNotific
           <SheetTitle className="sr-only">Casos e módulos</SheetTitle>
           <LauncherList access={access} active={menu} onDone={() => setMenu(false)} />
           <span aria-hidden="true" className="mx-1 my-1 h-px bg-border" />
-          <button type="button" onClick={() => fromMenu(onFeedback)} className={menuRow}><Bug className="size-[18px]" aria-hidden="true" />Enviar feedback</button>
-          {!installed && <button type="button" onClick={() => { void install().then(setHelp); }} className={menuRow}><Download className="size-[18px]" aria-hidden="true" />Instalar Lume</button>}
+          <button type="button" onClick={() => fromMenu(onFeedback)} className={menuRow}><BugIcon className="size-[18px]" aria-hidden="true" />Enviar feedback</button>
+          {!installed && <button type="button" onClick={() => { void install().then(setHelp); }} className={menuRow}><DownloadSimpleIcon className="size-[18px]" aria-hidden="true" />Instalar Lume</button>}
         </SheetContent>
       </Sheet>
       <InstallHelp open={help} onOpenChange={setHelp} onCloseFocus={() => opener.current?.focus()} />

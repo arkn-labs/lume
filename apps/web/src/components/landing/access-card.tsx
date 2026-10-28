@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
-import { CircleAlert, Eye, EyeOff, LoaderCircle } from "lucide-react";
+import { CircleNotchIcon, EyeIcon, EyeSlashIcon, WarningCircleIcon } from "@/components/ui/icons";
 import { TurnstileWidget } from "@/components/turnstile-widget";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -273,7 +273,7 @@ export function AccessCard({ anchor, fieldPrefix = "", invite, messageClaim, sig
                 <Input {...field("password")} type={showPassword ? "text" : "password"} autoComplete={step === "signup" ? "new-password" : "current-password"} placeholder={step === "signup" ? "Pelo menos 8 caracteres" : "Sua senha"} required maxLength={128} className={cn(look.field, "pr-12")} />
                 <Button type="button" variant="ghost" size="icon" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"} aria-pressed={showPassword}
                   className={cn("absolute inset-y-1 right-1.5 h-auto rounded-full", look.reveal)}>
-                  {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                  {showPassword ? <EyeSlashIcon className="size-4" /> : <EyeIcon className="size-4" />}
                 </Button>
               </div>
               {fieldError("password")}
@@ -296,9 +296,9 @@ export function AccessCard({ anchor, fieldPrefix = "", invite, messageClaim, sig
             </div>
             {challenge && <div className={wide}><TurnstileWidget siteKey={challenge} action="sign-up" resetKey={challengeReset} onToken={setChallengeToken} onError={setError} /></div>}
           </>}
-          {error && <p className={cn("flex items-start gap-2 px-1 text-sm", wide, look.error)} role="alert"><CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{error}</p>}
+          {error && <p className={cn("flex items-start gap-2 px-1 text-sm", wide, look.error)} role="alert"><WarningCircleIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{error}</p>}
           <Button type="submit" className={cn("mt-1 h-11 w-full gap-2 rounded-full text-[15px]", wide, look.button)}>
-            {pending && <LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
+            {pending && <CircleNotchIcon className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
             {step === "email" ? "Continuar" : step === "signup" ? (pending ? "Criando conta…" : "Criar conta") : (pending ? "Entrando…" : "Entrar")}
           </Button>
           {step === "password" && <Link prefetch={false} href="/recover-password" className={cn("-my-1 inline-flex min-h-11 items-center justify-center self-center px-4 text-sm underline underline-offset-4 transition-colors duration-150 ease-(--ease)", look.quiet)}>Esqueci minha senha</Link>}

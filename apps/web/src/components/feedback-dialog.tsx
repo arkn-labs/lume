@@ -1,7 +1,7 @@
 'use client';
 
 import { forwardRef, useEffect, useRef, useState, type ClipboardEvent, type FormEvent } from 'react';
-import { ArrowLeft, Bug, CircleAlert, CircleHelp, ImagePlus, Lightbulb, LoaderCircle, ShieldCheck, X } from 'lucide-react';
+import { ArrowLeftIcon, BugIcon, CircleNotchIcon, ImageIcon, LightbulbIcon, QuestionIcon, ShieldCheckIcon, WarningCircleIcon, XIcon } from '@/components/ui/icons';
 import { Button } from './ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from './ui/dialog';
 import { Label } from './ui/label';
@@ -15,17 +15,17 @@ import {
 
 const dateFormat = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
 /** Each kind the person can pick: its tile, the question the text answers, and the action's name. */
-const kindChoices: Record<ReportKind, { Icon: typeof Bug; label: string; question: string; action: string }> = {
-  problem: { Icon: Bug, label: 'Algo quebrou', question: 'O que você esperava que acontecesse, e o que aconteceu?', action: 'Reportar problema' },
-  suggestion: { Icon: Lightbulb, label: 'Tenho uma ideia', question: 'O que você gostaria de fazer, e como isso ajudaria?', action: 'Enviar ideia' },
-  question: { Icon: CircleHelp, label: 'Não entendi algo', question: 'O que você tentou entender, e onde ficou confuso?', action: 'Enviar dúvida' },
+const kindChoices: Record<ReportKind, { Icon: typeof BugIcon; label: string; question: string; action: string }> = {
+  problem: { Icon: BugIcon, label: 'Algo quebrou', question: 'O que você esperava que acontecesse, e o que aconteceu?', action: 'Reportar problema' },
+  suggestion: { Icon: LightbulbIcon, label: 'Tenho uma ideia', question: 'O que você gostaria de fazer, e como isso ajudaria?', action: 'Enviar ideia' },
+  question: { Icon: QuestionIcon, label: 'Não entendi algo', question: 'O que você tentou entender, e onde ficou confuso?', action: 'Enviar dúvida' },
 };
 type View = 'form' | 'history' | 'evaluation';
 
 /** The bug icon beside Instalar; it only asks the shell to open the one feedback dialog. */
 export const FeedbackTrigger = forwardRef<HTMLButtonElement, { onOpen: (opener: HTMLElement) => void; className?: string }>(function FeedbackTrigger({ onOpen, className }, ref) {
   return <Button ref={ref} variant="ghost" size="icon" onClick={event => onOpen(event.currentTarget)} aria-label="Enviar feedback" title="Enviar feedback"
-    className={cn('size-11 text-muted-foreground hover:text-foreground md:size-9', className)}><Bug aria-hidden="true" /></Button>;
+    className={cn('size-11 text-muted-foreground hover:text-foreground md:size-9', className)}><BugIcon aria-hidden="true" /></Button>;
 });
 
 export function FeedbackDialog({ open, onOpenChange, initialView = 'form', pathname, onCloseFocus }: {
@@ -141,7 +141,7 @@ export function FeedbackDialog({ open, onOpenChange, initialView = 'form', pathn
               placeholder={kindChoices[kind].question} className="min-h-28" />
           </div>
           <div className="flex gap-3 rounded-xl border border-line p-3">
-            <ShieldCheck className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <ShieldCheckIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             <div className="grid min-w-0 gap-1 text-[13px] leading-snug">
               <p className="font-medium">
                 Enviado a partir de{' '}
@@ -161,38 +161,38 @@ export function FeedbackDialog({ open, onOpenChange, initialView = 'form', pathn
               {/* eslint-disable-next-line @next/next/no-img-element -- local preview of the chosen file */}
               <img src={image.preview} alt="" className="size-10 shrink-0 border object-cover" />
               <span className="min-w-0 flex-1 truncate text-[13px]">{image.file.name || 'Imagem colada'}</span>
-              <Button type="button" variant="ghost" size="icon" aria-label="Remover captura de tela" onClick={clearImage} disabled={busy}><X className="size-4" /></Button>
+              <Button type="button" variant="ghost" size="icon" aria-label="Remover captura de tela" onClick={clearImage} disabled={busy}><XIcon className="size-4" /></Button>
             </> : <>
               <div className="grid min-w-0 flex-1 gap-0.5 text-[13px] leading-snug">
                 <p className="font-medium">Incluir captura de tela</p>
                 <p className="text-muted-foreground">Cole com Ctrl+V no texto ou escolha uma imagem.</p>
               </div>
               <Button type="button" variant="outline" size="sm" className="h-9 shrink-0 md:h-8" onClick={() => fileInput.current?.click()} disabled={busy}>
-                <ImagePlus aria-hidden="true" />Escolher</Button>
+                <ImageIcon aria-hidden="true" />Escolher</Button>
             </>}
           </div>
-          {error && <p role="alert" className="flex items-start gap-2 text-sm text-destructive"><CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{error}</p>}
+          {error && <p role="alert" className="flex items-start gap-2 text-sm text-destructive"><WarningCircleIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{error}</p>}
           <div className="grid gap-1">
             <Button type="submit" className="w-full" disabled={busy || message.trim().length < 3}>
-              {busy ? <><LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" />Enviando…</> : kindChoices[kind].action}
+              {busy ? <><CircleNotchIcon className="animate-spin motion-reduce:animate-none" aria-hidden="true" />Enviando…</> : kindChoices[kind].action}
             </Button>
             <Button type="button" variant="ghost" className="mx-auto" onClick={showHistory}>Ver seus relatos</Button>
             <Button type="button" variant="ghost" className="mx-auto" onClick={() => setView('evaluation')}>Avaliar o Lume</Button>
           </div>
         </form>}
       </> : view === 'evaluation' ? <>
-        <div className="flex items-center gap-2 pr-8"><Button type="button" variant="ghost" size="icon" aria-label="Voltar ao novo relato" onClick={() => setView('form')} className="-ml-2"><ArrowLeft className="size-4" /></Button>
+        <div className="flex items-center gap-2 pr-8"><Button type="button" variant="ghost" size="icon" aria-label="Voltar ao novo relato" onClick={() => setView('form')} className="-ml-2"><ArrowLeftIcon className="size-4" /></Button>
           <DialogTitle>Avaliar o Lume</DialogTitle>
           <DialogDescription className="sr-only">Conferências privadas de exemplos do seu uso no escritório.</DialogDescription></div>
         <UsageEvaluationPanel />
       </> : <>
         <div className="flex items-center gap-2 pr-8">
-          <Button type="button" variant="ghost" size="icon" aria-label="Voltar ao novo relato" onClick={() => setView('form')} className="-ml-2"><ArrowLeft className="size-4" /></Button>
+          <Button type="button" variant="ghost" size="icon" aria-label="Voltar ao novo relato" onClick={() => setView('form')} className="-ml-2"><ArrowLeftIcon className="size-4" /></Button>
           <DialogTitle>Seus relatos</DialogTitle>
           <DialogDescription className="sr-only">Relatos enviados por você neste escritório, com a situação e a resposta da equipe.</DialogDescription>
         </div>
-        {historyError ? <p role="alert" className="flex items-start gap-2 text-sm text-destructive"><CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />Não foi possível carregar seus relatos.</p>
-          : tickets === null ? <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />Carregando…</p>
+        {historyError ? <p role="alert" className="flex items-start gap-2 text-sm text-destructive"><WarningCircleIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />Não foi possível carregar seus relatos.</p>
+          : tickets === null ? <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><CircleNotchIcon className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />Carregando…</p>
             : tickets.length === 0 ? <p className="text-sm text-subtle-foreground">Você ainda não enviou nenhum relato.</p>
               : <div className="-mx-5 divide-y divide-line border-y border-line px-5">{tickets.map(ticket => <article key={ticket.id} className="py-3">
                 <p className="text-xs text-muted-foreground">{[`#${ticket.number}`, dateFormat.format(new Date(ticket.createdAt)), ticket.kind && reportKindLabels[ticket.kind],

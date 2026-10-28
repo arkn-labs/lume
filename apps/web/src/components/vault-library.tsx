@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { CircleAlert } from "lucide-react";
+import { WarningCircleIcon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
 import { CanvasPage, viewTitle } from "@/components/canvas/canvas-page";
 import { DrivePanel } from "@/components/google/drive-panel";
@@ -35,7 +35,7 @@ export function VaultLibrary({ initialDocuments, initialTotal, initialDriveOpen 
         <UploadControl scope="library" onError={setFailure} onUploaded={() => void firstPage()} />
       </div>
 
-      {failure && <p role="alert" className="flex items-start gap-2 text-[13px] text-destructive"><CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />{failure}</p>}
+      {failure && <p role="alert" className="flex items-start gap-2 text-[13px] text-destructive"><WarningCircleIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />{failure}</p>}
       {driveOpen && <DrivePanel onImported={firstPage} />}
 
       <ItemGrid label="Arquivos da biblioteca">

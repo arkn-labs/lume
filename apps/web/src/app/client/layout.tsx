@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from 'next';
 import { getPortalSession } from '@/lib/client-portal/session';
 import { TermsGate } from '@/components/legal-gate';
+import { sans } from '@/components/landing/fonts';
+import { cn } from '@/lib/utils';
 import { database } from '@/lib/database';
 import { hasAcceptedAny, hasAcceptedCurrent } from '@/lib/legal-acceptance';
 import { LEGAL_UPDATED_LABEL, LEGAL_VERSION } from '@/lib/legal-version';
@@ -18,5 +20,5 @@ export default async function ClientLayout({ children }: { children: React.React
       return <TermsGate version={LEGAL_VERSION} updatedLabel={LEGAL_UPDATED_LABEL} firstTime={!anyAccepted} signInHref="/client/sign-in" portal />;
   }
   // Each screen draws its own frame: the access screens on the sky (AuthShell), the portal under its band.
-  return <div className="landing-day min-h-dvh min-w-0">{children}</div>;
+  return <div className={cn(sans.className, "landing-day min-h-dvh min-w-0")}>{children}</div>;
 }

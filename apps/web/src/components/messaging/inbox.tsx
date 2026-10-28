@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from '@/components/lume/canvas-navigation';
-import { Mail, MessageSquare, Plus } from 'lucide-react';
+import { ChatIcon, EnvelopeIcon, PlusIcon } from '@/components/ui/icons';
 import { z } from 'zod';
 import { sendMessageOutput, startThreadOutput, threadPageDto, type PersonalThread as Thread } from '@/lib/personal-chat/domain';
 import { CanvasHeader, CanvasPage, CanvasRow } from '@/components/canvas/canvas-page';
@@ -126,7 +126,7 @@ export function MessagesInbox() {
       </CanvasPage>
       : <CanvasPage className="md:gap-6">
         <CanvasHeader eyebrow="Equipe, associados e clientes" title="Mensagens" actions={
-          <Button id="new-message-conversation" type="button" variant="outline" onClick={() => setNewOpen(true)}><Plus className="size-3.5" aria-hidden="true" />Nova mensagem</Button>} />
+          <Button id="new-message-conversation" type="button" variant="outline" onClick={() => setNewOpen(true)}><PlusIcon className="size-3.5" aria-hidden="true" />Nova mensagem</Button>} />
         {!threads && !error && <p role="status" className={status}>Carregando conversas…</p>}
         {error && <div className="flex flex-wrap items-center gap-3"><p role="alert" className="text-[13.5px] text-destructive">{error}</p><Button type="button" variant="outline" onClick={refresh}>Tentar novamente</Button></div>}
         {threads?.threads.length === 0 && <p className={status}>Nenhuma conversa ainda. Escreva a um associado ou a alguém pelo e-mail.</p>}
@@ -146,7 +146,7 @@ export function MessagesInbox() {
 function ThreadRow({ thread }: { thread: Thread }) {
   const inApp = thread.channel === 'in_app';
   const unread = thread.unreadCount > 0;
-  return <CanvasRow stacked href={threadHref(thread.id)} icon={inApp ? <MessageSquare /> : <Mail />} urgent={unread}
+  return <CanvasRow stacked href={threadHref(thread.id)} icon={inApp ? <ChatIcon /> : <EnvelopeIcon />} urgent={unread}
     title={<>{inApp ? thread.peer.name : `${thread.peer.email} · E-mail`}{unread && <span className="sr-only">, {thread.unreadCount} {thread.unreadCount === 1 ? 'não lida' : 'não lidas'}</span>}</>}
     detail={thread.lastMessage?.preview || 'Conversa iniciada'}
     meta={<time dateTime={thread.updatedAt}>{messageWhen(thread.updatedAt)}</time>} />;

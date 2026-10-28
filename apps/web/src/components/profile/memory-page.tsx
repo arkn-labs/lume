@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useId, useState } from "react";
-import { LoaderCircle, User } from "lucide-react";
+import { CircleNotchIcon, UserIcon } from "@/components/ui/icons";
 import { CanvasTrail } from "@/components/canvas/canvas-controls";
 import { CanvasHeader, CanvasPage } from "@/components/canvas/canvas-page";
 import { CanvasMeta } from "@/components/shell/shell-context";
@@ -35,7 +35,7 @@ export function MemoryPage({ initial, inferred: initialInferred }: { initial: Wo
   return (
     <>
       <CanvasMeta title="Perfil" subject={{ kind: "module", slug: "profile", title: "Perfil" }} />
-      <CanvasTrail back={{ href: "/app/profile", label: "Perfil" }} icon={<User />} current="Memória do Lume" />
+      <CanvasTrail back={{ href: "/app/profile", label: "Perfil" }} icon={<UserIcon />} current="Memória do Lume" />
       <CanvasPage className="md:gap-12 [&_[data-slot=button]]:min-h-11 md:[&_[data-slot=button]]:min-h-[34px]">
         <div className="flex flex-col gap-3">
           <CanvasHeader eyebrow="Perfil" title="Memória do Lume"
@@ -134,7 +134,7 @@ function NoteRow({ entry, version, editing, onEdit, onCancel, onChanged }: {
         <InlineError message={error} />
         <div className="flex flex-wrap items-center gap-2">
           <Button type="submit" disabled={Boolean(busy) || Boolean(problem) || text.trim() === entry.text}>
-            {busy === "save" && <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}Salvar
+            {busy === "save" && <CircleNotchIcon className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}Salvar
           </Button>
           <Button type="button" variant="ghost" disabled={Boolean(busy)} onClick={() => { setText(entry.text); setError(""); onCancel(); }}>Cancelar</Button>
         </div>
@@ -150,7 +150,7 @@ function NoteRow({ entry, version, editing, onEdit, onCancel, onChanged }: {
         <AlertDialog>
           <AlertDialogTrigger asChild>
             <Button type="button" variant="ghost" disabled={Boolean(busy)} aria-label={`Apagar anotação: ${entry.text}`}>
-              {busy === "delete" && <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}Apagar
+              {busy === "delete" && <CircleNotchIcon className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}Apagar
             </Button>
           </AlertDialogTrigger>
           <AlertDialogContent>
@@ -191,7 +191,7 @@ function ResetMemory({ disabled, onCleared }: { disabled: boolean; onCleared: ()
       <AlertDialog>
         <AlertDialogTrigger asChild>
           <Button type="button" variant="destructive" disabled={disabled || busy}>
-            {busy && <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}Apagar toda a memória
+            {busy && <CircleNotchIcon className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}Apagar toda a memória
           </Button>
         </AlertDialogTrigger>
         <AlertDialogContent>

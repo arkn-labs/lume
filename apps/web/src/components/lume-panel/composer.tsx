@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ComponentType, type SVGProps } from "react";
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { AuiIf, ComposerPrimitive, useAui, useAuiState } from "@assistant-ui/react";
-import { ArrowUp, AtSign, CalendarClock, Camera, Clock, Eraser, FilePenLine, FileSearch, FileText, Image as ImageIcon, LoaderCircle, Mail, MessageSquarePlus, Mic, Paperclip, Plus, Scale, ScrollText, Search, ShieldCheck, Square, Trash2, Zap } from "lucide-react";
+import { ArrowUpIcon, AtIcon, CalendarDotIcon, CameraIcon, ChatTextIcon, CircleNotchIcon, ClockIcon, EnvelopeIcon, EraserIcon, FileMagnifyingGlassIcon, FileTextIcon, ImageIcon, LightningIcon, MagnifyingGlassIcon, MicrophoneIcon, PaperclipIcon, PencilLineIcon, PlusIcon, ScalesIcon, ScrollIcon, ShieldCheckIcon, SquareIcon, TrashIcon, type AppIcon } from "@/components/ui/icons";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Hint } from "@/components/ui/tooltip";
 import { ChatCamera } from "@/components/chat-camera";
@@ -37,7 +37,7 @@ export type ComposerToolsProps = {
   runningTarget: string | null;
 };
 
-export type ComposerChip = { label: string; icon: ComponentType<SVGProps<SVGSVGElement>> };
+export type ComposerChip = { label: string; icon: AppIcon };
 
 type Voice = ReturnType<typeof useVoiceRecorder>;
 type AttachPick = (kind: "document" | "image") => void;
@@ -64,24 +64,24 @@ const MIC_HINT = "Grava a sua voz, transcreve e envia como mensagem. A gravaçã
 const CONTEXT_HINT = "O Lume lê o que está aberto no canvas. Abra outro caso ou módulo para mudar o assunto.";
 
 const COMMAND_ICONS: Record<string, React.ReactNode> = {
-  nova: <MessageSquarePlus className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />,
-  anexar: <Paperclip className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />,
+  nova: <ChatTextIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />,
+  anexar: <PaperclipIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />,
   foto: <ImageIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />,
-  gravar: <Mic className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />,
-  manual: <ShieldCheck className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />,
-  completo: <Zap className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />,
-  limpar: <Eraser className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />,
+  gravar: <MicrophoneIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />,
+  manual: <ShieldCheckIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />,
+  completo: <LightningIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />,
+  limpar: <EraserIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />,
 };
 
 const WORKFLOW_ICONS: Record<string, React.ReactNode> = {
-  resumo: <ScrollText className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />,
-  cronologia: <Clock className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />,
-  minuta: <FilePenLine className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />,
-  pesquisa: <Search className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />,
-  revisao: <FileSearch className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />,
-  prazos: <CalendarClock className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />,
-  email: <Mail className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />,
-  parecer: <Scale className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />,
+  resumo: <ScrollIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />,
+  cronologia: <ClockIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />,
+  minuta: <PencilLineIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />,
+  pesquisa: <MagnifyingGlassIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />,
+  revisao: <FileMagnifyingGlassIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />,
+  prazos: <CalendarDotIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />,
+  email: <EnvelopeIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />,
+  parecer: <ScalesIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />,
 };
 
 function AttachMenu({ modalities, uploading, onPickFiles, voice, attachPickRef }: ComposerToolsProps & { voice: Voice; attachPickRef: { current: AttachPick | null } }) {
@@ -109,15 +109,15 @@ function AttachMenu({ modalities, uploading, onPickFiles, voice, attachPickRef }
       <HintedControl hint={ATTACH_HINT} bare={voice.state === "idle"}>
         <PopoverTrigger asChild>
           <button type="button" className={control} aria-label="Anexar arquivos" disabled={voice.state !== "idle"}>
-            {uploading > 0 ? <LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" /> : <Plus className="size-4" />}
+            {uploading > 0 ? <CircleNotchIcon className="size-4 animate-spin motion-reduce:animate-none" /> : <PlusIcon className="size-4" />}
           </button>
         </PopoverTrigger>
       </HintedControl>
       <PopoverContent align="start" side="top" className="w-64 p-1">
         <HintedControl hint={imageHint}>
-          <button type="button" onClick={() => { setMenuOpen(false); setCameraOpen(true); }} disabled={!modalities.image} className={menuItem}><Camera className="size-4 text-muted-foreground" aria-hidden="true" />Tirar foto</button>
+          <button type="button" onClick={() => { setMenuOpen(false); setCameraOpen(true); }} disabled={!modalities.image} className={menuItem}><CameraIcon className="size-4 text-muted-foreground" aria-hidden="true" />Tirar foto</button>
         </HintedControl>
-        <button type="button" onClick={() => pick("document")} className={menuItem}><FileText className="size-4 text-muted-foreground" aria-hidden="true" />Documento ou planilha</button>
+        <button type="button" onClick={() => pick("document")} className={menuItem}><FileTextIcon className="size-4 text-muted-foreground" aria-hidden="true" />Documento ou planilha</button>
         <HintedControl hint={imageHint}>
           <button type="button" onClick={() => pick("image")} disabled={!modalities.image} className={menuItem}><ImageIcon className="size-4 text-muted-foreground" aria-hidden="true" />Escolher imagem</button>
         </HintedControl>
@@ -340,7 +340,7 @@ export function Composer({ tools, chip }: { tools: ComposerToolsProps; chip?: Co
       )}
       {tools.pendingFiles.length > 0 && <div className="flex flex-wrap gap-2 pt-1" aria-label="Anexos da próxima mensagem">{tools.pendingFiles.map((file) => <ChatAttachmentView key={file.id} data={file} onRemove={() => tools.onRemoveFile(file.id)} />)}</div>}
       {tools.uploading > 0 && <p role="status" className="text-xs text-muted-foreground">{tools.uploading === 1 ? "Preparando anexo…" : `Preparando ${tools.uploading} anexos…`}</p>}
-      {voice.state === "transcribing" && <p role="status" className="flex items-center gap-2 text-xs text-muted-foreground"><LoaderCircle className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" />Transcrevendo áudio…</p>}
+      {voice.state === "transcribing" && <p role="status" className="flex items-center gap-2 text-xs text-muted-foreground"><CircleNotchIcon className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" />Transcrevendo áudio…</p>}
       {tools.runningTarget && <p role="status" className="text-xs text-muted-foreground">Pedido em andamento · {tools.runningTarget}</p>}
       <ComposerPrimitive.Input
         ref={inputRef}
@@ -400,7 +400,7 @@ export function Composer({ tools, chip }: { tools: ComposerToolsProps; chip?: Co
         {voice.state !== "recording" && (
           <HintedControl hint={MENTION_HINT} bare={voice.state === "idle"}>
             <button type="button" onClick={triggerMentionButton} disabled={voice.state !== "idle"} className={control} aria-label="Mencionar no contexto">
-              <AtSign className="size-4" aria-hidden="true" />
+              <AtIcon className="size-4" aria-hidden="true" />
             </button>
           </HintedControl>
         )}
@@ -410,24 +410,24 @@ export function Composer({ tools, chip }: { tools: ComposerToolsProps; chip?: Co
         <span className="col-start-4 row-start-1"><PermissionModeControl disabled={voice.state !== "idle"} /></span>
         <span className="col-start-5 row-start-1">
         {voice.state === "recording" ? (
-          <Hint label="Descartar gravação"><button type="button" onClick={voice.cancel} aria-label="Descartar gravação" className={control}><Trash2 className="size-4" /></button></Hint>
+          <Hint label="Descartar gravação"><button type="button" onClick={voice.cancel} aria-label="Descartar gravação" className={control}><TrashIcon className="size-4" /></button></Hint>
         ) : (
           <HintedControl hint={audioHint ?? MIC_HINT} bare={tools.modalities.audio && voice.state === "idle"}>
-            <button type="button" onClick={() => void voice.start()} disabled={!tools.modalities.audio || voice.state !== "idle"} aria-label="Gravar áudio" className={control}><Mic className="size-4" /></button>
+            <button type="button" onClick={() => void voice.start()} disabled={!tools.modalities.audio || voice.state !== "idle"} aria-label="Gravar áudio" className={control}><MicrophoneIcon className="size-4" /></button>
           </HintedControl>
         )}
         </span>
         <span className="col-start-6 row-start-1">
         {voice.state === "recording" ? (
-          <Hint label="Parar gravação e enviar"><button type="button" onClick={voice.finish} className={round} aria-label="Parar gravação e enviar"><Square className="size-3.5 fill-current" /></button></Hint>
+          <Hint label="Parar gravação e enviar"><button type="button" onClick={voice.finish} className={round} aria-label="Parar gravação e enviar"><SquareIcon weight="fill" className="size-3.5" /></button></Hint>
         ) : voice.state === "transcribing" ? (
-          <span className={cn(round, "bg-primary/85")} aria-hidden="true"><LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" /></span>
+          <span className={cn(round, "bg-primary/85")} aria-hidden="true"><CircleNotchIcon className="size-4 animate-spin motion-reduce:animate-none" /></span>
         ) : <>
           <AuiIf condition={(state) => state.thread.isRunning}>
-            <Hint label="Interrompe a resposta do Lume."><ComposerPrimitive.Cancel className={round} aria-label="Parar resposta"><Square className="size-3.5 fill-current" /></ComposerPrimitive.Cancel></Hint>
+            <Hint label="Interrompe a resposta do Lume."><ComposerPrimitive.Cancel className={round} aria-label="Parar resposta"><SquareIcon weight="fill" className="size-3.5" /></ComposerPrimitive.Cancel></Hint>
           </AuiIf>
           <AuiIf condition={(state) => !state.thread.isRunning}>
-            <Hint label="Enter envia a mensagem; Shift + Enter quebra a linha."><ComposerPrimitive.Send disabled={tools.uploading > 0 || !tools.contextReady} className={cn(round, "disabled:cursor-default disabled:bg-primary/85", (tools.uploading > 0 || !tools.contextReady) && "bg-primary/85")} aria-label="Enviar mensagem"><ArrowUp className="size-4" /></ComposerPrimitive.Send></Hint>
+            <Hint label="Enter envia a mensagem; Shift + Enter quebra a linha."><ComposerPrimitive.Send disabled={tools.uploading > 0 || !tools.contextReady} className={cn(round, "disabled:cursor-default disabled:bg-primary/85", (tools.uploading > 0 || !tools.contextReady) && "bg-primary/85")} aria-label="Enviar mensagem"><ArrowUpIcon className="size-4" /></ComposerPrimitive.Send></Hint>
           </AuiIf>
         </>}
         </span>

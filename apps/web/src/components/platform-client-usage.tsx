@@ -2,7 +2,7 @@
 
 import { useRouter } from '@/components/lume/canvas-navigation';
 import { useId, useState } from 'react';
-import { CircleAlert } from 'lucide-react';
+import { WarningCircleIcon } from '@/components/ui/icons';
 import { formatUsd, MICRO } from '@/lib/billing/usage-pricing';
 import type { UsageAdminOverview, UsageEntryRow } from '@/lib/billing/usage';
 import { Button } from './ui/button';
@@ -86,7 +86,7 @@ export function PlatformClientUsage({ officeId, usage }: { officeId: string; usa
         {errors.amount && <p id={`${id}-amount-error`} className="text-xs text-destructive">{errors.amount}</p>}
         {errors.motive && <p id={`${id}-reason-error`} className="text-xs text-destructive">{errors.motive}</p>}
         {message && <p role="status" className="text-[12.5px] text-muted-foreground">{message}</p>}
-        {errors.form && <p role="alert" className="flex items-start gap-2 text-[13.5px] text-destructive"><CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />{errors.form}</p>}
+        {errors.form && <p role="alert" className="flex items-start gap-2 text-[13.5px] text-destructive"><WarningCircleIcon aria-hidden className="mt-0.5 size-4 shrink-0" />{errors.form}</p>}
       </form>
       <DataTable label="Últimas movimentações de uso" rows={usage.entries} rowKey={entry => entry.id} empty="Nenhuma movimentação ainda." columns={[
         { header: 'Quando', width: '64px', mono: true, cell: entry => day(entry.createdAt) },

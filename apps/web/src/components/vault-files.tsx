@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { LoaderCircle, Upload } from "lucide-react";
+import { CircleNotchIcon, UploadSimpleIcon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
 import { FileItem } from "@/components/casos/case-items";
 import { approveAndRun } from "@/lib/approve-and-run";
@@ -140,7 +140,7 @@ export function UploadControl({ scope, caseId, folderId, disabled, onUploaded, o
         }}
       />
       <Button type="button" variant="ghost" className="text-muted-foreground" disabled={busy || disabled} onClick={() => input.current?.click()}>
-        {busy ? <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Upload aria-hidden="true" className="size-3.5" />}
+        {busy ? <CircleNotchIcon className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <UploadSimpleIcon aria-hidden="true" className="size-3.5" />}
         <span aria-live="polite">{progress ? (progress.total > 1 ? `Enviando ${progress.current} de ${progress.total}…` : "Enviando…") : "Enviar arquivos"}</span>
       </Button>
     </>

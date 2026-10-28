@@ -1,6 +1,6 @@
 'use client';
 
-import { Gavel } from 'lucide-react';
+import { GavelIcon } from '@/components/ui/icons';
 import { CanvasRow, CanvasSection, CanvasSectionLink } from '@/components/canvas/canvas-page';
 import type { PublicationRow } from './today';
 
@@ -20,7 +20,7 @@ export function TodayPublications({ rows, loading, failed, onRetry }: {
       <div aria-busy={loading} className="flex flex-col md:gap-0.5">
         {loading && !rows.length ? <p role="status" className="py-3 text-sm text-muted-foreground">Carregando as publicações de hoje…</p> : <>
           {visible.map((row) => (
-            <CanvasRow key={row.key} stacked icon={<Gavel />} title={row.title} detail={row.detail} href={row.href}
+            <CanvasRow key={row.key} stacked icon={<GavelIcon />} title={row.title} detail={row.detail} href={row.href}
               meta={row.count > 1 ? <><span aria-hidden="true">{row.count}</span><span className="sr-only">{row.count} publicações</span></> : undefined} />
           ))}
           {hidden > 0 && <CanvasRow href="/app/publications" title={`Mais ${hidden} em Processos`} className="text-muted-foreground" />}

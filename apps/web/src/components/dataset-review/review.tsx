@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, Download, ListChecks } from 'lucide-react';
+import { CaretLeftIcon, CaretRightIcon, DownloadSimpleIcon, ListChecksIcon } from '@/components/ui/icons';
 import { CanvasHeader, CanvasPage } from '@/components/canvas/canvas-page';
 import { CanvasMeta } from '@/components/shell/shell-context';
 import { BetaLabel } from '@/components/ads/beta-label';
@@ -33,7 +33,7 @@ function Shell({ children, actions }: { children: React.ReactNode; actions?: Rea
 function ExportLink({ primary = false }: { primary?: boolean }) {
   return <Hint label="Baixa só os exemplos aprovados, com a sua versão corrigida.">
     <a className={buttonVariants({ variant: primary ? 'default' : 'outline' })} href={exportHref}>
-      <Download aria-hidden="true" />Baixar dataset corrigido</a>
+      <DownloadSimpleIcon aria-hidden="true" />Baixar dataset corrigido</a>
   </Hint>;
 }
 
@@ -148,13 +148,13 @@ export function DatasetReview() {
       <div className="grid min-w-0 gap-5">
         <nav aria-label="Navegar entre exemplos" className="flex items-center gap-2">
           <Button type="button" variant="outline" className="lg:hidden" onClick={() => { setQueueOpen(true); }}>
-            <ListChecks aria-hidden="true" />Fila</Button>
+            <ListChecksIcon aria-hidden="true" />Fila</Button>
           <p className="min-w-0 flex-1 truncate text-[13px] text-muted-foreground">
             {position >= 0 ? `Exemplo ${position + 1} de ${order.length}${order.length !== progress.total ? ' neste filtro' : ''}` : 'Fora do filtro atual'}</p>
           <Hint label="Exemplo anterior (K)"><Button type="button" variant="outline" size="icon" aria-label="Exemplo anterior" aria-keyshortcuts="K"
-            disabled={!previousId || previousId === selected.id} onClick={() => { select(previousId); }}><ChevronLeft aria-hidden="true" /></Button></Hint>
+            disabled={!previousId || previousId === selected.id} onClick={() => { select(previousId); }}><CaretLeftIcon aria-hidden="true" /></Button></Hint>
           <Hint label="Próximo exemplo (J)"><Button type="button" variant="outline" size="icon" aria-label="Próximo exemplo" aria-keyshortcuts="J"
-            disabled={!nextId || nextId === selected.id} onClick={() => { select(nextId); }}><ChevronRight aria-hidden="true" /></Button></Hint>
+            disabled={!nextId || nextId === selected.id} onClick={() => { select(nextId); }}><CaretRightIcon aria-hidden="true" /></Button></Hint>
         </nav>
 
         {finished ? <div className="grid justify-items-start gap-3 rounded-lg border border-border bg-card p-6">

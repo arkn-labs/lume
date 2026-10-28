@@ -3,7 +3,7 @@
 import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import Link from 'next/link';
 import { createPortal } from 'react-dom';
-import { GripVertical } from 'lucide-react';
+import { DotsSixVerticalIcon } from '@/components/ui/icons';
 import {
   DndContext, DragOverlay, KeyboardSensor, PointerSensor, pointerWithin, rectIntersection, useDraggable, useDroppable, useSensor, useSensors,
   type Announcements, type CollisionDetection, type DragEndEvent, type KeyboardCoordinateGetter, type UniqueIdentifier,
@@ -70,7 +70,7 @@ function Card({ activity, today, names, saving, busy, delegate, restoreFocusRef 
       <Link href={taskHref(activity.id, 'kanban')} prefetch={false} className="min-w-0 py-0.5 text-sm font-medium wrap-anywhere underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-ring">{activity.title}</Link>
       <button ref={node => { grip.current = node; setActivatorNodeRef(node); }} type="button" aria-label={`Arrastar ${activity.title}`} {...attributes} {...listeners}
         className="-mt-0.5 flex size-11 shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-muted-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring aria-disabled:cursor-default aria-disabled:opacity-40 md:size-7">
-        <GripVertical aria-hidden="true" className="size-4" />
+        <DotsSixVerticalIcon aria-hidden="true" className="size-4" />
       </button>
     </div>
     {about && <p className="pr-1.5 text-[12.5px] break-words text-muted-foreground">{about}</p>}

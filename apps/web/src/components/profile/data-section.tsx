@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import { CircleAlert, Download } from 'lucide-react';
+import { DownloadSimpleIcon, WarningCircleIcon } from '@/components/ui/icons';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -53,7 +53,7 @@ export function DataSection({ initial }: { initial: DeletionRequest | null }) {
             <p className="text-[13.5px] text-muted-foreground">Um arquivo ZIP com clientes, casos, agenda, honorários, conversas e documentos do Lume, além do original de cada documento do Cofre. Pode levar alguns minutos em um acervo grande.</p>
           </div>
           <Button asChild variant="outline" className="justify-self-start">
-            <a href="/api/office/export" download><Download className="size-4" aria-hidden="true" />Exportar dados</a>
+            <a href="/api/office/export" download><DownloadSimpleIcon className="size-4" aria-hidden="true" />Exportar dados</a>
           </Button>
         </div>
 
@@ -64,7 +64,7 @@ export function DataSection({ initial }: { initial: DeletionRequest | null }) {
               ? <p role="status" className="text-[13.5px]">Exclusão agendada para {day(deletion.scheduledFor)}. Até lá, você pode cancelar e continuar usando o Lume normalmente.</p>
               : <p className="text-[13.5px] text-muted-foreground">Apaga clientes, casos, documentos, conversas e o acesso. Você terá 7 dias para cancelar. Registros de pagamento e de auditoria ficam guardados pelo prazo legal. Exporte antes o que quiser manter.</p>}
           </div>
-          {error && <p role="alert" className="flex items-center gap-2 text-[13.5px] text-destructive"><CircleAlert className="size-4 shrink-0" aria-hidden="true" />{error}</p>}
+          {error && <p role="alert" className="flex items-center gap-2 text-[13.5px] text-destructive"><WarningCircleIcon className="size-4 shrink-0" aria-hidden="true" />{error}</p>}
           {deletion
             ? <Button variant="outline" disabled={busy} onClick={() => void cancel()} className="justify-self-start">{busy ? 'Cancelando…' : 'Cancelar exclusão'}</Button>
             : confirming

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useMemo, useState, type ReactNode } from 'react';
-import { Plus } from 'lucide-react';
+import { PlusIcon } from '@/components/ui/icons';
 import { CanvasHeader, CanvasPage, CanvasSection, CanvasSectionLink } from '@/components/canvas/canvas-page';
 import { CanvasMeta } from '@/components/shell/shell-context';
 import { Button } from '@/components/ui/button';
@@ -112,7 +112,7 @@ export function Inicio() {
       <CanvasMeta title="Início" subject={{ kind: 'office' }} />
       <CanvasHeader title="Hoje" eyebrow={<span className="block min-h-[1lh]">{!listLoading && daySentence(due, late, nextMeeting)}</span>}
         actions={
-          <Button asChild variant="outline" className="[&_svg]:size-3.5"><Link href={calendarHref('tasks', { action: 'new' })}><Plus aria-hidden="true" />Nova tarefa</Link></Button>} />
+          <Button asChild variant="outline" className="[&_svg]:size-3.5"><Link href={calendarHref('tasks', { action: 'new' })}><PlusIcon aria-hidden="true" />Nova tarefa</Link></Button>} />
 
       <nav aria-label="Resumo do dia" className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Stat label="Vencem hoje" value={listLoading ? '–' : due} href={calendarHref('tasks')} />

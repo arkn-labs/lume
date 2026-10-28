@@ -3,7 +3,7 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { usePathname, useRouter, useSearchParams } from '@/components/lume/canvas-navigation';
 import { Dialog as DialogPrimitive } from 'radix-ui';
-import { CircleHelp } from 'lucide-react';
+import { QuestionIcon } from '@/components/ui/icons';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { tutorialNavigation } from '@/lib/navigation';
@@ -27,7 +27,7 @@ export function TutorialTrigger({ onOpen, className = '' }: { onOpen?: () => voi
   const open = useContext(TutorialContext);
   return <button type="button" aria-label="Tutorial do Lume" data-tutorial="trigger" onClick={() => { onOpen?.(); open(); }}
     className={`flex min-h-11 w-full items-center gap-3 px-3 text-sm text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${className}`}>
-    <CircleHelp className="size-4 shrink-0" aria-hidden="true" /><span className="nav-label">Tutorial</span>
+    <QuestionIcon className="size-4 shrink-0" aria-hidden="true" /><span className="nav-label">Tutorial</span>
   </button>;
 }
 

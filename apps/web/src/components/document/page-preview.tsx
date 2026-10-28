@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { LoaderCircle } from "lucide-react";
+import { CircleNotchIcon } from "@/components/ui/icons";
 
 /**
  * The Word file as it will be exported, letterhead included: the server builds the DOCX through
@@ -59,8 +59,8 @@ export function PagePreview({ api, version, request = fetch }: { api: string; ve
   }, []);
 
   return (
-    <div ref={frameRef} className="document-pages relative min-h-0 flex-1 overflow-auto bg-muted px-4 py-6">
-      {state === "loading" && <p role="status" className="absolute inset-x-0 top-6 flex items-center justify-center gap-2 text-sm text-muted-foreground"><LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />Montando as páginas…</p>}
+    <div ref={frameRef} className="document-pages relative min-h-0 font-serif flex-1 overflow-auto bg-muted px-4 py-6">
+      {state === "loading" && <p role="status" className="absolute inset-x-0 top-6 flex items-center justify-center gap-2 text-sm text-muted-foreground"><CircleNotchIcon className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />Montando as páginas…</p>}
       {state === "error" && <p role="alert" className="py-10 text-center text-sm text-destructive">Não foi possível montar a pré-visualização. Exporte o DOCX para conferir.</p>}
       <div ref={pagesRef} aria-label="Pré-visualização das páginas" className={state === "ready" ? "" : "invisible"} />
     </div>

@@ -1,7 +1,7 @@
 'use client';
 
 import { BarClock } from './bar-clock';
-import { Bell, Moon, PanelLeftClose, Search, Sun, X } from 'lucide-react';
+import { BellIcon, MagnifyingGlassIcon, MoonIcon, SidebarSimpleIcon, SunIcon, XIcon } from '@/components/ui/icons';
 import { useEffect, useRef, useState, useSyncExternalStore, type Ref } from 'react';
 import { BetaLabel } from '@/components/ads/beta-label';
 import { LumeLogo } from '@/components/lume-logo';
@@ -49,7 +49,7 @@ function Tab({ tab, active, onGo, onClose }: { tab: StripTab; active: boolean; o
         <Hint label="Fecha a aba e os lugares abertos nela." side="bottom">
           <button type="button" aria-label={`Fechar aba ${tab.title}`} onClick={() => onClose(tab)}
             className="mr-1 grid size-[22px] shrink-0 place-items-center rounded-full text-muted-foreground outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring">
-            <X className="size-3" aria-hidden="true" />
+            <XIcon className="size-3" aria-hidden="true" />
           </button>
         </Hint>
       )}
@@ -116,7 +116,7 @@ export function OfficeBar({ access, pinning, tabs, active, unread, panel, activi
           <button ref={toggleRef} type="button" aria-label={toggleLabel} aria-keyshortcuts="Control+J" aria-expanded={open} aria-controls="lume-panel"
             onClick={() => onPanel(open ? 'collapsed' : 'open')}
             className={cn(stripButton, !open && 'text-foreground')}>
-            {open ? <PanelLeftClose className="size-4" aria-hidden="true" /> : <LumeLogo className="size-[22px]" />}
+            {open ? <SidebarSimpleIcon className="size-4" aria-hidden="true" /> : <LumeLogo className="size-[22px]" />}
             {!open && activity.state !== 'idle' && <span aria-hidden="true" className="absolute top-1 right-1 size-2 rounded-full bg-brand ring-2 ring-canvas" />}
           </button>
         </Hint>
@@ -124,19 +124,19 @@ export function OfficeBar({ access, pinning, tabs, active, unread, panel, activi
         <Launcher access={access} pinning={pinning} />
         <Hint label="Procura casos, módulos e abas abertas. Atalho: Ctrl K." side="bottom">
           <button type="button" aria-label="Buscar no escritório" aria-keyshortcuts="Control+K Meta+K" onClick={onSearch} className={searchButton}>
-            <Search className="size-4" aria-hidden="true" />
+            <MagnifyingGlassIcon className="size-4" aria-hidden="true" />
             <kbd aria-hidden="true" className="rounded-sm bg-muted px-1.5 font-sans text-[11px] leading-[18px] text-muted-foreground">{searchKey}</kbd>
           </button>
         </Hint>
         <Hint label="Notificações: atribuições, lembretes e alertas do escritório." side="bottom">
           <button type="button" aria-label={bellLabel} onClick={(event) => onNotifications(event.currentTarget)} className={stripButton}>
-            <Bell className="size-4" aria-hidden="true" />
+            <BellIcon className="size-4" aria-hidden="true" />
             {unread > 0 && <span aria-hidden="true" className="absolute top-[7px] right-2 size-1.5 rounded-full bg-brand" />}
           </button>
         </Hint>
         <Hint label={theme.label} side="bottom">
           <button type="button" aria-label={theme.label} disabled={!theme.mounted} onClick={theme.toggle} className={stripButton}>
-            {theme.dark ? <Sun className="size-4" aria-hidden="true" /> : <Moon className="size-4" aria-hidden="true" />}
+            {theme.dark ? <SunIcon className="size-4" aria-hidden="true" /> : <MoonIcon className="size-4" aria-hidden="true" />}
           </button>
         </Hint>
         {account}

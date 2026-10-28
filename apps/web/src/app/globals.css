@@ -188,7 +188,7 @@ html[data-agent-list-open="1"] .agent-chat-history { display: flex; }
 
 /* The document editor takes the Word template's body typography through custom properties. */
 .document-prose {
-  font-family: var(--doc-font, inherit);
+  font-family: var(--doc-font, var(--font-lora), ui-serif, Georgia, serif);
   font-size: var(--doc-size, 12pt);
   line-height: var(--doc-line, 1.5);
   text-align: var(--doc-align, left);
@@ -233,8 +233,8 @@ html[data-agent-list-open="1"] .agent-chat-history { display: flex; }
   --color-selected: var(--selected);
   --color-border-strong: var(--border-strong);
   --color-subtle-foreground: var(--subtle-foreground);
-  /* Lora is the face of the office and of the landing; mono keeps figures aligned in columns. */
-  --font-sans: var(--font-lora), ui-serif, Georgia, serif;
+  /* DM Sans is the interface and the chat; Lora (serif, heading) sets titles and documents; mono keeps figures aligned in columns. */
+  --font-sans: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
   /* The prototype sets every small size at 1.45. */
   --text-xs--line-height: 1.45;
   --text-sm--line-height: 1.45;
@@ -299,10 +299,6 @@ html[data-agent-list-open="1"] .agent-chat-history { display: flex; }
   }
   button:not(:disabled) {
     cursor: pointer;
-  }
-  /* Icons draw with a 1.5 stroke, lighter than lucide's own 2. */
-  svg.lucide {
-    stroke-width: 1.5;
   }
 }
 

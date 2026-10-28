@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Calendar as CalendarIcon, Plus, Users } from 'lucide-react';
+import { CalendarBlankIcon, PlusIcon, UsersIcon } from '@/components/ui/icons';
 import { ChoiceGroup } from '@/components/canvas/canvas-controls';
 import { googleCall, GoogleConnectionNotice, type GoogleStatus, useGoogleAction } from './client';
 
@@ -230,7 +230,7 @@ export function CalendarPanel({day,initialEventId}:{day:string;initialEventId?:s
       <ChoiceGroup label="Agendas pessoais" value={section} onChange={setSection} options={[{value:'mine',label:'Minha agenda'},{value:'shared',label:'Compartilhados com o escritório'}]}/>
       <div className="flex flex-wrap gap-2"><Button variant="ghost" className={quiet} disabled={busy} onClick={refresh}>Atualizar</Button>
         {section==='mine'&&enabled&&<Button variant="ghost" className={quiet} disabled={busy} onClick={()=>void sync()}>Sincronizar</Button>}
-        {section==='mine'&&enabled&&calendars.some(c=>c.selected&&!c.readOnly)&&<Button variant="outline" className="[&_svg]:size-3.5" disabled={busy} onClick={startNew}><Plus aria-hidden="true"/>Novo evento</Button>}</div>
+        {section==='mine'&&enabled&&calendars.some(c=>c.selected&&!c.readOnly)&&<Button variant="outline" className="[&_svg]:size-3.5" disabled={busy} onClick={startNew}><PlusIcon aria-hidden="true"/>Novo evento</Button>}</div>
     </div>
     {failure&&<p role="alert" className="text-[13.5px] text-destructive">{failure}</p>}
     {notice&&<p role="status" className="text-[13px] text-muted-foreground">{notice}</p>}
@@ -249,14 +249,14 @@ export function CalendarPanel({day,initialEventId}:{day:string;initialEventId?:s
       :section==='shared'
         ?shared.length===0?<p className="py-3 text-[13.5px] text-muted-foreground">Nenhum evento foi compartilhado com o escritório neste dia.</p>
           :<div className="flex flex-col gap-0.5">{shared.map(item=><article key={item.id} className={row}>
-            <Users aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-muted-foreground"/>
+            <UsersIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-muted-foreground"/>
             <div className="min-w-0 flex-1"><p className="text-sm font-medium">{item.title}</p><p className="text-[12.5px] text-muted-foreground">{item.ownerName}{item.location?` · ${item.location}`:''}</p>
               {item.notes&&<p className="mt-1 whitespace-pre-wrap text-[13.5px]">{item.notes}</p>}</div>
             {item.mine&&<Button variant="ghost" className={quiet} disabled={busy} onClick={()=>void unshare(item.id)}>Remover compartilhamento</Button>}
           </article>)}</div>
         :events.length===0?<p className="py-3 text-[13.5px] text-muted-foreground">Nenhum evento pessoal para este dia.</p>
           :<div className="flex flex-col gap-0.5">{events.map(event=><article key={event.id} className={row}>
-            <CalendarIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-muted-foreground"/>
+            <CalendarBlankIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-muted-foreground"/>
             <div className="min-w-0 flex-1"><button type="button" onClick={()=>setEdit({event,draft:fromEvent(event)})}
               className="rounded-sm text-left text-sm font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring">{event.title||'Sem título'}</button>
               <p className="text-[12.5px] text-muted-foreground">{detail(event)} · {event.calendarName}{event.location?` · ${event.location}`:''}</p>

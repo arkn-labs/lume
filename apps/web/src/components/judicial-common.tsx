@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleAlert } from "lucide-react";
+import { WarningCircleIcon } from "@/components/ui/icons";
 import type { z } from "zod";
 import type {
   judicialAlertDto,
@@ -179,7 +179,7 @@ export function ErrorText({ failure }: { failure: ApiFailure | null }) {
   const advice = failureAdvice(failure.code);
   return (
     <p className="flex items-start gap-2 py-2 text-sm text-destructive" role="alert">
-      <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+      <WarningCircleIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
       <span>{failure.message}{advice && ` ${advice}`}</span>
     </p>
   );

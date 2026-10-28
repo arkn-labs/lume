@@ -21,6 +21,6 @@ export function PageApprovalReview({ approvalId, onReady }: { approvalId: string
   if (!preview) return <p role="status" className="text-sm text-muted-foreground">Carregando proposta…</p>;
   return <div className="min-w-0 text-sm" aria-label="Conteúdo proposto">
     <p>{preview.destination}</p><p className="mt-1 text-xs text-muted-foreground">{preview.audience}{preview.version ? ` Versão atual ${preview.version}.` : ''}</p>
-    <div className="mt-3 max-h-[45dvh] overflow-y-auto whitespace-pre-wrap break-words" tabIndex={0}><p className="font-medium">{preview.title}</p><div className="mt-2">{preview.content}</div></div>
+    <div className="mt-3 max-h-[45dvh] overflow-y-auto font-serif whitespace-pre-wrap break-words" tabIndex={0}><p className="font-medium">{preview.title}</p><div className="mt-2">{preview.content}</div></div>
   </div>;
 }

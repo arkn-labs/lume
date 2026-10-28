@@ -1,6 +1,6 @@
 "use client";
 
-import { Trash2 } from "lucide-react";
+import { TrashIcon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { approveAndRun } from "@/lib/approve-and-run";
@@ -45,7 +45,7 @@ export function CaseDelete({ caseId, name, documentCount, onDeleted, onError, cl
   return (
     <AlertDialog {...(controlled ? { open, onOpenChange } : {})}>
       {!controlled && <AlertDialogTrigger asChild>
-        <Button type="button" variant="ghost" size="icon-sm" className={`size-11 shrink-0 md:size-8 ${className ?? ""}`} aria-label={`Excluir caso ${name}`}><Trash2 aria-hidden="true" /></Button>
+        <Button type="button" variant="ghost" size="icon-sm" className={`size-11 shrink-0 md:size-8 ${className ?? ""}`} aria-label={`Excluir caso ${name}`}><TrashIcon aria-hidden="true" /></Button>
       </AlertDialogTrigger>}
       <AlertDialogContent onCloseAutoFocus={returnFocusTo ? (event) => { event.preventDefault(); returnFocusTo.current?.focus(); } : undefined}>
         <AlertDialogHeader>

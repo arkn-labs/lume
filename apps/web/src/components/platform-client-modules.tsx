@@ -2,7 +2,7 @@
 
 import { useRouter } from '@/components/lume/canvas-navigation';
 import { useId, useState } from 'react';
-import { CircleAlert } from 'lucide-react';
+import { WarningCircleIcon } from '@/components/ui/icons';
 import type { ModuleAccess, ModuleGrantRow } from '@/lib/billing/modules';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
@@ -85,7 +85,7 @@ export function PlatformClientModules({ officeId, access, history }: { officeId:
         </AdminFields>
         {errors.reason && <p id={`${id}-reason-error`} className="text-xs text-destructive">{errors.reason}</p>}
         {message && <p role="status" className="text-[12.5px] text-muted-foreground">{message}</p>}
-        {errors.form && <p role="alert" className="flex items-start gap-2 text-[13.5px] text-destructive"><CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />{errors.form}</p>}
+        {errors.form && <p role="alert" className="flex items-start gap-2 text-[13.5px] text-destructive"><WarningCircleIcon aria-hidden className="mt-0.5 size-4 shrink-0" />{errors.form}</p>}
       </form>
       <DataTable label="Períodos de módulos extras" rows={history} rowKey={row => row.id} empty="Nenhum módulo comprado ou liberado." columns={[
         { header: 'Módulo', width: 'minmax(0, 1fr)', cell: row => labels[row.module] ?? row.module, sub: row => row.source === 'purchase' ? 'Compra' : row.reason },

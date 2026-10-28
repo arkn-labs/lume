@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useState, type FormEvent } from 'react';
-import { CircleAlert } from 'lucide-react';
+import { WarningCircleIcon } from '@/components/ui/icons';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -39,7 +39,7 @@ export function ResearchCaseReferences({ caseId, external = false }: { caseId: s
   return <section aria-label="Referências do caso">
     <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-3"><h2 className="text-base">Referências</h2><div className="flex flex-wrap gap-2">{!external && <ResearchDraftStarter caseId={caseId} references={references} />}<Button asChild variant="outline"><Link href="/app/research">Pesquisar julgados</Link></Button></div></div>
     {loading && <p className="py-8 text-sm text-muted-foreground">Carregando referências…</p>}
-    {error && <p role="alert" className="flex gap-2 py-4 text-sm text-destructive"><CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{error}</p>}
+    {error && <p role="alert" className="flex gap-2 py-4 text-sm text-destructive"><WarningCircleIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{error}</p>}
     {!loading && !error && references.length === 0 && <p className="py-8 text-sm text-subtle-foreground">Nenhum julgado vinculado a este caso.</p>}
     {references.map(reference => <ReferenceRow key={reference.id} reference={reference} canEvaluate={!external} onChange={replace} onRemove={remove} />)}
   </section>;
@@ -122,7 +122,7 @@ function ReferenceRow({ reference, canEvaluate, onChange, onRemove }: {
     {reference.notes && !editing && <p className="mt-3 whitespace-pre-wrap">{reference.notes}</p>}
     {reference.notesState === 'withheld' && <p className="mt-3 text-sm text-muted-foreground">Anotação restrita. Você pode alterar a finalidade sem substituir o texto.</p>}
     {reference.assessment && <details className="mt-3"><summary className="min-h-11 cursor-pointer text-sm text-muted-foreground">Ver avaliação</summary><AssessmentView assessment={reference.assessment} hasThesis /></details>}
-    {error && <p role="alert" className="mt-3 flex gap-2 text-sm text-destructive"><CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{error}</p>}
+    {error && <p role="alert" className="mt-3 flex gap-2 text-sm text-destructive"><WarningCircleIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{error}</p>}
     <div className="mt-3 flex flex-wrap items-center gap-2"><Button type="button" variant="ghost" aria-expanded={editing} onClick={() => setEditing(value => !value)}>{editing ? 'Fechar edição' : 'Editar anotação e finalidade'}</Button><AlertDialog><AlertDialogTrigger asChild><Button type="button" variant="ghost" disabled={busy}>Remover vínculo</Button></AlertDialogTrigger><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Remover esta referência?</AlertDialogTitle><AlertDialogDescription>O julgado continua no acervo. A versão já usada em minutas permanece no histórico delas.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Cancelar</AlertDialogCancel><AlertDialogAction onClick={() => void remove()}>Remover</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog></div>
     {editing && <form onSubmit={save} className="mt-3 grid gap-4"><div className="grid gap-1.5"><Label htmlFor={`purpose-${reference.id}`}>Finalidade</Label><select id={`purpose-${reference.id}`} className="h-11 rounded-md border bg-background px-3 text-sm md:h-9" value={purpose} onChange={event => setPurpose(event.target.value as ResearchCaseReference['purpose'])}>{Object.entries(purposeLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></div><div className="grid gap-1.5"><Label htmlFor={`notes-${reference.id}`}>Anotação do caso</Label><Textarea id={`notes-${reference.id}`} disabled={reference.notesState === 'withheld'} value={notes} onChange={event => setNotes(event.target.value)} maxLength={4000} className="min-h-20" /></div><Button type="submit" disabled={busy} className="justify-self-start">Salvar referência</Button></form>}
     {canEvaluate && newerVersion && material?.localAllowed && <div className="mt-4 border-t pt-4"><p className="text-sm">Há uma nova versão deste material na fonte.</p><Button type="button" variant="outline" className="mt-2" disabled={busy} onClick={() => void assessNewVersion()}>Avaliar nova versão</Button>{upgradeAssessment && <div className="mt-3"><AssessmentView assessment={upgradeAssessment} hasThesis /><div className="mt-3 flex flex-wrap gap-2">{upgradeAssessment.current && upgradeAssessment.status === 'evaluated' && <Button type="button" disabled={busy} onClick={() => void updateVersion(false)}>Atualizar versão</Button>}{upgradeAssessment.current && !['queued', 'running', 'stale', 'evaluated'].includes(upgradeAssessment.status) && <Button type="button" variant="outline" disabled={busy} onClick={() => void updateVersion(true)}>Atualizar sem avaliação</Button>}</div></div>}</div>}

@@ -1,7 +1,7 @@
 import { AdminCanvas } from '@/components/admin/admin-canvas';
 import { officePage } from '@/components/lume/canvas-leaf';
 import { notFound } from 'next/navigation';
-import { Info } from 'lucide-react';
+import { InfoIcon } from '@/components/ui/icons';
 import { requirePlatformPage } from '@/lib/platform';
 import { listOfficesForPlatform } from '@/lib/ai-connections-core';
 import { platformFinance, type FinanceFilters } from '@/lib/billing/platform-billing';
@@ -58,7 +58,7 @@ async function FinancePage({ searchParams }: PageProps<'/app/admin/finance'>) {
             ...Object.entries(paymentStatuses).map(([key, label]) => ({ label, href: href({ status: key }), selected: filters.status === key })),
           ]} />
         </AdminBar>
-        {filters.sandbox && <AdminNote icon={Info}>Pagamentos de teste, sem movimentação real.</AdminNote>}
+        {filters.sandbox && <AdminNote icon={InfoIcon}>Pagamentos de teste, sem movimentação real.</AdminNote>}
       </AdminBlock>
       <AdminBlock label="Totais do período">
         <KpiRow>

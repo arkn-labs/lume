@@ -1,6 +1,6 @@
 'use client';
 
-import { Check, Circle, PencilLine, X } from 'lucide-react';
+import { CheckIcon, CircleIcon, PencilSimpleLineIcon, XIcon } from '@/components/ui/icons';
 import { Chip } from '@/components/canvas/canvas-controls';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
@@ -11,7 +11,7 @@ type Verdict = SavedReview['verdict'] | undefined;
 
 /** O estado de um exemplo em palavras (para leitores de tela) e em um ícone discreto. */
 export function StatusMark({ verdict }: { verdict: Verdict }) {
-  const Icon = !verdict ? Circle : verdict === 'approved' ? Check : verdict === 'rejected' ? X : PencilLine;
+  const Icon = !verdict ? CircleIcon : verdict === 'approved' ? CheckIcon : verdict === 'rejected' ? XIcon : PencilSimpleLineIcon;
   return <>
     <Icon aria-hidden="true" className={cn('size-4 shrink-0', !verdict && 'text-subtle-foreground')} />
     <span className="sr-only">{verdict ? verdictLabels[verdict] : 'Pendente'}</span>

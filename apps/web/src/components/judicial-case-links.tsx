@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useId, useMemo, useState, type FormEvent } from "react";
-import { ChevronRight, LoaderCircle, RefreshCw } from "lucide-react";
+import { ArrowsClockwiseIcon, CaretRightIcon, CircleNotchIcon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -246,7 +246,7 @@ export function JudicialCaseLinks({ caseId }: { caseId: string }) {
           ))}
           {data.nextCursor && (
             <Button type="button" variant="ghost" className={`${touch} mt-2`} disabled={loadingMore} onClick={() => void loadMore()}>
-              {loadingMore && <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}
+              {loadingMore && <CircleNotchIcon className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}
               Carregar mais processos
             </Button>
           )}
@@ -316,7 +316,7 @@ function LinkRow({ link, source, publications, job, completedJob, siblings, expa
           aria-controls={panelId}
           className="flex min-h-11 min-w-0 items-center gap-2 rounded-md text-left text-sm hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-8"
         >
-          <ChevronRight className={`size-4 shrink-0 text-muted-foreground transition-transform ${expanded ? "rotate-90" : ""}`} aria-hidden="true" />
+          <CaretRightIcon className={`size-4 shrink-0 text-muted-foreground transition-transform ${expanded ? "rotate-90" : ""}`} aria-hidden="true" />
           <span className="truncate font-medium">{number}</span>
         </button>
         <span className="truncate text-sm text-muted-foreground">
@@ -332,7 +332,7 @@ function LinkRow({ link, source, publications, job, completedJob, siblings, expa
           )}
           {link.confirmation === "confirmed" && link.cnjNumber && (
             <Button type="button" variant="ghost" className={touch} disabled={busy} onClick={() => onRefresh(link.id)}>
-              {busy ? <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <RefreshCw aria-hidden="true" />}
+              {busy ? <CircleNotchIcon className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <ArrowsClockwiseIcon aria-hidden="true" />}
               Atualizar
             </Button>
           )}
@@ -533,7 +533,7 @@ function LinkForm({ caseId, sources, onFailure, onLinked }: {
       {note && <p className="text-[13px] text-muted-foreground md:col-span-3" role="status">{note}</p>}
       <div className="md:col-span-3">
         <Button type="submit" className={touch} disabled={busy || !number.trim()}>
-          {busy && <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}
+          {busy && <CircleNotchIcon className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}
           Vincular processo
         </Button>
       </div>

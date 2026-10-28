@@ -3,7 +3,7 @@
 import { useId, useRef, useState } from 'react';
 import { useSearchParams } from '@/components/lume/canvas-navigation';
 import Link from 'next/link';
-import { Check, Plus, Wallet, X } from 'lucide-react';
+import { CheckIcon, PlusIcon, WalletIcon, XIcon } from '@/components/ui/icons';
 import { honorariosListDto, type HonorarioInstallment, type HonorariosList } from '@/lib/honorarios/contracts';
 import { CanvasHeader, CanvasPage, CanvasRow } from '@/components/canvas/canvas-page';
 import { BetaLabel } from '@/components/ads/beta-label';
@@ -45,7 +45,7 @@ function InstallmentRow({ row, view, onOpen }: { row: HonorarioInstallment; view
   const status = view === 'received' ? `recebida · venc. ${shortDate(row.dueOn)}`
     : view === 'cancelled' ? `cancelada · venc. ${shortDate(row.dueOn)}`
     : `${row.overdue ? 'venceu' : 'vence'} ${shortDate(row.dueOn)}`;
-  return <CanvasRow stacked icon={view === 'received' ? <Check /> : view === 'cancelled' ? <X /> : <Wallet />}
+  return <CanvasRow stacked icon={view === 'received' ? <CheckIcon /> : view === 'cancelled' ? <XIcon /> : <WalletIcon />}
     title={row.clientName} detail={[which, row.title, row.caseName, partial].filter(Boolean).join(' · ')}
     meta={money(view === 'cancelled' ? row.amountCents : view === 'received' ? row.receivedCents : row.pendingCents)} status={status}
     urgent={view === 'pending' && row.overdue} onClick={onOpen} label={`Abrir ${row.title}, parcela ${row.number} de ${row.installmentCount}`} />;
@@ -119,7 +119,7 @@ export function HonorariosPanel() {
       title={<span ref={titleRef} tabIndex={-1} className="inline-flex items-center gap-3 outline-none">Honorários<BetaLabel /></span>}
       actions={<>
         <Button asChild variant="ghost" className="text-muted-foreground"><Link href="/app/honorarios/propostas">Propostas e tabelas OAB</Link></Button>
-        <Button variant="outline" className="[&_svg]:size-3.5" onClick={event => { opener.current = event.currentTarget; setDialog({ kind: 'create' }); }}><Plus aria-hidden="true" />Novo honorário</Button>
+        <Button variant="outline" className="[&_svg]:size-3.5" onClick={event => { opener.current = event.currentTarget; setDialog({ kind: 'create' }); }}><PlusIcon aria-hidden="true" />Novo honorário</Button>
       </>} />
     {notice && <p role="status" className="text-[13px] text-muted-foreground">{notice}</p>}
     <div className="flex flex-wrap items-center gap-2">

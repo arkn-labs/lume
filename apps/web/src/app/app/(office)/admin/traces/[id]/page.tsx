@@ -1,7 +1,7 @@
 import { AdminCanvas } from '@/components/admin/admin-canvas';
 import { officePage } from '@/components/lume/canvas-leaf';
 import { notFound } from "next/navigation";
-import { CircleAlert, ExternalLink } from "lucide-react";
+import { ArrowSquareOutIcon, WarningCircleIcon } from "@/components/ui/icons";
 import { requirePlatformPage } from "@/lib/platform";
 import { agentTraceDetail, sentryTraceUrl } from "@/lib/agent-traces";
 import { formatMs, prettyEventData, traceEventLabels, traceStatusLabels } from "@/lib/agent-trace-format";
@@ -30,7 +30,7 @@ async function PlatformTracePage({ params }: PageProps<"/app/admin/traces/[id]">
       sub={`${trace.officeName} · ${trace.userEmail}`}
       actions={trace.sentryTraceId && (
         <Button asChild variant="outline" className={adminButton}>
-          <a href={sentryTraceUrl(trace.sentryTraceId)} target="_blank" rel="noreferrer">Abrir no Sentry<ExternalLink aria-hidden="true" /></a>
+          <a href={sentryTraceUrl(trace.sentryTraceId)} target="_blank" rel="noreferrer">Abrir no Sentry<ArrowSquareOutIcon aria-hidden="true" /></a>
         </Button>
       )} />
     <AdminGrid>
@@ -44,7 +44,7 @@ async function PlatformTracePage({ params }: PageProps<"/app/admin/traces/[id]">
           <AdminFact label="Tokens" mono>{trace.inputTokens === null ? "—"
             : `${trace.inputTokens.toLocaleString("pt-BR")} entrada · ${(trace.outputTokens ?? 0).toLocaleString("pt-BR")} saída`}</AdminFact>
         </AdminFacts>
-        {trace.error && <p role="status" className="flex items-start gap-2 text-[13.5px] text-destructive"><CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />{trace.error}</p>}
+        {trace.error && <p role="status" className="flex items-start gap-2 text-[13.5px] text-destructive"><WarningCircleIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />{trace.error}</p>}
       </AdminBlock>
       <AdminBlock labelledBy="trace-timeline">
         <AdminBlockHead id="trace-timeline" level={3} title="Linha do tempo" sub="Abra um evento para ver os dados que o modelo e as ferramentas trocaram." />
