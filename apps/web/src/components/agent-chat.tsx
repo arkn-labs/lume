@@ -11,7 +11,9 @@ import { accessLost, ConversationReadError, storedMessageScope } from '@/lib/cha
 import { canonicalCanvasHref, type MessageScope } from '@/lib/lume-workspace';
 import { AssistantRuntimeProvider, ThreadPrimitive } from "@assistant-ui/react";
 import { useAISDKRuntime } from "@assistant-ui/ai-sdk";
-import { ArrowDownIcon, CircleNotchIcon, WarningCircleIcon } from "@/components/ui/icons";
+import { ArrowDownIcon, CaretDownIcon, CircleNotchIcon, NotePencilIcon, TrashIcon, WarningCircleIcon, XIcon } from "@/components/ui/icons";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import type { AgentContext } from "@/components/agent-sources-panel";
 import { readListOpen, subscribeListOpen, writeListOpen, serverListOpen } from "@/lib/agent-history";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -465,6 +467,7 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
     return () => controller.abort();
   }, [selectedId, identityKey, loseAccess]);
 
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
   async function removeConversation(id: string) {
     const response = await fetch(`/api/conversations/${encodeURIComponent(id)}`, { method: "DELETE" });
     if (!response.ok) {
@@ -537,11 +540,11 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
     part.type === "data-tool" && part.data && typeof part.data === "object" && "callId" in part.data ? [String(part.data.callId)] : []))), [visibleMessages]);
 
   const openDocument = useCallback((id: string) => {
-    void openResource(`/app/documents/${encodeURIComponent(id)}`);
+    void openResource(`/app/documents/${encodeURIComponent(id)}`, undefined, true);
   }, [openResource]);
   const documentLinks = useMemo<DocumentLinks>(() => ({
     open: openDocument,
-    follow: command => { if (command.action === 'open') void openResource(command.href); },
+    follow: command => { if (command.action === 'open') void openResource(command.href, undefined, true); },
     changed: key => controller.dispatch({ type: 'changed', key }),
     step: (step: ToolStepData) => {
       if (!step.callId || loadedCalls.has(step.callId) || handledCalls.current.has(step.callId)) return;
@@ -552,7 +555,7 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
       handledCalls.current.add(step.callId);
       const id = (DOCUMENT_WRITES.has(step.name) || /^k5_case_pages_(create|update|publish|restore)$/.test(step.name)) ? documentKeyFrom(step.href) : null;
       if (id) controller.dispatch({ type: 'changed', key: id });
-      if (step.canvasAction !== 'touch' && canonicalCanvasHref(step.href)) void openResource(step.href, sendNavigation.current?.conversationId === selectedId ? sendNavigation.current.navigation : -1);
+      if (step.canvasAction !== 'touch' && canonicalCanvasHref(step.href)) void openResource(step.href, sendNavigation.current?.conversationId === selectedId ? sendNavigation.current.navigation : -1, true);
     },
   }), [loadedCalls, openDocument, openResource, controller, selectedId]);
 
@@ -587,11 +590,36 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
     <UserNameContext value={displayName}><TooltipProvider>
       <DocumentLinksContext.Provider value={documentLinks}>
       <div className="agent-chat flex min-h-0 flex-1 flex-col overflow-hidden">
-        <PanelHeader historyOpen={listOpen} onHistory={toggleList} onNew={() => void createConversation().catch(cause => setError(chatErrorMessage(cause)))} panelControls={panelControls} historyRef={historyToggle} />
+        {/* On a phone the header lists the conversations and starts one; on a computer the sidebar does. */}
+        <div className="contents md:hidden">
+          <PanelHeader historyOpen={listOpen} onHistory={toggleList} onNew={() => void createConversation().catch(cause => setError(chatErrorMessage(cause)))} panelControls={panelControls} historyRef={historyToggle} />
+        </div>
+        {selectedId && <ConversationTitle title={conversations.find(item => item.id === selectedId)?.title || 'Nova conversa'}
+          onNew={() => void createConversation().catch(cause => setError(chatErrorMessage(cause)))} onDelete={() => setConfirmingDelete(true)} />}
+        <AlertDialog open={confirmingDelete} onOpenChange={setConfirmingDelete}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Excluir esta conversa?</AlertDialogTitle>
+              <AlertDialogDescription>As mensagens saem do histórico. Os documentos que ela gerou continuam salvos.</AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel className="min-h-11 md:min-h-9">Cancelar</AlertDialogCancel>
+              <AlertDialogAction className="min-h-11 md:min-h-9" variant="destructive" onClick={() => { if (selectedId) void removeConversation(selectedId); }}>Excluir conversa</AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
      {error && <p className="flex items-start gap-2 border-b px-4 py-2 text-sm text-destructive md:px-8" role="alert"><WarningCircleIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{error}</p>}
 
         <div data-chat-frame className="relative flex min-h-0 flex-1">
-          <aside id="agent-conversations" aria-label="Conversas" inert={!listOpen} aria-hidden={!listOpen} className="agent-chat-history absolute inset-0 z-20 min-h-0 w-full flex-col overflow-y-auto border-t bg-pane">
+          <aside id="agent-conversations" aria-label="Conversas" inert={!listOpen} aria-hidden={!listOpen} className="agent-chat-history absolute inset-0 z-20 min-h-0 w-full flex-col overflow-y-auto border-t bg-pane md:border-t-0 md:bg-transparent">
+              {/* On a computer, the sidebar's "Ver todas" shows the whole list in the conversation's column. */}
+              <div className="hidden items-center gap-2 px-4 pt-5 pb-1 md:flex">
+                <h2 className="flex-1 font-serif text-[22px] leading-tight tracking-[-0.015em]">Conversas</h2>
+                <button type="button" onClick={() => writeListOpen(false)} aria-label="Fechar a lista de conversas"
+                  className="grid size-8 place-items-center rounded-full text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
+                  <XIcon className="size-4" aria-hidden="true" />
+                </button>
+              </div>
               {loading && conversations.length === 0 ? (
                 <div className="grid gap-2 p-3" aria-hidden="true">
                   <Skeleton className="h-16 w-full rounded-md" />
@@ -648,6 +676,31 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
       </div>
       </DocumentLinksContext.Provider>
     </TooltipProvider></UserNameContext>
+  );
+}
+
+/**
+ * A computer's quiet line above the conversation: its title, and a menu to start another or delete
+ * this one. The sidebar lists the conversations, so the panel has no header of its own.
+ */
+function ConversationTitle({ title, onNew, onDelete }: { title: string; onNew: () => void; onDelete: () => void }) {
+  return (
+    <div className="lume-chat-title hidden h-12 shrink-0 items-center px-3 md:flex">
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button type="button" aria-label={`Conversa: ${title}. Opções`}
+            className="flex h-8 max-w-full min-w-0 items-center gap-1.5 rounded-md px-2 text-[13.5px] text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-accent data-[state=open]:text-foreground">
+            <span className="min-w-0 truncate">{title}</span>
+            <CaretDownIcon className="size-3.5 shrink-0" aria-hidden="true" />
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start" sideOffset={4} className="w-56">
+          <DropdownMenuItem onSelect={onNew}><NotePencilIcon aria-hidden="true" />Nova conversa</DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem variant="destructive" onSelect={onDelete}><TrashIcon aria-hidden="true" />Excluir conversa</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
   );
 }
 

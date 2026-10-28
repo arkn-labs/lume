@@ -11,14 +11,16 @@ import { PublishDocument } from "./publish-document";
 import { DeleteArtifactDialog } from "./delete-artifact-dialog";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
-import { ArrowLeftIcon, CaretRightIcon, ChatIcon, CircleNotchIcon, ClockCounterClockwiseIcon, DownloadSimpleIcon, SidebarSimpleIcon, TrashIcon, WarningCircleIcon } from "@/components/ui/icons";
+import { ArrowLeftIcon, ArrowsInIcon, ArrowsOutIcon, CaretDownIcon, CaretRightIcon, ChatCircleIcon, ChatIcon, CheckIcon, CircleNotchIcon, ClockCounterClockwiseIcon, CopyIcon, FileDocIcon, FilePdfIcon, HardDriveIcon, ShareNetworkIcon, SidebarSimpleIcon, TrashIcon, WarningCircleIcon, XIcon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
 import { Hint } from "@/components/ui/tooltip";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { SaveForm } from "@/components/agent-artifacts-panel";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { useStoredLayout } from "@/components/ui/resize-handle";
 import { cn } from "@/lib/utils";
-import { sectionTab, sectionTabRow } from "@/components/section-tabs";
 import { CheckedCitations } from "./checked-citations";
 import type { Typography } from "@/lib/document-export";
 import type { RichEditorHandle } from "./rich-editor";
@@ -126,9 +128,14 @@ function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; art
   const [peeking, setPeeking] = useState(false);
   const [exporting, setExporting] = useState<"pdf" | "docx" | null>(null);
   const [exportError, setExportError] = useState("");
-  const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
-  const deleteTriggerRef = useRef<HTMLElement | null>(null);
+  // What the Copiar menu opened: the release to a case, a copy in the Drive, or the versions.
+  const [opened, setOpened] = useState<"publish" | "drive" | "versions" | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [notice, setNotice] = useState("");
+  const menuTriggerRef = useRef<HTMLButtonElement | null>(null);
+  // A menu item that opens a dialog or the versions keeps the focus there instead of on the caret.
+  const followUp = useRef(false);
 
   const editorRef = useRef<RichEditorHandle>(null);
   const titleRef = useRef<HTMLInputElement>(null);
@@ -310,7 +317,6 @@ function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; art
 
   async function download(format: "pdf" | "docx") {
     if (exporting || !artifact) return;
-    setExportMenuOpen(false);
     setExporting(format);
     setExportError("");
     try {
@@ -373,6 +379,10 @@ function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; art
   const status = saveState === "saving" ? "Salvando…" : saveState === "dirty" ? "Alterações não salvas" : saveState === "conflict" ? "Conflito de versão"
     : saveState === "error" ? "Não salvo" : "Salvo";
   const caseHref = artifactCase ? `/app/vault/cases/${encodeURIComponent(artifactCase.caseId)}` : null;
+  // Beside the conversation (`panel`), or widened from there (`maximized`), the document closes back to
+  // the conversation. Opened as a page from the Drive or a case, it shows its trail and closes back there.
+  const layout = workspace.canvasLayout;
+  const fromConversation = layout === "panel" || layout === "maximized";
   const back = shared ? { href: `/app/vault/cases/${encodeURIComponent(resource.caseId)}?section=pages`, label: "Voltar ao caso" }
     : caseHref ? { href: `${caseHref}?section=artifacts`, label: "Voltar ao caso" }
     : artifact.conversationId ? { href: `/app/agents?conversationId=${encodeURIComponent(artifact.conversationId)}`, label: "Voltar à conversa" }
@@ -384,45 +394,122 @@ function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; art
     setConfirmingDelete(false);
     setPhase("loading");
     invalidateDraft(key);
+    if (fromConversation) { void workspace.closeCanvas(); return; }
     void workspace.navigate(backHref).then((moved) => {
       if (moved) workspace.controller.dispatch({ type: 'close', key });
       else setPhase("missing");
     });
   };
+  const close = () => { if (fromConversation) void workspace.closeCanvas(); else void workspace.navigate(backHref); };
+  const closeLabel = fromConversation ? "Fechar documento" : back.label;
+
+  // Copies what is on screen as text, in the editor's Markdown, so it pastes as written.
+  async function copyText() {
+    try {
+      await navigator.clipboard.writeText(draft.getSnapshot()?.content ?? artifact?.content ?? "");
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch { setExportError("Não foi possível copiar o texto. Selecione-o no editor e copie."); }
+  }
+  const openFollowUp = (what: "publish" | "drive" | "versions") => { followUp.current = true; setNotice(""); setOpened(what); };
 
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-background">
-      <header className="flex min-h-14 shrink-0 items-center gap-1.5 border-b px-2 md:px-4">
-        <Hint label={back.label} side="bottom"><Button asChild variant="ghost" size="icon-lg" aria-label={back.label}><Link href={backHref}><ArrowLeftIcon /></Link></Button></Hint>
-        <label className="min-w-0 flex-1">
-          <span className="sr-only">Título do documento</span>
-          <input ref={titleRef} value={title} onChange={(event) => changeTitle(event.target.value)} maxLength={200} placeholder={shared ? "Título da nota" : "Título do documento"}
-            className="w-full truncate bg-transparent text-[22px] leading-tight tracking-[-0.02em] outline-none placeholder:text-subtle-foreground focus-visible:underline focus-visible:decoration-brand focus-visible:underline-offset-4 md:text-[26px]" />
-        </label>
-        <span className={cn("hidden shrink-0 text-xs sm:inline", saveState === "conflict" || saveState === "error" ? "text-destructive" : "text-muted-foreground")} aria-live="polite">{status}</span>
-        <Versions api={api} request={request} current={artifact.version} beforeRestore={async () => {
+      <header className="flex min-h-14 shrink-0 items-center gap-1.5 border-b px-2 md:min-h-12 md:px-3">
+        {/* On a phone the document fills the screen; its way back leads to the conversation or the page it came from. */}
+        <Button type="button" variant="ghost" size="icon-lg" aria-label={fromConversation ? "Voltar à conversa" : back.label} className="md:hidden" onClick={close}><ArrowLeftIcon /></Button>
+        <div role="tablist" aria-label="Modo do documento" className="hidden shrink-0 items-center rounded-full bg-muted p-0.5 sm:flex">
+          {([["page", "Ver", "Mostra o documento como fica nas páginas da exportação."], ["edit", "Editar", "Escreva e formate o texto. Os comentários ficam ao lado."]] as const).map(([value, label, hint]) => (
+            <Hint key={value} label={hint} side="bottom" align="start">
+              <button type="button" role="tab" aria-selected={tab === value} aria-controls={`document-${value}`} id={`document-tab-${value}`}
+                onClick={() => void openTab(value)}
+                className={cn("h-7 rounded-full px-3 text-[13px] outline-none transition-colors duration-150 ease-(--ease) focus-visible:ring-2 focus-visible:ring-ring",
+                  tab === value ? "bg-background font-medium text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground")}>
+                {label}
+              </button>
+            </Hint>
+          ))}
+        </div>
+        <div className="flex min-w-0 flex-1 flex-col px-1.5">
+          <label className="min-w-0">
+            <span className="sr-only">Título do documento</span>
+            <input ref={titleRef} value={title} onChange={(event) => changeTitle(event.target.value)} maxLength={200} placeholder={shared ? "Título da nota" : "Título do documento"}
+              className="w-full truncate bg-transparent text-[15px] leading-tight font-medium outline-none placeholder:text-subtle-foreground focus-visible:underline focus-visible:decoration-brand focus-visible:underline-offset-4" />
+          </label>
+          <span className={cn("truncate text-xs", saveState === "conflict" || saveState === "error" ? "text-destructive" : "text-muted-foreground")} aria-live="polite">
+            {exporting ? `Exportando ${exporting.toUpperCase()}…` : status}
+          </span>
+        </div>
+        <Versions open={opened === "versions"} onOpenChange={(next) => setOpened(next ? "versions" : null)} api={api} request={request} current={artifact.version} beforeRestore={async () => {
           const read = draft.captureRevision();
           return await save(true) && draft.isValid(read) ? { version: draft.getSnapshot()?.version ?? artifact.version, read } : null;
-        }} onRestored={(read) => void load(true, read)} />
-        {!shared && <PublishDocument artifactId={artifact.id} beforePublish={() => save(true)} />}
-        {!shared && (
-          <Hint label="Exclui definitivamente este documento e todo o seu histórico." side="bottom">
-            <Button type="button" variant="ghost" aria-label="Excluir documento" className="shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={(event) => { deleteTriggerRef.current = event.currentTarget; setConfirmingDelete(true); }}>
-              <TrashIcon aria-hidden="true" /><span className="hidden sm:inline">Excluir</span>
-            </Button>
+        }} onRestored={(read) => void load(true, read)}>
+          {/* Copiar, and beside it the caret with the rest of what can be done with the document. */}
+          <div className="flex shrink-0 items-center rounded-full border border-input">
+            <Hint label="Copia o texto do documento, em Markdown." side="bottom">
+              <Button type="button" variant="ghost" size="sm" className="rounded-r-none rounded-l-full pl-3 md:min-h-8" onClick={() => void copyText()}>
+                {copied ? <CheckIcon aria-hidden="true" /> : <CopyIcon aria-hidden="true" />}<span>{copied ? "Copiado" : "Copiar"}</span>
+              </Button>
+            </Hint>
+            <span aria-hidden="true" className="h-4 w-px bg-input" />
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button ref={menuTriggerRef} type="button" variant="ghost" size="icon-sm" className="rounded-l-none rounded-r-full md:w-8" aria-label="Mais ações do documento" disabled={exporting !== null}>
+                  {exporting ? <CircleNotchIcon className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <CaretDownIcon aria-hidden="true" />}
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" sideOffset={6} className="w-60"
+                onCloseAutoFocus={(event) => { if (followUp.current) { event.preventDefault(); followUp.current = false; } }}>
+                <DropdownMenuItem onSelect={() => void download("pdf")}><FilePdfIcon aria-hidden="true" />Exportar PDF</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => void download("docx")}><FileDocIcon aria-hidden="true" />Exportar DOCX</DropdownMenuItem>
+                {!shared && <DropdownMenuItem onSelect={() => openFollowUp("publish")}><ShareNetworkIcon aria-hidden="true" />Liberar para o caso</DropdownMenuItem>}
+                {!shared && artifact.conversationId && <DropdownMenuItem onSelect={() => openFollowUp("drive")}><HardDriveIcon aria-hidden="true" />Salvar cópia no Drive</DropdownMenuItem>}
+                <DropdownMenuItem onSelect={() => openFollowUp("versions")}><ClockCounterClockwiseIcon aria-hidden="true" />Versões</DropdownMenuItem>
+                {!shared && <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem variant="destructive" onSelect={() => { followUp.current = true; setConfirmingDelete(true); }}><TrashIcon aria-hidden="true" />Excluir</DropdownMenuItem>
+                </>}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        </Versions>
+        <span className="hidden md:contents">
+          {layout === "panel" ? (
+            <Hint label="O documento ocupa toda a área e a conversa se recolhe." side="bottom">
+              <Button type="button" variant="ghost" size="icon" aria-label="Ampliar documento" onClick={() => workspace.maximizeCanvas(true)}><ArrowsOutIcon /></Button>
+            </Hint>
+          ) : layout === "maximized" ? (
+            <Hint label="Devolve a conversa ao lado do documento." side="bottom">
+              <Button type="button" variant="ghost" size="icon" aria-label="Restaurar painel" onClick={() => workspace.maximizeCanvas(false)}><ArrowsInIcon /></Button>
+            </Hint>
+          ) : (
+            <Hint label="Abre a conversa com o Lume ao lado do documento." side="bottom">
+              <Button type="button" variant="ghost" size="icon" aria-label="Mostrar a conversa ao lado" onClick={() => workspace.maximizeCanvas(false)}><ChatCircleIcon /></Button>
+            </Hint>
+          )}
+          <Hint label={fromConversation ? "Salva e fecha o documento. A conversa volta ao centro." : back.label} side="bottom" align="end">
+            <Button type="button" variant="ghost" size="icon" aria-label={closeLabel} onClick={close}><XIcon /></Button>
           </Hint>
-        )}
-        <Popover open={exportMenuOpen} onOpenChange={setExportMenuOpen}>
-          <Hint label="Baixa o documento em PDF ou DOCX. A edição atual é salva antes." side="bottom" align="end"><PopoverTrigger asChild><Button disabled={exporting !== null} aria-label={exporting ? `Exportando ${exporting.toUpperCase()}` : "Exportar documento"}>{exporting ? <CircleNotchIcon className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <DownloadSimpleIcon aria-hidden="true" />}<span className="hidden sm:inline">{exporting ? "Exportando…" : "Exportar"}</span></Button></PopoverTrigger></Hint>
-          <PopoverContent align="end" className="grid w-44 gap-1 p-1">
-            <Button variant="ghost" className="justify-start" onClick={() => void download("pdf")}>Exportar PDF</Button>
-            <Button variant="ghost" className="justify-start" onClick={() => void download("docx")}>Exportar DOCX</Button>
-          </PopoverContent>
-        </Popover>
+        </span>
       </header>
       {!shared && <DeleteArtifactDialog artifactId={artifact.id} version={artifact.version} open={confirmingDelete}
-        onOpenChange={setConfirmingDelete} onDeleted={handleDeleted} returnFocusTo={deleteTriggerRef} />}
-      {!shared && artifactCase && caseHref && (
+        onOpenChange={setConfirmingDelete} onDeleted={handleDeleted} returnFocusTo={menuTriggerRef} />}
+      {!shared && <PublishDocument artifactId={artifact.id} beforePublish={() => save(true)} showTrigger={false}
+        open={opened === "publish"} onOpenChange={(next) => { setOpened(next ? "publish" : null); if (!next) requestAnimationFrame(() => menuTriggerRef.current?.focus()); }} />}
+      {!shared && artifact.conversationId && (
+        <Dialog open={opened === "drive"} onOpenChange={(next) => { setOpened(next ? "drive" : null); if (!next) requestAnimationFrame(() => menuTriggerRef.current?.focus()); }}>
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle>Salvar cópia no Drive</DialogTitle>
+              <DialogDescription>Uma cópia em PDF ou DOCX vai para a pasta escolhida. Este documento continua particular.</DialogDescription>
+            </DialogHeader>
+            <SaveForm conversationId={artifact.conversationId} source={{ kind: "document", id: artifact.id, version: artifact.version }}
+              onCancel={() => setOpened(null)}
+              onSaved={(copy) => { setOpened(null); setNotice(`${copy.name} foi salvo em ${copy.place}.`); requestAnimationFrame(() => menuTriggerRef.current?.focus()); }} />
+          </DialogContent>
+        </Dialog>
+      )}
+      {layout === "page" && !shared && artifactCase && caseHref && (
         <nav aria-label="Trilha" className="flex flex-wrap items-center gap-1 border-b px-4 py-2 text-[13px] text-muted-foreground">
           <Link href="/app/vault" className="rounded-md hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Casos</Link>
           <CaretRightIcon className="size-3.5" aria-hidden="true" />
@@ -431,23 +518,24 @@ function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; art
           <Link href={`${caseHref}?section=artifacts`} className="rounded-md hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Artefatos</Link>
         </nav>
       )}
-      <p className="border-b px-4 py-2 text-xs text-muted-foreground">{shared ? "Compartilhado com quem tem acesso à pasta e às fontes utilizadas." : "Particular. Só você pode acessar este documento."}</p>
+      {notice && <p role="status" className="border-b px-4 py-2 text-[13px] text-muted-foreground">{notice}</p>}
       {exportError && <p role="alert" className="border-b px-4 py-3 text-sm text-destructive">{exportError}</p>}
 
-      <div className={cn(sectionTabRow, "shrink-0 items-center px-4")} role="tablist" aria-label="Modo do documento">
-        {([["edit", "Editar", "Escreva e formate o texto. Os comentários ficam ao lado."], ["page", "Página", "Mostra como o documento fica nas páginas da exportação."]] as const).map(([value, label, hint]) => (
-          <Hint key={value} label={hint} side="bottom" align="start">
-            <button type="button" role="tab" aria-selected={tab === value} aria-controls={`document-${value}`} id={`document-tab-${value}`}
+      <div className="flex min-h-10 shrink-0 items-center gap-2 border-b px-4 text-xs text-muted-foreground">
+        {/* Below `sm` the header has no room for Ver/Editar; they sit on this line. */}
+        <div role="tablist" aria-label="Modo do documento" className="flex shrink-0 items-center rounded-full bg-muted p-0.5 sm:hidden">
+          {([["page", "Ver"], ["edit", "Editar"]] as const).map(([value, label]) => (
+            <button key={value} type="button" role="tab" aria-selected={tab === value} aria-controls={`document-${value}`}
               onClick={() => void openTab(value)}
-              className={sectionTab(tab === value, "max-md:h-11")}>
+              className={cn("h-9 rounded-full px-3 text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-ring", tab === value ? "bg-background font-medium text-foreground shadow-xs" : "text-muted-foreground")}>
               {label}
             </button>
-          </Hint>
-        ))}
-        <span className="ml-auto hidden truncate pl-3 text-xs text-subtle-foreground md:inline">{templateName ? `Modelo: ${templateName}` : "Sem modelo de documento"}</span>
+          ))}
+        </div>
+        <span className="min-w-0 flex-1 truncate">{shared ? "Compartilhado com quem tem acesso à pasta e às fontes utilizadas." : "Particular. Só você pode acessar este documento."}{templateName ? ` Modelo: ${templateName}.` : ""}</span>
         {!shared && tab === "edit" && (
           <Hint label={!desktop ? "Abre os comentários do documento." : commentsShown ? "Recolhe a coluna de comentários para ampliar o texto." : "Mostra a coluna de comentários ao lado do texto."} side="bottom" align="end">
-            <Button type="button" variant="ghost" size="sm" className="ml-auto md:ml-2 md:min-h-8" onClick={toggleComments}
+            <Button type="button" variant="ghost" size="sm" className="shrink-0 md:min-h-8" onClick={toggleComments}
               {...(desktop ? { "aria-expanded": commentsShown, "aria-controls": "document-comments" } : { "aria-haspopup": "dialog" as const, "aria-expanded": commentsOpen })}>
               {desktop ? <SidebarSimpleIcon className="-scale-x-100" aria-hidden="true" /> : <ChatIcon aria-hidden="true" />}
               Comentários{commentCount > 0 && <span className="font-mono text-xs text-muted-foreground">{commentCount}</span>}
@@ -501,15 +589,22 @@ function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; art
   );
 }
 
-function Versions({ api, current, request, beforeRestore, onRestored }: {
+/** The document's versions, opened from the Copiar menu and anchored to it (`children`). */
+function Versions({ open, onOpenChange, api, current, request, beforeRestore, onRestored, children }: {
+  open: boolean; onOpenChange: (open: boolean) => void;
   api: string; current: number; request: (url: string, init?: RequestInit) => Promise<Response>;
   beforeRestore: () => Promise<{ version: number; read: DocumentDraftRevision } | null>;
   onRestored: (read: DocumentDraftRevision) => void;
+  children: React.ReactNode;
 }) {
-  const [open, setOpen] = useState(false);
+  const setOpen = onOpenChange;
   const [versions, setVersions] = useState<Version[] | null>(null);
   const [busy, setBusy] = useState<number | null>(null);
   const [error, setError] = useState("");
+
+  // Each opening lists the versions again.
+  const [shown, setShown] = useState(open);
+  if (open !== shown) { setShown(open); if (open) { setVersions(null); setError(""); } }
 
   useEffect(() => {
     if (!open) return;
@@ -546,13 +641,9 @@ function Versions({ api, current, request, beforeRestore, onRestored }: {
   const when = (value: string) => { const date = new Date(value); return Number.isNaN(date.getTime()) ? "" : date.toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }); };
 
   return (
-    <Popover open={open} onOpenChange={(next) => { if (next) { setVersions(null); setError(""); } setOpen(next); }}>
-      <Hint label="Versões anteriores do documento. Você pode restaurar uma." side="bottom">
-        <PopoverTrigger asChild>
-          <Button variant="ghost" size="icon-lg" aria-label="Versões"><ClockCounterClockwiseIcon /></Button>
-        </PopoverTrigger>
-      </Hint>
-      <PopoverContent align="end" className="w-80 p-0">
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverAnchor asChild>{children}</PopoverAnchor>
+      <PopoverContent align="end" className="w-80 p-0" aria-label="Versões do documento">
         <p className="border-b px-4 py-3 text-sm font-medium">Versões</p>
         <div className="max-h-80 overflow-y-auto">
           {!versions && !error && <p role="status" className="px-4 py-3 text-sm text-muted-foreground">Carregando…</p>}

@@ -43,14 +43,17 @@ export function useStoredWidth(key: string) {
 }
 
 /**
- * The line between two columns that resizes the one before it. Drag it, or focus it and use the
- * arrows (Home and End for the limits); a double click goes back to the designed width.
- * `measure` returns the column's current width, so a drag starts from what is on screen.
+ * The line between two columns that resizes the one before it, or with `resizes="after"` the one
+ * after it. Drag it, or focus it and use the arrows (Home and End for the limits); a double click
+ * goes back to the designed width. `measure` returns the column's current width, so a drag starts
+ * from what is on screen.
  */
-export function ResizeHandle({ label, min, max, value, measure, onResize, onReset, className }: {
+export function ResizeHandle({ label, min, max, value, measure, onResize, onReset, className, resizes = 'before' }: {
   label: string; min: number; max: number; value: number | null;
-  measure(): number; onResize(width: number): void; onReset(): void; className?: string;
+  measure(): number; onResize(width: number): void; onReset(): void; className?: string; resizes?: 'before' | 'after';
 }) {
+  // Moving right widens the column before the line and narrows the one after it.
+  const sign = resizes === 'after' ? -1 : 1;
   const drag = useRef<{ x: number; width: number } | null>(null);
   const [active, setActive] = useState(false);
   const clamp = (width: number) => Math.min(max, Math.max(min, width));
@@ -65,7 +68,7 @@ export function ResizeHandle({ label, min, max, value, measure, onResize, onRese
   }
   function move(event: PointerEvent<HTMLDivElement>) {
     if (!drag.current) return;
-    onResize(clamp(drag.current.width + event.clientX - drag.current.x));
+    onResize(clamp(drag.current.width + sign * (event.clientX - drag.current.x)));
   }
   function up(event: PointerEvent<HTMLDivElement>) {
     if (!drag.current) return;
@@ -74,7 +77,7 @@ export function ResizeHandle({ label, min, max, value, measure, onResize, onRese
     event.currentTarget.releasePointerCapture(event.pointerId);
   }
   function key(event: KeyboardEvent<HTMLDivElement>) {
-    const next = event.key === 'ArrowLeft' ? current - STEP : event.key === 'ArrowRight' ? current + STEP
+    const next = event.key === 'ArrowLeft' ? current - sign * STEP : event.key === 'ArrowRight' ? current + sign * STEP
       : event.key === 'Home' ? min : event.key === 'End' ? max : null;
     if (next === null) return;
     event.preventDefault();

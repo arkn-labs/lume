@@ -5,7 +5,7 @@ import { documentKey } from '@/lib/document-ref';
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { ArrowsInIcon, ArrowsOutIcon, CaretDownIcon, ColumnsIcon } from '@/components/ui/icons';
+import { ArrowsInIcon, ArrowsOutIcon, CaretDownIcon, XIcon } from '@/components/ui/icons';
 import { AgentChat, clearIdentityChatCache } from '@/components/agent-chat';
 import { AiDataNotice } from '@/components/legal-gate';
 import { LumeLogo } from '@/components/lume-logo';
@@ -13,8 +13,8 @@ import { CanvasLoading } from './canvas-loading';
 import { useDocumentDrafts } from '@/components/document/document-drafts-provider';
 import { authClient } from '@/lib/auth-client';
 import type { Modalities } from '@/lib/ai-modalities';
-import { CanvasResourceReadError, canonicalCanvasHref, LumeWorkspaceController, MAX_PLACES, resourceKey, restoreTabHrefs, tabStorageKey, type CanvasResource, type PanelMode, type ResourceAccess } from '@/lib/lume-workspace';
-import { WorkspaceContext, type WorkspaceActions } from './workspace-context';
+import { CanvasResourceReadError, canonicalCanvasHref, destinationMode, isDocumentHref, LumeWorkspaceController, MAX_PLACES, openPanelMode, resourceKey, restoreTabHrefs, tabStorageKey, withConversation, type CanvasResource, type PanelMode, type ResourceAccess } from '@/lib/lume-workspace';
+import { WorkspaceContext, type CanvasLayout, type WorkspaceActions } from './workspace-context';
 import type { WorkspaceMenuProps } from './workspace-menu';
 import { OfficeShell } from '@/components/shell/office-shell';
 import { Hint } from '@/components/ui/tooltip';
@@ -50,12 +50,33 @@ export function LumeWorkspace({ identity, aiNoticeAccepted, modalities, children
   const params = useSearchParams();
   const router = useRouter();
   const href = canonicalCanvasHref(pathname + (params.size ? `?${params}` : '')) ?? '/app/command-center';
-  const [controller] = useState(() => new LumeWorkspaceController(href, pathname === '/app/command-center' && !params.size ? 'chat' : 'canvas'));
+  // An address that names the conversation (`?conversationId=`, or the old `?lume=1`) opens with it on
+  // screen: alone in the centre, or beside a document. Any other address opens its page.
+  const [controller] = useState(() => {
+    const chat = params.has('conversationId') || params.get('lume') === '1';
+    return new LumeWorkspaceController(href, chat ? (isDocumentHref(href) ? 'canvas' : 'chat') : pathname === '/app/command-center' && !params.size ? 'chat' : 'canvas',
+      chat ? openPanelMode(href) : 'collapsed');
+  });
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
   // The panel's conversations, shared with the sidebar's Recentes.
   const [conversations] = useState(() => new ConversationBridge());
+  const conversationList = useSyncExternalStore(conversations.subscribe, conversations.getSnapshot, conversations.getSnapshot);
   const mobile = useSyncExternalStore(subscribeMobile, isMobile, () => false);
-  const [conversationIntent, setConversationIntent] = useState<WorkspaceActions['conversationIntent']>(null);
+  const [conversationIntent, setConversationIntent] = useState<WorkspaceActions['conversationIntent']>(() => {
+    const id = params.get('conversationId');
+    return id ? { id, serial: 1 } : null;
+  });
+  // The conversation the address asked for, until the chat selects it (or settles on another).
+  const awaited = useRef<{ id: string; from: string | null } | null>(conversationIntent ? { id: conversationIntent.id, from: null } : null);
+  const requestConversation = useCallback((id: string) => {
+    awaited.current = { id, from: conversations.getSnapshot().selectedId };
+    setConversationIntent(value => ({ id, serial: (value?.serial ?? 0) + 1 }));
+  }, [conversations]);
+  // The last place that is not a document: closing a document's panel returns the conversation over it.
+  const lastPlace = useRef(isDocumentHref(href) ? '/app/command-center' : href);
+  useEffect(() => { if (!isDocumentHref(state.href)) lastPlace.current = state.href; }, [state.href]);
+  // The document the person widened from the right panel to the whole area.
+  const [maximized, setMaximized] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [restored, setRestored] = useState(false);
   const { saveOpen, drafts, invalidate: invalidateDraft } = useDocumentDrafts();
@@ -103,7 +124,7 @@ export function LumeWorkspace({ identity, aiNoticeAccepted, modalities, children
     const showTutorial = (event: Event) => {
       const surface = (event as CustomEvent<unknown>).detail;
       if (surface !== 'chat' && surface !== 'canvas') return;
-      controller.dispatch({ type: 'mode', mode: 'floating' });
+      controller.dispatch({ type: 'mode', mode: surface === 'chat' ? openPanelMode(controller.getSnapshot().href) : 'collapsed' });
       controller.dispatch({ type: 'mobile', mobile: surface });
     };
     window.addEventListener('lume:tutorial-surface', showTutorial);
@@ -169,20 +190,34 @@ export function LumeWorkspace({ identity, aiNoticeAccepted, modalities, children
     }
   }, [controller, resolveResource]);
 
-  const activate = useCallback(async (requested: string, navigation?: number, replace = false) => {
+  const activate = useCallback(async (requested: string, navigation?: number, replace = false, beside = false) => {
     finishNavigation(false);
     const requestSerial = ++serial.current;
     const origin = controller.getSnapshot();
-    if (origin.mode === 'focused') controller.dispatch({ type: 'mode', mode: 'floating' });
-    controller.dispatch({ type: 'mobile', mobile: 'canvas' });
     titles.current.set(canvasViewKey(origin.href), document.title);
     const canonical = canonicalCanvasHref(requested);
     const requestedUrl = new URL(requested, window.location.origin);
+    // The layout the destination opens in (see `destinationMode`). Another view of the place on screen
+    // keeps the layout; on a phone the conversation counts as on screen unless the canvas shows.
+    const conversation = requestedUrl.searchParams.get('conversationId');
+    const showChat = Boolean(conversation) || requestedUrl.searchParams.get('lume') === '1';
+    const current: PanelMode = isMobile() ? (origin.mobile === 'canvas' ? 'collapsed' : openPanelMode(origin.href)) : origin.mode;
+    const samePlace = Boolean(canonical) && new URL(canonical!, window.location.origin).pathname === new URL(origin.href, window.location.origin).pathname;
+    const nextMode = samePlace && !showChat ? current : destinationMode(current, canonical ?? requested, { conversation: showChat, beside });
+    controller.dispatch({ type: 'mode', mode: nextMode });
+    // On a phone, a place the Lume opens while it works waits behind the conversation on screen.
+    const waits = isMobile() && navigation !== undefined && origin.mobile !== 'canvas';
+    const surface = waits ? origin.mobile : nextMode === 'focused' ? 'chat' : 'canvas';
+    controller.dispatch({ type: 'mobile', mobile: surface });
+    if (conversation) requestConversation(conversation);
+    // The destination's address names the conversation that stays on screen.
+    const chatShown = isMobile() ? surface !== 'canvas' : nextMode !== 'collapsed';
+    const named = conversation ?? (chatShown ? conversations.getSnapshot().selectedId : null);
     // When the person moves to another place whose canvas is mounted, it shows at once, with no loading
     // state, and then refreshes in place from the server. A revoked place closes as before. Reloading the
     // place on screen and the places the Lume opens keep the navigation below.
     const retained = navigation === undefined && canonical && canonical !== origin.href && origin.revokedHref !== canonical
-      && !['conversationId', 'lume', 'feedback', 'notificacoes'].some(key => requestedUrl.searchParams.has(key))
+      && !['feedback', 'notificacoes'].some(key => requestedUrl.searchParams.has(key))
       ? leavesRef.current.find(leaf => leaf.href === canonical) : undefined;
     if (retained) {
       intent.current = null; setLoading(false);
@@ -207,16 +242,18 @@ export function LumeWorkspace({ identity, aiNoticeAccepted, modalities, children
       if (title) document.title = title;
       // The open tab keeps the name its view gave it since the canvas was published.
       const resource = controller.getSnapshot().tabs.find(tab => tab.href === retained.href && resourceKey(tab) === resourceKey(retained.resource)) ?? retained.resource;
-      controller.dispatch({ type: 'destination', href: retained.href, resource, mobile: 'canvas' });
+      controller.dispatch({ type: 'destination', href: retained.href, resource, mobile: controller.getSnapshot().mobile });
       controller.dispatch({ type: 'authorized', resource });
       // A null state lets Next and vinext sync usePathname/useSearchParams without a navigation.
       if (canonicalCanvasHref(window.location.pathname + window.location.search) !== retained.href) {
-        if (replace) window.history.replaceState(null, '', retained.href);
-        else window.history.pushState(null, '', retained.href);
+        const address = withConversation(retained.href, named);
+        if (replace) window.history.replaceState(null, '', address);
+        else window.history.pushState(null, '', address);
       }
       const nonce = crypto.randomUUID();
       intent.current = { href: retained.href, nonce, serial: requestSerial, access: controller.captureResourceAccess(resource), quiet: true };
       const refresh = new URL(retained.href, window.location.origin);
+      if (named) refresh.searchParams.set('conversationId', named);
       refresh.searchParams.set('__canvas', nonce);
       router.replace(refresh.pathname + refresh.search, { scroll: false });
       return true;
@@ -252,6 +289,7 @@ export function LumeWorkspace({ identity, aiNoticeAccepted, modalities, children
         const value = requestedUrl.searchParams.get(key);
         if (value !== null) target.searchParams.set(key, value);
       }
+      if (named) target.searchParams.set('conversationId', named);
       if (requestedUrl.pathname === '/app/agents') target.searchParams.set('lume', '1');
       target.searchParams.set('__canvas', nonce);
       // Republishing a framework navigation must not pull the browser back once a newer one has started.
@@ -273,7 +311,7 @@ export function LumeWorkspace({ identity, aiNoticeAccepted, modalities, children
       }
       return false;
     }
-  }, [controller, finishNavigation, pruneRevoked, resolveResource, router, saveOpen]);
+  }, [controller, conversations, finishNavigation, pruneRevoked, requestConversation, resolveResource, router, saveOpen]);
   const navigate = useCallback((requested: string) => activate(requested), [activate]);
   useEffect(() => registerWorkspaceNavigator(navigate), [navigate]);
   const loadFailed = useCallback(() => {
@@ -285,15 +323,15 @@ export function LumeWorkspace({ identity, aiNoticeAccepted, modalities, children
     if (!quiet) setError('Não foi possível abrir a tela. O conteúdo anterior foi preservado.');
     router.replace(controller.getSnapshot().href, { scroll: false });
   }, [controller, finishNavigation, router]);
-  const openResource = useCallback(async (requested: string, navigation?: number) => {
-    if (navigation === undefined) { await activate(requested); return; }
+  const openResource = useCallback(async (requested: string, navigation?: number, beside = false) => {
+    if (navigation === undefined) { await activate(requested, undefined, false, beside); return; }
     try {
       const resource = await resolveResource(requested, false);
       if (!resource) return;
       const current = controller.getSnapshot();
       if (current.tabs.length >= 20 && drafts.hasUnsaved() && !current.tabs.some(tab => resourceKey(tab) === resourceKey(resource))) return;
       controller.dispatch({ type: 'tab', resource });
-      if (controller.canPresentResult(navigation) && !intent.current) await activate(resource.href, navigation);
+      if (controller.canPresentResult(navigation) && !intent.current) await activate(resource.href, navigation, false, beside);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Não foi possível abrir o recurso.');
     }
@@ -302,7 +340,9 @@ export function LumeWorkspace({ identity, aiNoticeAccepted, modalities, children
     const pending = intent.current;
     if (leavesRef.current.length && href !== controller.getSnapshot().href
       && (!pending || pending.quiet && pending.href !== href)) {
-      void activate(href, undefined, true);
+      // The browser's own address, so a conversation named in it (back and forward) shows again.
+      const address = window.location.pathname + window.location.search;
+      void activate(canonicalCanvasHref(address) === href ? address : href, undefined, true);
     }
   }, [activate, controller, href]);
   const publish = useCallback((leaf: CanvasLeaf) => {
@@ -355,15 +395,10 @@ export function LumeWorkspace({ identity, aiNoticeAccepted, modalities, children
       controller.dispatch({ type: 'destination', href: leaf.href, resource: leaf.resource, mobile: controller.getSnapshot().mobile });
       controller.dispatch({ type: 'authorized', resource: leaf.resource });
       finishNavigation(true);
+      // The layout was chosen when the navigation started; `conversationId` stays as the conversation's address.
       const url = new URL(window.location.href);
-      const conversationId = url.searchParams.get('conversationId');
-      if (conversationId) setConversationIntent(value => ({ id: conversationId, serial: (value?.serial ?? 0) + 1 }));
-      if (conversationId || url.searchParams.get('lume') === '1') {
-        controller.dispatch({ type: 'mode', mode: 'floating' });
-        controller.dispatch({ type: 'mobile', mobile: url.pathname.startsWith('/app/vault/') || url.pathname.startsWith('/app/documents/') ? 'canvas' : 'chat' });
-      }
-      if (url.searchParams.has('__canvas') || url.searchParams.has('conversationId') || url.searchParams.has('lume')) {
-        for (const key of ['__canvas', 'conversationId', 'lume']) url.searchParams.delete(key);
+      if (url.searchParams.has('__canvas') || url.searchParams.has('lume')) {
+        for (const key of ['__canvas', 'lume']) url.searchParams.delete(key);
         // A null state lets Next and vinext sync usePathname/useSearchParams; their own state object is skipped.
         window.history.replaceState(null, '', url.pathname + url.search);
       }
@@ -402,8 +437,35 @@ export function LumeWorkspace({ identity, aiNoticeAccepted, modalities, children
     try { localStorage.setItem(storageKey, JSON.stringify(state.tabs.map(tab => tab.href))); } catch {}
   }, [restored, state.tabs, storageKey]);
 
+  const canvasLayout: CanvasLayout = mobile
+    ? (state.mobile === 'canvas' ? (state.mode === 'floating' ? 'panel' : 'page') : 'hidden')
+    : state.mode === 'focused' ? 'hidden' : state.mode === 'floating' ? 'panel' : maximized === state.href ? 'maximized' : 'page';
+
+  const closeCanvas = useCallback(async () => {
+    const snapshot = controller.getSnapshot();
+    // A place the conversation opened beside it stays where it is, behind the conversation.
+    if (!isDocumentHref(snapshot.href)) {
+      controller.dispatch({ type: 'mode', mode: 'focused' });
+      controller.dispatch({ type: 'mobile', mobile: 'chat' });
+      return;
+    }
+    // A document saves (the navigation saves first, and stops on a conflict), leaves the canvas and
+    // closes; the conversation returns to the centre over the last place.
+    const resource = snapshot.resource;
+    const target = new URL(lastPlace.current, window.location.origin);
+    const id = conversations.getSnapshot().selectedId;
+    if (id) target.searchParams.set('conversationId', id);
+    else target.searchParams.set('lume', '1');
+    setMaximized(null);
+    if (await activate(target.pathname + target.search) && resource?.kind === 'document') controller.dispatch({ type: 'close', key: resourceKey(resource) });
+  }, [activate, controller, conversations]);
+  const maximizeCanvas = useCallback((value: boolean) => {
+    setMaximized(value ? controller.getSnapshot().href : null);
+    controller.dispatch({ type: 'mode', mode: value ? 'collapsed' : 'floating' });
+  }, [controller]);
+
   const actions = useMemo<WorkspaceActions>(() => ({
-    controller, navigate, openResource, invalidateResource, conversationIntent,
+    controller, navigate, openResource, invalidateResource, conversationIntent, canvasLayout, closeCanvas, maximizeCanvas,
     registerSender(send) {
       sender.current = send;
       return () => { if (sender.current === send) sender.current = null; };
@@ -420,10 +482,58 @@ export function LumeWorkspace({ identity, aiNoticeAccepted, modalities, children
         controller.dispatch({ type: 'mobile', mobile: 'chat' });
       } catch (cause) { controller.selectExcerpt(undefined); throw cause; }
     },
-  }), [controller, navigate, openResource, invalidateResource, conversationIntent]);
+  }), [controller, navigate, openResource, invalidateResource, conversationIntent, canvasLayout, closeCanvas, maximizeCanvas]);
 
   const chatHidden = mobile ? state.mobile === 'canvas' : state.mode === 'collapsed';
   const canvasHidden = mobile ? state.mobile === 'chat' : state.mode === 'focused';
+
+  // The conversation's address: `?conversationId=` names the conversation on screen and leaves the
+  // address while the conversation is hidden. Choosing another conversation adds a history entry, so
+  // back and forward go through them; showing or hiding it only rewrites the current entry.
+  const selectedConversation = conversationList.selectedId;
+  const lastSelected = useRef<string | null>(null);
+  const switched = useRef(false);
+  useEffect(() => {
+    if (selectedConversation !== lastSelected.current) {
+      if (lastSelected.current !== null && !awaited.current) switched.current = true;
+      lastSelected.current = selectedConversation;
+    }
+    if (awaited.current) {
+      if (selectedConversation !== awaited.current.id && selectedConversation === awaited.current.from) return;
+      awaited.current = null;
+    }
+    // A navigation on its way writes its own address; the place in the address must be the one on screen.
+    if (loading || intent.current) return;
+    const url = new URL(window.location.href);
+    if (canonicalCanvasHref(url.pathname + url.search) !== state.href) return;
+    const wanted = chatHidden ? null : selectedConversation;
+    const named = url.searchParams.get('conversationId');
+    const push = switched.current && wanted !== null && named !== wanted;
+    if (wanted !== null) switched.current = false;
+    if (named === wanted) return;
+    // A null state lets Next and vinext sync usePathname/useSearchParams without a navigation.
+    const address = withConversation(url.pathname + url.search + url.hash, wanted);
+    if (push) window.history.pushState(null, '', address);
+    else window.history.replaceState(null, '', address);
+  }, [selectedConversation, chatHidden, state.href, state.navigation, loading, leaves]);
+  // Back and forward within one place change only the conversation: show the one the address names,
+  // or fold the conversation away. Another place goes through `activate`, which reads the address too.
+  useEffect(() => {
+    const onPop = () => {
+      const url = new URL(window.location.href);
+      const snapshot = controller.getSnapshot();
+      if (canonicalCanvasHref(url.pathname + url.search) !== snapshot.href) return;
+      const id = url.searchParams.get('conversationId');
+      if (id) {
+        requestConversation(id);
+        controller.dispatch({ type: 'mode', mode: snapshot.mode === 'collapsed' ? openPanelMode(snapshot.href) : snapshot.mode });
+        controller.dispatch({ type: 'mobile', mobile: isDocumentHref(snapshot.href) ? 'canvas' : 'chat' });
+      } else if (snapshot.mode !== 'collapsed') controller.dispatch({ type: 'mode', mode: 'collapsed' });
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, [controller, requestConversation]);
+
   // The phone's composer alone has no room for the AI data notice: it opens the whole panel instead.
   useEffect(() => {
     if (mobile && state.mobile === 'prompt' && !aiNoticeAccepted) controller.dispatch({ type: 'mobile', mobile: 'chat' });
@@ -441,22 +551,25 @@ export function LumeWorkspace({ identity, aiNoticeAccepted, modalities, children
     controller.dispatch({ type: 'mobile', mobile: surface });
     requestAnimationFrame(() => (surface === 'canvas' ? document.getElementById('main-content') : document.querySelector<HTMLElement>('#lume-panel textarea') ?? document.getElementById('lume-panel'))?.focus());
   }
-  function mode(next: PanelMode) {
-    controller.dispatch({ type: 'mode', mode: mobile ? 'floating' : next });
-    if (mobile) controller.dispatch({ type: 'mobile', mobile: next === 'collapsed' ? 'canvas' : 'chat' });
-    requestAnimationFrame(() => document.getElementById(next === 'collapsed' ? 'main-content' : 'lume-panel')?.focus());
-  }
-  // On a computer the sidebar's Lume button collapses the panel. On a phone the conversation
-  // shrinks back to its composer over the canvas, where the bar's Lume button opened it.
-  const panelControls = <>
-    <Hint label={state.mode === 'focused' ? 'Devolve o canvas ao lado da conversa.' : 'A conversa ocupa toda a janela e o canvas fica escondido.'} side="bottom">
-      <button type="button" className="lume-icon lume-icon-computer" aria-label={state.mode === 'focused' ? 'Voltar ao painel flutuante' : 'Ampliar conversa'} onClick={() => mode(state.mode === 'focused' ? 'floating' : 'focused')}>{state.mode === 'focused' ? <ArrowsInIcon /> : <ArrowsOutIcon />}</button>
-    </Hint>
-    <button type="button" className="lume-icon lume-icon-phone" aria-label="Reduzir conversa" onClick={() => phone('prompt')}><ArrowsInIcon /></button>
-  </>;
+  // On a phone the conversation shrinks back to its composer over the canvas, where the bar's Lume
+  // button opened it. A computer has the sidebar's button (Ctrl J) instead.
+  const panelControls = <button type="button" className="lume-icon lume-icon-phone" aria-label="Reduzir conversa" onClick={() => phone('prompt')}><ArrowsInIcon /></button>;
+  // A place the conversation opened beside it (documents bring their own header): its name, the whole
+  // area, and a close that gives the conversation the window back.
+  const canvasBar = !mobile && state.mode === 'floating' && !isDocumentHref(state.href) ? (
+    <div className="flex h-12 shrink-0 items-center gap-1 border-b border-border pr-2 pl-4">
+      <p className="min-w-0 flex-1 truncate text-[13.5px] font-medium">{state.resource?.title ?? ''}</p>
+      <Hint label="Esta tela ocupa toda a área e a conversa se recolhe. Ctrl J traz a conversa de volta." side="bottom">
+        <button type="button" className="lume-icon" aria-label="Abrir em toda a área" onClick={() => controller.dispatch({ type: 'mode', mode: 'collapsed' })}><ArrowsOutIcon /></button>
+      </Hint>
+      <Hint label="Fecha o painel. A conversa volta ao centro." side="bottom" align="end">
+        <button type="button" className="lume-icon" aria-label="Fechar painel" onClick={() => void closeCanvas()}><XIcon /></button>
+      </Hint>
+    </div>
+  ) : null;
   if (expired) return null;
   return <WorkspaceContext value={actions}><ConversationBridgeContext value={conversations}><CanvasRegistry value={publish}><CanvasFailure value={loadFailed}>
-    <OfficeShell userId={identity.userId} officeId={identity.officeId} {...menu}
+    <OfficeShell userId={identity.userId} officeId={identity.officeId} {...menu} canvasBar={canvasBar}
       lume={<>
         {mobile && state.mobile === 'prompt' && <div className="lume-prompt-bar">
           <button type="button" className="lume-icon" aria-label="Recolher o Lume" onClick={() => phone('canvas')}><CaretDownIcon /></button>
@@ -464,7 +577,6 @@ export function LumeWorkspace({ identity, aiNoticeAccepted, modalities, children
         </div>}
         {!aiNoticeAccepted && <header className="lume-panel-header"><LumeLogo className="h-[22px]" /><div className="ml-auto flex gap-1">{panelControls}</div></header>}
         {aiNoticeAccepted ? <AgentChat identityKey={`${identity.userId}:${identity.officeId}`} displayName={menu.person.name} modalities={modalities} panelControls={panelControls} /> : <div className="min-h-0 flex-1 overflow-y-auto"><AiDataNotice /></div>}
-        {state.mode === 'focused' && <button type="button" className="lume-open-canvas" onClick={() => mode('floating')}><ColumnsIcon className="size-4" />Abrir canvas</button>}
       </>}>
       <div hidden={leaves.length > 0} aria-hidden={leaves.length > 0}>{children}</div>
       <CanvasHost leaves={leaves} active={state.revokedHref === state.href ? null : activeView}

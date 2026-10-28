@@ -149,21 +149,29 @@ Wide corners, and pills for whatever the person presses or types in. The steps a
 
 `OfficeShell` fills the viewport (`h-dvh`). From `md` its ground is the office sky (`--office-sky`): the landing's pale morning sky in light, a deep blue night in dark. On a phone the ground stays `background`. A skip link, "Ir para o conteúdo", comes first, then the sidebar and, beside it, two regions side by side:
 
-- `aside#lume-panel` ("Lume"): the panel, mounted once and kept while collapsed. From `md` it sits in a slot 10px from the sidebar and from the top and bottom edges, `clamp(360px, 33.333%, 500px)` wide until the person drags the line between it and the canvas (`ResizeHandle`, kept per browser, arrows from the keyboard, a double click restores the default; the canvas never falls under 460px), in glass (`glass`: `card` at 74%, a blur, the `--glass-edge` hairline and `--shadow-float`) with 28px corners. The fold animation (`panel-motion.ts`) lands on the same 28px.
-- The canvas section ("Canvas do escritório"): the same glass as the panel, 10px from the panel and from the top, right and bottom edges, with 28px corners. On a phone it stays `background`. It holds `main#main-content`, `.canvas-scroll`, the one scrolling region. Views with scroll regions of their own (E-mails, Mensagens, WhatsApp) fill it instead.
+- `aside#lume-panel` ("Lume"): the conversation, mounted once and kept while collapsed, in glass (`glass`: `card` at 74%, a blur, the `--glass-edge` hairline and `--shadow-float`) with 28px corners, 10px from the sidebar and from the top and bottom edges. It takes what the canvas leaves (never under 360px). Its title, thread and composer read in one centred column, 760px at most.
+- The canvas section ("Canvas do escritório"): the same glass, 10px from the edges, with 28px corners. On a phone it stays `background`. It holds `main#main-content`, `.canvas-scroll`, the one scrolling region. Views with scroll regions of their own (E-mails, Mensagens, WhatsApp) fill it instead.
 
-### Collapsed
+### Layouts
 
-Ctrl J or the panel's button in the sidebar's header row ("Recolher o Lume", "Abrir o Lume") collapses and opens the panel. The workspace controller changes the panel mode without unmounting the conversation. Collapsing focuses the canvas, and opening focuses the composer. On a phone the bottom bar's Lume button opens the composer over the canvas (see Phone). "Ampliar conversa" hides the canvas: the panel fills the row beside the sidebar, and the conversation fills that panel from edge to edge.
+The conversation is in the centre and documents open in a panel on its right, as in Claude's artifacts (decision of 28/10/2026). The workspace keeps three modes (`PanelMode`, `src/lib/lume-workspace.ts`), chosen by `destinationMode` when a place opens:
+
+- `focused`: the conversation alone in the centre, the canvas hidden. A conversation over anything but a document.
+- `floating`: the conversation beside a document panel on its right. The panel is `clamp(440px, 50%, 760px)` until the person drags the line between them (`ResizeHandle resizes="after"`, kept per browser as `lume:width:lume-document`, arrows from the keyboard, a double click restores the default). A place the Lume opens while the conversation is on screen also shows here, under a 48px bar with its name, "Abrir em toda a área" and "Fechar painel".
+- `collapsed`: the canvas alone. Opening a module (Drive, Agenda, Mensagens…) from the sidebar or a link folds the conversation away; a document opened from the Drive or a case is a full page; a document widened with "Ampliar documento" fills the area until "Restaurar painel".
+
+Ctrl J or the sidebar's `ChatCircle` ("Recolher a conversa", "Abrir a conversa") folds and opens the conversation without unmounting it; opening puts it beside a document, or alone in the centre over anything else. Collapsing focuses the canvas, and opening focuses the composer. The fold animation (`panel-motion.ts`) runs between `collapsed` and either open mode and lands on 28px corners. On a phone the bottom bar's Lume button opens the composer over the canvas (see Phone).
+
+The conversation on screen has an address: `?conversationId=<id>` on the place's own address, removed while the conversation is hidden; the canvas identity (`canonicalCanvasHref`) ignores it. Choosing another conversation adds a history entry, so "Voltar" and "Avançar" step through conversations; showing or hiding it only rewrites the entry. A link with `?conversationId=` (or the older `/app/agents?conversationId=`) opens that conversation on screen.
 
 ### Sidebar
 
 The sidebar (`office-sidebar.tsx`, `aside#office-sidebar` "Barra lateral") is 272px on `canvas`, full height, under a hairline on its right edge. It replaced the office bar and its module tabs (decision of 28/10/2026, the Claude desktop's layout). Its model lives in `sidebar-items.ts`.
 
-1. The header row, 52px: the logo and "Lume" in medium weight on the left, a link to Início ("Lume, Início"). At the right end, 32px round icon buttons: the panel's button (`ChatCircle`, "Recolher o Lume" or "Abrir o Lume", Ctrl J), which the panel folds into and which carries the `brand` dot while the panel is collapsed and the Lume works or waits; "Recolher a barra lateral" (`SidebarSimple`, `aria-expanded`, `aria-controls`), "Voltar" and "Avançar" (`history.back()` and `forward()`, disabled where the Navigation API says there is nowhere to go), and the bell, with the brand dot while anything is unread and the count in its name. No hamburger.
+1. The header row, 52px: the logo and "Lume" in medium weight on the left, a link to Início ("Lume, Início"). At the right end, 32px round icon buttons: the conversation's button (`ChatCircle`, "Recolher a conversa" or "Abrir a conversa", Ctrl J), which the conversation folds into and which carries the `brand` dot while the panel is collapsed and the Lume works or waits; "Recolher a barra lateral" (`SidebarSimple`, `aria-expanded`, `aria-controls`), "Voltar" and "Avançar" (`history.back()` and `forward()`, disabled where the Navigation API says there is nowhere to go), and the bell, with the brand dot while anything is unread and the count in its name. No hamburger.
 2. `nav` "Navegação": 36px rows with a 16px icon and 13.5px text. The place on screen takes the `selected` fill, medium weight and `aria-current`; hover changes color only. In order: "Novo pedido" (opens Início with a clean, focused composer; the conversation starts only when the person sends), "Procurar" (search; its `Ctrl K` key cap shows on hover and focus), Drive (the Cofre until the Drive has its own screen; also lit for cases and documents), Agenda, Mensagens (also lit on E-mails and WhatsApp, which Mensagens links to under its title) and Escritório.
 3. "Experimental" (`Flask`, a caret right) opens a menu to the right: "Em teste. Podem mudar ou sair." in muted, then every released module marked BETA or sold apart, honoring the office's WhatsApp and Anúncios flags. A module the office has not opened stays listed with a lock and opens its offer.
-4. "Recentes", which folds under its caret: the eight newest conversations, from the panel's own list (`conversation-bridge.ts`), each ending in a 14px `FileText` when it produced a document, and "Ver todas", which opens the panel's history. A row selects that conversation in the panel and opens it.
+4. "Recentes", which folds under its caret: the eight newest conversations, from the panel's own list (`conversation-bridge.ts`), each ending in a 14px `FileText` when it produced a document, and "Ver todas", which opens the panel's history. Each row is a link to the conversation's address (`?conversationId=`, so it also opens in another tab); a click selects it and opens it on screen, and the row takes `selected` only while that conversation shows.
 5. At the foot, the person's button: the avatar, the name, "Plano Lume" in muted and `CaretUpDown`, with no border; a fill shows only on hover and while open. Its menu opens upward: the e-mail in muted, Perfil, Personalizar Lume (`Ctrl ,`), Memória do Lume, Integrações, Plano e uso, the theme, Enviar feedback, Tutorial, Instalar o app (while not installed), Administração (platform administrators), a hairline and Sair.
 
 Collapsing the sidebar is kept per browser (`lume:sidebar-collapsed`); a 32px "Mostrar a barra lateral" button then waits at the top left. Ctrl K and Ctrl J work either way.
@@ -199,7 +207,7 @@ Ctrl K opens "Buscar no escritório", a command dialog 560px wide, 64px from the
 | Keys | Action |
 | --- | --- |
 | Ctrl K or ⌘ K | Open or close search |
-| Ctrl J or ⌘ J | Collapse or open the panel |
+| Ctrl J or ⌘ J | Fold or open the conversation |
 | Ctrl , or ⌘ , | Open Personalizar Lume |
 | Ctrl S or ⌘ S | Save the open document |
 | Esc | Close a dialog, a menu or the panel's history |
@@ -213,15 +221,15 @@ Below `md` the controls sit at the foot of the screen, within the thumb's reach,
 - **Composer** (`prompt`): the Lume's button opens the composer over the canvas, in place of the bottom bar, focused. It is the panel showing only its composer, under a hairline with 28px top corners and `--shadow-float`; the thread, the header and the history stay hidden. Above the composer on the right are "Recolher o Lume" (`ChevronDown`), which returns to the bottom bar, and "Ampliar conversa" (`Maximize2`). Esc also returns to the bar. Sending a message opens the whole conversation, where the answer shows. Until the person accepts the AI data notice, the Lume's button opens the whole panel instead.
 - **Conversation** (`chat`): the panel fills the screen on `background`, with no float, border or corners. Its header is 56px under a hairline, and its last button, "Reduzir conversa" (`Minimize2`), returns to the composer over the canvas.
 - The canvas header appears only while a view puts something in it: its own actions through `CanvasPhoneActions`, or its way back through `CanvasPhoneBack` (a page opened from a case shows "Caso"). It is 56px under a hairline, with 44px buttons.
-- Opening a place from the panel collapses the panel, so the canvas shows. A place the Lume opens while it works waits behind the conversation instead.
+- A document opened from the conversation fills the screen with a way back to it; a module opened from the bar takes the screen. A place the Lume opens while it works waits behind the conversation instead.
 
 ## Lume panel
 
-`LumeWorkspace` mounts the persistent `AgentChat` (`src/components/agent-chat.tsx`) inside `OfficeShell`. Until the person accepts the AI data notice, the panel shows `AiDataNotice`. A link with `?conversationId=` (and optionally `&caseId=`) opens that conversation in the panel, wherever the canvas is.
+`LumeWorkspace` mounts the persistent `AgentChat` (`src/components/agent-chat.tsx`) inside `OfficeShell`. Until the person accepts the AI data notice, the panel shows `AiDataNotice`. A link with `?conversationId=` (and optionally `&caseId=`) opens that conversation on screen (see Layouts).
 
 ### Header
 
-The header is 52px: the logo (22px tall), still, and nothing beside it; the work shows in the thread, the plan and the tabs, not in the header. This header is a decision and stays as it is, although the landing's demo draws a name and a status there. Three 32px ghost buttons with tooltips follow: "Conversas anteriores", "Nova conversa" and "Recolher o Lume".
+On a computer the panel has no header: the sidebar lists and starts conversations. A quiet 48px line above the thread shows the conversation's title in 13.5px `muted-foreground` with a 14px caret; it opens a menu with "Nova conversa" and "Excluir conversa" (destructive, confirmed in an alert). On a phone the 56px header stays: the logo, "Mostrar conversas", "Nova conversa" and "Reduzir conversa".
 
 ### Empty conversation
 
@@ -264,7 +272,7 @@ Confirmar runs on the server exactly the action the Lume proposed. While an appr
 
 ### History
 
-"Conversas anteriores" swaps the thread for the history: "Conversas", then 44px rows with the title and a mono relative time. The open conversation takes `selected`, and a bin ("Excluir …") appears on hover or focus. An empty history reads "Seu histórico aparecerá aqui.". Behind a hairline at the foot: "Artefatos desta conversa" (outline) and "Personalizar o Lume" (ghost). Esc closes the history and returns focus to its button.
+The sidebar's "Ver todas" (on a phone, "Mostrar conversas") swaps the thread for the history, which on a computer has a 22px Lora heading "Conversas" and a close button in the centred column: "Conversas", then 44px rows with the title and a mono relative time. The open conversation takes `selected`, and a bin ("Excluir …") appears on hover or focus. An empty history reads "Seu histórico aparecerá aqui.". Behind a hairline at the foot: "Artefatos desta conversa" (outline) and "Personalizar o Lume" (ghost). Esc closes the history and returns focus to its button.
 
 ### Composer
 
@@ -410,7 +418,7 @@ A case (`/app/vault/cases/<id>`) is a space:
 
 "Enviar arquivos" sends one file per request, in order, and the button counts ("Enviando 2 de 5…"). A failure names its file and the rest continue. "Nova pasta" asks who sees the folder: "Todos do caso", "Só eu" or chosen people. Ancestors restrict descendants. The share dialog adds associates, lists Participantes and manages "Portal do cliente". Splitting a scanned PDF into PJe annexes is asked of the Lume in the chat.
 
-**Documento** (`/app/documents/<id>`) has no `CanvasPage`. A sticky 44px bar holds the trail (the case, or "Conversa"), the title, the save state in words ("Salvando…", "Alterações não salvas", "Salvo"), the tabs Editar and Página, then Versões and Exportar. On a phone the trail hides: a page opened from a case goes back with "Caso" in the canvas header, and Versões and Exportar move there too. Editar is rich text in the Word template's font, size, alignment and spacing, in a 640px column. Página draws the export as pages. Saving is automatic after a pause. Review happens in comments beside the text (see Artifact review).
+**Documento** (`/app/documents/<id>`, and a case's page) has no `CanvasPage`. Its 48px header, Claude-like: the segmented "Ver" / "Editar" (Ver is the former Página), the title in 15px medium with the save state in words under it ("Salvando…", "Alterações não salvas", "Salvo", "Exportando PDF…"), then the split pill "Copiar" (the text as Markdown; "Copiado" for 2s) whose caret ("Mais ações do documento") opens Exportar PDF, Exportar DOCX, "Liberar para o caso" (`PublishDocument`), "Salvar cópia no Drive" (`SaveForm` in a dialog; the original stays private), Versões, and Excluir (destructive, `DeleteArtifactDialog`). A case's page has no Liberar or Excluir. On a computer "Ampliar documento" / "Restaurar painel" and the close (X) follow: beside the conversation, the close saves, closes the document and returns the conversation to the centre over the last place. Opened as a page from the Drive or a case, the trail "Casos › caso › Artefatos" shows under the header, "Mostrar a conversa ao lado" replaces Ampliar, and the close goes back there. A quiet line under the header says who can read it and the template, with "Comentários". On a phone the document fills the screen and the header starts with a way back (to the conversation, or to where it opened from); below `sm` Ver/Editar move to that quiet line. Editar is rich text in the Word template's font, size, alignment and spacing, in a 640px column. Página draws the export as pages. Saving is automatic after a pause. Review happens in comments beside the text (see Artifact review).
 
 After the Lume changes the document, each changed block carries the 2px `brand` rule for 6 seconds, and the first one scrolls into view. The marks never enter the text. When the person has unsaved edits, a line with the rule offers "Ver versão do Lume" or "Manter a minha". Selecting text shows "Pedir ao Lume", which becomes one input ("O que pedir sobre este trecho?"): a change, a review or an explanation.
 

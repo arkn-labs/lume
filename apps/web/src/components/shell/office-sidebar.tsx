@@ -116,7 +116,11 @@ function ExperimentalMenu({ access, here, onOpen }: { access: LauncherAccess; he
   );
 }
 
-function Recents({ onSelected }: { onSelected(): void }) {
+/**
+ * The latest conversations. Each is a link to its address, so it also opens in another tab; the one on
+ * screen is marked while the conversation shows.
+ */
+function Recents({ chatOpen, onSelected }: { chatOpen: boolean; onSelected(): void }) {
   const bridge = useConversationBridge();
   const { conversations, selectedId, loading } = useConversationList();
   const [stored, store] = useStoredLayout('sidebar-recents');
@@ -134,14 +138,14 @@ function Recents({ onSelected }: { onSelected(): void }) {
         {!loading && !recent.length && <p className="px-2.5 py-1.5 text-[13px] text-muted-foreground">Nenhuma conversa ainda.</p>}
         <ul className="flex flex-col gap-px">
           {recent.map((conversation) => {
-            const current = conversation.id === selectedId;
+            const current = chatOpen && conversation.id === selectedId;
             return (
               <li key={conversation.id}>
-                <button type="button" aria-current={current ? 'true' : undefined} className={rowClass(current)}
-                  onClick={() => { bridge?.select(conversation.id); onSelected(); }}>
+                <a href={`${HOME}?conversationId=${encodeURIComponent(conversation.id)}`} aria-current={current ? 'page' : undefined} className={rowClass(current)}
+                  onClick={(event: MouseEvent) => { if (!opensInCanvas(event)) return; event.preventDefault(); bridge?.select(conversation.id); onSelected(); }}>
                   <span className="min-w-0 flex-1 truncate font-normal">{conversation.title || 'Nova conversa'}</span>
                   {conversation.hasDocument && <><FileTextIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" /><span className="sr-only">, gerou documento</span></>}
-                </button>
+                </a>
               </li>
             );
           })}
@@ -256,8 +260,8 @@ export function OfficeSidebar({ access, person, unread, pending, panel, activity
         <span className="flex-1" />
         {/* Five 32px buttons share the row with the logo, so they sit edge to edge. */}
         <div className="flex shrink-0 items-center">
-        <Hint label={open ? 'Recolhe o painel do Lume. Atalho: Ctrl J.' : 'Abre o painel do Lume, onde ficam a conversa e o plano. Atalho: Ctrl J.'} side="bottom">
-          <button ref={toggleRef} type="button" aria-label={open ? 'Recolher o Lume' : `Abrir o Lume${working}`} aria-keyshortcuts="Control+J" aria-expanded={open} aria-controls="lume-panel"
+        <Hint label={open ? 'Recolhe a conversa e mostra a tela por trás. Atalho: Ctrl J.' : 'Mostra a conversa com o Lume. Atalho: Ctrl J.'} side="bottom">
+          <button ref={toggleRef} type="button" aria-label={open ? 'Recolher a conversa' : `Abrir a conversa${working}`} aria-keyshortcuts="Control+J" aria-expanded={open} aria-controls="lume-panel"
             onClick={() => onPanel(open ? 'collapsed' : 'open')} className={headerButton}>
             <ChatCircleIcon className="size-4" aria-hidden="true" />
             {!open && activity.state !== 'idle' && <span aria-hidden="true" className="absolute top-[7px] right-2 size-1.5 rounded-full bg-brand" />}
@@ -305,7 +309,7 @@ export function OfficeSidebar({ access, person, unread, pending, panel, activity
           ))}
           <li><ExperimentalMenu access={access} here={here} onOpen={go} /></li>
         </ul>
-        <Recents onSelected={showPanel} />
+        <Recents chatOpen={open} onSelected={showPanel} />
       </nav>
       <div className="flex-none px-2 pb-2">
         <UserMenu person={person} platformAdmin={access.platformAdmin} pending={pending} onFeedback={onFeedback} onLogout={onLogout} onOpen={go} />
