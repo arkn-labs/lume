@@ -2,13 +2,14 @@
 
 import { useContext, useEffect, useMemo } from "react";
 import { ActionBarPrimitive, MessagePrimitive, useAuiState } from "@assistant-ui/react";
-import { Copy, ExternalLink, RefreshCw } from "lucide-react";
+import { Copy, ExternalLink, RefreshCw, Workflow } from "lucide-react";
 import { Markdown } from "@/components/markdown";
 import { InfoHint } from "@/components/ui/info-hint";
 import { Hint } from "@/components/ui/tooltip";
 import { SmartWorking } from "@/components/smart-options";
 import { ChatAttachmentView } from "@/components/chat-attachment";
 import { ChatMentionView } from "./chat-mention-view";
+import { workflowsInText } from "@/lib/composer-trigger";
 import { THINKING } from "@/lib/chat-status";
 import type { CitationItem } from "@/lib/citations/verdict";
 import { citationLabel, sourceHref, toReview } from "@/lib/citations/labels";
@@ -18,11 +19,15 @@ import { ApprovalDecisionsContext, DocumentLinksContext, WorkingContext } from "
 import { buildPlan, showsPlan, toolStepsOf, type PlanPart } from "./plan";
 import { PlanCard, ToolLine } from "./plan-card";
 
+function UserText({ text }: { text: string }) {
+  const workflows = workflowsInText(text);
+  return <>{text}{workflows.length > 0 && <span className="mt-1.5 flex flex-wrap gap-1.5">{workflows.map((workflow) => <span key={workflow.id} className="inline-flex max-w-full items-center gap-1.5 rounded-sm bg-background/80 px-2 py-1 text-xs text-foreground"><Workflow className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" /><span className="truncate font-medium">Fluxo · {workflow.label}</span></span>)}</span>}</>;
+}
 export function UserMessage() {
   return (
     <MessagePrimitive.Root className="flex justify-end">
       <div className="max-w-[86%] rounded-[20px] bg-muted px-4 py-2.5 text-[15px] leading-[1.55] break-words whitespace-pre-wrap max-md:max-w-[88%] max-md:text-[15.5px]">
-        <MessagePrimitive.Parts components={{ data: { by_name: { attachment: ChatAttachmentView, mention: ChatMentionView } } }} />
+        <MessagePrimitive.Parts components={{ Text: UserText, data: { by_name: { attachment: ChatAttachmentView, mention: ChatMentionView } } }} />
       </div>
     </MessagePrimitive.Root>
   );

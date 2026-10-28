@@ -9,6 +9,7 @@ import { MAX_CHAT_PROMPT_TEXT } from './chat-attachment-contract';
 import { DOCX_MIME, docxImages } from './docx-images';
 import { objectStorage } from './storage';
 import { referenceLine, type ToolReference } from './chat-references';
+import { workflowsInText } from './composer-trigger';
 
 const IMAGE_BUDGET=30*1024*1024;
 const attachmentIds=(message:UIMessage)=>message.parts.flatMap(part=>part.type==='data-attachment' && part.data && typeof part.data==='object' && 'id' in part.data && typeof part.data.id==='string'?[part.data.id]:[]);
@@ -20,6 +21,9 @@ type ImagePart={type:'image';image:string;mimeType:string};
 export async function chatPromptMessages(owner:Owner,conversationId:string,messages:UIMessage[],vision:boolean,policies?:ContentPolicy[],referenceScope?:string) {
   const history:Array<{role:'user'|'assistant';content:string|Array<TextPart|FilePart|ImagePart>}>=[];
   const recent: UIMessage[] = [];
+  const latestUserMessage = [...messages].reverse().find((message) => message.role === 'user');
+  const latestUserText = latestUserMessage?.parts.flatMap((part) => part.type === 'text' ? [part.text] : []).join('\n') ?? '';
+  const workflowNote = latestUserMessage ? workflowsInText(latestUserText).map((workflow) => `Fluxo pedido pela pessoa: ${workflow.label}. ${workflow.instruction}`).join('\n') : '';
   const legacy = await readProvenance(owner, 'conversation', conversationId);
   for (const message of messages.slice(-24)) {
     try {
@@ -87,8 +91,9 @@ export async function chatPromptMessages(owner:Owner,conversationId:string,messa
       }
       return [];
     }).join('\n');
+    const promptText = workflowNote && message === latestUserMessage ? (text.trim() ? `${text}\n${workflowNote}` : workflowNote) : text;
     if(message.role!=='user') {if(text.trim()) history.push({role:'assistant',content:text});continue;}
-    const parts:Array<TextPart|FilePart|ImagePart>=[{type:'text',text}];
+    const parts:Array<TextPart|FilePart|ImagePart>=[{type:'text',text:promptText}];
     const attachments=resolved.get(message.id)??[];
     for(const attachment of attachments) {
       parts.push({type:'text',text:`[Anexo: ${JSON.stringify(attachment.name)}. attachmentId: ${attachment.id}. Tipo: ${attachment.media_type}. Pode ser copiado para o Cofre por k5_vault_import_chat_attachment quando a pessoa solicitar.]`});
@@ -119,7 +124,7 @@ export async function chatPromptMessages(owner:Owner,conversationId:string,messa
         }
       }
     }
-    if(text.trim()||attachments.length) history.push({role:'user',content:parts.length>1?parts:text});
+    if(promptText.trim()||attachments.length) history.push({role:'user',content:parts.length>1?parts:promptText});
   }
   return history;
 }

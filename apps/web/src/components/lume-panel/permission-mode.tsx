@@ -18,7 +18,7 @@ export function readPermissionMode(): PermissionMode {
   } catch { return DEFAULT_PERMISSION_MODE; }
 }
 
-function writePermissionMode(mode: PermissionMode) {
+export function writePermissionMode(mode: PermissionMode) {
   try { window.localStorage.setItem(KEY, mode); } catch { /* A private window keeps the choice for this page only. */ }
   listeners.forEach(listener => listener());
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   AtSign,
@@ -12,14 +12,16 @@ import {
   FolderKanban,
   User,
   Users,
+  Workflow,
   X,
+  Zap,
 } from "lucide-react";
 import {
   CHAT_MENTION_KIND_LABELS,
-  mentionKey,
   type ChatMention,
   type ChatMentionKind,
 } from "@/lib/chat-mention-contract";
+import type { ComposerTriggerKind } from "@/lib/composer-trigger";
 
 export function ChatMentionIcon({ kind, className = "size-3.5 shrink-0 text-muted-foreground" }: { kind: ChatMentionKind; className?: string }) {
   switch (kind) {
@@ -173,114 +175,103 @@ export function useMentionSearch({
   };
 }
 
-export function MentionMenu({
+
+export type ComposerMenuItem = {
+  id: string;
+  label: string;
+  description?: string;
+  icon: React.ReactNode;
+  alreadySelected?: boolean;
+};
+
+export function composerOptionId(menuId: string, itemId: string): string {
+  return `${menuId}-option-${itemId.replace(/[^a-zA-Z0-9_-]/g, "-")}`;
+}
+
+const MENU_HEADERS: Record<ComposerTriggerKind, { title: string; closeLabel: string }> = {
+  mention: { title: "Mencionar no contexto", closeLabel: "Fechar menÃ§Ãµes" },
+  command: { title: "AÃ§Ãµes", closeLabel: "Fechar aÃ§Ãµes" },
+  workflow: { title: "Fluxos", closeLabel: "Fechar fluxos" },
+};
+
+export function ComposerMenu({
+  id,
+  kind,
   query,
   items,
   loading,
   error,
-  activeIndex,
-  selectedMentions,
+  highlightedId,
   onHighlight,
   onSelect,
   onClose,
 }: {
+  id: string;
+  kind: ComposerTriggerKind;
   query: string;
-  items: ChatMention[];
-  loading: boolean;
-  error: string | null;
-  activeIndex: number;
-  selectedMentions: readonly ChatMention[];
-  onHighlight: (index: number) => void;
-  onSelect: (item: ChatMention) => void;
+  items: ComposerMenuItem[];
+  loading?: boolean;
+  error?: string | null;
+  highlightedId: string | null;
+  onHighlight: (id: string) => void;
+  onSelect: (id: string) => void;
   onClose: () => void;
 }) {
-  const listboxId = useId();
-  const selectedKeys = new Set(selectedMentions.map(mentionKey));
-
+  const header = MENU_HEADERS[kind];
+  const listRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!highlightedId) return;
+    listRef.current?.querySelector(`#${CSS.escape(composerOptionId(id, highlightedId))}`)?.scrollIntoView({ block: "nearest" });
+  }, [highlightedId, id, items]);
+  const emptyText = kind === "command"
+    ? `Nenhuma aÃ§Ã£o para â€œ/${query.trim()}â€.`
+    : kind === "workflow"
+      ? `Nenhum fluxo para â€œ$${query.trim()}â€.`
+      : query.trim()
+        ? `Nenhum item encontrado para "@${query.trim()}".`
+        : "Nenhum item disponÃ­vel para mencionar neste espaÃ§o.";
   return (
-    <div
-      className="absolute bottom-full left-0 right-0 z-30 mb-1.5 overflow-hidden rounded-lg border border-border bg-popover text-popover-foreground [box-shadow:var(--shadow-float)]"
-      role="dialog"
-      aria-label="Mencionar no contexto"
-    >
+    <div className="absolute bottom-full left-0 right-0 z-30 mb-1.5 overflow-hidden rounded-lg border border-border bg-popover text-popover-foreground [box-shadow:var(--shadow-float)]">
       <div className="flex items-center justify-between gap-2 border-b border-border/70 px-3 py-1.5 text-[11px] text-muted-foreground">
         <span className="inline-flex min-w-0 items-center gap-1.5 truncate font-medium text-foreground">
-          <AtSign className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-          <span className="truncate">
-            {query.trim() ? `Mencionar "${query.trim()}"` : "Mencionar no contexto do Lume"}
-          </span>
+          {kind === "mention" ? <AtSign className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" /> : kind === "command" ? <Zap className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" /> : <Workflow className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />}
+          <span className="truncate">{header.title}</span>
         </span>
         <div className="flex shrink-0 items-center gap-2">
-          <span className="max-md:hidden">↑↓ navegar · Enter selecionar · Esc fechar</span>
-          <button
-            type="button"
-            onClick={onClose}
-            className="grid size-6 place-items-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:hidden"
-            aria-label="Fechar menções"
-          >
+          <span className="max-md:hidden">â†‘â†“ navegar Â· Enter selecionar Â· Esc fechar</span>
+          <button type="button" onClick={onClose} className="grid size-6 place-items-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:hidden" aria-label={header.closeLabel}>
             <X className="size-3.5" aria-hidden="true" />
           </button>
         </div>
       </div>
-
-      <div
-        id={listboxId}
-        role="listbox"
-        aria-label="Itens para mencionar no contexto"
-        className="max-h-64 overflow-y-auto p-1"
-      >
+      <div ref={listRef} id={id} role="listbox" aria-label={header.title} className="max-h-64 overflow-y-auto p-1">
         {loading && items.length === 0 ? (
-          <p className="px-2.5 py-3 text-xs text-muted-foreground" role="status">
-            Buscando casos, clientes, documentos e associados…
-          </p>
+          <p className="px-2.5 py-3 text-xs text-muted-foreground" role="status">Buscando casos, clientes, documentos e associadosâ€¦</p>
         ) : error ? (
-          <p className="px-2.5 py-3 text-xs text-destructive" role="alert">
-            {error}
-          </p>
+          <p className="px-2.5 py-3 text-xs text-destructive" role="alert">{error}</p>
         ) : items.length === 0 ? (
-          <p className="px-2.5 py-3 text-xs text-muted-foreground">
-            {query.trim()
-              ? `Nenhum item encontrado para "@${query.trim()}".`
-              : "Nenhum item disponível para mencionar neste espaço."}
-          </p>
-        ) : (
-          items.map((item, index) => {
-            const key = mentionKey(item);
-            const active = index === activeIndex;
-            const alreadySelected = selectedKeys.has(key);
-            return (
-              <button
-                key={key}
-                type="button"
-                role="option"
-                aria-selected={active}
-                onMouseDown={(event) => {
-                  // Prevent textarea blur so cursor and keyboard flow stay in the composer.
-                  event.preventDefault();
-                }}
-                onMouseEnter={() => onHighlight(index)}
-                onClick={() => onSelect(item)}
-                className={`flex min-h-9 w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-xs transition-colors duration-150 ease-(--ease) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-md:min-h-11 ${
-                  active ? "bg-accent text-foreground" : "text-foreground hover:bg-accent/60"
-                }`}
-              >
-                <span className="flex min-w-0 items-center gap-2">
-                  <ChatMentionIcon kind={item.kind} />
-                  <span className="truncate font-medium">{item.label}</span>
-                </span>
-                <span className="flex shrink-0 items-center gap-1.5 text-[11px] text-muted-foreground">
-                  <span className="max-w-44 truncate">
-                    {item.detail ?? CHAT_MENTION_KIND_LABELS[item.kind]}
-                  </span>
-                  {alreadySelected ? (
-                    <Check className="size-3.5 text-foreground" aria-label="Já incluído" />
-                  ) : null}
-                </span>
-              </button>
-            );
-          })
-        )}
+          <p className="px-2.5 py-3 text-xs text-muted-foreground">{emptyText}</p>
+        ) : items.map((item) => {
+          const active = item.id === highlightedId;
+          return (
+            <button key={item.id} id={composerOptionId(id, item.id)} type="button" role="option" aria-selected={active}
+              onMouseDown={(event) => event.preventDefault()}
+              onMouseEnter={() => onHighlight(item.id)}
+              onClick={() => onSelect(item.id)}
+              className={`flex min-h-9 w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-xs transition-colors duration-150 ease-(--ease) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-md:min-h-11 ${active ? "bg-accent text-foreground" : "text-foreground hover:bg-accent/60"}`}>
+              <span className="flex min-w-0 items-center gap-2">
+                {item.icon}
+                <span className="truncate font-medium">{item.label}</span>
+              </span>
+              <span className="flex shrink-0 items-center gap-1.5 text-[11px] text-muted-foreground">
+                {item.description ? <span className="max-w-44 truncate">{item.description}</span> : null}
+                {item.alreadySelected ? <Check className="size-3.5 text-foreground" aria-label="JÃ¡ incluÃ­do" /> : null}
+              </span>
+            </button>
+          );
+        })}
       </div>
     </div>
   );
 }
+
