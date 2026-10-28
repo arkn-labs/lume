@@ -142,8 +142,11 @@ function LumeThread({ tools }: { tools: ComposerToolsProps }) {
   </ThreadPrimitive.Root>;
 }
 
-function RuntimeThread({ conversationId, identityKey, messages, onFilesSent, onMentionsSent, tools, onFinish, onError, onSend, onAccessLost }: {
+function RuntimeThread({ conversationId, identityKey, messages, onFilesSent, onMentionsSent, tools, onFinish, onError, onSend, onAccessLost, firstMessage, onFirstMessageSent }: {
   conversationId: string;
+  /** A request started outside the panel (Início), sent once the new conversation is ready. */
+  firstMessage?: string;
+  onFirstMessageSent?: () => void;
   identityKey: string;
   messages: UIMessage[];
   onFilesSent: (ids: string[]) => void;
@@ -266,6 +269,14 @@ function RuntimeThread({ conversationId, identityKey, messages, onFilesSent, onM
     if (reconnecting || chat.status === 'submitted' || chat.status === 'streaming') throw new Error('Aguarde a resposta atual do Lume.');
     void sendCurrent.current({ text });
   }), [registerSender, chat.status, reconnecting]);
+  // Início's request goes out as this conversation's first message, through the same send path.
+  const firstSent = useRef(false);
+  useEffect(() => {
+    if (!firstMessage || firstSent.current || reconnecting || chat.status !== 'ready') return;
+    firstSent.current = true;
+    onFirstMessageSent?.();
+    void sendCurrent.current({ text: firstMessage });
+  }, [firstMessage, onFirstMessageSent, reconnecting, chat.status]);
   const running = chat.status === 'submitted' || chat.status === 'streaming';
   const latest = chat.messages.findLast(message => message.role === 'assistant');
   const plan = buildPlan(latest?.parts.flatMap(part => part.type.startsWith('data-') && 'data' in part ? [{ name: part.type.slice(5), data: part.data }] : []) ?? [], { running: running ? working || THINKING : null, decisions });
@@ -307,6 +318,9 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
   const [draftFiles, setDraftFiles] = useState<Record<string, ChatAttachment[]>>({});
   const [draftMentions, setDraftMentions] = useState<Record<string, ChatMention[]>>({});
   const sendNavigation = useRef<{ conversationId: string; navigation: number } | undefined>(undefined);
+  // Início's request waits here until its new conversation is mounted and can send.
+  const [firstMessage, setFirstMessage] = useState<{ conversationId: string; text: string } | null>(null);
+  const pendingFirst = useRef(false);
   const intentId = useRef<string | null>(null);
   const [handledIntent, setHandledIntent] = useState(0);
   if (conversationIntent && conversationIntent.serial !== handledIntent) {
@@ -403,6 +417,8 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
       try {
         const next = await loadConversations();
         if (cancelled) return;
+        // A request from Início already opened its own conversation while the list loaded.
+        if (pendingFirst.current) return;
         if (intentId.current) setSelectedId(intentId.current);
         else if (next[0]) setSelectedId(next[0].id);
         // StrictMode runs this effect twice; both runs share one POST instead of creating two conversations.
@@ -553,6 +569,18 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
     select(id) { setSelectedId(id); writeListOpen(false); },
     create() { void createConversation().catch(cause => setError(chatErrorMessage(cause))); },
     showHistory() { writeListOpen(true); },
+    async start({ text, mentions }) {
+      pendingFirst.current = true;
+      setError('');
+      try {
+        const conversation = await createConversation();
+        if (mentions.length) setDraftMentions(current => ({ ...current, [conversation.id]: mentions.slice(0, MAX_CHAT_MENTIONS) }));
+        setFirstMessage({ conversationId: conversation.id, text });
+      } catch (cause) {
+        pendingFirst.current = false;
+        throw cause;
+      }
+    },
   }), [bridge, createConversation]);
 
   return (
@@ -608,6 +636,8 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
                 onError={setError}
                 onSend={navigation => { sendNavigation.current = { conversationId: selectedId, navigation }; }}
                 onAccessLost={loseAccess}
+                firstMessage={firstMessage?.conversationId === selectedId ? firstMessage.text : undefined}
+                onFirstMessageSent={() => setFirstMessage(null)}
               />
             ) : (
               <div className="grid flex-1 place-items-center px-6 text-center text-sm text-subtle-foreground">Nenhuma conversa disponível.</div>

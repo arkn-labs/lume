@@ -1,148 +1,244 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo, useState, type ReactNode } from 'react';
-import { PlusIcon } from '@/components/ui/icons';
-import { CanvasHeader, CanvasPage, CanvasSection, CanvasSectionLink } from '@/components/canvas/canvas-page';
-import { CanvasMeta } from '@/components/shell/shell-context';
-import { Button } from '@/components/ui/button';
-import { agendaCall } from '@/lib/agenda-client';
+import { useMemo, useState, useSyncExternalStore } from 'react';
+import { FileDocIcon, FileIcon, FileImageIcon, FilePdfIcon, FileXlsIcon, FolderSimpleIcon, type AppIcon } from '@/components/ui/icons';
+import { LumeLogo } from '@/components/lume-logo';
+import { useModuleOpen } from '@/components/module-access';
+import { PermissionModeControl } from '@/components/lume-panel/permission-mode';
+import { MODULE_LABELS } from '@/components/lume-panel/plan';
+import { useCanvasActive } from '@/components/lume/canvas-host';
+import { useConversationBridge, useConversationList } from '@/components/lume/conversation-bridge';
+import { useLumeState, useLumeWorkspace } from '@/components/lume/workspace-context';
+import { CanvasMeta, useShell } from '@/components/shell/shell-context';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { localDate } from '@/lib/calendar-days';
-import type { AgendaActivity } from '@/lib/capabilities/agenda';
+import type { ChatMention } from '@/lib/chat-mention-contract';
+import { toolModule } from '@/lib/chat-status';
 import type { HomeOverview } from '@/lib/home-overview';
-import { CapabilityRequestError, invalidateWorkspaceData, useCapabilityQuery, useWorkspaceQuery } from '@/lib/query/workspace-query';
-import { DayCalendar } from './day-calendar';
+import { CapabilityRequestError, useCapabilityQuery, useWorkspaceQuery } from '@/lib/query/workspace-query';
+import { cn } from '@/lib/utils';
+import { driveRecents, firstName, greeting, relativeWhen, type DriveItem, type FileKind, type RecentArtifact, type RecentFile } from './drive-recents';
 import { FirstSteps } from './first-steps';
-import { RecentCases } from './recent-cases';
-import { TodayList } from './today-list';
-import { TodayPublications } from './today-publications';
-import { dayOf, publicationRows, todayItems, type Day } from './today';
+import { InicioComposer } from './inicio-composer';
+import { needsYou, NEED_CARDS, type NeedCard, type PendingApproval } from './needs-you';
+import { newRequestSerial, serverNewRequestSerial, subscribeNewRequest } from './new-request';
+import { dayOf, type Day } from './today';
 import { useNow } from './use-minute';
-import { calendarHref } from '@/lib/office-routes';
 
 const LIST_LIMIT = 50;
+const NO_CASE = '__none';
 // A module the person cannot open has nothing for them today; it is not a failure of the page.
 const unavailable = (error: unknown) => error instanceof CapabilityRequestError && ['FORBIDDEN', '403', 'NOT_FOUND', '404'].includes(error.code);
-const money = (cents: number) => (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
-const clock = (value: string) => new Date(value).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
-/** A figure that opens where it comes from: a KPI tile as a link. */
-function Stat({ label, value, href, tone }: { label: string; value: ReactNode; href: string; tone?: 'urgent' }) {
+/** "Caso ou pasta": the case the new conversation works on, kept as the panel's selected source. */
+function CaseScope() {
+  const { controller } = useLumeWorkspace();
+  const { sources } = useLumeState();
+  const cases = useCapabilityQuery('k5_vault_list_cases', {});
+  const list = cases.data?.cases ?? [];
+  function choose(value: string) {
+    const picked = list.find((item) => item.id === value);
+    controller.dispatch({ type: 'sources', sources: { caseId: picked?.id ?? null, caseLabel: picked?.name, documentIds: [], researchReferenceIds: [] } });
+  }
   return (
-    <Link href={href} className="flex min-w-0 flex-col gap-1 rounded-lg border border-border bg-card px-4 py-3.5 transition-colors duration-150 ease-(--ease) hover:border-border-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
-      <span className="flex items-center gap-1.5 text-[12.5px] text-muted-foreground">
-        {tone === 'urgent' && <span aria-hidden="true" className="size-1.5 rounded-full bg-brand" />}{label}
-      </span>
-      <span className="truncate font-mono text-[21px] leading-[1.45] tracking-[-0.01em]">{value}</span>
-    </Link>
+    <Select value={sources.caseId ?? NO_CASE} onValueChange={choose}>
+      <SelectTrigger size="sm" aria-label="Caso ou pasta do pedido"
+        className="h-[30px] max-w-[min(320px,100%)] gap-1 border-0 px-2.5 text-[12.5px] text-muted-foreground hover:bg-accent hover:text-foreground data-[size=sm]:h-[30px] max-md:h-11 max-md:data-[size=sm]:h-11 [&>svg]:size-3">
+        <FolderSimpleIcon className="size-3.5" aria-hidden="true" />
+        <SelectValue placeholder="Caso ou pasta" />
+      </SelectTrigger>
+      <SelectContent align="start">
+        <SelectItem value={NO_CASE}>Caso ou pasta</SelectItem>
+        {sources.caseId && !list.some((item) => item.id === sources.caseId) && <SelectItem value={sources.caseId}>{sources.caseLabel ?? 'Caso selecionado'}</SelectItem>}
+        {list.map((item) => <SelectItem key={item.id} value={item.id}>{item.name}</SelectItem>)}
+      </SelectContent>
+    </Select>
   );
 }
 
-/** The sentence under "Hoje": what weighs on the day, in the order the person acts on it. */
-function daySentence(due: number, late: number, nextMeeting: AgendaActivity | undefined) {
-  const parts = [
-    late ? plural(late, 'item atrasado', 'itens atrasados') : '',
-    due ? plural(due, 'vence hoje', 'vencem hoje') : '',
-    nextMeeting?.startsAt ? `próxima reunião às ${clock(nextMeeting.startsAt)}` : '',
-  ].filter(Boolean);
-  if (!parts.length) return 'Nada vence hoje. Bom momento para adiantar os casos.';
-  const text = parts.join(' · ');
-  return text.charAt(0).toUpperCase() + text.slice(1) + '.';
+const cardClass = 'flex min-w-0 flex-col gap-1 rounded-lg bg-muted/60 px-3.5 py-3 text-left outline-none transition-colors duration-150 ease-(--ease) hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring';
+
+function NeedCardView({ card, onConversation }: { card: NeedCard; onConversation: (id: string | null) => void }) {
+  const body = <>
+    <span className="text-[12px] font-medium text-brand-ink">{card.label}</span>
+    <span className="line-clamp-2 text-[13.5px] leading-snug font-medium text-foreground">{card.title}</span>
+    {card.detail && <span className={cn('truncate text-muted-foreground', card.mono ? 'font-mono text-[12px]' : 'text-[12.5px]')}>{card.detail}</span>}
+  </>;
+  return 'href' in card.open
+    ? <Link href={card.open.href} className={cardClass}>{body}</Link>
+    : <button type="button" onClick={() => onConversation((card.open as { conversationId: string | null }).conversationId)} className={cardClass}>{body}</button>;
 }
 
-/**
- * Início: the person's day first (figures, then what needs them), the cases that moved, and on the
- * side the calendar with the chosen day's items. Everything reads through the workspace cache, so
- * returning here is instant and refreshes quietly.
- */
-export function Inicio() {
-  const now = useNow();
-  // The day changes once at midnight, not every minute: queries keep their keys until then.
-  const dayKey = now ? localDate(now) : null;
-  const day: Day | null = useMemo(() => dayKey ? dayOf(new Date(`${dayKey}T12:00:00`)) : null, [dayKey]);
-  const today = day?.today ?? '';
+function NeedsYou({ day, caseNames }: { day: Day | null; caseNames: Record<string, string> }) {
+  const bridge = useConversationBridge();
+  const shell = useShell();
+  const { conversations } = useConversationList();
+  const publicationsOpen = useModuleOpen('publications');
   const ready = Boolean(day);
-  const weekEnd = day ? new Date(day.start.getFullYear(), day.start.getMonth(), day.start.getDate() + 7) : null;
-  const monthEnd = day ? localDate(new Date(day.start.getFullYear(), day.start.getMonth() + 1, 0)) : '';
+  const tasks = useCapabilityQuery('k5_agenda_list_activities', { kind: 'task', openOnly: true, dueTo: day?.tomorrow, limit: LIST_LIMIT }, { enabled: ready });
+  // The home overview lists shared-case tasks due by the date it is given: tomorrow, here.
+  const home = useWorkspaceQuery<HomeOverview>(['home', day?.tomorrow ?? ''], day ? `/api/home?today=${day.tomorrow}` : null);
+  const approvals = useWorkspaceQuery<{ approvals: Omit<PendingApproval, 'module'>[] }>(['approvals', 'pending'], '/api/approvals');
+  const publications = useCapabilityQuery('k5_judicial_list_publications', { from: day?.today, to: day?.today, limit: LIST_LIMIT }, { enabled: ready && publicationsOpen });
 
-  const tasks = useCapabilityQuery('k5_agenda_list_activities', { kind: 'task', openOnly: true, dueTo: today, limit: LIST_LIMIT }, { enabled: ready });
-  const meetings = useCapabilityQuery('k5_agenda_list_activities', { kind: 'meeting', openOnly: true, from: day?.start.toISOString(), to: weekEnd?.toISOString(), limit: LIST_LIMIT }, { enabled: ready });
-  const fees = useCapabilityQuery('k5_honorarios_list', { view: 'pending', dueTo: monthEnd, limit: LIST_LIMIT }, { enabled: ready });
-  const publications = useCapabilityQuery('k5_judicial_list_publications', { from: today, to: today, limit: LIST_LIMIT }, { enabled: ready });
-  const notifications = useCapabilityQuery('k5_notifications_list', { unreadOnly: true, limit: 4 });
-  const cases = useCapabilityQuery('k5_vault_list_cases', {});
-  const home = useWorkspaceQuery<HomeOverview>(['home', today], ready ? `/api/home?today=${today}` : null);
-  const [busy, setBusy] = useState<string | null>(null);
-  const [notice, setNotice] = useState('');
-  const [failure, setFailure] = useState('');
-
-  const caseNames = useMemo(() => Object.fromEntries((cases.data?.cases ?? []).map((item) => [item.id, item.name])), [cases.data]);
-  const todayMeetings = useMemo(() => (meetings.data?.activities ?? []).filter((item) => item.startsAt && (!day || new Date(item.startsAt) < day.end)), [meetings.data, day]);
-  const items = useMemo(() => !day ? [] : todayItems({
-    tasks: tasks.data?.activities ?? [],
+  const titles = useMemo(() => Object.fromEntries(conversations.map((item) => [item.id, item.title])), [conversations]);
+  const cards = useMemo(() => !day ? [] : needsYou({
+    tasks: tasks.error ? [] : tasks.data?.activities ?? [],
     caseTasks: home.data?.tasks ?? [],
-    meetings: todayMeetings.filter((item) => !now || new Date(item.endsAt ?? item.startsAt!) >= now),
-    fees: fees.data?.installments ?? [],
-  }, day, caseNames), [day, now, tasks.data, home.data, todayMeetings, fees.data, caseNames]);
-  const publishedToday = useMemo(() => publicationRows(publications.data?.publications ?? []), [publications.data]);
-  // Without Processos the office has no publications to show, and the section stays out.
-  const publicationsShown = !(publications.error && unavailable(publications.error));
-  const nextMeeting = (meetings.data?.activities ?? []).find((item) => item.startsAt && now && new Date(item.startsAt) >= now);
-  const sources = [tasks, meetings, fees];
-  const listLoading = !day || sources.some((query) => query.isPending && query.fetchStatus !== 'idle') || home.isPending;
-  const listFailed = sources.some((query) => query.error && !unavailable(query.error)) || Boolean(home.error) || Boolean(home.data?.partial.tasks);
+    approvals: (approvals.data?.approvals ?? []).map((item) => {
+      const owner = toolModule(item.capabilityName);
+      return { ...item, conversationId: item.conversationId ?? null, module: owner ? MODULE_LABELS[owner] : null };
+    }),
+    publications: publicationsOpen && !(publications.error && unavailable(publications.error)) ? publications.data?.publications ?? [] : null,
+    conversations: titles,
+  }, day, caseNames), [day, tasks.data, tasks.error, home.data, approvals.data, publications.data, publications.error, publicationsOpen, titles, caseNames]);
 
-  const late = items.filter((item) => item.urgent).length;
-  const due = items.filter((item) => (item.kind === 'task' || item.kind === 'case-task') && !item.urgent).length;
-  const feesAvailable = Boolean(fees.data);
+  const pending = (query: { isPending: boolean; fetchStatus: string }) => query.isPending && query.fetchStatus !== 'idle';
+  const loading = !day || pending(tasks) || pending(home) || pending(approvals) || (publicationsOpen && pending(publications));
+  const failed = !loading && !cards.length && [home, approvals].some((query) => query.error) || Boolean(tasks.error && !unavailable(tasks.error));
 
-  async function complete(task: AgendaActivity) {
-    setBusy(task.id); setFailure(''); setNotice('');
-    try {
-      await agendaCall('k5_agenda_update_activity', { activityId: task.id, version: task.version, status: 'completed', idempotencyKey: crypto.randomUUID() });
-      setNotice(`Tarefa concluída: ${task.title}`);
-    } catch (error) {
-      setFailure(error instanceof Error ? error.message : 'Não foi possível concluir a tarefa.');
-    } finally { setBusy(null); }
+  function openConversation(id: string | null) {
+    if (id) bridge?.select(id);
+    shell?.setPanel('open');
   }
 
   return (
-    <CanvasPage width="wide" className="md:gap-8">
-      <CanvasMeta title="Início" subject={{ kind: 'office' }} />
-      <CanvasHeader title="Hoje" eyebrow={<span className="block min-h-[1lh]">{!listLoading && daySentence(due, late, nextMeeting)}</span>}
-        actions={
-          <Button asChild variant="outline" className="[&_svg]:size-3.5"><Link href={calendarHref('tasks', { action: 'new' })}><PlusIcon aria-hidden="true" />Nova tarefa</Link></Button>} />
-
-      <nav aria-label="Resumo do dia" className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Stat label="Vencem hoje" value={listLoading ? '–' : due} href={calendarHref('tasks')} />
-        <Stat label="Atrasados" value={listLoading ? '–' : late} href={calendarHref('tasks')} tone={late ? 'urgent' : undefined} />
-        <Stat label="Reuniões hoje" value={meetings.data ? todayMeetings.length : '–'} href={calendarHref('calendar')} />
-        {feesAvailable
-          ? <Stat label="A receber no mês" value={money(fees.data!.summary.pendingCents)} href="/app/honorarios" />
-          : <Stat label="Notificações novas" value={notifications.data ? notifications.data.notifications.length : '–'} href="/app/command-center?notificacoes=1" />}
-      </nav>
-
-      {failure && <p role="alert" className="-mt-4 text-sm text-destructive">{failure}</p>}
-      <p aria-live="polite" className="sr-only">{notice}</p>
-
-      <div className="grid min-w-0 gap-8 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-10">
-        <div className="flex min-w-0 flex-col gap-8 md:gap-10">
-          <FirstSteps />
-          <CanvasSection title="Para hoje" label="Para hoje" action={<CanvasSectionLink href={calendarHref('tasks')}>Ver tarefas</CanvasSectionLink>}>
-            <TodayList items={items} loading={listLoading} failed={listFailed} busy={busy} onComplete={(task) => void complete(task)} onRetry={invalidateWorkspaceData} />
-          </CanvasSection>
-          {publicationsShown && <TodayPublications rows={publishedToday} loading={!day || (publications.isPending && publications.fetchStatus !== 'idle')}
-            failed={Boolean(publications.error)} onRetry={invalidateWorkspaceData} />}
-          <div>
-            <RecentCases now={now} cases={home.error ? null : (home.data?.cases ?? []).slice(0, 3).map((item) => ({ id: item.id, name: item.name, summary: item.description, updatedAt: item.updatedAt, people: [] }))} />
-          </div>
+    <section aria-labelledby="inicio-needs" aria-busy={loading} className="flex flex-col gap-2.5">
+      <h2 id="inicio-needs" className="text-[13px] font-medium text-muted-foreground">Precisa de você</h2>
+      {loading && !cards.length ? (
+        <div role="status" className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+          <span className="sr-only">Carregando o que precisa de você…</span>
+          {Array.from({ length: NEED_CARDS }, (_, index) => <span key={index} aria-hidden="true" className={cn('h-[84px] rounded-lg bg-muted/60', index === 2 && 'max-sm:hidden')} />)}
         </div>
-
-        <aside aria-label="Mais do dia" className="min-w-0">
-          <DayCalendar today={ready ? today : null} caseNames={caseNames} />
-        </aside>
-      </div>
-    </CanvasPage>
+      ) : cards.length ? (
+        <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+          {cards.map((card) => <li key={card.key} className="grid min-w-0"><NeedCardView card={card} onConversation={openConversation} /></li>)}
+        </ul>
+      ) : <p className="text-[13.5px] text-muted-foreground">{failed ? 'Não foi possível ver o que precisa de você agora.' : 'Nada pede você agora.'}</p>}
+    </section>
   );
 }
+
+const FILE_ICONS: Record<FileKind, AppIcon> = { pdf: FilePdfIcon, doc: FileDocIcon, sheet: FileXlsIcon, image: FileImageIcon, file: FileIcon };
+
+/** The 4:5 thumbnail: a paper sheet with the title for a Lume document, the type's glyph for a file. */
+function Thumbnail({ item }: { item: DriveItem }) {
+  if (item.kind === 'lume') return (
+    <span aria-hidden="true" className="flex aspect-[4/5] w-full items-end justify-center overflow-hidden rounded-lg bg-muted px-[14%] pt-[14%]">
+      <span className="flex h-full w-full flex-col gap-1.5 rounded-t-sm bg-card px-2.5 pt-3 shadow-[0_0_0_1px_var(--border)]">
+        <span className="line-clamp-3 font-heading text-[11px] leading-tight text-foreground">{item.title}</span>
+        <span className="mt-1 h-[3px] w-full rounded-full bg-muted" />
+        <span className="h-[3px] w-full rounded-full bg-muted" />
+        <span className="h-[3px] w-4/5 rounded-full bg-muted" />
+        <span className="h-[3px] w-full rounded-full bg-muted" />
+        <span className="h-[3px] w-3/5 rounded-full bg-muted" />
+      </span>
+    </span>
+  );
+  const Icon = FILE_ICONS[item.kind];
+  return <span aria-hidden="true" className="grid aspect-[4/5] w-full place-items-center rounded-lg bg-muted"><Icon className="size-8 text-muted-foreground" /></span>;
+}
+
+function DriveRecents({ now }: { now: Date | null }) {
+  const artifacts = useWorkspaceQuery<{ artifacts: RecentArtifact[] }>(['inicio-artifacts'], '/api/artifacts?limit=6&everywhere=true');
+  const files = useWorkspaceQuery<{ documents: RecentFile[] }>(['vault-documents', 'recent'], '/api/vault/documents?limit=6');
+  const items = useMemo(() => driveRecents(artifacts.data?.artifacts ?? [], files.data?.documents ?? []), [artifacts.data, files.data]);
+  const loading = (artifacts.isPending || files.isPending) && !items.length;
+  const failed = !items.length && Boolean(artifacts.error && files.error);
+  return (
+    <section aria-labelledby="inicio-drive" className="flex flex-col gap-3">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 id="inicio-drive" className="text-[13px] font-medium text-muted-foreground">Recentes no Drive</h2>
+        <Link href="/app/vault" className="inline-flex h-7 items-center rounded-full px-2.5 text-[13px] outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring">Ver todos</Link>
+      </div>
+      {loading ? (
+        <div role="status" className="grid grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+          <span className="sr-only">Carregando os recentes…</span>
+          {Array.from({ length: 6 }, (_, index) => <span key={index} aria-hidden="true" className={cn('aspect-[4/5] rounded-lg bg-muted/60', index >= 4 && 'max-xl:hidden', index >= 2 && 'max-sm:hidden')} />)}
+        </div>
+      ) : items.length ? (
+        <ul className="grid grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+          {items.map((item) => (
+            <li key={item.key} className="min-w-0">
+              <Link href={item.href} className="group flex flex-col gap-2 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
+                <span className="transition-opacity duration-150 ease-(--ease) group-hover:opacity-85"><Thumbnail item={item} /></span>
+                <span className="flex min-w-0 flex-col gap-0.5 px-0.5">
+                  <span className="truncate text-[13px] font-medium">{item.title}</span>
+                  <span className="min-h-[1lh] truncate text-[12px] text-muted-foreground">
+                    {now && <time dateTime={item.at}>{relativeWhen(item.at, now)}</time>}{item.private && ' · só você'}
+                  </span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : <p className="text-[13.5px] text-muted-foreground">{failed ? 'Não foi possível carregar os recentes.' : 'Nada no Drive ainda. Os documentos do Lume e os arquivos do Cofre aparecem aqui.'}</p>}
+    </section>
+  );
+}
+
+/**
+ * Início: a greeting, the composer that starts a new conversation in the panel, what needs the person
+ * today and their newest documents. The day's figures, lists and calendar live in Agenda.
+ */
+export function Inicio({ name }: { name: string }) {
+  const now = useNow();
+  const dayKey = now ? localDate(now) : null;
+  const day = useMemo(() => dayKey ? dayOf(new Date(`${dayKey}T12:00:00`)) : null, [dayKey]);
+  const bridge = useConversationBridge();
+  const shell = useShell();
+  const { sources } = useLumeState();
+  const active = useCanvasActive();
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState('');
+  const cases = useCapabilityQuery('k5_vault_list_cases', {});
+  const caseNames = useMemo(() => Object.fromEntries((cases.data?.cases ?? []).map((item) => [item.id, item.name])), [cases.data]);
+
+  // "Novo pedido" asks for a fresh composer; only the Início on screen takes it.
+  const requested = useSyncExternalStore(subscribeNewRequest, newRequestSerial, serverNewRequestSerial);
+
+  async function send(text: string, mentions: ChatMention[]) {
+    setBusy(true); setFailure('');
+    try {
+      if (!await bridge?.start({ text, mentions })) {
+        shell?.setPanel('open');
+        setFailure('Leia e aceite o aviso sobre os dados no painel do Lume para começar.');
+        return false;
+      }
+      shell?.setPanel('open');
+      return true;
+    } catch (cause) {
+      setFailure(cause instanceof Error ? cause.message : 'Não foi possível começar a conversa.');
+      return false;
+    } finally { setBusy(false); }
+  }
+
+  const first = firstName(name);
+  const hello = now ? `${greeting(now)}${first ? `, ${first}` : ''}` : `Olá${first ? `, ${first}` : ''}`;
+  return (
+    <div className="mx-auto flex min-h-full w-full max-w-[1120px] flex-col justify-center gap-10 px-4 pt-8 pb-10 md:gap-12 md:px-10 md:py-14">
+      <CanvasMeta title="Início" subject={{ kind: 'office' }} />
+      <div className="mx-auto flex w-full max-w-[720px] flex-col gap-7 md:gap-8">
+        <h1 className="flex items-center justify-center gap-3 text-center font-heading text-[30px] leading-[1.1] font-normal tracking-[-0.03em] text-balance md:gap-4 md:text-[46px]">
+          <LumeLogo className="h-9 md:h-12" />
+          {/* The hour is the browser's: until it is known the line holds its place unseen. */}
+          <span className={cn(!now && 'opacity-0')}>{hello}</span>
+        </h1>
+        <div className="flex flex-col gap-2">
+          <InicioComposer caseId={sources.caseId} busy={busy} onSend={send} fresh={requested} active={active} />
+          <div className="flex min-w-0 items-center justify-between gap-2 px-1">
+            <CaseScope />
+            <PermissionModeControl />
+          </div>
+          {failure && <p role="alert" className="px-1 text-[13px] text-destructive">{failure}</p>}
+        </div>
+        <NeedsYou day={day} caseNames={caseNames} />
+      </div>
+      <DriveRecents now={now} />
+      {/* Primeiros passos stays on Início until the person finishes or dismisses it. */}
+      <div className="mx-auto w-full max-w-[720px]"><FirstSteps /></div>
+    </div>
+  );
+}
+

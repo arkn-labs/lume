@@ -24,6 +24,7 @@ import { OfficeNavigation } from './office-navigation';
 import { Hint } from '@/components/ui/tooltip';
 import { TaskBoard } from './task-board';
 import { useTaskMoves } from './task-moves';
+import { DayOverview } from './inicio/day-overview';
 
 const AgendaEditor = dynamic(() => import('./agenda-forms').then(module => module.AgendaEditor));
 const CalendarPanel = dynamic(() => import('./google/calendar-panel').then(module => module.CalendarPanel));
@@ -247,6 +248,7 @@ export function AgendaWorkspace({ initialCaseId, initialClientId, initialActivit
       actions={!personal && <Button variant="outline" className="[&_svg]:size-3.5" aria-busy={opening} onClick={create}><PlusIcon aria-hidden="true" />{opening ? 'Abrindo…' : head.action}</Button>} />
     {view === 'clients' ? <OfficeNavigation module="office" view="clients" /> : <OfficeNavigation module="calendar" view={view} />}
     {notice && <p role="status" className="text-[13px] text-muted-foreground">{notice}</p>}
+    {view === 'calendar' && !personal && <DayOverview />}
     <div className="flex flex-wrap items-center gap-2 md:flex-nowrap">
       {view === 'calendar' && <ChoiceGroup label="Origem da agenda" value={calendarMode} options={sources} onChange={setCalendarMode} />}
       {!personal && <>

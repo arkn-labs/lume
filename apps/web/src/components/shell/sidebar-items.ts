@@ -9,6 +9,9 @@ import { placeOf, type PlaceIcon } from './places';
  */
 export type SidebarLink = { id: 'drive' | 'agenda' | 'messages' | 'office'; label: string; href: string; icon: PlaceIcon; sections: readonly string[] };
 
+/** Início, where the logo leads and "Novo pedido" starts: the greeting and a fresh composer. */
+export const HOME_HREF = '/app/command-center';
+
 /** Drive opens the Cofre until the Drive has a screen of its own; Mensagens also holds E-mails and WhatsApp. */
 export const sidebarLinks: readonly SidebarLink[] = [
   { id: 'drive', label: 'Drive', href: '/app/vault', icon: HardDriveIcon, sections: ['vault', 'documents'] },

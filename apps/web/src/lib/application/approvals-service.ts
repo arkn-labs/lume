@@ -27,6 +27,8 @@ export type ApprovalRow = {
 export type ApprovalDto = {
   id: string; capabilityName: string; targetResourceId: string | null;
   status: ApprovalRow['status']; expiresAt: string; createdAt: string;
+  /** The person's own conversation that proposed it, so Início can open it in the panel. */
+  conversationId: string | null;
 };
 
 /** Public shape for HTTP responses: no tenant ids, no stored input. */
@@ -34,6 +36,7 @@ export function publicApproval(row: ApprovalRow): ApprovalDto {
   return {
     id: row.id, capabilityName: row.capability_name, targetResourceId: row.target_resource_id,
     status: row.status, expiresAt: new Date(row.expires_at).toISOString(), createdAt: row.created_at,
+    conversationId: typeof row.origin_context?.conversationId === 'string' ? row.origin_context.conversationId : null,
   };
 }
 

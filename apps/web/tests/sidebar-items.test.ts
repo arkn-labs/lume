@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { activeSidebarLink, experimentalModules, recentConversations, sidebarLinks, type ExperimentalAccess } from '../src/components/shell/sidebar-items';
+import { activeSidebarLink, experimentalModules, HOME_HREF, recentConversations, sectionOf, sidebarLinks, type ExperimentalAccess } from '../src/components/shell/sidebar-items';
 
 const none: ExperimentalAccess = { whatsappEnabled: false, adsEnabled: false, locked: [] };
 
@@ -8,6 +8,12 @@ test('the sidebar links Drive, Agenda, Mensagens and Escritório in that order',
   assert.deepEqual(sidebarLinks.map(link => [link.label, link.href]), [
     ['Drive', '/app/vault'], ['Agenda', '/app/calendar'], ['Mensagens', '/app/messages'], ['Escritório', '/app/office'],
   ]);
+});
+
+test('the logo and Novo pedido lead to Início, which no place link claims', () => {
+  assert.equal(HOME_HREF, '/app/command-center');
+  assert.equal(sectionOf(HOME_HREF), 'command-center');
+  assert.equal(activeSidebarLink(HOME_HREF), null);
 });
 
 test('the link for the place on screen is the active one', () => {

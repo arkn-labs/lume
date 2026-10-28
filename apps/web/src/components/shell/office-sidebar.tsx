@@ -2,7 +2,7 @@
 
 import { useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode, type Ref } from 'react';
 import {
-  BellIcon, BugIcon, CaretDownIcon, CaretLeftIcon, CaretRightIcon, CaretUpDownIcon, CreditCardIcon, DownloadSimpleIcon,
+  BellIcon, BugIcon, CaretDownIcon, ChatCircleIcon, CaretLeftIcon, CaretRightIcon, CaretUpDownIcon, CreditCardIcon, DownloadSimpleIcon,
   FileTextIcon, FlaskIcon, LightbulbIcon, LockIcon, MagnifyingGlassIcon, MoonIcon, NotePencilIcon, PlugIcon,
   QuestionIcon, ShieldIcon, SidebarSimpleIcon, SignOutIcon, SlidersHorizontalIcon, SunIcon, UserCircleIcon,
 } from '@/components/ui/icons';
@@ -24,7 +24,8 @@ import { cn } from '@/lib/utils';
 import type { Person } from './account-menu';
 import type { LauncherAccess } from './launcher';
 import { opensInCanvas } from './modules';
-import { activeSidebarLink, experimentalModules, recentConversations, sectionOf, sidebarLinks } from './sidebar-items';
+import { activeSidebarLink, experimentalModules, HOME_HREF as HOME, recentConversations, sectionOf, sidebarLinks } from './sidebar-items';
+import { requestNewRequest } from '@/components/inicio/new-request';
 import { useShell, type LumeActivity, type PanelState } from './shell-context';
 
 export const SIDEBAR_ID = 'office-sidebar';
@@ -226,13 +227,12 @@ export type OfficeSidebarProps = {
 };
 
 /**
- * The computer's left sidebar: the Lume's button, the way back and forward and the bell; then a new
- * request, search and the office's places; the modules in test; the recent conversations; and the
- * person's menu at the foot.
+ * The computer's left sidebar: the logo, which leads to Início, the panel's button, the way back and
+ * forward and the bell; then a new request (Início with a fresh composer), search and the office's
+ * places; the modules in test; the recent conversations; and the person's menu at the foot.
  */
 export function OfficeSidebar({ access, person, unread, pending, panel, activity, onPanel, onCollapse, onSearch, onNotifications, onFeedback, onLogout, collapsed, toggleRef, collapseRef }: OfficeSidebarProps) {
   const shell = useShell();
-  const bridge = useConversationBridge();
   const { href } = useLumeState();
   const active = activeSidebarLink(href);
   const here = sectionOf(href);
@@ -246,17 +246,23 @@ export function OfficeSidebar({ access, person, unread, pending, panel, activity
 
   return (
     <aside id={SIDEBAR_ID} aria-label="Barra lateral" className={cn('lume-sidebar hidden h-full w-[272px] flex-none flex-col border-r border-border bg-canvas', !collapsed && 'md:flex')}>
-      <div className="flex h-[52px] flex-none items-center gap-1 pr-2 pl-3">
-        <Hint label={open ? 'Recolhe o painel do Lume. Atalho: Ctrl J.' : 'Abre o painel do Lume, onde ficam a conversa e o plano. Atalho: Ctrl J.'} side="bottom" align="start">
+      <div className="flex h-[52px] flex-none items-center gap-1 pr-1.5 pl-2">
+        <a href={HOME} aria-label="Lume, Início" aria-current={here === 'command-center' ? 'page' : undefined}
+          onClick={(event: MouseEvent) => { if (!opensInCanvas(event)) return; event.preventDefault(); go(HOME, 'Início'); }}
+          className="flex h-8 min-w-0 shrink items-center gap-2 rounded-full pr-2.5 pl-1.5 text-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring">
+          <LumeLogo className="h-[20px]" />
+          <span className="truncate text-[15px] font-medium">Lume</span>
+        </a>
+        <span className="flex-1" />
+        {/* Five 32px buttons share the row with the logo, so they sit edge to edge. */}
+        <div className="flex shrink-0 items-center">
+        <Hint label={open ? 'Recolhe o painel do Lume. Atalho: Ctrl J.' : 'Abre o painel do Lume, onde ficam a conversa e o plano. Atalho: Ctrl J.'} side="bottom">
           <button ref={toggleRef} type="button" aria-label={open ? 'Recolher o Lume' : `Abrir o Lume${working}`} aria-keyshortcuts="Control+J" aria-expanded={open} aria-controls="lume-panel"
-            onClick={() => onPanel(open ? 'collapsed' : 'open')}
-            className="relative flex h-8 min-w-0 items-center gap-2 rounded-full pr-2.5 pl-1.5 text-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring">
-            <LumeLogo className="h-[20px]" />
-            <span className="text-[15px] font-medium">Lume</span>
-            {!open && activity.state !== 'idle' && <span aria-hidden="true" className="absolute top-1 left-6 size-2 rounded-full bg-brand ring-2 ring-canvas" />}
+            onClick={() => onPanel(open ? 'collapsed' : 'open')} className={headerButton}>
+            <ChatCircleIcon className="size-4" aria-hidden="true" />
+            {!open && activity.state !== 'idle' && <span aria-hidden="true" className="absolute top-[7px] right-2 size-1.5 rounded-full bg-brand" />}
           </button>
         </Hint>
-        <span className="flex-1" />
         <Hint label="Esconde a barra lateral." side="bottom">
           <button ref={collapseRef} type="button" aria-label="Recolher a barra lateral" aria-expanded="true" aria-controls={SIDEBAR_ID} onClick={onCollapse} className={headerButton}>
             <SidebarSimpleIcon className="size-4" aria-hidden="true" />
@@ -274,11 +280,16 @@ export function OfficeSidebar({ access, person, unread, pending, panel, activity
             {unread > 0 && <span aria-hidden="true" className="absolute top-[7px] right-2 size-1.5 rounded-full bg-brand" />}
           </button>
         </Hint>
+        </div>
       </div>
       <nav aria-label="Navegação" data-tutorial="navigation" className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-2 pt-1 pb-2 [scrollbar-width:thin]">
         <ul className="flex flex-col gap-px">
           <li>
-            <button type="button" className={rowClass()} onClick={() => { bridge?.create(); onPanel('open'); }}>
+            <button type="button" className={rowClass()} onClick={() => {
+              // Início with a clean, focused composer; the conversation starts only when the person sends.
+              requestNewRequest();
+              if (here !== 'command-center') go(HOME, 'Início');
+            }}>
               <NotePencilIcon className={rowIcon} aria-hidden="true" />Novo pedido
             </button>
           </li>

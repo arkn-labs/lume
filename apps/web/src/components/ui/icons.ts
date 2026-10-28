@@ -57,9 +57,13 @@ import {
   EraserIcon as PhEraser,
   EyeIcon as PhEye,
   EyeSlashIcon as PhEyeSlash,
+  FileDocIcon as PhFileDoc,
   FileIcon as PhFile,
+  FileImageIcon as PhFileImage,
   FileMagnifyingGlassIcon as PhFileMagnifyingGlass,
+  FilePdfIcon as PhFilePdf,
   FileTextIcon as PhFileText,
+  FileXlsIcon as PhFileXls,
   FlaskIcon as PhFlask,
   FolderIcon as PhFolder,
   FolderLockIcon as PhFolderLock,
@@ -209,9 +213,13 @@ export const EnvelopeSimpleIcon = /* @__PURE__ */ officeIcon(PhEnvelopeSimple, "
 export const EraserIcon = /* @__PURE__ */ officeIcon(PhEraser, "EraserIcon");
 export const EyeIcon = /* @__PURE__ */ officeIcon(PhEye, "EyeIcon");
 export const EyeSlashIcon = /* @__PURE__ */ officeIcon(PhEyeSlash, "EyeSlashIcon");
+export const FileDocIcon = /* @__PURE__ */ officeIcon(PhFileDoc, "FileDocIcon");
 export const FileIcon = /* @__PURE__ */ officeIcon(PhFile, "FileIcon");
+export const FileImageIcon = /* @__PURE__ */ officeIcon(PhFileImage, "FileImageIcon");
 export const FileMagnifyingGlassIcon = /* @__PURE__ */ officeIcon(PhFileMagnifyingGlass, "FileMagnifyingGlassIcon");
+export const FilePdfIcon = /* @__PURE__ */ officeIcon(PhFilePdf, "FilePdfIcon");
 export const FileTextIcon = /* @__PURE__ */ officeIcon(PhFileText, "FileTextIcon");
+export const FileXlsIcon = /* @__PURE__ */ officeIcon(PhFileXls, "FileXlsIcon");
 export const FlaskIcon = /* @__PURE__ */ officeIcon(PhFlask, "FlaskIcon");
 export const FolderIcon = /* @__PURE__ */ officeIcon(PhFolder, "FolderIcon");
 export const FolderLockIcon = /* @__PURE__ */ officeIcon(PhFolderLock, "FolderLockIcon");
