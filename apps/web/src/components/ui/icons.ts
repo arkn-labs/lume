@@ -75,6 +75,7 @@ import {
   GlobeIcon as PhGlobe,
   GridFourIcon as PhGridFour,
   HardDriveIcon as PhHardDrive,
+  HourglassIcon as PhHourglass,
   HouseIcon as PhHouse,
   ImageIcon as PhImage,
   InfoIcon as PhInfo,
@@ -231,6 +232,7 @@ export const GearSixIcon = /* @__PURE__ */ officeIcon(PhGearSix, "GearSixIcon");
 export const GlobeIcon = /* @__PURE__ */ officeIcon(PhGlobe, "GlobeIcon");
 export const GridFourIcon = /* @__PURE__ */ officeIcon(PhGridFour, "GridFourIcon");
 export const HardDriveIcon = /* @__PURE__ */ officeIcon(PhHardDrive, "HardDriveIcon");
+export const HourglassIcon = /* @__PURE__ */ officeIcon(PhHourglass, "HourglassIcon");
 export const HouseIcon = /* @__PURE__ */ officeIcon(PhHouse, "HouseIcon");
 export const ImageIcon = /* @__PURE__ */ officeIcon(PhImage, "ImageIcon");
 export const InfoIcon = /* @__PURE__ */ officeIcon(PhInfo, "InfoIcon");

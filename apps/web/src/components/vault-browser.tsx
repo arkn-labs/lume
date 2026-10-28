@@ -12,7 +12,7 @@ import { ItemMenu } from "@/components/casos/item-card";
 import { ago, dayMonth, fileCount } from "@/components/casos/labels";
 import { CaseFormDialog } from "@/components/casos/case-form-dialog";
 import type { CasePerson } from "@/components/casos/people-stack";
-import { ViewToggle, type ItemView } from "@/components/casos/view-toggle";
+import { ViewToggle, useViewPreference } from "@/components/ui/view-toggle";
 import type { VaultCase } from "@/lib/vault";
 
 const LIBRARY_HREF = "/app/vault/library";
@@ -36,7 +36,7 @@ export function VaultBrowser({ initialCases, libraryCount, ownCaseIds, people }:
 }) {
   const [cases, setCases] = useState(initialCases);
   const [ownedIds, setOwnedIds] = useState(ownCaseIds);
-  const [view, setView] = useState<ItemView>("grid");
+  const [view, setView] = useViewPreference("cases", "grid");
   const [query, setQuery] = useState("");
   const [creating, setCreating] = useState(false);
   const [deleting, setDeleting] = useState<VaultCase | null>(null);

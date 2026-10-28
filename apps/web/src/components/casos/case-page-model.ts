@@ -1,0 +1,86 @@
+import type { CaseTask } from '@/lib/case-tasks/contracts';
+
+/** The tabs of a case: its Drive folder, the conversations about it and its notes. */
+export type CaseTab = 'files' | 'conversations' | 'notes';
+/** What the "⋯" menu opens in place of the tab's content. */
+export type CasePanel = 'processes' | 'honorarios';
+/** A section the address can name: the tabs, the menu's panels, and the older section names. */
+export type CaseSection = CaseTab | CasePanel | 'all' | 'overview' | 'pages' | 'artifacts' | 'tasks' | 'participants' | 'references';
+
+export type CasePlace = {
+  tab: CaseTab;
+  panel: CasePanel | null;
+  /** The aside's tasks take focus (`section=tasks`, with `task=<id>` to light one). */
+  tasks: boolean;
+  /** The share dialog opens (the former Participantes section). */
+  sharing: boolean;
+};
+
+const tabs: Record<string, CaseTab> = { files: 'files', artifacts: 'files', all: 'files', overview: 'files', references: 'files', pages: 'notes', notes: 'notes', conversations: 'conversations' };
+
+/**
+ * Where an address's `section` lands now that a case is tabs and an aside. Older links keep working:
+ * Visão geral, Artefatos and Referências open Arquivos, Notas (`pages`) opens Notas, Tarefas lights the
+ * aside's tasks, Participantes opens the share dialog, and Processos and Honorários open from the menu
+ * when they are allowed. Anything else is Arquivos.
+ */
+export function casePlace(section: string | null | undefined, allowed: { processes: boolean; honorarios: boolean }): CasePlace {
+  const place: CasePlace = { tab: 'files', panel: null, tasks: false, sharing: false };
+  if (!section) return place;
+  if (section in tabs) return { ...place, tab: tabs[section] };
+  if (section === 'tasks') return { ...place, tasks: true };
+  if (section === 'participants') return { ...place, sharing: true };
+  if (section === 'processes' && allowed.processes) return { ...place, panel: 'processes' };
+  if (section === 'honorarios' && allowed.honorarios) return { ...place, panel: 'honorarios' };
+  return place;
+}
+
+/** The value `section` takes in the address for what is on screen; Arquivos is the case's own address. */
+export function sectionParam(tab: CaseTab, panel: CasePanel | null): string | null {
+  if (panel) return panel;
+  return tab === 'files' ? null : tab;
+}
+
+const DAY = 86_400_000;
+const civil = (value: string) => Date.UTC(Number(value.slice(0, 4)), Number(value.slice(5, 7)) - 1, Number(value.slice(8, 10)));
+
+/** Whole days from `today` to `dueOn`, both civil dates ("2026-10-28"). */
+export function daysUntil(dueOn: string, today: string) {
+  return Math.round((civil(dueOn) - civil(today)) / DAY);
+}
+
+/** A deadline within three days, or already past, is urgent. */
+export const URGENT_DAYS = 3;
+export function isUrgent(dueOn: string, today: string) {
+  return daysUntil(dueOn, today) <= URGENT_DAYS;
+}
+
+/** The deadline in words: "hoje", "amanhã", "em 3 dias", "venceu ontem", "venceu há 4 dias", or "09/11". */
+export function deadlinePhrase(dueOn: string, today: string) {
+  const days = daysUntil(dueOn, today);
+  if (days === 0) return 'hoje';
+  if (days === 1) return 'amanhã';
+  if (days === -1) return 'venceu ontem';
+  if (days < 0) return `venceu há ${-days} dias`;
+  if (days <= 7) return `em ${days} dias`;
+  return `${dueOn.slice(8, 10)}/${dueOn.slice(5, 7)}`;
+}
+
+const open = (task: CaseTask) => task.status === 'pending' || task.status === 'in_progress';
+export const DONE_SHOWN = 5;
+
+/**
+ * The aside's two task lists, without repeating a task: Prazos are the open tasks with a due date,
+ * nearest first; Tarefas are the open ones without a date, then the latest done ones (struck through).
+ * Cancelled tasks show in neither.
+ */
+export function asideTasks(tasks: readonly CaseTask[]) {
+  const deadlines = tasks.filter(task => open(task) && task.dueOn).sort((a, b) => a.dueOn!.localeCompare(b.dueOn!) || a.title.localeCompare(b.title));
+  const undated = tasks.filter(task => open(task) && !task.dueOn);
+  const done = tasks.filter(task => task.status === 'completed').sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, DONE_SHOWN);
+  return { deadlines, todo: [...undated, ...done] };
+}
+
+/** Today in the office's time zone, as a civil date. */
+export const officeToday = (now = Date.now()) =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);

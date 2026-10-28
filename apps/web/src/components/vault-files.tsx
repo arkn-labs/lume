@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CircleNotchIcon, UploadSimpleIcon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
+import { Hint } from "@/components/ui/tooltip";
 import { FileItem } from "@/components/casos/case-items";
 import { approveAndRun } from "@/lib/approve-and-run";
 import type { VaultDocument } from "@/lib/vault";
@@ -77,8 +78,10 @@ export function DocumentPagination({ total, offset, loading, error, previous, ne
   </div>;
 }
 
-export function UploadControl({ scope, caseId, folderId, disabled, onUploaded, onError }: {
+export function UploadControl({ scope, caseId, folderId, disabled, onUploaded, onError, iconOnly = false }: {
   scope: "library" | "case";
+  /** A round icon button for a toolbar; the progress stays in its name and hint. */
+  iconOnly?: boolean;
   caseId?: string | null;
   folderId?: string | null;
   disabled?: boolean;
@@ -121,6 +124,7 @@ export function UploadControl({ scope, caseId, folderId, disabled, onUploaded, o
   }
 
   const busy = progress !== null;
+  const status = progress ? (progress.total > 1 ? `Enviando ${progress.current} de ${progress.total}…` : "Enviando…") : null;
 
   return (
     <>
@@ -139,10 +143,15 @@ export function UploadControl({ scope, caseId, folderId, disabled, onUploaded, o
           if (files.length) void send(files);
         }}
       />
-      <Button type="button" variant="ghost" className="text-muted-foreground" disabled={busy || disabled} onClick={() => input.current?.click()}>
+      {iconOnly ? <Hint label={status ?? "Enviar arquivos"}>
+        <Button type="button" variant="ghost" size="icon-lg" aria-label={status ?? "Enviar arquivos"} disabled={busy || disabled} onClick={() => input.current?.click()}>
+          {busy ? <CircleNotchIcon className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <UploadSimpleIcon aria-hidden="true" />}
+        </Button>
+      </Hint> : <Button type="button" variant="ghost" className="text-muted-foreground" disabled={busy || disabled} onClick={() => input.current?.click()}>
         {busy ? <CircleNotchIcon className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <UploadSimpleIcon aria-hidden="true" className="size-3.5" />}
-        <span aria-live="polite">{progress ? (progress.total > 1 ? `Enviando ${progress.current} de ${progress.total}…` : "Enviando…") : "Enviar arquivos"}</span>
-      </Button>
+        <span aria-live="polite">{status ?? "Enviar arquivos"}</span>
+      </Button>}
+      {iconOnly && <span aria-live="polite" className="sr-only">{status}</span>}
     </>
   );
 }

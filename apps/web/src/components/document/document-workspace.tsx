@@ -511,11 +511,9 @@ function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; art
       )}
       {layout === "page" && !shared && artifactCase && caseHref && (
         <nav aria-label="Trilha" className="flex flex-wrap items-center gap-1 border-b px-4 py-2 text-[13px] text-muted-foreground">
-          <Link href="/app/vault" className="rounded-md hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Casos</Link>
+          <Link href="/app/vault" className="rounded-md hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Drive</Link>
           <CaretRightIcon className="size-3.5" aria-hidden="true" />
           <Link href={caseHref} className="max-w-56 truncate rounded-md hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{artifactCase.caseName}</Link>
-          <CaretRightIcon className="size-3.5" aria-hidden="true" />
-          <Link href={`${caseHref}?section=artifacts`} className="rounded-md hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Artefatos</Link>
         </nav>
       )}
       {notice && <p role="status" className="border-b px-4 py-2 text-[13px] text-muted-foreground">{notice}</p>}

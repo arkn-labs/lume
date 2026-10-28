@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 import { useMemo, useState, useSyncExternalStore } from 'react';
-import { FileDocIcon, FileIcon, FileImageIcon, FilePdfIcon, FileXlsIcon, FolderSimpleIcon, type AppIcon } from '@/components/ui/icons';
+import { FolderSimpleIcon } from '@/components/ui/icons';
+import { FileThumbnail } from '@/components/casos/file-thumbnail';
 import { LumeLogo } from '@/components/lume-logo';
 import { useModuleOpen } from '@/components/module-access';
 import { PermissionModeControl } from '@/components/lume-panel/permission-mode';
@@ -18,7 +19,7 @@ import { toolModule } from '@/lib/chat-status';
 import type { HomeOverview } from '@/lib/home-overview';
 import { CapabilityRequestError, useCapabilityQuery, useWorkspaceQuery } from '@/lib/query/workspace-query';
 import { cn } from '@/lib/utils';
-import { driveRecents, firstName, greeting, relativeWhen, type DriveItem, type FileKind, type RecentArtifact, type RecentFile } from './drive-recents';
+import { driveRecents, firstName, greeting, relativeWhen, type DriveItem, type RecentArtifact, type RecentFile } from './drive-recents';
 import { FirstSteps } from './first-steps';
 import { InicioComposer } from './inicio-composer';
 import { needsYou, NEED_CARDS, type NeedCard, type PendingApproval } from './needs-you';
@@ -120,24 +121,9 @@ function NeedsYou({ day, caseNames }: { day: Day | null; caseNames: Record<strin
   );
 }
 
-const FILE_ICONS: Record<FileKind, AppIcon> = { pdf: FilePdfIcon, doc: FileDocIcon, sheet: FileXlsIcon, image: FileImageIcon, file: FileIcon };
-
 /** The 4:5 thumbnail: a paper sheet with the title for a Lume document, the type's glyph for a file. */
 function Thumbnail({ item }: { item: DriveItem }) {
-  if (item.kind === 'lume') return (
-    <span aria-hidden="true" className="flex aspect-[4/5] w-full items-end justify-center overflow-hidden rounded-lg bg-muted px-[14%] pt-[14%]">
-      <span className="flex h-full w-full flex-col gap-1.5 rounded-t-sm bg-card px-2.5 pt-3 shadow-[0_0_0_1px_var(--border)]">
-        <span className="line-clamp-3 font-heading text-[11px] leading-tight text-foreground">{item.title}</span>
-        <span className="mt-1 h-[3px] w-full rounded-full bg-muted" />
-        <span className="h-[3px] w-full rounded-full bg-muted" />
-        <span className="h-[3px] w-4/5 rounded-full bg-muted" />
-        <span className="h-[3px] w-full rounded-full bg-muted" />
-        <span className="h-[3px] w-3/5 rounded-full bg-muted" />
-      </span>
-    </span>
-  );
-  const Icon = FILE_ICONS[item.kind];
-  return <span aria-hidden="true" className="grid aspect-[4/5] w-full place-items-center rounded-lg bg-muted"><Icon className="size-8 text-muted-foreground" /></span>;
+  return <FileThumbnail kind={item.kind} title={item.title} />;
 }
 
 function DriveRecents({ now }: { now: Date | null }) {

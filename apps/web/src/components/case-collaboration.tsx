@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useLumeWorkspace } from '@/components/lume/workspace-context';
-import { useCallback, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useMemo, useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { WORKSPACE_KEY } from '@/lib/query/workspace-query';
 import { Button } from '@/components/ui/button';
@@ -10,6 +10,7 @@ import { ChoiceGroup } from '@/components/canvas/canvas-controls';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { selectStyle } from '@/lib/agenda-client';
 import { caseTaskFields, type CaseTask } from '@/lib/case-tasks/contracts';
 import type { z } from 'zod';
@@ -62,65 +63,70 @@ export function CaseLumePolicy({caseId}:{caseId:string}) {
 
 type Draft = z.output<typeof caseTaskFields>;
 const empty: Draft = {title:'',notes:'',status:'pending',dueOn:null,assigneeId:null};
-export function CaseTasks({caseId,selectedTask}:{caseId:string;selectedTask?:string}) {
+export type CaseTasksData = {tasks:CaseTask[];members:{id:string;name:string}[]};
+export const caseTasksUrl = (caseId:string) => `/api/cases/${caseId}/tasks`;
+
+/** Marks a shared task done, or open again, against the version read. */
+export async function setCaseTaskDone(caseId:string,task:CaseTask,done:boolean) {
+  await call(`/api/cases/${caseId}/tasks/${task.id}`,{...caseTaskFields.parse(task),status:done ? 'completed' : 'pending',version:task.version},'PUT');
+}
+
+/**
+ * Creating or editing a shared task of the case: title, description, assignee, deadline and state.
+ * `task` null creates one; `dated` starts a new one on the deadline field, for the "+" of Prazos.
+ * A task without its conversation can be handed to the Lume, as before.
+ */
+export function CaseTaskDialog({caseId,task,members,dated=false,open,onOpenChange,onSaved}:{caseId:string;task:CaseTask|null;members:{id:string;name:string}[];dated?:boolean;open:boolean;onOpenChange:(open:boolean)=>void;onSaved:()=>Promise<void>|void}) {
   const { navigate } = useLumeWorkspace();
-  const {data,error,loading,load}=useCaseData<{tasks:CaseTask[];members:{id:string;name:string}[]}>(`/api/cases/${caseId}/tasks`);
-  const [editing,setEditing]=useState<{id:string;version:number}|'new'|null>(null),[draft,setDraft]=useState<Draft>(empty);
-  const [failure,setFailure]=useState(''),[busy,setBusy]=useState(false),[archived,setArchived]=useState(false);
-  const creationKey=useRef(''),fields=useRef<HTMLFormElement>(null);
-  function open(task?:CaseTask) {
-    setFailure('');setEditing(task ? {id:task.id,version:task.version} : 'new');
-    setDraft(task ? caseTaskFields.parse(task) : {...empty});creationKey.current=crypto.randomUUID();
-    requestAnimationFrame(()=>fields.current?.querySelector<HTMLInputElement>('input')?.focus());
+  const [version,setVersion]=useState(task?.version ?? 0),[draft,setDraft]=useState<Draft>(task ? caseTaskFields.parse(task) : {...empty});
+  const [failure,setFailure]=useState(''),[busy,setBusy]=useState(false);
+  const [creationKey,setCreationKey]=useState(()=>crypto.randomUUID());
+  const [seed,setSeed]=useState({task,open});
+  if (seed.task!==task || seed.open!==open) {
+    setSeed({task,open});
+    if (open) { setVersion(task?.version ?? 0); setDraft(task ? caseTaskFields.parse(task) : {...empty}); setFailure(''); setCreationKey(crypto.randomUUID()); }
   }
   async function save(event:FormEvent) {
-    event.preventDefault();if(busy || !editing)return;setBusy(true);setFailure('');
+    event.preventDefault();if(busy)return;setBusy(true);setFailure('');
     try {
       const values=caseTaskFields.parse(draft);
-      await call(editing==='new' ? `/api/cases/${caseId}/tasks` : `/api/cases/${caseId}/tasks/${editing.id}`,
-        {...values,...(editing==='new' ? {idempotencyKey:creationKey.current} : {version:editing.version})},editing==='new' ? 'POST' : 'PUT');
-      setEditing(null);await load();
+      await call(task ? `/api/cases/${caseId}/tasks/${task.id}` : `/api/cases/${caseId}/tasks`,
+        {...values,...(task ? {version} : {idempotencyKey:creationKey})},task ? 'PUT' : 'POST');
+      onOpenChange(false);await onSaved();
     } catch(error) {setFailure(message(error));} finally{setBusy(false);}
   }
-  async function complete(task:CaseTask) {
-    setBusy(true);setFailure('');
-    try{await call(`/api/cases/${caseId}/tasks/${task.id}`,{...caseTaskFields.parse(task),status:'completed',version:task.version},'PUT');await load();}
-    catch(error){setFailure(message(error));}finally{setBusy(false);}
-  }
-  async function delegate(task:CaseTask) {
-    setBusy(true);setFailure('');
-    try{const result=await call<{url:string}>('/api/agenda/delegate',{activityId:task.id,timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone});await load();await navigate(result.url);}
+  async function delegate() {
+    if(!task)return;setBusy(true);setFailure('');
+    try{const result=await call<{url:string}>('/api/agenda/delegate',{activityId:task.id,timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone});onOpenChange(false);await onSaved();await navigate(result.url);}
     catch(error){setFailure(message(error));}finally{setBusy(false);}
   }
   async function refreshVersion() {
-    if(!editing || editing==='new')return;setBusy(true);
-    try{const {task}=await call<{task:CaseTask}>(`/api/cases/${caseId}/tasks/${editing.id}`);setEditing({id:task.id,version:task.version});setFailure('');await load();}
+    if(!task)return;setBusy(true);
+    try{const {task:current}=await call<{task:CaseTask}>(`/api/cases/${caseId}/tasks/${task.id}`);setVersion(current.version);setFailure('');await onSaved();}
     catch(error){setFailure(message(error));}finally{setBusy(false);}
   }
-  const visible=(data?.tasks ?? []).filter(task=>archived ? ['completed','cancelled'].includes(task.status) : ['pending','in_progress'].includes(task.status));
-  return <section aria-label="Tarefas compartilhadas" className="min-w-0">
-    <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-2xl tracking-[-0.02em]">Tarefas</h2><Button onClick={()=>open()} disabled={busy}>Nova tarefa</Button></div>
-    <p className="mt-2 text-sm text-muted-foreground">Todos do caso podem colaborar. Conversas com o Lume ficam particulares.</p>
-    <div className="mt-4 flex flex-wrap items-center gap-2"><ChoiceGroup label="Lista de tarefas" value={archived ? 'archived' : 'open'} options={[{value:'open',label:'Abertas'},{value:'archived',label:'Arquivadas'}]} onChange={value=>setArchived(value==='archived')} /><Button variant="ghost" onClick={()=>void load()}>Atualizar tarefas</Button></div>
-    {loading && <p role="status" className="py-4 text-sm">Carregando tarefas…</p>}
-    <Failure error={error} retry={()=>void load()} />
-    {failure && <p role="alert" className="py-3 text-sm text-destructive">{failure}</p>}
-    {editing && <form aria-label="Editar tarefa compartilhada" onSubmit={save} className="mt-4 grid gap-4 border-y py-5" ref={fields}>
-      <div className="grid gap-1.5"><Label htmlFor="case-task-title">Título da tarefa</Label><Input id="case-task-title" required minLength={2} maxLength={180} value={draft.title} onChange={event=>setDraft({...draft,title:event.target.value})} /></div>
-      <div className="grid gap-1.5"><Label htmlFor="case-task-notes">Descrição da tarefa</Label><Textarea id="case-task-notes" maxLength={4000} value={draft.notes} onChange={event=>setDraft({...draft,notes:event.target.value})} /></div>
-      <div className="grid gap-4 sm:grid-cols-3">
-        <div className="grid gap-1.5"><Label htmlFor="case-task-assignee">Responsável</Label><select id="case-task-assignee" className={selectStyle} value={draft.assigneeId ?? ''} onChange={event=>setDraft({...draft,assigneeId:event.target.value || null})}><option value="">Sem responsável</option>{data?.members.map(member=><option key={member.id} value={member.id}>{member.name}</option>)}{draft.assigneeId && !data?.members.some(member=>member.id===draft.assigneeId) && <option value={draft.assigneeId}>Acesso removido</option>}</select></div>
-        <div className="grid gap-1.5"><Label htmlFor="case-task-due">Prazo</Label><Input id="case-task-due" type="date" value={draft.dueOn ?? ''} onChange={event=>setDraft({...draft,dueOn:event.target.value || null})} /></div>
-        <div className="grid gap-1.5"><Label htmlFor="case-task-status">Estado</Label><select id="case-task-status" className={selectStyle} value={draft.status} onChange={event=>setDraft({...draft,status:event.target.value as Draft['status']})}>{Object.entries(states).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></div>
-      </div>
-      <div className="flex flex-wrap gap-2"><Button type="submit" disabled={busy || draft.title.trim().length<2}>{busy ? 'Salvando…' : 'Salvar tarefa'}</Button><Button type="button" variant="ghost" disabled={busy} onClick={()=>setEditing(null)}>Cancelar edição</Button>{failure && editing!=='new' && <Button type="button" variant="outline" disabled={busy} onClick={()=>void refreshVersion()}>Atualizar versão e manter rascunho</Button>}</div>
-    </form>}
-    {!loading && !error && !visible.length && <p className="py-5 text-sm text-muted-foreground">{archived ? 'Nenhuma tarefa arquivada neste caso.' : 'Nenhuma tarefa aberta neste caso.'}</p>}
-    <div className="mt-3">{visible.map(task=><article key={task.id} aria-label={task.title} className="flex min-w-0 flex-wrap items-start justify-between gap-3 border-b py-4" data-selected={selectedTask===task.id || undefined}>
-      <div className="min-w-0 flex-1 basis-48"><h3 className="font-medium break-words">{task.title}</h3><p className="mt-1 text-sm text-muted-foreground">{states[task.status]} · {data?.members.find(member=>member.id===task.assigneeId)?.name ?? (task.assigneeId ? 'Acesso removido' : 'Sem responsável')}{task.dueOn ? ' · '+task.dueOn.split('-').reverse().join('/') : ''}</p>{task.notes && <p className="mt-2 whitespace-pre-wrap text-sm break-words">{task.notes}</p>}</div>
-      <div className="flex flex-wrap gap-2"><Button variant="outline" disabled={busy} onClick={()=>open(task)}>Editar tarefa</Button>{!archived && <Button variant="outline" disabled={busy} onClick={()=>void complete(task)}>Concluir</Button>}{task.agentConversationId ? <Button variant="outline" asChild><Link href={`/app/agents?conversationId=${encodeURIComponent(task.agentConversationId)}&caseId=${encodeURIComponent(caseId)}`}>Minha conversa</Link></Button> : !archived && <Button variant="outline" disabled={busy} onClick={()=>void delegate(task)}>Pedir ao Lume</Button>}</div>
-    </article>)}</div>
-  </section>;
+  const isOpen=task && ['pending','in_progress'].includes(task.status);
+  return <Dialog open={open} onOpenChange={onOpenChange}>
+    <DialogContent className="sm:max-w-xl">
+      <DialogHeader><DialogTitle>{task ? 'Editar tarefa' : dated ? 'Novo prazo' : 'Nova tarefa'}</DialogTitle><DialogDescription>Todos do caso podem colaborar. Conversas com o Lume ficam particulares.</DialogDescription></DialogHeader>
+      <form aria-label={task ? 'Editar tarefa compartilhada' : 'Nova tarefa compartilhada'} onSubmit={save} className="grid gap-4">
+        <div className="grid gap-1.5"><Label htmlFor="case-task-title">Título da tarefa</Label><Input id="case-task-title" autoFocus required minLength={2} maxLength={180} value={draft.title} onChange={event=>setDraft({...draft,title:event.target.value})} /></div>
+        <div className="grid gap-1.5"><Label htmlFor="case-task-notes">Descrição da tarefa</Label><Textarea id="case-task-notes" maxLength={4000} value={draft.notes} onChange={event=>setDraft({...draft,notes:event.target.value})} /></div>
+        <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid gap-1.5"><Label htmlFor="case-task-assignee">Responsável</Label><select id="case-task-assignee" className={selectStyle} value={draft.assigneeId ?? ''} onChange={event=>setDraft({...draft,assigneeId:event.target.value || null})}><option value="">Sem responsável</option>{members.map(member=><option key={member.id} value={member.id}>{member.name}</option>)}{draft.assigneeId && !members.some(member=>member.id===draft.assigneeId) && <option value={draft.assigneeId}>Acesso removido</option>}</select></div>
+          <div className="grid gap-1.5"><Label htmlFor="case-task-due">Prazo</Label><Input id="case-task-due" type="date" required={dated && !task} value={draft.dueOn ?? ''} onChange={event=>setDraft({...draft,dueOn:event.target.value || null})} /></div>
+          <div className="grid gap-1.5"><Label htmlFor="case-task-status">Estado</Label><select id="case-task-status" className={selectStyle} value={draft.status} onChange={event=>setDraft({...draft,status:event.target.value as Draft['status']})}>{Object.entries(states).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></div>
+        </div>
+        {failure && <p role="alert" className="text-sm text-destructive">{failure}</p>}
+        <DialogFooter className="flex-wrap">
+          {task?.agentConversationId ? <Button type="button" variant="ghost" asChild><Link href={`/app/agents?conversationId=${encodeURIComponent(task.agentConversationId)}&caseId=${encodeURIComponent(caseId)}`}>Minha conversa</Link></Button>
+            : isOpen && <Button type="button" variant="ghost" disabled={busy} onClick={()=>void delegate()}>Pedir ao Lume</Button>}
+          {failure && task && <Button type="button" variant="outline" disabled={busy} onClick={()=>void refreshVersion()}>Atualizar versão e manter rascunho</Button>}
+          <Button type="submit" disabled={busy || draft.title.trim().length<2 || (dated && !task && !draft.dueOn)}>{busy ? 'Salvando…' : 'Salvar tarefa'}</Button>
+        </DialogFooter>
+      </form>
+    </DialogContent>
+  </Dialog>;
 }
 
 type FeeProjection = { total:number;summary:{totalCents:number;receivedCents:number;pendingCents:number};installments:{id:string;agreementId:string;title:string;number:number;installmentCount:number;dueOn:string;amountCents:number;receivedCents:number;pendingCents:number;status:string;canManage:boolean}[] };
