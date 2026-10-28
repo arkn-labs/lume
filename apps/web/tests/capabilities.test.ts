@@ -18,6 +18,9 @@ import { vectorIndex } from "../src/lib/knowledge/vector-index";
 import * as platformService from "../src/lib/application/platform-service";
 import { grantPlatformAdmin } from "../src/lib/platform-core";
 import { createSecretRef } from "../src/lib/application/secrets-service";
+import { runCapability } from "../src/lib/agent-tools";
+import { createConversation } from "../src/lib/ai-store";
+import { recordProvenance } from "../src/lib/case-pages/provenance";
 
 async function seedFixture() {
   const userLawyer = randomUUID();
@@ -80,6 +83,21 @@ test("vault deletion can resume after approval consumption", async () => {
   const retried = await vaultService.deleteCase(context, { caseId: source.case.id, approvalId: proposal.id });
   assert.equal(retried.success, true);
   assert.equal((await testDb.prepare("SELECT id FROM vault_case WHERE id=? AND deleted_at IS NULL").get(source.case.id)), undefined);
+});
+
+test("a committed deletion returns success without re-authorizing the removed resource", async () => {
+  const { userLawyer, officeA } = await seedFixture();
+  const owner = { officeId: officeA, userId: userLawyer };
+  const conversation = await createConversation(testDb, owner);
+  const context: WorkspaceContext = { ...owner, invocation: "agent", conversationId: conversation.id };
+  const ingested = await vaultService.ingestUpload(owner, {
+    uploadRef: (await seedUpload(owner, "remover.pdf")).id, scope: "library",
+  });
+  // The conversation provenance still points at the document the deletion just removed.
+  await recordProvenance(context, "conversation", conversation.id, { complete: false, dependencies: [{ kind: "document", id: ingested.document.id }] });
+  const result = await runCapability(context, "k5_vault_delete_document", { documentId: ingested.document.id, idempotencyKey: randomUUID() });
+  assert.deepEqual(result, { success: true });
+  assert.equal((await testDb.prepare("SELECT id FROM vault_document WHERE id=? AND deleted_at IS NULL").get(ingested.document.id)), undefined);
 });
 
 test("vault document service: versions, tombstone and office isolation", async () => {

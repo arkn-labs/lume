@@ -374,7 +374,7 @@ export async function saveArtifactToVault(context: WorkspaceContext, input: Capa
   await assertPolicyAccess(context.userId, policy);
   if (!policy.eligible && input.scope !== 'library') {
     const folder = input.folderId ? await findVaultFolder(context.officeId, input.folderId, context.userId) : null;
-    if (!folder || !folder.owned || folder.visibility !== 'private') throw new CapabilityError('FORBIDDEN', 'Guarde este rascunho na sua Biblioteca ou numa pasta particular. Sua origem continua não verificável.');
+    if (!folder || !folder.owned || folder.visibility !== 'private') throw new CapabilityError('FORBIDDEN', 'Este documento continua particular e não foi salvo no caso: a origem dele não é verificável, então ele não pode ir direto para uma pasta pública ou restrita do caso. Ele pode ficar na sua Biblioteca ou numa pasta particular sua. Para levá-lo ao caso, a pessoa pode abri-lo na aba Artefatos do caso e usar "Liberar para o caso"; ela também pode exportá-lo. Não tente salvar de novo nem crie pastas para contornar esta regra; avise a pessoa.');
   }
   const format = input.format ?? 'pdf';
   const rendered = await artifactVaultFile(owner, artifact, format);

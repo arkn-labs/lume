@@ -5,7 +5,7 @@ import test from 'node:test';
 import type { UIMessage } from 'ai';
 import { database, withTransaction } from '../src/lib/database';
 import { conversation, createConversation } from '../src/lib/ai-store';
-import { admitTurn, holdsTurn, releaseTurn, writeTurnHistory } from '../src/lib/chat-lease';
+import { admitTurn, holdsTurn, releaseTurn, writeTurnHistory, TURN_ABORT_MARGIN_MS } from '../src/lib/chat-lease';
 import { cancelChatRun, ChatRun, executeChatRun, nextRun } from '../src/lib/chat-run';
 import type { ChatTurn } from '../src/lib/chat-turn';
 import { delegateTask } from '../src/lib/application/task-delegation';
@@ -218,6 +218,40 @@ test('stopping a running Node turn interrupts the provider, saves the interrupti
   const fourth = await admit(conversations[3].id);
   assert.equal(await holdsTurn(owner, conversations[3].id, fourth), true);
   assert.equal(await holdsTurn(owner, conversations[1].id, leases[1]), true);
+});
+
+test('a lease timeout saves a timeout trace and message, with an IDs-only error log', { timeout: 30_000 }, async t => {
+  const { owner, conversations, admit } = await fixture(1);
+  const connection = await createAiConnection(testDb, Buffer.from(process.env.K5_CREDENTIALS_KEY!, 'base64'), owner.userId,
+    { name: 'Proxy para timeout', provider: 'cliproxyapi', apiKey: 'synthetic-timeout-key' });
+  await updateModelAssignment(testDb, owner.userId, { scope: 'group', target: 'agent',
+    model: { mode: 'explicit', connectionId: connection.id, modelId: 'gpt-6-luna' }, effort: { mode: 'provider_default' } });
+  const id = conversations[0].id, lease = await admit(id);
+  await writeTurnHistory(owner, id, lease, [{ id: 'timeout-question', role: 'user', parts: [{ type: 'text', text: 'Escreva uma resposta longa.' }] }]);
+  const entered = Promise.withResolvers<void>();
+  t.mock.method(globalThis, 'fetch', async (_input: RequestInfo | URL, init?: RequestInit) => {
+    const signal = init?.signal;
+    assert.ok(signal);
+    entered.resolve();
+    return new Promise<Response>((_resolve, reject) => {
+      const abort = () => reject(signal.reason);
+      if (signal.aborted) abort(); else signal.addEventListener('abort', abort, { once: true });
+    });
+  });
+  const errors: unknown[][] = [];
+  t.mock.method(console, 'error', (...args: unknown[]) => { errors.push(args); });
+  const run = new ChatRun(lease.token);
+  const execution = executeChatRun(run, turnFor(owner, id, { ...lease, expiresAt: Date.now() + TURN_ABORT_MARGIN_MS + 1000 }));
+  await entered.promise;
+  await execution;
+  const stored = await conversation(testDb, owner, id);
+  assert.match(JSON.stringify(stored?.messages.at(-1)), /A resposta demorou demais e foi interrompida\. Tente de novo ou divida o pedido\./);
+  const trace = await testDb.prepare('SELECT id,status FROM agent_trace WHERE conversation_id=?').get<{ id: string; status: string }>(id);
+  assert.equal(trace?.status, 'timeout');
+  const logged = errors.flat().find((value): value is string => typeof value === 'string' && value.includes('chat_turn_timeout'));
+  assert.ok(logged);
+  const event = JSON.parse(logged) as Record<string, unknown>;
+  assert.deepEqual(event, { event: 'chat_turn_timeout', conversationId: id, traceId: trace?.id });
 });
 
 test('observed tool calls stream and persist one stable running/completed identity', { timeout: 30_000 }, async t => {

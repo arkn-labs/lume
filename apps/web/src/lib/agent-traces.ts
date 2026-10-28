@@ -17,7 +17,7 @@ const columns = `t.id, o.name AS "officeName", u.email AS "userEmail", t.convers
 
 /** The latest turns, optionally of one status, one office and the last `days` days. */
 export async function listAgentTraces(db: Database, filter: { status?: string; officeId?: string | null; days?: number; limit?: number } = {}) {
-  const status = filter.status && ['running', 'completed', 'halted', 'failed', 'cancelled'].includes(filter.status) ? filter.status : null;
+  const status = filter.status && ['running', 'completed', 'halted', 'failed', 'cancelled', 'timeout'].includes(filter.status) ? filter.status : null;
   const officeId = filter.officeId || null, days = filter.days ?? null;
   return db.prepare(`SELECT ${columns} WHERE (CAST(? AS TEXT) IS NULL OR t.status=?) AND (CAST(? AS TEXT) IS NULL OR t.office_id=?)
       AND (CAST(? AS INTEGER) IS NULL OR t.started_at >= CURRENT_TIMESTAMP - make_interval(days => CAST(? AS INTEGER)))

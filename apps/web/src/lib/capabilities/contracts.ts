@@ -44,6 +44,18 @@ export const capabilityIdempotency: Record<Capability['module'], 'cache' | 'doma
   research: 'cache', collaboration: 'cache', messages: 'cache', notifications: 'cache', agent_settings: 'cache', help: 'cache', portal: 'cache',
 };
 
+const deletionCapabilities = new Set([
+  'k5_vault_delete_case', 'k5_vault_delete_folder', 'k5_vault_delete_document',
+  'k5_artifacts_delete', 'k5_conversations_delete', 'k5_notifications_delete_all',
+  'k5_portal_remove_file', 'k5_research_remove_reference', 'k5_gmail_delete_draft',
+  'k5_platform_delete_connection',
+]);
+
+/** Only operations whose committed result contains no resource that still needs policy validation. */
+export function isDeletionCapability(name: string): boolean {
+  return deletionCapabilities.has(name);
+}
+
 const identifier = z.string().min(1).max(64);
 const uuid = z.string().uuid();
 
@@ -304,7 +316,7 @@ export const capabilities = {
   },
   k5_vault_save_artifact: { exposure: 'document',
     module: 'vault', effect: 'write', publish: ['agent'],
-    description: 'Salva no Cofre a versão atual de um documento do Lume, em PDF (layout A4 do Lume, com cabeçalho do escritório, paginação e assinaturas) ou DOCX (com o modelo Word), na Biblioteca ou num caso e pasta. Use quando a pessoa pedir para guardar o documento no Cofre. Repetir a mesma versão, formato e destino devolve a cópia existente; uma nova versão vira outro arquivo.',
+    description: 'Salva no Cofre a versão atual de um documento do Lume, em PDF (layout A4 do Lume, com cabeçalho do escritório, paginação e assinaturas) ou DOCX (com o modelo Word), na Biblioteca ou num caso e pasta. Isto cria um arquivo no Cofre; o documento da Lume continua editável e não é substituído. Use somente quando a pessoa pedir explicitamente um arquivo no Cofre ou em PDF/DOCX; se "guardar no caso" estiver ambíguo, pergunte antes. Repetir a mesma versão, formato e destino devolve a cópia existente; uma nova versão vira outro arquivo.',
     input: z.object({ artifactId: identifier, version: z.number().int().positive(), format: z.enum(['pdf', 'docx']).default('pdf'),
       scope: z.enum(['library', 'case']), caseId: identifier.optional(), folderId: identifier.nullish() }),
     output: z.object({ document: documentDto }),
@@ -317,7 +329,7 @@ export const capabilities = {
   },
   k5_vault_create_folder: {
     module: 'vault', effect: 'write',
-    description: 'Cria uma subpasta dentro de um caso do Cofre. Por padrão é pública para todos do caso; private deixa só para a pessoa; restricted libera para quem estiver em memberIds (pessoas do caso).',
+    description: 'Cria uma subpasta dentro de um caso do Cofre. Por padrão é pública para todos do caso; private deixa só para a pessoa; restricted libera para quem estiver em memberIds (pessoas do caso). Se já existir uma pasta sua com o mesmo nome, nível e acesso, reutilize-a em vez de criar variações.',
     input: z.object({ caseId: identifier, name: z.string().trim().min(1).max(120), parentId: identifier.nullish(),
       visibility: folderVisibility.optional(), memberIds: z.array(identifier).max(50).optional(), idempotencyKey }),
     output: z.object({ folder: folderDto }),
@@ -336,7 +348,7 @@ export const capabilities = {
   },
   k5_knowledge_search: { exposure: 'document', untrustedResult: true,
     module: 'knowledge', effect: 'read',
-    description: 'Busca trechos nos documentos do Cofre e devolve as fontes com a localização de origem. Sem documentIds, busca em todos os casos e na biblioteca do escritório.',
+    description: 'Busca trechos nos documentos do Cofre e devolve as fontes com a localização de origem. Sem documentIds, busca em todos os casos e na biblioteca do escritório. Numa conversa restrita a um caso compartilhado, busca só nesse caso: não misture documentos de outro caso nem da Biblioteca.',
     input: z.object({
       query: z.string().trim().min(2).max(500).describe('Pergunta ou termos a buscar, em português.'),
       documentIds: documentIds.optional().describe('Restringe a busca a estes documentos. Omita para buscar em todo o Cofre.'),
@@ -426,7 +438,7 @@ export const capabilities = {
   k5_artifacts_draft: { exposure: 'artifact',
     module: 'artifacts', effect: 'write',
     publish: ['agent'],
-    description: 'Cria um documento nesta conversa (petição, contrato, notificação, parecer, e-mail formal). O texto é redigido pelo modelo de redação jurídica do escritório, que não vê a conversa: em instructions, diga o que o documento deve conter (tipo de peça, partes, pedidos, estrutura, tom); em material, passe os fatos, trechos e referências que você consultou, cada um com sua fonte. A pessoa o abre ao lado do chat, edita e exporta em Word com o timbrado do escritório. Use quando pedirem um texto para usar fora da conversa.',
+    description: 'Cria um documento da Lume nesta conversa (petição, contrato, notificação, parecer, e-mail formal): um texto editável que a pessoa abre ao lado do chat. Não é um arquivo do Cofre. O texto é redigido pelo modelo de redação jurídica do escritório, que não vê a conversa: em instructions, diga o que o documento deve conter (tipo de peça, partes, pedidos, estrutura, tom); em material, passe os fatos, trechos e referências que você consultou, cada um com sua fonte. Use por padrão quando pedirem um texto, inclusive para copiar uma peça que já existe: leia a peça e crie o documento novo com o texto dela.',
     input: z.object({
       title: z.string().trim().min(1).max(200).describe('Nome do documento, como a pessoa o reconheceria.'),
       instructions: z.string().trim().min(1).max(20_000).describe('O que redigir: tipo de documento, partes, pedidos, estrutura e tom.'),
@@ -530,13 +542,13 @@ export const capabilities = {
   },
   k5_artifacts_export_docx: { exposure: 'artifact',
     module: 'artifacts', effect: 'read',
-    description: 'Obtém link autenticado de exportação DOCX para um documento gerado.',
+    description: 'Obtém link autenticado de exportação DOCX para um documento gerado. Use somente quando a pessoa pedir o arquivo em Word/DOCX.',
     input: z.object({ artifactId: identifier }),
     output: z.object({ downloadUrl: z.string(), fileName: z.string() }),
   },
   k5_artifacts_export_pdf: { exposure: 'artifact',
     module: 'artifacts', effect: 'read',
-    description: 'Obtém o link autenticado para gerar PDF com PDFcn a partir da versão salva do documento. Usa layout A4 do Lume, sem aplicar o modelo Word, com o nome do escritório no cabeçalho, título e "Página X de Y" no rodapé, quadros de dados e linhas de assinatura (veja a convenção de Markdown ao criar o documento). O conteúdo é dado; não executa código produzido pelo modelo.',
+    description: 'Obtém o link autenticado para gerar PDF com PDFcn a partir da versão salva do documento. Use somente quando a pessoa pedir o arquivo em PDF. Usa layout A4 do Lume, sem aplicar o modelo Word, com o nome do escritório no cabeçalho, título e "Página X de Y" no rodapé, quadros de dados e linhas de assinatura (veja a convenção de Markdown ao criar o documento). O conteúdo é dado; não executa código produzido pelo modelo.',
     input: z.object({ artifactId: identifier, version: z.number().int().positive() }),
     output: z.object({ downloadUrl: z.string(), fileName: z.string(), version: z.number().int().positive() }),
   },
@@ -580,7 +592,7 @@ export const capabilities = {
   },
   k5_context_set_sources: {
     module: 'knowledge', effect: 'read',
-    description: 'Define ou atualiza o escopo de documentos vinculados à conversa atual.',
+    description: 'Define ou atualiza o escopo de documentos vinculados à conversa atual. Numa conversa restrita a um caso compartilhado, todos os documentos e o caso precisam ser desse caso.',
     input: z.object({ conversationId: identifier.optional(), documentIds: z.array(identifier).max(100), caseId: identifier.optional(), researchReferenceIds: z.array(identifier).max(100).optional() })
       .refine(input => !input.researchReferenceIds?.length || !!input.caseId, 'Selecione um caso para usar referências.'),
     output: z.object({ success: z.boolean(), documentIds: z.array(z.string()), caseId: z.string().nullable().optional(), researchReferenceIds: z.array(z.string()).optional() }),

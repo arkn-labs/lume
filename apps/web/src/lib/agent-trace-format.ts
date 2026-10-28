@@ -1,5 +1,5 @@
 export const traceStatusLabels: Record<string, string> = {
-  running: "Em andamento", completed: "Concluída", halted: "Interrompida", failed: "Falhou", cancelled: "Parada pela pessoa",
+  running: "Em andamento", completed: "Concluída", halted: "Interrompida", failed: "Falhou", cancelled: "Parada pela pessoa", timeout: "Demorou demais",
 };
 
 export const traceEventLabels: Record<string, string> = {
