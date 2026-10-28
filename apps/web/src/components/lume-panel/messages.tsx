@@ -35,13 +35,15 @@ export function UserMessage() {
 
 /** The model writes Markdown; this is what turns it into headings, lists and tables. */
 function AssistantText({ text }: { text: string }) {
+  const streaming = useAuiState((state) => state.message.isLast && state.thread.isRunning);
   const content = useAuiState((state) => state.message.content);
-  const sources = content.flatMap((part) => {
+  const sources = useMemo(() => content.flatMap((part) => {
     if (part.type !== "data" || part.name !== "web-sources") return [];
     const parsed = webReference.array().safeParse(part.data && typeof part.data === "object" && "sources" in part.data ? part.data.sources : []);
     return parsed.success ? parsed.data : [];
-  });
-  return <Markdown text={citationMarkdown(text, sources)} />;
+  }), [content]);
+  const prepared = useMemo(() => citationMarkdown(text, sources), [text, sources]);
+  return <Markdown text={prepared} streaming={streaming} />;
 }
 
 type JurisprudenceData = {

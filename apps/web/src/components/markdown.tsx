@@ -1,7 +1,9 @@
 "use client";
 
-import { Fragment, memo, useMemo, type ReactNode } from "react";
-import { marked, type Token, type Tokens } from "marked";
+import { Fragment, memo, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Check, Copy } from "lucide-react";
+import { type Token, type Tokens } from "marked";
+import { blockKey, lexMarkdown, lexMarkdownIncremental, tableToTsv, trimStreamingMarkers, type MarkdownLexCache } from "@/lib/markdown-blocks";
 
 /**
  * The model answers in Markdown. Rendering it as plain text is what puts `## Título` and `**negrito**`
@@ -55,81 +57,155 @@ function ListItems({ token }: { token: Tokens.List }) {
   ));
 }
 
-function renderBlocks(tokens: Token[] | undefined, tight = false): ReactNode {
-  if (!tokens?.length) return null;
-  return tokens.map((token, index) => {
-    const key = `${token.type}-${index}`;
-    switch (token.type) {
-      case "space":
-        return null;
-      case "heading": {
-        const value = token as Tokens.Heading;
-        const level = Math.min(Math.max(value.depth, 1), 6);
-        const Tag = `h${level}` as "h1";
-        return <Tag key={key} className={`mt-5 mb-2 first:mt-0 ${headingClasses[level - 1]}`}>{renderInline(value.tokens)}</Tag>;
-      }
-      case "paragraph": {
-        const value = token as Tokens.Paragraph;
-        if (tight) return <Fragment key={key}>{renderInline(value.tokens)}</Fragment>;
-        return <p key={key} className="my-3 first:mt-0 last:mb-0">{renderInline(value.tokens)}</p>;
-      }
-      case "text": {
-        const value = token as Tokens.Text;
-        return <Fragment key={key}>{value.tokens?.length ? renderInline(value.tokens) : value.text}</Fragment>;
-      }
-      case "list": {
-        const value = token as Tokens.List;
-        const className = "my-3 grid gap-1 pl-5 first:mt-0 last:mb-0";
-        return value.ordered
-          ? <ol key={key} start={Number(value.start) || 1} className={`${className} list-decimal`}><ListItems token={value} /></ol>
-          : <ul key={key} className={`${className} list-disc`}><ListItems token={value} /></ul>;
-      }
-      case "code": {
-        const value = token as Tokens.Code;
-        return <pre key={key} className="my-3 overflow-x-auto rounded-md bg-muted p-3 font-mono text-[13px] leading-6 first:mt-0 last:mb-0"><code>{value.text}</code></pre>;
-      }
-      case "blockquote": {
-        const value = token as Tokens.Blockquote;
-        return <blockquote key={key} className="my-3 border-l-2 pl-3 text-muted-foreground first:mt-0 last:mb-0">{renderBlocks(value.tokens)}</blockquote>;
-      }
-      case "hr":
-        return <hr key={key} className="my-5" />;
-      case "table": {
-        const value = token as Tokens.Table;
-        return (
-          <div key={key} className="my-3 overflow-x-auto first:mt-0 last:mb-0">
-            <table className="w-full border-collapse text-left">
-              <thead>
-                <tr className="border-b">{value.header.map((cell, cellIndex) => <th key={cellIndex} className="py-1.5 pr-4 font-medium text-[13px] text-muted-foreground last:pr-0">{renderInline(cell.tokens)}</th>)}</tr>
-              </thead>
-              <tbody>
-                {value.rows.map((row, rowIndex) => (
-                  <tr key={rowIndex} className="border-b last:border-b-0">
-                    {row.map((cell, cellIndex) => <td key={cellIndex} className="py-1.5 pr-4 align-top last:pr-0">{renderInline(cell.tokens)}</td>)}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        );
-      }
-      case "html":
-        return <Fragment key={key}>{(token as Tokens.HTML).raw}</Fragment>;
-      default:
-        return <Fragment key={key}>{"text" in token ? String(token.text) : token.raw}</Fragment>;
+/** Quiet copy button with "Copiado" feedback, announced politely. */
+function CopyTextButton({ value, label, visibleLabel = "Copiar" }: { value: string; label: string; visibleLabel?: string }) {
+  const [copied, setCopied] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
+  const onCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(value);
+    } catch {
+      return;
     }
-  });
+    setCopied(true);
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => setCopied(false), 1500);
+  };
+  return (
+    <button
+      type="button"
+      onClick={onCopy}
+      aria-label={label}
+      className="inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-xs text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-md:min-h-11"
+    >
+      {copied ? <Check className="size-3.5" aria-hidden="true" /> : <Copy className="size-3.5" aria-hidden="true" />}
+      <span>{copied ? "Copiado" : visibleLabel}</span>
+      <span role="status" aria-live="polite" className="sr-only">{copied ? "Copiado" : ""}</span>
+    </button>
+  );
 }
 
-/** Markdown answer body. Re-parsed per streamed chunk, which is cheap next to the model call. */
-export const Markdown = memo(function Markdown({ text }: { text: string }) {
-  const tokens = useMemo(() => {
-    try {
-      return marked.lexer(text, { gfm: true, breaks: true });
-    } catch {
+function CodeBlock({ token }: { token: Tokens.Code }) {
+  const language = token.lang?.trim().split(/\s+/)[0] || "";
+  return (
+    <div className="my-3 overflow-hidden rounded-md bg-muted first:mt-0 last:mb-0">
+      <div className="flex min-h-9 items-center justify-between gap-2 border-b border-border px-3">
+        <span className="min-w-0 truncate font-mono text-xs text-muted-foreground">{language || "Código"}</span>
+        <CopyTextButton value={token.text} label="Copiar código" />
+      </div>
+      <pre className="overflow-x-auto p-3 font-mono text-[13px] leading-6"><code>{token.text}</code></pre>
+    </div>
+  );
+}
+
+const alignClasses: Record<string, string> = { left: "text-left", center: "text-center", right: "text-right" };
+
+function TableBlock({ token }: { token: Tokens.Table }) {
+  const alignOf = (cell: Tokens.TableCell, index: number) => alignClasses[cell.align ?? token.align[index] ?? "left"] ?? "text-left";
+  return (
+    <div className="my-3 first:mt-0 last:mb-0">
+      <div className="flex justify-end pb-1">
+        <CopyTextButton value={tableToTsv(token)} label="Copiar tabela" visibleLabel="Copiar tabela" />
+      </div>
+      <div className="overflow-x-auto rounded-md border border-border">
+        <table className="w-max min-w-full border-collapse">
+          <thead className="bg-muted">
+            <tr className="border-b border-border">{token.header.map((cell, cellIndex) => <th key={cellIndex} className={`px-3 py-2 text-[13px] font-medium text-muted-foreground ${alignOf(cell, cellIndex)}`}>{renderInline(cell.tokens)}</th>)}</tr>
+          </thead>
+          <tbody>
+            {token.rows.map((row, rowIndex) => (
+              <tr key={rowIndex} className="border-b border-border last:border-b-0">
+                {row.map((cell, cellIndex) => <td key={cellIndex} className={`px-3 py-2 align-top text-[13.5px] ${alignOf(cell, cellIndex)}`}>{renderInline(cell.tokens)}</td>)}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+function renderBlock(token: Token, tight = false): ReactNode {
+  switch (token.type) {
+    case "space":
       return null;
+    case "heading": {
+      const value = token as Tokens.Heading;
+      const level = Math.min(Math.max(value.depth, 1), 6);
+      const Tag = `h${level}` as "h1";
+      return <Tag className={`mt-5 mb-2 first:mt-0 ${headingClasses[level - 1]}`}>{renderInline(value.tokens)}</Tag>;
     }
-  }, [text]);
+    case "paragraph": {
+      const value = token as Tokens.Paragraph;
+      if (tight) return <>{renderInline(value.tokens)}</>;
+      return <p className="my-3 first:mt-0 last:mb-0">{renderInline(value.tokens)}</p>;
+    }
+    case "text": {
+      const value = token as Tokens.Text;
+      return <>{value.tokens?.length ? renderInline(value.tokens) : value.text}</>;
+    }
+    case "list": {
+      const value = token as Tokens.List;
+      const className = "my-3 grid gap-1 pl-5 first:mt-0 last:mb-0";
+      return value.ordered
+        ? <ol start={Number(value.start) || 1} className={`${className} list-decimal`}><ListItems token={value} /></ol>
+        : <ul className={`${className} list-disc`}><ListItems token={value} /></ul>;
+    }
+    case "code":
+      return <CodeBlock token={token as Tokens.Code} />;
+    case "blockquote": {
+      const value = token as Tokens.Blockquote;
+      return <blockquote className="my-3 border-l-2 pl-3 text-muted-foreground first:mt-0 last:mb-0">{renderBlocks(value.tokens)}</blockquote>;
+    }
+    case "hr":
+      return <hr className="my-5" />;
+    case "table":
+      return <TableBlock token={token as Tokens.Table} />;
+    case "html":
+      return <>{(token as Tokens.HTML).raw}</>;
+    default:
+      return <>{"text" in token ? String(token.text) : token.raw}</>;
+  }
+}
+
+function renderBlocks(tokens: Token[] | undefined, tight = false): ReactNode {
+  if (!tokens?.length) return null;
+  return tokens.map((token, index) => <Block key={blockKey(token, index)} token={token} tight={tight} />);
+}
+
+/**
+ * One top-level block. While an answer streams, finished blocks keep their
+ * token object (see `lexMarkdownIncremental`), so memo skips re-rendering
+ * them and only the last, still growing, block updates.
+ */
+const Block = memo(function Block({ token, tight = false }: { token: Token; tight?: boolean }) {
+  return <>{renderBlock(token, tight)}</>;
+});
+
+/** Markdown answer body. While streaming, only the last block re-renders per chunk. */
+export const Markdown = memo(function Markdown({ text, streaming = false }: { text: string; streaming?: boolean }) {
+  const [cache, setCache] = useState<MarkdownLexCache | null>(null);
+  const prepared = streaming ? trimStreamingMarkers(text) : text;
+  // The finished answer is always lexed whole, so the reused prefix can never change how it reads.
+  const finalTokens = useMemo(() => {
+    if (streaming) return null;
+    try { return lexMarkdown(prepared); } catch { return null; }
+  }, [streaming, prepared]);
+  let tokens: Token[] | null = finalTokens;
+  let nextCache: MarkdownLexCache | null = cache;
+  if (streaming) {
+    try {
+      const result = lexMarkdownIncremental(prepared, cache);
+      tokens = result.tokens;
+      nextCache = result.cache;
+    } catch {
+      tokens = null;
+    }
+  }
+  // Keep the lex cache in state, adjusted during render (React re-renders
+  // before committing), so the next chunk can reuse the finished blocks.
+  if (streaming && nextCache && nextCache !== cache) setCache(nextCache);
   if (!tokens) return <p className="whitespace-pre-wrap">{text}</p>;
-  return <>{renderBlocks(tokens)}</>;
+  return <>{tokens.map((token, index) => <Block key={blockKey(token, index)} token={token} />)}</>;
 });
