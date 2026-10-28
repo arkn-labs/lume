@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { File, FileText } from 'lucide-react';
 import { Button } from './ui/button';
 import { DropdownMenuItem } from './ui/dropdown-menu';
@@ -10,6 +10,7 @@ import { ViewToggle, type ItemView } from './casos/view-toggle';
 import { ago } from './casos/labels';
 import type { CaseArtifact } from '@/lib/case-artifacts';
 import { SaveForm } from './agent-artifacts-panel';
+import { DeleteArtifactDialog } from './document/delete-artifact-dialog';
 import { invalidateWorkspaceData, queryErrorMessage, useWorkspaceQuery } from '@/lib/query/workspace-query';
 
 const meta = (item: CaseArtifact) => `${item.place === 'private' ? 'Só você' : 'No Cofre'} · Versão ${item.version} · ${ago(item.updatedAt)}`;
@@ -22,8 +23,17 @@ export function CaseArtifacts({ caseId }: { caseId: string }) {
   const [view, setView] = useState<ItemView>('grid');
   const [saving, setSaving] = useState<CaseArtifact | null>(null);
   const [saved, setSaved] = useState('');
+  const [deleting, setDeleting] = useState<CaseArtifact | null>(null);
+  const deletingTrigger = useRef<HTMLElement | null>(null);
   const saveItem = (item: CaseArtifact) => item.place === 'private' && item.conversationId
     ? <DropdownMenuItem onSelect={() => { setSaved(''); setSaving(item); }}>Salvar no Cofre</DropdownMenuItem> : null;
+  const menuFor = (item: CaseArtifact) => {
+    const save = saveItem(item);
+    const remove = item.place === 'private'
+      ? <DropdownMenuItem variant="destructive" onSelect={() => { deletingTrigger.current = [...document.querySelectorAll<HTMLElement>('button')].find(button => button.getAttribute('aria-label') === `Mais opções de ${item.title}`) ?? null; setDeleting(item); }}>Excluir</DropdownMenuItem> : null;
+    if (!save && !remove) return undefined;
+    return <ItemMenu label={`Mais opções de ${item.title}`}>{save}{remove}</ItemMenu>;
+  };
   return <section aria-label="Artefatos do caso" className="min-w-0">
     <div className="flex justify-end py-3"><ViewToggle view={view} onChange={setView} /></div>
     {saved && <p role="status" className="pb-3 text-sm">{saved}</p>}
@@ -34,15 +44,17 @@ export function CaseArtifacts({ caseId }: { caseId: string }) {
       : items === null ? <p role="status" className="py-4 text-sm text-muted-foreground">Carregando artefatos…</p>
       : items.length === 0 ? <p className="py-8 text-sm text-muted-foreground">Nenhum artefato neste caso ainda.</p>
       : view === 'grid' ? <ItemGrid label="Artefatos do caso">{items.map(item => {
-        const menu = saveItem(item);
+        const menu = menuFor(item);
         return <ItemCard key={`${item.place}:${item.id}`} title={item.title} icon={item.place === 'private' ? FileText : File} preview={{ kind: 'paper' }} lume
           meta={<span suppressHydrationWarning>{meta(item)}</span>} action={{ kind: 'route', href: item.href }}
-          menu={menu ? <ItemMenu label={`Mais opções de ${item.title}`}>{menu}</ItemMenu> : undefined} />;
+          menu={menu} />;
       })}</ItemGrid>
       : <div role="list" aria-label="Artefatos do caso">{items.map(item => <div role="listitem" key={`${item.place}:${item.id}`} className="flex min-w-0 items-center gap-1">
         <CanvasRow className="min-w-0 flex-1" icon={item.place === 'private' ? <FileText /> : <File />} title={item.title} href={item.href}
           detail={<span suppressHydrationWarning>{meta(item)}</span>} />
-        {saveItem(item) && <ItemMenu label={`Mais opções de ${item.title}`}>{saveItem(item)}</ItemMenu>}
+        {menuFor(item)}
       </div>)}</div>}
+    {deleting && <DeleteArtifactDialog artifactId={deleting.id} version={Number(deleting.version)} open
+      onOpenChange={next => { if (!next) setDeleting(null); }} onDeleted={() => setDeleting(null)} returnFocusTo={deletingTrigger} />}
   </section>;
 }

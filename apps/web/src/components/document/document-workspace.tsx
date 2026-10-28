@@ -8,9 +8,10 @@ import { useRouter } from "@/components/lume/canvas-navigation";
 import { documentApi, documentHref, documentKey, type DocumentRef } from "@/lib/document-ref";
 import { CanvasResourceReadError } from "@/lib/lume-workspace";
 import { PublishDocument } from "./publish-document";
+import { DeleteArtifactDialog } from "./delete-artifact-dialog";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
-import { ArrowLeft, ChevronRight, CircleAlert, Download, History, LoaderCircle, MessageSquare, PanelRightClose, PanelRightOpen } from "lucide-react";
+import { ArrowLeft, ChevronRight, CircleAlert, Download, History, LoaderCircle, MessageSquare, PanelRightClose, PanelRightOpen, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Hint } from "@/components/ui/tooltip";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -96,7 +97,7 @@ function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; art
   const canvasState = useLumeState();
   const revision = canvasState.revisions[key] ?? 0;
   const draft = useDocumentDraft(key);
-  const { register } = useDocumentDrafts();
+  const { register, invalidate: invalidateDraft } = useDocumentDrafts();
   const draftState = useSyncExternalStore(draft.subscribe, draft.getSnapshot, emptyDraft);
   const [storedArtifact, setArtifact] = useState<Artifact | null>(null);
   const artifact = storedArtifact && draftState ? { ...storedArtifact, version: draftState.version } : null;
@@ -126,6 +127,8 @@ function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; art
   const [exporting, setExporting] = useState<"pdf" | "docx" | null>(null);
   const [exportError, setExportError] = useState("");
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const deleteTriggerRef = useRef<HTMLElement | null>(null);
 
   const editorRef = useRef<RichEditorHandle>(null);
   const titleRef = useRef<HTMLInputElement>(null);
@@ -230,10 +233,10 @@ function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; art
 
   // Autosave after a pause in typing.
   useEffect(() => {
-    if (saveState !== "dirty") return;
+    if (saveState !== "dirty" || confirmingDelete) return;
     const timer = setTimeout(() => void save(false), AUTOSAVE_MS);
     return () => clearTimeout(timer);
-  }, [saveState, draftState?.content, draftState?.title, save, editorKey]);
+  }, [saveState, draftState?.content, draftState?.title, save, editorKey, confirmingDelete]);
 
 
   // Lifecycle saves share the autosave lock and update its version, including when the
@@ -375,6 +378,17 @@ function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; art
     : artifact.conversationId ? { href: `/app/agents?conversationId=${encodeURIComponent(artifact.conversationId)}`, label: "Voltar à conversa" }
     : { href: "/app/vault", label: "Voltar aos casos" };
   const backHref = back.href;
+  // The draft goes first, so neither the navigation's save nor the editor's last flush can save
+  // a document that no longer exists; then the canvas leaves it and closes its place.
+  const handleDeleted = () => {
+    setConfirmingDelete(false);
+    setPhase("loading");
+    invalidateDraft(key);
+    void workspace.navigate(backHref).then((moved) => {
+      if (moved) workspace.controller.dispatch({ type: 'close', key });
+      else setPhase("missing");
+    });
+  };
 
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-background">
@@ -391,6 +405,13 @@ function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; art
           return await save(true) && draft.isValid(read) ? { version: draft.getSnapshot()?.version ?? artifact.version, read } : null;
         }} onRestored={(read) => void load(true, read)} />
         {!shared && <PublishDocument artifactId={artifact.id} beforePublish={() => save(true)} />}
+        {!shared && (
+          <Hint label="Exclui definitivamente este documento e todo o seu histórico." side="bottom">
+            <Button type="button" variant="ghost" aria-label="Excluir documento" className="shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={(event) => { deleteTriggerRef.current = event.currentTarget; setConfirmingDelete(true); }}>
+              <Trash2 aria-hidden="true" /><span className="hidden sm:inline">Excluir</span>
+            </Button>
+          </Hint>
+        )}
         <Popover open={exportMenuOpen} onOpenChange={setExportMenuOpen}>
           <Hint label="Baixa o documento em PDF ou DOCX. A edição atual é salva antes." side="bottom" align="end"><PopoverTrigger asChild><Button disabled={exporting !== null} aria-label={exporting ? `Exportando ${exporting.toUpperCase()}` : "Exportar documento"}>{exporting ? <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Download aria-hidden="true" />}<span className="hidden sm:inline">{exporting ? "Exportando…" : "Exportar"}</span></Button></PopoverTrigger></Hint>
           <PopoverContent align="end" className="grid w-44 gap-1 p-1">
@@ -399,6 +420,8 @@ function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; art
           </PopoverContent>
         </Popover>
       </header>
+      {!shared && <DeleteArtifactDialog artifactId={artifact.id} version={artifact.version} open={confirmingDelete}
+        onOpenChange={setConfirmingDelete} onDeleted={handleDeleted} returnFocusTo={deleteTriggerRef} />}
       {!shared && artifactCase && caseHref && (
         <nav aria-label="Trilha" className="flex flex-wrap items-center gap-1 border-b px-4 py-2 text-[13px] text-muted-foreground">
           <Link href="/app/vault" className="rounded-md hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Casos</Link>
