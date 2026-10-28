@@ -37,9 +37,10 @@ import { useShell } from '@/components/shell/shell-context';
 import { clearReads, markRead } from '@/components/lume/lume-reads';
 import { canvasCommandSchema, isCanvasHref } from '@/lib/canvas-protocol';
 import { resourceKey } from '@/lib/lume-workspace';
+import { useConversationBridge, type ConversationSummary } from '@/components/lume/conversation-bridge';
 
 const DOCUMENT_WRITES = new Set(["k5_artifacts_draft", "k5_artifacts_revise", "k5_artifacts_create", "k5_artifacts_edit", "k5_artifacts_update", "k5_artifacts_restore_version"]);
-type Conversation = { id: string; title: string; updatedAt: string };
+type Conversation = ConversationSummary;
 
 function unwrapConversations(value: unknown): Conversation[] {
   if (Array.isArray(value)) return value as Conversation[];
@@ -544,6 +545,15 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
     writeListOpen(false);
     requestAnimationFrame(() => historyToggle.current?.focus());
   }
+
+  // The sidebar's Recentes reads the list and the selection, and asks the chat to select or start one.
+  const bridge = useConversationBridge();
+  useEffect(() => { bridge?.publish({ conversations, selectedId, loading }); }, [bridge, conversations, selectedId, loading]);
+  useEffect(() => bridge?.register({
+    select(id) { setSelectedId(id); writeListOpen(false); },
+    create() { void createConversation().catch(cause => setError(chatErrorMessage(cause))); },
+    showHistory() { writeListOpen(true); },
+  }), [bridge, createConversation]);
 
   return (
     <UserNameContext value={displayName}><TooltipProvider>

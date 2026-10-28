@@ -1,4 +1,4 @@
-/* The office bar sits on top; the Lume's panel and the canvas share the row under it. */
+/* On a computer the sidebar runs down the left; the Lume's panel and the canvas share the row beside it. */
 .lume-workspace { position: relative; display: flex; flex-direction: column; height: 100dvh; overflow: hidden; background: var(--background); }
 .lume-panel-header { display: flex; height: 52px; flex: none; align-items: center; gap: 8px; padding: 0 14px; }
 .lume-icon { display: inline-flex; flex: none; width: 32px; height: 32px; align-items: center; justify-content: center; border-radius: 999px; color: var(--muted-foreground); cursor: pointer; }
@@ -15,9 +15,8 @@
   /* The office's sky; the panel's glass and the canvas's paper float on it. */
   .lume-workspace { background: var(--office-sky); }
   .lume-icon-phone { display: none; }
-  /* The bar's Lume side is as wide as the panel under it, and shrinks to its buttons while the panel is folded. */
   /* --lume-panel-width is the width the person dragged to; the canvas always keeps 460px. */
-  .lume-bar-lume, .lume-panel-slot { width: min(var(--lume-panel-width, clamp(360px, 33.333%, 500px)), max(360px, calc(100% - 460px))); }
+  .lume-panel-slot { width: min(var(--lume-panel-width, clamp(360px, 33.333%, 500px)), max(360px, calc(100% - 460px))); }
   .lume-workspace:is([data-mode="focused"], [data-mode="collapsed"]) .lume-panel-resize { display: none; }
   .lume-workspace[data-mode="collapsed"] .lume-canvas { margin-left: 10px; }
   .lume-workspace[data-mode="focused"] .lume-panel-slot { width: auto; flex: 1 1 0%; margin-right: 10px; }
@@ -25,7 +24,6 @@
   .lume-workspace[data-mode="focused"] .lume-composer-wrap { padding-bottom: 24px; }
   .lume-workspace[data-mode="collapsed"] .lume-panel-slot { width: 0; margin-left: 0; }
   .lume-workspace[data-mode="collapsed"] .lume-panel { visibility: hidden; }
-  .lume-workspace[data-mode="collapsed"] .lume-bar-lume { width: auto; }
 }
 @media (max-width: 767px) {
   .lume-workspace { padding-top: env(safe-area-inset-top, 0px); }
@@ -47,10 +45,6 @@
   .lume-panel .lume-open-canvas { display: none; }
   .lume-composer-wrap { background: var(--background); padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
 }
-/* The bar's tabs fade at the end that has more of them, 32px at the start and 40px before the clock. */
-.lume-bar-tabs[data-fade-start] { mask-image: linear-gradient(to right, transparent, black 32px); }
-.lume-bar-tabs[data-fade-end] { mask-image: linear-gradient(to right, black calc(100% - 40px), transparent); }
-.lume-bar-tabs[data-fade-start][data-fade-end] { mask-image: linear-gradient(to right, transparent, black 32px, black calc(100% - 40px), transparent); }
 /* While the Lume works, a band of ink runs through the status words, left to right every 2s.
    The words stay muted under reduced motion. */
 @keyframes lume-working-band { from { background-position: 100% 0; } to { background-position: 0 0; } }

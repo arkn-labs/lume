@@ -30,6 +30,7 @@ import {
   CaretDownIcon as PhCaretDown,
   CaretLeftIcon as PhCaretLeft,
   CaretRightIcon as PhCaretRight,
+  CaretUpDownIcon as PhCaretUpDown,
   CaretUpIcon as PhCaretUp,
   ChatCircleIcon as PhChatCircle,
   ChatIcon as PhChat,
@@ -59,6 +60,7 @@ import {
   FileIcon as PhFile,
   FileMagnifyingGlassIcon as PhFileMagnifyingGlass,
   FileTextIcon as PhFileText,
+  FlaskIcon as PhFlask,
   FolderIcon as PhFolder,
   FolderLockIcon as PhFolderLock,
   FolderPlusIcon as PhFolderPlus,
@@ -180,6 +182,7 @@ export const CameraIcon = /* @__PURE__ */ officeIcon(PhCamera, "CameraIcon");
 export const CaretDownIcon = /* @__PURE__ */ officeIcon(PhCaretDown, "CaretDownIcon");
 export const CaretLeftIcon = /* @__PURE__ */ officeIcon(PhCaretLeft, "CaretLeftIcon");
 export const CaretRightIcon = /* @__PURE__ */ officeIcon(PhCaretRight, "CaretRightIcon");
+export const CaretUpDownIcon = /* @__PURE__ */ officeIcon(PhCaretUpDown, "CaretUpDownIcon");
 export const CaretUpIcon = /* @__PURE__ */ officeIcon(PhCaretUp, "CaretUpIcon");
 export const ChatCircleIcon = /* @__PURE__ */ officeIcon(PhChatCircle, "ChatCircleIcon");
 export const ChatIcon = /* @__PURE__ */ officeIcon(PhChat, "ChatIcon");
@@ -209,6 +212,7 @@ export const EyeSlashIcon = /* @__PURE__ */ officeIcon(PhEyeSlash, "EyeSlashIcon
 export const FileIcon = /* @__PURE__ */ officeIcon(PhFile, "FileIcon");
 export const FileMagnifyingGlassIcon = /* @__PURE__ */ officeIcon(PhFileMagnifyingGlass, "FileMagnifyingGlassIcon");
 export const FileTextIcon = /* @__PURE__ */ officeIcon(PhFileText, "FileTextIcon");
+export const FlaskIcon = /* @__PURE__ */ officeIcon(PhFlask, "FlaskIcon");
 export const FolderIcon = /* @__PURE__ */ officeIcon(PhFolder, "FolderIcon");
 export const FolderLockIcon = /* @__PURE__ */ officeIcon(PhFolderLock, "FolderLockIcon");
 export const FolderPlusIcon = /* @__PURE__ */ officeIcon(PhFolderPlus, "FolderPlusIcon");

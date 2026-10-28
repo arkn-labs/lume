@@ -20,6 +20,7 @@ import { OfficeShell } from '@/components/shell/office-shell';
 import { Hint } from '@/components/ui/tooltip';
 import { CanvasHost, CanvasRegistry, CanvasFailure, canvasViewKey, type CanvasLeaf } from './canvas-host';
 import { registerWorkspaceNavigator } from './canvas-navigation';
+import { ConversationBridge, ConversationBridgeContext } from './conversation-bridge';
 
 const subscribeMobile = (listener: () => void) => {
   const media = window.matchMedia('(max-width: 767px)');
@@ -51,6 +52,8 @@ export function LumeWorkspace({ identity, aiNoticeAccepted, modalities, children
   const href = canonicalCanvasHref(pathname + (params.size ? `?${params}` : '')) ?? '/app/command-center';
   const [controller] = useState(() => new LumeWorkspaceController(href, pathname === '/app/command-center' && !params.size ? 'chat' : 'canvas'));
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
+  // The panel's conversations, shared with the sidebar's Recentes.
+  const [conversations] = useState(() => new ConversationBridge());
   const mobile = useSyncExternalStore(subscribeMobile, isMobile, () => false);
   const [conversationIntent, setConversationIntent] = useState<WorkspaceActions['conversationIntent']>(null);
   const [error, setError] = useState('');
@@ -443,7 +446,7 @@ export function LumeWorkspace({ identity, aiNoticeAccepted, modalities, children
     if (mobile) controller.dispatch({ type: 'mobile', mobile: next === 'collapsed' ? 'canvas' : 'chat' });
     requestAnimationFrame(() => document.getElementById(next === 'collapsed' ? 'main-content' : 'lume-panel')?.focus());
   }
-  // On a computer the office bar's Lume button collapses the panel. On a phone the conversation
+  // On a computer the sidebar's Lume button collapses the panel. On a phone the conversation
   // shrinks back to its composer over the canvas, where the bar's Lume button opened it.
   const panelControls = <>
     <Hint label={state.mode === 'focused' ? 'Devolve o canvas ao lado da conversa.' : 'A conversa ocupa toda a janela e o canvas fica escondido.'} side="bottom">
@@ -452,7 +455,7 @@ export function LumeWorkspace({ identity, aiNoticeAccepted, modalities, children
     <button type="button" className="lume-icon lume-icon-phone" aria-label="Reduzir conversa" onClick={() => phone('prompt')}><ArrowsInIcon /></button>
   </>;
   if (expired) return null;
-  return <WorkspaceContext value={actions}><CanvasRegistry value={publish}><CanvasFailure value={loadFailed}>
+  return <WorkspaceContext value={actions}><ConversationBridgeContext value={conversations}><CanvasRegistry value={publish}><CanvasFailure value={loadFailed}>
     <OfficeShell userId={identity.userId} officeId={identity.officeId} {...menu}
       lume={<>
         {mobile && state.mobile === 'prompt' && <div className="lume-prompt-bar">
@@ -471,5 +474,5 @@ export function LumeWorkspace({ identity, aiNoticeAccepted, modalities, children
         : <p role="status" className="pointer-events-none absolute bottom-4 right-4 text-[13px] text-muted-foreground">Abrindo…</p>)}
     </OfficeShell>
     {error && <p className="fixed bottom-4 right-4 z-50 rounded-lg border bg-popover p-4 text-sm text-destructive" role="alert">{error}</p>}
-  </CanvasFailure></CanvasRegistry></WorkspaceContext>;
+  </CanvasFailure></CanvasRegistry></ConversationBridgeContext></WorkspaceContext>;
 }

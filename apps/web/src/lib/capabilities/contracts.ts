@@ -105,6 +105,8 @@ export const artifactDto = z.object({
   validationIssues: z.array(reviewIssue),
 });
 export const conversationDto = z.object({ id: z.string(), title: z.string(), updatedAt: z.string() });
+/** A row of the conversation list; hasDocument says the conversation produced a document. */
+export const conversationListItemDto = conversationDto.extend({ hasDocument: z.boolean() });
 export const citationCandidateDto = z.object({ id: z.string(), documentId: z.string().optional(), sourceLabel: z.string(), text: z.string(),
   sourceType: z.enum(['vault', 'research']).optional(), researchReferenceId: z.string().optional(),
   materialVersionId: z.string().optional(), judgmentId: z.string().optional(), researchChunkId: z.string().optional(),
@@ -556,7 +558,7 @@ export const capabilities = {
     module: 'conversations', effect: 'read',
     description: 'Lista as conversas do usuário autenticado no escritório atual.',
     input: z.object({ limit: z.number().int().min(1).max(100).default(50) }),
-    output: z.object({ conversations: z.array(conversationDto) }),
+    output: z.object({ conversations: z.array(conversationListItemDto) }),
   },
   k5_conversations_get: {
     module: 'conversations', effect: 'read',

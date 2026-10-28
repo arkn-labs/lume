@@ -22,7 +22,7 @@ import { useLumeWorkspace } from './workspace-context';
 
 export type WorkspaceMenuProps = {
   officeName: string;
-  person: { name: string; avatarUrl: string | null };
+  person: { name: string; avatarUrl: string | null; email?: string };
   platformAdmin: boolean;
   whatsappEnabled: boolean;
   adsEnabled: boolean;

@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { followModules, initialFollow, modulePlaces, moduleTabs, type ModuleFollow } from '../src/components/shell/module-tabs';
-import { parsePins, togglePin } from '../src/components/shell/pinned-modules';
+import { followModules, initialFollow, modulePlaces, type ModuleFollow } from '../src/components/shell/module-tabs';
 import { type CanvasResource } from '../src/lib/lume-workspace';
 
 const home: CanvasResource = { kind: 'module', slug: 'command-center', href: '/app/command-center', title: 'Início' };
@@ -18,27 +17,6 @@ function run(steps: { tabs: CanvasResource[]; current: CanvasResource | null }[]
   }
   return { follow, tabs };
 }
-
-test('the modules follow the navigation order and the office flags', () => {
-  const ids = (whatsappEnabled: boolean) => moduleTabs({ whatsappEnabled, adsEnabled: false, platformAdmin: false }).map(tab => tab.id);
-  assert.deepEqual(ids(false), ['inicio', 'vault', 'calendar', 'office', 'email', 'messages']);
-  assert.ok(ids(true).includes('whatsapp'));
-  assert.equal(moduleTabs({ whatsappEnabled: false, adsEnabled: false, platformAdmin: false })[1].title, 'Casos');
-});
-
-test('pins toggle and read back only a list of module ids', () => {
-  assert.deepEqual(togglePin(['inicio', 'vault'], 'vault'), ['inicio']);
-  assert.deepEqual(togglePin(['inicio'], 'calc'), ['inicio', 'calc']);
-  assert.deepEqual(parsePins('["inicio","calc","inicio"]'), ['inicio', 'calc']);
-  for (const raw of [null, '', '{', '{"a":1}', '[1]']) assert.equal(parsePins(raw), null, String(raw));
-});
-
-test('a pin saved on the former Escritório module pins both modules it became', () => {
-  assert.deepEqual(parsePins('["inicio","agenda","email"]'), ['inicio', 'calendar', 'office', 'email']);
-  assert.deepEqual(parsePins('["office","agenda"]'), ['office', 'calendar']);
-  assert.deepEqual(parsePins('["calendar"]'), ['calendar']);
-  assert.deepEqual(moduleTabs({ whatsappEnabled: false, adsEnabled: false, platformAdmin: false }, parsePins('["agenda"]')).map(tab => tab.id), ['calendar', 'office']);
-});
 
 test('a document never becomes the place the Casos tab leads to', () => {
   const doc: CanvasResource = { kind: 'document', document: { kind: 'artifact', id: 'd1' }, href: '/app/documents/d1', title: 'Minuta' };

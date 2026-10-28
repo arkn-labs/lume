@@ -104,7 +104,7 @@ export function PhoneDock({ access, person, unread, pending, onSearch, onNotific
           <LumeLogo className="h-[22px]" />
           {state !== 'idle' && <span aria-hidden="true" className="absolute top-0.5 right-0.5 size-2.5 rounded-full bg-brand ring-2 ring-background" />}
         </button>
-        <button type="button" aria-label={profileNavigation.label} onClick={() => shell?.open(profileNavigation.href, profileNavigation.label)} className={phoneButton}>
+        <button type="button" data-tutorial="account" aria-label={profileNavigation.label} onClick={() => shell?.open(profileNavigation.href, profileNavigation.label)} className={phoneButton}>
           <Avatar name={person.name} src={person.avatarUrl} className="size-7 text-[10px]" />
         </button>
         <button type="button" aria-label={pending ? 'Saindo…' : 'Sair'} title="Encerrar sessão em todos os dispositivos" disabled={pending} onClick={() => void onLogout()} className={cn(phoneButton, 'disabled:opacity-60')}>

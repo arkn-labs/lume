@@ -5,9 +5,11 @@ import type { LauncherAccess } from './launcher';
 import { HOME_HREF, placeOf, type PlaceIcon } from './places';
 
 /**
- * The strip holds one tab per module. Everything a module opens (a case, a document, a view of
- * Calendário or Escritório) shows inside that module's tab, which remembers the last place it showed.
- * Places outside the modules (Perfil, Plano, Tutorial, Administração…) share one extra tab at the end.
+ * The canvas groups its mounted places by module: everything a module opens (a case, a document, a
+ * view of Calendário or Escritório) belongs to it, and each module keeps its few latest places
+ * mounted. Places outside the modules (Perfil, Plano, Tutorial, Administração…) share one extra group.
+ * The bar of tabs that once drew these groups gave way to the sidebar; the groups still decide which
+ * mounted places close.
  */
 export type ModuleTab = { id: string; root: string; title: string; icon: PlaceIcon; beta: boolean };
 
@@ -19,7 +21,7 @@ const titles: Partial<Record<string, string>> = { 'command-center': 'Início', v
 /** The Lume is the panel; Integrações and Plano are the office's settings and open in the extra tab. */
 const outside = new Set(['agents', 'integrations', 'billing']);
 
-/** Every module that can hold a tab, BETA ones included, in the order of the navigation definitions. */
+/** Every module that groups places, BETA ones included, in the order of the navigation definitions. */
 export function availableModuleTabs({ whatsappEnabled, adsEnabled }: LauncherAccess): ModuleTab[] {
   return appNavigation
     .filter((item) => !outside.has(item.slug) && navIsReleased(item) && (item.slug !== 'whatsapp' || whatsappEnabled) && (item.slug !== 'ads' || adsEnabled))
@@ -27,15 +29,6 @@ export function availableModuleTabs({ whatsappEnabled, adsEnabled }: LauncherAcc
       const root = item.slug === 'command-center' ? HOME_HREF : `/app/${item.slug}`;
       return { id: moduleOf(root), root, title: titles[item.slug] ?? item.label, icon: placeOf(root).icon, beta: navIsBeta(item) };
     });
-}
-
-/**
- * The modules pinned to the bar. Until the person picks their own, the bar holds every module that is
- * not BETA.
- */
-export function moduleTabs(access: LauncherAccess, pins: readonly string[] | null = null): ModuleTab[] {
-  const available = availableModuleTabs(access);
-  return pins ? available.filter((tab) => pins.includes(tab.id)) : available.filter((tab) => !tab.beta);
 }
 
 /**

@@ -96,7 +96,7 @@ export function OnboardingTour({ children, userId, officeId, savedStep, whatsapp
     const measure = () => {
       const findVisible = (selector: string) => Array.from(document.querySelectorAll<HTMLElement>(selector))
         .find(element => { const box = element.getBoundingClientRect(); return box.width > 4 && box.height > 4 && box.bottom > 0 && box.top < innerHeight; });
-      const visible = ready ? findVisible(step.target) ?? findVisible('[aria-label="Barra do escritório"]') : undefined;
+      const visible = ready ? findVisible(step.target) ?? findVisible('[aria-label="Navegação"]') : undefined;
       const rect = visible?.getBoundingClientRect();
       const width = Math.min(380, innerWidth - 24);
       const height = card.current?.offsetHeight ?? 300;

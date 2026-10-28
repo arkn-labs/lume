@@ -60,7 +60,7 @@ export default async function OfficeLayout({ children }: { children: React.React
     <LumeWorkspace key={`${user.id}:${office.officeId}`} identity={{ userId: user.id, officeId: office.officeId }}
       aiNoticeAccepted={aiNoticeAccepted} modalities={{ image: chatPlan ? planReadsImages(chatPlan) : false, audio: voiceNote }}
       officeName={office.officeName} platformAdmin={platformAdmin} whatsappEnabled={whatsappEnabled} adsEnabled={adsEnabled}
-      person={{ name: user.name, avatarUrl: avatarUrl(user.id, photo?.avatarVersion ?? null) }}>
+      person={{ name: user.name, email: user.email, avatarUrl: avatarUrl(user.id, photo?.avatarVersion ?? null) }}>
         <InvitationNotice count={invitationCount} />
         <WebMCPProvider whatsappEnabled={whatsappEnabled}>
           {children}
