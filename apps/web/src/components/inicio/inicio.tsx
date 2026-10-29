@@ -58,12 +58,13 @@ function CaseScope() {
   );
 }
 
-const cardClass = 'flex min-w-0 flex-col gap-1 rounded-lg bg-muted/60 px-3.5 py-3 text-left outline-none transition-colors duration-150 ease-(--ease) hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring';
+// What needs the person is the loudest thing under the composer: raised cards on paper, the reason in brand ink.
+const cardClass = 'flex min-h-[96px] min-w-0 flex-col gap-1 rounded-xl border border-border-strong bg-card px-4 py-3.5 text-left shadow-(--shadow-float) outline-none transition-colors duration-150 ease-(--ease) hover:border-ring focus-visible:ring-2 focus-visible:ring-ring';
 
 function NeedCardView({ card, onConversation }: { card: NeedCard; onConversation: (id: string | null) => void }) {
   const body = <>
-    <span className="text-[12px] font-medium text-brand-ink">{card.label}</span>
-    <span className="line-clamp-2 text-[13.5px] leading-snug font-medium text-foreground">{card.title}</span>
+    <span className="text-[12.5px] font-medium text-brand-ink">{card.label}</span>
+    <span className="line-clamp-2 text-[14.5px] leading-snug font-medium text-foreground">{card.title}</span>
     {card.detail && <span className={cn('truncate text-muted-foreground', card.mono ? 'font-mono text-[12px]' : 'text-[12.5px]')}>{card.detail}</span>}
   </>;
   return 'href' in card.open
@@ -105,12 +106,15 @@ function NeedsYou({ day, caseNames }: { day: Day | null; caseNames: Record<strin
   }
 
   return (
-    <section aria-labelledby="inicio-needs" aria-busy={loading} className="flex flex-col gap-2.5">
-      <h2 id="inicio-needs" className="text-[13px] font-medium text-muted-foreground">Precisa de você</h2>
+    <section aria-labelledby="inicio-needs" aria-busy={loading} className="flex flex-col gap-3">
+      <h2 id="inicio-needs" className="flex items-center gap-2 font-heading text-[20px] leading-tight font-normal tracking-[-0.015em] text-foreground">
+        Precisa de você
+        {cards.length > 0 && <><span aria-hidden="true" className="inline-grid h-5 min-w-5 place-items-center rounded-full bg-brand px-1.5 font-sans text-[11.5px] font-medium text-brand-foreground tabular-nums">{cards.length}</span><span className="sr-only">: {cards.length} {cards.length === 1 ? 'item' : 'itens'}</span></>}
+      </h2>
       {loading && !cards.length ? (
         <div role="status" className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
           <span className="sr-only">Carregando o que precisa de você…</span>
-          {Array.from({ length: NEED_CARDS }, (_, index) => <span key={index} aria-hidden="true" className={cn('h-[84px] rounded-lg bg-muted/60', index === 2 && 'max-sm:hidden')} />)}
+          {Array.from({ length: NEED_CARDS }, (_, index) => <span key={index} aria-hidden="true" className={cn('h-[96px] rounded-xl bg-muted/60', index === 2 && 'max-sm:hidden')} />)}
         </div>
       ) : cards.length ? (
         <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
@@ -126,6 +130,9 @@ function Thumbnail({ item }: { item: DriveItem }) {
   return <FileThumbnail kind={item.kind} title={item.title} />;
 }
 
+/** Recentes no Drive is a quiet shelf: six small sheets in the composer's column, three on a phone. */
+const recentGrid = 'grid grid-cols-3 gap-x-2.5 gap-y-3 sm:grid-cols-6';
+
 function DriveRecents({ now }: { now: Date | null }) {
   const artifacts = useWorkspaceQuery<{ artifacts: RecentArtifact[] }>(['inicio-artifacts'], '/api/artifacts?limit=6&everywhere=true');
   const files = useWorkspaceQuery<{ documents: RecentFile[] }>(['vault-documents', 'recent'], '/api/vault/documents?limit=6');
@@ -133,25 +140,25 @@ function DriveRecents({ now }: { now: Date | null }) {
   const loading = (artifacts.isPending || files.isPending) && !items.length;
   const failed = !items.length && Boolean(artifacts.error && files.error);
   return (
-    <section aria-labelledby="inicio-drive" className="flex flex-col gap-3">
+    <section aria-labelledby="inicio-drive" className="mx-auto flex w-full max-w-[720px] flex-col gap-2.5">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 id="inicio-drive" className="text-[13px] font-medium text-muted-foreground">Recentes no Drive</h2>
-        <Link href="/app/drive?tab=recentes" className="inline-flex h-7 items-center rounded-full px-2.5 text-[13px] outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring">Ver todos</Link>
+        <h2 id="inicio-drive" className="text-[12.5px] font-normal text-subtle-foreground">Recentes no Drive</h2>
+        <Link href="/app/drive?tab=recentes" className="inline-flex h-7 items-center rounded-full px-2.5 text-[12.5px] text-muted-foreground outline-none hover:text-foreground transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring">Ver todos</Link>
       </div>
       {loading ? (
-        <div role="status" className="grid grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+        <div role="status" className={recentGrid}>
           <span className="sr-only">Carregando os recentes…</span>
-          {Array.from({ length: 6 }, (_, index) => <span key={index} aria-hidden="true" className={cn('aspect-[4/5] rounded-lg bg-muted/60', index >= 4 && 'max-xl:hidden', index >= 2 && 'max-sm:hidden')} />)}
+          {Array.from({ length: 6 }, (_, index) => <span key={index} aria-hidden="true" className={cn('aspect-[4/5] rounded-lg bg-muted/60', index >= 3 && 'max-sm:hidden')} />)}
         </div>
       ) : items.length ? (
-        <ul className="grid grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
-          {items.map((item) => (
-            <li key={item.key} className="min-w-0">
-              <Link href={item.href} className="group flex flex-col gap-2 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
+        <ul className={recentGrid}>
+          {items.map((item, index) => (
+            <li key={item.key} className={cn('min-w-0', index >= 3 && 'max-sm:hidden')}>
+              <Link href={item.href} className="group flex flex-col gap-1.5 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
                 <span className="transition-opacity duration-150 ease-(--ease) group-hover:opacity-85"><Thumbnail item={item} /></span>
-                <span className="flex min-w-0 flex-col gap-0.5 px-0.5">
-                  <span className="truncate text-[13px] font-medium">{item.title}</span>
-                  <span className="min-h-[1lh] truncate text-[12px] text-muted-foreground">
+                <span className="flex min-w-0 flex-col px-0.5">
+                  <span className="truncate text-[12px] text-foreground/85">{item.title}</span>
+                  <span className="min-h-[1lh] truncate text-[11.5px] text-subtle-foreground">
                     {now && <time dateTime={item.at}>{relativeWhen(item.at, now)}</time>}{item.private && ' · só você'}
                   </span>
                 </span>
