@@ -54,10 +54,10 @@ test('lume plan: declared steps wait, real calls mark the first open step of the
   ]);
   assert.equal(planSummary(live), '1 de 4 concluídas');
   assert.equal(showsPlan(live), true);
-  // Once the turn ends, a declared step nothing reached reads as cancelled; an unforeseen step follows the plan.
+  // Once the turn ends, a declared step nothing reached reads as cancelled; an unforeseen step goes where it happened.
   const ended = buildPlan([...parts.slice(0, 3), tool('b', 'k5_artifacts_draft', 'Redigiu: Réplica'), tool('c', 'k5_calc_run', 'Calculou: correção')]);
   assert.deepEqual(ended.steps.map(step => [step.title, step.state]), [
-    ['Ler a contestação e os laudos', 'done'], ['Redigir a réplica', 'done'], ['Agendar a reunião com o cliente', 'cancelled'], ['Avisar o cliente', 'cancelled'], ['Calculou', 'done'],
+    ['Ler a contestação e os laudos', 'done'], ['Redigir a réplica', 'done'], ['Calculou', 'done'], ['Agendar a reunião com o cliente', 'cancelled'], ['Avisar o cliente', 'cancelled'],
   ]);
   assert.equal(ended.declared, true);
 });
@@ -94,4 +94,20 @@ test('lume plan: the step shown on its own while running is the running one, els
   const ended = buildPlan([tool('a', 'k5_vault_list_cases', 'Consultou o Cofre'), tool('b', 'k5_calc_run', 'Calculou')]);
   assert.equal(latestPlanStep(ended)?.id, 'b');
   assert.equal(latestPlanStep(buildPlan([])), null);
+});
+
+test('lume plan: unforeseen steps read top to bottom, and modules shown under one name match', () => {
+  const plan: PlanPart = { name: 'plan', data: { steps: [
+    { title: 'Ler os documentos do caso', module: 'knowledge' },
+    { title: 'Redigir a petição', module: 'artifacts' },
+  ] } };
+  const parts = [plan, tool('s', 'k5_agent_settings_get', 'Consultou as preferências do Lume'), tool('v', 'k5_vault_list_documents', 'Listou documentos do Cofre: 13 documento(s)')];
+  // The status line stays out of a declared plan: the card lists only steps.
+  const live = buildPlan(parts, { running: 'Pensando…' });
+  assert.deepEqual(live.steps.map(step => [step.title, step.state]), [
+    ['Consultou as preferências do Lume', 'done'], ['Ler os documentos do caso', 'done'], ['Redigir a petição', 'pending'],
+  ]);
+  // A call the stream left running reads as interrupted once the turn is over.
+  const ended = buildPlan([...parts, tool('d', 'k5_artifacts_draft', 'Redigindo o documento…', { state: 'running' })]);
+  assert.deepEqual(ended.steps.map(step => step.state), ['done', 'done', 'cancelled']);
 });
