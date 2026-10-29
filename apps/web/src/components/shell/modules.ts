@@ -6,6 +6,8 @@ import { adminNavigation, appNavigation, navIsBeta, navIsReleased, profileNaviga
 import { placeOf, type PlaceIcon } from './places';
 
 export type ModuleFlags = { whatsappEnabled: boolean; adsEnabled: boolean };
+/** What the office and the person may open: the optional modules, and Administração for the platform's team. */
+export type ShellAccess = ModuleFlags & { platformAdmin: boolean };
 export type ShellEntry = { href: string; label: string; icon: PlaceIcon; beta: boolean };
 
 const entry = (href: string, beta = false): ShellEntry => {

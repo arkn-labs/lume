@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode, type Ref } from 'react';
+import { useId, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode, type Ref } from 'react';
 import {
   BellIcon, BugIcon, CaretDownIcon, ChatCircleIcon, CaretLeftIcon, CaretRightIcon, CaretUpDownIcon, CreditCardIcon, DownloadSimpleIcon,
   FileTextIcon, FlaskIcon, LightbulbIcon, LockIcon, MagnifyingGlassIcon, MoonIcon, NotePencilIcon, PlugIcon,
@@ -22,8 +22,7 @@ import { PLAN_NAME } from '@/lib/billing/plan-copy';
 import { adminNavigation, lumeProfilePages, profileNavigation } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
 import type { Person } from './account-menu';
-import type { LauncherAccess } from './launcher';
-import { opensInCanvas } from './modules';
+import { opensInCanvas, type ShellAccess } from './modules';
 import { activeSidebarLink, experimentalModules, HOME_HREF as HOME, recentConversations, sectionOf, sidebarLinks } from './sidebar-items';
 import { requestNewRequest } from '@/components/inicio/new-request';
 import { useShell, type LumeActivity, type PanelState } from './shell-context';
@@ -67,9 +66,9 @@ function useHistoryButtons() {
 /** The 32px icon buttons of the header row. */
 const headerButton = 'relative grid size-8 shrink-0 place-items-center rounded-full text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40';
 
-/** A 36px row: a 16px icon and the label in 13.5px. The place on screen takes the muted fill. */
+/** A 36px row: a 16px icon and the label in 13.5px (44px and 15px in the phone's sheet). The place on screen takes the muted fill. */
 const rowClass = (active = false) => cn(
-  'group/row flex h-9 w-full min-w-0 items-center gap-2.5 rounded-md px-2.5 text-left text-[13.5px] outline-none transition-colors duration-150 ease-(--ease) focus-visible:ring-2 focus-visible:ring-ring',
+  'group/row flex h-9 w-full min-w-0 items-center gap-2.5 rounded-md px-2.5 text-left text-[13.5px] outline-none max-md:h-11 max-md:text-[15px] transition-colors duration-150 ease-(--ease) focus-visible:ring-2 focus-visible:ring-ring',
   active ? 'bg-selected font-medium text-foreground' : 'text-foreground/85 hover:bg-accent hover:text-foreground',
 );
 const rowIcon = 'size-4 shrink-0 text-muted-foreground';
@@ -85,11 +84,37 @@ function SidebarLinkRow({ href, icon: Icon, label, active, onOpen, children }: {
   );
 }
 
-function ExperimentalMenu({ access, here, onOpen }: { access: LauncherAccess; here: string; onOpen(href: string, label: string): void }) {
+function ExperimentalMenu({ access, here, sheet, onOpen }: { access: ShellAccess; here: string; sheet: boolean; onOpen(href: string, label: string): void }) {
   const locked = useLockedModules();
   const modules = experimentalModules({ ...access, locked });
   const active = modules.some((item) => item.slug === here);
+  const listId = useId();
+  // In the phone's sheet a menu to the side has no room: the modules unfold under the row instead.
+  const [unfolded, setUnfolded] = useState(active);
   if (!modules.length) return null;
+  if (sheet) return (
+    <>
+      <button type="button" aria-expanded={unfolded} aria-controls={listId} onClick={() => setUnfolded(!unfolded)} className={rowClass(active && !unfolded)}>
+        <FlaskIcon className={rowIcon} aria-hidden="true" />
+        <span className="min-w-0 flex-1 truncate">Experimental</span>
+        <CaretDownIcon className={cn('size-3.5 shrink-0 text-muted-foreground', !unfolded && '-rotate-90')} aria-hidden="true" />
+      </button>
+      <div id={listId} hidden={!unfolded} className="pl-4">
+        <p className="px-2.5 pt-1 pb-1.5 text-xs text-muted-foreground">Em teste. Podem mudar ou sair.</p>
+        <ul className="flex flex-col gap-px">
+          {modules.map(({ slug, href, label, icon, locked: closed }) => (
+            <li key={slug}>
+              <SidebarLinkRow href={href} icon={icon} label={label} active={slug === here} onOpen={onOpen}>
+                <span className="ml-auto flex shrink-0 items-center">
+                  {closed ? <><LockIcon className="size-3.5 text-muted-foreground" aria-hidden="true" /><span className="sr-only">, não contratado</span></> : <BetaLabel />}
+                </span>
+              </SidebarLinkRow>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </>
+  );
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -126,14 +151,16 @@ function Recents({ chatOpen, onSelected }: { chatOpen: boolean; onSelected(): vo
   const [stored, store] = useStoredLayout('sidebar-recents');
   const open = stored !== '0';
   const recent = recentConversations(conversations);
+  // The rail and the phone's sheet can both be in the page, so the ids are their own.
+  const id = useId();
   return (
-    <section aria-labelledby="sidebar-recents-title" className="flex min-h-0 flex-col">
-      <button type="button" id="sidebar-recents-title" aria-expanded={open} aria-controls="sidebar-recents" onClick={() => store(open ? '0' : null)}
+    <section aria-labelledby={`${id}-title`} className="flex min-h-0 flex-col">
+      <button type="button" id={`${id}-title`} aria-expanded={open} aria-controls={`${id}-list`} onClick={() => store(open ? '0' : null)}
         className="flex h-8 items-center gap-1 rounded-md px-2.5 text-xs font-medium text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
         Recentes
         <CaretDownIcon className={cn('size-3 shrink-0', !open && '-rotate-90')} aria-hidden="true" />
       </button>
-      <div id="sidebar-recents" hidden={!open} className="flex flex-col gap-px">
+      <div id={`${id}-list`} hidden={!open} className="flex flex-col gap-px">
         {loading && !recent.length && <p role="status" className="px-2.5 py-1.5 text-[13px] text-muted-foreground">Carregando conversas…</p>}
         {!loading && !recent.length && <p className="px-2.5 py-1.5 text-[13px] text-muted-foreground">Nenhuma conversa ainda.</p>}
         <ul className="flex flex-col gap-px">
@@ -158,8 +185,10 @@ function Recents({ chatOpen, onSelected }: { chatOpen: boolean; onSelected(): vo
   );
 }
 
-function UserMenu({ person, platformAdmin, pending, onFeedback, onLogout, onOpen }: {
+function UserMenu({ person, platformAdmin, pending, onFeedback, onLogout, onOpen, onDone }: {
   person: Person; platformAdmin: boolean; pending: boolean; onFeedback(opener: HTMLElement): void; onLogout(): void; onOpen(href: string, label: string): void;
+  /** Closes the phone's sheet before a panel of the shell opens over it. */
+  onDone(): void;
 }) {
   const theme = useThemeToggle();
   const openTutorial = useTutorial();
@@ -195,7 +224,7 @@ function UserMenu({ person, platformAdmin, pending, onFeedback, onLogout, onOpen
             {theme.dark ? <SunIcon aria-hidden="true" /> : <MoonIcon aria-hidden="true" />}{theme.label}
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => onFeedback(trigger.current!)}><BugIcon aria-hidden="true" />Enviar feedback</DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => openTutorial()}><QuestionIcon aria-hidden="true" />Tutorial</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => { onDone(); openTutorial(); }}><QuestionIcon aria-hidden="true" />Tutorial</DropdownMenuItem>
           {!installed && <DropdownMenuItem onSelect={() => { void install().then(setHelp); }}><DownloadSimpleIcon aria-hidden="true" />Instalar o app</DropdownMenuItem>}
           {platformAdmin && <DropdownMenuItem onSelect={() => onOpen(adminNavigation.href, adminNavigation.label)}><ShieldIcon aria-hidden="true" />{adminNavigation.label}</DropdownMenuItem>}
           <DropdownMenuSeparator />
@@ -209,19 +238,23 @@ function UserMenu({ person, platformAdmin, pending, onFeedback, onLogout, onOpen
   );
 }
 
-export type OfficeSidebarProps = {
-  access: LauncherAccess;
+type SidebarCommon = {
+  access: ShellAccess;
   person: Person;
-  unread: number;
   pending: boolean;
   panel: PanelState;
-  activity: LumeActivity;
   onPanel(next: PanelState): void;
-  onCollapse(): void;
   onSearch(): void;
-  onNotifications(opener: HTMLElement): void;
   onFeedback(opener: HTMLElement): void;
   onLogout(): void;
+};
+
+type RailProps = SidebarCommon & {
+  variant?: 'rail';
+  unread: number;
+  activity: LumeActivity;
+  onCollapse(): void;
+  onNotifications(opener: HTMLElement): void;
   /** Hidden by the person; the shell then shows a button to bring it back. */
   collapsed: boolean;
   /** The Lume's button, which the panel folds into. */
@@ -230,90 +263,124 @@ export type OfficeSidebarProps = {
   collapseRef: Ref<HTMLButtonElement>;
 };
 
+type SheetProps = SidebarCommon & {
+  /** The phone's menu: the same sidebar in a sheet, without the panel, history and bell buttons (the top bar has the bell). */
+  variant: 'sheet';
+  /** Closes the sheet once the person picks something. */
+  onDone(): void;
+};
+
+export type OfficeSidebarProps = RailProps | SheetProps;
+
+/**
+ * "Novo pedido": Início with a clean, focused composer; the conversation starts only when the person
+ * sends. Already on Início behind the conversation, the conversation folds away first.
+ */
+export function useNewRequest() {
+  const shell = useShell();
+  const { href } = useLumeState();
+  return () => {
+    if (sectionOf(href) !== 'command-center') { requestNewRequest(); shell?.open(HOME, 'Início'); return; }
+    if (!shell || shell.panel === 'collapsed') { requestNewRequest(); return; }
+    shell.setPanel('collapsed');
+    // After the fold has focused the canvas, so the composer takes the focus last.
+    requestAnimationFrame(requestNewRequest);
+  };
+}
+
 /**
  * The computer's left sidebar: the logo, which leads to Início, the panel's button, the way back and
  * forward and the bell; then a new request (Início with a fresh composer), search and the office's
- * places; the modules in test; the recent conversations; and the person's menu at the foot.
+ * places; the modules in test; the recent conversations; and the person's menu at the foot. On a phone
+ * the same list fills the menu's sheet (`variant="sheet"`), with the logo alone in its header.
  */
-export function OfficeSidebar({ access, person, unread, pending, panel, activity, onPanel, onCollapse, onSearch, onNotifications, onFeedback, onLogout, collapsed, toggleRef, collapseRef }: OfficeSidebarProps) {
+export function OfficeSidebar(props: OfficeSidebarProps) {
+  const { access, person, pending, panel, onPanel, onSearch, onFeedback, onLogout } = props;
+  const sheet = props.variant === 'sheet';
   const shell = useShell();
   const { href } = useLumeState();
   const active = activeSidebarLink(href);
   const here = sectionOf(href);
-  const history = useHistoryButtons();
+  const newRequest = useNewRequest();
   const searchKey = useShortcut('K');
   const open = panel !== 'collapsed';
-  const bellLabel = unread > 0 ? `Notificações, ${unread} não ${unread === 1 ? 'lida' : 'lidas'}` : 'Notificações';
-  const working = activity.state === 'working' ? ', o Lume está trabalhando' : activity.state === 'attention' ? ', precisa de você' : '';
-  const go = (target: string, label: string) => shell?.open(target, label);
-  const showPanel = () => { if (!open) onPanel('open'); };
+  const done = () => { if (props.variant === 'sheet') props.onDone(); };
+  const go = (target: string, label: string) => { done(); shell?.open(target, label); };
+  const showPanel = () => { done(); if (!open) onPanel('open'); };
 
   return (
-    <aside id={SIDEBAR_ID} aria-label="Barra lateral" className={cn('lume-sidebar hidden h-full w-[272px] flex-none flex-col border-r border-border bg-canvas', !collapsed && 'md:flex')}>
-      <div className="flex h-[52px] flex-none items-center gap-1 pr-1.5 pl-2">
+    <aside id={sheet ? undefined : SIDEBAR_ID} aria-label="Barra lateral"
+      className={cn('lume-sidebar h-full flex-col bg-canvas', sheet ? 'flex w-full min-w-0' : cn('hidden w-[272px] flex-none border-r border-border', !props.collapsed && 'md:flex'))}>
+      <div className={cn('flex flex-none items-center gap-1 pr-1.5 pl-2', sheet ? 'h-14' : 'h-[52px]')}>
         <a href={HOME} aria-label="Lume, Início" aria-current={here === 'command-center' ? 'page' : undefined}
           onClick={(event: MouseEvent) => { if (!opensInCanvas(event)) return; event.preventDefault(); go(HOME, 'Início'); }}
-          className="flex h-8 min-w-0 shrink items-center gap-2 rounded-full pr-2.5 pl-1.5 text-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring">
+          className={cn('flex min-w-0 shrink items-center gap-2 rounded-full pr-2.5 pl-1.5 text-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring', sheet ? 'h-11' : 'h-8')}>
           <LumeLogo className="h-[20px]" />
           <span className="truncate text-[15px] font-medium">Lume</span>
         </a>
         <span className="flex-1" />
-        {/* Five 32px buttons share the row with the logo, so they sit edge to edge. */}
-        <div className="flex shrink-0 items-center">
-        <Hint label={open ? 'Recolhe a conversa e mostra a tela por trás. Atalho: Ctrl J.' : 'Mostra a conversa com o Lume. Atalho: Ctrl J.'} side="bottom">
-          <button ref={toggleRef} type="button" aria-label={open ? 'Recolher a conversa' : `Abrir a conversa${working}`} aria-keyshortcuts="Control+J" aria-expanded={open} aria-controls="lume-panel"
-            onClick={() => onPanel(open ? 'collapsed' : 'open')} className={headerButton}>
-            <ChatCircleIcon className="size-4" aria-hidden="true" />
-            {!open && activity.state !== 'idle' && <span aria-hidden="true" className="absolute top-[7px] right-2 size-1.5 rounded-full bg-brand" />}
-          </button>
-        </Hint>
-        <Hint label="Esconde a barra lateral." side="bottom">
-          <button ref={collapseRef} type="button" aria-label="Recolher a barra lateral" aria-expanded="true" aria-controls={SIDEBAR_ID} onClick={onCollapse} className={headerButton}>
-            <SidebarSimpleIcon className="size-4" aria-hidden="true" />
-          </button>
-        </Hint>
-        <button type="button" aria-label="Voltar" disabled={!history.back} onClick={() => window.history.back()} className={headerButton}>
-          <CaretLeftIcon className="size-4" aria-hidden="true" />
-        </button>
-        <button type="button" aria-label="Avançar" disabled={!history.forward} onClick={() => window.history.forward()} className={headerButton}>
-          <CaretRightIcon className="size-4" aria-hidden="true" />
-        </button>
-        <Hint label="Notificações: atribuições, lembretes e alertas do escritório." side="bottom" align="end">
-          <button type="button" aria-label={bellLabel} onClick={(event) => onNotifications(event.currentTarget)} className={headerButton}>
-            <BellIcon className="size-4" aria-hidden="true" />
-            {unread > 0 && <span aria-hidden="true" className="absolute top-[7px] right-2 size-1.5 rounded-full bg-brand" />}
-          </button>
-        </Hint>
-        </div>
+        {props.variant !== 'sheet' && <RailButtons {...props} open={open} />}
       </div>
       <nav aria-label="Navegação" data-tutorial="navigation" className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-2 pt-1 pb-2 [scrollbar-width:thin]">
         <ul className="flex flex-col gap-px">
           <li>
-            <button type="button" className={rowClass()} onClick={() => {
-              // Início with a clean, focused composer; the conversation starts only when the person sends.
-              requestNewRequest();
-              if (here !== 'command-center') go(HOME, 'Início');
-            }}>
+            <button type="button" className={rowClass()} onClick={() => { done(); newRequest(); }}>
               <NotePencilIcon className={rowIcon} aria-hidden="true" />Novo pedido
             </button>
           </li>
           <li>
-            <button type="button" aria-keyshortcuts="Control+K Meta+K" className={rowClass()} onClick={onSearch}>
+            <button type="button" aria-keyshortcuts={sheet ? undefined : 'Control+K Meta+K'} className={rowClass()} onClick={() => { done(); onSearch(); }}>
               <MagnifyingGlassIcon className={rowIcon} aria-hidden="true" />
               <span className="flex-1">Procurar</span>
-              <kbd aria-hidden="true" className="rounded-sm bg-muted px-1.5 font-sans text-[11px] leading-[18px] text-muted-foreground opacity-0 transition-opacity duration-150 group-hover/row:opacity-100 group-focus-visible/row:opacity-100">{searchKey}</kbd>
+              {!sheet && <kbd aria-hidden="true" className="rounded-sm bg-muted px-1.5 font-sans text-[11px] leading-[18px] text-muted-foreground opacity-0 transition-opacity duration-150 group-hover/row:opacity-100 group-focus-visible/row:opacity-100">{searchKey}</kbd>}
             </button>
           </li>
           {sidebarLinks.map((link) => (
             <li key={link.id}><SidebarLinkRow href={link.href} icon={link.icon} label={link.label} active={active === link.id} onOpen={go} /></li>
           ))}
-          <li><ExperimentalMenu access={access} here={here} onOpen={go} /></li>
+          <li><ExperimentalMenu access={access} here={here} sheet={sheet} onOpen={go} /></li>
         </ul>
         <Recents chatOpen={open} onSelected={showPanel} />
       </nav>
       <div className="flex-none px-2 pb-2">
-        <UserMenu person={person} platformAdmin={access.platformAdmin} pending={pending} onFeedback={onFeedback} onLogout={onLogout} onOpen={go} />
+        <UserMenu person={person} platformAdmin={access.platformAdmin} pending={pending} onFeedback={onFeedback} onLogout={onLogout} onOpen={go} onDone={done} />
       </div>
     </aside>
+  );
+}
+
+/** The rail's header buttons: the panel, hiding the sidebar, back and forward, and the bell. */
+function RailButtons({ unread, activity, open, onPanel, onCollapse, onNotifications, toggleRef, collapseRef }: RailProps & { open: boolean }) {
+  const history = useHistoryButtons();
+  const bellLabel = unread > 0 ? `Notificações, ${unread} não ${unread === 1 ? 'lida' : 'lidas'}` : 'Notificações';
+  const working = activity.state === 'working' ? ', o Lume está trabalhando' : activity.state === 'attention' ? ', precisa de você' : '';
+  return (
+    // Five 32px buttons share the row with the logo, so they sit edge to edge.
+    <div className="flex shrink-0 items-center">
+      <Hint label={open ? 'Recolhe a conversa e mostra a tela por trás. Atalho: Ctrl J.' : 'Mostra a conversa com o Lume. Atalho: Ctrl J.'} side="bottom">
+        <button ref={toggleRef} type="button" aria-label={open ? 'Recolher a conversa' : `Abrir a conversa${working}`} aria-keyshortcuts="Control+J" aria-expanded={open} aria-controls="lume-panel"
+          onClick={() => onPanel(open ? 'collapsed' : 'open')} className={headerButton}>
+          <ChatCircleIcon className="size-4" aria-hidden="true" />
+          {!open && activity.state !== 'idle' && <span aria-hidden="true" className="absolute top-[7px] right-2 size-1.5 rounded-full bg-brand" />}
+        </button>
+      </Hint>
+      <Hint label="Esconde a barra lateral." side="bottom">
+        <button ref={collapseRef} type="button" aria-label="Recolher a barra lateral" aria-expanded="true" aria-controls={SIDEBAR_ID} onClick={onCollapse} className={headerButton}>
+          <SidebarSimpleIcon className="size-4" aria-hidden="true" />
+        </button>
+      </Hint>
+      <button type="button" aria-label="Voltar" disabled={!history.back} onClick={() => window.history.back()} className={headerButton}>
+        <CaretLeftIcon className="size-4" aria-hidden="true" />
+      </button>
+      <button type="button" aria-label="Avançar" disabled={!history.forward} onClick={() => window.history.forward()} className={headerButton}>
+        <CaretRightIcon className="size-4" aria-hidden="true" />
+      </button>
+      <Hint label="Notificações: atribuições, lembretes e alertas do escritório." side="bottom" align="end">
+        <button type="button" aria-label={bellLabel} onClick={(event) => onNotifications(event.currentTarget)} className={headerButton}>
+          <BellIcon className="size-4" aria-hidden="true" />
+          {unread > 0 && <span aria-hidden="true" className="absolute top-[7px] right-2 size-1.5 rounded-full bg-brand" />}
+        </button>
+      </Hint>
+    </div>
   );
 }

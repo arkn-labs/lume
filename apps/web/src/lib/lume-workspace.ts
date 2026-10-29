@@ -9,8 +9,8 @@ import { adminNavigation, appNavigation, profileNavigation, tutorialNavigation, 
  * its right. `collapsed`: the canvas alone, a module page or a document at full width.
  */
 export type PanelMode = 'floating' | 'focused' | 'collapsed';
-/** On a phone: the whole conversation, the composer alone over the canvas, or the canvas. */
-export type MobileSurface = 'chat' | 'prompt' | 'canvas';
+/** On a phone one surface fills the screen: the conversation or the canvas. */
+export type MobileSurface = 'chat' | 'canvas';
 export type CanvasResource = { href: string; title: string } & (
   | { kind: 'module'; slug: NavSlug | 'admin' | 'profile' | 'tutorial' }
   | { kind: 'case'; caseId: string; folderId: string | null }

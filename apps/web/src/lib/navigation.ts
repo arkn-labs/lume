@@ -51,7 +51,7 @@ export const calendarSections = [{ slug: 'calendar', label: 'Agenda' }, { slug: 
 /** Tabs inside the Escritório module; the invitations received sit inside Associados. */
 export const officeSections = [{ slug: 'clients', label: 'Clientes' }, { slug: 'associates', label: 'Associados' }, { slug: 'activity', label: 'Atividade' }] as const;
 
-/** Shown only to platform administrators in the workspace launcher. */
+/** Shown only to platform administrators in the person's menu. */
 export const adminNavigation = { href: "/app/admin", label: "Administração", short: "Admin" } as const;
 
 /** The person's own page, reached from the workspace account menu. */

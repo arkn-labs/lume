@@ -15,8 +15,8 @@ export type LumeActivity = { state: "idle" | "working" | "attention"; caseId?: s
 /** Who asked the canvas to move: the person, or the Lume while it works. */
 export type OpenedBy = "person" | "lume";
 
-/** `prompt` is the phone's composer alone over the canvas; a computer reads it as `open`. */
-export type PanelState = "open" | "prompt" | "collapsed";
+/** On a phone `open` is the conversation on the whole screen, and `collapsed` the canvas. */
+export type PanelState = "open" | "collapsed";
 
 export type Shell = {
   subject: CanvasSubject;

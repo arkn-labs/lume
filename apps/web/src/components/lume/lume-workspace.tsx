@@ -5,7 +5,7 @@ import { documentKey } from '@/lib/document-ref';
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { ArrowsInIcon, ArrowsOutIcon, CaretDownIcon, XIcon } from '@/components/ui/icons';
+import { ArrowsOutIcon, XIcon } from '@/components/ui/icons';
 import { AgentChat, clearIdentityChatCache } from '@/components/agent-chat';
 import { AiDataNotice } from '@/components/legal-gate';
 import { LumeLogo } from '@/components/lume-logo';
@@ -51,10 +51,10 @@ export function LumeWorkspace({ identity, aiNoticeAccepted, modalities, children
   const router = useRouter();
   const href = canonicalCanvasHref(pathname + (params.size ? `?${params}` : '')) ?? '/app/command-center';
   // An address that names the conversation (`?conversationId=`, or the old `?lume=1`) opens with it on
-  // screen: alone in the centre, or beside a document. Any other address opens its page.
+  // screen: alone in the centre, or beside a document. Any other address, Início included, opens its page.
   const [controller] = useState(() => {
     const chat = params.has('conversationId') || params.get('lume') === '1';
-    return new LumeWorkspaceController(href, chat ? (isDocumentHref(href) ? 'canvas' : 'chat') : pathname === '/app/command-center' && !params.size ? 'chat' : 'canvas',
+    return new LumeWorkspaceController(href, chat && !isDocumentHref(href) ? 'chat' : 'canvas',
       chat ? openPanelMode(href) : 'collapsed');
   });
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
@@ -534,10 +534,6 @@ export function LumeWorkspace({ identity, aiNoticeAccepted, modalities, children
     return () => window.removeEventListener('popstate', onPop);
   }, [controller, requestConversation]);
 
-  // The phone's composer alone has no room for the AI data notice: it opens the whole panel instead.
-  useEffect(() => {
-    if (mobile && state.mobile === 'prompt' && !aiNoticeAccepted) controller.dispatch({ type: 'mobile', mobile: 'chat' });
-  }, [mobile, state.mobile, aiNoticeAccepted, controller]);
   useLayoutEffect(() => {
     const active = document.activeElement;
     const panel = document.getElementById('lume-panel');
@@ -546,14 +542,6 @@ export function LumeWorkspace({ identity, aiNoticeAccepted, modalities, children
     if (canvasHidden && canvas?.contains(active)) panel?.focus();
   }, [chatHidden, canvasHidden]);
 
-  /** On a phone: the whole conversation, or its composer alone over the canvas. */
-  function phone(surface: 'chat' | 'prompt' | 'canvas') {
-    controller.dispatch({ type: 'mobile', mobile: surface });
-    requestAnimationFrame(() => (surface === 'canvas' ? document.getElementById('main-content') : document.querySelector<HTMLElement>('#lume-panel textarea') ?? document.getElementById('lume-panel'))?.focus());
-  }
-  // On a phone the conversation shrinks back to its composer over the canvas, where the bar's Lume
-  // button opened it. A computer has the sidebar's button (Ctrl J) instead.
-  const panelControls = <button type="button" className="lume-icon lume-icon-phone" aria-label="Reduzir conversa" onClick={() => phone('prompt')}><ArrowsInIcon /></button>;
   // A place the conversation opened beside it (documents bring their own header): its name, the whole
   // area, and a close that gives the conversation the window back.
   const canvasBar = !mobile && state.mode === 'floating' && !isDocumentHref(state.href) ? (
@@ -571,12 +559,8 @@ export function LumeWorkspace({ identity, aiNoticeAccepted, modalities, children
   return <WorkspaceContext value={actions}><ConversationBridgeContext value={conversations}><CanvasRegistry value={publish}><CanvasFailure value={loadFailed}>
     <OfficeShell userId={identity.userId} officeId={identity.officeId} {...menu} canvasBar={canvasBar}
       lume={<>
-        {mobile && state.mobile === 'prompt' && <div className="lume-prompt-bar">
-          <button type="button" className="lume-icon" aria-label="Recolher o Lume" onClick={() => phone('canvas')}><CaretDownIcon /></button>
-          <button type="button" className="lume-icon" aria-label="Ampliar conversa" onClick={() => phone('chat')}><ArrowsOutIcon /></button>
-        </div>}
-        {!aiNoticeAccepted && <header className="lume-panel-header"><LumeLogo className="h-[22px]" /><div className="ml-auto flex gap-1">{panelControls}</div></header>}
-        {aiNoticeAccepted ? <AgentChat identityKey={`${identity.userId}:${identity.officeId}`} displayName={menu.person.name} modalities={modalities} panelControls={panelControls} /> : <div className="min-h-0 flex-1 overflow-y-auto"><AiDataNotice /></div>}
+        {!aiNoticeAccepted && <header className="lume-panel-header"><LumeLogo className="h-[22px]" /></header>}
+        {aiNoticeAccepted ? <AgentChat identityKey={`${identity.userId}:${identity.officeId}`} displayName={menu.person.name} modalities={modalities} /> : <div className="min-h-0 flex-1 overflow-y-auto"><AiDataNotice /></div>}
       </>}>
       <div hidden={leaves.length > 0} aria-hidden={leaves.length > 0}>{children}</div>
       <CanvasHost leaves={leaves} active={state.revokedHref === state.href ? null : activeView}

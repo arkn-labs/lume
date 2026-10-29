@@ -32,7 +32,7 @@ const sections: Record<string, { title: string; icon: PlaceIcon }> = {
   admin: { title: adminNavigation.label, icon: ShieldIcon },
 };
 
-/** The module's own name and icon are its place until the address names a view; they are also the module's tab and launcher entry. */
+/** The module's own name and icon are its place until the address names a view; they are also the module's tab and its entry in search. */
 const modules = {
   calendar: { title: label('calendar'), icon: CalendarDotsIcon },
   office: { title: label('office'), icon: BriefcaseIcon },

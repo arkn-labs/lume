@@ -40,10 +40,9 @@ export function useRedesignShellState(): { shell: Shell } {
   // Opening the conversation puts it beside a document, or alone in the centre over any other place;
   // already on screen, it keeps its layout. Folding it gives the canvas the whole area.
   const setPanel = useCallback<Shell['setPanel']>(next => {
-    const mobile = window.matchMedia('(max-width: 767px)').matches;
     const current = controller.getSnapshot();
     controller.dispatch({ type: 'mode', mode: next === 'collapsed' ? 'collapsed' : current.mode !== 'collapsed' ? current.mode : openPanelMode(current.href) });
-    controller.dispatch({ type: 'mobile', mobile: next === 'collapsed' ? 'canvas' : next === 'prompt' && mobile ? 'prompt' : 'chat' });
+    controller.dispatch({ type: 'mobile', mobile: next === 'collapsed' ? 'canvas' : 'chat' });
     requestAnimationFrame(() => {
       const target = next !== 'collapsed' ? document.querySelector<HTMLElement>('#lume-panel textarea') ?? document.getElementById('lume-panel') : document.getElementById('main-content');
       target?.focus();
@@ -61,18 +60,11 @@ export function useRedesignShellState(): { shell: Shell } {
     const label = title.trim().slice(0, 200);
     if (label && label !== resource.title) controller.dispatch({ type: 'authorized', resource: { ...resource, title: label } });
   }, [controller, state.resource]);
-  // A message sent from the phone's composer alone opens the whole conversation, where the answer shows.
-  const working = activity.state === 'working';
-  const wasWorking = useRef(working);
-  useLayoutEffect(() => {
-    if (working && !wasWorking.current && isMobile && controller.getSnapshot().mobile === 'prompt') controller.dispatch({ type: 'mobile', mobile: 'chat' });
-    wasWorking.current = working;
-  }, [working, isMobile, controller]);
   const subject = useMemo(() => resourceSubject(state.resource), [state.resource]);
   const places = useMemo(() => state.tabs.map(tab => ({ href: tab.href, title: tab.title })), [state.tabs]);
   const shell = useMemo<Shell>(() => ({
     subject, places, open, describe,
-    panel: isMobile ? ({ chat: 'open', prompt: 'prompt', canvas: 'collapsed' } as const)[state.mobile] : state.mode === 'collapsed' ? 'collapsed' : 'open',
+    panel: isMobile ? (state.mobile === 'chat' ? 'open' : 'collapsed') : state.mode === 'collapsed' ? 'collapsed' : 'open',
     setPanel, activity, setActivity,
   }), [subject, places, open, describe, state.mode, state.mobile, isMobile, setPanel, activity]);
   return { shell };

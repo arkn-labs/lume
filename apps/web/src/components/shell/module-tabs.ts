@@ -1,7 +1,7 @@
 import { PLACES_PER_MODULE, resourceKey, type CanvasResource } from '@/lib/lume-workspace';
 import { currentHref } from '@/lib/office-routes';
 import { appNavigation, navIsBeta, navIsReleased } from '@/lib/navigation';
-import type { LauncherAccess } from './launcher';
+import type { ShellAccess } from './modules';
 import { HOME_HREF, placeOf, type PlaceIcon } from './places';
 
 /**
@@ -25,7 +25,7 @@ const titles: Partial<Record<string, string>> = { 'command-center': 'Início', c
 const outside = new Set(['agents', 'integrations', 'billing', 'vault']);
 
 /** Every module that groups places, BETA ones included, in the order of the navigation definitions. */
-export function availableModuleTabs({ whatsappEnabled, adsEnabled }: LauncherAccess): ModuleTab[] {
+export function availableModuleTabs({ whatsappEnabled, adsEnabled }: ShellAccess): ModuleTab[] {
   return appNavigation
     .filter((item) => !outside.has(item.slug) && navIsReleased(item) && (item.slug !== 'whatsapp' || whatsappEnabled) && (item.slug !== 'ads' || adsEnabled))
     .map((item) => {

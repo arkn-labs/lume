@@ -29,7 +29,6 @@ import { applyApprovalDecisions, type ApprovalDecision } from "@/lib/chat-approv
 import { Composer, type ComposerToolsProps } from '@/components/lume-panel/composer';
 import { EmptyState } from '@/components/lume-panel/empty-state';
 import { ConversationList } from '@/components/lume-panel/history';
-import { PanelHeader } from '@/components/lume-panel/panel-header';
 import { AssistantMessage, UserMessage } from '@/components/lume-panel/messages';
 import { buildPlan, type ToolStepData } from '@/components/lume-panel/plan';
 import { ApprovalDecisionsContext, ConversationIdContext, DocumentLinksContext, SharedProposalContext, WorkingContext, documentKeyFrom, type DocumentLinks } from '@/components/lume-panel/chat-context';
@@ -301,7 +300,7 @@ function RuntimeThread({ conversationId, identityKey, messages, onFilesSent, onM
   </WorkingContext.Provider></ConversationIdContext.Provider>;
 }
 
-export function AgentChat({ identityKey, displayName = '', modalities = { image: false, audio: false }, panelControls }: { identityKey: string; displayName?: string; modalities?: Modalities; panelControls: React.ReactNode }) {
+export function AgentChat({ identityKey, displayName = '', modalities = { image: false, audio: false } }: { identityKey: string; displayName?: string; modalities?: Modalities }) {
   const { controller, openResource, conversationIntent } = useLumeWorkspace();
   const workspace = useLumeState();
   const [conversations, setConversations] = useState<Conversation[]>([]);
@@ -339,10 +338,6 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
     setMessages([]); setSelectedId(null); setConversations([]); setDraftFiles({}); setDraftMentions({});
   }, [identityKey, setDraftFiles, setDraftMentions]);
   const handledCalls = useRef(new Set<string>());
-  const historyToggle = useRef<HTMLButtonElement>(null);
-  function toggleList() {
-    writeListOpen(!listOpen);
-  }
 
   const attachFiles = useCallback(async (files: File[]) => {
     if(!selectedId) return;
@@ -562,7 +557,8 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
   function selectConversation(id: string) {
     setSelectedId(id);
     writeListOpen(false);
-    requestAnimationFrame(() => historyToggle.current?.focus());
+    // The list's opener was in the sidebar or the phone's menu; the panel takes the focus back.
+    requestAnimationFrame(() => document.getElementById('lume-panel')?.focus());
   }
 
   // The sidebar's Recentes reads the list and the selection, and asks the chat to select or start one.
@@ -590,10 +586,6 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
     <UserNameContext value={displayName}><TooltipProvider>
       <DocumentLinksContext.Provider value={documentLinks}>
       <div className="agent-chat flex min-h-0 flex-1 flex-col overflow-hidden">
-        {/* On a phone the header lists the conversations and starts one; on a computer the sidebar does. */}
-        <div className="contents md:hidden">
-          <PanelHeader historyOpen={listOpen} onHistory={toggleList} onNew={() => void createConversation().catch(cause => setError(chatErrorMessage(cause)))} panelControls={panelControls} historyRef={historyToggle} />
-        </div>
         {selectedId && <ConversationTitle title={conversations.find(item => item.id === selectedId)?.title || 'Nova conversa'}
           onNew={() => void createConversation().catch(cause => setError(chatErrorMessage(cause)))} onDelete={() => setConfirmingDelete(true)} />}
         <AlertDialog open={confirmingDelete} onOpenChange={setConfirmingDelete}>
@@ -612,11 +604,11 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
 
         <div data-chat-frame className="relative flex min-h-0 flex-1">
           <aside id="agent-conversations" aria-label="Conversas" inert={!listOpen} aria-hidden={!listOpen} className="agent-chat-history absolute inset-0 z-20 min-h-0 w-full flex-col overflow-y-auto border-t bg-pane md:border-t-0 md:bg-transparent">
-              {/* On a computer, the sidebar's "Ver todas" shows the whole list in the conversation's column. */}
-              <div className="hidden items-center gap-2 px-4 pt-5 pb-1 md:flex">
+              {/* The sidebar's "Ver todas" (in the phone's menu too) shows the whole list in the conversation's column. */}
+              <div className="flex items-center gap-2 px-4 pt-5 pb-1">
                 <h2 className="flex-1 font-serif text-[22px] leading-tight tracking-[-0.015em]">Conversas</h2>
                 <button type="button" onClick={() => writeListOpen(false)} aria-label="Fechar a lista de conversas"
-                  className="grid size-8 place-items-center rounded-full text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
+                  className="grid size-8 place-items-center rounded-full text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-md:size-11">
                   <XIcon className="size-4" aria-hidden="true" />
                 </button>
               </div>

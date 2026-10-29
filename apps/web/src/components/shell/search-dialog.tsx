@@ -14,7 +14,7 @@ import { CaseFormDialog } from '@/components/casos/case-form-dialog';
 import { useConversationBridge, useConversationList } from '@/components/lume/conversation-bridge';
 import { useLumeState } from '@/components/lume/workspace-context';
 import { requestNewRequest } from '@/components/inicio/new-request';
-import type { LauncherAccess } from './launcher';
+import type { ShellAccess } from './modules';
 import { adminEntry, caseHref, moduleEntries, profileEntry, useOfficeCases } from './modules';
 import { HOME_HREF, recentConversations, sectionOf } from './sidebar-items';
 import {
@@ -54,7 +54,7 @@ const DATA_NOTICE = 'Leia e aceite o aviso sobre os dados no painel do Lume para
  * person's own list, matched here by title. With nothing typed it offers the recent conversations and
  * the actions to start a request or a case. Typed words can also go to the Lume as a new request.
  */
-export function SearchDialog({ open, onOpenChange, access }: { open: boolean; onOpenChange(open: boolean): void; access: LauncherAccess }) {
+export function SearchDialog({ open, onOpenChange, access }: { open: boolean; onOpenChange(open: boolean): void; access: ShellAccess }) {
   const shell = useShell();
   const bridge = useConversationBridge();
   const { href: here } = useLumeState();
@@ -209,7 +209,7 @@ export function SearchDialog({ open, onOpenChange, access }: { open: boolean; on
                 role="combobox" aria-expanded="true" aria-controls={listId} aria-autocomplete="list" aria-label="Procurar no escritório"
                 aria-activedescendant={index >= 0 ? optionId(index) : undefined} autoComplete="off" spellCheck={false} enterKeyHint="search"
                 placeholder="Procurar casos, documentos, conversas e pessoas"
-                className="h-full min-w-0 flex-1 bg-transparent text-[14.5px] text-foreground outline-hidden placeholder:text-subtle-foreground" />
+                className="h-full min-w-0 flex-1 bg-transparent text-base text-foreground outline-hidden placeholder:text-subtle-foreground md:text-[14.5px]" />
             </label>
           </div>
           <div role="tablist" aria-label="Tipo de resultado" className="flex shrink-0 gap-[18px] overflow-x-auto px-5 shadow-[inset_0_-1px_0_var(--border)] [scrollbar-width:none] md:gap-5">

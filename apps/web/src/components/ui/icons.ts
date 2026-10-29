@@ -151,7 +151,7 @@ const labelled = (props: IconProps) => Object.keys(props).some((key) => key.star
 /**
  * Phosphor's server-safe icon (it reads no context, so it renders in server and client components) with the defaults
  * the office expects: 24px until a `size-*` class or a parent rule sizes it (16px in rows and buttons, 14px in tabs
- * and chips, 18px in the phone bars), and hidden from screen readers unless it is given a name or a role.
+ * and chips, 18px in the phone's top bar), and hidden from screen readers unless it is given a name or a role.
  */
 function officeIcon(Base: Icon, name: string): AppIcon {
   const OfficeIcon = forwardRef<SVGSVGElement, IconProps>((props, ref) =>

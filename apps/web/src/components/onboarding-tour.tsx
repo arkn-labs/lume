@@ -101,7 +101,7 @@ export function OnboardingTour({ children, userId, officeId, savedStep, whatsapp
       const width = Math.min(380, innerWidth - 24);
       const height = card.current?.offsetHeight ?? 300;
       const mobile = innerWidth < 768;
-      const top = mobile ? Math.max(12, innerHeight - height - 84) : rect && rect.bottom + height + 24 < innerHeight
+      const top = mobile ? Math.max(12, innerHeight - height - 16) : rect && rect.bottom + height + 24 < innerHeight
         ? rect.bottom + 16 : Math.max(12, Math.min((rect?.top ?? 100) - height - 16, innerHeight - height - 12));
       const beside = !mobile && rect && rect.height > 200 && rect.right + width + 24 < innerWidth;
       const left = mobile ? 12 : beside ? rect.right + 16 : Math.max(12, Math.min(rect?.left ?? (innerWidth - width) / 2, innerWidth - width - 12));
