@@ -72,6 +72,11 @@ const rowClass = (active = false) => cn(
   active ? 'bg-selected font-medium text-foreground' : 'text-foreground/85 hover:bg-accent hover:text-foreground',
 );
 const rowIcon = 'size-4 shrink-0 text-muted-foreground';
+/** A 40px icon button of the collapsed sidebar; the place on screen takes the muted fill. */
+const railButton = (active = false) => cn(
+  'relative grid size-10 shrink-0 place-items-center rounded-lg outline-none transition-colors duration-150 ease-(--ease) focus-visible:ring-2 focus-visible:ring-ring',
+  active ? 'bg-selected text-foreground' : 'text-muted-foreground hover:bg-accent hover:text-foreground',
+);
 
 function SidebarLinkRow({ href, icon: Icon, label, active, onOpen, children }: { href: string; icon: typeof FileTextIcon; label: string; active: boolean; onOpen(href: string, label: string): void; children?: ReactNode }) {
   return (
@@ -84,7 +89,7 @@ function SidebarLinkRow({ href, icon: Icon, label, active, onOpen, children }: {
   );
 }
 
-function ExperimentalMenu({ access, here, sheet, onOpen }: { access: ShellAccess; here: string; sheet: boolean; onOpen(href: string, label: string): void }) {
+function ExperimentalMenu({ access, here, sheet, compact = false, onOpen }: { access: ShellAccess; here: string; sheet: boolean; compact?: boolean; onOpen(href: string, label: string): void }) {
   const locked = useLockedModules();
   const modules = experimentalModules({ ...access, locked });
   const active = modules.some((item) => item.slug === here);
@@ -117,13 +122,23 @@ function ExperimentalMenu({ access, here, sheet, onOpen }: { access: ShellAccess
   );
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <button type="button" className={cn(rowClass(active), 'data-[state=open]:bg-selected')}>
-          <FlaskIcon className={rowIcon} aria-hidden="true" />
-          <span className="min-w-0 flex-1 truncate">Experimental</span>
-          <CaretRightIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-        </button>
-      </DropdownMenuTrigger>
+      {compact ? (
+        <Hint label="Experimental" side="right">
+          <DropdownMenuTrigger asChild>
+            <button type="button" aria-label="Experimental" className={cn(railButton(active), 'data-[state=open]:bg-selected')}>
+              <FlaskIcon className="size-[18px]" aria-hidden="true" />
+            </button>
+          </DropdownMenuTrigger>
+        </Hint>
+      ) : (
+        <DropdownMenuTrigger asChild>
+          <button type="button" className={cn(rowClass(active), 'data-[state=open]:bg-selected')}>
+            <FlaskIcon className={rowIcon} aria-hidden="true" />
+            <span className="min-w-0 flex-1 truncate">Experimental</span>
+            <CaretRightIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+          </button>
+        </DropdownMenuTrigger>
+      )}
       <DropdownMenuContent side="right" align="start" sideOffset={8} className="w-64">
         <DropdownMenuLabel>Em teste. Podem mudar ou sair.</DropdownMenuLabel>
         {modules.map(({ slug, href, label, icon: Icon, locked: closed }) => (
@@ -190,8 +205,8 @@ function Recents({ chatOpen, onSelected }: { chatOpen: boolean; onSelected(): vo
   );
 }
 
-function UserMenu({ person, platformAdmin, pending, onFeedback, onLogout, onOpen, onDone }: {
-  person: Person; platformAdmin: boolean; pending: boolean; onFeedback(opener: HTMLElement): void; onLogout(): void; onOpen(href: string, label: string): void;
+function UserMenu({ person, platformAdmin, pending, compact = false, onFeedback, onLogout, onOpen, onDone }: {
+  person: Person; platformAdmin: boolean; pending: boolean; compact?: boolean; onFeedback(opener: HTMLElement): void; onLogout(): void; onOpen(href: string, label: string): void;
   /** Closes the phone's sheet before a panel of the shell opens over it. */
   onDone(): void;
 }) {
@@ -205,17 +220,24 @@ function UserMenu({ person, platformAdmin, pending, onFeedback, onLogout, onOpen
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <button ref={trigger} type="button" data-tutorial="account" aria-label={`Conta de ${person.name}`}
-            className="flex h-12 w-full min-w-0 items-center gap-2.5 rounded-md px-2 text-left outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-accent">
-            <Avatar name={person.name} src={person.avatarUrl} className="size-8 text-xs font-medium" />
-            <span className="flex min-w-0 flex-1 flex-col">
-              <span className="truncate text-[13.5px] font-medium">{person.name}</span>
-              <span className="truncate text-xs text-muted-foreground">{PLAN_NAME}</span>
-            </span>
-            <CaretUpDownIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-          </button>
+          {compact ? (
+            <button ref={trigger} type="button" data-tutorial="account" aria-label={`Conta de ${person.name}`}
+              className="grid size-10 place-items-center rounded-full outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-accent">
+              <Avatar name={person.name} src={person.avatarUrl} className="size-8 text-xs font-medium" />
+            </button>
+          ) : (
+            <button ref={trigger} type="button" data-tutorial="account" aria-label={`Conta de ${person.name}`}
+              className="flex h-12 w-full min-w-0 items-center gap-2.5 rounded-md px-2 text-left outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-accent">
+              <Avatar name={person.name} src={person.avatarUrl} className="size-8 text-xs font-medium" />
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="truncate text-[13.5px] font-medium">{person.name}</span>
+                <span className="truncate text-xs text-muted-foreground">{PLAN_NAME}</span>
+              </span>
+              <CaretUpDownIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            </button>
+          )}
         </DropdownMenuTrigger>
-        <DropdownMenuContent side="top" align="start" sideOffset={6} className="w-[var(--radix-dropdown-menu-trigger-width)] min-w-60">
+        <DropdownMenuContent side={compact ? 'right' : 'top'} align={compact ? 'end' : 'start'} sideOffset={6} className={compact ? 'w-64' : 'w-[var(--radix-dropdown-menu-trigger-width)] min-w-60'}>
           {person.email && <DropdownMenuLabel className="truncate">{person.email}</DropdownMenuLabel>}
           <DropdownMenuItem onSelect={() => onOpen(profileNavigation.href, profileNavigation.label)}><UserCircleIcon aria-hidden="true" />{profileNavigation.label}</DropdownMenuItem>
           <DropdownMenuItem onSelect={() => onOpen(lumeProfilePages.settings.href, lumeProfilePages.settings.label)}>
@@ -266,6 +288,9 @@ type RailProps = SidebarCommon & {
   toggleRef: Ref<HTMLButtonElement>;
   /** The collapse button, which takes the focus back when the sidebar returns. */
   collapseRef: Ref<HTMLButtonElement>;
+  /** Collapsed, the button that brings the full sidebar back; it takes the focus on collapsing. */
+  expandRef: Ref<HTMLButtonElement>;
+  onExpand(): void;
 };
 
 type SheetProps = SidebarCommon & {
@@ -313,9 +338,11 @@ export function OfficeSidebar(props: OfficeSidebarProps) {
   const go = (target: string, label: string) => { done(); shell?.open(target, label); };
   const showPanel = () => { done(); if (!open) onPanel('open'); };
 
+  if (props.variant !== 'sheet' && props.collapsed) return <CollapsedRail {...props} open={open} here={here} active={active} go={go} newRequest={newRequest} />;
+
   return (
     <aside id={sheet ? undefined : SIDEBAR_ID} aria-label="Barra lateral"
-      className={cn('lume-sidebar h-full flex-col bg-canvas', sheet ? 'flex w-full min-w-0' : cn('hidden w-[272px] flex-none border-r border-border', !props.collapsed && 'md:flex'))}>
+      className={cn('lume-sidebar h-full flex-col bg-canvas', sheet ? 'flex w-full min-w-0' : 'hidden w-[272px] flex-none border-r border-border md:flex')}>
       <div className={cn('flex flex-none items-center gap-1 pr-1.5 pl-2', sheet ? 'h-14' : 'h-[52px]')}>
         <a href={HOME} aria-label="Lume, Início" aria-current={here === 'command-center' ? 'page' : undefined}
           onClick={(event: MouseEvent) => { if (!opensInCanvas(event)) return; event.preventDefault(); go(HOME, 'Início'); }}
@@ -387,5 +414,68 @@ function RailButtons({ unread, activity, open, onPanel, onCollapse, onNotificati
         </button>
       </Hint>
     </div>
+  );
+}
+
+/**
+ * The sidebar hidden by the person: a 60px rail that keeps the logo (Início) and every place as an icon
+ * with its name on hover, the way to bring the full sidebar back, and at the foot the conversation, the
+ * bell and the person's menu. Recentes and back and forward wait for the full sidebar.
+ */
+function CollapsedRail(props: RailProps & { open: boolean; here: string; active: string | null; go(href: string, label: string): void; newRequest(): void }) {
+  const { access, person, pending, unread, activity, open, here, active, go, newRequest, onPanel, onSearch, onFeedback, onLogout, onNotifications, onExpand, toggleRef, expandRef } = props;
+  const searchKey = useShortcut('K');
+  const bellLabel = unread > 0 ? `Notificações, ${unread} não ${unread === 1 ? 'lida' : 'lidas'}` : 'Notificações';
+  const working = activity.state === 'working' ? ', o Lume está trabalhando' : activity.state === 'attention' ? ', precisa de você' : '';
+  return (
+    <aside id={SIDEBAR_ID} aria-label="Barra lateral" className="lume-sidebar hidden h-full w-[60px] flex-none flex-col items-center border-r border-border bg-canvas md:flex">
+      <div className="flex flex-none flex-col items-center gap-1 pt-2.5">
+        <Hint label="Início" side="right">
+          <a href={HOME} aria-label="Lume, Início" aria-current={here === 'command-center' ? 'page' : undefined}
+            onClick={(event: MouseEvent) => { if (!opensInCanvas(event)) return; event.preventDefault(); go(HOME, 'Início'); }}
+            className="grid size-10 place-items-center rounded-lg text-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring">
+            <LumeLogo className="h-[22px]" />
+          </a>
+        </Hint>
+        <Hint label="Mostra a barra lateral, com as conversas recentes." side="right">
+          <button ref={expandRef} type="button" aria-label="Mostrar a barra lateral" aria-expanded="false" aria-controls={SIDEBAR_ID} onClick={onExpand} className={railButton()}>
+            <SidebarSimpleIcon className="size-[18px]" aria-hidden="true" />
+          </button>
+        </Hint>
+      </div>
+      <nav aria-label="Navegação" data-tutorial="navigation" className="flex min-h-0 flex-1 flex-col items-center gap-1 overflow-y-auto pt-3 pb-2 [scrollbar-width:none]">
+        <Hint label="Novo pedido" side="right">
+          <button type="button" aria-label="Novo pedido" onClick={newRequest} className={railButton()}><NotePencilIcon className="size-[18px]" aria-hidden="true" /></button>
+        </Hint>
+        <Hint label={`Procurar (${searchKey})`} side="right">
+          <button type="button" aria-label="Procurar" aria-keyshortcuts="Control+K Meta+K" onClick={onSearch} className={railButton()}><MagnifyingGlassIcon className="size-[18px]" aria-hidden="true" /></button>
+        </Hint>
+        {sidebarLinks.map(({ id, href, label, icon: Icon }) => (
+          <Hint key={id} label={label} side="right">
+            <a href={href} aria-label={label} aria-current={active === id ? 'page' : undefined} className={railButton(active === id)}
+              onClick={(event: MouseEvent) => { if (!opensInCanvas(event)) return; event.preventDefault(); go(href, label); }}>
+              <Icon className="size-[18px]" aria-hidden="true" />
+            </a>
+          </Hint>
+        ))}
+        <ExperimentalMenu access={access} here={here} sheet={false} compact onOpen={go} />
+      </nav>
+      <div className="flex flex-none flex-col items-center gap-1 pb-2.5">
+        <Hint label={open ? 'Recolhe a conversa. Atalho: Ctrl J.' : 'Mostra a conversa com o Lume. Atalho: Ctrl J.'} side="right">
+          <button ref={toggleRef} type="button" aria-label={open ? 'Recolher a conversa' : `Abrir a conversa${working}`} aria-keyshortcuts="Control+J" aria-expanded={open} aria-controls="lume-panel"
+            onClick={() => onPanel(open ? 'collapsed' : 'open')} className={railButton()}>
+            <ChatCircleIcon className="size-[18px]" aria-hidden="true" />
+            {!open && activity.state !== 'idle' && <span aria-hidden="true" className="absolute top-2 right-2 size-1.5 rounded-full bg-brand" />}
+          </button>
+        </Hint>
+        <Hint label="Notificações" side="right">
+          <button type="button" aria-label={bellLabel} onClick={(event) => onNotifications(event.currentTarget)} className={railButton()}>
+            <BellIcon className="size-[18px]" aria-hidden="true" />
+            {unread > 0 && <span aria-hidden="true" className="absolute top-2 right-2 size-1.5 rounded-full bg-brand" />}
+          </button>
+        </Hint>
+        <UserMenu person={person} platformAdmin={access.platformAdmin} pending={pending} compact onFeedback={onFeedback} onLogout={onLogout} onOpen={go} onDone={() => {}} />
+      </div>
+    </aside>
   );
 }
