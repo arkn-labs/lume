@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ArrowUpIcon, AtIcon, CalendarDotIcon, CircleNotchIcon, ClockIcon, EnvelopeIcon, EraserIcon, FileMagnifyingGlassIcon, LightningIcon, MagnifyingGlassIcon, PencilLineIcon, ScalesIcon, ScrollIcon, ShieldCheckIcon } from '@/components/ui/icons';
 import { ChatMentionIcon, ChatMentionView, ComposerMenu, composerOptionId, useMentionSearch, type ComposerMenuItem } from '@/components/lume-panel/chat-mention-view';
 import { writePermissionMode } from '@/components/lume-panel/permission-mode';
@@ -40,7 +40,7 @@ const MAX_HEIGHT = 240;
  * Sending hands the text and its mentions to `onSend`, which starts a new conversation in the panel.
  * Attachments wait for the conversation: they need one to upload into.
  */
-export function InicioComposer({ caseId, busy, onSend, fresh = 0, active = true }: {
+export function InicioComposer({ caseId, busy, onSend, fresh = 0, active = true, onComposingChange }: {
   caseId: string | null;
   busy: boolean;
   onSend: (text: string, mentions: ChatMention[]) => Promise<boolean>;
@@ -48,6 +48,8 @@ export function InicioComposer({ caseId, busy, onSend, fresh = 0, active = true 
   fresh?: number;
   /** Only the composer on screen takes a request; a hidden one waits until it shows. */
   active?: boolean;
+  /** Whether the person is writing: the field has focus or holds text. */
+  onComposingChange?: (composing: boolean) => void;
 }) {
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const menuId = useId();
@@ -57,7 +59,11 @@ export function InicioComposer({ caseId, busy, onSend, fresh = 0, active = true 
   const [dismissed, setDismissed] = useState<{ kind: ComposerTrigger['kind']; rangeStart: number } | null>(null);
   const [highlightedId, setHighlightedId] = useState<string | null>(null);
   const [notice, setNotice] = useState('');
+  const [focused, setFocused] = useState(false);
   const selectLock = useRef(false);
+
+  const composing = focused || text !== '';
+  useEffect(() => { onComposingChange?.(composing); }, [composing, onComposingChange]);
 
   // "Novo pedido": a request not yet taken clears the composer, then the effect focuses it.
   const [taken, setTaken] = useState(honoredNewRequest);
@@ -187,6 +193,7 @@ export function InicioComposer({ caseId, busy, onSend, fresh = 0, active = true 
         aria-activedescendant={trigger && activeId ? composerOptionId(menuId, activeId) : undefined}
         onChange={(event) => { setText(event.currentTarget.value); updateCaret(event); }}
         onSelect={updateCaret} onClick={updateCaret} onKeyUp={updateCaret}
+        onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
         onKeyDown={(event) => {
           if (event.nativeEvent.isComposing) return;
           if (trigger) {
