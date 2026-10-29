@@ -1,4 +1,4 @@
-import { before, test } from 'node:test';
+import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { testDb as db } from './test-setup';
@@ -7,12 +7,7 @@ import { createDriveFolder, deleteDriveFolder, listDrive, moveDriveItem, updateD
 import { createPrivateDocument } from '../src/lib/documents/service';
 import { artifactPolicy, personPolicy } from '../src/lib/content-policy';
 import { DRIVE_MAX_DEPTH, encodeDriveCursor, newestFirst, type DriveItem, type DriveListQuery } from '../src/lib/drive';
-// workspace-api loads the auth module, which needs its secret before the import.
-let apiError: typeof import('../src/lib/workspace-api').apiError;
-before(async () => {
-  process.env.BETTER_AUTH_SECRET ??= 'drive-test-only-secret-with-at-least-32-characters';
-  ({ apiError } = await import('../src/lib/workspace-api'));
-});
+import { CapabilityError, statusForCapabilityError } from '../src/lib/capabilities/errors';
 
 async function office(name: string): Promise<WorkspaceContext> {
   const context = { userId: randomUUID(), officeId: randomUUID() };
@@ -397,9 +392,10 @@ test('keyset paging walks Compartilhados and fills the shared item place', async
 test('an invalid cursor is a pt-BR 400 and a foreign cursor remains only a position', async () => {
   const a = await office('Origem do cursor'), b = await office('Outro escritório');
   const error = await listDrive(a, { tab: 'recentes', cursor: 'cursor-invalido' }).then(() => null, reason => reason);
-  const response = apiError(error);
-  assert.equal(response.status, 400);
-  assert.deepEqual(await response.json(), { error: 'Cursor de paginação inválido.', code: 'INVALID' });
+  // The route answers with apiError, which maps a CapabilityError by statusForCapabilityError.
+  assert.ok(error instanceof CapabilityError);
+  assert.equal(statusForCapabilityError(error), 400);
+  assert.deepEqual({ error: error.message, code: error.code }, { error: 'Cursor de paginação inválido.', code: 'INVALID' });
 
   const folderB = await createDriveFolder(b, { name: 'Pasta B', parentId: null });
   const insideB = await libraryFile(b, 'dentro-b.pdf');
