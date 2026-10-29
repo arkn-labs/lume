@@ -46,6 +46,15 @@ export function rowKey(row: SearchRow): string {
   return row.type === 'module' ? `module:${row.href}` : `conversation:${row.id}`;
 }
 
+/**
+ * What a row shows besides its name: a process is its CNJ number, set in mono as the app sets process
+ * numbers, followed by its case's name in `muted-foreground`.
+ */
+export function rowDetail(row: SearchRow): { mono: boolean; detail: string | null } {
+  if (row.type === 'hit' && row.hit.kind === 'process') return { mono: true, detail: row.hit.caseName || null };
+  return { mono: false, detail: null };
+}
+
 /** The tab a row also shows under, besides Todos; modules show under Todos only. */
 export function tabOf(row: SearchRow): SearchTab | null {
   if (row.type === 'conversation') return 'conversations';

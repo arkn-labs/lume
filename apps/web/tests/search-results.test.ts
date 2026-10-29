@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  ALL_TAB_CONVERSATIONS, kindLabel, matchConversations, matchScore, moveActive, moveTab, rowLabel, rowsForTab, searchTabs, type SearchRow,
+  ALL_TAB_CONVERSATIONS, kindLabel, matchConversations, matchScore, moveActive, moveTab, rowDetail, rowLabel, rowsForTab, searchTabs, type SearchRow,
 } from '../src/components/shell/search-results';
 
 const hit = (kind: 'client' | 'associate' | 'case' | 'task', label: string): SearchRow => ({ type: 'hit', hit: { kind, id: label, label, href: `/x/${label}` } });
@@ -64,4 +64,10 @@ test('arrows wrap around tabs and rows', () => {
 
 test('the kind label names what a row opens', () => {
   assert.deepEqual([doc('file', 'a'), doc('page', 'b'), doc('draft', 'c'), hit('associate', 'd'), proc('e')].map(kindLabel), ['Arquivo', 'Página do caso', 'Documento', 'Associado', 'Processo']);
+});
+
+test('a process row shows its number in mono and its case after it; other rows show only their name', () => {
+  assert.deepEqual(rowDetail(proc('0000001-05.2025.8.26.0100')), { mono: true, detail: 'Caso' });
+  assert.deepEqual(rowDetail(hit('case', 'Silva')), { mono: false, detail: null });
+  assert.deepEqual(rowDetail({ type: 'conversation', id: 'c', label: 'Conversa', updatedAt: '2026-01-01T00:00:00Z' }), { mono: false, detail: null });
 });

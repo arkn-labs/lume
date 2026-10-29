@@ -18,13 +18,13 @@ import type { ShellAccess } from './modules';
 import { adminEntry, caseHref, moduleEntries, profileEntry, useOfficeCases } from './modules';
 import { HOME_HREF, recentConversations, sectionOf } from './sidebar-items';
 import {
-  kindLabel, matchConversations, matchesAllWords, moveActive, moveTab, rowKey, rowLabel, rowsForTab, SEARCH_TAB_LABELS, searchTabs,
+  kindLabel, matchConversations, matchesAllWords, moveActive, moveTab, rowDetail, rowKey, rowLabel, rowsForTab, SEARCH_TAB_LABELS, searchTabs,
   type SearchRow, type SearchTab,
 } from './search-results';
 import { useShell } from './shell-context';
 
-/** A row of the list: what it shows and what Enter or a click does. */
-type Option = { key: string; label: string; kind: string; icon: AppIcon; run(): void };
+/** A row of the list: what it shows and what Enter or a click does. `detail` follows the name, muted. */
+type Option = { key: string; label: string; kind: string; icon: AppIcon; mono?: boolean; detail?: string | null; run(): void };
 type Section = { heading?: string; options: Option[] };
 
 const RECENT = 5;
@@ -51,7 +51,8 @@ const DATA_NOTICE = 'Leia e aceite o aviso sobre os dados no painel do Lume para
 
 /**
  * Procurar (Ctrl K), after Claude's: one field over tabs (Todos, Casos, Documentos, Conversas, Pessoas,
- * and Tarefas while tasks match). Office results come from `/api/search`; conversations are the
+ * and Processos or Tarefas while processes or tasks match). A process shows its CNJ number in mono
+ * and its case's name. Office results come from `/api/search`; conversations are the
  * person's own list, matched here by title. With nothing typed it offers the recent conversations and
  * the actions to start a request or a case. Typed words can also go to the Lume as a new request.
  */
@@ -118,7 +119,7 @@ export function SearchDialog({ open, onOpenChange, access }: { open: boolean; on
   }
 
   const optionOf = (row: SearchRow): Option => ({
-    key: rowKey(row), label: rowLabel(row), kind: kindLabel(row), icon: iconOf(row, modules),
+    key: rowKey(row), label: rowLabel(row), kind: kindLabel(row), icon: iconOf(row, modules), ...rowDetail(row),
     run: row.type === 'conversation' ? () => openConversation(row.id) : () => openHref(row.type === 'hit' ? row.hit.href : row.href, rowLabel(row)),
   });
 
@@ -241,7 +242,10 @@ export function SearchDialog({ open, onOpenChange, access }: { open: boolean; on
                         onMouseMove={() => { if (!selected) setActive(at); }} onMouseDown={(event) => event.preventDefault()} onClick={option.run}
                         className={cn('flex min-h-11 cursor-default items-center gap-2.5 rounded-md px-2.5 text-[13.5px] select-none md:min-h-9', selected && 'bg-accent')}>
                         <Icon className={cn('size-4 shrink-0', selected ? 'text-foreground' : 'text-muted-foreground')} aria-hidden="true" />
-                        <span className="min-w-0 flex-1 truncate">{option.label}</span>
+                        <span className="min-w-0 flex-1 truncate">
+                          <span className={cn(option.mono && 'font-mono text-[12.5px]')}>{option.label}</span>
+                          {option.detail && <span className="text-muted-foreground"> · {option.detail}</span>}
+                        </span>
                         <span className="shrink-0 text-xs text-muted-foreground">{option.kind}</span>
                       </div>
                     );
