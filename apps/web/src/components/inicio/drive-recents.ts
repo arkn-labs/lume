@@ -2,7 +2,7 @@ import { localDate } from '@/lib/calendar-days';
 import { dayOf } from './today';
 
 /** A Lume document of the person, as `/api/artifacts` lists it (always theirs alone). */
-export type RecentArtifact = { id: string; title: string; kind: 'draft' | 'chronology' | 'document'; updatedAt: string };
+export type RecentArtifact = { id: string; title: string; kind: 'draft' | 'chronology' | 'document' | 'page'; updatedAt: string };
 /** A Cofre file the person can see, as `/api/vault/documents` lists it. */
 export type RecentFile = { id: string; name: string; caseName: string | null; createdAt: string };
 

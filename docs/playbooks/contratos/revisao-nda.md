@@ -31,13 +31,17 @@ description: Acordo de confidencialidade em verde, amarelo ou vermelho, com reda
 
 ## Saída
 
-```
-TRIAGEM DE NDA — [contraparte]                         [VERDE / AMARELO / VERMELHO]
-Tipo: [unilateral / mútuo] | Nós: [reveladores / receptores / ambos]
+Responda em markdown, sem bloco de código, com esta estrutura:
+
+### Triagem de nda — [contraparte]
+
+**Resultado:** [VERDE / AMARELO / VERMELHO]
+- **Tipo:** [unilateral / mútuo]
+- **Nós:** [reveladores / receptores / ambos]
 
 | # | Ponto | Status | Observação | Redação sugerida |
 |---|---|---|---|---|
 
-Próximo passo: [assinar / devolver com ajustes / escalar para ...]
-Nota ao revisor: fontes e marcas, o que conferir.
-```
+- **Próximo passo:** [assinar / devolver com ajustes / escalar para ...]
+
+> **Nota ao revisor:** fontes e marcas, o que conferir.

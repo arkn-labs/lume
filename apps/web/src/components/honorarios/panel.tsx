@@ -21,7 +21,7 @@ import { DetailHonorarioDialog } from './detail-dialog';
 import { money } from './editor';
 import { Failure, ReferenceSelect } from './fields';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { invalidateWorkspaceData, WORKSPACE_KEY } from '@/lib/query/workspace-query';
+import { invalidateWorkspaceAreas, WORKSPACE_KEY } from '@/lib/query/workspace-query';
 
 type View = 'pending' | 'received' | 'cancelled';
 type Load = { kind: 'loading' } | { kind: 'ready'; data: HonorariosList } | { kind: 'error'; message: string };
@@ -104,7 +104,7 @@ export function HonorariosPanel() {
   });
   const opener = useRef<HTMLElement | null>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
-  function refresh() { invalidateWorkspaceData(); }
+  function refresh() { invalidateWorkspaceAreas(['honorarios']); }
   function filter<T>(set: (value: T) => void) { return (value: T) => { set(value); setOffset(0); }; }
   function close() {
     setDialog({ kind: 'closed' });

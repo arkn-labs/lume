@@ -20,6 +20,7 @@ const actions: Record<string, string> = {
   k5_artifacts_draft: 'Redigindo o documento…',
   k5_artifacts_revise: 'Redigindo o documento…',
   k5_artifacts_create: 'Redigindo o documento…',
+  k5_artifacts_page: 'Montando a página…',
   k5_artifacts_edit: 'Redigindo o documento…',
   k5_artifacts_update: 'Redigindo o documento…',
   k5_documents_start_chronology: 'Iniciando a cronologia…',

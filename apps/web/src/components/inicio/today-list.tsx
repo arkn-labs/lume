@@ -16,21 +16,21 @@ const icons: Record<Exclude<TodayKind, 'task'>, ReactNode> = {
 };
 
 /** The task's lead: an empty square that completes it, drawn like the prototype's task icon. */
-function TaskCheck({ task, checked, disabled, onComplete }: { task: AgendaActivity; checked: boolean; disabled: boolean; onComplete: (task: AgendaActivity) => void }) {
+function TaskCheck({ task, onComplete }: { task: AgendaActivity; onComplete: (task: AgendaActivity) => void }) {
   return (
     <label className="relative -m-2 flex size-8 cursor-pointer items-center justify-center text-muted-foreground transition-colors duration-150 ease-(--ease) hover:text-foreground has-disabled:cursor-default max-md:after:absolute max-md:after:-inset-1.5">
-      <input type="checkbox" aria-label={`Concluir ${task.title}`} checked={checked} disabled={disabled} onChange={() => onComplete(task)}
+      <input type="checkbox" aria-label={`Concluir ${task.title}`} checked={false} onChange={() => onComplete(task)}
         className="peer absolute inset-0 m-0 cursor-pointer appearance-none rounded-md outline-ring focus-visible:outline-2 focus-visible:-outline-offset-2 disabled:cursor-default" />
       <CheckSquareIcon aria-hidden="true" className="size-4 [&>path]:opacity-0 [&>path]:transition-opacity peer-checked:[&>path]:opacity-100 peer-hover:[&>path]:opacity-60" />
     </label>
   );
 }
 
-function Rows({ items, busy, onComplete }: { items: TodayItem[]; busy: string | null; onComplete: (task: AgendaActivity) => void }) {
+function Rows({ items, onComplete }: { items: TodayItem[]; onComplete: (task: AgendaActivity) => void }) {
   return items.map((item) => (
     <CanvasRow key={item.key} title={item.title} detail={item.detail} urgent={Boolean(item.urgent)} href={item.href}
       {...(item.activity
-        ? { control: <TaskCheck task={item.activity} checked={busy === item.activity.id} disabled={busy !== null} onComplete={onComplete} /> }
+        ? { control: <TaskCheck task={item.activity} onComplete={onComplete} /> }
         : { icon: icons[item.kind as Exclude<TodayKind, 'task'>] })}
       meta={<time dateTime={item.dateTime}>{item.urgent && <span className="sr-only">{item.urgent}, </span>}{item.when}</time>} />
   ));
@@ -41,8 +41,8 @@ function Rows({ items, busy, onComplete }: { items: TodayItem[]; busy: string | 
  * publications have their own section beside it (`TodayPublications`).
  * What is late leads under its own label; the rest follows in the order the day brings it.
  */
-export function TodayList({ items, loading, failed, busy, onComplete, onRetry }: {
-  items: TodayItem[]; loading: boolean; failed: boolean; busy: string | null;
+export function TodayList({ items, loading, failed, onComplete, onRetry }: {
+  items: TodayItem[]; loading: boolean; failed: boolean;
   onComplete: (task: AgendaActivity) => void; onRetry: () => void;
 }) {
   const late = items.filter((item) => item.urgent);
@@ -56,10 +56,10 @@ export function TodayList({ items, loading, failed, busy, onComplete, onRetry }:
       {loading && !items.length ? <p role="status" className="py-3 text-sm text-muted-foreground">Carregando o que é para hoje…</p> : <>
         {visibleLate.length > 0 && <>
           <p className={label}>Atrasados</p>
-          <Rows items={visibleLate} busy={busy} onComplete={onComplete} />
+          <Rows items={visibleLate} onComplete={onComplete} />
           {visibleRest.length > 0 && <p className={`${label} pt-3`}>Hoje</p>}
         </>}
-        <Rows items={visibleRest} busy={busy} onComplete={onComplete} />
+        <Rows items={visibleRest} onComplete={onComplete} />
         {hidden > 0 && <CanvasRow href={calendarHref('tasks')} title={`Mais ${hidden} no Calendário`} className="text-muted-foreground" />}
         {!items.length && !failed && <p className="py-3 text-sm text-muted-foreground">Nada para hoje. Nenhuma tarefa, reunião ou parcela pendente.</p>}
       </>}

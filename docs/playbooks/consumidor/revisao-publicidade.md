@@ -36,17 +36,21 @@ Para produto regulado, acrescente a checagem setorial (ANVISA: alimentos, suplem
 
 ## Saída
 
-```
-REVISÃO DE PUBLICIDADE — [campanha / peça]        [PODE PUBLICAR / AJUSTAR ANTES / NÃO PUBLICAR SEM ADVOGADO]
-Canal: ... | Público: ... | Produto regulado: [não / qual]
+Responda em markdown, sem bloco de código, com esta estrutura:
+
+### Revisão de publicidade — [campanha / peça]
+
+**Resultado:** [PODE PUBLICAR / AJUSTAR ANTES / NÃO PUBLICAR SEM ADVOGADO]
+- **Canal:** ...
+- **Público:** ...
+- **Produto regulado:** [não / qual]
 
 | # | Trecho | Tipo de claim | Risco | Fundamento | Comprovação necessária | Redação alternativa |
 |---|---|---|---|---|---|---|
 
-Informações obrigatórias faltando: ...
-Documentos de comprovação a arquivar: ...
+- **Informações obrigatórias faltando:** ...
+- **Documentos de comprovação a arquivar:** ...
 
-Nota ao revisor: fontes e marcas, premissas, o que conferir.
-```
+> **Nota ao revisor:** fontes e marcas, premissas, o que conferir.
 
 Sugira redação alternativa que preserve a intenção comercial — o objetivo é publicar com segurança, não apagar a campanha.

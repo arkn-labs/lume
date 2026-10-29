@@ -106,6 +106,8 @@ export const artifactDto = z.object({
   /** 'running' while the drafting model writes it (the content is still empty), 'failed' if it could not. */
   drafting: z.enum(['running', 'failed']).nullable().optional(),
   draftingError: z.string().nullable().optional(),
+  /** 'page' is a whole HTML document shown in an isolated frame; edit it with k5_artifacts_edit. */
+  kind: z.enum(['draft', 'chronology', 'document', 'page']).optional(),
 });
 const conversationTitleSchema = z.string()
   .trim()
@@ -127,7 +129,7 @@ export const citationSummaryDto = z.object({
   noSource: z.number().describe('Citações que não correspondem a nenhuma fonte consultada nesta conversa.'),
 });
 export const artifactSummaryDto = z.object({
-  id: z.string(), title: z.string(), version: z.number(), kind: z.enum(['draft', 'chronology', 'document']),
+  id: z.string(), title: z.string(), version: z.number(), kind: z.enum(['draft', 'chronology', 'document', 'page']),
   updatedAt: z.string(), inThisConversation: z.boolean(),
   relation: z.enum(['open', 'conversation', 'case', 'source', 'recent']).optional()
     .describe('Por que entrou na lista: o documento aberto, um desta conversa, ligado ao caso, derivado das fontes selecionadas, ou só recente.'),
@@ -470,6 +472,17 @@ export const capabilities = {
       idempotencyKey,
     }),
     output: z.object({ artifact: artifactDto, citations: citationSummaryDto.optional() }),
+  },
+  k5_artifacts_page: { exposure: 'artifact',
+    module: 'artifacts', effect: 'write',
+    publish: ['agent'],
+    description: 'Cria uma página do Lume nesta conversa: um documento HTML completo (HTML, CSS e JavaScript num arquivo só) que a pessoa abre ao lado do chat. Use para quadros, relatórios visuais, linhas do tempo, comparativos, simuladores e calculadoras interativas; para texto que vai ser editado, assinado ou exportado em Word, use k5_artifacts_draft. A página roda isolada e sem internet: ponha todo CSS e JavaScript inline, sem bibliotecas, fontes ou imagens externas (imagem só em data: URI), e não use fetch, formulários que enviam dados, cookies nem localStorage. Faça um layout que funcione de 360px à largura toda, com contraste legível em fundo claro. Para alterar depois, leia com k5_artifacts_get e use k5_artifacts_edit.',
+    input: z.object({
+      title: z.string().trim().min(1).max(200).describe('Nome da página, como a pessoa a reconheceria.'),
+      html: z.string().trim().min(1).max(400_000).describe('Documento HTML completo, de <!doctype html> a </html>, com CSS e JavaScript inline.'),
+      idempotencyKey,
+    }),
+    output: z.object({ artifact: artifactDto }),
   },
   k5_artifacts_create: { exposure: 'artifact',
     module: 'artifacts', effect: 'write',

@@ -53,24 +53,28 @@ Recomende Relatório de Impacto (art. 38) quando houver tratamento de alto risco
 
 ## Saída
 
-```
-TRIAGEM DE TRATAMENTO — [nome da atividade]        [VERDE / AMARELO / VERMELHO]
+Responda em markdown, sem bloco de código, com esta estrutura:
 
-Papel: [controlador / operador / conjunta]
-Dados: [categorias] | Sensíveis: [sim/não] | Crianças: [sim/não]
-Base legal proposta: [hipótese + artigo + marca]
-Por que não as outras: [1-2 linhas]
-Transferência internacional: [não / sim — mecanismo]
-RIPD: [recomendado / não necessário — motivo]
+### Triagem de tratamento — [nome da atividade]
 
-Achados
+**Resultado:** [VERDE / AMARELO / VERMELHO]
+
+- **Papel:** [controlador / operador / conjunta]
+- **Dados:** [categorias]
+- **Sensíveis:** [sim/não]
+- **Crianças:** [sim/não]
+- **Base legal proposta:** [hipótese + artigo + marca]
+- **Por que não as outras:** [1-2 linhas]
+- **Transferência internacional:** [não / sim — mecanismo]
+- **RIPD:** [recomendado / não necessário — motivo]
+
+#### Achados
 1. ...
 
-Próximos passos
+#### Próximos passos
 - [ ] registrar no inventário de operações (art. 37)
 - [ ] ...
 
-Nota ao revisor: fontes e marcas, premissas, o que conferir.
-```
+> **Nota ao revisor:** fontes e marcas, premissas, o que conferir.
 
 Se a pessoa não for advogada, troque "pode seguir" por "pontos para levar ao advogado antes de seguir".

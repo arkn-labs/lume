@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { useCallback, useId, useMemo, useState } from "react";
-import { CaretRightIcon, CircleNotchIcon } from "@/components/ui/icons";
+import { CaretRightIcon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
+import { changeListItem, writeOptimistically } from '@/lib/query/optimistic';
 import { WORKSPACE_KEY } from '@/lib/query/workspace-query';
 import {
   ErrorText, LATE_COLLECTION_HOURS, OFFICIAL_NOTICE, eventLabels, eventNotes, formatDate,
@@ -53,7 +54,7 @@ export function JudicialInbox({ initialCaseId }: { initialCaseId?: string }) {
   const [caseId, setCaseId] = useState(initialCaseId ?? ALL);
   const [sourceId, setSourceId] = useState(ALL);
   const [unreadOnly, setUnreadOnly] = useState(false);
-  const [busy, setBusy] = useState<string | null>(null);
+  const queryClient = useQueryClient();
   const read = useCallback(async (signal?: AbortSignal): Promise<{ data: Loaded; failure: ApiFailure | null }> => {
     const resultParams = new URLSearchParams({ limit: "50" });
     if (caseId !== ALL) resultParams.set("caseId", caseId);
@@ -87,23 +88,29 @@ export function JudicialInbox({ initialCaseId }: { initialCaseId?: string }) {
   const inbox = useQuery({ queryKey: [...WORKSPACE_KEY, 'judicial-inbox', { caseId, sourceId, unreadOnly }], queryFn: ({ signal }) => read(signal), placeholderData: keepPreviousData });
   const data = inbox.data?.data ?? null;
   const loadFailure = inbox.data?.failure ?? null;
-  const load = useCallback(async () => { await inbox.refetch(); }, [inbox]);
 
 
+  // The event reads as read at once; a refusal puts it back. The write itself refreshes Processos.
   async function markRead(alertId: string) {
-    setBusy(alertId);
     setFailure(null);
-    const response = await fetch(`/api/judicial/alerts/${alertId}`, {
-      method: "PATCH",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ idempotencyKey: newIdempotencyKey() }),
-    });
-    setBusy(null);
-    if (!response.ok) {
-      setFailure(await readFailure(response, "Não foi possível marcar o evento como lido."));
-      return;
+    const markAlert = changeListItem<JudicialAlert>("alerts", alertId, (alert) => ({ ...alert, read: true }));
+    const change = (cached: unknown) => {
+      const inbox = cached as { data?: unknown } | null;
+      const data = inbox && typeof inbox === "object" ? markAlert(inbox.data) : undefined;
+      return inbox && data !== inbox.data ? { ...inbox, data } : cached;
+    };
+    try {
+      await writeOptimistically(queryClient, change, async () => {
+        const response = await fetch(`/api/judicial/alerts/${alertId}`, {
+          method: "PATCH",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ idempotencyKey: newIdempotencyKey() }),
+        });
+        if (!response.ok) throw await readFailure(response, "Não foi possível marcar o evento como lido.");
+      });
+    } catch (failure) {
+      setFailure(failure instanceof Error || !failure ? { message: "Não foi possível marcar o evento como lido." } : failure as ApiFailure);
     }
-    await load();
   }
 
   const publicationById = useMemo(() => {
@@ -193,7 +200,6 @@ export function JudicialInbox({ initialCaseId }: { initialCaseId?: string }) {
                 key={alert.id}
                 alert={alert}
                 publication={publicationById.get(alert.subjectId)}
-                busy={busy === alert.id}
                 onRead={() => void markRead(alert.id)}
               />
             ))}
@@ -233,10 +239,9 @@ export function JudicialInbox({ initialCaseId }: { initialCaseId?: string }) {
   );
 }
 
-function AlertRow({ alert, publication, busy, onRead }: {
+function AlertRow({ alert, publication, onRead }: {
   alert: JudicialAlert;
   publication: JudicialPublication | undefined;
-  busy: boolean;
   onRead: () => void;
 }) {
   return (
@@ -259,8 +264,7 @@ function AlertRow({ alert, publication, busy, onRead }: {
           </Link>
         )}
         {!alert.read && (
-          <Button type="button" variant="ghost" className={touch} disabled={busy} onClick={onRead}>
-            {busy && <CircleNotchIcon className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}
+          <Button type="button" variant="ghost" className={touch} onClick={onRead}>
             Marcar como lido
           </Button>
         )}

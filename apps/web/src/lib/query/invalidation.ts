@@ -1,6 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query';
 import type { CapabilityName } from '@/lib/capabilities/contracts';
 import { writeCapabilities } from '@/lib/capabilities/write-capabilities';
+import { capabilityWriteAreas, overlaps, readAreas, type Areas } from './areas';
 
 /** Every key of office data starts here, so one invalidation reaches all of it. */
 export const WORKSPACE_KEY = ['k5'] as const;
@@ -17,10 +18,15 @@ export function invalidateWorkspaceData() {
   void current?.invalidateQueries({ queryKey: WORKSPACE_KEY });
 }
 
+/** Marks stale only the cached reads a write to `changed` can affect; see `areas.ts`. */
+export function invalidateWorkspaceAreas(changed: Areas) {
+  void current?.invalidateQueries({ queryKey: WORKSPACE_KEY, predicate: (query) => overlaps(readAreas(query.queryKey), changed) });
+}
+
 /** Whether a capability (or a tool the Lume ran) changes data. */
 export const isWriteCapability = (name: string) => writeCapabilities.has(name as CapabilityName);
 
-/** Called by `requestCapability` once a call succeeded: a write invalidates the cache. */
-export function capabilityCompleted(name: CapabilityName) {
-  if (isWriteCapability(name)) invalidateWorkspaceData();
+/** Refreshes what a write capability (or a tool the Lume ran) changed; a read changes nothing. */
+export function capabilityCompleted(name: string) {
+  if (isWriteCapability(name)) invalidateWorkspaceAreas(capabilityWriteAreas(name));
 }

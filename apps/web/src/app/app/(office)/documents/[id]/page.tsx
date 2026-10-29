@@ -8,6 +8,8 @@ import { CanvasResource } from '@/components/lume/workspace-context';
 import { artifactCaseId } from '@/lib/case-artifacts';
 import { CapabilityError } from '@/lib/capabilities/errors';
 import { notFound } from 'next/navigation';
+import { getArtifact } from '@/lib/application/artifacts-service';
+import { PageFrame } from '@/components/document/page-frame';
 
 export const metadata: Metadata = { title: "Documento" };
 
@@ -18,6 +20,9 @@ async function DocumentPage({ params }: PageProps<"/app/documents/[id]">) {
     if (error instanceof CapabilityError && error.code === 'NOT_FOUND') notFound();
     throw error;
   });
+  // A page runs in its own isolated frame instead of the text editor.
+  const { artifact } = await getArtifact(workspaceContext(workspace), { artifactId: id });
+  if (artifact.kind === 'page') return <><CanvasResource resource={resource} /><PageFrame title={artifact.title} html={artifact.content} version={artifact.version} /></>;
   const artifactCase = await artifactCaseId({ userId: workspace.user.id, officeId: workspace.office.officeId }, id);
   return <><CanvasResource resource={resource} /><DocumentWorkspace resource={{ kind: 'artifact', id }} artifactCase={artifactCase} /></>;
 }

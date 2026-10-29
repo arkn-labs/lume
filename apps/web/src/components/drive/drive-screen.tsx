@@ -21,7 +21,7 @@ import { ItemMenu } from "@/components/casos/item-card";
 import { DrivePanel } from "@/components/google/drive-panel";
 import { useNow } from "@/components/inicio/use-minute";
 import { useUploadPicker } from "@/components/vault-files";
-import { CapabilityRequestError, WORKSPACE_KEY, invalidateWorkspaceData, queryErrorMessage, useWorkspaceQuery } from "@/lib/query/workspace-query";
+import { CapabilityRequestError, WORKSPACE_KEY, invalidateWorkspaceAreas, invalidateWorkspaceData, queryErrorMessage, useWorkspaceQuery } from "@/lib/query/workspace-query";
 import { caseHref, driveTabs, type DriveFolderEntry, type DriveItem, type DriveListing, type DriveTab } from "@/lib/drive";
 import { cn } from "@/lib/utils";
 import {
@@ -34,7 +34,7 @@ type Movable = DriveItem & { kind: "file" | "lume-document" };
 async function driveWrite(url: string, method: "POST" | "PATCH" | "DELETE", body?: unknown): Promise<string | null> {
   try {
     const response = await fetch(url, { method, ...(body === undefined ? {} : { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }) });
-    if (response.ok) { invalidateWorkspaceData(); return null; }
+    if (response.ok) return null;
     const result = await response.json().catch(() => null) as { error?: string } | null;
     return result?.error ?? "Não foi possível concluir. Tente novamente.";
   } catch {
@@ -167,7 +167,6 @@ export function DriveScreen({ tab: routeTab, folderId: routeFolderId, initialImp
     onUploaded: (document) => {
       // A file goes up to the Library (the root of Meu Drive), then into the open folder.
       if (here) void moveItem({ kind: "file", id: document.id }, here).then((error) => { if (error) setFailure(error); });
-      else invalidateWorkspaceData();
       followToMeuDrive();
     },
   });
@@ -310,7 +309,7 @@ export function DriveScreen({ tab: routeTab, folderId: routeFolderId, initialImp
         </div>
 
         {failure && <p role="alert" className="flex items-start gap-2 text-[13px] text-destructive"><WarningCircleIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />{failure}</p>}
-        {importing && <DrivePanel onImported={() => { invalidateWorkspaceData(); followToMeuDrive(); }} />}
+        {importing && <DrivePanel onImported={() => { invalidateWorkspaceAreas(["documents", "google"]); followToMeuDrive(); }} />}
 
         <div ref={listRef} className="min-w-0">{content}</div>
         {data && listing.hasNextPage && (

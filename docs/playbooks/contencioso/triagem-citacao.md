@@ -47,22 +47,27 @@ Separe por pedido quando o risco for diferente entre eles. Estime o valor em ris
 
 ## Saída
 
-```
-TRIAGEM DE AÇÃO — Proc. [nº] — [juízo]
-⚠ URGENTE: [tutela / audiência / nada]
+Responda em markdown, sem bloco de código, com esta estrutura:
 
-Partes: ... | Rito: ... | Valor da causa: R$ ...
-Citação: [forma, data] → Defesa até: [data] (protocolar até [data])
+### Triagem de ação — Proc. [nº] — [juízo]
+**⚠ URGENTE: [tutela / audiência / nada]**
 
-Pedidos
+- **Partes:** ...
+- **Rito:** ...
+- **Valor da causa:** R$ ...
+- **Citação:** [forma, data] → Defesa até: [data] (protocolar até [data])
+
+#### Pedidos
+
 | # | Pedido | Valor | Risco proposto | Justificativa |
+|---|---|---|---|---|
 
-Preliminares a avaliar: ...
-Teses de mérito iniciais: ...
-Documentos a reunir: [item — área — prazo interno]
+- **Preliminares a avaliar:** ...
+- **Teses de mérito iniciais:** ...
+- **Documentos a reunir:** [item — área — prazo interno]
 
-Risco global proposto: [provável / possível / remota] | Valor estimado em risco: R$ ... (premissas)
-Escalonar para: [conforme as regras do escritório, se aplicável]
+- **Risco global proposto:** [provável / possível / remota]
+- **Valor estimado em risco:** R$ ... (premissas)
+- **Escalonar para:** [conforme as regras do escritório, se aplicável]
 
-Nota ao revisor: fontes e marcas, premissas, o que conferir.
-```
+> **Nota ao revisor:** fontes e marcas, premissas, o que conferir.

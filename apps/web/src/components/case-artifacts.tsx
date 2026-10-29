@@ -7,7 +7,7 @@ import type { CaseArtifact } from '@/lib/case-artifacts';
 import { SaveForm } from './agent-artifacts-panel';
 import { DeleteArtifactDialog } from './document/delete-artifact-dialog';
 import { PublishDocument } from './document/publish-document';
-import { invalidateWorkspaceData, queryErrorMessage, useWorkspaceQuery } from '@/lib/query/workspace-query';
+import { invalidateWorkspaceAreas, queryErrorMessage, useWorkspaceQuery } from '@/lib/query/workspace-query';
 
 /** Where a Lume document of the case lives, in the words of its second line. */
 export function artifactPlace(item: CaseArtifact) {
@@ -56,7 +56,7 @@ export function useArtifactMenus(caseId: string): { menuFor: (item: CaseArtifact
   const overlays = <>
     {releasing && <PublishDocument artifactId={releasing.id} fixedCaseId={caseId} open showTrigger={false}
       onOpenChange={next => { if (!next) setReleasing(null); }}
-      onPublished={() => { setReleasing(null); invalidateWorkspaceData(); }} />}
+      onPublished={() => { setReleasing(null); invalidateWorkspaceAreas(['collaboration', 'documents']); }} />}
     {deleting && <DeleteArtifactDialog artifactId={deleting.id} version={Number(deleting.version)} open
       onOpenChange={next => { if (!next) setDeleting(null); }} onDeleted={() => setDeleting(null)} returnFocusTo={deletingTrigger} />}
   </>;

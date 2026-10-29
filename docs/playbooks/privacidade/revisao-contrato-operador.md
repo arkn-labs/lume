@@ -31,19 +31,20 @@ description: Revisa DPA ou cláusulas LGPD do lado controlador ou operador, com 
 
 ## Saída
 
-```
-REVISÃO DE CONTRATO DE TRATAMENTO — [contraparte]
-Nosso papel: [controlador / operador] | Base: regras do escritório [ou: referências de mercado — o escritório não definiu posições]
+Responda em markdown, sem bloco de código, com esta estrutura:
 
-Resumo: [3 linhas — dá para assinar? o que trava?]
+### Revisão de contrato de tratamento — [contraparte]
+- **Nosso papel:** [controlador / operador]
+- **Base:** regras do escritório [ou: referências de mercado — o escritório não definiu posições]
+
+- **Resumo:** [3 linhas — dá para assinar? o que trava?]
 
 | # | Cláusula | Texto atual (resumo) | Posição da casa | Achado | Redação sugerida |
 |---|---|---|---|---|---|
 
-Pontos para a negociação (em ordem de prioridade)
+#### Pontos para a negociação (em ordem de prioridade)
 1. ...
 
-Nota ao revisor: fontes e marcas, premissas, o que conferir.
-```
+> **Nota ao revisor:** fontes e marcas, premissas, o que conferir.
 
 Redação sugerida sempre em português, pronta para colar, com o mínimo de alteração necessário. Quando o playbook trouxer redação padrão, use-a.

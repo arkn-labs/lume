@@ -1,7 +1,7 @@
 "use client";
 
 import { readPermissionMode } from './lume-panel/permission-mode';
-import { invalidateWorkspaceData, isWriteCapability } from '@/lib/query/invalidation';
+import { capabilityCompleted, isWriteCapability } from '@/lib/query/invalidation';
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { UIMessage } from "ai";
 import { DefaultChatTransport } from "ai";
@@ -39,7 +39,7 @@ import { canvasCommandSchema, isCanvasHref } from '@/lib/canvas-protocol';
 import { resourceKey } from '@/lib/lume-workspace';
 import { useConversationBridge, type ConversationSummary } from '@/components/lume/conversation-bridge';
 
-const DOCUMENT_WRITES = new Set(["k5_artifacts_draft", "k5_artifacts_revise", "k5_artifacts_create", "k5_artifacts_edit", "k5_artifacts_update", "k5_artifacts_restore_version"]);
+const DOCUMENT_WRITES = new Set(["k5_artifacts_draft", "k5_artifacts_revise", "k5_artifacts_create", "k5_artifacts_page", "k5_artifacts_edit", "k5_artifacts_update", "k5_artifacts_restore_version"]);
 type Conversation = ConversationSummary;
 
 function unwrapConversations(value: unknown): Conversation[] {
@@ -624,7 +624,7 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
       if (!step.callId || loadedCalls.has(step.callId) || handledCalls.current.has(step.callId)) return;
       if (step.state !== 'completed' || !step.name) return;
       // A tool that changed office data makes the cached screens refetch what is on view.
-      if (isWriteCapability(step.name)) { handledCalls.current.add(step.callId); invalidateWorkspaceData(); }
+      if (isWriteCapability(step.name)) { handledCalls.current.add(step.callId); capabilityCompleted(step.name); }
       if (!step.href) return;
       handledCalls.current.add(step.callId);
       const id = (DOCUMENT_WRITES.has(step.name) || /^k5_case_pages_(create|update|publish|restore)$/.test(step.name)) ? documentKeyFrom(step.href) : null;

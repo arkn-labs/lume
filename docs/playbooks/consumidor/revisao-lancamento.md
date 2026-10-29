@@ -58,16 +58,20 @@ Crianças, idosos e pessoas superendividadas: atenção a práticas que se aprov
 
 ## Saída
 
-```
-REVISÃO DE LANÇAMENTO — [nome]                    [VERDE / AMARELO / VERMELHO]
-Data prevista: ... | Canais: ... | Público: ...
+Responda em markdown, sem bloco de código, com esta estrutura:
+
+### Revisão de lançamento — [nome]
+
+**Resultado:** [VERDE / AMARELO / VERMELHO]
+- **Data prevista:** ...
+- **Canais:** ...
+- **Público:** ...
 
 | # | Área | Achado | Risco | Fundamento | Ajuste sugerido | Responsável |
 |---|---|---|---|---|---|---|
 
-Ajustes obrigatórios antes de lançar: ...
-Ajustes recomendados: ...
-Outras revisões sugeridas: [privacidade / publicidade / setorial]
+- **Ajustes obrigatórios antes de lançar:** ...
+- **Ajustes recomendados:** ...
+- **Outras revisões sugeridas:** [privacidade / publicidade / setorial]
 
-Nota ao revisor: fontes e marcas, premissas, o que conferir.
-```
+> **Nota ao revisor:** fontes e marcas, premissas, o que conferir.

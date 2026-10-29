@@ -46,21 +46,23 @@ description: Requisitos dos arts. 2º e 3º da CLT, terceirização e estado do 
 
 ## Saída
 
-```
-CLASSIFICAÇÃO DE VÍNCULO — [função]                    [VERDE / AMARELO / VERMELHO]
+Responda em markdown, sem bloco de código, com esta estrutura:
 
-Modelo atual ou pretendido: [PJ / MEI / autônomo / terceirizado / cooperado]
-Requisitos presentes: [lista]
-Requisito decisivo: [geralmente subordinação — evidência]
-Estado do Tema 1389 no STF: [conferido em DATA / não conferido — verificar]
+### Classificação de vínculo — [função]
 
-Exposição estimada se o vínculo for reconhecido
+**Resultado:** [VERDE / AMARELO / VERMELHO]
+
+- **Modelo atual ou pretendido:** [PJ / MEI / autônomo / terceirizado / cooperado]
+- **Requisitos presentes:** [lista]
+- **Requisito decisivo:** [geralmente subordinação — evidência]
+- **Estado do Tema 1389 no STF:** [conferido em DATA / não conferido — verificar]
+
+#### Exposição estimada se o vínculo for reconhecido
 - verbas do período (férias + 1/3, 13º, FGTS + 40%, horas extras se houver controle)
 - recolhimentos previdenciários
 - possível multa administrativa e risco de autuação fiscal
 
-Ajustes recomendados
+#### Ajustes recomendados
 - [ ] ...
 
-Nota ao revisor: fontes e marcas, premissas, o que conferir.
-```
+> **Nota ao revisor:** fontes e marcas, premissas, o que conferir.
