@@ -26,12 +26,18 @@ async function requireArtifact(context: WorkspaceContext, artifactId: string): P
   return artifact;
 }
 
+/** Pages are HTML: the drafting model and the Word and PDF exports read Markdown. */
+function requireText(artifact: ArtifactRow, action: string) {
+  if (artifact.kind === 'page') throw new CapabilityError('INVALID', `Esta é uma página HTML; não dá para ${action}. Altere com k5_artifacts_edit.`);
+  return artifact;
+}
+
 /** The stored references keep source ids and quotes; the agent gets the text and the open issues. */
 function view(row: ArtifactRow): CapabilityOutput<'k5_artifacts_get'>['artifact'] {
   const artifact = publicArtifact(row);
   const issues = z.array(reviewIssue).parse(artifact.validationIssues);
   return { id: artifact.id, title: artifact.title, content: artifact.content, version: artifact.version, status: artifact.status, validationIssues: issues,
-    drafting: artifact.drafting, draftingError: artifact.draftingError };
+    drafting: artifact.drafting, draftingError: artifact.draftingError, kind: row.kind };
 }
 
 export async function getArtifact(context: WorkspaceContext, input: CapabilityInput<'k5_artifacts_get'>): Promise<CapabilityOutput<'k5_artifacts_get'>> {
@@ -57,17 +63,22 @@ export async function saveArtifact(context: WorkspaceContext, input: CapabilityI
  * agent so it can tell the person what to review.
  */
 async function checkAgentWrite(context: WorkspaceContext, row: ArtifactRow) {
-  if (!context.invocation) return {};
+  if (!context.invocation || row.kind === 'page') return {};
   return { citations: await reviewArtifactCitations(context, row, { conversationId: context.conversationId, signal: context.signal }) };
 }
 
-type SummaryRow = { id: string; title: string; version: number; kind: 'draft' | 'chronology' | 'document'; updatedAt: string; conversationId: string | null };
+type SummaryRow = { id: string; title: string; version: number; kind: 'draft' | 'chronology' | 'document' | 'page'; updatedAt: string; conversationId: string | null };
 const summaryColumns = 'id, title, version, kind, updated_at AS "updatedAt", conversation_id AS "conversationId"';
 
 /** A document written in the conversation. It starts as the agent's, so the agent may keep refining it. */
 export async function createArtifact(context: WorkspaceContext, input: CapabilityInput<'k5_artifacts_create'>): Promise<CapabilityOutput<'k5_artifacts_create'>> {
   const created = await createPrivateDocument(context, { ...input, issues: input.validationIssues });
   return { artifact: view(created), ...await checkAgentWrite(context, created) };
+}
+
+/** A page the agent wrote whole: HTML shown in an isolated frame, so its citations are not checked. */
+export async function createPage(context: WorkspaceContext, input: CapabilityInput<'k5_artifacts_page'>): Promise<CapabilityOutput<'k5_artifacts_page'>> {
+  return { artifact: view(await createPrivateDocument(context, { title: input.title, content: input.html, kind: 'page' })) };
 }
 
 /**
@@ -107,7 +118,7 @@ async function fillDraft(context: WorkspaceContext, created: ArtifactRow, input:
  * then follow k5_artifacts_edit, including the confirmation for a document that is not the agent's.
  */
 export async function reviseArtifact(context: WorkspaceContext, input: CapabilityInput<'k5_artifacts_revise'>): Promise<CapabilityOutput<'k5_artifacts_revise'>> {
-  const current = await requireArtifact(context, input.artifactId);
+  const current = requireText(await requireArtifact(context, input.artifactId), 'pedir ao redator');
   if (current.version !== input.version) throw new CapabilityError('CONFLICT', 'O documento mudou desde a leitura. Leia a versão atual antes de alterar.');
   const revision = await reviseDocument(context, { title: current.title, instructions: input.instructions, material: input.material, content: current.content });
   const issues = [...input.validationIssues ?? [], ...revision.issues];
@@ -217,7 +228,7 @@ export async function restoreArtifactVersion(context: WorkspaceContext, input: C
 }
 
 export async function exportArtifactDocx(context: WorkspaceContext, input: CapabilityInput<'k5_artifacts_export_docx'>): Promise<CapabilityOutput<'k5_artifacts_export_docx'>> {
-  const artifact = await requireArtifact(context, input.artifactId);
+  const artifact = requireText(await requireArtifact(context, input.artifactId), 'exportar em Word');
   return {
     downloadUrl: `/api/artifacts/${encodeURIComponent(artifact.id)}/export`,
     fileName: `${artifact.title || 'documento'}.docx`,
@@ -225,7 +236,7 @@ export async function exportArtifactDocx(context: WorkspaceContext, input: Capab
 }
 
 export async function exportArtifactPdf(context: WorkspaceContext, input: CapabilityInput<'k5_artifacts_export_pdf'>): Promise<CapabilityOutput<'k5_artifacts_export_pdf'>> {
-  const artifact = await requireArtifact(context, input.artifactId);
+  const artifact = requireText(await requireArtifact(context, input.artifactId), 'exportar em PDF');
   if (artifact.version !== input.version) throw new CapabilityError('CONFLICT', 'O documento mudou. Leia a versão atual antes de exportar.');
   return { downloadUrl: `/api/artifacts/${encodeURIComponent(artifact.id)}/export?format=pdf&engine=pdfcn&version=${artifact.version}`, fileName: `${artifact.title || 'documento'}.pdf`, version: artifact.version };
 }

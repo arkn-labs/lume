@@ -39,7 +39,7 @@ import { canvasCommandSchema, isCanvasHref } from '@/lib/canvas-protocol';
 import { resourceKey } from '@/lib/lume-workspace';
 import { useConversationBridge, type ConversationSummary } from '@/components/lume/conversation-bridge';
 
-const DOCUMENT_WRITES = new Set(["k5_artifacts_draft", "k5_artifacts_revise", "k5_artifacts_create", "k5_artifacts_edit", "k5_artifacts_update", "k5_artifacts_restore_version"]);
+const DOCUMENT_WRITES = new Set(["k5_artifacts_draft", "k5_artifacts_revise", "k5_artifacts_create", "k5_artifacts_page", "k5_artifacts_edit", "k5_artifacts_update", "k5_artifacts_restore_version"]);
 type Conversation = ConversationSummary;
 
 function unwrapConversations(value: unknown): Conversation[] {

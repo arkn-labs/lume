@@ -45,7 +45,7 @@ export async function documentTransaction<T>(context: WorkspaceContext, action: 
 }
 
 export async function createPrivateDocument(context: WorkspaceContext, input: { title: string; content: string; id?: string; runId?: string; runLease?: string;
-  refs?: unknown[]; issues?: ReviewIssue[]; templateId?: string | null; kind?: 'document' | 'draft' | 'chronology'; sources?: ContentPolicy[]; seedId?: string }) {
+  refs?: unknown[]; issues?: ReviewIssue[]; templateId?: string | null; kind?: 'document' | 'draft' | 'chronology' | 'page'; sources?: ContentPolicy[]; seedId?: string }) {
   return documentTransaction(context, async tx => {
     await assertCapabilityAllowed(context, 'k5_artifacts_create', tx);
     if (input.runId) {

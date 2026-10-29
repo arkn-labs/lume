@@ -16,6 +16,7 @@ export const writeCapabilities: ReadonlySet<CapabilityName> = new Set<Capability
   'k5_artifacts_delete',
   'k5_artifacts_draft',
   'k5_artifacts_edit',
+  'k5_artifacts_page',
   'k5_artifacts_restore_version',
   'k5_artifacts_revise',
   'k5_artifacts_update',

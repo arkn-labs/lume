@@ -127,7 +127,7 @@ const alertLines: Record<string, string> = {
 const agentActions: Record<string, string> = {
   k5_agenda_create_activity: 'criou uma tarefa ou reunião na Agenda', k5_agenda_update_activity: 'alterou uma tarefa ou reunião na Agenda',
   k5_agenda_apply_proposal: 'aplicou uma proposta na Agenda', k5_agenda_delegate_task: 'delegou uma tarefa',
-  k5_artifacts_create: 'criou um documento', k5_artifacts_draft: 'redigiu um documento', k5_artifacts_edit: 'editou um documento',
+  k5_artifacts_create: 'criou um documento', k5_artifacts_page: 'criou uma página', k5_artifacts_draft: 'redigiu um documento', k5_artifacts_edit: 'editou um documento',
   k5_artifacts_revise: 'revisou um documento', k5_artifacts_update: 'alterou um documento', k5_artifacts_delete: 'excluiu um documento',
   k5_case_pages_create: 'criou uma página de caso', k5_case_pages_update: 'alterou uma página de caso', k5_case_pages_publish: 'publicou uma página de caso',
   k5_case_tasks_create: 'criou uma tarefa no caso', k5_case_tasks_update: 'alterou uma tarefa do caso',

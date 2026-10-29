@@ -6,7 +6,7 @@ import { restoreApprovalDecisions } from './chat-approval-store';
 export type Owner = { officeId: string; userId: string };
 export type RunRow = { billing_origin_id?: string | null; id: string; office_id: string; user_id: string; kind: 'chronology' | 'draft'; input: string; status: string; progress: number; error: string | null; artifact_id: string | null; lease_token: string; attempts: number; model_provider: string | null; model_id: string | null; model_plan: unknown; created_at: string };
 export type ArtifactRow = { id: string; office_id: string; user_id: string; title: string; content: string; version: number; status: string; source_refs: string; validation_issues: string; template_id: string | null; run_id: string | null;
-  kind: 'draft' | 'chronology' | 'document'; conversation_id: string | null; created_by_agent: boolean;
+  kind: 'draft' | 'chronology' | 'document' | 'page'; conversation_id: string | null; created_by_agent: boolean;
   /** Set while the drafting model writes the document outside the chat turn (0127_artifact_drafting.sql). */
   drafting?: 'running' | 'failed' | null; drafting_error?: string | null; drafting_started_at?: string | Date | null };
 

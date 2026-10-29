@@ -197,6 +197,7 @@ const routes: Record<CapabilityName, Route> = {
   k5_artifacts_draft: { method: 'POST', path: () => '/api/capabilities/k5_artifacts_draft', body: i => i },
   k5_artifacts_revise: { method: 'POST', path: () => '/api/capabilities/k5_artifacts_revise', body: i => i },
   k5_gmail_summarize: { method: 'POST', path: () => '/api/capabilities/k5_gmail_summarize', body: i => i },
+  k5_artifacts_page: { method: 'POST', path: () => '/api/capabilities/k5_artifacts_page', body: i => i },
   k5_artifacts_create: { method: 'POST', path: () => '/api/artifacts', body: (i) => i },
   k5_artifacts_edit: { method: 'POST', path: (i) => `/api/artifacts/${id(i.artifactId)}/edits`, body: (i) => i },
   k5_artifacts_list: { method: 'POST', path: () => '/api/capabilities/k5_artifacts_list', body: i => i },
