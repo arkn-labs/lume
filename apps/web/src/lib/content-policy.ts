@@ -104,6 +104,40 @@ export async function assertSourceGuards(userId: string, raw: SourceDependency[]
   if (!row?.allowed) throw policyUnavailable();
 }
 
+/** Batched assertPolicyAccess: false is its NOT_FOUND outcome; validation and database errors still propagate. */
+export async function visiblePolicies(checks: { userId: string; policy: ContentPolicy }[], db: Transaction = database): Promise<boolean[]> {
+  const sources: (SourceDependency & { userId: string })[] = [];
+  const sourceIndexes = new Map<string, number>();
+  const policySources: number[][] = [];
+  const candidates = checks.map(({ userId, policy }) => {
+    if (policy.owners.some(owner => owner !== userId)) {
+      policySources.push([]);
+      return false;
+    }
+    const guards = unique(dependenciesSchema.parse(policy.guards));
+    if (guards.length > MAX_GUARDS) {
+      policySources.push([]);
+      return false;
+    }
+    policySources.push(guards.map(source => {
+      const key = JSON.stringify([userId, source]);
+      const existing = sourceIndexes.get(key);
+      if (existing !== undefined) return existing;
+      const index = sources.length;
+      sourceIndexes.set(key, index);
+      sources.push({ ...source, userId });
+      return index;
+    }));
+    return true;
+  });
+  if (!sources.length) return candidates;
+  const states = await db.prepare(`WITH g AS (SELECT * FROM ROWS FROM (jsonb_to_recordset(?::jsonb)
+      AS (kind text,id text,"caseId" text,"userId" text)) WITH ORDINALITY AS r(kind,id,"caseId","userId",ord))
+    SELECT lume_resource_visible(g.kind,g.id,g."caseId",g."userId") AS visible FROM g ORDER BY g.ord`)
+    .all<{ visible: boolean }>(JSON.stringify(sources));
+  return candidates.map((candidate, index) => candidate && policySources[index].every(sourceIndex => states[sourceIndex]?.visible === true));
+}
+
 async function ancestors(folderId: string | null, caseId: string | null, db: Transaction): Promise<SourceDependency[]> {
   if (!folderId) return [];
   if (!caseId) throw policyUnavailable();
