@@ -15,11 +15,11 @@ const entry = (href: string, beta = false): ShellEntry => {
 
 /**
  * The office's modules in the order of the navigation definitions. The Lume itself is the panel, so it
- * is not a canvas module.
+ * is not a canvas module; the Cofre's list is the Drive now, so only the Drive is offered.
  */
 export function moduleEntries({ whatsappEnabled, adsEnabled }: ModuleFlags): ShellEntry[] {
   return appNavigation
-    .filter((item) => item.slug !== 'agents' && navIsReleased(item) && (item.slug !== 'whatsapp' || whatsappEnabled) && (item.slug !== 'ads' || adsEnabled))
+    .filter((item) => item.slug !== 'agents' && item.slug !== 'vault' && navIsReleased(item) && (item.slug !== 'whatsapp' || whatsappEnabled) && (item.slug !== 'ads' || adsEnabled))
     .map((item) => entry(`/app/${item.slug}`, navIsBeta(item)));
 }
 

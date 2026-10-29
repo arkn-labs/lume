@@ -1,4 +1,4 @@
-import { BriefcaseIcon, CalendarDotsIcon, ChatsIcon, HardDriveIcon } from '@/components/ui/icons';
+import { BriefcaseIcon, CalendarDotsIcon, ChatsIcon, FoldersIcon } from '@/components/ui/icons';
 import { appNavigation, navIsBeta, navIsReleased, type NavSlug } from '@/lib/navigation';
 import { currentHref } from '@/lib/office-routes';
 import { placeOf, type PlaceIcon } from './places';
@@ -12,9 +12,9 @@ export type SidebarLink = { id: 'drive' | 'agenda' | 'messages' | 'office'; labe
 /** Início, where the logo leads and "Novo pedido" starts: the greeting and a fresh composer. */
 export const HOME_HREF = '/app/command-center';
 
-/** Drive opens the Cofre until the Drive has a screen of its own; Mensagens also holds E-mails and WhatsApp. */
+/** Drive also holds the cases, Cofre files and documents opened from it; Mensagens also holds E-mails and WhatsApp. */
 export const sidebarLinks: readonly SidebarLink[] = [
-  { id: 'drive', label: 'Drive', href: '/app/vault', icon: HardDriveIcon, sections: ['vault', 'documents'] },
+  { id: 'drive', label: 'Drive', href: '/app/drive', icon: FoldersIcon, sections: ['drive', 'vault', 'documents'] },
   { id: 'agenda', label: 'Agenda', href: '/app/calendar', icon: CalendarDotsIcon, sections: ['calendar'] },
   { id: 'messages', label: 'Mensagens', href: '/app/messages', icon: ChatsIcon, sections: ['messages', 'email', 'whatsapp'] },
   { id: 'office', label: 'Escritório', href: '/app/office', icon: BriefcaseIcon, sections: ['office'] },

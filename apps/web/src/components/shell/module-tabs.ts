@@ -16,10 +16,13 @@ export type ModuleTab = { id: string; root: string; title: string; icon: PlaceIc
 /** The id of the extra tab for places that belong to no module. */
 export const EXTRA_TAB = 'extra';
 
-const titles: Partial<Record<string, string>> = { 'command-center': 'Início', vault: 'Casos', calc: 'Cálculos' };
+const titles: Partial<Record<string, string>> = { 'command-center': 'Início', calc: 'Cálculos' };
 
-/** The Lume is the panel; Integrações and Plano are the office's settings and open in the extra tab. */
-const outside = new Set(['agents', 'integrations', 'billing']);
+/**
+ * The Lume is the panel; Integrações and Plano are the office's settings and open in the extra tab.
+ * The Cofre has no list of its own any more: its cases and files group under the Drive.
+ */
+const outside = new Set(['agents', 'integrations', 'billing', 'vault']);
 
 /** Every module that groups places, BETA ones included, in the order of the navigation definitions. */
 export function availableModuleTabs({ whatsappEnabled, adsEnabled }: LauncherAccess): ModuleTab[] {
@@ -70,16 +73,16 @@ export function followModules(previous: ModuleFollow, tabs: readonly CanvasResou
   return { follow: { recent, seen, current: currentKey } satisfies ModuleFollow, stale };
 }
 
-/** A Lume document (`/app/documents/…`) shows in the Casos tab, but the tab never leads back to it. */
+/** A Lume document (`/app/documents/…`) shows in the Drive group, but the group never leads back to it. */
 export function isDocumentHref(href: string): boolean {
   return new URL(currentHref(href), 'http://lume.invalid').pathname.startsWith('/app/documents/');
 }
 
-/** The module tab a route shows in. Cases, Cofre files and documents belong to Cofre; the old Escritório addresses to Calendário or Escritório. */
+/** The module tab a route shows in. Cases, Cofre files and documents belong to the Drive; the old Escritório addresses to Calendário or Escritório. */
 export function moduleOf(href: string): string {
   const url = new URL(currentHref(href), 'http://lume.invalid');
   const section = url.pathname.split('/')[2] ?? '';
   if (!section || section === 'command-center') return 'inicio';
-  if (section === 'documents') return 'vault';
+  if (section === 'documents' || section === 'vault') return 'drive';
   return appNavigation.some((item) => item.slug === section && !outside.has(item.slug)) ? section : EXTRA_TAB;
 }

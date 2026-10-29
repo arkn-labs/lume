@@ -6,7 +6,7 @@ const none: ExperimentalAccess = { whatsappEnabled: false, adsEnabled: false, lo
 
 test('the sidebar links Drive, Agenda, Mensagens and Escritório in that order', () => {
   assert.deepEqual(sidebarLinks.map(link => [link.label, link.href]), [
-    ['Drive', '/app/vault'], ['Agenda', '/app/calendar'], ['Mensagens', '/app/messages'], ['Escritório', '/app/office'],
+    ['Drive', '/app/drive'], ['Agenda', '/app/calendar'], ['Mensagens', '/app/messages'], ['Escritório', '/app/office'],
   ]);
 });
 
@@ -17,7 +17,10 @@ test('the logo and Novo pedido lead to Início, which no place link claims', () 
 });
 
 test('the link for the place on screen is the active one', () => {
+  assert.equal(activeSidebarLink('/app/drive'), 'drive');
+  assert.equal(activeSidebarLink('/app/drive?tab=recentes&folderId=f'), 'drive');
   assert.equal(activeSidebarLink('/app/vault/cases/a'), 'drive');
+  assert.equal(activeSidebarLink('/app/vault/files/f1'), 'drive');
   assert.equal(activeSidebarLink('/app/documents/d1'), 'drive');
   assert.equal(activeSidebarLink('/app/calendar?view=tasks'), 'agenda');
   assert.equal(activeSidebarLink('/app/email'), 'messages');
@@ -30,7 +33,7 @@ test('the link for the place on screen is the active one', () => {
 test('Experimental lists the released modules in test, in the navigation order', () => {
   assert.deepEqual(experimentalModules(none).map(item => item.slug), ['publications', 'petition-models', 'dataset-review', 'honorarios', 'calc']);
   // Pesquisa is not released; the modules that come with the plan never show here.
-  for (const slug of ['research', 'vault', 'email', 'whatsapp', 'messages']) assert.equal(experimentalModules({ ...none, whatsappEnabled: true }).some(item => item.slug === slug), false, slug);
+  for (const slug of ['research', 'drive', 'vault', 'email', 'whatsapp', 'messages']) assert.equal(experimentalModules({ ...none, whatsappEnabled: true }).some(item => item.slug === slug), false, slug);
 });
 
 test('Anúncios shows only where the office has it', () => {

@@ -136,7 +136,7 @@ function DriveRecents({ now }: { now: Date | null }) {
     <section aria-labelledby="inicio-drive" className="flex flex-col gap-3">
       <div className="flex items-baseline justify-between gap-3">
         <h2 id="inicio-drive" className="text-[13px] font-medium text-muted-foreground">Recentes no Drive</h2>
-        <Link href="/app/vault" className="inline-flex h-7 items-center rounded-full px-2.5 text-[13px] outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring">Ver todos</Link>
+        <Link href="/app/drive?tab=recentes" className="inline-flex h-7 items-center rounded-full px-2.5 text-[13px] outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring">Ver todos</Link>
       </div>
       {loading ? (
         <div role="status" className="grid grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">

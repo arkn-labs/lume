@@ -1,4 +1,4 @@
-import { BriefcaseIcon, CalculatorIcon, CalendarDotsIcon, ChatCircleIcon, ChatsIcon, ClipboardTextIcon, CreditCardIcon, EnvelopeIcon, EnvelopeOpenIcon, FileTextIcon, FolderLockIcon, HouseIcon, MagnifyingGlassIcon, MegaphoneIcon, PlugIcon, WalletIcon } from "@/components/ui/icons";
+import { BriefcaseIcon, CalculatorIcon, CalendarDotsIcon, ChatCircleIcon, ChatsIcon, ClipboardTextIcon, CreditCardIcon, EnvelopeIcon, EnvelopeOpenIcon, FileTextIcon, FolderLockIcon, FoldersIcon, HouseIcon, MagnifyingGlassIcon, MegaphoneIcon, PlugIcon, WalletIcon } from "@/components/ui/icons";
 import type { ComponentType } from "react";
 import { LumeLogo } from "./lume-logo";
 import type { NavSlug } from "@/lib/navigation";
@@ -6,6 +6,7 @@ import type { NavSlug } from "@/lib/navigation";
 export const navIcons: Record<NavSlug, ComponentType<{ className?: string }>> = {
   "command-center": HouseIcon,
   agents: LumeLogo,
+  drive: FoldersIcon,
   vault: FolderLockIcon,
   research: MagnifyingGlassIcon,
   publications: EnvelopeOpenIcon,

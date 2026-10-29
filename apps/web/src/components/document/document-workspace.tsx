@@ -386,7 +386,7 @@ function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; art
   const back = shared ? { href: `/app/vault/cases/${encodeURIComponent(resource.caseId)}?section=pages`, label: "Voltar ao caso" }
     : caseHref ? { href: `${caseHref}?section=artifacts`, label: "Voltar ao caso" }
     : artifact.conversationId ? { href: `/app/agents?conversationId=${encodeURIComponent(artifact.conversationId)}`, label: "Voltar à conversa" }
-    : { href: "/app/vault", label: "Voltar aos casos" };
+    : { href: "/app/drive", label: "Voltar ao Drive" };
   const backHref = back.href;
   // The draft goes first, so neither the navigation's save nor the editor's last flush can save
   // a document that no longer exists; then the canvas leaves it and closes its place.
@@ -511,7 +511,7 @@ function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; art
       )}
       {layout === "page" && !shared && artifactCase && caseHref && (
         <nav aria-label="Trilha" className="flex flex-wrap items-center gap-1 border-b px-4 py-2 text-[13px] text-muted-foreground">
-          <Link href="/app/vault" className="rounded-md hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Drive</Link>
+          <Link href="/app/drive" className="rounded-md hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Drive</Link>
           <CaretRightIcon className="size-3.5" aria-hidden="true" />
           <Link href={caseHref} className="max-w-56 truncate rounded-md hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{artifactCase.caseName}</Link>
         </nav>

@@ -1,0 +1,400 @@
+"use client";
+
+import Link from "next/link";
+import { useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { CaretRightIcon, CircleNotchIcon, FileTextIcon, FolderPlusIcon, FolderSimpleIcon, FolderUserIcon, ArrowSquareInIcon, MagnifyingGlassIcon, PlusIcon, UploadSimpleIcon, BriefcaseIcon, WarningCircleIcon } from "@/components/ui/icons";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { Field } from "@/components/canvas/canvas-controls";
+import { CanvasPage, viewTitle } from "@/components/canvas/canvas-page";
+import { ViewToggle, useViewPreference } from "@/components/ui/view-toggle";
+import { sectionTab, sectionTabRow } from "@/components/section-tabs";
+import { useRouter } from "@/components/lume/canvas-navigation";
+import { CaseDialog, CaseDialogFooter } from "@/components/casos/case-dialog";
+import { CaseFormDialog } from "@/components/casos/case-form-dialog";
+import { DriveCard, DriveRow } from "@/components/casos/drive-items";
+import { FILE_ICONS } from "@/components/casos/file-thumbnail";
+import { ItemMenu } from "@/components/casos/item-card";
+import { DrivePanel } from "@/components/google/drive-panel";
+import { useNow } from "@/components/inicio/use-minute";
+import { useUploadPicker } from "@/components/vault-files";
+import { invalidateWorkspaceData, queryErrorMessage, useWorkspaceQuery } from "@/lib/query/workspace-query";
+import { caseHref, driveTabs, type DriveFolderEntry, type DriveItem, type DriveListing, type DriveTab } from "@/lib/drive";
+import { cn } from "@/lib/utils";
+import {
+  canMoveItem, driveApiHref, driveItemKind, driveScreenHref, driveTabLabels, emptyMessage, filterListing, folderMeta, itemCardMeta, itemRowDetail,
+} from "./drive-model";
+
+type Movable = DriveItem & { kind: "file" | "lume-document" };
+
+/** A Drive write: `null` when it worked, the API's pt-BR message when it did not. */
+async function driveWrite(url: string, method: "POST" | "PATCH" | "DELETE", body?: unknown): Promise<string | null> {
+  try {
+    const response = await fetch(url, { method, ...(body === undefined ? {} : { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }) });
+    if (response.ok) { invalidateWorkspaceData(); return null; }
+    const result = await response.json().catch(() => null) as { error?: string } | null;
+    return result?.error ?? "Não foi possível concluir. Tente novamente.";
+  } catch {
+    return "Não foi possível conectar. Confira sua conexão.";
+  }
+}
+
+const moveItem = (item: { kind: "file" | "lume-document"; id: string }, folderId: string | null) =>
+  driveWrite("/api/drive/items/move", "POST", { kind: item.kind, id: item.id, folderId });
+
+const crumbLink = "max-w-48 truncate rounded-md hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+
+/**
+ * Drive (`/app/drive`): the lawyer's own space. Meu Drive holds the office's folders, its Library
+ * files and the person's Lume documents, with the cases as folders at its root; Casos, Compartilhados
+ * comigo and Recentes are views of the same things. The tab and the open folder live in the address.
+ */
+export function DriveScreen({ tab, folderId, initialImport = false }: { tab: DriveTab; folderId: string | null; initialImport?: boolean }) {
+  const router = useRouter();
+  const now = useNow();
+  const [view, setView] = useViewPreference("drive", "grid");
+  const [query, setQuery] = useState("");
+  const [failure, setFailure] = useState("");
+  const [creatingFolder, setCreatingFolder] = useState(false);
+  const [creatingCase, setCreatingCase] = useState(false);
+  const [importing, setImporting] = useState(initialImport);
+  const [renaming, setRenaming] = useState<DriveFolderEntry | null>(null);
+  const [removing, setRemoving] = useState<DriveFolderEntry | null>(null);
+  const [moving, setMoving] = useState<Movable | null>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+
+  // A new place (another tab or folder) starts with a clear search and no old message.
+  const [place, setPlace] = useState(`${tab}:${folderId ?? ""}`);
+  if (place !== `${tab}:${folderId ?? ""}`) { setPlace(`${tab}:${folderId ?? ""}`); setQuery(""); setFailure(""); }
+
+  const listing = useWorkspaceQuery<DriveListing>(["drive", tab, folderId ?? ""], driveApiHref(tab, folderId), { keepPrevious: false });
+  const data = listing.data;
+  const shown = data ? filterListing(data, query) : { folders: [], items: [] };
+  const here = tab === "meu-drive" ? folderId : null;
+
+  // New things land in Meu Drive: from Casos or Compartilhados the screen follows them there.
+  function followToMeuDrive() {
+    if (tab === "casos" || tab === "compartilhados") router.push(driveScreenHref("meu-drive"));
+  }
+  const upload = useUploadPicker({
+    scope: "library",
+    onError: setFailure,
+    onUploaded: (document) => {
+      // A file goes up to the Library (the root of Meu Drive), then into the open folder.
+      if (here) void moveItem({ kind: "file", id: document.id }, here).then((error) => { if (error) setFailure(error); });
+      else invalidateWorkspaceData();
+      followToMeuDrive();
+    },
+  });
+
+  async function createFolder(name: string) {
+    const error = await driveWrite("/api/drive/folders", "POST", { name, parentId: here });
+    if (!error) followToMeuDrive();
+    return error;
+  }
+
+  async function removeFolder(folder: DriveFolderEntry) {
+    setFailure("");
+    const error = await driveWrite(`/api/drive/folders/${encodeURIComponent(folder.id)}`, "DELETE");
+    if (error) setFailure(error);
+  }
+
+  const folderMenu = (folder: DriveFolderEntry) => folder.kind !== "drive-folder" ? undefined : (
+    <ItemMenu label={`Mais opções da pasta ${folder.name}`}>
+      <DropdownMenuItem asChild><Link href={folder.href}>Abrir</Link></DropdownMenuItem>
+      <DropdownMenuItem onSelect={() => setRenaming(folder)}>Renomear</DropdownMenuItem>
+      <DropdownMenuSeparator />
+      <DropdownMenuItem variant="destructive" onSelect={() => setRemoving(folder)}>Excluir pasta</DropdownMenuItem>
+    </ItemMenu>
+  );
+  const itemMenu = (item: DriveItem) => (
+    <ItemMenu label={`Mais opções de ${item.title}`}>
+      <DropdownMenuItem asChild><Link href={item.href}>Abrir</Link></DropdownMenuItem>
+      {canMoveItem(item, tab) && <DropdownMenuItem onSelect={() => setMoving(item)}>Mover para…</DropdownMenuItem>}
+    </ItemMenu>
+  );
+  const folderIcon = (folder: DriveFolderEntry) => folder.kind === "case" ? FolderUserIcon : FolderSimpleIcon;
+  const itemIcon = (item: DriveItem) => { const kind = driveItemKind(item); return kind === "lume" ? FileTextIcon : FILE_ICONS[kind]; };
+
+  const searchField = (
+    <label className="flex h-11 items-center gap-2 rounded-md border border-border-strong px-2.5 text-muted-foreground focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring max-sm:w-full md:h-[34px] sm:w-52">
+      <MagnifyingGlassIcon aria-hidden="true" className="size-3.5 shrink-0" />
+      <input ref={searchRef} type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Procurar aqui" aria-label={`Procurar em ${driveTabLabels[tab]}`}
+        onKeyDown={(event) => { if (event.key === "Escape") setQuery(""); }}
+        className="min-w-0 flex-1 bg-transparent text-base text-foreground outline-none placeholder:text-subtle-foreground md:text-[13.5px]" />
+    </label>
+  );
+
+  let content: ReactNode;
+  if (!data && listing.error) {
+    content = (
+      <div className="flex flex-col items-start gap-4 py-4">
+        <p role="alert" className="flex items-start gap-2 text-[13.5px] text-destructive"><WarningCircleIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />{queryErrorMessage(listing.error, "Não foi possível abrir o Drive.")}</p>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" onClick={() => void listing.refetch()}>Tentar novamente</Button>
+          {folderId && <Button variant="ghost" asChild><Link href={driveScreenHref("meu-drive")}>Voltar ao Meu Drive</Link></Button>}
+        </div>
+      </div>
+    );
+  } else if (!data) {
+    content = <DriveLoading view={view} />;
+  } else if (!data.folders.length && !data.items.length) {
+    content = <p className="py-6 text-[13.5px] text-muted-foreground">{emptyMessage(tab, folderId)}</p>;
+  } else if (!shown.folders.length && !shown.items.length) {
+    content = (
+      <p className="py-6 text-[13.5px] text-muted-foreground">
+        Nada com esse nome aqui.{" "}
+        <button type="button" className="rounded-sm text-foreground underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"
+          onClick={() => { setQuery(""); searchRef.current?.focus(); }}>Limpar busca</button>
+      </p>
+    );
+  } else if (view === "list") {
+    content = (
+      <div role="list" aria-label={driveTabLabels[tab]}>
+        {shown.folders.map((folder) => <DriveRow key={`${folder.kind}:${folder.id}`} icon={folderIcon(folder)} title={folder.name} href={folder.href}
+          detail={folderMeta(folder)} at={folder.updatedAt} menu={folderMenu(folder)} />)}
+        {shown.items.map((item) => <DriveRow key={`${item.kind}:${item.id}`} icon={itemIcon(item)} title={item.title} href={item.href}
+          detail={itemRowDetail(item)} at={item.updatedAt} menu={itemMenu(item)} />)}
+      </div>
+    );
+  } else {
+    content = (
+      <div className="flex flex-col gap-6">
+        {shown.folders.length > 0 && <section aria-label="Pastas" className="flex flex-col gap-2.5">
+          <h2 className="text-[13px] font-medium text-muted-foreground">{tab === "casos" ? "Casos" : "Pastas"}</h2>
+          <div role="list" aria-label="Pastas" className="grid grid-cols-1 gap-2 @xl:grid-cols-2 @3xl:grid-cols-3 @5xl:grid-cols-4">
+            {shown.folders.map((folder) => <FolderTile key={`${folder.kind}:${folder.id}`} icon={folderIcon(folder)} folder={folder} menu={folderMenu(folder)} />)}
+          </div>
+        </section>}
+        {shown.items.length > 0 && <section aria-label="Arquivos" className="flex flex-col gap-2.5">
+          <h2 className="text-[13px] font-medium text-muted-foreground">Arquivos</h2>
+          <div role="list" aria-label="Arquivos" className="grid grid-cols-2 gap-x-3 gap-y-4 @xl:grid-cols-3 @2xl:grid-cols-4 @4xl:grid-cols-6">
+            {shown.items.map((item) => <DriveCard key={`${item.kind}:${item.id}`} kind={driveItemKind(item)} title={item.title} href={item.href}
+              detail={itemCardMeta(item, now)} menu={itemMenu(item)} />)}
+          </div>
+        </section>}
+      </div>
+    );
+  }
+
+  return (
+    <div className="@container flex min-h-0 flex-1 flex-col">
+      <CanvasPage width="wide" className="md:gap-5 md:pt-9">
+        <header className="flex items-center gap-3">
+          <h1 className={cn(viewTitle, "min-w-0 flex-1")}>Drive</h1>
+          {upload.picker}
+          {upload.status && <span aria-live="polite" className="flex items-center gap-1.5 text-[13px] text-muted-foreground"><CircleNotchIcon aria-hidden="true" className="size-3.5 animate-spin motion-reduce:animate-none" />{upload.status}</span>}
+          <DropdownMenu modal={false}>
+            <DropdownMenuTrigger asChild>
+              <Button aria-label="Novo" className="max-md:size-11 max-md:rounded-full max-md:p-0"><PlusIcon aria-hidden="true" className="size-3.5 max-md:size-4" /><span className="max-md:hidden">Novo</span></Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onSelect={() => { setFailure(""); setCreatingFolder(true); }}><FolderPlusIcon aria-hidden="true" />Nova pasta</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => { setFailure(""); setCreatingCase(true); }}><BriefcaseIcon aria-hidden="true" />Novo caso</DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem disabled={upload.busy} onSelect={() => upload.open()}><UploadSimpleIcon aria-hidden="true" />Enviar arquivos</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => setImporting((open) => !open)}><ArrowSquareInIcon aria-hidden="true" />{importing ? "Fechar Google Drive" : "Importar do Google Drive"}</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </header>
+
+        <div className="flex flex-col gap-3">
+          <div className="flex items-center gap-2 shadow-[inset_0_-1px_0_var(--border)] max-sm:flex-col-reverse max-sm:items-stretch max-sm:shadow-none">
+            <nav aria-label="Seções do Drive" className={cn(sectionTabRow, "min-w-0 flex-1 shadow-none max-sm:shadow-[inset_0_-1px_0_var(--border)]")}>
+              {driveTabs.map((value) => <Link key={value} href={driveScreenHref(value)} aria-current={tab === value ? "page" : undefined}
+                className={sectionTab(tab === value)}>{driveTabLabels[value]}</Link>)}
+            </nav>
+            <div className="flex shrink-0 items-center justify-end gap-2 pb-1.5 max-sm:pb-0">
+              {searchField}
+              <ViewToggle view={view} onChange={setView} />
+            </div>
+          </div>
+
+          {tab === "meu-drive" && folderId && data && data.path.length > 0 && (
+            <nav aria-label="Trilha" className="flex flex-wrap items-center gap-1 text-[13px] text-muted-foreground">
+              <Link href={driveScreenHref("meu-drive")} className={crumbLink}>Meu Drive</Link>
+              {data.path.map((crumb, index) => (
+                <span key={crumb.id} className="flex min-w-0 items-center gap-1">
+                  <CaretRightIcon className="size-3.5 shrink-0" aria-hidden="true" />
+                  <Link href={driveScreenHref("meu-drive", crumb.id)} aria-current={index === data.path.length - 1 ? "page" : undefined}
+                    className={cn(crumbLink, index === data.path.length - 1 && "text-foreground")}>{crumb.name}</Link>
+                </span>
+              ))}
+            </nav>
+          )}
+        </div>
+
+        {failure && <p role="alert" className="flex items-start gap-2 text-[13px] text-destructive"><WarningCircleIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />{failure}</p>}
+        {importing && <DrivePanel onImported={() => { invalidateWorkspaceData(); followToMeuDrive(); }} />}
+
+        <div className="min-w-0">{content}</div>
+        {data?.hasMore && !query.trim() && <p className="text-[12.5px] text-muted-foreground">Mostrando os {data.items.length} arquivos mais recentes.</p>}
+      </CanvasPage>
+
+      <NameDialog open={creatingFolder} onOpenChange={setCreatingFolder} title="Nova pasta" submitLabel="Criar pasta" busyLabel="Criando…" onSubmit={createFolder} />
+      {renaming && <NameDialog open onOpenChange={(open) => { if (!open) setRenaming(null); }} title="Renomear pasta" initial={renaming.name} submitLabel="Salvar" busyLabel="Salvando…"
+        onSubmit={(name) => driveWrite(`/api/drive/folders/${encodeURIComponent(renaming.id)}`, "PATCH", { name })} />}
+      <AlertDialog open={removing !== null} onOpenChange={(open) => { if (!open) setRemoving(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir a pasta {removing?.name}?</AlertDialogTitle>
+            <AlertDialogDescription>Só uma pasta vazia pode ser excluída. Nada do que estava nela é apagado.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction variant="destructive" onClick={() => { if (removing) void removeFolder(removing); }}>Excluir pasta</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      {moving && <MoveDialog item={moving} currentFolderId={tab === "meu-drive" ? folderId : undefined} onClose={() => setMoving(null)} />}
+      <CaseFormDialog open={creatingCase} onOpenChange={setCreatingCase} onSaved={(record) => { invalidateWorkspaceData(); router.push(caseHref(record.id)); }} />
+    </div>
+  );
+}
+
+/** A Drive folder or a case at the top of the listing: a compact tile on `muted`, its icon, name and one line. */
+function FolderTile({ folder, icon: Icon, menu }: { folder: DriveFolderEntry; icon: typeof FolderSimpleIcon; menu?: ReactNode }) {
+  return (
+    <div role="listitem" className="group/tile relative flex min-h-14 min-w-0 items-center gap-3 rounded-lg bg-muted/60 px-3 py-2 transition-colors duration-150 ease-(--ease) hover:bg-accent has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-ring">
+      <Icon aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
+      <span className="flex min-w-0 flex-1 flex-col gap-px">
+        <Link href={folder.href} className="min-w-0 truncate text-[13.5px] font-medium outline-none after:absolute after:inset-0">{folder.name}</Link>
+        <span className="truncate text-[12px] text-muted-foreground">{folderMeta(folder)}</span>
+      </span>
+      {menu && <span className="relative z-10 -mr-1.5 shrink-0 md:opacity-0 md:group-focus-within/tile:opacity-100 md:group-hover/tile:opacity-100 md:has-[[data-state=open]]:opacity-100 [@media(hover:none)]:opacity-100">{menu}</span>}
+    </div>
+  );
+}
+
+/** While the listing loads: still, muted blocks in the shape of what comes. */
+function DriveLoading({ view }: { view: "grid" | "list" }) {
+  if (view === "list") return (
+    <div role="status" aria-label="Carregando o Drive" className="flex flex-col gap-2">
+      {Array.from({ length: 6 }, (_, index) => <span key={index} aria-hidden="true" className="h-12 rounded-md bg-muted/60" />)}
+    </div>
+  );
+  return (
+    <div role="status" aria-label="Carregando o Drive" className="flex flex-col gap-6">
+      <div className="grid grid-cols-1 gap-2 @xl:grid-cols-2 @3xl:grid-cols-3 @5xl:grid-cols-4">
+        {Array.from({ length: 4 }, (_, index) => <span key={index} aria-hidden="true" className={cn("h-14 rounded-lg bg-muted/60", index >= 2 && "max-sm:hidden")} />)}
+      </div>
+      <div className="grid grid-cols-2 gap-x-3 gap-y-4 @xl:grid-cols-3 @2xl:grid-cols-4 @4xl:grid-cols-6">
+        {Array.from({ length: 6 }, (_, index) => <span key={index} aria-hidden="true" className="aspect-[4/5] rounded-lg bg-muted/60" />)}
+      </div>
+    </div>
+  );
+}
+
+/** A folder's name, to create one or rename it. `onSubmit` answers with the API's message when it fails. */
+function NameDialog({ open, onOpenChange, title, initial = "", submitLabel, busyLabel, onSubmit }: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  title: string;
+  initial?: string;
+  submitLabel: string;
+  busyLabel: string;
+  onSubmit: (name: string) => Promise<string | null>;
+}) {
+  const id = useId();
+  const [name, setName] = useState(initial);
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState("");
+
+  function close(next: boolean) {
+    if (busy) return;
+    if (!next) { setName(initial); setFailure(""); }
+    onOpenChange(next);
+  }
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    const clean = name.trim();
+    if (!clean || busy) return;
+    setBusy(true); setFailure("");
+    const error = await onSubmit(clean);
+    setBusy(false);
+    if (error) { setFailure(error); return; }
+    setName(initial);
+    onOpenChange(false);
+  }
+
+  return (
+    <CaseDialog open={open} onOpenChange={close} title={title}>
+      <form onSubmit={submit} className="flex flex-col gap-[18px]">
+        <Field label="Nome da pasta" htmlFor={`${id}-name`}>
+          <Input id={`${id}-name`} value={name} onChange={(event) => setName(event.target.value)} maxLength={120} required autoFocus className="max-md:h-11" />
+        </Field>
+        {failure && <p role="alert" className="flex items-start gap-2 text-[13px] text-destructive"><WarningCircleIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />{failure}</p>}
+        <CaseDialogFooter className="justify-end">
+          <Button type="submit" disabled={!name.trim() || busy}>{busy && <CircleNotchIcon aria-hidden="true" className="animate-spin motion-reduce:animate-none" />}{busy ? busyLabel : submitLabel}</Button>
+        </CaseDialogFooter>
+      </form>
+    </CaseDialog>
+  );
+}
+
+/**
+ * "Mover para…": the Drive's folders, one level at a time, with the trail back to Meu Drive. The item
+ * goes to the level on screen. `currentFolderId` is where it is now, when the listing knows it.
+ */
+function MoveDialog({ item, currentFolderId, onClose }: { item: Movable; currentFolderId: string | null | undefined; onClose: () => void }) {
+  const [at, setAt] = useState<string | null>(currentFolderId ?? null);
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState("");
+  const level = useWorkspaceQuery<DriveListing>(["drive", "picker", at ?? ""], `${driveApiHref("meu-drive", at)}&limit=1`, { keepPrevious: false });
+  const folders = level.data?.folders.filter((folder) => folder.kind === "drive-folder") ?? [];
+  const path = level.data?.path ?? [];
+  const already = currentFolderId !== undefined && at === currentFolderId;
+
+  async function move() {
+    setBusy(true); setFailure("");
+    const error = await moveItem(item, at);
+    setBusy(false);
+    if (error) { setFailure(error); return; }
+    onClose();
+  }
+
+  const crumb = "inline-flex min-h-11 max-w-44 items-center truncate rounded-md px-1 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring md:min-h-7";
+  return (
+    <CaseDialog open onOpenChange={(open) => { if (!open && !busy) onClose(); }} title={`Mover ${item.title}`} description="Escolha a pasta. Mover não muda quem pode ver.">
+      <nav aria-label="Trilha da pasta" className="flex flex-wrap items-center gap-0.5 text-[13px] text-muted-foreground">
+        <button type="button" className={cn(crumb, at === null && "text-foreground")} aria-current={at === null ? "location" : undefined} onClick={() => setAt(null)}>Meu Drive</button>
+        {path.map((step, index) => (
+          <span key={step.id} className="flex min-w-0 items-center gap-0.5">
+            <CaretRightIcon aria-hidden="true" className="size-3.5 shrink-0" />
+            <button type="button" className={cn(crumb, index === path.length - 1 && "text-foreground")} aria-current={index === path.length - 1 ? "location" : undefined}
+              onClick={() => setAt(step.id)}>{step.name}</button>
+          </span>
+        ))}
+      </nav>
+      <div className="-mx-2 flex max-h-72 min-h-24 flex-col overflow-y-auto">
+        {level.error && !level.data ? (
+          <div className="flex flex-col items-start gap-2 px-2 py-2">
+            <p role="alert" className="text-[13px] text-destructive">{queryErrorMessage(level.error, "Não foi possível abrir esta pasta.")}</p>
+            <Button variant="outline" size="sm" onClick={() => void level.refetch()}>Tentar novamente</Button>
+          </div>
+        ) : !level.data ? (
+          <div role="status" aria-label="Carregando as pastas" className="flex flex-col gap-1.5 px-2">
+            {Array.from({ length: 3 }, (_, index) => <span key={index} aria-hidden="true" className="h-9 rounded-md bg-muted/60" />)}
+          </div>
+        ) : folders.length ? folders.map((folder) => (
+          <button key={folder.id} type="button" onClick={() => setAt(folder.id)}
+            className="flex min-h-11 items-center gap-3 rounded-md px-2 text-left text-[13.5px] transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring md:min-h-9">
+            <FolderSimpleIcon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+            <span className="min-w-0 flex-1 truncate">{folder.name}</span>
+            <CaretRightIcon aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
+          </button>
+        )) : <p className="px-2 py-3 text-[13px] text-muted-foreground">Nenhuma pasta aqui.</p>}
+      </div>
+      {failure && <p role="alert" className="flex items-start gap-2 text-[13px] text-destructive"><WarningCircleIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />{failure}</p>}
+      <CaseDialogFooter className="justify-end">
+        <Button type="button" variant="ghost" onClick={onClose} disabled={busy}>Cancelar</Button>
+        <Button type="button" onClick={() => void move()} disabled={busy || already || (at !== null && !level.data)}>
+          {busy && <CircleNotchIcon aria-hidden="true" className="animate-spin motion-reduce:animate-none" />}{already ? "Já está aqui" : "Mover para cá"}
+        </Button>
+      </CaseDialogFooter>
+    </CaseDialog>
+  );
+}

@@ -15,6 +15,17 @@ test('legacy task and document destinations resolve to their canonical authoriza
   assert.equal(canonicalCanvasHref('/app/admin/traces?status=failed'), '/app/admin/usage?secao=execucoes&status=failed');
   assert.equal(canonicalCanvasHref('/app/admin/traces/trace-1'), '/app/admin/traces/trace-1');
 });
+
+test('the Cofre list and the Biblioteca open the Drive; cases and files keep their addresses', () => {
+  assert.equal(canonicalCanvasHref('/app/drive'), '/app/drive');
+  assert.equal(canonicalCanvasHref('/app/drive?folderId=f1&tab=meu-drive'), '/app/drive?folderId=f1&tab=meu-drive');
+  assert.equal(canonicalCanvasHref('/app/vault'), '/app/drive');
+  assert.equal(canonicalCanvasHref('/app/vault/library'), '/app/drive');
+  assert.equal(canonicalCanvasHref('/app/vault/library?import=drive'), '/app/drive?import=drive');
+  assert.equal(canonicalCanvasHref('/app/vault?documentId=d1'), '/app/vault?documentId=d1');
+  assert.equal(canonicalCanvasHref('/app/vault/cases/c1'), '/app/vault/cases/c1');
+  assert.equal(canonicalCanvasHref('/app/vault/files/d1'), '/app/vault/files/d1');
+});
 import { requestedMessageScope, storedMessageScope, accessLost } from '../src/lib/chat-scope';
 import { documentKey } from '../src/lib/document-ref';
 

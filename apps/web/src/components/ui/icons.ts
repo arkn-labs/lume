@@ -69,6 +69,8 @@ import {
   FolderLockIcon as PhFolderLock,
   FolderPlusIcon as PhFolderPlus,
   FolderSimpleIcon as PhFolderSimple,
+  FolderUserIcon as PhFolderUser,
+  FoldersIcon as PhFolders,
   FunnelIcon as PhFunnel,
   GavelIcon as PhGavel,
   GearSixIcon as PhGearSix,
@@ -226,6 +228,8 @@ export const FolderIcon = /* @__PURE__ */ officeIcon(PhFolder, "FolderIcon");
 export const FolderLockIcon = /* @__PURE__ */ officeIcon(PhFolderLock, "FolderLockIcon");
 export const FolderPlusIcon = /* @__PURE__ */ officeIcon(PhFolderPlus, "FolderPlusIcon");
 export const FolderSimpleIcon = /* @__PURE__ */ officeIcon(PhFolderSimple, "FolderSimpleIcon");
+export const FolderUserIcon = /* @__PURE__ */ officeIcon(PhFolderUser, "FolderUserIcon");
+export const FoldersIcon = /* @__PURE__ */ officeIcon(PhFolders, "FoldersIcon");
 export const FunnelIcon = /* @__PURE__ */ officeIcon(PhFunnel, "FunnelIcon");
 export const GavelIcon = /* @__PURE__ */ officeIcon(PhGavel, "GavelIcon");
 export const GearSixIcon = /* @__PURE__ */ officeIcon(PhGearSix, "GearSixIcon");

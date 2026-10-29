@@ -1,4 +1,4 @@
-import { BooksIcon, BriefcaseIcon, CalculatorIcon, CalendarBlankIcon, CalendarDotsIcon, ChatCircleIcon, ChatIcon, CheckSquareIcon, ClipboardTextIcon, CreditCardIcon, EnvelopeIcon, EnvelopeOpenIcon, FileIcon, FileTextIcon, FolderIcon, HouseIcon, MegaphoneIcon, PlugIcon, PulseIcon, QuestionIcon, ScalesIcon, ShieldIcon, StackIcon, UserCircleIcon, UserPlusIcon, UsersIcon, WalletIcon, type AppIcon } from '@/components/ui/icons';
+import { BooksIcon, BriefcaseIcon, CalculatorIcon, CalendarBlankIcon, CalendarDotsIcon, ChatCircleIcon, ChatIcon, CheckSquareIcon, ClipboardTextIcon, CreditCardIcon, EnvelopeIcon, EnvelopeOpenIcon, FileIcon, FileTextIcon, FolderIcon, FoldersIcon, HouseIcon, MegaphoneIcon, PlugIcon, PulseIcon, QuestionIcon, ScalesIcon, ShieldIcon, StackIcon, UserCircleIcon, UserPlusIcon, UsersIcon, WalletIcon, type AppIcon } from '@/components/ui/icons';
 import { adminNavigation, appNavigation, calendarSections, officeSections, profileNavigation, tutorialNavigation } from '@/lib/navigation';
 import { calendarViewOf, currentHref, officeViewOf } from '@/lib/office-routes';
 import type { CanvasSubject } from './shell-context';
@@ -13,6 +13,7 @@ export const HOME_HREF = '/app/command-center';
 const label = (slug: string) => appNavigation.find((item) => item.slug === slug)?.label ?? 'Página';
 
 const sections: Record<string, { title: string; icon: PlaceIcon }> = {
+  drive: { title: label('drive'), icon: FoldersIcon },
   vault: { title: 'Casos', icon: StackIcon },
   research: { title: label('research'), icon: ScalesIcon },
   publications: { title: label('publications'), icon: EnvelopeOpenIcon },

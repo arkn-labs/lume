@@ -74,6 +74,12 @@ export function canonicalCanvasHref(value: string): string | null {
     url.searchParams.set('secao', 'execucoes');
     if (status) url.searchParams.set('status', status);
   }
+  // The Cofre's list and its Biblioteca became the Drive. A Cofre file named in `documentId` still opens the file.
+  else if ((/^\/app\/vault\/?$/.test(url.pathname) && !url.searchParams.has('documentId')) || /^\/app\/vault\/library\/?$/.test(url.pathname)) {
+    const importing = url.searchParams.get('import') === 'drive';
+    url.pathname = '/app/drive'; url.search = '';
+    if (importing) url.searchParams.set('import', 'drive');
+  }
   // A module's default view is the module itself, so one place has one address.
   if (url.pathname === CALENDAR_PATH && url.searchParams.get('view') === defaultCalendarView) url.searchParams.delete('view');
   if (url.pathname === OFFICE_PATH && url.searchParams.get('view') === defaultOfficeView) url.searchParams.delete('view');

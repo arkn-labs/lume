@@ -78,16 +78,19 @@ export function DocumentPagination({ total, offset, loading, error, previous, ne
   </div>;
 }
 
-export function UploadControl({ scope, caseId, folderId, disabled, onUploaded, onError, iconOnly = false }: {
+type UploadOptions = {
   scope: "library" | "case";
-  /** A round icon button for a toolbar; the progress stays in its name and hint. */
-  iconOnly?: boolean;
   caseId?: string | null;
   folderId?: string | null;
-  disabled?: boolean;
   onUploaded: (document: VaultDocument) => void;
   onError: (message: string) => void;
-}) {
+};
+
+/**
+ * The file picker behind "Enviar arquivos": `picker` is the hidden native input to render once,
+ * `open()` asks for files, and `status` counts the batch ("Enviando 2 de 5…") while it goes.
+ */
+export function useUploadPicker({ scope, caseId, folderId, onUploaded, onError }: UploadOptions) {
   const input = useRef<HTMLInputElement>(null);
   // Which file of the batch is on its way; null when idle.
   const [progress, setProgress] = useState<{ current: number; total: number } | null>(null);
@@ -125,29 +128,38 @@ export function UploadControl({ scope, caseId, folderId, disabled, onUploaded, o
 
   const busy = progress !== null;
   const status = progress ? (progress.total > 1 ? `Enviando ${progress.current} de ${progress.total}…` : "Enviando…") : null;
+  // The native file control carries its own font and chrome, so the button is ours.
+  const picker = <input
+    ref={input}
+    type="file"
+    multiple
+    aria-label="Arquivos para enviar"
+    tabIndex={-1}
+    className="sr-only"
+    accept=".pdf,.docx,.eml,.xlsx,.csv,.txt,.png,.jpg,.jpeg,.webp"
+    onChange={(event) => {
+      const files = Array.from(event.target.files ?? []);
+      event.target.value = "";
+      if (files.length) void send(files);
+    }}
+  />;
+  return { picker, open: () => input.current?.click(), busy, status };
+}
 
+export function UploadControl({ disabled, iconOnly = false, ...options }: UploadOptions & {
+  /** A round icon button for a toolbar; the progress stays in its name and hint. */
+  iconOnly?: boolean;
+  disabled?: boolean;
+}) {
+  const { picker, open, busy, status } = useUploadPicker(options);
   return (
     <>
-      {/* The native file control carries its own font and chrome, so the button is ours. */}
-      <input
-        ref={input}
-        type="file"
-        multiple
-        aria-label="Arquivos para enviar"
-        tabIndex={-1}
-        className="sr-only"
-        accept=".pdf,.docx,.eml,.xlsx,.csv,.txt,.png,.jpg,.jpeg,.webp"
-        onChange={(event) => {
-          const files = Array.from(event.target.files ?? []);
-          event.target.value = "";
-          if (files.length) void send(files);
-        }}
-      />
+      {picker}
       {iconOnly ? <Hint label={status ?? "Enviar arquivos"}>
-        <Button type="button" variant="ghost" size="icon-lg" aria-label={status ?? "Enviar arquivos"} disabled={busy || disabled} onClick={() => input.current?.click()}>
+        <Button type="button" variant="ghost" size="icon-lg" aria-label={status ?? "Enviar arquivos"} disabled={busy || disabled} onClick={open}>
           {busy ? <CircleNotchIcon className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <UploadSimpleIcon aria-hidden="true" />}
         </Button>
-      </Hint> : <Button type="button" variant="ghost" className="text-muted-foreground" disabled={busy || disabled} onClick={() => input.current?.click()}>
+      </Hint> : <Button type="button" variant="ghost" className="text-muted-foreground" disabled={busy || disabled} onClick={open}>
         {busy ? <CircleNotchIcon className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <UploadSimpleIcon aria-hidden="true" className="size-3.5" />}
         <span aria-live="polite">{status ?? "Enviar arquivos"}</span>
       </Button>}
