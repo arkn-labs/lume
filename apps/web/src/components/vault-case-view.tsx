@@ -31,7 +31,7 @@ import { DrivePanel } from "@/components/google/drive-panel";
 import { ItemMenu } from "@/components/casos/item-card";
 import { DriveCard, DriveCardGrid, DriveRow, FileMenu } from "@/components/casos/drive-items";
 import { CaseAside } from "@/components/casos/case-aside";
-import { casePlace, sectionParam, type CasePanel, type CaseTab } from "@/components/casos/case-page-model";
+import { caseConversationRows, casePlace, sectionParam, type CasePanel, type CaseTab } from "@/components/casos/case-page-model";
 import { dayMonth, documentMeta, fileCount, isImage } from "@/components/casos/labels";
 import { fileKind } from "@/components/inicio/drive-recents";
 import { FolderAccessDialog, FolderAccessFields, visibilityNote, type FolderAccessValue } from './vault-folder-access';
@@ -44,7 +44,7 @@ export type { CaseSection } from "@/components/casos/case-page-model";
 const tabLabels: [CaseTab, string][] = [['files', 'Arquivos'], ['conversations', 'Conversas'], ['notes', 'Notas']];
 const tabHints: Record<CaseTab, string> = {
   files: 'As pastas e os arquivos do caso, com os documentos do Lume ligados a ele.',
-  conversations: 'Suas conversas com o Lume que produziram documentos para este caso.',
+  conversations: 'Suas conversas com o Lume que citaram este caso ou produziram documentos para ele.',
   notes: 'Textos do caso, escritos por você ou pelo Lume, como minutas e pareceres.',
 };
 const panelTitles: Record<CasePanel, string> = { processes: 'Processos vinculados', honorarios: 'Honorários' };
@@ -380,50 +380,43 @@ function ProcessLine({ caseId, lead }: { caseId: string; lead: ReactNode[] }) {
 }
 
 /**
- * Conversas: the person's conversations that produced a Lume document for this case. There is no
- * record yet of a conversation that only cited the case, so those do not show.
+ * Conversas: the person's conversations about this case, newest first. Those that cited it (an @mention
+ * of the case or of a note, file or task in it, from `/api/cases/[caseId]/conversations`) and those that
+ * produced one of its Lume documents, once each; the second line counts the documents or says it cited
+ * the case. Titles come from the panel's live list, so a rename shows here too.
  */
 function CaseConversations({ caseId, artifacts, error, filter }: { caseId: string; artifacts: CaseArtifact[] | null; error: string; filter: string }) {
   const bridge = useConversationBridge();
   const shell = useShell();
   const { conversations } = useConversationList();
-  const rows = useMemo(() => {
-    const titles = new Map(conversations.map((item) => [item.id, item]));
-    const grouped = new Map<string, { id: string; title: string; at: string; count: number }>();
-    for (const item of artifacts ?? []) {
-      if (!item.conversationId) continue;
-      const known = titles.get(item.conversationId);
-      const current = grouped.get(item.conversationId);
-      const at = known?.updatedAt ?? item.updatedAt;
-      grouped.set(item.conversationId, {
-        id: item.conversationId, title: known?.title || current?.title || item.title,
-        at: current && current.at > at ? current.at : at, count: (current?.count ?? 0) + 1,
-      });
-    }
-    return [...grouped.values()].sort((a, b) => b.at.localeCompare(a.at));
-  }, [artifacts, conversations]);
-  const shown = rows.filter((row) => matches(filter, row.title));
+  const cited = useCaseData<{ conversations: { id: string; title: string; updatedAt: string }[] }>(`/api/cases/${encodeURIComponent(caseId)}/conversations`);
+  const citedList = cited.data?.conversations;
+  const rows = useMemo(() => caseConversationRows(citedList ?? [], artifacts ?? [], conversations), [citedList, artifacts, conversations]);
+  const shown = rows.filter((row) => matches(filter, row.title || 'Nova conversa'));
   function open(event: MouseEvent, id: string) {
     if (!bridge || event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
     event.preventDefault();
     bridge.select(id);
     shell?.setPanel('open');
   }
-  if (error) return <p role="alert" className="py-4 text-sm text-destructive">{error}</p>;
-  if (!artifacts) return <p role="status" className="py-4 text-sm text-muted-foreground">Carregando conversas…</p>;
-  if (!rows.length) return <p className="py-8 text-sm text-muted-foreground">As conversas que citarem este caso aparecem aqui.</p>;
-  if (!shown.length) return <p className="py-8 text-sm text-muted-foreground">Nenhuma conversa com esse nome.</p>;
-  return <div role="list" aria-label="Conversas do caso">{shown.map((row) => (
+  // Either source failing still shows what the other found, under the error.
+  const failure = error || cited.error;
+  const loading = (!artifacts && !error) || (cited.loading && !cited.error);
+  const alert = failure ? <p role="alert" className="py-4 text-sm text-destructive">{failure}</p> : null;
+  if (loading) return <p role="status" className="py-4 text-sm text-muted-foreground">Carregando conversas…</p>;
+  if (!rows.length) return alert ?? <p className="py-8 text-sm text-muted-foreground">As conversas que citarem este caso aparecem aqui.</p>;
+  if (!shown.length) return <>{alert}<p className="py-8 text-sm text-muted-foreground">Nenhuma conversa com esse nome.</p></>;
+  return <>{alert}<div role="list" aria-label="Conversas do caso">{shown.map((row) => (
     <div role="listitem" key={row.id} className="relative -mx-3 flex min-h-14 min-w-0 items-center gap-3 rounded-md px-3 py-1.5 transition-colors duration-150 ease-(--ease) hover:bg-accent has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-ring">
       <ChatCircleIcon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
       <span className="flex min-w-0 flex-1 flex-col gap-px">
         <Link href={`/app/agents?conversationId=${encodeURIComponent(row.id)}&caseId=${encodeURIComponent(caseId)}`} onClick={(event) => open(event, row.id)}
-          className="min-w-0 truncate text-sm font-medium outline-none after:absolute after:inset-0">{row.title}</Link>
-        <span className="truncate text-[12.5px] text-muted-foreground">{row.count === 1 ? '1 documento deste caso' : `${row.count} documentos deste caso`}</span>
+          className="min-w-0 truncate text-sm font-medium outline-none after:absolute after:inset-0">{row.title || 'Nova conversa'}</Link>
+        <span className="truncate text-[12.5px] text-muted-foreground">{row.documents === 0 ? 'Citou este caso' : row.documents === 1 ? '1 documento deste caso' : `${row.documents} documentos deste caso`}</span>
       </span>
       <RowDate at={row.at} />
     </div>
-  ))}</div>;
+  ))}</div></>;
 }
 
 function RowDate({ at }: { at: string }) {

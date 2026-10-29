@@ -1,7 +1,8 @@
 "use client";
 
 import { forwardRef, useCallback, useEffect, useRef, useState } from "react";
-import { ArchiveIcon, BellIcon, CircleNotchIcon } from "@/components/ui/icons";
+import { ArchiveIcon, BellIcon, CircleNotchIcon, TrashIcon } from "@/components/ui/icons";
+import { Hint } from "@/components/ui/tooltip";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
@@ -167,10 +168,13 @@ export function NotificationPanel({ open, onOpenChange, onCloseFocus }: { open: 
       <div className={cn(sectionTabRow, "items-center px-5")}>
         <button type="button" disabled={busy !== null} aria-pressed={tab === "new"} onClick={() => changeTab("new")} className={tabStyle(tab === "new")}>Novas</button>
         <button type="button" disabled={busy !== null} aria-pressed={tab === "archived"} onClick={() => changeTab("archived")} className={tabStyle(tab === "archived")}>Arquivadas</button>
-        {tab === "new" && items.length > 1 && <Button variant="ghost" size="sm" className="ml-auto md:min-h-8" disabled={busy !== null} onClick={() => void archiveAll()}>{busy === "all" ? "Arquivando…" : "Arquivar todas"}</Button>}
-      </div>
-      <div className="flex justify-end border-b px-5 py-1">
-        <Button variant="ghost" size="sm" className="text-muted-foreground md:min-h-8" disabled={busy !== null} onClick={() => setConfirmDelete(true)}>{busy === 'delete' ? 'Excluindo…' : 'Excluir todas'}</Button>
+        {/* Two quiet icon buttons at the end of the tabs; their names show on hover and reach screen readers. */}
+        <div className="ml-auto flex items-center gap-0.5">
+          {tab === "new" && items.length > 1 && <Hint label="Arquivar todas"><Button variant="ghost" size="icon-sm" className="text-muted-foreground" aria-label={busy === "all" ? "Arquivando…" : "Arquivar todas"} disabled={busy !== null} onClick={() => void archiveAll()}>
+            {busy === "all" ? <CircleNotchIcon className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <ArchiveIcon className="size-4" aria-hidden="true" />}</Button></Hint>}
+          <Hint label="Excluir todas"><Button variant="ghost" size="icon-sm" className="text-muted-foreground hover:text-destructive" aria-label={busy === "delete" ? "Excluindo…" : "Excluir todas"} disabled={busy !== null} onClick={() => setConfirmDelete(true)}>
+            {busy === "delete" ? <CircleNotchIcon className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <TrashIcon className="size-4" aria-hidden="true" />}</Button></Hint>
+        </div>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-5">
         {error && <p role="alert" className="py-4 text-sm text-destructive">{error}</p>}

@@ -6,14 +6,13 @@ import { FeedbackDialog } from '@/components/feedback-dialog';
 import { NotificationPanel } from '@/components/notification-panel';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import type { Person } from './account-menu';
-import { OfficeSidebar, SIDEBAR_ID, useSidebarCollapsed } from './office-sidebar';
+import { OfficeSidebar, useSidebarCollapsed } from './office-sidebar';
 import type { ShellAccess } from './modules';
 import { usePanelMotion, type PanelMotionRefs } from './panel-motion';
 import { PhoneBar } from './phone-bar';
 import { SearchDialog } from './search-dialog';
 import { ResizeHandle, useStoredWidth } from '@/components/ui/resize-handle';
-import { Hint, TooltipProvider } from '@/components/ui/tooltip';
-import { SidebarSimpleIcon } from '@/components/ui/icons';
+import { TooltipProvider } from '@/components/ui/tooltip';
 import { lumeProfilePages } from '@/lib/navigation';
 import { ShellContext } from './shell-context';
 import { useLogout, useQueryOpener, useSessionWatch, useUnreadNotifications } from './use-office-chrome';
@@ -133,20 +132,12 @@ export function OfficeShell({ person, platformAdmin, whatsappEnabled, adsEnabled
           panel={state.mode === 'collapsed' ? 'collapsed' : 'open'} activity={shell.activity} onPanel={setPanel}
           onCollapse={() => { setSidebarCollapsed(true); requestAnimationFrame(() => reopen.current?.focus()); }}
           onSearch={() => setSearch(true)} onNotifications={openNotifications} onFeedback={openFeedback} onLogout={() => void logout()}
-          toggleRef={toggle} collapseRef={collapse} />
-        {sidebarCollapsed && <div className="hidden flex-none pt-2.5 pl-2.5 md:block">
-          <Hint label="Mostra a barra lateral, com a navegação e as conversas recentes." side="right">
-            <button ref={reopen} type="button" aria-label="Mostrar a barra lateral" aria-expanded="false" aria-controls={SIDEBAR_ID}
-              onClick={() => { setSidebarCollapsed(false); requestAnimationFrame(() => collapse.current?.focus()); }}
-              className="grid size-8 place-items-center rounded-full text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
-              <SidebarSimpleIcon className="size-4" aria-hidden="true" />
-            </button>
-          </Hint>
-        </div>}
-        <div ref={row} className="relative flex min-h-0 flex-1 md:pt-2.5 md:pb-2.5">
-          <div ref={slot} className="lume-panel-slot relative z-[2] flex h-full w-full flex-none md:ml-2.5">
+          toggleRef={toggle} collapseRef={collapse} expandRef={reopen}
+          onExpand={() => { setSidebarCollapsed(false); requestAnimationFrame(() => collapse.current?.focus()); }} />
+        <div ref={row} className="relative flex min-h-0 flex-1">
+          <div ref={slot} className="lume-panel-slot relative z-[2] flex h-full w-full flex-none">
             <aside ref={aside} id="lume-panel" aria-label="Lume" tabIndex={-1} inert={shell.panel === 'collapsed'}
-              className="lume-panel relative flex h-full w-full flex-none flex-col overflow-hidden bg-background outline-none md:glass md:rounded-4xl">
+              className="lume-panel relative flex h-full w-full flex-none flex-col overflow-hidden bg-background outline-none">
               {lume}
             </aside>
           </div>
@@ -154,7 +145,7 @@ export function OfficeShell({ person, platformAdmin, whatsappEnabled, adsEnabled
             min={400} max={Math.max(420, rowWidth - 400)} value={documentWidth}
             measure={() => canvas.current?.getBoundingClientRect().width ?? 0} onResize={setDocumentWidth} onReset={() => setDocumentWidth(null)} />
           <section ref={canvas} tabIndex={-1} aria-label="Canvas do escritório"
-            className="lume-canvas relative flex h-full min-w-0 flex-1 flex-col overflow-hidden bg-background outline-none md:glass md:mr-2.5 md:rounded-4xl">
+            className="lume-canvas relative flex h-full min-w-0 flex-1 flex-col overflow-hidden bg-background outline-none">
             {canvasBar}
             {error && <p role="alert" className="border-b border-border px-4 py-2 text-[13px] text-destructive">{error}</p>}
             <main id="main-content" tabIndex={-1} className="lume-canvas-content canvas-scroll flex min-h-0 flex-1 flex-col overflow-y-auto [scrollbar-color:var(--border-strong)_transparent] [scrollbar-width:thin]">

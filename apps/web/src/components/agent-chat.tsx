@@ -11,8 +11,7 @@ import { accessLost, ConversationReadError, storedMessageScope } from '@/lib/cha
 import { canonicalCanvasHref, type MessageScope } from '@/lib/lume-workspace';
 import { AssistantRuntimeProvider, ThreadPrimitive } from "@assistant-ui/react";
 import { useAISDKRuntime } from "@assistant-ui/ai-sdk";
-import { ArrowDownIcon, CaretDownIcon, CircleNotchIcon, NotePencilIcon, TrashIcon, WarningCircleIcon, XIcon } from "@/components/ui/icons";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { ArrowDownIcon, CircleNotchIcon, WarningCircleIcon, XIcon } from "@/components/ui/icons";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import type { AgentContext } from "@/components/agent-sources-panel";
 import { readListOpen, subscribeListOpen, writeListOpen, serverListOpen } from "@/lib/agent-history";
@@ -462,7 +461,8 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
     return () => controller.abort();
   }, [selectedId, identityKey, loseAccess]);
 
-  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  // The conversation waiting for "Excluir conversa", asked from the list or from the sidebar's Recentes.
+  const [deleting, setDeleting] = useState<string | null>(null);
   async function removeConversation(id: string) {
     const response = await fetch(`/api/conversations/${encodeURIComponent(id)}`, { method: "DELETE" });
     if (!response.ok) {
@@ -477,6 +477,29 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
       else void createConversation().catch((cause) => setError(cause instanceof Error ? cause.message : "Não foi possível criar uma conversa."));
     }
   }
+
+  // Renamed from Recentes or the history: the list takes the name at once and the server's answer after.
+  const renameConversation = useCallback(async (id: string, title: string) => {
+    setError("");
+    setConversations(current => current.map(item => item.id === id ? { ...item, title } : item));
+    try {
+      const response = await fetch(`/api/conversations/${encodeURIComponent(id)}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ title }),
+      });
+      if (response.status === 401) { loseAccess(); return; }
+      const result = await response.json().catch(() => null) as { error?: string; conversation?: Conversation } | null;
+      if (!response.ok) throw new Error(result?.error ?? "Não foi possível renomear a conversa.");
+      const saved = result?.conversation;
+      if (saved) setConversations(current => current.map(item => item.id === id ? { ...item, title: saved.title } : item));
+    } catch (cause) {
+      // A network failure is a TypeError from fetch; the API's own words are an Error.
+      setError(cause instanceof Error && !(cause instanceof TypeError) ? cause.message : "Não foi possível renomear a conversa.");
+      // The server's list puts the old name back.
+      void loadConversations().catch(() => undefined);
+    }
+  }, [loseAccess, loadConversations]);
 
   const selectedCount = new Set([...context.documentIds, ...(workspace.resource?.kind === 'file' ? [workspace.resource.documentId] : [])]).size + context.researchReferenceIds.length;
 
@@ -568,6 +591,8 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
     select(id) { setSelectedId(id); writeListOpen(false); },
     create() { void createConversation().catch(cause => setError(chatErrorMessage(cause))); },
     showHistory() { writeListOpen(true); },
+    remove(id) { setDeleting(id); },
+    rename(id, title) { void renameConversation(id, title); },
     async start({ text, mentions }) {
       pendingFirst.current = true;
       setError('');
@@ -580,15 +605,14 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
         throw cause;
       }
     },
-  }), [bridge, createConversation]);
+  }), [bridge, createConversation, renameConversation]);
 
   return (
     <UserNameContext value={displayName}><TooltipProvider>
       <DocumentLinksContext.Provider value={documentLinks}>
       <div className="agent-chat flex min-h-0 flex-1 flex-col overflow-hidden">
-        {selectedId && <ConversationTitle title={conversations.find(item => item.id === selectedId)?.title || 'Nova conversa'}
-          onNew={() => void createConversation().catch(cause => setError(chatErrorMessage(cause)))} onDelete={() => setConfirmingDelete(true)} />}
-        <AlertDialog open={confirmingDelete} onOpenChange={setConfirmingDelete}>
+        {selectedId && <ConversationTitle title={conversations.find(item => item.id === selectedId)?.title || 'Nova conversa'} />}
+        <AlertDialog open={deleting !== null} onOpenChange={open => { if (!open) setDeleting(null); }}>
           <AlertDialogContent>
             <AlertDialogHeader>
               <AlertDialogTitle>Excluir esta conversa?</AlertDialogTitle>
@@ -596,14 +620,14 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel className="min-h-11 md:min-h-9">Cancelar</AlertDialogCancel>
-              <AlertDialogAction className="min-h-11 md:min-h-9" variant="destructive" onClick={() => { if (selectedId) void removeConversation(selectedId); }}>Excluir conversa</AlertDialogAction>
+              <AlertDialogAction className="min-h-11 md:min-h-9" variant="destructive" onClick={() => { if (deleting) void removeConversation(deleting); }}>Excluir conversa</AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
      {error && <p className="flex items-start gap-2 border-b px-4 py-2 text-sm text-destructive md:px-8" role="alert"><WarningCircleIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{error}</p>}
 
         <div data-chat-frame className="relative flex min-h-0 flex-1">
-          <aside id="agent-conversations" aria-label="Conversas" inert={!listOpen} aria-hidden={!listOpen} className="agent-chat-history absolute inset-0 z-20 min-h-0 w-full flex-col overflow-y-auto border-t bg-pane md:border-t-0 md:bg-transparent">
+          <aside id="agent-conversations" aria-label="Conversas" inert={!listOpen} aria-hidden={!listOpen} className="agent-chat-history absolute inset-0 z-20 min-h-0 w-full flex-col overflow-y-auto border-t bg-pane md:border-t-0 md:bg-background">
               {/* The sidebar's "Ver todas" (in the phone's menu too) shows the whole list in the conversation's column. */}
               <div className="flex items-center gap-2 px-4 pt-5 pb-1">
                 <h2 className="flex-1 font-serif text-[22px] leading-tight tracking-[-0.015em]">Conversas</h2>
@@ -619,7 +643,7 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
                   <Skeleton className="h-16 w-full rounded-md" />
                 </div>
               ) : (
-                <ConversationCards conversations={conversations} selectedId={selectedId} onSelect={selectConversation} onDelete={(id) => void removeConversation(id)} />
+                <ConversationCards conversations={conversations} selectedId={selectedId} onSelect={selectConversation} onDelete={setDeleting} onRename={(id, title) => void renameConversation(id, title)} />
               )}
           </aside>
           <div className="agent-chat-content relative z-[1] flex min-h-0 min-w-0 flex-1 flex-col" inert={listOpen} aria-hidden={listOpen}>
@@ -672,30 +696,18 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
 }
 
 /**
- * A computer's quiet line above the conversation: its title, and a menu to start another or delete
- * this one. The sidebar lists the conversations, so the panel has no header of its own.
+ * A computer's quiet line above the conversation: its title, nothing else, read from the list so a
+ * rename shows at once. Novo pedido sits in the sidebar, and a conversation is renamed or deleted from
+ * its row in Recentes or in the full list.
  */
-function ConversationTitle({ title, onNew, onDelete }: { title: string; onNew: () => void; onDelete: () => void }) {
+function ConversationTitle({ title }: { title: string }) {
   return (
-    <div className="lume-chat-title hidden h-12 shrink-0 items-center px-3 md:flex">
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <button type="button" aria-label={`Conversa: ${title}. Opções`}
-            className="flex h-8 max-w-full min-w-0 items-center gap-1.5 rounded-md px-2 text-[13.5px] text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-accent data-[state=open]:text-foreground">
-            <span className="min-w-0 truncate">{title}</span>
-            <CaretDownIcon className="size-3.5 shrink-0" aria-hidden="true" />
-          </button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" sideOffset={4} className="w-56">
-          <DropdownMenuItem onSelect={onNew}><NotePencilIcon aria-hidden="true" />Nova conversa</DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem variant="destructive" onSelect={onDelete}><TrashIcon aria-hidden="true" />Excluir conversa</DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+    <div className="lume-chat-title hidden h-12 shrink-0 items-center px-5 md:flex">
+      <h2 className="min-w-0 truncate text-[13.5px] font-normal text-muted-foreground">{title}</h2>
     </div>
   );
 }
 
-function ConversationCards(props: { conversations: Conversation[]; selectedId: string | null; onSelect: (id: string) => void; onDelete: (id: string) => void }) {
+function ConversationCards(props: { conversations: Conversation[]; selectedId: string | null; onSelect: (id: string) => void; onDelete: (id: string) => void; onRename: (id: string, title: string) => void }) {
   return <ConversationList {...props} className="p-2" />;
 }

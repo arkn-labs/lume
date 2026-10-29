@@ -34,11 +34,34 @@ export function driveScreenHref(tab: DriveTab, folderId: string | null = null): 
   return params.size ? `${DRIVE_PATH}?${params}` : DRIVE_PATH;
 }
 
-/** What the screen reads from `GET /api/drive`. */
-export function driveApiHref(tab: DriveTab, folderId: string | null): string {
+/** What the screen reads from `GET /api/drive`; a `cursor` asks for the page after it. */
+export function driveApiHref(tab: DriveTab, folderId: string | null, cursor: string | null = null): string {
   const params = new URLSearchParams({ tab });
   if (tab === 'meu-drive' && folderId) params.set('folderId', folderId);
+  if (cursor) params.set('cursor', cursor);
   return `/api/drive?${params}`;
+}
+
+/**
+ * The pages read so far as one listing: the trail and the folders of the first page, the items of all
+ * of them in order, each once (an item that changed between two reads may come back on a later page),
+ * and the cursor of the last page.
+ */
+export function mergeDrivePages(pages: readonly DriveListing[]): DriveListing | undefined {
+  const [first] = pages;
+  if (!first) return undefined;
+  const seen = new Set<string>();
+  const items: DriveItem[] = [];
+  for (const page of pages) {
+    for (const item of page.items) {
+      const key = `${item.kind}:${item.id}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      items.push(item);
+    }
+  }
+  const nextCursor = pages.at(-1)!.nextCursor;
+  return { path: first.path, folders: first.folders, items, hasMore: Boolean(nextCursor), nextCursor };
 }
 
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
@@ -74,16 +97,38 @@ export function itemNote(item: DriveItem): string | null {
   return null;
 }
 
-const kindLabels: Record<'lume' | FileKind, string> = { lume: 'Documento', pdf: 'PDF', doc: 'Texto', sheet: 'Planilha', image: 'Imagem', file: 'Arquivo' };
+/** Recentes and Compartilhados mix items from the Drive and from cases, so their lines say where each lives. */
+export const showsItemPlace = (tab: DriveTab) => tab === 'recentes' || tab === 'compartilhados';
 
-/** A card's line: when it changed, then who reads it ("há 2 h · só você"). */
-export function itemCardMeta(item: DriveItem, now: Date | null): string {
-  return [now ? relativeWhen(item.updatedAt, now) : '', itemNote(item)].filter(Boolean).join(' · ');
+/**
+ * Where an item lives: "Caso · Silva" for a case's (just "Caso" when the person does not see that
+ * case), "Meu Drive" for the person's own, and "Recebido em Mensagens" for a file someone sent from
+ * their own Library, which is not this person's Drive.
+ */
+export function itemPlace(item: DriveItem, tab: DriveTab): string {
+  if (item.place === 'case') return item.caseName ? `Caso · ${item.caseName}` : 'Caso';
+  return tab === 'compartilhados' ? 'Recebido em Mensagens' : 'Meu Drive';
 }
 
-/** A row's line, its date sitting at the row's end: what it is, then who reads it ("Documento · só você"). */
-export function itemRowDetail(item: DriveItem): string {
-  return [kindLabels[driveItemKind(item)], itemNote(item)].filter(Boolean).join(' · ');
+const kindLabels: Record<'lume' | FileKind, string> = { lume: 'Documento', pdf: 'PDF', doc: 'Texto', sheet: 'Planilha', image: 'Imagem', file: 'Arquivo' };
+
+/**
+ * A card's line: when it changed, then who reads it ("há 2 h · só você"). Where items mix, the place
+ * leads, so a narrow card cuts the time rather than the case ("Caso · Silva · há 2 h").
+ */
+export function itemCardMeta(item: DriveItem, now: Date | null, tab?: DriveTab): string {
+  const place = tab && showsItemPlace(tab) ? itemPlace(item, tab) : '';
+  return [place, now ? relativeWhen(item.updatedAt, now) : '', itemNote(item)].filter(Boolean).join(' · ');
+}
+
+/**
+ * A row's line, its date sitting at the row's end: what it is, then who reads it ("Documento · só
+ * você"). Where items mix, the place takes the type's spot, which the row's icon already shows
+ * ("Caso · Silva · nota do caso", "Meu Drive · só você").
+ */
+export function itemRowDetail(item: DriveItem, tab?: DriveTab): string {
+  const lead = tab && showsItemPlace(tab) ? itemPlace(item, tab) : kindLabels[driveItemKind(item)];
+  return [lead, itemNote(item)].filter(Boolean).join(' · ');
 }
 
 /**

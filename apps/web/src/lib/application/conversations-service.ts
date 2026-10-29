@@ -1,7 +1,8 @@
 import 'server-only';
 import { database } from '@/lib/database';
-import { createConversation, conversation } from '@/lib/ai-store';
+import { createConversation, conversation, renameConversation as storeRenameConversation } from '@/lib/ai-store';
 import { requireAgentApproval } from './approvals-service';
+import { caseAccess } from '@/lib/collaboration/access';
 import { forgetThread, describeMemory, clearMemory } from '@/lib/agent-memory';
 import { CapabilityError } from '@/lib/capabilities/errors';
 import type { CapabilityInput, CapabilityOutput } from '@/lib/capabilities/contracts';
@@ -35,6 +36,25 @@ export async function createNewConversation(context: WorkspaceContext, input: Ca
     created.title = input.title.trim();
   }
   return { conversation: created };
+}
+
+export async function renameConversation(context: WorkspaceContext, input: CapabilityInput<'k5_conversations_rename'>): Promise<CapabilityOutput<'k5_conversations_rename'>> {
+  const renamed = await storeRenameConversation(database, context, input.conversationId, input.title);
+  if (!renamed) throw new CapabilityError('NOT_FOUND', 'Conversa não encontrada.');
+  return { conversation: renamed };
+}
+
+/** Shared-case access never makes another person's private conversations visible. */
+export async function listCaseConversations(context: WorkspaceContext, caseId: string) {
+  await caseAccess(context.userId, caseId);
+  const conversations = await database.prepare(`SELECT c.id,c.title,c.updated_at AS updatedAt
+    FROM ai_conversation_case cited
+    JOIN ai_conversation c ON c.id=cited.conversation_id
+      AND c.office_id=cited.office_id AND c.user_id=cited.user_id
+    WHERE cited.case_id=? AND cited.office_id=? AND cited.user_id=?
+    ORDER BY c.updated_at DESC,c.id DESC LIMIT 50`)
+    .all<{ id: string; title: string; updatedAt: string }>(caseId, context.officeId, context.userId);
+  return { conversations };
 }
 
 export async function deleteConversation(context: WorkspaceContext, input: CapabilityInput<'k5_conversations_delete'>): Promise<CapabilityOutput<'k5_conversations_delete'>> {

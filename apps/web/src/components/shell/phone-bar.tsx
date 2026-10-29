@@ -75,6 +75,8 @@ export function PhoneBar({ access, person, unread, pending, onSearch, onNotifica
       </header>
       <Sheet open={menu} onOpenChange={setMenu}>
         <SheetContent side="left" className="w-[min(320px,86vw)] gap-0 bg-canvas p-0 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
+          // Esc in a conversation's name being edited (Recentes) cancels the edit, not the menu.
+          onEscapeKeyDown={(event) => { if (event.target instanceof Element && event.target.closest('[data-inline-rename]')) event.preventDefault(); }}
           onCloseAutoFocus={(event) => {
             // Another dialog opened from the menu (Procurar, feedback) keeps the focus; otherwise the menu button takes it back.
             event.preventDefault();

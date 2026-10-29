@@ -111,32 +111,32 @@
 
 .dark {
   color-scheme: dark;
-  /* Cool neutrals drawn from the landing's ink (#121A26), so the night matches the blue of the brand. */
-  --background: #0F141C;
-  --foreground: #E3E8EF;
-  --canvas: #0A0E14;
-  --pane: #121821;
-  --panel: #1C2430;
-  --panel-foreground: #E3E8EF;
-  --card: #151B25;
-  --card-foreground: #E3E8EF;
-  --popover: #151B25;
-  --popover-foreground: #E3E8EF;
+  /* True neutrals: black and greys with no blue cast. Only the brand keeps its sky blue. */
+  --background: #161616;
+  --foreground: #ECECEC;
+  --canvas: #0F0F0F;
+  --pane: #191919;
+  --panel: #262626;
+  --panel-foreground: #ECECEC;
+  --card: #1C1C1C;
+  --card-foreground: #ECECEC;
+  --popover: #1C1C1C;
+  --popover-foreground: #ECECEC;
   --brand: #6AA8F0;
-  --brand-foreground: #0B1524;
+  --brand-foreground: #0A0A0A;
   --brand-ink: #8EBDF4;
   --brand-soft: rgb(106 168 240 / .16);
   --chart-mark: #4F8FDB;
-  --primary: #EEF2F7;
-  --primary-foreground: #0F141C;
-  --secondary: #1C2430;
-  --secondary-foreground: #E3E8EF;
-  --muted: #1C2430;
+  --primary: #F2F2F2;
+  --primary-foreground: #161616;
+  --secondary: #262626;
+  --secondary-foreground: #ECECEC;
+  --muted: #262626;
   /* 7.5:1 and 6:1 on the background, 6.3:1 and 5:1 on muted. */
-  --muted-foreground: #9AA6B6;
-  --subtle-foreground: #8794A6;
+  --muted-foreground: #A1A1A1;
+  --subtle-foreground: #8C8C8C;
   --accent: rgb(255 255 255 / .05);
-  --accent-foreground: #E3E8EF;
+  --accent-foreground: #ECECEC;
   --selected: rgb(255 255 255 / .085);
   --destructive: #FF9C94;
   --border-strong: rgb(255 255 255 / .14);
@@ -145,18 +145,16 @@
   --input: rgb(255 255 255 / .14);
   --ring: #6AA8F0;
   --overlay: #000000;
-  /* A deep blue night. */
-  --office-sky:
-    radial-gradient(44% 30% at 14% 6%, rgb(120 140 200 / .14), transparent 70%),
-    linear-gradient(180deg, #121A2E 0%, #0F1524 55%, #0D1019 100%);
+  /* A plain night, no blue. */
+  --office-sky: linear-gradient(180deg, #141414 0%, #0F0F0F 100%);
   --glass-edge: rgb(255 255 255 / .08);
-  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239AA6B6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-  --sidebar: #0C1118;
-  --sidebar-foreground: #E3E8EF;
-  --sidebar-primary: #EEF2F7;
-  --sidebar-primary-foreground: #0F141C;
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23A1A1A1' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  --sidebar: #0F0F0F;
+  --sidebar-foreground: #ECECEC;
+  --sidebar-primary: #F2F2F2;
+  --sidebar-primary-foreground: #161616;
   --sidebar-accent: rgb(255 255 255 / .07);
-  --sidebar-accent-foreground: #E3E8EF;
+  --sidebar-accent-foreground: #ECECEC;
   --sidebar-border: rgb(255 255 255 / .08);
   --sidebar-ring: #6AA8F0;
   --shadow-float: 0 1px 2px rgb(0 0 0 / .4), 0 16px 40px rgb(0 0 0 / .45);
@@ -177,14 +175,8 @@
 .agent-chat-history { display: none; }
 html[data-agent-list-open="1"] .agent-chat-history { display: flex; }
 
-@media (max-width: 767px) {
-  html[data-agent-list-open="1"] .agent-chat-content { display: none; }
-}
-
-/* With a document open beside the chat, the conversation list steps aside on wide screens. */
-@media (min-width: 1024px) {
-  .agent-chat[data-document-open] .agent-chat-history { display: none; }
-}
+/* The full list takes the conversation's column in its place, on a computer and on a phone. */
+html[data-agent-list-open="1"] .agent-chat-content { display: none; }
 
 /* The document editor takes the Word template's body typography through custom properties. */
 .document-prose {

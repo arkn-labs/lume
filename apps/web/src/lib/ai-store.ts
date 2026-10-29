@@ -47,7 +47,14 @@ export function conversationTitle(messages: UIMessage[]) {
   return first?.type === 'text' ? first.text.slice(0, 80) : 'Nova conversa';
 }
 export async function saveMessages(db: Database, owner: Owner, id: string, messages: UIMessage[]) {
-  await db.prepare('UPDATE ai_conversation SET messages=?,title=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND office_id=? AND user_id=?').run(JSON.stringify(messages), conversationTitle(messages), id, owner.officeId, owner.userId);
+  await db.prepare('UPDATE ai_conversation SET messages=?,title=CASE WHEN title_custom THEN title ELSE ? END,updated_at=CURRENT_TIMESTAMP WHERE id=? AND office_id=? AND user_id=?').run(JSON.stringify(messages), conversationTitle(messages), id, owner.officeId, owner.userId);
+}
+
+/** A rename is metadata only: updated_at continues to mean the last message activity. */
+export async function renameConversation(db: Database, owner: Owner, id: string, title: string) {
+  return await db.prepare(`UPDATE ai_conversation SET title=?,title_custom=TRUE
+    WHERE id=? AND office_id=? AND user_id=? RETURNING id,title,updated_at AS updatedAt`)
+    .get<{ id: string; title: string; updatedAt: string }>(title, id, owner.officeId, owner.userId);
 }
 export async function claimRun(db: Database): Promise<RunRow | undefined> {
   const now = Date.now();

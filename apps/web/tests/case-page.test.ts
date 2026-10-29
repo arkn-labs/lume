@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { CaseTask } from '../src/lib/case-tasks/contracts';
-import { asideTasks, casePlace, deadlinePhrase, isUrgent, sectionParam } from '../src/components/casos/case-page-model';
+import { asideTasks, caseConversationRows, casePlace, deadlinePhrase, isUrgent, sectionParam } from '../src/components/casos/case-page-model';
 
 const all = { processes: true, honorarios: true };
 
@@ -60,4 +60,34 @@ test('each task shows once: dated open ones in Prazos, the rest in Tarefas, canc
 test('only the five latest done tasks stay in Tarefas', () => {
   const done = Array.from({ length: 7 }, (_, index) => task(`d${index}`, 'completed', null, `2026-10-0${index + 1}T00:00:00Z`));
   assert.deepEqual(asideTasks(done).todo.map(item => item.id), ['d6', 'd5', 'd4', 'd3', 'd2']);
+});
+
+test('Conversas joins cited conversations and those with documents, once each, newest first', () => {
+  const cited = [
+    { id: 'c1', title: 'Só citou', updatedAt: '2026-10-01T10:00:00Z' },
+    { id: 'c2', title: 'Citou e gerou', updatedAt: '2026-10-02T10:00:00Z' },
+  ];
+  const artifacts = [
+    { title: 'Minuta', updatedAt: '2026-10-05T10:00:00Z', conversationId: 'c2' },
+    { title: 'Parecer', updatedAt: '2026-10-03T10:00:00Z', conversationId: 'c2' },
+    { title: 'Petição', updatedAt: '2026-10-04T10:00:00Z', conversationId: 'c3' },
+    { title: 'Avulso', updatedAt: '2026-10-09T10:00:00Z', conversationId: null },
+  ];
+  assert.deepEqual(caseConversationRows(cited, artifacts, []), [
+    { id: 'c2', title: 'Citou e gerou', at: '2026-10-05T10:00:00Z', documents: 2 },
+    { id: 'c3', title: 'Petição', at: '2026-10-04T10:00:00Z', documents: 1 },
+    { id: 'c1', title: 'Só citou', at: '2026-10-01T10:00:00Z', documents: 0 },
+  ]);
+});
+
+test('the live list renames and dates the rows of Conversas', () => {
+  const rows = caseConversationRows(
+    [{ id: 'c1', title: 'Antigo', updatedAt: '2026-10-01T10:00:00Z' }],
+    [{ title: 'Minuta', updatedAt: '2026-10-02T10:00:00Z', conversationId: 'c2' }],
+    [{ id: 'c1', title: 'Novo nome', updatedAt: '2026-10-08T10:00:00Z' }, { id: 'c2', title: '', updatedAt: '2026-10-03T10:00:00Z' }],
+  );
+  assert.deepEqual(rows.map((row) => [row.id, row.title, row.at]), [
+    ['c1', 'Novo nome', '2026-10-08T10:00:00Z'],
+    ['c2', 'Minuta', '2026-10-03T10:00:00Z'],
+  ]);
 });

@@ -39,6 +39,7 @@ export const writeCapabilities: ReadonlySet<CapabilityName> = new Set<Capability
   'k5_collaboration_change',
   'k5_conversations_create',
   'k5_conversations_delete',
+  'k5_conversations_rename',
   'k5_crm_create_client',
   'k5_crm_update_client',
   'k5_docs_edit',

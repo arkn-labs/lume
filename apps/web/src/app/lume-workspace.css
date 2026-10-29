@@ -11,15 +11,13 @@
 .lume-composer-wrap { background: transparent; }
 .lume-panel [data-chat-viewport] { scrollbar-width: thin; }
 @media (min-width: 768px) {
-  /* The office's sky; the conversation's glass and the canvas's paper float on it. */
-  .lume-workspace { background: var(--office-sky); }
   /* The conversation takes what the canvas leaves: the whole row alone (focused), or beside a document
      panel (floating) whose width the person drags (--lume-document-width); the conversation keeps 360px. */
   .lume-panel-slot { flex: 1 1 0%; width: auto; min-width: 0; }
   .lume-workspace[data-mode="floating"] .lume-canvas { flex: 0 0 auto; width: min(var(--lume-document-width, clamp(440px, 50%, 760px)), calc(100% - 380px)); }
   .lume-workspace:is([data-mode="focused"], [data-mode="collapsed"]) .lume-panel-resize { display: none; }
-  .lume-workspace[data-mode="collapsed"] .lume-canvas { margin-left: 10px; }
-  .lume-workspace[data-mode="focused"] .lume-panel-slot { margin-right: 10px; }
+  /* The conversation and the document sit flush on the page, a hairline between them. */
+  .lume-workspace[data-mode="floating"] .lume-canvas { border-left: 1px solid var(--border); }
   .lume-workspace[data-mode="focused"] .lume-canvas { display: none; }
   .lume-workspace[data-mode="focused"] .lume-composer-wrap { padding-bottom: 24px; }
   .lume-workspace[data-mode="collapsed"] .lume-panel-slot { flex: 0 0 auto; width: 0; margin-left: 0; }

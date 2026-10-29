@@ -6,7 +6,8 @@ import type { WorkspaceContext } from '../src/lib/application/context';
 import { createDriveFolder, deleteDriveFolder, listDrive, moveDriveItem, updateDriveFolder } from '../src/lib/application/drive-service';
 import { createPrivateDocument } from '../src/lib/documents/service';
 import { artifactPolicy, personPolicy } from '../src/lib/content-policy';
-import { DRIVE_MAX_DEPTH } from '../src/lib/drive';
+import { DRIVE_MAX_DEPTH, encodeDriveCursor, newestFirst, type DriveItem, type DriveListQuery } from '../src/lib/drive';
+import { CapabilityError, statusForCapabilityError } from '../src/lib/capabilities/errors';
 
 async function office(name: string): Promise<WorkspaceContext> {
   const context = { userId: randomUUID(), officeId: randomUUID() };
@@ -26,6 +27,28 @@ async function libraryFile(context: WorkspaceContext, name: string) {
   return id;
 }
 
+async function caseFile(context: WorkspaceContext, name: string, caseId: string) {
+  const id = randomUUID();
+  await db.prepare(`INSERT INTO vault_document(id,office_id,scope,case_id,original_name,stored_name,mime_type,byte_size,sha256,status,created_by)
+    VALUES(?,?,'case',?,?,?,'application/pdf',10,'sha','ready',?)`).run(id, context.officeId, caseId, name, `stored-${id}`, context.userId);
+  await db.prepare(`INSERT INTO vault_document_version(id,office_id,document_id,version,original_name,stored_name,mime_type,byte_size,sha256,created_by,is_active)
+    SELECT ?,office_id,id,1,original_name,stored_name,mime_type,byte_size,sha256,created_by,1 FROM vault_document WHERE id=?`).run(randomUUID(), id);
+  return id;
+}
+
+async function shareFile(owner: WorkspaceContext, recipient: WorkspaceContext, documentId: string, caseId: string | null, createdAt: string) {
+  const id = randomUUID(), threadId = randomUUID();
+  const version = await db.prepare('SELECT id FROM vault_document_version WHERE document_id=? AND version=1').get<{ id: string }>(documentId);
+  assert.ok(version);
+  await db.prepare('INSERT INTO personal_thread(id,created_by) VALUES(?,?)').run(threadId, owner.userId);
+  const policy = JSON.stringify(personPolicy('Compartilhado', 'Texto.'));
+  await db.prepare(`INSERT INTO vault_document_share(id,office_id,document_id,document_version_id,version,source_case_id,recipient_user_id,
+      conversation_id,granted_by,state,access_policy,disclosure_policy,created_at)
+    VALUES(?,?,?,?,1,?,?,?,?,'active',?::jsonb,?::jsonb,?)`)
+    .run(id, owner.officeId, documentId, version.id, caseId, recipient.userId, threadId, owner.userId, policy, policy, createdAt);
+  return id;
+}
+
 async function caseOf(context: WorkspaceContext, name: string) {
   const id = randomUUID();
   await db.prepare('INSERT INTO vault_case(id,office_id,name,created_by) VALUES(?,?,?,?)').run(id, context.officeId, name, context.userId);
@@ -38,6 +61,20 @@ async function share(owner: WorkspaceContext, guest: WorkspaceContext, caseId: s
 
 const visible = async (documentId: string, userId: string) =>
   (await db.prepare('SELECT lume_vault_visible(?,?) AS v').get<{ v: boolean }>(documentId, userId))?.v;
+
+async function walkItems(context: WorkspaceContext, query: DriveListQuery) {
+  const items: DriveItem[] = [];
+  let cursor: string | undefined;
+  for (let pageNumber = 0; pageNumber < 20; pageNumber++) {
+    const page = await listDrive(context, { ...query, limit: 2, ...(cursor ? { cursor } : {}) });
+    assert.equal(page.hasMore, page.nextCursor !== null);
+    if (cursor) assert.deepEqual(page.folders, [], 'folders and case entries belong only to the first page');
+    items.push(...page.items);
+    cursor = page.nextCursor ?? undefined;
+    if (!cursor) return items;
+  }
+  assert.fail('Drive paging did not terminate');
+}
 
 test('office B cannot list, rename, delete or move into office A Drive folders', async () => {
   const a = await office('Escritório A'), b = await office('Escritório B');
@@ -220,8 +257,11 @@ test('listing shape per tab, with case meta and the released flag', async () => 
   assert.deepEqual(caseEntry.meta, { openTasks: 2, openDeadlines: 1, participants: 1 });
   assert.equal(caseEntry.href, `/app/vault/cases/${caseId}`);
   assert.ok(!root.folders.some(entry => entry.id === theirCase), 'Meu Drive lists only the office own cases');
-  assert.ok(root.items.some(item => item.id === rootFile && item.kind === 'file' && item.mediaType === 'application/pdf'));
+  assert.ok(root.items.some(item => item.id === rootFile && item.kind === 'file' && item.mediaType === 'application/pdf'
+    && item.place === 'library' && item.driveFolderId === null));
   assert.ok(!root.items.some(item => item.id === file), 'a file in a folder is not at the root');
+  assert.equal(root.items.find(item => item.id === released.id)?.place, 'library');
+  assert.equal(root.items.find(item => item.id === released.id)?.driveFolderId, null);
   assert.equal(root.items.find(item => item.id === released.id)?.released, true);
   assert.equal(root.items.find(item => item.id === kept.id)?.released, false);
   assert.equal(root.items.find(item => item.id === kept.id)?.private, true);
@@ -229,6 +269,8 @@ test('listing shape per tab, with case meta and the released flag', async () => 
   const inside = await listDrive(owner, { tab: 'meu-drive', folderId: folder.id });
   assert.deepEqual(inside.path, [{ id: folder.id, name: 'Modelos' }]);
   assert.deepEqual(inside.items.map(item => item.id), [file]);
+  assert.equal(inside.items[0].place, 'library');
+  assert.equal(inside.items[0].driveFolderId, folder.id);
   assert.deepEqual(inside.folders, []);
 
   const cases = await listDrive(owner, { tab: 'casos' });
@@ -244,11 +286,133 @@ test('listing shape per tab, with case meta and the released flag', async () => 
   const recent = await listDrive(owner, { tab: 'recentes', limit: 3 });
   assert.equal(recent.items.length, 3);
   assert.equal(recent.hasMore, true);
-  const sorted = [...recent.items].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt) || a.id.localeCompare(b.id));
+  assert.ok(recent.nextCursor);
+  const sorted = [...recent.items].sort(newestFirst);
   assert.deepEqual(recent.items, sorted);
   const all = await listDrive(owner, { tab: 'recentes', limit: 50 });
-  assert.ok(all.items.some(item => item.kind === 'case-page'));
-  assert.ok(all.items.some(item => item.id === file), 'Recentes reaches files inside Drive folders');
+  assert.equal(all.nextCursor, null);
+  assert.ok(all.items.some(item => item.kind === 'case-page' && item.place === 'case' && item.caseId === caseId && item.caseName === 'Ação de cobrança'));
+  assert.ok(all.items.some(item => item.id === file && item.place === 'library' && item.driveFolderId === folder.id), 'Recentes reaches files inside Drive folders');
+});
+
+test('keyset paging walks Meu Drive without duplicates or gaps, including updatedAt ties', async () => {
+  const context = await office('Paginação');
+  const folder = await createDriveFolder(context, { name: 'Só na primeira página', parentId: null });
+  const newer = await libraryFile(context, 'novo.pdf');
+  const older = await libraryFile(context, 'antigo.pdf');
+  const tiedFiles = [await libraryFile(context, 'a.pdf'), await libraryFile(context, 'b.pdf'), await libraryFile(context, 'c.pdf')];
+  const tiedDocuments = [
+    (await createPrivateDocument(context, { title: 'Minuta A', content: 'Texto.' })).id,
+    (await createPrivateDocument(context, { title: 'Minuta B', content: 'Texto.' })).id,
+  ];
+  // Postgres keeps microseconds; the listing and the cursor show milliseconds. Items in the same
+  // millisecond are one tie broken by id, also across a page boundary.
+  const tiedAt = '2026-10-29T10:00:00.000Z';
+  const micros = ['2026-10-29T10:00:00.000400Z', '2026-10-29T10:00:00.000100Z', tiedAt];
+  for (const [index, id] of tiedFiles.entries()) await db.prepare('UPDATE vault_document SET updated_at=? WHERE id=?').run(micros[index], id);
+  await db.prepare('UPDATE ai_artifact SET updated_at=? WHERE office_id=?').run('2026-10-29T10:00:00.000900Z', context.officeId);
+  await db.prepare('UPDATE vault_document SET updated_at=? WHERE id=?').run('2026-10-29T11:00:00.000Z', newer);
+  await db.prepare('UPDATE vault_document SET updated_at=? WHERE id=?').run('2026-10-29T09:00:00.000Z', older);
+
+  const order = (ids: string[]) => [...ids].sort((x, y) => x < y ? -1 : x > y ? 1 : 0);
+  const expectedIds = [newer, ...order([...tiedFiles, ...tiedDocuments]), older];
+  const paged = await walkItems(context, { tab: 'meu-drive' });
+  assert.deepEqual(paged.map(item => item.id), expectedIds);
+  assert.ok(paged.slice(1, -1).every(item => item.updatedAt === tiedAt));
+  assert.deepEqual(paged, [...paged].sort(newestFirst));
+  const first = await listDrive(context, { tab: 'meu-drive', limit: 2 });
+  assert.ok(first.folders.some(entry => entry.id === folder.id));
+  assert.equal(first.hasMore, true);
+  const all = await listDrive(context, { tab: 'meu-drive', limit: 500 });
+  assert.deepEqual(all.items.map(item => item.id), expectedIds);
+  assert.equal(all.hasMore, false);
+  assert.equal(all.nextCursor, null);
+});
+
+test('keyset paging walks Recentes and identifies library and case places', async () => {
+  const context = await office('Recentes paginados');
+  const caseId = await caseOf(context, 'Caso paginado');
+  const libraryId = await libraryFile(context, 'biblioteca.pdf');
+  const caseFileId = await caseFile(context, 'peca.pdf', caseId);
+  await createPrivateDocument(context, { title: 'Minuta', content: 'Texto.' });
+  const pageId = randomUUID();
+  await db.prepare(`INSERT INTO case_page(id,office_id,case_id,title,content,content_policy,created_by)
+    VALUES(?,?,?,?,?,?::jsonb,?)`).run(pageId, context.officeId, caseId, 'Nota', 'Texto.', JSON.stringify(personPolicy('Nota', 'Texto.')), context.userId);
+  const tiedAt = '2026-10-29T10:00:00.000Z';
+  await db.prepare('UPDATE vault_document SET updated_at=? WHERE office_id=?').run(tiedAt, context.officeId);
+  await db.prepare('UPDATE ai_artifact SET updated_at=? WHERE office_id=?').run(tiedAt, context.officeId);
+  await db.prepare('UPDATE case_page SET updated_at=? WHERE office_id=?').run(tiedAt, context.officeId);
+
+  const expected = await listDrive(context, { tab: 'recentes', limit: 500 });
+  const paged = await walkItems(context, { tab: 'recentes' });
+  assert.deepEqual(paged.map(item => item.id), expected.items.map(item => item.id));
+  assert.equal(new Set(paged.map(item => item.id)).size, expected.items.length);
+  const library = paged.find(item => item.id === libraryId);
+  assert.equal(library?.place, 'library');
+  assert.equal(library?.driveFolderId, null);
+  for (const id of [caseFileId, pageId]) {
+    const item = paged.find(candidate => candidate.id === id);
+    assert.equal(item?.place, 'case');
+    assert.equal(item?.caseId, caseId);
+    assert.equal(item?.caseName, 'Caso paginado');
+  }
+});
+
+test('keyset paging walks Compartilhados and fills the shared item place', async () => {
+  const owner = await office('Remetente'), recipient = await office('Destinatário');
+  const caseId = await caseOf(owner, 'Caso compartilhado paginado');
+  await share(owner, recipient, caseId);
+  const tiedAt = '2026-10-29T10:00:00.000Z';
+  const libraryId = await libraryFile(owner, 'modelo.pdf');
+  const ownerFolder = await createDriveFolder(owner, { name: 'Pasta do remetente', parentId: null });
+  await moveDriveItem(owner, { kind: 'file', id: libraryId, folderId: ownerFolder.id });
+  const caseFileId = await caseFile(owner, 'documento.pdf', caseId);
+  const otherId = await libraryFile(owner, 'outro.pdf');
+  const libraryShare = await shareFile(owner, recipient, libraryId, null, tiedAt);
+  const caseShare = await shareFile(owner, recipient, caseFileId, caseId, tiedAt);
+  const otherShare = await shareFile(owner, recipient, otherId, null, '2026-10-29T10:00:00.000700Z');
+  const olderShare = await shareFile(owner, recipient, otherId, null, '2026-10-28T10:00:00.000Z');
+
+  const expected = await listDrive(recipient, { tab: 'compartilhados', limit: 500 });
+  assert.ok(expected.folders.some(entry => entry.id === caseId));
+  const tied = [libraryShare, caseShare, otherShare].sort((x, y) => x < y ? -1 : x > y ? 1 : 0);
+  assert.deepEqual(expected.items.map(item => item.id), [...tied, olderShare]);
+  const paged = await walkItems(recipient, { tab: 'compartilhados' });
+  assert.deepEqual(paged.map(item => item.id), [...tied, olderShare]);
+  const library = paged.find(item => item.id === libraryShare);
+  assert.equal(library?.place, 'library');
+  assert.equal(library?.driveFolderId, null, "another office's Drive folder is never exposed");
+  const fromCase = paged.find(item => item.id === caseShare);
+  assert.equal(fromCase?.place, 'case');
+  assert.equal(fromCase?.caseId, caseId);
+  assert.equal(fromCase?.caseName, 'Caso compartilhado paginado');
+  assert.equal((await listDrive(recipient, { tab: 'casos' })).nextCursor, null);
+});
+
+test('an invalid cursor is a pt-BR 400 and a foreign cursor remains only a position', async () => {
+  const a = await office('Origem do cursor'), b = await office('Outro escritório');
+  const error = await listDrive(a, { tab: 'recentes', cursor: 'cursor-invalido' }).then(() => null, reason => reason);
+  // The route answers with apiError, which maps a CapabilityError by statusForCapabilityError.
+  assert.ok(error instanceof CapabilityError);
+  assert.equal(statusForCapabilityError(error), 400);
+  assert.deepEqual({ error: error.message, code: error.code }, { error: 'Cursor de paginação inválido.', code: 'INVALID' });
+
+  const folderB = await createDriveFolder(b, { name: 'Pasta B', parentId: null });
+  const insideB = await libraryFile(b, 'dentro-b.pdf');
+  const rootB = await libraryFile(b, 'raiz-b.pdf');
+  await moveDriveItem(b, { kind: 'file', id: insideB, folderId: folderB.id });
+  const fileA = await libraryFile(a, 'a.pdf');
+  // A position that names office A's file and lies after everything: B still sees only its own level.
+  const foreign = encodeDriveCursor({ updatedAt: '2999-01-01T00:00:00.000Z', id: fileA });
+  const inside = await listDrive(b, { tab: 'meu-drive', folderId: folderB.id, cursor: foreign });
+  assert.deepEqual(inside.items.map(item => item.id), [insideB]);
+  assert.deepEqual(inside.path, [{ id: folderB.id, name: 'Pasta B' }]);
+  assert.deepEqual(inside.folders, []);
+  const root = await listDrive(b, { tab: 'meu-drive', cursor: foreign });
+  assert.deepEqual(root.items.map(item => item.id), [rootB]);
+  const recent = await listDrive(b, { tab: 'recentes', cursor: foreign });
+  assert.ok(!recent.items.some(item => item.id === fileA));
+  await assert.rejects(listDrive(a, { tab: 'meu-drive', folderId: folderB.id, cursor: foreign }), { code: 'NOT_FOUND' });
 });
 
 test('a guest case scope cannot open the Drive', async () => {

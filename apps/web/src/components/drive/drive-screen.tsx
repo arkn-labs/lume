@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useInfiniteQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { CaretRightIcon, CircleNotchIcon, FileTextIcon, FolderPlusIcon, FolderSimpleIcon, FolderUserIcon, ArrowSquareInIcon, MagnifyingGlassIcon, PlusIcon, UploadSimpleIcon, BriefcaseIcon, WarningCircleIcon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,11 +21,11 @@ import { ItemMenu } from "@/components/casos/item-card";
 import { DrivePanel } from "@/components/google/drive-panel";
 import { useNow } from "@/components/inicio/use-minute";
 import { useUploadPicker } from "@/components/vault-files";
-import { invalidateWorkspaceData, queryErrorMessage, useWorkspaceQuery } from "@/lib/query/workspace-query";
+import { CapabilityRequestError, WORKSPACE_KEY, invalidateWorkspaceData, queryErrorMessage, useWorkspaceQuery } from "@/lib/query/workspace-query";
 import { caseHref, driveTabs, type DriveFolderEntry, type DriveItem, type DriveListing, type DriveTab } from "@/lib/drive";
 import { cn } from "@/lib/utils";
 import {
-  canMoveItem, driveApiHref, driveItemKind, driveScreenHref, driveTabLabels, emptyMessage, filterListing, folderMeta, itemCardMeta, itemRowDetail,
+  canMoveItem, driveApiHref, driveItemKind, driveScreenHref, driveTabLabels, emptyMessage, filterListing, folderMeta, itemCardMeta, itemRowDetail, mergeDrivePages,
 } from "./drive-model";
 
 type Movable = DriveItem & { kind: "file" | "lume-document" };
@@ -43,6 +44,14 @@ async function driveWrite(url: string, method: "POST" | "PATCH" | "DELETE", body
 
 const moveItem = (item: { kind: "file" | "lume-document"; id: string }, folderId: string | null) =>
   driveWrite("/api/drive/items/move", "POST", { kind: item.kind, id: item.id, folderId });
+
+/** One page of `GET /api/drive`, failing with the API's pt-BR message. */
+async function readDrivePage(url: string, signal: AbortSignal): Promise<DriveListing> {
+  const response = await fetch(url, { cache: "no-store", signal });
+  const body = await response.json().catch(() => null) as (DriveListing & { error?: string; code?: string }) | null;
+  if (!response.ok || !body) throw new CapabilityRequestError(body?.error ?? "Não foi possível carregar.", body?.code ?? String(response.status));
+  return body;
+}
 
 const crumbLink = "max-w-48 truncate rounded-md hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
@@ -64,14 +73,53 @@ export function DriveScreen({ tab, folderId, initialImport = false }: { tab: Dri
   const [removing, setRemoving] = useState<DriveFolderEntry | null>(null);
   const [moving, setMoving] = useState<Movable | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const queryClient = useQueryClient();
 
   // A new place (another tab or folder) starts with a clear search and no old message.
   const [place, setPlace] = useState(`${tab}:${folderId ?? ""}`);
   if (place !== `${tab}:${folderId ?? ""}`) { setPlace(`${tab}:${folderId ?? ""}`); setQuery(""); setFailure(""); }
 
-  const listing = useWorkspaceQuery<DriveListing>(["drive", tab, folderId ?? ""], driveApiHref(tab, folderId), { keepPrevious: false });
-  const data = listing.data;
+  // The items come in pages ("Carregar mais"); the folders and the trail come with the first one.
+  // Every page sits under one key per place, so a write's invalidation reads them all again.
+  const listingKey = [...WORKSPACE_KEY, "drive-pages", tab, folderId ?? ""] as const;
+  const listing = useInfiniteQuery({
+    queryKey: listingKey,
+    queryFn: ({ pageParam, signal }) => readDrivePage(driveApiHref(tab, folderId, pageParam), signal),
+    initialPageParam: null as string | null,
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+  });
+  const data = listing.data ? mergeDrivePages(listing.data.pages) : undefined;
   const shown = data ? filterListing(data, query) : { folders: [], items: [] };
+  const loadingMore = listing.isFetchingNextPage;
+  const moreFailed = listing.isFetchNextPageError && !loadingMore;
+
+  // Leaving a place keeps only its first page, so coming back starts again from the newest.
+  useEffect(() => () => {
+    queryClient.setQueryData<InfiniteData<DriveListing, string | null>>([...WORKSPACE_KEY, "drive-pages", tab, folderId ?? ""],
+      (old) => old && old.pages.length > 1 ? { pages: old.pages.slice(0, 1), pageParams: old.pageParams.slice(0, 1) } : old);
+  }, [queryClient, tab, folderId]);
+
+  // After "Carregar mais", the focus goes to the first new item on screen, so the keyboard and a
+  // screen reader carry on from there; with none shown (the search hides them), it stays on the button.
+  const focusFrom = useRef<number | null>(null);
+  const itemCount = data?.items.length ?? 0;
+  useEffect(() => {
+    const from = focusFrom.current;
+    if (from === null || loadingMore) return;
+    focusFrom.current = null;
+    const fresh = new Set(data?.items.slice(from).map((item) => item.href));
+    const target = shown.items.find((item) => fresh.has(item.href));
+    if (!target) return;
+    const links = listRef.current?.querySelectorAll<HTMLAnchorElement>("a[data-item-link]") ?? [];
+    Array.from(links).find((link) => link.getAttribute("href") === target.href)?.focus();
+  }, [itemCount, loadingMore]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  function loadMore() {
+    if (loadingMore || !listing.hasNextPage) return;
+    focusFrom.current = itemCount;
+    void listing.fetchNextPage();
+  }
   const here = tab === "meu-drive" ? folderId : null;
 
   // New things land in Meu Drive: from Casos or Compartilhados the screen follows them there.
@@ -145,7 +193,7 @@ export function DriveScreen({ tab, folderId, initialImport = false }: { tab: Dri
   } else if (!shown.folders.length && !shown.items.length) {
     content = (
       <p className="py-6 text-[13.5px] text-muted-foreground">
-        Nada com esse nome aqui.{" "}
+        {listing.hasNextPage ? "Nada com esse nome entre os arquivos carregados." : "Nada com esse nome aqui."}{" "}
         <button type="button" className="rounded-sm text-foreground underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"
           onClick={() => { setQuery(""); searchRef.current?.focus(); }}>Limpar busca</button>
       </p>
@@ -156,7 +204,7 @@ export function DriveScreen({ tab, folderId, initialImport = false }: { tab: Dri
         {shown.folders.map((folder) => <DriveRow key={`${folder.kind}:${folder.id}`} icon={folderIcon(folder)} title={folder.name} href={folder.href}
           detail={folderMeta(folder)} at={folder.updatedAt} menu={folderMenu(folder)} />)}
         {shown.items.map((item) => <DriveRow key={`${item.kind}:${item.id}`} icon={itemIcon(item)} title={item.title} href={item.href}
-          detail={itemRowDetail(item)} at={item.updatedAt} menu={itemMenu(item)} />)}
+          detail={itemRowDetail(item, tab)} at={item.updatedAt} menu={itemMenu(item)} />)}
       </div>
     );
   } else {
@@ -172,7 +220,7 @@ export function DriveScreen({ tab, folderId, initialImport = false }: { tab: Dri
           <h2 className="text-[13px] font-medium text-muted-foreground">Arquivos</h2>
           <div role="list" aria-label="Arquivos" className="grid grid-cols-2 gap-x-3 gap-y-4 @xl:grid-cols-3 @2xl:grid-cols-4 @4xl:grid-cols-6">
             {shown.items.map((item) => <DriveCard key={`${item.kind}:${item.id}`} kind={driveItemKind(item)} title={item.title} href={item.href}
-              detail={itemCardMeta(item, now)} menu={itemMenu(item)} />)}
+              detail={itemCardMeta(item, now, tab)} menu={itemMenu(item)} />)}
           </div>
         </section>}
       </div>
@@ -229,8 +277,17 @@ export function DriveScreen({ tab, folderId, initialImport = false }: { tab: Dri
         {failure && <p role="alert" className="flex items-start gap-2 text-[13px] text-destructive"><WarningCircleIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />{failure}</p>}
         {importing && <DrivePanel onImported={() => { invalidateWorkspaceData(); followToMeuDrive(); }} />}
 
-        <div className="min-w-0">{content}</div>
-        {data?.hasMore && !query.trim() && <p className="text-[12.5px] text-muted-foreground">Mostrando os {data.items.length} arquivos mais recentes.</p>}
+        <div ref={listRef} className="min-w-0">{content}</div>
+        {data && listing.hasNextPage && (
+          <div className="flex flex-col items-start gap-2">
+            {moreFailed && <p role="alert" className="flex items-start gap-2 text-[13px] text-destructive"><WarningCircleIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />Não foi possível carregar mais arquivos.</p>}
+            {/* aria-disabled, not disabled, so the focus stays on the button while the page loads. */}
+            <Button type="button" variant="outline" aria-disabled={loadingMore || undefined} onClick={loadMore} className="aria-disabled:opacity-60">
+              {loadingMore && <CircleNotchIcon aria-hidden="true" className="animate-spin motion-reduce:animate-none" />}
+              {loadingMore ? "Carregando…" : moreFailed ? "Tentar novamente" : "Carregar mais"}
+            </Button>
+          </div>
+        )}
       </CanvasPage>
 
       <NameDialog open={creatingFolder} onOpenChange={setCreatingFolder} title="Nova pasta" submitLabel="Criar pasta" busyLabel="Criando…" onSubmit={createFolder} />
