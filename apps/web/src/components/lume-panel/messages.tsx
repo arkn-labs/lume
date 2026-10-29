@@ -15,7 +15,7 @@ import { mentionsOutsideText, splitMentions } from "@/lib/chat-mention-text";
 import { workflowsInText } from "@/lib/composer-trigger";
 import { THINKING } from "@/lib/chat-status";
 import type { CitationItem } from "@/lib/citations/verdict";
-import { citationLabel, sourceHref, toReview } from "@/lib/citations/labels";
+import { citationGroups, citationLabel, toReview } from "@/lib/citations/labels";
 import { citationMarkdown, webReference } from "@/lib/citations/web-references";
 import { ApprovalCard } from "./approval-card";
 import { ApprovalDecisionsContext, DocumentLinksContext, WorkingContext } from "./chat-context";
@@ -115,29 +115,46 @@ function JurisprudenceList({ data }: { data: JurisprudenceData }) {
 function CitationsList({ data }: { data: { items?: CitationItem[] } }) {
   const items = data?.items ?? [];
   const pending = toReview(items);
+  const groups = useMemo(() => citationGroups(toReview(data?.items ?? [])), [data?.items]);
   const confirmed = items.length - pending.length;
+  const total = groups.reduce((sum, group) => sum + group.items.length, 0);
   if (!items.length) return null;
   return (
     <section aria-label="Citações da resposta" className="mt-4 grid gap-2">
-      {pending.length > 0 && <>
-        <div className="flex items-center gap-1">
+      {total > 0 && <details open={total <= 6} className="group rounded-lg border border-border">
+        <summary className="flex cursor-pointer list-none items-center gap-1 px-3 py-2 focus-visible:outline focus-visible:outline-ring">
           <h3 className="text-sm font-medium">Citações para conferir</h3>
-          <InfoHint about="as citações para conferir" side="bottom" align="start">Leis e julgados citados na resposta que as fontes consultadas nesta conversa não sustentam por completo. Confira cada um antes de usar.</InfoHint>
-        </div>
-        <ul className="grid gap-3">
-          {pending.map((item) => (
-            <li key={item.id} className="grid gap-0.5">
-              <p className="text-sm font-medium leading-6">{item.text}</p>
-              <p className="text-[13px] leading-5 text-subtle-foreground">
-                {citationLabel(item)}
-                {item.source && <> · {sourceHref(item.source.url)
-                  ? <a href={sourceHref(item.source.url)!} target="_blank" rel="noopener noreferrer" className="text-foreground underline underline-offset-4">{item.source.title || "fonte"}<span className="sr-only"> (abre em nova aba)</span></a>
-                  : item.source.title}</>}
-              </p>
-            </li>
+          <span className="text-[13px] text-subtle-foreground">({total})</span>
+          <InfoHint about="as citações para conferir" side="bottom" align="start">Leis e julgados citados na resposta que as fontes consultadas nesta conversa não sustentam por completo. Abra o texto oficial de cada um e confira antes de usar.</InfoHint>
+          <span aria-hidden className="ml-auto text-xs text-subtle-foreground group-open:hidden">mostrar</span>
+        </summary>
+        <div className="grid gap-4 border-t border-border px-3 py-3">
+          {groups.map((group) => (
+            <div key={group.law?.id ?? "outras"} className="grid gap-1.5">
+              <div className="flex items-baseline gap-2">
+                <h4 className="text-[13px] font-medium">{group.law?.label ?? "Julgados e outras normas"}</h4>
+                {group.law && <a href={group.law.url} target="_blank" rel="noopener noreferrer" className="text-xs text-subtle-foreground underline underline-offset-4 hover:text-foreground">texto integral<span className="sr-only"> (abre em nova aba)</span></a>}
+              </div>
+              <ul className="grid gap-1">
+                {group.items.map((item) => (
+                  <li key={item.id} className="grid grid-cols-[1fr_auto] items-start gap-x-3 gap-y-0.5">
+                    <p className="text-sm leading-6">
+                      {item.text}
+                      {item.count > 1 && <span className="text-[13px] text-subtle-foreground"> · {item.count}×</span>}
+                    </p>
+                    {item.href
+                      ? <a href={item.href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 whitespace-nowrap text-[13px] leading-6 text-brand-ink underline-offset-4 hover:underline">
+                          {item.law ? "Ler o artigo" : item.source?.title || "Abrir fonte"}<ArrowSquareOutIcon aria-hidden className="size-3.5" /><span className="sr-only"> (abre em nova aba)</span>
+                        </a>
+                      : <span />}
+                    <p className={`col-span-2 text-[13px] leading-5 ${item.status === "contradicted" ? "text-destructive" : "text-subtle-foreground"}`}>{citationLabel(item)}</p>
+                  </li>
+                ))}
+              </ul>
+            </div>
           ))}
-        </ul>
-      </>}
+        </div>
+      </details>}
       {confirmed > 0 && <p className="text-xs text-subtle-foreground">{confirmed === 1 ? "1 citação confere" : `${confirmed} citações conferem`} com as fontes consultadas nesta conversa.</p>}
     </section>
   );

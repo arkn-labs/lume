@@ -6,6 +6,7 @@ import { evaluate, type DecisionTransport } from '@/lib/typesafe/client';
 import { exposedPolicies } from '@/lib/content-policy';
 import type { DecisionResponse } from '@/lib/typesafe/contracts';
 import { candidateSources, findCitationSpans, type CitationSource, type CitationSpan } from './detect';
+import { lawIn } from './laws';
 import { composeCitation, type CitationItem, type CitationReview } from './verdict';
 
 export type { CitationItem, CitationReview } from './verdict';
@@ -29,6 +30,9 @@ const supportCriteria = {
 
 type Unit = { span: CitationSpan; candidates: CitationSource[] };
 
+/** "art. 7º (LGPD)": the law the span left implicit, so matching and Jev see which law it is. */
+const withLaw = (span: CitationSpan) => span.law && !lawIn(span.text) ? `${span.text} (${span.law.label})` : span.text;
+
 function relevantText(source: CitationSource, span: CitationSpan) {
   const number = /\d[\d.]*/.exec(span.text)?.[0];
   const index = number ? source.text.search(new RegExp(`\\b(?:arts?\\.?|artigo)\\s*${number.replaceAll('.', '\\.')}\\b`, 'i')) : -1;
@@ -37,7 +41,7 @@ function relevantText(source: CitationSource, span: CitationSpan) {
 
 function unitState(unit: Unit) {
   return {
-    text: unit.span.text,
+    text: withLaw(unit.span),
     paragraph: unit.span.paragraph.slice(0, 1200),
     sources: unit.candidates.map(source => ({
       title: source.title, court: source.court ?? null, caseNumber: source.caseNumber ?? null, text: relevantText(source, unit.span),
@@ -76,7 +80,7 @@ export async function reviewCitations(
   sources: CitationSource[],
   options: { signal?: AbortSignal; send?: DecisionTransport; policies?: readonly ContentPolicy[] } = {},
 ): Promise<CitationReview> {
-  const units = findCitationSpans(text).slice(0, MAX_SPANS).map(span => ({ span, candidates: candidateSources(span.text, sources) }));
+  const units = findCitationSpans(text).slice(0, MAX_SPANS).map(span => ({ span, candidates: candidateSources(withLaw(span), sources) }));
   if (!units.length) return { status: 'evaluated', items: [], mentions: 0 };
   const results = await Promise.all(batches(units).map(async group => {
     const evaluation = await evaluate(context, 'documents', {

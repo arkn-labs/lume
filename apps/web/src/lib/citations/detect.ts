@@ -1,9 +1,10 @@
 // Finding citation candidates and the sources that could back them. Pure code, tuned for recall:
 // it over-finds on purpose, and Jev decides which candidates are citations at all
 // (docs.typesafe.ai, pre-parsed value extraction and citation check cookbooks).
+import { lawForCitation, type CitationLaw } from './laws';
 
 export type CitationAnchor = 'article' | 'norm' | 'precedent' | 'case' | 'cnj';
-export type CitationSpan = { id: string; text: string; start: number; end: number; anchor: CitationAnchor; paragraph: string };
+export type CitationSpan = { id: string; text: string; start: number; end: number; anchor: CitationAnchor; paragraph: string; law: CitationLaw | null };
 export type CitationSource = {
   id: string; kind: 'web_jurisprudence' | 'web' | 'vault';
   title: string; url?: string | null; court?: string | null; caseNumber?: string | null; text: string;
@@ -12,7 +13,7 @@ export type CitationSource = {
 const NUMBER = String.raw`(?:n[º°o.]*\s*)?\d[\d.]*(?:\s*[ºª°])?`;
 const COURT = String.raw`(?:STF|STJ|TST|TSE|STM|TNU|CJF|FONAJE|TJ[A-Z]{2}|TJDFT|TRF\s?-?\s?\d|TRT\s?-?\s?\d{1,2})`;
 const LAW = String.raw`(?:Lei(?:\s+Complementar)?|LC|Decreto(?:-Lei)?|Medida\s+Provis[oó]ria|MP|Resolu[çc][ãa]o|Instru[çc][ãa]o\s+Normativa|Emenda\s+Constitucional|EC)`;
-const CODE = String.raw`(?:Constitui[çc][ãa]o(?:\s+Federal)?|CF(?:\/88)?|CRFB(?:\/88)?|CPC|CPP|CLT|CDC|CTN|ECA|LINDB|C[oó]digo\s+(?:Civil|Penal|de\s+Processo\s+Civil|de\s+Processo\s+Penal|de\s+Defesa\s+do\s+Consumidor|Tribut[aá]rio\s+Nacional)|CC(?:\/02)?)`;
+const CODE = String.raw`(?:LGPD|Marco\s+Civil(?:\s+da\s+Internet)?|Constitui[çc][ãa]o(?:\s+Federal)?|CF(?:\/88)?|CRFB(?:\/88)?|CPC|CPP|CLT|CDC|CTN|ECA|LINDB|C[oó]digo\s+(?:Civil|Penal|de\s+Processo\s+Civil|de\s+Processo\s+Penal|de\s+Defesa\s+do\s+Consumidor|Tribut[aá]rio\s+Nacional)|CC(?:\/02)?)`;
 
 const ARTICLE = String.raw`\d+(?:\.\d+)*(?:\s*[ºª°])?`;
 // "1.238 a 1.244", "23 e 24"
@@ -43,7 +44,7 @@ function paragraphAt(text: string, index: number) {
 
 /** Candidate spans in document order; overlapping matches collapse into the longest one. */
 export function findCitationSpans(text: string): CitationSpan[] {
-  const found: Omit<CitationSpan, 'id' | 'paragraph'>[] = [];
+  const found: Omit<CitationSpan, 'id' | 'paragraph' | 'law'>[] = [];
   for (const [anchor, pattern] of patterns) {
     for (const match of text.matchAll(pattern)) {
       // A sentence's full stop is not part of "Lei 8.245".
@@ -62,7 +63,8 @@ export function findCitationSpans(text: string): CitationSpan[] {
     }
     merged.push(span);
   }
-  return merged.map((span, index) => ({ ...span, id: `c${index}`, paragraph: paragraphAt(text, span.start).slice(0, 1500) }));
+  return merged.map((span, index) => ({ ...span, id: `c${index}`, paragraph: paragraphAt(text, span.start).slice(0, 1500),
+    law: span.anchor === 'article' || span.anchor === 'norm' ? lawForCitation(span.text, text, span.start) : null }));
 }
 
 const fold = (value: string) => value.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
@@ -70,7 +72,7 @@ const fold = (value: string) => value.normalize('NFKD').replace(/\p{M}/gu, '').t
 function citationNumbers(span: string) {
   return [...span.matchAll(/\d[\d.]*/g)].map(match => match[0].replace(/\./g, '')).filter(number => number.length >= 1);
 }
-const CODE_TOKENS = ['cpc', 'cpp', 'clt', 'cdc', 'ctn', 'eca', 'lindb', 'constituicao', 'cf', 'crfb', 'codigo civil', 'codigo penal', 'stf', 'stj', 'tst', 'tse'];
+const CODE_TOKENS = ['lgpd', 'cpc', 'cpp', 'clt', 'cdc', 'ctn', 'eca', 'lindb', 'constituicao', 'cf', 'crfb', 'codigo civil', 'codigo penal', 'stf', 'stj', 'tst', 'tse'];
 
 /**
  * Sources that could be the one cited: the citation's main number appears in the source as a whole
