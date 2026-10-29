@@ -211,7 +211,7 @@ function TurnSteps({ parts, plan, card, running }: { parts: PlanPart[]; plan: Pl
   );
 }
 
-/** The line under the answer while the turn runs, unless a step of the declared plan card already shows as running. */
+/** The line under the answer while the turn runs, unless a tool step above already shows the same work as running. */
 function WorkingLine({ label, stepRunning }: { label: string | null; stepRunning: boolean }) {
   return label && !stepRunning ? <SmartWorking className="text-sm">{label}</SmartWorking> : null;
 }
@@ -225,7 +225,7 @@ export function AssistantMessage() {
       <div className="flex flex-col gap-3 text-[15px] leading-[1.6] text-foreground max-md:text-[15.5px]">
         <TurnSteps parts={parts} plan={plan} card={card} running={running} />
         <MessagePrimitive.Parts components={assistantParts} />
-        <WorkingLine label={label} stepRunning={plan.declared && plan.steps.some((step) => step.state === "running")} />
+        <WorkingLine label={label} stepRunning={plan.steps.some((step) => step.state === "running" && step.id !== "running")} />
         <MessagePrimitive.Error>
           <p className="text-sm text-destructive" role="alert">Não foi possível concluir a resposta. Tente novamente.</p>
         </MessagePrimitive.Error>

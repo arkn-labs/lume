@@ -15,6 +15,7 @@ Ajustes pedidos em 2026-10-29 a partir de um teste no iPhone. O usuário pediu p
 - Módulos com o mesmo nome na tela contam como o mesmo módulo para o plano.
 - Com plano declarado, a linha de status fica fora do card, abaixo dele, e só aparece enquanto nenhum passo do card está rodando.
 - Quando o turno acaba, um passo ainda marcado como rodando passa a ler como interrompido.
+- Sem plano declarado, o passo da ferramenta em andamento e a linha de status abaixo da resposta mostravam o mesmo texto ("Consultando os documentos do Cofre…" duas vezes). Agora a linha de status só aparece quando nenhum passo de ferramenta está rodando.
 - Testes atualizados em `apps/web/tests/lume-plan.test.ts`.
 
 ## Frente 2: queda do stream no celular
