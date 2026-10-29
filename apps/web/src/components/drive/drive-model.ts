@@ -6,10 +6,10 @@ import { fileKind, relativeWhen, type FileKind } from '@/components/inicio/drive
  * address names, where a tab or folder leads, and the one muted line under each folder and item.
  */
 
-export const DRIVE_PATH = '/app/drive';
+export const DRIVE_PATH = '/app/vault';
 
 export const driveTabLabels: Record<DriveTab, string> = {
-  'meu-drive': 'Meu Drive',
+  'meu-drive': 'Vault',
   casos: 'Casos',
   compartilhados: 'Compartilhados comigo',
   recentes: 'Recentes',
@@ -26,7 +26,7 @@ export function driveLocation(tab: string | null | undefined, folderId: string |
   return { tab: chosen, folderId: chosen === 'meu-drive' && folderId ? folderId : null };
 }
 
-/** A tab's or a folder's address. Meu Drive is the Drive itself, so its root has no parameter. */
+/** A tab's or a folder's address. The Vault tab (`meu-drive`) is the module itself, so its root has no parameter. */
 export function driveScreenHref(tab: DriveTab, folderId: string | null = null): string {
   const params = new URLSearchParams();
   if (tab !== 'meu-drive') params.set('tab', tab);
@@ -107,7 +107,7 @@ export const showsItemPlace = (tab: DriveTab) => tab === 'recentes' || tab === '
  */
 export function itemPlace(item: DriveItem, tab: DriveTab): string {
   if (item.place === 'case') return item.caseName ? `Caso · ${item.caseName}` : 'Caso';
-  return tab === 'compartilhados' ? 'Recebido em Mensagens' : 'Meu Drive';
+  return tab === 'compartilhados' ? 'Recebido em Mensagens' : 'Vault';
 }
 
 const kindLabels: Record<'lume' | FileKind, string> = { lume: 'Documento', pdf: 'PDF', doc: 'Texto', sheet: 'Planilha', image: 'Imagem', file: 'Arquivo' };

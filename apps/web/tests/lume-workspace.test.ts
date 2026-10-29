@@ -17,11 +17,13 @@ test('legacy task and document destinations resolve to their canonical authoriza
 });
 
 test('the Cofre list and the Biblioteca open the Drive; cases and files keep their addresses', () => {
-  assert.equal(canonicalCanvasHref('/app/drive'), '/app/drive');
-  assert.equal(canonicalCanvasHref('/app/drive?folderId=f1&tab=meu-drive'), '/app/drive?folderId=f1&tab=meu-drive');
-  assert.equal(canonicalCanvasHref('/app/vault'), '/app/drive');
-  assert.equal(canonicalCanvasHref('/app/vault/library'), '/app/drive');
-  assert.equal(canonicalCanvasHref('/app/vault/library?import=drive'), '/app/drive?import=drive');
+  // The Drive became the Vault: its old address keeps the tab, folder and import.
+  assert.equal(canonicalCanvasHref('/app/vault'), '/app/vault');
+  assert.equal(canonicalCanvasHref('/app/drive'), '/app/vault');
+  assert.equal(canonicalCanvasHref('/app/drive?folderId=f1&tab=meu-drive'), '/app/vault?folderId=f1&tab=meu-drive');
+  assert.equal(canonicalCanvasHref('/app/vault?tab=recentes'), '/app/vault?tab=recentes');
+  assert.equal(canonicalCanvasHref('/app/vault/library'), '/app/vault');
+  assert.equal(canonicalCanvasHref('/app/vault/library?import=drive'), '/app/vault?import=drive');
   assert.equal(canonicalCanvasHref('/app/vault?documentId=d1'), '/app/vault?documentId=d1');
   assert.equal(canonicalCanvasHref('/app/vault/cases/c1'), '/app/vault/cases/c1');
   assert.equal(canonicalCanvasHref('/app/vault/files/d1'), '/app/vault/files/d1');

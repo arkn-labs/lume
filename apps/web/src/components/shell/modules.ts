@@ -17,7 +17,7 @@ const entry = (href: string, beta = false): ShellEntry => {
 
 /**
  * The office's modules in the order of the navigation definitions. The Lume itself is the panel, so it
- * is not a canvas module; the Cofre's list is the Drive now, so only the Drive is offered.
+ * is not a canvas module; the Vault's screen lives at /app/vault under the module id `drive`, so only `drive` is offered.
  */
 export function moduleEntries({ whatsappEnabled, adsEnabled }: ModuleFlags): ShellEntry[] {
   return appNavigation

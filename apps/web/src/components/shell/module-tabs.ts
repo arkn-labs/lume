@@ -20,7 +20,7 @@ const titles: Partial<Record<string, string>> = { 'command-center': 'Início', c
 
 /**
  * The Lume is the panel; Integrações and Plano are the office's settings and open in the extra tab.
- * The Cofre has no list of its own any more: its cases and files group under the Drive.
+ * `vault` is the Vault's address (its screen, cases and files), grouped under the module tab `drive`.
  */
 const outside = new Set(['agents', 'integrations', 'billing', 'vault']);
 
@@ -29,7 +29,8 @@ export function availableModuleTabs({ whatsappEnabled, adsEnabled }: ShellAccess
   return appNavigation
     .filter((item) => !outside.has(item.slug) && navIsReleased(item) && (item.slug !== 'whatsapp' || whatsappEnabled) && (item.slug !== 'ads' || adsEnabled))
     .map((item) => {
-      const root = item.slug === 'command-center' ? HOME_HREF : `/app/${item.slug}`;
+      // The Vault's tab (id `drive`) roots at its screen, /app/vault.
+      const root = item.slug === 'command-center' ? HOME_HREF : item.slug === 'drive' ? '/app/vault' : `/app/${item.slug}`;
       return { id: moduleOf(root), root, title: titles[item.slug] ?? item.label, icon: placeOf(root).icon, beta: navIsBeta(item) };
     });
 }
@@ -73,12 +74,12 @@ export function followModules(previous: ModuleFollow, tabs: readonly CanvasResou
   return { follow: { recent, seen, current: currentKey } satisfies ModuleFollow, stale };
 }
 
-/** A Lume document (`/app/documents/…`) shows in the Drive group, but the group never leads back to it. */
+/** A Lume document (`/app/documents/…`) shows in the Vault group, but the group never leads back to it. */
 export function isDocumentHref(href: string): boolean {
   return new URL(currentHref(href), 'http://lume.invalid').pathname.startsWith('/app/documents/');
 }
 
-/** The module tab a route shows in. Cases, Cofre files and documents belong to the Drive; the old Escritório addresses to Calendário or Escritório. */
+/** The module tab a route shows in. The Vault, its cases and files and the documents belong to the `drive` tab; the old Escritório addresses to Calendário or Escritório. */
 export function moduleOf(href: string): string {
   const url = new URL(currentHref(href), 'http://lume.invalid');
   const section = url.pathname.split('/')[2] ?? '';

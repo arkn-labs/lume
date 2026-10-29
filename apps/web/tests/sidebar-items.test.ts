@@ -6,7 +6,7 @@ const none: ExperimentalAccess = { whatsappEnabled: false, adsEnabled: false, lo
 
 test('the sidebar links Drive, Agenda, Mensagens and Escritório in that order', () => {
   assert.deepEqual(sidebarLinks.map(link => [link.label, link.href]), [
-    ['Drive', '/app/drive'], ['Agenda', '/app/calendar'], ['Mensagens', '/app/messages'], ['Escritório', '/app/office'],
+    ['Vault', '/app/vault'], ['Agenda', '/app/calendar'], ['Mensagens', '/app/messages'], ['Escritório', '/app/office'],
   ]);
 });
 
@@ -17,8 +17,8 @@ test('the logo and Novo pedido lead to Início, which no place link claims', () 
 });
 
 test('the link for the place on screen is the active one', () => {
-  assert.equal(activeSidebarLink('/app/drive'), 'drive');
-  assert.equal(activeSidebarLink('/app/drive?tab=recentes&folderId=f'), 'drive');
+  assert.equal(activeSidebarLink('/app/vault'), 'drive');
+  assert.equal(activeSidebarLink('/app/vault?tab=recentes&folderId=f'), 'drive');
   assert.equal(activeSidebarLink('/app/vault/cases/a'), 'drive');
   assert.equal(activeSidebarLink('/app/vault/files/f1'), 'drive');
   assert.equal(activeSidebarLink('/app/documents/d1'), 'drive');

@@ -114,7 +114,7 @@ async function goToLibrary(page: Page, origin: string) {
       const url = new URL(response.url());
       return url.pathname === '/api/drive' && response.request().method() === 'GET';
     }),
-    go(page, origin, '/app/drive'),
+    go(page, origin, '/app/vault'),
   ]);
   if (!loaded.ok()) throw new Error('synthetic_library_failed');
   await page.waitForSelector('input[type="file"]');
@@ -292,7 +292,7 @@ export async function runBrowserJourneys(browser: Browser, credentials: {
       });
       await stage('vault_load', async () => {
         await goToLibrary(currentPage, origin);
-        await currentPage.waitForFunction(() => document.querySelector('h1')?.textContent === 'Drive');
+        await currentPage.waitForFunction(() => document.querySelector('h1')?.textContent === 'Vault');
         const existing = await browserDocuments(currentPage);
         if (existing.some(document => document.name.startsWith(FILE_PREFIX))) throw new Error('synthetic_upload_residue');
       });
