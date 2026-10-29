@@ -1,4 +1,4 @@
-import { test } from 'node:test';
+import { before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { testDb as db } from './test-setup';
@@ -7,7 +7,12 @@ import { createDriveFolder, deleteDriveFolder, listDrive, moveDriveItem, updateD
 import { createPrivateDocument } from '../src/lib/documents/service';
 import { artifactPolicy, personPolicy } from '../src/lib/content-policy';
 import { DRIVE_MAX_DEPTH, encodeDriveCursor, newestFirst, type DriveItem, type DriveListQuery } from '../src/lib/drive';
-import { apiError } from '../src/lib/workspace-api';
+// workspace-api loads the auth module, which needs its secret before the import.
+let apiError: typeof import('../src/lib/workspace-api').apiError;
+before(async () => {
+  process.env.BETTER_AUTH_SECRET ??= 'drive-test-only-secret-with-at-least-32-characters';
+  ({ apiError } = await import('../src/lib/workspace-api'));
+});
 
 async function office(name: string): Promise<WorkspaceContext> {
   const context = { userId: randomUUID(), officeId: randomUUID() };

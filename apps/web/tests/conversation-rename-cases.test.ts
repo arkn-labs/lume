@@ -112,8 +112,8 @@ test('case conversations include only the current user citations, require case a
   const caseId = randomUUID();
   await db.prepare('INSERT INTO vault_case(id,office_id,name,created_by) VALUES(?,?,?,?)')
     .run(caseId, owner.owner.officeId, 'Caso compartilhado', owner.owner.userId);
-  await db.prepare(`INSERT INTO case_participant(office_id,case_id,user_id,permission,invited_by)
-    VALUES(?,?,?,'editor',?)`).run(owner.owner.officeId, caseId, associate.owner.userId, owner.owner.userId);
+  await db.prepare('INSERT INTO case_participant(office_id,case_id,user_id,invited_by) VALUES(?,?,?,?)')
+    .run(owner.owner.officeId, caseId, associate.owner.userId, owner.owner.userId);
 
   const own = await createConversation(db, owner.owner);
   const ownWithoutCitation = await createConversation(db, owner.owner);
