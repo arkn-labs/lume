@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState, type ReactNode } from 'react';
 import { CanvasSection, CanvasSectionLink } from '@/components/canvas/canvas-page';
 import { useModuleOpen } from '@/components/module-access';
@@ -9,6 +10,7 @@ import { localDate } from '@/lib/calendar-days';
 import type { AgendaActivity } from '@/lib/capabilities/agenda';
 import type { HomeOverview } from '@/lib/home-overview';
 import { calendarHref } from '@/lib/office-routes';
+import { changeListItem, writeOptimistically } from '@/lib/query/optimistic';
 import { CapabilityRequestError, invalidateWorkspaceData, useCapabilityQuery, useWorkspaceQuery } from '@/lib/query/workspace-query';
 import { TodayList } from './today-list';
 import { TodayPublications } from './today-publications';
@@ -55,14 +57,15 @@ export function DayOverview() {
   const notifications = useCapabilityQuery('k5_notifications_list', { unreadOnly: true, limit: 4 });
   const cases = useCapabilityQuery('k5_vault_list_cases', {});
   const home = useWorkspaceQuery<HomeOverview>(['home', today], ready ? `/api/home?today=${today}` : null);
-  const [busy, setBusy] = useState<string | null>(null);
+  const queryClient = useQueryClient();
   const [notice, setNotice] = useState('');
   const [failure, setFailure] = useState('');
 
   const caseNames = useMemo(() => Object.fromEntries((cases.data?.cases ?? []).map((item) => [item.id, item.name])), [cases.data]);
   const todayMeetings = useMemo(() => (meetings.data?.activities ?? []).filter((item) => item.startsAt && (!day || new Date(item.startsAt) < day.end)), [meetings.data, day]);
   const items = useMemo(() => !day ? [] : todayItems({
-    tasks: tasks.data?.activities ?? [],
+    // A task completed here leaves at once, before the list is read again.
+    tasks: (tasks.data?.activities ?? []).filter((task) => task.status !== 'completed'),
     caseTasks: home.data?.tasks ?? [],
     meetings: todayMeetings.filter((item) => !now || new Date(item.endsAt ?? item.startsAt!) >= now),
     fees: fees.data?.installments ?? [],
@@ -77,13 +80,14 @@ export function DayOverview() {
   const due = items.filter((item) => (item.kind === 'task' || item.kind === 'case-task') && !item.urgent).length;
 
   async function complete(task: AgendaActivity) {
-    setBusy(task.id); setFailure(''); setNotice('');
+    setFailure(''); setNotice(`Tarefa concluída: ${task.title}`);
     try {
-      await agendaCall('k5_agenda_update_activity', { activityId: task.id, version: task.version, status: 'completed', idempotencyKey: crypto.randomUUID() });
-      setNotice(`Tarefa concluída: ${task.title}`);
+      await writeOptimistically(queryClient, changeListItem<AgendaActivity>('activities', task.id, (item) => ({ ...item, status: 'completed' })),
+        () => agendaCall('k5_agenda_update_activity', { activityId: task.id, version: task.version, status: 'completed', idempotencyKey: crypto.randomUUID() }));
     } catch (error) {
+      setNotice('');
       setFailure(error instanceof Error ? error.message : 'Não foi possível concluir a tarefa.');
-    } finally { setBusy(null); }
+    }
   }
 
   return (
@@ -99,7 +103,7 @@ export function DayOverview() {
       {failure && <p role="alert" className="text-sm text-destructive">{failure}</p>}
       <p aria-live="polite" className="sr-only">{notice}</p>
       <CanvasSection title="Para hoje" label="Para hoje" action={<CanvasSectionLink href={calendarHref('tasks')}>Ver tarefas</CanvasSectionLink>}>
-        <TodayList items={items} loading={listLoading} failed={listFailed} busy={busy} onComplete={(task) => void complete(task)} onRetry={invalidateWorkspaceData} />
+        <TodayList items={items} loading={listLoading} failed={listFailed} onComplete={(task) => void complete(task)} onRetry={invalidateWorkspaceData} />
       </CanvasSection>
       {publicationsShown && <TodayPublications rows={publishedToday} loading={!day || (publications.isPending && publications.fetchStatus !== 'idle')}
         failed={Boolean(publications.error)} onRetry={invalidateWorkspaceData} />}

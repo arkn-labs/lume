@@ -30,5 +30,30 @@ Pedido em 2026-10-29, depois de avaliar o TanStack DB. A conclusão foi corrigir
 
 ## Frente 2: escritas otimistas
 
+### Situação anterior
+- Nenhuma ação mostrava o resultado antes da resposta do servidor. A exceção era mover tarefas no quadro, que já tinha estado local (`task-moves.ts`).
+- Concluir uma tarefa na Início travava todas as caixas da lista até o servidor responder e a lista ser lida de novo.
+- Marcar ou desmarcar uma tarefa na lista da Agenda travava todas as linhas (`busy` único) durante a escrita.
+- "Marcar como lido" em Processos mostrava um spinner e depois relia a caixa inteira: eventos, publicações, vínculos, fontes e jobs.
+- Arquivar uma notificação travava o painel inteiro, incluindo abas e botões, até a resposta.
+
+### Feito
+- `src/lib/query/optimistic.ts`:
+  - `writeOptimistically` aplica a mudança às leituras em cache a que ela se aplica e cancela as buscas em andamento dessas leituras, para que uma resposta antiga não sobrescreva a mudança. Depois roda a escrita.
+  - Se a escrita falha, as leituras voltam ao que eram e são buscadas de novo.
+  - Se dá certo, a invalidação por área (frente 1) traz a resposta do servidor.
+- `changeListItem` altera um item de uma lista em cache pelo `id`.
+- As quatro ações:
+  - **Concluir tarefa na Início:** a tarefa sai da lista e dos contadores na hora. Se o servidor recusar, ela volta com a mensagem de erro. As outras caixas não travam mais.
+  - **Concluir/reabrir tarefa na Agenda:** a caixa muda na hora. Só a linha em andamento fica desabilitada, até a resposta, para não mandar uma segunda escrita com versão velha.
+  - **Marcar evento como lido em Processos:** o evento passa a lido na hora, e a busca extra da caixa inteira saiu.
+  - **Arquivar notificação:** a notificação sai da lista na hora e volta para o mesmo lugar se a escrita falhar. Dá para arquivar várias seguidas. As abas e "Arquivar todas"/"Excluir todas" ficam desabilitadas enquanto houver arquivamento pendente, para que uma notificação recusada não volte na aba errada.
+- Teste: `writeOptimistically` em `apps/web/tests/workspace-cache.test.ts` (mostra durante a escrita, mantém no sucesso, desfaz e busca de novo na falha).
+
+### Decisões
+- Escolha das quatro ações: são escritas pequenas, frequentes, com resultado previsível e que hoje travam a tela.
+- Criar ou editar com formulário (tarefa nova, honorário, cliente) fica como está. O resultado depende do servidor (id, versão, validação) e o diálogo já mostra o andamento.
+
 ### Pendente
-- Mostrar na hora as ações mais usadas e desfazer se o servidor recusar.
+- Verificar no navegador (desktop e celular), incluindo uma falha forçada para ver o rollback. Não rodou nesta entrega.
+- Se o ganho se confirmar, avaliar o piloto do TanStack DB em Tarefas + Agenda.

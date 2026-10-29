@@ -46,6 +46,9 @@ export function NotificationPanel({ open, onOpenChange, onCloseFocus }: { open: 
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
+  // Notifications on their way to Arquivadas: each leaves the list at once and comes back if refused.
+  const [archiving, setArchiving] = useState(0);
+  const working = busy !== null || archiving > 0;
   const [error, setError] = useState("");
   const channel = useRef<BroadcastChannel | null>(null);
   const generation = useRef(0);
@@ -121,10 +124,15 @@ export function NotificationPanel({ open, onOpenChange, onCloseFocus }: { open: 
 
   async function archive(item: NotificationView) {
     invalidateRequests();
-    setBusy(item.id); setError("");
-    try { await write(`/api/notifications/${encodeURIComponent(item.id)}/archive`); setItems(current => current.filter(({ id }) => id !== item.id)); }
-    catch (value) { setError(value instanceof Error ? value.message : "Não foi possível arquivar."); }
-    finally { setBusy(null); }
+    const at = items.findIndex(({ id }) => id === item.id);
+    setError(""); setArchiving(count => count + 1);
+    setItems(current => current.filter(({ id }) => id !== item.id));
+    try { await write(`/api/notifications/${encodeURIComponent(item.id)}/archive`); }
+    catch (value) {
+      setItems(current => current.some(({ id }) => id === item.id) ? current : [...current.slice(0, at), item, ...current.slice(at)]);
+      setError(value instanceof Error ? value.message : "Não foi possível arquivar.");
+    }
+    finally { setArchiving(count => count - 1); }
   }
 
   async function archiveAll() {
@@ -166,13 +174,13 @@ export function NotificationPanel({ open, onOpenChange, onCloseFocus }: { open: 
       onCloseAutoFocus={event => { event.preventDefault(); onCloseFocus(); }}>
       <div className="px-5 pt-5 pr-12"><DialogTitle>Notificações</DialogTitle></div>
       <div className={cn(sectionTabRow, "items-center px-5")}>
-        <button type="button" disabled={busy !== null} aria-pressed={tab === "new"} onClick={() => changeTab("new")} className={tabStyle(tab === "new")}>Novas</button>
-        <button type="button" disabled={busy !== null} aria-pressed={tab === "archived"} onClick={() => changeTab("archived")} className={tabStyle(tab === "archived")}>Arquivadas</button>
+        <button type="button" disabled={working} aria-pressed={tab === "new"} onClick={() => changeTab("new")} className={tabStyle(tab === "new")}>Novas</button>
+        <button type="button" disabled={working} aria-pressed={tab === "archived"} onClick={() => changeTab("archived")} className={tabStyle(tab === "archived")}>Arquivadas</button>
         {/* Two quiet icon buttons at the end of the tabs; their names show on hover and reach screen readers. */}
         <div className="ml-auto flex items-center gap-0.5">
-          {tab === "new" && items.length > 1 && <Hint label="Arquivar todas"><Button variant="ghost" size="icon-sm" className="text-muted-foreground" aria-label={busy === "all" ? "Arquivando…" : "Arquivar todas"} disabled={busy !== null} onClick={() => void archiveAll()}>
+          {tab === "new" && items.length > 1 && <Hint label="Arquivar todas"><Button variant="ghost" size="icon-sm" className="text-muted-foreground" aria-label={busy === "all" ? "Arquivando…" : "Arquivar todas"} disabled={working} onClick={() => void archiveAll()}>
             {busy === "all" ? <CircleNotchIcon className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <ArchiveIcon className="size-4" aria-hidden="true" />}</Button></Hint>}
-          <Hint label="Excluir todas"><Button variant="ghost" size="icon-sm" className="text-muted-foreground hover:text-destructive" aria-label={busy === "delete" ? "Excluindo…" : "Excluir todas"} disabled={busy !== null} onClick={() => setConfirmDelete(true)}>
+          <Hint label="Excluir todas"><Button variant="ghost" size="icon-sm" className="text-muted-foreground hover:text-destructive" aria-label={busy === "delete" ? "Excluindo…" : "Excluir todas"} disabled={working} onClick={() => setConfirmDelete(true)}>
             {busy === "delete" ? <CircleNotchIcon className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <TrashIcon className="size-4" aria-hidden="true" />}</Button></Hint>
         </div>
       </div>
@@ -187,7 +195,7 @@ export function NotificationPanel({ open, onOpenChange, onCloseFocus }: { open: 
               <p className="mt-1 font-mono text-[12.5px] text-muted-foreground">{timeLabel.format(new Date(item.createdAt))}</p>
             </a>
             {tab === "new" && <Button variant="ghost" size="icon" className="shrink-0 text-muted-foreground" disabled={busy !== null} onClick={() => void archive(item)} aria-label={`Arquivar ${item.title}`} title="Arquivar">
-              {busy === item.id ? <CircleNotchIcon className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <ArchiveIcon aria-hidden="true" />}
+              <ArchiveIcon aria-hidden="true" />
             </Button>}
           </article>)}</div>}
         {nextCursor && !loading && <div className="py-3"><Button variant="outline" className="w-full" disabled={loadingMore} onClick={() => void load(tab, nextCursor)}>{loadingMore ? "Carregando…" : "Carregar mais"}</Button></div>}

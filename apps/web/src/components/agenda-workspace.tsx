@@ -13,6 +13,7 @@ import { calendarDays, localDate } from '@/lib/calendar-days';
 import { legalAreaLabels, legalAreas, type AgendaActivity, type CrmClient } from '@/lib/capabilities/agenda';
 import { timeZoneLabel } from '@/lib/time-zone-label';
 import { useDebouncedValue } from '@/lib/use-debounced-value';
+import { changeListItem, writeOptimistically } from '@/lib/query/optimistic';
 import { capabilityQuery, invalidateWorkspaceData, queryErrorMessage, readCapability, useCapabilityQuery, WORKSPACE_KEY } from '@/lib/query/workspace-query';
 import { MonthCard } from './agenda-calendar';
 import { FilterMenu, SearchField } from './agenda-filters';
@@ -84,6 +85,8 @@ export function AgendaWorkspace({ initialCaseId, initialClientId, initialActivit
   const [failure, setFailure] = useState('');
   const [editor, setEditor] = useState<Editor | null>(initialAction === 'new' ? { mode: view === 'clients' ? 'client' : 'activity' } : null);
   const [busy, setBusy] = useState(false);
+  // Tasks whose checkbox was just ticked: the row shows the change at once and waits for the server.
+  const [toggling, setToggling] = useState<ReadonlySet<string>>(new Set());
   const [notice, setNotice] = useState('');
   // Writes already mark the cache stale; Atualizar asks the server again for what is on screen.
   const refresh = useCallback(() => { setFailure(''); invalidateWorkspaceData(); }, []);
@@ -196,10 +199,13 @@ export function AgendaWorkspace({ initialCaseId, initialClientId, initialActivit
     return (value: T) => { set(value); setOffset(0); };
   }
   async function toggle(activity: AgendaActivity) {
-    setBusy(true); setFailure('');
-    try { await agendaCall('k5_agenda_update_activity', { activityId: activity.id, version: activity.version, status: activity.status === 'completed' ? 'pending' : 'completed', idempotencyKey: crypto.randomUUID() }); }
-    catch (error) { setFailure(message(error, 'Não foi possível atualizar.')); }
-    finally { setBusy(false); }
+    const status = activity.status === 'completed' ? 'pending' : 'completed';
+    setFailure(''); setToggling(current => new Set(current).add(activity.id));
+    try {
+      await writeOptimistically(queryClient, changeListItem<AgendaActivity>('activities', activity.id, item => ({ ...item, status })),
+        () => agendaCall('k5_agenda_update_activity', { activityId: activity.id, version: activity.version, status, idempotencyKey: crypto.randomUUID() }));
+    } catch (error) { setFailure(message(error, 'Não foi possível atualizar.')); }
+    finally { setToggling(current => { const next = new Set(current); next.delete(activity.id); return next; }); }
   }
   async function delegate(activity: AgendaActivity) {
     setBusy(true); setFailure('');
@@ -226,7 +232,7 @@ export function AgendaWorkspace({ initialCaseId, initialClientId, initialActivit
   const problem = failure || listFailure || activityFailure || optionsFailure;
   const empty = view === 'tasks' && situation !== 'open' ? `Nenhuma tarefa ${situation === 'completed' ? 'concluída' : 'cancelada'}.` : head.empty;
   const rows = view === 'clients' ? clientRows.map(client => <ClientRow key={client.id} client={client} />)
-    : view === 'tasks' ? activities.map(activity => <TaskRow key={activity.id} activity={activity} today={today} names={names} busy={busy} onToggle={activity => void toggle(activity)} />)
+    : view === 'tasks' ? activities.map(activity => <TaskRow key={activity.id} activity={activity} today={today} names={names} busy={busy || toggling.has(activity.id)} onToggle={activity => void toggle(activity)} />)
     : activities.map(activity => <AgendaRow key={activity.id} activity={activity} today={today} names={names} onOpen={activity => setEditor({ mode: 'activity', activity })} />);
 
   const list = <section aria-label={head.title} aria-busy={loading || refreshing} className="flex min-w-0 flex-1 flex-col gap-3">
