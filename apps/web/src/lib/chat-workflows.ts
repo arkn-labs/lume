@@ -1,3 +1,5 @@
+import { PLAYBOOK_TOOL, PLAYBOOKS } from './playbooks/catalog';
+
 export type ChatWorkflow = {
   id: string;
   label: string;
@@ -5,7 +7,7 @@ export type ChatWorkflow = {
   instruction: string;
 };
 
-export const CHAT_WORKFLOWS: ChatWorkflow[] = [
+const BASE_WORKFLOWS: ChatWorkflow[] = [
   {
     id: 'resumo',
     label: 'Resumo do caso',
@@ -63,6 +65,16 @@ export const CHAT_WORKFLOWS: ChatWorkflow[] = [
       'Elabore um parecer jurídico sobre a questão posta, com a pergunta, os fatos relevantes, a análise fundamentada e uma conclusão objetiva com o grau de risco. Use o caso e as fontes consultadas nesta conversa, citando leis e julgados mencionados. Separe o que é entendimento consolidado do que é controvertido.',
   },
 ];
+
+/** Each legal playbook is also a $ workflow; its text reaches the model through k5_playbooks_load. */
+const PLAYBOOK_WORKFLOWS: ChatWorkflow[] = PLAYBOOKS.map((playbook) => ({
+  id: playbook.id,
+  label: playbook.label,
+  description: playbook.description,
+  instruction: `Siga o playbook ${playbook.id}: chame ${PLAYBOOK_TOOL} com esse id antes de começar e siga o roteiro carregado.`,
+}));
+
+export const CHAT_WORKFLOWS: ChatWorkflow[] = [...BASE_WORKFLOWS, ...PLAYBOOK_WORKFLOWS];
 
 export function chatWorkflowById(id: string): ChatWorkflow | undefined {
   return CHAT_WORKFLOWS.find((workflow) => workflow.id === id);

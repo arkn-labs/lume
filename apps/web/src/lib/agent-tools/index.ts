@@ -460,6 +460,7 @@ export function platformAgentTools(context: WorkspaceContext) {
 export function toolSummary(name: string, result: unknown, failed: boolean): string {
   const labels: Record<string, string> = {
     k5_tools_select_modules: 'Selecionou as ferramentas necessárias',
+    k5_playbooks_load: 'Abriu um playbook jurídico',
     k5_help_search: 'Consultou o manual do Lume',
     k5_agent_settings_get: 'Consultou as preferências do Lume',
     k5_agent_settings_change: 'Atualizou as preferências do Lume',

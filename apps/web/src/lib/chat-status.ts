@@ -27,6 +27,7 @@ const actions: Record<string, string> = {
   k5_whatsapp_send: 'Preparando resposta no WhatsApp…',
   k5_ui_open_resource: 'Abrindo…',
   k5_ui_plan: 'Planejando os passos…',
+  k5_playbooks_load: 'Abrindo o playbook…',
 };
 
 /**
