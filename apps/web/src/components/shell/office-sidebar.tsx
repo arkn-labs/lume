@@ -3,7 +3,7 @@
 import { useId, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode, type Ref } from 'react';
 import {
   BellIcon, BugIcon, CaretDownIcon, ChatCircleIcon, CaretLeftIcon, CaretRightIcon, CaretUpDownIcon, CreditCardIcon, DownloadSimpleIcon,
-  FileTextIcon, FlaskIcon, LightbulbIcon, LockIcon, MagnifyingGlassIcon, MoonIcon, NotePencilIcon, PlugIcon,
+  FileTextIcon, FlaskIcon, LightbulbIcon, LockIcon, MagnifyingGlassIcon, MoonIcon, NotePencilIcon, PencilSimpleIcon, PlugIcon,
   QuestionIcon, ShieldIcon, SidebarSimpleIcon, SignOutIcon, SlidersHorizontalIcon, SunIcon, TrashIcon, UserCircleIcon,
 } from '@/components/ui/icons';
 import { LumeLogo } from '@/components/lume-logo';
@@ -17,6 +17,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { Hint } from '@/components/ui/tooltip';
 import { useStoredLayout } from '@/components/ui/resize-handle';
 import { useConversationBridge, useConversationList } from '@/components/lume/conversation-bridge';
+import { RenameField, useInlineRename } from '@/components/lume-panel/rename-field';
 import { useLumeState } from '@/components/lume/workspace-context';
 import { PLAN_NAME } from '@/lib/billing/plan-copy';
 import { adminNavigation, lumeProfilePages, profileNavigation } from '@/lib/navigation';
@@ -156,13 +157,18 @@ function ExperimentalMenu({ access, here, sheet, compact = false, onOpen }: { ac
   );
 }
 
+/** A row's 28px action (44px on a phone) in Recentes. */
+const recentAction = 'grid size-7 place-items-center rounded-full text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-md:size-11';
+
 /**
  * The latest conversations. Each is a link to its address, so it also opens in another tab; the one on
- * screen is marked while the conversation shows.
+ * screen is marked while the conversation shows. The pencil renames a conversation in place, the bin
+ * asks the chat to delete it.
  */
 function Recents({ chatOpen, onSelected }: { chatOpen: boolean; onSelected(): void }) {
   const bridge = useConversationBridge();
   const { conversations, selectedId, loading } = useConversationList();
+  const rename = useInlineRename((conversationId, title) => bridge?.rename(conversationId, title));
   const [stored, store] = useStoredLayout('sidebar-recents');
   const open = stored !== '0';
   const recent = recentConversations(conversations);
@@ -181,18 +187,28 @@ function Recents({ chatOpen, onSelected }: { chatOpen: boolean; onSelected(): vo
         <ul className="flex flex-col gap-px">
           {recent.map((conversation) => {
             const current = chatOpen && conversation.id === selectedId;
+            const title = conversation.title || 'Nova conversa';
+            if (rename.editing === conversation.id) return (
+              <li key={conversation.id} className="flex h-9 items-center max-md:h-11">
+                <RenameField title={title} className="h-9 text-[13.5px] max-md:h-11" onDone={(next, refocus) => rename.finish(conversation.id, title, next, refocus)} />
+              </li>
+            );
             return (
               <li key={conversation.id} className="group/recent relative">
-                <a href={`${HOME}?conversationId=${encodeURIComponent(conversation.id)}`} aria-current={current ? 'page' : undefined} className={cn(rowClass(current), 'pr-9 max-md:pr-12')}
+                <a ref={rename.rowRef(conversation.id)} href={`${HOME}?conversationId=${encodeURIComponent(conversation.id)}`} aria-current={current ? 'page' : undefined} className={cn(rowClass(current), 'pr-16 max-md:pr-24')}
                   onClick={(event: MouseEvent) => { if (!opensInCanvas(event)) return; event.preventDefault(); bridge?.select(conversation.id); onSelected(); }}>
-                  <span className="min-w-0 flex-1 truncate font-normal">{conversation.title || 'Nova conversa'}</span>
+                  <span className="min-w-0 flex-1 truncate font-normal">{title}</span>
                   {conversation.hasDocument && <><FileTextIcon className="size-3.5 shrink-0 text-muted-foreground group-hover/recent:hidden group-focus-within/recent:hidden" aria-hidden="true" /><span className="sr-only">, gerou documento</span></>}
                 </a>
                 {/* Shown on hover or focus on a computer, always on a phone; the chat asks before deleting. */}
-                <button type="button" onClick={() => bridge?.remove(conversation.id)} aria-label={`Excluir ${conversation.title || 'Nova conversa'}`}
-                  className="absolute top-1/2 right-1 grid size-7 -translate-y-1/2 place-items-center rounded-full text-muted-foreground opacity-0 outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring group-hover/recent:opacity-100 max-md:size-11 max-md:opacity-100">
-                  <TrashIcon className="size-3.5" aria-hidden="true" />
-                </button>
+                <span className="absolute top-1/2 right-1 flex -translate-y-1/2 items-center opacity-0 transition-opacity duration-150 ease-(--ease) group-focus-within/recent:opacity-100 group-hover/recent:opacity-100 max-md:opacity-100">
+                  <button type="button" onClick={() => rename.start(conversation.id)} aria-label={`Renomear ${title}`} className={recentAction}>
+                    <PencilSimpleIcon className="size-3.5" aria-hidden="true" />
+                  </button>
+                  <button type="button" onClick={() => bridge?.remove(conversation.id)} aria-label={`Excluir ${title}`} className={recentAction}>
+                    <TrashIcon className="size-3.5" aria-hidden="true" />
+                  </button>
+                </span>
               </li>
             );
           })}

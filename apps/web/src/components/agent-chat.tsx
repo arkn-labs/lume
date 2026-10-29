@@ -478,6 +478,29 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
     }
   }
 
+  // Renamed from Recentes or the history: the list takes the name at once and the server's answer after.
+  const renameConversation = useCallback(async (id: string, title: string) => {
+    setError("");
+    setConversations(current => current.map(item => item.id === id ? { ...item, title } : item));
+    try {
+      const response = await fetch(`/api/conversations/${encodeURIComponent(id)}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ title }),
+      });
+      if (response.status === 401) { loseAccess(); return; }
+      const result = await response.json().catch(() => null) as { error?: string; conversation?: Conversation } | null;
+      if (!response.ok) throw new Error(result?.error ?? "Não foi possível renomear a conversa.");
+      const saved = result?.conversation;
+      if (saved) setConversations(current => current.map(item => item.id === id ? { ...item, title: saved.title } : item));
+    } catch (cause) {
+      // A network failure is a TypeError from fetch; the API's own words are an Error.
+      setError(cause instanceof Error && !(cause instanceof TypeError) ? cause.message : "Não foi possível renomear a conversa.");
+      // The server's list puts the old name back.
+      void loadConversations().catch(() => undefined);
+    }
+  }, [loseAccess, loadConversations]);
+
   const selectedCount = new Set([...context.documentIds, ...(workspace.resource?.kind === 'file' ? [workspace.resource.documentId] : [])]).size + context.researchReferenceIds.length;
 
   const mentionRegistry = selectedId ? draftMentions[selectedId] ?? [] : [];
@@ -569,6 +592,7 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
     create() { void createConversation().catch(cause => setError(chatErrorMessage(cause))); },
     showHistory() { writeListOpen(true); },
     remove(id) { setDeleting(id); },
+    rename(id, title) { void renameConversation(id, title); },
     async start({ text, mentions }) {
       pendingFirst.current = true;
       setError('');
@@ -581,7 +605,7 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
         throw cause;
       }
     },
-  }), [bridge, createConversation]);
+  }), [bridge, createConversation, renameConversation]);
 
   return (
     <UserNameContext value={displayName}><TooltipProvider>
@@ -619,7 +643,7 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
                   <Skeleton className="h-16 w-full rounded-md" />
                 </div>
               ) : (
-                <ConversationCards conversations={conversations} selectedId={selectedId} onSelect={selectConversation} onDelete={setDeleting} />
+                <ConversationCards conversations={conversations} selectedId={selectedId} onSelect={selectConversation} onDelete={setDeleting} onRename={(id, title) => void renameConversation(id, title)} />
               )}
           </aside>
           <div className="agent-chat-content relative z-[1] flex min-h-0 min-w-0 flex-1 flex-col" inert={listOpen} aria-hidden={listOpen}>
@@ -672,8 +696,9 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
 }
 
 /**
- * A computer's quiet line above the conversation: its title, nothing else. Novo pedido sits in the
- * sidebar, and a conversation is deleted from its row in Recentes or in the full list.
+ * A computer's quiet line above the conversation: its title, nothing else, read from the list so a
+ * rename shows at once. Novo pedido sits in the sidebar, and a conversation is renamed or deleted from
+ * its row in Recentes or in the full list.
  */
 function ConversationTitle({ title }: { title: string }) {
   return (
@@ -683,6 +708,6 @@ function ConversationTitle({ title }: { title: string }) {
   );
 }
 
-function ConversationCards(props: { conversations: Conversation[]; selectedId: string | null; onSelect: (id: string) => void; onDelete: (id: string) => void }) {
+function ConversationCards(props: { conversations: Conversation[]; selectedId: string | null; onSelect: (id: string) => void; onDelete: (id: string) => void; onRename: (id: string, title: string) => void }) {
   return <ConversationList {...props} className="p-2" />;
 }
