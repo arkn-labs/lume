@@ -318,7 +318,7 @@ export const capabilities = {
   },
   k5_vault_save_artifact: { exposure: 'document',
     module: 'vault', effect: 'write', publish: ['agent'],
-    description: 'Salva no Cofre a versão atual de um documento do Lume, em PDF (layout A4 do Lume, com cabeçalho do escritório, paginação e assinaturas) ou DOCX (com o modelo Word), na Biblioteca ou num caso e pasta. Isto cria um arquivo no Cofre; o documento da Lume continua editável e não é substituído. Use somente quando a pessoa pedir explicitamente um arquivo no Cofre ou em PDF/DOCX; se "guardar no caso" estiver ambíguo, pergunte antes. Repetir a mesma versão, formato e destino devolve a cópia existente; uma nova versão vira outro arquivo.',
+    description: 'Salva no Cofre a versão atual de um documento do Lume, em PDF (layout A4 do Lume, com cabeçalho do escritório, paginação e assinaturas) ou DOCX (com o modelo Word), na Biblioteca ou num caso e pasta. Isto cria um arquivo no Cofre; o documento do Lume continua editável e não é substituído. Use somente quando a pessoa pedir explicitamente um arquivo no Cofre ou em PDF/DOCX; se "guardar no caso" estiver ambíguo, pergunte antes. Repetir a mesma versão, formato e destino devolve a cópia existente; uma nova versão vira outro arquivo.',
     input: z.object({ artifactId: identifier, version: z.number().int().positive(), format: z.enum(['pdf', 'docx']).default('pdf'),
       scope: z.enum(['library', 'case']), caseId: identifier.optional(), folderId: identifier.nullish() }),
     output: z.object({ document: documentDto }),
@@ -440,7 +440,7 @@ export const capabilities = {
   k5_artifacts_draft: { exposure: 'artifact',
     module: 'artifacts', effect: 'write',
     publish: ['agent'],
-    description: 'Cria um documento da Lume nesta conversa (petição, contrato, notificação, parecer, e-mail formal): um texto editável que a pessoa abre ao lado do chat. Não é um arquivo do Cofre. O texto é redigido pelo modelo de redação jurídica do escritório, que não vê a conversa: em instructions, diga o que o documento deve conter (tipo de peça, partes, pedidos, estrutura, tom); em material, passe os fatos, trechos e referências que você consultou, cada um com sua fonte. Use por padrão quando pedirem um texto, inclusive para copiar uma peça que já existe: leia a peça e crie o documento novo com o texto dela.',
+    description: 'Cria um documento do Lume nesta conversa (petição, contrato, notificação, parecer, e-mail formal): um texto editável que a pessoa abre ao lado do chat. Não é um arquivo do Cofre. O texto é redigido pelo modelo de redação jurídica do escritório, que não vê a conversa: em instructions, diga o que o documento deve conter (tipo de peça, partes, pedidos, estrutura, tom); em material, passe os fatos, trechos e referências que você consultou, cada um com sua fonte. Use por padrão quando pedirem um texto, inclusive para copiar uma peça que já existe: leia a peça e crie o documento novo com o texto dela.',
     input: z.object({
       title: z.string().trim().min(1).max(200).describe('Nome do documento, como a pessoa o reconheceria.'),
       instructions: z.string().trim().min(1).max(20_000).describe('O que redigir: tipo de documento, partes, pedidos, estrutura e tom.'),
