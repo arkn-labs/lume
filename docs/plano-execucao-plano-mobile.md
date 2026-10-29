@@ -43,8 +43,9 @@ Ajustes pedidos em 2026-10-29 a partir de um teste no iPhone. O usuário pediu p
 ### Situação anterior
 - No celular, as abas Ver e Editar ficavam em branco, e o cabeçalho e a linha informativa saíam pela direita da tela. Algo deixa o layout mais largo que a viewport.
 
-### Pendente
-- Achar no navegador (verify-lume, viewport de celular) o elemento que estoura a largura e corrigir.
+### Feito
+- Causa: no shell do escritório, a linha que contém o painel e o canvas (`office-shell.tsx`) é um item flex sem `min-w-0`. Por isso ela crescia até a largura mínima do cabeçalho do documento (552px numa tela de 390px). O texto e a página, centralizados nessa largura, ficavam fora da área visível.
+- Correção: `min-w-0` nessa linha. Verificado com verify-lume no WebKit (iPhone 13, 390px): Ver mostra a página em escala, Editar mostra o texto, `scrollWidth` é 390 e a barra de formatação rola dentro dela. O desktop (1440px) não mudou.
 
 ## Fora do escopo, para acompanhar
 - Em produção, `knowledge_search` voltou degradado: "Nenhuma conexão de IA compatível com embeddings está ativa na plataforma".
