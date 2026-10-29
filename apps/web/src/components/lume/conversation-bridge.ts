@@ -12,7 +12,7 @@ export type ConversationListState = { conversations: readonly ConversationSummar
 export type NewRequest = { text: string; mentions: readonly ChatMention[] };
 
 /** What the mounted conversation does when the sidebar or Início asks. */
-export type ConversationHandlers = { select(id: string): void; create(): void; showHistory(): void; start(request: NewRequest): Promise<void> };
+export type ConversationHandlers = { select(id: string): void; create(): void; showHistory(): void; remove(id: string): void; start(request: NewRequest): Promise<void> };
 
 const empty: ConversationListState = { conversations: [], selectedId: null, loading: true };
 
@@ -49,6 +49,8 @@ export class ConversationBridge {
   select(id: string) { this.handlers?.select(id); }
   create() { this.handlers?.create(); }
   showHistory() { this.handlers?.showHistory(); }
+  /** Asks the chat to confirm deleting a conversation; the chat owns the dialog and the request. */
+  remove(id: string) { this.handlers?.remove(id); }
   /**
    * Starts a new conversation and sends the request as its first message. False when no conversation
    * is mounted (the AI data notice is still open), so the caller keeps the text.

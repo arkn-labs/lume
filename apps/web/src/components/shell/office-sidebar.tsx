@@ -4,7 +4,7 @@ import { useId, useRef, useState, useSyncExternalStore, type MouseEvent, type Re
 import {
   BellIcon, BugIcon, CaretDownIcon, ChatCircleIcon, CaretLeftIcon, CaretRightIcon, CaretUpDownIcon, CreditCardIcon, DownloadSimpleIcon,
   FileTextIcon, FlaskIcon, LightbulbIcon, LockIcon, MagnifyingGlassIcon, MoonIcon, NotePencilIcon, PlugIcon,
-  QuestionIcon, ShieldIcon, SidebarSimpleIcon, SignOutIcon, SlidersHorizontalIcon, SunIcon, UserCircleIcon,
+  QuestionIcon, ShieldIcon, SidebarSimpleIcon, SignOutIcon, SlidersHorizontalIcon, SunIcon, TrashIcon, UserCircleIcon,
 } from '@/components/ui/icons';
 import { LumeLogo } from '@/components/lume-logo';
 import { Avatar } from '@/components/profile/avatar';
@@ -167,12 +167,17 @@ function Recents({ chatOpen, onSelected }: { chatOpen: boolean; onSelected(): vo
           {recent.map((conversation) => {
             const current = chatOpen && conversation.id === selectedId;
             return (
-              <li key={conversation.id}>
-                <a href={`${HOME}?conversationId=${encodeURIComponent(conversation.id)}`} aria-current={current ? 'page' : undefined} className={rowClass(current)}
+              <li key={conversation.id} className="group/recent relative">
+                <a href={`${HOME}?conversationId=${encodeURIComponent(conversation.id)}`} aria-current={current ? 'page' : undefined} className={cn(rowClass(current), 'pr-9 max-md:pr-12')}
                   onClick={(event: MouseEvent) => { if (!opensInCanvas(event)) return; event.preventDefault(); bridge?.select(conversation.id); onSelected(); }}>
                   <span className="min-w-0 flex-1 truncate font-normal">{conversation.title || 'Nova conversa'}</span>
-                  {conversation.hasDocument && <><FileTextIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" /><span className="sr-only">, gerou documento</span></>}
+                  {conversation.hasDocument && <><FileTextIcon className="size-3.5 shrink-0 text-muted-foreground group-hover/recent:hidden group-focus-within/recent:hidden" aria-hidden="true" /><span className="sr-only">, gerou documento</span></>}
                 </a>
+                {/* Shown on hover or focus on a computer, always on a phone; the chat asks before deleting. */}
+                <button type="button" onClick={() => bridge?.remove(conversation.id)} aria-label={`Excluir ${conversation.title || 'Nova conversa'}`}
+                  className="absolute top-1/2 right-1 grid size-7 -translate-y-1/2 place-items-center rounded-full text-muted-foreground opacity-0 outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring group-hover/recent:opacity-100 max-md:size-11 max-md:opacity-100">
+                  <TrashIcon className="size-3.5" aria-hidden="true" />
+                </button>
               </li>
             );
           })}

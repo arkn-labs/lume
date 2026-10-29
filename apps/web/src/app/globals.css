@@ -175,14 +175,8 @@
 .agent-chat-history { display: none; }
 html[data-agent-list-open="1"] .agent-chat-history { display: flex; }
 
-@media (max-width: 767px) {
-  html[data-agent-list-open="1"] .agent-chat-content { display: none; }
-}
-
-/* With a document open beside the chat, the conversation list steps aside on wide screens. */
-@media (min-width: 1024px) {
-  .agent-chat[data-document-open] .agent-chat-history { display: none; }
-}
+/* The full list takes the conversation's column in its place, on a computer and on a phone. */
+html[data-agent-list-open="1"] .agent-chat-content { display: none; }
 
 /* The document editor takes the Word template's body typography through custom properties. */
 .document-prose {
