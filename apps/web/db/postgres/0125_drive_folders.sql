@@ -99,7 +99,8 @@ CREATE FUNCTION drive_item_guard() RETURNS TRIGGER LANGUAGE plpgsql AS $$
 BEGIN
   -- Aninhado: ai_artifact não tem scope, e o plpgsql resolveria NEW.scope mesmo depois de um AND falso.
   IF TG_TABLE_NAME = 'vault_document' THEN
-    IF TG_OP = 'UPDATE' AND NEW.scope <> 'library' THEN
+    -- Só limpa quando a pasta não mudou nesta escrita; pôr um arquivo de caso numa pasta cai na CHECK.
+    IF TG_OP = 'UPDATE' AND NEW.scope <> 'library' AND NEW.drive_folder_id IS NOT DISTINCT FROM OLD.drive_folder_id THEN
       NEW.drive_folder_id := NULL;
     END IF;
   END IF;

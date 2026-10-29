@@ -74,7 +74,7 @@ export async function assertPolicyAccess(userId: string, policy: ContentPolicy, 
 
 async function sourceStates(userId: string, sources: SourceDependency[], db: Transaction) {
   if (!sources.length) return [];
-  return db.prepare(`WITH g AS (SELECT * FROM jsonb_to_recordset(?::jsonb) WITH ORDINALITY AS r(kind text,id text,"caseId" text,ord bigint))
+  return db.prepare(`WITH g AS (SELECT * FROM ROWS FROM (jsonb_to_recordset(?::jsonb) AS (kind text,id text,"caseId" text)) WITH ORDINALITY AS r(kind,id,"caseId",ord))
     SELECT lume_resource_visible(g.kind,g.id,g."caseId",?) AS visible, CASE g.kind
       WHEN 'case' THEN NOT EXISTS(SELECT 1 FROM vault_case c WHERE c.id=g.id AND c.deleted_at IS NULL)
       WHEN 'folder' THEN NOT EXISTS(SELECT 1 FROM vault_folder f WHERE f.id=g.id AND f.case_id=g."caseId" AND f.deleted_at IS NULL)
