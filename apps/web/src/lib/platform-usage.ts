@@ -117,7 +117,7 @@ function errorSources(s: Scope) {
     `SELECT 'ai' AS source, u.id, u.office_id, u.user_id, u.task AS subject, COALESCE(u.error_class,'error') AS detail,
       u.created_at AS at, NULL::text AS trace_id FROM ai_usage u WHERE u.status='failed' AND ${s.where('u')}`,
     `SELECT 'lume', t.id, t.office_id, t.user_id, t.status, t.error, t.started_at, t.id
-      FROM agent_trace t WHERE t.status IN ('failed','halted') AND ${s.where('t', 'started_at')}`,
+      FROM agent_trace t WHERE t.status IN ('failed','halted','timeout') AND ${s.where('t', 'started_at')}`,
     `SELECT 'vault', d.id, d.office_id, d.created_by, NULL, d.error_message, d.updated_at, NULL
       FROM vault_document d WHERE d.status='failed' AND ${s.where('d', 'updated_at')}`,
     `SELECT 'research', r.id, r.office_id, r.user_id, r.kind, NULL, r.created_at, NULL

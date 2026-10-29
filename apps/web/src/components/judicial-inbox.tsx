@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useId, useMemo, useState } from "react";
-import { ChevronRight, LoaderCircle } from "lucide-react";
+import { CaretRightIcon, CircleNotchIcon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -260,7 +260,7 @@ function AlertRow({ alert, publication, busy, onRead }: {
         )}
         {!alert.read && (
           <Button type="button" variant="ghost" className={touch} disabled={busy} onClick={onRead}>
-            {busy && <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}
+            {busy && <CircleNotchIcon className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}
             Marcar como lido
           </Button>
         )}
@@ -300,7 +300,7 @@ function PublicationRow({ publication, onFailure }: {
           aria-controls={panelId}
           className="flex min-h-11 min-w-0 items-center gap-2 rounded-md text-left hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-8"
         >
-          <ChevronRight className={`size-4 shrink-0 text-muted-foreground transition-transform ${open ? "rotate-90" : ""}`} aria-hidden="true" />
+          <CaretRightIcon className={`size-4 shrink-0 text-muted-foreground transition-transform ${open ? "rotate-90" : ""}`} aria-hidden="true" />
           <span className="truncate">{publication.cnjNumber ?? "Sem número CNJ"}</span>
         </button>
         <span className="truncate text-muted-foreground">{publication.caseName ?? "Sem caso vinculado"} · {publication.courtName}</span>

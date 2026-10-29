@@ -1,34 +1,13 @@
-import { VaultBrowser } from "@/components/vault-browser";
-import { requireWorkspace } from "@/lib/session";
-import { countVaultDocuments, listVaultCases, vaultCasesPeople } from "@/lib/vault";
-import { listCases } from '@/lib/application/vault-service';
-import { workspaceContext } from '@/lib/application/context';
 import { redirect } from 'next/navigation';
 import { officePage } from '@/components/lume/canvas-leaf';
 
-export const metadata = { title: "Cofre" };
-
+/**
+ * The Cofre's list became the Drive. A saved link still lands: a file named in `documentId` opens
+ * the file, anything else opens the Drive. Cases and files keep their /app/vault addresses.
+ */
 async function VaultPage({ searchParams }: { searchParams: Promise<{ documentId?: string }> }) {
-  const workspace = await requireWorkspace();
   const { documentId } = await searchParams;
-  if (documentId) redirect(`/app/vault/files/${encodeURIComponent(documentId)}`);
-  const { office } = workspace;
-  const [result, libraryCount, ownCases] = await Promise.all([
-    listCases(workspaceContext(workspace)),
-    countVaultDocuments(office.officeId, workspace.user.id, { scope: "library" }),
-    listVaultCases(office.officeId, workspace.user.id),
-  ]);
-  const people = await vaultCasesPeople(workspace.user.id, result.cases.map(item => item.id));
-  return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <VaultBrowser
-        people={people}
-        initialCases={result.cases}
-        ownCaseIds={ownCases.map(item => item.id)}
-        libraryCount={libraryCount}
-      />
-    </div>
-  );
+  return redirect(documentId ? `/app/vault/files/${encodeURIComponent(documentId)}` : '/app/drive');
 }
 
 export default officePage('/app/vault', VaultPage);

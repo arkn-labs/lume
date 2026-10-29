@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Calendar, FileText, HardDrive, Mail, type LucideIcon } from 'lucide-react';
+import { CalendarBlankIcon, EnvelopeIcon, FileTextIcon, HardDriveIcon, type AppIcon } from '@/components/ui/icons';
 import { useSearchParams } from '@/components/lume/canvas-navigation';
 import { CanvasHeader, CanvasPage, CanvasSection } from '@/components/canvas/canvas-page';
 import { CanvasMeta } from '@/components/shell/shell-context';
@@ -11,7 +11,7 @@ import { googleCall, type GoogleStatus } from './client';
 
 type Module = GoogleStatus['modules'][number]['module'];
 
-const moduleIcons: Record<Module, LucideIcon> = { gmail: Mail, calendar: Calendar, drive: HardDrive, docs: FileText };
+const moduleIcons: Record<Module, AppIcon> = { gmail: EnvelopeIcon, calendar: CalendarBlankIcon, drive: HardDriveIcon, docs: FileTextIcon };
 const callbackMessages: Record<string, string> = {
   connected: 'Conta Google conectada.',
   partial: 'Conta conectada com acesso parcial. Autorize os recursos que deseja usar.',

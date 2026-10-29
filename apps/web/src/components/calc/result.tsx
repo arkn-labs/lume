@@ -1,6 +1,6 @@
 'use client';
 
-import { Download } from 'lucide-react';
+import { DownloadSimpleIcon } from '@/components/ui/icons';
 import { CanvasSection } from '@/components/canvas/canvas-page';
 import { money, dateLabel } from '@/components/honorarios/editor';
 import type { CalculationResult, SavedCalculation } from '@/lib/calc/contracts';
@@ -18,9 +18,9 @@ export function CalcResult({ result, saved }: { result: CalculationResult; saved
         <p className="font-mono text-[26px] leading-[1.35] tracking-[-0.01em]" data-testid="calc-total">{result.outcome?.kind === 'progression' ? dateLabel(result.outcome.eligibleOn) : result.outcome?.kind === 'sentence' ? `${result.outcome.days} dias` : money(result.totalCents)}</p>
       </div>
       {saved ? <div className="-mr-2 flex flex-wrap gap-1">
-        <a className={exportLink} href={`/api/calc/${saved.id}/export?version=${saved.version}&format=pdf`}><Download aria-hidden="true" />Baixar memória PDF</a>
-        <a className={exportLink} href={`/api/calc/${saved.id}/export?version=${saved.version}&format=csv`}><Download aria-hidden="true" />Baixar planilha CSV</a>
-        <a className={exportLink} href={`/api/calc/${saved.id}/export?version=${saved.version}&format=json`}><Download aria-hidden="true" />Baixar dados completos</a>
+        <a className={exportLink} href={`/api/calc/${saved.id}/export?version=${saved.version}&format=pdf`}><DownloadSimpleIcon aria-hidden="true" />Baixar memória PDF</a>
+        <a className={exportLink} href={`/api/calc/${saved.id}/export?version=${saved.version}&format=csv`}><DownloadSimpleIcon aria-hidden="true" />Baixar planilha CSV</a>
+        <a className={exportLink} href={`/api/calc/${saved.id}/export?version=${saved.version}&format=json`}><DownloadSimpleIcon aria-hidden="true" />Baixar dados completos</a>
       </div> : <p className="text-xs text-muted-foreground">Salve uma versão para exportar.</p>}
     </div>
     {result.outcome && <div className="grid gap-2 text-sm text-muted-foreground">

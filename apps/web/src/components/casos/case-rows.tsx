@@ -4,7 +4,7 @@ import { type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { WORKSPACE_KEY } from "@/lib/query/workspace-query";
 import { READ_REQUEST_HEADER } from "@/lib/query/write-requests";
-import { Calendar, SquareCheck, Wallet } from "lucide-react";
+import { CalendarBlankIcon, CheckSquareIcon, WalletIcon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
 import { CanvasRow } from "@/components/canvas/canvas-page";
 import { brl, civilDayMonth, dayMonthTime } from "./labels";
@@ -58,7 +58,7 @@ export function CaseTasks({ caseId }: { caseId: string }) {
     <Rows load={load} label="Tarefas do caso" empty="Nenhuma tarefa aberta neste caso." retry={retry}
       render={(task) => (
         <div key={task.id} role="listitem">
-          <CanvasRow stacked href={taskHref(task.id)} icon={task.kind === "meeting" ? <Calendar /> : <SquareCheck />} title={task.title}
+          <CanvasRow stacked href={taskHref(task.id)} icon={task.kind === "meeting" ? <CalendarBlankIcon /> : <CheckSquareIcon />} title={task.title}
             detail={task.kind === "meeting" ? "Reunião" : taskStatus[task.status] ?? task.status}
             meta={<span suppressHydrationWarning>{task.dueOn ? civilDayMonth(task.dueOn) : task.startsAt ? dayMonthTime(task.startsAt) : "sem data"}</span>} />
         </div>
@@ -73,7 +73,7 @@ export function CaseFees({ caseId }: { caseId: string }) {
     <Rows load={load} label="Honorários do caso" empty="Nenhum honorário a receber neste caso." retry={retry}
       render={(item) => (
         <div key={item.id} role="listitem">
-          <CanvasRow stacked href={`/app/honorarios?agreementId=${encodeURIComponent(item.agreementId)}`} icon={<Wallet />} title={item.title}
+          <CanvasRow stacked href={`/app/honorarios?agreementId=${encodeURIComponent(item.agreementId)}`} icon={<WalletIcon />} title={item.title}
             detail={`${item.clientName} · parcela ${item.number} de ${item.installmentCount}`} urgent={item.overdue}
             meta={brl(item.pendingCents)} status={item.overdue ? `venceu ${civilDayMonth(item.dueOn)}` : `vence ${civilDayMonth(item.dueOn)}`} />
         </div>

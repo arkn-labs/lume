@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import { CircleAlert } from 'lucide-react';
+import { WarningCircleIcon } from '@/components/ui/icons';
 import { Button } from './ui/button';
 import { Textarea } from './ui/textarea';
 import { Field } from './canvas/canvas-controls';
@@ -35,7 +35,7 @@ type Notice = { form: Form; tone: 'status' | 'alert'; text: string };
 function NoticeLine({ notice, form }: { notice: Notice | null; form: Form }) {
   if (notice?.form !== form) return null;
   if (notice.tone === 'status') return <p role="status" className="text-[12.5px] text-muted-foreground">{notice.text}</p>;
-  return <p role="alert" className="flex items-start gap-2 text-[13.5px] text-destructive"><CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{notice.text}</p>;
+  return <p role="alert" className="flex items-start gap-2 text-[13.5px] text-destructive"><WarningCircleIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{notice.text}</p>;
 }
 
 export function FeedbackTicketAdmin({ initial }: { initial: PlatformTicket }) {
@@ -83,7 +83,7 @@ export function FeedbackTicketAdmin({ initial }: { initial: PlatformTicket }) {
     <AdminGrid>
       <AdminBlock half card labelledBy="ticket-message">
         <AdminBlockHead id="ticket-message" level={3} title="Relato" />
-        {(ticket.securityFlag || ticket.personalDataFlag) && <p className="flex items-start gap-2 text-[13.5px] text-destructive"><CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+        {(ticket.securityFlag || ticket.personalDataFlag) && <p className="flex items-start gap-2 text-[13.5px] text-destructive"><WarningCircleIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
           {[ticket.securityFlag && 'Possível incidente de segurança: verifique antes dos demais.', ticket.personalDataFlag && 'O texto pode conter dados pessoais de clientes; não copie para fora da plataforma.'].filter(Boolean).join(' ')}</p>}
         <p className="text-sm leading-relaxed break-words whitespace-pre-wrap">{ticket.message}</p>
         {ticket.hasAttachment && <a href={`/api/platform/feedback/tickets/${encodeURIComponent(ticket.id)}/attachment`} target="_blank" rel="noreferrer"

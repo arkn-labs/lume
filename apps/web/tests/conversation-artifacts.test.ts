@@ -47,7 +47,8 @@ test('a Lume document is saved to the Vault per version, format and destination 
   assert.notEqual(next.document.id, first.document.id);
 
   await assert.rejects(saveArtifactToVault({ ...scoped, userId: randomUUID() }, input), /não encontrado/);
-  await assert.rejects(saveArtifactToVault(scoped, { ...input, version: updated.version, scope: 'case', caseId: randomUUID() }), /origem continua não verificável/);
+  await assert.rejects(saveArtifactToVault(scoped, { ...input, version: updated.version, scope: 'case', caseId: randomUUID() }), (error: unknown) =>
+    error instanceof Error && /Liberar para o caso/.test(error.message) && /Não tente salvar de novo nem crie pastas/.test(error.message));
   const origins = await db.prepare("SELECT source_kind AS kind, source_version AS version FROM vault_agent_origin WHERE source_id=? ORDER BY source_kind, source_version")
     .all<{ kind: string; version: number }>(created.artifact.id);
   assert.deepEqual(origins.map(row => `${row.kind}:${row.version}`), ['artifact_docx:1', 'artifact_pdf:1', 'artifact_pdf:2']);

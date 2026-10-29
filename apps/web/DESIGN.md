@@ -1,6 +1,6 @@
 # Lume design system
 
-The office is a bar across the top and two surfaces under it, floating on a pale morning sky. The Lume panel is glass on the left, and the canvas on the right is the same glass. It shows the work: Início, cases, documents and modules, one tab per module that is not in BETA. The person asks in the panel, the Lume acts, and the canvas shows what it touched. Everything is ink on cool white paper, set in Lora. The Lume's color is the landing's sky blue, in both themes.
+The office is a sidebar down the left and two surfaces beside it, floating on a pale morning sky. The Lume panel is glass next to the sidebar, and the canvas on the right is the same glass. It shows the work: Início, cases, documents and modules. The person asks in the panel, the Lume acts, and the canvas shows what it touched. Everything is ink on cool white paper: the interface and the conversation in DM Sans, titles and documents in Lora. The Lume's color is the landing's sky blue, in both themes.
 
 ## The landing is the reference
 
@@ -19,7 +19,7 @@ The UI is built on [shadcn/ui](https://ui.shadcn.com) (Radix, `radix-nova` prese
 
 1. **The Lume comes first.** The panel sits beside every view and holds the only conversation. A view never adds its own chat, a shortcut tile to the Lume or a second logo. What the Lume does shows in the panel as a plan, and in the canvas as the tab, row or block it changed.
 2. **Cases are spaces.** A case is a place with its people, its sections and its items drawn as previews, not a folder in a drive. Each case opens in its own canvas tab, and the Lume reads the open case as the subject of the conversation.
-3. **Ink plus one brand color.** Hierarchy comes from size, tracking and the ink ramp, not from weight. `brand` is the landing's sky blue in both themes, and appears only where the Lume acts or where something needs the person. Modules have no color, and icons are strokes in the text color.
+3. **Ink plus one brand color.** Hierarchy comes from size, tracking and the ink ramp, not from weight. `brand` is the landing's sky blue in both themes, and appears only where the Lume acts or where something needs the person. Modules have no color, and icons are line drawings in the text color.
 4. **Real data only.** Every name, figure and sentence on screen comes from the office's records or the Lume's work. The empty panel builds its day sentence from the agenda, and its suggestions offer only what the Lume can do from the open view. No view ships sample content. The landing invents no numbers or clients outside its product demo, which says "Demonstração com dados fictícios" beside it, and its prices are the ones offices pay.
 5. **Quiet states.** Empty and error states are one short pt-BR sentence in `muted-foreground`, with "Tentar novamente" where a retry helps ("Os preços dos módulos extras não puderam ser carregados agora."). Loading shows the shape of what is coming in static `muted` blocks. No illustrations and no colored alert boxes.
 6. **Daylight and room.** The landing's feel is a calm day: white paper, wide margins, large headings at regular weight, short paragraphs in `muted-foreground` at a reading width, and one ink action per block. A screen says one thing at a time; it never fills space with cards, badges or labels.
@@ -28,7 +28,7 @@ The UI is built on [shadcn/ui](https://ui.shadcn.com) (Radix, `radix-nova` prese
 
 The office layout mounts `LumeWorkspace` once. Its controller owns authorized resources, navigation, draft saves and the scope frozen for each message. `OfficeShell` draws the redesigned chrome through `useRedesignShellState`; it does not create a second navigation store or a second chat runtime. Client canvas metadata never grants access.
 
-A case's sections are Visão geral, Notas, Arquivos, Artefatos, Tarefas, Honorários, Processos and Participantes. References return with Pesquisa. Personalization lives in Perfil → Lume. Notifications, feedback and onboarding dialogs stay centered and rounded on desktop and mobile.
+A case's tabs are Arquivos, Conversas and Notas, with Prazos, Tarefas and Pessoas in its aside. References return with Pesquisa. Personalization lives in Perfil → Lume. Notifications, feedback and onboarding dialogs stay centered and rounded on desktop and mobile.
 
 ## Tokens
 
@@ -45,7 +45,7 @@ Set in `:root` and `.dark` in `globals.css` and used through Tailwind classes su
 | `subtle-foreground` | `#677283` | `#8794A6` | Placeholders and quiet notes ("© 2026 Lume"), 4.5:1 on `background` and on `muted` |
 | `primary` | `#121A26` | `#EEF2F7` | The ink pill: primary buttons, the send button, a chosen choice pill, the announcement line, with `primary-foreground` (`#F9FBFD`, `#0F141C`) |
 | `accent` | ink at 4.5% | white at 5% | Hover fills |
-| `selected` | ink at 7% | white at 8.5% | The current launcher row, the open conversation, a choice pill under the pointer |
+| `selected` | ink at 7% | white at 8.5% | The current sidebar row, the open conversation, a choice pill under the pointer |
 | `border` | ink at 9% | white at 8% | Hairlines inside content: cards, tab strips, table headers, dialog footers |
 | `border-strong` | ink at 16% | white at 14% | A hovered card, the composer |
 | `input` | ink at 16% | white at 14% | Control outlines |
@@ -61,7 +61,7 @@ Set in `:root` and `.dark` in `globals.css` and used through Tailwind classes su
 | `panel` | `#E6EBF1` | `#1C2430` | Flat grey blocks |
 | `chart-mark` | `#245E96` | `#4F8FDB` | The one series of a chart |
 | `day-sky` | `#0063B8` | `#0063B8` | The landing's hero sky, the blue of its film (`themis-nuvens.mp4`), and the frame of the presentation film. Set in `:root` |
-| `--shadow-float` | `0 1px 2px` and `0 12px 32px`, ink at 5% and 9% | `0 1px 2px` and `0 16px 40px`, black at 40% and 45% | What floats: the panel, glass, the landing's header pill, the phone's Lume button and composer, menus, dialogs, the scroll-to-latest button |
+| `--shadow-float` | `0 1px 2px` and `0 12px 32px`, ink at 5% and 9% | `0 1px 2px` and `0 16px 40px`, black at 40% and 45% | What floats: the panel, glass, the landing's header pill, menus, dialogs, the scroll-to-latest button |
 | `--ease` | `cubic-bezier(.16, 1, .3, 1)` | same | Expo out, for every transition: `ease-(--ease)` |
 | `--office-sky` | the landing's pale morning sky | a deep blue night | The office's ground on a computer (`.lume-workspace`) |
 | `--glass-edge` | white at 70% | white at 8% | The hairline of `glass` |
@@ -79,7 +79,7 @@ On the older `Sistema.dc.html` board, `background` is "Canvas", `pane` is "Paine
 - the accent `Pill`, for a status that needs the person
 - the 2px rule on the Lume's results: changed document blocks, its e-mail summaries, saved-copy notices
 - a Cofre file the Lume read: its card's border and the "Lido pelo Lume" pill, in `brand-ink`
-- a document's status line while the Lume works on it ("Pedido enviado ao Lume…") and the checked citations' `CircleCheck`
+- a document's status line while the Lume works on it ("Pedido enviado ao Lume…") and the checked citations' `CheckCircleIcon`
 - the underline of a citation or a commented quote in a document, and its fill once checked or chosen
 - focus rings and the composer's focus border
 
@@ -87,9 +87,10 @@ On the landing `brand` marks the same things inside the product demo, and nothin
 
 ## Type
 
-Two voices, as on the landing:
+The office reads like a desk: a quiet sans for the tools, a book face for what is written. The landing keeps its two voices.
 
-- **Lora** (`--font-lora`) is the office's face and the product's: `font-sans`, `font-serif` and `font-heading` all resolve to it, and `<html>` carries `font-sans`, so anything without another class is Lora. The landing draws the product in Lora (`DemoWindow` sets `font-serif`) and sets its one manifesto in it (`meeting-hands.tsx`).
+- **DM Sans** (`--font-dm-sans`, variable, latin and latin-ext, loaded in `app/layout.tsx`) is the interface and the conversation: `font-sans` resolves to it and `<html>` carries `font-sans`, so anything without another class is DM Sans. Rows, controls, menus, the composer and the Lume's answers are set in it.
+- **Lora** (`--font-lora`) sets titles and documents: `font-heading` and `font-serif` resolve to it. Titles take `font-heading`: the view title (`viewTitle`), `CanvasSection`, `DialogTitle`, `SheetTitle`, the empty panel's greeting and the conversation titles. Document text takes `font-serif`: the editor falls back to it when the Word template names no font (`.document-prose`), and the page preview, the release preview, a proposed page, a Cofre file's text, a model's text, Drive's document text and a judgment's full text are set in it. The landing draws the product in Lora (`DemoWindow` sets `font-serif`) and sets its one manifesto in it (`meeting-hands.tsx`); Lume Labs is Lora too.
 - **Geist** (`sans` in `src/components/landing/fonts.ts`, applied with `sans.className`) is the landing's voice: its headings, paragraphs, pills and footer. Every public surface outside the office speaks it too: the access and recovery screens, the client portal, invitations, the legal pages, errors and e-mails.
 
 Geist Mono stays for the office's mono roles, so figures line up in columns. A `type-lora` element on the page swaps `--font-geist-mono` for Lora on `:root`, so portaled dialogs and menus follow; the landing has it and puts Geist Mono back inside the product it draws (`appMono`). The landing sets its own figures in Geist with `tabular-nums` ("R$ 199,00").
@@ -111,20 +112,20 @@ Reading text follows the landing: paragraphs that explain are 15px to 17px in `m
 | Price | 40px, -0.03em, `tabular-nums` | The plan |
 | Interface | 13.5px to 15px | Pills, links, rows of facts |
 
-**Office scale** (Lora):
+**Office scale** (Lora for the titles, DM Sans for the rest):
 
 | Role | Size | Where |
 | --- | --- | --- |
-| View title | 34px, 400, leading 1.1, -0.025em (28px on a phone) | `CanvasHeader`, the view titles that draw their own `h1` |
-| Section | 17px, 400, -0.01em | `CanvasSection`, profile sections |
-| Dialog title | 20px, 400, -0.015em | `DialogTitle` |
-| Greeting | 22px, 400, -0.015em | The empty panel |
+| View title | Lora, 34px, 400, leading 1.1, -0.025em (28px on a phone) | `CanvasHeader`, the view titles that draw their own `h1` |
+| Section | Lora, 17px, 400, -0.01em | `CanvasSection`, profile sections |
+| Dialog title | Lora, 20px, 400, -0.015em | `DialogTitle` |
+| Greeting | Lora, 22px, 400, -0.015em | The empty panel |
 | Conversation | 15px at 1.6 for the Lume, 15px at 1.55 for the person | The thread, at 15.5px on a phone |
 | Interface | 14px for row titles and buttons, 13.5px in inputs, tabs and table cells | Rows, controls |
 | Meta | 12.5px to 13px in `muted-foreground` | Eyebrows (13px), row details, statuses |
 | Mono | Geist Mono, 12.5px (`font-mono text-[12.5px]`), never a sentence | Times, dates, deadlines, process numbers, values, counts |
 
-Icons are lucide, drawn with a 1.5 stroke (`svg.lucide` in `globals.css`): 16px in rows and buttons, 14px in tabs and chips, 18px in the phone bars. Icons take the text color or `muted-foreground`.
+Icons are Phosphor at the regular weight, imported from `src/components/ui/icons.ts` (`AppIcon` is their type). That module wraps Phosphor's server-safe icons, so they render in server and client components, sets 24px until a `size-*` class or a parent rule sizes them and hides them from screen readers unless they get a name. Sizes: 16px in rows and buttons, 14px in tabs and chips, 18px in the phone's top bar. A filled glyph (the stop square, a pinned pin) takes `weight="fill"`, never a `fill-*` class. Add a new glyph to `icons.ts` before using it. Icons take the text color or `muted-foreground`.
 
 The utilities `display`, `page-title`, `label-mono` and `square-dot` belong to an older language. Canvas views, the panel and the landing don't use them, and no new screen should: a label is sentence case in `muted-foreground`, never mono capitals.
 
@@ -136,57 +137,51 @@ Wide corners, and pills for whatever the person presses or types in. The steps a
 | --- | --- | --- |
 | 10px | `rounded-sm` | Small tags, `kbd`, the composer's context chip |
 | 12px | `rounded-md` | Rows, menu items, `CanvasRow` |
-| 18px | `rounded-lg` | Cards, KPI tiles, the plan and approval cards, the launcher, text areas |
+| 18px | `rounded-lg` | Cards, KPI tiles, the plan and approval cards, text areas |
 | 24px | `rounded-xl` | Dialogs, menus, popovers, search, bottom sheets, the notification and feedback panels, the composer, a panel inside a landing block |
 | 28px | `rounded-4xl` | The panel and the canvas on a computer, the landing's blocks (the plan, the presentation film) |
 | 20px | `rounded-[20px]` | The person's message |
-| Round | `rounded-full` | Buttons, icon buttons, inputs, selects, pickers, choice pills and filter `Chip`s, segmented toggles, canvas tabs, the landing's header, avatars, dots, `Pill`, the phone's Lume button |
+| Round | `rounded-full` | Buttons, icon buttons, inputs, selects, pickers, choice pills and filter `Chip`s, segmented toggles, canvas tabs, the landing's header, avatars, dots, `Pill`, the phone's top-bar buttons |
 
 ## Office shell
 
 ### Computer
 
-`OfficeShell` fills the viewport (`h-dvh`). From `md` its ground is the office sky (`--office-sky`): the landing's pale morning sky in light, a deep blue night in dark. On a phone the ground stays `background`. A skip link, "Ir para o conteúdo", comes first, then the office bar and, under it, two regions side by side:
+`OfficeShell` fills the viewport (`h-dvh`). From `md` its ground is the office sky (`--office-sky`): the landing's pale morning sky in light, a deep blue night in dark. On a phone the ground stays `background`. A skip link, "Ir para o conteúdo", comes first, then the sidebar and, beside it, two regions side by side:
 
-- `aside#lume-panel` ("Lume"): the panel, mounted once and kept while collapsed. From `md` it sits in a slot 10px from the left and bottom edges, `clamp(360px, 33.333%, 500px)` wide until the person drags the line between it and the canvas (`ResizeHandle`, kept per browser, arrows from the keyboard, a double click restores the default; the canvas never falls under 460px), in glass (`glass`: `card` at 74%, a blur, the `--glass-edge` hairline and `--shadow-float`) with 28px corners. The fold animation (`panel-motion.ts`) lands on the same 28px.
-- The canvas section ("Canvas do escritório"): the same glass as the panel, 10px from the panel and from the right and bottom edges, with 28px corners. On a phone it stays `background`. It holds `main#main-content`, `.canvas-scroll`, the one scrolling region. Views with scroll regions of their own (E-mails, Mensagens, WhatsApp) fill it instead.
+- `aside#lume-panel` ("Lume"): the conversation, mounted once and kept while collapsed, in glass (`glass`: `card` at 74%, a blur, the `--glass-edge` hairline and `--shadow-float`) with 28px corners, 10px from the sidebar and from the top and bottom edges. It takes what the canvas leaves (never under 360px). Its title, thread and composer read in one centred column, 760px at most.
+- The canvas section ("Canvas do escritório"): the same glass, 10px from the edges, with 28px corners. On a phone it stays `background`. It holds `main#main-content`, `.canvas-scroll`, the one scrolling region. Views with scroll regions of their own (E-mails, Mensagens, WhatsApp) fill it instead.
 
-### Collapsed
+### Layouts
 
-Ctrl J or the Lume's button on the bar ("Recolher o Lume", "Abrir o Lume") collapses and opens the panel. The workspace controller changes the panel mode without unmounting the conversation. Collapsing focuses the canvas, and opening focuses the composer. On a phone the bottom bar's Lume button opens the composer over the canvas (see Phone). "Ampliar conversa" hides the canvas: the panel fills the row under the bar, and the conversation fills that panel from edge to edge.
+The conversation is in the centre and documents open in a panel on its right, as in Claude's artifacts (decision of 28/10/2026). The workspace keeps three modes (`PanelMode`, `src/lib/lume-workspace.ts`), chosen by `destinationMode` when a place opens:
 
-### Office bar
+- `focused`: the conversation alone in the centre, the canvas hidden. A conversation over anything but a document.
+- `floating`: the conversation beside a document panel on its right. The panel is `clamp(440px, 50%, 760px)` until the person drags the line between them (`ResizeHandle resizes="after"`, kept per browser as `lume:width:lume-document`, arrows from the keyboard, a double click restores the default). A place the Lume opens while the conversation is on screen also shows here, under a 48px bar with its name, "Abrir em toda a área" and "Fechar painel".
+- `collapsed`: the canvas alone. Opening a module (Drive, Agenda, Mensagens…) from the sidebar or a link folds the conversation away; a document opened from the Drive or a case is a full page; a document widened with "Ampliar documento" fills the area until "Restaurar painel".
 
-The bar (`office-bar.tsx`, "Barra do escritório") is 52px on `canvas`, across the whole window. It has two sides.
+Ctrl J or the sidebar's `ChatCircle` ("Recolher a conversa", "Abrir a conversa") folds and opens the conversation without unmounting it; opening puts it beside a document, or alone in the centre over anything else. Collapsing focuses the canvas, and opening focuses the composer. The fold animation (`panel-motion.ts`) runs between `collapsed` and either open mode and lands on 28px corners. On a phone the conversation and the canvas take turns on the whole screen (see Phone).
 
-Over the panel is a side as wide as the panel (`.lume-bar-lume`):
+The conversation on screen has an address: `?conversationId=<id>` on the place's own address, removed while the conversation is hidden; the canvas identity (`canonicalCanvasHref`) ignores it. Choosing another conversation adds a history entry, so "Voltar" and "Avançar" step through conversations; showing or hiding it only rewrites the entry. A link with `?conversationId=` (or the older `/app/agents?conversationId=`) opens that conversation on screen.
 
-1. The Lume's button (32px). While the panel is open it shows `PanelLeftClose`. While the panel is collapsed it shows the logo, with the 8px `brand` dot at its corner while the Lume works or waits. The panel folds into this button.
-2. The launcher button, "Casos e módulos" (32px, `LayoutGrid`).
-3. Search, "Buscar no escritório": the icon and its key cap, `Ctrl K` (`⌘ K` on a Mac), as one 32px pill.
-4. The bell. A brand dot shows while anything is unread, and the label counts it.
-5. The theme toggle, a Sun or Moon icon.
-6. The avatar (32px). Its menu holds the name and office, Perfil, "Enviar feedback", "Instalar o Lume" and "Sair".
+### Sidebar
 
-While the panel is collapsed, this side shrinks to its buttons and the tabs move left with the canvas.
+The sidebar (`office-sidebar.tsx`, `aside#office-sidebar` "Barra lateral") is 272px on `canvas`, full height, under a hairline on its right edge. It replaced the office bar and its module tabs (decision of 28/10/2026, the Claude desktop's layout). Its model lives in `sidebar-items.ts`.
 
-Over the canvas are the tabs (`nav` "Abas do canvas"), starting at the canvas's edge, and at the far end the date and time (`bar-clock.tsx`). The tabs scroll and never run under the clock or the Lume side: they fade out over 32px at the start once scrolled and over 40px before the clock while more follow, and the open tab scrolls into view clear of the fades (`scroll-px-12`). Icon buttons on the bar are 32px and round, in `muted-foreground`, with an `accent` hover (`stripButton`).
+1. The header row, 52px: the logo and "Lume" in medium weight on the left, a link to Início ("Lume, Início"). At the right end, 32px round icon buttons: the conversation's button (`ChatCircle`, "Recolher a conversa" or "Abrir a conversa", Ctrl J), which the conversation folds into and which carries the `brand` dot while the panel is collapsed and the Lume works or waits; "Recolher a barra lateral" (`SidebarSimple`, `aria-expanded`, `aria-controls`), "Voltar" and "Avançar" (`history.back()` and `forward()`, disabled where the Navigation API says there is nowhere to go), and the bell, with the brand dot while anything is unread and the count in its name. No hamburger.
+2. `nav` "Navegação": 36px rows with a 16px icon and 13.5px text. The place on screen takes the `selected` fill, medium weight and `aria-current`; hover changes color only. In order: "Novo pedido" (opens Início with a clean, focused composer; the conversation starts only when the person sends), "Procurar" (search; its `Ctrl K` key cap shows on hover and focus), Drive (`/app/drive`; also lit for cases, Cofre files and documents), Agenda, Mensagens (also lit on E-mails and WhatsApp, which Mensagens links to under its title) and Escritório.
+3. "Experimental" (`Flask`, a caret right) opens a menu to the right: "Em teste. Podem mudar ou sair." in muted, then every released module marked BETA or sold apart, honoring the office's WhatsApp and Anúncios flags. A module the office has not opened stays listed with a lock and opens its offer.
+4. "Recentes", which folds under its caret: the eight newest conversations, from the panel's own list (`conversation-bridge.ts`), each ending in a 14px `FileText` when it produced a document, and "Ver todas", which opens the panel's history. Each row is a link to the conversation's address (`?conversationId=`, so it also opens in another tab); a click selects it and opens it on screen, and the row takes `selected` only while that conversation shows.
+5. At the foot, the person's button: the avatar, the name, "Plano Lume" in muted and `CaretUpDown`, with no border; a fill shows only on hover and while open. Its menu opens upward: the e-mail in muted, Perfil, Personalizar Lume (`Ctrl ,`), Memória do Lume, Integrações, Plano e uso, the theme, Enviar feedback, Tutorial, Instalar o app (while not installed), Administração (platform administrators), a hairline and Sair.
 
-The landing draws the bar with the search as a quiet pill after the tabs, "Buscar" with its `Ctrl K` key cap, and the bell beside it; the key cap is the part to keep wherever search shows on a computer.
+Collapsing the sidebar is kept per browser (`lume:sidebar-collapsed`); a 32px "Mostrar a barra lateral" button then waits at the top left. Ctrl K and Ctrl J work either way.
 
-### Tabs
+### Places
 
-`module-tabs.ts` in `src/components/shell/` holds the model. The bar has one tab per module the person pinned, in the order of `appNavigation`. Until they pin their own, it holds every module that is not marked BETA: Início, Casos, Calendário, Escritório, E-mails and Mensagens, plus WhatsApp where the office has it. Processos, Modelos de petição, Honorários, Cálculos and Anúncios are BETA: they open from the launcher's BETA section or from search, and can be pinned too. Pinned tabs never close.
+The canvas groups its mounted places by module (`module-tabs.ts`), so each module keeps its three latest places mounted and older ones close. Nothing draws these groups any more; old `lume:pinned-modules` keys in storage are ignored.
 
-- The pins persist per person and office in `localStorage` (`lume:pinned-modules:v1:<user>:<office>`, `pinned-modules.ts`) and are validated on read.
-- A module that is not pinned shows a tab while it is on screen or holds a place, after the pinned ones and with a close button. Closing it closes its places and returns to the module the person came from.
-
-- Everything a module opens shows in its tab: a case, a Cofre file or a document in Cofre, a task or a view of Calendário, a client or a view of Escritório. The tab names its module, and its tooltip names the place it holds ("Casos: Silva vs. Construtora"). The vault tab is "Casos". The page title and the way back from a case stay "Cofre"; each item in it is still "um caso".
-- A tab leads to the place it holds. Clicking the open tab again leads back to the module's start: from a case to Cofre, from Agenda to Tarefas.
 - Each module keeps its three latest places mounted. Returning to one of them through a link, the browser's back button or search is instant and keeps its state. Older places close.
-- Places outside the modules (Perfil, Plano, Integrações, Tutorial, Personalizar Lume, Administração) share one extra tab at the end, with a close button ("Fechar aba …"). It closes like an unpinned module's tab.
-- A tab is a 32px pill: a 14px icon and the title in 13.5px. The open tab is `glass`, as on the landing, and the others are `muted-foreground` with an `accent` hover. When the tabs outgrow the bar they scroll and fade out at its end. The open tab is always scrolled into view.
-- While the Lume works on a place a tab holds, or in the conversation's case, that tab shows an 8px `brand` dot in place of its icon, as on the landing, and its name gains ", o Lume está trabalhando" or ", precisa de você" for screen readers. Cofre keeps the dot while the Lume waits on the person in a case.
+- Places outside the modules (Perfil, Plano, Integrações, Tutorial, Personalizar Lume, Administração) share one extra group.
 - Opening a place that is not mounted shows its shape. While the destination is checked and an open document saves, the view being left stays usable under "Abrindo…"; once it opens, after 150ms the canvas trades that view for quiet blocks (`canvas-loading.tsx`), a board of cards for a module or lines of text for a document, announced as "Abrindo…". The view keeps the scroll it had. A destination that is the view on screen with other filters or another page (the same `canvasViewKey`) skips the skeleton: the view stays, and only its `data-pending-region` (the section under Administração's tabs) dims under a spinner after 150ms until the new content replaces it. Only the destination's own access check holds the navigation; the open tabs and selected sources are checked again in the background, and a denial still closes its tab.
 - Moving to a place whose canvas is mounted happens in the client. The canvas shows at once, with no skeleton, and the address and the window title follow. It then refreshes in place from the server, keeping its state, and access to the place is checked again: a revoked place closes with "Não foi possível abrir este recurso.". The panel and its conversation never reload. Reloading the place on screen and the places the Lume opens still go through the server first.
 - The open places persist per person and office in `localStorage` (`lume:canvas:v1:<user>:<office>`) and are validated on read.
@@ -194,48 +189,39 @@ The landing draws the bar with the search as a quiet pill after the tabs, "Busca
 - A plain click opens a place through `useShell().open(href, title)` (or `CanvasLink`). A modified click keeps the browser's own behavior.
 - An open document saves before the canvas leaves it. If the save fails, the canvas stays.
 
-### Launcher
-
-The launcher is a 360px popover under its button, with `rounded-lg` corners and 6px padding. The same list, `LauncherList`, fills the phone menu.
-
-- "Plataforma", for platform administrators: Administração, noted "Só a equipe Lume".
-- "Casos": the three most recent cases and "Todos os casos".
-- "Módulos", in two columns. Calendário (Agenda and Tarefas) and Escritório (Clientes, Associados and Atividade) are two modules, each with its own tab and pin. The Lume is the panel, so it is not a module, and the Cofre is "Todos os casos".
-- After a hairline: Perfil and Tutorial.
-
-On a computer, each module row and "Todos os casos" end in a 28px pin button, "Fixar … na barra" or "Desafixar … da barra" (`aria-pressed`). It shows on hover or focus, and always while the module is pinned, filled. A pin saved on the former Escritório module (`agenda`) becomes a pin on both Calendário and Escritório. The phone menu has no pins, since the phone has no bar.
-
-Rows are 34px with 13.5px text (44px and 15px on a phone), `rounded-md` corners and a 16px icon in `muted-foreground`. The row for the page on screen takes `selected` and medium weight. A module in beta carries `BetaLabel`.
-
 ### Search and keyboard
 
-Ctrl K opens "Buscar no escritório", a command dialog 560px wide, 64px from the top on a phone and 96px on a computer. Its groups are "Abas abertas" (every place still mounted in the canvas), "Casos" and "Módulos e conta". The placeholder is "Buscar casos, módulos e abas", and no match reads "Nada encontrado.".
+Ctrl K opens "Procurar" (`shell/search-dialog.tsx`, rules in `shell/search-results.ts`), after Claude's search: a dialog 760px wide, 12vh from the top, and a full-screen sheet on a phone. A header with the title and an X, the field ("Procurar casos, documentos, conversas e pessoas"), then the tabs Todos, Casos, Documentos, Conversas and Pessoas (clients and associates); Tarefas joins them only while a task matches. Office results come from `/api/search`; conversations are the person's own, matched by title and newest first, and open as the sidebar's Recentes do. Todos puts the closest names first, then cases, documents, conversations (the newest five), people, tasks and pages (modules). With nothing typed, Todos shows "Recentes" (five conversations) and "Ações" (Novo pedido, Novo caso), Conversas lists them all and Casos the office's cases. A row is a 16px kind icon, the name and the kind in `muted-foreground` at the right ("Caso", "Arquivo", "Conversa"); the active one takes `accent`. The field is a combobox over a listbox (`aria-activedescendant`), the tabs a tablist. A footer shows the keys in `kbd` (hidden on a phone) and "Perguntar ao Lume", which starts a conversation with the typed words, as Início does.
 
 | Keys | Action |
 | --- | --- |
 | Ctrl K or ⌘ K | Open or close search |
-| Ctrl J or ⌘ J | Collapse or open the panel |
+| ↑ ↓, Enter | In search: move through the rows, open the active one |
+| ← → | In search: switch tabs |
+| Tab | In search, with words typed: ask the Lume |
+| Ctrl J or ⌘ J | Fold or open the conversation |
+| Ctrl , or ⌘ , | Open Personalizar Lume |
 | Ctrl S or ⌘ S | Save the open document |
 | Esc | Close a dialog, a menu or the panel's history |
 
 ### Phone
 
-Below `md` the controls sit at the foot of the screen, within the thumb's reach, and the top of the screen belongs to the view (decision of 26/10/2026; the landing's phone still draws a bar of tabs on top, and the office does not follow it there). The Lume has three states, kept as the panel's phone surface (`chat`, `prompt`, `canvas`). The head script collapses the panel only when the address points at a view other than `/app`, `/app/command-center` or `/app/agents`, such as a notification link. On a phone the choice lasts for the visit.
+Below `md` the phone follows Claude's app (decision of 29/10/2026, replacing the bottom bar of 26/10/2026): a bar on top, one surface under it, and the sidebar in a sheet. The panel's phone surface is `chat` (the conversation) or `canvas` (a page, a module, a document); the controller keeps it beside the computer's mode. An address that names a conversation opens on it; any other address, Início included, opens its page.
 
-- **Collapsed** (`canvas`): the canvas has the whole screen above the bottom bar (`PhoneDock`, "Barra do Lume"), which sits on `background` under a hairline and clears the bottom safe area. It has no tabs and no module buttons. In order: the Lume's button, then Perfil (the avatar), Sair, Buscar, the theme, "Casos e módulos" (`Menu`) and Notificações. The Lume's button is a 48px circle on `card` with `border-strong` and `--shadow-float`, showing the logo. Its name is "Pedir ao Lume", "Pedir ao Lume sobre este caso" or "Pedir ao Lume sobre esta página", and while the Lume works or waits it carries the 8px `brand` dot and reads "O Lume está trabalhando…" or "O Lume precisa de você". The other buttons are 44px (40px at the narrowest phones), with the unread dot on the bell and the count in its name. The bar steps aside while a field in the canvas has focus.
-- "Casos e módulos" opens a sheet from the left with the launcher list, then "Enviar feedback" and "Instalar Lume". Modules change from there or from Buscar, whose "Abas abertas" also returns to a mounted place.
-- **Composer** (`prompt`): the Lume's button opens the composer over the canvas, in place of the bottom bar, focused. It is the panel showing only its composer, under a hairline with 28px top corners and `--shadow-float`; the thread, the header and the history stay hidden. Above the composer on the right are "Recolher o Lume" (`ChevronDown`), which returns to the bottom bar, and "Ampliar conversa" (`Maximize2`). Esc also returns to the bar. Sending a message opens the whole conversation, where the answer shows. Until the person accepts the AI data notice, the Lume's button opens the whole panel instead.
-- **Conversation** (`chat`): the panel fills the screen on `background`, with no float, border or corners. Its header is 56px under a hairline, and its last button, "Reduzir conversa" (`Minimize2`), returns to the composer over the canvas.
-- The canvas header appears only while a view puts something in it: its own actions through `CanvasPhoneActions`, or its way back through `CanvasPhoneBack` (a page opened from a case shows "Caso"). It is 56px under a hairline, with 44px buttons.
-- Opening a place from the panel collapses the panel, so the canvas shows. A place the Lume opens while it works waits behind the conversation instead.
+- **Top bar** (`PhoneBar`, `shell/phone-bar.tsx`, "Barra do Lume"): 56px on `background` under a hairline, below the top safe area. On the left the menu (`List`, "Abrir o menu"), which carries the 6px `brand` dot while the Lume works or waits and the canvas shows. In the centre the title of the conversation ("Nova conversa" before it has one) or of the place on screen, 15px medium, truncated. On the right "Novo pedido" (`NotePencil`) and Notificações (`Bell`, the unread dot and the count in its name). All are 44px with 18px glyphs. A place the conversation opened beside it trades the menu for "Voltar à conversa" (`ArrowLeft`). While a document fills the screen the bar steps aside: the document's header has its own way back.
+- **Menu**: a sheet from the left, `min(320px, 86vw)` on `canvas`, clearing both safe areas. It is the sidebar itself (`OfficeSidebar variant="sheet"`): the logo and "Lume" (Início), Novo pedido, Procurar, Drive, Agenda, Mensagens, Escritório, Experimental (it unfolds its modules under the row, with "Em teste. Podem mudar ou sair."), Recentes and "Ver todas", and the person's menu at the foot (Perfil, Personalizar Lume, Memória do Lume, Integrações, Plano e uso, the theme, Enviar feedback, Tutorial, Instalar o app, Administração for the platform's team, Sair). The rail's own buttons (the conversation, hiding the sidebar, back and forward, the bell) stay out. Rows are 44px with 15px text. Picking anything closes the sheet; the menu button takes the focus back unless a dialog opened from it.
+- **Conversation** (`chat`): the panel fills the screen under the bar on `background`, with no float, border or corners and no header of its own; the composer is pinned at the foot, clearing the bottom safe area. The viewport resizes with the keyboard (see Mobile), so the composer stays above it. Novo pedido opens Início with a fresh composer; the history ("Ver todas") shows in the panel with its "Conversas" heading and close.
+- **Canvas** (`canvas`): the page fills the screen under the bar and clears the bottom safe area itself. A module or a place opened from the menu, search or a link takes the screen; a place the Lume opens while it works waits behind the conversation.
+- **Document**: one opened from the conversation fills the screen with "Voltar à conversa" in its header; one opened from the Drive or a case goes back there.
+- Keyboard shortcuts are for computers; on a phone every action has its button.
 
 ## Lume panel
 
-`LumeWorkspace` mounts the persistent `AgentChat` (`src/components/agent-chat.tsx`) inside `OfficeShell`. Until the person accepts the AI data notice, the panel shows `AiDataNotice`. A link with `?conversationId=` (and optionally `&caseId=`) opens that conversation in the panel, wherever the canvas is.
+`LumeWorkspace` mounts the persistent `AgentChat` (`src/components/agent-chat.tsx`) inside `OfficeShell`. Until the person accepts the AI data notice, the panel shows `AiDataNotice`. A link with `?conversationId=` (and optionally `&caseId=`) opens that conversation on screen (see Layouts).
 
 ### Header
 
-The header is 52px: the logo (22px tall), still, and nothing beside it; the work shows in the thread, the plan and the tabs, not in the header. This header is a decision and stays as it is, although the landing's demo draws a name and a status there. Three 32px ghost buttons with tooltips follow: "Conversas anteriores", "Nova conversa" and "Recolher o Lume".
+On a computer the panel has no header: the sidebar lists and starts conversations. A quiet 48px line above the thread shows the conversation's title in 13.5px `muted-foreground` with a 14px caret; it opens a menu with "Nova conversa" and "Excluir conversa" (destructive, confirmed in an alert). On a phone the top bar takes its place: the title in the centre, "Novo pedido" on the right, and the conversations in the menu's Recentes.
 
 ### Empty conversation
 
@@ -258,7 +244,7 @@ While the turn runs and no plan card shows it, the answer ends in one working li
 
 `PlanCard` (`plan-card.tsx`) is a `rounded-lg` `card` with a hairline, and a hairline under its header. Its header reads "Plano do Lume" and a summary such as "2 de 4 concluídas · 1 precisa de você". Each step is a row:
 
-- a 16px state icon, with the state as screen-reader text: done (`CircleCheck`, ink), running (`LoaderCircle`, `brand-ink`), needs the person (`CircleAlert`, `brand-ink`), failed (`destructive`), cancelled (`subtle-foreground`)
+- a 16px state icon, with the state as screen-reader text: done (`CheckCircleIcon`, ink), running (`CircleNotchIcon`, `brand-ink`), needs the person (`WarningCircleIcon`, `brand-ink`), failed (`destructive`), cancelled (`subtle-foreground`)
 - the module (12px icon and name) over the step's title (13.5px) and detail (12.5px, two lines at most)
 - "Abrir" or "Baixar" for what the step created
 
@@ -278,7 +264,7 @@ Confirmar runs on the server exactly the action the Lume proposed. While an appr
 
 ### History
 
-"Conversas anteriores" swaps the thread for the history: "Conversas", then 44px rows with the title and a mono relative time. The open conversation takes `selected`, and a bin ("Excluir …") appears on hover or focus. An empty history reads "Seu histórico aparecerá aqui.". Behind a hairline at the foot: "Artefatos desta conversa" (outline) and "Personalizar o Lume" (ghost). Esc closes the history and returns focus to its button.
+The sidebar's "Ver todas" (in the phone's menu too) swaps the thread for the history, with a 22px Lora heading "Conversas" and a close button (centred on a computer): "Conversas", then 44px rows with the title and a mono relative time. The open conversation takes `selected`, and a bin ("Excluir …") appears on hover or focus. An empty history reads "Seu histórico aparecerá aqui.". Behind a hairline at the foot: "Artefatos desta conversa" (outline) and "Personalizar o Lume" (ghost). Esc closes the history.
 
 ### Composer
 
@@ -319,7 +305,7 @@ A document the Lume writes therefore opens by itself in a canvas tab (`/app/docu
 
 Views compose the primitives in `src/components/canvas/canvas-page.tsx`.
 
-**`CanvasPage`** is one centered column: `default` for modules, `wide` for grids, boards, tables and Administração. The foot is 40px on a phone, where the bottom bar sits under the canvas instead of floating over it.
+**`CanvasPage`** is one centered column: `default` for modules, `wide` for grids, boards, tables and Administração. The foot is 40px on a phone.
 
 | Width | Max | Computer padding | Phone padding | Gap |
 | --- | --- | --- | --- | --- |
@@ -374,13 +360,13 @@ The controls in `src/components/canvas/canvas-controls.tsx` and `src/components/
 
 **`Button`** (`src/components/ui/button.tsx`) is the landing's pill. `default` is the ink pill: `bg-primary` in medium weight, 14px, and `hover:bg-primary/85`, 36px on a computer and 44px on a phone (`h-9 max-md:h-11`), so views never add their own phone heights. It is also the size of a view's actions. Other sizes: `sm` 28px, `lg` 44px at every width (the landing's "Criar conta", the access card and the forms of the public surfaces), `icon` 32px, `icon-sm` 28px and `icon-lg` 36px, all of them 44px on a phone; `xs` and `icon-xs` (24px) are for dense spots that are not touch targets of their own. `outline` is drawn in `input`, and `outline`, `ghost` and `secondary` take an `accent` fill on hover. A quiet link is text in `muted-foreground` that turns `foreground` on hover, with no fill. `destructive` is outlined in red with a faint red hover. Color is all that changes: no press nudge, no fade of the whole button. A leading action may put its arrow at the far end with `justify-between`.
 
-**Inputs** are pills outlined in `input`, their text 16px in: 36px on a computer and 44px on a phone, like selects. Text areas take 18px corners. A field's error is a 12px `destructive` line under it. A form-level error is an inline `CircleAlert` and red text, never a filled box. A form that needs a choice checks it itself (`noValidate`) and says what is missing under the field.
+**Inputs** are pills outlined in `input`, their text 16px in: 36px on a computer and 44px on a phone, like selects. Text areas take 18px corners. A field's error is a 12px `destructive` line under it. A form-level error is an inline `WarningCircleIcon` and red text, never a filled box. A form that needs a choice checks it itself (`noValidate`) and says what is missing under the field.
 
 **Selects** look the same everywhere. A native `select`, `SelectTrigger` and `PickerTrigger` (`src/components/ui/picker-trigger.tsx`) are pills outlined in `input`, start their text 16px in and draw the chevron in `muted-foreground` 14px from the right. For native selects this is one unlayered rule in `globals.css`, so a component's `px-*` cannot move the text or the arrow. A select inside a sentence opts out with `data-inline`. A choice that needs searching uses one picker, never a search field beside a select.
 
-**Hints** explain a concept or what a control does, in one pt-BR sentence that does not repeat the label. `Hint` (`src/components/ui/tooltip.tsx`, Radix Tooltip) wraps one control and shows the sentence after 400ms of hover or at once on keyboard focus; Escape or a press closes it, and the control is described by it while it is open. A touch never opens it, so it cannot block a tap. A hint never holds what the person needs to act: anything essential stays in the visible text or the accessible name. Icon-only buttons take their name as the hint; module tabs, launcher rows, section tabs and the pin buttons say what the module or view holds (`shell/module-hints.ts`). A concept with no control of its own (a section title, a setting's label) gets `InfoHint` (`ui/info-hint.tsx`): a 24px "i" button that shows the same words as a tooltip on hover and focus and as a popover on click or tap, which is how a phone reads it. Never use a native `title` on a control that has a hint, and never put a hint on text that is not focusable.
+**Hints** explain a concept or what a control does, in one pt-BR sentence that does not repeat the label. `Hint` (`src/components/ui/tooltip.tsx`, Radix Tooltip) wraps one control and shows the sentence after 400ms of hover or at once on keyboard focus; Escape or a press closes it, and the control is described by it while it is open. A touch never opens it, so it cannot block a tap. A hint never holds what the person needs to act: anything essential stays in the visible text or the accessible name. Icon-only buttons take their name as the hint; section tabs say what the view holds. A concept with no control of its own (a section title, a setting's label) gets `InfoHint` (`ui/info-hint.tsx`): a 24px "i" button that shows the same words as a tooltip on hover and focus and as a popover on click or tap, which is how a phone reads it. Never use a native `title` on a control that has a hint, and never put a hint on text that is not focusable.
 
-**Section tabs** share `sectionTab` and `sectionTabRow` (`src/components/section-tabs.ts`): 40px, 13.5px (14px on a phone), the active tab in medium weight over a 2px ink rule, the others in `muted-foreground`, all on one hairline. On a phone the row scrolls sideways. A case's sections look the same, with mono counts. The versions of a calculation or a proposal use them too (`VersionTabs`, `src/components/version-tabs.tsx`).
+**Section tabs** share `sectionTab` and `sectionTabRow` (`src/components/section-tabs.ts`): 40px, 13.5px (14px on a phone), the active tab in medium weight over a 2px ink rule, the others in `muted-foreground`, all on one hairline. On a phone the row scrolls sideways. A case's tabs look the same. The versions of a calculation or a proposal use them too (`VersionTabs`, `src/components/version-tabs.tsx`).
 
 ## Dialogs and overlays
 
@@ -401,23 +387,38 @@ Overlays dim and never blur. `backdrop-filter` breaks stacking in some Safari ve
 
 ## Views
 
-**Início** (`/app/command-center`, `src/components/inicio/`) is a `wide` page. The date and time live at the end of the office bar (`bar-clock.tsx`), so the title is "Hoje" with one sentence about the day as its eyebrow ("2 itens atrasados · 3 vencem hoje · próxima reunião às 15:00"), and "Nova tarefa" as the action. Four figures follow as KPI tiles that open where they come from: Vencem hoje, Atrasados (with the brand dot when there are any), Reuniões hoje and A receber no mês (Notificações novas when Honorários is not available). Under them, two columns from `lg`: "Para hoje" leads, one list of personal and shared-case tasks, today's meetings and fees due by tomorrow; what is late sits under "Atrasados", then "Hoje". Tasks lead with their checkbox, the rest with an icon, each row ends with its mono time, and after eight rows "Mais N no Calendário" links on. "Publicações de hoje" (`today-publications.tsx`, only when Processos is open to the office) follows: what the courts made available today, one stacked row per proceeding with the `Gavel`, its case or class as the title, and the acts and court under it ("Notificação e distribuição · TRT6 · CEJUSC Olinda"), the count in mono when there is more than one, "Abrir Processos" as the section's link and "Mais N em Processos" after six rows. A row opens its case, or Processos on that proceeding. "Casos recentes" (172px cards, "Ver todos") follows. The side column holds "Calendário" (`day-calendar.tsx`): the Agenda's month card (`MonthCard`) at the column's 300px, a dot under days with open meetings or tasks, and under it the chosen day (today until the person picks one) as up to five stacked rows, each opening its place in Calendário, with "Abrir calendário" at the section's end. A month, not a week, because seven 39px columns fit the column and the dots tell the month at a glance. On a phone everything stacks in that order, the calendar last. An empty day reads "Nada para hoje. Nenhuma tarefa, reunião ou parcela pendente.", and a day without publications "Nenhuma publicação disponibilizada hoje.". Every block reads through the workspace cache (`lib/query`), so returning to Início shows the last answer at once and refreshes it quietly.
+**Início** (`/app/command-center`, `src/components/inicio/`) is the Claude-style home: one stack centred vertically in the canvas, 720px wide (the Drive grid up to 1120px).
 
-**Cofre** (`/app/vault`) is a `wide` page: "Cofre", a grid or list toggle, "Buscar casos" and "Novo caso". The grid holds `CaseCard`s, 248px tall in columns of at least 260px. A card shows the name over a hairline, the client, a summary, "N arquivos · atualizado …", the people and a "•••" menu. The last card is "Biblioteca do escritório". The list view uses stacked rows.
+- The `h1` is the logo (48px, text color) beside "Bom dia", "Boa tarde" or "Boa noite" and the first name, by the browser's hour, in Lora 46px with tight tracking (30px on a phone). Until the hour is known the line holds its place unseen, so the server and the browser never disagree.
+- The composer (`inicio-composer.tsx`, "O que vamos fazer hoje?") is the panel's composer before a conversation exists, `rounded-2xl`: the same @ mentions, $ flows and the / actions that need no conversation; Enter sends, Shift + Enter breaks the line. Attachments wait for the conversation. Sending starts a new conversation in the panel through the conversation bridge (`start`), opens the panel and sends the text and its mentions as the first message, with Início's scope. Before the AI data notice is accepted, sending opens the panel and keeps the text.
+- One quiet row under it: "Caso ou pasta" (`FolderSimple`, the case the request works on, kept as the panel's selected source) on the left, the permission mode on the right.
+- "Precisa de você" (`needs-you.ts`): up to three cards on `muted`, no border, two columns on a phone and three from `sm`. Each has a 12px label in `brand-ink` ("Prazo hoje", "Prazo amanhã", "Prazo vencido", "Confirmar envio", "Confirmar ação", "3 publicações"), a title and one muted line, process numbers in mono. One of each kind leads: the nearest deadline (personal and shared-case tasks due by tomorrow), the newest confirmation the Lume waits for (`/api/approvals`, the person's own; it opens its conversation in the panel) and today's publications (only when Processos is open). Loading shows three still blocks; nothing pending reads "Nada pede você agora.".
+- "Recentes no Drive", with "Ver todos" (the Drive's Recentes tab): up to six small cards, two per row on a phone up to six on `xl`. They are the person's newest Lume documents (`/api/artifacts`, theirs alone) and the Cofre files they can see (`/api/vault/documents`), newest first. Each is a 4:5 `rounded-lg` thumbnail on `muted` (a paper sheet with the title in Lora for a Lume document; the type's glyph for a file: `FilePdf`, `FileDoc`, `FileXls`, `FileImage`, `File`), no border, the name on one line and one muted line ("há 2 h · só você").
+- "Primeiros passos" closes the page until it is done or dismissed. The day's figures, "Para hoje" and "Publicações de hoje" moved to Agenda; Agenda's own month card replaces Início's calendar.
 
-A case (`/app/vault/cases/<id>`) is a space:
+**Drive** (`/app/drive`, `src/components/drive/`) is the lawyer's own space, a `wide` page. The old Cofre list (`/app/vault`) and Biblioteca (`/app/vault/library`) open it; cases and files keep their `/app/vault/...` addresses.
 
-- The header has the way back to "Cofre", the name, "cliente · área", the mono process number with the court, the people (30px avatars), "Compartilhar" and a "•••" menu: Tarefas e Agenda, Nova pasta, Editar caso, Importar do Google Drive, Excluir caso. There is no "Pedir ao Lume" button: the panel already reads the open case. On a phone, Compartilhar and the menu move to the canvas header.
-- The Lume strip (`CaseStrip`) shows only while the Lume works in the case or waits on the person: `brand-soft`, the logo, "O Lume está trabalhando neste caso." and "Acompanhar" when the panel is collapsed.
-- Sections are tabs: Visão geral, Notas, Arquivos, Artefatos, Tarefas, Honorários, and under "Mais" Processos and Participantes. Referências stays hidden while Pesquisa is not released. A case shared from another office hides Tarefas, Honorários and Processos. Inside a folder only Notas and Arquivos show, and the folder opens on Arquivos. "Nova pasta" and "Enviar arquivos" sit above the files in Arquivos.
-- Visão geral is the case's small dashboard: a `KpiRow` (Tarefas abertas, Notas, Arquivos, and A receber when Honorários is open), then two columns from `lg`: "Próximas tarefas" (open tasks by due date, the brand dot when due today or late, "Ver todas") and "Recentes" (notes and files, newest first, "Ver arquivos"). Each row opens its place.
-- Notas holds the case's texts. "Adicionar" creates a note named "Nota sem título" and opens it with the title selected, so the person names it in the note itself.
-- Artefatos is only the list of the Lume's documents for the case, as cards or rows (`ViewToggle`), each with "Salvar no Cofre" in its "•••" when it is still private.
-- Items are cards (`ItemGrid`, columns of at least 210px) with a 118px preview: a page's first lines, a sheet of paper, image tiles or a folder. Items the Lume wrote carry its mark. On a phone items are rows with a 36px tile. Folders open in place under a trail.
+- The header is "Drive" in Lora (`viewTitle`) and a black "Novo" (on a phone a round "+"), whose menu holds Nova pasta, Novo caso (`CaseFormDialog`, then the new case opens), Enviar arquivos (the upload picker: files go to the Library, then into the open folder) and Importar do Google Drive (`DrivePanel` under the tabs; `?import=drive` opens it).
+- One row: the tabs Meu Drive, Casos, Compartilhados comigo and Recentes (`sectionTab`, links to `?tab=`; they scroll sideways on a phone), and on its right "Procurar aqui" (narrows the open list by name, ignoring case and accents; Esc clears it) and the cards or list toggle (`ViewToggle`, remembered as `drive`, cards by default). On a phone the search and toggle sit above the tabs. Inside a Drive folder (`?folderId=`) the trail "Meu Drive › pasta › subpasta" follows the row.
+- Cards: "Pastas" first, compact tiles on `muted` (one column on a phone, up to four), a `FolderSimple` for a Drive folder ("2 pastas · 3 itens", "Vazia") and a `FolderUser` for a case ("2 prazos · 3 tarefas", "Nada pendente", "com <escritório>" when shared). No colors, no badges. Then "Arquivos", the Início Drive cards (`DriveCard`, two per row on a phone up to six) with one line: when it changed, then "só você" for a private Lume document, "liberado no caso" once released, "nota do caso" for a case's page. List: `DriveRow`s, folders then items, the type over the note and the mono date at the end.
+- Meu Drive holds the Drive folders, its Library files and the person's Lume documents, with the cases as folders at the root. Casos lists the office's cases; Compartilhados comigo the cases other offices shared and the files sent in Mensagens; Recentes the newest files, documents and case pages.
+- The "•••" of an item: Abrir and, for a Library file in Meu Drive or the person's Lume document, "Mover para…" (a dialog with the Drive's folders one level at a time, the trail back to Meu Drive and "Mover para cá"; moving never changes who can see it). A Drive folder's: Abrir, Renomear and Excluir pasta (after a confirmation; only an empty folder goes, otherwise the API's "Esvazie a pasta antes de removê-la." shows). Cases have no menu here.
+- Loading draws still muted blocks in the tiles' and cards' shapes. Empty tabs say one quiet line ("Seu Drive está vazio. Crie uma pasta ou envie arquivos.", "Esta pasta está vazia.", "Nenhum caso ainda. Crie o primeiro em Novo.", "Nada foi compartilhado com você ainda.", "Nenhum arquivo recente."). A failed read shows its message with "Tentar novamente" (and "Voltar ao Meu Drive" inside a folder).
 
-"Enviar arquivos" sends one file per request, in order, and the button counts ("Enviando 2 de 5…"). A failure names its file and the rest continue. "Nova pasta" asks who sees the folder: "Todos do caso", "Só eu" or chosen people. Ancestors restrict descendants. The share dialog adds associates, lists Participantes and manages "Portal do cliente". Splitting a scanned PDF into PJe annexes is asked of the Lume in the chat.
+A case (`/app/vault/cases/<id>`, `vault-case-view.tsx`) is a folder of the lawyer's Drive, drawn like a Claude project: the work on the left, a quiet aside on the right.
 
-**Documento** (`/app/documents/<id>`) has no `CanvasPage`. A sticky 44px bar holds the trail (the case, or "Conversa"), the title, the save state in words ("Salvando…", "Alterações não salvas", "Salvo"), the tabs Editar and Página, then Versões and Exportar. On a phone the trail hides: a page opened from a case goes back with "Caso" in the canvas header, and Versões and Exportar move there too. Editar is rich text in the Word template's font, size, alignment and spacing, in a 640px column. Página draws the export as pages. Saving is automatic after a pause. Review happens in comments beside the text (see Artifact review).
+- The header is the trail "Drive › caso › pasta" ("Drive" opens `/app/drive`), the name in Lora at 36px (28px on a phone) with a discreet "⋯" beside it, and one muted line: the client and, when Processos is open to the owner, the linked process number in mono with its court. Nothing else is shown or inferred. The "⋯" holds Compartilhar, Editar caso, Processos vinculados, Honorários (when its module is open), Permissão do Lume, Importar do Google Drive and Excluir caso. There is no "Caso" badge, no "Pedir ao Lume" button and no composer: the panel already reads the open case.
+- The tabs are Arquivos, Conversas and Notas (`sectionTab`). On the same row, at the right, round icon buttons: Procurar (a field under the row narrows the open tab's list; Esc closes it), Enviar arquivos and Nova pasta (Arquivos), Nova nota (Notas), and the list or cards toggle (`ui/view-toggle.tsx`, remembered per screen in the browser). On a phone the buttons sit above the tabs, and the tabs scroll sideways.
+- Arquivos opens as a list: folders, then the case's files and the Lume's documents for it (private, released to the case or saved in the Cofre) together, newest first. A row is the icon, the name over a muted line ("Documento · só você", "PDF · 1,2 MB", "3 arquivos · Só eu") and the mono date at the end, then its "•••": Baixar, Reenviar and Excluir for a file; Salvar no Cofre, Liberar para o caso and Excluir for a private Lume document. Cards are the Início Drive cards (`DriveCard`: 4:5 thumbnail on `muted`, no border, a paper sheet for a document, the type's glyph for a file), as many columns of 132px as fit, with the folders as rows above them.
+- Conversas lists the person's conversations that produced a document for the case; one opens in the panel. Empty, it reads "As conversas que citarem este caso aparecem aqui.".
+- Notas are cards by default (`ItemCard` with the note's first lines). "Nova nota" creates "Nota sem título" and opens it with the title selected.
+- Processos vinculados and Honorários open from the "⋯" in place of the tab's content, with a close (X) back to it. A case shared from another office hides Processos, Importar do Google Drive and Excluir caso.
+- The aside (`casos/case-aside.tsx`) is 300px on `pane` behind a hairline, its sections split by hairlines, each with a small "+": Prazos (open tasks with a date, an hourglass each, nearest first; a date within three days or past reads in `brand-ink`: "amanhã", "venceu ontem"), Tarefas (the other open tasks and the latest five done, a square checkbox that completes or reopens, done ones struck through in `muted-foreground`, the assignee small at the right) and Pessoas (fixed 28px avatars, the name, "responsável" or "associado(a)"; "+" opens the share dialog). A task opens its dialog to edit. On a narrow canvas and on a phone the aside follows the tabs' content.
+- Old links still land: `section=all`, `files`, `artifacts` and `references` open Arquivos, `pages` Notas, `tasks` lights the aside's tasks (`task=<id>` lights that one), `participants` opens the share dialog, `processes` and `honorarios` their panels (`casos/case-page-model.ts`).
+
+"Enviar arquivos" sends one file per request, in order, and the button's name counts ("Enviando 2 de 5…"). A failure names its file and the rest continue. "Nova pasta" asks who sees the folder: "Todos do caso", "Só eu" or chosen people. Ancestors restrict descendants. The share dialog adds associates, lists Participantes and manages "Portal do cliente". Splitting a scanned PDF into PJe annexes is asked of the Lume in the chat.
+
+**Documento** (`/app/documents/<id>`, and a case's page) has no `CanvasPage`. Its 48px header, Claude-like: the segmented "Ver" / "Editar" (Ver is the former Página), the title in 15px medium with the save state in words under it ("Salvando…", "Alterações não salvas", "Salvo", "Exportando PDF…"), then the split pill "Copiar" (the text as Markdown; "Copiado" for 2s) whose caret ("Mais ações do documento") opens Exportar PDF, Exportar DOCX, "Liberar para o caso" (`PublishDocument`), "Salvar cópia no Drive" (`SaveForm` in a dialog; the original stays private), Versões, and Excluir (destructive, `DeleteArtifactDialog`). A case's page has no Liberar or Excluir. On a computer "Ampliar documento" / "Restaurar painel" and the close (X) follow: beside the conversation, the close saves, closes the document and returns the conversation to the centre over the last place. Opened as a page from the Drive or a case, the trail "Drive › caso" shows under the header, "Mostrar a conversa ao lado" replaces Ampliar, and the close goes back there. A quiet line under the header says who can read it and the template, with "Comentários". On a phone the document fills the screen and the header starts with a way back (to the conversation, or to where it opened from); below `sm` Ver/Editar move to that quiet line. Editar is rich text in the Word template's font, size, alignment and spacing, in a 640px column. Página draws the export as pages. Saving is automatic after a pause. Review happens in comments beside the text (see Artifact review).
 
 After the Lume changes the document, each changed block carries the 2px `brand` rule for 6 seconds, and the first one scrolls into view. The marks never enter the text. When the person has unsaved edits, a line with the rule offers "Ver versão do Lume" or "Manter a minha". Selecting text shows "Pedir ao Lume", which becomes one input ("O que pedir sobre este trecho?"): a change, a review or an explanation.
 
@@ -426,6 +427,7 @@ After the Lume changes the document, each changed block carries the 2px `brand` 
 **Calendário** (`/app/calendar`) opens on Agenda; its section tabs are Agenda and Tarefas (`?view=tasks`), and a task opens at `/app/calendar/tasks/<id>`. **Escritório** (`/app/office`) opens on Clientes, under section tabs that add Associados and Atividade; Associados lists the invitations received and sent, so there is no Convites tab, and a client opens at `/app/office/clients/<id>`. The old `/app/agenda` addresses redirect to these. In both, the eyebrow counts ("3 abertas, 1 atrasada") or names the date. The one action is "Nova tarefa", "Nova reunião" or "Novo cliente". A toolbar holds one line: the search, filter chips (Situação, Relacionamento, Área, Caso, Cliente), Atualizar and the list or board switch.
 
 - Rows are stacked. Tasks lead with their checkbox and end with the date and status in words. Meetings end with the time. Clients end with "N casos" and the city.
+- Agenda opens with the day (`inicio/day-overview.tsx`, office agenda only): the four figures as tiles (Vencem hoje, Atrasados with the brand dot, Reuniões hoje, A receber no mês or Notificações novas), "Para hoje" (tasks, shared-case tasks, today's meetings and fees due by tomorrow, late ones first; a task's checkbox completes it) and "Publicações de hoje" when Processos is open.
 - Agenda puts the list beside a month card in a 264px column. Pins count every matching activity in the month, and the count is in the day's label.
 - The Lume's suggestions are `brand-soft` rows with the mark, "Sugestão do Lume · …" and "precisa de você".
 - Done work leaves the list. Situação starts on Abertas, and finished items are one filter away.
@@ -435,7 +437,7 @@ After the Lume changes the document, each changed block carries the 2px `brand` 
 
 **Cálculos**: "Novo cálculo" is a grid of `CanvasCard`s and "Meus cálculos" a list. A result shows the total in mono and "Memória de cálculo" as a table.
 
-**Pesquisa** is not released: `unreleasedModules` in `navigation.ts` keeps it out of the launcher, the bar, search, the tutorial, the Lume's suggestions and a case's sections, and its routes answer 404. The Lume's research tools still run from the conversation. When released, Pesquisa (`/app/research`) lists past searches as stacked rows under "Nova pesquisa" (Jurisprudência or Marca). A search and a reader open under a `CanvasTrail` back to "Pesquisa", with actions such as "Atualizar estado", "Fonte oficial" and "Ver na WIPO", icon-only on a phone. A judgment shows "Ementa" and "Inteiro teor" side by side from `lg`. Trademark searches use the WIPO Global Brand Database, and no match never certifies availability. Histories are private to the person.
+**Pesquisa** is not released: `unreleasedModules` in `navigation.ts` keeps it out of the sidebar's Experimental, search, the tutorial, the Lume's suggestions and a case's sections, and its routes answer 404. The Lume's research tools still run from the conversation. When released, Pesquisa (`/app/research`) lists past searches as stacked rows under "Nova pesquisa" (Jurisprudência or Marca). A search and a reader open under a `CanvasTrail` back to "Pesquisa", with actions such as "Atualizar estado", "Fonte oficial" and "Ver na WIPO", icon-only on a phone. A judgment shows "Ementa" and "Inteiro teor" side by side from `lg`. Trademark searches use the WIPO Global Brand Database, and no match never certifies availability. Histories are private to the person.
 
 **Mensagens, WhatsApp and E-mails** list conversations as stacked rows, with unread as the urgent dot. A conversation opens under a trail in a 720px column. The person's messages are `muted` bubbles, the others have none, and the composer matches the panel's. E-mails filters folders with chips on a phone (Recebidos, Com estrela, Enviados, Rascunhos, Todos). From `lg` it has three columns: the folders (rounded 32px rows, the open one on `selected`), the list (rounded rows, the search icon inside the field) and the message. The folders fold into a 56px icon rail with "Recolher pastas", and the folder and list columns resize from the hairline after them, kept per browser like the panel. A message's HTML renders in a sandboxed frame (`email-frame.tsx`): no scripts or forms, links in a new tab, a white page in both themes and remote images blocked until "Mostrar imagens". The mailbox's Opções inteligentes (`SmartOptions`, the mark with no text) offer summaries and replies. Nothing is sent without the person.
 
@@ -452,7 +454,7 @@ The smaller views follow the same parts:
 - **Notificações**: the tabs "Novas" and "Arquivadas", "Arquivar todas", and rows with a title, a two-line summary and a time. Opening or archiving one moves it to Arquivadas. `?notificacoes=1` opens it.
 - **Feedback**: three choices ("Algo quebrou", "Tenho uma ideia", "Não entendi algo"), one question that follows the choice, the screen it concerns and an optional screenshot. `?feedback=relatos` opens the person's reports.
 
-**Revisão de exemplos** (`/app/dataset-review`, `src/components/dataset-review/`) is a `wide` page for reviewing one example at a time. A progress line ("12 de 45 exemplos revisados", a 6px bar, the count by verdict) leads. From `lg` the queue is a 300px column of compact rows (a status icon, "Petição inicial · Civil", the task and the id in mono) with Pendentes, Revisados and Todos chips; on a phone it opens in a bottom sheet from "Fila". The example shows the request collapsed to four lines, the model's plan collapsed and the answer as the content. The decision bar is sticky (above the Lume's pill on a phone): Aprovar, Corrigir and Reprovar. Corrigir opens the original beside "Sua versão"; Reprovar asks for the reason first. Each decision saves and opens the next pending example. J and K move, A, C and R decide, Esc backs out and Ctrl/Cmd+Enter saves; a bare letter never fires inside a field, menu or dialog.
+**Revisão de exemplos** (`/app/dataset-review`, `src/components/dataset-review/`) is a `wide` page for reviewing one example at a time. A progress line ("12 de 45 exemplos revisados", a 6px bar, the count by verdict) leads. From `lg` the queue is a 300px column of compact rows (a status icon, "Petição inicial · Civil", the task and the id in mono) with Pendentes, Revisados and Todos chips; on a phone it opens in a bottom sheet from "Fila". The example shows the request collapsed to four lines, the model's plan collapsed and the answer as the content. The decision bar is sticky: Aprovar, Corrigir and Reprovar. Corrigir opens the original beside "Sua versão"; Reprovar asks for the reason first. Each decision saves and opens the next pending example. J and K move, A, C and R decide, Esc backs out and Ctrl/Cmd+Enter saves; a bare letter never fires inside a field, menu or dialog.
 
 ## Motion says what the Lume is doing
 
@@ -468,7 +470,7 @@ In the office, motion says what the Lume is doing; the landing's scroll scenes s
 
 Hovering Opções inteligentes changes its color only. The working line's words carry a band of ink that runs left to right every 2 seconds (`.lume-working-label`), so a turn that shows no step yet still reads as alive. A busy button shows a spinner too. Hover and focus change color only, as on the landing: `transition-colors duration-150 ease-(--ease)` (`colorShift` in `canvas-controls.tsx`), never a bare `transition-colors` with Tailwind's default curve. No fill sweeps or rises, no arrow that slides, no lift. Radix overlays, popovers and sheets fade through `tw-animate-css`; none slides or zooms. `reveal.tsx` and `data-reveal` belong to the landing, not to the office.
 
-The panel is the one surface that moves (`panel-motion.ts`, GSAP). On a computer, collapsing folds it into the Lume's button on the bar: it scales and fades toward the button while the canvas widens into its place and the bar's Lume side shrinks to its buttons. Opening unfolds it from the button. The tween takes 0.5s with `expo.out`, the `--ease` curve. CSS already holds the state being entered, so the tween runs from the state being left and then clears its inline styles. The focused mode and the phone switch at once.
+The panel is the one surface that moves (`panel-motion.ts`, GSAP). On a computer, collapsing folds it into the Lume's button on the sidebar: it scales and fades toward the button while the canvas widens into its place. Opening unfolds it from the button. The tween takes 0.5s with `expo.out`, the `--ease` curve. CSS already holds the state being entered, so the tween runs from the state being left and then clears its inline styles. The focused mode and the phone switch at once.
 
 Under reduced motion the global rule in `globals.css` stops every animation and transition, and the panel switches without its tween. Spinners carry `motion-reduce:animate-none`, and the working words stay muted without their band.
 
@@ -476,16 +478,16 @@ Under reduced motion the global rule in `globals.css` stops every animation and 
 
 - The viewport is `viewport-fit=cover` with `interactive-widget=resizes-content` (`src/app/layout.tsx`), so the keyboard resizes the layout and the composer stays visible.
 - `md` (768px) splits phone from computer. Use `max-md:` for phone overrides.
-- Use `dvh`, never `vh`. Respect the safe areas: the shell pads the top inset, and the bottom bar, sheets and panels clear the bottom one.
+- Use `dvh`, never `vh`. Respect the safe areas: the shell pads the top inset, and the composer, the canvas, sheets and panels clear the bottom one.
 - The composer's text is 16px on a phone and starts at one row.
 - Nothing widens the page. Grids use `minmax(0, …)` tracks, toolbars use `min-w-0`, and long names truncate.
 - Tab strips and chip bars scroll sideways. They never wrap or cut a word.
-- A view's header actions move into the canvas header with `CanvasPhoneActions`, and its way back with `CanvasPhoneBack`.
+- A view keeps its actions and its way back in its own header; the shell adds no canvas header on a phone.
 - Views with their own scroll regions lock the canvas scroll (`.canvas-scroll:has(…)`).
 
 ## Accessibility
 
-- **Focus is always visible.** Every control shows a ring or an outline in `ring` on keyboard focus: 2px on most, a 3px ring at 50% on `Button`. The Tailwind 4 trap: `outline-none` sets the outline style to none, and `focus-visible:outline-2` only sets its width, so no outline draws. Never put `outline-none` and `focus-visible:outline-*` on one element. Either use the outline alone (`focus-visible:outline-2 focus-visible:outline-ring`, as `CanvasRow`, `Chip` and `CanvasCard` do), or pair `outline-none` with `focus-visible:ring-2 focus-visible:ring-ring`, as the office bar and the panel do.
+- **Focus is always visible.** Every control shows a ring or an outline in `ring` on keyboard focus: 2px on most, a 3px ring at 50% on `Button`. The Tailwind 4 trap: `outline-none` sets the outline style to none, and `focus-visible:outline-2` only sets its width, so no outline draws. Never put `outline-none` and `focus-visible:outline-*` on one element. Either use the outline alone (`focus-visible:outline-2 focus-visible:outline-ring`, as `CanvasRow`, `Chip` and `CanvasCard` do), or pair `outline-none` with `focus-visible:ring-2 focus-visible:ring-ring`, as the sidebar and the panel do.
 - **Touch targets are 44px on a phone.** The primitives carry it (`Button`, `Chip`, `Input`, selects: `max-md:h-11`, `max-md:size-11`), and a view adds it only to a control that is not one of them.
 - **Form ids come from `useId`.** Derive related ids from it (`${id}-name`). Never hardcode an id.
 - **Every control has an accessible name.** Icon-only buttons take `aria-label`, with a `Hint` on a computer. Icons and the mark are `aria-hidden` unless labelled. Rows whose text is not the action pass `label`. Counts belong in the label ("Notificações, 2 não lidas"). State icons carry screen-reader text.
@@ -515,7 +517,7 @@ All UI text is pt-BR, in sentence case and plain words, in the landing's voice: 
 
 ## Daylight by default
 
-Light, the landing's daylight, is the default for everyone. `ThemeProvider` (`src/components/theme-provider.tsx`, `defaultTheme="light"`, `enableSystem`) stores the person's choice under `k5-theme`. Dark stays one click away in the office (the bar's Sun or Moon, `useThemeToggle`) as the same system with other token values: cool neutrals drawn from the landing's ink under the same sky blue, on a deep blue night, every text step at 5:1 or more on its ground. Brand fills keep their own text. `theme-color` follows the theme in the office (`#FCFDFE` in light, `#0F141C` in dark, from `ThemeColor`). The landing and every public surface are light only: `.landing-day` sets the light tokens whatever the person saved, `html:has(.landing-day)` keeps the overscroll white, and `ThemeColor` leaves the page's own `theme-color` alone there (`#0063B8`, the sky, on the landing). Public surfaces carry no theme switch, and the manifest's colors follow the light ground.
+Light, the landing's daylight, is the default for everyone. `ThemeProvider` (`src/components/theme-provider.tsx`, `defaultTheme="light"`, `enableSystem`) stores the person's choice under `k5-theme`. Dark stays one click away in the office (the theme row of the sidebar's person menu, `useThemeToggle`) as the same system with other token values: cool neutrals drawn from the landing's ink under the same sky blue, on a deep blue night, every text step at 5:1 or more on its ground. Brand fills keep their own text. `theme-color` follows the theme in the office (`#FCFDFE` in light, `#0F141C` in dark, from `ThemeColor`). The landing and every public surface are light only: `.landing-day` sets the light tokens whatever the person saved, `html:has(.landing-day)` keeps the overscroll white, and `ThemeColor` leaves the page's own `theme-color` alone there (`#0063B8`, the sky, on the landing). Public surfaces carry no theme switch, and the manifest's colors follow the light ground.
 
 ## Logo
 
@@ -567,7 +569,7 @@ The app's icons (`scripts/generate-pwa-icons.ts`) are the whole logo in ink, sca
 
 - Pages the Lume changed say so in their meta ("atualizada pelo Lume há 1 h").
 - A draft opens in its tab as the Lume writes it, under "O Lume está escrevendo · seção N de M", and its citations are underlined as they are found and filled as they are checked, ending in the "Citações conferidas" list.
-- On a phone the canvas shows the draft while the Lume writes it, and the conversation comes back when the writing ends or an approval waits (the phone has no strip of tabs since 26/10/2026: modules change from the bottom bar's menu).
+- On a phone the canvas shows the draft while the Lume writes it, and the conversation comes back when the writing ends or an approval waits (the phone has no strip of tabs: modules change from the top bar's menu).
 
 Two parts of the demo do not apply: the panel header keeps the logo alone (no name, no status), and the logo never animates. Remove each item above from this list as it ships.
 
@@ -579,7 +581,7 @@ Review is a set of comments on the text, as in a shared document (`document-comm
 - A card shows the point in medium weight, the quote with a brand rule, the reason, "Detalhes" and the source when there is one. The person answers in the card ("Responder"), edits the answer, or resolves it ("Resolver"); resolved comments fold under "Resolvidos", with "Reabrir".
 - Selecting text offers "Comentar" beside "Pedir ao Lume" in the selection menu. The person's comment (`artifact_comment`, up to 500 characters of quote and 2,000 of text) is "Seu comentário": they edit it, delete it ("Excluir") or resolve it, and it goes to the Lume as written. It belongs to the document, not a version, and only its author sees it.
 - "Enviar ao Lume" heads the column, beside the title. It sends every answered comment and every open comment of the person's in one message, each with its point, quote and answer, and marks them "Enviado ao Lume". When the Lume writes the next version, those comments are resolved. Answers follow their comments into the person's later versions. The button reads "Enviar N ao Lume"; when it is disabled, the line under it says why (nothing open, everything already sent, or the Lume's points still unanswered).
-- "Citações conferidas" heads the column (`document/checked-citations.tsx`), from the latest stored check (`GET /api/artifacts/:id/citations`): each citation that matches its source with a `CircleCheck` in `brand-ink` and "confere com a fonte", then how many need a look in the comments, and the version it checked when it is an older one. It shows nothing until a check found citations.
+- "Citações conferidas" heads the column (`document/checked-citations.tsx`), from the latest stored check (`GET /api/artifacts/:id/citations`): each citation that matches its source with a `CheckCircleIcon` in `brand-ink` and "confere com a fonte", then how many need a look in the comments, and the version it checked when it is an older one. It shows nothing until a check found citations.
 - "Fontes e citações" folds at the foot of the column: the document's sources and "Conferir citações", which saves and runs the citation check again. The Lume already checks the citations of each version it writes, so this is the recheck after the person edits. Loading shows three quiet card shapes; with nothing open, one line says where comments come from.
 - From `lg` the column folds away for a wider text. "Comentários" with the open count, at the end of the Editar/Página row beside the template name, toggles it (`PanelRightClose`/`PanelRightOpen`, `aria-expanded`, `aria-controls="document-comments"`); the column stays mounted, hidden, so replies being typed are kept, and nothing animates. The choice is kept per browser (`lume:document-comments`). Clicking a comment's mark in the text opens a folded column for that visit only. Below `lg` the same button opens the bottom sheet.
 

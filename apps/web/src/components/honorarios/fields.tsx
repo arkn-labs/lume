@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { CircleAlert } from 'lucide-react';
+import { WarningCircleIcon } from '@/components/ui/icons';
 import { honorariosOptionsDto, type HonorariosOptions } from '@/lib/honorarios/contracts';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -19,7 +19,7 @@ export function Field({ label, children }: { label: string; children: (id: strin
 }
 
 export function Failure({ message }: { message: string }) {
-  return message ? <p role="alert" className="flex items-start gap-2 text-[13.5px] text-destructive"><CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{message}</p> : null;
+  return message ? <p role="alert" className="flex items-start gap-2 text-[13.5px] text-destructive"><WarningCircleIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{message}</p> : null;
 }
 
 type Reference = { id: string; name: string };

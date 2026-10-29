@@ -11,7 +11,9 @@ import { accessLost, ConversationReadError, storedMessageScope } from '@/lib/cha
 import { canonicalCanvasHref, type MessageScope } from '@/lib/lume-workspace';
 import { AssistantRuntimeProvider, ThreadPrimitive } from "@assistant-ui/react";
 import { useAISDKRuntime } from "@assistant-ui/ai-sdk";
-import { ArrowDown, CircleAlert, LoaderCircle } from "lucide-react";
+import { ArrowDownIcon, CaretDownIcon, CircleNotchIcon, NotePencilIcon, TrashIcon, WarningCircleIcon, XIcon } from "@/components/ui/icons";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import type { AgentContext } from "@/components/agent-sources-panel";
 import { readListOpen, subscribeListOpen, writeListOpen, serverListOpen } from "@/lib/agent-history";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -20,13 +22,13 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { type Modalities } from "@/lib/ai-modalities";
 import { attachmentPart, MAX_CHAT_ATTACHMENTS, MAX_CHAT_FILE_BYTES, MAX_CHAT_IMAGE_BYTES, type ChatAttachment } from '@/lib/chat-attachment-contract';
 import { MAX_CHAT_MENTIONS, mentionKey, mentionPart, type ChatMention } from '@/lib/chat-mention-contract';
+import { mentionsInText } from '@/lib/composer-trigger';
 import { THINKING, type ChatStatus } from "@/lib/chat-status";
 import { applyApprovalDecisions, type ApprovalDecision } from "@/lib/chat-approval-state";
 
 import { Composer, type ComposerToolsProps } from '@/components/lume-panel/composer';
 import { EmptyState } from '@/components/lume-panel/empty-state';
 import { ConversationList } from '@/components/lume-panel/history';
-import { PanelHeader } from '@/components/lume-panel/panel-header';
 import { AssistantMessage, UserMessage } from '@/components/lume-panel/messages';
 import { buildPlan, type ToolStepData } from '@/components/lume-panel/plan';
 import { ApprovalDecisionsContext, ConversationIdContext, DocumentLinksContext, SharedProposalContext, WorkingContext, documentKeyFrom, type DocumentLinks } from '@/components/lume-panel/chat-context';
@@ -36,9 +38,10 @@ import { useShell } from '@/components/shell/shell-context';
 import { clearReads, markRead } from '@/components/lume/lume-reads';
 import { canvasCommandSchema, isCanvasHref } from '@/lib/canvas-protocol';
 import { resourceKey } from '@/lib/lume-workspace';
+import { useConversationBridge, type ConversationSummary } from '@/components/lume/conversation-bridge';
 
 const DOCUMENT_WRITES = new Set(["k5_artifacts_draft", "k5_artifacts_revise", "k5_artifacts_create", "k5_artifacts_edit", "k5_artifacts_update", "k5_artifacts_restore_version"]);
-type Conversation = { id: string; title: string; updatedAt: string };
+type Conversation = ConversationSummary;
 
 function unwrapConversations(value: unknown): Conversation[] {
   if (Array.isArray(value)) return value as Conversation[];
@@ -133,15 +136,18 @@ function LumeThread({ tools }: { tools: ComposerToolsProps }) {
         <ThreadPrimitive.Messages components={{ UserMessage, AssistantMessage }} />
       </div>
       <ThreadPrimitive.ViewportFooter className="lume-composer-wrap sticky bottom-0 z-10 mt-auto shrink-0 px-5 pt-3 pb-3 max-md:px-4">
-        {away && <ThreadPrimitive.ScrollToBottom aria-label="Voltar ao mais recente" behavior="auto" className="lume-scroll-latest absolute -top-12 left-1/2 grid size-9 -translate-x-1/2 place-items-center rounded-full border border-border bg-card shadow-[var(--shadow-float)] outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:ring-2 max-md:size-11 focus-visible:ring-ring disabled:hidden"><ArrowDown className="size-4" /></ThreadPrimitive.ScrollToBottom>}
+        {away && <ThreadPrimitive.ScrollToBottom aria-label="Voltar ao mais recente" behavior="auto" className="lume-scroll-latest absolute -top-12 left-1/2 grid size-9 -translate-x-1/2 place-items-center rounded-full border border-border bg-card shadow-[var(--shadow-float)] outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:ring-2 max-md:size-11 focus-visible:ring-ring disabled:hidden"><ArrowDownIcon className="size-4" /></ThreadPrimitive.ScrollToBottom>}
         <Composer tools={tools} chip={subjectChip(resourceSubject(resource))} />
       </ThreadPrimitive.ViewportFooter>
     </ThreadPrimitive.Viewport>
   </ThreadPrimitive.Root>;
 }
 
-function RuntimeThread({ conversationId, identityKey, messages, onFilesSent, onMentionsSent, tools, onFinish, onError, onSend, onAccessLost }: {
+function RuntimeThread({ conversationId, identityKey, messages, onFilesSent, onMentionsSent, tools, onFinish, onError, onSend, onAccessLost, firstMessage, onFirstMessageSent }: {
   conversationId: string;
+  /** A request started outside the panel (Início), sent once the new conversation is ready. */
+  firstMessage?: string;
+  onFirstMessageSent?: () => void;
   identityKey: string;
   messages: UIMessage[];
   onFilesSent: (ids: string[]) => void;
@@ -221,24 +227,24 @@ function RuntimeThread({ conversationId, identityKey, messages, onFilesSent, onM
     let baseScope: MessageScope;
     try { baseScope = controller.takeScope(); }
     catch (cause) { onError(chatErrorMessage(cause)); return Promise.resolve(); }
-    const scope: MessageScope = tools.pendingMentions.length
-      ? { ...baseScope, mentions: tools.pendingMentions }
-      : baseScope;
+    const messageText = message ? ('text' in message && typeof message.text === 'string' ? message.text : 'parts' in message && message.parts ? message.parts.flatMap(part => part.type === 'text' ? [part.text] : []).join('\n') : '') : '';
+    const derivedMentions = mentionsInText(messageText, tools.mentionRegistry).slice(0, MAX_CHAT_MENTIONS);
+    const scope: MessageScope = derivedMentions.length ? { ...baseScope, mentions: derivedMentions } : baseScope;
     onSend(controller.getSnapshot().navigation);
     setRunTarget(controller.getSnapshot().resource?.title ?? tools.contextLabel);
     setRunHref(scope.canvasHref);
     setActivityHref(undefined);
     clearReads();
     const requestOptions = { ...options, body: { ...options?.body, sharedProposalId: selectedProposalRef.current, frozenScope: scope, canvas: { subject: resourceSubject(controller.getSnapshot().resource), tabs: controller.getSnapshot().tabs.filter(resource => isCanvasHref(resource.href)).slice(0, 16).map(resource => ({ href: resource.href, title: resource.title })) } } };
-    if (message && (tools.pendingFiles.length || tools.pendingMentions.length)) {
+    if (message && (tools.pendingFiles.length || derivedMentions.length)) {
       const parts = 'parts' in message && message.parts ? message.parts : 'text' in message ? [{ type: 'text' as const, text: message.text ?? '' }] : [];
       const sending = chat.sendMessage({
         id: 'id' in message ? message.id : undefined,
         role: 'user',
-        parts: [...parts, ...tools.pendingFiles.map(attachmentPart), ...tools.pendingMentions.map(mentionPart)],
+        parts: [...parts, ...tools.pendingFiles.map(attachmentPart), ...derivedMentions.map(mentionPart)],
       }, requestOptions);
       if (tools.pendingFiles.length) onFilesSent(tools.pendingFiles.map(file => file.id));
-      if (tools.pendingMentions.length) onMentionsSent(tools.pendingMentions.map(mentionKey));
+      if (derivedMentions.length) onMentionsSent(derivedMentions.map(mentionKey));
       return sending;
     }
     return chat.sendMessage(message, requestOptions);
@@ -264,6 +270,14 @@ function RuntimeThread({ conversationId, identityKey, messages, onFilesSent, onM
     if (reconnecting || chat.status === 'submitted' || chat.status === 'streaming') throw new Error('Aguarde a resposta atual do Lume.');
     void sendCurrent.current({ text });
   }), [registerSender, chat.status, reconnecting]);
+  // Início's request goes out as this conversation's first message, through the same send path.
+  const firstSent = useRef(false);
+  useEffect(() => {
+    if (!firstMessage || firstSent.current || reconnecting || chat.status !== 'ready') return;
+    firstSent.current = true;
+    onFirstMessageSent?.();
+    void sendCurrent.current({ text: firstMessage });
+  }, [firstMessage, onFirstMessageSent, reconnecting, chat.status]);
   const running = chat.status === 'submitted' || chat.status === 'streaming';
   const latest = chat.messages.findLast(message => message.role === 'assistant');
   const plan = buildPlan(latest?.parts.flatMap(part => part.type.startsWith('data-') && 'data' in part ? [{ name: part.type.slice(5), data: part.data }] : []) ?? [], { running: running ? working || THINKING : null, decisions });
@@ -286,7 +300,7 @@ function RuntimeThread({ conversationId, identityKey, messages, onFilesSent, onM
   </WorkingContext.Provider></ConversationIdContext.Provider>;
 }
 
-export function AgentChat({ identityKey, displayName = '', modalities = { image: false, audio: false }, panelControls }: { identityKey: string; displayName?: string; modalities?: Modalities; panelControls: React.ReactNode }) {
+export function AgentChat({ identityKey, displayName = '', modalities = { image: false, audio: false } }: { identityKey: string; displayName?: string; modalities?: Modalities }) {
   const { controller, openResource, conversationIntent } = useLumeWorkspace();
   const workspace = useLumeState();
   const [conversations, setConversations] = useState<Conversation[]>([]);
@@ -305,6 +319,9 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
   const [draftFiles, setDraftFiles] = useState<Record<string, ChatAttachment[]>>({});
   const [draftMentions, setDraftMentions] = useState<Record<string, ChatMention[]>>({});
   const sendNavigation = useRef<{ conversationId: string; navigation: number } | undefined>(undefined);
+  // Início's request waits here until its new conversation is mounted and can send.
+  const [firstMessage, setFirstMessage] = useState<{ conversationId: string; text: string } | null>(null);
+  const pendingFirst = useRef(false);
   const intentId = useRef<string | null>(null);
   const [handledIntent, setHandledIntent] = useState(0);
   if (conversationIntent && conversationIntent.serial !== handledIntent) {
@@ -321,10 +338,6 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
     setMessages([]); setSelectedId(null); setConversations([]); setDraftFiles({}); setDraftMentions({});
   }, [identityKey, setDraftFiles, setDraftMentions]);
   const handledCalls = useRef(new Set<string>());
-  const historyToggle = useRef<HTMLButtonElement>(null);
-  function toggleList() {
-    writeListOpen(!listOpen);
-  }
 
   const attachFiles = useCallback(async (files: File[]) => {
     if(!selectedId) return;
@@ -401,6 +414,8 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
       try {
         const next = await loadConversations();
         if (cancelled) return;
+        // A request from Início already opened its own conversation while the list loaded.
+        if (pendingFirst.current) return;
         if (intentId.current) setSelectedId(intentId.current);
         else if (next[0]) setSelectedId(next[0].id);
         // StrictMode runs this effect twice; both runs share one POST instead of creating two conversations.
@@ -447,6 +462,7 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
     return () => controller.abort();
   }, [selectedId, identityKey, loseAccess]);
 
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
   async function removeConversation(id: string) {
     const response = await fetch(`/api/conversations/${encodeURIComponent(id)}`, { method: "DELETE" });
     if (!response.ok) {
@@ -464,7 +480,7 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
 
   const selectedCount = new Set([...context.documentIds, ...(workspace.resource?.kind === 'file' ? [workspace.resource.documentId] : [])]).size + context.researchReferenceIds.length;
 
-  const pendingMentions = selectedId ? draftMentions[selectedId] ?? [] : [];
+  const mentionRegistry = selectedId ? draftMentions[selectedId] ?? [] : [];
   function addDraftMention(mention: ChatMention) {
     if (!selectedId) return;
     setError("");
@@ -487,6 +503,11 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
     }));
   }
 
+  function clearDraftMentions() {
+    if (!selectedId) return;
+    setDraftMentions((current) => ({ ...current, [selectedId]: [] }));
+  }
+
   const composerTools: ComposerToolsProps = {
     conversationId: selectedId ?? null,
     modalities,
@@ -495,12 +516,14 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
     onError: setError,
     pendingFiles:selectedId?draftFiles[selectedId]??[]:[],
     onRemoveFile:id=>void removeDraftFile(id),
-    pendingMentions,
+    mentionRegistry,
     onAddMention: addDraftMention,
     onRemoveMention: removeDraftMention,
+    onClearMentions: clearDraftMentions,
+    onNewConversation: () => void createConversation().catch((cause) => setError(chatErrorMessage(cause))),
     activeCaseId: context.caseId,
     contextReady: workspace.resource !== null,
-    contextLabel: `${workspace.resource?.title ?? 'Carregando contexto'}${!visibleCase && context.caseId ? ` · ${context.caseLabel ?? 'Caso selecionado'}` : ''}${selectedCount ? ` · ${selectedCount} fonte${selectedCount === 1 ? '' : 's'}` : ''}${pendingMentions.length ? ` · ${pendingMentions.length} ${pendingMentions.length === 1 ? 'menção' : 'menções'}` : ''}`,
+    contextLabel: `${workspace.resource?.title ?? 'Carregando contexto'}${!visibleCase && context.caseId ? ` · ${context.caseLabel ?? 'Caso selecionado'}` : ''}${selectedCount ? ` · ${selectedCount} fonte${selectedCount === 1 ? '' : 's'}` : ''}`,
     runningTarget: null,
   };
 
@@ -512,11 +535,11 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
     part.type === "data-tool" && part.data && typeof part.data === "object" && "callId" in part.data ? [String(part.data.callId)] : []))), [visibleMessages]);
 
   const openDocument = useCallback((id: string) => {
-    void openResource(`/app/documents/${encodeURIComponent(id)}`);
+    void openResource(`/app/documents/${encodeURIComponent(id)}`, undefined, true);
   }, [openResource]);
   const documentLinks = useMemo<DocumentLinks>(() => ({
     open: openDocument,
-    follow: command => { if (command.action === 'open') void openResource(command.href); },
+    follow: command => { if (command.action === 'open') void openResource(command.href, undefined, true); },
     changed: key => controller.dispatch({ type: 'changed', key }),
     step: (step: ToolStepData) => {
       if (!step.callId || loadedCalls.has(step.callId) || handledCalls.current.has(step.callId)) return;
@@ -527,25 +550,68 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
       handledCalls.current.add(step.callId);
       const id = (DOCUMENT_WRITES.has(step.name) || /^k5_case_pages_(create|update|publish|restore)$/.test(step.name)) ? documentKeyFrom(step.href) : null;
       if (id) controller.dispatch({ type: 'changed', key: id });
-      if (step.canvasAction !== 'touch' && canonicalCanvasHref(step.href)) void openResource(step.href, sendNavigation.current?.conversationId === selectedId ? sendNavigation.current.navigation : -1);
+      if (step.canvasAction !== 'touch' && canonicalCanvasHref(step.href)) void openResource(step.href, sendNavigation.current?.conversationId === selectedId ? sendNavigation.current.navigation : -1, true);
     },
   }), [loadedCalls, openDocument, openResource, controller, selectedId]);
 
   function selectConversation(id: string) {
     setSelectedId(id);
     writeListOpen(false);
-    requestAnimationFrame(() => historyToggle.current?.focus());
+    // The list's opener was in the sidebar or the phone's menu; the panel takes the focus back.
+    requestAnimationFrame(() => document.getElementById('lume-panel')?.focus());
   }
+
+  // The sidebar's Recentes reads the list and the selection, and asks the chat to select or start one.
+  const bridge = useConversationBridge();
+  useEffect(() => { bridge?.publish({ conversations, selectedId, loading }); }, [bridge, conversations, selectedId, loading]);
+  useEffect(() => bridge?.register({
+    select(id) { setSelectedId(id); writeListOpen(false); },
+    create() { void createConversation().catch(cause => setError(chatErrorMessage(cause))); },
+    showHistory() { writeListOpen(true); },
+    async start({ text, mentions }) {
+      pendingFirst.current = true;
+      setError('');
+      try {
+        const conversation = await createConversation();
+        if (mentions.length) setDraftMentions(current => ({ ...current, [conversation.id]: mentions.slice(0, MAX_CHAT_MENTIONS) }));
+        setFirstMessage({ conversationId: conversation.id, text });
+      } catch (cause) {
+        pendingFirst.current = false;
+        throw cause;
+      }
+    },
+  }), [bridge, createConversation]);
 
   return (
     <UserNameContext value={displayName}><TooltipProvider>
       <DocumentLinksContext.Provider value={documentLinks}>
       <div className="agent-chat flex min-h-0 flex-1 flex-col overflow-hidden">
-        <PanelHeader historyOpen={listOpen} onHistory={toggleList} onNew={() => void createConversation().catch(cause => setError(chatErrorMessage(cause)))} panelControls={panelControls} historyRef={historyToggle} />
-     {error && <p className="flex items-start gap-2 border-b px-4 py-2 text-sm text-destructive md:px-8" role="alert"><CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{error}</p>}
+        {selectedId && <ConversationTitle title={conversations.find(item => item.id === selectedId)?.title || 'Nova conversa'}
+          onNew={() => void createConversation().catch(cause => setError(chatErrorMessage(cause)))} onDelete={() => setConfirmingDelete(true)} />}
+        <AlertDialog open={confirmingDelete} onOpenChange={setConfirmingDelete}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Excluir esta conversa?</AlertDialogTitle>
+              <AlertDialogDescription>As mensagens saem do histórico. Os documentos que ela gerou continuam salvos.</AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel className="min-h-11 md:min-h-9">Cancelar</AlertDialogCancel>
+              <AlertDialogAction className="min-h-11 md:min-h-9" variant="destructive" onClick={() => { if (selectedId) void removeConversation(selectedId); }}>Excluir conversa</AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+     {error && <p className="flex items-start gap-2 border-b px-4 py-2 text-sm text-destructive md:px-8" role="alert"><WarningCircleIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{error}</p>}
 
         <div data-chat-frame className="relative flex min-h-0 flex-1">
-          <aside id="agent-conversations" aria-label="Conversas" inert={!listOpen} aria-hidden={!listOpen} className="agent-chat-history absolute inset-0 z-20 min-h-0 w-full flex-col overflow-y-auto border-t bg-pane">
+          <aside id="agent-conversations" aria-label="Conversas" inert={!listOpen} aria-hidden={!listOpen} className="agent-chat-history absolute inset-0 z-20 min-h-0 w-full flex-col overflow-y-auto border-t bg-pane md:border-t-0 md:bg-transparent">
+              {/* The sidebar's "Ver todas" (in the phone's menu too) shows the whole list in the conversation's column. */}
+              <div className="flex items-center gap-2 px-4 pt-5 pb-1">
+                <h2 className="flex-1 font-serif text-[22px] leading-tight tracking-[-0.015em]">Conversas</h2>
+                <button type="button" onClick={() => writeListOpen(false)} aria-label="Fechar a lista de conversas"
+                  className="grid size-8 place-items-center rounded-full text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-md:size-11">
+                  <XIcon className="size-4" aria-hidden="true" />
+                </button>
+              </div>
               {loading && conversations.length === 0 ? (
                 <div className="grid gap-2 p-3" aria-hidden="true">
                   <Skeleton className="h-16 w-full rounded-md" />
@@ -558,7 +624,7 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
           </aside>
           <div className="agent-chat-content relative z-[1] flex min-h-0 min-w-0 flex-1 flex-col" inert={listOpen} aria-hidden={listOpen}>
             {loading || waitingForMessages ? (
-              <div className="grid flex-1 place-items-center text-sm text-muted-foreground" role="status" aria-live="polite" aria-busy="true"><span className="flex items-center gap-2"><LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />Carregando conversa…</span></div>
+              <div className="grid flex-1 place-items-center text-sm text-muted-foreground" role="status" aria-live="polite" aria-busy="true"><span className="flex items-center gap-2"><CircleNotchIcon className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />Carregando conversa…</span></div>
             ) : selectedId ? (
               <RuntimeThread
                 key={selectedId}
@@ -590,6 +656,8 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
                 onError={setError}
                 onSend={navigation => { sendNavigation.current = { conversationId: selectedId, navigation }; }}
                 onAccessLost={loseAccess}
+                firstMessage={firstMessage?.conversationId === selectedId ? firstMessage.text : undefined}
+                onFirstMessageSent={() => setFirstMessage(null)}
               />
             ) : (
               <div className="grid flex-1 place-items-center px-6 text-center text-sm text-subtle-foreground">Nenhuma conversa disponível.</div>
@@ -600,6 +668,31 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
       </div>
       </DocumentLinksContext.Provider>
     </TooltipProvider></UserNameContext>
+  );
+}
+
+/**
+ * A computer's quiet line above the conversation: its title, and a menu to start another or delete
+ * this one. The sidebar lists the conversations, so the panel has no header of its own.
+ */
+function ConversationTitle({ title, onNew, onDelete }: { title: string; onNew: () => void; onDelete: () => void }) {
+  return (
+    <div className="lume-chat-title hidden h-12 shrink-0 items-center px-3 md:flex">
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button type="button" aria-label={`Conversa: ${title}. Opções`}
+            className="flex h-8 max-w-full min-w-0 items-center gap-1.5 rounded-md px-2 text-[13.5px] text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-accent data-[state=open]:text-foreground">
+            <span className="min-w-0 truncate">{title}</span>
+            <CaretDownIcon className="size-3.5 shrink-0" aria-hidden="true" />
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start" sideOffset={4} className="w-56">
+          <DropdownMenuItem onSelect={onNew}><NotePencilIcon aria-hidden="true" />Nova conversa</DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem variant="destructive" onSelect={onDelete}><TrashIcon aria-hidden="true" />Excluir conversa</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
   );
 }
 

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
-import { CircleAlert, Download, FileText, Paperclip, X } from "lucide-react";
+import { DownloadSimpleIcon, FileTextIcon, PaperclipIcon, WarningCircleIcon, XIcon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -132,7 +132,7 @@ export function SaveForm({ conversationId, source, onSaved, onCancel, initialCas
         </div>
       )}
       {target !== LIBRARY && foldersError && <p className="text-[13px] text-destructive" role="alert">{foldersError} O documento pode ser salvo na raiz do caso.</p>}
-      {error && <p className="flex gap-2 text-sm text-destructive" role="alert"><CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{error}</p>}
+      {error && <p className="flex gap-2 text-sm text-destructive" role="alert"><WarningCircleIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{error}</p>}
       <div className="flex gap-2">
         <Button type="submit" disabled={saving || cases === null}>{saving ? "Salvando…" : error ? "Tentar de novo" : "Salvar"}</Button>
         <Button type="button" variant="ghost" onClick={onCancel} disabled={saving}>Cancelar</Button>
@@ -218,7 +218,7 @@ export function AgentArtifactsPanel({ conversationId, context, onChange, onOpenD
       <div className="flex items-center justify-between gap-3 border-b px-5 py-4">
         {/* The sheet's own title names the dialog for assistive technology; this is its visible twin. */}
         <p aria-hidden="true" className="text-base font-medium">Artefatos desta conversa</p>
-        <Button variant="ghost" size="icon" onClick={onClose} aria-label="Fechar artefatos"><X /></Button>
+        <Button variant="ghost" size="icon" onClick={onClose} aria-label="Fechar artefatos"><XIcon /></Button>
       </div>
 
       <div className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto px-5 py-5 [&>*]:min-w-0">
@@ -233,7 +233,7 @@ export function AgentArtifactsPanel({ conversationId, context, onChange, onOpenD
         {loading && !artifacts && <p role="status" className="text-sm text-muted-foreground">Carregando artefatos…</p>}
         {loadError && (
           <p className="flex flex-wrap items-center gap-2 text-sm text-destructive" role="alert">
-            <CircleAlert className="size-4 shrink-0" aria-hidden="true" />{loadError}
+            <WarningCircleIcon className="size-4 shrink-0" aria-hidden="true" />{loadError}
             <Button variant="outline" size="sm" onClick={reload}>Tentar de novo</Button>
           </p>
         )}
@@ -244,7 +244,7 @@ export function AgentArtifactsPanel({ conversationId, context, onChange, onOpenD
             <h3 id="artifacts-documents" className="text-sm font-medium">Documentos do Lume</h3>
             <ul>
               {artifacts.documents.map(document => (
-                <ArtifactRow key={document.id} icon={<FileText className="size-4" />}
+                <ArtifactRow key={document.id} icon={<FileTextIcon className="size-4" />}
                   title={<button type="button" className="max-w-full truncate text-left underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring" onClick={() => onOpenDocument(document.id)}>{document.title || "Documento sem título"}</button>}
                   detail={`Versão ${document.version}`} copies={document.copies}
                   saving={saving === document.id} conversationId={conversationId} source={{ kind: "document", id: document.id, version: document.version }}
@@ -259,9 +259,9 @@ export function AgentArtifactsPanel({ conversationId, context, onChange, onOpenD
             <h3 id="artifacts-attachments" className="text-sm font-medium">Anexos enviados</h3>
             <ul>
               {artifacts.attachments.map(attachment => (
-                <ArtifactRow key={attachment.id} icon={<Paperclip className="size-4" />} title={attachment.name}
+                <ArtifactRow key={attachment.id} icon={<PaperclipIcon className="size-4" />} title={attachment.name}
                   detail={size(attachment.byteSize)} copies={attachment.copies}
-                  actions={<Button asChild variant="ghost" size="icon"><a href={attachment.url} target="_blank" rel="noreferrer" aria-label={`Abrir ${attachment.name}`}><Download /></a></Button>}
+                  actions={<Button asChild variant="ghost" size="icon"><a href={attachment.url} target="_blank" rel="noreferrer" aria-label={`Abrir ${attachment.name}`}><DownloadSimpleIcon /></a></Button>}
                   saving={saving === attachment.id} conversationId={conversationId} source={{ kind: "attachment", id: attachment.id }}
                   onSaved={done} onOpenSave={() => { setSaved(null); setSaving(attachment.id); }} onCloseSave={() => setSaving(null)} />
               ))}

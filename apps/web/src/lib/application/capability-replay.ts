@@ -5,7 +5,7 @@ import { database } from '@/lib/database';
 import { aclReadTransaction } from '@/lib/acl-transaction';
 import { artifactPolicy, assertPolicyAccess, assertSourceGuards, contentDigest, exposedPolicies, exposedSourcePolicies, exposeContent,
   observePage, observeVaultFile, vaultPolicy, parsePolicy, privateGenerationPolicy, personPolicy, type ContentPolicy } from '@/lib/content-policy';
-import type { Capability } from '@/lib/capabilities/contracts';
+import { isDeletionCapability, type Capability } from '@/lib/capabilities/contracts';
 import { CapabilityError } from '@/lib/capabilities/errors';
 import { assertWorkspaceSession, type WorkspaceContext } from './context';
 
@@ -19,7 +19,11 @@ const bindingSchema = z.object({ format: z.literal(2), payloadDigest: z.string()
 export type ReplayBinding = z.infer<typeof bindingSchema>;
 const unavailable = () => new CapabilityError('NOT_FOUND', 'O resultado original não está disponível ou seu acesso foi removido.');
 
-export async function captureCapabilityReplay(context: WorkspaceContext, capability: Capability, result: unknown): Promise<ReplayBinding> {
+export async function captureCapabilityReplay(context: WorkspaceContext, capability: Capability, result: unknown, capabilityName?: string): Promise<ReplayBinding> {
+  if (capabilityName && isDeletionCapability(capabilityName)) {
+    const value = z.record(z.string(), z.unknown()).parse(result);
+    return { format: 2, payloadDigest: payloadDigest(value), contentIdentities: [], identities: [], policies: [] };
+  }
   const value = z.record(z.string(), z.unknown()).parse(result);
   const identities: ReplayBinding['identities'] = [];
   const policies: ContentPolicy[] = [...exposedPolicies(result) ?? []];
@@ -69,11 +73,16 @@ export async function captureCapabilityReplay(context: WorkspaceContext, capabil
   return { format: 2, payloadDigest: payloadDigest(result), contentIdentities: [...owned?.identities ?? []], identities, policies, sources: exposedSourcePolicies(result) };
 }
 
-export async function replayCapabilityResult(context: WorkspaceContext, result: unknown, rawBinding: unknown): Promise<unknown> {
+export async function replayCapabilityResult(context: WorkspaceContext, result: unknown, rawBinding: unknown, capabilityName?: string): Promise<unknown> {
   const parsed = bindingSchema.safeParse(rawBinding);
   if (!parsed.success) throw unavailable();
   const binding = parsed.data;
   if (binding.payloadDigest !== payloadDigest(result)) throw unavailable();
+  // A committed deletion removed its own resource: there is nothing left to re-authorize.
+  if (capabilityName && isDeletionCapability(capabilityName)) {
+    await assertWorkspaceSession(context);
+    return result;
+  }
   const policies = binding.policies.map(policy => parsePolicy(policy));
   return aclReadTransaction(async tx => {
     await assertWorkspaceSession(context, tx);

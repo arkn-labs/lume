@@ -28,7 +28,7 @@ export async function documentAccess(context: WorkspaceContext, documentId: stri
 }
 
 export async function contextForCase(context: WorkspaceContext, caseId: string): Promise<WorkspaceContext> {
-  if (context.caseScope && context.caseScope.caseId !== caseId) throw new CapabilityError('FORBIDDEN', 'Acesso restrito ao caso compartilhado.');
+  if (context.caseScope && context.caseScope.caseId !== caseId) throw new CapabilityError('FORBIDDEN', 'Esta conversa está restrita ao caso compartilhado: ela só usa documentos, pastas e referências deste caso. Não tente de novo com outro caso ou com a Biblioteca. Peça à pessoa para selecionar fontes deste caso ou abrir uma conversa no próprio escritório.');
   const access = await caseAccess(context.userId, caseId);
   if (access.owner && access.officeId === context.officeId && !context.caseScope) return { ...context };
   return { ...context, officeId: access.officeId,

@@ -1,7 +1,7 @@
 import { AdminCanvas } from '@/components/admin/admin-canvas';
 import { officePage } from '@/components/lume/canvas-leaf';
 import { notFound } from 'next/navigation';
-import { Download, Info } from 'lucide-react';
+import { DownloadSimpleIcon, InfoIcon } from '@/components/ui/icons';
 import { requirePlatformPage } from '@/lib/platform';
 import { platformFeedback } from '@/lib/feedback-core';
 import { preferenceLabels, ratingCriteria } from '@/lib/feedback-contract';
@@ -36,9 +36,9 @@ async function PlatformFeedbackHistoryPage() {
     <AdminGrid>
       <AdminBlock label="Exportar">
         <AdminBar actions={exports.map(item => (
-          <Button key={item.href} asChild variant="outline" className={adminButton}><a download href={item.href}><Download aria-hidden />{item.label}</a></Button>
+          <Button key={item.href} asChild variant="outline" className={adminButton}><a download href={item.href}><DownloadSimpleIcon aria-hidden />{item.label}</a></Button>
         ))} />
-        <AdminNote icon={Info}>Inclui contexto, arquivos, origem e avaliações com autorização de uso, sem nomes ou escritórios. Preferências precisam de revisão antes de treinamento; respostas para SFT precisam de revisão especializada. Saídas da Meta e Inception ficam restritas à avaliação até revisão dos termos aplicáveis.</AdminNote>
+        <AdminNote icon={InfoIcon}>Inclui contexto, arquivos, origem e avaliações com autorização de uso, sem nomes ou escritórios. Preferências precisam de revisão antes de treinamento; respostas para SFT precisam de revisão especializada. Saídas da Meta e Inception ficam restritas à avaliação até revisão dos termos aplicáveis.</AdminNote>
       </AdminBlock>
       <AdminBlock labelledBy="ab-models">
         <AdminBlockHead id="ab-models" title="Preferências e médias por modelo" sub="Notas de 1 a 5. “Não avaliei” não entra na média. Preferências de usuários deste piloto não equivalem à pontuação oficial do Harvey LAB." />

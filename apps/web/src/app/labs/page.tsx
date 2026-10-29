@@ -17,7 +17,7 @@ export const viewport: Viewport = { themeColor: "#0e0a06", colorScheme: "dark" }
 
 export default function Labs() {
   return (
-    <main className="type-lora relative isolate flex flex-col overflow-hidden bg-[#0e0a06] text-[#f6f1e7] md:min-h-svh">
+    <main className="type-lora relative font-serif isolate flex flex-col overflow-hidden bg-[#0e0a06] text-[#f6f1e7] md:min-h-svh">
       {/* Sized so the two words span the viewport edge to edge, as one line. */}
       <h1 className="relative z-10 px-[2vw] pt-[1.6vw] text-center text-[17.2vw] leading-[.86] font-bold whitespace-nowrap uppercase">Lume Labs</h1>
       {/* A phone stacks the scene under the title, wider than the screen so the sun keeps its size;

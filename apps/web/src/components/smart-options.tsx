@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
-import { LoaderCircle } from "lucide-react";
+import { CircleNotchIcon } from "@/components/ui/icons";
 import { LumeLogo } from "@/components/lume-logo";
 import { cn } from "@/lib/utils";
 
@@ -11,7 +11,7 @@ export type SmartOption = { id: string; label: string; description?: string; dis
 /** The working line: a spinner and what the Lume is doing, with a band of ink running through the words. The logo never moves. */
 export function SmartWorking({ children, className }: { children: React.ReactNode; className?: string }) {
   return <p role="status" className={cn("flex items-center gap-2.5 text-sm text-muted-foreground", className)}>
-    <LoaderCircle aria-hidden="true" className="size-4 shrink-0 animate-spin text-brand-ink motion-reduce:animate-none" /><span className="lume-working-label">{children}</span>
+    <CircleNotchIcon aria-hidden="true" className="size-4 shrink-0 animate-spin text-brand-ink motion-reduce:animate-none" /><span className="lume-working-label">{children}</span>
   </p>;
 }
 

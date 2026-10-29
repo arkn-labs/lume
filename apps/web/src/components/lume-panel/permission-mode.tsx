@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { Check, ChevronDown, ShieldCheck, Zap } from "lucide-react";
+import { CaretDownIcon, CheckIcon, LightningIcon, ShieldCheckIcon } from "@/components/ui/icons";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Hint } from "@/components/ui/tooltip";
 import { DEFAULT_PERMISSION_MODE, permissionModes, type PermissionMode } from "@/lib/permission-mode";
@@ -18,7 +18,7 @@ export function readPermissionMode(): PermissionMode {
   } catch { return DEFAULT_PERMISSION_MODE; }
 }
 
-function writePermissionMode(mode: PermissionMode) {
+export function writePermissionMode(mode: PermissionMode) {
   try { window.localStorage.setItem(KEY, mode); } catch { /* A private window keeps the choice for this page only. */ }
   listeners.forEach(listener => listener());
 }
@@ -30,9 +30,9 @@ function subscribe(listener: () => void) {
   return () => { listeners.delete(listener); window.removeEventListener("storage", storage); };
 }
 
-const options: Record<PermissionMode, { label: string; detail: string; icon: typeof Zap }> = {
-  manual: { label: "Manual", detail: "Pede sua confirmação antes de cada ação que altera algo.", icon: ShieldCheck },
-  complete: { label: "Completo", detail: "Age direto, com todos os seus acessos, sem pedir confirmação.", icon: Zap },
+const options: Record<PermissionMode, { label: string; detail: string; icon: typeof LightningIcon }> = {
+  manual: { label: "Manual", detail: "Pede sua confirmação antes de cada ação que altera algo.", icon: ShieldCheckIcon },
+  complete: { label: "Completo", detail: "Age direto, com todos os seus acessos, sem pedir confirmação.", icon: LightningIcon },
 };
 
 /** "Modo de permissão", beside the microphone: Manual asks before each action, Completo acts alone. */
@@ -48,7 +48,7 @@ export function PermissionModeControl({ disabled = false }: { disabled?: boolean
             className="flex h-[30px] shrink-0 items-center gap-1 rounded-full px-2 text-[12.5px] text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:text-subtle-foreground max-md:h-11 max-md:px-3">
             <Icon className="size-3.5" aria-hidden="true" />
             <span className="max-sm:sr-only">{current.label}</span>
-            <ChevronDown className="size-3" aria-hidden="true" />
+            <CaretDownIcon className="size-3" aria-hidden="true" />
           </button>
         </DropdownMenuTrigger>
       </Hint>
@@ -63,7 +63,7 @@ export function PermissionModeControl({ disabled = false }: { disabled?: boolean
                 <span className="text-sm">{option.label}</span>
                 <span className="text-[12.5px] leading-snug text-muted-foreground">{option.detail}</span>
               </span>
-              <Check className={cn("mt-0.5", mode === value ? "opacity-100" : "opacity-0")} aria-hidden="true" />
+              <CheckIcon className={cn("mt-0.5", mode === value ? "opacity-100" : "opacity-0")} aria-hidden="true" />
             </DropdownMenuItem>
           );
         })}

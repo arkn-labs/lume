@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import type { LucideIcon } from "lucide-react";
+import type { AppIcon } from "@/components/ui/icons";
 import { CanvasLink } from "@/components/shell/canvas-link";
 import { cn } from "@/lib/utils";
 import { PeopleStack, type CasePerson } from "./people-stack";
@@ -14,7 +14,7 @@ import { PeopleStack, type CasePerson } from "./people-stack";
 export function CaseCard({ href, title, icon: Icon, client, summary, footer, people = [], menu }: {
   href: string;
   title: string;
-  icon: LucideIcon;
+  icon: AppIcon;
   client?: ReactNode;
   summary?: ReactNode;
   footer: ReactNode;

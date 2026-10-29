@@ -3,7 +3,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
-import { Download, FileText, KeyRound, Plug, Settings2, Share2, Trash2 } from 'lucide-react';
+import { DownloadSimpleIcon, FileTextIcon, GearSixIcon, KeyIcon, PlugIcon, ShareNetworkIcon, TrashIcon } from '@/components/ui/icons';
 import { CanvasHeader, CanvasPage, CanvasRow } from '@/components/canvas/canvas-page';
 import { Chip, Kpi, KpiRow } from '@/components/canvas/canvas-controls';
 import { InfoHint } from '@/components/ui/info-hint';
@@ -26,8 +26,8 @@ const dayFormat = new Intl.DateTimeFormat('pt-BR', { timeZone: ZONE, day: '2-dig
 const fullFormat = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'long', timeStyle: 'medium', timeZone: ZONE });
 
 const icons: Record<AuditCategory, ReactNode> = {
-  acesso: <KeyRound />, conteudo: <FileText />, compartilhamento: <Share2 />, exclusao: <Trash2 />,
-  lume: <LumeLogo className="size-4 text-foreground" />, integracoes: <Plug />, configuracoes: <Settings2 />,
+  acesso: <KeyIcon />, conteudo: <FileTextIcon />, compartilhamento: <ShareNetworkIcon />, exclusao: <TrashIcon />,
+  lume: <LumeLogo className="size-4 text-foreground" />, integracoes: <PlugIcon />, configuracoes: <GearSixIcon />,
 };
 const outcomes: Record<string, string> = { ok: 'Concluído', denied: 'Negado', error: 'Falhou', pending: 'Em andamento', unknown: 'Sem confirmação' };
 const periods = [{ value: '7', label: 'Últimos 7 dias' }, { value: '30', label: 'Últimos 30 dias' }, { value: '90', label: 'Últimos 90 dias' }] as const;
@@ -97,7 +97,7 @@ export function OfficeActivity({ initial }: { initial: ActivityFiltersState }) {
 
   return <CanvasPage className="gap-5 md:gap-5">
     <CanvasHeader eyebrow="Acessos, documentos, compartilhamentos e ações do Lume no seu escritório" title="Atividade"
-      actions={<Hint label="Baixa em planilha o que a lista mostra, com os filtros atuais."><Button asChild variant="outline"><a href={exportHref} download><Download aria-hidden="true" />Exportar CSV</a></Button></Hint>} />
+      actions={<Hint label="Baixa em planilha o que a lista mostra, com os filtros atuais."><Button asChild variant="outline"><a href={exportHref} download><DownloadSimpleIcon aria-hidden="true" />Exportar CSV</a></Button></Hint>} />
     <OfficeNavigation module="office" view="activity" />
 
     <section aria-label="Últimos 7 dias" className="flex flex-col gap-2">

@@ -1,7 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { CaretLeftIcon, CaretRightIcon } from '@/components/ui/icons';
 import { Button } from '@/components/ui/button';
 import { localDate } from '@/lib/calendar-days';
 import { cn } from '@/lib/utils';
@@ -32,9 +32,9 @@ export function MonthCard({ day, markers, onChange, showMarkers, status }: {
   return (
     <section aria-label="Calendário mensal" className="rounded-lg border border-border bg-card p-3">
       <div className="mb-1 flex items-center justify-between gap-2">
-        <Button variant="ghost" size="icon-sm" aria-label="Mês anterior" onClick={() => onChange(localDate(new Date(year, month - 1, 1)))}><ChevronLeft /></Button>
+        <Button variant="ghost" size="icon-sm" aria-label="Mês anterior" onClick={() => onChange(localDate(new Date(year, month - 1, 1)))}><CaretLeftIcon /></Button>
         <h2 className="text-[13.5px] font-medium" aria-live="polite">{monthLabel(date)}</h2>
-        <Button variant="ghost" size="icon-sm" aria-label="Próximo mês" onClick={() => onChange(localDate(new Date(year, month + 1, 1)))}><ChevronRight /></Button>
+        <Button variant="ghost" size="icon-sm" aria-label="Próximo mês" onClick={() => onChange(localDate(new Date(year, month + 1, 1)))}><CaretRightIcon /></Button>
       </div>
       <div className="grid grid-cols-7 text-center text-[11px] text-subtle-foreground" aria-hidden="true">{weekLetters.map((label, i) => <span key={i} className="py-1.5">{label}</span>)}</div>
       <div className="grid grid-cols-7 gap-y-0.5">

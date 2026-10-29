@@ -18,7 +18,7 @@ type PageRow = {
   title: string; content: string; version: number; source_dependencies: unknown; content_policy: unknown; updated_at: string;
 };
 type WriteName = 'k5_case_pages_create' | 'k5_case_pages_update' | 'k5_case_pages_publish' | 'k5_case_pages_restore';
-type Mutation = { caseId: string; folderId: string | null; pageId?: string; version?: number; title: string; content: string; policy: ContentPolicy };
+type Mutation = { caseId: string; folderId: string | null; pageId?: string; version?: number; title: string; content: string; policy: ContentPolicy; sourceArtifactId?: string | null; releasedUncertain?: boolean };
 type PageApproval = { mutation: Mutation | null; content_policy: unknown; source_dependencies: unknown; conversation_id: string | null; result_page_id: string | null; result_version: number | null };
 const view = (row: PageRow): CasePage => ({ id: row.id, caseId: row.case_id, folderId: row.folder_id, title: row.title, content: row.content, version: row.version, updatedAt: String(row.updated_at) });
 const conflict = () => new CapabilityError('CONFLICT', 'Esta nota mudou. Suas alterações foram preservadas. Leia a versão atual antes de salvar.');
@@ -88,6 +88,22 @@ export async function listVersions(context: WorkspaceContext, input: CapabilityI
   });
 }
 
+const crossCaseRelease = () => new CapabilityError('FORBIDDEN', 'Este documento usa fontes de outro caso ou de fora deste caso. Para liberar, faça um novo pedido nesta conversa usando só fontes deste caso.');
+
+/** A manual release may only carry sources anchored to the destination case (or to its office). */
+async function assertReleaseDestination(policy: ContentPolicy, caseId: string, officeId: string, db: Transaction) {
+  for (const guard of policy.guards) {
+    if (guard.kind === 'case' && guard.id !== caseId) throw crossCaseRelease();
+    if ((guard.kind === 'folder' || guard.kind === 'page' || guard.kind === 'research') && guard.caseId !== caseId) throw crossCaseRelease();
+    if (guard.kind === 'document') {
+      const doc = await db.prepare('SELECT office_id,case_id FROM vault_document WHERE id=? AND deleted_at IS NULL').get<{ office_id: string; case_id: string | null }>(guard.id);
+      if (!doc) throw unavailable();
+      if (doc.case_id && doc.case_id !== caseId) throw crossCaseRelease();
+      if (doc.office_id !== officeId) throw crossCaseRelease();
+    }
+  }
+}
+
 async function resolveMutation(context: WorkspaceContext, name: WriteName, input: Record<string, unknown>, db: Transaction = database): Promise<Mutation> {
   const caseId = String(input.caseId);
   let mutation: Mutation;
@@ -97,8 +113,11 @@ async function resolveMutation(context: WorkspaceContext, name: WriteName, input
     if (!artifact) throw unavailable();
     if (artifact.version !== input.artifactVersion) throw conflict();
     const policy = await artifactPolicy(context, String(input.artifactId), db);
-    requireShareEligible(policy);
-    mutation = { caseId, folderId: input.folderId as string | null ?? null, title: artifact.title, content: artifact.content, policy };
+    // Only a person in the UI may release their own uncertain artifact, after the preview.
+    // Agent and WebMCP invocations keep the share-eligibility requirement exactly as before.
+    const releasedUncertain = !policy.eligible && !context.invocation;
+    if (!releasedUncertain) requireShareEligible(policy);
+    mutation = { caseId, folderId: input.folderId as string | null ?? null, title: artifact.title, content: artifact.content, policy, sourceArtifactId: String(input.artifactId), releasedUncertain };
   } else if (name === 'k5_case_pages_create') {
     mutation = { caseId, folderId: input.folderId as string | null ?? null, title: String(input.title), content: String(input.content), policy: personPolicy(String(input.title), String(input.content)) };
   } else {
@@ -114,8 +133,12 @@ async function resolveMutation(context: WorkspaceContext, name: WriteName, input
       mutation.policy = combinePolicy(historical.title, historical.content, [mutation.policy, await pagePolicy(historical, db)], 'person');
     }
   }
-  await destination(context, caseId, mutation.folderId, db);
+  const access = await destination(context, caseId, mutation.folderId, db);
+  if (mutation.releasedUncertain) await assertReleaseDestination(mutation.policy, caseId, access.officeId, db);
   mutation.policy = combinePolicy(mutation.title, mutation.content, [mutation.policy], 'person');
+  // The person reviewed and vouches for this copy: person-authored, no creator-only
+  // owners restriction, and every source guard and observed pin is kept.
+  if (mutation.releasedUncertain) mutation.policy = { ...mutation.policy, eligible: true, owners: [] };
   await assertPolicyAccess(context.userId, mutation.policy, db);
   return mutation;
 }
@@ -133,8 +156,8 @@ async function writePage(context: WorkspaceContext, name: WriteName, mutation: M
     if (!changed.changes) throw conflict();
   } else {
     await assertCapabilityAllowed(context, name, tx);
-    await tx.prepare('INSERT INTO case_page(id,office_id,case_id,folder_id,title,content,source_dependencies,content_policy,created_by) VALUES(?,?,?,?,?,?,?::jsonb,?::jsonb,?)')
-      .run(id, access.officeId, mutation.caseId, mutation.folderId, mutation.title, mutation.content, JSON.stringify(mutation.policy.guards), JSON.stringify(mutation.policy), context.userId);
+    await tx.prepare('INSERT INTO case_page(id,office_id,case_id,folder_id,title,content,source_dependencies,content_policy,created_by,source_artifact_id) VALUES(?,?,?,?,?,?,?::jsonb,?::jsonb,?,?)')
+      .run(id, access.officeId, mutation.caseId, mutation.folderId, mutation.title, mutation.content, JSON.stringify(mutation.policy.guards), JSON.stringify(mutation.policy), context.userId, mutation.sourceArtifactId ?? null);
   }
   const row = await requirePage(context, mutation.caseId, id, tx);
   await tx.prepare('INSERT INTO case_page_version(page_id,version,title,content,source_dependencies,content_policy,user_id) VALUES(?,?,?,?,?::jsonb,?::jsonb,?)')
@@ -197,6 +220,7 @@ export async function approvalPreview(context: WorkspaceContext, approvalId: str
   const folder = mutation.folderId ? await database.prepare('SELECT name FROM vault_folder WHERE id=?').get<{ name: string }>(mutation.folderId) : null;
   return { title: mutation.title, content: mutation.content, caseId: mutation.caseId, folderId: mutation.folderId, destination: `${target!.name}${folder ? ` / ${folder.name}` : ''}`,
     audience: mutation.policy.guards.length ? 'Participantes com acesso à pasta e a todas as fontes utilizadas.' : 'Participantes com acesso a esta pasta do caso.',
+    releaseUncertain: mutation.releasedUncertain ?? false,
     version: mutation.version ?? null, artifactVersion: typeof input.artifactVersion === 'number' ? input.artifactVersion : null };
 }
 

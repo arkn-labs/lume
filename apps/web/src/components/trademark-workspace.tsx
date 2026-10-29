@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react';
-import { ArrowUpRight, LoaderCircle, Search, X } from 'lucide-react';
+import { ArrowUpRightIcon, CircleNotchIcon, MagnifyingGlassIcon, XIcon } from '@/components/ui/icons';
 import { CanvasHeader, CanvasPage } from '@/components/canvas/canvas-page';
 import { CanvasTrail, Field } from '@/components/canvas/canvas-controls';
 import { Button } from '@/components/ui/button';
@@ -115,7 +115,7 @@ export function TrademarkWorkspace({ initialSearchId }: { initialSearchId: strin
   }
 
   return <>
-    <CanvasTrail back={{ href: '/app/research', label: 'Pesquisa' }} icon={<Search />} current={view?.title ?? 'Marcas'} />
+    <CanvasTrail back={{ href: '/app/research', label: 'Pesquisa' }} icon={<MagnifyingGlassIcon />} current={view?.title ?? 'Marcas'} />
     <CanvasPage className="md:gap-8">
       <CanvasHeader eyebrow="Marcas · WIPO Global Brand Database" title={view ? view.title : loading ? 'Pesquisa' : 'Nova pesquisa'} />
       {loading ? <p role="status" className="text-[13.5px] text-muted-foreground">Carregando pesquisa…</p> : <>
@@ -145,7 +145,7 @@ export function TrademarkWorkspace({ initialSearchId }: { initialSearchId: strin
                   }} />
                   <p className="mt-2 text-xs text-muted-foreground">PNG, JPG ou WebP, até 5 MB. A WIPO compara o conteúdo visual por similaridade conceitual.</p>
                 </div>
-                {preview && <Button type="button" variant="ghost" size="icon" aria-label="Remover logotipo" onClick={clearLogo}><X /></Button>}
+                {preview && <Button type="button" variant="ghost" size="icon" aria-label="Remover logotipo" onClick={clearLogo}><XIcon /></Button>}
               </div>
             </Field>
           )}
@@ -168,7 +168,7 @@ export function TrademarkWorkspace({ initialSearchId }: { initialSearchId: strin
         </fieldset>
         <div className="flex flex-wrap items-center gap-2">
           <Button type="submit" disabled={busy || running || (kind === 'name' ? name.trim().length < 2 : !file && !uploadId)}>
-            {busy && <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}Pesquisar marcas
+            {busy && <CircleNotchIcon className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}Pesquisar marcas
           </Button>
           {running && <Button type="button" variant="outline" disabled={busy} onClick={() => void action('k5_research_cancel_trademark_search')}>Cancelar pesquisa</Button>}
         </div>
@@ -183,7 +183,7 @@ export function TrademarkWorkspace({ initialSearchId }: { initialSearchId: strin
           {view.error && <div role="alert" className="flex flex-wrap items-center gap-3"><p className="text-[13.5px] text-destructive">{view.error}</p>
             <Button variant="outline" disabled={busy} onClick={() => void action('k5_research_next_trademark_page')}>Tentar novamente</Button></div>}
           {!view.results.length && view.state === 'completed' ? <p className="text-[13.5px] text-muted-foreground">Nenhuma marca encontrada para estes critérios. Tente outro nome, imagem ou filtro.</p>
-            : running && !view.results.length ? <p className="flex items-center gap-2 text-[13.5px] text-muted-foreground"><LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />{view.step}… Você pode sair e acompanhar pela Pesquisa.</p> : null}
+            : running && !view.results.length ? <p className="flex items-center gap-2 text-[13.5px] text-muted-foreground"><CircleNotchIcon className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />{view.step}… Você pode sair e acompanhar pela Pesquisa.</p> : null}
           {!!view.results.length && <div className="flex flex-col gap-0.5">{view.results.map(result => <TrademarkRow key={result.id} result={result} />)}</div>}
           {view.hasMore && <div><Button variant="outline" disabled={busy || running} onClick={() => void action('k5_research_next_trademark_page')}>{busy || running ? 'Consultando…' : 'Carregar mais resultados'}</Button></div>}
           {view.state === 'cancelled' && <p className="text-[13.5px] text-muted-foreground">Pesquisa cancelada. Os resultados já obtidos foram preservados.</p>}
@@ -201,7 +201,7 @@ function TrademarkRow({ result }: { result: TrademarkSummary }) {
   return <article className="relative -mx-2 flex items-start gap-3 rounded-[10px] px-2 py-2.5 outline-offset-[-2px] outline-ring transition-colors duration-150 ease-(--ease) hover:bg-accent has-[[data-row-action]:focus-visible]:outline-2 md:-mx-3 md:rounded-md md:px-3">
     {result.representationUrl
       ? <Image src={result.representationUrl} alt={`Representação da marca ${result.name}`} width={40} height={40} unoptimized className="size-10 shrink-0 rounded-sm bg-card object-contain" />
-      : <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-sm bg-muted text-muted-foreground"><Search className="size-4" /></span>}
+      : <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-sm bg-muted text-muted-foreground"><MagnifyingGlassIcon className="size-4" /></span>}
     <div className="flex min-w-0 flex-1 flex-col gap-0.5">
       <Link href={`/app/research/trademarks/${result.id}`} prefetch={false} data-row-action className="truncate text-sm font-medium outline-none after:absolute after:inset-0">{result.name || 'Marca sem nome informado'}</Link>
       <p className="text-[12.5px] text-muted-foreground">{facts}</p>
@@ -209,6 +209,6 @@ function TrademarkRow({ result }: { result: TrademarkSummary }) {
       {result.owner && <p className="break-words text-[13.5px] text-muted-foreground">{result.owner}</p>}
     </div>
     <a href={result.source.url} target="_blank" rel="noopener noreferrer" className="relative z-[1] inline-flex min-h-11 shrink-0 items-center gap-1 rounded-sm text-[12.5px] text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring md:min-h-6">
-      WIPO<ArrowUpRight className="size-3.5" aria-hidden="true" /><span className="sr-only">, abre em nova aba</span></a>
+      WIPO<ArrowUpRightIcon className="size-3.5" aria-hidden="true" /><span className="sr-only">, abre em nova aba</span></a>
   </article>;
 }

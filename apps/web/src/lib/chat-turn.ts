@@ -80,7 +80,8 @@ Você decide como responder, quais ferramentas usar e quais ações executar par
 Quando o pedido pedir três ou mais etapas (ler material, redigir, conferir, agendar, avisar alguém), chame k5_ui_plan antes da primeira, com os passos previstos e o módulo de cada um; a pessoa acompanha o plano enquanto você trabalha. Se o plano mudar, chame de novo. Para perguntas e pedidos de um ou dois passos, não declare plano.
 k5_tools_select_modules disponibiliza as ferramentas dos módulos que você escolher. google inclui Gmail, Jev, calendário, Drive e Docs. artifacts reúne os documentos do Lume; vault reúne casos e arquivos. k5_ui_open_resource abre recursos no canvas.
 No Gmail, você pode consultar, classificar com o Jev, resumir com k5_gmail_summarize, arquivar, marcar, mover para a lixeira e restaurar conversas. Para panoramas e resumos de e-mail, use k5_gmail_summarize em vez de resumir as mensagens você mesmo.
-Documentos do Lume são redigidos pelo modelo de redação jurídica do escritório: crie com k5_artifacts_draft e altere com k5_artifacts_revise, dizendo o que escrever e passando em material os fatos e trechos consultados, com a fonte. Não escreva o documento na resposta. Registre em validationIssues os pontos que considerar úteis para revisão: cada um vira um comentário sobre o trecho em quote, e reason diz por que conferir (nunca só "não verificada"). Quando a pessoa enviar respostas aos comentários, ajuste o documento com k5_artifacts_revise conforme cada resposta.`;
+Documentos do Lume são redigidos pelo modelo de redação jurídica do escritório: crie com k5_artifacts_draft e altere com k5_artifacts_revise, dizendo o que escrever e passando em material os fatos e trechos consultados, com a fonte. Não escreva o documento na resposta. Registre em validationIssues os pontos que considerar úteis para revisão: cada um vira um comentário sobre o trecho em quote, e reason diz por que conferir (nunca só "não verificada"). Quando a pessoa enviar respostas aos comentários, ajuste o documento com k5_artifacts_revise conforme cada resposta.
+Documento da Lume é o texto editável que a pessoa abre ao lado do chat; arquivo no Cofre (PDF ou DOCX guardado num caso) é outra coisa. Por padrão, crie somente o documento da Lume. Só salve no Cofre ou exporte DOCX/PDF quando a pessoa pedir explicitamente esse arquivo ou formato. Se o pedido for ambíguo — por exemplo, "copiar" ou "salvar no caso" sem deixar claro se quer o documento editável ou um arquivo — faça uma só pergunta curta antes de agir. Para copiar uma petição que já existe como texto, leia-a e crie um documento da Lume novo com esse texto.`;
 
 /** What the person's "Modo de permissão" means for this turn's actions. */
 function permissionInstructions(mode: ChatTurn['request']['permissionMode']) {
@@ -92,7 +93,8 @@ function permissionInstructions(mode: ChatTurn['request']['permissionMode']) {
 export async function runChatTurn(turn: ChatTurn, writer: UIMessageStreamWriter, stop: AbortSignal) {
   const { workspace, conversationId: id, request: body, lease } = turn;
   const owner = { officeId: workspace.officeId, userId: workspace.userId };
-  const signal = AbortSignal.any([stop, AbortSignal.timeout(Math.max(0, lease.expiresAt - TURN_ABORT_MARGIN_MS - Date.now()))]);
+  const timeoutSignal = AbortSignal.timeout(Math.max(0, lease.expiresAt - TURN_ABORT_MARGIN_MS - Date.now()));
+  const signal = AbortSignal.any([stop, timeoutSignal]);
   let released = false;
   let memoryBefore = '';
   try {
@@ -264,7 +266,8 @@ export async function runChatTurn(turn: ChatTurn, writer: UIMessageStreamWriter,
       writer.write({ type: 'text-start', id: partId });
       announce(THINKING);
       try {
-        const history = await chatPromptMessages(owner,id,messages,modelModalities(config.provider,config.modelId).image,context.contentSources,referenceScope(context.listingScope));
+        const promptNotices: { sourceRemoved?: boolean } = {};
+        const history = await chatPromptMessages(owner,id,messages,modelModalities(config.provider,config.modelId).image,context.contentSources,referenceScope(context.listingScope),promptNotices);
 
         const modalities = modelModalities(config.provider, config.modelId);
         const currentMessageFiles: Array<{ type: 'file'; data: string; mediaType: string }> = [];
@@ -314,9 +317,12 @@ export async function runChatTurn(turn: ChatTurn, writer: UIMessageStreamWriter,
         const promptMessages = currentMessageFiles.length && lastUser?.role === 'user'
           ? [...history.slice(0, -1), { role: 'user' as const, content: [...(typeof lastUser.content==='string'?[{ type: 'text' as const, text: lastUser.content }]:lastUser.content), ...currentMessageFiles] }]
           : history;
+        const promptWithNotices = promptNotices.sourceRemoved
+          ? [{ role: 'user' as const, content: '[Nota: uma fonte usada antes nesta conversa foi removida. Parte do conteúdo anterior pode ter sido omitida ou ficar sem a fonte; continue a conversa sem tentar recuperar essa fonte.]' }, { role: 'assistant' as const, content: 'Entendido.' }, ...promptMessages]
+          : promptMessages;
 
         for (const policy of context.contentSources ?? []) await assertSourcesAdmitted(policy);
-        const response = await agent.stream(promptMessages as Parameters<typeof agent.stream>[0], {
+        const response = await agent.stream(promptWithNotices as Parameters<typeof agent.stream>[0], {
           // Every step resends the same system prompt, tools and history: Anthropic caches them between steps.
           requestContext: requestContextFor({ ...config, session: conversationSession(owner, historyRevoked ? `${id}:${lease.token}` : id) }, { promptCache: true }),
           maxSteps: MAX_STEPS,
@@ -436,18 +442,21 @@ export async function runChatTurn(turn: ChatTurn, writer: UIMessageStreamWriter,
             writer.write({ type: 'data-citations', id: `${messageId}-citations`, data: citations });
           }
         } catch (error) { if (!signal.aborted) captureOperationalError(error, 'chat.citations'); }
+        signal.throwIfAborted();
       } catch (error) {
         const aborted = signal.aborted;
+        const timedOut = aborted && !stop.aborted && timeoutSignal.aborted;
         // Same trace as agent_trace.sentry_trace_id, so Administração → Execuções and Sentry meet.
-        if (!aborted) captureOperationalError(error, 'chat.stream', { stage: 'stream', provider: config.provider, model: config.modelId, error_class: errorClass(error), step: String(trace.steps + 1) });
-        status = aborted ? 'cancelled' : 'failed';
-        failure = aborted ? undefined : error;
-        const message = aborted ? '\n[Resposta interrompida.]' : '\n[Não foi possível concluir a resposta. Tente novamente.]';
+        if (timedOut) console.error(JSON.stringify({ event: 'chat_turn_timeout', conversationId: id, traceId: trace.id }));
+        else if (!aborted) captureOperationalError(error, 'chat.stream', { stage: 'stream', provider: config.provider, model: config.modelId, error_class: errorClass(error), step: String(trace.steps + 1) });
+        status = timedOut ? 'timeout' : aborted ? 'cancelled' : 'failed';
+        failure = aborted && !timedOut ? undefined : error;
+        const message = timedOut ? '\n[A resposta demorou demais e foi interrompida. Tente de novo ou divida o pedido.]' : aborted ? '\n[Resposta interrompida.]' : '\n[Não foi possível concluir a resposta. Tente novamente.]';
         if (!answer.endsWith(message)) { answer += message; writer.write({ type: 'text-delta', id: partId, delta: message }); }
         span.setAttribute('lume.outcome', status);
         if (stepUsages.length) usage = totalUsage(stepUsages.map(callUsage));
-        await recordUsage(owner.officeId, owner.userId, config, config.task, status, undefined,
-          { billingOrigin: context.billingOrigin, durationMs: performance.now() - started, errorClass: aborted ? 'aborted' : errorClass(error), calls: stepUsages, webSearchCalls: webSearches });
+        await recordUsage(owner.officeId, owner.userId, config, config.task, timedOut ? 'failed' : status, undefined,
+          { billingOrigin: context.billingOrigin, durationMs: performance.now() - started, errorClass: timedOut ? 'timeout' : aborted ? 'aborted' : errorClass(error), calls: stepUsages, webSearchCalls: webSearches });
       } finally {
         for (const step of steps) if (step.state === 'running') {
           step.state = 'interrupted'; step.summary = 'A chamada terminou sem resultado confirmado.';

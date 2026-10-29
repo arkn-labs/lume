@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { CircleAlert, LoaderCircle } from 'lucide-react';
+import { CircleNotchIcon, WarningCircleIcon } from '@/components/ui/icons';
 import { Pill } from '@/components/canvas/canvas-controls';
 import { Button } from '@/components/ui/button';
 import type { ModuleAccess } from '@/lib/billing/modules';
@@ -62,7 +62,7 @@ export function ModulesSection({ modules, planActive, configured }: { modules: M
                   {configured && planActive && (
                     <Button variant="outline" disabled={pending !== null} onClick={() => void buy(item.module)}
                       aria-label={`${more ? 'Adicionar um mês de' : 'Contratar um mês de'} ${item.label}`}>
-                      {pending === item.module && <LoaderCircle className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
+                      {pending === item.module && <CircleNotchIcon className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
                       {pending === item.module ? 'Abrindo…' : more ? 'Adicionar mês' : 'Contratar mês'}
                     </Button>
                   )}
@@ -72,7 +72,7 @@ export function ModulesSection({ modules, planActive, configured }: { modules: M
           })}
         </dl>
       ) : <p className="mt-6 text-[15px] text-muted-foreground">Nenhum módulo extra disponível.</p>}
-      {error && <p role="alert" className="mt-3 flex items-center gap-2 text-[13px] text-destructive"><CircleAlert className="size-3.5 shrink-0" aria-hidden="true" />{error}</p>}
+      {error && <p role="alert" className="mt-3 flex items-center gap-2 text-[13px] text-destructive"><WarningCircleIcon className="size-3.5 shrink-0" aria-hidden="true" />{error}</p>}
     </section>
   );
 }

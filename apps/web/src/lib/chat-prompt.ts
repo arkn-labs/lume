@@ -1,6 +1,6 @@
 import 'server-only';
 import { database } from './database';
-import { assertPolicyAccess, parsePolicy, policyUnavailable, uncertainPolicy, personPolicy, legacyGuards, type ContentPolicy } from './content-policy';
+import { assertPolicyAccess, onlyDeletedSourcesFail, parsePolicy, policyUnavailable, uncertainPolicy, personPolicy, legacyGuards, legacyObligations, type ContentPolicy } from './content-policy';
 import { readProvenance, sourceAccess } from './case-pages/provenance';
 import type { UIMessage } from 'ai';
 import type { Owner } from './ai-store';
@@ -9,6 +9,7 @@ import { MAX_CHAT_PROMPT_TEXT } from './chat-attachment-contract';
 import { DOCX_MIME, docxImages } from './docx-images';
 import { objectStorage } from './storage';
 import { referenceLine, type ToolReference } from './chat-references';
+import { workflowsInText } from './composer-trigger';
 
 const IMAGE_BUDGET=30*1024*1024;
 const attachmentIds=(message:UIMessage)=>message.parts.flatMap(part=>part.type==='data-attachment' && part.data && typeof part.data==='object' && 'id' in part.data && typeof part.data.id==='string'?[part.data.id]:[]);
@@ -17,9 +18,12 @@ type TextPart={type:'text';text:string};
 type FilePart={type:'file';data:string;mediaType:string};
 type ImagePart={type:'image';image:string;mimeType:string};
 /** `referenceScope` is this turn's context (chat-references.ts): earlier steps found in it bring their references back. */
-export async function chatPromptMessages(owner:Owner,conversationId:string,messages:UIMessage[],vision:boolean,policies?:ContentPolicy[],referenceScope?:string) {
+export async function chatPromptMessages(owner:Owner,conversationId:string,messages:UIMessage[],vision:boolean,policies?:ContentPolicy[],referenceScope?:string,notices?:{sourceRemoved?:boolean}) {
   const history:Array<{role:'user'|'assistant';content:string|Array<TextPart|FilePart|ImagePart>}>=[];
   const recent: UIMessage[] = [];
+  const latestUserMessage = [...messages].reverse().find((message) => message.role === 'user');
+  const latestUserText = latestUserMessage?.parts.flatMap((part) => part.type === 'text' ? [part.text] : []).join('\n') ?? '';
+  const workflowNote = latestUserMessage ? workflowsInText(latestUserText).map((workflow) => `Fluxo pedido pela pessoa: ${workflow.label}. ${workflow.instruction}`).join('\n') : '';
   const legacy = await readProvenance(owner, 'conversation', conversationId);
   for (const message of messages.slice(-24)) {
     try {
@@ -32,15 +36,33 @@ export async function chatPromptMessages(owner:Owner,conversationId:string,messa
         if (!row) throw policyUnavailable();
         policy = parsePolicy(row.content_policy);
       } else if (legacy && message !== messages.at(-1)) {
-        await sourceAccess(owner.userId, legacy.dependencies);
+        try { await sourceAccess(owner.userId, legacy.dependencies); } catch (error) {
+          if (!(error instanceof Error && 'code' in error && ['NOT_FOUND','FORBIDDEN'].includes(String(error.code)))) throw error;
+          const obligations = await legacyObligations(owner.userId, legacy.dependencies).catch(() => null);
+          if (!obligations || obligations.owners.some(sourceOwner => sourceOwner !== owner.userId)) throw error;
+          const onlyDeleted = obligations.guards.length
+            ? await onlyDeletedSourcesFail(owner.userId, obligations)
+            : obligations.removed;
+          if (!onlyDeleted) throw error;
+          if (notices) notices.sourceRemoved = true;
+          recent.push(message); continue;
+        }
         policy = uncertainPolicy(owner.userId, [{ ...personPolicy('', ''), guards: await legacyGuards(legacy.dependencies) }]);
       }
-      if (policy) { await assertPolicyAccess(owner.userId, policy); policies?.push(policy); }
+      if (policy) {
+        try { await assertPolicyAccess(owner.userId, policy); policies?.push(policy); }
+        catch (error) {
+          if (!(error instanceof Error && 'code' in error && ['NOT_FOUND','FORBIDDEN'].includes(String(error.code)))) throw error;
+          if (!await onlyDeletedSourcesFail(owner.userId, policy)) throw error;
+          if (notices) notices.sourceRemoved = true;
+        }
+      }
       recent.push(message);
     } catch (error) {
       if (!(error instanceof Error && 'code' in error && ['NOT_FOUND','FORBIDDEN'].includes(String(error.code)))) throw error;
     }
   }
+  if (notices && recent.length < messages.slice(-24).length) notices.sourceRemoved = true;
   // Resolve every file first, so the text budget goes to the newest ones: a follow-up question is
   // almost always about what was just attached, and older files give way instead of failing the turn.
   const resolved=new Map<string,ChatAttachmentRow[]>();
@@ -87,8 +109,9 @@ export async function chatPromptMessages(owner:Owner,conversationId:string,messa
       }
       return [];
     }).join('\n');
+    const promptText = workflowNote && message === latestUserMessage ? (text.trim() ? `${text}\n${workflowNote}` : workflowNote) : text;
     if(message.role!=='user') {if(text.trim()) history.push({role:'assistant',content:text});continue;}
-    const parts:Array<TextPart|FilePart|ImagePart>=[{type:'text',text}];
+    const parts:Array<TextPart|FilePart|ImagePart>=[{type:'text',text:promptText}];
     const attachments=resolved.get(message.id)??[];
     for(const attachment of attachments) {
       parts.push({type:'text',text:`[Anexo: ${JSON.stringify(attachment.name)}. attachmentId: ${attachment.id}. Tipo: ${attachment.media_type}. Pode ser copiado para o Cofre por k5_vault_import_chat_attachment quando a pessoa solicitar.]`});
@@ -119,7 +142,7 @@ export async function chatPromptMessages(owner:Owner,conversationId:string,messa
         }
       }
     }
-    if(text.trim()||attachments.length) history.push({role:'user',content:parts.length>1?parts:text});
+    if(promptText.trim()||attachments.length) history.push({role:'user',content:parts.length>1?parts:promptText});
   }
   return history;
 }

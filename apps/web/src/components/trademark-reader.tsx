@@ -1,7 +1,7 @@
 'use client';
 import Image from 'next/image';
 import { useCallback, useEffect, useState } from 'react';
-import { ArrowUpRight, LoaderCircle, Search } from 'lucide-react';
+import { ArrowUpRightIcon, CircleNotchIcon, MagnifyingGlassIcon } from '@/components/ui/icons';
 import { CanvasTrail, trailAction } from '@/components/canvas/canvas-controls';
 import { CanvasHeader, CanvasPage, CanvasSection } from '@/components/canvas/canvas-page';
 import { CanvasMeta } from '@/components/shell/shell-context';
@@ -51,8 +51,8 @@ export function TrademarkReader({ resultId }: { resultId: string }) {
   const link = 'relative inline-flex min-h-11 items-center gap-1 rounded-sm text-[13px] text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring md:min-h-6';
   return <>
     <CanvasMeta title="Pesquisa" subject={{ kind: 'module', slug: 'research', title: 'Pesquisa' }} />
-    <CanvasTrail back={{ href: back, label: 'Pesquisa' }} icon={<Search />} current={detail ? detail.name || 'Marca sem nome informado' : 'Marca'} actions={detail && <>
-      <Button asChild variant="ghost" className={trailAction}><a href={detail.source.url} target="_blank" rel="noopener noreferrer"><ArrowUpRight aria-hidden="true" /><span className="max-md:sr-only">Ver na WIPO</span><span className="sr-only">, abre em nova aba</span></a></Button>
+    <CanvasTrail back={{ href: back, label: 'Pesquisa' }} icon={<MagnifyingGlassIcon />} current={detail ? detail.name || 'Marca sem nome informado' : 'Marca'} actions={detail && <>
+      <Button asChild variant="ghost" className={trailAction}><a href={detail.source.url} target="_blank" rel="noopener noreferrer"><ArrowUpRightIcon aria-hidden="true" /><span className="max-md:sr-only">Ver na WIPO</span><span className="sr-only">, abre em nova aba</span></a></Button>
     </>} />
     <CanvasPage className="md:gap-8">
       {error && <p role="alert" className="text-[13.5px] text-destructive">{error} <button type="button" className="min-h-11 underline underline-offset-2" onClick={() => void load()}>Tentar novamente</button></p>}
@@ -64,12 +64,12 @@ export function TrademarkReader({ resultId }: { resultId: string }) {
             {detail.owner && <p className="break-words text-[14.5px]">{detail.owner}</p>}
             {detail.applicationNumber && <p className="font-mono text-[12.5px] text-muted-foreground">Pedido {detail.applicationNumber}</p>}
             <div className="flex flex-wrap items-center gap-x-5">
-              {detail.source.originUrl && <a href={detail.source.originUrl} target="_blank" rel="noopener noreferrer" className={link}>Escritório de origem<ArrowUpRight className="size-3.5" aria-hidden="true" /><span className="sr-only">, abre em nova aba</span></a>}
+              {detail.source.originUrl && <a href={detail.source.originUrl} target="_blank" rel="noopener noreferrer" className={link}>Escritório de origem<ArrowUpRightIcon className="size-3.5" aria-hidden="true" /><span className="sr-only">, abre em nova aba</span></a>}
               <span className="text-[13px] text-muted-foreground">Coletado em {timestamp.format(new Date(detail.source.capturedAt))}</span>
             </div>
           </div>
         </div>
-        {pending && <p role="status" className="flex items-center gap-2 text-[13.5px] text-muted-foreground"><LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />Obtendo detalhes na WIPO… Você pode sair e voltar a esta página.</p>}
+        {pending && <p role="status" className="flex items-center gap-2 text-[13.5px] text-muted-foreground"><CircleNotchIcon className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />Obtendo detalhes na WIPO… Você pode sair e voltar a esta página.</p>}
         {detail.detailError && <div role="alert" className="flex flex-wrap items-center gap-3"><p className="text-[13.5px] text-destructive">{detail.detailError}</p>
           <Button variant="outline" disabled={busy} onClick={async () => { setBusy(true); try { await load(undefined, true); } finally { setBusy(false); } }}>Tentar novamente</Button></div>}
         {!!detail.fields.length && <CanvasSection title="Registro">

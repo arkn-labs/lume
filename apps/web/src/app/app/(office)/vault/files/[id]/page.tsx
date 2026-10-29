@@ -46,7 +46,7 @@ async function VaultFilePage({ params }: { params: Promise<{ id: string }> }) {
         : file.status !== 'ready' ? <p role="status" className="text-sm text-muted-foreground">Arquivo em processamento. O original está disponível para baixar.</p>
         : <section aria-label="Texto extraído do arquivo" className="grid gap-6 border-t pt-6">
           <h2 className="text-sm font-medium">Texto extraído</h2>
-          {chunks.length ? chunks.map(chunk => <div key={chunk.id}><p className="mb-2 text-xs text-muted-foreground">{chunk.sourceLabel}</p><p className="whitespace-pre-wrap text-sm leading-7 [overflow-wrap:anywhere]">{chunk.content}</p></div>) : <p className="text-sm text-muted-foreground">Este arquivo não possui texto extraído. Consulte o original.</p>}
+          {chunks.length ? chunks.map(chunk => <div key={chunk.id}><p className="mb-2 text-xs text-muted-foreground">{chunk.sourceLabel}</p><p className="font-serif whitespace-pre-wrap text-sm leading-7 [overflow-wrap:anywhere]">{chunk.content}</p></div>) : <p className="text-sm text-muted-foreground">Este arquivo não possui texto extraído. Consulte o original.</p>}
         </section>}
       {history && history.entries.length > 0 && <section aria-labelledby="document-history" className="mt-8 grid gap-2 border-t pt-6">
         <h2 id="document-history" className="text-sm font-medium">Histórico deste documento</h2>

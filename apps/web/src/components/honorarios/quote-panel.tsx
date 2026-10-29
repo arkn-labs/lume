@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from '@/components/lume/canvas-navigation';
 import { z } from 'zod';
-import { ArrowLeft, Download, FileText } from 'lucide-react';
+import { ArrowLeftIcon, DownloadSimpleIcon, FileTextIcon } from '@/components/ui/icons';
 import { BetaLabel } from '@/components/ads/beta-label';
 import { CanvasHeader, CanvasPage, CanvasRow, CanvasSection } from '@/components/canvas/canvas-page';
 import { Kpi, KpiRow } from '@/components/canvas/canvas-controls';
@@ -74,8 +74,8 @@ export function FeeQuotePanel() {
     <Failure message={error} />
     {active.latestVersion > 1 && <VersionTabs label="Versões da proposta" latest={active.latestVersion} current={active.version} onSelect={version => void openVersion(active.id, version)} />}
     <div className="flex flex-wrap items-center gap-2">
-      <a className={download} href={`/api/honorarios/${active.id}/proposal?format=pdf&version=${active.version}`}><Download aria-hidden="true" />Baixar proposta PDF</a>
-      <a className={download} href={`/api/honorarios/${active.id}/proposal?format=json&version=${active.version}`}><Download aria-hidden="true" />Baixar dados da proposta</a>
+      <a className={download} href={`/api/honorarios/${active.id}/proposal?format=pdf&version=${active.version}`}><DownloadSimpleIcon aria-hidden="true" />Baixar proposta PDF</a>
+      <a className={download} href={`/api/honorarios/${active.id}/proposal?format=json&version=${active.version}`}><DownloadSimpleIcon aria-hidden="true" />Baixar dados da proposta</a>
     </div>
     {active.version !== active.latestVersion && <p className="text-[13.5px] text-muted-foreground">Versão histórica. Abra a versão atual para registrar contratação ou êxito.</p>}
     <PricingSummary pricing={active.pricing} />
@@ -99,7 +99,7 @@ export function FeeQuotePanel() {
     {(error || listError) && <div className="flex flex-wrap items-center gap-3"><Failure message={error || listError} /><Button variant="outline" onClick={() => { setError(''); void quotesQuery.refetch(); }}>Tentar novamente</Button></div>}
     {quotes === null ? !error && !listError && <RowsLoading label="Carregando propostas" rows={3} />
       : quotes.length === 0 ? <EmptyRows>Nenhuma proposta cadastrada. Consulte as referências de PE e RS e defina a contratação.</EmptyRows>
-      : <div className="flex flex-col gap-0.5">{quotes.map(quote => <CanvasRow key={quote.id} stacked icon={<FileText />} title={quote.title}
+      : <div className="flex flex-col gap-0.5">{quotes.map(quote => <CanvasRow key={quote.id} stacked icon={<FileTextIcon />} title={quote.title}
         detail={`${quote.pricing.terms.uf} · versão ${quote.version} · ${quote.billed.length} ${quote.billed.length === 1 ? 'componente com parcelas' : 'componentes com parcelas'}`}
         meta={money(quote.pricing.totalCents)} status="estimados" onClick={() => setActive(quote)} label={quote.title} />)}</div>}
     <p className="text-xs text-subtle-foreground">Até 100 propostas recentes. Propostas são privadas; gerar parcelas de um caso permite a consulta dos valores pelos participantes.</p>
@@ -111,7 +111,7 @@ const download = 'inline-flex h-11 items-center gap-1.5 rounded-md px-2 text-[13
 function QuoteBack({ onClick }: { onClick: () => void }) {
   return <button type="button" onClick={onClick}
     className="-ml-1.5 inline-flex h-11 items-center gap-1 self-start rounded-sm px-1.5 text-[13px] text-muted-foreground transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring md:h-[26px]">
-    <ArrowLeft aria-hidden="true" className="size-3.5" />Propostas
+    <ArrowLeftIcon aria-hidden="true" className="size-3.5" />Propostas
   </button>;
 }
 

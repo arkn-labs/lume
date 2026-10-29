@@ -216,7 +216,7 @@ export function DrivePanel({ initialCaseId, initialFolderId, onImported }: {
           <div><Button variant="outline" disabled={busy} onClick={() => void loadDoc(selected.id)}>Ler no Google Docs</Button></div>
           {revisionId && <>
             <p className="text-xs text-muted-foreground">Revisão {revisionId}. O conteúdo abaixo vem do Google e deve ser conferido.</p>
-            <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-words border-y py-3 text-sm font-sans">{docText}</pre>
+            <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-words border-y py-3 font-serif text-sm">{docText}</pre>
             {selected.capabilities.canEdit && <form className="grid gap-3" onSubmit={(e: FormEvent) => {
               e.preventDefault(); void mutate<{ revisionId: string | null; operation: { status: string } }>('docs-edit',
                 { fileId: selected.id, revisionId, edits: [{ find, replace }] }, result => {

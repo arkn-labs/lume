@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "@/components/lume/canvas-navigation";
-import { Check } from "lucide-react";
+import { CheckIcon } from "@/components/ui/icons";
 import { Chip } from "@/components/canvas/canvas-controls";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
@@ -20,7 +20,7 @@ export function AdminFilterMenu({ label, active, options }: { label: string; act
           <DropdownMenuItem key={option.href} asChild>
             <Link href={option.href} aria-current={option.selected ? "true" : undefined}>
               <span className="min-w-0 flex-1 truncate">{option.label}</span>
-              {option.selected && <Check aria-hidden />}
+              {option.selected && <CheckIcon aria-hidden />}
             </Link>
           </DropdownMenuItem>
         ))}

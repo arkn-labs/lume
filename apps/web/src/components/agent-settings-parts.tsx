@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { CircleAlert } from "lucide-react";
+import { WarningCircleIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
 
 /**
@@ -68,7 +68,7 @@ export function EmptyState({ title, children, actions }: { title: string; childr
 
 export function InlineError({ message, className }: { message: string; className?: string }) {
   if (!message) return null;
-  return <p role="alert" className={cn("flex items-start gap-2 text-[13.5px] text-destructive", className)}><CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{message}</p>;
+  return <p role="alert" className={cn("flex items-start gap-2 text-[13.5px] text-destructive", className)}><WarningCircleIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{message}</p>;
 }
 
 /** The size of a document's text for a row: "820 caracteres", "12 mil caracteres". */

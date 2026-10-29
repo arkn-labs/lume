@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
-import { ArrowDown, ArrowUp, LoaderCircle, Mail, MessageSquare, Paperclip } from 'lucide-react';
+import { ArrowDownIcon, ArrowUpIcon, ChatIcon, CircleNotchIcon, EnvelopeIcon, PaperclipIcon } from '@/components/ui/icons';
 import { z } from 'zod';
 import { markReadOutput, messagePageDto, type PersonalMessage as Message, type PersonalThread as Thread } from '@/lib/personal-chat/domain';
 import { CanvasTrail } from '@/components/canvas/canvas-controls';
@@ -105,14 +105,14 @@ export function Conversation({ thread, draft, attempt, revision, onDraft, onSend
   const sending = attempt?.phase === 'sending';
   const column = 'mx-auto w-full max-w-[720px] px-4 md:px-10';
   return <section aria-labelledby="messaging-conversation-title" className="messaging-workspace flex min-h-0 min-w-0 flex-1 flex-col" onKeyDown={event => { if (event.key === 'Escape' && !event.defaultPrevented) { event.preventDefault(); onBack(); } }}>
-    <CanvasTrail back={{ href: '/app/messages', label: 'Mensagens' }} icon={thread.channel === 'in_app' ? <MessageSquare /> : <Mail />} current={peerName} />
+    <CanvasTrail back={{ href: '/app/messages', label: 'Mensagens' }} icon={thread.channel === 'in_app' ? <ChatIcon /> : <EnvelopeIcon />} current={peerName} />
     <div ref={viewport} role="region" aria-label={`Mensagens com ${peerName}`} tabIndex={0} className="min-h-0 flex-1 overflow-y-auto overscroll-contain [overflow-anchor:none] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring" onScroll={event => {
       const node = event.currentTarget; nearEnd.current = node.scrollHeight - node.clientHeight - node.scrollTop < 80; setAwayFromEnd(!nearEnd.current);
       if (nearEnd.current && currentHistory.current) void markRead(currentHistory.current.messages);
     }}>
       <div className={cn(column, 'flex flex-col gap-5 pt-6 pb-4 md:pt-10')}>
         <header className="flex flex-col gap-1">
-          <h1 ref={title} tabIndex={-1} id="messaging-conversation-title" className="truncate text-[22px] tracking-[-0.02em] outline-none md:text-2xl">{peerName}</h1>
+          <h1 ref={title} tabIndex={-1} id="messaging-conversation-title" className="truncate font-heading text-[22px] tracking-[-0.02em] outline-none md:text-2xl">{peerName}</h1>
           <p className="text-[13px] text-muted-foreground">{thread.channel === 'in_app' ? thread.peer.email : 'Suas mensagens saem por e-mail. Respostas por e-mail não aparecem aqui.'}</p>
         </header>
         {!history && !error && <p role="status" className="text-[13.5px] text-muted-foreground">Carregando mensagens…</p>}
@@ -123,7 +123,7 @@ export function Conversation({ thread, draft, attempt, revision, onDraft, onSend
       </div>
     </div>
     <form className={cn(column, 'relative shrink-0 pt-2 pb-4 md:pb-6')} onSubmit={submit}>
-      {awayFromEnd && <Button type="button" variant="outline" size="sm" className="absolute -top-9 left-1/2 -translate-x-1/2 rounded-full bg-card shadow-[var(--shadow-float)] md:h-7" onClick={() => { nearEnd.current = true; setAwayFromEnd(false); if (viewport.current) viewport.current.scrollTop = viewport.current.scrollHeight; if (currentHistory.current) void markRead(currentHistory.current.messages); }}><ArrowDown aria-hidden="true" />Mensagens recentes</Button>}
+      {awayFromEnd && <Button type="button" variant="outline" size="sm" className="absolute -top-9 left-1/2 -translate-x-1/2 rounded-full bg-card shadow-[var(--shadow-float)] md:h-7" onClick={() => { nearEnd.current = true; setAwayFromEnd(false); if (viewport.current) viewport.current.scrollTop = viewport.current.scrollHeight; if (currentHistory.current) void markRead(currentHistory.current.messages); }}><ArrowDownIcon aria-hidden="true" />Mensagens recentes</Button>}
       {attempt?.error && <p role="alert" className="mb-2 text-[13.5px] text-destructive">{attempt.error}</p>}
       {attempt?.phase === 'unknown' && <p className="mb-2 text-[13.5px]">O envio ainda não foi confirmado. Confira esta mensagem antes de escrever outra.</p>}
       <div className="flex flex-col gap-1.5 rounded-[14px] border border-border-strong bg-card pt-2.5 pr-2.5 pb-2 pl-3.5 transition-shadow focus-within:ring-3 focus-within:ring-ring/30">
@@ -133,11 +133,11 @@ export function Conversation({ thread, draft, attempt, revision, onDraft, onSend
           placeholder={thread.channel === 'email_outbound' ? 'Escreva um e-mail' : 'Escreva uma mensagem'}
           onKeyDown={event => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }} />
         <div className="flex items-center gap-1">
-          <Button id="personal-message-share" type="button" variant="ghost" className="-ml-1.5 gap-1.5 px-2 text-[13px] text-muted-foreground" onClick={onShare}><Paperclip aria-hidden="true" />Compartilhar do Cofre</Button>
+          <Button id="personal-message-share" type="button" variant="ghost" className="-ml-1.5 gap-1.5 px-2 text-[13px] text-muted-foreground" onClick={onShare}><PaperclipIcon aria-hidden="true" />Compartilhar do Cofre</Button>
           <span className="flex-1" />
           <Button type="submit" size="icon" disabled={!draft.trim() || sending} className="rounded-full"
             aria-label={sending ? 'Enviando…' : attempt?.phase === 'unknown' ? 'Conferir envio' : thread.channel === 'email_outbound' ? 'Enviar por e-mail' : 'Enviar'}>
-            {sending ? <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <ArrowUp aria-hidden="true" />}
+            {sending ? <CircleNotchIcon className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <ArrowUpIcon aria-hidden="true" />}
           </Button>
         </div>
       </div>

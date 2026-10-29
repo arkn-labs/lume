@@ -8,7 +8,7 @@ import { captureOperationalError } from './report';
 const DATA_CHARACTERS = 16_000;
 export const TRACE_RETENTION_DAYS = 30;
 
-export type TraceStatus = 'completed' | 'halted' | 'failed' | 'cancelled';
+export type TraceStatus = 'completed' | 'halted' | 'failed' | 'cancelled' | 'timeout';
 type TraceEvent = { seq: number; kind: string; name: string | null; atMs: number; durationMs: number | null; data: string };
 type Usage = { inputTokens?: number; outputTokens?: number } | undefined;
 

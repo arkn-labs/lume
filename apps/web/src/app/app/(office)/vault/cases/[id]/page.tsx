@@ -2,7 +2,7 @@ import { officePage } from '@/components/lume/canvas-leaf';
 import { notFound, redirect } from "next/navigation";
 import { CanvasResource } from '@/components/lume/workspace-context';
 import { canonicalCanvasHref } from '@/lib/lume-workspace';
-import { VaultCaseView, type CaseSection } from "@/components/vault-case-view";
+import { VaultCaseView } from "@/components/vault-case-view";
 import { requireWorkspace } from "@/lib/session";
 import { countVaultDocuments, findVaultCase, findVaultFolder, listVaultDocuments, listVaultFolders, vaultFolderPath } from "@/lib/vault";
 import { caseAccess } from '@/lib/collaboration/access';
@@ -60,7 +60,9 @@ async function VaultCasePage({ params, searchParams }: Props) {
         folderId={folderId}
         external={!office.owner}
         initialTask={task}
-        initialSection={(folderId ? ['pages','files'] : ['all','pages','files','artifacts','tasks','honorarios','participants',...(office.owner ? ['processes'] : [])]).includes(section ?? '') ? section as CaseSection : folderId ? 'files' : 'all'}
+        // The view maps old and new section names to its tabs, menu panels and aside (`casePlace`), and
+        // hides what this person may not open (Processos for a case shared from another office).
+        initialSection={section}
       />
     </div>
   );

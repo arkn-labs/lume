@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState, type FormEvent } from "react";
-import { CircleAlert, LoaderCircle } from "lucide-react";
+import { CircleNotchIcon, WarningCircleIcon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Field } from "@/components/canvas/canvas-controls";
@@ -60,9 +60,9 @@ export function FolderDialog({ caseId, parentId, open, onOpenChange, onCreated }
           <Input id={`${id}-name`} value={name} onChange={(event) => setName(event.target.value)} maxLength={120} required autoFocus className="max-md:h-11" />
         </Field>
         <FolderAccessFields caseId={caseId} value={access} onChange={setAccess} idPrefix={`${id}-access`} />
-        {failure && <p role="alert" className="flex items-start gap-2 text-[13px] text-destructive"><CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />{failure}</p>}
+        {failure && <p role="alert" className="flex items-start gap-2 text-[13px] text-destructive"><WarningCircleIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />{failure}</p>}
         <CaseDialogFooter className="justify-end">
-          <Button type="submit" disabled={blocked}>{busy && <LoaderCircle aria-hidden="true" className="animate-spin motion-reduce:animate-none" />}{busy ? "Criando…" : "Criar pasta"}</Button>
+          <Button type="submit" disabled={blocked}>{busy && <CircleNotchIcon aria-hidden="true" className="animate-spin motion-reduce:animate-none" />}{busy ? "Criando…" : "Criar pasta"}</Button>
         </CaseDialogFooter>
       </form>
     </CaseDialog>

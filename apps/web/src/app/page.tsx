@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
-import { ArrowDown, Check } from "lucide-react";
+import { ArrowDownIcon, CheckIcon } from "@/components/ui/icons";
 import { AccessCard } from "@/components/landing/access-card";
 import { sans } from "@/components/landing/fonts";
 import { HeroVideo, LandingAnnouncement, LandingHeader, LandingStages, ShowreelVideo } from "@/components/landing/landing-sections";
@@ -143,7 +143,7 @@ export default async function Landing({ searchParams }: { searchParams: SearchPa
           {/* On a computer the hero fills the screen, so a glass pill at its foot says the page goes on. */}
           <div className="absolute bottom-16 left-1/2 z-10 hidden -translate-x-1/2 lg:block">
             <a href="#jornada" className={cn("glass inline-flex min-h-9 items-center gap-1.5 rounded-full px-4 text-[13.5px] text-foreground/75 hover:text-foreground", colorShift, focusRing)}>
-              Conheça o Lume<ArrowDown className="size-4" aria-hidden="true" />
+              Conheça o Lume<ArrowDownIcon className="size-4" aria-hidden="true" />
             </a>
           </div>
 
@@ -207,7 +207,7 @@ export default async function Landing({ searchParams }: { searchParams: SearchPa
                 <ul className="mt-6 grid gap-x-6 border-t border-line sm:grid-cols-2">
                   {PLAN_INCLUDES.map(item => (
                     <li key={item} className="flex items-start gap-2.5 border-b border-line py-3 text-[15px] leading-snug">
-                      <Check className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />{item}
+                      <CheckIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />{item}
                     </li>
                   ))}
                 </ul>

@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import { invite, respond, changeAccess, collaborationOverview, invitationForToken } from '../src/lib/collaboration/service';
 import { caseAccess, contextForCase, documentAccess } from '../src/lib/collaboration/access';
 import { runCapability } from '../src/lib/agent-tools';
+import { createVaultFolder } from '../src/lib/vault';
 import { assertCapabilityAllowed, type WorkspaceContext } from '../src/lib/application/context';
 import { ensureOfficeForUser } from '../src/lib/offices';
 import { getKnowledgeSource } from '../src/lib/application/knowledge-service';
@@ -94,6 +95,30 @@ test('removing a participant or ending the association takes effect on the next 
   await assert.rejects(caseAccess(f.guest.id, f.shared));
   await assert.rejects(caseAccess(f.owner.id, theirCase));
   assert.equal((await collaborationOverview(f.owner.context)).associates.length, 0);
+});
+
+test('a shared-case scope refuses another case with guidance to not retry', async () => {
+  const f = await fixture(); await f.grant();
+  const scoped = await contextForCase(f.guest.context, f.shared);
+  await assert.rejects(contextForCase(scoped, f.privateCase), (error: unknown) =>
+    error instanceof Error && 'code' in error && error.code === 'FORBIDDEN'
+    && /restrita ao caso compartilhado/.test(error.message) && /Não tente de novo/.test(error.message));
+});
+
+test('the agent reuses its own folder with the same name instead of duplicating it', async () => {
+  const f = await fixture();
+  const agent = { ...f.owner.context, invocation: 'agent' as const };
+  const first = await createVaultFolder(f.owner.context.officeId, f.owner.id, f.shared, 'Particular', null, { visibility: 'private' }, agent);
+  const again = await createVaultFolder(f.owner.context.officeId, f.owner.id, f.shared, 'Particular', null, { visibility: 'private' }, agent);
+  assert.equal(again.id, first.id);
+  await assert.rejects(
+    createVaultFolder(f.owner.context.officeId, f.owner.id, f.shared, 'Particular', null, { visibility: 'public' }, agent),
+    /já tem uma pasta com esse nome/,
+  );
+  await assert.rejects(
+    createVaultFolder(f.owner.context.officeId, f.owner.id, f.shared, 'Particular', null, { visibility: 'private' }),
+    /já tem uma pasta com esse nome/,
+  );
 });
 
 test('a private folder is visible only to its creator, not even to the case owner', async () => {

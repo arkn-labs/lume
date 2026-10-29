@@ -14,3 +14,8 @@ export function ModuleAccessProvider({ locked, children }: { locked: readonly Ex
 export function useModuleOpen(module: ExtraModule) {
   return !useContext(LockedModules).includes(module);
 }
+
+/** Every extra module the office does not have open, for menus that list them. */
+export function useLockedModules(): readonly ExtraModule[] {
+  return useContext(LockedModules);
+}

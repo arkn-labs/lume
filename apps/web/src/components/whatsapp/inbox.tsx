@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowDown, ArrowUp, CircleAlert, LoaderCircle, MessageCircle, Paperclip, X } from 'lucide-react';
+import { ArrowDownIcon, ArrowUpIcon, ChatCircleIcon, CircleNotchIcon, PaperclipIcon, WarningCircleIcon, XIcon } from '@/components/ui/icons';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { z } from 'zod';
 import { CanvasTrail } from '@/components/canvas/canvas-controls';
@@ -190,7 +190,7 @@ export function WhatsAppInbox() {
       : <CanvasPage className="md:gap-6">
         <CanvasHeader eyebrow="Conversas dos clientes com o escritório" title="WhatsApp" actions={notice && status?.enabled &&
           <Button asChild variant="outline"><Link href="/app/integrations">Abrir Integrações</Link></Button>} />
-        {(connectionError || syncError) && <p role="alert" className="flex items-center gap-2 text-[13.5px] text-destructive"><CircleAlert className="size-4 shrink-0" aria-hidden="true" />{syncError || connectionError}</p>}
+        {(connectionError || syncError) && <p role="alert" className="flex items-center gap-2 text-[13.5px] text-destructive"><WarningCircleIcon className="size-4 shrink-0" aria-hidden="true" />{syncError || connectionError}</p>}
         {notice && <p role="status" className="text-[13.5px]">{notice}</p>}
         {sync === 'queued' && !syncPending && <p role="status" className={quiet}>Sincronização solicitada. As conversas serão atualizadas aqui.</p>}
         {threads.kind === 'ready' && threads.data.syncState === 'error' && <div className="flex flex-wrap items-center gap-3"><p role="status" className={quiet}>Não foi possível atualizar as conversas.</p><Button variant="outline" disabled={!connected || syncPending} onClick={() => void synchronize()}>{syncPending ? 'Atualizando…' : 'Tentar novamente'}</Button></div>}
@@ -199,7 +199,7 @@ export function WhatsAppInbox() {
         {threads.kind === 'ready' && <>
           {threads.data.items.length === 0 && <p className={quiet}>{threads.data.syncState === 'pending' ? 'Buscando as primeiras conversas…' : 'As mensagens recebidas aparecerão aqui automaticamente.'}</p>}
           {!!threads.data.items.length && <div role="list" aria-label="Conversas do WhatsApp" className="flex flex-col gap-0.5">{threads.data.items.map(thread => <div role="listitem" key={thread.id} data-thread={thread.id}>
-            <CanvasRow stacked icon={<MessageCircle />} onClick={() => setSelected(thread)} urgent={thread.unreadCount > 0}
+            <CanvasRow stacked icon={<ChatCircleIcon />} onClick={() => setSelected(thread)} urgent={thread.unreadCount > 0}
               title={<>{thread.participantName || 'Contato'}{thread.unreadCount > 0 && <span className="sr-only">, {thread.unreadCount} {thread.unreadCount === 1 ? 'não lida' : 'não lidas'}</span>}</>}
               detail={thread.lastText || 'Mensagem sem texto'} meta={<time dateTime={thread.lastMessageAt}>{messageWhen(thread.lastMessageAt)}</time>} />
           </div>)}</div>}
@@ -313,7 +313,7 @@ function Conversation({ thread, connected, draft, attempt, revision, attachment,
   const name = thread.participantName || 'Contato';
   return <section aria-labelledby="whatsapp-conversation-title" className="whatsapp-workspace flex min-h-0 min-w-0 flex-1 flex-col" data-whatsapp-inbox
     onKeyDown={event => { if (event.key === 'Escape' && !event.defaultPrevented) { event.preventDefault(); onBack(); } }}>
-    <CanvasTrail back={{ label: 'WhatsApp', onClick: onBack }} icon={<MessageCircle />} current={name} />
+    <CanvasTrail back={{ label: 'WhatsApp', onClick: onBack }} icon={<ChatCircleIcon />} current={name} />
     <div ref={viewport} role="region" aria-label="Mensagens da conversa" tabIndex={0} className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring" onScroll={event => {
       const element = event.currentTarget;
       nearEnd.current = element.scrollHeight - element.scrollTop - element.clientHeight < 96;
@@ -321,7 +321,7 @@ function Conversation({ thread, connected, draft, attempt, revision, attachment,
     }}>
       <div className={cn(column, 'flex flex-col gap-5 pt-6 pb-4 md:pt-10')}>
         <header className="flex flex-col gap-1">
-          <h1 ref={title} tabIndex={-1} id="whatsapp-conversation-title" className="truncate text-[22px] tracking-[-0.02em] outline-none md:text-2xl">{name}</h1>
+          <h1 ref={title} tabIndex={-1} id="whatsapp-conversation-title" className="truncate font-heading text-[22px] tracking-[-0.02em] outline-none md:text-2xl">{name}</h1>
           <p className="text-[13px] text-muted-foreground">{windowOpen && loadedThread.windowClosesAt ? `Respostas pelo Lume até ${dateLabel(loadedThread.windowClosesAt)}` : 'Prazo de resposta encerrado'}</p>
         </header>
         {history.kind === 'loading' && <p role="status" className="text-[13.5px] text-muted-foreground">Carregando mensagens…</p>}
@@ -350,21 +350,21 @@ function Conversation({ thread, connected, draft, attempt, revision, attachment,
       </div>
     </div>
     <form className={cn(column, 'relative shrink-0 pt-2 pb-4 md:pb-6')} onSubmit={event => { event.preventDefault(); submit(); }}>
-      {awayFromEnd && <Button type="button" variant="outline" size="sm" className="absolute -top-9 left-1/2 -translate-x-1/2 rounded-full bg-card shadow-[var(--shadow-float)] md:h-7" onClick={() => { if (viewport.current) viewport.current.scrollTop = viewport.current.scrollHeight; nearEnd.current = true; setAwayFromEnd(false); }}><ArrowDown aria-hidden="true" />Mensagens recentes</Button>}
+      {awayFromEnd && <Button type="button" variant="outline" size="sm" className="absolute -top-9 left-1/2 -translate-x-1/2 rounded-full bg-card shadow-[var(--shadow-float)] md:h-7" onClick={() => { if (viewport.current) viewport.current.scrollTop = viewport.current.scrollHeight; nearEnd.current = true; setAwayFromEnd(false); }}><ArrowDownIcon aria-hidden="true" />Mensagens recentes</Button>}
       {disabledReason && <p id="whatsapp-compose-reason" className="mb-2 text-[13px] text-muted-foreground">{disabledReason}</p>}
       <div className="flex flex-col gap-1.5 rounded-[14px] border border-border-strong bg-card pt-2.5 pr-2.5 pb-2 pl-3.5 transition-shadow focus-within:ring-3 focus-within:ring-ring/30">
-        {attachment && <div className="flex min-w-0 items-start justify-between gap-3"><MessageAttachment filename={attachment.filename || 'Anexo'} mimeType={attachment.mimeType} url={attachment.contentUrl} downloadUrl={`${attachment.contentUrl}?download=1`} /><Button type="button" variant="ghost" size="icon" disabled={unresolved || uploading} aria-label="Remover anexo" onClick={() => onAttachment(undefined)}><X aria-hidden="true" /></Button></div>}
+        {attachment && <div className="flex min-w-0 items-start justify-between gap-3"><MessageAttachment filename={attachment.filename || 'Anexo'} mimeType={attachment.mimeType} url={attachment.contentUrl} downloadUrl={`${attachment.contentUrl}?download=1`} /><Button type="button" variant="ghost" size="icon" disabled={unresolved || uploading} aria-label="Remover anexo" onClick={() => onAttachment(undefined)}><XIcon aria-hidden="true" /></Button></div>}
         <label htmlFor="whatsapp-reply" className="sr-only">Mensagem para {thread.participantName || 'o contato'}</label>
         <textarea id="whatsapp-reply" rows={2} maxLength={textLimit || 4096} value={draft} onChange={event => onDraft(event.target.value)} disabled={!allowed || unresolved || audioAttachment}
           aria-describedby={disabledReason ? 'whatsapp-compose-help whatsapp-compose-reason' : 'whatsapp-compose-help'} placeholder={audioAttachment ? 'Áudio sem legenda' : 'Escreva uma mensagem'}
           className="max-h-40 min-h-12 w-full resize-none bg-transparent py-0.5 text-[14.5px] leading-[1.5] outline-none placeholder:text-subtle-foreground disabled:opacity-60" />
         <input ref={fileInput} type="file" className="sr-only" tabIndex={-1} aria-label="Arquivo para enviar" accept="image/jpeg,image/png,video/mp4,audio/mpeg,audio/ogg,audio/amr,audio/aac,application/pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,text/plain" onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; if (file) void upload(file); }} />
         <div className="flex items-center gap-1">
-          <Button type="button" variant="ghost" className="-ml-1.5 gap-1.5 px-2 text-[13px] text-muted-foreground" disabled={!allowed || unresolved || uploading} onClick={() => fileInput.current?.click()}><Paperclip aria-hidden="true" />{uploading ? 'Anexando…' : 'Anexar'}</Button>
+          <Button type="button" variant="ghost" className="-ml-1.5 gap-1.5 px-2 text-[13px] text-muted-foreground" disabled={!allowed || unresolved || uploading} onClick={() => fileInput.current?.click()}><PaperclipIcon aria-hidden="true" />{uploading ? 'Anexando…' : 'Anexar'}</Button>
           <p id="whatsapp-compose-help" className="min-w-0 flex-1 truncate text-right text-xs text-subtle-foreground">{audioAttachment ? 'Envie o áudio sem texto.' : `${draft.length.toLocaleString('pt-BR')} de ${textLimit.toLocaleString('pt-BR')}`}</p>
           <Button type="submit" size="icon" className="rounded-full" aria-label={attempt?.kind === 'sending' ? 'Enviando…' : 'Enviar'}
             disabled={!allowed || unresolved || uploading || (!draft.trim() && !attachment) || draft.trim().length > textLimit}>
-            {attempt?.kind === 'sending' ? <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <ArrowUp aria-hidden="true" />}
+            {attempt?.kind === 'sending' ? <CircleNotchIcon className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <ArrowUpIcon aria-hidden="true" />}
           </Button>
         </div>
       </div>

@@ -19,7 +19,7 @@ import { CapabilityError } from '@/lib/capabilities/errors';
 import { UsageLimitError } from '@/lib/billing/usage';
 import { assertModuleOpen, capabilityModules, ModuleLockedError } from '@/lib/billing/modules';
 import type { ExtraModule } from '@/lib/navigation';
-import { assertCapabilityAllowed, assertSourcesAdmitted, type WorkspaceContext } from '@/lib/application/context';
+import { assertCapabilityAllowed, assertSourcesAdmitted, assertWorkspaceSession, type WorkspaceContext } from '@/lib/application/context';
 import { approvalIdFromMessage } from '@/lib/application/approvals-service';
 import * as vault from '@/lib/application/vault-service';
 import * as runs from '@/lib/application/runs-service';
@@ -287,7 +287,7 @@ export type ToolEvent = { name: CapabilityName; state: 'completed' | 'failed'; s
 
 import { withIdempotency } from '@/lib/application/idempotency-service';
 import { captureCapabilityReplay, replayCapabilityResult } from '@/lib/application/capability-replay';
-import { capabilityIdempotency } from '@/lib/capabilities/contracts';
+import { capabilityIdempotency, isDeletionCapability } from '@/lib/capabilities/contracts';
 import { scopeCapability } from '@/lib/collaboration/capability-access';
 
 export async function runCapability<N extends CapabilityName>(
@@ -350,11 +350,13 @@ async function runAuditedCapability<N extends CapabilityName>(
   const strategy='idempotency' in capability?capability.idempotency:capabilityIdempotency[capability.module];
   const result = capability.effect === 'write' && key && strategy === 'cache'
     ? await withIdempotency(authorized, name, key, input, execute,
-      result => captureCapabilityReplay(authorized, capability, result),
-      (result, binding) => replayCapabilityResult(authorized, result, binding)) : await execute();
+      result => captureCapabilityReplay(authorized, capability, result, name),
+      (result, binding) => replayCapabilityResult(authorized, result, binding, name)) : await execute();
   const dto = capability.output.parse(result);
   const returned = dto && typeof dto === 'object' ? mapContentResult(dto, result) : dto;
   if (authorized.invocation) await aclReadTransaction(async tx => {
+    // The session is still revalidated, but a committed deletion has no resource left to authorize.
+    if (isDeletionCapability(name)) { await assertWorkspaceSession(authorized, tx); return; }
     await assertCapabilityAllowed(authorized, name, tx);
     for (const policy of exposedPolicies(returned) ?? []) {
       await assertPolicyAccess(authorized.userId, policy, tx);

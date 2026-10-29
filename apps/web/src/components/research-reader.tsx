@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { CircleAlert, ExternalLink, LoaderCircle, RefreshCw, Scale } from 'lucide-react';
+import { ArrowSquareOutIcon, ArrowsClockwiseIcon, CircleNotchIcon, ScalesIcon, WarningCircleIcon } from '@/components/ui/icons';
 import { CanvasTrail, trailAction } from '@/components/canvas/canvas-controls';
 import { CanvasHeader, CanvasPage, CanvasSection } from '@/components/canvas/canvas-page';
 import { CanvasMeta } from '@/components/shell/shell-context';
@@ -102,13 +102,13 @@ function ResearchReaderContent({ judgmentId, searchId }: { judgmentId: string; s
   const source = officialUrl(judgment?.sourceUrl ?? null);
   return <>
     <CanvasMeta title="Pesquisa" subject={{ kind: 'module', slug: 'research', title: 'Pesquisa' }} />
-    <CanvasTrail back={{ href: back, label: 'Pesquisa' }} icon={<Scale />} current={judgment?.title || 'Julgado'} actions={judgment && <>
-      <Button type="button" variant="ghost" onClick={() => void load()} className={trailAction}><RefreshCw aria-hidden="true" /><span className="max-md:sr-only">Atualizar estado</span></Button>
-      {source && <Button asChild variant="ghost" className={trailAction}><a href={source} target="_blank" rel="noopener noreferrer"><ExternalLink aria-hidden="true" /><span className="max-md:sr-only">Fonte oficial</span><span className="sr-only">, abre em nova aba</span></a></Button>}
+    <CanvasTrail back={{ href: back, label: 'Pesquisa' }} icon={<ScalesIcon />} current={judgment?.title || 'Julgado'} actions={judgment && <>
+      <Button type="button" variant="ghost" onClick={() => void load()} className={trailAction}><ArrowsClockwiseIcon aria-hidden="true" /><span className="max-md:sr-only">Atualizar estado</span></Button>
+      {source && <Button asChild variant="ghost" className={trailAction}><a href={source} target="_blank" rel="noopener noreferrer"><ArrowSquareOutIcon aria-hidden="true" /><span className="max-md:sr-only">Fonte oficial</span><span className="sr-only">, abre em nova aba</span></a></Button>}
     </>} />
     <CanvasPage className="md:gap-8">
       {loading && <p role="status" className="text-[13.5px] text-muted-foreground">Carregando julgado…</p>}
-      {error && <p role="alert" className="flex gap-2 text-[13.5px] text-destructive"><CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{error}</p>}
+      {error && <p role="alert" className="flex gap-2 text-[13.5px] text-destructive"><WarningCircleIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{error}</p>}
       {!loading && judgment && <>
         <div className="flex flex-col gap-2">
           <CanvasHeader eyebrow={[judgment.tribunal, judgment.courtUnit, dateLabel(judgment.decisionDate)].filter(Boolean).join(' · ')} title={judgment.title || 'Julgado'}
@@ -142,11 +142,11 @@ function MaterialSection({ kind, material, fallback, busy, onRequest }: {
   const retry = !text && ['pending', 'failed'].includes(status);
   const original = material?.version && (material.version as typeof material.version & { originalAvailable?: boolean }).originalAvailable ? material.version : null;
   return <CanvasSection label={name} title={name} action={<span className="text-xs text-muted-foreground">{statusText(status, kind)}</span>} className="min-w-0">
-    {text ? <div className="whitespace-pre-wrap break-words text-[14.5px] leading-[1.7]">{text}</div> : <p className="text-[13.5px] text-subtle-foreground">{statusText(status, kind)}.</p>}
+    {text ? <div className="font-serif whitespace-pre-wrap break-words text-[14.5px] leading-[1.7]">{text}</div> : <p className="text-[13.5px] text-subtle-foreground">{statusText(status, kind)}.</p>}
     {material?.unavailableReason && !text && <p className="text-[13px] text-muted-foreground">{researchSourceMessage(material.unavailableReason)}</p>}
     {(original || retry) && <div className="flex flex-wrap gap-2">
       {original && <Button asChild variant="outline"><a href={`/api/research/materials/${encodeURIComponent(original.id)}/original`} target="_blank" rel="noopener noreferrer">{original.mimeType === 'application/pdf' ? 'Abrir original' : 'Baixar original'}</a></Button>}
-      {retry && <Button type="button" variant="outline" disabled={busy} onClick={onRequest}>{busy && <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}Tentar obter</Button>}
+      {retry && <Button type="button" variant="outline" disabled={busy} onClick={onRequest}>{busy && <CircleNotchIcon className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}Tentar obter</Button>}
     </div>}
   </CanvasSection>;
 }

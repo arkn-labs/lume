@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Check, LoaderCircle, Pencil, RotateCcw, Trash2 } from 'lucide-react';
+import { ArrowCounterClockwiseIcon, CheckIcon, CircleNotchIcon, PencilSimpleIcon, TrashIcon } from '@/components/ui/icons';
 import { Button } from '@/components/ui/button';
 import { Hint } from '@/components/ui/tooltip';
 import { Markdown } from '@/components/markdown';
@@ -128,7 +128,7 @@ export function DocumentComments({ comments, dirty, rechecking, onRecheck, activ
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-sm font-medium">Comentários{open.length > 0 && <span className="ml-1.5 font-mono text-xs font-normal text-muted-foreground">{open.length}</span>}</h2>
         <Button type="button" size="sm" className="md:min-h-8" disabled={disabled || send.count === 0} aria-describedby="document-comments-send" onClick={() => void comments.send()}>
-          {busy === 'send' && <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}
+          {busy === 'send' && <CircleNotchIcon className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}
           {send.count > 0 ? `Enviar ${send.count} ao Lume` : 'Enviar ao Lume'}
         </Button>
       </div>
@@ -148,7 +148,7 @@ export function DocumentComments({ comments, dirty, rechecking, onRecheck, activ
         <div className="mt-2 flex flex-col gap-2">
           {resolved.map(item => <div key={item.key} className="flex items-start gap-2 rounded-lg border p-3 text-[13px]">
             <span className="min-w-0 flex-1 break-words text-muted-foreground">{item.origin === 'person' ? item.note : item.label}</span>
-            <Button type="button" size="sm" variant="ghost" className="md:min-h-7" disabled={disabled} onClick={() => void comments.decide(item, item.origin !== 'person' && item.note.trim() ? 'in_review' : 'pending', item.note)}><RotateCcw aria-hidden="true" />Reabrir</Button>
+            <Button type="button" size="sm" variant="ghost" className="md:min-h-7" disabled={disabled} onClick={() => void comments.decide(item, item.origin !== 'person' && item.note.trim() ? 'in_review' : 'pending', item.note)}><ArrowCounterClockwiseIcon aria-hidden="true" />Reabrir</Button>
           </div>)}
         </div>
       </details>}
@@ -159,7 +159,7 @@ export function DocumentComments({ comments, dirty, rechecking, onRecheck, activ
             <p className="text-xs text-muted-foreground">O Lume confere as citações a cada versão que escreve. Confira de novo depois de editar o texto.</p>
             <Hint label="Salva o documento e confere de novo se as fontes sustentam as citações. As que não sustentam viram comentários." side="bottom" align="start">
               <Button type="button" size="sm" variant="outline" className="md:min-h-8" disabled={disabled} onClick={onRecheck}>
-                {rechecking && <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}Conferir citações
+                {rechecking && <CircleNotchIcon className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}Conferir citações
               </Button>
             </Hint>
           </div>
@@ -225,9 +225,9 @@ function OwnCommentCard({ item, active, disabled, saving, onActivate, onDecide, 
         </div>
       </form>}
       {!editing && <div className="flex flex-wrap items-center gap-1">
-        <Hint label={RESOLVE_HINT}><Button type="button" size="sm" variant="ghost" className="md:min-h-7" disabled={disabled} onClick={() => void onDecide('confirmed', item.note)}><Check aria-hidden="true" />Resolver</Button></Hint>
-        {!sent && <Button type="button" size="sm" variant="ghost" className="md:min-h-7" disabled={disabled} onClick={() => setEditing(true)}><Pencil aria-hidden="true" />Editar</Button>}
-        <Button type="button" size="sm" variant="ghost" className="text-muted-foreground md:min-h-7" disabled={disabled} onClick={() => void onRemove()}><Trash2 aria-hidden="true" />Excluir</Button>
+        <Hint label={RESOLVE_HINT}><Button type="button" size="sm" variant="ghost" className="md:min-h-7" disabled={disabled} onClick={() => void onDecide('confirmed', item.note)}><CheckIcon aria-hidden="true" />Resolver</Button></Hint>
+        {!sent && <Button type="button" size="sm" variant="ghost" className="md:min-h-7" disabled={disabled} onClick={() => setEditing(true)}><PencilSimpleIcon aria-hidden="true" />Editar</Button>}
+        <Button type="button" size="sm" variant="ghost" className="text-muted-foreground md:min-h-7" disabled={disabled} onClick={() => void onRemove()}><TrashIcon aria-hidden="true" />Excluir</Button>
       </div>}
     </div>
   </article>;
@@ -273,7 +273,7 @@ function ReviewCommentCard({ item, active, disabled, saving, onActivate, onDecid
       </div>}
       <Hint label={RESOLVE_HINT} align="start">
         <Button type="button" size="sm" variant="ghost" className="self-start md:min-h-7" disabled={disabled} onClick={() => void onDecide('confirmed', item.note)}>
-          <Check aria-hidden="true" />Resolver
+          <CheckIcon aria-hidden="true" />Resolver
         </Button>
       </Hint>
     </div>

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { CanvasResourceReadError, LumeWorkspaceController, MAX_PLACES, PLACES_PER_MODULE, canonicalCanvasHref, copyMessageScope, restoreTabHrefs, resourceKey, tabStorageKey, type CanvasResource } from '../src/lib/lume-workspace';
+import { CanvasResourceReadError, LumeWorkspaceController, MAX_PLACES, PLACES_PER_MODULE, canonicalCanvasHref, copyMessageScope, destinationMode, isDocumentHref, openPanelMode, restoreTabHrefs, resourceKey, tabStorageKey, withConversation, type CanvasResource } from '../src/lib/lume-workspace';
 import { availableModuleTabs } from '../src/components/shell/module-tabs';
 
 test('legacy task and document destinations resolve to their canonical authorization identity', () => {
@@ -14,6 +14,17 @@ test('legacy task and document destinations resolve to their canonical authoriza
   assert.equal(canonicalCanvasHref('/app/admin/traces'), '/app/admin/usage?secao=execucoes');
   assert.equal(canonicalCanvasHref('/app/admin/traces?status=failed'), '/app/admin/usage?secao=execucoes&status=failed');
   assert.equal(canonicalCanvasHref('/app/admin/traces/trace-1'), '/app/admin/traces/trace-1');
+});
+
+test('the Cofre list and the Biblioteca open the Drive; cases and files keep their addresses', () => {
+  assert.equal(canonicalCanvasHref('/app/drive'), '/app/drive');
+  assert.equal(canonicalCanvasHref('/app/drive?folderId=f1&tab=meu-drive'), '/app/drive?folderId=f1&tab=meu-drive');
+  assert.equal(canonicalCanvasHref('/app/vault'), '/app/drive');
+  assert.equal(canonicalCanvasHref('/app/vault/library'), '/app/drive');
+  assert.equal(canonicalCanvasHref('/app/vault/library?import=drive'), '/app/drive?import=drive');
+  assert.equal(canonicalCanvasHref('/app/vault?documentId=d1'), '/app/vault?documentId=d1');
+  assert.equal(canonicalCanvasHref('/app/vault/cases/c1'), '/app/vault/cases/c1');
+  assert.equal(canonicalCanvasHref('/app/vault/files/d1'), '/app/vault/files/d1');
 });
 import { requestedMessageScope, storedMessageScope, accessLost } from '../src/lib/chat-scope';
 import { documentKey } from '../src/lib/document-ref';
@@ -104,6 +115,33 @@ test('panel modes and mobile switching retain sources and do not invalidate the 
   assert.equal(workspace.canPresentResult(started), false);
   workspace.dispatch({ type: 'destination', href: caseA.href, resource: null });
   assert.equal(workspace.canPresentResult(started), false, 'returning to the same URL still counts as navigation');
+});
+
+test('layout: the conversation sits beside a document and alone over other places; a module takes the window', () => {
+  assert.equal(isDocumentHref('/app/documents/draft-a'), true);
+  assert.equal(isDocumentHref('/app/vault/cases/case-a/pages/page-1?conversationId=c'), true);
+  assert.equal(isDocumentHref('/app/vault/cases/case-a'), false);
+  assert.equal(openPanelMode('/app/documents/draft-a'), 'floating');
+  assert.equal(openPanelMode('/app/command-center'), 'focused');
+  // From the conversation in the centre, a document opens beside it and a module becomes the main area.
+  assert.equal(destinationMode('focused', '/app/documents/draft-a'), 'floating');
+  assert.equal(destinationMode('focused', '/app/vault'), 'collapsed');
+  assert.equal(destinationMode('floating', '/app/calendar'), 'collapsed');
+  // Opened from the Drive, with the conversation folded away, a document is a full page.
+  assert.equal(destinationMode('collapsed', '/app/documents/draft-a'), 'collapsed');
+  // What the conversation opens stays beside it; the address that names the conversation shows it.
+  assert.equal(destinationMode('focused', '/app/calendar', { beside: true }), 'floating');
+  assert.equal(destinationMode('collapsed', '/app/calendar', { beside: true }), 'collapsed');
+  assert.equal(destinationMode('collapsed', '/app/command-center', { conversation: true }), 'focused');
+  assert.equal(destinationMode('collapsed', '/app/documents/draft-a', { conversation: true }), 'floating');
+  assert.equal(new LumeWorkspaceController('/app/command-center', 'canvas', 'collapsed').getSnapshot().mode, 'collapsed');
+});
+
+test('the conversation address names the conversation without changing the place', () => {
+  assert.equal(withConversation('/app/documents/draft-a', 'c 1'), '/app/documents/draft-a?conversationId=c+1');
+  assert.equal(withConversation('/app/calendar?view=week&conversationId=old', 'new'), '/app/calendar?view=week&conversationId=new');
+  assert.equal(withConversation('/app/calendar?view=week&conversationId=old', null), '/app/calendar?view=week');
+  assert.equal(canonicalCanvasHref(withConversation('/app/vault/cases/case-a?folder=f', 'c')), '/app/vault/cases/case-a?folder=f');
 });
 
 test('a selected document excerpt is copied once and is cleared when leaving the document', () => {

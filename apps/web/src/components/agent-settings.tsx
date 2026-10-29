@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useId, useRef, useState } from "react";
-import { FileText, LoaderCircle, Upload, User } from "lucide-react";
+import { CircleNotchIcon, FileTextIcon, UploadSimpleIcon, UserIcon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
 import { CanvasTrail } from "@/components/canvas/canvas-controls";
 import { CanvasHeader, CanvasPage } from "@/components/canvas/canvas-page";
@@ -30,7 +30,7 @@ export function AgentSettings({ initialTemplates, initialCandidates, initialRule
   return (
     <>
       <CanvasMeta title="Perfil" subject={{ kind: "module", slug: "profile", title: "Perfil" }} />
-      <CanvasTrail back={{ href: "/app/profile", label: "Perfil" }} icon={<User />} current="Personalizar Lume" />
+      <CanvasTrail back={{ href: "/app/profile", label: "Perfil" }} icon={<UserIcon />} current="Personalizar Lume" />
       <CanvasPage className="md:gap-12 [&_[data-slot=button]]:min-h-11 md:[&_[data-slot=button]]:min-h-[34px]">
         <div className="flex flex-col gap-3">
           <CanvasHeader eyebrow="Perfil" title="Personalizar Lume"
@@ -111,7 +111,7 @@ function TemplateBlock({ current, candidates, onChange, onUploaded }: {
       <input ref={fileRef} type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" className="sr-only" tabIndex={-1}
         onChange={(event) => { const file = event.target.files?.[0]; if (file) void upload(file); }} />
       <Button type="button" variant={current ? "outline" : "default"} disabled={Boolean(busy)} onClick={() => fileRef.current?.click()}>
-        {busy === "upload" ? <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Upload aria-hidden="true" />}
+        {busy === "upload" ? <CircleNotchIcon className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <UploadSimpleIcon aria-hidden="true" />}
         {current ? "Trocar por outro .docx" : "Enviar .docx"}
       </Button>
       <label htmlFor={selectId} className="sr-only">Escolher do Cofre</label>
@@ -132,7 +132,7 @@ function TemplateBlock({ current, candidates, onChange, onUploaded }: {
       {current ? (
         <>
           <div className="flex min-h-11 items-center gap-3 rounded-xl border border-border bg-card px-4 py-2">
-            <FileText className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <FileTextIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             <div className="flex min-w-0 flex-1 flex-col md:flex-row md:items-baseline md:gap-2.5">
               <span className="truncate text-sm font-medium">{current.name}</span>
               <span className="text-[12.5px] text-muted-foreground md:text-[13.5px]">{statusLabel[current.status] ?? current.status}</span>

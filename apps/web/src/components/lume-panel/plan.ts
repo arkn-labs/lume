@@ -18,7 +18,7 @@ export type PlanStep = {
   href?: string;
 };
 
-export type Plan = { steps: PlanStep[]; done: number; needs: number; failed: number };
+export type Plan = { steps: PlanStep[]; done: number; needs: number; failed: number; declared: boolean };
 
 /** The tool that declares the plan is plumbing: it never shows as a step of its own. */
 export const PLAN_TOOL = "k5_ui_plan";
@@ -164,12 +164,14 @@ export function buildPlan(parts: readonly PlanPart[], options: { running?: strin
   const real = [...toolSteps(uniqueCalls.filter(call => !(call.state === 'needs' && approvalTools.has(call.name)))), ...approvals];
   // The status line stands for the running step only while no tool call is already showing as running.
   if (options.running && !real.some((step) => step.state === "running")) real.push({ id: "running", module: statusModule(options.running), title: options.running, detail: "", state: "running" });
-  const steps = overDeclared(declaredSteps(parts), real, Boolean(options.running));
+  const declared = declaredSteps(parts);
+  const steps = overDeclared(declared, real, Boolean(options.running));
   return {
     steps,
     done: steps.filter((step) => step.state === "done").length,
     needs: steps.filter((step) => step.state === "needs").length,
     failed: steps.filter((step) => step.state === "failed").length,
+    declared: declared.length > 0,
   };
 }
 
@@ -210,11 +212,38 @@ export function showsPlan(plan: Plan): boolean {
   return plan.steps.filter((step) => step.state !== "running").length >= PLAN_MIN_STEPS;
 }
 
+function attentionParts(plan: Plan): string[] {
+  const parts: string[] = [];
+  if (plan.needs) parts.push(plan.needs === 1 ? "1 precisa de você" : `${plan.needs} precisam de você`);
+  if (plan.failed) parts.push(plan.failed === 1 ? "1 com falha" : `${plan.failed} com falha`);
+  return parts;
+}
+
 /** "2 de 4 concluídas · 1 precisa de você", the line beside "Plano do Lume". */
 export function planSummary(plan: Plan): string {
   const total = plan.steps.length;
-  const parts = [`${plan.done} de ${total} ${total === 1 ? "concluída" : "concluídas"}`];
-  if (plan.needs) parts.push(plan.needs === 1 ? "1 precisa de você" : `${plan.needs} precisam de você`);
-  if (plan.failed) parts.push(plan.failed === 1 ? "1 com falha" : `${plan.failed} com falha`);
+  const parts = [`${plan.done} de ${total} ${total === 1 ? "concluída" : "concluídas"}`, ...attentionParts(plan)];
   return parts.join(" · ");
+}
+
+/** Whether any step failed or still needs the person: such a turn stays open after it ends. */
+export function planNeedsAttention(plan: Plan): boolean {
+  return plan.needs > 0 || plan.failed > 0;
+}
+
+/** Steps show while the turn runs, and after it ends only when a step failed or needs the person. */
+export function planDefaultExpanded(plan: Plan, running: boolean): boolean {
+  return running || planNeedsAttention(plan);
+}
+
+/** The step to show on its own while the turn runs: the one running now, else the latest step. */
+export function latestPlanStep(plan: Plan): PlanStep | null {
+  return plan.steps.findLast((step) => step.state === "running") ?? plan.steps.at(-1) ?? null;
+}
+
+/** The line on the collapsed row after the turn: declared plans read "Plano · 4 de 4 etapas concluídas", otherwise "3 ações". */
+export function collapsedPlanSummary(plan: Plan): string {
+  const total = plan.steps.length;
+  const head = plan.declared ? `Plano · ${plan.done} de ${total} ${total === 1 ? "etapa concluída" : "etapas concluídas"}` : `${total} ${total === 1 ? "ação" : "ações"}`;
+  return [head, ...attentionParts(plan)].join(" · ");
 }

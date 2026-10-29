@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowRight, RotateCcw, X } from 'lucide-react';
+import { ArrowCounterClockwiseIcon, ArrowRightIcon, XIcon } from '@/components/ui/icons';
 import { Button } from '@/components/ui/button';
 import { ChoiceGroup } from '@/components/canvas/canvas-controls';
 import { SmartWorking } from '@/components/smart-options';
@@ -50,14 +50,14 @@ export function DigestView({ period, state, onPeriod, onOpenThread, onRetry, onC
   return <section aria-labelledby="email-digest-title" className="pb-10">
     <div className="flex items-center justify-between gap-3 border-b py-4">
       <h2 id="email-digest-title" ref={headingRef} tabIndex={-1} className="text-lg outline-none tracking-[-0.01em]">Resumo dos e-mails</h2>
-      <Button type="button" variant="ghost" size="icon" aria-label="Fechar resumo" onClick={onClose}><X /></Button>
+      <Button type="button" variant="ghost" size="icon" aria-label="Fechar resumo" onClick={onClose}><XIcon /></Button>
     </div>
     <ChoiceGroup label="Período do resumo" className="mt-5" value={period}
       options={(Object.keys(periodNames) as DigestPeriod[]).map(value => ({ value, label: periodNames[value] }))} onChange={onPeriod} />
     {!period && <p className="py-6 text-sm text-muted-foreground">Escolha o período do resumo.</p>}
     {period && (!state || state.status === 'loading') && <Working>Lendo seus e-mails {periodSpan[period]}…</Working>}
     {state?.status === 'failed' && <div className="py-8"><p role="alert" className="text-sm text-destructive">{state.error}</p>
-      <Button type="button" variant="outline" className="mt-3" onClick={onRetry}><RotateCcw aria-hidden="true" />Tentar novamente</Button></div>}
+      <Button type="button" variant="outline" className="mt-3" onClick={onRetry}><ArrowCounterClockwiseIcon aria-hidden="true" />Tentar novamente</Button></div>}
     {digest && period && <div className="mt-6">
       <p className="border-l-2 border-brand pl-4 text-base leading-7">{digest.headline}</p>
       {digest.attention.length > 0 && <div className="-mx-2 mt-8">
@@ -83,7 +83,7 @@ export function ThreadInsightView({ state, onUseReply, onRetry, onClose }: {
 }) {
   if (state.status === 'loading') return <div className="border-b"><Working>Lendo a conversa…</Working></div>;
   if (state.status === 'failed') return <div className="border-b py-5"><p role="alert" className="text-sm text-destructive">{state.error}</p>
-    <Button type="button" variant="outline" className="mt-3" onClick={onRetry}><RotateCcw aria-hidden="true" />Tentar novamente</Button></div>;
+    <Button type="button" variant="outline" className="mt-3" onClick={onRetry}><ArrowCounterClockwiseIcon aria-hidden="true" />Tentar novamente</Button></div>;
   const insight = state.value;
   return <section aria-label="Resumo do Lume" className="border-b py-5">
     <div className="flex items-start justify-between gap-3">
@@ -93,7 +93,7 @@ export function ThreadInsightView({ state, onUseReply, onRetry, onClose }: {
         {insight.points.length > 0 && <div className="mt-3 divide-y divide-line border-y border-line">{insight.points.map(point => <p key={point} className="py-2 text-sm text-muted-foreground">{point}</p>)}</div>}
         {insight.needsReply === true && <p className="mt-3 text-sm font-medium">Aguarda sua resposta.</p>}
       </div>
-      <Button type="button" variant="ghost" size="icon" aria-label="Fechar resumo" onClick={onClose}><X /></Button>
+      <Button type="button" variant="ghost" size="icon" aria-label="Fechar resumo" onClick={onClose}><XIcon /></Button>
     </div>
     {insight.replies.length > 0 && <div className="-mx-2 mt-6">
       <p className="mb-1 px-2 text-[13px] text-muted-foreground">Respostas rápidas</p>
@@ -103,7 +103,7 @@ export function ThreadInsightView({ state, onUseReply, onRetry, onClose }: {
           <span className="block text-sm font-medium">{reply.label}</span>
           <span className="mt-0.5 line-clamp-2 block text-sm text-muted-foreground">{reply.body}</span>
         </span>
-        <ArrowRight aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+        <ArrowRightIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
       </button>)}
       <p className="mt-2 px-2 text-xs text-subtle-foreground">A resposta abre no editor para você revisar; nada é enviado sem você.</p>
     </div>}

@@ -8,12 +8,24 @@ import { useCanvasActive } from './canvas-host';
 export type WorkspaceActions = {
   controller: LumeWorkspaceController;
   navigate: (href: string) => Promise<boolean>;
-  openResource: (href: string, navigation?: number) => Promise<void>;
+  /** `beside`: the conversation opened it, so it shows in the right panel while the conversation stays. */
+  openResource: (href: string, navigation?: number, beside?: boolean) => Promise<void>;
   invalidateResource: (access: ResourceAccess) => void;
   ask: (request: DocumentAsk) => Promise<void>;
   registerSender: (send: (text: string) => void) => () => void;
   conversationIntent: { id: string; serial: number } | null;
+  /**
+   * How the canvas shows on screen: `panel` beside the conversation, `maximized` at full width from
+   * that panel, `page` at full width as the main area (a module, or a document opened from the Drive
+   * or a case), `hidden` behind the conversation.
+   */
+  canvasLayout: CanvasLayout;
+  /** Closes the right panel: a document saves and closes, and the conversation returns to the centre. */
+  closeCanvas: () => Promise<void>;
+  /** A document in the right panel takes the whole area, or gives the conversation its place back. */
+  maximizeCanvas: (maximized: boolean) => void;
 };
+export type CanvasLayout = 'panel' | 'maximized' | 'page' | 'hidden';
 export const WorkspaceContext = createContext<WorkspaceActions | null>(null);
 
 export function useLumeWorkspace() {

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { z } from 'zod';
-import { Copy, FileText, Plus, Search } from 'lucide-react';
+import { CopyIcon, FileTextIcon, MagnifyingGlassIcon, PlusIcon } from '@/components/ui/icons';
 import { CanvasHeader, CanvasPage, CanvasRow } from '@/components/canvas/canvas-page';
 import { CanvasMeta, useShell } from '@/components/shell/shell-context';
 import { useCanvasActive } from '@/components/lume/canvas-host';
@@ -96,7 +96,7 @@ export function PetitionModelsLibrary() {
   return <CanvasPage className="md:gap-6">
     <CanvasMeta title="Modelos de petição" subject={{ kind: 'module', slug: 'petition-models', title: 'Modelos de petição' }} />
     <CanvasHeader eyebrow="Redação" title={<span className="inline-flex flex-wrap items-center gap-3">Modelos de petição<BetaLabel /></span>} actions={
-      <Button className="md:min-h-8" onClick={() => setEditor({ kind: 'new' })}><Plus />Novo modelo</Button>
+      <Button className="md:min-h-8" onClick={() => setEditor({ kind: 'new' })}><PlusIcon />Novo modelo</Button>
     } />
     <p className="text-[13.5px] text-muted-foreground">Bases originais para adaptação e seus próprios textos. Confira fatos, fundamentos e pedidos antes de usar. Seus modelos são pessoais.</p>
     <form className="grid gap-3" onSubmit={event => { event.preventDefault(); const next = query.trim(); if (next === search) void list.refetch(); else setSearch(next); }}>
@@ -104,7 +104,7 @@ export function PetitionModelsLibrary() {
         <Label htmlFor={`${id}-search`}>Buscar modelos</Label>
         <div className="flex min-w-0 gap-2">
           <Input id={`${id}-search`} type="search" value={query} onChange={event => setQuery(event.target.value)} maxLength={200} placeholder="Título ou descrição" className="h-11 min-w-0 flex-1 md:h-9" />
-          <Button type="submit" variant="outline"><Search />Buscar</Button>
+          <Button type="submit" variant="outline"><MagnifyingGlassIcon />Buscar</Button>
         </div>
       </div>
       <div className="grid gap-3 sm:grid-cols-3">
@@ -120,7 +120,7 @@ export function PetitionModelsLibrary() {
     {state.kind === 'ready' && <>
       {state.data.items.length ? <div role="list" aria-label="Modelos de petição" className="grid gap-1">
         {state.data.items.map(model => <div role="listitem" key={`${model.kind}:${model.id}`}>
-          <CanvasRow stacked icon={<FileText />} title={model.title} label={`Abrir modelo ${model.title}`}
+          <CanvasRow stacked icon={<FileTextIcon />} title={model.title} label={`Abrir modelo ${model.title}`}
             detail={`${model.kind === 'base' ? 'Base para adaptação' : 'Meu modelo'} · ${petitionAreas[model.area]} · ${petitionCategories[model.category]}`}
             onClick={() => setSelected({ kind: model.kind, id: model.id, version: model.version })} />
         </div>)}
@@ -196,9 +196,9 @@ function ModelPreview({ modelRef, onClose, onCopy, onEdit }: { modelRef: ModelRe
       {!model && error && <Button variant="outline" onClick={() => { setError(''); setRevision(value => value + 1); }}>Tentar novamente</Button>}
       {model && <>
         <p className="text-sm text-muted-foreground">{model.description}</p>
-        <div aria-label="Texto do modelo" className="max-h-[35dvh] overflow-y-auto whitespace-pre-wrap break-words rounded-md border p-4 text-sm leading-relaxed">{model.content}</div>
+        <div aria-label="Texto do modelo" className="max-h-[35dvh] overflow-y-auto font-serif whitespace-pre-wrap break-words rounded-md border p-4 text-sm leading-relaxed">{model.content}</div>
         <div className="flex flex-wrap gap-2">
-          <Button variant="outline" disabled={busy} onClick={() => void duplicate()} className="md:min-h-8"><Copy />Duplicar nos meus modelos</Button>
+          <Button variant="outline" disabled={busy} onClick={() => void duplicate()} className="md:min-h-8"><CopyIcon />Duplicar nos meus modelos</Button>
           {model.kind === 'own' && <Button variant="ghost" disabled={busy} onClick={() => onEdit(model)} className="md:min-h-8">Editar modelo</Button>}
         </div>
         <form onSubmit={event => void instantiate(event)} className="grid gap-4 border-t pt-4">

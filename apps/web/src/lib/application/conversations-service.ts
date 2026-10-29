@@ -9,10 +9,13 @@ import type { WorkspaceContext } from './context';
 
 export async function listConversations(context: WorkspaceContext, input: CapabilityInput<'k5_conversations_list'>): Promise<CapabilityOutput<'k5_conversations_list'>> {
   const limit = input.limit ?? 50;
+  // hasDocument: the conversation produced a document the same person owns in the same office.
   const rows = await database.prepare(
-    'SELECT id, title, updated_at AS updatedAt FROM ai_conversation WHERE office_id=? AND user_id=? ORDER BY updated_at DESC LIMIT ?'
-  ).all(context.officeId, context.userId, limit) as Array<{ id: string; title: string; updatedAt: string }>;
-  return { conversations: rows };
+    `SELECT c.id, c.title, c.updated_at AS updatedAt,
+      EXISTS (SELECT 1 FROM ai_artifact a WHERE a.conversation_id=c.id AND a.office_id=? AND a.user_id=?) AS hasDocument
+    FROM ai_conversation c WHERE c.office_id=? AND c.user_id=? ORDER BY c.updated_at DESC LIMIT ?`
+  ).all(context.officeId, context.userId, context.officeId, context.userId, limit) as Array<{ id: string; title: string; updatedAt: string; hasDocument: unknown }>;
+  return { conversations: rows.map(row => ({ ...row, hasDocument: row.hasDocument === true || row.hasDocument === 1 || row.hasDocument === 't' })) };
 }
 
 export async function getConversation(context: WorkspaceContext, input: CapabilityInput<'k5_conversations_get'>): Promise<CapabilityOutput<'k5_conversations_get'>> {

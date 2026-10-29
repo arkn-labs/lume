@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
-import { FileText, LoaderCircle, Upload } from "lucide-react";
+import { CircleNotchIcon, FileTextIcon, UploadSimpleIcon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
 import { EmptyState, InlineError, SettingsSection, UsageBar, errorMessage, thousands } from "@/components/agent-settings-parts";
 import { DOCUMENT_ACCEPT } from "@/lib/ai-modalities";
@@ -109,7 +109,7 @@ function KnowledgeGroup({ entries, candidates, onChange, onUploaded }: {
       <input ref={fileRef} type="file" accept={DOCUMENT_ACCEPT} className="sr-only" tabIndex={-1}
         onChange={(event) => { const file = event.target.files?.[0]; if (file) void upload(file); }} />
       <Button type="button" variant={entries.length ? "outline" : "default"} disabled={Boolean(busy)} onClick={() => fileRef.current?.click()}>
-        {busy === "upload" ? <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Upload aria-hidden="true" />}Enviar arquivo
+        {busy === "upload" ? <CircleNotchIcon className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <UploadSimpleIcon aria-hidden="true" />}Enviar arquivo
       </Button>
       <label htmlFor={selectId} className="sr-only">Adicionar do Cofre</label>
       <select id={selectId} value="" disabled={Boolean(busy) || available.length === 0}
@@ -193,7 +193,7 @@ function KnowledgeRow({ copies, item, editable, onSaved, onRemoved }: {
   return (
     <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4">
       <div className="flex items-center gap-3">
-        <FileText className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+        <FileTextIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
         <div className="flex min-w-0 flex-1 flex-col md:flex-row md:items-baseline md:gap-2.5">
           <span className="truncate text-sm font-medium">{item.name}</span>
           <span className="text-[12.5px] text-muted-foreground md:text-[13.5px]">{editable ? meta : `${modeLabel[item.mode]} · ${meta}`}</span>

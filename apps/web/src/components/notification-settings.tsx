@@ -3,7 +3,7 @@
 import { uploadPushSubscription } from "@/lib/notifications/push-client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Bell } from "lucide-react";
+import { BellIcon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -205,7 +205,7 @@ export function NotificationSettings() {
           {support === "unsupported" && <p className="text-sm">Sem suporte neste navegador.</p>}
           {support === "unavailable" && <p className="text-sm">Avisos do sistema ainda não estão configurados neste ambiente.</p>}
           {support === "blocked" && <p className="text-sm">Permissão bloqueada. Libere as notificações nas configurações do navegador.</p>}
-          {support === "ready" && pushStatus !== "active" && <Button variant="outline" disabled={pushStatus === "activating"} onClick={() => void activatePush()}><Bell aria-hidden="true" />{pushStatus === "activating" ? "Ativando…" : pushStatus === "failed" ? "Tentar ativar novamente" : "Ativar neste dispositivo"}</Button>}
+          {support === "ready" && pushStatus !== "active" && <Button variant="outline" disabled={pushStatus === "activating"} onClick={() => void activatePush()}><BellIcon aria-hidden="true" />{pushStatus === "activating" ? "Ativando…" : pushStatus === "failed" ? "Tentar ativar novamente" : "Ativar neste dispositivo"}</Button>}
           {pushStatus === "active" && <p className="text-sm font-medium">Ativadas neste dispositivo</p>}
           {pushStatus === "active" && currentDevice && <Button variant="outline" disabled={busy === `test-${currentDevice.id}`} onClick={() => void sendTest(currentDevice)}>{busy === `test-${currentDevice.id}` ? "Enfileirando…" : "Enviar teste"}</Button>}
         </div>

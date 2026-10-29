@@ -2,12 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from '@/components/lume/canvas-navigation';
-import { Mail, MessageSquare, Plus } from 'lucide-react';
+import { ChatIcon, EnvelopeIcon, PlusIcon } from '@/components/ui/icons';
 import { z } from 'zod';
 import { sendMessageOutput, startThreadOutput, threadPageDto, type PersonalThread as Thread } from '@/lib/personal-chat/domain';
 import { CanvasHeader, CanvasPage, CanvasRow } from '@/components/canvas/canvas-page';
 import { CanvasMeta } from '@/components/shell/shell-context';
 import { Button } from '@/components/ui/button';
+import { sectionTab, sectionTabRow } from '@/components/section-tabs';
 import { Conversation, type SendAttempt } from './conversation';
 import { jsonPost, messageError, messageRequest, MessageRequestError, messageWhen, useMessagePoll } from './client';
 import { NewConversation } from './new-conversation';
@@ -20,7 +21,19 @@ function mergeThreads(current: Thread[], incoming: Thread[]) {
     .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt) || b.id.localeCompare(a.id));
 }
 
-export function MessagesInbox() {
+/** Mensagens also leads to the office's other channels: E-mails, and WhatsApp where the office has it. */
+function MessageChannels({ whatsappEnabled }: { whatsappEnabled: boolean }) {
+  const channels = [
+    { href: '/app/messages', label: 'Mensagens', current: true },
+    { href: '/app/email', label: 'E-mails', current: false },
+    ...(whatsappEnabled ? [{ href: '/app/whatsapp', label: 'WhatsApp', current: false }] : []),
+  ];
+  return <nav aria-label="Canais de mensagens" className={sectionTabRow}>
+    {channels.map(channel => <a key={channel.href} href={channel.href} aria-current={channel.current ? 'page' : undefined} className={sectionTab(channel.current)}>{channel.label}</a>)}
+  </nav>;
+}
+
+export function MessagesInbox({ whatsappEnabled = false }: { whatsappEnabled?: boolean }) {
   const router = useRouter();
   const selectedId = useSearchParams().get('thread');
   const [threads, setThreads] = useState<ThreadPage | null>(null);
@@ -126,7 +139,8 @@ export function MessagesInbox() {
       </CanvasPage>
       : <CanvasPage className="md:gap-6">
         <CanvasHeader eyebrow="Equipe, associados e clientes" title="Mensagens" actions={
-          <Button id="new-message-conversation" type="button" variant="outline" onClick={() => setNewOpen(true)}><Plus className="size-3.5" aria-hidden="true" />Nova mensagem</Button>} />
+          <Button id="new-message-conversation" type="button" variant="outline" onClick={() => setNewOpen(true)}><PlusIcon className="size-3.5" aria-hidden="true" />Nova mensagem</Button>} />
+        <MessageChannels whatsappEnabled={whatsappEnabled} />
         {!threads && !error && <p role="status" className={status}>Carregando conversas…</p>}
         {error && <div className="flex flex-wrap items-center gap-3"><p role="alert" className="text-[13.5px] text-destructive">{error}</p><Button type="button" variant="outline" onClick={refresh}>Tentar novamente</Button></div>}
         {threads?.threads.length === 0 && <p className={status}>Nenhuma conversa ainda. Escreva a um associado ou a alguém pelo e-mail.</p>}
@@ -146,7 +160,7 @@ export function MessagesInbox() {
 function ThreadRow({ thread }: { thread: Thread }) {
   const inApp = thread.channel === 'in_app';
   const unread = thread.unreadCount > 0;
-  return <CanvasRow stacked href={threadHref(thread.id)} icon={inApp ? <MessageSquare /> : <Mail />} urgent={unread}
+  return <CanvasRow stacked href={threadHref(thread.id)} icon={inApp ? <ChatIcon /> : <EnvelopeIcon />} urgent={unread}
     title={<>{inApp ? thread.peer.name : `${thread.peer.email} · E-mail`}{unread && <span className="sr-only">, {thread.unreadCount} {thread.unreadCount === 1 ? 'não lida' : 'não lidas'}</span>}</>}
     detail={thread.lastMessage?.preview || 'Conversa iniciada'}
     meta={<time dateTime={thread.updatedAt}>{messageWhen(thread.updatedAt)}</time>} />;

@@ -3,7 +3,7 @@
 import { SIGN_IN_PATH } from "@/lib/access-paths";
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { usePathname, useRouter, useSearchParams } from '@/components/lume/canvas-navigation';
-import { Grid2X2, LogOut, ShieldCheck } from 'lucide-react';
+import { GridFourIcon, ShieldCheckIcon, SignOutIcon } from '@/components/ui/icons';
 import { authClient } from '@/lib/auth-client';
 import { appNavigation, adminNavigation, profileNavigation, navIsBeta, navIsReleased } from '@/lib/navigation';
 import { navIcons } from '@/components/nav-icons';
@@ -22,7 +22,7 @@ import { useLumeWorkspace } from './workspace-context';
 
 export type WorkspaceMenuProps = {
   officeName: string;
-  person: { name: string; avatarUrl: string | null };
+  person: { name: string; avatarUrl: string | null; email?: string };
   platformAdmin: boolean;
   whatsappEnabled: boolean;
   adsEnabled: boolean;
@@ -109,18 +109,18 @@ export function WorkspaceMenu({ officeName, person, platformAdmin, whatsappEnabl
   return <>
     <header className="lume-toolbar" aria-label="Barra do escritório">
       <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger asChild><Button ref={menuButton} variant="ghost" size="icon" className="lume-icon" aria-label="Abrir módulos" data-tutorial="navigation"><Grid2X2 /></Button></PopoverTrigger>
+        <PopoverTrigger asChild><Button ref={menuButton} variant="ghost" size="icon" className="lume-icon" aria-label="Abrir módulos" data-tutorial="navigation"><GridFourIcon /></Button></PopoverTrigger>
         <PopoverContent align="start" className="lume-menu w-72 p-2">
           <p className="truncate px-3 py-2 text-xs text-muted-foreground">{officeName}</p>
           <nav aria-label="Módulos" className="grid max-h-[60dvh] overflow-y-auto">
-            {appNavigation.filter(item => navIsReleased(item) && (item.slug !== 'whatsapp' || whatsappEnabled) && (item.slug !== 'ads' || adsEnabled)).map(item => {
+            {appNavigation.filter(item => item.slug !== 'vault' && navIsReleased(item) && (item.slug !== 'whatsapp' || whatsappEnabled) && (item.slug !== 'ads' || adsEnabled)).map(item => {
               const Icon = navIcons[item.slug];
               return <button key={item.slug} type="button" className="lume-menu-row" onClick={() => {
                 if (item.slug === 'agents') { setOpen(false); controller.dispatch({ type: 'mode', mode: 'focused' }); }
                 else go(`/app/${item.slug}`);
               }}><Icon className="size-4" aria-hidden="true" /><span>{item.label}</span>{navIsBeta(item) && <BetaLabel className="ml-auto" />}</button>;
             })}
-            {platformAdmin && <button type="button" className="lume-menu-row" onClick={() => go(adminNavigation.href)}><ShieldCheck className="size-4" />{adminNavigation.label}</button>}
+            {platformAdmin && <button type="button" className="lume-menu-row" onClick={() => go(adminNavigation.href)}><ShieldCheckIcon className="size-4" />{adminNavigation.label}</button>}
           </nav>
           <div className="mt-2 border-t pt-1"><TutorialTrigger onOpen={() => setOpen(false)} /></div>
         </PopoverContent>
@@ -137,7 +137,7 @@ export function WorkspaceMenu({ officeName, person, platformAdmin, whatsappEnabl
               <FeedbackTrigger onOpen={element => { opener.current = element; setAccountOpen(false); setFeedback({ open: true, view: 'form' }); }} />
               <InstallApp /><ThemeSwitch />
             </div>
-            <button type="button" className="lume-menu-row w-full" disabled={pending} onClick={() => void logout()}><LogOut className="size-4" />{pending ? 'Saindo…' : 'Sair'}</button>
+            <button type="button" className="lume-menu-row w-full" disabled={pending} onClick={() => void logout()}><SignOutIcon className="size-4" />{pending ? 'Saindo…' : 'Sair'}</button>
             {error && <p role="alert" className="px-3 py-2 text-xs text-destructive">{error}</p>}
           </PopoverContent>
         </Popover>

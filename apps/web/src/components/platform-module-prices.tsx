@@ -2,7 +2,7 @@
 
 import { useRouter } from '@/components/lume/canvas-navigation';
 import { useState } from 'react';
-import { CircleAlert } from 'lucide-react';
+import { WarningCircleIcon } from '@/components/ui/icons';
 import type { ModulePrice } from '@/lib/billing/modules';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
@@ -49,7 +49,7 @@ export function PlatformModulePrices({ prices }: { prices: ModulePrice[] }) {
         ) },
       ]} />
       {notice?.tone === 'status' && <p role="status" className="text-[12.5px] text-muted-foreground">{notice.text}</p>}
-      {notice?.tone === 'alert' && <p role="alert" className="flex items-start gap-2 text-[13.5px] text-destructive"><CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />{notice.text}</p>}
+      {notice?.tone === 'alert' && <p role="alert" className="flex items-start gap-2 text-[13.5px] text-destructive"><WarningCircleIcon aria-hidden className="mt-0.5 size-4 shrink-0" />{notice.text}</p>}
     </AdminBlock>
   );
 }

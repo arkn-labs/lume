@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
-import { X } from "lucide-react";
+import { XIcon } from "@/components/ui/icons";
 import { PaperSky } from "@/components/landing/paper-sky";
 import { cn } from "@/lib/utils";
 
@@ -73,7 +73,7 @@ export function LandingAnnouncement() {
       <p className="text-balance"><span className="text-primary-foreground/75">Lançamento oficial · </span><span className="font-medium">Lume v0.1.0 em beta aberto</span></p>
       <button type="button" onClick={() => setDismissed(true)} aria-label="Fechar aviso"
         className="absolute right-1 inline-flex size-11 items-center justify-center rounded-full text-primary-foreground/70 transition-colors duration-150 ease-(--ease) outline-none hover:text-primary-foreground focus-visible:ring-2 focus-visible:ring-white md:right-2 md:size-8">
-        <X className="size-4" aria-hidden="true" />
+        <XIcon className="size-4" aria-hidden="true" />
       </button>
     </div>
   );

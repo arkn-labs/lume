@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { CircleAlert, FileText, Search, X } from "lucide-react";
+import { FileTextIcon, MagnifyingGlassIcon, WarningCircleIcon, XIcon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -99,18 +99,18 @@ export function VaultContextSection({ context, onChange, lockedCase = false }: {
         )}
         {attached.map((document) => (
           <div key={document.id} className="flex min-h-12 min-w-0 items-center gap-3 border-b py-2 text-sm last:border-b-0">
-            <FileText className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <FileTextIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             <span className="min-w-0 flex-1">
               <span className="block truncate">{document.name}</span>
               <span className="block truncate text-xs text-muted-foreground">{document.caseName ?? "Biblioteca"} · {statusLabel(document)}</span>
             </span>
-            <Button variant="ghost" size="icon" className="shrink-0" onClick={() => toggle(document.id)} aria-label={`Remover ${document.name}`}><X /></Button>
+            <Button variant="ghost" size="icon" className="shrink-0" onClick={() => toggle(document.id)} aria-label={`Remover ${document.name}`}><XIcon /></Button>
           </div>
         ))}
 
         {context.researchReferenceIds.map(id => {
           const reference = references.find(item => item.id === id);
-          return <div key={id} className="flex min-h-12 min-w-0 items-center gap-3 border-b py-2 text-sm"><span className="min-w-0 flex-1"><span className="block truncate">{reference?.material?.title ?? 'Referência do caso'}</span><span className="block text-xs text-muted-foreground">{reference?.material?.kind === 'full_text' ? 'Inteiro teor' : 'Ementa'} · Julgado</span></span><Button variant="ghost" size="icon" className="shrink-0" onClick={() => toggleReference(id)} aria-label={`Remover referência ${reference?.material?.title ?? id}`}><X /></Button></div>;
+          return <div key={id} className="flex min-h-12 min-w-0 items-center gap-3 border-b py-2 text-sm"><span className="min-w-0 flex-1"><span className="block truncate">{reference?.material?.title ?? 'Referência do caso'}</span><span className="block text-xs text-muted-foreground">{reference?.material?.kind === 'full_text' ? 'Inteiro teor' : 'Ementa'} · Julgado</span></span><Button variant="ghost" size="icon" className="shrink-0" onClick={() => toggleReference(id)} aria-label={`Remover referência ${reference?.material?.title ?? id}`}><XIcon /></Button></div>;
         })}
 
         <div className="mt-7 flex min-w-0 flex-col gap-3">
@@ -131,14 +131,14 @@ export function VaultContextSection({ context, onChange, lockedCase = false }: {
             <div className="flex min-w-0 flex-col gap-1.5">
               <Label htmlFor="sources-search">Buscar</Label>
               <div className="relative min-w-0">
-                <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-subtle-foreground" aria-hidden="true" />
+                <MagnifyingGlassIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-subtle-foreground" aria-hidden="true" />
                 <Input id="sources-search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Nome do arquivo" className="h-11 pl-9 md:h-9" />
               </div>
             </div>
           </div>
 
           {loading && <p className="py-3 text-sm text-muted-foreground">Carregando o Cofre…</p>}
-          {loadError && <p className="flex gap-2 py-3 text-sm text-destructive" role="alert"><CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{loadError}</p>}
+          {loadError && <p className="flex gap-2 py-3 text-sm text-destructive" role="alert"><WarningCircleIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{loadError}</p>}
           {!loading && !loadError && available.length === 0 && (
             <p className="py-3 text-sm text-subtle-foreground">Nada mais para anexar aqui. <Link href="/app/vault" className="underline underline-offset-2">Abrir o Cofre</Link>.</p>
           )}
@@ -150,7 +150,7 @@ export function VaultContextSection({ context, onChange, lockedCase = false }: {
                 onClick={() => toggle(document.id)}
                 className="flex min-h-12 min-w-0 w-full items-center gap-3 border-b py-2 text-left text-sm outline-none last:border-b-0 hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <FileText className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                <FileTextIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate">{document.name}</span>
                   <span className="block truncate text-xs text-muted-foreground">{document.caseName ?? "Biblioteca"} · {statusLabel(document)}</span>

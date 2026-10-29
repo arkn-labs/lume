@@ -287,32 +287,59 @@ async function cleanAccess(officeId: string, caseId: string, creator: string, ac
   return { visibility: access.visibility, memberIds };
 }
 
-export async function createVaultFolder(officeId: string, userId: string, caseId: string, name: string, parentId: string | null = null, access: FolderAccess = { visibility: "public" }, context: WorkspaceContext = { officeId, userId }) {
-  return aclTransaction(async tx => {
-    await assertCapabilityAllowed(context, 'k5_vault_create_folder', tx);
-  const clean = name.trim();
-  if (clean.length < 1 || clean.length > 120) throw new VaultHttpError(400, "Informe um nome de pasta de até 120 caracteres.");
-  if (!await findVaultCase(officeId, caseId, userId, tx)) throw new VaultHttpError(404, "Caso não encontrado.");
+const DUPLICATE_FOLDER_MESSAGE = "Você já tem uma pasta com esse nome neste nível.";
 
-  if (parentId) {
-    const parent = await findVaultFolder(officeId, parentId, userId, tx);
-    if (!parent || parent.caseId !== caseId) throw new VaultHttpError(404, "Pasta de destino não encontrada.");
-    if ((await vaultFolderPath(officeId, parentId, userId, tx)).length >= 8) throw new VaultHttpError(409, "Limite de subpastas atingido neste caminho.");
-  }
-  const { visibility, memberIds } = await cleanAccess(officeId, caseId, userId, access, tx);
-  const id = randomUUID();
+async function reusableAgentFolder(officeId: string, userId: string, caseId: string, name: string, parentId: string | null,
+  visibility: FolderVisibility, memberIds: string[], db: Transaction = database) {
+  const existing = await db.prepare('SELECT id FROM vault_folder WHERE office_id=? AND case_id=? AND created_by=? AND name=? AND parent_id IS NOT DISTINCT FROM ? AND deleted_at IS NULL')
+    .get<{ id: string }>(officeId, caseId, userId, name, parentId);
+  if (!existing) return undefined;
+  const folder = await findVaultFolder(officeId, existing.id, userId, db);
+  const sameMembers = [...(folder?.memberIds ?? [])].sort().join(',') === [...memberIds].sort().join(',');
+  // Reuse never widens or narrows an existing folder's audience to match a different request.
+  return folder && folder.visibility === visibility && sameMembers ? folder : undefined;
+}
+
+export async function createVaultFolder(officeId: string, userId: string, caseId: string, name: string, parentId: string | null = null, access: FolderAccess = { visibility: "public" }, context: WorkspaceContext = { officeId, userId }) {
+  const clean = name.trim();
   try {
-    for (const write of [
-      tx.prepare("INSERT INTO vault_folder (id, office_id, case_id, parent_id, name, created_by, visibility) VALUES (?, ?, ?, ?, ?, ?, ?)")
-        .bind(id, officeId, caseId, parentId, clean, userId, visibility),
-      ...memberIds.map((memberId) => tx.prepare("INSERT INTO vault_folder_member (folder_id, user_id) VALUES (?, ?)").bind(id, memberId)),
-    ]) await tx.prepare(write.sql).run(...write.params);
+    return await aclTransaction(async tx => {
+      await assertCapabilityAllowed(context, 'k5_vault_create_folder', tx);
+      if (clean.length < 1 || clean.length > 120) throw new VaultHttpError(400, "Informe um nome de pasta de até 120 caracteres.");
+      if (!await findVaultCase(officeId, caseId, userId, tx)) throw new VaultHttpError(404, "Caso não encontrado.");
+
+      if (parentId) {
+        const parent = await findVaultFolder(officeId, parentId, userId, tx);
+        if (!parent || parent.caseId !== caseId) throw new VaultHttpError(404, "Pasta de destino não encontrada.");
+        if ((await vaultFolderPath(officeId, parentId, userId, tx)).length >= 8) throw new VaultHttpError(409, "Limite de subpastas atingido neste caminho.");
+      }
+      const { visibility, memberIds } = await cleanAccess(officeId, caseId, userId, access, tx);
+      if (context.invocation) {
+        const existing = await reusableAgentFolder(officeId, userId, caseId, clean, parentId, visibility, memberIds, tx);
+        if (existing) return existing;
+      }
+      const id = randomUUID();
+      try {
+        for (const write of [
+          tx.prepare("INSERT INTO vault_folder (id, office_id, case_id, parent_id, name, created_by, visibility) VALUES (?, ?, ?, ?, ?, ?, ?)")
+            .bind(id, officeId, caseId, parentId, clean, userId, visibility),
+          ...memberIds.map((memberId) => tx.prepare("INSERT INTO vault_folder_member (folder_id, user_id) VALUES (?, ?)").bind(id, memberId)),
+        ]) await tx.prepare(write.sql).run(...write.params);
+      } catch (error) {
+        if ((error as { code?: string })?.code === '23505') throw new VaultHttpError(409, DUPLICATE_FOLDER_MESSAGE);
+        throw error;
+      }
+      return (await findVaultFolder(officeId, id, userId, tx))!;
+    });
   } catch (error) {
-    if ((error as { code?: string })?.code === '23505') throw new VaultHttpError(409, "Você já tem uma pasta com esse nome neste nível.");
+    // A unique race is visible only after its transaction rolls back; never query the aborted transaction.
+    if (context.invocation && error instanceof VaultHttpError && error.status === 409 && error.message === DUPLICATE_FOLDER_MESSAGE) {
+      const { visibility, memberIds } = await cleanAccess(officeId, caseId, userId, access);
+      const existing = await reusableAgentFolder(officeId, userId, caseId, clean, parentId, visibility, memberIds);
+      if (existing) return existing;
+    }
     throw error;
   }
-  return (await findVaultFolder(officeId, id, userId, tx))!;
-  });
 }
 
 /** Only whoever created a folder decides who sees it; nobody else, including the case owner. */

@@ -133,6 +133,6 @@ test("approval responses omit tenant ids and the stored input", () => {
     id: "a1", office_id: "o1", user_id: "u1", capability_name: "k5_vault_delete_case", normalized_input: "{}",
     target_resource_id: "c1", target_version: null, status: "pending", expires_at: 0, created_at: "2026-09-23", consumed_at: null,
   });
-  assert.deepEqual(Object.keys(dto).sort(), ["capabilityName", "createdAt", "expiresAt", "id", "status", "targetResourceId"]);
+  assert.deepEqual(Object.keys(dto).sort(), ["capabilityName", "conversationId", "createdAt", "expiresAt", "id", "status", "targetResourceId"]);
   assert.equal(dto.expiresAt, "1970-01-01T00:00:00.000Z");
 });

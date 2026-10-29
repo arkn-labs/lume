@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { CircleAlert, LoaderCircle } from 'lucide-react';
+import { CircleNotchIcon, WarningCircleIcon } from '@/components/ui/icons';
 import { CanvasSection } from '@/components/canvas/canvas-page';
 import { UsageMeter } from '@/components/usage-meter';
 import { Button } from '@/components/ui/button';
@@ -41,14 +41,14 @@ export function UsageSection({ meter, options, configured }: { meter: Meter; opt
             {options.map(({ percent, priceCents }) => (
               <Button key={percent} variant="outline" className="gap-2" disabled={pending !== null} onClick={() => void buy(percent)}>
                 +{percent}% do limite
-                <span className="font-mono text-[12.5px] text-muted-foreground">{pending === percent ? <LoaderCircle className="size-3.5 animate-spin motion-reduce:animate-none" aria-label="Abrindo pagamento" /> : money(priceCents)}</span>
+                <span className="font-mono text-[12.5px] text-muted-foreground">{pending === percent ? <CircleNotchIcon className="size-3.5 animate-spin motion-reduce:animate-none" aria-label="Abrindo pagamento" /> : money(priceCents)}</span>
               </Button>
             ))}
           </div>
           <p className="text-xs text-muted-foreground">
             {meter.kind === 'plan' ? 'O uso extra soma ao limite deste mês do plano e vale até a renovação.' : 'O uso extra soma ao uso inicial e vale até você assinar o plano.'}
           </p>
-          {error && <p role="alert" className="flex items-center gap-2 text-[13px] text-destructive"><CircleAlert className="size-3.5 shrink-0" aria-hidden="true" />{error}</p>}
+          {error && <p role="alert" className="flex items-center gap-2 text-[13px] text-destructive"><WarningCircleIcon className="size-3.5 shrink-0" aria-hidden="true" />{error}</p>}
         </div>
       )}
     </CanvasSection>

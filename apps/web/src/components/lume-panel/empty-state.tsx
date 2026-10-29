@@ -2,43 +2,43 @@
 
 import { useEffect, useState } from "react";
 import { useAui } from "@assistant-ui/react";
-import { CalendarClock, CalendarDays, FilePen, FileSearch, FileText, Gavel, ListChecks, Quote, Wallet, type LucideIcon } from "lucide-react";
+import { CalendarDotIcon, CalendarDotsIcon, FileMagnifyingGlassIcon, FileTextIcon, GavelIcon, ListChecksIcon, PencilLineIcon, QuotesIcon, WalletIcon, type AppIcon } from "@/components/ui/icons";
 import { LumeLogo } from "@/components/lume-logo";
 import type { CanvasSubject } from "@/components/shell/shell-context";
 import { agendaCall } from "@/lib/agenda-client";
 import { daySentence } from "@/lib/day-sentence";
 
-type Suggestion = { icon: LucideIcon; text: string };
+type Suggestion = { icon: AppIcon; text: string };
 
 const OFFICE: Suggestion[] = [
-  { icon: CalendarDays, text: "O que tenho para hoje?" },
-  { icon: Gavel, text: "Há publicações novas nos meus processos?" },
-  { icon: Wallet, text: "Quanto tenho a receber este mês?" },
+  { icon: CalendarDotsIcon, text: "O que tenho para hoje?" },
+  { icon: GavelIcon, text: "Há publicações novas nos meus processos?" },
+  { icon: WalletIcon, text: "Quanto tenho a receber este mês?" },
 ];
 
 const BY_MODULE: Record<string, Suggestion[]> = {
   agenda: [
-    { icon: CalendarDays, text: "O que tenho para hoje?" },
-    { icon: ListChecks, text: "Quais tarefas estão atrasadas?" },
-    { icon: CalendarClock, text: "Quais reuniões tenho esta semana?" },
+    { icon: CalendarDotsIcon, text: "O que tenho para hoje?" },
+    { icon: ListChecksIcon, text: "Quais tarefas estão atrasadas?" },
+    { icon: CalendarDotIcon, text: "Quais reuniões tenho esta semana?" },
   ],
   honorarios: [
-    { icon: Wallet, text: "Quanto tenho a receber este mês?" },
-    { icon: ListChecks, text: "Quais parcelas estão atrasadas?" },
+    { icon: WalletIcon, text: "Quanto tenho a receber este mês?" },
+    { icon: ListChecksIcon, text: "Quais parcelas estão atrasadas?" },
   ],
 };
 
 /** Only what the Lume can do from where the person is: it reads the case or document the canvas shows. */
 function suggestionsFor(subject: CanvasSubject | null): Suggestion[] {
   if (subject?.kind === "case") return [
-    { icon: FileSearch, text: "Resuma este caso" },
-    { icon: CalendarClock, text: "Quais são os próximos prazos deste caso?" },
-    { icon: FilePen, text: "Redija uma petição para este caso" },
+    { icon: FileMagnifyingGlassIcon, text: "Resuma este caso" },
+    { icon: CalendarDotIcon, text: "Quais são os próximos prazos deste caso?" },
+    { icon: PencilLineIcon, text: "Redija uma petição para este caso" },
   ];
   if (subject?.kind === "document") return [
-    { icon: FileText, text: "Revise este documento" },
-    { icon: Quote, text: "Confira as citações deste documento" },
-    { icon: FileSearch, text: "Resuma este documento" },
+    { icon: FileTextIcon, text: "Revise este documento" },
+    { icon: QuotesIcon, text: "Confira as citações deste documento" },
+    { icon: FileMagnifyingGlassIcon, text: "Resuma este documento" },
   ];
   if (subject?.kind === "module") return BY_MODULE[subject.slug.split(":")[0]] ?? OFFICE;
   return OFFICE;
@@ -109,7 +109,7 @@ export function EmptyState({ userName, subject }: { userName: string; subject: C
     <div className="flex flex-1 flex-col justify-end gap-[22px] pb-1">
       <div className="flex flex-col gap-3">
         <span aria-hidden="true" className="flex"><LumeLogo className="h-7" /></span>
-        <h2 suppressHydrationWarning className="text-[22px] leading-[1.25] font-normal tracking-[-0.015em]">
+        <h2 suppressHydrationWarning className="font-heading text-[22px] leading-[1.25] font-normal tracking-[-0.015em]">
           {greeting(new Date().getHours())}{firstName ? `, ${firstName}` : ""}.
         </h2>
         <p className="text-[14.5px] leading-[1.6] text-pretty text-muted-foreground">{sentence}</p>

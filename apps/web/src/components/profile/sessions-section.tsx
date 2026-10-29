@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Monitor } from 'lucide-react';
+import { MonitorIcon } from '@/components/ui/icons';
 import { CanvasRow } from '@/components/canvas/canvas-page';
 import { Pill } from '@/components/canvas/canvas-controls';
 import { Button } from '@/components/ui/button';
@@ -50,7 +50,7 @@ export function SessionsSection() {
         {list.length > 0 && <ul aria-label="Sessões abertas" className="flex flex-col gap-0.5">
           {list.map(session => (
             <li key={session.id}>
-              <CanvasRow stacked icon={<Monitor />} title={session.device}
+              <CanvasRow stacked icon={<MonitorIcon />} title={session.device}
                 detail={<>{session.ip ? <span className="font-mono">{session.ip}</span> : 'Endereço não registrado'} · último uso {when.format(new Date(session.lastUsedAt))}</>}
                 meta={session.current ? <Pill tone="accent">Este dispositivo</Pill>
                   : <Button type="button" variant="ghost" size="sm" disabled={busy !== null} onClick={() => void end(session.id)}

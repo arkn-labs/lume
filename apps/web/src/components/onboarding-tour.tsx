@@ -3,7 +3,7 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { usePathname, useRouter, useSearchParams } from '@/components/lume/canvas-navigation';
 import { Dialog as DialogPrimitive } from 'radix-ui';
-import { CircleHelp } from 'lucide-react';
+import { QuestionIcon } from '@/components/ui/icons';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { tutorialNavigation } from '@/lib/navigation';
@@ -27,7 +27,7 @@ export function TutorialTrigger({ onOpen, className = '' }: { onOpen?: () => voi
   const open = useContext(TutorialContext);
   return <button type="button" aria-label="Tutorial do Lume" data-tutorial="trigger" onClick={() => { onOpen?.(); open(); }}
     className={`flex min-h-11 w-full items-center gap-3 px-3 text-sm text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${className}`}>
-    <CircleHelp className="size-4 shrink-0" aria-hidden="true" /><span className="nav-label">Tutorial</span>
+    <QuestionIcon className="size-4 shrink-0" aria-hidden="true" /><span className="nav-label">Tutorial</span>
   </button>;
 }
 
@@ -96,12 +96,12 @@ export function OnboardingTour({ children, userId, officeId, savedStep, whatsapp
     const measure = () => {
       const findVisible = (selector: string) => Array.from(document.querySelectorAll<HTMLElement>(selector))
         .find(element => { const box = element.getBoundingClientRect(); return box.width > 4 && box.height > 4 && box.bottom > 0 && box.top < innerHeight; });
-      const visible = ready ? findVisible(step.target) ?? findVisible('[aria-label="Barra do escritório"]') : undefined;
+      const visible = ready ? findVisible(step.target) ?? findVisible('[aria-label="Navegação"]') : undefined;
       const rect = visible?.getBoundingClientRect();
       const width = Math.min(380, innerWidth - 24);
       const height = card.current?.offsetHeight ?? 300;
       const mobile = innerWidth < 768;
-      const top = mobile ? Math.max(12, innerHeight - height - 84) : rect && rect.bottom + height + 24 < innerHeight
+      const top = mobile ? Math.max(12, innerHeight - height - 16) : rect && rect.bottom + height + 24 < innerHeight
         ? rect.bottom + 16 : Math.max(12, Math.min((rect?.top ?? 100) - height - 16, innerHeight - height - 12));
       const beside = !mobile && rect && rect.height > 200 && rect.right + width + 24 < innerWidth;
       const left = mobile ? 12 : beside ? rect.right + 16 : Math.max(12, Math.min(rect?.left ?? (innerWidth - width) / 2, innerWidth - width - 12));

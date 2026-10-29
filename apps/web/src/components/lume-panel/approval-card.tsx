@@ -1,7 +1,7 @@
 "use client";
 
 import { useContext, useState } from "react";
-import { Check, CircleAlert, CircleMinus, LoaderCircle, ShieldCheck } from "lucide-react";
+import { CheckIcon, CircleNotchIcon, MinusCircleIcon, ShieldCheckIcon, WarningCircleIcon } from "@/components/ui/icons";
 import { GoogleApprovalReview } from "@/components/google/client";
 import { PageApprovalReview } from "@/components/document/page-approval-review";
 import { Button } from "@/components/ui/button";
@@ -50,7 +50,7 @@ export function ApprovalCard({ data }: { data: ApprovalData }) {
   const current = decisions?.decisions.get(data.approvalId) ?? data;
   const pending = current.state === "pending";
   const area = toolModule(capability);
-  const Icon = area ? MODULE_ICONS[area] : ShieldCheck;
+  const Icon = area ? MODULE_ICONS[area] : ShieldCheckIcon;
   const split = splitApproval(data.summary, area ? MODULE_LABELS[area] : "Ação do Lume");
   const { context } = split;
   const body = data.preparedContent ? "Revise o conteúdo preparado e quem poderá acessá-lo." : pageApproval ? "Revise o conteúdo e o destino da página." : split.body;
@@ -84,15 +84,15 @@ export function ApprovalCard({ data }: { data: ApprovalData }) {
         <div className="flex flex-wrap items-center gap-2">
           <span className="min-w-40 flex-1 text-[12.5px] text-muted-foreground max-md:basis-full">O Lume só faz isso com a sua confirmação.</span>
           <Button type="button" variant="outline" className="max-md:flex-1" disabled={Boolean(busy)} onClick={() => void decide("cancel")}>
-            {busy === "cancel" && <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}Cancelar
+            {busy === "cancel" && <CircleNotchIcon className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}Cancelar
           </Button>
           <Button type="button" className="max-md:flex-1" disabled={Boolean(busy) || !reviewed} onClick={() => void decide("confirm")}>
-            {busy === "confirm" && <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}Confirmar
+            {busy === "confirm" && <CircleNotchIcon className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}Confirmar
           </Button>
         </div>
       ) : (
         <p role="status" className={cn("flex flex-wrap items-center gap-x-1.5 text-[12.5px]", current.state === "failed" ? "text-destructive" : "text-muted-foreground")}>
-          {current.state === "confirmed" ? <Check className="size-3.5" aria-hidden="true" /> : current.state === "cancelled" ? <CircleMinus className="size-3.5" aria-hidden="true" /> : <CircleAlert className="size-3.5" aria-hidden="true" />}
+          {current.state === "confirmed" ? <CheckIcon className="size-3.5" aria-hidden="true" /> : current.state === "cancelled" ? <MinusCircleIcon className="size-3.5" aria-hidden="true" /> : <WarningCircleIcon className="size-3.5" aria-hidden="true" />}
           <span>{OUTCOME[current.state]}{current.result ? ` · ${current.result}` : ""}</span>
           {current.href && <OpenStep href={current.href} title={context} className="-my-1" />}
         </p>

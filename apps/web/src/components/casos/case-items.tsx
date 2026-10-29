@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { File, FileText, Folder, FolderLock, Image as ImageIcon, UsersRound } from "lucide-react";
+import { FileIcon, FileTextIcon, FolderIcon, FolderLockIcon, ImageIcon, UsersThreeIcon } from "@/components/ui/icons";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { visibilityNote } from "@/components/vault-folder-access";
@@ -24,14 +24,14 @@ export function pageLines(excerpt: string, title: string) {
 
 export function PageItem({ page, href }: { page: CasePage; href: string }) {
   return (
-    <ItemCard title={page.title} icon={FileText} preview={{ kind: "page", lines: pageLines(page.excerpt, page.title) }}
+    <ItemCard title={page.title} icon={FileTextIcon} preview={{ kind: "page", lines: pageLines(page.excerpt, page.title) }}
       meta={<span suppressHydrationWarning>{`Nota · atualizada ${page.createdByAgent ? "pelo Lume " : ""}${ago(page.updatedAt)}`}</span>}
       action={{ kind: "tab", href, tab: page.title }} />
   );
 }
 
 function folderIcon(folder: VaultFolder) {
-  return folder.visibility === "private" ? FolderLock : folder.visibility === "restricted" ? UsersRound : Folder;
+  return folder.visibility === "private" ? FolderLockIcon : folder.visibility === "restricted" ? UsersThreeIcon : FolderIcon;
 }
 
 export function FolderItem({ folder, href, canRemove, onAccess, onRemove }: {
@@ -76,7 +76,7 @@ export function FileItem({ document, onRetry, onDelete }: { document: VaultDocum
   const download = `/api/vault/documents/${document.id}/download`;
   return (
     <>
-      <ItemCard title={document.name} icon={image ? ImageIcon : File} preview={{ kind: image ? "images" : "paper" }}
+      <ItemCard title={document.name} icon={image ? ImageIcon : FileIcon} preview={{ kind: image ? "images" : "paper" }}
         meta={documentMeta(document)} alert={document.status === "failed"} action={{ kind: "route", href: `/app/vault/files/${encodeURIComponent(document.id)}` }}
         menu={(
           <ItemMenu label={`Mais opções de ${document.name}`}>

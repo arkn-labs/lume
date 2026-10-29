@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { ArrowUpRight, Check, CircleAlert, LoaderCircle } from 'lucide-react';
+import { ArrowUpRightIcon, CheckIcon, CircleNotchIcon, WarningCircleIcon } from '@/components/ui/icons';
 import { DataTable, type DataColumn } from '@/components/canvas/canvas-controls';
 import { CanvasHeader, CanvasPage, CanvasSection } from '@/components/canvas/canvas-page';
 import { CanvasMeta } from '@/components/shell/shell-context';
@@ -91,17 +91,17 @@ export function BillingPanel({ overview, meter, extraUsage, returned, hasSubscri
           <ul aria-label="O que o plano inclui" className="mt-6 grid gap-x-6 border-t border-line @xl:grid-cols-2">
             {PLAN_INCLUDES.map(item => (
               <li key={item} className="flex items-start gap-2.5 border-b border-line py-3 text-[15px] leading-snug">
-                <Check className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />{item}
+                <CheckIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />{item}
               </li>
             ))}
           </ul>
           {configured ? (
             <Button size="lg" className="mt-6 self-start" disabled={pending} onClick={() => void pay()}>
-              {pending && <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}
+              {pending && <CircleNotchIcon className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}
               {pending ? 'Abrindo pagamento…' : active ? 'Adicionar um mês' : 'Pagar um mês'}
             </Button>
           ) : <p className="mt-6 text-[15px] text-muted-foreground">Os pagamentos ainda não foram configurados neste ambiente.</p>}
-          {error && <p role="alert" className="mt-3 flex items-center gap-2 text-[13.5px] text-destructive"><CircleAlert className="size-3.5 shrink-0" aria-hidden="true" />{error}</p>}
+          {error && <p role="alert" className="mt-3 flex items-center gap-2 text-[13.5px] text-destructive"><WarningCircleIcon className="size-3.5 shrink-0" aria-hidden="true" />{error}</p>}
         </section>
         <ModulesSection modules={modules} planActive={active} configured={configured} />
       </div>
@@ -119,7 +119,7 @@ export function BillingPanel({ overview, meter, extraUsage, returned, hasSubscri
 function RowLink({ href, children }: { href: string; children: React.ReactNode }) {
   return (
     <a href={href} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-1 rounded-sm text-[13px] text-brand-ink underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:min-h-0">
-      {children}<ArrowUpRight className="size-3.5" aria-hidden="true" /><span className="sr-only">, abre em nova aba</span>
+      {children}<ArrowUpRightIcon className="size-3.5" aria-hidden="true" /><span className="sr-only">, abre em nova aba</span>
     </a>
   );
 }

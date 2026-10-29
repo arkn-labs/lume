@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { z } from 'zod';
-import { CircleAlert } from 'lucide-react';
+import { WarningCircleIcon } from '@/components/ui/icons';
 import { Button } from './ui/button';
 import { AdminBlock, AdminBlockHead, AdminFact, AdminFacts, adminButton, adminQuietAction } from './admin/admin-blocks';
 import { cn } from '@/lib/utils';
@@ -70,7 +70,7 @@ export function PlatformClientWhatsApp({ officeId }: { officeId: string }) {
       <div aria-live="polite" aria-busy={saving || state.kind === 'loading'} className="flex flex-col gap-3">
         {state.kind === 'loading' && <p className="text-[13.5px] text-muted-foreground">Consultando ativação…</p>}
         {state.kind === 'error' && <>
-          <p role="alert" className="flex items-start gap-2 text-[13.5px] text-destructive"><CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />{state.message}</p>
+          <p role="alert" className="flex items-start gap-2 text-[13.5px] text-destructive"><WarningCircleIcon aria-hidden className="mt-0.5 size-4 shrink-0" />{state.message}</p>
           <button type="button" className={cn(adminQuietAction, 'self-start')} onClick={() => { setMessage(''); void refresh(); }}>Atualizar estado</button>
         </>}
         {situation && <AdminFacts><AdminFact label="Situação">{situation}</AdminFact></AdminFacts>}

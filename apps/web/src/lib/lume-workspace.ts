@@ -3,9 +3,14 @@ import type { ChatMention, ChatMentionScopeItem } from './chat-mention-contract'
 import { CALENDAR_PATH, OFFICE_PATH, defaultCalendarView, defaultOfficeView, legacyAgendaHref } from './office-routes';
 import { adminNavigation, appNavigation, profileNavigation, tutorialNavigation, type NavSlug } from './navigation';
 
+/**
+ * How the conversation and the canvas share a computer's window. `focused`: the conversation alone in
+ * the centre. `floating`: the conversation with a document (or a place the Lume opened) in a panel on
+ * its right. `collapsed`: the canvas alone, a module page or a document at full width.
+ */
 export type PanelMode = 'floating' | 'focused' | 'collapsed';
-/** On a phone: the whole conversation, the composer alone over the canvas, or the canvas. */
-export type MobileSurface = 'chat' | 'prompt' | 'canvas';
+/** On a phone one surface fills the screen: the conversation or the canvas. */
+export type MobileSurface = 'chat' | 'canvas';
 export type CanvasResource = { href: string; title: string } & (
   | { kind: 'module'; slug: NavSlug | 'admin' | 'profile' | 'tutorial' }
   | { kind: 'case'; caseId: string; folderId: string | null }
@@ -69,6 +74,12 @@ export function canonicalCanvasHref(value: string): string | null {
     url.searchParams.set('secao', 'execucoes');
     if (status) url.searchParams.set('status', status);
   }
+  // The Cofre's list and its Biblioteca became the Drive. A Cofre file named in `documentId` still opens the file.
+  else if ((/^\/app\/vault\/?$/.test(url.pathname) && !url.searchParams.has('documentId')) || /^\/app\/vault\/library\/?$/.test(url.pathname)) {
+    const importing = url.searchParams.get('import') === 'drive';
+    url.pathname = '/app/drive'; url.search = '';
+    if (importing) url.searchParams.set('import', 'drive');
+  }
   // A module's default view is the module itself, so one place has one address.
   if (url.pathname === CALENDAR_PATH && url.searchParams.get('view') === defaultCalendarView) url.searchParams.delete('view');
   if (url.pathname === OFFICE_PATH && url.searchParams.get('view') === defaultOfficeView) url.searchParams.delete('view');
@@ -78,6 +89,40 @@ export function canonicalCanvasHref(value: string): string | null {
   for (const key of ['conversationId', 'lume', 'feedback', 'notificacoes', '__canvas']) url.searchParams.delete(key);
   url.searchParams.sort();
   return url.pathname + (url.searchParams.size ? `?${url.searchParams}` : '');
+}
+
+/** A document's address: a private document or a case's page. */
+export function isDocumentHref(href: string) {
+  const path = new URL(href, 'https://lume.invalid').pathname;
+  return /^\/app\/documents\/[^/]+$/.test(path) || /^\/app\/vault\/cases\/[^/]+\/pages\/[^/]+$/.test(path);
+}
+
+/** The conversation opens beside a document, and alone in the centre over any other place. */
+export function openPanelMode(href: string): PanelMode {
+  return isDocumentHref(href) ? 'floating' : 'focused';
+}
+
+/**
+ * The layout a destination opens in. An address that names the conversation shows it. A document keeps
+ * the conversation as it was: beside it when the conversation was on screen, a full page otherwise.
+ * Any other place becomes the main area and the conversation folds away. `beside` is a place the
+ * conversation itself opened: it shows in the right panel while the conversation stays on screen.
+ */
+export function destinationMode(current: PanelMode, href: string, options: { conversation?: boolean; beside?: boolean } = {}): PanelMode {
+  if (options.conversation) return openPanelMode(href);
+  if (current !== 'collapsed' && (options.beside || isDocumentHref(href))) return 'floating';
+  return 'collapsed';
+}
+
+/**
+ * The address with the conversation on screen named in `conversationId`, or without it while the
+ * conversation is hidden. The other parameters stay as they are.
+ */
+export function withConversation(href: string, conversationId: string | null) {
+  const url = new URL(href, 'https://lume.invalid');
+  if (conversationId) url.searchParams.set('conversationId', conversationId);
+  else url.searchParams.delete('conversationId');
+  return url.pathname + url.search + url.hash;
 }
 
 export function moduleResource(href: string): CanvasResource | null {
@@ -202,8 +247,8 @@ export class LumeWorkspaceController {
   private authorizations = new Map<string, number>();
   private resolutionSerial = 0;
   private revokedCases = new Map<string, number>();
-  constructor(href: string, mobile: MobileSurface) {
-    this.value = { href, resource: moduleResource(href), revokedHref: null, tabs: [], mode: 'floating', mobile, navigation: 0, sources: emptySources(), revisions: {} };
+  constructor(href: string, mobile: MobileSurface, mode: PanelMode = 'floating') {
+    this.value = { href, resource: moduleResource(href), revokedHref: null, tabs: [], mode, mobile, navigation: 0, sources: emptySources(), revisions: {} };
   }
   getSnapshot = () => this.value;
   subscribe = (listener: () => void) => { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; };

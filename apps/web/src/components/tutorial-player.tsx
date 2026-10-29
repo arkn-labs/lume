@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Download } from 'lucide-react';
+import { DownloadSimpleIcon } from '@/components/ui/icons';
 import type { tutorialMedia } from '@k5/tutorial-library';
 import { trailAction } from '@/components/canvas/canvas-controls';
 import { Button } from '@/components/ui/button';
@@ -29,8 +29,8 @@ export function TutorialPlayer({ title, media, revision }: { title: string; medi
       <Button type="button" variant="outline" onClick={() => { setFailed(false); player.current?.load(); }}>Tentar novamente</Button>
     </div>}
     <div className="-ml-2.5 flex flex-wrap gap-1">
-      <Button asChild variant="ghost" className={trailAction}><a href={source} download><Download aria-hidden="true" />Baixar vídeo</a></Button>
-      <Button asChild variant="ghost" className={trailAction}><a href={`${media.captions}?v=${revision}`} download><Download aria-hidden="true" />Baixar legendas</a></Button>
+      <Button asChild variant="ghost" className={trailAction}><a href={source} download><DownloadSimpleIcon aria-hidden="true" />Baixar vídeo</a></Button>
+      <Button asChild variant="ghost" className={trailAction}><a href={`${media.captions}?v=${revision}`} download><DownloadSimpleIcon aria-hidden="true" />Baixar legendas</a></Button>
     </div>
   </div>;
 }

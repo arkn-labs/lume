@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { LoaderCircle } from "lucide-react";
+import { CircleNotchIcon } from "@/components/ui/icons";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -91,7 +91,7 @@ export function FolderAccessDialog({ caseId, folder, open, onOpenChange, onSaved
     {error && <p role="alert" className="text-[13px] text-destructive">{error}</p>}
     <CaseDialogFooter className="justify-end">
       <Button type="button" disabled={busy || (value.visibility === "restricted" && !value.memberIds.length)} onClick={() => void save()}>
-        {busy && <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}{busy ? "Salvando…" : "Salvar acesso"}
+        {busy && <CircleNotchIcon className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}{busy ? "Salvando…" : "Salvar acesso"}
       </Button>
     </CaseDialogFooter>
   </CaseDialog>;

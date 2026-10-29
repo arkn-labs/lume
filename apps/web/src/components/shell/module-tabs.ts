@@ -1,41 +1,37 @@
 import { PLACES_PER_MODULE, resourceKey, type CanvasResource } from '@/lib/lume-workspace';
 import { currentHref } from '@/lib/office-routes';
 import { appNavigation, navIsBeta, navIsReleased } from '@/lib/navigation';
-import type { LauncherAccess } from './launcher';
+import type { ShellAccess } from './modules';
 import { HOME_HREF, placeOf, type PlaceIcon } from './places';
 
 /**
- * The strip holds one tab per module. Everything a module opens (a case, a document, a view of
- * Calendário or Escritório) shows inside that module's tab, which remembers the last place it showed.
- * Places outside the modules (Perfil, Plano, Tutorial, Administração…) share one extra tab at the end.
+ * The canvas groups its mounted places by module: everything a module opens (a case, a document, a
+ * view of Calendário or Escritório) belongs to it, and each module keeps its few latest places
+ * mounted. Places outside the modules (Perfil, Plano, Tutorial, Administração…) share one extra group.
+ * The bar of tabs that once drew these groups gave way to the sidebar; the groups still decide which
+ * mounted places close.
  */
 export type ModuleTab = { id: string; root: string; title: string; icon: PlaceIcon; beta: boolean };
 
 /** The id of the extra tab for places that belong to no module. */
 export const EXTRA_TAB = 'extra';
 
-const titles: Partial<Record<string, string>> = { 'command-center': 'Início', vault: 'Casos', calc: 'Cálculos' };
+const titles: Partial<Record<string, string>> = { 'command-center': 'Início', calc: 'Cálculos' };
 
-/** The Lume is the panel; Integrações and Plano are the office's settings and open in the extra tab. */
-const outside = new Set(['agents', 'integrations', 'billing']);
+/**
+ * The Lume is the panel; Integrações and Plano are the office's settings and open in the extra tab.
+ * The Cofre has no list of its own any more: its cases and files group under the Drive.
+ */
+const outside = new Set(['agents', 'integrations', 'billing', 'vault']);
 
-/** Every module that can hold a tab, BETA ones included, in the order of the navigation definitions. */
-export function availableModuleTabs({ whatsappEnabled, adsEnabled }: LauncherAccess): ModuleTab[] {
+/** Every module that groups places, BETA ones included, in the order of the navigation definitions. */
+export function availableModuleTabs({ whatsappEnabled, adsEnabled }: ShellAccess): ModuleTab[] {
   return appNavigation
     .filter((item) => !outside.has(item.slug) && navIsReleased(item) && (item.slug !== 'whatsapp' || whatsappEnabled) && (item.slug !== 'ads' || adsEnabled))
     .map((item) => {
       const root = item.slug === 'command-center' ? HOME_HREF : `/app/${item.slug}`;
       return { id: moduleOf(root), root, title: titles[item.slug] ?? item.label, icon: placeOf(root).icon, beta: navIsBeta(item) };
     });
-}
-
-/**
- * The modules pinned to the bar. Until the person picks their own, the bar holds every module that is
- * not BETA.
- */
-export function moduleTabs(access: LauncherAccess, pins: readonly string[] | null = null): ModuleTab[] {
-  const available = availableModuleTabs(access);
-  return pins ? available.filter((tab) => pins.includes(tab.id)) : available.filter((tab) => !tab.beta);
 }
 
 /**
@@ -63,10 +59,11 @@ export function followModules(previous: ModuleFollow, tabs: readonly CanvasResou
   for (const tab of tabs) {
     const key = resourceKey(tab);
     seen.set(key, tab.href);
-    if (previous.seen.get(key) !== tab.href) bring(moduleOf(tab.href), key);
+    // Documents are not remembered as a module's place: the Casos tab leads to its last case, or to its start.
+    if (previous.seen.get(key) !== tab.href && !isDocumentHref(tab.href)) bring(moduleOf(tab.href), key);
   }
   const currentKey = current ? resourceKey(current) : null;
-  if (current && currentKey !== previous.current) bring(moduleOf(current.href), currentKey!);
+  if (current && currentKey !== previous.current && !isDocumentHref(current.href)) bring(moduleOf(current.href), currentKey!);
   for (const id of Object.keys(recent)) recent[id] = recent[id].filter((key) => seen.has(key) || key === currentKey);
   const stale = tabs.filter((tab) => {
     const key = resourceKey(tab);
@@ -76,11 +73,16 @@ export function followModules(previous: ModuleFollow, tabs: readonly CanvasResou
   return { follow: { recent, seen, current: currentKey } satisfies ModuleFollow, stale };
 }
 
-/** The module tab a route shows in. Cases, Cofre files and documents belong to Cofre; the old Escritório addresses to Calendário or Escritório. */
+/** A Lume document (`/app/documents/…`) shows in the Drive group, but the group never leads back to it. */
+export function isDocumentHref(href: string): boolean {
+  return new URL(currentHref(href), 'http://lume.invalid').pathname.startsWith('/app/documents/');
+}
+
+/** The module tab a route shows in. Cases, Cofre files and documents belong to the Drive; the old Escritório addresses to Calendário or Escritório. */
 export function moduleOf(href: string): string {
   const url = new URL(currentHref(href), 'http://lume.invalid');
   const section = url.pathname.split('/')[2] ?? '';
   if (!section || section === 'command-center') return 'inicio';
-  if (section === 'documents') return 'vault';
+  if (section === 'documents' || section === 'vault') return 'drive';
   return appNavigation.some((item) => item.slug === section && !outside.has(item.slug)) ? section : EXTRA_TAB;
 }

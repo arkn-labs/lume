@@ -11,7 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { SearchIcon, CheckIcon } from "lucide-react"
+import { CheckIcon, MagnifyingGlassIcon } from "@/components/ui/icons"
 
 function Command({
   className,
@@ -68,7 +68,7 @@ function CommandInput({
   return (
     // The search line of the palette: borderless over a hairline, like the prototype's fields.
     <div data-slot="command-input-wrapper" className="flex h-12 items-center gap-2.5 border-b border-border px-4 text-muted-foreground">
-      <SearchIcon className="size-4 shrink-0" aria-hidden="true" />
+      <MagnifyingGlassIcon className="size-4 shrink-0" aria-hidden="true" />
       <CommandPrimitive.Input
         data-slot="command-input"
         className={cn(

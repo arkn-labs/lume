@@ -4,7 +4,7 @@ import { SIGN_IN_PATH } from "@/lib/access-paths";
 import Link from "next/link";
 import { useRouter } from "@/components/lume/canvas-navigation";
 import { useState, useTransition } from "react";
-import { ArrowRight, CircleAlert, LoaderCircle } from "lucide-react";
+import { ArrowRightIcon, CircleNotchIcon, WarningCircleIcon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
 import { portalAuthClient } from "@/lib/portal-auth-client";
@@ -47,7 +47,7 @@ function useAcceptance(document: LegalDocumentKind) {
 }
 
 const failure = (error: string) => error
-  ? <p className="flex items-start gap-2 text-destructive text-sm" role="alert"><CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{error}</p>
+  ? <p className="flex items-start gap-2 text-destructive text-sm" role="alert"><WarningCircleIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{error}</p>
   : null;
 
 /** Shown instead of the app until the person accepts the current Termos de uso and Política de privacidade. */
@@ -85,7 +85,7 @@ export function TermsGate({ updatedLabel, firstTime, signInHref = SIGN_IN_PATH, 
             <Button size="lg" className="min-w-56 justify-between text-[15px]" disabled={pending}
               onClick={() => { if (!checked) { setMissing(true); return; } void submit(); }}>
               {pending ? "Registrando…" : "Aceitar e continuar"}
-              {pending ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : <ArrowRight className="size-4" aria-hidden="true" />}
+              {pending ? <CircleNotchIcon className="size-4 animate-spin" aria-hidden="true" /> : <ArrowRightIcon className="size-4" aria-hidden="true" />}
             </Button>
             <Button variant="ghost" disabled={pending}
               onClick={async () => {
@@ -115,7 +115,7 @@ export function AiDataNotice() {
           {failure(error)}
           <Button size="lg" className="mt-2 w-fit min-w-48 justify-between" disabled={pending} onClick={() => void submit()}>
             {pending ? "Registrando…" : "Entendi"}
-            {pending ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : <ArrowRight className="size-4" aria-hidden="true" />}
+            {pending ? <CircleNotchIcon className="size-4 animate-spin" aria-hidden="true" /> : <ArrowRightIcon className="size-4" aria-hidden="true" />}
           </Button>
         </div>
       </div>

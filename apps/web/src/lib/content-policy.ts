@@ -72,6 +72,29 @@ export async function assertPolicyAccess(userId: string, policy: ContentPolicy, 
   await assertSourceGuards(userId, policy.guards, db);
 }
 
+async function sourceStates(userId: string, sources: SourceDependency[], db: Transaction) {
+  if (!sources.length) return [];
+  return db.prepare(`WITH g AS (SELECT * FROM ROWS FROM (jsonb_to_recordset(?::jsonb) AS (kind text,id text,"caseId" text)) WITH ORDINALITY AS r(kind,id,"caseId",ord))
+    SELECT lume_resource_visible(g.kind,g.id,g."caseId",?) AS visible, CASE g.kind
+      WHEN 'case' THEN NOT EXISTS(SELECT 1 FROM vault_case c WHERE c.id=g.id AND c.deleted_at IS NULL)
+      WHEN 'folder' THEN NOT EXISTS(SELECT 1 FROM vault_folder f WHERE f.id=g.id AND f.case_id=g."caseId" AND f.deleted_at IS NULL)
+      WHEN 'document' THEN NOT EXISTS(SELECT 1 FROM vault_document d WHERE d.id=g.id AND d.deleted_at IS NULL)
+      WHEN 'page' THEN NOT EXISTS(SELECT 1 FROM case_page p WHERE p.id=g.id AND p.case_id=g."caseId")
+      WHEN 'research' THEN NOT EXISTS(SELECT 1 FROM research_case_reference r WHERE r.id=g.id AND r.case_id=g."caseId" AND r.deleted_at IS NULL)
+      WHEN 'research-material' THEN NOT EXISTS(SELECT 1 FROM research_material_version v WHERE v.id=g.id)
+      WHEN 'research-judgment' THEN NOT EXISTS(SELECT 1 FROM research_judgment j WHERE j.id=g.id)
+      ELSE false END AS deleted FROM g ORDER BY g.ord`).all<{ visible: boolean; deleted: boolean }>(JSON.stringify(sources), userId);
+}
+
+export async function onlyDeletedSourcesFail(userId: string, policy: Pick<ContentPolicy, 'owners' | 'guards'>, db: Transaction = database): Promise<boolean> {
+  if (!policy.guards.length || policy.owners.some(owner => owner !== userId)) return false;
+  const parsed = dependenciesSchema.safeParse(policy.guards);
+  if (!parsed.success) return false;
+  const sources = unique(parsed.data);
+  const states = await sourceStates(userId, sources, db);
+  return states.length === sources.length && states.every(state => state.visible || state.deleted);
+}
+
 export async function assertSourceGuards(userId: string, raw: SourceDependency[], db: Transaction = database) {
   const sources = unique(dependenciesSchema.parse(raw));
   if (sources.length > MAX_GUARDS) throw policyUnavailable();
@@ -102,6 +125,18 @@ async function flattenLegacySourceObligations(raw: unknown, db: Transaction) {
 }
 export async function legacyGuards(raw: unknown, db: Transaction = database): Promise<SourceDependency[]> {
   return (await flattenLegacySourceObligations(dependenciesSchema.parse(raw), db)).guards;
+}
+
+/** Resolve legacy obligations after removing only direct sources proven deleted, never revoked ones. */
+export async function legacyObligations(userId: string, raw: unknown, db: Transaction = database) {
+  const sources = unique(dependenciesSchema.parse(raw));
+  const states = await sourceStates(userId, sources, db);
+  if (states.length !== sources.length || states.some(state => !state.visible && !state.deleted)) throw policyUnavailable();
+  const remaining = sources.filter((_, index) => states[index].visible);
+  const obligations = remaining.length
+    ? await flattenLegacySourceObligations(remaining, db)
+    : { guards: [] as SourceDependency[], owners: [] as string[] };
+  return { ...obligations, removed: states.some(state => !state.visible && state.deleted) };
 }
 
 type TextRow = { id: string; title: string; content: string; version: number; content_policy?: unknown };

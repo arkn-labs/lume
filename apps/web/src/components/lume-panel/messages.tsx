@@ -1,28 +1,33 @@
 "use client";
 
-import { useContext, useEffect, useMemo } from "react";
+import { useContext, useEffect, useId, useMemo, useState } from "react";
 import { ActionBarPrimitive, MessagePrimitive, useAuiState } from "@assistant-ui/react";
-import { Copy, ExternalLink, RefreshCw } from "lucide-react";
+import { ArrowSquareOutIcon, ArrowsClockwiseIcon, CopyIcon, TreeStructureIcon } from "@/components/ui/icons";
 import { Markdown } from "@/components/markdown";
 import { InfoHint } from "@/components/ui/info-hint";
 import { Hint } from "@/components/ui/tooltip";
 import { SmartWorking } from "@/components/smart-options";
 import { ChatAttachmentView } from "@/components/chat-attachment";
 import { ChatMentionView } from "./chat-mention-view";
+import { workflowsInText } from "@/lib/composer-trigger";
 import { THINKING } from "@/lib/chat-status";
 import type { CitationItem } from "@/lib/citations/verdict";
 import { citationLabel, sourceHref, toReview } from "@/lib/citations/labels";
 import { citationMarkdown, webReference } from "@/lib/citations/web-references";
 import { ApprovalCard } from "./approval-card";
 import { ApprovalDecisionsContext, DocumentLinksContext, WorkingContext } from "./chat-context";
-import { buildPlan, showsPlan, toolStepsOf, type PlanPart } from "./plan";
-import { PlanCard, ToolLine } from "./plan-card";
+import { buildPlan, collapsedPlanSummary, latestPlanStep, planDefaultExpanded, showsPlan, toolStepsOf, type Plan, type PlanPart } from "./plan";
+import { PlanCard, PlanDisclosure, PlanStepList, ToolLine } from "./plan-card";
 
+function UserText({ text }: { text: string }) {
+  const workflows = workflowsInText(text);
+  return <>{text}{workflows.length > 0 && <span className="mt-1.5 flex flex-wrap gap-1.5">{workflows.map((workflow) => <span key={workflow.id} className="inline-flex max-w-full items-center gap-1.5 rounded-sm bg-background/80 px-2 py-1 text-xs text-foreground"><TreeStructureIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" /><span className="truncate font-medium">Fluxo · {workflow.label}</span></span>)}</span>}</>;
+}
 export function UserMessage() {
   return (
     <MessagePrimitive.Root className="flex justify-end">
       <div className="max-w-[86%] rounded-[20px] bg-muted px-4 py-2.5 text-[15px] leading-[1.55] break-words whitespace-pre-wrap max-md:max-w-[88%] max-md:text-[15.5px]">
-        <MessagePrimitive.Parts components={{ data: { by_name: { attachment: ChatAttachmentView, mention: ChatMentionView } } }} />
+        <MessagePrimitive.Parts components={{ Text: UserText, data: { by_name: { attachment: ChatAttachmentView, mention: ChatMentionView } } }} />
       </div>
     </MessagePrimitive.Root>
   );
@@ -30,13 +35,15 @@ export function UserMessage() {
 
 /** The model writes Markdown; this is what turns it into headings, lists and tables. */
 function AssistantText({ text }: { text: string }) {
+  const streaming = useAuiState((state) => state.message.isLast && state.thread.isRunning);
   const content = useAuiState((state) => state.message.content);
-  const sources = content.flatMap((part) => {
+  const sources = useMemo(() => content.flatMap((part) => {
     if (part.type !== "data" || part.name !== "web-sources") return [];
     const parsed = webReference.array().safeParse(part.data && typeof part.data === "object" && "sources" in part.data ? part.data.sources : []);
     return parsed.success ? parsed.data : [];
-  });
-  return <Markdown text={citationMarkdown(text, sources)} />;
+  }), [content]);
+  const prepared = useMemo(() => citationMarkdown(text, sources), [text, sources]);
+  return <Markdown text={prepared} streaming={streaming} />;
 }
 
 type JurisprudenceData = {
@@ -59,7 +66,7 @@ function JurisprudenceList({ data }: { data: JurisprudenceData }) {
         {results.map((item) => (
           <li key={item.url} className="grid gap-1">
             <a href={item.url} target="_blank" rel="noopener noreferrer" className="group inline-flex items-start gap-1.5 text-sm font-medium leading-6 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-              <span className="min-w-0 break-words">{item.title}</span><ExternalLink className="mt-1.5 size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" /><span className="sr-only"> (abre em nova aba)</span>
+              <span className="min-w-0 break-words">{item.title}</span><ArrowSquareOutIcon className="mt-1.5 size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" /><span className="sr-only"> (abre em nova aba)</span>
             </a>
             <p className="text-[13px] leading-5 text-subtle-foreground">
               {[item.court, item.caseNumber, item.date, hostOf(item.url)].filter(Boolean).join(" · ")}
@@ -132,45 +139,73 @@ function useTurnPlan() {
   const decisions = useContext(ApprovalDecisionsContext)?.decisions;
   const parts = useMemo<PlanPart[]>(() => content.flatMap((part) => part.type === "data" ? [{ name: part.name, data: part.data }] : []), [content]);
   const label = running ? working || THINKING : null;
-  const plan = buildPlan(parts, { running: label, decisions });
-  return { parts, plan, label, card: showsPlan(plan) };
+  const plan = useMemo(() => buildPlan(parts, { running: label, decisions }), [parts, label, decisions]);
+  return { parts, plan, label, running, card: showsPlan(plan) };
 }
 
-/** What the turn did, above the answer: one plan card when it took several steps, a quiet line per step otherwise. */
-function TurnSteps() {
-  const { parts, plan, card } = useTurnPlan();
+/** What the turn did, above the answer: the plan card while a declared plan runs, one live line otherwise, and one collapsed row once the turn ends. */
+function TurnSteps({ parts, plan, card, running }: { parts: PlanPart[]; plan: Plan; card: boolean; running: boolean }) {
   // The canvas follows the Lume: each step it sees may open what it created or refetch what it changed.
   const documents = useContext(DocumentLinksContext);
   const steps = useMemo(() => toolStepsOf(parts), [parts]);
   useEffect(() => { for (const step of steps) documents?.step?.(step); }, [steps, documents]);
-  if (card) return <PlanCard plan={plan} />;
-  const finished = plan.steps.filter((step) => step.state !== "running");
-  if (!finished.length) return null;
-  return <div aria-label="Atividade do Lume" className="flex flex-col gap-1.5">{finished.map((step) => <ToolLine key={step.id} step={step} />)}</div>;
+  const [override, setOverride] = useState<boolean | null>(null);
+  const listId = useId();
+  if (!plan.steps.length) return null;
+
+  const fullList = card ? (
+    <section aria-label="Plano do Lume" className="overflow-hidden rounded-lg border border-border bg-card"><PlanStepList plan={plan} /></section>
+  ) : (
+    <div aria-label="Atividade do Lume" className="flex flex-col gap-1.5">{plan.steps.map((step) => <ToolLine key={step.id} step={step} />)}</div>
+  );
+
+  if (running) {
+    if (plan.declared) return <PlanCard plan={plan} running />;
+    // Without a declared plan only the current step shows; the rest waits behind "e mais N ações".
+    const real = plan.steps.filter((step) => step.id !== "running");
+    const current = real.find((step) => step.state === "running") ?? latestPlanStep({ ...plan, steps: real });
+    if (!current) return null;
+    const others = real.filter((step) => step.id !== current.id);
+    const expanded = override ?? false;
+    const visible = expanded ? real : [current];
+    return (
+      <div aria-label="Atividade do Lume" className="flex flex-col gap-1.5">
+        <div id={listId} className="flex flex-col gap-1.5">{visible.map((step) => <ToolLine key={step.id} step={step} />)}</div>
+        {others.length > 0 && <button type="button" aria-expanded={expanded} aria-controls={listId} onClick={() => setOverride(!expanded)} className="inline-flex min-h-8 items-center self-start rounded-full px-2 text-[13px] text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-md:min-h-11">{expanded ? "Mostrar menos" : `e mais ${others.length} ${others.length === 1 ? "ação" : "ações"}`}</button>}
+      </div>
+    );
+  }
+
+  const expanded = override ?? planDefaultExpanded(plan, false);
+  return (
+    <PlanDisclosure summary={collapsedPlanSummary(plan)} expanded={expanded} onToggle={() => setOverride(!expanded)}>
+      {fullList}
+    </PlanDisclosure>
+  );
 }
 
-/** The line under the answer while the turn runs, unless the plan card already shows the running step. */
-function WorkingLine() {
-  const { label, card } = useTurnPlan();
-  return label && !card ? <SmartWorking className="text-sm">{label}</SmartWorking> : null;
+/** The line under the answer while the turn runs, unless the declared plan card already shows the running step. */
+function WorkingLine({ label, planCard }: { label: string | null; planCard: boolean }) {
+  return label && !planCard ? <SmartWorking className="text-sm">{label}</SmartWorking> : null;
 }
 
 const actionButton = "grid size-7 place-items-center rounded-full text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-md:size-11";
 
 export function AssistantMessage() {
+  const { parts, plan, label, running, card } = useTurnPlan();
   return (
     <MessagePrimitive.Root className="group flex flex-col">
       <div className="flex flex-col gap-3 text-[15px] leading-[1.6] text-foreground max-md:text-[15.5px]">
-        <TurnSteps />
+        <TurnSteps parts={parts} plan={plan} card={card} running={running} />
         <MessagePrimitive.Parts components={assistantParts} />
-        <WorkingLine />
+        <WorkingLine label={label} planCard={plan.declared} />
         <MessagePrimitive.Error>
           <p className="text-sm text-destructive" role="alert">Não foi possível concluir a resposta. Tente novamente.</p>
         </MessagePrimitive.Error>
       </div>
       <ActionBarPrimitive.Root className="-ml-1.5 mt-1 flex min-h-7 items-center gap-0.5 transition-opacity md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100">
-        <Hint label="Copia o texto desta resposta." side="bottom"><ActionBarPrimitive.Copy className={actionButton} aria-label="Copiar resposta"><Copy className="size-3.5" /></ActionBarPrimitive.Copy></Hint>
-        <Hint label="Pede ao Lume uma nova resposta para a mesma pergunta." side="bottom"><ActionBarPrimitive.Reload className={actionButton} aria-label="Gerar novamente"><RefreshCw className="size-3.5" /></ActionBarPrimitive.Reload></Hint>
+        <Hint label="Copia o texto desta resposta." side="bottom"><ActionBarPrimitive.Copy className={actionButton} aria-label="Copiar resposta"><CopyIcon className="size-3.5" /></ActionBarPrimitive.Copy></Hint>
+        <Hint label="Pede ao Lume uma nova resposta para a mesma pergunta." side="bottom"><ActionBarPrimitive.Reload className={actionButton} aria-label="Gerar novamente"><ArrowsClockwiseIcon className="size-3.5" /></ActionBarPrimitive.Reload></Hint>
       </ActionBarPrimitive.Root>
     </MessagePrimitive.Root>
   );

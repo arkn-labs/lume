@@ -1,14 +1,14 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { Circle, CircleCheck, CircleDashed, LoaderCircle } from 'lucide-react';
+import { CheckCircleIcon, CircleDashedIcon, CircleIcon, CircleNotchIcon } from '@/components/ui/icons';
 import { CanvasRow, CanvasSection } from '@/components/canvas/canvas-page';
 import { caseHref } from '@/components/shell/modules';
 import { Button } from '@/components/ui/button';
 import { checklistCopy, checklistHref, type ChecklistStep, type OnboardingState, type OnboardingUpdate } from '@/lib/onboarding-checklist';
 import { useWorkspaceQuery } from '@/lib/query/workspace-query';
 
-const icons = { pending: <Circle />, processing: <LoaderCircle />, done: <CircleCheck />, skipped: <CircleDashed /> };
+const icons = { pending: <CircleIcon />, processing: <CircleNotchIcon />, done: <CheckCircleIcon />, skipped: <CircleDashedIcon /> };
 const statuses = { pending: undefined, processing: 'Processando o documento…', done: 'Concluído', skipped: 'Pulado' };
 
 /**

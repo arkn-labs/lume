@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ArrowLeft, Lock, type LucideIcon } from "lucide-react";
+import { ArrowLeftIcon, LockIcon, type AppIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
 
 /**
@@ -47,7 +47,7 @@ export function AdminBlockHead({ id, title, sub, actions, level = 2 }: { id?: st
 }
 
 /** A quiet line led by a 14px icon: what the block keeps or why something is off. */
-export function AdminNote({ icon: Icon = Lock, children }: { icon?: LucideIcon; children: ReactNode }) {
+export function AdminNote({ icon: Icon = LockIcon, children }: { icon?: AppIcon; children: ReactNode }) {
   return (
     <p className="flex items-start gap-2 text-[12.5px] leading-normal text-muted-foreground">
       <Icon aria-hidden className="mt-0.5 size-3.5 shrink-0" />
@@ -126,7 +126,7 @@ export function AdminDetailHead({ back, title, sub, actions }: { back: { href: s
   return (
     <div className="flex min-w-0 flex-col gap-1">
       <Link href={back.href} className="-ml-1.5 inline-flex h-10 items-center gap-1 self-start rounded-sm px-1.5 text-[13px] text-muted-foreground transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:h-[26px]">
-        <ArrowLeft aria-hidden className="size-3.5" />{back.label}
+        <ArrowLeftIcon aria-hidden className="size-3.5" />{back.label}
       </Link>
       <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
         <div className="flex min-w-0 flex-1 flex-col gap-1">

@@ -112,9 +112,9 @@ async function goToLibrary(page: Page, origin: string) {
   const [loaded] = await Promise.all([
     page.waitForResponse(response => {
       const url = new URL(response.url());
-      return url.pathname === '/api/vault/documents' && url.searchParams.get('scope') === 'library' && response.request().method() === 'GET';
+      return url.pathname === '/api/drive' && response.request().method() === 'GET';
     }),
-    go(page, origin, '/app/vault/library'),
+    go(page, origin, '/app/drive'),
   ]);
   if (!loaded.ok()) throw new Error('synthetic_library_failed');
   await page.waitForSelector('input[type="file"]');
@@ -291,9 +291,8 @@ export async function runBrowserJourneys(browser: Browser, credentials: {
         }, {}, { title: TASK_TITLE, notes: taskNotes });
       });
       await stage('vault_load', async () => {
-        await go(currentPage, origin, '/app/vault');
-        await currentPage.waitForFunction(() => document.querySelector('h1')?.textContent === 'Cofre');
         await goToLibrary(currentPage, origin);
+        await currentPage.waitForFunction(() => document.querySelector('h1')?.textContent === 'Drive');
         const existing = await browserDocuments(currentPage);
         if (existing.some(document => document.name.startsWith(FILE_PREFIX))) throw new Error('synthetic_upload_residue');
       });
