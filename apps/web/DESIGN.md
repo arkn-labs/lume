@@ -202,11 +202,14 @@ Rows are 34px with 13.5px text (44px and 15px on a phone), `rounded-md` corners 
 
 ### Search and keyboard
 
-Ctrl K opens "Buscar no escritório", a command dialog 560px wide, 64px from the top on a phone and 96px on a computer. Its groups are "Abas abertas" (every place still mounted in the canvas), "Casos" and "Módulos e conta". The placeholder is "Buscar casos, módulos e abas", and no match reads "Nada encontrado.".
+Ctrl K opens "Procurar" (`shell/search-dialog.tsx`, rules in `shell/search-results.ts`), after Claude's search: a dialog 760px wide, 12vh from the top, and a full-screen sheet on a phone. A header with the title and an X, the field ("Procurar casos, documentos, conversas e pessoas"), then the tabs Todos, Casos, Documentos, Conversas and Pessoas (clients and associates); Tarefas joins them only while a task matches. Office results come from `/api/search`; conversations are the person's own, matched by title and newest first, and open as the sidebar's Recentes do. Todos puts the closest names first, then cases, documents, conversations (the newest five), people, tasks and pages (modules). With nothing typed, Todos shows "Recentes" (five conversations) and "Ações" (Novo pedido, Novo caso), Conversas lists them all and Casos the office's cases. A row is a 16px kind icon, the name and the kind in `muted-foreground` at the right ("Caso", "Arquivo", "Conversa"); the active one takes `accent`. The field is a combobox over a listbox (`aria-activedescendant`), the tabs a tablist. A footer shows the keys in `kbd` (hidden on a phone) and "Perguntar ao Lume", which starts a conversation with the typed words, as Início does.
 
 | Keys | Action |
 | --- | --- |
 | Ctrl K or ⌘ K | Open or close search |
+| ↑ ↓, Enter | In search: move through the rows, open the active one |
+| ← → | In search: switch tabs |
+| Tab | In search, with words typed: ask the Lume |
 | Ctrl J or ⌘ J | Fold or open the conversation |
 | Ctrl , or ⌘ , | Open Personalizar Lume |
 | Ctrl S or ⌘ S | Save the open document |

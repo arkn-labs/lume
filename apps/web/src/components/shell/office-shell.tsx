@@ -170,7 +170,7 @@ export function OfficeShell({ person, platformAdmin, whatsappEnabled, adsEnabled
         </div>
       </div>
       </TooltipProvider>
-      <SearchDialog open={search} onOpenChange={setSearch} access={access} places={state.tabs} />
+      <SearchDialog open={search} onOpenChange={setSearch} access={access} />
       <NotificationPanel open={notifications} onOpenChange={setNotifications} onCloseFocus={restoreFocus} />
       <FeedbackDialog open={feedback.open} initialView={feedback.view} pathname={pathname}
         onOpenChange={(open) => setFeedback((current) => ({ ...current, open }))} onCloseFocus={restoreFocus} />
