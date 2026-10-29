@@ -25,7 +25,7 @@ import { CapabilityRequestError, WORKSPACE_KEY, invalidateWorkspaceData, queryEr
 import { caseHref, driveTabs, type DriveFolderEntry, type DriveItem, type DriveListing, type DriveTab } from "@/lib/drive";
 import { cn } from "@/lib/utils";
 import {
-  canMoveItem, driveApiHref, driveItemKind, driveScreenHref, driveTabLabels, emptyMessage, filterListing, folderMeta, itemCardMeta, itemRowDetail, mergeDrivePages,
+  DRIVE_PATH, canMoveItem, driveApiHref, driveItemKind, driveLocation, driveScreenHref, driveTabLabels, emptyMessage, filterListing, folderMeta, itemCardMeta, itemRowDetail, mergeDrivePages,
 } from "./drive-model";
 
 type Movable = DriveItem & { kind: "file" | "lume-document" };
@@ -56,12 +56,28 @@ async function readDrivePage(url: string, signal: AbortSignal): Promise<DriveLis
 const crumbLink = "max-w-48 truncate rounded-md hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 /**
- * Drive (`/app/drive`): the lawyer's own space. Meu Drive holds the office's folders, its Library
+ * Vault (`/app/vault`, module id `drive`): the lawyer's own space. Meu Drive holds the office's folders, its Library
  * files and the person's Lume documents, with the cases as folders at its root; Casos, Compartilhados
  * comigo and Recentes are views of the same things. The tab and the open folder live in the address.
  */
-export function DriveScreen({ tab, folderId, initialImport = false }: { tab: DriveTab; folderId: string | null; initialImport?: boolean }) {
+/** The tab or folder a plain click on a link of this screen opens, or null for any other link or click. */
+function driveLinkTarget(event: globalThis.MouseEvent) {
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return null;
+  const link = (event.target as Element).closest<HTMLAnchorElement>("a[href]");
+  if (!link || link.target) return null;
+  const url = new URL(link.href, window.location.origin);
+  if (url.origin !== window.location.origin || url.pathname !== DRIVE_PATH) return null;
+  return driveLocation(url.searchParams.get("tab"), url.searchParams.get("folderId"));
+}
+
+export function DriveScreen({ tab: routeTab, folderId: routeFolderId, initialImport = false }: { tab: DriveTab; folderId: string | null; initialImport?: boolean }) {
   const router = useRouter();
+  // A tab or folder shows as soon as it is clicked: its listing comes from the cache or loads right
+  // away, while the canvas navigation brings the address and the server's page along behind it.
+  const [location, setLocation] = useState({ tab: routeTab, folderId: routeFolderId });
+  const [route, setRoute] = useState(`${routeTab}:${routeFolderId ?? ""}`);
+  if (route !== `${routeTab}:${routeFolderId ?? ""}`) { setRoute(`${routeTab}:${routeFolderId ?? ""}`); setLocation({ tab: routeTab, folderId: routeFolderId }); }
+  const { tab, folderId } = location;
   const now = useNow();
   const [view, setView] = useViewPreference("drive", "grid");
   const [query, setQuery] = useState("");
@@ -82,13 +98,32 @@ export function DriveScreen({ tab, folderId, initialImport = false }: { tab: Dri
 
   // The items come in pages ("Carregar mais"); the folders and the trail come with the first one.
   // Every page sits under one key per place, so a write's invalidation reads them all again.
-  const listingKey = [...WORKSPACE_KEY, "drive-pages", tab, folderId ?? ""] as const;
-  const listing = useInfiniteQuery({
-    queryKey: listingKey,
-    queryFn: ({ pageParam, signal }) => readDrivePage(driveApiHref(tab, folderId, pageParam), signal),
+  const listingQuery = (at: { tab: DriveTab; folderId: string | null }) => ({
+    queryKey: [...WORKSPACE_KEY, "drive-pages", at.tab, at.folderId ?? ""] as const,
+    queryFn: ({ pageParam, signal }: { pageParam: string | null; signal: AbortSignal }) => readDrivePage(driveApiHref(at.tab, at.folderId, pageParam), signal),
     initialPageParam: null as string | null,
-    getNextPageParam: (last) => last.nextCursor ?? undefined,
+    getNextPageParam: (last: DriveListing) => last.nextCursor ?? undefined,
   });
+  const listing = useInfiniteQuery(listingQuery(location));
+  // A link to another tab or folder shows on click. The shell's link interception stops the click on
+  // its way down, so the screen hears it first, on the window, and lets the canvas navigation go on.
+  const rootRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const follow = (event: globalThis.MouseEvent) => {
+      if (event.defaultPrevented || !(event.target instanceof Node) || !rootRef.current?.contains(event.target)) return;
+      const target = driveLinkTarget(event);
+      if (target) setLocation(target);
+    };
+    window.addEventListener("click", follow, { capture: true });
+    return () => window.removeEventListener("click", follow, { capture: true });
+  }, []);
+  /** A tab or folder's first page is read ahead on hover or focus. */
+  const readAhead = (event: { target: EventTarget }) => {
+    const link = (event.target as Element).closest<HTMLAnchorElement>("a[href]");
+    const url = link && new URL(link.href, window.location.origin);
+    if (!url || url.pathname !== DRIVE_PATH) return;
+    void queryClient.prefetchInfiniteQuery(listingQuery(driveLocation(url.searchParams.get("tab"), url.searchParams.get("folderId"))));
+  };
   const data = listing.data ? mergeDrivePages(listing.data.pages) : undefined;
   const shown = data ? filterListing(data, query) : { folders: [], items: [] };
   const loadingMore = listing.isFetchingNextPage;
@@ -179,10 +214,10 @@ export function DriveScreen({ tab, folderId, initialImport = false }: { tab: Dri
   if (!data && listing.error) {
     content = (
       <div className="flex flex-col items-start gap-4 py-4">
-        <p role="alert" className="flex items-start gap-2 text-[13.5px] text-destructive"><WarningCircleIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />{queryErrorMessage(listing.error, "Não foi possível abrir o Drive.")}</p>
+        <p role="alert" className="flex items-start gap-2 text-[13.5px] text-destructive"><WarningCircleIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />{queryErrorMessage(listing.error, "Não foi possível abrir o Vault.")}</p>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={() => void listing.refetch()}>Tentar novamente</Button>
-          {folderId && <Button variant="ghost" asChild><Link href={driveScreenHref("meu-drive")}>Voltar ao Meu Drive</Link></Button>}
+          {folderId && <Button variant="ghost" asChild><Link href={driveScreenHref("meu-drive")}>Voltar ao Vault</Link></Button>}
         </div>
       </div>
     );
@@ -228,10 +263,10 @@ export function DriveScreen({ tab, folderId, initialImport = false }: { tab: Dri
   }
 
   return (
-    <div className="@container flex min-h-0 flex-1 flex-col">
+    <div ref={rootRef} className="@container flex min-h-0 flex-1 flex-col" onPointerOverCapture={readAhead} onFocusCapture={readAhead}>
       <CanvasPage width="wide" className="md:gap-5 md:pt-9">
         <header className="flex items-center gap-3">
-          <h1 className={cn(viewTitle, "min-w-0 flex-1")}>Drive</h1>
+          <h1 className={cn(viewTitle, "min-w-0 flex-1")}>Vault</h1>
           {upload.picker}
           {upload.status && <span aria-live="polite" className="flex items-center gap-1.5 text-[13px] text-muted-foreground"><CircleNotchIcon aria-hidden="true" className="size-3.5 animate-spin motion-reduce:animate-none" />{upload.status}</span>}
           <DropdownMenu modal={false}>
@@ -250,7 +285,7 @@ export function DriveScreen({ tab, folderId, initialImport = false }: { tab: Dri
 
         <div className="flex flex-col gap-3">
           <div className="flex items-center gap-2 shadow-[inset_0_-1px_0_var(--border)] max-sm:flex-col-reverse max-sm:items-stretch max-sm:shadow-none">
-            <nav aria-label="Seções do Drive" className={cn(sectionTabRow, "min-w-0 flex-1 shadow-none max-sm:shadow-[inset_0_-1px_0_var(--border)]")}>
+            <nav aria-label="Seções do Vault" className={cn(sectionTabRow, "min-w-0 flex-1 shadow-none max-sm:shadow-[inset_0_-1px_0_var(--border)]")}>
               {driveTabs.map((value) => <Link key={value} href={driveScreenHref(value)} aria-current={tab === value ? "page" : undefined}
                 className={sectionTab(tab === value)}>{driveTabLabels[value]}</Link>)}
             </nav>
@@ -262,7 +297,7 @@ export function DriveScreen({ tab, folderId, initialImport = false }: { tab: Dri
 
           {tab === "meu-drive" && folderId && data && data.path.length > 0 && (
             <nav aria-label="Trilha" className="flex flex-wrap items-center gap-1 text-[13px] text-muted-foreground">
-              <Link href={driveScreenHref("meu-drive")} className={crumbLink}>Meu Drive</Link>
+              <Link href={driveScreenHref("meu-drive")} className={crumbLink}>Vault</Link>
               {data.path.map((crumb, index) => (
                 <span key={crumb.id} className="flex min-w-0 items-center gap-1">
                   <CaretRightIcon className="size-3.5 shrink-0" aria-hidden="true" />
@@ -328,12 +363,12 @@ function FolderTile({ folder, icon: Icon, menu }: { folder: DriveFolderEntry; ic
 /** While the listing loads: still, muted blocks in the shape of what comes. */
 function DriveLoading({ view }: { view: "grid" | "list" }) {
   if (view === "list") return (
-    <div role="status" aria-label="Carregando o Drive" className="flex flex-col gap-2">
+    <div role="status" aria-label="Carregando o Vault" className="flex flex-col gap-2">
       {Array.from({ length: 6 }, (_, index) => <span key={index} aria-hidden="true" className="h-12 rounded-md bg-muted/60" />)}
     </div>
   );
   return (
-    <div role="status" aria-label="Carregando o Drive" className="flex flex-col gap-6">
+    <div role="status" aria-label="Carregando o Vault" className="flex flex-col gap-6">
       <div className="grid grid-cols-1 gap-2 @xl:grid-cols-2 @3xl:grid-cols-3 @5xl:grid-cols-4">
         {Array.from({ length: 4 }, (_, index) => <span key={index} aria-hidden="true" className={cn("h-14 rounded-lg bg-muted/60", index >= 2 && "max-sm:hidden")} />)}
       </div>
@@ -417,7 +452,7 @@ function MoveDialog({ item, currentFolderId, onClose }: { item: Movable; current
   return (
     <CaseDialog open onOpenChange={(open) => { if (!open && !busy) onClose(); }} title={`Mover ${item.title}`} description="Escolha a pasta. Mover não muda quem pode ver.">
       <nav aria-label="Trilha da pasta" className="flex flex-wrap items-center gap-0.5 text-[13px] text-muted-foreground">
-        <button type="button" className={cn(crumb, at === null && "text-foreground")} aria-current={at === null ? "location" : undefined} onClick={() => setAt(null)}>Meu Drive</button>
+        <button type="button" className={cn(crumb, at === null && "text-foreground")} aria-current={at === null ? "location" : undefined} onClick={() => setAt(null)}>Vault</button>
         {path.map((step, index) => (
           <span key={step.id} className="flex min-w-0 items-center gap-0.5">
             <CaretRightIcon aria-hidden="true" className="size-3.5 shrink-0" />

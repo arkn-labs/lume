@@ -8,7 +8,7 @@ import type { DriveFolderEntry, DriveItem, DriveListing } from '../src/lib/drive
 const at = '2026-10-29T10:00:00.000Z';
 const file = (title: string, extra: Partial<DriveItem> = {}): DriveItem => ({ id: title, kind: 'file', title, updatedAt: at, href: `/app/vault/files/${title}`, place: 'library', driveFolderId: null, private: false, ...extra });
 const lumeDocument = (extra: Partial<DriveItem> = {}): DriveItem => ({ id: 'a1', kind: 'lume-document', title: 'Minuta', updatedAt: at, href: '/app/documents/a1', place: 'library', driveFolderId: null, private: true, released: false, ...extra });
-const folder = (folderCount: number, itemCount: number): DriveFolderEntry => ({ id: 'f1', kind: 'drive-folder', name: 'Contratos', updatedAt: at, href: '/app/drive?folderId=f1', meta: { folderCount, itemCount } });
+const folder = (folderCount: number, itemCount: number): DriveFolderEntry => ({ id: 'f1', kind: 'drive-folder', name: 'Contratos', updatedAt: at, href: '/app/vault?folderId=f1', meta: { folderCount, itemCount } });
 const caseFolder = (openTasks: number, openDeadlines: number, ownerOfficeName?: string): DriveFolderEntry => ({
   id: 'c1', kind: 'case', name: 'Silva', updatedAt: at, href: '/app/vault/cases/c1', meta: { openTasks, openDeadlines, participants: 1, ...(ownerOfficeName ? { ownerOfficeName } : {}) },
 });
@@ -23,9 +23,9 @@ test('the address names the tab; only Meu Drive keeps a folder', () => {
 });
 
 test('tabs and folders lead to one address each, and read the matching listing', () => {
-  assert.equal(driveScreenHref('meu-drive'), '/app/drive');
-  assert.equal(driveScreenHref('meu-drive', 'f 1'), '/app/drive?folderId=f+1');
-  assert.equal(driveScreenHref('recentes', 'f1'), '/app/drive?tab=recentes');
+  assert.equal(driveScreenHref('meu-drive'), '/app/vault');
+  assert.equal(driveScreenHref('meu-drive', 'f 1'), '/app/vault?folderId=f+1');
+  assert.equal(driveScreenHref('recentes', 'f1'), '/app/vault?tab=recentes');
   assert.equal(driveApiHref('meu-drive', 'f1'), '/api/drive?tab=meu-drive&folderId=f1');
   assert.equal(driveApiHref('compartilhados', 'f1'), '/api/drive?tab=compartilhados');
   assert.equal(driveApiHref('recentes', null, 'abc_-1'), '/api/drive?tab=recentes&cursor=abc_-1');
@@ -100,15 +100,15 @@ test('pages merge into one listing: the folders of the first page, every item on
   assert.equal(mergeDrivePages([page([file('a.pdf')], 'c1')])!.hasMore, true);
 });
 
-test('where items mix, each line names its place: the case, Meu Drive or Mensagens', () => {
+test('where items mix, each line names its place: the case, the Vault or Mensagens', () => {
   const now = new Date('2026-10-29T12:00:00.000Z');
   const inCase = file('laudo.pdf', { place: 'case', caseId: 'c1', caseName: 'Silva', driveFolderId: undefined });
   assert.equal(itemPlace(inCase, 'recentes'), 'Caso · Silva');
   assert.equal(itemPlace({ ...inCase, caseName: undefined }, 'compartilhados'), 'Caso');
-  assert.equal(itemPlace(file('a.pdf'), 'recentes'), 'Meu Drive');
+  assert.equal(itemPlace(file('a.pdf'), 'recentes'), 'Vault');
   assert.equal(itemPlace(file('a.pdf'), 'compartilhados'), 'Recebido em Mensagens');
   assert.equal(itemRowDetail(inCase, 'recentes'), 'Caso · Silva');
-  assert.equal(itemRowDetail(lumeDocument(), 'recentes'), 'Meu Drive · só você');
+  assert.equal(itemRowDetail(lumeDocument(), 'recentes'), 'Vault · só você');
   assert.equal(itemRowDetail({ ...inCase, kind: 'case-page' }, 'recentes'), 'Caso · Silva · nota do caso');
   assert.equal(itemCardMeta(inCase, now, 'recentes'), 'Caso · Silva · há 2 h');
   assert.equal(itemCardMeta(file('a.pdf'), now, 'compartilhados'), 'Recebido em Mensagens · há 2 h');

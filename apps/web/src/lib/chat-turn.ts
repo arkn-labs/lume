@@ -47,6 +47,8 @@ import { webSearchFor, type WebPage } from '@/lib/agent-web-search';
 import { resolveTaskModel } from '@/lib/ai-connections';
 import { webSearchLinks } from '@/lib/research/jurisprudence-score';
 import { moduleToolSelection } from '@/lib/agent-tools/selection';
+import { playbooksPrompt, playbookTool } from '@/lib/playbooks';
+import { PLAYBOOK_TOOL } from '@/lib/playbooks/catalog';
 import { anthropicToolChanges, deferLoading, toolChangesProcessor } from '@/lib/agent-tools/tool-changes';
 import { recordedWebSources, webStepSources } from '@/lib/citations/web-step';
 import { citationMarkdown, type WebReference } from '@/lib/citations/web-references';
@@ -174,7 +176,7 @@ export async function runChatTurn(turn: ChatTurn, writer: UIMessageStreamWriter,
       dependencies: mergeDependencies(await documentDependencies(scopeDocuments.map(doc => doc.id)), focusProvenance.dependencies,
         focusedPage ? [{ kind: 'page', id: focusedPage.id, caseId: focusedPage.caseId }] : [], body.caseId ? [{ kind: 'case', id: body.caseId }] : []),
     });
-    const availableTools = { ...officeTools, ...webSearchFor(provider) };
+    const availableTools = { ...officeTools, ...webSearchFor(provider), [PLAYBOOK_TOOL]: playbookTool() };
     const selection = moduleToolSelection(new Set(Object.keys(availableTools)));
     const tools = { ...availableTools, k5_tools_select_modules: selection.tool };
     // Changing `tools` between steps voids the thinking these models signed in earlier steps (400
@@ -215,7 +217,7 @@ export async function runChatTurn(turn: ChatTurn, writer: UIMessageStreamWriter,
     const { agent, config } = await createAgent(
       chatModel,
       [
-        toolInstructions, permissionInstructions(body.permissionMode), ...[writingRules, knowledge].filter(Boolean), memoryInstructions, ...(learned ? [learned] : []), clockContext(new Date(), body.timeZone ?? 'America/Sao_Paulo'),
+        toolInstructions, permissionInstructions(body.permissionMode), playbooksPrompt(), ...[writingRules, knowledge].filter(Boolean), memoryInstructions, ...(learned ? [learned] : []), clockContext(new Date(), body.timeZone ?? 'America/Sao_Paulo'),
         selectedFileManifest, ...(canvasDescription ? [canvasDescription] : []),
         `Contexto visível quando a pessoa enviou este pedido: ${JSON.stringify(visibleContext)}.`,
         researchScope,

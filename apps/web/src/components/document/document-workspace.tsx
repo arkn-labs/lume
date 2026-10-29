@@ -39,11 +39,15 @@ const PagePreview = dynamic(() => import("./page-preview").then((module) => modu
 type Artifact = {
   id: string; title: string; content: string; version: number; status: string;
   references: ArtifactReference[]; validationIssues: ValidationIssue[]; conversationId: string | null;
+  /** The Lume's drafting model is still writing it ('running'), or could not ('failed'). */
+  drafting: "running" | "failed" | null; draftingError: string | null;
 };
 type Tab = "edit" | "page";
 type Version = { version: number; title: string; createdAt: string };
 
 const AUTOSAVE_MS = 1500;
+/** How often a document the Lume is still drafting is read again. */
+const DRAFTING_POLL_MS = 4000;
 /** From `lg` the comments sit beside the text; below it they open in a sheet. */
 const DESKTOP = "(min-width: 1024px)";
 const subscribeDesktop = (listener: () => void) => {
@@ -61,6 +65,7 @@ function unwrap(value: unknown): Artifact | null {
     id: record.id, title: record.title || "Documento sem título", content: record.content ?? "", version: record.version ?? 1,
     status: record.status ?? "draft", references: record.references ?? [], validationIssues: record.validationIssues ?? [],
     conversationId: record.conversationId ?? null,
+    drafting: record.drafting === "running" || record.drafting === "failed" ? record.drafting : null, draftingError: record.draftingError ?? null,
   };
 }
 
@@ -218,6 +223,20 @@ function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; art
       .catch(() => undefined);
     return () => controller.abort();
   }, [active, api, draft, fetchArtifact, fail, request]);
+
+  // A document the Lume is still drafting is read again until its text arrives (or the drafting fails).
+  const drafting = storedArtifact?.drafting === "running";
+  useEffect(() => {
+    if (!active || !drafting) return;
+    const controller = new AbortController();
+    const timer = setInterval(() => {
+      const read = draft.captureRevision();
+      fetchArtifact(controller.signal).then((next) => {
+        if (!controller.signal.aborted && next.drafting !== "running") apply(next, read);
+      }, () => undefined);
+    }, DRAFTING_POLL_MS);
+    return () => { clearInterval(timer); controller.abort(); };
+  }, [active, drafting, draft, fetchArtifact, apply]);
 
   /** Saves what is on screen. `snapshot` also records a version in the history. */
   const save = useCallback((snapshot: boolean, leaving = false) => draft.save(async sent => {
@@ -386,7 +405,7 @@ function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; art
   const back = shared ? { href: `/app/vault/cases/${encodeURIComponent(resource.caseId)}?section=pages`, label: "Voltar ao caso" }
     : caseHref ? { href: `${caseHref}?section=artifacts`, label: "Voltar ao caso" }
     : artifact.conversationId ? { href: `/app/agents?conversationId=${encodeURIComponent(artifact.conversationId)}`, label: "Voltar à conversa" }
-    : { href: "/app/drive", label: "Voltar ao Drive" };
+    : { href: "/app/vault", label: "Voltar ao Vault" };
   const backHref = back.href;
   // The draft goes first, so neither the navigation's save nor the editor's last flush can save
   // a document that no longer exists; then the canvas leaves it and closes its place.
@@ -463,7 +482,7 @@ function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; art
                 <DropdownMenuItem onSelect={() => void download("pdf")}><FilePdfIcon aria-hidden="true" />Exportar PDF</DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => void download("docx")}><FileDocIcon aria-hidden="true" />Exportar DOCX</DropdownMenuItem>
                 {!shared && <DropdownMenuItem onSelect={() => openFollowUp("publish")}><ShareNetworkIcon aria-hidden="true" />Liberar para o caso</DropdownMenuItem>}
-                {!shared && artifact.conversationId && <DropdownMenuItem onSelect={() => openFollowUp("drive")}><HardDriveIcon aria-hidden="true" />Salvar cópia no Drive</DropdownMenuItem>}
+                {!shared && artifact.conversationId && <DropdownMenuItem onSelect={() => openFollowUp("drive")}><HardDriveIcon aria-hidden="true" />Salvar cópia no Vault</DropdownMenuItem>}
                 <DropdownMenuItem onSelect={() => openFollowUp("versions")}><ClockCounterClockwiseIcon aria-hidden="true" />Versões</DropdownMenuItem>
                 {!shared && <>
                   <DropdownMenuSeparator />
@@ -500,7 +519,7 @@ function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; art
         <Dialog open={opened === "drive"} onOpenChange={(next) => { setOpened(next ? "drive" : null); if (!next) requestAnimationFrame(() => menuTriggerRef.current?.focus()); }}>
           <DialogContent className="sm:max-w-md">
             <DialogHeader>
-              <DialogTitle>Salvar cópia no Drive</DialogTitle>
+              <DialogTitle>Salvar cópia no Vault</DialogTitle>
               <DialogDescription>Uma cópia em PDF ou DOCX vai para a pasta escolhida. Este documento continua particular.</DialogDescription>
             </DialogHeader>
             <SaveForm conversationId={artifact.conversationId} source={{ kind: "document", id: artifact.id, version: artifact.version }}
@@ -511,7 +530,7 @@ function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; art
       )}
       {layout === "page" && !shared && artifactCase && caseHref && (
         <nav aria-label="Trilha" className="flex flex-wrap items-center gap-1 border-b px-4 py-2 text-[13px] text-muted-foreground">
-          <Link href="/app/drive" className="rounded-md hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Drive</Link>
+          <Link href="/app/vault" className="rounded-md hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Vault</Link>
           <CaretRightIcon className="size-3.5" aria-hidden="true" />
           <Link href={caseHref} className="max-w-56 truncate rounded-md hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{artifactCase.caseName}</Link>
         </nav>
@@ -563,7 +582,21 @@ function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; art
         </p>
       )}
 
-      <div id="document-edit" role="tabpanel" aria-labelledby="document-tab-edit" hidden={tab !== "edit"} className="flex min-h-0 flex-1 flex-col data-[hidden]:hidden" data-hidden={tab !== "edit" || undefined}>
+      {artifact.drafting === "failed" && artifact.draftingError && (
+        <p className="flex flex-wrap items-center gap-2 border-b px-4 py-2 text-sm text-destructive" role="alert">
+          <WarningCircleIcon className="size-4 shrink-0" aria-hidden="true" /><span className="min-w-0 flex-1">{artifact.draftingError}</span>
+        </p>
+      )}
+      {drafting && (
+        <div className="grid flex-1 place-items-center px-6 text-center" role="status" aria-live="polite">
+          <div className="flex max-w-sm flex-col items-center gap-2">
+            <CircleNotchIcon className="size-5 animate-spin text-brand-ink motion-reduce:animate-none" aria-hidden="true" />
+            <p className="text-[15px] text-foreground">O Lume está redigindo este documento.</p>
+            <p className="text-sm text-muted-foreground">O texto aparece aqui quando ficar pronto, em alguns minutos. Você pode continuar a conversa enquanto isso.</p>
+          </div>
+        </div>
+      )}
+      <div id="document-edit" role="tabpanel" aria-labelledby="document-tab-edit" hidden={drafting || tab !== "edit"} className="flex min-h-0 flex-1 flex-col data-[hidden]:hidden" data-hidden={drafting || tab !== "edit" || undefined}>
         <RichEditor key={editorKey} ref={editorRef} initialMarkdown={editorSeed} onChange={changeContent} onSave={() => void save(true)}
           style={typographyStyle(typography)} label="Texto do documento" onAsk={ask} highlightAgainst={highlightAgainst}
           onComment={shared ? undefined : ({ quote, body }) => comments.add(quote, body)}
@@ -578,7 +611,7 @@ function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; art
           </SheetContent>
         </Sheet>
       )}
-      {tab === "page" && (
+      {tab === "page" && !drafting && (
         <div id="document-page" role="tabpanel" aria-labelledby="document-tab-page" className="flex min-h-0 flex-1 flex-col">
           <PagePreview api={api} version={artifact.version} request={request} />
         </div>

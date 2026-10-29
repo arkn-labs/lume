@@ -66,6 +66,8 @@ export function placeOf(href: string): CanvasPlace {
     return { tab: `case:${rest[1]}`, title: 'Caso', icon: FolderIcon, subject: { kind: 'case', caseId: rest[1], title: 'Caso' } };
   }
   if (section === 'vault' && rest[0] === 'library') return modulePlace('vault:library', 'Biblioteca', BooksIcon);
+  // /app/vault is the Vault's screen, the module whose id stays `drive`.
+  if ((section === 'vault' && !rest[0]) || section === 'drive') return modulePlace('drive', sections.drive.title, sections.drive.icon);
   if (section === 'documents' && rest[0]) {
     return { tab: `document:${rest[0]}`, title: 'Documento', icon: FileTextIcon, subject: { kind: 'document', documentId: rest[0], title: 'Documento' } };
   }

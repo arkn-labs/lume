@@ -162,6 +162,40 @@ test('a Lume document hidden by its own policy is neither listed nor movable', a
   await assert.rejects(moveDriveItem(owner, { kind: 'lume-document', id: document.id, folderId: null }), { code: 'NOT_FOUND' });
 });
 
+test('case pages and shared files are hidden when either policy loses a source', async () => {
+  const owner = await office('Dono'), recipient = await office('Destinatário');
+  const sourceCaseId = await caseOf(owner, 'Fonte');
+  await share(owner, recipient, sourceCaseId);
+  const pageCaseId = await caseOf(owner, 'Caso da nota');
+  const pageId = randomUUID();
+  const pagePolicy = personPolicy('Nota com fonte', 'Texto.');
+  pagePolicy.guards = [{ kind: 'case', id: sourceCaseId }];
+  await db.prepare(`INSERT INTO case_page(id,office_id,case_id,title,content,content_policy,created_by)
+    VALUES(?,?,?,?,?,?::jsonb,?)`).run(pageId, owner.officeId, pageCaseId, 'Nota com fonte', 'Texto.', JSON.stringify(pagePolicy), owner.userId);
+
+  const accessFile = await libraryFile(owner, 'acesso.pdf');
+  const disclosureFile = await libraryFile(owner, 'divulgacao.pdf');
+  const accessShare = await shareFile(owner, recipient, accessFile, null, '2026-10-29T10:00:00.000Z');
+  const disclosureShare = await shareFile(owner, recipient, disclosureFile, null, '2026-10-29T10:00:01.000Z');
+  const accessPolicy = personPolicy('Acesso', 'Texto.');
+  accessPolicy.guards = [{ kind: 'case', id: sourceCaseId }];
+  await db.prepare('UPDATE vault_document_share SET access_policy=?::jsonb WHERE id=?').run(JSON.stringify(accessPolicy), accessShare);
+  const disclosurePolicy = personPolicy('Divulgação', 'Texto.');
+  disclosurePolicy.guards = [{ kind: 'case', id: sourceCaseId }];
+  await db.prepare('UPDATE vault_document_share SET disclosure_policy=?::jsonb WHERE id=?').run(JSON.stringify(disclosurePolicy), disclosureShare);
+
+  assert.ok((await listDrive(owner, { tab: 'recentes' })).items.some(item => item.id === pageId));
+  const before = await listDrive(recipient, { tab: 'compartilhados' });
+  assert.ok(before.items.some(item => item.id === accessShare));
+  assert.ok(before.items.some(item => item.id === disclosureShare));
+
+  await db.prepare('UPDATE vault_case SET deleted_at=CURRENT_TIMESTAMP WHERE id=?').run(sourceCaseId);
+  assert.ok(!(await listDrive(owner, { tab: 'recentes' })).items.some(item => item.id === pageId));
+  const after = await listDrive(recipient, { tab: 'compartilhados' });
+  assert.ok(!after.items.some(item => item.id === accessShare), "the sender's access policy still applies");
+  assert.ok(!after.items.some(item => item.id === disclosureShare), "the recipient's disclosure policy still applies");
+});
+
 test('folders nest up to the depth limit, never into themselves', async () => {
   const context = await office('Profundo');
   let parentId: string | null = null;
@@ -251,7 +285,7 @@ test('listing shape per tab, with case meta and the released flag', async () => 
   const driveEntry = root.folders.find(entry => entry.id === folder.id);
   assert.ok(driveEntry && driveEntry.kind === 'drive-folder');
   assert.deepEqual(driveEntry.meta, { folderCount: 0, itemCount: 1 });
-  assert.equal(driveEntry.href, `/app/drive?folderId=${folder.id}`);
+  assert.equal(driveEntry.href, `/app/vault?folderId=${folder.id}`);
   const caseEntry = root.folders.find(entry => entry.id === caseId);
   assert.ok(caseEntry && caseEntry.kind === 'case');
   assert.deepEqual(caseEntry.meta, { openTasks: 2, openDeadlines: 1, participants: 1 });

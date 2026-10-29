@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { withTransaction, type Transaction } from '@/lib/database';
 import { aclReadTransaction } from '@/lib/acl-transaction';
 import { CapabilityError } from '@/lib/capabilities/errors';
-import { artifactPolicy, assertPolicyAccess, pagePolicy, parsePolicy } from '@/lib/content-policy';
+import { artifactPolicy, assertPolicyAccess, contentDigest, pagePolicy, parsePolicy, visiblePolicies, type ContentPolicy } from '@/lib/content-policy';
 import {
   DRIVE_MAX_DEPTH, caseHref, casePageHref, decodeDriveCursor, driveFolderHref, encodeDriveCursor, lumeDocumentHref, newestFirst, sharedThreadHref, vaultFileHref,
   type DriveCrumb, type DriveCursor, type DriveFolderCreate, type DriveFolderEntry, type DriveFolderUpdate, type DriveItem, type DriveItemMove,
@@ -167,17 +167,26 @@ async function fileItems(tx: Transaction, context: WorkspaceContext, level: { fo
 async function lumeDocumentItems(tx: Transaction, context: WorkspaceContext, level: { folderId: string | null } | undefined, limit: number, cursor: DriveCursor | null) {
   const items: DriveItem[] = [];
   for (let offset = 0; items.length < limit; offset += READ_BATCH) {
-    const rows = await tx.prepare(`SELECT a.id,a.title,a.updated_at AS "updatedAt",a.drive_folder_id AS "driveFolderId",
+    const rows = await tx.prepare(`SELECT a.id,a.title,a.content,a.version,a.content_policy,a.updated_at AS "updatedAt",a.drive_folder_id AS "driveFolderId",
         EXISTS(SELECT 1 FROM case_page p JOIN vault_case c ON c.id=p.case_id AND c.office_id=p.office_id AND c.deleted_at IS NULL
           WHERE p.source_artifact_id=a.id) AS released
       FROM ai_artifact a WHERE a.office_id=? AND a.user_id=? ${level ? 'AND a.drive_folder_id IS NOT DISTINCT FROM ?::text' : ''}
         ${afterCursor('a', 'updated_at', cursor)}
       ${pageOrder('a', 'updated_at')} LIMIT ? OFFSET ?`)
-      .all<{ id: string; title: string; updatedAt: string; driveFolderId: string | null; released: boolean }>(
+      .all<{ id: string; title: string; content: string; version: number; content_policy: unknown; updatedAt: string; driveFolderId: string | null; released: boolean }>(
         context.officeId, context.userId, ...(level ? [level.folderId] : []), ...cursorParams(cursor), READ_BATCH, offset);
+    const candidates: { row: (typeof rows)[number]; policy: ContentPolicy }[] = [];
     for (const row of rows) {
-      try { await assertPolicyAccess(context.userId, await artifactPolicy(context, row.id, tx), tx); }
-      catch (error) { if (error instanceof CapabilityError && error.code === 'NOT_FOUND') continue; throw error; }
+      try {
+        const policy = row.content_policy
+          ? parsePolicy(row.content_policy, contentDigest(row.title, row.content))
+          : await artifactPolicy(context, row.id, tx);
+        candidates.push({ row, policy });
+      } catch (error) { if (!(error instanceof CapabilityError && error.code === 'NOT_FOUND')) throw error; }
+    }
+    const visible = await visiblePolicies(candidates.map(({ policy }) => ({ userId: context.userId, policy })), tx);
+    for (const [index, { row }] of candidates.entries()) {
+      if (!visible[index]) continue;
       items.push({ id: row.id, kind: 'lume-document', title: row.title, updatedAt: String(row.updatedAt), href: lumeDocumentHref(row.id),
         place: 'library', driveFolderId: row.driveFolderId, private: true, released: Boolean(row.released) });
       if (items.length === limit) break;
@@ -197,9 +206,14 @@ async function casePageItems(tx: Transaction, context: WorkspaceContext, limit: 
       ${pageOrder('p', 'updated_at')} LIMIT ? OFFSET ?`)
       .all<{ id: string; caseId: string; caseName: string; title: string; content: string; version: number; updatedAt: string; source_dependencies: unknown; content_policy: unknown }>(
         context.officeId, context.userId, ...cursorParams(cursor), READ_BATCH, offset);
+    const candidates: { row: (typeof rows)[number]; policy: ContentPolicy }[] = [];
     for (const row of rows) {
-      try { await assertPolicyAccess(context.userId, await pagePolicy(row, tx), tx); }
-      catch (error) { if (error instanceof CapabilityError && error.code === 'NOT_FOUND') continue; throw error; }
+      try { candidates.push({ row, policy: await pagePolicy(row, tx) }); }
+      catch (error) { if (!(error instanceof CapabilityError && error.code === 'NOT_FOUND')) throw error; }
+    }
+    const visible = await visiblePolicies(candidates.map(({ policy }) => ({ userId: context.userId, policy })), tx);
+    for (const [index, { row }] of candidates.entries()) {
+      if (!visible[index]) continue;
       items.push({ id: row.id, kind: 'case-page', title: row.title, updatedAt: String(row.updatedAt), href: casePageHref(row.caseId, row.id),
         place: 'case', caseId: row.caseId, caseName: row.caseName });
       if (items.length === limit) break;
@@ -234,12 +248,19 @@ async function sharedFileItems(tx: Transaction, context: WorkspaceContext, limit
       ${pageOrder('s', 'created_at')} LIMIT ? OFFSET ?`)
       .all<PlaceRow & { id: string; threadId: string; title: string; mediaType: string; updatedAt: string; grantedBy: string; accessPolicy: unknown; disclosurePolicy: unknown }>(
         context.officeId, context.userId, context.userId, ...cursorParams(cursor), READ_BATCH, offset);
+    const candidates: { row: (typeof rows)[number]; accessPolicy: ContentPolicy; disclosurePolicy: ContentPolicy }[] = [];
     for (const row of rows) {
       try {
         if (!row.accessPolicy || !row.disclosurePolicy) continue;
-        await assertPolicyAccess(row.grantedBy, parsePolicy(row.accessPolicy), tx);
-        await assertPolicyAccess(context.userId, parsePolicy(row.disclosurePolicy), tx);
-      } catch (error) { if (error instanceof CapabilityError && error.code === 'NOT_FOUND') continue; throw error; }
+        candidates.push({ row, accessPolicy: parsePolicy(row.accessPolicy), disclosurePolicy: parsePolicy(row.disclosurePolicy) });
+      } catch (error) { if (!(error instanceof CapabilityError && error.code === 'NOT_FOUND')) throw error; }
+    }
+    const visible = await visiblePolicies(candidates.flatMap(({ row, accessPolicy, disclosurePolicy }) => [
+      { userId: row.grantedBy, policy: accessPolicy },
+      { userId: context.userId, policy: disclosurePolicy },
+    ]), tx);
+    for (const [index, { row }] of candidates.entries()) {
+      if (!visible[index * 2] || !visible[index * 2 + 1]) continue;
       items.push({ id: row.id, kind: 'file', title: row.title, updatedAt: String(row.updatedAt), href: sharedThreadHref(row.threadId), mediaType: row.mediaType,
         ...place(row) });
       if (items.length === limit) break;

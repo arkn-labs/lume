@@ -57,7 +57,7 @@ export type DriveItem = {
 export type DriveListing = { path: DriveCrumb[]; folders: DriveFolderEntry[]; items: DriveItem[]; hasMore: boolean; nextCursor: string | null };
 
 export const driveFolderHref = (folderId: string | null) =>
-  folderId ? `/app/drive?folderId=${encodeURIComponent(folderId)}` : '/app/drive';
+  folderId ? `/app/vault?folderId=${encodeURIComponent(folderId)}` : '/app/vault';
 export const caseHref = (caseId: string) => `/app/vault/cases/${encodeURIComponent(caseId)}`;
 export const vaultFileHref = (documentId: string) => `/app/vault/files/${encodeURIComponent(documentId)}`;
 export const lumeDocumentHref = (artifactId: string) => `/app/documents/${encodeURIComponent(artifactId)}`;

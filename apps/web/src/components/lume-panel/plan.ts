@@ -133,23 +133,30 @@ function declaredSteps(parts: readonly PlanPart[]): { title: string; module: Too
   });
 }
 
+/** Modules the person sees under one name ("Cofre" for vault and knowledge) count as one for the plan. */
+const sameModule = (a: ToolModule | null, b: ToolModule | null) => a !== null && b !== null && MODULE_LABELS[a] === MODULE_LABELS[b];
+
 /**
  * Lays what the turn did over what the Lume declared: each real step marks the first declared step of
- * its module that is still open and takes its title; real steps no declaration foresaw follow it. A
+ * its module that is still open and takes its title. A real step no declaration foresaw goes where it
+ * happened, after the last declared step reached so far, so the list reads top to bottom in order. A
  * declared step nothing reached waits while the turn runs, and reads as cancelled once it ends.
  */
 function overDeclared(declared: { title: string; module: ToolModule | null }[], real: PlanStep[], running: boolean): PlanStep[] {
   if (!declared.length) return real;
   const planned: PlanStep[] = declared.map((step, index) => ({ id: `planned-${index}`, module: step.module, title: step.title, detail: "", state: running ? "pending" : "cancelled" }));
   const taken = new Set<number>();
-  const extra: PlanStep[] = [];
+  // extras[k + 1] holds the unforeseen steps that came after declared step k (extras[0]: before any).
+  const extras: PlanStep[][] = Array.from({ length: planned.length + 1 }, () => []);
+  let reached = -1;
   for (const step of real) {
-    const index = planned.findIndex((item, at) => !taken.has(at) && item.module !== null && item.module === step.module);
-    if (index < 0) { extra.push(step); continue; }
+    const index = planned.findIndex((item, at) => !taken.has(at) && sameModule(item.module, step.module));
+    if (index < 0) { extras[reached + 1].push(step); continue; }
     taken.add(index);
+    reached = Math.max(reached, index);
     planned[index] = { ...step, id: step.id, title: planned[index].title, detail: step.state === "running" ? step.title : step.detail };
   }
-  return [...planned, ...extra];
+  return [...extras[0], ...planned.flatMap((step, index) => [step, ...extras[index + 1]])];
 }
 
 /**
@@ -161,10 +168,13 @@ export function buildPlan(parts: readonly PlanPart[], options: { running?: strin
   const approvals = parts.flatMap((part) => part.name === "approval" ? [approvalStep(part.data, options.decisions ?? new Map())].filter((step): step is PlanStep => step !== null) : []);
   const uniqueCalls = [...new Map(calls.map(call => [call.callId, call])).values()];
   const approvalTools = new Set(parts.flatMap(part => part.name === 'approval' && recordOf(part.data) ? [text(recordOf(part.data)!, 'capability')] : []));
-  const real = [...toolSteps(uniqueCalls.filter(call => !(call.state === 'needs' && approvalTools.has(call.name)))), ...approvals];
-  // The status line stands for the running step only while no tool call is already showing as running.
-  if (options.running && !real.some((step) => step.state === "running")) real.push({ id: "running", module: statusModule(options.running), title: options.running, detail: "", state: "running" });
   const declared = declaredSteps(parts);
+  // Once the turn ends nothing is running: a call the stream left open (a dropped connection) was interrupted.
+  const called = toolSteps(uniqueCalls.filter(call => !(call.state === 'needs' && approvalTools.has(call.name))));
+  const real = [...(options.running ? called : called.map((step) => step.state === "running" ? { ...step, state: "cancelled" as const } : step)), ...approvals];
+  // Without a declared plan the status line stands for the running step while no tool call shows as
+  // running. A declared plan lists only its steps; the status line stays under the card.
+  if (options.running && !declared.length && !real.some((step) => step.state === "running")) real.push({ id: "running", module: statusModule(options.running), title: options.running, detail: "", state: "running" });
   const steps = overDeclared(declared, real, Boolean(options.running));
   return {
     steps,

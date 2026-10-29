@@ -46,7 +46,7 @@ export async function openResource(
       break;
     }
     case 'vault':
-      path = '/app/drive';
+      path = '/app/vault';
       break;
     case 'case':
       path = resourceId ? (await authorizedCanvasResource(context, `/app/vault/cases/${encodeURIComponent(resourceId)}`)).href : '/app/vault';

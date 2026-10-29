@@ -211,9 +211,9 @@ function TurnSteps({ parts, plan, card, running }: { parts: PlanPart[]; plan: Pl
   );
 }
 
-/** The line under the answer while the turn runs, unless the declared plan card already shows the running step. */
-function WorkingLine({ label, planCard }: { label: string | null; planCard: boolean }) {
-  return label && !planCard ? <SmartWorking className="text-sm">{label}</SmartWorking> : null;
+/** The line under the answer while the turn runs, unless a tool step above already shows the same work as running. */
+function WorkingLine({ label, stepRunning }: { label: string | null; stepRunning: boolean }) {
+  return label && !stepRunning ? <SmartWorking className="text-sm">{label}</SmartWorking> : null;
 }
 
 const actionButton = "grid size-7 place-items-center rounded-full text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-md:size-11";
@@ -225,7 +225,7 @@ export function AssistantMessage() {
       <div className="flex flex-col gap-3 text-[15px] leading-[1.6] text-foreground max-md:text-[15.5px]">
         <TurnSteps parts={parts} plan={plan} card={card} running={running} />
         <MessagePrimitive.Parts components={assistantParts} />
-        <WorkingLine label={label} planCard={plan.declared} />
+        <WorkingLine label={label} stepRunning={plan.steps.some((step) => step.state === "running" && step.id !== "running")} />
         <MessagePrimitive.Error>
           <p className="text-sm text-destructive" role="alert">Não foi possível concluir a resposta. Tente novamente.</p>
         </MessagePrimitive.Error>

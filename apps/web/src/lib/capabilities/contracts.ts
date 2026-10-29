@@ -103,6 +103,9 @@ export const sourceDto = z.object({
 export const artifactDto = z.object({
   id: z.string(), title: z.string(), content: z.string(), version: z.number(), status: z.string(),
   validationIssues: z.array(reviewIssue),
+  /** 'running' while the drafting model writes it (the content is still empty), 'failed' if it could not. */
+  drafting: z.enum(['running', 'failed']).nullable().optional(),
+  draftingError: z.string().nullable().optional(),
 });
 const conversationTitleSchema = z.string()
   .trim()
@@ -444,7 +447,7 @@ export const capabilities = {
   k5_artifacts_draft: { exposure: 'artifact',
     module: 'artifacts', effect: 'write',
     publish: ['agent'],
-    description: 'Cria um documento do Lume nesta conversa (petição, contrato, notificação, parecer, e-mail formal): um texto editável que a pessoa abre ao lado do chat. Não é um arquivo do Cofre. O texto é redigido pelo modelo de redação jurídica do escritório, que não vê a conversa: em instructions, diga o que o documento deve conter (tipo de peça, partes, pedidos, estrutura, tom); em material, passe os fatos, trechos e referências que você consultou, cada um com sua fonte. Use por padrão quando pedirem um texto, inclusive para copiar uma peça que já existe: leia a peça e crie o documento novo com o texto dela.',
+    description: 'Cria um documento do Lume nesta conversa (petição, contrato, notificação, parecer, e-mail formal): um texto editável que a pessoa abre ao lado do chat. Não é um arquivo do Cofre. O texto é redigido pelo modelo de redação jurídica do escritório, que não vê a conversa: em instructions, diga o que o documento deve conter (tipo de peça, partes, pedidos, estrutura, tom); em material, passe os fatos, trechos e referências que você consultou, cada um com sua fonte. Use por padrão quando pedirem um texto, inclusive para copiar uma peça que já existe: leia a peça e crie o documento novo com o texto dela. O documento é criado na hora e o redator o escreve em segundo plano, em alguns minutos: o resultado volta com drafting "running" e o texto ainda vazio. Não espere nem leia o documento nesta resposta; diga à pessoa que ele está sendo redigido e aparece no documento aberto quando ficar pronto.',
     input: z.object({
       title: z.string().trim().min(1).max(200).describe('Nome do documento, como a pessoa o reconheceria.'),
       instructions: z.string().trim().min(1).max(20_000).describe('O que redigir: tipo de documento, partes, pedidos, estrutura e tom.'),

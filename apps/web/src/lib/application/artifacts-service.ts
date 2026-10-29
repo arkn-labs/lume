@@ -4,7 +4,8 @@ import { consumedArtifactResult, createPrivateDocument, updatePrivateDocument, d
 import { database } from '@/lib/database';
 import { applyEdits, editFailureMessage } from '@/lib/artifact-edits';
 import { reviewArtifactCitations } from '@/lib/citations/artifact-review';
-import { ownedArtifact, publicArtifact, type ArtifactRow } from '@/lib/ai-store';
+import { DRAFTING_FAILED, ownedArtifact, publicArtifact, type ArtifactRow } from '@/lib/ai-store';
+import { runInBackground } from '@/lib/background-work';
 import { CapabilityError } from '@/lib/capabilities/errors';
 import { caseArtifacts } from '@/lib/case-artifacts';
 import type { CapabilityInput, CapabilityOutput } from '@/lib/capabilities/contracts';
@@ -12,6 +13,7 @@ import type { WorkspaceContext } from './context';
 import { reviewIssue } from '@/lib/document-human-review-contract';
 import { settleSentReplies } from '@/lib/document-human-review';
 import { draftDocument, reviseDocument } from '@/lib/documents/conversation-drafting';
+import { captureOperationalError } from '@/lib/observability/report';
 import { z } from 'zod';
 
 const owner = (context: WorkspaceContext) => ({ officeId: context.officeId, userId: context.userId });
@@ -28,7 +30,8 @@ async function requireArtifact(context: WorkspaceContext, artifactId: string): P
 function view(row: ArtifactRow): CapabilityOutput<'k5_artifacts_get'>['artifact'] {
   const artifact = publicArtifact(row);
   const issues = z.array(reviewIssue).parse(artifact.validationIssues);
-  return { id: artifact.id, title: artifact.title, content: artifact.content, version: artifact.version, status: artifact.status, validationIssues: issues };
+  return { id: artifact.id, title: artifact.title, content: artifact.content, version: artifact.version, status: artifact.status, validationIssues: issues,
+    drafting: artifact.drafting, draftingError: artifact.draftingError };
 }
 
 export async function getArtifact(context: WorkspaceContext, input: CapabilityInput<'k5_artifacts_get'>): Promise<CapabilityOutput<'k5_artifacts_get'>> {
@@ -67,10 +70,36 @@ export async function createArtifact(context: WorkspaceContext, input: Capabilit
   return { artifact: view(created), ...await checkAgentWrite(context, created) };
 }
 
-/** The agent's document: it says what to write, and the drafting model writes it. */
+/**
+ * The agent's document: it says what to write, and the drafting model writes it. Writing a whole
+ * petition takes minutes, longer than a chat turn may run, so the document is created empty and
+ * marked as drafting, and the drafting model fills it outside the turn as its next version.
+ */
 export async function draftArtifact(context: WorkspaceContext, input: CapabilityInput<'k5_artifacts_draft'>): Promise<CapabilityOutput<'k5_artifacts_draft'>> {
-  const draft = await draftDocument(context, { title: input.title, instructions: input.instructions, material: input.material });
-  return createArtifact(context, { title: input.title, content: draft.content, validationIssues: [...input.validationIssues ?? [], ...draft.issues], idempotencyKey: input.idempotencyKey });
+  const created = await createPrivateDocument(context, { title: input.title, content: '', issues: input.validationIssues });
+  await database.prepare("UPDATE ai_artifact SET drafting='running', drafting_error=NULL, drafting_started_at=CURRENT_TIMESTAMP WHERE id=? AND office_id=? AND user_id=?")
+    .run(created.id, created.office_id, context.userId);
+  // The turn's signal and transaction end with the turn; the drafting outlives both.
+  const job: WorkspaceContext = { ...context, signal: undefined, contentTransaction: undefined };
+  runInBackground('artifacts.draft', () => fillDraft(job, created, input));
+  return { artifact: { ...view(created), drafting: 'running', draftingError: null } };
+}
+
+async function fillDraft(context: WorkspaceContext, created: ArtifactRow, input: CapabilityInput<'k5_artifacts_draft'>) {
+  const settle = (state: 'failed' | null, error: string | null = null) => database.prepare('UPDATE ai_artifact SET drafting=?, drafting_error=? WHERE id=? AND office_id=? AND user_id=?')
+    .run(state, error, created.id, created.office_id, context.userId);
+  try {
+    const draft = await draftDocument(context, { title: input.title, instructions: input.instructions, material: input.material });
+    const updated = await updatePrivateDocument(context, { id: created.id, title: input.title, content: draft.content, version: created.version,
+      issues: [...input.validationIssues ?? [], ...draft.issues] });
+    // Someone changed or deleted the empty document meanwhile; their version stays.
+    if (!updated) { await settle('failed', 'O documento mudou enquanto era redigido. Peça ao Lume para redigir de novo.'); return; }
+    await settle(null);
+    await checkAgentWrite(context, updated).catch(error => captureOperationalError(error, 'artifacts.draft.citations'));
+  } catch (error) {
+    captureOperationalError(error, 'artifacts.draft', { stage: 'background' });
+    await settle('failed', error instanceof CapabilityError ? error.message : DRAFTING_FAILED);
+  }
 }
 
 /**

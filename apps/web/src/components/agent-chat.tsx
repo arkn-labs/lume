@@ -101,6 +101,17 @@ function clearMessages(id: string) {
   try { sessionStorage.removeItem(MESSAGE_CACHE + id); } catch { /* Storage may be disabled. */ }
 }
 
+/**
+ * The stream dropped on the way (Safari reads it as "Load failed", Chrome as "Failed to fetch"): the
+ * turn goes on in its Durable Object, so the page reconnects instead of showing an error.
+ */
+function isConnectionDrop(error: unknown): boolean {
+  return error instanceof TypeError && /load failed|failed to fetch|network|fetch|terminated/i.test(error.message);
+}
+
+/** A connection that keeps dropping gives up after this many reconnections in a row. */
+const MAX_RECONNECTS = 4;
+
 function chatErrorMessage(error: unknown): string {
   const raw = error instanceof Error ? error.message : "";
   if (raw) {
@@ -162,23 +173,29 @@ function RuntimeThread({ conversationId, identityKey, messages, onFilesSent, onM
   const [selectedProposal, setSelectedProposal] = useState<string | null>(null);
   const selectedProposalRef = useRef<string | null>(null);
   const selectProposal = (id: string | null) => { selectedProposalRef.current = id; setSelectedProposal(id); };
-  const lastMessageId = messages.at(-1)?.id ?? '';
-  const [transport] = useState(() => new DefaultChatTransport({
-    api: '/api/chat',
-    prepareReconnectToStreamRequest: () => ({ api: `/api/chat/${encodeURIComponent(conversationId)}/stream?last=${encodeURIComponent(lastMessageId)}` }),
-    prepareSendMessagesRequest: ({ messages: history, trigger, messageId, body }) => {
-      const message = history.findLast(item => item.role === 'user');
-      const attachmentIds = message?.parts.flatMap(part => part.type === 'data-attachment' && part.data && typeof part.data === 'object' && 'id' in part.data ? [part.data.id] : []) ?? [];
-      const scope = body?.frozenScope as MessageScope | undefined;
-      if (!scope && trigger !== 'regenerate-message') throw new Error('O contexto do pedido não foi definido. Tente novamente.');
-      return { body: { ...scope, canvas: body?.canvas, sharedProposalId: body?.sharedProposalId ?? null, conversationId, attachmentIds, message, trigger, messageId, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, permissionMode: readPermissionMode() } };
-    },
-    fetch: async (input, init) => {
-      const response = await fetch(input, init);
-      if (response.status === 401) onAccessLost();
-      return response;
-    },
-  }));
+  // The newest message shown, sent with a reconnection, and whether the last one found no turn
+  // running (204): then the answer, if any, is already stored.
+  const [{ link, transport }] = useState(() => {
+    let last = messages.at(-1)?.id ?? '', noRunningTurn = false;
+    const link = { shows: (id: string) => { last = id; }, reset: () => { noRunningTurn = false; }, noRunningTurn: () => noRunningTurn };
+    return { link, transport: new DefaultChatTransport({
+      api: '/api/chat',
+      prepareReconnectToStreamRequest: () => ({ api: `/api/chat/${encodeURIComponent(conversationId)}/stream?last=${encodeURIComponent(last)}` }),
+      prepareSendMessagesRequest: ({ messages: history, trigger, messageId, body }) => {
+        const message = history.findLast(item => item.role === 'user');
+        const attachmentIds = message?.parts.flatMap(part => part.type === 'data-attachment' && part.data && typeof part.data === 'object' && 'id' in part.data ? [part.data.id] : []) ?? [];
+        const scope = body?.frozenScope as MessageScope | undefined;
+        if (!scope && trigger !== 'regenerate-message') throw new Error('O contexto do pedido não foi definido. Tente novamente.');
+        return { body: { ...scope, canvas: body?.canvas, sharedProposalId: body?.sharedProposalId ?? null, conversationId, attachmentIds, message, trigger, messageId, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, permissionMode: readPermissionMode() } };
+      },
+      fetch: async (input, init) => {
+        const response = await fetch(input, init);
+        if (response.status === 401) onAccessLost();
+        if (String(input instanceof Request ? input.url : input).includes('/stream?')) noRunningTurn = response.status === 204;
+        return response;
+      },
+    }) };
+  });
   const [working, setWorking] = useState('');
   const [runTarget, setRunTarget] = useState<string | null>(() => storedMessageScope(messages.findLast(message => message.role === 'user'))?.label ?? null);
   const [runHref, setRunHref] = useState<string | undefined>(() => storedMessageScope(messages.findLast(message => message.role === 'user'))?.canvasHref);
@@ -186,7 +203,7 @@ function RuntimeThread({ conversationId, identityKey, messages, onFilesSent, onM
   const [reconnecting, setReconnecting] = useState(true);
   const chat = useChat({
     id: conversationId, messages, transport, onFinish,
-    onError: error => onError(chatErrorMessage(error)),
+    onError: error => { if (isConnectionDrop(error)) dropped.current?.(); else onError(chatErrorMessage(error)); },
     onData: part => {
       if (part.type === 'data-canvas') {
         const parsed = canvasCommandSchema.safeParse(part.data);
@@ -208,8 +225,47 @@ function RuntimeThread({ conversationId, identityKey, messages, onFilesSent, onM
     void resumeStream().finally(() => { if (live) setReconnecting(false); });
     return () => { live = false; };
   }, [resumeStream]);
-  const [decisions, setDecisions] = useState<ReadonlyMap<string, ApprovalDecision>>(new Map());
   const { setMessages: setChatMessages } = chat;
+  useLayoutEffect(() => { link.shows(chat.messages.at(-1)?.id ?? ''); }, [chat.messages, link]);
+  // A dropped stream reconnects to the turn, which replays from its start over the partial answer.
+  // With no turn running anymore, the stored conversation has the answer (or the server's error).
+  const reconnects = useRef(0);
+  const dropped = useRef<(() => void) | undefined>(undefined);
+  useEffect(() => {
+    let waiting: (() => void) | undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const reconnect = async () => {
+      link.reset();
+      await resumeStream().catch(() => undefined);
+      if (!link.noRunningTurn()) return;
+      const response = await fetch(`/api/conversations/${encodeURIComponent(conversationId)}`).catch(() => null);
+      if (!response?.ok) return;
+      const stored = unwrapMessages(await response.json());
+      storeMessages(`${identityKey}:${conversationId}`, stored);
+      setChatMessages(stored);
+    };
+    dropped.current = () => {
+      if (reconnects.current >= MAX_RECONNECTS) { onError('A conexão com o Lume caiu. Verifique a internet e abra a conversa de novo para ver a resposta.'); return; }
+      reconnects.current += 1;
+      const offline = document.visibilityState === 'hidden' || !navigator.onLine;
+      if (!offline) { timer = setTimeout(() => void reconnect(), 500 * reconnects.current); return; }
+      // A phone suspends the page in the background: reconnect when it is back and online.
+      waiting = () => {
+        if (document.visibilityState === 'hidden' || !navigator.onLine) return;
+        document.removeEventListener('visibilitychange', waiting!); window.removeEventListener('online', waiting!);
+        waiting = undefined;
+        void reconnect();
+      };
+      document.addEventListener('visibilitychange', waiting); window.addEventListener('online', waiting);
+    };
+    return () => {
+      dropped.current = undefined;
+      clearTimeout(timer);
+      if (waiting) { document.removeEventListener('visibilitychange', waiting); window.removeEventListener('online', waiting); }
+    };
+  }, [resumeStream, conversationId, identityKey, setChatMessages, onError, link]);
+  useEffect(() => { if (chat.status === 'streaming' || chat.status === 'ready') reconnects.current = 0; }, [chat.status]);
+  const [decisions, setDecisions] = useState<ReadonlyMap<string, ApprovalDecision>>(new Map());
   const approvalDecisions = useMemo(() => ({
     decisions,
     record: (id: string, decision: ApprovalDecision) => {
