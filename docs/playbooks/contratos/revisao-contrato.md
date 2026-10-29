@@ -45,22 +45,23 @@ Contrato entre empresas, regido pelo Código Civil. Se a contraparte for consumi
 
 ## Saída
 
-```
-REVISÃO DE CONTRATO — [tipo] com [contraparte]
-Nosso lado: [contratante / contratado] | Base: regras do escritório [ou referências de mercado, se o escritório não definiu posições]
+Responda em markdown, sem bloco de código, com esta estrutura:
 
-Resumo executivo (3 linhas): dá para assinar? o que trava? o que pedir.
+### Revisão de contrato — [tipo] com [contraparte]
+- **Nosso lado:** [contratante / contratado]
+- **Base:** regras do escritório [ou referências de mercado, se o escritório não definiu posições]
+
+- **Resumo executivo (3 linhas):** dá para assinar? o que trava? o que pedir.
 
 | # | Cláusula | Texto atual (resumo) | Posição da casa | Achado | Redação sugerida |
 |---|---|---|---|---|---|
 
-Prioridades de negociação
+#### Prioridades de negociação
 1. [crítico] ...
 2. ...
 
-Precisa de aprovação de: [conforme escalonamento]
+- **Precisa de aprovação de:** [conforme escalonamento]
 
-Nota ao revisor: fontes e marcas, premissas, o que conferir.
-```
+> **Nota ao revisor:** fontes e marcas, premissas, o que conferir.
 
 Redação sugerida em português, pronta para colar, com o mínimo de alteração. Use a redação padrão do escritório quando as regras do escritório ou o conhecimento do Lume trouxerem modelo. Se as regras pedirem comentários no documento em vez de quadro, siga as regras.

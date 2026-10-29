@@ -52,22 +52,24 @@ Com o histórico de reclamatórias do escritório, quando houver, aponte os pedi
 
 ## Saída
 
-```
-REVISÃO DE DESLIGAMENTO — [cargo, sem nome]           [VERDE / AMARELO / VERMELHO]
+Responda em markdown, sem bloco de código, com esta estrutura:
 
-Modalidade pretendida: ...
-Estabilidade ou garantia: [nenhuma / qual — fonte]
-Risco de discriminação ou retaliação: [baixo / médio / alto — por quê]
-Justa causa: [n/a / sustentável / frágil — por quê]
-Norma coletiva: [cláusulas aplicáveis ou "não fornecida — análise incompleta"]
+### Revisão de desligamento — [cargo, sem nome]
 
-Ajustes antes de seguir
+**Resultado:** [VERDE / AMARELO / VERMELHO]
+
+- **Modalidade pretendida:** ...
+- **Estabilidade ou garantia:** [nenhuma / qual — fonte]
+- **Risco de discriminação ou retaliação:** [baixo / médio / alto — por quê]
+- **Justa causa:** [n/a / sustentável / frágil — por quê]
+- **Norma coletiva:** [cláusulas aplicáveis ou "não fornecida — análise incompleta"]
+
+#### Ajustes antes de seguir
 - [ ] ...
 
-Documentos a reunir
+#### Documentos a reunir
 - [ ] ...
 
-Nota ao revisor: fontes e marcas, premissas, o que conferir.
-```
+> **Nota ao revisor:** fontes e marcas, premissas, o que conferir.
 
 Não use o nome do empregado em títulos ou nomes de arquivo.

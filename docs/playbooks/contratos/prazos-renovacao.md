@@ -32,23 +32,31 @@ description: Vencimentos, renovações automáticas, prazos de denúncia e reaju
 
 ## Saída
 
-```
-QUADRO DE PRAZOS — gerado em [data] | janela: próximos [N] dias
-Contratos analisados: [N] | Com data crítica na janela: [N] | Sem dados suficientes: [N]
+Responda em markdown, sem bloco de código, com esta estrutura:
 
-🔴 Denúncia vence em até 15 dias
+### Quadro de prazos — gerado em [data] | janela: próximos [N] dias
+- **Contratos analisados:** [N]
+- **Com data crítica na janela:** [N]
+- **Sem dados suficientes:** [N]
+
+#### 🔴 Denúncia vence em até 15 dias
+
 | Contrato | Contraparte | Último dia para denunciar | Renovação se nada for feito | Cláusula | Ação sugerida |
+|---|---|---|---|---|---|
 
-🟠 16 a 45 dias
+#### 🟠 16 a 45 dias
 ...
 
-🟡 Reajustes na janela
+#### 🟡 Reajustes na janela
+
 | Contrato | Índice | Data-base | Cláusula |
+|---|---|---|---|
 
-⚪ Não foi possível extrair
+#### ⚪ Não foi possível extrair
+
 | Arquivo | O que faltou |
+|---|---|
 
-Nota ao revisor: premissas de contagem, aditivos não encontrados, divergências entre CLM e contrato.
-```
+> **Nota ao revisor:** premissas de contagem, aditivos não encontrados, divergências entre CLM e contrato.
 
 Se a pessoa pedir, ofereça criar tarefas na agenda para cada data de denúncia ou redigir a mensagem de alerta para quem cuida do contrato. Se houver muitos contratos, ofereça gerar uma planilha.
