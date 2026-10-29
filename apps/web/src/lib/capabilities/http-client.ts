@@ -209,6 +209,7 @@ const routes: Record<CapabilityName, Route> = {
   k5_conversations_list: { method: 'GET', path: i => i.limit ? `/api/conversations?limit=${id(i.limit)}` : '/api/conversations' },
   k5_conversations_get: { method: 'GET', path: (i) => `/api/conversations/${id(i.conversationId)}` },
   k5_conversations_create: { method: 'POST', path: () => '/api/conversations', body: (i) => i },
+  k5_conversations_rename: { method: 'PATCH', path: (i) => `/api/conversations/${id(i.conversationId)}`, body: (i) => i },
   k5_conversations_delete: { method: 'DELETE', path: (i) => `/api/conversations/${id(i.conversationId)}` },
   k5_memory_get: { method: 'GET', path: () => '/api/agent/memory' },
   k5_memory_clear: { method: 'DELETE', path: () => '/api/agent/memory' },

@@ -57,7 +57,7 @@ export async function holdsTurn(owner: Owner, conversationId: string, lease: Tur
 
 /** Stores the history while the turn keeps its lease. False: another turn holds it, and nothing was written. */
 export async function writeTurnHistory(owner: Owner, conversationId: string, lease: TurnLease, messages: UIMessage[]) {
-  const result = await database.prepare('UPDATE ai_conversation SET messages = ?, title = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND office_id = ? AND user_id = ? AND run_token = ?')
+  const result = await database.prepare('UPDATE ai_conversation SET messages = ?, title = CASE WHEN title_custom THEN title ELSE ? END, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND office_id = ? AND user_id = ? AND run_token = ?')
     .run(JSON.stringify(messages), conversationTitle(messages), conversationId, owner.officeId, owner.userId, lease.token);
   return result.changes === 1;
 }
@@ -68,7 +68,7 @@ export async function writeTurnHistory(owner: Owner, conversationId: string, lea
  */
 export async function releaseTurn(owner: Owner, conversationId: string, lease: TurnLease, messages?: UIMessage[]) {
   const result = messages
-    ? await database.prepare(`UPDATE ai_conversation SET busy_until = 0, run_token = NULL, messages = ?, title = ?, updated_at = CURRENT_TIMESTAMP
+    ? await database.prepare(`UPDATE ai_conversation SET busy_until = 0, run_token = NULL, messages = ?, title = CASE WHEN title_custom THEN title ELSE ? END, updated_at = CURRENT_TIMESTAMP
         WHERE id = ? AND office_id = ? AND user_id = ? AND run_token = ?`)
       .run(JSON.stringify(messages), conversationTitle(messages), conversationId, owner.officeId, owner.userId, lease.token)
     : await database.prepare('UPDATE ai_conversation SET busy_until = 0, run_token = NULL WHERE id = ? AND office_id = ? AND user_id = ? AND run_token = ?')

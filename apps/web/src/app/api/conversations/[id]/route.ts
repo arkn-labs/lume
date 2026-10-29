@@ -4,6 +4,7 @@ import { conversation } from '@/lib/ai-store';
 import { objectStorage } from '@/lib/storage';
 import { captureOperationalError } from '@/lib/observability/report';
 import { forgetThread } from '@/lib/agent-memory';
+import { handleCapability } from '@/lib/capability-route';
 type Context = { params: Promise<{ id: string }> };
 export async function GET(request: Request, context: Context) {
   try {
@@ -12,6 +13,9 @@ export async function GET(request: Request, context: Context) {
     if (!result) throw new ApiError(404, 'Conversa não encontrada.');
     return Response.json(result);
   } catch (e) { return apiError(e); }
+}
+export async function PATCH(request: Request, context: Context) {
+  return handleCapability(request, 'k5_conversations_rename', { conversationId: (await context.params).id });
 }
 export async function DELETE(request: Request, context: Context) {
   try {

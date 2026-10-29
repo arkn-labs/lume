@@ -104,6 +104,10 @@ export const artifactDto = z.object({
   id: z.string(), title: z.string(), content: z.string(), version: z.number(), status: z.string(),
   validationIssues: z.array(reviewIssue),
 });
+const conversationTitleSchema = z.string()
+  .trim()
+  .refine(title => title.length >= 1, 'Informe um título para a conversa.')
+  .refine(title => title.length <= 120, 'O título da conversa deve ter no máximo 120 caracteres.');
 export const conversationDto = z.object({ id: z.string(), title: z.string(), updatedAt: z.string() });
 /** A row of the conversation list; hasDocument says the conversation produced a document. */
 export const conversationListItemDto = conversationDto.extend({ hasDocument: z.boolean() });
@@ -570,6 +574,14 @@ export const capabilities = {
     module: 'conversations', effect: 'write',
     description: 'Cria uma nova conversa no escritório atual.',
     input: z.object({ title: z.string().trim().min(1).max(120).optional(), idempotencyKey }),
+    output: z.object({ conversation: conversationDto }),
+  },
+  k5_conversations_rename: {
+    module: 'conversations', effect: 'write',
+    // The person's own label for the conversation list; neither the Lume nor WebMCP renames.
+    publish: [],
+    description: 'Renomeia uma conversa do usuário autenticado sem alterar sua ordem por atividade.',
+    input: z.object({ conversationId: identifier, title: conversationTitleSchema, idempotencyKey }),
     output: z.object({ conversation: conversationDto }),
   },
   k5_conversations_delete: {
