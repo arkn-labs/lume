@@ -69,7 +69,7 @@ test('the draft tool returns at once and the drafting model fills the document o
   assert.equal(filled?.version, created.version + 1);
   // Another office never reaches the document, drafting or not.
   const other = await googleFixture({ connect: false });
-  assert.equal(await ownedArtifact(db, other.context, created.id), null);
+  assert.equal(await ownedArtifact(db, other.context, created.id), undefined);
   assert.notEqual(other.context.officeId, f.context.officeId);
 });
 
