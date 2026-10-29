@@ -176,8 +176,8 @@ export function composerOptionId(menuId: string, itemId: string): string {
 }
 
 const MENU_HEADERS: Record<ComposerTriggerKind, { title: string; closeLabel: string }> = {
-  mention: { title: "Mencionar no contexto", closeLabel: "Fechar menÃ§Ãµes" },
-  command: { title: "AÃ§Ãµes", closeLabel: "Fechar aÃ§Ãµes" },
+  mention: { title: "Mencionar no contexto", closeLabel: "Fechar menções" },
+  command: { title: "Ações", closeLabel: "Fechar ações" },
   workflow: { title: "Fluxos", closeLabel: "Fechar fluxos" },
 };
 
@@ -211,12 +211,12 @@ export function ComposerMenu({
     listRef.current?.querySelector(`#${CSS.escape(composerOptionId(id, highlightedId))}`)?.scrollIntoView({ block: "nearest" });
   }, [highlightedId, id, items]);
   const emptyText = kind === "command"
-    ? `Nenhuma aÃ§Ã£o para â€œ/${query.trim()}â€.`
+    ? `Nenhuma ação para “/${query.trim()}”.`
     : kind === "workflow"
-      ? `Nenhum fluxo para â€œ$${query.trim()}â€.`
+      ? `Nenhum fluxo para “$${query.trim()}”.`
       : query.trim()
         ? `Nenhum item encontrado para "@${query.trim()}".`
-        : "Nenhum item disponÃ­vel para mencionar neste espaÃ§o.";
+        : "Nenhum item disponível para mencionar neste espaço.";
   return (
     <div className="absolute bottom-full left-0 right-0 z-30 mb-1.5 overflow-hidden rounded-lg border border-border bg-popover text-popover-foreground [box-shadow:var(--shadow-float)]">
       <div className="flex items-center justify-between gap-2 border-b border-border/70 px-3 py-1.5 text-[11px] text-muted-foreground">
@@ -225,7 +225,7 @@ export function ComposerMenu({
           <span className="truncate">{header.title}</span>
         </span>
         <div className="flex shrink-0 items-center gap-2">
-          <span className="max-md:hidden">â†‘â†“ navegar Â· Enter selecionar Â· Esc fechar</span>
+          <span className="max-md:hidden">↑↓ navegar · Enter selecionar · Esc fechar</span>
           <button type="button" onClick={onClose} className="grid size-6 place-items-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:hidden" aria-label={header.closeLabel}>
             <XIcon className="size-3.5" aria-hidden="true" />
           </button>
@@ -233,7 +233,7 @@ export function ComposerMenu({
       </div>
       <div ref={listRef} id={id} role="listbox" aria-label={header.title} className="max-h-64 overflow-y-auto p-1">
         {loading && items.length === 0 ? (
-          <p className="px-2.5 py-3 text-xs text-muted-foreground" role="status">Buscando casos, clientes, documentos e associadosâ€¦</p>
+          <p className="px-2.5 py-3 text-xs text-muted-foreground" role="status">Buscando casos, clientes, documentos e associados…</p>
         ) : error ? (
           <p className="px-2.5 py-3 text-xs text-destructive" role="alert">{error}</p>
         ) : items.length === 0 ? (
@@ -252,7 +252,7 @@ export function ComposerMenu({
               </span>
               <span className="flex shrink-0 items-center gap-1.5 text-[11px] text-muted-foreground">
                 {item.description ? <span className="max-w-44 truncate">{item.description}</span> : null}
-                {item.alreadySelected ? <CheckIcon className="size-3.5 text-foreground" aria-label="JÃ¡ incluÃ­do" /> : null}
+                {item.alreadySelected ? <CheckIcon className="size-3.5 text-foreground" aria-label="Já incluído" /> : null}
               </span>
             </button>
           );

@@ -8,7 +8,10 @@ import { InfoHint } from "@/components/ui/info-hint";
 import { Hint } from "@/components/ui/tooltip";
 import { SmartWorking } from "@/components/smart-options";
 import { ChatAttachmentView } from "@/components/chat-attachment";
+import Link from "next/link";
 import { ChatMentionView } from "./chat-mention-view";
+import { chatMentionSchema, type ChatMention } from "@/lib/chat-mention-contract";
+import { mentionsOutsideText, splitMentions } from "@/lib/chat-mention-text";
 import { workflowsInText } from "@/lib/composer-trigger";
 import { THINKING } from "@/lib/chat-status";
 import type { CitationItem } from "@/lib/citations/verdict";
@@ -19,15 +22,39 @@ import { ApprovalDecisionsContext, DocumentLinksContext, WorkingContext } from "
 import { buildPlan, collapsedPlanSummary, latestPlanStep, planDefaultExpanded, showsPlan, toolStepsOf, type Plan, type PlanPart } from "./plan";
 import { PlanCard, PlanDisclosure, PlanStepList, ToolLine } from "./plan-card";
 
+/** The mentions of the message on screen and its typed text. */
+function useUserMentions() {
+  const content = useAuiState((state) => state.message.content);
+  return useMemo(() => ({
+    mentions: content.flatMap((part): ChatMention[] => {
+      if (part.type !== "data" || part.name !== "mention") return [];
+      const parsed = chatMentionSchema.safeParse(part.data);
+      return parsed.success ? [parsed.data] : [];
+    }),
+    text: content.map((part) => part.type === "text" ? part.text : "").join("\n"),
+  }), [content]);
+}
+
+const inlineMention = "font-medium text-brand-ink underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm";
+
 function UserText({ text }: { text: string }) {
+  const { mentions } = useUserMentions();
   const workflows = workflowsInText(text);
-  return <>{text}{workflows.length > 0 && <span className="mt-1.5 flex flex-wrap gap-1.5">{workflows.map((workflow) => <span key={workflow.id} className="inline-flex max-w-full items-center gap-1.5 rounded-sm bg-background/80 px-2 py-1 text-xs text-foreground"><TreeStructureIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" /><span className="truncate font-medium">Fluxo · {workflow.label}</span></span>)}</span>}</>;
+  const segments = splitMentions(text, mentions);
+  return <>{segments.map((segment, index) => !segment.mention ? segment.text
+    : segment.mention.href ? <Link key={index} href={segment.mention.href} className={inlineMention}>{segment.text}</Link>
+    : <span key={index} className="font-medium text-brand-ink">{segment.text}</span>)}{workflows.length > 0 && <span className="mt-1.5 flex flex-wrap gap-1.5">{workflows.map((workflow) => <span key={workflow.id} className="inline-flex max-w-full items-center gap-1.5 rounded-sm bg-background/80 px-2 py-1 text-xs text-foreground"><TreeStructureIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" /><span className="truncate font-medium">Fluxo · {workflow.label}</span></span>)}</span>}</>;
+}
+/** A mention already marked in the text shows once; only one the text does not name keeps its chip. */
+function UserMention({ data }: { data: ChatMention }) {
+  const { text } = useUserMentions();
+  return mentionsOutsideText(text, [data]).length ? <ChatMentionView data={data} /> : null;
 }
 export function UserMessage() {
   return (
     <MessagePrimitive.Root className="flex justify-end">
       <div className="max-w-[86%] rounded-[20px] bg-muted px-4 py-2.5 text-[15px] leading-[1.55] break-words whitespace-pre-wrap max-md:max-w-[88%] max-md:text-[15.5px]">
-        <MessagePrimitive.Parts components={{ Text: UserText, data: { by_name: { attachment: ChatAttachmentView, mention: ChatMentionView } } }} />
+        <MessagePrimitive.Parts components={{ Text: UserText, data: { by_name: { attachment: ChatAttachmentView, mention: UserMention } } }} />
       </div>
     </MessagePrimitive.Root>
   );
