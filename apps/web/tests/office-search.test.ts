@@ -10,6 +10,9 @@ import { createPage } from '../src/lib/case-pages/service';
 import { observePage } from '../src/lib/content-policy';
 import { createPrivateDocument } from '../src/lib/documents/service';
 import { searchOffice } from '../src/lib/office-search';
+import { upsertInstallation } from '../src/lib/judicial/repositories/installations';
+import { createCaseLink, unlinkCase } from '../src/lib/judicial/repositories/links';
+import { openModules } from './support/open-module';
 
 test('search returns five meaningful kinds and all document stores without granting access through association', async () => {
   const prefix = 'Search'+randomUUID().slice(0,8);
@@ -52,4 +55,41 @@ test('search returns five meaningful kinds and all document stores without grant
   await changeAccess(owner.context,{action:'participant',caseId,userId:guest.context.userId,add:false});
   const revoked = (await searchOffice(guest.context,prefix)).hits;
   assert.equal(revoked.some(hit=>[page.id,fileId,caseId,derived.id].includes(hit.id)),false);
+});
+
+test('search finds a linked process by its number, with or without punctuation, only for the office that owns the case', async () => {
+  const prefix = 'Proc'+randomUUID().slice(0,8);
+  async function person(name:string) {
+    const userId = randomUUID(), email = `${userId}@search.test`;
+    await db.prepare('INSERT INTO "user"(id,name,email) VALUES(?,?,?)').run(userId,name,email);
+    const office = await ensureOfficeForUser(db,{id:userId,officeName:name});
+    return {email,context:{officeId:office.officeId,userId,sessionId:await fixtureSession(userId)}};
+  }
+  const owner = await person(prefix+' owner'), guest = await person(prefix+' associate');
+  await openModules(owner.context.officeId,['publications']);
+  await openModules(guest.context.officeId,['publications']);
+  await respond(guest.context,(await invite(owner.context,{email:guest.email})).id,true);
+  const caseId = randomUUID();
+  await db.prepare('INSERT INTO vault_case(id,office_id,name,created_by) VALUES(?,?,?,?)').run(caseId,owner.context.officeId,prefix+' case',owner.context.userId);
+  const installation = await upsertInstallation({
+    kind:'djen',courtCode:prefix,courtName:'Diário de Justiça Eletrônico Nacional',degree:'not_applicable',system:'not_applicable',
+    purpose:'publications',authKind:'none',discoveryStatus:'documented',
+  });
+  const base = {officeId:owner.context.officeId,userId:owner.context.userId,caseId,installationId:installation.id,degree:'first' as const,confirmed:false};
+  const { link } = await createCaseLink({...base,cnjNumber:'00011308220268260100',nativeNumber:null});
+  const removed = (await createCaseLink({...base,cnjNumber:null,nativeNumber:'583.00.2011.987654-3'})).link;
+  await unlinkCase(owner.context.officeId,removed.id);
+
+  for (const query of ['0001130-82.2026','0001130822026','0001130-82.2026.8.26.0100']) {
+    assert.deepEqual((await searchOffice(owner.context,query)).hits.filter(hit=>hit.kind==='process'),[{
+      kind:'process',id:link.id,label:'0001130-82.2026.8.26.0100',caseId,caseName:prefix+' case',
+      href:`/app/vault/cases/${caseId}?section=processes`,
+    }],query);
+  }
+  assert.equal((await searchOffice(owner.context,'583.00.2011.987654')).hits.some(hit=>hit.id===removed.id),false);
+
+  // An associate who takes part in the case still does not see its processes, as on the case page.
+  await changeAccess(owner.context,{action:'participant',caseId,userId:guest.context.userId,add:true});
+  assert.ok((await searchOffice(guest.context,prefix)).hits.some(hit=>hit.id===caseId));
+  assert.equal((await searchOffice(guest.context,'0001130-82.2026')).hits.some(hit=>hit.kind==='process'),false);
 });

@@ -5,19 +5,22 @@ import {
 } from '../src/components/shell/search-results';
 
 const hit = (kind: 'client' | 'associate' | 'case' | 'task', label: string): SearchRow => ({ type: 'hit', hit: { kind, id: label, label, href: `/x/${label}` } });
+const proc = (label: string): SearchRow => ({ type: 'hit', hit: { kind: 'process', id: label, label, caseId: 'case', caseName: 'Caso', href: `/p/${label}` } });
 const doc = (documentKind: 'file' | 'page' | 'draft', label: string): SearchRow => ({ type: 'hit', hit: { kind: 'document', documentKind, id: label, label, href: `/d/${label}` } });
 const labels = (rows: readonly SearchRow[]) => rows.map(rowLabel);
 
-test('the tabs are fixed, and Tarefas joins them only while a task matches', () => {
+test('Processos and Tarefas join the fixed tabs only while they have hits', () => {
   assert.deepEqual(searchTabs([hit('case', 'Silva')]), ['all', 'cases', 'documents', 'conversations', 'people']);
+  assert.deepEqual(searchTabs([proc('0000001-05.2025.8.26.0100')]), ['all', 'cases', 'processes', 'documents', 'conversations', 'people']);
   assert.deepEqual(searchTabs([hit('task', 'Prazo')]), ['all', 'cases', 'documents', 'conversations', 'people', 'tasks']);
 });
 
 test('each tab holds its kinds: Pessoas holds clients and associates, pages show under Todos only', () => {
-  const rows: SearchRow[] = [hit('client', 'Ana'), hit('associate', 'Bruno'), hit('case', 'Caso'), doc('file', 'Contrato'), hit('task', 'Tarefa'),
+  const rows: SearchRow[] = [hit('client', 'Ana'), hit('associate', 'Bruno'), hit('case', 'Caso'), proc('0000001-05.2025.8.26.0100'), doc('file', 'Contrato'), hit('task', 'Tarefa'),
     { type: 'module', href: '/app/calendar', label: 'Calendário' }, { type: 'conversation', id: 'c', label: 'Conversa', updatedAt: '2026-01-01T00:00:00Z' }];
   assert.deepEqual(labels(rowsForTab(rows, 'people', 'a')), ['Ana', 'Bruno']);
   assert.deepEqual(labels(rowsForTab(rows, 'cases', 'a')), ['Caso']);
+  assert.deepEqual(labels(rowsForTab(rows, 'processes', 'a')), ['0000001-05.2025.8.26.0100']);
   assert.deepEqual(labels(rowsForTab(rows, 'documents', 'a')), ['Contrato']);
   assert.deepEqual(labels(rowsForTab(rows, 'tasks', 'a')), ['Tarefa']);
   assert.deepEqual(labels(rowsForTab(rows, 'conversations', 'a')), ['Conversa']);
@@ -27,6 +30,9 @@ test('each tab holds its kinds: Pessoas holds clients and associates, pages show
 test('Todos puts the closest names first, then orders by kind, keeping the server order on ties', () => {
   const rows = [hit('client', 'Maria Souza'), doc('draft', 'Petição Souza'), hit('case', 'Souza'), hit('case', 'Inventário Souza'), hit('associate', 'Souzana')];
   assert.deepEqual(labels(rowsForTab(rows, 'all', 'souza')), ['Souza', 'Souzana', 'Inventário Souza', 'Petição Souza', 'Maria Souza']);
+  // A number typed without punctuation is not in the formatted label; the process still sits between cases and documents.
+  const numbered = [hit('task', 'Prazo'), doc('file', 'Contrato'), proc('0001130-82.2026.8.26.0100'), hit('case', 'Silva')];
+  assert.deepEqual(labels(rowsForTab(numbered, 'all', '0001130822026')), ['Silva', '0001130-82.2026.8.26.0100', 'Contrato', 'Prazo']);
 });
 
 test('matching ignores accents and case', () => {
@@ -57,5 +63,5 @@ test('arrows wrap around tabs and rows', () => {
 });
 
 test('the kind label names what a row opens', () => {
-  assert.deepEqual([doc('file', 'a'), doc('page', 'b'), doc('draft', 'c'), hit('associate', 'd')].map(kindLabel), ['Arquivo', 'Página do caso', 'Documento', 'Associado']);
+  assert.deepEqual([doc('file', 'a'), doc('page', 'b'), doc('draft', 'c'), hit('associate', 'd'), proc('e')].map(kindLabel), ['Arquivo', 'Página do caso', 'Documento', 'Associado', 'Processo']);
 });

@@ -6,7 +6,7 @@ import { useWorkspaceQuery } from '@/lib/query/workspace-query';
 import { useDebouncedValue } from '@/lib/use-debounced-value';
 import { cn } from '@/lib/utils';
 import {
-  ChatCircleIcon, CheckSquareIcon, FileIcon, FileTextIcon, FolderIcon, FolderPlusIcon, MagnifyingGlassIcon, NotebookIcon,
+  ChatCircleIcon, CheckSquareIcon, FileIcon, FileTextIcon, FolderIcon, FolderPlusIcon, GavelIcon, MagnifyingGlassIcon, NotebookIcon,
   NotePencilIcon, SparkleIcon, UserIcon, UsersIcon, XIcon, type AppIcon,
 } from '@/components/ui/icons';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
@@ -35,6 +35,7 @@ function iconOf(row: SearchRow, modules: readonly { href: string; icon: AppIcon 
   const { hit } = row;
   switch (hit.kind) {
     case 'case': return FolderIcon;
+    case 'process': return GavelIcon;
     case 'client': return UserIcon;
     case 'associate': return UsersIcon;
     case 'task': return CheckSquareIcon;

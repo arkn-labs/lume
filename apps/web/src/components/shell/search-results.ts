@@ -4,10 +4,10 @@ import type { OfficeSearchHit } from '@/lib/office-search-contract';
  * Procurar's model, free of React so the rules can be tested on their own: which tabs show, which rows
  * each tab holds, and in what order.
  */
-export type SearchTab = 'all' | 'cases' | 'documents' | 'conversations' | 'people' | 'tasks';
+export type SearchTab = 'all' | 'cases' | 'processes' | 'documents' | 'conversations' | 'people' | 'tasks';
 
 export const SEARCH_TAB_LABELS: Record<SearchTab, string> = {
-  all: 'Todos', cases: 'Casos', documents: 'Documentos', conversations: 'Conversas', people: 'Pessoas', tasks: 'Tarefas',
+  all: 'Todos', cases: 'Casos', processes: 'Processos', documents: 'Documentos', conversations: 'Conversas', people: 'Pessoas', tasks: 'Tarefas',
 };
 
 /** A place in the office the person can open: a server hit, or a module matched on the client. */
@@ -52,6 +52,7 @@ export function tabOf(row: SearchRow): SearchTab | null {
   if (row.type === 'module') return null;
   switch (row.hit.kind) {
     case 'case': return 'cases';
+    case 'process': return 'processes';
     case 'document': return 'documents';
     case 'client': case 'associate': return 'people';
     case 'task': return 'tasks';
@@ -65,6 +66,7 @@ export function kindLabel(row: SearchRow): string {
   const { hit } = row;
   switch (hit.kind) {
     case 'case': return 'Caso';
+    case 'process': return 'Processo';
     case 'client': return 'Cliente';
     case 'associate': return 'Associado';
     case 'task': return 'Tarefa';
@@ -72,10 +74,13 @@ export function kindLabel(row: SearchRow): string {
   }
 }
 
-/** Tarefas joins the fixed tabs only while there are task hits. */
+/** Processos and Tarefas join the fixed tabs only while they have hits. */
 export function searchTabs(rows: readonly SearchRow[]): SearchTab[] {
-  const tabs: SearchTab[] = ['all', 'cases', 'documents', 'conversations', 'people'];
-  return rows.some((row) => tabOf(row) === 'tasks') ? [...tabs, 'tasks'] : tabs;
+  const tabs: SearchTab[] = ['all', 'cases'];
+  if (rows.some((row) => tabOf(row) === 'processes')) tabs.push('processes');
+  tabs.push('documents', 'conversations', 'people');
+  if (rows.some((row) => tabOf(row) === 'tasks')) tabs.push('tasks');
+  return tabs;
 }
 
 /** The next tab to the left (-1) or right (+1), wrapping around; the first one when the tab went away. */
@@ -102,12 +107,12 @@ export function matchConversations<T extends { id: string; title: string; update
 
 const kindOrder = (row: SearchRow) => {
   const tab = tabOf(row);
-  return tab ? ['cases', 'documents', 'conversations', 'people', 'tasks'].indexOf(tab) : 5;
+  return tab ? ['cases', 'processes', 'documents', 'conversations', 'people', 'tasks'].indexOf(tab) : 6;
 };
 
 /**
  * The rows a tab shows for a query. Todos puts the closest names first (the whole name, its start, a
- * word's start, anywhere), then cases, documents, conversations, people, tasks and pages, keeping the
+ * word's start, anywhere), then cases, processes, documents, conversations, people, tasks and pages, keeping the
  * server's order otherwise; it holds only the newest few conversations. Conversas keeps newest first.
  */
 export function rowsForTab(rows: readonly SearchRow[], tab: SearchTab, query: string): SearchRow[] {
