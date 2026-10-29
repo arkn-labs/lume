@@ -57,6 +57,22 @@ Ajustes pedidos em 2026-10-29 a partir de um teste no iPhone. O usuário pediu p
 - Causa: no shell do escritório, a linha que contém o painel e o canvas (`office-shell.tsx`) é um item flex sem `min-w-0`. Por isso ela crescia até a largura mínima do cabeçalho do documento (552px numa tela de 390px). O texto e a página, centralizados nessa largura, ficavam fora da área visível.
 - Correção: `min-w-0` nessa linha. Verificado com verify-lume no WebKit (iPhone 13, 390px): Ver mostra a página em escala, Editar mostra o texto, `scrollWidth` é 390 e a barra de formatação rola dentro dela. O desktop (1440px) não mudou.
 
+## Frente 5: Vault (antes Drive): troca de abas lenta e novo nome
+
+### Situação anterior
+- Cada clique numa aba ou pasta do Drive passava pela navegação completa do canvas, em sequência: autorização do recurso, render da página no servidor (com `requireWorkspace`) e, só no fim, a listagem.
+- No servidor, a listagem conferia cada documento do Lume com duas consultas: `artifactPolicy`, que relia o documento inteiro, e outra para as fontes. Notas de caso e arquivos recebidos tinham o mesmo N+1, chegando a cerca de 400 consultas por aba com o limite de 200 itens.
+
+### Feito
+- No cliente, a aba ou pasta clicada aparece na hora, com a listagem do cache ou já sendo lida, e a navegação do canvas segue por trás. Passar o cursor ou o foco numa aba já carrega a listagem. O clique é ouvido em `window`, na captura, porque o shell intercepta os links e interrompe a propagação. Medido no `next dev`: a aba fica marcada em cerca de 100 ms no Chromium e 40–60 ms no WebKit, contra 320–460 ms antes.
+- No servidor (Kimi K3.1 Pro), `visiblePolicies` em `content-policy.ts` confere as fontes de todo o lote numa consulta, com a semântica de `assertPolicyAccess`. Os documentos do Lume passam a ler a política da própria linha. Agora são 2 consultas a cada 100 linhas, antes eram até 201.
+- Nome: o módulo passa a se chamar Vault, em `/app/vault` (grupo de rota `(screen)`, com carregamento e erro próprios). `/app/drive` e `/app/vault/library` levam para lá, mantendo aba, pasta e importação. A aba "Meu Drive" vira "Vault". No código, ficam o id `drive`, `/api/drive` e `drive_folder`. O monitoramento de produção passa a esperar o título "Vault".
+- Verificado com verify-lume no desktop (Chromium) e no celular (WebKit, 390px): endereço antigo, título, abas, pasta e trilha, links antigos, barra lateral, sem rolagem horizontal.
+
+### Pendente
+- No `/app/vault` em dev aparece o aviso "useInsertionEffect must not schedule updates" (não aparece em `/app/calendar`). Não deu para confirmar se já existia: o `next dev` da instância caiu (0xC0000409) antes da comparação.
+- Os status do Lume ainda chamam o armazenamento de "Cofre" ("Consultando o Cofre…"). Aguarda decisão do usuário.
+
 ## Fora do escopo, para acompanhar
 - Em produção, `knowledge_search` voltou degradado: "Nenhuma conexão de IA compatível com embeddings está ativa na plataforma".
 - As ferramentas de leitura estão lentas: 13 s para listar documentos ou ler preferências.

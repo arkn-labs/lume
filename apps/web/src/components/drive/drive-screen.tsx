@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useInfiniteQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { CaretRightIcon, CircleNotchIcon, FileTextIcon, FolderPlusIcon, FolderSimpleIcon, FolderUserIcon, ArrowSquareInIcon, MagnifyingGlassIcon, PlusIcon, UploadSimpleIcon, BriefcaseIcon, WarningCircleIcon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
@@ -61,7 +61,7 @@ const crumbLink = "max-w-48 truncate rounded-md hover:text-foreground focus-visi
  * comigo and Recentes are views of the same things. The tab and the open folder live in the address.
  */
 /** The tab or folder a plain click on a link of this screen opens, or null for any other link or click. */
-function driveLinkTarget(event: MouseEvent<HTMLElement>) {
+function driveLinkTarget(event: globalThis.MouseEvent) {
   if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return null;
   const link = (event.target as Element).closest<HTMLAnchorElement>("a[href]");
   if (!link || link.target) return null;
@@ -105,8 +105,19 @@ export function DriveScreen({ tab: routeTab, folderId: routeFolderId, initialImp
     getNextPageParam: (last: DriveListing) => last.nextCursor ?? undefined,
   });
   const listing = useInfiniteQuery(listingQuery(location));
-  /** A link to another tab or folder: shown on click, and its first page read ahead on hover or focus. */
-  const followLink = (event: MouseEvent<HTMLElement>) => { const target = driveLinkTarget(event); if (target) setLocation(target); };
+  // A link to another tab or folder shows on click. The shell's link interception stops the click on
+  // its way down, so the screen hears it first, on the window, and lets the canvas navigation go on.
+  const rootRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const follow = (event: globalThis.MouseEvent) => {
+      if (event.defaultPrevented || !(event.target instanceof Node) || !rootRef.current?.contains(event.target)) return;
+      const target = driveLinkTarget(event);
+      if (target) setLocation(target);
+    };
+    window.addEventListener("click", follow, { capture: true });
+    return () => window.removeEventListener("click", follow, { capture: true });
+  }, []);
+  /** A tab or folder's first page is read ahead on hover or focus. */
   const readAhead = (event: { target: EventTarget }) => {
     const link = (event.target as Element).closest<HTMLAnchorElement>("a[href]");
     const url = link && new URL(link.href, window.location.origin);
@@ -252,7 +263,7 @@ export function DriveScreen({ tab: routeTab, folderId: routeFolderId, initialImp
   }
 
   return (
-    <div className="@container flex min-h-0 flex-1 flex-col" onClickCapture={followLink} onPointerOverCapture={readAhead} onFocusCapture={readAhead}>
+    <div ref={rootRef} className="@container flex min-h-0 flex-1 flex-col" onPointerOverCapture={readAhead} onFocusCapture={readAhead}>
       <CanvasPage width="wide" className="md:gap-5 md:pt-9">
         <header className="flex items-center gap-3">
           <h1 className={cn(viewTitle, "min-w-0 flex-1")}>Vault</h1>
