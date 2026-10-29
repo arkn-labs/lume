@@ -4,7 +4,6 @@ import { useRef, useState, type RefObject } from 'react';
 import { CircleNotchIcon } from '@/components/ui/icons';
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
-import { invalidateWorkspaceData } from '@/lib/query/workspace-query';
 
 /**
  * Asks before deleting a private Lume document for good, then calls the artifact route with the
@@ -49,7 +48,6 @@ export function DeleteArtifactDialog({ artifactId, version, open, onOpenChange, 
         setError('Não foi possível excluir o documento. Tente novamente.');
         return;
       }
-      invalidateWorkspaceData();
       onDeleted();
     } catch {
       setError('Não foi possível excluir o documento. Tente novamente.');

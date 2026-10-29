@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useSearchParams } from '@/components/lume/canvas-navigation';
 import { useCanvasActive } from './lume/canvas-host';
 import { Hint } from '@/components/ui/tooltip';
-import { invalidateWorkspaceData, queryErrorMessage, useWorkspaceQuery } from '@/lib/query/workspace-query';
+import { queryErrorMessage, useWorkspaceQuery } from '@/lib/query/workspace-query';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { useRouter } from '@/components/lume/canvas-navigation';
 import { Button } from '@/components/ui/button';
@@ -98,7 +98,7 @@ export function CollaborationPanel({ caseId }: { caseId?: string }) {
   const refresh = useCallback(async () => { setActionError(''); await overview.refetch(); }, [overview]);
   async function act(body: unknown) {
     setBusy(true); setError(''); setNotice('');
-    try { const result = await call(body); invalidateWorkspaceData(); router.refresh(); return result; }
+    try { const result = await call(body); router.refresh(); return result; }
     catch (e) { setError(e instanceof Error ? e.message : 'Não foi possível concluir.'); }
     finally { setBusy(false); }
   }

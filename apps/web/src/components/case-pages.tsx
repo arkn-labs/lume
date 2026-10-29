@@ -35,7 +35,6 @@ export function AddNote({ caseId, folderId, onError, compact = false }: { caseId
       const response = await fetch(`/api/cases/${encodeURIComponent(caseId)}/pages`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ folderId, title: NEW_NOTE_TITLE, content: '' }) });
       const body = await response.json().catch(() => null);
       if (!response.ok) throw new Error(body?.error ?? 'Não foi possível criar a nota.');
-      invalidateWorkspaceData();
       await navigate(documentHref({ kind: 'case-page', caseId, id: body.page.id }));
     } catch (cause) { onError(cause instanceof Error ? cause.message : 'Não foi possível criar a nota.'); }
     finally { setBusy(false); }

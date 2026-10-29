@@ -5,7 +5,7 @@ import type { CapabilityName, CapabilityOutput } from '@/lib/capabilities/contra
 import { requestCapability } from '@/lib/capabilities/http-client';
 import { WORKSPACE_KEY } from './invalidation';
 
-export { WORKSPACE_KEY, invalidateWorkspaceData, isWriteCapability, registerWorkspaceQueryClient } from './invalidation';
+export { WORKSPACE_KEY, invalidateWorkspaceAreas, invalidateWorkspaceData, isWriteCapability, registerWorkspaceQueryClient } from './invalidation';
 
 /*
  * The browser's cache of office data. Reads are kept by what they asked for and shown at once when
