@@ -5,8 +5,8 @@ import { aclReadTransaction } from '@/lib/acl-transaction';
 import { CapabilityError } from '@/lib/capabilities/errors';
 import { artifactPolicy, assertPolicyAccess, pagePolicy, parsePolicy } from '@/lib/content-policy';
 import {
-  DRIVE_MAX_DEPTH, caseHref, casePageHref, driveFolderHref, lumeDocumentHref, newestFirst, sharedThreadHref, vaultFileHref,
-  type DriveCrumb, type DriveFolderCreate, type DriveFolderEntry, type DriveFolderUpdate, type DriveItem, type DriveItemMove,
+  DRIVE_MAX_DEPTH, caseHref, casePageHref, decodeDriveCursor, driveFolderHref, encodeDriveCursor, lumeDocumentHref, newestFirst, sharedThreadHref, vaultFileHref,
+  type DriveCrumb, type DriveCursor, type DriveFolderCreate, type DriveFolderEntry, type DriveFolderUpdate, type DriveItem, type DriveItemMove,
   type DriveListQuery, type DriveListing,
 } from '@/lib/drive';
 import { assertWorkspaceSession, type WorkspaceContext } from './context';
@@ -26,7 +26,7 @@ const duplicateName = () => new CapabilityError('CONFLICT', 'Já existe uma past
 
 const DEFAULT_LIMIT = { 'meu-drive': 200, casos: 200, compartilhados: 200, recentes: 30 } as const;
 const MAX_CASES = 500;
-const ARTIFACT_BATCH = 100;
+const READ_BATCH = 100;
 
 type FolderRow = { id: string; parentId: string | null; name: string };
 
@@ -119,16 +119,44 @@ async function caseEntries(tx: Transaction, context: WorkspaceContext, shared: b
       ...(shared ? { ownerOfficeName: row.officeName } : {}) } }));
 }
 
-type FileRow = { id: string; title: string; updatedAt: string; mediaType: string };
-const fileItem = (row: FileRow): DriveItem => ({ id: row.id, kind: 'file', title: row.title, updatedAt: String(row.updatedAt), href: vaultFileHref(row.id), mediaType: row.mediaType, private: false });
+/*
+ * Keyset paging. Every source orders by the key the listing shows and `newestFirst` sorts by: the
+ * timestamp cut to milliseconds (Postgres keeps microseconds, the ISO text and the cursor do not;
+ * comparing the raw column would skip items sharing the cursor's millisecond), then the id in
+ * code-unit order. Each source returns its first `limit + 1` visible items after the cursor, so the
+ * merged page and its last item are exact across sources.
+ */
+const sortKey = (alias: string, column: string) => `date_trunc('milliseconds',${alias}.${column})`;
+const afterCursor = (alias: string, column: string, cursor: DriveCursor | null) => cursor
+  ? `AND (${sortKey(alias, column)}<?::timestamptz OR (${sortKey(alias, column)}=?::timestamptz AND ${alias}.id COLLATE "C">?))`
+  : '';
+const cursorParams = (cursor: DriveCursor | null) => cursor ? [cursor.updatedAt, cursor.updatedAt, cursor.id] : [];
+const pageOrder = (alias: string, column: string) => `ORDER BY ${sortKey(alias, column)} DESC,${alias}.id COLLATE "C" ASC`;
 
-/** Library files at one Drive level (`undefined` = every file of the office, cases included, for Recentes). */
-async function fileItems(tx: Transaction, context: WorkspaceContext, level: { folderId: string | null } | undefined, limit: number) {
+type PlaceRow = { caseId: string | null; caseName: string | null; driveFolderId: string | null };
+/** `scope='case'` exactly when `case_id` is set, so the case id alone decides the place. */
+const place = (row: PlaceRow): Pick<DriveItem, 'place' | 'caseId' | 'caseName' | 'driveFolderId'> => row.caseId
+  ? { place: 'case', caseId: row.caseId, ...(row.caseName ? { caseName: row.caseName } : {}) }
+  : { place: 'library', driveFolderId: row.driveFolderId };
+
+type FileRow = PlaceRow & { id: string; title: string; updatedAt: string; mediaType: string };
+const fileItem = (row: FileRow): DriveItem => ({
+  id: row.id, kind: 'file', title: row.title, updatedAt: String(row.updatedAt), href: vaultFileHref(row.id), mediaType: row.mediaType, private: false,
+  ...place(row),
+});
+
+/**
+ * Library files at one Drive level (`undefined` = every file of the office, cases included, for
+ * Recentes). `lume_vault_visible` already requires seeing the case, so its name comes with the file.
+ */
+async function fileItems(tx: Transaction, context: WorkspaceContext, level: { folderId: string | null } | undefined, limit: number, cursor: DriveCursor | null) {
   const where = level ? `AND d.scope='library' AND d.case_id IS NULL AND d.drive_folder_id IS NOT DISTINCT FROM ?::text` : '';
-  const rows = await tx.prepare(`SELECT d.id,d.original_name AS title,d.updated_at AS "updatedAt",d.mime_type AS "mediaType"
-    FROM vault_document d WHERE d.office_id=? AND d.deleted_at IS NULL ${where} AND lume_vault_visible(d.id,?)
-    ORDER BY d.updated_at DESC,d.id DESC LIMIT ?`)
-    .all<FileRow>(context.officeId, ...(level ? [level.folderId] : []), context.userId, limit);
+  const rows = await tx.prepare(`SELECT d.id,d.original_name AS title,d.updated_at AS "updatedAt",d.mime_type AS "mediaType",
+      d.case_id AS "caseId",c.name AS "caseName",d.drive_folder_id AS "driveFolderId"
+    FROM vault_document d LEFT JOIN vault_case c ON c.id=d.case_id AND c.office_id=d.office_id AND c.deleted_at IS NULL
+    WHERE d.office_id=? AND d.deleted_at IS NULL ${where} AND lume_vault_visible(d.id,?) ${afterCursor('d', 'updated_at', cursor)}
+    ${pageOrder('d', 'updated_at')} LIMIT ?`)
+    .all<FileRow>(context.officeId, ...(level ? [level.folderId] : []), context.userId, ...cursorParams(cursor), limit);
   return rows.map(fileItem);
 }
 
@@ -136,41 +164,47 @@ async function fileItems(tx: Transaction, context: WorkspaceContext, level: { fo
  * The person's own Lume documents, each passed through its content policy, so one whose sources the
  * person lost is left out exactly as everywhere else. Another user's document is never selected.
  */
-async function lumeDocumentItems(tx: Transaction, context: WorkspaceContext, level: { folderId: string | null } | undefined, limit: number) {
+async function lumeDocumentItems(tx: Transaction, context: WorkspaceContext, level: { folderId: string | null } | undefined, limit: number, cursor: DriveCursor | null) {
   const items: DriveItem[] = [];
-  for (let offset = 0; items.length < limit; offset += ARTIFACT_BATCH) {
-    const rows = await tx.prepare(`SELECT a.id,a.title,a.updated_at AS "updatedAt",
+  for (let offset = 0; items.length < limit; offset += READ_BATCH) {
+    const rows = await tx.prepare(`SELECT a.id,a.title,a.updated_at AS "updatedAt",a.drive_folder_id AS "driveFolderId",
         EXISTS(SELECT 1 FROM case_page p JOIN vault_case c ON c.id=p.case_id AND c.office_id=p.office_id AND c.deleted_at IS NULL
           WHERE p.source_artifact_id=a.id) AS released
       FROM ai_artifact a WHERE a.office_id=? AND a.user_id=? ${level ? 'AND a.drive_folder_id IS NOT DISTINCT FROM ?::text' : ''}
-      ORDER BY a.updated_at DESC,a.id DESC LIMIT ? OFFSET ?`)
-      .all<{ id: string; title: string; updatedAt: string; released: boolean }>(context.officeId, context.userId, ...(level ? [level.folderId] : []), ARTIFACT_BATCH, offset);
+        ${afterCursor('a', 'updated_at', cursor)}
+      ${pageOrder('a', 'updated_at')} LIMIT ? OFFSET ?`)
+      .all<{ id: string; title: string; updatedAt: string; driveFolderId: string | null; released: boolean }>(
+        context.officeId, context.userId, ...(level ? [level.folderId] : []), ...cursorParams(cursor), READ_BATCH, offset);
     for (const row of rows) {
       try { await assertPolicyAccess(context.userId, await artifactPolicy(context, row.id, tx), tx); }
       catch (error) { if (error instanceof CapabilityError && error.code === 'NOT_FOUND') continue; throw error; }
       items.push({ id: row.id, kind: 'lume-document', title: row.title, updatedAt: String(row.updatedAt), href: lumeDocumentHref(row.id),
-        private: true, released: Boolean(row.released) });
+        place: 'library', driveFolderId: row.driveFolderId, private: true, released: Boolean(row.released) });
       if (items.length === limit) break;
     }
-    if (rows.length < ARTIFACT_BATCH) break;
+    if (rows.length < READ_BATCH) break;
   }
   return items;
 }
 
 /** Notes of the office's cases the person sees: case and folder access, then the note's own policy. */
-async function casePageItems(tx: Transaction, context: WorkspaceContext, limit: number) {
-  const rows = await tx.prepare(`SELECT p.id,p.case_id AS "caseId",p.title,p.content,p.version,p.updated_at AS "updatedAt",p.source_dependencies,p.content_policy
-    FROM case_page p JOIN vault_case c ON c.id=p.case_id AND c.office_id=p.office_id AND c.deleted_at IS NULL
-    WHERE p.office_id=? AND lume_resource_visible('page',p.id,p.case_id,?)
-    ORDER BY p.updated_at DESC,p.id DESC LIMIT ?`)
-    .all<{ id: string; caseId: string; title: string; content: string; version: number; updatedAt: string; source_dependencies: unknown; content_policy: unknown }>(
-      context.officeId, context.userId, Math.min(limit * 2, 200));
+async function casePageItems(tx: Transaction, context: WorkspaceContext, limit: number, cursor: DriveCursor | null) {
   const items: DriveItem[] = [];
-  for (const row of rows) {
-    try { await assertPolicyAccess(context.userId, await pagePolicy(row, tx), tx); }
-    catch (error) { if (error instanceof CapabilityError && error.code === 'NOT_FOUND') continue; throw error; }
-    items.push({ id: row.id, kind: 'case-page', title: row.title, updatedAt: String(row.updatedAt), href: casePageHref(row.caseId, row.id) });
-    if (items.length === limit) break;
+  for (let offset = 0; items.length < limit; offset += READ_BATCH) {
+    const rows = await tx.prepare(`SELECT p.id,p.case_id AS "caseId",c.name AS "caseName",p.title,p.content,p.version,p.updated_at AS "updatedAt",p.source_dependencies,p.content_policy
+      FROM case_page p JOIN vault_case c ON c.id=p.case_id AND c.office_id=p.office_id AND c.deleted_at IS NULL
+      WHERE p.office_id=? AND lume_resource_visible('page',p.id,p.case_id,?) ${afterCursor('p', 'updated_at', cursor)}
+      ${pageOrder('p', 'updated_at')} LIMIT ? OFFSET ?`)
+      .all<{ id: string; caseId: string; caseName: string; title: string; content: string; version: number; updatedAt: string; source_dependencies: unknown; content_policy: unknown }>(
+        context.officeId, context.userId, ...cursorParams(cursor), READ_BATCH, offset);
+    for (const row of rows) {
+      try { await assertPolicyAccess(context.userId, await pagePolicy(row, tx), tx); }
+      catch (error) { if (error instanceof CapabilityError && error.code === 'NOT_FOUND') continue; throw error; }
+      items.push({ id: row.id, kind: 'case-page', title: row.title, updatedAt: String(row.updatedAt), href: casePageHref(row.caseId, row.id),
+        place: 'case', caseId: row.caseId, caseName: row.caseName });
+      if (items.length === limit) break;
+    }
+    if (rows.length < READ_BATCH) break;
   }
   return items;
 }
@@ -178,60 +212,79 @@ async function casePageItems(tx: Transaction, context: WorkspaceContext, limit: 
 /**
  * Files other people sent to this person through Mensagens, with the same checks as opening the
  * share: active, addressed to this person, the sender still in their office and still seeing the
- * file, and both the sender's access policy and the disclosure policy still holding.
+ * file, and both the sender's access policy and the disclosure policy still holding. The case name
+ * shows only when the recipient sees that case; the Drive folder id only for the session's own
+ * office (another office's folders are never exposed, so its library file reads as `null`).
  */
-async function sharedFileItems(tx: Transaction, context: WorkspaceContext, limit: number) {
-  const rows = await tx.prepare(`SELECT s.id,s.conversation_id AS "threadId",v.original_name AS title,v.mime_type AS "mediaType",s.created_at AS "updatedAt",
-      s.granted_by AS "grantedBy",s.access_policy AS "accessPolicy",s.disclosure_policy AS "disclosurePolicy"
-    FROM vault_document_share s
-    JOIN vault_document d ON d.id=s.document_id AND d.office_id=s.office_id AND d.deleted_at IS NULL
-    JOIN vault_document_version v ON v.id=s.document_version_id AND v.document_id=s.document_id AND v.office_id=s.office_id
-    WHERE s.recipient_user_id=? AND s.state='active' AND d.case_id IS NOT DISTINCT FROM s.source_case_id
-      AND (s.source_case_id IS NULL OR EXISTS(SELECT 1 FROM vault_case c WHERE c.id=s.source_case_id AND c.office_id=s.office_id AND c.deleted_at IS NULL))
-      AND EXISTS(SELECT 1 FROM office_member m WHERE m.office_id=s.office_id AND m.user_id=s.granted_by)
-      AND lume_vault_visible(d.id,s.granted_by)
-    ORDER BY s.created_at DESC,s.id DESC LIMIT ?`)
-    .all<{ id: string; threadId: string; title: string; mediaType: string; updatedAt: string; grantedBy: string; accessPolicy: unknown; disclosurePolicy: unknown }>(
-      context.userId, Math.min(limit * 2, 400));
+async function sharedFileItems(tx: Transaction, context: WorkspaceContext, limit: number, cursor: DriveCursor | null) {
   const items: DriveItem[] = [];
-  for (const row of rows) {
-    try {
-      if (!row.accessPolicy || !row.disclosurePolicy) continue;
-      await assertPolicyAccess(row.grantedBy, parsePolicy(row.accessPolicy), tx);
-      await assertPolicyAccess(context.userId, parsePolicy(row.disclosurePolicy), tx);
-    } catch (error) { if (error instanceof CapabilityError && error.code === 'NOT_FOUND') continue; throw error; }
-    items.push({ id: row.id, kind: 'file', title: row.title, updatedAt: String(row.updatedAt), href: sharedThreadHref(row.threadId), mediaType: row.mediaType });
-    if (items.length === limit) break;
+  for (let offset = 0; items.length < limit; offset += READ_BATCH) {
+    const rows = await tx.prepare(`SELECT s.id,s.conversation_id AS "threadId",v.original_name AS title,v.mime_type AS "mediaType",s.created_at AS "updatedAt",
+        s.granted_by AS "grantedBy",s.access_policy AS "accessPolicy",s.disclosure_policy AS "disclosurePolicy",
+        d.case_id AS "caseId",CASE WHEN d.office_id=? THEN d.drive_folder_id END AS "driveFolderId",
+        CASE WHEN d.case_id IS NOT NULL AND lume_resource_visible('case',d.case_id,d.case_id,?) THEN dc.name END AS "caseName"
+      FROM vault_document_share s
+      JOIN vault_document d ON d.id=s.document_id AND d.office_id=s.office_id AND d.deleted_at IS NULL
+      JOIN vault_document_version v ON v.id=s.document_version_id AND v.document_id=s.document_id AND v.office_id=s.office_id
+      LEFT JOIN vault_case dc ON dc.id=d.case_id AND dc.office_id=d.office_id AND dc.deleted_at IS NULL
+      WHERE s.recipient_user_id=? AND s.state='active' AND d.case_id IS NOT DISTINCT FROM s.source_case_id
+        AND (s.source_case_id IS NULL OR EXISTS(SELECT 1 FROM vault_case c WHERE c.id=s.source_case_id AND c.office_id=s.office_id AND c.deleted_at IS NULL))
+        AND EXISTS(SELECT 1 FROM office_member m WHERE m.office_id=s.office_id AND m.user_id=s.granted_by)
+        AND lume_vault_visible(d.id,s.granted_by) ${afterCursor('s', 'created_at', cursor)}
+      ${pageOrder('s', 'created_at')} LIMIT ? OFFSET ?`)
+      .all<PlaceRow & { id: string; threadId: string; title: string; mediaType: string; updatedAt: string; grantedBy: string; accessPolicy: unknown; disclosurePolicy: unknown }>(
+        context.officeId, context.userId, context.userId, ...cursorParams(cursor), READ_BATCH, offset);
+    for (const row of rows) {
+      try {
+        if (!row.accessPolicy || !row.disclosurePolicy) continue;
+        await assertPolicyAccess(row.grantedBy, parsePolicy(row.accessPolicy), tx);
+        await assertPolicyAccess(context.userId, parsePolicy(row.disclosurePolicy), tx);
+      } catch (error) { if (error instanceof CapabilityError && error.code === 'NOT_FOUND') continue; throw error; }
+      items.push({ id: row.id, kind: 'file', title: row.title, updatedAt: String(row.updatedAt), href: sharedThreadHref(row.threadId), mediaType: row.mediaType,
+        ...place(row) });
+      if (items.length === limit) break;
+    }
+    if (rows.length < READ_BATCH) break;
   }
   return items;
 }
 
+/** One page of the merged sources; the cursor is the last item shown, so the next page starts after it. */
 function cut(items: DriveItem[], limit: number) {
   const sorted = [...items].sort(newestFirst);
-  return { items: sorted.slice(0, limit), hasMore: sorted.length > limit };
+  const page = sorted.slice(0, limit);
+  const last = page.at(-1);
+  const nextCursor = sorted.length > limit && last ? encodeDriveCursor(last) : null;
+  return { items: page, hasMore: nextCursor !== null, nextCursor };
 }
 
 export async function listDrive(context: WorkspaceContext, query: DriveListQuery): Promise<DriveListing> {
   const limit = query.limit ?? DEFAULT_LIMIT[query.tab];
   if (query.folderId && query.tab !== 'meu-drive') throw new CapabilityError('INVALID', 'Só o Meu Drive tem pastas para abrir aqui. Abra o caso para ver as pastas dele.');
+  // A cursor is only a position: everything below still filters by session, folder and tab.
+  const cursor = query.cursor ? decodeDriveCursor(query.cursor) : null;
+  if (query.cursor && !cursor) throw new CapabilityError('INVALID', 'Cursor de paginação inválido.');
   return aclReadTransaction(async tx => {
     await assertDriveOwner(context, tx);
     if (query.tab === 'meu-drive') {
       const folderId = query.folderId ?? null;
       const path = folderId ? await folderPath(tx, context.officeId, folderId) : [];
-      const folders = [...await folderEntries(tx, context, folderId), ...(folderId ? [] : await caseEntries(tx, context, false))];
+      const folders = cursor ? [] : [...await folderEntries(tx, context, folderId), ...(folderId ? [] : await caseEntries(tx, context, false))];
       const level = { folderId };
-      const [files, documents] = [await fileItems(tx, context, level, limit + 1), await lumeDocumentItems(tx, context, level, limit + 1)];
+      const [files, documents] = [
+        await fileItems(tx, context, level, limit + 1, cursor),
+        await lumeDocumentItems(tx, context, level, limit + 1, cursor),
+      ];
       return { path, folders, ...cut([...files, ...documents], limit) };
     }
-    if (query.tab === 'casos') return { path: [], folders: await caseEntries(tx, context, false), items: [], hasMore: false };
+    if (query.tab === 'casos') return { path: [], folders: cursor ? [] : await caseEntries(tx, context, false), items: [], hasMore: false, nextCursor: null };
     if (query.tab === 'compartilhados') {
-      return { path: [], folders: await caseEntries(tx, context, true), ...cut(await sharedFileItems(tx, context, limit + 1), limit) };
+      return { path: [], folders: cursor ? [] : await caseEntries(tx, context, true), ...cut(await sharedFileItems(tx, context, limit + 1, cursor), limit) };
     }
     const sources = [
-      ...await fileItems(tx, context, undefined, limit + 1),
-      ...await lumeDocumentItems(tx, context, undefined, limit + 1),
-      ...await casePageItems(tx, context, limit + 1),
+      ...await fileItems(tx, context, undefined, limit + 1, cursor),
+      ...await lumeDocumentItems(tx, context, undefined, limit + 1, cursor),
+      ...await casePageItems(tx, context, limit + 1, cursor),
     ];
     return { path: [], folders: [], ...cut(sources, limit) };
   });

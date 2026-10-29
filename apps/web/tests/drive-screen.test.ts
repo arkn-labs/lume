@@ -6,8 +6,8 @@ import {
 import type { DriveFolderEntry, DriveItem } from '../src/lib/drive';
 
 const at = '2026-10-29T10:00:00.000Z';
-const file = (title: string, extra: Partial<DriveItem> = {}): DriveItem => ({ id: title, kind: 'file', title, updatedAt: at, href: `/app/vault/files/${title}`, private: false, ...extra });
-const lumeDocument = (extra: Partial<DriveItem> = {}): DriveItem => ({ id: 'a1', kind: 'lume-document', title: 'Minuta', updatedAt: at, href: '/app/documents/a1', private: true, released: false, ...extra });
+const file = (title: string, extra: Partial<DriveItem> = {}): DriveItem => ({ id: title, kind: 'file', title, updatedAt: at, href: `/app/vault/files/${title}`, place: 'library', driveFolderId: null, private: false, ...extra });
+const lumeDocument = (extra: Partial<DriveItem> = {}): DriveItem => ({ id: 'a1', kind: 'lume-document', title: 'Minuta', updatedAt: at, href: '/app/documents/a1', place: 'library', driveFolderId: null, private: true, released: false, ...extra });
 const folder = (folderCount: number, itemCount: number): DriveFolderEntry => ({ id: 'f1', kind: 'drive-folder', name: 'Contratos', updatedAt: at, href: '/app/drive?folderId=f1', meta: { folderCount, itemCount } });
 const caseFolder = (openTasks: number, openDeadlines: number, ownerOfficeName?: string): DriveFolderEntry => ({
   id: 'c1', kind: 'case', name: 'Silva', updatedAt: at, href: '/app/vault/cases/c1', meta: { openTasks, openDeadlines, participants: 1, ...(ownerOfficeName ? { ownerOfficeName } : {}) },
