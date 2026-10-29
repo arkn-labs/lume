@@ -4,7 +4,8 @@ import gsap from 'gsap';
 import { useLayoutEffect, useRef, type RefObject } from 'react';
 import type { PanelMode } from '@/lib/lume-workspace';
 
-const GAP = 10;
+// The conversation sits flush beside the sidebar, square-cornered; it rounds only while it folds.
+const GAP = 0;
 const DURATION = 0.5;
 
 export type PanelMotionRefs = {
@@ -55,7 +56,7 @@ export function usePanelMotion(mode: PanelMode, mobile: boolean, refs: PanelMoti
     const target = toggle.getBoundingClientRect();
     // A hidden button (the sidebar collapsed) has no box: the panel folds toward the row's top left corner.
     const origin = target.width ? `${target.left + target.width / 2 - rowBox.left - GAP}px ${target.top + target.height / 2 - rowBox.top}px` : '0px 0px';
-    const open = { slot: { width, marginLeft: GAP, flex: '0 0 auto' }, panel: { scale: 1, autoAlpha: 1, borderRadius: 28 }, bar: { width } };
+    const open = { slot: { width, marginLeft: GAP, flex: '0 0 auto' }, panel: { scale: 1, autoAlpha: 1, borderRadius: 0 }, bar: { width } };
     const folded = { slot: { width: 0, marginLeft: 0, flex: '0 0 auto' }, panel: { scale: 0.04, autoAlpha: 0, borderRadius: 48 }, bar: { width: narrow } };
     const [start, end] = opening ? [folded, open] : [open, folded];
     const canvas = mode === 'floating' ? refs.canvas?.current ?? null : null;

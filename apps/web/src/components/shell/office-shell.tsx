@@ -143,10 +143,10 @@ export function OfficeShell({ person, platformAdmin, whatsappEnabled, adsEnabled
             </button>
           </Hint>
         </div>}
-        <div ref={row} className="relative flex min-h-0 flex-1 md:pt-2.5 md:pb-2.5">
-          <div ref={slot} className="lume-panel-slot relative z-[2] flex h-full w-full flex-none md:ml-2.5">
+        <div ref={row} className="relative flex min-h-0 flex-1">
+          <div ref={slot} className="lume-panel-slot relative z-[2] flex h-full w-full flex-none">
             <aside ref={aside} id="lume-panel" aria-label="Lume" tabIndex={-1} inert={shell.panel === 'collapsed'}
-              className="lume-panel relative flex h-full w-full flex-none flex-col overflow-hidden bg-background outline-none md:glass md:rounded-4xl">
+              className="lume-panel relative flex h-full w-full flex-none flex-col overflow-hidden bg-background outline-none">
               {lume}
             </aside>
           </div>
@@ -154,7 +154,7 @@ export function OfficeShell({ person, platformAdmin, whatsappEnabled, adsEnabled
             min={400} max={Math.max(420, rowWidth - 400)} value={documentWidth}
             measure={() => canvas.current?.getBoundingClientRect().width ?? 0} onResize={setDocumentWidth} onReset={() => setDocumentWidth(null)} />
           <section ref={canvas} tabIndex={-1} aria-label="Canvas do escritório"
-            className="lume-canvas relative flex h-full min-w-0 flex-1 flex-col overflow-hidden bg-background outline-none md:glass md:mr-2.5 md:rounded-4xl">
+            className="lume-canvas relative flex h-full min-w-0 flex-1 flex-col overflow-hidden bg-background outline-none">
             {canvasBar}
             {error && <p role="alert" className="border-b border-border px-4 py-2 text-[13px] text-destructive">{error}</p>}
             <main id="main-content" tabIndex={-1} className="lume-canvas-content canvas-scroll flex min-h-0 flex-1 flex-col overflow-y-auto [scrollbar-color:var(--border-strong)_transparent] [scrollbar-width:thin]">

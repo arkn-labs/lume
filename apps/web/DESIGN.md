@@ -1,6 +1,6 @@
 # Lume design system
 
-The office is a sidebar down the left and two surfaces beside it, floating on a pale morning sky. The Lume panel is glass next to the sidebar, and the canvas on the right is the same glass. It shows the work: Início, cases, documents and modules. The person asks in the panel, the Lume acts, and the canvas shows what it touched. Everything is ink on cool white paper: the interface and the conversation in DM Sans, titles and documents in Lora. The Lume's color is the landing's sky blue, in both themes.
+The office is a sidebar down the left and, flush beside it, the conversation and the canvas on plain `background`, with no float, corners or sky behind them (since 29/10/2026). It shows the work: Início, cases, documents and modules. The person asks in the panel, the Lume acts, and the canvas shows what it touched. Everything is ink on cool white paper, or light on true black and greys in dark: the interface and the conversation in DM Sans, titles and documents in Lora. The Lume's color is the landing's sky blue, in both themes.
 
 ## The landing is the reference
 
@@ -36,14 +36,14 @@ Set in `:root` and `.dark` in `globals.css` and used through Tailwind classes su
 
 | Token | Light | Dark | Use |
 | --- | --- | --- | --- |
-| `background` | `#FCFDFE` | `#0F141C` | The landing's paper, the canvas, and the shell ground and the panel on a phone |
-| `pane` | `#F9FBFD` | `#121821` | Sunken areas inside the panel; the panel itself is glass on a computer |
-| `card`, `popover` | `#FFFFFF` | `#151B25` | Cards, KPI tiles, the plan and approval cards, the composer, menus and dialogs, the landing's inner panels |
-| `muted`, `secondary` | `#EDF1F6` | `#1C2430` | Sunken fills: the person's message, the context chip, choice pills at rest, the landing's plan block, avatars without a photo, `kbd` |
-| `foreground` | `#121A26` | `#E3E8EF` | Text, the landing's ink |
-| `muted-foreground` | `#5D6979` | `#9AA6B6` | Secondary text and paragraphs, row icons, eyebrows, inactive tabs |
-| `subtle-foreground` | `#677283` | `#8794A6` | Placeholders and quiet notes ("© 2026 Lume"), 4.5:1 on `background` and on `muted` |
-| `primary` | `#121A26` | `#EEF2F7` | The ink pill: primary buttons, the send button, a chosen choice pill, the announcement line, with `primary-foreground` (`#F9FBFD`, `#0F141C`) |
+| `background` | `#FCFDFE` | `#161616` | The landing's paper, the canvas, and the shell ground and the panel on a phone |
+| `pane` | `#F9FBFD` | `#191919` | Sunken areas inside the panel |
+| `card`, `popover` | `#FFFFFF` | `#1C1C1C` | Cards, KPI tiles, the plan and approval cards, the composer, menus and dialogs, the landing's inner panels |
+| `muted`, `secondary` | `#EDF1F6` | `#262626` | Sunken fills: the person's message, the context chip, choice pills at rest, the landing's plan block, avatars without a photo, `kbd` |
+| `foreground` | `#121A26` | `#ECECEC` | Text, the landing's ink |
+| `muted-foreground` | `#5D6979` | `#A1A1A1` | Secondary text and paragraphs, row icons, eyebrows, inactive tabs |
+| `subtle-foreground` | `#677283` | `#8C8C8C` | Placeholders and quiet notes ("© 2026 Lume"), 4.5:1 on `background` and on `muted` |
+| `primary` | `#121A26` | `#F2F2F2` | The ink pill: primary buttons, the send button, a chosen choice pill, the announcement line, with `primary-foreground` (`#F9FBFD`, `#161616`) |
 | `accent` | ink at 4.5% | white at 5% | Hover fills |
 | `selected` | ink at 7% | white at 8.5% | The current sidebar row, the open conversation, a choice pill under the pointer |
 | `border` | ink at 9% | white at 8% | Hairlines inside content: cards, tab strips, table headers, dialog footers |
@@ -53,17 +53,17 @@ Set in `:root` and `.dark` in `globals.css` and used through Tailwind classes su
 | `brand` | `#1764D2` | `#6AA8F0` | The Lume. See the list below |
 | `brand-ink` | `#1452AE` | `#8EBDF4` | Brand text on paper: a running or waiting step, "precisa de você", the accent `Pill`, relevance in case law |
 | `brand-soft` | brand at 9% | brand at 16% | The Lume strip, rows the Lume prepared, the accent `Pill` |
-| `brand-foreground` | `#FFFFFF` | `#0B1524` | Text on a brand fill |
+| `brand-foreground` | `#FFFFFF` | `#0A0A0A` | Text on a brand fill |
 | `ring` | `#4A8BE0` | `#6AA8F0` | Focus rings and the composer's focus border |
 | `destructive` | `#B3261E` | `#FF9C94` | Error text and the destructive button |
 | `overlay` | `#121A26` | `#000000` | The dim behind dialogs and sheets, at 25% (50% in dark) |
-| `canvas` | `#F1F4F8` | `#0A0E14` | Flat ground for the sidebar shell and quiet bands. The office's ground on a computer is `--office-sky`. The sidebar tokens repeat its value |
-| `panel` | `#E6EBF1` | `#1C2430` | Flat grey blocks |
+| `canvas` | `#F1F4F8` | `#0F0F0F` | Flat ground for the sidebar and quiet bands. The sidebar tokens repeat its value |
+| `panel` | `#E6EBF1` | `#262626` | Flat grey blocks |
 | `chart-mark` | `#245E96` | `#4F8FDB` | The one series of a chart |
 | `day-sky` | `#0063B8` | `#0063B8` | The landing's hero sky, the blue of its film (`themis-nuvens.mp4`), and the frame of the presentation film. Set in `:root` |
-| `--shadow-float` | `0 1px 2px` and `0 12px 32px`, ink at 5% and 9% | `0 1px 2px` and `0 16px 40px`, black at 40% and 45% | What floats: the panel, glass, the landing's header pill, menus, dialogs, the scroll-to-latest button |
+| `--shadow-float` | `0 1px 2px` and `0 12px 32px`, ink at 5% and 9% | `0 1px 2px` and `0 16px 40px`, black at 40% and 45% | What floats: glass, the landing's header pill, menus, dialogs, the scroll-to-latest button |
 | `--ease` | `cubic-bezier(.16, 1, .3, 1)` | same | Expo out, for every transition: `ease-(--ease)` |
-| `--office-sky` | the landing's pale morning sky | a deep blue night | The office's ground on a computer (`.lume-workspace`) |
+| `--office-sky` | the landing's pale morning sky | a plain night, `#141414` to `#0F0F0F` | The ground of the landing's drawing of the office (`product-demo.tsx`); the office itself no longer uses it |
 | `--glass-edge` | white at 70% | white at 8% | The hairline of `glass` |
 
 On the older `Sistema.dc.html` board, `background` is "Canvas", `pane` is "Painel do Lume", `card` is "Cartão", `muted` is "Afundado", `muted-foreground` is "Texto secundário" and `canvas` is "Fundo do app". The token named `canvas` is not the canvas surface: it is the ground the canvas sits on.
@@ -147,10 +147,10 @@ Wide corners, and pills for whatever the person presses or types in. The steps a
 
 ### Computer
 
-`OfficeShell` fills the viewport (`h-dvh`). From `md` its ground is the office sky (`--office-sky`): the landing's pale morning sky in light, a deep blue night in dark. On a phone the ground stays `background`. A skip link, "Ir para o conteúdo", comes first, then the sidebar and, beside it, two regions side by side:
+`OfficeShell` fills the viewport (`h-dvh`) on `background`, on a computer and on a phone. A skip link, "Ir para o conteúdo", comes first, then the sidebar and, beside it, two regions side by side:
 
-- `aside#lume-panel` ("Lume"): the conversation, mounted once and kept while collapsed, in glass (`glass`: `card` at 74%, a blur, the `--glass-edge` hairline and `--shadow-float`) with 28px corners, 10px from the sidebar and from the top and bottom edges. It takes what the canvas leaves (never under 360px). Its title, thread and composer read in one centred column, 760px at most.
-- The canvas section ("Canvas do escritório"): the same glass, 10px from the edges, with 28px corners. On a phone it stays `background`. It holds `main#main-content`, `.canvas-scroll`, the one scrolling region. Views with scroll regions of their own (E-mails, Mensagens, WhatsApp) fill it instead.
+- `aside#lume-panel` ("Lume"): the conversation, mounted once and kept while collapsed, flush on `background` beside the sidebar's hairline, with no glass, corners or margins. It takes what the canvas leaves (never under 360px). Its title, thread and composer read in one centred column, 760px at most.
+- The canvas section ("Canvas do escritório"): flush on `background` too. Beside the conversation (`floating`) a hairline (`border`) splits them. It holds `main#main-content`, `.canvas-scroll`, the one scrolling region. Views with scroll regions of their own (E-mails, Mensagens, WhatsApp) fill it instead.
 
 ### Layouts
 
@@ -160,7 +160,7 @@ The conversation is in the centre and documents open in a panel on its right, as
 - `floating`: the conversation beside a document panel on its right. The panel is `clamp(440px, 50%, 760px)` until the person drags the line between them (`ResizeHandle resizes="after"`, kept per browser as `lume:width:lume-document`, arrows from the keyboard, a double click restores the default). A place the Lume opens while the conversation is on screen also shows here, under a 48px bar with its name, "Abrir em toda a área" and "Fechar painel".
 - `collapsed`: the canvas alone. Opening a module (Drive, Agenda, Mensagens…) from the sidebar or a link folds the conversation away; a document opened from the Drive or a case is a full page; a document widened with "Ampliar documento" fills the area until "Restaurar painel".
 
-Ctrl J or the sidebar's `ChatCircle` ("Recolher a conversa", "Abrir a conversa") folds and opens the conversation without unmounting it; opening puts it beside a document, or alone in the centre over anything else. Collapsing focuses the canvas, and opening focuses the composer. The fold animation (`panel-motion.ts`) runs between `collapsed` and either open mode and lands on 28px corners. On a phone the conversation and the canvas take turns on the whole screen (see Phone).
+Ctrl J or the sidebar's `ChatCircle` ("Recolher a conversa", "Abrir a conversa") folds and opens the conversation without unmounting it; opening puts it beside a document, or alone in the centre over anything else. Collapsing focuses the canvas, and opening focuses the composer. The fold animation (`panel-motion.ts`) runs between `collapsed` and either open mode, rounding the panel only while it folds, and lands square and flush. On a phone the conversation and the canvas take turns on the whole screen (see Phone).
 
 The conversation on screen has an address: `?conversationId=<id>` on the place's own address, removed while the conversation is hidden; the canvas identity (`canonicalCanvasHref`) ignores it. Choosing another conversation adds a history entry, so "Voltar" and "Avançar" step through conversations; showing or hiding it only rewrites the entry. A link with `?conversationId=` (or the older `/app/agents?conversationId=`) opens that conversation on screen.
 
@@ -225,7 +225,7 @@ On a computer the panel has no header: the sidebar lists and starts conversation
 
 ### Empty conversation
 
-The empty state sits at the foot of the thread, above the composer, on the panel's plain glass:
+The empty state sits at the foot of the thread, above the composer, on the panel's plain `background`:
 
 - the logo alone in ink, 28px tall (`h-7`), with no circle behind it, as on the landing
 - a greeting by hour and first name, 22px ("Boa tarde, Ana.")
@@ -517,7 +517,7 @@ All UI text is pt-BR, in sentence case and plain words, in the landing's voice: 
 
 ## Daylight by default
 
-Light, the landing's daylight, is the default for everyone. `ThemeProvider` (`src/components/theme-provider.tsx`, `defaultTheme="light"`, `enableSystem`) stores the person's choice under `k5-theme`. Dark stays one click away in the office (the theme row of the sidebar's person menu, `useThemeToggle`) as the same system with other token values: cool neutrals drawn from the landing's ink under the same sky blue, on a deep blue night, every text step at 5:1 or more on its ground. Brand fills keep their own text. `theme-color` follows the theme in the office (`#FCFDFE` in light, `#0F141C` in dark, from `ThemeColor`). The landing and every public surface are light only: `.landing-day` sets the light tokens whatever the person saved, `html:has(.landing-day)` keeps the overscroll white, and `ThemeColor` leaves the page's own `theme-color` alone there (`#0063B8`, the sky, on the landing). Public surfaces carry no theme switch, and the manifest's colors follow the light ground.
+Light, the landing's daylight, is the default for everyone. `ThemeProvider` (`src/components/theme-provider.tsx`, `defaultTheme="light"`, `enableSystem`) stores the person's choice under `k5-theme`. Dark stays one click away in the office (the theme row of the sidebar's person menu, `useThemeToggle`) as the same system with other token values: true neutrals, black and greys with no blue cast, under the same sky blue, every text step at 4.5:1 or more on its ground. Brand fills keep their own text. `theme-color` follows the theme in the office (`#FCFDFE` in light, `#161616` in dark, from `ThemeColor`). The landing and every public surface are light only: `.landing-day` sets the light tokens whatever the person saved, `html:has(.landing-day)` keeps the overscroll white, and `ThemeColor` leaves the page's own `theme-color` alone there (`#0063B8`, the sky, on the landing). Public surfaces carry no theme switch, and the manifest's colors follow the light ground.
 
 ## Logo
 
@@ -542,7 +542,7 @@ The app's icons (`scripts/generate-pwa-icons.ts`) are the whole logo in ink, sca
 - **Plans** (`#planos`): a block with the Plano Lume (its price from the billing settings and what it includes) and, in its paper panel, the extra modules at the prices offices pay today (`modulePrices()`), released ones only. A price that cannot load is one sentence.
 - **Footer**: a bordered grid on `line`: the logo stacked over "Lume" in its own cell, and every link in one row beside it (Entrar, Criar conta, Portal do cliente, Lume Labs, Perguntas, the e-mail, Privacidade, Termos de uso, "Instalar o Lume" while the app is not installed, "© 2026 Lume"); under it, the courthouse under the day sky across the full width (`footer-tribunal.webp`).
 
-**Glass** is a card over the sky or over the office sky: `card` at 74%, a 20px blur, the `--glass-edge` hairline and `--shadow-float`. On the landing it is the header and the "Conheça o Lume" pill; in the office, the panel, the canvas and the open tab. It is the only place anything blurs.
+**Glass** is a card over the sky or over the office sky: `card` at 74%, a 20px blur, the `--glass-edge` hairline and `--shadow-float`. On the landing it is the header and the "Conheça o Lume" pill; in the office, the open tab. It is the only place anything blurs.
 
 **Pills** on the landing: the ink pill (`bg-primary text-primary-foreground hover:bg-primary/85`) for the main action, 44px on a phone and 36px on a computer (44px for "Criar conta" in the plan and in the access card); quiet links in `muted-foreground` that turn `foreground`; module pills as `Chip` (`bg-secondary`, ink when chosen). On the sky, text is white and the access card keeps its white field and ink button.
 
