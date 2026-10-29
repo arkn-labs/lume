@@ -35,8 +35,17 @@ Ajustes pedidos em 2026-10-29 a partir de um teste no iPhone. O usuário pediu p
 ### Decisões
 - A redação roda em segundo plano. A ferramenta cria o documento como "Redigindo…" e retorna na hora, e o documento se preenche quando o job termina.
 
-### Pendente
-- Implementação (subagente) e a ligação no editor.
+### Feito
+- `k5_artifacts_draft` cria o documento vazio, marca `ai_artifact.drafting='running'` (migration `0127_artifact_drafting.sql`) e retorna na hora. A descrição da ferramenta diz ao modelo para não esperar o texto nesta resposta.
+- O modelo de redação roda em segundo plano (`runInBackground`, em `src/lib/background-work.ts`), com o contexto do turno, mas sem o sinal nem a transação dele. O resultado é gravado como nova versão por `updatePrivateDocument`, que mantém a política de conteúdo, e depois as citações são conferidas. Se falhar, o documento fica `drafting='failed'` com a mensagem para a pessoa, e o erro vai para o Sentry como `artifacts.draft`.
+- No Cloudflare, o Durable Object do chat espera a redação terminar antes de fechar o pool do PostgreSQL. No Node, o próprio processo a mantém rodando. Uma redação parada há mais de 10 minutos (deploy, objeto despejado) passa a ler como falha.
+- Editor: com o documento em redação, Ver e Editar dão lugar a "O Lume está redigindo este documento", e a página relê o documento a cada 4 s até o texto chegar. Uma falha aparece como alerta.
+- Testes em `tests/conversation-drafting.test.ts`: retorno imediato, preenchimento, falha e isolamento de escritório. O teste antigo agora espera a redação terminar. Lint e typecheck locais passaram; a suíte com PostgreSQL fica para o CI, por decisão do usuário.
+
+### Decisões
+- O Muse falhou por cota esgotada (até 2026-11-02). Esta frente foi implementada nesta sessão (Opus), por escolha do usuário.
+- A versão 1 do documento fica vazia no histórico; o texto do redator é a versão 2.
+- `k5_artifacts_revise` continua dentro do turno: produz edições pontuais, mais curtas.
 
 ## Frente 4: editor no celular
 

@@ -9,6 +9,7 @@ import type { ChatTurn } from '../lib/chat-turn';
 import { withWhatsAppEnvironment, type WhatsAppEnvironment } from '../lib/whatsapp/environment';
 import { withTrademarkEnvironment } from '../lib/research/trademarks/environment';
 import { observeBackgroundRun, type RunContext } from './observe-run';
+import { BackgroundWork, withBackgroundWork } from '../lib/background-work';
 
 type ChatRunEnv = CloudflareEnv & WhatsAppEnvironment & { HYPERDRIVE: { connectionString: string } };
 
@@ -28,8 +29,11 @@ class ChatRunObject extends DurableObject<ChatRunEnv> {
       throw error;
     });
     if (!run) { await pool.end().catch(() => undefined); return; }
+    // Work the turn leaves running (a document the drafting model still writes) keeps the pool open.
+    const background = new BackgroundWork();
     void observeBackgroundRun('chat', serverOptions('web-chat', this.env), this.ctx as RunContext, () =>
-      withPostgres(pool, () => withTrademarkEnvironment(this.env, () => withWhatsAppEnvironment(this.env, () => executeChatRun(run, turn))))
+      withPostgres(pool, () => withTrademarkEnvironment(this.env, () => withWhatsAppEnvironment(this.env, () => withBackgroundWork(background.keep, () => executeChatRun(run, turn))))
+        .then(() => background.settled()))
         .catch(error => captureOperationalError(error, 'chat.run'))
         .finally(() => pool.end().catch(() => undefined)));
   }
