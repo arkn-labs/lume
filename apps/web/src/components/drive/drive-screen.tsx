@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from "react";
 import { useInfiniteQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { CaretRightIcon, CircleNotchIcon, FileTextIcon, FolderPlusIcon, FolderSimpleIcon, FolderUserIcon, ArrowSquareInIcon, MagnifyingGlassIcon, PlusIcon, UploadSimpleIcon, BriefcaseIcon, WarningCircleIcon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
@@ -25,7 +25,7 @@ import { CapabilityRequestError, WORKSPACE_KEY, invalidateWorkspaceData, queryEr
 import { caseHref, driveTabs, type DriveFolderEntry, type DriveItem, type DriveListing, type DriveTab } from "@/lib/drive";
 import { cn } from "@/lib/utils";
 import {
-  canMoveItem, driveApiHref, driveItemKind, driveScreenHref, driveTabLabels, emptyMessage, filterListing, folderMeta, itemCardMeta, itemRowDetail, mergeDrivePages,
+  DRIVE_PATH, canMoveItem, driveApiHref, driveItemKind, driveLocation, driveScreenHref, driveTabLabels, emptyMessage, filterListing, folderMeta, itemCardMeta, itemRowDetail, mergeDrivePages,
 } from "./drive-model";
 
 type Movable = DriveItem & { kind: "file" | "lume-document" };
@@ -60,8 +60,24 @@ const crumbLink = "max-w-48 truncate rounded-md hover:text-foreground focus-visi
  * files and the person's Lume documents, with the cases as folders at its root; Casos, Compartilhados
  * comigo and Recentes are views of the same things. The tab and the open folder live in the address.
  */
-export function DriveScreen({ tab, folderId, initialImport = false }: { tab: DriveTab; folderId: string | null; initialImport?: boolean }) {
+/** The tab or folder a plain click on a link of this screen opens, or null for any other link or click. */
+function driveLinkTarget(event: MouseEvent<HTMLElement>) {
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return null;
+  const link = (event.target as Element).closest<HTMLAnchorElement>("a[href]");
+  if (!link || link.target) return null;
+  const url = new URL(link.href, window.location.origin);
+  if (url.origin !== window.location.origin || url.pathname !== DRIVE_PATH) return null;
+  return driveLocation(url.searchParams.get("tab"), url.searchParams.get("folderId"));
+}
+
+export function DriveScreen({ tab: routeTab, folderId: routeFolderId, initialImport = false }: { tab: DriveTab; folderId: string | null; initialImport?: boolean }) {
   const router = useRouter();
+  // A tab or folder shows as soon as it is clicked: its listing comes from the cache or loads right
+  // away, while the canvas navigation brings the address and the server's page along behind it.
+  const [location, setLocation] = useState({ tab: routeTab, folderId: routeFolderId });
+  const [route, setRoute] = useState(`${routeTab}:${routeFolderId ?? ""}`);
+  if (route !== `${routeTab}:${routeFolderId ?? ""}`) { setRoute(`${routeTab}:${routeFolderId ?? ""}`); setLocation({ tab: routeTab, folderId: routeFolderId }); }
+  const { tab, folderId } = location;
   const now = useNow();
   const [view, setView] = useViewPreference("drive", "grid");
   const [query, setQuery] = useState("");
@@ -82,13 +98,21 @@ export function DriveScreen({ tab, folderId, initialImport = false }: { tab: Dri
 
   // The items come in pages ("Carregar mais"); the folders and the trail come with the first one.
   // Every page sits under one key per place, so a write's invalidation reads them all again.
-  const listingKey = [...WORKSPACE_KEY, "drive-pages", tab, folderId ?? ""] as const;
-  const listing = useInfiniteQuery({
-    queryKey: listingKey,
-    queryFn: ({ pageParam, signal }) => readDrivePage(driveApiHref(tab, folderId, pageParam), signal),
+  const listingQuery = (at: { tab: DriveTab; folderId: string | null }) => ({
+    queryKey: [...WORKSPACE_KEY, "drive-pages", at.tab, at.folderId ?? ""] as const,
+    queryFn: ({ pageParam, signal }: { pageParam: string | null; signal: AbortSignal }) => readDrivePage(driveApiHref(at.tab, at.folderId, pageParam), signal),
     initialPageParam: null as string | null,
-    getNextPageParam: (last) => last.nextCursor ?? undefined,
+    getNextPageParam: (last: DriveListing) => last.nextCursor ?? undefined,
   });
+  const listing = useInfiniteQuery(listingQuery(location));
+  /** A link to another tab or folder: shown on click, and its first page read ahead on hover or focus. */
+  const followLink = (event: MouseEvent<HTMLElement>) => { const target = driveLinkTarget(event); if (target) setLocation(target); };
+  const readAhead = (event: { target: EventTarget }) => {
+    const link = (event.target as Element).closest<HTMLAnchorElement>("a[href]");
+    const url = link && new URL(link.href, window.location.origin);
+    if (!url || url.pathname !== DRIVE_PATH) return;
+    void queryClient.prefetchInfiniteQuery(listingQuery(driveLocation(url.searchParams.get("tab"), url.searchParams.get("folderId"))));
+  };
   const data = listing.data ? mergeDrivePages(listing.data.pages) : undefined;
   const shown = data ? filterListing(data, query) : { folders: [], items: [] };
   const loadingMore = listing.isFetchingNextPage;
@@ -228,7 +252,7 @@ export function DriveScreen({ tab, folderId, initialImport = false }: { tab: Dri
   }
 
   return (
-    <div className="@container flex min-h-0 flex-1 flex-col">
+    <div className="@container flex min-h-0 flex-1 flex-col" onClickCapture={followLink} onPointerOverCapture={readAhead} onFocusCapture={readAhead}>
       <CanvasPage width="wide" className="md:gap-5 md:pt-9">
         <header className="flex items-center gap-3">
           <h1 className={cn(viewTitle, "min-w-0 flex-1")}>Drive</h1>
