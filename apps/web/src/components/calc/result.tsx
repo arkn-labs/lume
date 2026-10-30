@@ -9,13 +9,13 @@ import { familyLabels } from './family-labels';
 const columns = ['Parcela / rubrica', 'Data', 'Principal', 'Correção', 'Juros', 'Multa', 'Pagamento', 'Saldo / valor'];
 const exportLink = 'inline-flex h-11 items-center gap-1.5 rounded-md px-2 text-[13px] text-muted-foreground transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring md:h-8 [&_svg]:size-3.5';
 
-/** The result of a calculation: the total on a raised tile, the exports, and the full memory as a table. */
+/** The result of a calculation: the total on one line, the exports, and the full memory as a table. */
 export function CalcResult({ result, saved }: { result: CalculationResult; saved?: SavedCalculation }) {
   return <section className="flex min-w-0 flex-col gap-6" aria-label="Resultado do cálculo">
     <div className="flex flex-wrap items-end justify-between gap-4">
-      <div className="flex min-w-60 flex-col gap-1 rounded-lg border border-border bg-card px-4 py-3.5">
-        <h3 className="text-[12.5px] text-muted-foreground">{result.outcome?.kind === 'progression' ? 'Requisito objetivo' : result.outcome?.kind === 'sentence' ? 'Pena após concurso' : 'Resultado'}</h3>
-        <p className="font-mono text-[26px] leading-[1.35] tracking-[-0.01em]" data-testid="calc-total">{result.outcome?.kind === 'progression' ? dateLabel(result.outcome.eligibleOn) : result.outcome?.kind === 'sentence' ? `${result.outcome.days} dias` : money(result.totalCents)}</p>
+      <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
+        <h3 className="text-[13px] text-muted-foreground">{result.outcome?.kind === 'progression' ? 'Requisito objetivo' : result.outcome?.kind === 'sentence' ? 'Pena após concurso' : 'Resultado'}</h3>
+        <p className="font-mono text-[21px] leading-[1.35] tracking-[-0.01em]" data-testid="calc-total">{result.outcome?.kind === 'progression' ? dateLabel(result.outcome.eligibleOn) : result.outcome?.kind === 'sentence' ? `${result.outcome.days} dias` : money(result.totalCents)}</p>
       </div>
       {saved ? <div className="-mr-2 flex flex-wrap gap-1">
         <a className={exportLink} href={`/api/calc/${saved.id}/export?version=${saved.version}&format=pdf`}><DownloadSimpleIcon aria-hidden="true" />Baixar memória PDF</a>
@@ -47,6 +47,6 @@ export function CalcResult({ result, saved }: { result: CalculationResult; saved
     {saved && saved.provenance.length > 0 && <details className="min-w-0 text-sm"><summary className="min-h-11 cursor-pointer py-2 text-muted-foreground">Origem dos dados revisados ({saved.provenance.length})</summary><div className="grid min-w-0 gap-4">{saved.provenance.map(receipt => <div key={receipt.reviewId} className="grid min-w-0 gap-2"><p>{receipt.filename} · revisão em {dateLabel(receipt.reviewedAt.slice(0, 10))}</p><p className="break-all text-xs text-muted-foreground">SHA-256 {receipt.sha256}</p>{receipt.fields.map((field, i) => <div key={i} className="grid gap-1 border-l border-border pl-3 text-xs"><p>{field.path.split('.').map(part => familyLabels[part as keyof typeof familyLabels] ?? part).join(' › ')} · {field.reference}</p><p className="break-words text-muted-foreground">“{field.quote}”</p>{field.used === false ? <p>Campo não utilizado nesta versão.</p> : (field.edited || field.changedAfterReview) && <p>Valor ajustado pelo responsável. Os dados completos preservam o valor extraído, o revisado e o utilizado nesta versão.</p>}</div>)}</div>)}</div></details>}
     {result.observations.length > 0 && <details className="text-[13px]"><summary className="cursor-pointer text-muted-foreground hover:text-foreground">Índices utilizados ({result.observations.length})</summary>
       <div className="mt-3 grid gap-1.5 font-mono text-xs">{result.observations.map(item => <p key={`${item.series}:${item.month}`}>{item.series.toUpperCase()} · {item.month} · {item.value}% · consulta em {new Date(item.fetchedAt).toLocaleDateString('pt-BR')}</p>)}</div></details>}
-    <div className="grid gap-1.5 text-xs text-muted-foreground">{result.sources.map((source, i) => <a key={`${source}:${i}`} href={source} target="_blank" rel="noreferrer" className="break-all underline decoration-border-strong underline-offset-4 hover:text-foreground">Fonte {i + 1}: {source}</a>)}<p>Método {result.engineVersion}. Valores e unidades discriminados na memória; versão preservada.</p></div>
+    <section aria-label="Método e fontes" className="grid gap-1.5 text-xs text-muted-foreground"><h3 className="text-[12.5px] font-medium">Método e fontes</h3>{result.sources.map((source, i) => <a key={`${source}:${i}`} href={source} target="_blank" rel="noreferrer" className="break-all underline decoration-border-strong underline-offset-4 hover:text-foreground">Fonte {i + 1}: {source}</a>)}<p>Método {result.engineVersion}. Valores e unidades discriminados na memória; versão preservada.</p></section>
   </section>;
 }
