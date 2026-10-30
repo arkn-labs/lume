@@ -85,7 +85,11 @@ Um protótipo mínimo, que não fica no produto, responde quatro perguntas:
 
 Isso confirma que a sessão por cookie serve ao app sem mudar `getSession`, e que as duas recusas de origem precisam ser resolvidas no servidor. O `@better-auth/expo` 1.7.5 guarda o cookie no aparelho e expõe `getCookie()`, mas o `expo-origin` só resolve a origem nas rotas do Better Auth. O app também precisa guardar e enviar o cookie `k5_device`, além do envio de `Cookie` por `fetch` no React Native ser testado em aparelho real.
 
-- **Stream e retomada: não testados.** A instância local não tem conexão de IA, e os dois testes dependem de aparelho real.
+- **Login e stream no iPhone 16: aprovados.** Com `@better-auth/expo` no servidor e `lume://` como origem confiável do Better Auth, o app entrou, leu casos e recebeu o `/api/chat` por `expo/fetch`: 13 pedaços em 2,7 s, ao custo de US$ 0,0021 com `claude-haiku-5-5`. O teste leu o SSE direto, sem `useChat`, que fica para a fase 3. As rotas do Lume aceitaram o `Origin` do servidor, enviado pelo protótipo como atalho, então o item 2 da seção do servidor continua pendente.
+- **Retomada: não testada.** Depende de repetir o teste no iPhone.
+- **Android: emulador pronto, app com pendência.** O emulador roda neste computador, e o app abre no Expo Go, mas no Android os toques seguintes não atualizam a tela depois da primeira chamada, e o login não chega ao servidor. A causa é desconhecida e precisa ser investigada na fase 1, em um development build.
+- **Expo Go:** exige login no Expo Go e no Expo CLI. No Windows, `npx expo login` só funciona com `$env:BROWSER = 'none'`.
+- **Protótipo:** guardado no stash `fase0-prototipo`, fora da branch, porque tem credenciais de teste e atalhos de autenticação.
 
 ### Fase 1: base do monorepo (1 semana)
 
