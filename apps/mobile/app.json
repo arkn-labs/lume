@@ -1,0 +1,10 @@
+{
+  "expo": {
+    "name": "Lume",
+    "slug": "lume",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "scheme": "lume",
+    "userInterfaceStyle": "automatic"
+  }
+}
