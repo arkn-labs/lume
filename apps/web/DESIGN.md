@@ -297,6 +297,8 @@ A document the Lume writes therefore opens by itself in a canvas tab (`/app/docu
 ### Answers, citations and case law
 
 - Answers are Markdown (`src/components/markdown.tsx`), rendered from tokens into React elements, never into HTML. Headings, lists, tables and code inside an answer are content, so the ban on lists in UI chrome does not apply.
+- A table takes the answer's width inside a `rounded-lg` hairline, its header 12.5px medium `muted-foreground` over a hairline with no fill, and its cells wrap (at least 112px, at most 448px wide); only a table with many columns scrolls sideways, on the thin scrollbar. "Copiar tabela" sits above it.
+- Links in an answer become anchors only for `https:`, `mailto:` and the app's own pages; `//host` and `/api/` stay plain text, so the model never hands out a download address. Files come from a Lume document (see Artifact review).
 - Citations are reviewed, not blocked (`src/lib/citations/`). Under an answer, "Citações para conferir" lists those that need the lawyer: the citation in medium weight, its status in words ("Fonte correspondente não identificada", "A fonte sustenta só em parte", "A fonte diz o contrário", "Não verificada") and the source as a link. One quiet line counts the citations that match. In a document, the ones the check finds wanting become comments (see Artifact review); a citation nobody checked yet is not one.
 - Case law from the web is a list built from the `k5_research_web_jurisprudence` result: the title as an external link, court · number · date · site, the relevance in `brand-ink`, a three-line summary and a note to check the full text before citing. Only links the search returned appear.
 - "Fontes da pesquisa (N)" is a disclosure with the web sources.

@@ -28,8 +28,10 @@ const inlineRenderers: Record<string, (token: Token, key: string) => ReactNode> 
   br: (_token, key) => <br key={key} />,
   link: (token, key) => {
     const value = token as Tokens.Link;
-    // Only http(s) and mail links become anchors; `javascript:` and friends stay inert text.
-    const safe = /^(https?:|mailto:|\/)/i.test(value.href);
+    // Only http(s), mail and the app's own pages become anchors; `javascript:` and friends stay inert
+    // text, and so do `//host` and `/api/` links: the model hands files over as Lume documents, never as
+    // a download address.
+    const safe = /^(https?:|mailto:|\/(?![/\\]|api\/))/i.test(value.href);
     if (!safe) return <Fragment key={key}>{renderInline(value.tokens)}</Fragment>;
     return <a key={key} href={value.href} target="_blank" rel="noreferrer noopener" className="underline underline-offset-2 hover:text-muted-foreground">{renderInline(value.tokens)}</a>;
   },
@@ -108,15 +110,17 @@ function TableBlock({ token }: { token: Tokens.Table }) {
       <div className="flex justify-end pb-1">
         <CopyTextButton value={tableToTsv(token)} label="Copiar tabela" visibleLabel="Copiar tabela" />
       </div>
-      <div className="overflow-x-auto rounded-md border border-border">
-        <table className="w-max min-w-full border-collapse">
-          <thead className="bg-muted">
-            <tr className="border-b border-border">{token.header.map((cell, cellIndex) => <th key={cellIndex} className={`px-3 py-2 text-[13px] font-medium text-muted-foreground ${alignOf(cell, cellIndex)}`}>{renderInline(cell.tokens)}</th>)}</tr>
+      {/* The table takes the answer's width and its cells wrap; only a table with many columns scrolls,
+          on the canvas's thin scrollbar. */}
+      <div className="overflow-x-auto rounded-lg border border-border [scrollbar-color:var(--border-strong)_transparent] [scrollbar-width:thin]">
+        <table className="w-full border-collapse">
+          <thead>
+            <tr className="border-b border-border">{token.header.map((cell, cellIndex) => <th key={cellIndex} className={`min-w-28 px-3 py-2 align-bottom text-[12.5px] font-medium text-muted-foreground ${alignOf(cell, cellIndex)}`}>{renderInline(cell.tokens)}</th>)}</tr>
           </thead>
           <tbody>
             {token.rows.map((row, rowIndex) => (
               <tr key={rowIndex} className="border-b border-border last:border-b-0">
-                {row.map((cell, cellIndex) => <td key={cellIndex} className={`px-3 py-2 align-top text-[13.5px] ${alignOf(cell, cellIndex)}`}>{renderInline(cell.tokens)}</td>)}
+                {row.map((cell, cellIndex) => <td key={cellIndex} className={`min-w-28 max-w-md px-3 py-2 align-top text-[13.5px] leading-snug break-words ${alignOf(cell, cellIndex)}`}>{renderInline(cell.tokens)}</td>)}
               </tr>
             ))}
           </tbody>
