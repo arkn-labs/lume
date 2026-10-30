@@ -173,7 +173,8 @@ function DriveRecents({ now }: { now: Date | null }) {
 
 /**
  * Início: a greeting, the composer that starts a new conversation in the panel, what needs the person
- * today and their newest documents. The day's figures, lists and calendar live in Agenda.
+ * today and their newest documents. The day's figures, lists and calendar live in Agenda. Writing
+ * clears the page down to the greeting and the composer.
  */
 export function Inicio({ name }: { name: string }) {
   const now = useNow();
@@ -185,6 +186,9 @@ export function Inicio({ name }: { name: string }) {
   const active = useCanvasActive();
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState('');
+  // While the person writes, only the greeting and the composer stay, centred; the rest returns once
+  // the composer is left empty. The sections stay mounted, so they come back as they were.
+  const [composing, setComposing] = useState(false);
   const cases = useCapabilityQuery('k5_vault_list_cases', {});
   const caseNames = useMemo(() => Object.fromEntries((cases.data?.cases ?? []).map((item) => [item.id, item.name])), [cases.data]);
 
@@ -219,18 +223,18 @@ export function Inicio({ name }: { name: string }) {
           <span className={cn(!now && 'opacity-0')}>{hello}</span>
         </h1>
         <div className="flex flex-col gap-2">
-          <InicioComposer caseId={sources.caseId} busy={busy} onSend={send} fresh={requested} active={active} />
+          <InicioComposer caseId={sources.caseId} busy={busy} onSend={send} fresh={requested} active={active} onComposingChange={setComposing} />
           <div className="flex min-w-0 items-center justify-between gap-2 px-1">
             <CaseScope />
             <PermissionModeControl />
           </div>
           {failure && <p role="alert" className="px-1 text-[13px] text-destructive">{failure}</p>}
         </div>
-        <NeedsYou day={day} caseNames={caseNames} />
+        <div hidden={composing}><NeedsYou day={day} caseNames={caseNames} /></div>
       </div>
-      <DriveRecents now={now} />
+      <div hidden={composing} className="contents"><DriveRecents now={now} /></div>
       {/* Primeiros passos stays on Início until the person finishes or dismisses it. */}
-      <div className="mx-auto w-full max-w-[720px]"><FirstSteps /></div>
+      <div hidden={composing} className="mx-auto w-full max-w-[720px]"><FirstSteps /></div>
     </div>
   );
 }

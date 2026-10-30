@@ -361,7 +361,8 @@ export function Composer({ tools, chip }: { tools: ComposerToolsProps; chip?: Co
           if (!tools.modalities.image) { tools.onError("O Lume não lê imagens nesta configuração."); return; }
           if (voice.state === "idle") tools.onPickFiles(images);
         }}
-        onChange={updateCaret}
+        // No onChange here: a state update in it runs before the primitive saves the text, so React
+        // writes the old text back and the caret jumps to the end. onSelect already follows every key.
         onSelect={updateCaret}
         onClick={updateCaret}
         onKeyUp={updateCaret}
