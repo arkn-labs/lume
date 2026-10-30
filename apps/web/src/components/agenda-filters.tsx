@@ -1,25 +1,38 @@
 'use client';
 
-import { CheckIcon, MagnifyingGlassIcon } from '@/components/ui/icons';
-import { Chip } from '@/components/canvas/canvas-controls';
+import type { ReactNode } from 'react';
+import { CaretDownIcon, CheckIcon, MagnifyingGlassIcon } from '@/components/ui/icons';
+import { Chip, colorShift } from '@/components/canvas/canvas-controls';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
 
 export type FilterOption = { value: string; label: string };
 
+/** The quiet filter under a module's tabs, like Início's "Caso ou pasta": muted text, no fill until chosen. */
+const quietTrigger = `inline-flex h-[30px] max-w-full shrink-0 items-center gap-1.5 rounded-full px-2.5 text-[12.5px] whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-ring max-md:h-11 [&_svg]:size-3.5 ${colorShift}`;
+
 /**
- * A filter chip that opens its choices (the prototype's "Situação: Abertos" chip). The first option
- * is the unfiltered one; with another chosen the chip names it and takes the selected fill.
+ * A filter that opens its choices (the prototype's "Situação: Abertos" chip). The first option is
+ * the unfiltered one; with another chosen the trigger names it and takes the selected fill. `quiet`
+ * draws it as the muted filter under a module's tabs, with its `icon`.
  */
-export function FilterMenu({ label, value, options, onChange }: { label: string; value: string; options: readonly FilterOption[]; onChange: (value: string) => void }) {
+export function FilterMenu({ label, value, options, onChange, quiet = false, icon }: {
+  label: string; value: string; options: readonly FilterOption[]; onChange: (value: string) => void; quiet?: boolean; icon?: ReactNode;
+}) {
   const chosen = options.find(option => option.value === value);
   const active = Boolean(chosen) && chosen !== options[0];
+  const name = `${label}: ${chosen?.label ?? options[0]?.label}`;
+  const text = <span className="max-w-48 truncate">{active ? `${label}: ${chosen!.label}` : label}</span>;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Chip menu pressed={active} aria-label={`${label}: ${chosen?.label ?? options[0]?.label}`}>
-          <span className="max-w-48 truncate">{active ? `${label}: ${chosen!.label}` : label}</span>
-        </Chip>
+        {quiet ? (
+          <button type="button" aria-label={name} className={cn(quietTrigger, active ? 'bg-selected text-foreground' : 'text-muted-foreground hover:bg-accent hover:text-foreground aria-expanded:bg-accent')}>
+            {icon}{text}<CaretDownIcon aria-hidden="true" className="size-3!" />
+          </button>
+        ) : (
+          <Chip menu pressed={active} aria-label={name}>{text}</Chip>
+        )}
       </DropdownMenuTrigger>
       <DropdownMenuContent className="max-h-80 overflow-y-auto">
         {options.map(option => (

@@ -3,7 +3,7 @@
 import { useId, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode, type Ref } from 'react';
 import {
   BellIcon, BugIcon, CaretDownIcon, ChatCircleIcon, CaretLeftIcon, CaretRightIcon, CaretUpDownIcon, CreditCardIcon, DownloadSimpleIcon,
-  FileTextIcon, FlaskIcon, LightbulbIcon, LockIcon, MagnifyingGlassIcon, MoonIcon, NotePencilIcon, PencilSimpleIcon, PlugIcon,
+  FilesIcon, FileTextIcon, FlaskIcon, LightbulbIcon, LockIcon, MagnifyingGlassIcon, MoonIcon, NotePencilIcon, PencilSimpleIcon, PlugIcon,
   QuestionIcon, ShieldIcon, SidebarSimpleIcon, SignOutIcon, SlidersHorizontalIcon, SunIcon, TrashIcon, UserCircleIcon,
 } from '@/components/ui/icons';
 import { LumeLogo } from '@/components/lume-logo';
@@ -195,13 +195,19 @@ function Recents({ chatOpen, onSelected }: { chatOpen: boolean; onSelected(): vo
             );
             return (
               <li key={conversation.id} className="group/recent relative">
-                <a ref={rename.rowRef(conversation.id)} href={`${HOME}?conversationId=${encodeURIComponent(conversation.id)}`} aria-current={current ? 'page' : undefined} className={cn(rowClass(current), 'pr-16 max-md:pr-24')}
+                <a ref={rename.rowRef(conversation.id)} href={`${HOME}?conversationId=${encodeURIComponent(conversation.id)}`} aria-current={current ? 'page' : undefined} className={cn(rowClass(current), conversation.hasDocument ? 'pr-24' : 'pr-16 max-md:pr-24')}
                   onClick={(event: MouseEvent) => { if (!opensInCanvas(event)) return; event.preventDefault(); bridge?.select(conversation.id); onSelected(); }}>
                   <span className="min-w-0 flex-1 truncate font-normal">{title}</span>
                   {conversation.hasDocument && <><FileTextIcon className="size-3.5 shrink-0 text-muted-foreground group-hover/recent:hidden group-focus-within/recent:hidden" aria-hidden="true" /><span className="sr-only">, gerou documento</span></>}
                 </a>
-                {/* Shown on hover or focus on a computer, always on a phone; the chat asks before deleting. */}
+                {/* Shown on hover or focus on a computer, always on a phone; the chat asks before deleting. A
+                    conversation that produced documents opens with "Arquivos desta conversa" from its first button. */}
                 <span className="absolute top-1/2 right-1 flex -translate-y-1/2 items-center opacity-0 transition-opacity duration-150 ease-(--ease) group-focus-within/recent:opacity-100 group-hover/recent:opacity-100 max-md:opacity-100">
+                  {conversation.hasDocument && (
+                    <button type="button" onClick={() => { bridge?.showFiles(conversation.id); onSelected(); }} aria-label={`Arquivos de ${title}`} className={cn(recentAction, 'max-md:hidden')}>
+                      <FilesIcon className="size-3.5" aria-hidden="true" />
+                    </button>
+                  )}
                   <button type="button" onClick={() => rename.start(conversation.id)} aria-label={`Renomear ${title}`} className={recentAction}>
                     <PencilSimpleIcon className="size-3.5" aria-hidden="true" />
                   </button>

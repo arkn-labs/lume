@@ -6,7 +6,7 @@ const none: ExperimentalAccess = { whatsappEnabled: false, adsEnabled: false, lo
 
 test('the sidebar links Drive, Agenda, Mensagens and Escritório in that order', () => {
   assert.deepEqual(sidebarLinks.map(link => [link.label, link.href]), [
-    ['Vault', '/app/vault'], ['Agenda', '/app/calendar'], ['Mensagens', '/app/messages'], ['Escritório', '/app/office'],
+    ['Cofre', '/app/vault'], ['Agenda', '/app/calendar'], ['Mensagens', '/app/messages'], ['Escritório', '/app/office'],
   ]);
 });
 

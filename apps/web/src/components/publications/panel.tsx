@@ -1,13 +1,14 @@
 'use client';
 
 import { useCallback, useEffect, useId, useMemo, useState, type FormEvent } from 'react';
-import { CaretRightIcon, MagnifyingGlassIcon } from '@/components/ui/icons';
+import { BellIcon, CaretRightIcon, MagnifyingGlassIcon, PlusIcon } from '@/components/ui/icons';
 import { z } from 'zod';
-import { BetaLabel } from '@/components/ads/beta-label';
-import { CanvasHeader, CanvasPage, CanvasSection } from '@/components/canvas/canvas-page';
-import { ChoiceGroup, Field } from '@/components/canvas/canvas-controls';
+import { CanvasPage, viewTitle } from '@/components/canvas/canvas-page';
+import { Field } from '@/components/canvas/canvas-controls';
+import { sectionTab, sectionTabRow } from '@/components/section-tabs';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { CanvasMeta } from '@/components/shell/shell-context';
@@ -31,6 +32,8 @@ const searchResult = oabPublicationPageSchema.extend({ job: oabJobSchema, covera
 const resultPage = oabPublicationPageSchema.extend({ job: oabJobSchema.optional(), coverage: oabCoverageSchema.optional() });
 type ResultPage = z.infer<typeof resultPage>;
 type Selection = { kind: 'search' | 'watch'; id: string; label: string };
+/** "Consultar OAB" searches a period once; "Acompanhar OAB" only asks for the inscription. */
+type DialogMode = 'search' | 'watch';
 const jobProblems: Partial<Record<OabJob['status'], string>> = {
   failed: 'A última consulta ao DJEN falhou.', cancelled: 'A consulta foi cancelada.', quarantined: 'A resposta do DJEN precisa de revisão.',
 };
@@ -82,7 +85,8 @@ export function PublicationsPanel() {
   const [busy, setBusy] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [revision, setRevision] = useState(0);
-  const [dialog, setDialog] = useState(false);
+  const [dialog, setDialog] = useState<DialogMode | null>(null);
+  const [following, setFollowing] = useState(false);
   const today = localDate(new Date());
 
   // The searches and watches, cached and polled every 30s while the screen is on view.
@@ -129,6 +133,8 @@ export function PublicationsPanel() {
   }, [active, selection, pending, expanded, revision]);
 
   function choose(next: Selection) {
+    setFollowing(false);
+    if (next.kind === selection?.kind && next.id === selection.id) return;
     setChosen(next); setExpanded(false); setResults(null); setResultError('');
   }
   async function change(watch: OabWatch, status: 'active' | 'paused' | 'cancelled') {
@@ -150,10 +156,7 @@ export function PublicationsPanel() {
   }
 
   const available = state?.source.kind === 'available';
-  const lastCollection = watches.map(watch => watch.lastSuccessAt).filter((value): value is string => Boolean(value)).sort().at(-1);
-  const eyebrow = watches.length
-    ? [watches.map(registration).join(', '), lastCollection ? `última coleta ${shortDateTime(lastCollection)}` : 'nenhuma coleta concluída'].join(' · ')
-    : 'Publicações do Diário de Justiça Eletrônico Nacional';
+  const showFollowing = following && watches.length > 0;
   const days = useMemo(() => byDay(results?.publications ?? []), [results]);
 
   // Arriving from Início with a proceeding in the address: bring it into view once it is listed.
@@ -162,21 +165,39 @@ export function PublicationsPanel() {
     document.getElementById(processAnchor(focus))?.scrollIntoView({ block: 'start' });
   }, [focus, days.length]);
 
-  return <CanvasPage>
+  return <CanvasPage width="wide" className="md:gap-5 md:pt-9">
     <CanvasMeta title="Processos" subject={{ kind: 'module', slug: 'publications', title: 'Processos' }} />
-    <CanvasHeader eyebrow={eyebrow} title={<span className="inline-flex flex-wrap items-center gap-3">Processos<BetaLabel /></span>}
-      actions={<Button variant="outline" disabled={!state} onClick={() => setDialog(true)}><MagnifyingGlassIcon aria-hidden="true" />Consultar OAB</Button>} />
+    <header className="flex items-center gap-3">
+      <h1 className={cn(viewTitle, 'min-w-0 flex-1')}>Processos</h1>
+      <DropdownMenu modal={false}>
+        <DropdownMenuTrigger asChild>
+          <Button aria-label="Novo" disabled={!state} className="max-md:size-11 max-md:rounded-full max-md:p-0"><PlusIcon aria-hidden="true" className="size-3.5 max-md:size-4" /><span className="max-md:hidden">Novo</span></Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem onSelect={() => setDialog('search')}><MagnifyingGlassIcon aria-hidden="true" />Consultar OAB</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => setDialog('watch')}><BellIcon aria-hidden="true" />Acompanhar OAB</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </header>
+
+    {(choices.length > 0 || watches.length > 0) && <div role="group" aria-label="Seções de Processos" className={sectionTabRow}>
+      {choices.map(choice => {
+        const on = !showFollowing && choice.kind === selection?.kind && choice.id === selection.id;
+        return <button key={`${choice.kind}:${choice.id}`} type="button" aria-pressed={on} onClick={() => choose(choice)} className={sectionTab(on)}>
+          {choice.kind === 'search' ? `Consulta ${choice.label}` : choice.label}
+        </button>;
+      })}
+      {watches.length > 0 && <button type="button" aria-pressed={showFollowing} onClick={() => setFollowing(true)} className={sectionTab(showFollowing)}>Acompanhamento</button>}
+    </div>}
+
     {(error || stateError) && <p role="alert" className="flex flex-wrap items-baseline gap-x-2 text-sm text-destructive">{error || stateError}
       <button type="button" className="rounded-sm text-foreground underline underline-offset-4 outline-ring focus-visible:outline-2 focus-visible:outline-offset-2" onClick={() => { setError(''); setRevision(value => value + 1); void loadState(); }}>Tentar novamente</button></p>}
     {!state && !stateError && <p role="status" className="text-sm text-muted-foreground">Carregando acompanhamentos…</p>}
     {state?.source.kind === 'unavailable' && <p role="status" className="text-sm text-muted-foreground">{sourceLabels[state.source.reason]} Os resultados já coletados continuam disponíveis.</p>}
-    {state && !selection && <p className="max-w-[62ch] text-[15px] leading-relaxed text-pretty text-muted-foreground">Nenhuma OAB acompanhada. Em Consultar OAB, busque as publicações de uma inscrição e ative o acompanhamento para receber as novas todos os dias.</p>}
+    {state && !selection && <p className="max-w-[62ch] text-[15px] leading-relaxed text-pretty text-muted-foreground">Nenhuma OAB acompanhada. Em Novo, consulte as publicações de uma inscrição ou acompanhe-a para receber as novas todos os dias.</p>}
 
-    {selection && <CanvasSection title="Publicações" action={choices.length > 1
-      ? <ChoiceGroup label="Publicações de" value={selectionKey} options={choices.map(choice => ({ value: `${choice.kind}:${choice.id}`, label: choice.kind === 'search' ? `Consulta ${choice.label}` : choice.label }))}
-        onChange={value => { const next = choices.find(choice => `${choice.kind}:${choice.id}` === value); if (next) choose(next); }} className="min-w-0 overflow-x-auto" />
-      : undefined}>
-      <JobStatus job={currentJob} search={selection.kind === 'search'} pending={pending} />
+    {selection && !showFollowing && <section aria-label={selection.kind === 'search' ? `Publicações da consulta ${selection.label}` : `Publicações da ${selection.label}`} className="flex flex-col gap-5">
+      <JobStatus job={currentJob} pending={pending} />
       {resultError && <p role="alert" className="text-sm text-destructive">{resultError}</p>}
       {!results && !resultError && <p role="status" className="text-sm text-muted-foreground">Carregando publicações…</p>}
       {results?.publications.length === 0 && <p className="text-sm text-muted-foreground">{pending ? 'Aguarde a conclusão da coleta para conferir os resultados.' : currentJob?.coverage.complete ? 'Nenhuma publicação encontrada neste período.' : 'Nenhuma publicação coletada ainda para esta OAB.'}</p>}
@@ -185,10 +206,11 @@ export function PublicationsPanel() {
         {groups.map(group => <ProcessBlock key={group.key} group={group} recent={day === today} open={focus !== null && group.cnjNumber === focus} />)}
       </section>)}</div>
       {results?.nextCursor && <Button variant="outline" disabled={busy} className="self-start" onClick={() => void more()}>Carregar mais publicações</Button>}
+      {/* The one note that stays: the DJEN is not the official service of process. */}
       {Boolean(results?.publications.length) && <p className="text-xs text-muted-foreground">Publicação no DJEN não substitui a intimação oficial. Confira os prazos no sistema do tribunal.</p>}
-    </CanvasSection>}
+    </section>}
 
-    {watches.length > 0 && <CanvasSection title="Acompanhamento">
+    {showFollowing && <section aria-label="Acompanhamento">
       <ul className="flex flex-col border-t border-line">{watches.map(watch => <li key={watch.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line py-3">
         <div className="flex min-w-0 flex-1 basis-60 flex-col gap-0.5">
           <p className="text-sm"><span className="font-medium">{registration(watch)}</span> <span className="text-muted-foreground">· {watchLabels[watch.status]}</span></p>
@@ -203,26 +225,25 @@ export function PublicationsPanel() {
           <Button variant="ghost" size="sm" disabled={busy} aria-label={`Encerrar ${registration(watch)}`} onClick={() => void change(watch, 'cancelled')}>Encerrar</Button>
         </div>
       </li>)}</ul>
-      <p className="text-xs text-muted-foreground">O acompanhamento consulta o DJEN algumas vezes ao dia, mesmo com o Lume fechado.</p>
-    </CanvasSection>}
+    </section>}
 
-    {dialog && <SearchDialog available={available} defaultUf={watches[0]?.uf ?? 'SP'} onClose={() => setDialog(false)}
-      onSearched={(next, page) => { setSearch(next); setChosen(next); setExpanded(false); setResultError(''); setResults(page); }}
+    {dialog && <SearchDialog mode={dialog} available={available} defaultUf={watches[0]?.uf ?? 'SP'} onClose={() => setDialog(null)}
+      onSearched={(next, page) => { setSearch(next); setChosen(next); setFollowing(false); setExpanded(false); setResultError(''); setResults(page); }}
       onWatched={async next => { await loadState(); choose(next); }} />}
   </CanvasPage>;
 }
 
-/** Only what the person needs to know about the collection: it is running, it failed or it is partial. */
-function JobStatus({ job, search, pending }: { job: OabJob | null | undefined; search: boolean; pending: boolean }) {
+/** Only trouble with the collection, in one line: it is running, it failed or it is partial. A finished one says nothing. */
+function JobStatus({ job, pending }: { job: OabJob | null | undefined; pending: boolean }) {
   if (!job) return null;
   if (pending) return <p role="status" className="text-sm text-muted-foreground">Consultando o DJEN…</p>;
-  const problem = jobProblems[job.status];
-  return <>
-    {(problem || job.errorMessage) && <p role="alert" className="text-sm text-destructive">{job.errorMessage ?? problem}</p>}
-    {!job.coverage.complete && !problem && <p className="text-sm text-muted-foreground">Cobertura incompleta. As publicações abaixo podem não ser todas as do período.</p>}
-    {job.coverage.rejected > 0 && <p className="text-sm text-muted-foreground">{job.coverage.rejected} registro(s) da fonte não puderam ser interpretados.</p>}
-    {search && job.coverage.complete && <p className="text-[13px] text-muted-foreground">De {formatDate(job.coverage.from)} a {formatDate(job.coverage.to)}{job.coverage.totalReported !== null ? ` · ${job.coverage.totalReported} resultado(s) informado(s) pela fonte` : ''}</p>}
-  </>;
+  const problem = job.errorMessage ?? jobProblems[job.status];
+  if (problem) return <p role="alert" className="text-sm text-destructive">{problem}</p>;
+  const notes = [
+    !job.coverage.complete ? 'Cobertura incompleta: as publicações abaixo podem não ser todas as do período.' : '',
+    job.coverage.rejected > 0 ? `${job.coverage.rejected} registro(s) da fonte não puderam ser interpretados.` : '',
+  ].filter(Boolean);
+  return notes.length ? <p className="text-sm text-muted-foreground">{notes.join(' ')}</p> : null;
 }
 
 /** One proceeding: its name, number and court, then each act published for it that day. */
@@ -258,9 +279,9 @@ function PublicationItem({ publication, open }: { publication: OabPublication; o
   </li>;
 }
 
-/** The OAB search and the start of a watch, out of the way of the list until the person asks for them. */
-function SearchDialog({ available, defaultUf, onClose, onSearched, onWatched }: {
-  available: boolean; defaultUf: string; onClose: () => void;
+/** The OAB search or the start of a watch, out of the way of the list until the person asks for them. */
+function SearchDialog({ mode, available, defaultUf, onClose, onSearched, onWatched }: {
+  mode: DialogMode; available: boolean; defaultUf: string; onClose: () => void;
   onSearched: (selection: Selection, page: ResultPage) => void;
   onWatched: (selection: Selection) => Promise<void>;
 }) {
@@ -273,6 +294,7 @@ function SearchDialog({ available, defaultUf, onClose, onSearched, onWatched }: 
 
   async function search(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (mode === 'watch') { await watch(); return; }
     const parsed = oabSearchInputSchema.safeParse({ oabNumber, uf, ...period, idempotencyKey: crypto.randomUUID() });
     if (!parsed.success) { setError(parsed.error.issues[0]?.message ?? 'Confira a OAB e o período.'); return; }
     setBusy(true); setError('');
@@ -296,24 +318,26 @@ function SearchDialog({ available, defaultUf, onClose, onSearched, onWatched }: 
   }
 
   return <Dialog open onOpenChange={open => { if (!open && !busy) onClose(); }}><DialogContent showCloseButton={!busy} className="flex flex-col overflow-hidden">
-    <DialogHeader><DialogTitle>Consultar OAB</DialogTitle><DialogDescription>Busque as publicações de uma inscrição no DJEN, ou acompanhe-a para receber as novas todos os dias.</DialogDescription></DialogHeader>
+    <DialogHeader>{mode === 'watch'
+      ? <><DialogTitle>Acompanhar OAB</DialogTitle><DialogDescription>O Lume consulta o DJEN algumas vezes ao dia, mesmo fechado, e traz as publicações novas desta inscrição.</DialogDescription></>
+      : <><DialogTitle>Consultar OAB</DialogTitle><DialogDescription>Busque as publicações de uma inscrição no DJEN em um período.</DialogDescription></>}</DialogHeader>
     <form onSubmit={search} noValidate className="-mx-6 -mb-5 flex min-h-0 flex-col">
       <fieldset disabled={busy} className="grid min-h-0 min-w-0 gap-4 overflow-y-auto px-6 pt-1 pb-5">
         <div className="grid grid-cols-[minmax(0,1fr)_100px] gap-3">
           <Field label="Número da OAB" htmlFor={`${id}-oab`}><Input id={`${id}-oab`} value={oabNumber} maxLength={20} autoComplete="off" placeholder="Número e letra, se houver" onChange={event => setOabNumber(event.target.value)} required /></Field>
           <Field label="UF" htmlFor={`${id}-uf`}><Select value={uf} onValueChange={setUf}><SelectTrigger id={`${id}-uf`} className="w-full"><SelectValue /></SelectTrigger><SelectContent>{ufSchema.options.map(value => <SelectItem key={value} value={value}>{value}</SelectItem>)}</SelectContent></Select></Field>
         </div>
-        <div className="grid grid-cols-2 gap-3">
+        {mode === 'search' && <><div className="grid grid-cols-2 gap-3">
           <Field label="Disponibilizadas de" htmlFor={`${id}-from`}><Input id={`${id}-from`} type="date" value={period.from} onChange={event => setPeriod(value => ({ ...value, from: event.target.value }))} required /></Field>
           <Field label="Até" htmlFor={`${id}-to`}><Input id={`${id}-to`} type="date" value={period.to} onChange={event => setPeriod(value => ({ ...value, to: event.target.value }))} required /></Field>
         </div>
-        <p className="text-xs text-muted-foreground">Até 31 dias por busca. O acompanhamento não usa o período: ele busca as publicações novas.</p>
+        <p className="text-xs text-muted-foreground">Até 31 dias por busca.</p></>}
         {!available && <p className="text-xs text-muted-foreground">O DJEN não está disponível agora.</p>}
       </fieldset>
       {error && <p role="alert" className="border-t border-border px-6 pt-3 text-[13px] text-destructive">{error}</p>}
       <DialogFooter className={error ? 'mx-0 mb-0 border-t-0' : 'mx-0 mb-0'}>
-        <Button type="button" variant="outline" disabled={busy || !available} onClick={() => void watch()}>Acompanhar esta OAB</Button>
-        <Button type="submit" disabled={busy || !available}>{busy ? 'Consultando…' : 'Buscar publicações'}</Button>
+        <Button type="button" variant="outline" disabled={busy} onClick={onClose}>Cancelar</Button>
+        <Button type="submit" disabled={busy || !available}>{mode === 'watch' ? busy ? 'Ativando…' : 'Acompanhar esta OAB' : busy ? 'Consultando…' : 'Buscar publicações'}</Button>
       </DialogFooter>
     </form>
   </DialogContent></Dialog>;

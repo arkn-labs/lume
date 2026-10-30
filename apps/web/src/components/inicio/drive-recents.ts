@@ -8,7 +8,7 @@ export type RecentFile = { id: string; name: string; caseName: string | null; cr
 
 export type FileKind = 'pdf' | 'doc' | 'sheet' | 'image' | 'file';
 
-/** One card of "Recentes no Vault": a Lume document drawn as a sheet, or a file with its type's glyph. */
+/** One card of "Recentes no Cofre": a Lume document drawn as a sheet, or a file with its type's glyph. */
 export type DriveItem = {
   key: string;
   title: string;

@@ -7,5 +7,5 @@ import { useReportError } from "@/lib/observability/use-report-error";
 export default function Error({ error, reset, retry }: { error: Error & { digest?: string }; reset?: () => void; retry?: () => void }) {
   useCanvasLoadError();
   useReportError(error);
-  return <CasosError message="Não foi possível abrir o Vault." retry={retry ?? reset} />;
+  return <CasosError message="Não foi possível abrir o Cofre." retry={retry ?? reset} />;
 }

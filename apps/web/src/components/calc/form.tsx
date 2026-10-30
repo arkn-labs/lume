@@ -3,8 +3,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { z } from 'zod';
 import { ArrowLeftIcon } from '@/components/ui/icons';
-import { CanvasHeader } from '@/components/canvas/canvas-page';
+import { viewTitle } from '@/components/canvas/canvas-page';
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Failure, ReferenceSelect, controlClass } from '@/components/honorarios/fields';
@@ -115,7 +116,10 @@ export function CalcForm({ kind, seed, initialDraft, saved, back }: { kind: Calc
   return <div className="flex min-w-0 flex-col gap-8">
     <div className="flex flex-col gap-3">
       <CalcBack onClick={back} disabled={busy} />
-      <CanvasHeader eyebrow={seed?.id ? `Versão ${seed.version} de ${seed.latestVersion} · ${new Date(seed.createdAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}` : 'Novo cálculo'} title={title} />
+      <header className="flex flex-col gap-1.5">
+        <h1 className={cn(viewTitle, 'min-w-0 break-words')}>{title}</h1>
+        {seed?.id && <p className="text-[13px] text-muted-foreground">Versão {seed.version} de {seed.latestVersion} · {new Date(seed.createdAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</p>}
+      </header>
     </div>
     <CalcJourneys kind={kind} initialDraft={initialDraft} capture={() => { const data = new FormData(form.current!); return { title: text(data, 'título'), snapshot: { fields: Object.fromEntries([...data.entries()].filter((entry): entry is [string, string] => typeof entry[1] === 'string')), entries, payments, extra, clientId, caseId, reviewIds, seed: seed?.id ? { id: seed.id, version: seed.version } : null } }; }} apply={(fields, reviewId) => {
       const current = { entries: entries.map(item => ({ key: item.key, description: item.description, dueOn: item.dueOn, interestFrom: item.interestFrom, amountCents: parseAmount(item.amount) ?? item.amount })), payments: payments.map(item => ({ installment: item.installment, paidOn: item.paidOn, amountCents: parseAmount(item.amount) ?? item.amount })) };

@@ -3,14 +3,19 @@
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { z } from 'zod';
-import { CopyIcon, FileTextIcon, MagnifyingGlassIcon, PlusIcon } from '@/components/ui/icons';
-import { CanvasHeader, CanvasPage, CanvasRow } from '@/components/canvas/canvas-page';
+import { CopyIcon, FileTextIcon, NotePencilIcon, PlusIcon, ScalesIcon } from '@/components/ui/icons';
+import { CanvasPage, CanvasRow, viewTitle } from '@/components/canvas/canvas-page';
+import { FilterMenu, SearchField } from '@/components/agenda-filters';
+import { DriveCardGrid } from '@/components/casos/drive-items';
+import { FileThumbnail } from '@/components/casos/file-thumbnail';
+import { sectionTab, sectionTabRow } from '@/components/section-tabs';
 import { CanvasMeta, useShell } from '@/components/shell/shell-context';
 import { useCanvasActive } from '@/components/lume/canvas-host';
 import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
 import { WORKSPACE_KEY } from '@/lib/query/workspace-query';
-import { BetaLabel } from '@/components/ads/beta-label';
 import { Button } from '@/components/ui/button';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { ViewToggle, useViewPreference } from '@/components/ui/view-toggle';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -20,6 +25,7 @@ import {
   areaSchema, categorySchema, instanceResultSchema, modelResultSchema, modelsListSchema,
   petitionAreas, petitionCategories, type ModelRef, type ModelText, type ModelsList, type PetitionModel,
 } from '@/lib/petition-models/contracts';
+import { cn } from '@/lib/utils';
 
 const areaOptions = Object.entries(petitionAreas).map(([value, label]) => ({ value, label }));
 const categoryOptions = Object.entries(petitionCategories).map(([value, label]) => ({ value, label }));
@@ -54,17 +60,29 @@ function ModelSelect({ id, label, value, options, onChange, disabled = false }: 
 }
 
 type ListState = { kind: 'loading' } | { kind: 'error'; error: string } | { kind: 'ready'; data: ModelsList };
+type Source = 'all' | 'base' | 'own';
+
+const sourceTabs: readonly { value: Source; label: string }[] = [
+  { value: 'all', label: 'Todos' }, { value: 'base', label: 'Bases' }, { value: 'own', label: 'Meus modelos' },
+];
+const modelDetail = (model: ModelsList['items'][number]) =>
+  `${model.kind === 'base' ? 'Base para adaptação' : 'Meu modelo'} · ${petitionAreas[model.area]} · ${petitionCategories[model.category]}`;
 
 export function PetitionModelsLibrary() {
-  const id = useId();
   const active = useCanvasActive();
   const [query, setQuery] = useState('');
   const [search, setSearch] = useState('');
-  const [source, setSource] = useState('all');
+  const [source, setSource] = useState<Source>('all');
   const [area, setArea] = useState('all');
   const [category, setCategory] = useState('all');
+  const [view, setView] = useViewPreference('petition-models', 'list');
   const [selected, setSelected] = useState<ModelRef | null>(null);
   const [editor, setEditor] = useState<{ kind: 'new' } | { kind: 'edit'; model: PetitionModel } | null>(null);
+  // The library searches as the person types, a moment after the last key.
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSearch(query.trim()), 250);
+    return () => window.clearTimeout(timer);
+  }, [query]);
   const params = new URLSearchParams({ query: search, source });
   if (area !== 'all') params.set('area', area);
   if (category !== 'all') params.set('category', category);
@@ -92,45 +110,72 @@ export function PetitionModelsLibrary() {
     setEditor(null);
     setSelected({ kind: model.kind, id: model.id, version: model.version });
   }, []);
+  const open = (model: ModelsList['items'][number]) => setSelected({ kind: model.kind, id: model.id, version: model.version });
+  const filtered = search !== '' || area !== 'all' || category !== 'all';
 
-  return <CanvasPage className="md:gap-6">
+  return <CanvasPage width="wide" className="md:gap-5 md:pt-9">
     <CanvasMeta title="Modelos de petição" subject={{ kind: 'module', slug: 'petition-models', title: 'Modelos de petição' }} />
-    <CanvasHeader eyebrow="Redação" title={<span className="inline-flex flex-wrap items-center gap-3">Modelos de petição<BetaLabel /></span>} actions={
-      <Button className="md:min-h-8" onClick={() => setEditor({ kind: 'new' })}><PlusIcon />Novo modelo</Button>
-    } />
-    <p className="text-[13.5px] text-muted-foreground">Bases originais para adaptação e seus próprios textos. Confira fatos, fundamentos e pedidos antes de usar. Seus modelos são pessoais.</p>
-    <form className="grid gap-3" onSubmit={event => { event.preventDefault(); const next = query.trim(); if (next === search) void list.refetch(); else setSearch(next); }}>
-      <div className="grid gap-1.5">
-        <Label htmlFor={`${id}-search`}>Buscar modelos</Label>
-        <div className="flex min-w-0 gap-2">
-          <Input id={`${id}-search`} type="search" value={query} onChange={event => setQuery(event.target.value)} maxLength={200} placeholder="Título ou descrição" className="h-11 min-w-0 flex-1 md:h-9" />
-          <Button type="submit" variant="outline"><MagnifyingGlassIcon />Buscar</Button>
+    <header className="flex items-center gap-3">
+      <h1 className={cn(viewTitle, 'min-w-0 flex-1')}>Modelos de petição</h1>
+      <DropdownMenu modal={false}>
+        <DropdownMenuTrigger asChild>
+          <Button aria-label="Novo" className="max-md:size-11 max-md:rounded-full max-md:p-0"><PlusIcon aria-hidden="true" className="size-3.5 max-md:size-4" /><span className="max-md:hidden">Novo</span></Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem onSelect={() => setEditor({ kind: 'new' })}><NotePencilIcon aria-hidden="true" />Novo modelo</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </header>
+
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center gap-2 shadow-[inset_0_-1px_0_var(--border)] max-sm:flex-col-reverse max-sm:items-stretch max-sm:shadow-none">
+        <div role="group" aria-label="Origem dos modelos" className={cn(sectionTabRow, 'min-w-0 flex-1 shadow-none max-sm:shadow-[inset_0_-1px_0_var(--border)]')}>
+          {sourceTabs.map(tab => <button key={tab.value} type="button" aria-pressed={source === tab.value} onClick={() => setSource(tab.value)} className={sectionTab(source === tab.value)}>{tab.label}</button>)}
+        </div>
+        <div className="flex shrink-0 items-center justify-end gap-2 pb-1.5 max-sm:pb-0">
+          <SearchField label="Procurar aqui" value={query} onChange={value => setQuery(value.slice(0, 200))} className="max-sm:flex-1 md:w-52" />
+          <ViewToggle view={view} onChange={setView} />
         </div>
       </div>
-      <div className="grid gap-3 sm:grid-cols-3">
-        <ModelSelect id={`${id}-source`} label="Origem" value={source} onChange={setSource} options={[
-          { value: 'all', label: 'Todos os modelos' }, { value: 'base', label: 'Bases para adaptação' }, { value: 'own', label: 'Meus modelos' },
-        ]} />
-        <ModelSelect id={`${id}-area`} label="Área" value={area} onChange={setArea} options={[{ value: 'all', label: 'Todas as áreas' }, ...areaOptions]} />
-        <ModelSelect id={`${id}-category`} label="Tipo" value={category} onChange={setCategory} options={[{ value: 'all', label: 'Todos os tipos' }, ...categoryOptions]} />
+      <div className="-ml-2.5 flex flex-wrap items-center gap-1">
+        <FilterMenu quiet icon={<ScalesIcon aria-hidden="true" />} label="Área" value={area} onChange={setArea} options={[{ value: 'all', label: 'Todas as áreas' }, ...areaOptions]} />
+        <FilterMenu quiet icon={<FileTextIcon aria-hidden="true" />} label="Tipo" value={category} onChange={setCategory} options={[{ value: 'all', label: 'Todos os tipos' }, ...categoryOptions]} />
       </div>
-    </form>
-    {state.kind === 'loading' && <div role="status" aria-label="Carregando modelos" className="grid gap-3">{[0, 1, 2].map(row => <div key={row} className="h-14 rounded-md bg-muted" />)}</div>}
+    </div>
+
+    {state.kind === 'loading' && <div role="status" aria-label="Carregando modelos" className={view === 'grid' ? 'grid grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-[repeat(auto-fill,minmax(132px,1fr))]' : 'grid gap-3'}>
+      {[0, 1, 2].map(row => <div key={row} className={view === 'grid' ? 'aspect-[4/5] rounded-lg bg-muted' : 'h-14 rounded-md bg-muted'} />)}
+    </div>}
     {state.kind === 'error' && <div className="grid justify-items-start gap-2"><p role="alert" className="text-sm text-muted-foreground">{state.error}</p><Button variant="outline" onClick={() => void list.refetch()}>Tentar novamente</Button></div>}
     {state.kind === 'ready' && <>
-      {state.data.items.length ? <div role="list" aria-label="Modelos de petição" className="grid gap-1">
-        {state.data.items.map(model => <div role="listitem" key={`${model.kind}:${model.id}`}>
-          <CanvasRow stacked icon={<FileTextIcon />} title={model.title} label={`Abrir modelo ${model.title}`}
-            detail={`${model.kind === 'base' ? 'Base para adaptação' : 'Meu modelo'} · ${petitionAreas[model.area]} · ${petitionCategories[model.category]}`}
-            onClick={() => setSelected({ kind: model.kind, id: model.id, version: model.version })} />
-        </div>)}
-      </div> : <p className="text-sm text-muted-foreground">Nenhum modelo para estes filtros.</p>}
+      {!state.data.items.length ? <p className="text-sm text-muted-foreground">{filtered
+        ? 'Nenhum modelo para estes filtros.'
+        : source === 'own' ? 'Seus modelos são pessoais e ficam aqui. Crie o primeiro em Novo.' : 'Nenhum modelo ainda.'}</p>
+        : view === 'grid' ? <DriveCardGrid label="Modelos de petição">
+          {state.data.items.map(model => <ModelCard key={`${model.kind}:${model.id}`} title={model.title} detail={modelDetail(model)} onOpen={() => open(model)} />)}
+        </DriveCardGrid>
+        : <div role="list" aria-label="Modelos de petição" className="grid gap-1">
+          {state.data.items.map(model => <div role="listitem" key={`${model.kind}:${model.id}`}>
+            <CanvasRow stacked icon={<FileTextIcon />} title={model.title} label={`Abrir modelo ${model.title}`} detail={modelDetail(model)} onClick={() => open(model)} />
+          </div>)}
+        </div>}
       {moreError && <p role="alert" className="text-sm text-muted-foreground">{moreError}</p>}
       {state.data.nextCursor && <Button variant="outline" disabled={more} onClick={() => void loadMore()} className="self-start md:min-h-8">{more ? 'Carregando…' : moreError ? 'Tentar novamente' : 'Carregar mais modelos'}</Button>}
     </>}
     {selected && <ModelPreview key={`${selected.kind}:${selected.id}:${selected.version}`} modelRef={selected} onClose={() => setSelected(null)} onCopy={changed} onEdit={model => { setSelected(null); setEditor({ kind: 'edit', model }); }} />}
     {editor && <ModelEditor key={editor.kind === 'new' ? 'new' : editor.model.id} initial={editor.kind === 'edit' ? editor.model : undefined} onClose={() => setEditor(null)} onSaved={changed} />}
   </CanvasPage>;
+}
+
+/** A model as the Drive's card: the paper sheet with its title, the name and one muted line. It opens the preview. */
+function ModelCard({ title, detail, onOpen }: { title: string; detail: string; onOpen: () => void }) {
+  return <div role="listitem" className="group/card relative flex min-w-0 flex-col gap-2 rounded-lg has-[button:focus-visible]:outline-2 has-[button:focus-visible]:outline-offset-2 has-[button:focus-visible]:outline-ring">
+    <span className="rounded-lg transition-opacity duration-150 ease-(--ease) group-hover/card:opacity-85"><FileThumbnail kind="lume" title={title} /></span>
+    <span className="flex min-w-0 flex-col gap-0.5 px-0.5">
+      <button type="button" aria-label={`Abrir modelo ${title}`} onClick={onOpen} className="min-w-0 truncate text-left text-[13px] font-medium outline-none after:absolute after:inset-0">{title}</button>
+      <span className="truncate text-[12px] text-muted-foreground">{detail}</span>
+    </span>
+  </div>;
 }
 
 function ModelPreview({ modelRef, onClose, onCopy, onEdit }: { modelRef: ModelRef; onClose: () => void; onCopy: (model: PetitionModel) => void; onEdit: (model: PetitionModel) => void }) {
@@ -196,7 +241,7 @@ function ModelPreview({ modelRef, onClose, onCopy, onEdit }: { modelRef: ModelRe
       {!model && error && <Button variant="outline" onClick={() => { setError(''); setRevision(value => value + 1); }}>Tentar novamente</Button>}
       {model && <>
         <p className="text-sm text-muted-foreground">{model.description}</p>
-        <div aria-label="Texto do modelo" className="max-h-[35dvh] overflow-y-auto font-serif whitespace-pre-wrap break-words rounded-md border p-4 text-sm leading-relaxed">{model.content}</div>
+        <div aria-label="Texto do modelo" className="max-h-[35dvh] overflow-y-auto font-serif whitespace-pre-wrap break-words rounded-md bg-muted p-4 text-sm leading-relaxed">{model.content}</div>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" disabled={busy} onClick={() => void duplicate()} className="md:min-h-8"><CopyIcon />Duplicar nos meus modelos</Button>
           {model.kind === 'own' && <Button variant="ghost" disabled={busy} onClick={() => onEdit(model)} className="md:min-h-8">Editar modelo</Button>}

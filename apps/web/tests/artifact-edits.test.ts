@@ -47,6 +47,20 @@ test('artifact edits: the agent refines its own document in the same conversatio
   await assert.rejects(runCapability(agent(first), 'k5_artifacts_edit', { artifactId: created.id, version: 2, edits: [{ find: 'inexistente', replace: 'x' }] }), { code: 'INVALID' });
 });
 
+test('artifact edits: the agent edits its own HTML page with exact replacements', async () => {
+  const { agent, first } = await fixture();
+  assert.ok(publishedCapabilities('agent').includes('k5_artifacts_edit'));
+  const { artifact: page } = await runCapability(agent(first), 'k5_artifacts_page', {
+    title: 'Comparativo', html: '<!doctype html><html><body><strong>Antes</strong></body></html>',
+  }) as { artifact: Artifact };
+
+  const edited = await run(agent(first), 'k5_artifacts_edit', {
+    artifactId: page.id, version: page.version, edits: [{ find: '<strong>Antes</strong>', replace: '<strong>Depois</strong>' }],
+  });
+  assert.equal(edited.version, 2);
+  assert.match(edited.content, /<strong>Depois<\/strong>/);
+});
+
 test('artifact edits: the list puts this conversation first, and the tools stay off WebMCP', async () => {
   const { agent, first, second } = await fixture();
   const mine = await run(agent(first), 'k5_artifacts_create', { title: 'Desta conversa', content: 'a' });

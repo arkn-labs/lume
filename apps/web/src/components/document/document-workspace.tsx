@@ -405,7 +405,7 @@ function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; art
   const back = shared ? { href: `/app/vault/cases/${encodeURIComponent(resource.caseId)}?section=pages`, label: "Voltar ao caso" }
     : caseHref ? { href: `${caseHref}?section=artifacts`, label: "Voltar ao caso" }
     : artifact.conversationId ? { href: `/app/agents?conversationId=${encodeURIComponent(artifact.conversationId)}`, label: "Voltar à conversa" }
-    : { href: "/app/vault", label: "Voltar ao Vault" };
+    : { href: "/app/vault", label: "Voltar ao Cofre" };
   const backHref = back.href;
   // The draft goes first, so neither the navigation's save nor the editor's last flush can save
   // a document that no longer exists; then the canvas leaves it and closes its place.
@@ -482,7 +482,7 @@ function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; art
                 <DropdownMenuItem onSelect={() => void download("pdf")}><FilePdfIcon aria-hidden="true" />Exportar PDF</DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => void download("docx")}><FileDocIcon aria-hidden="true" />Exportar DOCX</DropdownMenuItem>
                 {!shared && <DropdownMenuItem onSelect={() => openFollowUp("publish")}><ShareNetworkIcon aria-hidden="true" />Liberar para o caso</DropdownMenuItem>}
-                {!shared && artifact.conversationId && <DropdownMenuItem onSelect={() => openFollowUp("drive")}><HardDriveIcon aria-hidden="true" />Salvar cópia no Vault</DropdownMenuItem>}
+                {!shared && artifact.conversationId && <DropdownMenuItem onSelect={() => openFollowUp("drive")}><HardDriveIcon aria-hidden="true" />Salvar cópia no Cofre</DropdownMenuItem>}
                 <DropdownMenuItem onSelect={() => openFollowUp("versions")}><ClockCounterClockwiseIcon aria-hidden="true" />Versões</DropdownMenuItem>
                 {!shared && <>
                   <DropdownMenuSeparator />
@@ -519,7 +519,7 @@ function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; art
         <Dialog open={opened === "drive"} onOpenChange={(next) => { setOpened(next ? "drive" : null); if (!next) requestAnimationFrame(() => menuTriggerRef.current?.focus()); }}>
           <DialogContent className="sm:max-w-md">
             <DialogHeader>
-              <DialogTitle>Salvar cópia no Vault</DialogTitle>
+              <DialogTitle>Salvar cópia no Cofre</DialogTitle>
               <DialogDescription>Uma cópia em PDF ou DOCX vai para a pasta escolhida. Este documento continua particular.</DialogDescription>
             </DialogHeader>
             <SaveForm conversationId={artifact.conversationId} source={{ kind: "document", id: artifact.id, version: artifact.version }}
@@ -530,7 +530,7 @@ function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; art
       )}
       {layout === "page" && !shared && artifactCase && caseHref && (
         <nav aria-label="Trilha" className="flex flex-wrap items-center gap-1 border-b px-4 py-2 text-[13px] text-muted-foreground">
-          <Link href="/app/vault" className="rounded-md hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Vault</Link>
+          <Link href="/app/vault" className="rounded-md hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Cofre</Link>
           <CaretRightIcon className="size-3.5" aria-hidden="true" />
           <Link href={caseHref} className="max-w-56 truncate rounded-md hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{artifactCase.caseName}</Link>
         </nav>

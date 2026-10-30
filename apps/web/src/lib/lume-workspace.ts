@@ -99,20 +99,28 @@ export function isDocumentHref(href: string) {
   return /^\/app\/documents\/[^/]+$/.test(path) || /^\/app\/vault\/cases\/[^/]+\/pages\/[^/]+$/.test(path);
 }
 
-/** The conversation opens beside a document, and alone in the centre over any other place. */
-export function openPanelMode(href: string): PanelMode {
-  return isDocumentHref(href) ? 'floating' : 'focused';
+/** Início: the home with a composer of its own, the one place the conversation never sits beside. */
+export function isHomeHref(href: string) {
+  return new URL(href, 'https://lume.invalid').pathname === '/app/command-center';
 }
 
 /**
- * The layout a destination opens in. An address that names the conversation shows it. A document keeps
- * the conversation as it was: beside it when the conversation was on screen, a full page otherwise.
- * Any other place becomes the main area and the conversation folds away. `beside` is a place the
- * conversation itself opened: it shows in the right panel while the conversation stays on screen.
+ * The conversation opens beside the place on screen (a module, a page, a document), and alone in the
+ * centre over Início, whose own composer it would repeat.
+ */
+export function openPanelMode(href: string): PanelMode {
+  return isHomeHref(href) ? 'focused' : 'floating';
+}
+
+/**
+ * The layout a destination opens in. An address that names the conversation shows it. With the
+ * conversation on screen, any place but Início opens beside it, so the person keeps talking while a
+ * module, a page or a document shows; Início takes the window. With the conversation folded away,
+ * the place is a full page. `beside` is a place the conversation itself opened, which behaves the same.
  */
 export function destinationMode(current: PanelMode, href: string, options: { conversation?: boolean; beside?: boolean } = {}): PanelMode {
   if (options.conversation) return openPanelMode(href);
-  if (current !== 'collapsed' && (options.beside || isDocumentHref(href))) return 'floating';
+  if (current !== 'collapsed' && !isHomeHref(href)) return 'floating';
   return 'collapsed';
 }
 

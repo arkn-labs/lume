@@ -3,13 +3,16 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { z } from 'zod';
-import { CalculatorIcon } from '@/components/ui/icons';
-import { BetaLabel } from '@/components/ads/beta-label';
-import { CanvasCard, CanvasHeader, CanvasPage, CanvasRow, CanvasSection } from '@/components/canvas/canvas-page';
+import { CalculatorIcon, CopyIcon, DotsThreeIcon, NotePencilIcon, PlusIcon, SlidersHorizontalIcon } from '@/components/ui/icons';
+import { CanvasPage, CanvasRow, CanvasSection, viewTitle } from '@/components/canvas/canvas-page';
 import { EmptyRows, RowsLoading } from '@/components/agenda-rows';
 import { SearchField } from '@/components/agenda-filters';
+import { sectionTab, sectionTabRow } from '@/components/section-tabs';
 import { VersionTabs } from '@/components/version-tabs';
 import { Button } from '@/components/ui/button';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Hint } from '@/components/ui/tooltip';
+import { cn } from '@/lib/utils';
 import { Failure } from '@/components/honorarios/fields';
 import { money } from '@/components/honorarios/editor';
 import { useDebouncedValue } from '@/lib/use-debounced-value';
@@ -26,9 +29,12 @@ import { queryErrorMessage, WORKSPACE_KEY } from '@/lib/query/workspace-query';
 const PAGE = 50;
 type View = { kind: 'list' } | { kind: 'edit'; calculator: CalculationKind; seed?: SavedCalculation; initialDraft?: CalcDraft; key: number } | { kind: 'detail'; value: SavedCalculation };
 
-/** Cálculos as a canvas module: the calculators as cards, then the saved calculations as rows. */
+const tabs = [{ value: 'saved', label: 'Meus cálculos' }, { value: 'drafts', label: 'Rascunhos' }] as const;
+
+/** Cálculos as a canvas module: the calculators behind "Novo", then the saved calculations and the drafts as tabs of rows. */
 export function CalcPanel() {
   const [view, setView] = useState<View>({ kind: 'list' });
+  const [tab, setTab] = useState<(typeof tabs)[number]['value']>('saved');
   const [actionError, setError] = useState('');
   const [query, setQuery] = useState('');
   const search = useDebouncedValue(query);
@@ -58,9 +64,8 @@ export function CalcPanel() {
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Não foi possível abrir o rascunho.'); }
     finally { setBusy(false); }
   }
-  const title = <span className="inline-flex flex-wrap items-center gap-3">Cálculos<BetaLabel /></span>;
 
-  if (view.kind === 'edit') return <CanvasPage className="gap-5 md:gap-6">
+  if (view.kind === 'edit') return <CanvasPage className="gap-5 md:gap-6 md:pt-9">
     {['correction', 'pension', 'rent', 'revision', 'labor', 'consumer', 'tax'].includes(view.calculator)
       ? <CalcForm key={view.key} kind={view.calculator} seed={view.seed} initialDraft={view.initialDraft} saved={value => { setView({ kind: 'detail', value }); setRevision(current => current + 1); }} back={back} />
       : <CalcFamilyForm key={view.key} kind={view.calculator} seed={view.seed} initialDraft={view.initialDraft} saved={value => { setView({ kind: 'detail', value }); setRevision(current => current + 1); }} back={back} />}
@@ -69,15 +74,22 @@ export function CalcPanel() {
   if (view.kind === 'detail') {
     const value = view.value;
     const kindName = calculators.find(item => item.kind === value.input.kind)?.name;
-    return <CanvasPage className="gap-6 md:gap-8">
+    return <CanvasPage className="gap-6 md:gap-8 md:pt-9">
       <div className="flex flex-col gap-3">
         <CalcBack onClick={back} />
-        <CanvasHeader eyebrow={[kindName, `versão ${value.version} de ${value.latestVersion}`, `salvo em ${new Date(value.createdAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}`].filter(Boolean).join(' · ')}
-          title={<span className="break-words">{value.title}</span>}
-          actions={<>
-            <Button variant="ghost" className="text-muted-foreground" onClick={() => setView({ kind: 'edit', calculator: value.input.kind, seed: { ...value, id: '', title: `${value.title} · cópia`, latestVersion: 0 }, key: Date.now() })}>Duplicar cenário</Button>
-            <Button variant="outline" onClick={() => setView({ kind: 'edit', calculator: value.input.kind, seed: value, key: Date.now() })}>Revisar parâmetros</Button>
-          </>} />
+        <header className="flex flex-col gap-1.5">
+          <div className="flex items-start gap-1">
+            <h1 className={cn(viewTitle, 'min-w-0 break-words')}>{value.title}</h1>
+            <DropdownMenu modal={false}>
+              <Hint label="Mais ações do cálculo" side="bottom"><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="mt-0.5 shrink-0 text-muted-foreground md:mt-1" aria-label="Mais ações do cálculo"><DotsThreeIcon aria-hidden="true" /></Button></DropdownMenuTrigger></Hint>
+              <DropdownMenuContent align="start">
+                <DropdownMenuItem onSelect={() => setView({ kind: 'edit', calculator: value.input.kind, seed: { ...value, id: '', title: `${value.title} · cópia`, latestVersion: 0 }, key: Date.now() })}><CopyIcon aria-hidden="true" />Duplicar cenário</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setView({ kind: 'edit', calculator: value.input.kind, seed: value, key: Date.now() })}><SlidersHorizontalIcon aria-hidden="true" />Revisar parâmetros</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+          <p className="text-[13px] text-muted-foreground">{[kindName, `Versão ${value.version} de ${value.latestVersion}`, `salvo em ${new Date(value.createdAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}`].filter(Boolean).join(' · ')}</p>
+        </header>
       </div>
       <Failure message={error} />
       {value.latestVersion > 1 && <div className="flex flex-col gap-2">
@@ -94,20 +106,38 @@ export function CalcPanel() {
     </CanvasPage>;
   }
 
-  return <CanvasPage className="gap-8 md:gap-10">
-    <CanvasHeader eyebrow="Correção, juros, restituições e rescisões, com memória preservada por versão" title={title} />
-    <CanvasSection title="Novo cálculo" label="Novo cálculo">
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(240px,100%),1fr))] gap-3">
-        {calculators.map(item => <CanvasCard key={item.kind} onClick={() => setView({ kind: 'edit', calculator: item.kind, key: Date.now() })} className="gap-1.5 p-4">
-          <span className="text-sm font-medium">{item.name}</span>{' '}
-          <span className="text-[12.5px] leading-relaxed text-muted-foreground">{item.description}</span>
-        </CanvasCard>)}
+  const needle = query.trim().toLocaleLowerCase('pt-BR');
+  const shownDrafts = drafts?.items.filter(item => !needle || item.title.toLocaleLowerCase('pt-BR').includes(needle)) ?? null;
+  return <CanvasPage width="wide" className="md:gap-5 md:pt-9">
+    <header className="flex items-center gap-3">
+      <h1 className={cn(viewTitle, 'min-w-0 flex-1')}>Cálculos</h1>
+      <DropdownMenu modal={false}>
+        <DropdownMenuTrigger asChild>
+          <Button aria-label="Novo" className="max-md:size-11 max-md:rounded-full max-md:p-0"><PlusIcon aria-hidden="true" className="size-3.5 max-md:size-4" /><span className="max-md:hidden">Novo</span></Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="max-h-[min(70dvh,32rem)] overflow-y-auto">
+          {calculators.map(item => <DropdownMenuItem key={item.kind} onSelect={() => setView({ kind: 'edit', calculator: item.kind, key: Date.now() })}><CalculatorIcon aria-hidden="true" />{item.name}</DropdownMenuItem>)}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </header>
+
+    <div className="flex items-center gap-2 shadow-[inset_0_-1px_0_var(--border)] max-sm:flex-col-reverse max-sm:items-stretch max-sm:shadow-none">
+      <nav aria-label="Seções de Cálculos" className={cn(sectionTabRow, 'min-w-0 flex-1 shadow-none max-sm:shadow-[inset_0_-1px_0_var(--border)]')}>
+        {tabs.map(item => <button key={item.value} type="button" aria-current={tab === item.value ? 'page' : undefined} onClick={() => setTab(item.value)}
+          className={sectionTab(tab === item.value)}>{item.label}</button>)}
+      </nav>
+      <div className="flex shrink-0 items-center justify-end gap-2 pb-1.5 max-sm:pb-0">
+        <SearchField label="Procurar aqui" value={query} onChange={value => { setQuery(value); setOffset(0); }} className="max-sm:w-full md:w-52" />
       </div>
-    </CanvasSection>
-    {drafts && drafts.items.length > 0 && <CanvasSection title="Rascunhos privados"><div className="grid gap-1">{drafts.items.map(item => <CanvasRow key={item.id} title={item.title} detail={`Revisão ${item.revision} · ${new Date(item.updatedAt).toLocaleDateString('pt-BR')}`} label={`Retomar rascunho ${item.title}`} onClick={busy ? undefined : () => void resume(item.id)} />)}</div></CanvasSection>}
-    <CanvasSection title="Meus cálculos">
-      <SearchField label="Buscar cálculos" value={query} onChange={value => { setQuery(value); setOffset(0); }} className="max-md:w-full" />
-      {error && <div className="flex flex-wrap items-center gap-3"><Failure message={error} /><Button variant="outline" onClick={() => { setError(''); void listQuery.refetch(); void draftsQuery.refetch(); }}>Tentar novamente</Button></div>}
+    </div>
+
+    {error && <div className="flex flex-wrap items-center gap-3"><Failure message={error} /><Button variant="outline" onClick={() => { setError(''); void listQuery.refetch(); void draftsQuery.refetch(); }}>Tentar novamente</Button></div>}
+    {tab === 'drafts' ? <section aria-label="Rascunhos" className="flex flex-col">
+      {!shownDrafts ? !error && <RowsLoading label="Carregando rascunhos" rows={3} />
+        : shownDrafts.length === 0 ? <EmptyRows>{needle ? 'Nenhum rascunho para esta busca.' : 'Nenhum rascunho salvo ainda.'}</EmptyRows>
+        : <div className="flex flex-col gap-0.5">{shownDrafts.map(item => <CanvasRow key={item.id} stacked icon={<NotePencilIcon />} title={item.title}
+          detail={`Revisão ${item.revision} · ${new Date(item.updatedAt).toLocaleDateString('pt-BR')}`} label={`Retomar rascunho ${item.title}`} onClick={busy ? undefined : () => void resume(item.id)} />)}</div>}
+    </section> : <section aria-label="Meus cálculos" className="flex flex-col">
       {!list ? !error && <RowsLoading label="Carregando cálculos" rows={3} />
         : list.items.length === 0 ? <EmptyRows>{search ? 'Nenhum cálculo salvo para esta busca.' : 'Nenhum cálculo salvo ainda.'}</EmptyRows>
         : <div className="flex flex-col gap-0.5">{list.items.map(item => <CanvasRow key={item.id} stacked icon={<CalculatorIcon />} title={item.title}
@@ -117,7 +147,7 @@ export function CalcPanel() {
         <span className="font-mono text-[12.5px] text-muted-foreground">{offset + 1}–{Math.min(offset + PAGE, list.total)} de {list.total}</span>
         <div className="flex gap-1"><Button variant="ghost" disabled={offset === 0} onClick={() => setOffset(value => Math.max(0, value - PAGE))}>Anterior</Button><Button variant="ghost" disabled={offset + PAGE >= list.total} onClick={() => setOffset(value => value + PAGE)}>Próxima</Button></div>
       </div>}
-    </CanvasSection>
+    </section>}
   </CanvasPage>;
 }
 

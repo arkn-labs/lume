@@ -5,10 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from '@/components/lume/canvas-navigation';
 import { z } from 'zod';
 import { ArrowLeftIcon, DownloadSimpleIcon, FileTextIcon } from '@/components/ui/icons';
-import { BetaLabel } from '@/components/ads/beta-label';
 import { CanvasHeader, CanvasPage, CanvasRow, CanvasSection } from '@/components/canvas/canvas-page';
-import { Kpi, KpiRow } from '@/components/canvas/canvas-controls';
-import { BackLink } from '@/components/agenda-detail';
 import { EmptyRows, RowsLoading } from '@/components/agenda-rows';
 import { VersionTabs } from '@/components/version-tabs';
 import { Button } from '@/components/ui/button';
@@ -21,8 +18,9 @@ import { calcCall } from '@/components/calc/form';
 import { honorariosCall } from './client';
 import { useQuery } from '@tanstack/react-query';
 import { queryErrorMessage, WORKSPACE_KEY } from '@/lib/query/workspace-query';
-import { Field, Failure, ReferenceSelect, controlClass } from './fields';
+import { Facts, Field, Failure, ReferenceSelect, controlClass } from './fields';
 import { amountInput, money, parseAmount } from './editor';
+import { HonorariosHeader } from './header';
 
 type Draft = { kind: 'fixed' | 'hours' | 'percentage' | 'monthly'; label: string; due: 'contract' | 'success'; condition: string; amount: string; base: string; quantity: string; percent: string };
 const emptyComponent = (): Draft => ({ kind: 'fixed', label: 'Contratação', due: 'contract', condition: '', amount: '', base: '', quantity: '1', percent: '20' });
@@ -33,7 +31,9 @@ function toDraft(terms: FeeTerms): Draft[] {
 export function FeeQuotePanel() {
   const params = useSearchParams();
   const [active, setActive] = useState<FeeQuote | null>(null);
-  const [editing, setEditing] = useState(false);
+  // "Nova proposta" from the installments arrives as `?nova=1` and opens the editor.
+  const [editing, setEditing] = useState(() => params.get('nova') === '1');
+  const [query, setQuery] = useState('');
   const [error, setError] = useState('');
   const [calculation, setCalculation] = useState<SavedCalculation | null>(null);
   const [loadingVersion, setLoadingVersion] = useState(false);
@@ -55,7 +55,6 @@ export function FeeQuotePanel() {
     catch (cause) { setError(cause instanceof Error ? cause.message : 'Não foi possível abrir a versão.'); }
     finally { setLoadingVersion(false); }
   }
-  const title = <span className="inline-flex flex-wrap items-center gap-3">Propostas e contratos<BetaLabel /></span>;
   const toList = () => { setActive(null); setEditing(false); };
   if (editing) return <CanvasPage className="gap-6 md:gap-8">
     <div className="flex flex-col gap-3">
@@ -90,21 +89,24 @@ export function FeeQuotePanel() {
       })}</div>
     </CanvasSection>
   </CanvasPage>;
-  return <CanvasPage className="gap-5 md:gap-5">
-    <div className="flex flex-col gap-3">
-      <BackLink href="/app/honorarios">Honorários</BackLink>
-      <CanvasHeader eyebrow="Tabelas OAB de PE e RS, edição 2026" title={title}
-        actions={<Button variant="outline" onClick={() => { setActive(null); setCalculation(null); setEditing(true); }}>Nova proposta</Button>} />
-    </div>
+  const needle = fold(query.trim());
+  const shown = quotes && needle ? quotes.filter(quote => fold(quote.title).includes(needle)) : quotes;
+  return <CanvasPage width="wide" className="md:gap-5 md:pt-9">
+    <HonorariosHeader tab="propostas" query={query} onQuery={setQuery} onNewProposta={() => { setActive(null); setCalculation(null); setEditing(true); }} />
     {(error || listError) && <div className="flex flex-wrap items-center gap-3"><Failure message={error || listError} /><Button variant="outline" onClick={() => { setError(''); void quotesQuery.refetch(); }}>Tentar novamente</Button></div>}
-    {quotes === null ? !error && !listError && <RowsLoading label="Carregando propostas" rows={3} />
-      : quotes.length === 0 ? <EmptyRows>Nenhuma proposta cadastrada. Consulte as referências de PE e RS e defina a contratação.</EmptyRows>
-      : <div className="flex flex-col gap-0.5">{quotes.map(quote => <CanvasRow key={quote.id} stacked icon={<FileTextIcon />} title={quote.title}
+    {shown === null ? !error && !listError && <RowsLoading label="Carregando propostas" rows={3} />
+      : quotes?.length === 0 ? <EmptyRows>Nenhuma proposta cadastrada. Consulte as referências de PE e RS e defina a contratação.</EmptyRows>
+      : shown.length === 0 ? <EmptyRows>Nenhuma proposta com esse título.</EmptyRows>
+      : <div className="flex flex-col gap-0.5">{shown.map(quote => <CanvasRow key={quote.id} stacked icon={<FileTextIcon />} title={quote.title}
         detail={`${quote.pricing.terms.uf} · versão ${quote.version} · ${quote.billed.length} ${quote.billed.length === 1 ? 'componente com parcelas' : 'componentes com parcelas'}`}
         meta={money(quote.pricing.totalCents)} status="estimados" onClick={() => setActive(quote)} label={quote.title} />)}</div>}
-    <p className="text-xs text-subtle-foreground">Até 100 propostas recentes. Propostas são privadas; gerar parcelas de um caso permite a consulta dos valores pelos participantes.</p>
+    {/* Who can see the amounts is not a footnote to drop: say it once, quietly. */}
+    <p className="text-[12.5px] text-muted-foreground">Propostas são só suas. Gerar parcelas num caso deixa os valores visíveis para quem participa dele.</p>
   </CanvasPage>;
 }
+
+/** Case- and accent-insensitive text for the title search. */
+const fold = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('pt-BR');
 
 const download = 'inline-flex h-11 items-center gap-1.5 rounded-md px-2 text-[13px] text-muted-foreground transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring md:h-[30px] [&_svg]:size-3.5';
 
@@ -154,7 +156,7 @@ function QuoteEditor({ seed, calculation, saved, back }: { seed: FeeQuote | null
     <div className="grid gap-4 sm:grid-cols-2"><ReferenceSelect kind="clients" value={clientId} onChange={setClientId} /><ReferenceSelect kind="cases" value={caseId} onChange={setCaseId} optional /></div>
     <div className="grid gap-4 sm:grid-cols-2"><Field label="UF do serviço">{id => <select id={id} className={controlClass} value={uf} onChange={event => { const value = event.target.value; if (value === 'PE' || value === 'RS') { setUf(value); setReferenceId(''); } }}><option value="PE">Pernambuco</option><option value="RS">Rio Grande do Sul</option></select>}</Field><Field label="Data de referência do serviço">{id => <Input id={id} name="serviceOn" type="date" required defaultValue={seed?.pricing.terms.serviceOn ?? new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' })} />}</Field></div>
     <Field label="Atividade na tabela OAB 2026">{id => <select id={id} className={controlClass} value={referenceId} onChange={event => setReferenceId(event.target.value)}><option value="">Outra atividade, consultar tabela integral</option>{oabCatalog.filter(item => item.uf === uf).map(item => <option key={item.id} value={item.id}>{item.code} · {item.area} · {item.label}</option>)}</select>}</Field>
-    {reference && <div className="rounded-lg border border-border bg-card px-4 py-3.5 text-[13.5px]"><p>{money(reference.fixedCents)}{reference.percent ? ` · referência percentual: ${reference.percent}` : ''}</p><p className="mt-2">{reference.rule}</p><a className="mt-2 block text-foreground underline underline-offset-4" href={reference.source} target="_blank" rel="noreferrer">Abrir OAB-{uf}, edição 2026, página {reference.page}</a><p className="mt-2 text-xs text-muted-foreground">Referência consultada em 04/10/2026. Confira vigência e enquadramento. As colunas da tabela não são somadas automaticamente.</p></div>}
+    {reference && <div className="rounded-lg bg-muted px-4 py-3.5 text-[13.5px]"><p>{money(reference.fixedCents)}{reference.percent ? ` · referência percentual: ${reference.percent}` : ''}</p><p className="mt-2">{reference.rule}</p><a className="mt-2 block text-foreground underline underline-offset-4" href={reference.source} target="_blank" rel="noreferrer">Abrir OAB-{uf}, edição 2026, página {reference.page}</a><p className="mt-2 text-xs text-muted-foreground">Referência consultada em 04/10/2026. Confira vigência e enquadramento. As colunas da tabela não são somadas automaticamente.</p></div>}
     {calculation && <p className="text-[13.5px] text-muted-foreground">Base trazida do Calc: {calculation.title}, versão {calculation.version}, {money(calculation.result.totalCents)}.</p>}
     <Field label="Escopo, atos e instâncias incluídos">{id => <Textarea id={id} name="scope" required minLength={5} maxLength={4000} defaultValue={seed?.pricing.terms.scope} />}</Field>
     <Field label="Condições de pagamento, despesas e hipótese de acordo">{id => <Textarea id={id} name="paymentTerms" required minLength={5} maxLength={4000} defaultValue={seed?.pricing.terms.paymentTerms} />}</Field>
@@ -173,11 +175,8 @@ function QuoteEditor({ seed, calculation, saved, back }: { seed: FeeQuote | null
 
 export function PricingSummary({ pricing }: { pricing: FeePricing }) {
   return <section aria-label="Formação dos honorários" className="flex min-w-0 flex-col gap-4">
-    <KpiRow>
-      <Kpi label="Contratação" value={money(pricing.contractedCents)} />
-      <Kpi label="Êxito estimado" value={money(pricing.contingentCents)} />
-      <Kpi label="Total estimado" value={money(pricing.totalCents)} />
-    </KpiRow>
+    <Facts items={[['Contratação', money(pricing.contractedCents)], ['Êxito estimado', money(pricing.contingentCents)], ['Total estimado', money(pricing.totalCents)]]} />
+
     <div className="flex flex-col gap-2 text-[13.5px]">
       {pricing.components.map((item, index) => <p key={index}>{item.label}: <span className="text-muted-foreground">{item.formula}</span> = <span className="font-mono text-[12.5px]">{money(item.totalCents)}</span>.</p>)}
       <p className="whitespace-pre-wrap text-muted-foreground">{pricing.terms.scope}</p>

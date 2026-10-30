@@ -48,7 +48,7 @@ export function CalcJourneys({ kind, initialDraft, capture, apply }: { kind: Cal
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Confira os valores selecionados.'); }
     finally { setBusy(false); }
   }
-  return <section aria-label="Rascunhos e importação" className="grid min-w-0 gap-3 rounded-lg border border-border p-4">
+  return <section aria-label="Rascunhos e importação" className="grid min-w-0 gap-3 border-y border-border py-4">
     <div className="flex flex-wrap items-center gap-3"><Button type="button" variant="outline" disabled={busy} onClick={() => void save()}>Salvar rascunho</Button><Field label="Importar documento para revisão">{id => <Input id={id} type="file" disabled={busy} accept=".pdf,.docx,.xlsx,.csv,.txt,.json,.png,.jpg,.jpeg,.webp" onChange={event => void upload(event.target.files?.[0])} />}</Field></div>
     <p className="text-xs text-muted-foreground">Rascunhos aceitam campos incompletos. Documentos de até 15 MB: a extração por IA usa os serviços e créditos do Lume; JSON é lido diretamente. Nenhum valor é calculado pela IA.</p>
     {busy && <p role="status" className="text-sm text-muted-foreground">Processando…</p>}{status && <p role="status" className="text-sm text-muted-foreground">{status}</p>}<Failure message={error} />
