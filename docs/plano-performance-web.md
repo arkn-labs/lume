@@ -37,11 +37,15 @@ direita, em troca de a página nunca deslizar quando cresce.
 `opacity-0` até a hidratação (`inicio.tsx`), porque a hora vem do relógio do navegador. Atraso de
 renderização do elemento: 1,39 s; no celular a hidratação custa ~1,9 s de script.
 
-**Feito.** —
+**Feito.** A página do Início calcula a saudação pela hora de Brasília e a passa a `Inicio`, que a
+mostra visível desde o HTML do servidor; depois da hidratação vale a hora do navegador.
+`greeting()` aceita um fuso opcional (teste em `tests/inicio-home.test.ts`).
 
-**Pendente.** Mostrar a saudação desde o HTML do servidor.
+**Pendente.** Nada.
 
-**Decisões.** —
+**Decisões.** O servidor não sabe o fuso da pessoa; os escritórios estão no Brasil, então ele
+supõe Brasília. Quem está em outro fuso vê a saudação trocar na hidratação só quando a hora cai em
+outra faixa (5 h, 12 h, 18 h); o texto tem a mesma altura, então não há deslocamento vertical.
 
 ## 3. Redirecionamentos
 

@@ -55,9 +55,14 @@ export function relativeWhen(at: string, now: Date): string {
   return `${date.slice(8, 10)}/${date.slice(5, 7)}`;
 }
 
-/** "Bom dia" until noon, "Boa tarde" until six, "Boa noite" after (and before five in the morning). */
-export function greeting(now: Date): string {
-  const hour = now.getHours();
+/**
+ * "Bom dia" until noon, "Boa tarde" until six, "Boa noite" after (and before five in the morning).
+ * The hour is the runtime's own, or the one in `timeZone` when the server guesses the person's.
+ */
+export function greeting(now: Date, timeZone?: string): string {
+  const hour = timeZone
+    ? Number(new Intl.DateTimeFormat('en-US', { timeZone, hour: 'numeric', hourCycle: 'h23' }).format(now))
+    : now.getHours();
   if (hour >= 5 && hour < 12) return 'Bom dia';
   if (hour >= 12 && hour < 18) return 'Boa tarde';
   return 'Boa noite';

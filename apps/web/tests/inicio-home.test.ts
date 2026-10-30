@@ -63,6 +63,9 @@ test('file kinds, greeting, first name and short dates', () => {
   assert.equal(greeting(new Date(2026, 9, 28, 14)), 'Boa tarde');
   assert.equal(greeting(new Date(2026, 9, 28, 21)), 'Boa noite');
   assert.equal(greeting(new Date(2026, 9, 28, 3)), 'Boa noite');
+  // 14:30 UTC is 11:30 in Brasília and 17:30 in Moscow.
+  assert.equal(greeting(new Date('2026-10-28T14:30:00Z'), 'America/Sao_Paulo'), 'Bom dia');
+  assert.equal(greeting(new Date('2026-10-28T14:30:00Z'), 'Europe/Moscow'), 'Boa tarde');
   assert.equal(firstName('  Ana Maria Souza '), 'Ana');
   const now = new Date(2026, 9, 28, 12);
   assert.equal(relativeWhen(new Date(2026, 9, 28, 11, 55).toISOString(), now), 'há 5 min');
