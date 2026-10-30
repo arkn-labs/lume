@@ -71,8 +71,21 @@ Um protótipo mínimo, que não fica no produto, responde quatro perguntas:
 #### Resultados até 2026-10-30
 
 - **Instalação: aprovada no Android, iOS ainda não testado.** Expo SDK 58 (`expo` 58.0.21, React Native 0.88.1, React 19.3.0) instalou no linker atual do pnpm, sem `nodeLinker: hoisted`. O web continuou no React 19.2.8, e o lockfile não removeu nenhum pacote. `expo export --platform android` e `tsc --noEmit` passaram em `apps/mobile`.
-- **Login: analisado no código, ainda não testado.** A versão 1.7.5 do `@better-auth/expo` guarda o cookie no aparelho e expõe `getCookie()`. O envio de `expo-origin` só resolve a origem nas rotas do Better Auth. Nas rotas do Lume, o app precisa enviar `Cookie` e `Origin` por conta própria, e o servidor precisa aceitar a origem do app, como previsto no item 2 da seção do servidor.
-- **Stream e retomada: não testados.** Dependem de servidor local e de aparelho real.
+- **Login: aprovado no servidor, sem o plugin e sem aparelho.** Um cliente Node, sem navegador, chamou uma instância isolada do Lume:
+
+| Chamada | Resultado |
+|---|---|
+| Login sem `Origin` | 403 `MISSING_OR_NULL_ORIGIN` |
+| Login com `Origin: lume://` | 403 `INVALID_ORIGIN` |
+| Login com `Origin` confiável | 200, com os cookies `better-auth.session_token` e `k5_device` |
+| Leitura de `/api/vault/cases` só com `Cookie` | 200 |
+| `/api/chat` com `Cookie`, sem `Origin` | 403 |
+| `/api/chat` com `Cookie` e `Origin: lume://` | 403 |
+| `/api/chat` com `Cookie` e `Origin` confiável | Passa pela origem e responde 404, porque a conversa do teste não existia |
+
+Isso confirma que a sessão por cookie serve ao app sem mudar `getSession`, e que as duas recusas de origem precisam ser resolvidas no servidor. O `@better-auth/expo` 1.7.5 guarda o cookie no aparelho e expõe `getCookie()`, mas o `expo-origin` só resolve a origem nas rotas do Better Auth. O app também precisa guardar e enviar o cookie `k5_device`, além do envio de `Cookie` por `fetch` no React Native ser testado em aparelho real.
+
+- **Stream e retomada: não testados.** A instância local não tem conexão de IA, e os dois testes dependem de aparelho real.
 
 ### Fase 1: base do monorepo (1 semana)
 
