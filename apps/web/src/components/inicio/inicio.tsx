@@ -1,7 +1,8 @@
 'use client';
 
+import gsap from 'gsap';
 import Link from 'next/link';
-import { useMemo, useState, useSyncExternalStore } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { FolderSimpleIcon } from '@/components/ui/icons';
 import { FileThumbnail } from '@/components/casos/file-thumbnail';
 import { LumeLogo } from '@/components/lume-logo';
@@ -189,23 +190,47 @@ export function Inicio({ name, serverGreeting }: { name: string; serverGreeting:
   // While the person writes, only the greeting and the composer stay, centred; the rest returns once
   // the composer is left empty. The sections stay mounted, so they come back as they were.
   const [composing, setComposing] = useState(false);
+  const hero = useRef<HTMLDivElement>(null);
+  const page = useRef<HTMLDivElement>(null);
+  const heroTop = useRef<number | null>(null);
+  const compose = useCallback((next: boolean) => {
+    heroTop.current = hero.current?.getBoundingClientRect().top ?? null;
+    setComposing(next);
+  }, []);
+  // The greeting and the composer glide to their new place (FLIP) instead of jumping, and the sections
+  // fade back in under them; the tween clears its inline styles when it lands.
+  useLayoutEffect(() => {
+    const element = hero.current;
+    const from = heroTop.current;
+    heroTop.current = null;
+    if (!element || from === null || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const shift = from - element.getBoundingClientRect().top;
+    const context = gsap.context(() => {
+      if (Math.abs(shift) > 1) gsap.fromTo(element, { y: shift }, { y: 0, duration: 0.5, ease: 'expo.out', clearProps: 'transform' });
+      const below = page.current?.querySelectorAll('[data-inicio-below]');
+      if (!composing && below?.length) gsap.fromTo(below, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.35, delay: 0.08, stagger: 0.04, ease: 'expo.out', clearProps: 'opacity,transform' });
+    });
+    return () => context.revert();
+  }, [composing]);
   const cases = useCapabilityQuery('k5_vault_list_cases', {});
   const caseNames = useMemo(() => Object.fromEntries((cases.data?.cases ?? []).map((item) => [item.id, item.name])), [cases.data]);
 
   // "Novo pedido" asks for a fresh composer; only the Início on screen takes it.
   const requested = useSyncExternalStore(subscribeNewRequest, newRequestSerial, serverNewRequestSerial);
 
+  // The conversation opens at once with the request in it, while the new conversation is created
+  // behind it; a failure folds it back so the text and the reason show here.
   async function send(text: string, mentions: ChatMention[]) {
     setBusy(true); setFailure('');
+    shell?.setPanel('open');
     try {
       if (!await bridge?.start({ text, mentions })) {
-        shell?.setPanel('open');
         setFailure('Leia e aceite o aviso sobre os dados no painel do Lume para começar.');
         return false;
       }
-      shell?.setPanel('open');
       return true;
     } catch (cause) {
+      shell?.setPanel('collapsed');
       setFailure(cause instanceof Error ? cause.message : 'Não foi possível começar a conversa.');
       return false;
     } finally { setBusy(false); }
@@ -215,26 +240,28 @@ export function Inicio({ name, serverGreeting }: { name: string; serverGreeting:
   // Until the browser's hour is known, the server's guess shows; both usually agree, so nothing moves.
   const hello = `${now ? greeting(now) : serverGreeting}${first ? `, ${first}` : ''}`;
   return (
-    <div className="mx-auto flex min-h-full w-full max-w-[1120px] flex-col justify-center gap-10 px-4 pt-8 pb-10 md:gap-12 md:px-10 md:py-14">
+    <div ref={page} className="mx-auto flex min-h-full w-full max-w-[1120px] flex-col justify-center gap-10 px-4 pt-8 pb-10 md:gap-12 md:px-10 md:py-14">
       <CanvasMeta title="Início" subject={{ kind: 'office' }} />
       <div className="mx-auto flex w-full max-w-[720px] flex-col gap-7 md:gap-8">
-        <h1 className="flex items-center justify-center gap-3 text-center font-heading text-[30px] leading-[1.1] font-normal tracking-[-0.03em] text-balance md:gap-4 md:text-[46px]">
-          <LumeLogo className="h-9 md:h-12" />
-          <span>{hello}</span>
-        </h1>
-        <div className="flex flex-col gap-2">
-          <InicioComposer caseId={sources.caseId} busy={busy} onSend={send} fresh={requested} active={active} onComposingChange={setComposing} />
-          <div className="flex min-w-0 items-center justify-between gap-2 px-1">
-            <CaseScope />
-            <PermissionModeControl />
+        <div ref={hero} className="flex flex-col gap-7 md:gap-8">
+          <h1 className="flex items-center justify-center gap-3 text-center font-heading text-[30px] leading-[1.1] font-normal tracking-[-0.03em] text-balance md:gap-4 md:text-[46px]">
+            <LumeLogo className="h-9 md:h-12" />
+            <span>{hello}</span>
+          </h1>
+          <div className="flex flex-col gap-2">
+            <InicioComposer caseId={sources.caseId} busy={busy} onSend={send} fresh={requested} active={active} onComposingChange={compose} />
+            <div className="flex min-w-0 items-center justify-between gap-2 px-1">
+              <CaseScope />
+              <PermissionModeControl />
+            </div>
+            {failure && <p role="alert" className="px-1 text-[13px] text-destructive">{failure}</p>}
           </div>
-          {failure && <p role="alert" className="px-1 text-[13px] text-destructive">{failure}</p>}
         </div>
-        <div hidden={composing}><NeedsYou day={day} caseNames={caseNames} /></div>
+        <div data-inicio-below hidden={composing}><NeedsYou day={day} caseNames={caseNames} /></div>
       </div>
-      <div hidden={composing} className="contents"><DriveRecents now={now} /></div>
+      <div data-inicio-below hidden={composing} className="w-full"><DriveRecents now={now} /></div>
       {/* Primeiros passos stays on Início until the person finishes or dismisses it. */}
-      <div hidden={composing} className="mx-auto w-full max-w-[720px]"><FirstSteps /></div>
+      <div data-inicio-below hidden={composing} className="mx-auto w-full max-w-[720px]"><FirstSteps /></div>
     </div>
   );
 }

@@ -46,6 +46,8 @@ export class ConversationBridge {
     return () => { if (this.handlers === handlers) this.handlers = null; };
   }
 
+  /** Whether a conversation is mounted to take requests; false while the AI data notice is open. */
+  ready() { return this.handlers !== null; }
   select(id: string) { this.handlers?.select(id); }
   create() { this.handlers?.create(); }
   showHistory() { this.handlers?.showHistory(); }

@@ -28,7 +28,8 @@ import { applyApprovalDecisions, type ApprovalDecision } from "@/lib/chat-approv
 import { Composer, type ComposerToolsProps } from '@/components/lume-panel/composer';
 import { EmptyState } from '@/components/lume-panel/empty-state';
 import { ConversationList } from '@/components/lume-panel/history';
-import { AssistantMessage, UserMessage } from '@/components/lume-panel/messages';
+import { AssistantMessage, UserMessage, userBubble } from '@/components/lume-panel/messages';
+import { SmartWorking } from '@/components/smart-options';
 import { buildPlan, type ToolStepData } from '@/components/lume-panel/plan';
 import { ApprovalDecisionsContext, ConversationIdContext, DocumentLinksContext, SharedProposalContext, WorkingContext, documentKeyFrom, type DocumentLinks } from '@/components/lume-panel/chat-context';
 import { subjectChip } from '@/components/lume-panel/icons';
@@ -133,7 +134,29 @@ function ChatWelcome() {
   return <EmptyState userName={name} subject={resourceSubject(resource)} />;
 }
 
-function LumeThread({ tools }: { tools: ComposerToolsProps }) {
+/**
+ * A request from Início or search shows at once while its conversation is created: the person's words,
+ * the working line and a still composer, laid out as the thread will be, so nothing moves when the
+ * thread takes over.
+ */
+function StartingThread({ text }: { text: string }) {
+  return <div className="flex min-h-0 flex-1 flex-col">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain">
+      <div className="lume-thread-messages flex min-w-0 flex-1 flex-col gap-4 px-5 pt-[18px] max-md:px-4">
+        <div className="flex justify-end"><div className={userBubble}>{text}</div></div>
+        <SmartWorking className="text-sm">{THINKING}</SmartWorking>
+      </div>
+      <div className="lume-composer-wrap sticky bottom-0 z-10 mt-auto shrink-0 px-5 pt-3 pb-3 max-md:px-4" aria-hidden="true">
+        <div className="flex min-w-0 flex-col gap-1.5 rounded-xl border border-border-strong bg-card pt-3 pr-2.5 pb-2 pl-4 shadow-(--shadow-float) max-md:px-3">
+          <p className="min-h-[calc(2lh+4px)] py-0.5 text-[14.5px] leading-normal text-subtle-foreground max-md:min-h-[calc(1lh+4px)] max-md:text-base">Peça algo ao Lume</p>
+          <div className="flex h-8 items-center justify-end max-md:h-11"><span className="size-8 rounded-full bg-primary/60 max-md:size-11" /></div>
+        </div>
+      </div>
+    </div>
+  </div>;
+}
+
+function LumeThread({ tools, quiet = false }: { tools: ComposerToolsProps; quiet?: boolean }) {
   const [away, setAway] = useState(false);
   const { resource } = useLumeState();
   return <ThreadPrimitive.Root className="flex min-h-0 flex-1 flex-col">
@@ -142,7 +165,7 @@ function LumeThread({ tools }: { tools: ComposerToolsProps }) {
       setAway(el.scrollHeight - el.scrollTop - el.clientHeight > 240);
     }}>
       <div className="lume-thread-messages flex min-w-0 flex-1 flex-col gap-4 px-5 pt-[18px] max-md:px-4">
-        <ThreadPrimitive.Empty><ChatWelcome /></ThreadPrimitive.Empty>
+        {!quiet && <ThreadPrimitive.Empty><ChatWelcome /></ThreadPrimitive.Empty>}
         <ThreadPrimitive.Messages components={{ UserMessage, AssistantMessage }} />
       </div>
       <ThreadPrimitive.ViewportFooter className="lume-composer-wrap sticky bottom-0 z-10 mt-auto shrink-0 px-5 pt-3 pb-3 max-md:px-4">
@@ -200,7 +223,9 @@ function RuntimeThread({ conversationId, identityKey, messages, onFilesSent, onM
   const [runTarget, setRunTarget] = useState<string | null>(() => storedMessageScope(messages.findLast(message => message.role === 'user'))?.label ?? null);
   const [runHref, setRunHref] = useState<string | undefined>(() => storedMessageScope(messages.findLast(message => message.role === 'user'))?.canvasHref);
   const [activityHref, setActivityHref] = useState<string>();
-  const [reconnecting, setReconnecting] = useState(true);
+  // A conversation started with a request is new: no turn can be running, so it sends without reconnecting.
+  const [fresh] = useState(Boolean(firstMessage));
+  const [reconnecting, setReconnecting] = useState(!fresh);
   const chat = useChat({
     id: conversationId, messages, transport, onFinish,
     onError: error => { if (isConnectionDrop(error)) dropped.current?.(); else onError(chatErrorMessage(error)); },
@@ -220,11 +245,12 @@ function RuntimeThread({ conversationId, identityKey, messages, onFilesSent, onM
   });
   const resumeStream = chat.resumeStream;
   useEffect(() => {
+    if (fresh) return;
     // A late empty reconnect must finish before the SDK starts a new send.
     let live = true;
     void resumeStream().finally(() => { if (live) setReconnecting(false); });
     return () => { live = false; };
-  }, [resumeStream]);
+  }, [resumeStream, fresh]);
   const { setMessages: setChatMessages } = chat;
   useLayoutEffect(() => { link.shows(chat.messages.at(-1)?.id ?? ''); }, [chat.messages, link]);
   // A dropped stream reconnects to the turn, which replays from its start over the partial answer.
@@ -325,9 +351,10 @@ function RuntimeThread({ conversationId, identityKey, messages, onFilesSent, onM
     if (reconnecting || chat.status === 'submitted' || chat.status === 'streaming') throw new Error('Aguarde a resposta atual do Lume.');
     void sendCurrent.current({ text });
   }), [registerSender, chat.status, reconnecting]);
-  // Início's request goes out as this conversation's first message, through the same send path.
+  // Início's request goes out as this conversation's first message, through the same send path,
+  // before the first paint, so the empty conversation never shows in between.
   const firstSent = useRef(false);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!firstMessage || firstSent.current || reconnecting || chat.status !== 'ready') return;
     firstSent.current = true;
     onFirstMessageSent?.();
@@ -349,7 +376,7 @@ function RuntimeThread({ conversationId, identityKey, messages, onFilesSent, onM
     <SharedProposalContext.Provider value={{ selected: selectedProposal, select: selectProposal }}>
     <ApprovalDecisionsContext.Provider value={approvalDecisions}>
       {selectedProposal && <div className="flex items-center justify-between px-4 text-xs"><span>Continuando a proposta selecionada</span><Button variant="ghost" size="sm" onClick={() => selectProposal(null)}>Novo pedido independente</Button></div>}
-      <AssistantRuntimeProvider runtime={runtime}><LumeThread tools={currentTools} /></AssistantRuntimeProvider>
+      <AssistantRuntimeProvider runtime={runtime}><LumeThread tools={currentTools} quiet={fresh} /></AssistantRuntimeProvider>
     </ApprovalDecisionsContext.Provider>
     </SharedProposalContext.Provider>
   </WorkingContext.Provider></ConversationIdContext.Provider>;
@@ -376,6 +403,8 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
   const sendNavigation = useRef<{ conversationId: string; navigation: number } | undefined>(undefined);
   // Início's request waits here until its new conversation is mounted and can send.
   const [firstMessage, setFirstMessage] = useState<{ conversationId: string; text: string } | null>(null);
+  // The request on screen while its conversation is created.
+  const [starting, setStarting] = useState<string | null>(null);
   const pendingFirst = useRef(false);
   const intentId = useRef<string | null>(null);
   const [handledIntent, setHandledIntent] = useState(0);
@@ -642,7 +671,8 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
 
   // The sidebar's Recentes reads the list and the selection, and asks the chat to select or start one.
   const bridge = useConversationBridge();
-  useEffect(() => { bridge?.publish({ conversations, selectedId, loading }); }, [bridge, conversations, selectedId, loading]);
+  // While a new conversation is created none is on screen, so the address and Recentes name none.
+  useEffect(() => { bridge?.publish({ conversations, selectedId: starting === null ? selectedId : null, loading }); }, [bridge, conversations, selectedId, starting, loading]);
   useEffect(() => bridge?.register({
     select(id) { setSelectedId(id); writeListOpen(false); },
     create() { void createConversation().catch(cause => setError(chatErrorMessage(cause))); },
@@ -652,14 +682,17 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
     async start({ text, mentions }) {
       pendingFirst.current = true;
       setError('');
+      writeListOpen(false);
+      setStarting(text);
       try {
         const conversation = await createConversation();
         if (mentions.length) setDraftMentions(current => ({ ...current, [conversation.id]: mentions.slice(0, MAX_CHAT_MENTIONS) }));
         setFirstMessage({ conversationId: conversation.id, text });
       } catch (cause) {
         pendingFirst.current = false;
+        setError(chatErrorMessage(cause));
         throw cause;
-      }
+      } finally { setStarting(null); }
     },
   }), [bridge, createConversation, renameConversation]);
 
@@ -667,7 +700,7 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
     <UserNameContext value={displayName}><TooltipProvider>
       <DocumentLinksContext.Provider value={documentLinks}>
       <div className="agent-chat flex min-h-0 flex-1 flex-col overflow-hidden">
-        {selectedId && <ConversationTitle title={conversations.find(item => item.id === selectedId)?.title || 'Nova conversa'} />}
+        {(selectedId || starting !== null) && <ConversationTitle title={starting === null && conversations.find(item => item.id === selectedId)?.title || 'Nova conversa'} />}
         <AlertDialog open={deleting !== null} onOpenChange={open => { if (!open) setDeleting(null); }}>
           <AlertDialogContent>
             <AlertDialogHeader>
@@ -703,7 +736,7 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
               )}
           </aside>
           <div className="agent-chat-content relative z-[1] flex min-h-0 min-w-0 flex-1 flex-col" inert={listOpen} aria-hidden={listOpen}>
-            {loading || waitingForMessages ? (
+            {starting !== null ? <StartingThread text={starting} /> : loading || waitingForMessages ? (
               <div className="grid flex-1 place-items-center text-sm text-muted-foreground" role="status" aria-live="polite" aria-busy="true"><span className="flex items-center gap-2"><CircleNotchIcon className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />Carregando conversa…</span></div>
             ) : selectedId ? (
               <RuntimeThread
