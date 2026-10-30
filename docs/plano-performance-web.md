@@ -81,11 +81,20 @@ começam aos ~1,6 s (depois da hidratação, porque `useNow()` é `null` no serv
 em qualquer aparelho (`landing-sections.tsx`); a landing soma 7,1 MB. `/media` responde
 `Cache-Control: public, max-age=0, must-revalidate`.
 
-**Feito.** —
+**Feito.** O filme foi reencodado em H.264 (CRF 27, preset slow, sem áudio, `faststart`):
+`themis-nuvens.mp4` em 1080p com 2,2 MB, e `themis-nuvens-720.mp4` em 720p (CRF 28) com 0,9 MB. Os
+336 quadros e os 14 s ficam iguais, então o laço continua sem emenda (SSIM contra o original:
+0,992 no 1080p e 0,985 no 720p ampliado). `HeroVideo` escolhe com `<source media="(min-width:
+1024px)">`: computador recebe o 1080p, celular e tablet o 720p. `public/_headers` dá a `/media/*`
+`max-age=86400, stale-while-revalidate=604800`.
 
-**Pendente.** Reencodar, servir versão menor no celular e cache longo para mídia.
+**Pendente.** Nada.
 
-**Decisões.** —
+**Decisões.** Ficou em H.264, não AV1 nem VP9: o Safari só decodifica AV1 com hardware e a
+economia já vem do bitrate. O navegador que ignora `media` em `<source>` pega o primeiro, o 1080p,
+como antes. O cache de `/media` é de um dia porque os nomes não têm hash; o showreel
+(`preload="metadata"`, abaixo da dobra) não foi mexido. Na tela de recuperação (`AuthShell`) o
+filme fica oculto no celular mas ainda baixa o 720p.
 
 ## 6. Imagens da landing
 

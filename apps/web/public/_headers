@@ -9,6 +9,11 @@
   Permissions-Policy: camera=(self), microphone=(self), geolocation=(), payment=()
   Content-Security-Policy: frame-ancestors 'self'
 
+# The landing's photographs and films. Their names carry no hash, so a day of cache, then a week
+# served while it refreshes; a file replaced in place reaches everyone within that.
+/media/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
 /sw.js
   Content-Type: application/javascript; charset=utf-8
   Cache-Control: no-cache, no-store, must-revalidate
