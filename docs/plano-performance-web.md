@@ -69,11 +69,32 @@ começam aos ~1,6 s (depois da hidratação, porque `useNow()` é `null` no serv
 "hoje" esperam por ele) e levam de 0,5 s a 1,9 s cada; o conteúdo fica pronto aos ~3,5 s.
 `/api/auth/get-session` é chamado duas vezes na mesma rajada. O HTML do Início levou até 1,03 s.
 
-**Feito.** —
+Medição com curl (de Uberlândia, colo UDI; o Worker roda em `aws:sa-east-1`): uma rota
+que não toca o banco (404, `robots.txt`) leva ~100 ms depois do TLS; qualquer rota de sessão ou de
+dados leva 300–450 ms, e `/api/home` ~1 s. Disparar as 13 chamadas da Agenda juntas não deixa
+nenhuma mais lenta: o custo é fixo por requisição, não disputa.
 
-**Pendente.** Medir as chamadas isoladas e em paralelo e decidir a correção.
+**Feito.**
+- `homeOverview` lia as tarefas caso a caso, um depois do outro, cada um na sua transação (~8 idas
+  ao banco por caso). Agora lê até 4 casos ao mesmo tempo (`mapLimit`, movido de
+  `google/gmail/insights.ts` para `lib/concurrency.ts`), pelo mesmo `listCaseTasks` e com as
+  mesmas verificações de acesso; a ordem final continua a mesma, porque a lista é ordenada no fim.
+- A sessão era conferida duas vezes a cada navegação: `useNavigationSession` em `LumeWorkspace` e
+  `useSessionWatch` em `OfficeShell`, que só existe dentro do workspace. Ficou só o primeiro, que
+  já reage a mais mudanças (endereço inteiro, não só o caminho).
 
-**Decisões.** —
+**Pendente.**
+- Começar os dados antes da hidratação. Exige saber o fuso da pessoa no servidor (por exemplo um
+  cookie gravado pelo navegador) e passar esse fuso a todo formatador de hora: hoje eles usam o fuso
+  do runtime, e o servidor (UTC) geraria HTML diferente do navegador na hidratação. Decisão de
+  arquitetura, não feita nesta rodada.
+- Descobrir os ~250 ms fixos de cada rota autenticada (sessão, `assertWorkspaceSession`, advisory
+  lock), com `Server-Timing` ou spans do Sentry.
+- Conferir `/api/home` em produção depois do deploy.
+
+**Decisões.** O paralelismo fica em 4 para um escritório com muitos casos não abrir dezenas de
+transações de uma vez. Nada de consulta única por todos os casos: reescreveria a verificação de
+acesso de `listCaseTasks`, que é o que garante que um convidado só vê os casos dele.
 
 ## 5. Vídeo do hero e cache de `/media`
 

@@ -8,23 +8,6 @@ import { authClient } from '@/lib/auth-client';
 
 const UNREAD_POLL_MS = 60_000;
 
-/** Refreshes the session cookie on navigation, without a timer extending idle sessions. */
-export function useSessionWatch() {
-  const pathname = usePathname();
-  const router = useRouter();
-  useEffect(() => {
-    let mounted = true;
-    authClient.getSession().then(({ data, error }) => {
-      if (mounted && !error && !data) {
-        window.dispatchEvent(new Event('lume:session-ended'));
-        router.replace(SIGN_IN_PATH);
-        router.refresh();
-      }
-    }).catch(() => { /* A transient network error does not end a valid session. */ });
-    return () => { mounted = false; };
-  }, [pathname, router]);
-}
-
 /** The unread count the bell shows; other tabs and the service worker ask it to refresh. */
 export function useUnreadNotifications() {
   const pathname = usePathname();

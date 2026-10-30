@@ -15,7 +15,7 @@ import { ResizeHandle, useStoredWidth } from '@/components/ui/resize-handle';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { lumeProfilePages } from '@/lib/navigation';
 import { ShellContext } from './shell-context';
-import { useLogout, useQueryOpener, useSessionWatch, useUnreadNotifications } from './use-office-chrome';
+import { useLogout, useQueryOpener, useUnreadNotifications } from './use-office-chrome';
 import { useRedesignShellState } from '@/components/lume/redesign-shell-state';
 import { canonicalCanvasHref } from '@/lib/lume-workspace';
 import { useLumeWorkspace } from '@/components/lume/workspace-context';
@@ -88,7 +88,6 @@ export function OfficeShell({ person, platformAdmin, whatsappEnabled, adsEnabled
   const [notifications, setNotifications] = useState(false);
   const [feedback, setFeedback] = useState<Feedback>({ open: false, view: 'form' });
   const opener = useRef<HTMLElement | null>(null);
-  useSessionWatch();
   useQueryOpener('feedback', 'relatos', () => setFeedback({ open: true, view: 'history' }));
   useQueryOpener('notificacoes', '1', () => setNotifications(true));
 

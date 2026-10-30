@@ -1,3 +1,4 @@
+import { mapLimit } from '@/lib/concurrency';
 import { contentAdmission } from '@/lib/content-admission';
 import { privateGenerationPolicy } from '@/lib/content-policy';
 import 'server-only';
@@ -62,15 +63,6 @@ async function write<T extends z.ZodType>(context: WorkspaceContext, task: 'summ
 async function jevReady() {
   const config = await getConnection();
   return Boolean(config?.enabled && config.encrypted_api_key && config.email_mode === 'enabled');
-}
-
-async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
-  const results: R[] = new Array(items.length);
-  let next = 0;
-  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, async () => {
-    while (next < items.length) { const index = next++; results[index] = await fn(items[index]); }
-  }));
-  return results;
 }
 
 export async function emailInsight(context: WorkspaceContext, raw: unknown, options: InsightOptions = {}): Promise<EmailInsightResult> {
