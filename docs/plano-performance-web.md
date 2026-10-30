@@ -102,11 +102,16 @@ filme fica oculto no celular mas ainda baixa o 720p.
 1217 px; o pôster do showreel tem 1920 px e aparece com 679 px; os papéis decorativos têm 2–3× o
 tamanho exibido.
 
-**Feito.** —
+**Feito.** Nenhuma mudança de código, depois de medir as variantes.
 
-**Pendente.** Variantes menores com `srcset`/`sizes`.
+**Pendente.** Nada.
 
-**Decisões.** —
+**Decisões.** A estimativa do Lighthouse usa a densidade do celular emulado (1,75×). A faixa de
+nuvens é dimensionada pela altura (`min(38vh, 34vw)`) e num celular de 3× ou num desktop de 1080p
+precisa dos 2220 px; a versão de 1280 px gerada para teste tinha 102 KB contra 112 KB do original,
+que já é bem comprimido. As versões com metade da largura dos papéis só seriam escolhidas por telas
+de ~1×: em 1,75× ou mais o `srcset` voltaria aos arquivos atuais. O pôster do showreel não aceita
+`srcset`. Nenhuma das três paga o custo de manter arquivos a mais.
 
 ## 7. Thread principal da landing no celular
 
