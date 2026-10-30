@@ -42,8 +42,16 @@ test('o prompt traz o catálogo e as regras comuns, não o texto dos playbooks',
   for (const playbook of PLAYBOOKS) assert.ok(prompt.includes(`- ${playbook.id}:`), playbook.id);
   assert.match(prompt, /\[conferido out\/2026\]/);
   assert.match(prompt, /revisão de advogado/);
+  assert.match(prompt, /k5_artifacts_draft/);
+  assert.match(prompt, /k5_artifacts_page/);
+  assert.ok(!prompt.includes('Apresente o resultado em markdown'));
   assert.ok(prompt.length < 6_000);
   assert.ok(!prompt.includes(playbookById('revisao-contrato')!.content.slice(0, 200)));
+});
+
+test('fluxos com entregável criam artefato e respostas curtas ficam no chat', () => {
+  for (const id of ['cronologia', 'minuta', 'parecer']) assert.match(chatWorkflowById(id)!.instruction, /k5_artifacts_draft/);
+  for (const id of ['resumo', 'pesquisa', 'revisao', 'prazos', 'email']) assert.ok(!chatWorkflowById(id)!.instruction.includes('k5_artifacts_'));
 });
 
 test('a ferramenta de playbooks fica disponível antes de qualquer módulo ser escolhido', () => {

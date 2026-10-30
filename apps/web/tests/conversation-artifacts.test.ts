@@ -8,7 +8,7 @@ import { testDatabase as db } from './test-setup';
 import { createConversation, ownedArtifact } from '../src/lib/ai-store';
 import { createChatAttachment, claimChatAttachments, resolveChatAttachments } from '../src/lib/chat-attachments';
 import { importChatAttachment, saveArtifactToVault } from '../src/lib/application/vault-service';
-import { createArtifact } from '../src/lib/application/artifacts-service';
+import { createArtifact, createPage } from '../src/lib/application/artifacts-service';
 import { conversationArtifacts } from '../src/lib/conversation-artifacts';
 import { readVaultDocumentFile } from '../src/lib/vault';
 
@@ -52,6 +52,18 @@ test('a Lume document is saved to the Vault per version, format and destination 
   const origins = await db.prepare("SELECT source_kind AS kind, source_version AS version FROM vault_agent_origin WHERE source_id=? ORDER BY source_kind, source_version")
     .all<{ kind: string; version: number }>(created.artifact.id);
   assert.deepEqual(origins.map(row => `${row.kind}:${row.version}`), ['artifact_docx:1', 'artifact_pdf:1', 'artifact_pdf:2']);
+});
+
+test('an HTML page cannot be saved to the Vault as a document file', async () => {
+  const context = await owner();
+  const conversation = await createConversation(db, context);
+  const scoped = { ...context, conversationId: conversation.id, invocation: 'agent' as const };
+  const { artifact: page } = await createPage(scoped, { title: 'Planilha', html: '<!doctype html><html><body><table><tr><td>1</td></tr></table></body></html>' });
+
+  await assert.rejects(
+    saveArtifactToVault(scoped, { artifactId: page.id, version: page.version, format: 'pdf', scope: 'library' }),
+    { code: 'INVALID', message: 'Esta é uma página HTML; não dá para salvar no Cofre. Altere com k5_artifacts_edit.' },
+  );
 });
 
 test('the Artefatos list holds the conversation documents, sent files and their Vault copies, only for their owner', async () => {

@@ -20,14 +20,14 @@ const BASE_WORKFLOWS: ChatWorkflow[] = [
     label: 'Cronologia dos fatos',
     description: 'Linha do tempo dos fatos do caso',
     instruction:
-      'Monte uma cronologia dos fatos do caso em contexto, em ordem de data, com um item curto por fato e a fonte de cada um. Use o caso e as fontes consultadas nesta conversa e cite-os; quando uma data for incerta ou vier de alegação, diga isso no próprio item.',
+      'Crie com k5_artifacts_draft uma cronologia dos fatos do caso em contexto, em ordem de data, com um item curto por fato e a fonte de cada um. Use o caso e as fontes consultadas nesta conversa e cite-os; quando uma data for incerta ou vier de alegação, diga isso no próprio item.',
   },
   {
     id: 'minuta',
     label: 'Minuta de peça',
     description: 'Rascunho de petição ou manifestação',
     instruction:
-      'Redija uma minuta de peça adequada ao caso em contexto, com endereçamento, qualificação das partes, fatos, fundamentos e pedidos, pronta para revisão. Use o caso e as fontes consultadas nesta conversa, cite a base legal e sinalize com colchetes os dados que faltam ou precisam de confirmação.',
+      'Crie com k5_artifacts_draft uma minuta de peça adequada ao caso em contexto, com endereçamento, qualificação das partes, fatos, fundamentos e pedidos, pronta para revisão. Use o caso e as fontes consultadas nesta conversa, cite a base legal e sinalize com colchetes os dados que faltam ou precisam de confirmação.',
   },
   {
     id: 'pesquisa',
@@ -62,7 +62,7 @@ const BASE_WORKFLOWS: ChatWorkflow[] = [
     label: 'Parecer jurídico',
     description: 'Análise fundamentada de uma questão',
     instruction:
-      'Elabore um parecer jurídico sobre a questão posta, com a pergunta, os fatos relevantes, a análise fundamentada e uma conclusão objetiva com o grau de risco. Use o caso e as fontes consultadas nesta conversa, citando leis e julgados mencionados. Separe o que é entendimento consolidado do que é controvertido.',
+      'Crie com k5_artifacts_draft um parecer jurídico sobre a questão posta, com a pergunta, os fatos relevantes, a análise fundamentada e uma conclusão objetiva com o grau de risco. Use o caso e as fontes consultadas nesta conversa, citando leis e julgados mencionados. Separe o que é entendimento consolidado do que é controvertido.',
   },
 ];
 

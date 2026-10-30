@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { agentTools, runCapability } from '../src/lib/agent-tools';
 import { moduleToolSelection } from '../src/lib/agent-tools/selection';
 import { capabilities } from '../src/lib/capabilities/contracts';
-import { createArtifact, listArtifacts } from '../src/lib/application/artifacts-service';
+import { createArtifact, createPage, listArtifacts } from '../src/lib/application/artifacts-service';
 import { updatePrivateDocument, createPrivateDocument } from '../src/lib/documents/service';
 import { personPolicy } from '../src/lib/content-policy';
 import { decideAgentApproval, describeAgentApproval } from '../src/lib/application/agent-approvals';
@@ -90,7 +90,7 @@ test('WebMCP: portal tools bind the client, email and access version to a confir
   assert.equal(capabilities.k5_portal_get.output.parse(await runCapability(agent, 'k5_portal_get', { clientId: client.id })).access?.state, 'revoked');
 });
 
-test('portal publication refuses stale, foreign and Lume-disabled artifact sources before proposing delivery', async () => {
+test('portal publication refuses stale, foreign, HTML and Lume-disabled artifact sources before proposing delivery', async () => {
   const context = await office(), other = await office(), agent = { ...context, invocation: 'agent' as const };
   const { client } = await createClient(context, { name: 'Cliente da revisão' });
   const caseId = randomUUID();
@@ -100,6 +100,11 @@ test('portal publication refuses stale, foreign and Lume-disabled artifact sourc
   const input = { clientId: client.id, artifactId: artifact.id, version: artifact.version, idempotencyKey: randomUUID() };
   await assert.rejects(runCapability(agent, 'k5_portal_publish_artifact', { ...input, version: artifact.version + 1 }), { code: 'CONFLICT' });
   await assert.rejects(runCapability(agent, 'k5_portal_publish_artifact', { ...input, artifactId: foreign.id, idempotencyKey: randomUUID() }), { code: 'NOT_FOUND' });
+  const { artifact: page } = await createPage(agent, { title: 'Painel', html: '<!doctype html><html><body>Painel</body></html>' });
+  await assert.rejects(
+    runCapability(agent, 'k5_portal_publish_artifact', { clientId: client.id, artifactId: page.id, version: page.version, idempotencyKey: randomUUID() }),
+    { code: 'INVALID', message: 'Esta é uma página HTML; não dá para publicar no Portal do cliente. Altere com k5_artifacts_edit.' },
+  );
   await testDb.prepare('UPDATE vault_case SET lume_enabled=false WHERE id=?').run(caseId);
   await assert.rejects(runCapability(agent, 'k5_portal_publish_artifact', { ...input, idempotencyKey: randomUUID() }), { code: 'FORBIDDEN' });
   assert.equal(await testDb.prepare('SELECT 1 FROM client_portal_file WHERE client_id=?').get(client.id), undefined);

@@ -27,7 +27,7 @@ async function requireArtifact(context: WorkspaceContext, artifactId: string): P
 }
 
 /** Pages are HTML: the drafting model and the Word and PDF exports read Markdown. */
-function requireText(artifact: ArtifactRow, action: string) {
+export function requireText(artifact: ArtifactRow, action: string) {
   if (artifact.kind === 'page') throw new CapabilityError('INVALID', `Esta é uma página HTML; não dá para ${action}. Altere com k5_artifacts_edit.`);
   return artifact;
 }
