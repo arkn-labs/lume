@@ -86,7 +86,9 @@ em qualquer aparelho (`landing-sections.tsx`); a landing soma 7,1 MB. `/media` r
 336 quadros e os 14 s ficam iguais, então o laço continua sem emenda (SSIM contra o original:
 0,992 no 1080p e 0,985 no 720p ampliado). `HeroVideo` escolhe com `<source media="(min-width:
 1024px)">`: computador recebe o 1080p, celular e tablet o 720p. `public/_headers` dá a `/media/*`
-`max-age=86400, stale-while-revalidate=604800`.
+`max-age=86400, stale-while-revalidate=604800`. Os `.mp4` de `/media` passam antes pelo Worker
+(`run_worker_first`, para responder a `Range`), então `tutorialVideoResponse` põe o mesmo
+`Cache-Control` neles; os vídeos do tutorial ficam com os cabeçalhos do asset.
 
 **Pendente.** Nada.
 

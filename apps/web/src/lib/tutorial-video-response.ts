@@ -1,3 +1,6 @@
+/** The landing's films, as public/_headers caches /media's other files: their names carry no hash, so a day, then a week served while it refreshes. */
+const MEDIA_CACHE = 'public, max-age=86400, stale-while-revalidate=604800';
+
 export async function tutorialVideoResponse(request: Request, assets: { fetch(request: Request): Promise<Response> }) {
   if (!['GET', 'HEAD'].includes(request.method)) return new Response(null, { status: 405, headers: { Allow: 'GET, HEAD' } });
   const sourceHeaders = new Headers(request.headers);
@@ -7,6 +10,7 @@ export async function tutorialVideoResponse(request: Request, assets: { fetch(re
   if (source.status !== 200) return source;
   const headers = new Headers(source.headers);
   headers.set('Accept-Ranges', 'bytes');
+  if (new URL(request.url).pathname.startsWith('/media/')) headers.set('Cache-Control', MEDIA_CACHE);
   const value = request.headers.get('Range');
   const validator = request.headers.get('If-Range');
   if (request.method === 'HEAD' || !value || (validator && validator !== headers.get('ETag'))) {

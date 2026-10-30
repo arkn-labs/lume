@@ -30,6 +30,14 @@ test('tutorial rejects an unsatisfiable range and serves the full changed repres
   assert.equal(changed.status, 200);
   assert.equal(await changed.text(), '0123456789');
 });
+test('the landing films are cached for a day, whole or by range; tutorial videos keep the asset headers', async () => {
+  for (const headers of [{}, { Range: 'bytes=2-4' }]) {
+    const film = await tutorialVideoResponse(new Request('https://lume.test/media/themis-nuvens-720.mp4', { headers }), assets);
+    assert.equal(film.headers.get('Cache-Control'), 'public, max-age=86400, stale-while-revalidate=604800');
+  }
+  const tutorial = await tutorialVideoResponse(new Request('https://lume.test/tutorial/videos/clientes/video.mp4'), assets);
+  assert.equal(tutorial.headers.get('Cache-Control'), null);
+});
 test('tutorial crosses stream chunks and stops reading after the requested bytes', async () => {
   let cancelled = false;
   const streamed = { fetch: async () => new Response(new ReadableStream<Uint8Array>({
