@@ -1,0 +1,114 @@
+# Plano: desempenho web (Core Web Vitals)
+
+Auditoria de 30/10/2026 em produção (lume.software), com Lighthouse 13.6 em Chrome headless
+(perfis mobile e desktop), sessão real de escritório e, para a cascata de requisições, o navegador
+do T3. Os valores de LCP são os observados pelo Chrome; o LCP simulado do Lighthouse para o Início
+no celular (7,9 s) é artefato do modelo e não foi usado.
+
+| Página | FCP | LCP | TBT | CLS | Resposta do servidor |
+|---|---|---|---|---|---|
+| Landing, celular | 1,05 s | 1,05 s | 608 ms | 0 | 147 ms |
+| Landing, desktop | 1,10 s | 1,20 s | 75 ms | 0 | 187 ms |
+| Início, desktop | 1,51 s | 1,94 s | 10 ms | 0,014 | 1.027 ms |
+| Início, celular | 0,84 s | 1,97 s | 1.107 ms | 0,040 | 471 ms |
+| Vault, desktop | 1,01 s | 2,13 s | 20 ms | 0 | 519 ms |
+| Agenda, desktop | 0,98 s | 2,61 s | 83 ms | 0,146 | 517 ms |
+| Escritório, desktop | 1,23 s | 1,76 s | 35 ms | 0 | 658 ms |
+
+## 1. CLS da Agenda
+
+**Situação anterior.** CLS 0,146 na Agenda (limite bom: 0,1). O trace mostra o bloco inteiro do
+canvas (880 px) indo 5 px para a esquerda aos 1,7 s, quando os dados chegam e a página passa da
+altura do canvas, e voltando aos 3,7 s. `main#main-content` rola com `overflow-y: auto` e barra
+fina clássica: a barra aparece, estreita a área e o conteúdo centralizado (`mx-auto`) recentra.
+
+**Feito.** `.canvas-scroll` reserva a calha da barra (`scrollbar-gutter: stable`). As telas que
+preenchem o canvas com rolagem própria (conversa, e-mail, WhatsApp, mensagens) voltam a
+`scrollbar-gutter: auto`, sem faixa vazia. No celular as barras são sobrepostas e nada muda.
+
+**Pendente.** Nada.
+
+**Decisões.** A calha fica sempre reservada no desktop, mesmo em páginas curtas: são ~6 px à
+direita, em troca de a página nunca deslizar quando cresce.
+
+## 2. Saudação do Início
+
+**Situação anterior.** O elemento de LCP do Início é a saudação "Bom dia, Douglas", que fica com
+`opacity-0` até a hidratação (`inicio.tsx`), porque a hora vem do relógio do navegador. Atraso de
+renderização do elemento: 1,39 s; no celular a hidratação custa ~1,9 s de script.
+
+**Feito.** —
+
+**Pendente.** Mostrar a saudação desde o HTML do servidor.
+
+**Decisões.** —
+
+## 3. Redirecionamentos
+
+**Situação anterior.** `/app` → `/app/command-center` custa ~450 ms; `/sign-in` com sessão faz dois
+saltos (`/app`, depois `/app/command-center`); `/app/drive` → `/app/vault` mais um.
+
+**Feito.** —
+
+**Pendente.** Apontar links e redirecionamentos direto para o destino final.
+
+**Decisões.** —
+
+## 4. Dados do dia só depois da hidratação
+
+**Situação anterior.** Na Agenda o documento chega aos 0,57 s, mas as 15 chamadas de API só
+começam aos ~1,6 s (depois da hidratação, porque `useNow()` é `null` no servidor e as consultas de
+"hoje" esperam por ele) e levam de 0,5 s a 1,9 s cada; o conteúdo fica pronto aos ~3,5 s.
+`/api/auth/get-session` é chamado duas vezes na mesma rajada. O HTML do Início levou até 1,03 s.
+
+**Feito.** —
+
+**Pendente.** Medir as chamadas isoladas e em paralelo e decidir a correção.
+
+**Decisões.** —
+
+## 5. Vídeo do hero e cache de `/media`
+
+**Situação anterior.** `themis-nuvens.mp4` tem 5,6 MB, toca sozinho e carrega com `preload="auto"`
+em qualquer aparelho (`landing-sections.tsx`); a landing soma 7,1 MB. `/media` responde
+`Cache-Control: public, max-age=0, must-revalidate`.
+
+**Feito.** —
+
+**Pendente.** Reencodar, servir versão menor no celular e cache longo para mídia.
+
+**Decisões.** —
+
+## 6. Imagens da landing
+
+**Situação anterior.** 263 KB a mais em imagens: `nuvens-dia.webp` tem 2220 px e aparece com
+1217 px; o pôster do showreel tem 1920 px e aparece com 679 px; os papéis decorativos têm 2–3× o
+tamanho exibido.
+
+**Feito.** —
+
+**Pendente.** Variantes menores com `srcset`/`sizes`.
+
+**Decisões.** —
+
+## 7. Thread principal da landing no celular
+
+**Situação anterior.** TBT 608 ms e 5,5 s de trabalho na thread principal (CPU 4× mais lenta),
+com uma tarefa longa de 630 ms em `framework.js`.
+
+**Feito.** —
+
+**Pendente.** Atribuir as tarefas longas e reduzir o trabalho da hidratação.
+
+**Decisões.** —
+
+## 8. JavaScript do app
+
+**Situação anterior.** Toda página do app carrega `lume-workspace` (545 KB), `index` (465 KB) e
+`icons` (358 KB) decodificados; o Lighthouse estima 147 KB de JS sem uso no Início.
+
+**Feito.** —
+
+**Pendente.** Ver o que entra no chunk de ícones e no do workspace.
+
+**Decisões.** —
