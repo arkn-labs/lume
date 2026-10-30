@@ -141,11 +141,22 @@ de ~1×: em 1,75× ou mais o `srcset` voltaria aos arquivos atuais. O pôster do
 **Situação anterior.** TBT 608 ms e 5,5 s de trabalho na thread principal (CPU 4× mais lenta),
 com uma tarefa longa de 630 ms em `framework.js`.
 
-**Feito.** —
+Atribuição num trace do Lighthouse com o perfilador de CPU do V8 (sem limitação de CPU): quatro
+tarefas longas (77, 61, 198 e 392 ms), com ~307 ms de React em `framework.js` hidratando a página
+num só passo, 217 ms de recálculo de estilo e 111 ms de layout; o resto (`lit.rollup.js`,
+`bindings.js`) é a interface do próprio Chrome headless. A inicialização do Sentry custa ~16 ms.
 
-**Pendente.** Atribuir as tarefas longas e reduzir o trabalho da hidratação.
+**Feito.** Abaixo do hero, `LandingStages`, `LandingDemo`, o showreel e `LandingManifesto` ficam
+cada um no seu `<Suspense>`. Todos continuam no HTML do servidor e nenhum suspende; o React hidrata
+um limite de cada vez e cede a thread entre eles, em vez de uma tarefa só para a página inteira.
 
-**Decisões.** —
+**Pendente.** Medir o TBT depois do deploy (não houve build local). Se o recálculo de estilo
+continuar alto, olhar o CSS global (158 KB, com seletores `:has()` do app inteiro) que a landing
+também carrega.
+
+**Decisões.** As seções não usam `pin` do ScrollTrigger: cada uma cria o seu gatilho e chama
+`ScrollTrigger.refresh()`, então hidratá-las alguns milissegundos depois umas das outras não muda as
+posições. O hero e o cartão de acesso ficam fora dos limites e hidratam primeiro.
 
 ## 8. JavaScript do app
 
