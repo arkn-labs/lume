@@ -1,5 +1,5 @@
-import { createElement, forwardRef } from "react";
-import type { Icon, IconProps } from "@phosphor-icons/react";
+import { createElement, forwardRef, type ForwardRefExoticComponent, type RefAttributes } from "react";
+import type { Icon, IconProps as PhosphorIconProps } from "@phosphor-icons/react";
 import {
   ArchiveIcon as PhArchive,
   ArrowClockwiseIcon as PhArrowClockwise,
@@ -143,8 +143,14 @@ import {
   XIcon as PhX,
 } from "@phosphor-icons/react/ssr";
 
+/**
+ * The weights the build keeps (scripts/phosphor-weights.ts drops the others from Phosphor's files),
+ * so another weight would draw nothing: `regular`, and `fill` for a solid glyph such as the stop button.
+ */
+type IconProps = Omit<PhosphorIconProps, "weight"> & { weight?: "regular" | "fill" };
+
 /** An icon component of the office: Phosphor, regular weight, sized by a `size-*` class and drawn in the text color. */
-export type AppIcon = Icon;
+export type AppIcon = ForwardRefExoticComponent<IconProps & RefAttributes<SVGSVGElement>>;
 
 const labelled = (props: IconProps) => Object.keys(props).some((key) => key.startsWith("aria-") || key === "role" || key === "alt");
 

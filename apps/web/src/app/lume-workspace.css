@@ -6,7 +6,7 @@
 .lume-icon:hover { background: var(--accent); color: var(--foreground); }
 .lume-icon:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
 .lume-canvas-content { overscroll-behavior: contain; outline: none; }
-.lume-canvas-content:has(.gmail-workspace, .whatsapp-workspace, .messaging-workspace) { overflow: hidden; }
+.lume-canvas-content:has(.gmail-workspace, .whatsapp-workspace, .messaging-workspace) { overflow: hidden; scrollbar-gutter: auto; }
 /* On a computer the composer sits on the panel's glass; on a phone, on the panel's paper. */
 .lume-composer-wrap { background: transparent; }
 .lume-panel [data-chat-viewport] { scrollbar-width: thin; }

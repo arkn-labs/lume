@@ -1,6 +1,7 @@
 import { defineConfig, loadEnv } from "vite";
 import { sentryVitePlugin } from '@sentry/vite-plugin';
 import { sentryBuildOptions } from './scripts/sentry-build';
+import { phosphorWeights } from './scripts/phosphor-weights';
 import vinext from "vinext";
 import { cloudflare } from "@cloudflare/vite-plugin";
 // import.meta.dirname rather than __dirname: this package is ESM ("type": "module").
@@ -14,6 +15,8 @@ export default defineConfig(({ mode }) => ({
   },
   build: { sourcemap: sentryBuildOptions.authToken ? 'hidden' : false },
   plugins: [
+    // The icon weights the office draws; AppIcon (src/components/ui/icons.ts) allows the same two.
+    phosphorWeights(['regular', 'fill']),
     vinext(),
     cloudflare({
       ...(process.env.K5_PREVIEW_CONFIG ? { configPath: process.env.K5_PREVIEW_CONFIG } : {}),

@@ -176,7 +176,7 @@ function DriveRecents({ now }: { now: Date | null }) {
  * today and their newest documents. The day's figures, lists and calendar live in Agenda. Writing
  * clears the page down to the greeting and the composer.
  */
-export function Inicio({ name }: { name: string }) {
+export function Inicio({ name, serverGreeting }: { name: string; serverGreeting: string }) {
   const now = useNow();
   const dayKey = now ? localDate(now) : null;
   const day = useMemo(() => dayKey ? dayOf(new Date(`${dayKey}T12:00:00`)) : null, [dayKey]);
@@ -212,15 +212,15 @@ export function Inicio({ name }: { name: string }) {
   }
 
   const first = firstName(name);
-  const hello = now ? `${greeting(now)}${first ? `, ${first}` : ''}` : `Olá${first ? `, ${first}` : ''}`;
+  // Until the browser's hour is known, the server's guess shows; both usually agree, so nothing moves.
+  const hello = `${now ? greeting(now) : serverGreeting}${first ? `, ${first}` : ''}`;
   return (
     <div className="mx-auto flex min-h-full w-full max-w-[1120px] flex-col justify-center gap-10 px-4 pt-8 pb-10 md:gap-12 md:px-10 md:py-14">
       <CanvasMeta title="Início" subject={{ kind: 'office' }} />
       <div className="mx-auto flex w-full max-w-[720px] flex-col gap-7 md:gap-8">
         <h1 className="flex items-center justify-center gap-3 text-center font-heading text-[30px] leading-[1.1] font-normal tracking-[-0.03em] text-balance md:gap-4 md:text-[46px]">
           <LumeLogo className="h-9 md:h-12" />
-          {/* The hour is the browser's: until it is known the line holds its place unseen. */}
-          <span className={cn(!now && 'opacity-0')}>{hello}</span>
+          <span>{hello}</span>
         </h1>
         <div className="flex flex-col gap-2">
           <InicioComposer caseId={sources.caseId} busy={busy} onSend={send} fresh={requested} active={active} onComposingChange={setComposing} />

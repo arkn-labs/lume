@@ -15,6 +15,8 @@ const focusRing = "outline-none focus-visible:ring-2 focus-visible:ring-ring";
 /**
  * The hero's film: clouds passing Lady Justice (public/media/themis-nuvens.mp4), cut at half speed,
  * silent and looping seamlessly. Under reduced motion it holds its first frame, the poster.
+ * A computer gets the 1080p cut (2.2 MB); a phone or tablet, where the hero is a smaller frame, the
+ * 720p one (0.9 MB). A browser that ignores `media` on <source> takes the first, as before.
  */
 export function HeroVideo({ className }: { className?: string }) {
   const film = useRef<HTMLVideoElement>(null);
@@ -31,8 +33,11 @@ export function HeroVideo({ className }: { className?: string }) {
     return () => query.removeEventListener("change", sync);
   }, []);
   return (
-    <video ref={film} src="/media/themis-nuvens.mp4" poster="/media/themis-nuvens.jpg" autoPlay muted loop playsInline preload="auto"
-      disablePictureInPicture aria-hidden="true" tabIndex={-1} className={className} />
+    <video ref={film} poster="/media/themis-nuvens.jpg" autoPlay muted loop playsInline preload="auto"
+      disablePictureInPicture aria-hidden="true" tabIndex={-1} className={className}>
+      <source src="/media/themis-nuvens.mp4" type="video/mp4" media="(min-width: 1024px)" />
+      <source src="/media/themis-nuvens-720.mp4" type="video/mp4" />
+    </video>
   );
 }
 

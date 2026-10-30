@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import { ArrowDownIcon, CheckIcon } from "@/components/ui/icons";
 import { AccessCard } from "@/components/landing/access-card";
 import { sans } from "@/components/landing/fonts";
@@ -156,10 +157,13 @@ export default async function Landing({ searchParams }: { searchParams: SearchPa
           </div>
         </section>
 
-        <LandingStages />
+        {/* Below the hero, each animated section is its own Suspense boundary: they are all in the HTML,
+            and React hydrates one boundary at a time, yielding between them, instead of the whole page in
+            one long task. None suspends, so the fallback never shows. */}
+        <Suspense fallback={null}><LandingStages /></Suspense>
 
         {/* The Lume beside every screen: the office as it is in the app, played by the scroll. */}
-        <LandingDemo />
+        <Suspense fallback={null}><LandingDemo /></Suspense>
 
         {/* The presentation: the fifteen-second film, played at half speed in a wide frame under its heading. */}
         <section id="apresentacao" aria-labelledby="apresentacao-title" className="scroll-mt-24 px-3 sm:px-6">
@@ -168,12 +172,12 @@ export default async function Landing({ searchParams }: { searchParams: SearchPa
             <p className="mt-5 max-w-[46ch] text-[17px] leading-relaxed text-pretty text-muted-foreground lg:text-[18px]">Do pedido à confirmação: prazos, minutas, citações e clientes num só lugar.</p>
           </div>
           <div className="mx-auto mt-12 max-w-[1320px] overflow-hidden rounded-4xl bg-day-sky lg:mt-16">
-            <ShowreelVideo className="block aspect-video w-full" />
+            <Suspense fallback={null}><ShowreelVideo className="block aspect-video w-full" /></Suspense>
           </div>
         </section>
 
         {/* The manifesto between the two hands, meeting as the page scrolls. */}
-        <LandingManifesto />
+        <Suspense fallback={null}><LandingManifesto /></Suspense>
 
         {/* Questions and answers side by side, all open: plain text for people and for answer engines. */}
         <section id="perguntas" aria-labelledby="perguntas-title" className="scroll-mt-24 px-5 py-24 sm:px-8 lg:py-32">

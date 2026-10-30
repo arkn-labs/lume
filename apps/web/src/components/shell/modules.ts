@@ -2,7 +2,7 @@
 
 import { type MouseEvent } from 'react';
 import { useCapabilityQuery } from '@/lib/query/workspace-query';
-import { adminNavigation, appNavigation, navIsBeta, navIsReleased, profileNavigation } from '@/lib/navigation';
+import { adminNavigation, appNavigation, moduleHref, navIsBeta, navIsReleased, profileNavigation } from '@/lib/navigation';
 import { placeOf, type PlaceIcon } from './places';
 
 export type ModuleFlags = { whatsappEnabled: boolean; adsEnabled: boolean };
@@ -22,7 +22,7 @@ const entry = (href: string, beta = false): ShellEntry => {
 export function moduleEntries({ whatsappEnabled, adsEnabled }: ModuleFlags): ShellEntry[] {
   return appNavigation
     .filter((item) => item.slug !== 'agents' && item.slug !== 'vault' && navIsReleased(item) && (item.slug !== 'whatsapp' || whatsappEnabled) && (item.slug !== 'ads' || adsEnabled))
-    .map((item) => entry(`/app/${item.slug}`, navIsBeta(item)));
+    .map((item) => entry(moduleHref(item.slug), navIsBeta(item)));
 }
 
 export const profileEntry = entry(profileNavigation.href);

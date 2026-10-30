@@ -1,7 +1,8 @@
 import { redirect } from "next/navigation";
+import { APP_HOME_PATH } from "@/lib/access-paths";
 import { getSession } from "@/lib/session";
 
 export default async function AuthLayout({ children }: { children: React.ReactNode }) {
-  if (await getSession()) redirect("/app");
+  if (await getSession()) redirect(APP_HOME_PATH);
   return children;
 }

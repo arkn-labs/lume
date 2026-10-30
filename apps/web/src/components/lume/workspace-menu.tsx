@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { usePathname, useRouter, useSearchParams } from '@/components/lume/canvas-navigation';
 import { GridFourIcon, ShieldCheckIcon, SignOutIcon } from '@/components/ui/icons';
 import { authClient } from '@/lib/auth-client';
-import { appNavigation, adminNavigation, profileNavigation, navIsBeta, navIsReleased } from '@/lib/navigation';
+import { appNavigation, adminNavigation, profileNavigation, moduleHref, navIsBeta, navIsReleased } from '@/lib/navigation';
 import { navIcons } from '@/components/nav-icons';
 import { ThemeSwitch } from '@/components/theme-provider';
 import { InstallApp } from '@/components/pwa-provider';
@@ -117,7 +117,7 @@ export function WorkspaceMenu({ officeName, person, platformAdmin, whatsappEnabl
               const Icon = navIcons[item.slug];
               return <button key={item.slug} type="button" className="lume-menu-row" onClick={() => {
                 if (item.slug === 'agents') { setOpen(false); controller.dispatch({ type: 'mode', mode: 'focused' }); }
-                else go(`/app/${item.slug}`);
+                else go(moduleHref(item.slug));
               }}><Icon className="size-4" aria-hidden="true" /><span>{item.label}</span>{navIsBeta(item) && <BetaLabel className="ml-auto" />}</button>;
             })}
             {platformAdmin && <button type="button" className="lume-menu-row" onClick={() => go(adminNavigation.href)}><ShieldCheckIcon className="size-4" />{adminNavigation.label}</button>}
