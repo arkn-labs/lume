@@ -31,7 +31,7 @@ test('tutorial rejects an unsatisfiable range and serves the full changed repres
   assert.equal(await changed.text(), '0123456789');
 });
 test('the landing films are cached for a day, whole or by range; tutorial videos keep the asset headers', async () => {
-  for (const headers of [{}, { Range: 'bytes=2-4' }]) {
+  for (const headers of [{}, { Range: 'bytes=2-4' }] as Record<string, string>[]) {
     const film = await tutorialVideoResponse(new Request('https://lume.test/media/themis-nuvens-720.mp4', { headers }), assets);
     assert.equal(film.headers.get('Cache-Control'), 'public, max-age=86400, stale-while-revalidate=604800');
   }
