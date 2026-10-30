@@ -129,8 +129,18 @@ com uma tarefa longa de 630 ms em `framework.js`.
 **Situação anterior.** Toda página do app carrega `lume-workspace` (545 KB), `index` (465 KB) e
 `icons` (358 KB) decodificados; o Lighthouse estima 147 KB de JS sem uso no Início.
 
-**Feito.** —
+**Feito.** O chunk `icons` (78 KB em brotli, carregado em toda página, landing incluída) tinha os
+140 ícones do Phosphor em seis pesos cada; o escritório desenha só `regular`, e `fill` no botão de
+parar do composer. O plugin `scripts/phosphor-weights.ts` (registrado em `vite.config.ts`) tira os
+outros pesos de `@phosphor-icons/react/dist/defs/*.es.js` no build. `AppIcon` restringe `weight` a
+`"regular" | "fill"`, então um peso removido falha no typecheck em vez de desenhar um ícone vazio.
+`tests/phosphor-weights.test.ts` roda o recorte em todos os ícones do pacote e confere que cada
+Map fica com `fill` e `regular` e continua executável.
 
-**Pendente.** Ver o que entra no chunk de ícones e no do workspace.
+**Pendente.** Conferir o tamanho do chunk `icons` no primeiro deploy (não houve build local).
+`lume-workspace` (158 KB em brotli) e `index` (105 KB) não foram mexidos.
 
-**Decisões.** —
+**Decisões.** Um plugin no build, e não um arquivo gerado de ícones: o código continua importando
+o Phosphor normal e uma atualização do pacote não exige regenerar nada. Se o formato dos arquivos
+mudar, o plugin devolve o código intacto e o teste falha. No `next dev` as dependências vêm
+pré-empacotadas e ficam com todos os pesos, o que não muda nada na tela.
