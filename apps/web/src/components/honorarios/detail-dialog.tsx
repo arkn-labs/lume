@@ -5,12 +5,11 @@ import { useEffect, useRef, useState } from 'react';
 import { honorarioDetailDto, paymentMethod, receiveHonorarioInput, type HonorarioDetail, type HonorarioInstallment, type HonorarioReceipt } from '@/lib/honorarios/contracts';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Kpi, KpiRow } from '@/components/canvas/canvas-controls';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { honorariosCall, useHonorarioMutation } from './client';
 import { amountInput, dateLabel, money, parseAmount } from './editor';
-import { controlClass, dialogClass, Failure, Field } from './fields';
+import { controlClass, dialogClass, Facts, Failure, Field } from './fields';
 import { ChargeForm } from './charge-form';
 import { PricingSummary } from './quote-panel';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -45,11 +44,9 @@ export function DetailHonorarioDialog({ agreementId, today, close, changed }: { 
             {agreement.caseId && <><span aria-hidden="true" className="text-muted-foreground">·</span><Link className={linkClass} href={`/app/vault/cases/${encodeURIComponent(agreement.caseId)}`}>{agreement.caseName ?? 'Abrir caso'}</Link></>}</p>
           {agreement.notes && <p className="whitespace-pre-wrap break-words text-muted-foreground">{agreement.notes}</p>}
         </div>
-        <KpiRow className="grid-cols-1 sm:grid-cols-3 md:grid-cols-3 md:grid-flow-row">
-          <Kpi size="small" label="Valor contratado" value={money(agreement.totalCents)} />
-          <Kpi size="small" label="Recebido" value={money(agreement.receivedCents)} />
-          <Kpi size="small" label={agreement.status === 'cancelled' ? 'Valor cancelado' : 'A receber'} value={money(agreement.status === 'cancelled' ? agreement.totalCents : agreement.pendingCents)} />
-        </KpiRow>
+        <Facts items={[['Valor contratado', money(agreement.totalCents)], ['Recebido', money(agreement.receivedCents)],
+          [agreement.status === 'cancelled' ? 'Valor cancelado' : 'A receber', money(agreement.status === 'cancelled' ? agreement.totalCents : agreement.pendingCents)]]} />
+
         <section aria-labelledby={`${agreementId}-parcelas`} className="flex flex-col gap-1">
           <h3 id={`${agreementId}-parcelas`} className="text-[17px] tracking-[-0.01em]">Parcelas</h3>
           <div className="flex flex-col">{detail.installments.map(row => <div key={row.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-2.5">
