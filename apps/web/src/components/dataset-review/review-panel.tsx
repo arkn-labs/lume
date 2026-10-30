@@ -125,7 +125,7 @@ export function ReviewPanel({ example, existing, drafts, focusOnMount, onSaved }
   }, []);
 
   const status = existing ? verdictLabels[existing.verdict] : 'Pendente';
-  const originalCard = <div className="max-h-[70dvh] overflow-auto rounded-lg border border-border bg-muted/40 p-4 font-serif text-[15px] leading-[1.75] whitespace-pre-wrap">{example.assistant}</div>;
+  const originalCard = <div className="max-h-[70dvh] overflow-auto rounded-lg bg-muted/50 p-4 font-serif text-[15px] leading-[1.75] whitespace-pre-wrap">{example.assistant}</div>;
 
   return <div className="grid min-w-0 gap-5">
     <header className="grid gap-1">
@@ -142,16 +142,16 @@ export function ReviewPanel({ example, existing, drafts, focusOnMount, onSaved }
       onClick={() => setPromptOpen(open => !open)}>
       {promptOpen ? <>Recolher<CaretUpIcon aria-hidden="true" className="size-3.5" /></> : <>Ver completo<CaretDownIcon aria-hidden="true" className="size-3.5" /></>}
     </button>}>
-      <div className={cn('rounded-lg border border-border bg-card px-4 py-3 text-[13.5px] leading-relaxed whitespace-pre-wrap text-muted-foreground',
+      <div className={cn('rounded-lg bg-muted/50 px-4 py-3 text-[13.5px] leading-relaxed whitespace-pre-wrap text-muted-foreground',
         promptLong && !promptOpen && 'line-clamp-4')}>{example.user}</div>
     </Block>
 
     {mode === 'edit' ? <Block title="Corrija a resposta"
       action={edited.changed && <button type="button" className={quietButton} onClick={() => set({ correctedAssistant: example.assistant })}>Restaurar original</button>}>
       <div className="grid gap-3 lg:grid-cols-2">
-        <details className="rounded-lg border border-border lg:hidden">
-          <summary className="min-h-11 cursor-pointer px-4 py-3 text-[13px] text-muted-foreground">Ver resposta original</summary>
-          <div className="px-1 pb-1">{originalCard}</div>
+        <details className="lg:hidden">
+          <summary className="min-h-11 cursor-pointer py-3 text-[13px] text-muted-foreground">Ver resposta original</summary>
+          {originalCard}
         </details>
         <div className="hidden min-w-0 gap-1.5 lg:grid"><p className="text-xs text-muted-foreground">Original do modelo</p>{originalCard}</div>
         <div className="grid min-w-0 content-start gap-1.5">
@@ -165,16 +165,16 @@ export function ReviewPanel({ example, existing, drafts, focusOnMount, onSaved }
         </div>
       </div>
     </Block> : <>
-      {think && <details className="rounded-lg border border-border bg-muted/40">
-        <summary className="min-h-11 cursor-pointer px-4 py-3 text-[13px] text-muted-foreground">Planejamento do modelo</summary>
-        <p className="px-4 pb-4 text-sm leading-relaxed whitespace-pre-wrap">{think}</p>
+      {think && <details>
+        <summary className="min-h-11 cursor-pointer py-3 text-[13px] text-muted-foreground">Planejamento do modelo</summary>
+        <p className="pb-2 text-sm leading-relaxed whitespace-pre-wrap text-muted-foreground">{think}</p>
       </details>}
       <Block title={edited.changed ? 'Sua versão corrigida' : 'Resposta do modelo'}>
         <div className="rounded-lg border border-border bg-card p-4 font-serif text-[15px] leading-[1.75] whitespace-pre-wrap md:p-5">
           {splitThink(form.correctedAssistant).body}</div>
-        {edited.changed && <details className="rounded-lg border border-border">
-          <summary className="min-h-11 cursor-pointer px-4 py-3 text-[13px] text-muted-foreground">Ver resposta original do modelo</summary>
-          <div className="px-1 pb-1">{originalCard}</div>
+        {edited.changed && <details>
+          <summary className="min-h-11 cursor-pointer py-3 text-[13px] text-muted-foreground">Ver resposta original do modelo</summary>
+          {originalCard}
         </details>}
       </Block>
     </>}
@@ -186,7 +186,7 @@ export function ReviewPanel({ example, existing, drafts, focusOnMount, onSaved }
         {detailsOpen ? <CaretUpIcon aria-hidden="true" className="size-3.5" /> : <CaretDownIcon aria-hidden="true" className="size-3.5" />}
         <Key>D</Key>
       </button>
-      {detailsOpen && <div className="grid gap-5 rounded-lg border border-border bg-card p-4">
+      {detailsOpen && <div className="grid gap-5 border-t border-border pt-4">
         <fieldset className="grid gap-2">
           <legend className="text-[13px] font-medium">O que estava errado?</legend>
           <div className="grid gap-1 sm:grid-cols-2">
@@ -234,7 +234,7 @@ export function ReviewPanel({ example, existing, drafts, focusOnMount, onSaved }
       </div>}
     </section>
 
-    <div role="group" aria-label="Decisão" className="sticky bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-10 grid gap-2 rounded-xl border border-border-strong bg-card p-2.5 shadow-[var(--shadow-float)] md:bottom-4">
+    <div role="group" aria-label="Decisão" className="sticky bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-10 grid gap-2 border-t border-border bg-background py-2.5 md:bottom-0">
       {saveError && <p role="alert" className="px-1.5 text-[13px] text-destructive">{saveError}</p>}
       <div className="flex items-center gap-3">
         <p className="hidden min-w-0 flex-1 truncate px-1.5 text-[12.5px] text-muted-foreground md:block">
