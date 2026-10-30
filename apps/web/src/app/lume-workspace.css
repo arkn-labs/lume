@@ -11,10 +11,11 @@
 .lume-composer-wrap { background: transparent; }
 .lume-panel [data-chat-viewport] { scrollbar-width: thin; }
 @media (min-width: 768px) {
-  /* The conversation takes what the canvas leaves: the whole row alone (focused), or beside a document
-     panel (floating) whose width the person drags (--lume-document-width); the conversation keeps 360px. */
+  /* The conversation takes what the canvas leaves: the whole row alone (focused), or about 430px
+     beside a module, a page or a document (floating), whose width the person drags
+     (--lume-document-width); the place keeps 400px and the conversation 360px. */
   .lume-panel-slot { flex: 1 1 0%; width: auto; min-width: 0; }
-  .lume-workspace[data-mode="floating"] .lume-canvas { flex: 0 0 auto; width: min(var(--lume-document-width, clamp(440px, 50%, 760px)), calc(100% - 380px)); }
+  .lume-workspace[data-mode="floating"] .lume-canvas { flex: 0 0 auto; width: min(var(--lume-document-width, max(400px, calc(100% - 430px))), calc(100% - 360px)); }
   .lume-workspace:is([data-mode="focused"], [data-mode="collapsed"]) .lume-panel-resize { display: none; }
   /* The conversation and the document sit flush on the page, a hairline between them. */
   .lume-workspace[data-mode="floating"] .lume-canvas { border-left: 1px solid var(--border); }

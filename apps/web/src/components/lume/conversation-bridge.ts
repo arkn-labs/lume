@@ -12,7 +12,7 @@ export type ConversationListState = { conversations: readonly ConversationSummar
 export type NewRequest = { text: string; mentions: readonly ChatMention[] };
 
 /** What the mounted conversation does when the sidebar or Início asks. */
-export type ConversationHandlers = { select(id: string): void; create(): void; showHistory(): void; remove(id: string): void; rename(id: string, title: string): void; start(request: NewRequest): Promise<void> };
+export type ConversationHandlers = { select(id: string): void; showFiles(id: string): void; create(): void; showHistory(): void; remove(id: string): void; rename(id: string, title: string): void; start(request: NewRequest): Promise<void> };
 
 const empty: ConversationListState = { conversations: [], selectedId: null, loading: true };
 
@@ -49,6 +49,8 @@ export class ConversationBridge {
   /** Whether a conversation is mounted to take requests; false while the AI data notice is open. */
   ready() { return this.handlers !== null; }
   select(id: string) { this.handlers?.select(id); }
+  /** Opens a conversation with "Arquivos desta conversa" open over it. */
+  showFiles(id: string) { this.handlers?.showFiles(id); }
   create() { this.handlers?.create(); }
   showHistory() { this.handlers?.showHistory(); }
   /** Asks the chat to confirm deleting a conversation; the chat owns the dialog and the request. */

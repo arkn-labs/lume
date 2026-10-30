@@ -21,6 +21,7 @@ import {
   BookOpenIcon as PhBookOpen,
   BooksIcon as PhBooks,
   BriefcaseIcon as PhBriefcase,
+  BrowserIcon as PhBrowser,
   BugIcon as PhBug,
   CalculatorIcon as PhCalculator,
   CalendarBlankIcon as PhCalendarBlank,
@@ -64,6 +65,7 @@ import {
   FilePdfIcon as PhFilePdf,
   FileTextIcon as PhFileText,
   FileXlsIcon as PhFileXls,
+  FilesIcon as PhFiles,
   FlaskIcon as PhFlask,
   FolderIcon as PhFolder,
   FolderLockIcon as PhFolderLock,
@@ -186,6 +188,7 @@ export const BellIcon = /* @__PURE__ */ officeIcon(PhBell, "BellIcon");
 export const BookOpenIcon = /* @__PURE__ */ officeIcon(PhBookOpen, "BookOpenIcon");
 export const BooksIcon = /* @__PURE__ */ officeIcon(PhBooks, "BooksIcon");
 export const BriefcaseIcon = /* @__PURE__ */ officeIcon(PhBriefcase, "BriefcaseIcon");
+export const BrowserIcon = /* @__PURE__ */ officeIcon(PhBrowser, "BrowserIcon");
 export const BugIcon = /* @__PURE__ */ officeIcon(PhBug, "BugIcon");
 export const CalculatorIcon = /* @__PURE__ */ officeIcon(PhCalculator, "CalculatorIcon");
 export const CalendarBlankIcon = /* @__PURE__ */ officeIcon(PhCalendarBlank, "CalendarBlankIcon");
@@ -229,6 +232,7 @@ export const FileMagnifyingGlassIcon = /* @__PURE__ */ officeIcon(PhFileMagnifyi
 export const FilePdfIcon = /* @__PURE__ */ officeIcon(PhFilePdf, "FilePdfIcon");
 export const FileTextIcon = /* @__PURE__ */ officeIcon(PhFileText, "FileTextIcon");
 export const FileXlsIcon = /* @__PURE__ */ officeIcon(PhFileXls, "FileXlsIcon");
+export const FilesIcon = /* @__PURE__ */ officeIcon(PhFiles, "FilesIcon");
 export const FlaskIcon = /* @__PURE__ */ officeIcon(PhFlask, "FlaskIcon");
 export const FolderIcon = /* @__PURE__ */ officeIcon(PhFolder, "FolderIcon");
 export const FolderLockIcon = /* @__PURE__ */ officeIcon(PhFolderLock, "FolderLockIcon");
