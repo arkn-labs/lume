@@ -16,3 +16,6 @@ export function accessPath(mode: AccessMode, params: Record<string, string | str
 
 /** Where a session that ended sends the person. */
 export const SIGN_IN_PATH = accessPath("entrar");
+
+/** Where a session that starts lands: Início itself, since /app only redirects there (one more round trip). */
+export const APP_HOME_PATH = "/app/command-center";

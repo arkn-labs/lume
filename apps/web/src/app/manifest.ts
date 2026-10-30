@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { APP_HOME_PATH } from "@/lib/access-paths";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
@@ -7,7 +8,7 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: "Lume",
     description: "O espaço de trabalho do seu escritório.",
     lang: "pt-BR",
-    start_url: "/app",
+    start_url: APP_HOME_PATH,
     scope: "/",
     display: "standalone",
     // The installed app opens on the landing's paper, with the sky in the system bar.

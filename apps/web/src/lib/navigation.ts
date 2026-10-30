@@ -23,6 +23,11 @@ export const appNavigation = [
 
 export type NavSlug = (typeof appNavigation)[number]["slug"];
 
+/** Where a module's link goes. The Vault's screen is /app/vault under the module id `drive`; /app/drive only redirects old links. */
+export function moduleHref(slug: NavSlug): string {
+  return slug === "drive" ? "/app/vault" : `/app/${slug}`;
+}
+
 export function navIsBeta(item: (typeof appNavigation)[number]): boolean {
   return "beta" in item && item.beta;
 }

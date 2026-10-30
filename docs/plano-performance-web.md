@@ -52,11 +52,15 @@ outra faixa (5 h, 12 h, 18 h); o texto tem a mesma altura, então não há deslo
 **Situação anterior.** `/app` → `/app/command-center` custa ~450 ms; `/sign-in` com sessão faz dois
 saltos (`/app`, depois `/app/command-center`); `/app/drive` → `/app/vault` mais um.
 
-**Feito.** —
+**Feito.** `APP_HOME_PATH` (`/app/command-center`, em `lib/access-paths.ts`) é o destino de quem
+entra: o cartão de acesso da landing, o layout de `(auth)` com sessão, o `start_url` do manifesto
+e o próprio `/app`. `moduleHref()` em `lib/navigation.ts` leva o módulo `drive` direto a
+`/app/vault`, usado pelo menu de módulos, pela busca e pelas abas de módulo.
 
-**Pendente.** Apontar links e redirecionamentos direto para o destino final.
+**Pendente.** Nada.
 
-**Decisões.** —
+**Decisões.** `/app` e `/app/drive` continuam redirecionando, para links salvos. Trocar o
+`start_url` não muda a identidade do PWA instalado, porque o manifesto declara `id: "/"`.
 
 ## 4. Dados do dia só depois da hidratação
 

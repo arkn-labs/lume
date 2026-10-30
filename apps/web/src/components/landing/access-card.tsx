@@ -10,6 +10,7 @@ import { TurnstileWidget } from "@/components/turnstile-widget";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { APP_HOME_PATH } from "@/lib/access-paths";
 import { authClient } from "@/lib/auth-client";
 import { authErrorMessage, signInSchema, signUpSchema } from "@/lib/auth-validation";
 import { LEGAL_VERSION } from "@/lib/legal-version";
@@ -77,7 +78,7 @@ export function AccessCard({ anchor, fieldPrefix = "", invite, messageClaim, sig
   const hydrated = useSyncExternalStore(noop, () => true, () => false);
   const challenge = step === "signup" && challengeKey ? challengeKey : undefined;
   const id = (name: string) => `${fieldPrefix}${name}`;
-  const destination = invite ? `/invite/${encodeURIComponent(invite)}` : messageClaim ? `/messages/claim/${encodeURIComponent(messageClaim)}` : "/app";
+  const destination = invite ? `/invite/${encodeURIComponent(invite)}` : messageClaim ? `/messages/claim/${encodeURIComponent(messageClaim)}` : APP_HOME_PATH;
   const title = titleOf(step);
   const frameRef = useRef<HTMLDivElement>(null);
   const previousStep = useRef<Step | null>(null);

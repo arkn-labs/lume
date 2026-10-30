@@ -1,6 +1,6 @@
 import { PLACES_PER_MODULE, resourceKey, type CanvasResource } from '@/lib/lume-workspace';
 import { currentHref } from '@/lib/office-routes';
-import { appNavigation, navIsBeta, navIsReleased } from '@/lib/navigation';
+import { appNavigation, moduleHref, navIsBeta, navIsReleased } from '@/lib/navigation';
 import type { ShellAccess } from './modules';
 import { HOME_HREF, placeOf, type PlaceIcon } from './places';
 
@@ -29,8 +29,7 @@ export function availableModuleTabs({ whatsappEnabled, adsEnabled }: ShellAccess
   return appNavigation
     .filter((item) => !outside.has(item.slug) && navIsReleased(item) && (item.slug !== 'whatsapp' || whatsappEnabled) && (item.slug !== 'ads' || adsEnabled))
     .map((item) => {
-      // The Vault's tab (id `drive`) roots at its screen, /app/vault.
-      const root = item.slug === 'command-center' ? HOME_HREF : item.slug === 'drive' ? '/app/vault' : `/app/${item.slug}`;
+      const root = item.slug === 'command-center' ? HOME_HREF : moduleHref(item.slug);
       return { id: moduleOf(root), root, title: titles[item.slug] ?? item.label, icon: placeOf(root).icon, beta: navIsBeta(item) };
     });
 }
