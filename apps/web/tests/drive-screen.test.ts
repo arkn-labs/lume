@@ -100,15 +100,15 @@ test('pages merge into one listing: the folders of the first page, every item on
   assert.equal(mergeDrivePages([page([file('a.pdf')], 'c1')])!.hasMore, true);
 });
 
-test('where items mix, each line names its place: the case, the Vault or Mensagens', () => {
+test('where items mix, each line names its place: the case, the Cofre or Mensagens', () => {
   const now = new Date('2026-10-29T12:00:00.000Z');
   const inCase = file('laudo.pdf', { place: 'case', caseId: 'c1', caseName: 'Silva', driveFolderId: undefined });
   assert.equal(itemPlace(inCase, 'recentes'), 'Caso · Silva');
   assert.equal(itemPlace({ ...inCase, caseName: undefined }, 'compartilhados'), 'Caso');
-  assert.equal(itemPlace(file('a.pdf'), 'recentes'), 'Vault');
+  assert.equal(itemPlace(file('a.pdf'), 'recentes'), 'Cofre');
   assert.equal(itemPlace(file('a.pdf'), 'compartilhados'), 'Recebido em Mensagens');
   assert.equal(itemRowDetail(inCase, 'recentes'), 'Caso · Silva');
-  assert.equal(itemRowDetail(lumeDocument(), 'recentes'), 'Vault · só você');
+  assert.equal(itemRowDetail(lumeDocument(), 'recentes'), 'Cofre · só você');
   assert.equal(itemRowDetail({ ...inCase, kind: 'case-page' }, 'recentes'), 'Caso · Silva · nota do caso');
   assert.equal(itemCardMeta(inCase, now, 'recentes'), 'Caso · Silva · há 2 h');
   assert.equal(itemCardMeta(file('a.pdf'), now, 'compartilhados'), 'Recebido em Mensagens · há 2 h');

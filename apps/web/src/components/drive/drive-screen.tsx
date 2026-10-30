@@ -56,7 +56,7 @@ async function readDrivePage(url: string, signal: AbortSignal): Promise<DriveLis
 const crumbLink = "max-w-48 truncate rounded-md hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 /**
- * Vault (`/app/vault`, module id `drive`): the lawyer's own space. Meu Drive holds the office's folders, its Library
+ * Cofre (`/app/vault`, module id `drive`): the lawyer's own space. Meu Drive holds the office's folders, its Library
  * files and the person's Lume documents, with the cases as folders at its root; Casos, Compartilhados
  * comigo and Recentes are views of the same things. The tab and the open folder live in the address.
  */
@@ -213,10 +213,10 @@ export function DriveScreen({ tab: routeTab, folderId: routeFolderId, initialImp
   if (!data && listing.error) {
     content = (
       <div className="flex flex-col items-start gap-4 py-4">
-        <p role="alert" className="flex items-start gap-2 text-[13.5px] text-destructive"><WarningCircleIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />{queryErrorMessage(listing.error, "Não foi possível abrir o Vault.")}</p>
+        <p role="alert" className="flex items-start gap-2 text-[13.5px] text-destructive"><WarningCircleIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />{queryErrorMessage(listing.error, "Não foi possível abrir o Cofre.")}</p>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={() => void listing.refetch()}>Tentar novamente</Button>
-          {folderId && <Button variant="ghost" asChild><Link href={driveScreenHref("meu-drive")}>Voltar ao Vault</Link></Button>}
+          {folderId && <Button variant="ghost" asChild><Link href={driveScreenHref("meu-drive")}>Voltar ao Cofre</Link></Button>}
         </div>
       </div>
     );
@@ -265,7 +265,7 @@ export function DriveScreen({ tab: routeTab, folderId: routeFolderId, initialImp
     <div ref={rootRef} className="@container flex min-h-0 flex-1 flex-col" onPointerOverCapture={readAhead} onFocusCapture={readAhead}>
       <CanvasPage width="wide" className="md:gap-5 md:pt-9">
         <header className="flex items-center gap-3">
-          <h1 className={cn(viewTitle, "min-w-0 flex-1")}>Vault</h1>
+          <h1 className={cn(viewTitle, "min-w-0 flex-1")}>Cofre</h1>
           {upload.picker}
           {upload.status && <span aria-live="polite" className="flex items-center gap-1.5 text-[13px] text-muted-foreground"><CircleNotchIcon aria-hidden="true" className="size-3.5 animate-spin motion-reduce:animate-none" />{upload.status}</span>}
           <DropdownMenu modal={false}>
@@ -284,7 +284,7 @@ export function DriveScreen({ tab: routeTab, folderId: routeFolderId, initialImp
 
         <div className="flex flex-col gap-3">
           <div className="flex items-center gap-2 shadow-[inset_0_-1px_0_var(--border)] max-sm:flex-col-reverse max-sm:items-stretch max-sm:shadow-none">
-            <nav aria-label="Seções do Vault" className={cn(sectionTabRow, "min-w-0 flex-1 shadow-none max-sm:shadow-[inset_0_-1px_0_var(--border)]")}>
+            <nav aria-label="Seções do Cofre" className={cn(sectionTabRow, "min-w-0 flex-1 shadow-none max-sm:shadow-[inset_0_-1px_0_var(--border)]")}>
               {driveTabs.map((value) => <Link key={value} href={driveScreenHref(value)} aria-current={tab === value ? "page" : undefined}
                 className={sectionTab(tab === value)}>{driveTabLabels[value]}</Link>)}
             </nav>
@@ -296,7 +296,7 @@ export function DriveScreen({ tab: routeTab, folderId: routeFolderId, initialImp
 
           {tab === "meu-drive" && folderId && data && data.path.length > 0 && (
             <nav aria-label="Trilha" className="flex flex-wrap items-center gap-1 text-[13px] text-muted-foreground">
-              <Link href={driveScreenHref("meu-drive")} className={crumbLink}>Vault</Link>
+              <Link href={driveScreenHref("meu-drive")} className={crumbLink}>Cofre</Link>
               {data.path.map((crumb, index) => (
                 <span key={crumb.id} className="flex min-w-0 items-center gap-1">
                   <CaretRightIcon className="size-3.5 shrink-0" aria-hidden="true" />
@@ -362,12 +362,12 @@ function FolderTile({ folder, icon: Icon, menu }: { folder: DriveFolderEntry; ic
 /** While the listing loads: still, muted blocks in the shape of what comes. */
 function DriveLoading({ view }: { view: "grid" | "list" }) {
   if (view === "list") return (
-    <div role="status" aria-label="Carregando o Vault" className="flex flex-col gap-2">
+    <div role="status" aria-label="Carregando o Cofre" className="flex flex-col gap-2">
       {Array.from({ length: 6 }, (_, index) => <span key={index} aria-hidden="true" className="h-12 rounded-md bg-muted/60" />)}
     </div>
   );
   return (
-    <div role="status" aria-label="Carregando o Vault" className="flex flex-col gap-6">
+    <div role="status" aria-label="Carregando o Cofre" className="flex flex-col gap-6">
       <div className="grid grid-cols-1 gap-2 @xl:grid-cols-2 @3xl:grid-cols-3 @5xl:grid-cols-4">
         {Array.from({ length: 4 }, (_, index) => <span key={index} aria-hidden="true" className={cn("h-14 rounded-lg bg-muted/60", index >= 2 && "max-sm:hidden")} />)}
       </div>
@@ -451,7 +451,7 @@ function MoveDialog({ item, currentFolderId, onClose }: { item: Movable; current
   return (
     <CaseDialog open onOpenChange={(open) => { if (!open && !busy) onClose(); }} title={`Mover ${item.title}`} description="Escolha a pasta. Mover não muda quem pode ver.">
       <nav aria-label="Trilha da pasta" className="flex flex-wrap items-center gap-0.5 text-[13px] text-muted-foreground">
-        <button type="button" className={cn(crumb, at === null && "text-foreground")} aria-current={at === null ? "location" : undefined} onClick={() => setAt(null)}>Vault</button>
+        <button type="button" className={cn(crumb, at === null && "text-foreground")} aria-current={at === null ? "location" : undefined} onClick={() => setAt(null)}>Cofre</button>
         {path.map((step, index) => (
           <span key={step.id} className="flex min-w-0 items-center gap-0.5">
             <CaretRightIcon aria-hidden="true" className="size-3.5 shrink-0" />

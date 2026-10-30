@@ -131,7 +131,7 @@ function Thumbnail({ item }: { item: DriveItem }) {
   return <FileThumbnail kind={item.kind} title={item.title} />;
 }
 
-/** Recentes no Vault is a quiet shelf: six small sheets in the composer's column, three on a phone. */
+/** Recentes no Cofre is a quiet shelf: six small sheets in the composer's column, three on a phone. */
 const recentGrid = 'grid grid-cols-3 gap-x-2.5 gap-y-3 sm:grid-cols-6';
 
 function DriveRecents({ now }: { now: Date | null }) {
@@ -143,7 +143,7 @@ function DriveRecents({ now }: { now: Date | null }) {
   return (
     <section aria-labelledby="inicio-drive" className="mx-auto flex w-full max-w-[720px] flex-col gap-2.5">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 id="inicio-drive" className="text-[12.5px] font-normal text-subtle-foreground">Recentes no Vault</h2>
+        <h2 id="inicio-drive" className="text-[12.5px] font-normal text-subtle-foreground">Recentes no Cofre</h2>
         <Link href="/app/vault?tab=recentes" className="inline-flex h-7 items-center rounded-full px-2.5 text-[12.5px] text-muted-foreground outline-none hover:text-foreground transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring">Ver todos</Link>
       </div>
       {loading ? (
@@ -167,7 +167,7 @@ function DriveRecents({ now }: { now: Date | null }) {
             </li>
           ))}
         </ul>
-      ) : <p className="text-[13.5px] text-muted-foreground">{failed ? 'Não foi possível carregar os recentes.' : 'Nada no Vault ainda. Os documentos do Lume e os seus arquivos aparecem aqui.'}</p>}
+      ) : <p className="text-[13.5px] text-muted-foreground">{failed ? 'Não foi possível carregar os recentes.' : 'Nada no Cofre ainda. Os documentos do Lume e os seus arquivos aparecem aqui.'}</p>}
     </section>
   );
 }
