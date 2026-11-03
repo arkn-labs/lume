@@ -1,0 +1,53 @@
+# Plano: cor, forma e copy no escritório
+
+## Situação anterior
+
+O `apps/web/DESIGN.md` pedia "ink plus one brand color", proibia badges e ilustrações e não limitava a quantidade de texto. A escala do escritório usava 14px com altura de linha 1.45, linhas de 44px e título e detalhe na mesma linha. O resultado era uma interface monocromática e densa, descrita por Douglas como "um grande artigo jurídico".
+
+## Decisões
+
+- Cor só quando significa algo: verde, âmbar e vermelho dizem um estado. Módulos continuam sem cor (03/11/2026).
+- Status é texto colorido, sem cápsula nem fundo tingido. Badges arredondados saem do escritório (03/11/2026).
+- Se um fato tem forma, a tela desenha a forma (03/11/2026).
+- Toda a copy de tela passa pelo `unslop` (03/11/2026).
+- Botão principal preto no modo claro, em todo o sistema (`--primary: #000000`, 03/11/2026).
+- O pedido de confirmação do Lume perde a frase "O Lume só faz isso com a sua confirmação." (03/11/2026).
+- Cada tela passa por mockup e aprovação antes do código.
+- Playbooks é item fixo da barra lateral, depois de Escritório, sem BETA e sem cobrança à parte (03/11/2026).
+
+## Feito
+
+- Etapa 1 (base): regras no `DESIGN.md`, tokens `success` e `warning`, botão preto, `StatusText`, `SegmentedBar` e a nova escala de `CanvasPage`, `CanvasSection` e `CanvasRow`.
+- Mockups de todas as telas aprovados.
+
+## Etapas
+
+Um commit por etapa, tudo no mesmo PR.
+
+1. Base (feita).
+2. Telas principais: Início, Cofre, página do caso, Agenda, Mensagens e Escritório.
+3. Documento e painel do Lume.
+4. Playbooks.
+5. Experimentais e telas de conta.
+
+## Pendente
+
+| Tela | Mockup | Copy revista | Código |
+|---|---|---|---|
+| Playbooks | aprovado | feita | pendente |
+| Página do caso (sem responsáveis nas linhas de tarefa) | aprovado | proposta | pendente |
+| Início (com "Esta semana", sem "Recentes no Cofre") | aprovado | proposta | pendente |
+| Cofre (primeira aba "Início", casos por urgência) | aprovado | proposta | pendente |
+| Agenda (abas Compromissos e Tarefas) | aprovado | proposta | pendente |
+| Mensagens, E-mails e WhatsApp (prioridade em âmbar) | aprovado | proposta | pendente |
+| Escritório (Clientes, Associados e Atividade; potencial cliente em âmbar) | aprovado | proposta | pendente |
+| Documento ("Liberar para o caso" como nome único) | aprovado | proposta | pendente |
+| Painel do Lume | aprovado | proposta | pendente |
+| Módulos experimentais (Processos, Modelos, Revisão, Honorários, Cálculos e Anúncios) | aprovado | proposta | pendente |
+| Perfil, Plano, Integrações, Tutorial e Administração | aprovado | proposta | pendente |
+
+## Questões em aberto
+
+- `revisao-nda`: nenhum resultado cobre quatro ou mais amarelos sem vermelho. Precisa de decisão jurídica.
+- Quadro de Verbas: a tela real precisa mostrar as ressalvas da rescisão indireta e do art. 479.
+- Playbooks: textos novos (resumos e exemplos de pedido) precisam de revisão jurídica, e 11 roteiros ainda não foram lidos.

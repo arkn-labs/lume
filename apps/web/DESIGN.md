@@ -1,6 +1,10 @@
 # Lume design system
 
-The office is a sidebar down the left and, flush beside it, the conversation and the canvas on plain `background`, with no float, corners or sky behind them (since 29/10/2026). It shows the work: Início, cases, documents and modules. The person asks in the panel, the Lume acts, and the canvas shows what it touched. Everything is ink on cool white paper, or light on true black and greys in dark: the interface and the conversation in DM Sans, titles and documents in Lora. The Lume's color is the landing's sky blue, in both themes.
+The office is a sidebar down the left and, flush beside it, the conversation and the canvas on plain `background`, with no float, corners or sky behind them (since 29/10/2026). It shows the work: Início, cases, documents and modules. The person asks in the panel, the Lume acts, and the canvas shows what it touched. The base is ink on cool white paper, or light on true black and greys in dark, with color where it means something: the interface and the conversation in DM Sans, titles and documents in Lora. The Lume's color is the landing's sky blue, in both themes.
+
+## Moving to color, shape and room
+
+Since 03/11/2026 the office moves away from a page of text. The rules in Principles, Color and shape, Room, Pill, Copy and Banned patterns describe the target. The descriptions under Views and the component sizes record the screens as they are until each one is redesigned, so where they disagree, a new or redesigned screen follows the rules. The screens and their state are in `docs/plano-cor-forma-copy.md`.
 
 ## The landing is the reference
 
@@ -19,10 +23,31 @@ The UI is built on [shadcn/ui](https://ui.shadcn.com) (Radix, `radix-nova` prese
 
 1. **The Lume comes first.** The panel sits beside every view and holds the only conversation. A view never adds its own chat, a shortcut tile to the Lume or a second logo. What the Lume does shows in the panel as a plan, and in the canvas as the tab, row or block it changed.
 2. **Cases are spaces.** A case is a place with its people, its sections and its items drawn as previews, not a folder in a drive. Each case opens in its own canvas tab, and the Lume reads the open case as the subject of the conversation.
-3. **Ink plus one brand color.** Hierarchy comes from size, tracking and the ink ramp, not from weight. `brand` is the landing's sky blue in both themes, and appears only where the Lume acts or where something needs the person. Modules have no color, and icons are line drawings in the text color.
-4. **Real data only.** Every name, figure and sentence on screen comes from the office's records or the Lume's work. The empty panel builds its day sentence from the agenda, and its suggestions offer only what the Lume can do from the open view. No view ships sample content. The landing invents no numbers or clients outside its product demo, which says "Demonstração com dados fictícios" beside it, and its prices are the ones offices pay.
+3. **Ink, the Lume's blue and color with meaning.** Hierarchy comes from size, tracking and the ink ramp, not from weight. `brand` is the landing's sky blue in both themes, and appears only where the Lume acts or where something needs the person. Green, amber and red say a state: done or safe, attention, wrong or late. Modules have no color, and icons are line drawings in the text color.
+4. **Real data only.** Every name, figure and sentence on screen comes from the office's records or the Lume's work. The empty panel builds its day sentence from the agenda, and its suggestions offer only what the Lume can do from the open view. No view ships sample content. The landing invents no numbers or clients outside its product demo, which says "Demonstração com dados fictícios" beside it, and its prices are the ones offices pay. A drawing of a format (the shape of what a playbook delivers) is allowed because it carries no invented name or figure.
 5. **Quiet states.** Empty and error states are one short pt-BR sentence in `muted-foreground`, with "Tentar novamente" where a retry helps ("Os preços dos módulos extras não puderam ser carregados agora."). Loading shows the shape of what is coming in static `muted` blocks. No illustrations and no colored alert boxes.
-6. **Daylight and room.** The landing's feel is a calm day: white paper, wide margins, large headings at regular weight, short paragraphs in `muted-foreground` at a reading width, and one ink action per block. A screen says one thing at a time; it never fills space with cards, badges or labels.
+6. **Daylight and room.** The landing's feel is a calm day: white paper, wide margins, large headings at regular weight, short paragraphs in `muted-foreground` at a reading width, and one ink action per block. A screen says one thing at a time; it never fills space with cards or labels.
+7. **Show before you write.** If a fact has a shape, draw the shape: deadlines on a line, a result as colored points, progress as a bar, values as a chart. The words name what the shape shows and do not repeat it.
+8. **Fewer words.** A row or card has a title and at most one line of detail. The rest waits until the person opens the item. An explanation stays only when the person needs it to act safely.
+
+## Color and shape
+
+Color means something or it is not there. The tokens are `success` and `warning` for marks, `success-ink`, `warning-ink` and `destructive` for text, and `brand` and `brand-ink` for the Lume.
+
+- **A status is colored text.** "2 citações conferidas" in `success-ink`, "Tem prazo" in `warning-ink`, "Venceu ontem" in `destructive`, "Usa o módulo Cálculos" in `brand-ink`, at 12.5px to 13.5px medium. There is no container, tinted fill or rounded edge around it. Text that says nothing about a state stays in `foreground` or `muted-foreground`.
+- **Color never stands alone.** A colored mark has a word beside it or an accessible name, in both themes.
+- **Marks are data.** A dot, a segment or a bar in color stands for a real value, and its count or position comes from the record. A drawing with no data behind it is decoration and stays out.
+- **Forms repeat.** The same kind of fact takes the same drawing on every screen: points in a row for a checklist's result, a line with a marker for today for deadlines, a filled or empty dot in a table for yes or no, a segmented bar for parts of a whole. Empty and error states stay one sentence, with no illustration.
+- **One panel per view.** The drawing that matters most may sit on a `rounded-4xl` panel on `canvas`. Other sections sit on the paper.
+
+`StatusText` (`canvas/canvas-controls.tsx`) draws a state as colored words, by its `tone`: `success`, `warning`, `danger`, `lume` or `muted`. `SegmentedBar`, beside it, draws parts of a whole with the same tones: 8px tall, 3px between segments, and `label` says in words what the colors show. With `units`, each unit is its own equal segment.
+
+## Room
+
+- Sections of a view are 56px apart on a computer and 32px on a phone.
+- A section title is Lora 20px and a group inside it 17px, with 18px to its content.
+- Explaining text is 15px to 16px at 1.55 in `muted-foreground`, at most 56ch wide.
+- A title and its detail sit on separate lines, never side by side.
 
 ## One workspace, one conversation
 
@@ -43,7 +68,7 @@ Set in `:root` and `.dark` in `globals.css` and used through Tailwind classes su
 | `foreground` | `#121A26` | `#ECECEC` | Text, the landing's ink |
 | `muted-foreground` | `#5D6979` | `#A1A1A1` | Secondary text and paragraphs, row icons, eyebrows, inactive tabs |
 | `subtle-foreground` | `#677283` | `#8C8C8C` | Placeholders and quiet notes ("© 2026 Lume"), 4.5:1 on `background` and on `muted` |
-| `primary` | `#121A26` | `#F2F2F2` | The ink pill: primary buttons, the send button, a chosen choice pill, the announcement line, with `primary-foreground` (`#F9FBFD`, `#161616`) |
+| `primary` | `#000000` | `#F2F2F2` | The ink pill: primary buttons, the send button, a chosen choice pill, the announcement line, with `primary-foreground` (`#F9FBFD`, `#161616`) |
 | `accent` | ink at 4.5% | white at 5% | Hover fills |
 | `selected` | ink at 7% | white at 8.5% | The current sidebar row, the open conversation, a choice pill under the pointer |
 | `border` | ink at 9% | white at 8% | Hairlines inside content: cards, tab strips, table headers, dialog footers |
@@ -55,7 +80,11 @@ Set in `:root` and `.dark` in `globals.css` and used through Tailwind classes su
 | `brand-soft` | brand at 9% | brand at 16% | The Lume strip, rows the Lume prepared, the accent `Pill` |
 | `brand-foreground` | `#FFFFFF` | `#0A0A0A` | Text on a brand fill |
 | `ring` | `#4A8BE0` | `#6AA8F0` | Focus rings and the composer's focus border |
-| `destructive` | `#B3261E` | `#FF9C94` | Error text and the destructive button |
+| `destructive` | `#B3261E` | `#FF9C94` | Error text, a late or wrong state and the destructive button |
+| `success` | `#1E8A5B` | `#4CC48C` | A mark for a done or safe state (3:1 on the surfaces) |
+| `success-ink` | `#17693F` | `#6FD6A3` | Text for a done or safe state (4.5:1 on the surfaces) |
+| `warning` | `#BF7B0E` | `#E8AE45` | A mark for a state that needs attention (3:1 on the surfaces) |
+| `warning-ink` | `#84570A` | `#EDBB63` | Text for a state that needs attention (4.5:1 on the surfaces) |
 | `overlay` | `#121A26` | `#000000` | The dim behind dialogs and sheets, at 25% (50% in dark) |
 | `canvas` | `#F1F4F8` | `#0F0F0F` | Flat ground for the sidebar and quiet bands. The sidebar tokens repeat its value |
 | `panel` | `#E6EBF1` | `#262626` | Flat grey blocks |
@@ -116,14 +145,14 @@ Reading text follows the landing: paragraphs that explain are 15px to 17px in `m
 
 | Role | Size | Where |
 | --- | --- | --- |
-| View title | Lora, 34px, 400, leading 1.1, -0.025em (28px on a phone) | `CanvasHeader`, the view titles that draw their own `h1` |
-| Section | Lora, 17px, 400, -0.01em | `CanvasSection`, profile sections |
+| View title | Lora, 38px, 400, leading 1.1, -0.025em (28px on a phone) | `CanvasHeader`, the view titles that draw their own `h1` |
+| Section | Lora, 20px, 400, -0.015em | `CanvasSection`, profile sections |
 | Dialog title | Lora, 20px, 400, -0.015em | `DialogTitle` |
 | Greeting | Lora, 22px, 400, -0.015em | The empty panel |
 | Conversation | 15px at 1.6 for the Lume, 15px at 1.55 for the person | The thread, at 15.5px on a phone |
 | Interface | 14px for row titles and buttons, 13.5px in inputs, tabs and table cells | Rows, controls |
 | Meta | 12.5px to 13px in `muted-foreground` | Eyebrows (13px), row details, statuses |
-| Mono | Geist Mono, 12.5px (`font-mono text-[12.5px]`), never a sentence | Times, dates, deadlines, process numbers, values, counts |
+| Mono | Geist Mono, 12.5px (`font-mono text-[12.5px]`), never a sentence | Process numbers and other long codes. Times, dates, values and counts are DM Sans with `tabular-nums` |
 
 Icons are Phosphor at the regular weight, imported from `src/components/ui/icons.ts` (`AppIcon` is their type). That module wraps Phosphor's server-safe icons, so they render in server and client components, sets 24px until a `size-*` class or a parent rule sizes them and hides them from screen readers unless they get a name. Sizes: 16px in rows and buttons, 14px in tabs and chips, 18px in the phone's top bar. A filled glyph (the stop square, a pinned pin) takes `weight="fill"`, never a `fill-*` class. Add a new glyph to `icons.ts` before using it. Icons take the text color or `muted-foreground`.
 
@@ -328,13 +357,13 @@ Views compose the primitives in `src/components/canvas/canvas-page.tsx`.
 | --- | --- |
 | `icon` | 16px, `muted-foreground`, decorative |
 | `control` | An interactive lead, such as the checkbox that completes a task |
-| `title` | 14px medium (14.5px on a phone), truncated |
-| `detail` | After the title, 13.5px `muted-foreground`. Under it when `stacked` and always on a phone, at 12.5px |
+| `title` | 14.5px medium, truncated |
+| `detail` | One line under the title, 13px `muted-foreground` |
 | `urgent` | A 6px `brand` dot before `meta`: the item needs the person soon |
-| `meta` | Mono 12.5px at the end: a time, a date, a value |
+| `meta` | 13px `tabular-nums` at the end: a time, a date, a value |
 | `status` | Under `meta` in stacked rows, 12px: a status in words |
 
-A plain row is 44px (52px on a phone), and a `stacked` row is 56px. A row with `href` is a link and with `onClick` a button. With a `control`, the title becomes the link stretched over the row, and the focus outline draws on the row. Pass `label` when the visible text is not the action's name ("Assistir: …"). Hover is an `accent` fill with `rounded-md` corners.
+A row with only a title is 44px (52px on a phone), and a row with a detail or `stacked` is 56px. A row with `href` is a link and with `onClick` a button. With a `control`, the title becomes the link stretched over the row, and the focus outline draws on the row. Pass `label` when the visible text is not the action's name ("Assistir: …"). Hover is an `accent` fill with `rounded-md` corners.
 
 **`CanvasCard`** is a raised tile in a grid: `rounded-lg` corners, a `border` hairline that turns `border-strong` on hover, on `card`. It renders a link, a button or a `div`. As a button its children must be inline.
 
@@ -346,7 +375,7 @@ The controls in `src/components/canvas/canvas-controls.tsx` and `src/components/
 
 **Chip is a choice or filter control, drawn as the landing's module pills.** `Chip` is a 36px pill (44px on a phone) with 14px text. Off, it is `bg-secondary` in `foreground`, with a `selected` hover. On, it is ink: `bg-primary text-primary-foreground`, and sets `aria-pressed`. The same pill is the one look for every segmented toggle (grid or list, Escritório or Google pessoal, Abertas or Arquivadas), through `ChoiceGroup` (`canvas-controls.tsx`): a labelled group of chips 4px apart, where an option with an icon is a round 36px pill named by its label and its hint. Never an outline `Button` with `aria-pressed`, a white tab on a sunken track, or a square grid. With `menu`, it opens a dropdown of options (`FilterMenu`), shows a 12px chevron and leaves `aria-pressed` to the options. A bar of chips scrolls sideways on a phone. Under a module's tabs, `FilterMenu quiet` draws the same choice as Início's "Caso ou pasta": 30px (44px on a phone), 12.5px `muted-foreground` with its 14px icon and chevron and no fill, taking `selected` and `foreground` once something is chosen.
 
-**Pill is a status.** `Pill` is 22px, round, 12px medium. `muted` is the default (`muted` fill, `muted-foreground`). `accent` (`brand-soft`, `brand-ink`) marks a status that needs the person: a P0 ticket, a failed run, a pending payment. Pills sit in the status columns of Administração's tables and in their detail facts, and mark the current session in Perfil; the landing's muted pill also labels a demonstration ("Demonstração com dados fictícios"). Everywhere else a status is plain text, such as `CanvasRow` `status`.
+**Pill is on its way out of the office.** No new screen uses it: a status is colored text (see Color and shape). A redesigned screen replaces its pills. As it stands, `Pill` is 22px, round, 12px medium. `muted` is the default (`muted` fill, `muted-foreground`). `accent` (`brand-soft`, `brand-ink`) marks a status that needs the person: a P0 ticket, a failed run, a pending payment. Pills sit in the status columns of Administração's tables and in their detail facts, and mark the current session in Perfil; the landing's muted pill also labels a demonstration ("Demonstração com dados fictícios"). Everywhere else a status is plain text, such as `CanvasRow` `status`.
 
 **`Field`** puts a 12px `muted-foreground` label 6px above its control. `htmlFor` takes an id from `useId`.
 
@@ -511,9 +540,11 @@ Under reduced motion the global rule in `globals.css` stops every animation and 
 
 All UI text is pt-BR, in sentence case and plain words, in the landing's voice: short declarative sentences that say what happens and who decides ("Você pede em uma frase.", "E só envia com a sua confirmação."), with no exclamation marks and no superlatives inside the product. Primitives carry pt-BR defaults, so no English string ("Command Palette", "Search…") reaches the screen. A status is a word, never a color alone. Ongoing work ends in an ellipsis ("Salvando…"). A button names what it does ("Criar pasta", "Enviar arquivos"). An error says what failed and what to do ("Não foi possível carregar os casos." with "Tentar novamente"). Copy says only what the product does and only what is actually sent. A spoken message shows its words, never "Mensagem de voz".
 
+Every text on screen goes through the `unslop` skill's patterns before it ships. A description starts with a verb and says what the feature does ("Lista as verbas de cada modalidade de rescisão."), and a label names what is there ("Exemplos de pedido", not "Peça assim"). A button says what happens next ("Começar pedido", not "Usar no Lume"). Metaphors, fragments for effect and a term from the code stay out ("Quanto da base já foi conferida" becomes "Citações deste roteiro"). Two facts on one line form a sentence or take two lines; the middle dot is not a separator in new copy. An empty state says what fills it ("Cite este caso numa conversa para vê-la aqui.").
+
 ## Banned patterns
 
-- A chip as anything but a choice or a filter, and a `Pill` as anything but a status.
+- Text in a rounded or tinted container as a label, a status or a count: badges, count pills and tag lists. A chip stays only as a choice or a filter.
 - Lines between the rows of a list the person acts on; space and the hover fill separate them. A hairline splits structure (a header, a tab strip, a table's header, a dialog's footer) and the rows of a list of facts.
 - Tinted fills other than `brand-soft` for the Lume's own work and `muted`/`secondary` for sunken surfaces and pills. No colored alert boxes, and no `border-l-2` stripe on a box.
 - Bullet lists in UI chrome. Use rows, a list of facts, a table or a sentence.

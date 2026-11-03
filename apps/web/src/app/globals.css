@@ -59,7 +59,7 @@
   --brand-soft: rgb(23 100 210 / .09);
   /* Chart marks: the brand hue stepped into the chart lightness band, validated against the surface. */
   --chart-mark: #245E96;
-  --primary: #121A26;
+  --primary: #000000;
   --primary-foreground: #F9FBFD;
   --secondary: #EDF1F6;
   --secondary-foreground: #121A26;
@@ -71,6 +71,11 @@
   --selected: rgb(18 26 38 / .07); /* the chosen tab, row or option */
 
   --destructive: #B3261E;
+  /* Color with meaning: `success` and `warning` mark shapes (3:1 on the surfaces), the -ink pair sets text (4.5:1). */
+  --success: #1E8A5B;
+  --success-ink: #17693F;
+  --warning: #BF7B0E;
+  --warning-ink: #84570A;
   --border-strong: rgb(18 26 38 / .16); /* a hovered card, a control that needs to stand out */
   --line: rgb(18 26 38 / .14);   /* structure: shell edges, headers, section splits */
   --border: rgb(18 26 38 / .09); /* rows and dividers inside content */
@@ -139,6 +144,10 @@
   --accent-foreground: #ECECEC;
   --selected: rgb(255 255 255 / .085);
   --destructive: #FF9C94;
+  --success: #4CC48C;
+  --success-ink: #6FD6A3;
+  --warning: #E8AE45;
+  --warning-ink: #EDBB63;
   --border-strong: rgb(255 255 255 / .14);
   --line: rgb(255 255 255 / .12);
   --border: rgb(255 255 255 / .08);
@@ -250,6 +259,10 @@ html[data-agent-list-open="1"] .agent-chat-content { display: none; }
   --color-input: var(--input);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-success-ink: var(--success-ink);
+  --color-warning: var(--warning);
+  --color-warning-ink: var(--warning-ink);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
