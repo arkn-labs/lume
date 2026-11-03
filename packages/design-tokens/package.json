@@ -1,0 +1,14 @@
+{
+  "name": "@k5/design-tokens",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/tokens.ts" },
+  "scripts": {
+    "generate": "tsx scripts/generate.ts",
+    "lint": "tsx scripts/generate.ts --check"
+  },
+  "devDependencies": {
+    "tsx": "^4.23.13"
+  }
+}

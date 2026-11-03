@@ -1,10 +1,35 @@
 {
   "expo": {
     "name": "Lume",
-    "slug": "lume",
+    "slug": "lume-app",
+    "owner": "arthurppadilhaas-team",
     "version": "0.1.0",
     "orientation": "portrait",
     "scheme": "lume",
-    "userInterfaceStyle": "automatic"
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "bundleIdentifier": "software.lume.app",
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "software.lume.app"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-splash-screen"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "a4c7384c-4550-401b-a4aa-bda016aacb2d"
+      }
+    }
   }
 }
