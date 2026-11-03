@@ -107,7 +107,7 @@ export function CollaborationPanel({ caseId }: { caseId?: string }) {
     const result = await act({ action: 'invite', invitation: { email: email.trim() } });
     if (result?.path) {
       setLink(`${window.location.origin}${result.path}`); setEmail(''); setFormOpen(false);
-      setNotice(result.deliveredInApp ? 'Convite disponível na conta da pessoa. Você também pode compartilhar o link.' : 'Convite criado. Copie o link e envie para a pessoa. Não enviamos um e-mail.');
+      setNotice(result.deliveredInApp ? 'Convite disponível na conta da pessoa. Você também pode compartilhar o link.' : 'Convite criado. Copie o link e envie à pessoa. O Lume não envia e-mail.');
     }
   }
   async function addParticipant(event: FormEvent) {

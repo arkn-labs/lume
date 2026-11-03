@@ -185,7 +185,12 @@ export async function activitySummary(officeId: string, db: Database = database)
       count(*) FILTER (WHERE sensitivity='sensivel')::int AS sensitive
     FROM office_audit_event WHERE office_id=? AND occurred_at > clock_timestamp() - INTERVAL '7 days'`)
     .get<{ signIns: number; failures: number; devices: number; downloads: number; agentActions: number; sensitive: number }>(officeId);
-  return row ?? { signIns: 0, failures: 0, devices: 0, downloads: 0, agentActions: 0, sensitive: 0 };
+  // Every day of the week shows, the empty ones too, by the office's calendar.
+  const daily = await db.prepare(`SELECT to_char(d,'YYYY-MM-DD') AS day, count(e.id)::int AS count
+    FROM generate_series((clock_timestamp() AT TIME ZONE 'America/Sao_Paulo')::date - 6, (clock_timestamp() AT TIME ZONE 'America/Sao_Paulo')::date, INTERVAL '1 day') d
+    LEFT JOIN office_audit_event e ON e.office_id=? AND (e.occurred_at AT TIME ZONE 'America/Sao_Paulo')::date = d::date
+    GROUP BY d ORDER BY d`).all<{ day: string; count: number }>(officeId);
+  return { ...(row ?? { signIns: 0, failures: 0, devices: 0, downloads: 0, agentActions: 0, sensitive: 0 }), daily };
 }
 
 /** The people the trail names in the last 90 days, plus the office's owner, for the Pessoa filter. */

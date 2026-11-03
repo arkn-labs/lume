@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from '@/components/lume/canvas-navigation';
-import { ChatIcon, EnvelopeIcon, PlusIcon } from '@/components/ui/icons';
+import { PlusIcon } from '@/components/ui/icons';
+import { InitialsAvatar, StatusText } from '@/components/canvas/canvas-controls';
 import { z } from 'zod';
 import { sendMessageOutput, startThreadOutput, threadPageDto, type PersonalThread as Thread } from '@/lib/personal-chat/domain';
 import { CanvasHeader, CanvasPage, CanvasRow } from '@/components/canvas/canvas-page';
@@ -138,16 +139,21 @@ export function MessagesInbox({ whatsappEnabled = false }: { whatsappEnabled?: b
         </div>
       </CanvasPage>
       : <CanvasPage className="md:gap-6">
-        <CanvasHeader eyebrow="Equipe, associados e clientes" title="Mensagens" actions={
-          <Button id="new-message-conversation" type="button" variant="outline" onClick={() => setNewOpen(true)}><PlusIcon className="size-3.5" aria-hidden="true" />Nova mensagem</Button>} />
+        <CanvasHeader title="Mensagens" actions={
+          <Button id="new-message-conversation" type="button" onClick={() => setNewOpen(true)}><PlusIcon className="size-3.5" aria-hidden="true" />Nova mensagem</Button>} />
         <MessageChannels whatsappEnabled={whatsappEnabled} />
         {!threads && !error && <p role="status" className={status}>Carregando conversas…</p>}
         {error && <div className="flex flex-wrap items-center gap-3"><p role="alert" className="text-[13.5px] text-destructive">{error}</p><Button type="button" variant="outline" onClick={refresh}>Tentar novamente</Button></div>}
-        {threads?.threads.length === 0 && <p className={status}>Nenhuma conversa ainda. Escreva a um associado ou a alguém pelo e-mail.</p>}
-        {!!threads?.threads.length && <div role="list" aria-label="Conversas" className="flex flex-col gap-0.5">
-          {threads.threads.map(thread => <div role="listitem" key={thread.id}>
-            <ThreadRow thread={thread} />
-          </div>)}
+        {threads?.threads.length === 0 && <p className={status}>Escreva a um associado ou a um contato por e-mail para começar.</p>}
+        {!!threads?.threads.length && <div className="flex flex-col gap-8">
+          {([['Não lidas', threads.threads.filter(thread => thread.unreadCount > 0)], ['Anteriores', threads.threads.filter(thread => thread.unreadCount === 0)]] as const).map(([title, list]) => list.length > 0 && (
+            <section key={title} aria-label={title} className="flex flex-col gap-1">
+              <h2 className="font-heading text-[17px] tracking-[-0.01em]">{title}</h2>
+              <div role="list" aria-label={title} className="flex flex-col gap-0.5">
+                {list.map(thread => <div role="listitem" key={thread.id}><ThreadRow thread={thread} /></div>)}
+              </div>
+            </section>
+          ))}
         </div>}
         {threads?.nextCursor && <div><Button type="button" variant="ghost" disabled={paging} onClick={() => void moreThreads()}>{paging ? 'Carregando…' : 'Mais conversas'}</Button></div>}
       </CanvasPage>}
@@ -160,8 +166,11 @@ export function MessagesInbox({ whatsappEnabled = false }: { whatsappEnabled?: b
 function ThreadRow({ thread }: { thread: Thread }) {
   const inApp = thread.channel === 'in_app';
   const unread = thread.unreadCount > 0;
-  return <CanvasRow stacked href={threadHref(thread.id)} icon={inApp ? <ChatIcon /> : <EnvelopeIcon />} urgent={unread}
-    title={<>{inApp ? thread.peer.name : `${thread.peer.email} · E-mail`}{unread && <span className="sr-only">, {thread.unreadCount} {thread.unreadCount === 1 ? 'não lida' : 'não lidas'}</span>}</>}
-    detail={thread.lastMessage?.preview || 'Conversa iniciada'}
-    meta={<time dateTime={thread.updatedAt}>{messageWhen(thread.updatedAt)}</time>} />;
+  const name = inApp ? thread.peer.name : thread.peer.email;
+  const preview = thread.lastMessage?.preview || 'Conversa iniciada';
+  return <CanvasRow stacked href={threadHref(thread.id)} icon={<InitialsAvatar name={name ?? ''} />}
+    title={name}
+    detail={inApp ? preview : `Por e-mail. ${preview}`}
+    meta={<time dateTime={thread.updatedAt}>{messageWhen(thread.updatedAt)}</time>}
+    status={unread ? <StatusText tone="lume">{thread.unreadCount === 1 ? '1 nova' : `${thread.unreadCount} novas`}</StatusText> : undefined} />;
 }

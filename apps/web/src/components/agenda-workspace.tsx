@@ -11,14 +11,13 @@ import { Button } from '@/components/ui/button';
 import { agendaCall } from '@/lib/agenda-client';
 import { calendarDays, localDate } from '@/lib/calendar-days';
 import { legalAreaLabels, legalAreas, type AgendaActivity, type CrmClient } from '@/lib/capabilities/agenda';
-import { timeZoneLabel } from '@/lib/time-zone-label';
 import { useDebouncedValue } from '@/lib/use-debounced-value';
 import { changeListItem, writeOptimistically } from '@/lib/query/optimistic';
 import { capabilityQuery, invalidateWorkspaceData, queryErrorMessage, readCapability, useCapabilityQuery, WORKSPACE_KEY } from '@/lib/query/workspace-query';
 import { MonthCard } from './agenda-calendar';
 import { FilterMenu, SearchField } from './agenda-filters';
-import { ChoiceGroup } from '@/components/canvas/canvas-controls';
-import { addDays, AgendaRow, ClientRow, EmptyRows, longDate, RowsLoading, stageLabels, TaskRow, type Names } from './agenda-rows';
+import { ChoiceGroup, SegmentedBar, StatusText } from '@/components/canvas/canvas-controls';
+import { activityDate, addDays, AgendaRow, ClientRow, EmptyRows, RowsLoading, stageLabels, taskGroups, TaskRow, type Names } from './agenda-rows';
 import { AgendaSuggestions } from './agenda-suggestions';
 import { ClientPicker } from './client-picker';
 import { OfficeNavigation } from './office-navigation';
@@ -40,7 +39,7 @@ const PAGE = 50;
 const WEEK = 7;
 const heads: Record<View, { title: string; action: string; empty: string; loading: string }> = {
   tasks: { title: 'Tarefas', action: 'Nova tarefa', empty: 'Nenhuma tarefa aberta.', loading: 'Carregando tarefas' },
-  calendar: { title: 'Agenda', action: 'Nova reunião', empty: 'Nada marcado nestes sete dias.', loading: 'Carregando agenda' },
+  calendar: { title: 'Agenda', action: 'Nova reunião', empty: 'Nenhum compromisso nos próximos sete dias.', loading: 'Carregando agenda' },
   clients: { title: 'Clientes', action: 'Novo cliente', empty: 'Nenhum cliente encontrado.', loading: 'Carregando clientes' },
 };
 const situations = [{ value: 'open', label: 'Abertas' }, { value: 'completed', label: 'Concluídas' }, { value: 'cancelled', label: 'Canceladas' }] as const;
@@ -49,13 +48,14 @@ const areaOptions = [{ value: '', label: 'Todas' }, ...legalAreas.map(area => ({
 const layouts = [{ value: 'list', label: 'Ver em lista', icon: <ListBulletsIcon className="size-3.5" aria-hidden="true" /> }, { value: 'kanban', label: 'Ver em quadro', icon: <KanbanIcon className="size-3.5" aria-hidden="true" /> }] as const;
 const sources = [
   { value: 'office', label: 'Escritório', hint: 'A agenda do escritório, com reuniões e tarefas ligadas a casos e clientes.' },
-  { value: 'personal', label: 'Google pessoal', hint: 'Os eventos da sua agenda Google. Precisa da conexão em Integrações.' },
+  { value: 'personal', label: 'Google pessoal', hint: 'Mostra sua agenda Google. Conecte a conta em Integrações.' },
 ] as const;
 
 const count = (value: number, one: string, many: string) => `${value} ${value === 1 ? one : many}`;
-function savedNotice(editor: Editor) {
+function savedNotice(editor: Editor, fallbackKind: 'task' | 'meeting') {
   if (editor.mode === 'client') return editor.client ? 'Cliente atualizado.' : 'Cliente cadastrado.';
-  return editor.activity ? 'Atividade atualizada.' : 'Atividade criada.';
+  const name = (editor.activity?.kind ?? fallbackKind) === 'meeting' ? 'Reunião' : 'Tarefa';
+  return `${name} ${editor.activity ? 'atualizada' : 'criada'}.`;
 }
 const message = (error: unknown, fallback: string) => error instanceof Error ? error.message : fallback;
 
@@ -125,8 +125,11 @@ export function AgendaWorkspace({ initialCaseId, initialClientId, initialActivit
   const lateTasks = useCapabilityQuery('k5_agenda_list_activities', { kind: 'task', openOnly: true, dueTo: yesterday, limit: 1 }, { enabled: counting && view === 'tasks' });
   const allClients = useCapabilityQuery('k5_crm_list_clients', { limit: 1 }, { enabled: counting && view === 'clients' });
   const prospects = useCapabilityQuery('k5_crm_list_clients', { stage: 'prospect', limit: 1 }, { enabled: counting && view === 'clients' });
+  const activeClients = useCapabilityQuery('k5_crm_list_clients', { stage: 'active', limit: 1 }, { enabled: counting && view === 'clients' });
+  const archivedClients = useCapabilityQuery('k5_crm_list_clients', { stage: 'archived', limit: 1 }, { enabled: counting && view === 'clients' });
+  const portfolio = activeClients.data && prospects.data && archivedClients.data ? { active: activeClients.data.total, prospect: prospects.data.total, archived: archivedClients.data.total } : null;
   const summary = view === 'tasks'
-    ? openTasks.data && lateTasks.data ? (openTasks.data.total ? `${count(openTasks.data.total, 'aberta', 'abertas')}${lateTasks.data.total ? `, ${count(lateTasks.data.total, 'atrasada', 'atrasadas')}` : ''}` : 'Nenhuma tarefa aberta') : ''
+    ? openTasks.data && lateTasks.data ? (openTasks.data.total ? `${count(openTasks.data.total, 'aberta', 'abertas')}${lateTasks.data.total ? `, ${count(lateTasks.data.total, 'vencida', 'vencidas')}` : ''}` : 'Nenhuma tarefa aberta') : ''
     : view === 'clients' && allClients.data && prospects.data ? (allClients.data.total ? `${count(allClients.data.total, 'cliente', 'clientes')}${prospects.data.total ? `, ${prospects.data.total} em prospecção` : ''}` : 'Nenhum cliente cadastrado') : '';
 
   const month = day.slice(0, 7);
@@ -228,33 +231,49 @@ export function AgendaWorkspace({ initialCaseId, initialClientId, initialActivit
 
   const head = heads[view];
   const opening = editor !== null && !optionsReady && !optionsFailure;
-  const eyebrow = view === 'calendar' ? day && [longDate(day), timeZoneLabel(timeZone)].filter(Boolean).join(' · ') : summary;
+  const eyebrow = view === 'calendar' ? undefined : summary;
+  const onDay = (activity: AgendaActivity) => activityDate(activity) === today;
   const problem = failure || listFailure || activityFailure || optionsFailure;
   const empty = view === 'tasks' && situation !== 'open' ? `Nenhuma tarefa ${situation === 'completed' ? 'concluída' : 'cancelada'}.` : head.empty;
   const rows = view === 'clients' ? clientRows.map(client => <ClientRow key={client.id} client={client} />)
     : view === 'tasks' ? activities.map(activity => <TaskRow key={activity.id} activity={activity} today={today} names={names} busy={busy || toggling.has(activity.id)} onToggle={activity => void toggle(activity)} />)
-    : activities.map(activity => <AgendaRow key={activity.id} activity={activity} today={today} names={names} onOpen={activity => setEditor({ mode: 'activity', activity })} />);
+    : activities.filter(activity => day !== today || !onDay(activity)).map(activity => <AgendaRow key={activity.id} activity={activity} today={today} names={names} onOpen={activity => setEditor({ mode: 'activity', activity })} />);
 
+  const taskRow = (activity: AgendaActivity) => <TaskRow key={activity.id} activity={activity} today={today} names={names} busy={busy || toggling.has(activity.id)} onToggle={activity => void toggle(activity)} />;
+  const groupedTasks = view === 'tasks' && situation === 'open';
   const list = <section aria-label={head.title} aria-busy={loading || refreshing} className="flex min-w-0 flex-1 flex-col gap-3">
+    {view === 'calendar' && !personal && <h2 className="font-heading text-[20px] tracking-[-0.015em]">{day === today ? 'Próximos dias' : 'Neste período'}</h2>}
     {view !== 'clients' && optionsReady && !personal && <AgendaSuggestions cases={cases} clients={clients} members={members} day={day} timeZone={timeZone} initialProposalId={initialProposalId} refreshed={refresh} describing={false} onDescribingChange={() => undefined} />}
     {problem && <div className="flex flex-wrap items-center gap-3"><p role="alert" className="text-[13.5px] text-destructive">{problem}</p><Button variant="outline" onClick={refresh}>Tentar novamente</Button></div>}
     {board && moves.failure && <div className="flex flex-wrap items-center gap-3"><p role="alert" className="text-[13.5px] text-destructive">{moves.failure}</p><Button variant="outline" onClick={moves.dismiss}>Fechar</Button></div>}
     {loading || !day ? <RowsLoading label={head.loading} /> : listFailure ? null
       : board ? <TaskBoard activities={moves.activities} names={names} today={today} busy={busy} saving={moves.saving} move={moves.move} delegate={activity => void delegate(activity)} />
-      : total === 0 ? <EmptyRows>{empty}</EmptyRows>
+      : total === 0 || !rows.length ? <EmptyRows>{empty}</EmptyRows>
+      : groupedTasks ? <div className="flex flex-col gap-8">{taskGroups(activities, today).map(group => <section key={group.key} aria-label={group.title} className="flex flex-col gap-1">
+        <StatusText tone={group.tone} className="font-heading text-[17px] font-normal tracking-[-0.01em]">{group.title}</StatusText>
+        <div className="flex flex-col gap-0.5">{group.tasks.map(taskRow)}</div>
+      </section>)}</div>
       : <div className="flex flex-col gap-0.5">{rows}</div>}
     {!loading && !listFailure && !board && total > PAGE && <div className="flex items-center justify-between gap-3 pt-2">
-      <span className="font-mono text-[12.5px] text-muted-foreground">{offset + 1}–{Math.min(offset + PAGE, total)} de {total}</span>
+      <span className="text-[13px] text-muted-foreground tabular-nums">{offset + 1}–{Math.min(offset + PAGE, total)} de {total}</span>
       <div className="flex gap-1"><Button variant="ghost" disabled={offset === 0} onClick={() => setOffset(offset - PAGE)}>Anterior</Button><Button variant="ghost" disabled={offset + PAGE >= total} onClick={() => setOffset(offset + PAGE)}>Próxima</Button></div>
     </div>}
   </section>;
 
   return <CanvasPage width={board ? 'wide' : 'default'} className="gap-5 md:gap-5">
-    <CanvasHeader eyebrow={eyebrow || <span aria-hidden="true">&nbsp;</span>} title={head.title}
-      actions={!personal && <Button variant="outline" className="[&_svg]:size-3.5" aria-busy={opening} onClick={create}><PlusIcon aria-hidden="true" />{opening ? 'Abrindo…' : head.action}</Button>} />
+    <CanvasHeader eyebrow={view === 'tasks' ? eyebrow || <span aria-hidden="true">&nbsp;</span> : undefined} title={head.title}
+      actions={!personal && <Button className="[&_svg]:size-3.5" aria-busy={opening} onClick={create}><PlusIcon aria-hidden="true" />{opening ? 'Abrindo…' : head.action}</Button>} />
     {view === 'clients' ? <OfficeNavigation module="office" view="clients" /> : <OfficeNavigation module="calendar" view={view} />}
+    {view === 'clients' && portfolio && portfolio.active + portfolio.prospect + portfolio.archived > 0 && <div className="flex flex-col gap-2.5">
+      <SegmentedBar label={`${count(portfolio.active, 'cliente ativo', 'clientes ativos')}, ${count(portfolio.prospect, 'potencial', 'potenciais')} e ${count(portfolio.archived, 'arquivado', 'arquivados')}`}
+        parts={[{ value: portfolio.active, tone: 'success' }, { value: portfolio.prospect, tone: 'warning' }, { value: portfolio.archived, tone: 'muted' }]} />
+      <p className="flex flex-wrap gap-x-5 gap-y-1 text-[13.5px]">
+        <StatusText tone="success">{count(portfolio.active, 'ativo', 'ativos')}</StatusText>
+        <StatusText tone="warning">{count(portfolio.prospect, 'potencial', 'potenciais')}</StatusText>
+        <StatusText>{count(portfolio.archived, 'arquivado', 'arquivados')}</StatusText>
+      </p>
+    </div>}
     {notice && <p role="status" className="text-[13px] text-muted-foreground">{notice}</p>}
-    {view === 'calendar' && !personal && <DayOverview />}
     <div className="flex flex-wrap items-center gap-2 md:flex-nowrap">
       {view === 'calendar' && <ChoiceGroup label="Origem da agenda" value={calendarMode} options={sources} onChange={setCalendarMode} />}
       {!personal && <>
@@ -272,12 +291,13 @@ export function AgendaWorkspace({ initialCaseId, initialClientId, initialActivit
     </div>
     {view === 'calendar'
       ? <div className="flex flex-col gap-8 md:flex-row md:items-start">
-        {personal && day ? <section aria-label="Agenda Google pessoal" className="min-w-0 flex-1"><CalendarPanel day={day} initialEventId={initialPersonalEventId} /></section> : list}
+        {personal && day ? <section aria-label="Agenda Google pessoal" className="min-w-0 flex-1"><CalendarPanel day={day} initialEventId={initialPersonalEventId} /></section>
+          : <div className="flex min-w-0 flex-1 flex-col gap-8"><DayOverview />{list}</div>}
         {day && <div className="md:w-[264px] md:shrink-0"><MonthCard day={day} markers={calendarMode === 'office' ? markers : {}} showMarkers={calendarMode === 'office'} onChange={value => { setDay(value); setOffset(0); }}
           status={calendarMode === 'office' && (markersLoading ? <p role="status" className="mt-2 text-xs text-muted-foreground">Carregando marcadores…</p> : markerFailure && <div className="mt-2 flex items-center justify-between gap-2"><p role="alert" className="text-xs text-destructive">{markerFailure}</p><Button variant="ghost" size="sm" onClick={refresh}>Tentar novamente</Button></div>)} /></div>}
       </div>
       : list}
     {editor && optionsReady && day && <AgendaEditor {...editor} initialKind={view === 'calendar' ? 'meeting' : 'task'} cases={cases} clients={clients} members={members} day={day} caseId={caseId} clientId={clientId} timeZone={timeZone}
-      close={() => setEditor(null)} saved={() => { setNotice(savedNotice(editor)); setEditor(null); }} />}
+      close={() => setEditor(null)} saved={() => { setNotice(savedNotice(editor, view === 'calendar' ? 'meeting' : 'task')); setEditor(null); }} />}
   </CanvasPage>;
 }

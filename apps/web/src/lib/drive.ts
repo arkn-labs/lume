@@ -37,7 +37,7 @@ export type DriveFolderUpdate = z.infer<typeof driveFolderUpdate>;
 export type DriveItemMove = z.infer<typeof driveItemMove>;
 
 export type DriveCrumb = { id: string; name: string };
-export type DriveCaseMeta = { openTasks: number; openDeadlines: number; participants: number; ownerOfficeName?: string };
+export type DriveCaseMeta = { openTasks: number; openDeadlines: number; /** The nearest open deadline the person may see, as a civil date. */ nextDueOn: string | null; participants: number; ownerOfficeName?: string };
 export type DriveFolderMeta = { folderCount: number; itemCount: number };
 export type DriveFolderEntry =
   | { id: string; kind: 'drive-folder'; name: string; updatedAt: string; href: string; meta: DriveFolderMeta }

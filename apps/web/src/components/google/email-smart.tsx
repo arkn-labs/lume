@@ -72,7 +72,7 @@ export function DigestView({ period, state, onPeriod, onOpenThread, onRetry, onC
       </div>)}
       <p className="mt-8 text-xs leading-5 text-subtle-foreground">
         {digest.count === 1 ? '1 conversa' : `${digest.count} conversas`} {periodSpan[period]} na caixa de entrada{digest.truncated ? ', as mais recentes' : ''}, sem promoções e redes sociais.
-        {digest.judged ? ' Prioridade e respostas pendentes julgadas pelo Jev (TypeSafe AI).' : ''} Resumo escrito pelo Lume; confira os e-mails antes de agir.
+        {' '}Resumo do Lume. Confira antes de responder.
       </p>
     </div>}
   </section>;

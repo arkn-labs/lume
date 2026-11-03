@@ -1,12 +1,13 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { CalendarBlankIcon, CheckIcon, ClockIcon, UsersIcon, XIcon } from '@/components/ui/icons';
+import { CalendarBlankIcon, CheckIcon, ClockIcon, XIcon } from '@/components/ui/icons';
+import { InitialsAvatar, StatusText } from '@/components/canvas/canvas-controls';
 import { CanvasRow } from '@/components/canvas/canvas-page';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { Choice } from '@/lib/agenda-client';
 import { localDate } from '@/lib/calendar-days';
-import { legalAreaLabels, type AgendaActivity, type CrmClient } from '@/lib/capabilities/agenda';
+import type { AgendaActivity, CrmClient } from '@/lib/capabilities/agenda';
 import { clientHref, taskHref } from '@/lib/office-routes';
 
 /** A task's situation in the words of the board's columns. */
@@ -16,7 +17,6 @@ export const stageLabels = { prospect: 'Potencial cliente', active: 'Cliente ati
 const weekdays = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
 const DAY_MS = 86_400_000;
 const noon = (date: string) => new Date(`${date}T12:00:00`);
-const andList = new Intl.ListFormat('pt-BR', { type: 'conjunction' });
 
 /** "14/10". */
 export const dayMonth = (date: string) => noon(date).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
@@ -47,7 +47,33 @@ const nameIn = (choices: Choice[], id: string | null) => id ? choices.find(choic
 
 /** What the activity is about: its case, its client and who is responsible, in that order. */
 export function contextOf(activity: AgendaActivity, names: Names) {
-  return [nameIn(names.cases, activity.caseId), nameIn(names.clients, activity.clientId), nameIn(names.members, activity.assigneeId)].filter(Boolean).join(' · ') || undefined;
+  return [nameIn(names.cases, activity.caseId), nameIn(names.clients, activity.clientId), nameIn(names.members, activity.assigneeId)].filter(Boolean).join(', ') || undefined;
+}
+
+/** What a row says under its title: the case, or the client when it has no case. */
+const aboutOf = (activity: AgendaActivity, names: Names) => nameIn(names.cases, activity.caseId) ?? nameIn(names.clients, activity.clientId);
+
+/** A deadline in color: late in red, today or tomorrow in amber, anything else quiet. */
+function dueTone(date: string, today: string, open: boolean) {
+  if (!open) return 'muted' as const;
+  return date < today ? 'danger' as const : date <= addDays(today, 1) ? 'warning' as const : 'muted' as const;
+}
+
+export type TaskGroup = { key: string; title: string; tone: 'danger' | 'warning' | 'muted'; tasks: AgendaActivity[] };
+
+/** Tarefas by what comes first: Vencidas, Hoje, Esta semana, Depois and Sem data, leaving out the empty ones. */
+export function taskGroups(activities: readonly AgendaActivity[], today: string): TaskGroup[] {
+  const weekEnd = addDays(today, 7);
+  const groups: TaskGroup[] = [
+    { key: 'late', title: 'Vencidas', tone: 'danger', tasks: [] }, { key: 'today', title: 'Hoje', tone: 'warning', tasks: [] },
+    { key: 'week', title: 'Esta semana', tone: 'muted', tasks: [] }, { key: 'later', title: 'Depois', tone: 'muted', tasks: [] },
+    { key: 'none', title: 'Sem data', tone: 'muted', tasks: [] },
+  ];
+  for (const task of activities) {
+    const due = task.dueOn;
+    groups[!due ? 4 : due < today ? 0 : due === today ? 1 : due <= weekEnd ? 2 : 3]!.tasks.push(task);
+  }
+  return groups.filter((group) => group.tasks.length);
 }
 
 const isOpen = (activity: AgendaActivity) => activity.status === 'pending' || activity.status === 'in_progress';
@@ -70,16 +96,15 @@ function TaskCheck({ activity, disabled, onToggle }: { activity: AgendaActivity;
 
 /** A row of Tarefas: the checkbox, the title over its case and client, the due date and the situation. */
 export function TaskRow({ activity, today, names, busy, onToggle }: { activity: AgendaActivity; today: string; names: Names; busy: boolean; onToggle: (activity: AgendaActivity) => void }) {
- const open = isOpen(activity);
- const overdue = open && Boolean(activity.dueOn) && activity.dueOn! < today;
+  const open = isOpen(activity);
+  const about = aboutOf(activity, names);
+  const state = activity.status === 'in_progress' ? 'em andamento' : activity.status === 'cancelled' ? 'cancelada' : null;
  const lead = activity.status ==='cancelled'
     ? { icon: <XIcon /> }
     : { control: <TaskCheck activity={activity} disabled={busy} onToggle={() => onToggle(activity)} /> };
   return (
-    <CanvasRow stacked {...lead} title={activity.title} detail={contextOf(activity, names)}
-      meta={activity.dueOn ? activity.dueOn === today ? 'hoje' : dayMonth(activity.dueOn) : 'sem data'}
-      status={overdue && activity.status === 'pending' ? 'Atrasada' : statusWords[activity.status]}
-      urgent={isUrgent(activity, today)}
+    <CanvasRow stacked {...lead} title={activity.title} detail={[about, state].filter(Boolean).join(', ') || undefined}
+      meta={activity.dueOn ? <StatusText tone={dueTone(activity.dueOn, today, open)}>{activity.dueOn === today ? 'Hoje' : dayMonth(activity.dueOn)}</StatusText> : undefined}
       href={taskHref(activity.id)} label={activity.title} />
   );
 }
@@ -91,28 +116,25 @@ export const activityDate = (activity: AgendaActivity) => activity.kind === 'mee
 export function AgendaRow({ activity, today, names, onOpen }: { activity: AgendaActivity; today: string; names: Names; onOpen: (activity: AgendaActivity) => void }) {
   const meeting = activity.kind === 'meeting';
   const date = activityDate(activity);
-  const about = contextOf(activity, names);
-  const detail = meeting
-    ? [`${clockTime(activity.startsAt!)} às ${clockTime(activity.endsAt!)}`, about].filter(Boolean).join(' · ')
-    : [isOpen(activity) ? 'Prazo' : statusWords[activity.status], about].filter(Boolean).join(' · ');
+  const detail = meeting ? `${clockTime(activity.startsAt!)} às ${clockTime(activity.endsAt!)}` : aboutOf(activity, names);
+  const word = date ? dayWord(date, today, { withDate: true }) : '';
   return (
     <CanvasRow stacked icon={meeting ? <CalendarBlankIcon /> : <ClockIcon />} title={activity.title} detail={detail}
-      meta={meeting ? clockTime(activity.startsAt!) : date ? dayMonth(date) : ''}
-      status={date ? dayWord(date, today, { withDate: meeting }) : undefined}
-      urgent={!meeting && isUrgent(activity, today)} label={activity.title}
+      meta={date ? <StatusText tone={meeting ? 'muted' : dueTone(date, today, isOpen(activity))}>{word.charAt(0).toUpperCase() + word.slice(1)}</StatusText> : undefined}
+      label={activity.title}
       {...(meeting ? { onClick: () => onOpen(activity) } : { href: taskHref(activity.id) })} />
   );
 }
 
-/** A row of Clientes: the relationship and areas under the name, the cases on the right. */
+const stageTone = { active: 'success', prospect: 'warning', archived: 'muted' } as const;
+
+/** A row of Clientes: the initials, the relationship under the name in its color, the cases on the right. */
 export function ClientRow({ client }: { client: CrmClient }) {
-  const areas = client.legalAreas.map(area => legalAreaLabels[area]);
   const cases = client.caseIds.length;
   return (
-    <CanvasRow stacked icon={<UsersIcon />} title={client.name}
-      detail={[stageLabels[client.stage], areas.length ? andList.format(areas) : ''].filter(Boolean).join(' · ')}
-      meta={cases ? `${cases} ${cases === 1 ? 'caso' : 'casos'}` : 'sem caso'}
-      status={[client.city, client.state].filter(Boolean).join('/') || undefined}
+    <CanvasRow stacked icon={<InitialsAvatar name={client.name} />} title={client.name}
+      detail={<StatusText tone={stageTone[client.stage]}>{stageLabels[client.stage]}</StatusText>}
+      meta={cases ? `${cases} ${cases === 1 ? 'caso' : 'casos'}` : 'Sem caso'}
       href={clientHref(client.id)} label={client.name} />
   );
 }

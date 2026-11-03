@@ -25,7 +25,7 @@ O `apps/web/DESIGN.md` pedia "ink plus one brand color", proibia badges e ilustr
 Um commit por etapa, tudo no mesmo PR.
 
 1. Base (feita).
-2. Telas principais: Início, Cofre, página do caso, Agenda, Mensagens e Escritório.
+2. Telas principais: Início, Cofre, página do caso, Agenda, Mensagens e Escritório (feita).
 3. Documento e painel do Lume.
 4. Playbooks.
 5. Experimentais e telas de conta.
@@ -35,12 +35,12 @@ Um commit por etapa, tudo no mesmo PR.
 | Tela | Mockup | Copy revista | Código |
 |---|---|---|---|
 | Playbooks | aprovado | feita | pendente |
-| Página do caso (sem responsáveis nas linhas de tarefa) | aprovado | proposta | pendente |
-| Início (com "Esta semana", sem "Recentes no Cofre") | aprovado | proposta | pendente |
-| Cofre (primeira aba "Início", casos por urgência) | aprovado | proposta | pendente |
-| Agenda (abas Compromissos e Tarefas) | aprovado | proposta | pendente |
-| Mensagens, E-mails e WhatsApp (prioridade em âmbar) | aprovado | proposta | pendente |
-| Escritório (Clientes, Associados e Atividade; potencial cliente em âmbar) | aprovado | proposta | pendente |
+| Página do caso (sem responsáveis nas linhas de tarefa) | aprovado | aplicada | feito |
+| Início (com "Esta semana", sem "Recentes no Cofre") | aprovado | aplicada | feito |
+| Cofre (primeira aba "Início", casos por urgência) | aprovado | aplicada | feito |
+| Agenda (abas Compromissos e Tarefas) | aprovado | aplicada | feito |
+| Mensagens, E-mails e WhatsApp (prioridade em âmbar) | aprovado | aplicada | feito |
+| Escritório (Clientes, Associados e Atividade; potencial cliente em âmbar) | aprovado | aplicada | feito |
 | Documento ("Liberar para o caso" como nome único) | aprovado | proposta | pendente |
 | Painel do Lume | aprovado | proposta | pendente |
 | Módulos experimentais (Processos, Modelos, Revisão, Honorários, Cálculos e Anúncios) | aprovado | proposta | pendente |
@@ -48,6 +48,8 @@ Um commit por etapa, tudo no mesmo PR.
 
 ## Questões em aberto
 
+- Página do cliente: os casos aparecem em linhas, sem o estado do prazo do mockup, porque a tela só tem os nomes. Precisa da mesma consulta do Cofre.
+- Agenda: as bolinhas do mês continuam neutras, porque os marcadores só trazem a contagem de atividades.
 - `revisao-nda`: nenhum resultado cobre quatro ou mais amarelos sem vermelho. Precisa de decisão jurídica.
 - Quadro de Verbas: a tela real precisa mostrar as ressalvas da rescisão indireta e do art. 479.
 - Playbooks: textos novos (resumos e exemplos de pedido) precisam de revisão jurídica, e 11 roteiros ainda não foram lidos.

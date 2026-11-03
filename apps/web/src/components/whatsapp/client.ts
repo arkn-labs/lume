@@ -3,6 +3,15 @@
 import { useEffect } from 'react';
 import { z } from 'zod';
 
+/** How long the person can still answer, in words: the channel closes 24 hours after the client's last message. */
+export function replyWindowLabel(closesAt: string | null, now: number) {
+  const left = closesAt ? Date.parse(closesAt) - now : 0;
+  if (left <= 0) return 'Prazo de resposta encerrado';
+  const hours = Math.floor(left / 3_600_000);
+  if (hours < 1) return 'Você pode responder por menos de 1 hora';
+  return `Você pode responder por mais ${hours} ${hours === 1 ? 'hora' : 'horas'}`;
+}
+
 const apiError = z.object({ code: z.string().optional() });
 const errorLabels: Record<string, string> = {
   UNAUTHORIZED: 'Sua sessão terminou. Entre novamente para continuar.',

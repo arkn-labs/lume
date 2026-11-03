@@ -11,9 +11,9 @@ import { invalidateWorkspaceAreas, queryErrorMessage, useWorkspaceQuery } from '
 
 /** Where a Lume document of the case lives, in the words of its second line. */
 export function artifactPlace(item: CaseArtifact) {
-  if (item.place === 'case-page') return 'no caso';
-  if (item.place === 'vault') return 'no Cofre';
-  return item.released ? 'só você · liberado no caso' : 'só você';
+  if (item.place === 'case-page') return 'No caso';
+  if (item.place === 'vault') return 'No Cofre';
+  return item.released ? 'Liberado no caso' : 'Só você vê';
 }
 
 /** The Lume's documents for this case: the person's private ones, the copies released to the case and those saved in the Cofre. */

@@ -98,9 +98,11 @@ import {
   MinusCircleIcon as PhMinusCircle,
   MonitorIcon as PhMonitor,
   MoonIcon as PhMoon,
+  NewspaperIcon as PhNewspaper,
   NotePencilIcon as PhNotePencil,
   NotebookIcon as PhNotebook,
   PaperPlaneRightIcon as PhPaperPlaneRight,
+  PaperPlaneTiltIcon as PhPaperPlaneTilt,
   PaperclipIcon as PhPaperclip,
   PencilLineIcon as PhPencilLine,
   PencilSimpleIcon as PhPencilSimple,
@@ -265,9 +267,11 @@ export const MicrophoneIcon = /* @__PURE__ */ officeIcon(PhMicrophone, "Micropho
 export const MinusCircleIcon = /* @__PURE__ */ officeIcon(PhMinusCircle, "MinusCircleIcon");
 export const MonitorIcon = /* @__PURE__ */ officeIcon(PhMonitor, "MonitorIcon");
 export const MoonIcon = /* @__PURE__ */ officeIcon(PhMoon, "MoonIcon");
+export const NewspaperIcon = /* @__PURE__ */ officeIcon(PhNewspaper, "NewspaperIcon");
 export const NotePencilIcon = /* @__PURE__ */ officeIcon(PhNotePencil, "NotePencilIcon");
 export const NotebookIcon = /* @__PURE__ */ officeIcon(PhNotebook, "NotebookIcon");
 export const PaperPlaneRightIcon = /* @__PURE__ */ officeIcon(PhPaperPlaneRight, "PaperPlaneRightIcon");
+export const PaperPlaneTiltIcon = /* @__PURE__ */ officeIcon(PhPaperPlaneTilt, "PaperPlaneTiltIcon");
 export const PaperclipIcon = /* @__PURE__ */ officeIcon(PhPaperclip, "PaperclipIcon");
 export const PencilLineIcon = /* @__PURE__ */ officeIcon(PhPencilLine, "PencilLineIcon");
 export const PencilSimpleIcon = /* @__PURE__ */ officeIcon(PhPencilSimple, "PencilSimpleIcon");

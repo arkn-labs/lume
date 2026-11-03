@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useWorkspaceQuery, WORKSPACE_KEY } from '@/lib/query/workspace-query';
+import { StatusText } from '@/components/canvas/canvas-controls';
 import { ArrowLeftIcon, CaretLeftIcon, CaretRightIcon, EnvelopeSimpleIcon, FileIcon, MagnifyingGlassIcon, PaperPlaneRightIcon, PaperclipIcon, PencilLineIcon, SidebarSimpleIcon, StarIcon, TrayIcon, type AppIcon } from '@/components/ui/icons';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -355,7 +356,7 @@ export function GmailPanel({ initialThreadId, initialDraftId }: { initialThreadI
       if (result.status === 'unavailable') { setTriageMessage('Classificação indisponível no momento. Tente novamente.'); return; }
       if (result.status === 'budget_exceeded') { setTriageMessage('Limite de classificação atingido. Tente novamente mais tarde.'); return; }
       setTriage({ pageKey: requestedPage, items: result.items.filter(item => threadIds.includes(item.threadId)) });
-      setTriageMessage(result.status === 'partial' ? 'Classificação parcial. Algumas conversas ficaram sem análise.' : 'Página classificada pelo TypeSafe AI. As sugestões não alteram o Gmail.');
+      setTriageMessage(result.status === 'partial' ? 'Classificação parcial. Algumas conversas ficaram sem análise.' : 'Página classificada. As sugestões não alteram o Gmail.');
     } catch (error) {
       if (request === triageRequest.current) setTriageMessage(message(error));
     } finally {
@@ -460,8 +461,8 @@ export function GmailPanel({ initialThreadId, initialDraftId }: { initialThreadI
               </span>
               <span className={cn('mt-0.5 block truncate text-sm', item.unread ? 'font-medium' : 'font-medium')}>{item.subject || '(sem assunto)'}</span>
               <span className="block truncate text-xs text-muted-foreground">{item.snippet}{item.hasAttachments ? ' · Anexo' : ''}</span>
-              {triageById.has(item.id) && <span className="mt-1 block text-xs text-muted-foreground">{categoryLabels[triageById.get(item.id)!.category]} · Prioridade {priorityLabels[triageById.get(item.id)!.priority]}
-                {triageById.get(item.id)!.uncertain ? ' · A conferir' : ''}{triageById.get(item.id)!.needsReply ? ' · Resposta sugerida' : ''}</span>}
+              {triageById.has(item.id) && <span className="mt-1 flex flex-wrap gap-x-2 text-[12.5px] text-muted-foreground"><span>{categoryLabels[triageById.get(item.id)!.category]}</span>
+                {triageById.get(item.id)!.priority === 'high' && <StatusText tone="warning">Prioridade alta</StatusText>}{triageById.get(item.id)!.uncertain && <span>A conferir</span>}{triageById.get(item.id)!.needsReply && <span>Resposta sugerida</span>}</span>}
             </button>)}</div> : <p className="px-4 py-6 text-sm text-muted-foreground">Nenhum e-mail corresponde aos filtros desta página.</p>
               : <p className="px-4 py-6 text-sm text-muted-foreground">Nenhuma conversa nesta pasta.</p>}
         </div>

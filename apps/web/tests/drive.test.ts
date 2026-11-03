@@ -288,7 +288,7 @@ test('listing shape per tab, with case meta and the released flag', async () => 
   assert.equal(driveEntry.href, `/app/vault?folderId=${folder.id}`);
   const caseEntry = root.folders.find(entry => entry.id === caseId);
   assert.ok(caseEntry && caseEntry.kind === 'case');
-  assert.deepEqual(caseEntry.meta, { openTasks: 2, openDeadlines: 1, participants: 1 });
+  assert.deepEqual(caseEntry.meta, { openTasks: 2, openDeadlines: 1, nextDueOn: '2026-11-10', participants: 1 });
   assert.equal(caseEntry.href, `/app/vault/cases/${caseId}`);
   assert.ok(!root.folders.some(entry => entry.id === theirCase), 'Meu Drive lists only the office own cases');
   assert.ok(root.items.some(item => item.id === rootFile && item.kind === 'file' && item.mediaType === 'application/pdf'

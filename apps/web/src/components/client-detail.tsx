@@ -6,6 +6,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@/components/lume/canvas-navigation';
 import dynamic from 'next/dynamic';
 import { FolderIcon, PlusIcon } from '@/components/ui/icons';
+import { StatusText } from '@/components/canvas/canvas-controls';
 import { CanvasHeader, CanvasPage, CanvasRow, CanvasSection, CanvasSectionLink } from '@/components/canvas/canvas-page';
 import { CanvasMeta } from '@/components/shell/shell-context';
 import { capabilityQuery, invalidateWorkspaceData, queryErrorMessage, useCapabilityQuery, WORKSPACE_KEY } from '@/lib/query/workspace-query';
@@ -69,36 +70,44 @@ export function ClientDetail({ clientId }: { clientId: string }) {
     <CanvasMeta title={client.name} subject={{ kind: 'module', slug: 'office', title: client.name }} />
     <div className="flex flex-col gap-3">
       {back}
-      <CanvasHeader eyebrow={[stageLabels[client.stage], areas.length ? andList.format(areas) : ''].filter(Boolean).join(' · ')} title={<span className="break-words">{client.name}</span>}
+      <CanvasHeader title={<span className="break-words">{client.name}</span>}
         actions={<>
           <Button asChild variant="ghost" className="text-muted-foreground"><Link href={`/app/honorarios?clientId=${encoded}`}>Ver honorários deste cliente</Link></Button>
           <Button variant="outline" onClick={() => setEditing(true)}>Editar cliente</Button>
         </>} />
     </div>
+    <p className="-mt-4 flex flex-wrap gap-x-2 text-[14px]">
+      <StatusText tone={client.stage === 'active' ? 'success' : client.stage === 'prospect' ? 'warning' : 'muted'}>{stageLabels[client.stage]}</StatusText>
+      {areas.length > 0 && <span className="text-muted-foreground">{andList.format(areas)}</span>}
+    </p>
     <Facts items={[
-      { label: 'E-mail', value: client.email ? <a className={linkClass} href={`mailto:${client.email}`}><BreakableEmail email={client.email} /></a> : 'Não informado' },
-      { label: 'Telefone', value: client.phone ? <a className={linkClass} href={`tel:${client.phone.replace(/[^+\d]/g, '')}`}>{client.phone}</a> : 'Não informado' },
-      { label: 'Endereço', value: address(client) },
+      ...(client.email ? [{ label: 'E-mail', value: <a className={linkClass} href={`mailto:${client.email}`}><BreakableEmail email={client.email} /></a> }] : []),
+      ...(client.phone ? [{ label: 'Telefone', value: <a className={linkClass} href={`tel:${client.phone.replace(/[^+\d]/g, '')}`}>{client.phone}</a> }] : []),
+      ...(address(client) !== 'Não informado' ? [{ label: 'Endereço', value: address(client) }] : []),
     ]} />
-    <CanvasSection title={<>Tarefas e reuniões <span className="ml-1 font-mono text-[12.5px] font-normal text-muted-foreground">{total}</span></>}
-      action={<CanvasSectionLink href={calendarHref('calendar', { clientId })}>Ver na agenda</CanvasSectionLink>}>
+    {(!client.email || !client.phone || address(client) === 'Não informado') && <Button variant="ghost" className="-mt-5 -ml-3 self-start text-muted-foreground" onClick={() => setEditing(true)}>
+      Adicionar {!client.email ? 'e-mail' : !client.phone ? 'telefone' : 'endereço'}
+    </Button>}
+    <CanvasSection title={'Tarefas e reuniões'}
+      action={<CanvasSectionLink href={calendarHref('calendar', { clientId })}>Ver na Agenda</CanvasSectionLink>}>
       <div aria-busy={loading || agenda.isFetching} className="flex flex-col gap-0.5">
         {loading ? <RowsLoading label="Carregando atividades" rows={2} /> : activities.length
           ? activities.map(activity => <AgendaRow key={activity.id} activity={activity} today={today} names={{ cases, clients: [], members: [] }}
             onOpen={meeting => router.push(calendarHref('calendar', { clientId, activityId: meeting.id }))} />)
-          : <EmptyRows>Nenhuma atividade vinculada a este cliente.</EmptyRows>}
+          : <EmptyRows>Nenhuma tarefa ou reunião deste cliente.</EmptyRows>}
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Button asChild variant="ghost" className="-ml-3 text-muted-foreground [&_svg]:size-3.5"><Link href={calendarHref('tasks', { clientId, action: 'new' })}><PlusIcon aria-hidden="true" />Nova atividade</Link></Button>
-        {total > PAGE && <div className="flex items-center gap-1"><span className="mr-2 font-mono text-[12.5px] text-muted-foreground">{offset + 1}–{Math.min(offset + PAGE, total)} de {total}</span><Button variant="ghost" disabled={!offset} onClick={() => setOffset(value => value - PAGE)}>Anterior</Button><Button variant="ghost" disabled={offset + PAGE >= total} onClick={() => setOffset(value => value + PAGE)}>Próxima</Button></div>}
+        <Button asChild variant="ghost" className="-ml-3 text-muted-foreground [&_svg]:size-3.5"><Link href={calendarHref('tasks', { clientId, action: 'new' })}><PlusIcon aria-hidden="true" />Nova tarefa</Link></Button>
+        {total > PAGE && <div className="flex items-center gap-1"><span className="mr-2 text-[13px] text-muted-foreground tabular-nums">{offset + 1}–{Math.min(offset + PAGE, total)} de {total}</span><Button variant="ghost" disabled={!offset} onClick={() => setOffset(value => value - PAGE)}>Anterior</Button><Button variant="ghost" disabled={offset + PAGE >= total} onClick={() => setOffset(value => value + PAGE)}>Próxima</Button></div>}
       </div>
     </CanvasSection>
-    <CanvasSection title="Casos no Cofre">
+    <CanvasSection title="Casos">
       {client.caseIds.length ? <div className="flex flex-col gap-0.5">{client.caseIds.map(id => <CanvasRow key={id} icon={<FolderIcon />} title={cases.find(item => item.id === id)?.name ?? 'Abrir caso'} href={`/app/vault/cases/${encodeURIComponent(id)}`} />)}</div>
-        : <EmptyRows>Nenhum caso vinculado.</EmptyRows>}
+        : <EmptyRows>Nenhum caso deste cliente.</EmptyRows>}
     </CanvasSection>
     <CanvasSection title="Observações">
-      <p className="max-w-[68ch] text-[14.5px] leading-relaxed break-words whitespace-pre-wrap text-muted-foreground">{client.notes || 'Sem observações.'}</p>
+      {client.notes ? <p className="max-w-[68ch] text-[14.5px] leading-relaxed break-words whitespace-pre-wrap text-muted-foreground">{client.notes}</p>
+        : <Button variant="ghost" className="-ml-3 self-start text-muted-foreground" onClick={() => setEditing(true)}>Adicionar observação</Button>}
     </CanvasSection>
     <PortalManager clientId={clientId} clientName={client.name} initialEmail={client.email ?? ''} />
     {editing && <AgendaEditor mode="client" client={client} cases={cases} clients={[client]} members={[]} day={today} clientId={clientId} caseId="" timeZone={Intl.DateTimeFormat().resolvedOptions().timeZone}

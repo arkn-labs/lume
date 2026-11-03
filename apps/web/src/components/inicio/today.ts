@@ -59,7 +59,7 @@ function taskItem(task: AgendaActivity, day: Day, caseNames: Record<string, stri
     key: `task:${task.id}`, kind: 'task', title: task.title,
     detail: task.caseId ? caseNames[task.caseId] ?? null : null,
     when: late ? shortDate(task.dueOn) : 'hoje', dateTime: task.dueOn,
-    urgent: late ? 'Atrasada' : null,
+    urgent: late ? 'Vencida' : null,
     href: taskHref(task.id),
     sortAt: endOf(task.dueOn), activity: task,
   };
@@ -70,7 +70,7 @@ function caseTaskItem(task: CaseTask, day: Day): TodayItem {
   return {
     key: `case-task:${task.id}`, kind: 'case-task', title: task.title, detail: task.caseName,
     when: late ? shortDate(task.dueOn) : 'hoje', dateTime: task.dueOn,
-    urgent: late ? 'Atrasada' : null,
+    urgent: late ? 'Vencida' : null,
     href: `/app/vault/cases/${encodeURIComponent(task.caseId)}?section=tasks&task=${encodeURIComponent(task.id)}`,
     sortAt: endOf(task.dueOn),
   };

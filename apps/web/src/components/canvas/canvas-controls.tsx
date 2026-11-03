@@ -136,6 +136,12 @@ export function SegmentedBar({ parts, label, units = false, className }: { parts
   );
 }
 
+/** A person as their initials, in a round muted tile. An address reads by its parts ("contato@rocha" is CR). */
+export function InitialsAvatar({ name, className }: { name: string; className?: string }) {
+  const initials = name.trim().split(/[\s@._-]+/).filter(Boolean).slice(0, 2).map((word) => word.charAt(0)).join('').toUpperCase();
+  return <span aria-hidden="true" className={cn("grid size-[38px] shrink-0 place-items-center rounded-full bg-muted text-[13px] text-muted-foreground", className)}>{initials}</span>;
+}
+
 /** A status in a capsule. It is leaving the office: new screens use `StatusText`. */
 export function Pill({ tone = "muted", className, children }: { tone?: "muted" | "accent"; className?: string; children: ReactNode }) {
   return (
