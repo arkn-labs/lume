@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { dayAgenda, monthWindow } from '../src/components/inicio/month-agenda';
-import { calendarDays, occursOn } from '../src/lib/calendar-days';
+import { calendarDays, monthMarks, occursOn } from '../src/lib/calendar-days';
 import type { AgendaActivity } from '../src/lib/capabilities/agenda';
 
 function activity(overrides: Partial<AgendaActivity>): AgendaActivity {
@@ -31,4 +31,17 @@ test('the day list holds the day\'s meetings by start, then its tasks by title, 
   const marks = calendarDays('2026-10', items);
   for (const day of Object.keys(marks)) assert.equal(items.filter((item) => occursOn(item, day)).length, marks[day]);
   assert.equal(marks['2026-10-07'], 5);
+});
+
+test('the month colors deadlines by urgency and shows what is late on today', () => {
+  const task = (dueOn: string, status = 'pending') => ({ kind: 'task', dueOn, status, startsAt: null }) as never;
+  const marks = monthMarks([task('2026-11-02'), task('2026-11-03'), task('2026-11-04'), task('2026-11-18'), task('2026-11-01', 'completed'), task('2026-11-20', 'cancelled'),
+    { kind: 'meeting', dueOn: null, status: 'pending', startsAt: '2026-11-10T15:00:00.000Z' } as never], '2026-11-03', '2026-11-04');
+  assert.deepEqual(marks['2026-11-03'], ['late', 'soon']);
+  assert.deepEqual(marks['2026-11-04'], ['soon']);
+  assert.deepEqual(marks['2026-11-18'], ['later']);
+  assert.deepEqual(marks['2026-11-01'], ['later']);
+  assert.deepEqual(marks['2026-11-10'], ['later']);
+  assert.equal(marks['2026-11-20'], undefined);
+  assert.equal(marks['2026-11-02'], undefined);
 });

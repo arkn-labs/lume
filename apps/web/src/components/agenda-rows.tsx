@@ -1,7 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { CalendarBlankIcon, CheckIcon, ClockIcon, XIcon } from '@/components/ui/icons';
+import { CheckIcon, XIcon } from '@/components/ui/icons';
 import { InitialsAvatar, StatusText } from '@/components/canvas/canvas-controls';
 import { CanvasRow } from '@/components/canvas/canvas-page';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -119,7 +119,7 @@ export function AgendaRow({ activity, today, names, onOpen }: { activity: Agenda
   const detail = meeting ? `${clockTime(activity.startsAt!)} às ${clockTime(activity.endsAt!)}` : aboutOf(activity, names);
   const word = date ? dayWord(date, today, { withDate: true }) : '';
   return (
-    <CanvasRow stacked icon={meeting ? <CalendarBlankIcon /> : <ClockIcon />} title={activity.title} detail={detail}
+    <CanvasRow stacked title={activity.title} detail={detail}
       meta={date ? <StatusText tone={meeting ? 'muted' : dueTone(date, today, isOpen(activity))}>{word.charAt(0).toUpperCase() + word.slice(1)}</StatusText> : undefined}
       label={activity.title}
       {...(meeting ? { onClick: () => onOpen(activity) } : { href: taskHref(activity.id) })} />

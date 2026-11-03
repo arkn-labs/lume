@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 import { CaretLeftIcon, CaretRightIcon } from '@/components/ui/icons';
 import { Button } from '@/components/ui/button';
-import { localDate } from '@/lib/calendar-days';
+import { localDate, type DayMark } from '@/lib/calendar-days';
 import { cn } from '@/lib/utils';
 
 const weekLetters = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
@@ -19,8 +19,8 @@ function monthLabel(date: Date) {
  * The month on a raised card beside the agenda: the chosen day filled in ink, today in the selected tint, a dot
  * under days with activities. Arrow keys move the day; the list follows the chosen day.
  */
-export function MonthCard({ day, markers, onChange, showMarkers, status }: {
-  day: string; markers: Record<string, number>; onChange: (value: string) => void; showMarkers: boolean;
+export function MonthCard({ day, markers, marks, onChange, showMarkers, status }: {
+  day: string; markers: Record<string, number>; marks: Record<string, DayMark[]>; onChange: (value: string) => void; showMarkers: boolean;
   /** A loading or failure line for the markers, under the grid. */
   status?: ReactNode;
 }) {
@@ -42,6 +42,7 @@ export function MonthCard({ day, markers, onChange, showMarkers, status }: {
         {Array.from({ length: count }, (_, i) => {
           const value = localDate(new Date(year, month, i + 1));
           const marked = showMarkers && Boolean(markers[value]);
+          const dots = showMarkers ? (marks[value] ?? []).slice(0, 3) : [];
           const chosen = value === day;
           return <button key={value} type="button" data-calendar-day={value}
             aria-label={`${dateLabel(value)}${marked ? `, ${markers[value]} atividade${markers[value] === 1 ? '' : 's'}` : ''}`}
@@ -57,7 +58,9 @@ export function MonthCard({ day, markers, onChange, showMarkers, status }: {
             className={cn('relative mx-auto flex size-10 items-center justify-center rounded-md text-[13px] tabular-nums transition-colors duration-150 ease-(--ease) focus-visible:outline-2 focus-visible:outline-ring md:size-8',
               chosen ? 'bg-primary text-primary-foreground' : value === today ? 'bg-selected font-medium' : 'hover:bg-accent')}>
             {i + 1}
-            {marked && <span aria-hidden="true" className={cn('absolute bottom-1 left-1/2 size-1 -translate-x-1/2 rounded-full', chosen ? 'bg-primary-foreground' : 'bg-muted-foreground')} />}
+            {dots.length > 0 && <span aria-hidden="true" className="absolute bottom-1 left-1/2 flex -translate-x-1/2 gap-0.5">
+              {dots.map((mark, index) => <span key={index} className={cn('size-[5px] rounded-full', mark === 'late' ? 'bg-destructive' : mark === 'soon' ? 'bg-warning' : chosen ? 'bg-primary-foreground' : 'bg-muted-foreground')} />)}
+            </span>}
           </button>;
         })}
       </div>

@@ -2,7 +2,9 @@
 
 import { useQueryClient } from '@tanstack/react-query';
 import { Fragment, useMemo, useState } from 'react';
+import { setCaseTaskDone } from '@/components/case-collaboration';
 import { StatusText } from '@/components/canvas/canvas-controls';
+import type { CaseTask } from '@/lib/case-tasks/contracts';
 import { CanvasSection, CanvasSectionLink } from '@/components/canvas/canvas-page';
 import { useModuleOpen } from '@/components/module-access';
 import { agendaCall } from '@/lib/agenda-client';
@@ -107,6 +109,18 @@ export function DayOverview() {
     }
   }
 
+  async function completeCaseTask({ id, caseId }: { id: string; caseId: string }) {
+    setFailure('');
+    try {
+      const response = await fetch(`/api/cases/${encodeURIComponent(caseId)}/tasks/${encodeURIComponent(id)}`);
+      if (!response.ok) throw new Error('Não foi possível concluir a tarefa.');
+      const { task } = await response.json() as { task: CaseTask };
+      await setCaseTaskDone(caseId, task, true);
+      setNotice(`Tarefa concluída: ${task.title}`);
+      invalidateWorkspaceData();
+    } catch (error) { setFailure(error instanceof Error ? error.message : 'Não foi possível concluir a tarefa.'); }
+  }
+
   return (
     <section aria-label="Hoje" className="flex flex-col gap-6">
       {!listLoading && (late > 0 || due > 0 || todayMeetings.length > 0) && (
@@ -119,7 +133,7 @@ export function DayOverview() {
       {failure && <p role="alert" className="text-sm text-destructive">{failure}</p>}
       <p aria-live="polite" className="sr-only">{notice}</p>
       <CanvasSection title="Hoje" label="Hoje" action={<CanvasSectionLink href={calendarHref('tasks')}>Ver tarefas</CanvasSectionLink>}>
-        <TodayList items={items} loading={listLoading} failed={listFailed} hasMeetings={todayMeetings.length > 0} onComplete={(task) => void complete(task)} onRetry={invalidateWorkspaceData} />
+        <TodayList items={items} loading={listLoading} failed={listFailed} hasMeetings={todayMeetings.length > 0} onComplete={(task) => void complete(task)} onCompleteCaseTask={(task) => void completeCaseTask(task)} onRetry={invalidateWorkspaceData} />
         {todayMeetings.length > 0 && <DayHours meetings={todayMeetings} now={now} />}
       </CanvasSection>
       {publicationsShown && <TodayPublications rows={publishedToday} loading={!day || (publications.isPending && publications.fetchStatus !== 'idle')}

@@ -48,8 +48,7 @@ Um commit por etapa, tudo no mesmo PR.
 
 ## Questões em aberto
 
-- Página do cliente: os casos aparecem em linhas, sem o estado do prazo do mockup, porque a tela só tem os nomes. Precisa da mesma consulta do Cofre.
-- Agenda: as bolinhas do mês continuam neutras, porque os marcadores só trazem a contagem de atividades.
+- Parcelas de honorários em "Hoje" não têm caixa de concluir, porque recebem baixa em Honorários.
 - `revisao-nda`: nenhum resultado cobre quatro ou mais amarelos sem vermelho. Precisa de decisão jurídica.
 - Quadro de Verbas: a tela real precisa mostrar as ressalvas da rescisão indireta e do art. 479.
 - Playbooks: textos novos (resumos e exemplos de pedido) precisam de revisão jurídica, e 11 roteiros ainda não foram lidos.

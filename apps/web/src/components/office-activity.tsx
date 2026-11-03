@@ -5,11 +5,11 @@ import Link from 'next/link';
 import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
 import { DownloadSimpleIcon, FileTextIcon, GearSixIcon, KeyIcon, PlugIcon, ShareNetworkIcon, TrashIcon } from '@/components/ui/icons';
 import { CanvasHeader, CanvasPage, CanvasRow } from '@/components/canvas/canvas-page';
-import { Chip, StatusText } from '@/components/canvas/canvas-controls';
+import { StatusText } from '@/components/canvas/canvas-controls';
+import { FilterMenu } from './agenda-filters';
 import { InfoHint } from '@/components/ui/info-hint';
 import { Hint } from '@/components/ui/tooltip';
 import { Button } from '@/components/ui/button';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { auditCategories, auditCategoryLabels, type AuditCategory } from '@/lib/office-audit/catalog';
@@ -124,34 +124,16 @@ export function OfficeActivity({ initial }: { initial: ActivityFiltersState }) {
   const filtered = Boolean(filters.category || filters.actor !== ANYONE);
 
   return <CanvasPage className="gap-5 md:gap-5">
-    <CanvasHeader title="Atividade"
+    <CanvasHeader title="Escritório"
       actions={<Hint label="Baixa em planilha o que a lista mostra, com os filtros atuais."><Button asChild variant="outline"><a href={exportHref} download><DownloadSimpleIcon aria-hidden="true" />Exportar CSV</a></Button></Hint>} />
     <OfficeNavigation module="office" view="activity" />
 
     <WeekChart summary={summary} />
 
-    <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between md:gap-4">
-      <div role="group" aria-label="Categoria" className="-mx-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:overflow-visible md:px-0">
-        <Chip pressed={!filters.category} onClick={() => set({ category: '' })}>Tudo</Chip>
-        {auditCategories.map(category => (
-          <Chip key={category} pressed={filters.category === category} onClick={() => set({ category })}>{auditCategoryLabels[category]}</Chip>
-        ))}
-      </div>
-      <div className="grid grid-cols-2 gap-2 md:flex md:shrink-0">
-        <Select value={filters.actor} onValueChange={actor => set({ actor })}>
-          <SelectTrigger aria-label="Pessoa" className="h-11 w-full md:h-[30px] md:w-44"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ANYONE}>Todas as pessoas</SelectItem>
-            {people.map(person => <SelectItem key={person.id} value={person.id}>{person.name}{person.kind === 'owner' ? ' (você)' : person.kind === 'client' ? ' (cliente)' : ''}</SelectItem>)}
-            <SelectItem value="agent">Lume</SelectItem>
-            <SelectItem value="system">Sistema</SelectItem>
-          </SelectContent>
-        </Select>
-        <Select value={filters.days} onValueChange={days => set({ days: days as ActivityFiltersState['days'] })}>
-          <SelectTrigger aria-label="Período" className="h-11 w-full md:h-[30px] md:w-40"><SelectValue /></SelectTrigger>
-          <SelectContent>{periods.map(period => <SelectItem key={period.value} value={period.value}>{period.label}</SelectItem>)}</SelectContent>
-        </Select>
-      </div>
+    <div className="-ml-2.5 flex flex-wrap items-center gap-1">
+      <FilterMenu quiet label="Categoria" value={filters.category} options={[{ value: '', label: 'Tudo' }, ...auditCategories.map(category => ({ value: category, label: auditCategoryLabels[category] }))]} onChange={category => set({ category: category as ActivityFiltersState['category'] })} />
+      <FilterMenu quiet label="Pessoa" value={filters.actor} options={[{ value: ANYONE, label: 'Todas as pessoas' }, ...people.map(person => ({ value: person.id, label: `${person.name}${person.kind === 'owner' ? ' (você)' : person.kind === 'client' ? ' (cliente)' : ''}` })), { value: 'agent', label: 'Lume' }, { value: 'system', label: 'Sistema' }]} onChange={actor => set({ actor })} />
+      <FilterMenu quiet showChoice label="Período" value={filters.days} options={periods} onChange={days => set({ days: days as ActivityFiltersState['days'] })} />
     </div>
 
     {/* A filter reloads only this list, in place, over what was on screen. */}
