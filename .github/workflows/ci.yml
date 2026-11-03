@@ -15,6 +15,9 @@ jobs:
   static:
     runs-on: blacksmith-2vcpu-ubuntu-2404
     timeout-minutes: 10
+    env:
+      # ESLint and tsc both outgrow the 2 GB heap Node defaults to on this runner.
+      NODE_OPTIONS: --max-old-space-size=4096
     steps:
       - uses: actions/checkout@v5
       - uses: pnpm/action-setup@v4
@@ -24,8 +27,6 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
-        env:
-          NODE_OPTIONS: --max-old-space-size=4096
       - run: pnpm typecheck
 
   test:
