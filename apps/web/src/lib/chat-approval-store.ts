@@ -1,7 +1,7 @@
 import type { UIMessage } from 'ai';
 import type { Database } from './database';
 import type { Owner } from './ai-store';
-import { applyApprovalDecisions, approvalDecision, type ApprovalDecision } from './chat-approval-state';
+import { applyApprovalDecisions, approvalDecision, type ApprovalDecision } from '@k5/contracts/chat-approval-state';
 
 export async function restoreApprovalDecisions(db: Database, owner: Owner, messages: UIMessage[]) {
   const pending = new Set(messages.flatMap(message => message.parts.flatMap(part =>

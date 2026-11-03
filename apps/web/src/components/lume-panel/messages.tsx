@@ -13,13 +13,13 @@ import { ChatMentionView } from "./chat-mention-view";
 import { chatMentionSchema, type ChatMention } from "@k5/contracts/chat-mention-contract";
 import { mentionsOutsideText, splitMentions } from "@/lib/chat-mention-text";
 import { workflowsInText } from "@/lib/composer-trigger";
-import { THINKING } from "@/lib/chat-status";
+import { THINKING } from "@k5/contracts/chat-status";
 import type { CitationItem } from "@/lib/citations/verdict";
 import { citationGroups, citationLabel, toReview } from "@/lib/citations/labels";
 import { citationMarkdown, webReference } from "@/lib/citations/web-references";
 import { ApprovalCard } from "./approval-card";
 import { ApprovalDecisionsContext, DocumentLinksContext, WorkingContext } from "./chat-context";
-import { buildPlan, collapsedPlanSummary, latestPlanStep, planDefaultExpanded, showsPlan, toolStepsOf, type Plan, type PlanPart } from "./plan";
+import { buildPlan, collapsedPlanSummary, latestPlanStep, planDefaultExpanded, showsPlan, toolStepsOf, type Plan, type PlanPart } from "@k5/contracts/chat-plan";
 import { PlanCard, PlanDisclosure, PlanStepList, ToolLine } from "./plan-card";
 
 /** The mentions of the message on screen and its typed text. */

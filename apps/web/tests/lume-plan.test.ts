@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { approvalTitle, buildPlan, collapsedPlanSummary, latestPlanStep, planDefaultExpanded, planNeedsAttention, planSummary, showsPlan, splitSummary, toolStepsOf, type PlanPart } from '../src/components/lume-panel/plan';
+import { approvalTitle, buildPlan, collapsedPlanSummary, latestPlanStep, planDefaultExpanded, planNeedsAttention, planSummary, showsPlan, splitSummary, toolStepsOf, type PlanPart } from '@k5/contracts/chat-plan';
 
 const tool = (callId: string, name: string, summary: string, extra: Record<string, unknown> = {}): PlanPart =>
   ({ name: 'tool', data: { callId, name, summary, state: 'completed', ...extra } });

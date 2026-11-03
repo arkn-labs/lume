@@ -19,7 +19,7 @@ const BODY = { fontSize: 16, lineHeight: 24 };
 const HEADING_SIZES = [20, 18, 17, 16, 16, 16];
 
 /** Same rule as the web: http(s), mail and the Lume's own pages open; `javascript:`, `//host` and `/api/` stay text. */
-function linkTarget(href: string) {
+export function linkTarget(href: string) {
   if (!/^(https?:|mailto:|\/(?![/\\]|api\/))/i.test(href)) return null;
   return href.startsWith('/') ? `${SERVER_URL}${href}` : href;
 }

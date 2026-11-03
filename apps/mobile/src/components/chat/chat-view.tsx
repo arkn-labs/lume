@@ -1,7 +1,9 @@
 import { useChat } from '@ai-sdk/react';
 import type { UIMessage } from 'ai';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Text, View } from 'react-native';
+import { applyApprovalDecisions, type ApprovalDecision } from '@k5/contracts/chat-approval-state';
+import { THINKING } from '@k5/contracts/chat-status';
 import { createChatTransport } from '@/lib/chat-transport';
 import { stopTurn } from '@/lib/conversations';
 import { useColors } from '@/lib/theme';
@@ -80,18 +82,28 @@ export function ChatView({ conversationId, initialMessages = [], firstMessage, o
     await stopTurn(conversationId);
   }
 
+  // A decision runs the action on the server without a new turn. The SDK keeps its own copy of the answer in
+  // progress, so the decisions live apart and are laid over every update: a later chunk cannot undo them.
+  const [decisions, setDecisions] = useState<ReadonlyMap<string, ApprovalDecision>>(new Map());
+  const approvalDecided = useCallback((approvalId: string, decision: ApprovalDecision) => {
+    setDecisions(current => new Map(current).set(approvalId, decision));
+  }, []);
+
   const error = reconnection.lost ? CONNECTION_LOST : chat.error && !isConnectionDrop(chat.error) ? chatErrorMessage(chat.error) : '';
-  const messages = [...chat.messages].reverse();
+  const messages = useMemo(() => [...(decisions.size ? applyApprovalDecisions(chat.messages, decisions) : chat.messages)].reverse(), [chat.messages, decisions]);
   return (
     <View style={{ flex: 1 }}>
       <FlatList
         inverted
         data={messages}
         keyExtractor={message => message.id}
-        renderItem={({ item, index }) => <MessageBubble message={item} streaming={running && index === 0 && item.role === 'assistant'} />}
+        renderItem={({ item, index }) => (
+          <MessageBubble message={item} conversationId={conversationId} working={running && index === 0 && item.role === 'assistant' ? working : null} onApprovalDecided={approvalDecided} />
+        )}
         contentContainerStyle={{ padding: 16, gap: 16 }}
         keyboardShouldPersistTaps="handled"
-        ListHeaderComponent={running ? <Text accessibilityLiveRegion="polite" style={{ color: colors.mutedForeground, fontSize: 14 }}>{working || 'Pensando…'}</Text> : undefined}
+        // Until the answer starts, the status line stands alone; then the answer carries it.
+        ListHeaderComponent={running && messages[0]?.role !== 'assistant' ? <Text accessibilityLiveRegion="polite" style={{ color: colors.mutedForeground, fontSize: 14 }}>{working || THINKING}</Text> : undefined}
       />
       {error ? <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: 14, paddingHorizontal: 16, paddingBottom: 8 }}>{error}</Text> : null}
       <Composer running={running} disabled={resuming} onSend={text => void sendMessage({ text })} onStop={() => void stop()} />

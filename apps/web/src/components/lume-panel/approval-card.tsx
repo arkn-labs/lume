@@ -5,13 +5,13 @@ import { CheckIcon, CircleNotchIcon, MinusCircleIcon, ShieldCheckIcon, WarningCi
 import { GoogleApprovalReview } from "@/components/google/client";
 import { PageApprovalReview } from "@/components/document/page-approval-review";
 import { Button } from "@/components/ui/button";
-import { approvalDecision } from "@/lib/chat-approval-state";
-import { toolModule } from "@/lib/chat-status";
+import { approvalDecision } from "@k5/contracts/chat-approval-state";
+import { toolModule } from "@k5/contracts/chat-status";
 import { isCanvasHref } from "@k5/contracts/canvas-protocol";
 import { cn } from "@/lib/utils";
 import { ApprovalDecisionsContext, ConversationIdContext, DocumentLinksContext, SharedProposalContext, documentKeyFrom } from "./chat-context";
 import { MODULE_ICONS } from "./icons";
-import { MODULE_LABELS } from "./plan";
+import { MODULE_LABELS } from "@k5/contracts/chat-plan";
 import { OpenStep } from "./plan-card";
 
 export type ApprovalData = { approvalId: string; capability?: string; summary: string; state: "pending" | "confirmed" | "cancelled" | "failed"; result?: string; href?: string; preparedContent?: boolean };

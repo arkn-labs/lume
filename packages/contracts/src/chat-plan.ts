@@ -1,4 +1,4 @@
-import { statusModule, toolModule, type ToolModule } from "@/lib/chat-status";
+import { statusModule, toolModule, type ToolModule } from "./chat-status";
 
 /**
  * The Lume's plan for one turn. When the work takes several steps the Lume declares them first

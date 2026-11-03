@@ -21,7 +21,7 @@ import { createShareInput } from '@/lib/personal-chat/domain';
 import { agentSettingsCapabilities } from '@/lib/capabilities/agent-settings';
 import { getAgentSettings } from './agent-settings-service';
 import { getThread } from '@/lib/personal-chat/service';
-import { approvalDecision, type ApprovalDecision } from '@/lib/chat-approval-state';
+import { approvalDecision, type ApprovalDecision } from '@k5/contracts/chat-approval-state';
 import { calendarHref, clientHref, officeHref } from '@k5/contracts/office-routes';
 
 export type AgentApprovalState = 'pending' | 'confirmed' | 'cancelled' | 'failed';

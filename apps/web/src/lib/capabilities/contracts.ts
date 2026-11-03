@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { reviewIssue } from '@/lib/document-human-review-contract';
 import { canvasModuleNames } from '@k5/contracts/canvas-protocol';
+import type { CapabilityModule } from '@k5/contracts/chat-status';
 import { casePageCapabilities } from '@/lib/case-pages/contracts';
 import { caseTaskCapabilities } from '@/lib/case-tasks/contracts';
 import { agendaCapabilities } from './agenda';
@@ -21,7 +22,7 @@ import { AI_PROVIDERS } from '@/lib/ai-provider-names';
 export type CapabilitySurface = 'agent' | 'webmcp';
 
 export type Capability = {
-  module: 'case_pages' | 'case_tasks' | 'vault' | 'knowledge' | 'runs' | 'artifacts' | 'conversations' | 'memory' | 'citations' | 'ui' | 'session' | 'platform' | 'judicial' | 'agenda' | 'research' | 'google' | 'whatsapp' | 'honorarios' | 'calc' | 'collaboration' | 'messages' | 'notifications' | 'agent_settings' | 'help' | 'portal';
+  module: CapabilityModule;
   description: string;
   effect: 'read' | 'write';
   idempotency?:'cache'|'domain';

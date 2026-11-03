@@ -1,24 +1,58 @@
 import type { UIMessage } from 'ai';
+import { useMemo } from 'react';
 import { Text, View } from 'react-native';
 import { tokens } from '@k5/design-tokens';
+import type { ApprovalDecision } from '@k5/contracts/chat-approval-state';
+import { buildPlan, type PlanPart } from '@k5/contracts/chat-plan';
+import { THINKING } from '@k5/contracts/chat-status';
 import { Markdown } from '@/components/markdown';
 import { useColors } from '@/lib/theme';
+import { ApprovalCard, type ApprovalData } from './approval-card';
+import { TurnSteps } from './turn-steps';
 
-function messageText(message: UIMessage) {
-  return message.parts.flatMap(part => (part.type === 'text' ? [part.text] : [])).join('');
+type Props = {
+  message: UIMessage;
+  conversationId: string;
+  /** The status line of the turn in progress ("Consultando o Cofre…"), only for the newest answer while it runs. */
+  working?: string | null;
+  onApprovalDecided: (approvalId: string, decision: ApprovalDecision) => void;
+};
+
+function UserMessage({ message }: { message: UIMessage }) {
+  const colors = useColors();
+  const text = message.parts.flatMap(part => (part.type === 'text' ? [part.text] : [])).join('');
+  if (!text) return null;
+  return (
+    <View style={{ alignSelf: 'flex-end', maxWidth: '85%', borderRadius: tokens.radii.lg, paddingHorizontal: 14, paddingVertical: 10, backgroundColor: colors.secondary }}>
+      <Text selectable style={{ color: colors.secondaryForeground, fontSize: 16, lineHeight: 22 }}>{text}</Text>
+    </View>
+  );
 }
 
-/** The person's messages sit in a bubble on the right; the Lume's answer takes the full width. */
-export function MessageBubble({ message, streaming = false }: { message: UIMessage; streaming?: boolean }) {
+/** The Lume's answer, as on the web: what the turn did above, then the text and the confirmations in order. */
+function AssistantMessage({ message, conversationId, working = null, onApprovalDecided }: Props) {
   const colors = useColors();
-  const text = messageText(message);
-  if (!text) return null;
-  if (message.role === 'user') {
-    return (
-      <View style={{ alignSelf: 'flex-end', maxWidth: '85%', borderRadius: tokens.radii.lg, paddingHorizontal: 14, paddingVertical: 10, backgroundColor: colors.secondary }}>
-        <Text selectable style={{ color: colors.secondaryForeground, fontSize: 16, lineHeight: 22 }}>{text}</Text>
-      </View>
-    );
-  }
-  return <Markdown text={text} streaming={streaming} />;
+  const running = working !== null;
+  const label = running ? working || THINKING : null;
+  const parts = useMemo<PlanPart[]>(() => message.parts.flatMap(part => (part.type.startsWith('data-') && 'data' in part ? [{ name: part.type.slice(5), data: part.data }] : [])), [message.parts]);
+  const plan = useMemo(() => buildPlan(parts, { running: label }), [parts, label]);
+  const stepRunning = plan.steps.some(step => step.state === 'running' && step.id !== 'running');
+  const lastText = message.parts.findLastIndex(part => part.type === 'text');
+  return (
+    <View style={{ gap: 12 }}>
+      <TurnSteps plan={plan} running={running} />
+      {message.parts.map((part, index) => {
+        if (part.type === 'text') return part.text ? <Markdown key={index} text={part.text} streaming={running && index === lastText} /> : null;
+        if (part.type === 'data-approval' && part.data && typeof part.data === 'object' && 'approvalId' in part.data) {
+          return <ApprovalCard key={index} data={part.data as ApprovalData} conversationId={conversationId} onDecided={onApprovalDecided} />;
+        }
+        return null;
+      })}
+      {label && !stepRunning && <Text accessibilityLiveRegion="polite" style={{ color: colors.mutedForeground, fontSize: 14 }}>{label}</Text>}
+    </View>
+  );
+}
+
+export function MessageBubble(props: Props) {
+  return props.message.role === 'user' ? <UserMessage message={props.message} /> : <AssistantMessage {...props} />;
 }

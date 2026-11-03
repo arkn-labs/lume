@@ -6,7 +6,7 @@ import { playbookById, playbookInput, playbooksPrompt, playbookTool } from '../s
 import { CHAT_WORKFLOWS, chatWorkflowById } from '../src/lib/chat-workflows';
 import { workflowsInText } from '../src/lib/composer-trigger';
 import { moduleToolSelection } from '../src/lib/agent-tools/selection';
-import { toolStatus } from '../src/lib/chat-status';
+import { toolStatus } from '@k5/contracts/chat-status';
 
 test('cada playbook do catálogo tem texto e nenhum id se repete entre os fluxos', () => {
   assert.ok(PLAYBOOKS.length >= 13);

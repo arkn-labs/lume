@@ -31,7 +31,7 @@ import { assertCapabilityAllowed, assertSourcesAdmitted } from '@/lib/applicatio
 import { modelModalities, modelReadsPdf } from '@/lib/ai-modalities';
 import { chatPromptMessages } from '@/lib/chat-prompt';
 import { takeApproval, toolOutcome } from '@/lib/chat-tool-outcome';
-import { CHECKING_CITATIONS, THINKING, WRITING, toolStatus, type ChatStatus } from '@/lib/chat-status';
+import { CHECKING_CITATIONS, THINKING, WRITING, toolStatus, type ChatStatus } from '@k5/contracts/chat-status';
 import { capabilities, type Capability } from '@/lib/capabilities/contracts';
 import { clockContext } from '@/lib/chat-clock';
 import { moduleResource } from '@/lib/lume-workspace';

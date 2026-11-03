@@ -7,7 +7,7 @@ import { InfoHint } from "@/components/ui/info-hint";
 import { cn } from "@/lib/utils";
 import { DocumentLinksContext, documentIdFrom } from "./chat-context";
 import { MODULE_ICONS } from "./icons";
-import { MODULE_LABELS, planSummary, type Plan, type PlanStep, type StepState } from "./plan";
+import { MODULE_LABELS, planSummary, type Plan, type PlanStep, type StepState } from "@k5/contracts/chat-plan";
 
 const STATE_ICON: Record<StepState, typeof CheckCircleIcon> = {
   done: CheckCircleIcon, running: CircleNotchIcon, needs: WarningCircleIcon, failed: WarningCircleIcon, cancelled: MinusCircleIcon, pending: CircleIcon,

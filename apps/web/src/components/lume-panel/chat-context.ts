@@ -1,9 +1,9 @@
 "use client";
 
 import { createContext } from "react";
-import type { ApprovalDecision } from "@/lib/chat-approval-state";
+import type { ApprovalDecision } from "@k5/contracts/chat-approval-state";
 import type { CanvasCommand } from "@k5/contracts/canvas-protocol";
-import type { ToolStepData } from "./plan";
+import type { ToolStepData } from "@k5/contracts/chat-plan";
 
 /**
  * Where documents open: beside the conversation on the Lume page, in the canvas inside the office

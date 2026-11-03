@@ -1,5 +1,5 @@
 import { BellIcon, BriefcaseIcon, CalculatorIcon, CalendarBlankIcon, ChatCircleIcon, ChatIcon, ChatsIcon, EnvelopeIcon, FileTextIcon, FolderIcon, GavelIcon, GlobeIcon, NotebookIcon, QuestionIcon, QuotesIcon, ScalesIcon, ShieldIcon, SlidersHorizontalIcon, SparkleIcon, UserIcon, UsersIcon, WalletIcon, type AppIcon } from "@/components/ui/icons";
-import type { ToolModule } from "@/lib/chat-status";
+import type { ToolModule } from "@k5/contracts/chat-status";
 import type { CanvasSubject } from "@/components/shell/shell-context";
 import { placeOf } from "@/components/shell/places";
 

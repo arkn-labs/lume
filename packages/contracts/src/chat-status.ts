@@ -1,4 +1,3 @@
-import type { Capability } from '@/lib/capabilities/contracts';
 
 /**
  * What Lume is doing right now, in one short line under the answer. The chat turn sends it as a
@@ -6,8 +5,11 @@ import type { Capability } from '@/lib/capabilities/contracts';
  */
 export type ChatStatus = { label: string };
 
+/** The product area of a capability; the capability catalog in apps/web types each entry's `module` with it. */
+export type CapabilityModule = 'case_pages' | 'case_tasks' | 'vault' | 'knowledge' | 'runs' | 'artifacts' | 'conversations' | 'memory' | 'citations' | 'ui' | 'session' | 'platform' | 'judicial' | 'agenda' | 'research' | 'google' | 'whatsapp' | 'honorarios' | 'calc' | 'collaboration' | 'messages' | 'notifications' | 'agent_settings' | 'help' | 'portal';
+
 /** The product area a tool works in: its capability's module, or the provider's own web search. */
-export type ToolModule = Capability['module'] | 'web';
+export type ToolModule = CapabilityModule | 'web';
 
 export const THINKING = 'Pensando…';
 export const WRITING = 'Escrevendo…';
