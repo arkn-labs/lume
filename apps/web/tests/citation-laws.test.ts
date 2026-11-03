@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { findCitationSpans } from '../src/lib/citations/detect';
-import { citationGroups, citationLabel } from '../src/lib/citations/labels';
-import { lawForCitation, lawHref } from '../src/lib/citations/laws';
-import type { CitationItem } from '../src/lib/citations/verdict';
+import { citationGroups, citationLabel } from '@k5/contracts/citations/labels';
+import { lawForCitation, lawHref } from '@k5/contracts/citations/laws';
+import type { CitationItem } from '@k5/contracts/citations/types';
 
 const answer = [
   'A empresa é controladora (art. 5º, VI, da LGPD).',

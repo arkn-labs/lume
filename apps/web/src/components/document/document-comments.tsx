@@ -5,8 +5,8 @@ import { ArrowCounterClockwiseIcon, CheckIcon, CircleNotchIcon, PencilSimpleIcon
 import { Button } from '@/components/ui/button';
 import { Hint } from '@/components/ui/tooltip';
 import { Markdown } from '@/components/markdown';
-import { sourceHref } from '@/lib/citations/labels';
-import type { CitationReview } from '@/lib/citations/verdict';
+import { sourceHref } from '@k5/contracts/citations/labels';
+import type { CitationReview } from '@k5/contracts/citations/types';
 import { humanReviewResponse, type HumanReviewItem } from '@/lib/document-human-review-contract';
 import { isOpen, isReplied, repliesMessage, sendState } from '@/lib/review-replies';
 import { cn } from '@/lib/utils';

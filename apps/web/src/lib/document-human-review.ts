@@ -3,7 +3,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { database, withTransaction } from './database';
 import { ownedArtifact, type ArtifactRow, type Owner } from './ai-store';
 import { storedCitationReview } from './citations/artifact-review';
-import { citationLabel } from './citations/labels';
+import { citationLabel } from '@k5/contracts/citations/labels';
 import { CapabilityError } from './capabilities/errors';
 import { humanReviewItem, type humanReviewInput, type HumanReviewItem } from './document-human-review-contract';
 import { z } from 'zod';

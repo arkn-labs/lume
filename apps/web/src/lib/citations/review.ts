@@ -6,10 +6,11 @@ import { evaluate, type DecisionTransport } from '@/lib/typesafe/client';
 import { exposedPolicies } from '@/lib/content-policy';
 import type { DecisionResponse } from '@/lib/typesafe/contracts';
 import { candidateSources, findCitationSpans, type CitationSource, type CitationSpan } from './detect';
-import { lawIn } from './laws';
-import { composeCitation, type CitationItem, type CitationReview } from './verdict';
+import { lawIn } from '@k5/contracts/citations/laws';
+import type { CitationItem, CitationReview } from '@k5/contracts/citations/types';
+import { composeCitation } from './verdict';
 
-export type { CitationItem, CitationReview } from './verdict';
+export type { CitationItem, CitationReview } from '@k5/contracts/citations/types';
 
 export const citationQuestionVersion = 'citations-pt-BR-v1';
 const MAX_SPANS = 40;

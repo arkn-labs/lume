@@ -1,5 +1,5 @@
 // Plain-text statuses for the citation check, shared by the chat and the document's comments.
-import type { CitationItem, CitationStatus } from './verdict';
+import type { CitationItem, CitationStatus } from './types';
 import { lawHref, type CitationLaw } from './laws';
 
 export const citationStatusLabel: Record<CitationStatus, string> = {

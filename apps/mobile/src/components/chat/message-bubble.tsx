@@ -7,7 +7,10 @@ import { buildPlan, type PlanPart } from '@k5/contracts/chat-plan';
 import { THINKING } from '@k5/contracts/chat-status';
 import { Markdown } from '@/components/markdown';
 import { useColors } from '@/lib/theme';
+import type { CitationItem } from '@k5/contracts/citations/types';
+import { citationMarkdown, webReference } from '@k5/contracts/citations/web-references';
 import { ApprovalCard, type ApprovalData } from './approval-card';
+import { CitationsList, WebSources } from './citations';
 import { TurnSteps } from './turn-steps';
 
 type Props = {
@@ -38,16 +41,25 @@ function AssistantMessage({ message, conversationId, working = null, onApprovalD
   const plan = useMemo(() => buildPlan(parts, { running: label }), [parts, label]);
   const stepRunning = plan.steps.some(step => step.state === 'running' && step.id !== 'running');
   const lastText = message.parts.findLastIndex(part => part.type === 'text');
+  // The web sources of the search, which turn the answer's source markers into "Fonte 1" links.
+  const sources = useMemo(() => parts.flatMap(part => {
+    if (part.name !== 'web-sources') return [];
+    const parsed = webReference.array().safeParse(part.data && typeof part.data === 'object' && 'sources' in part.data ? part.data.sources : []);
+    return parsed.success ? parsed.data : [];
+  }), [parts]);
   return (
     <View style={{ gap: 12 }}>
       <TurnSteps plan={plan} running={running} />
       {message.parts.map((part, index) => {
-        if (part.type === 'text') return part.text ? <Markdown key={index} text={part.text} streaming={running && index === lastText} /> : null;
-        if (part.type === 'data-approval' && part.data && typeof part.data === 'object' && 'approvalId' in part.data) {
+        if (part.type === 'text') return part.text ? <Markdown key={index} text={citationMarkdown(part.text, sources)} streaming={running && index === lastText} /> : null;
+        if (!part.type.startsWith('data-') || !('data' in part) || !part.data || typeof part.data !== 'object') return null;
+        if (part.type === 'data-approval' && 'approvalId' in part.data) {
           return <ApprovalCard key={index} data={part.data as ApprovalData} conversationId={conversationId} onDecided={onApprovalDecided} />;
         }
+        if (part.type === 'data-citations' && 'items' in part.data && Array.isArray(part.data.items)) return <CitationsList key={index} items={part.data.items as CitationItem[]} />;
         return null;
       })}
+      {sources.length > 0 && <WebSources sources={sources} />}
       {label && !stepRunning && <Text accessibilityLiveRegion="polite" style={{ color: colors.mutedForeground, fontSize: 14 }}>{label}</Text>}
     </View>
   );

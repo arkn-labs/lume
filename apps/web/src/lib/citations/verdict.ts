@@ -2,27 +2,11 @@
 // thresholds can change without re-asking anything, and tested without the service.
 import type { z } from 'zod';
 import type { decisionAnswer } from '@/lib/typesafe/contracts';
+import type { CitationItem, CitationKind, CitationStatus } from '@k5/contracts/citations/types';
 import type { CitationSource, CitationSpan } from './detect';
-import type { CitationLaw } from './laws';
 
 type Answer = z.infer<typeof decisionAnswer> | undefined;
 
-export type CitationKind = 'statute' | 'precedent';
-/**
- * verified: the source the Lume consulted is the one cited and backs the paragraph.
- * weak: it is the source, but backs the paragraph only partly, or Jev is unsure.
- * contradicted: the source says the opposite.
- * no_source: nothing the Lume consulted is this authority; it came from memory.
- * unchecked: sources may exist, but Jev did not judge them (disabled, shadow or unavailable).
- */
-export type CitationStatus = 'verified' | 'weak' | 'contradicted' | 'no_source' | 'unchecked';
-export type CitationItem = {
-  id: string; text: string; paragraph: string; kind: CitationKind | null; status: CitationStatus; confidence: number | null;
-  source: { title: string; url: string | null; kind: CitationSource['kind']; hasContent?: boolean } | null;
-  /** The law an article belongs to, with its official text; absent on items saved before it existed. */
-  law?: CitationLaw | null;
-};
-export type CitationReview = { status: 'evaluated' | 'partial' | 'disabled' | 'unavailable'; items: CitationItem[]; mentions: number };
 
 /** Below these, a person decides (docs.typesafe.ai citation check: 0.8 to accept automatically). */
 export const ACCEPT_CONFIDENCE = 0.8;

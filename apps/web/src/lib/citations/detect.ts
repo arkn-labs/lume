@@ -1,12 +1,13 @@
 // Finding citation candidates and the sources that could back them. Pure code, tuned for recall:
 // it over-finds on purpose, and Jev decides which candidates are citations at all
 // (docs.typesafe.ai, pre-parsed value extraction and citation check cookbooks).
-import { lawForCitation, type CitationLaw } from './laws';
+import { lawForCitation, type CitationLaw } from '@k5/contracts/citations/laws';
+import type { CitationSourceKind } from '@k5/contracts/citations/types';
 
 export type CitationAnchor = 'article' | 'norm' | 'precedent' | 'case' | 'cnj';
 export type CitationSpan = { id: string; text: string; start: number; end: number; anchor: CitationAnchor; paragraph: string; law: CitationLaw | null };
 export type CitationSource = {
-  id: string; kind: 'web_jurisprudence' | 'web' | 'vault';
+  id: string; kind: CitationSourceKind;
   title: string; url?: string | null; court?: string | null; caseNumber?: string | null; text: string;
 };
 

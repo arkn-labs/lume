@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { webReference } from './web-references';
+import { webReference } from '@k5/contracts/citations/web-references';
 
 const page = webReference.omit({ id: true }).extend({
   id: z.string().optional(), title: z.string().nullish(), text: z.string().nullish(),

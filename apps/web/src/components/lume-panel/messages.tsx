@@ -14,9 +14,9 @@ import { chatMentionSchema, type ChatMention } from "@k5/contracts/chat-mention-
 import { mentionsOutsideText, splitMentions } from "@/lib/chat-mention-text";
 import { workflowsInText } from "@/lib/composer-trigger";
 import { THINKING } from "@k5/contracts/chat-status";
-import type { CitationItem } from "@/lib/citations/verdict";
-import { citationGroups, citationLabel, toReview } from "@/lib/citations/labels";
-import { citationMarkdown, webReference } from "@/lib/citations/web-references";
+import type { CitationItem } from "@k5/contracts/citations/types";
+import { citationGroups, citationLabel, toReview } from "@k5/contracts/citations/labels";
+import { citationMarkdown, webReference } from "@k5/contracts/citations/web-references";
 import { ApprovalCard } from "./approval-card";
 import { ApprovalDecisionsContext, DocumentLinksContext, WorkingContext } from "./chat-context";
 import { buildPlan, collapsedPlanSummary, latestPlanStep, planDefaultExpanded, showsPlan, toolStepsOf, type Plan, type PlanPart } from "@k5/contracts/chat-plan";

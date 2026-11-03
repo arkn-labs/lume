@@ -51,7 +51,7 @@ import { playbooksPrompt, playbookTool } from '@/lib/playbooks';
 import { PLAYBOOK_TOOL } from '@/lib/playbooks/catalog';
 import { anthropicToolChanges, deferLoading, toolChangesProcessor } from '@/lib/agent-tools/tool-changes';
 import { recordedWebSources, webStepSources } from '@/lib/citations/web-step';
-import { citationMarkdown, type WebReference } from '@/lib/citations/web-references';
+import { citationMarkdown, type WebReference } from '@k5/contracts/citations/web-references';
 import { referenceScope, toolReferences, type ToolReference } from '@/lib/chat-references';
 
 export type ChatTurn = {

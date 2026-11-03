@@ -2,7 +2,7 @@
 
 import { CheckCircleIcon } from '@/components/ui/icons';
 import { useWorkspaceQuery } from '@/lib/query/workspace-query';
-import type { CitationItem, CitationReview } from '@/lib/citations/verdict';
+import type { CitationItem, CitationReview } from '@k5/contracts/citations/types';
 
 type Stored = { review: (CitationReview & { artifactVersion: number }) | null; version: number };
 
