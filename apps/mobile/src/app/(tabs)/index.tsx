@@ -1,11 +1,13 @@
 import type { UIMessage } from 'ai';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ChatView } from '@/components/chat/chat-view';
+import type { ChatAttachment } from '@k5/contracts/chat-attachment-contract';
+import { ChatView, type FirstMessage } from '@/components/chat/chat-view';
 import { Composer } from '@/components/chat/composer';
 import { ApiRequestError } from '@/lib/api';
+import { uploadAttachment } from '@/lib/attachments';
 import { createConversation, loadMessages } from '@/lib/conversations';
 import { useColors } from '@/lib/theme';
 
@@ -13,7 +15,7 @@ import { useColors } from '@/lib/theme';
 type Current =
   | { state: 'new' }
   | { state: 'loading'; conversationId: string }
-  | { state: 'open'; conversationId: string; messages?: UIMessage[]; firstMessage?: string };
+  | { state: 'open'; conversationId: string; messages?: UIMessage[]; firstMessage?: FirstMessage };
 
 function errorText(cause: unknown, fallback: string) {
   return cause instanceof ApiRequestError ? cause.message : fallback;
@@ -43,12 +45,24 @@ export default function LumeTab() {
     return () => { live = false; };
   }, [conversa]);
 
-  async function start(text: string) {
+  // A file attached before the first message needs the conversation already: it is created then, once,
+  // and the first message goes to that same conversation.
+  const draft = useRef<Promise<string> | null>(null);
+  function draftConversation() {
+    draft.current ??= createConversation().then(conversation => conversation.id, cause => {
+      draft.current = null;
+      throw cause;
+    });
+    return draft.current;
+  }
+
+  async function start(text: string, attachments: ChatAttachment[]) {
     setCreating(true);
     setError('');
     try {
-      const conversation = await createConversation();
-      setCurrent({ state: 'open', conversationId: conversation.id, firstMessage: text });
+      const conversationId = await draftConversation();
+      draft.current = null;
+      setCurrent({ state: 'open', conversationId, firstMessage: { text, attachments } });
     } catch (cause) {
       setError(errorText(cause, 'Não foi possível abrir a conversa. Tente novamente.'));
     } finally {
@@ -58,6 +72,7 @@ export default function LumeTab() {
 
   function startOver() {
     setError('');
+    draft.current = null;
     setCurrent({ state: 'new' });
     router.setParams({ conversa: undefined });
   }
@@ -89,7 +104,13 @@ export default function LumeTab() {
             <Text style={{ color: colors.mutedForeground, fontSize: 16 }}>Pergunte sobre um caso, peça uma peça ou uma pesquisa.</Text>
           </View>
           {error ? <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: 14, paddingHorizontal: 16, paddingBottom: 8 }}>{error}</Text> : null}
-          <Composer running={false} disabled={creating} onSend={text => void start(text)} onStop={() => undefined} />
+          <Composer
+            running={false}
+            disabled={creating}
+            onSend={(text, attachments) => void start(text, attachments)}
+            onStop={() => undefined}
+            upload={async file => uploadAttachment(await draftConversation(), file)}
+          />
         </>
       )}
     </KeyboardAvoidingView>

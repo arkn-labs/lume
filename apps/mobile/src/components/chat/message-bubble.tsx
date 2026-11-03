@@ -24,10 +24,20 @@ type Props = {
 function UserMessage({ message }: { message: UIMessage }) {
   const colors = useColors();
   const text = message.parts.flatMap(part => (part.type === 'text' ? [part.text] : [])).join('');
-  if (!text) return null;
+  const files = message.parts.flatMap(part => (part.type === 'data-attachment' && part.data && typeof part.data === 'object' && 'name' in part.data ? [String(part.data.name)] : []));
+  if (!text && !files.length) return null;
   return (
-    <View style={{ alignSelf: 'flex-end', maxWidth: '85%', borderRadius: tokens.radii.lg, paddingHorizontal: 14, paddingVertical: 10, backgroundColor: colors.secondary }}>
-      <Text selectable style={{ color: colors.secondaryForeground, fontSize: 16, lineHeight: 22 }}>{text}</Text>
+    <View style={{ alignSelf: 'flex-end', maxWidth: '85%', gap: 6, alignItems: 'flex-end' }}>
+      {files.map((name, index) => (
+        <View key={index} accessibilityLabel={`Anexo: ${name}`} style={{ borderRadius: tokens.radii.md, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 12, paddingVertical: 8 }}>
+          <Text numberOfLines={1} style={{ color: colors.foreground, fontSize: 14 }}>📎 {name}</Text>
+        </View>
+      ))}
+      {text ? (
+        <View style={{ borderRadius: tokens.radii.lg, paddingHorizontal: 14, paddingVertical: 10, backgroundColor: colors.secondary }}>
+          <Text selectable style={{ color: colors.secondaryForeground, fontSize: 16, lineHeight: 22 }}>{text}</Text>
+        </View>
+      ) : null}
     </View>
   );
 }

@@ -1,5 +1,6 @@
 import { authClient } from './auth';
 import { APP_ORIGIN, SERVER_URL } from './config';
+import { USAGE_LIMIT_STATUS, appUsageMessage } from './usage-limit';
 
 const OFFLINE_MESSAGE = 'Não foi possível conectar ao Lume. Confira a internet e tente novamente.';
 const GENERIC_MESSAGE = 'Não foi possível concluir. Tente novamente.';
@@ -34,6 +35,7 @@ export async function apiJson<T>(path: string, init: RequestInit = {}): Promise<
   }
   const body = response.status === 204 ? null : await response.json().catch(() => null) as { error?: string } | null;
   if (response.status === 401) await sessionEnded();
+  if (response.status === USAGE_LIMIT_STATUS) throw new ApiRequestError(response.status, appUsageMessage(body?.error));
   if (!response.ok) throw new ApiRequestError(response.status, body?.error ?? GENERIC_MESSAGE);
   return body as T;
 }

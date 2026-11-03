@@ -4,7 +4,9 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { FlatList, Text, View } from 'react-native';
 import { applyApprovalDecisions, type ApprovalDecision } from '@k5/contracts/chat-approval-state';
 import { THINKING } from '@k5/contracts/chat-status';
-import { createChatTransport } from '@/lib/chat-transport';
+import type { ChatAttachment } from '@k5/contracts/chat-attachment-contract';
+import { uploadAttachment } from '@/lib/attachments';
+import { createChatTransport, userMessage } from '@/lib/chat-transport';
 import { stopTurn } from '@/lib/conversations';
 import { useColors } from '@/lib/theme';
 import { CONNECTION_LOST, isConnectionDrop, useStreamReconnect } from '@/lib/use-stream-reconnect';
@@ -27,9 +29,11 @@ type Props = {
   /** The stored messages of a conversation opened from the history. */
   initialMessages?: UIMessage[];
   /** The request that started a new conversation, sent once on mount. */
-  firstMessage?: string;
+  firstMessage?: FirstMessage;
   onFirstMessageSent: () => void;
 };
+
+export type FirstMessage = { text: string; attachments: ChatAttachment[] };
 
 export function ChatView({ conversationId, initialMessages = [], firstMessage, onFirstMessageSent }: Props) {
   const colors = useColors();
@@ -74,7 +78,7 @@ export function ChatView({ conversationId, initialMessages = [], firstMessage, o
     if (!firstMessage || sentFirst.current) return;
     sentFirst.current = true;
     onFirstMessageSent();
-    void sendMessage({ text: firstMessage });
+    void sendMessage(userMessage(firstMessage.text, firstMessage.attachments));
   }, [firstMessage, sendMessage, onFirstMessageSent]);
 
   async function stop() {
@@ -106,7 +110,13 @@ export function ChatView({ conversationId, initialMessages = [], firstMessage, o
         ListHeaderComponent={running && messages[0]?.role !== 'assistant' ? <Text accessibilityLiveRegion="polite" style={{ color: colors.mutedForeground, fontSize: 14 }}>{working || THINKING}</Text> : undefined}
       />
       {error ? <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: 14, paddingHorizontal: 16, paddingBottom: 8 }}>{error}</Text> : null}
-      <Composer running={running} disabled={resuming} onSend={text => void sendMessage({ text })} onStop={() => void stop()} />
+      <Composer
+        running={running}
+        disabled={resuming}
+        onSend={(text, attachments) => void sendMessage(userMessage(text, attachments))}
+        onStop={() => void stop()}
+        upload={file => uploadAttachment(conversationId, file)}
+      />
     </View>
   );
 }

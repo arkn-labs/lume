@@ -1,7 +1,14 @@
 import { DefaultChatTransport, type UIMessage } from 'ai';
+import { attachmentPart, type ChatAttachment } from '@k5/contracts/chat-attachment-contract';
 import { fetch as expoFetch } from 'expo/fetch';
 import { sessionEnded, sessionHeaders } from './api';
 import { SERVER_URL } from './config';
+import { USAGE_LIMIT_STATUS, appUsageMessage } from './usage-limit';
+
+/** The person's message as the web sends it: the text, then each attached file as a part. */
+export function userMessage(text: string, attachments: readonly ChatAttachment[] = []) {
+  return { role: 'user' as const, parts: [{ type: 'text' as const, text }, ...attachments.map(attachmentPart)] };
+}
 
 /** What a reconnection needs: the newest message shown, and whether the last one found no turn running (204). */
 export type StreamLink = { shows: (messageId: string) => void; reset: () => void; noRunningTurn: () => boolean };
@@ -18,24 +25,32 @@ export function createChatTransport(conversationId: string, lastMessageId = '') 
   const transport = new DefaultChatTransport<UIMessage>({
     api: `${SERVER_URL}/api/chat`,
     prepareReconnectToStreamRequest: () => ({ api: `${SERVER_URL}/api/chat/${path}/stream?last=${encodeURIComponent(last)}` }),
-    prepareSendMessagesRequest: ({ messages, trigger, messageId }) => ({
-      body: {
-        conversationId,
-        message: messages.findLast(message => message.role === 'user'),
-        trigger,
-        messageId,
-        documentIds: [],
-        researchReferenceIds: [],
-        attachmentIds: [],
-        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-      },
-    }),
+    prepareSendMessagesRequest: ({ messages, trigger, messageId }) => {
+      const message = messages.findLast(item => item.role === 'user');
+      const attachmentIds = message?.parts.flatMap(part => (part.type === 'data-attachment' && part.data && typeof part.data === 'object' && 'id' in part.data ? [String(part.data.id)] : [])) ?? [];
+      return {
+        body: {
+          conversationId,
+          message,
+          trigger,
+          messageId,
+          documentIds: [],
+          researchReferenceIds: [],
+          attachmentIds,
+          timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        },
+      };
+    },
     fetch: (async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = input instanceof Request ? input.url : String(input);
       const headers = { ...Object.fromEntries(new Headers(init?.headers).entries()), ...await sessionHeaders() };
       const response = await expoFetch(url, { method: init?.method, body: init?.body as string | undefined, signal: init?.signal ?? undefined, headers, credentials: 'omit' });
       if (response.status === 401) void sessionEnded();
       if (url.includes('/stream?')) noRunningTurn = response.status === 204;
+      if (response.status === USAGE_LIMIT_STATUS) {
+        const body = await response.json().catch(() => null) as { error?: string } | null;
+        return new Response(JSON.stringify({ error: appUsageMessage(body?.error) }), { status: USAGE_LIMIT_STATUS, headers: { 'content-type': 'application/json' } });
+      }
       return response as unknown as Response;
     }) as typeof fetch,
   });
