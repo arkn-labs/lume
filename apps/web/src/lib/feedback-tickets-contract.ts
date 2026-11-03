@@ -37,7 +37,7 @@ export function moduleForPath(path: string): TicketModule {
   const map: Record<string, TicketModule> = { agents: 'lume', vault: 'cofre', documents: 'documentos', research: 'pesquisa', agenda: 'agenda', calendar: 'agenda', office: 'agenda', email: 'email', notifications: 'notificacoes', integrations: 'integracoes' };
   return (section && map[section]) || 'nao_identificado';
 }
-export const priorityLabels: Record<TicketPriority, string> = { p0: 'P0 · urgente', p1: 'P1 · alta', p2: 'P2 · normal', p3: 'P3 · baixa' };
+export const priorityLabels: Record<TicketPriority, string> = { p0: 'P0, urgente', p1: 'P1, alta', p2: 'P2, normal', p3: 'P3, baixa' };
 
 export const feedbackSubmission = z.object({
   message: z.string().trim().min(3, 'Descreva em poucas palavras o que aconteceu.').max(MAX_FEEDBACK_MESSAGE),

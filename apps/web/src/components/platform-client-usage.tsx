@@ -64,12 +64,12 @@ export function PlatformClientUsage({ officeId, usage }: { officeId: string; usa
 
   const window = usage.window.kind === 'plan' ? `Mês do plano até ${day(usage.window.end)}` : 'Uso inicial (sem plano)';
   return (
-    <AdminBlock card labelledBy={`${id}-title`}>
+    <AdminBlock labelledBy={`${id}-title`}>
       <AdminBlockHead id={`${id}-title`} level={3} title="Uso" />
       <AdminFacts>
         <AdminFact label="Janela">{window}</AdminFact>
-        <AdminFact label="Usado" mono>{formatUsd(usage.usedMicro)} de {formatUsd(usage.limitMicro)}</AdminFact>
-        <AdminFact label="Extra na janela" mono>{formatUsd(usage.extraMicro)}</AdminFact>
+        <AdminFact label="Usado">{formatUsd(usage.usedMicro)} de {formatUsd(usage.limitMicro)}</AdminFact>
+        <AdminFact label="Extra na janela">{formatUsd(usage.extraMicro)}</AdminFact>
       </AdminFacts>
       <form noValidate onSubmit={event => void grant(event)} className="flex flex-col gap-2">
         <AdminFields>
@@ -89,8 +89,8 @@ export function PlatformClientUsage({ officeId, usage }: { officeId: string; usa
         {errors.form && <p role="alert" className="flex items-start gap-2 text-[13.5px] text-destructive"><WarningCircleIcon aria-hidden className="mt-0.5 size-4 shrink-0" />{errors.form}</p>}
       </form>
       <DataTable label="Últimas movimentações de uso" rows={usage.entries} rowKey={entry => entry.id} empty="Nenhuma movimentação ainda." columns={[
-        { header: 'Quando', width: '64px', mono: true, cell: entry => day(entry.createdAt) },
-        { header: 'Valor', width: '96px', align: 'end', mono: true, cell: entry => signed(entry.amount) },
+        { header: 'Quando', width: '64px', cell: entry => day(entry.createdAt) },
+        { header: 'Valor', width: '96px', align: 'end', cell: entry => signed(entry.amount) },
         { header: 'Motivo', width: 'minmax(0, 1fr)', cell: reason },
         { header: 'Quem', width: '190px', cell: entry => entry.actorName ?? <span className="text-muted-foreground">Automático</span> },
       ]} />

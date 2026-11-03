@@ -109,7 +109,7 @@ export function FeedbackDialog({ open, onOpenChange, initialView = 'form', pathn
       {view === 'form' ? <>
         <div className="grid gap-1 pr-8">
           <DialogTitle>Enviar feedback</DialogTitle>
-          <DialogDescription className="text-muted-foreground">Conte sem sair do que estava fazendo.</DialogDescription>
+          <DialogDescription className="sr-only">Envie um relato à equipe do Lume.</DialogDescription>
         </div>
         {sent !== null ? <div className="grid gap-5">
           <p role="status" className="text-sm leading-6">Recebemos o relato #{sent}. Você será avisado quando ele for resolvido.</p>

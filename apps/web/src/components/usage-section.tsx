@@ -32,8 +32,8 @@ export function UsageSection({ meter, options, configured }: { meter: Meter; opt
   }
 
   return (
-    <CanvasSection title="Uso" label="Uso">
-      <UsageMeter meter={meter} className="max-w-xl" />
+    <CanvasSection title={meter.kind === 'plan' ? 'Uso do mês' : 'Uso inicial'} label="Uso">
+      <UsageMeter meter={meter} />
       {configured && !meter.exempt && (
         <div className="flex flex-col gap-2">
           <p className="text-[13.5px] font-medium">Uso extra</p>
@@ -41,7 +41,7 @@ export function UsageSection({ meter, options, configured }: { meter: Meter; opt
             {options.map(({ percent, priceCents }) => (
               <Button key={percent} variant="outline" className="gap-2" disabled={pending !== null} onClick={() => void buy(percent)}>
                 +{percent}% do limite
-                <span className="font-mono text-[12.5px] text-muted-foreground">{pending === percent ? <CircleNotchIcon className="size-3.5 animate-spin motion-reduce:animate-none" aria-label="Abrindo pagamento" /> : money(priceCents)}</span>
+                <span className="text-[12.5px] text-muted-foreground tabular-nums">{pending === percent ? <CircleNotchIcon className="size-3.5 animate-spin motion-reduce:animate-none" aria-label="Abrindo pagamento" /> : money(priceCents)}</span>
               </Button>
             ))}
           </div>

@@ -187,7 +187,7 @@ export function NotificationPanel({ open, onOpenChange, onCloseFocus }: { open: 
       <div className="min-h-0 flex-1 overflow-y-auto px-5">
         {error && <p role="alert" className="py-4 text-sm text-destructive">{error}</p>}
         {loading ? <p role="status" className="py-8 text-sm text-subtle-foreground">Carregando notificações…</p>
-          : items.length === 0 ? !error && <p className="py-10 text-center text-sm text-subtle-foreground">{tab === "new" ? "Nada novo por aqui." : "Nenhuma notificação arquivada."}</p>
+          : items.length === 0 ? !error && <p className="py-10 text-center text-sm text-subtle-foreground">{tab === "new" ? "Nenhuma notificação nova." : "Nenhuma notificação arquivada."}</p>
           : <div className="-mx-2 flex flex-col gap-0.5 py-2">{items.map(item => <article key={item.id} className="flex items-start gap-2 rounded-md px-2 py-2.5 transition-colors duration-150 ease-(--ease) hover:bg-accent">
             <a href={item.href} onClick={() => onOpenChange(false)} className="min-w-0 flex-1 py-0.5 outline-none focus-visible:ring-2 focus-visible:ring-ring">
               <h3 className={tab === "new" ? "text-sm font-medium" : "text-sm text-muted-foreground"}>{item.title}</h3>

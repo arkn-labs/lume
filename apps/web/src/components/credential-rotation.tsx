@@ -15,11 +15,11 @@ async function loadStatus(signal?: AbortSignal): Promise<Status> {
   return body;
 }
 
-/** "9 credenciais armazenadas · nenhuma pendente de atualização" */
+/** "9 credenciais armazenadas, nenhuma pendente de atualização" */
 function summary(status: Status) {
   const stored = `${status.total} ${status.total === 1 ? 'credencial armazenada' : 'credenciais armazenadas'}`;
   const pending = status.pending === 0 ? 'nenhuma pendente de atualização' : `${status.pending} ${status.pending === 1 ? 'pendente' : 'pendentes'} de atualização`;
-  return `${stored} · ${pending}`;
+  return `${stored}, ${pending}`;
 }
 
 /** The stored credentials' protection: how many there are, and the manual rotation to a new key. */

@@ -1,15 +1,17 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { z } from 'zod';
-import { ArrowUpRightIcon } from '@/components/ui/icons';
-import { BetaLabel } from '@/components/ads/beta-label';
-import { CanvasHeader, CanvasPage, CanvasSection } from '@/components/canvas/canvas-page';
+import { ArrowUpRightIcon, DotsThreeIcon } from '@/components/ui/icons';
+import { CanvasPage, CanvasSection, viewTitle } from '@/components/canvas/canvas-page';
+import { StatusText, type StatusTone } from '@/components/canvas/canvas-controls';
 import { CanvasMeta } from '@/components/shell/shell-context';
 import { Button } from '@/components/ui/button';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { adsStatus, adsStatusLabel, type AdsStatus } from '@/lib/ads/contracts';
+import { cn } from '@/lib/utils';
 
 const apiFailure = z.object({ error: z.string() });
 
@@ -20,12 +22,38 @@ async function readStatus(signal?: AbortSignal) {
   return adsStatus.parse(body);
 }
 
+/** Green running or approved, amber paused or awaiting, red rejected. A value the Lume does not know stays muted. */
+function stateTone(value: string | null | undefined): StatusTone {
+  switch (value) {
+    case 'active': case 'approved': return 'success';
+    case 'paused': case 'pending': case 'in_review': case 'pending_review': return 'warning';
+    case 'rejected': return 'danger';
+    default: return 'muted';
+  }
+}
+
+/** A fact with a state: its name, one line of detail and the state in color at the end. */
+function StateRow({ title, detail, state }: { title: string; detail?: ReactNode; state: string | null | undefined }) {
+  return <div className="flex min-h-[54px] items-center gap-3 py-1.5">
+    <div className="min-w-0 flex-1">
+      <p className="text-[14.5px] leading-[1.3] font-medium break-words">{title}</p>
+      {detail && <p className="text-[13px] leading-[1.35] text-muted-foreground break-words">{detail}</p>}
+    </div>
+    <StatusText tone={stateTone(state)} className="shrink-0 text-[13px]">{adsStatusLabel(state)}</StatusText>
+  </div>;
+}
+
+function verifiedOn(value: string) {
+  const date = new Date(value);
+  return `${date.toLocaleDateString('pt-BR')} às ${date.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
+}
+
 export function AdsConnection() {
   const [status, setStatus] = useState<AdsStatus | null>(null);
   const [loading, setLoading] = useState(true);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
+  const [notice, setNotice] = useState<{ text: string; tone: StatusTone } | null>(null);
   const [apiKey, setApiKey] = useState('');
   const [editKey, setEditKey] = useState(false);
   const [confirmDisconnect, setConfirmDisconnect] = useState(false);
@@ -51,7 +79,7 @@ export function AdsConnection() {
 
   async function mutate(method: 'POST' | 'PATCH' | 'DELETE') {
     if (!status || pending) return;
-    setPending(true); setError(''); setNotice('');
+    setPending(true); setError(''); setNotice(null);
     const body = { expectedVersion: status.connection?.version ?? null, ...(method === 'POST' ? { apiKey } : {}) };
     setApiKey('');
     try {
@@ -60,37 +88,40 @@ export function AdsConnection() {
       if (!response.ok) throw new Error(apiFailure.safeParse(result).data?.error ?? 'Não foi possível concluir. Tente novamente.');
       setStatus(adsStatus.parse(result));
       setEditKey(false); setConfirmDisconnect(false);
-      setNotice(method === 'DELETE' ? 'Conexão removida do Lume.' : 'Acesso à conta verificado.');
+      setNotice(method === 'DELETE' ? { text: 'Conexão removida do Lume.', tone: 'muted' } : { text: 'Acesso à conta verificado.', tone: 'success' });
     } catch (failure) { setError(failure instanceof Error ? failure.message : 'Não foi possível concluir. Tente novamente.'); }
     finally { setPending(false); }
   }
 
   const connection = status?.connection;
   const quiet = 'text-[13.5px] text-muted-foreground';
-  return <CanvasPage className="md:gap-8">
+  return <CanvasPage width="wide" className="md:gap-5 md:pt-9">
     <CanvasMeta title="Anúncios" subject={{ kind: 'module', slug: 'ads', title: 'Anúncios' }} />
-    <CanvasHeader eyebrow={<span className="flex items-center gap-2">Conta de anúncios do escritório<BetaLabel /></span>} title="Anúncios"
-      actions={<Button asChild variant="outline"><a href="https://ads.openai.com" target="_blank" rel="noopener noreferrer">Abrir OpenAI Ads<ArrowUpRightIcon className="size-3.5" aria-hidden="true" /><span className="sr-only">, abre em nova aba</span></a></Button>} />
-    <CanvasSection title="Conta do ChatGPT Ads" label="Conta do ChatGPT Ads">
-      <p className={quiet}>Conecte a conta de anúncios do escritório e confira o acesso à OpenAI. Este beta valida a conexão; criação, publicação e gestão de campanhas ainda não estão disponíveis no Lume.</p>
-      {notice && <p role="status" className="text-[13.5px]">{notice}</p>}
+    <header className="flex items-center gap-3">
+      <h1 className={cn(viewTitle, 'min-w-0 flex-1')}>Anúncios</h1>
+      <DropdownMenu modal={false}>
+        <DropdownMenuTrigger asChild>
+          <Button variant="ghost" size="icon" aria-label="Mais ações de Anúncios" className="text-muted-foreground"><DotsThreeIcon aria-hidden="true" /></Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem asChild><a href="https://ads.openai.com" target="_blank" rel="noopener noreferrer"><ArrowUpRightIcon aria-hidden="true" />Abrir OpenAI Ads<span className="sr-only">, abre em nova aba</span></a></DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </header>
+    <CanvasSection title="Conta do ChatGPT Ads" label="Conta do ChatGPT Ads" className="max-w-[720px] md:mt-2.5">
+      <p className={cn(quiet, 'max-w-[56ch]')}>Conecte a conta de anúncios do escritório e confira o acesso à OpenAI. O Lume só valida a conexão: criar, publicar e gerir campanhas ainda não está disponível aqui.</p>
+      {notice && <p role="status" className="text-[13.5px]"><StatusText tone={notice.tone}>{notice.text}</StatusText></p>}
       {error && <div className="flex flex-wrap items-center gap-3"><p role="alert" className="text-[13.5px] text-destructive">{error}</p>
         <Button variant="outline" disabled={pending || loading} onClick={() => void reload()}>Recarregar conexão</Button></div>}
       {loading ? <p role="status" className={quiet}>Carregando conexão…</p> : status && <>
         {connection ? <>
-          <dl className="flex flex-col text-[13.5px]">
-            {[
-              ['Conta', connection.account.name], ['Identificador', connection.account.id],
-              ['Moeda', connection.account.currency_code], ['Fuso horário', connection.account.timezone],
-              ['Situação da conta', adsStatusLabel(connection.account.status)],
-              ['Revisão da marca', adsStatusLabel(connection.account.review?.status)],
-              ['Revisão da conta', adsStatusLabel(connection.account.account_integrity_review?.review?.status)],
-              ['Última verificação', new Date(connection.verifiedAt).toLocaleString('pt-BR')],
-            ].map(([label, value]) => <div key={label} className="grid gap-0.5 py-2.5 sm:grid-cols-[180px_1fr] sm:gap-4">
-              <dt className="text-muted-foreground">{label}</dt><dd className="break-words">{value}</dd>
-            </div>)}
-          </dl>
-          <p className="text-xs text-muted-foreground">O acesso à API não confirma a liberação para veicular anúncios. Países disponíveis, revisões e condições de veiculação precisam ser conferidos no OpenAI Ads.</p>
+          <div className="flex flex-col">
+            <StateRow title={connection.account.name} detail={<span className="font-mono text-[12.5px]">{connection.account.id}</span>} state={connection.account.status} />
+            <StateRow title="Revisão da marca" detail={connection.account.review?.reason} state={connection.account.review?.status} />
+            <StateRow title="Revisão da conta" detail={connection.account.account_integrity_review?.review?.reason} state={connection.account.account_integrity_review?.review?.status} />
+          </div>
+          <p className={cn(quiet, 'tabular-nums')}>Moeda {connection.account.currency_code}, fuso horário {connection.account.timezone}. Última verificação em {verifiedOn(connection.verifiedAt)}.</p>
+          <p className="max-w-[60ch] text-[13px] text-muted-foreground">O acesso à API não confirma a liberação para veicular anúncios. Países disponíveis, revisões e condições de veiculação precisam ser conferidos no OpenAI Ads.</p>
           {status.canManage && <div className="flex flex-wrap gap-2">
             <Button disabled={pending} onClick={() => void mutate('PATCH')}>{pending ? 'Aguarde…' : 'Verificar novamente'}</Button>
             <Button variant="outline" disabled={pending} onClick={() => { setEditKey(value => !value); setApiKey(''); }}>Atualizar chave</Button>

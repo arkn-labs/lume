@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { z } from 'zod';
 import { WarningCircleIcon } from '@/components/ui/icons';
+import { StatusText } from './canvas/canvas-controls';
 import { Button } from './ui/button';
 import { AdminBlock, AdminBlockHead, AdminFact, AdminFacts, adminButton, adminQuietAction } from './admin/admin-blocks';
 import { cn } from '@/lib/utils';
@@ -61,7 +62,7 @@ export function PlatformClientWhatsApp({ officeId }: { officeId: string }) {
   const situation = state.kind !== 'ready' ? null
     : !state.status.globalEnabled ? 'Pausado no controle geral' : state.status.enabled ? 'Ativo' : 'Desativado';
   return (
-    <AdminBlock half card labelledBy="client-whatsapp">
+    <AdminBlock half labelledBy="client-whatsapp">
       <AdminBlockHead id="client-whatsapp" level={3} title="WhatsApp Business" actions={state.kind === 'ready' && (
         <Button variant="outline" className={adminButton} disabled={saving || !state.status.globalEnabled} onClick={() => void toggle()}>
           {saving ? 'Salvando…' : state.status.enabled ? 'Desativar WhatsApp' : 'Ativar WhatsApp'}
@@ -73,7 +74,7 @@ export function PlatformClientWhatsApp({ officeId }: { officeId: string }) {
           <p role="alert" className="flex items-start gap-2 text-[13.5px] text-destructive"><WarningCircleIcon aria-hidden className="mt-0.5 size-4 shrink-0" />{state.message}</p>
           <button type="button" className={cn(adminQuietAction, 'self-start')} onClick={() => { setMessage(''); void refresh(); }}>Atualizar estado</button>
         </>}
-        {situation && <AdminFacts><AdminFact label="Situação">{situation}</AdminFact></AdminFacts>}
+        {situation && <AdminFacts><AdminFact label="Situação"><StatusText tone={situation === 'Ativo' ? 'success' : situation === 'Desativado' ? 'muted' : 'warning'}>{situation}</StatusText></AdminFact></AdminFacts>}
         {message && <p className="text-[12.5px] text-muted-foreground">{message}</p>}
       </div>
     </AdminBlock>

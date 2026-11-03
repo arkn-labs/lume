@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { DataTable, Pill } from "@/components/canvas/canvas-controls";
+import { DataTable, StatusText } from "@/components/canvas/canvas-controls";
 import { AdminBlock, AdminBlockHead, adminButton, adminQuietAction } from "@/components/admin/admin-blocks";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { AiConnectionView } from "@/lib/ai-connections-core";
@@ -76,7 +76,7 @@ function EditConnection({ connection, serves, onDone }: { connection: AiConnecti
   return <form className="grid gap-[18px]" onSubmit={save}>
     <DialogHeader>
       <DialogTitle>{connection.name}</DialogTitle>
-      <DialogDescription>{providerLabels[connection.provider]} · {connection.keyHint} · {serves.length ? `Atende: ${serves.join(", ")}.` : "Não atende nenhuma tarefa diretamente."}</DialogDescription>
+      <DialogDescription>{providerLabels[connection.provider]}, {connection.keyHint}. {serves.length ? `Atende: ${serves.join(", ")}.` : "Não atende nenhuma tarefa diretamente."}</DialogDescription>
     </DialogHeader>
     <fieldset disabled={Boolean(busy)} className="contents">
       <Fields draft={draft} setDraft={setDraft} keyHint={connection.keyHint} serves={serves}
@@ -158,14 +158,13 @@ export function PlatformConnections({ initialConnections, usage }: {
       empty="Nenhuma conexão configurada. Cadastre a primeira para liberar o Lume em todos os escritórios." columns={[
         { header: "Nome", width: "minmax(0, 1fr)", strong: true, cell: connection => connection.name },
         { header: "Provider", width: "150px", cell: connection => providerLabels[connection.provider] },
-        { header: "Situação", width: "96px", cell: connection => <Pill>{connection.enabled ? "Ativa" : "Inativa"}</Pill> },
+        { header: "Situação", width: "96px", cell: connection => <StatusText tone={connection.enabled ? "success" : "muted"}>{connection.enabled ? "Ativa" : "Inativa"}</StatusText> },
         { header: "", width: "150px", align: "end", cell: connection => (
-          <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+          <span className="inline-flex items-center gap-3 text-muted-foreground">
             <button type="button" className={adminQuietAction} aria-label={`Testar ${connection.name}`} disabled={Boolean(testing) || !connection.enabled}
               title={connection.enabled ? undefined : "Ative e salve a conexão antes de testar."} onClick={() => void test(connection)}>
               {testing === connection.id ? "Testando…" : "Testar conexão"}
             </button>
-            <span aria-hidden="true">·</span>
             <button type="button" className={adminQuietAction} aria-label={`Editar ${connection.name}`} onClick={() => show(connection.id)}>Editar</button>
           </span>
         ) },

@@ -6,7 +6,7 @@ import { WarningCircleIcon } from '@/components/ui/icons';
 import type { ModuleAccess, ModuleGrantRow } from '@/lib/billing/modules';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
-import { DataTable, Field, Pill } from './canvas/canvas-controls';
+import { DataTable, Field, StatusText } from './canvas/canvas-controls';
 import { AdminBlock, AdminBlockHead, AdminFields, adminButton, adminInput, adminQuietAction, adminSelect } from './admin/admin-blocks';
 
 const day = (value: string) => new Date(value).toLocaleDateString('pt-BR', { dateStyle: 'short', timeZone: 'America/Sao_Paulo' });
@@ -62,10 +62,10 @@ export function PlatformClientModules({ officeId, access, history }: { officeId:
   }
 
   return (
-    <AdminBlock card labelledBy={`${id}-title`}>
+    <AdminBlock labelledBy={`${id}-title`}>
       <AdminBlockHead id={`${id}-title`} level={3} title="Módulos extras" sub="Compras mensais do cliente e cortesias. Um módulo pago só abre com o plano em dia; uma cortesia abre de qualquer forma." />
-      <ul className="flex flex-wrap gap-1.5" aria-label="Situação dos módulos extras">
-        {access.map(item => <li key={item.module}><Pill tone={item.open ? 'accent' : 'muted'}>{item.label}: {situation(item)}</Pill></li>)}
+      <ul className="flex flex-col gap-1 text-[13.5px]" aria-label="Situação dos módulos extras">
+        {access.map(item => <li key={item.module} className="flex flex-wrap gap-x-2"><span className="font-medium">{item.label}</span><StatusText tone={item.open ? 'success' : item.waitingPlan && item.until ? 'warning' : 'muted'}>{situation(item)}</StatusText></li>)}
       </ul>
       <form noValidate onSubmit={event => void grant(event)} className="flex flex-col gap-2">
         <AdminFields>
@@ -89,7 +89,7 @@ export function PlatformClientModules({ officeId, access, history }: { officeId:
       </form>
       <DataTable label="Períodos de módulos extras" rows={history} rowKey={row => row.id} empty="Nenhum módulo comprado ou liberado." columns={[
         { header: 'Módulo', width: 'minmax(0, 1fr)', cell: row => labels[row.module] ?? row.module, sub: row => row.source === 'purchase' ? 'Compra' : row.reason },
-        { header: 'Período', width: '170px', mono: true, cell: row => `${day(row.startsAt)} – ${day(row.revokedAt && row.revokedAt < row.endsAt ? row.revokedAt : row.endsAt)}`,
+        { header: 'Período', width: '170px', cell: row => `${day(row.startsAt)} a ${day(row.revokedAt && row.revokedAt < row.endsAt ? row.revokedAt : row.endsAt)}`,
           sub: row => row.revokedAt ? (row.source === 'purchase' ? 'Reembolsado' : 'Encerrada') : null },
         { header: 'Quem', width: '150px', cell: row => row.actorName ?? <span className="text-muted-foreground">{row.source === 'purchase' ? 'Cliente' : 'Automático'}</span> },
         { header: 'Ações', width: '90px', align: 'end', interactive: true, cell: row => row.source === 'grant' && !row.revokedAt && Date.parse(row.endsAt) > Date.now()

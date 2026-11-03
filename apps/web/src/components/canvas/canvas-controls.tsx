@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 
 /**
  * The controls of the prototype's module and administration views (`Main.dc.html`, `admBloco` and
- * `admTabela`): filter chips, status pills, the data table, KPI tiles, a labelled field, and the
+ * `admTabela`): filter chips, status in colored text, the data table, a labelled field, and the
  * trail over a page opened from a module.
  */
 
@@ -142,37 +142,12 @@ export function InitialsAvatar({ name, className }: { name: string; className?: 
   return <span aria-hidden="true" className={cn("grid size-[38px] shrink-0 place-items-center rounded-full bg-muted text-[13px] text-muted-foreground", className)}>{initials}</span>;
 }
 
-/** A status in a capsule. It is leaving the office: new screens use `StatusText`. */
-export function Pill({ tone = "muted", className, children }: { tone?: "muted" | "accent"; className?: string; children: ReactNode }) {
-  return (
-    <span className={cn("inline-flex h-[22px] shrink-0 items-center rounded-full px-2 text-xs font-medium whitespace-nowrap",
-      tone === "accent" ? "bg-brand-soft text-brand-ink" : "bg-muted text-muted-foreground", className)}>
-      {children}
-    </span>
-  );
-}
-
 /** A label above its control: 12px in the secondary ink, 6px apart. */
 export function Field({ label, htmlFor, className, children }: { label: ReactNode; htmlFor: string; className?: string; children: ReactNode }) {
   return (
     <div className={cn("flex min-w-0 flex-col gap-1.5", className)}>
       <label htmlFor={htmlFor} className="text-xs text-muted-foreground">{label}</label>
       {children}
-    </div>
-  );
-}
-
-/** Equal KPI tiles, 12px apart: two per line on a phone, one line from `md`. */
-export function KpiRow({ className, children }: { className?: string; children: ReactNode }) {
-  return <dl className={cn("grid grid-cols-2 gap-3 md:auto-cols-fr md:grid-flow-col md:grid-cols-none", className)}>{children}</dl>;
-}
-
-/** One figure on a raised 12px tile. Goes inside `KpiRow`. */
-export function Kpi({ label, value, size = "default" }: { label: ReactNode; value: ReactNode; size?: "default" | "small" }) {
-  return (
-    <div className="flex min-w-0 flex-col gap-1 rounded-lg border border-border bg-card px-4 py-3.5">
-      <dt className="text-[12.5px] text-muted-foreground">{label}</dt>
-      <dd className={cn("truncate font-mono leading-[1.45] tracking-[-0.01em]", size === "small" ? "text-lg" : "text-[21px]")}>{value}</dd>
     </div>
   );
 }

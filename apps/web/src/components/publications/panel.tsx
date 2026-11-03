@@ -1,14 +1,14 @@
 'use client';
 
 import { useCallback, useEffect, useId, useMemo, useState, type FormEvent } from 'react';
-import { BellIcon, CaretRightIcon, MagnifyingGlassIcon, PlusIcon } from '@/components/ui/icons';
+import { BellIcon, DotsThreeIcon, MagnifyingGlassIcon, PlusIcon } from '@/components/ui/icons';
 import { z } from 'zod';
 import { CanvasPage, viewTitle } from '@/components/canvas/canvas-page';
-import { Field } from '@/components/canvas/canvas-controls';
+import { Field, StatusText, type StatusTone } from '@/components/canvas/canvas-controls';
 import { sectionTab, sectionTabRow } from '@/components/section-tabs';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { CanvasMeta } from '@/components/shell/shell-context';
@@ -21,7 +21,7 @@ import {
   oabSearchInputSchema, oabStateSchema, oabWatchSchema, ufSchema,
   type OabJob, type OabPublication, type OabState, type OabWatch,
 } from '@/lib/judicial/oab-contracts';
-import { actLabel, courtLine, formatCnj, groupByProcess, processTitle, type ProcessGroup } from '@/lib/judicial/publication-display';
+import { actLabel, formatCnj, groupByProcess, processTitle, type ProcessGroup } from '@/lib/judicial/publication-display';
 import { formatDate, formatDateTime } from '@/components/judicial-common';
 import { localDate } from '@/lib/calendar-days';
 import { cn } from '@/lib/utils';
@@ -38,25 +38,44 @@ const jobProblems: Partial<Record<OabJob['status'], string>> = {
   failed: 'A última consulta ao DJEN falhou.', cancelled: 'A consulta foi cancelada.', quarantined: 'A resposta do DJEN precisa de revisão.',
 };
 const watchLabels: Record<OabWatch['status'], string> = { active: 'Ativo', paused: 'Pausado', suspended: 'Suspenso', cancelled: 'Encerrado' };
+const watchTones: Record<OabWatch['status'], StatusTone> = { active: 'success', paused: 'warning', suspended: 'danger', cancelled: 'muted' };
+const groupTitle = 'font-heading text-[17px] leading-[1.3] font-normal tracking-[-0.01em]';
 const sourceLabels = {
   missing: 'O DJEN ainda não foi configurado neste ambiente.', disabled: 'O DJEN está desativado neste ambiente.',
   live_disabled: 'O acesso ao DJEN está desativado neste ambiente.', permission_required: 'A configuração de uso do DJEN precisa ser concluída pela administração.',
 };
 const waiting = (job: OabJob | null | undefined) => job?.status === 'queued' || job?.status === 'running';
-const registration = (value: { oabNumber: string; uf: string }) => `OAB ${value.oabNumber}/${value.uf}`;
+/** "OAB/PE 12.345": the digits in thousands, the complementary letter kept. */
+const registration = (value: { oabNumber: string; uf: string }) => `OAB/${value.uf} ${value.oabNumber.replace(/\B(?=(\d{3})+[A-Z]?$)/g, '.')}`;
 const message = (cause: unknown) => cause instanceof Error ? cause.message : 'Não foi possível concluir. Tente novamente.';
-const shortDateTime = (value: string | number) => new Date(value).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+const shortDateTime = (value: number) => {
+  const date = new Date(value);
+  return `${date.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} às ${date.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
+};
 const pagePath = (selection: Selection) => selection.kind === 'search'
   ? `oab/search/${encodeURIComponent(selection.id)}` : `oab/watches/${encodeURIComponent(selection.id)}/publications`;
 const processAnchor = (key: string) => `processo-${key.replace(/[^\w-]/g, '')}`;
 /** The day a publication reached the gazette, which is the day the person reads it by. */
 const dayOf = (publication: OabPublication) => publication.madeAvailableOn ?? publication.publishedOn ?? publication.collectedAt.slice(0, 10);
 
-function dayLabel(day: string, today: string) {
-  if (day === today) return 'Hoje';
+function dayBefore(today: string) {
   const yesterday = new Date(`${today}T12:00:00`);
   yesterday.setDate(yesterday.getDate() - 1);
-  return day === localDate(yesterday) ? 'Ontem' : formatDate(day);
+  return localDate(yesterday);
+}
+
+function dayLabel(day: string, today: string) {
+  if (day === today) return 'Hoje';
+  return day === dayBefore(today) ? 'Ontem' : formatDate(day);
+}
+
+/** "Última coleta hoje às 06:00", or the date when it was before yesterday. */
+function lastCollection(watch: OabWatch, today: string) {
+  if (!watch.lastSuccessAt) return 'Nenhuma coleta concluída';
+  const date = new Date(watch.lastSuccessAt);
+  const day = localDate(date);
+  const when = day === today ? 'hoje' : day === dayBefore(today) ? 'ontem' : `em ${date.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}`;
+  return `Última coleta ${when} às ${date.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
 }
 
 function recentPeriod() {
@@ -196,36 +215,26 @@ export function PublicationsPanel() {
     {state?.source.kind === 'unavailable' && <p role="status" className="text-sm text-muted-foreground">{sourceLabels[state.source.reason]} Os resultados já coletados continuam disponíveis.</p>}
     {state && !selection && <p className="max-w-[62ch] text-[15px] leading-relaxed text-pretty text-muted-foreground">Nenhuma OAB acompanhada. Em Novo, consulte as publicações de uma inscrição ou acompanhe-a para receber as novas todos os dias.</p>}
 
-    {selection && !showFollowing && <section aria-label={selection.kind === 'search' ? `Publicações da consulta ${selection.label}` : `Publicações da ${selection.label}`} className="flex flex-col gap-5">
-      <JobStatus job={currentJob} pending={pending} />
-      {resultError && <p role="alert" className="text-sm text-destructive">{resultError}</p>}
-      {!results && !resultError && <p role="status" className="text-sm text-muted-foreground">Carregando publicações…</p>}
-      {results?.publications.length === 0 && <p className="text-sm text-muted-foreground">{pending ? 'Aguarde a conclusão da coleta para conferir os resultados.' : currentJob?.coverage.complete ? 'Nenhuma publicação encontrada neste período.' : 'Nenhuma publicação coletada ainda para esta OAB.'}</p>}
-      <div className="flex flex-col gap-7">{days.map(({ day, groups }) => <section key={day} aria-label={dayLabel(day, today)} className="flex flex-col gap-4">
-        <h3 className="text-[13px] text-muted-foreground">{dayLabel(day, today)}</h3>
-        {groups.map(group => <ProcessBlock key={group.key} group={group} recent={day === today} open={focus !== null && group.cnjNumber === focus} />)}
-      </section>)}</div>
-      {results?.nextCursor && <Button variant="outline" disabled={busy} className="self-start" onClick={() => void more()}>Carregar mais publicações</Button>}
+    {selection && !showFollowing && <div className="flex flex-col gap-8 md:mt-2.5 md:gap-14">
+      <section aria-label={selection.kind === 'search' ? `Publicações da consulta ${selection.label}` : `Publicações da ${selection.label}`} className="flex flex-col gap-8 md:gap-14">
+        <div className="flex flex-col gap-2 empty:hidden">
+          <JobStatus job={currentJob} pending={pending} />
+          {resultError && <p role="alert" className="text-sm text-destructive">{resultError}</p>}
+          {!results && !resultError && <p role="status" className="text-sm text-muted-foreground">Carregando publicações…</p>}
+          {results?.publications.length === 0 && !pending && <p className="text-sm text-muted-foreground">{currentJob?.coverage.complete ? 'Nenhuma publicação encontrada neste período.' : 'Nenhuma publicação coletada ainda para esta OAB.'}</p>}
+        </div>
+        {days.map(({ day, groups }) => <section key={day} aria-label={dayLabel(day, today)} className="flex flex-col gap-1.5">
+          <h3 className={groupTitle}>{dayLabel(day, today)}</h3>
+          {groups.map(group => <ProcessBlock key={group.key} group={group} open={focus !== null && group.cnjNumber === focus} />)}
+        </section>)}
+        {results?.nextCursor && <Button variant="outline" disabled={busy} className="self-start" onClick={() => void more()}>Carregar mais publicações</Button>}
+      </section>
+      {watches.length > 0 && <Following watches={watches} busy={busy} available={available} today={today} onChange={change} />}
       {/* The one note that stays: the DJEN is not the official service of process. */}
-      {Boolean(results?.publications.length) && <p className="text-xs text-muted-foreground">Publicação no DJEN não substitui a intimação oficial. Confira os prazos no sistema do tribunal.</p>}
-    </section>}
+      {Boolean(results?.publications.length) && <p className="-mt-2 max-w-[60ch] text-[13px] text-muted-foreground md:-mt-8">Publicação no DJEN não substitui a intimação oficial. Confira os prazos no sistema do tribunal.</p>}
+    </div>}
 
-    {showFollowing && <section aria-label="Acompanhamento">
-      <ul className="flex flex-col border-t border-line">{watches.map(watch => <li key={watch.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line py-3">
-        <div className="flex min-w-0 flex-1 basis-60 flex-col gap-0.5">
-          <p className="text-sm"><span className="font-medium">{registration(watch)}</span> <span className="text-muted-foreground">· {watchLabels[watch.status]}</span></p>
-          <p className="text-[12.5px] text-muted-foreground">{[
-            watch.lastSuccessAt ? `Última coleta ${shortDateTime(watch.lastSuccessAt)}` : 'Nenhuma coleta concluída',
-            watch.status === 'active' ? `próxima ${shortDateTime(watch.nextRunAt)}` : '',
-          ].filter(Boolean).join(' · ')}</p>
-          {watch.suspendedReason && <p className="text-[12.5px] text-muted-foreground">{watch.suspendedReason}</p>}
-        </div>
-        <div className="flex gap-1">
-          <Button variant="ghost" size="sm" disabled={busy || (!available && watch.status !== 'active')} aria-label={`${watch.status === 'active' ? 'Pausar' : 'Retomar'} ${registration(watch)}`} onClick={() => void change(watch, watch.status === 'active' ? 'paused' : 'active')}>{watch.status === 'active' ? 'Pausar' : 'Retomar'}</Button>
-          <Button variant="ghost" size="sm" disabled={busy} aria-label={`Encerrar ${registration(watch)}`} onClick={() => void change(watch, 'cancelled')}>Encerrar</Button>
-        </div>
-      </li>)}</ul>
-    </section>}
+    {showFollowing && <div className="md:mt-2.5"><Following watches={watches} busy={busy} available={available} today={today} onChange={change} /></div>}
 
     {dialog && <SearchDialog mode={dialog} available={available} defaultUf={watches[0]?.uf ?? 'SP'} onClose={() => setDialog(null)}
       onSearched={(next, page) => { setSearch(next); setChosen(next); setFollowing(false); setExpanded(false); setResultError(''); setResults(page); }}
@@ -233,50 +242,89 @@ export function PublicationsPanel() {
   </CanvasPage>;
 }
 
+/** Each OAB followed, its state in color and the last collection under it. Pausing and ending stay behind its "⋯". */
+function Following({ watches, busy, available, today, onChange }: {
+  watches: OabWatch[]; busy: boolean; available: boolean; today: string;
+  onChange: (watch: OabWatch, status: 'active' | 'paused' | 'cancelled') => Promise<void>;
+}) {
+  return <section aria-label="Acompanhamento" className="flex flex-col gap-1.5">
+    <h3 className={groupTitle}>Acompanhamento</h3>
+    <ul className="flex flex-col">{watches.map(watch => {
+      const name = registration(watch);
+      const notes = [
+        watch.suspendedReason ? lastCollection(watch, today) : '',
+        watch.status === 'active' && watch.nextRunAt > 0 ? `Próxima coleta em ${shortDateTime(watch.nextRunAt)}` : '',
+      ].filter(Boolean);
+      return <li key={watch.id} className="flex min-h-[54px] items-center gap-3 py-1.5">
+        <div className="min-w-0 flex-1">
+          <p className="text-[14.5px] leading-[1.3] font-medium">{name}</p>
+          <p className="text-[13px] leading-[1.35] text-muted-foreground tabular-nums">{watch.suspendedReason ?? lastCollection(watch, today)}</p>
+        </div>
+        <StatusText tone={watchTones[watch.status]} className="shrink-0 text-[13px]">{watchLabels[watch.status]}</StatusText>
+        <DropdownMenu modal={false}>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon" disabled={busy} aria-label={`Mais ações de ${name}`} className="-mr-2 text-muted-foreground"><DotsThreeIcon aria-hidden="true" /></Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            {notes.map(note => <DropdownMenuLabel key={note}>{note}</DropdownMenuLabel>)}
+            <DropdownMenuItem disabled={!available && watch.status !== 'active'} onSelect={() => void onChange(watch, watch.status === 'active' ? 'paused' : 'active')}>{watch.status === 'active' ? 'Pausar' : 'Retomar'}</DropdownMenuItem>
+            <DropdownMenuItem variant="destructive" onSelect={() => void onChange(watch, 'cancelled')}>Encerrar</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </li>;
+    })}</ul>
+  </section>;
+}
+
 /** Only trouble with the collection, in one line: it is running, it failed or it is partial. A finished one says nothing. */
 function JobStatus({ job, pending }: { job: OabJob | null | undefined; pending: boolean }) {
   if (!job) return null;
-  if (pending) return <p role="status" className="text-sm text-muted-foreground">Consultando o DJEN…</p>;
+  if (pending) return <p role="status" className="text-sm text-muted-foreground">A coleta ainda está em andamento.</p>;
   const problem = job.errorMessage ?? jobProblems[job.status];
   if (problem) return <p role="alert" className="text-sm text-destructive">{problem}</p>;
+  const { complete, rejected } = job.coverage;
   const notes = [
-    !job.coverage.complete ? 'Cobertura incompleta: as publicações abaixo podem não ser todas as do período.' : '',
-    job.coverage.rejected > 0 ? `${job.coverage.rejected} registro(s) da fonte não puderam ser interpretados.` : '',
+    !complete ? 'Cobertura incompleta: as publicações abaixo podem não ser todas as do período.' : '',
+    rejected === 1 ? 'Um registro da fonte não pôde ser interpretado.' : rejected > 1 ? `${rejected} registros da fonte não puderam ser interpretados.` : '',
   ].filter(Boolean);
-  return notes.length ? <p className="text-sm text-muted-foreground">{notes.join(' ')}</p> : null;
+  return notes.length ? <p className="text-[13.5px]"><StatusText tone="warning">{notes.join(' ')}</StatusText></p> : null;
 }
 
-/** One proceeding: its name, number and court, then each act published for it that day. */
-function ProcessBlock({ group, recent, open }: { group: ProcessGroup<OabPublication>; recent: boolean; open: boolean }) {
+/** "0001130-82.2026.8.17.0001 no TJPE"; without a number, what the source says of the court. */
+function processDetail(publication: OabPublication, number: string | null) {
+  if (!number) return [publication.courtAcronym, publication.organName].filter(Boolean).join(', ');
+  const court = publication.courtAcronym ? ` no ${publication.courtAcronym}` : publication.organName ? `, ${publication.organName}` : '';
+  return <><span className="font-mono text-[12.5px]">{number}</span>{court}</>;
+}
+
+/** One proceeding: its name, number and court, then each act published that day as quiet text that opens what it says. */
+function ProcessBlock({ group, open }: { group: ProcessGroup<OabPublication>; open: boolean }) {
   const first = group.publications[0];
-  const number = formatCnj(group.cnjNumber);
-  const court = courtLine(first);
-  return <article id={processAnchor(group.key)} className="flex min-w-0 scroll-mt-6 flex-col gap-1">
-    <h4 className="flex items-baseline gap-2 text-sm font-medium">
-      {recent && <span aria-hidden="true" className="size-1.5 shrink-0 translate-y-[-2px] rounded-full bg-brand" />}
-      <span className="min-w-0 wrap-anywhere">{processTitle(first)}</span>
-    </h4>
-    <p className="text-[12.5px] text-muted-foreground">{number && <span className="font-mono">{number}</span>}{number && court ? ' · ' : ''}{court}</p>
-    <ul className="mt-1 flex flex-col">{group.publications.map(publication => <PublicationItem key={publication.id} publication={publication} open={open} />)}</ul>
-  </article>;
-}
-
-function PublicationItem({ publication, open }: { publication: OabPublication; open: boolean }) {
-  const [shown, setShown] = useState(open);
-  const id = useId();
-  const revision = publication.revisionKind === 'errata' ? 'Errata' : publication.revisionKind === 'republication' ? 'Republicação' : null;
-  return <li className="flex flex-col">
-    <button type="button" aria-expanded={shown} aria-controls={id} onClick={() => setShown(value => !value)}
-      className="-mx-2 flex min-h-11 items-center gap-2 rounded-md px-2 text-left text-sm outline-ring transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:outline-2 md:-mx-3 md:min-h-9 md:px-3">
-      <CaretRightIcon aria-hidden="true" className={cn('size-4 shrink-0 text-muted-foreground', shown && 'rotate-90')} />
-      <span className="min-w-0 flex-1 truncate">{actLabel(publication)}{revision && <span className="text-muted-foreground"> · {revision}</span>}</span>
-      <span className="shrink-0 text-[12.5px] text-muted-foreground">{shown ? 'Ocultar texto' : 'Ler'}</span>
-    </button>
-    <div id={id} hidden={!shown} className="flex flex-col gap-2 pt-1 pb-3 pl-6">
-      <p className="max-w-[72ch] text-sm leading-relaxed whitespace-pre-wrap wrap-anywhere">{publication.body}</p>
-      <p className="text-xs text-muted-foreground">Disponibilizada em {formatDate(publication.madeAvailableOn)}{publication.publishedOn ? ` · publicada em ${formatDate(publication.publishedOn)}` : ''} · coletada em {formatDateTime(publication.collectedAt)} · DJEN/CNJ</p>
+  const baseId = useId();
+  const [shown, setShown] = useState<ReadonlySet<string>>(() => new Set(open ? group.publications.map(publication => publication.id) : []));
+  const toggle = (id: string) => setShown(previous => {
+    const next = new Set(previous);
+    if (!next.delete(id)) next.add(id);
+    return next;
+  });
+  return <article id={processAnchor(group.key)} className="flex min-w-0 scroll-mt-6 flex-col">
+    <div className="flex min-h-[54px] flex-col justify-center py-1.5">
+      <h4 className="text-[14.5px] leading-[1.3] font-medium wrap-anywhere">{processTitle(first)}</h4>
+      <p className="text-[13px] leading-[1.35] text-muted-foreground wrap-anywhere">{processDetail(first, formatCnj(group.cnjNumber))}</p>
     </div>
-  </li>;
+    <div className="flex flex-wrap gap-x-[18px] pt-1 pb-2 max-md:pt-0 max-md:pb-1">{group.publications.map((publication, index) => {
+      const on = shown.has(publication.id);
+      const revision = publication.revisionKind === 'errata' ? 'errata' : publication.revisionKind === 'republication' ? 'republicação' : null;
+      return <button key={publication.id} type="button" aria-expanded={on} aria-controls={`${baseId}-${index}`} onClick={() => toggle(publication.id)}
+        className={cn('rounded-sm text-left text-sm outline-ring transition-colors duration-150 ease-(--ease) focus-visible:outline-2 focus-visible:outline-offset-2 max-md:min-h-11', on ? 'text-foreground' : 'text-muted-foreground hover:text-foreground')}>
+        {actLabel(publication)}{revision && `, ${revision}`}<span className="sr-only">, ler o texto</span>
+      </button>;
+    })}</div>
+    {group.publications.map((publication, index) => <div key={publication.id} id={`${baseId}-${index}`} hidden={!shown.has(publication.id)} className="flex flex-col gap-2 pt-1 pb-3">
+      <p className="max-w-[72ch] text-sm leading-relaxed whitespace-pre-wrap wrap-anywhere">{publication.body}</p>
+      <p className="text-xs text-muted-foreground tabular-nums">{publication.organName ? `${publication.organName}. ` : ''}Disponibilizada em {formatDate(publication.madeAvailableOn)}{publication.publishedOn ? `, publicada em ${formatDate(publication.publishedOn)}` : ''} e coletada em {formatDateTime(publication.collectedAt)}. Fonte: DJEN/CNJ.</p>
+    </div>)}
+  </article>;
 }
 
 /** The OAB search or the start of a watch, out of the way of the list until the person asks for them. */

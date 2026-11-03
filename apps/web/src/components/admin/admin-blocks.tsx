@@ -5,20 +5,18 @@ import { cn } from "@/lib/utils";
 
 /**
  * The blocks of the administration canvas (`Main.dc.html`, `admBloco`): a two-column grid of
- * sections, each a flat block or a raised card, made of a head, a note, a bar of filters, facts,
- * fields and a footer. Tables, chips and KPIs come from `canvas/canvas-controls`.
+ * sections on the paper, each made of a head, a note, a bar of filters, numbers, facts,
+ * fields and a footer. Tables and chips come from `canvas/canvas-controls`.
  */
 
-/** Two columns 16px apart, blocks 24px apart; one column on the phone. */
+/** Two columns 40px apart, blocks 56px apart (32px on the phone, in one column). */
 export function AdminGrid({ children }: { children: ReactNode }) {
-  return <div className="grid min-w-0 gap-x-4 gap-y-6 md:grid-cols-2">{children}</div>;
+  return <div className="grid min-w-0 gap-x-10 gap-y-8 md:grid-cols-2 md:gap-y-14">{children}</div>;
 }
 
-export function AdminBlock({ half = false, card = false, label, labelledBy, className, children }: {
+export function AdminBlock({ half = false, label, labelledBy, className, children }: {
   /** Takes one of the two columns instead of the whole row. */
   half?: boolean;
-  /** A raised 12px card with 16px of padding. */
-  card?: boolean;
   label?: string;
   labelledBy?: string;
   className?: string;
@@ -26,22 +24,36 @@ export function AdminBlock({ half = false, card = false, label, labelledBy, clas
 }) {
   return (
     <section aria-label={label} aria-labelledby={labelledBy}
-      className={cn("flex min-w-0 flex-col gap-3.5", !half && "md:col-span-2", card && "rounded-lg border border-border bg-card p-4", className)}>
+      className={cn("flex min-w-0 flex-col gap-[18px]", !half && "md:col-span-2", className)}>
       {children}
     </section>
   );
 }
 
-/** A block's title, an optional quieter line under it, and its actions on the right. */
+/** A block's title in Lora, an optional line under it, and its actions on the right. */
 export function AdminBlockHead({ id, title, sub, actions, level = 2 }: { id?: string; title: ReactNode; sub?: ReactNode; actions?: ReactNode; level?: 2 | 3 }) {
   const Heading = level === 2 ? "h2" : "h3";
   return (
     <div className="flex min-h-8 flex-wrap items-center gap-2">
-      <div className="flex min-w-[180px] flex-1 flex-col gap-0.5">
-        <Heading id={id} className="text-[15px] font-medium tracking-normal">{title}</Heading>
-        {sub && <p className="text-[12.5px] leading-[1.45] text-muted-foreground">{sub}</p>}
+      <div className="flex min-w-[180px] flex-1 flex-col gap-1">
+        <Heading id={id} className={cn("font-heading font-normal tracking-[-0.015em]", level === 2 ? "text-[20px]" : "text-[17px]")}>{title}</Heading>
+        {sub && <p className="max-w-[56ch] text-[15px] leading-[1.55] text-muted-foreground">{sub}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+    </div>
+  );
+}
+
+/** Figures with no card: each a big number with its label under it. Two per line on a phone, one line from `md`. */
+export function AdminStats({ children }: { children: ReactNode }) {
+  return <dl className="grid grid-cols-2 gap-x-4 gap-y-5 md:auto-cols-fr md:grid-flow-col md:grid-cols-none">{children}</dl>;
+}
+
+export function AdminStat({ label, value }: { label: ReactNode; value: ReactNode }) {
+  return (
+    <div className="flex min-w-0 flex-col-reverse">
+      <dt className="text-[13.5px] text-muted-foreground">{label}</dt>
+      <dd className="truncate text-[22px] leading-[1.25] tracking-[-0.015em]">{value}</dd>
     </div>
   );
 }
@@ -70,7 +82,7 @@ export function AdminBar({ label, actions, children }: { label?: string; actions
   );
 }
 
-/** Labelled values in a row that wraps: 12px labels, 14px values (mono for figures). */
+/** Labelled values in a row that wraps: 12px labels, 14px values (mono only for long codes). */
 export function AdminFacts({ children }: { children: ReactNode }) {
   return <dl className="flex flex-wrap gap-x-8 gap-y-3">{children}</dl>;
 }
@@ -97,7 +109,7 @@ export function AdminFooter({ children }: { children: ReactNode }) {
 /** A link inside a footer line: the ink of the text, underlined on hover. */
 export const adminFooterLink = "rounded-sm text-foreground underline-offset-[3px] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
-/** The footer of a paged table: "Página 1 de 2 · Próxima", with an optional total before it. */
+/** The footer of a paged table: the page and its links, with an optional total before it. */
 export function AdminPages({ label, page, pages, href, summary }: {
   label: string;
   /** From 1. */
@@ -113,10 +125,8 @@ export function AdminPages({ label, page, pages, href, summary }: {
     page < pages && <Link key="next" href={href(page + 1)} className={adminFooterLink}>Próxima</Link>,
   ].filter(Boolean);
   return (
-    <nav aria-label={label} className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[12.5px] text-muted-foreground">
-      {items.map((item, index) => (
-        <span key={index} className="flex items-center gap-1.5">{index > 0 && <span aria-hidden>·</span>}{item}</span>
-      ))}
+    <nav aria-label={label} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-muted-foreground">
+      {items.map((item, index) => <span key={index}>{item}</span>)}
     </nav>
   );
 }
@@ -124,13 +134,13 @@ export function AdminPages({ label, page, pages, href, summary }: {
 /** A record opened inside a section: the way back, its name and one line about it. */
 export function AdminDetailHead({ back, title, sub, actions }: { back: { href: string; label: string }; title: ReactNode; sub?: ReactNode; actions?: ReactNode }) {
   return (
-    <div className="flex min-w-0 flex-col gap-1">
+    <div className="mb-8 flex min-w-0 flex-col gap-1 md:mb-14">
       <Link href={back.href} className="-ml-1.5 inline-flex h-10 items-center gap-1 self-start rounded-sm px-1.5 text-[13px] text-muted-foreground transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:h-[26px]">
         <ArrowLeftIcon aria-hidden className="size-3.5" />{back.label}
       </Link>
       <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
         <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <h2 className="text-xl tracking-[-0.015em] break-words">{title}</h2>
+          <h2 className="font-heading text-[20px] font-normal tracking-[-0.015em] break-words">{title}</h2>
           {sub && <p className="text-[13px] text-muted-foreground">{sub}</p>}
         </div>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}

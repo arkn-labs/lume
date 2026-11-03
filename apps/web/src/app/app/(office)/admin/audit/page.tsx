@@ -52,7 +52,7 @@ async function PlatformAuditPage({ searchParams }: PageProps<"/app/admin/audit">
             { header: "Escritório", width: "220px", cell: entry => !entry.officeId
               ? <span className="text-muted-foreground">Plataforma</span>
               : <Link href={href({ group, office: entry.officeId })} className={cn(adminFooterLink, "text-[13.5px]")} title="Ver só este escritório">{entry.officeName ?? "Escritório removido"}</Link> },
-            { header: "Quando", width: "96px", align: "end", mono: true, cell: entry =>
+            { header: "Quando", width: "96px", align: "end", cell: entry =>
               <time dateTime={entry.createdAt} title={fullFormat.format(new Date(entry.createdAt))}>{whenFormat.format(new Date(entry.createdAt)).replace(",", "")}</time> },
           ]} />
         {next && <AdminFooter><Link href={href({ group, office, before: next })} className={adminFooterLink}>Mais antigos →</Link></AdminFooter>}

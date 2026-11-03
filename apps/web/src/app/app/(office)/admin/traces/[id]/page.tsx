@@ -5,8 +5,8 @@ import { ArrowSquareOutIcon, WarningCircleIcon } from "@/components/ui/icons";
 import { requirePlatformPage } from "@/lib/platform";
 import { agentTraceDetail, sentryTraceUrl } from "@/lib/agent-traces";
 import { formatMs, prettyEventData, traceEventLabels, traceStatusLabels } from "@/lib/agent-trace-format";
-import { elapsed } from "@/components/admin/admin-format";
-import { Pill } from "@/components/canvas/canvas-controls";
+import { elapsed, traceTone } from "@/components/admin/admin-format";
+import { StatusText } from "@/components/canvas/canvas-controls";
 import { Button } from "@/components/ui/button";
 import { AdminBlock, AdminBlockHead, AdminDetailHead, AdminFact, AdminFacts, AdminGrid, AdminNote, adminButton } from "@/components/admin/admin-blocks";
 import { AdminMeta } from "@/components/admin/admin-meta";
@@ -27,22 +27,22 @@ async function PlatformTracePage({ params }: PageProps<"/app/admin/traces/[id]">
   return <>
     <AdminMeta title={title} />
     <AdminDetailHead back={{ href: "/app/admin/usage?secao=execucoes", label: "Voltar para execuções" }} title={title}
-      sub={`${trace.officeName} · ${trace.userEmail}`}
+      sub={`${trace.officeName}, ${trace.userEmail}`}
       actions={trace.sentryTraceId && (
         <Button asChild variant="outline" className={adminButton}>
           <a href={sentryTraceUrl(trace.sentryTraceId)} target="_blank" rel="noreferrer">Abrir no Sentry<ArrowSquareOutIcon aria-hidden="true" /></a>
         </Button>
       )} />
     <AdminGrid>
-      <AdminBlock card label="Resumo da execução">
+      <AdminBlock label="Resumo da execução">
         <AdminFacts>
-          <AdminFact label="Resultado"><Pill tone={trace.status === "failed" ? "accent" : "muted"}>{traceStatusLabels[trace.status] ?? trace.status}</Pill></AdminFact>
-          <AdminFact label="Modelo" mono>{trace.provider} · {trace.modelId}</AdminFact>
-          <AdminFact label="Duração" mono>{elapsed(trace.startedAt, trace.finishedAt)}</AdminFact>
-          <AdminFact label="Etapas" mono>{trace.steps}</AdminFact>
-          <AdminFact label="Ferramentas" mono>{trace.toolCalls}</AdminFact>
-          <AdminFact label="Tokens" mono>{trace.inputTokens === null ? "—"
-            : `${trace.inputTokens.toLocaleString("pt-BR")} entrada · ${(trace.outputTokens ?? 0).toLocaleString("pt-BR")} saída`}</AdminFact>
+          <AdminFact label="Resultado"><StatusText tone={traceTone(trace.status)}>{traceStatusLabels[trace.status] ?? trace.status}</StatusText></AdminFact>
+          <AdminFact label="Modelo" mono>{trace.provider}, {trace.modelId}</AdminFact>
+          <AdminFact label="Duração">{elapsed(trace.startedAt, trace.finishedAt)}</AdminFact>
+          <AdminFact label="Etapas">{trace.steps}</AdminFact>
+          <AdminFact label="Ferramentas">{trace.toolCalls}</AdminFact>
+          <AdminFact label="Tokens">{trace.inputTokens === null ? "Não registrado"
+            : `${trace.inputTokens.toLocaleString("pt-BR")} de entrada, ${(trace.outputTokens ?? 0).toLocaleString("pt-BR")} de saída`}</AdminFact>
         </AdminFacts>
         {trace.error && <p role="status" className="flex items-start gap-2 text-[13.5px] text-destructive"><WarningCircleIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />{trace.error}</p>}
       </AdminBlock>
@@ -55,10 +55,10 @@ async function PlatformTracePage({ params }: PageProps<"/app/admin/traces/[id]">
               <li key={event.seq}>
                 <details className="group rounded-md open:bg-muted/60">
                   <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-x-4 gap-y-0.5 rounded-md px-3 py-2 outline-offset-[-2px] outline-ring transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:outline-2 md:min-h-[46px] [&::-webkit-details-marker]:hidden">
-                    <span className="w-16 shrink-0 font-mono text-[12.5px] text-muted-foreground">+{formatMs(event.atMs)}</span>
+                    <span className="w-16 shrink-0 text-[12.5px] text-muted-foreground">+{formatMs(event.atMs)}</span>
                     <span className={cn("text-[13.5px]", event.kind === "error" && "text-destructive")}>{traceEventLabels[event.kind] ?? event.kind}</span>
                     {event.name && <span className="min-w-0 truncate font-mono text-[12.5px]">{event.name}</span>}
-                    {event.durationMs !== null && <span className="ml-auto font-mono text-[12.5px] text-muted-foreground">{formatMs(event.durationMs)}</span>}
+                    {event.durationMs !== null && <span className="ml-auto text-[12.5px] text-muted-foreground">{formatMs(event.durationMs)}</span>}
                   </summary>
                   <pre className="mx-3 mb-3 max-h-96 overflow-auto rounded-md border border-border bg-card p-3 font-mono text-xs leading-relaxed break-words whitespace-pre-wrap">{prettyEventData(event.data)}</pre>
                 </details>

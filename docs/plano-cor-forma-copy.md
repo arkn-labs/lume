@@ -28,7 +28,7 @@ Um commit por etapa, tudo no mesmo PR.
 2. Telas principais: Início, Cofre, página do caso, Agenda, Mensagens e Escritório (feita).
 3. Documento e painel do Lume (feita).
 4. Playbooks (feita).
-5. Experimentais e telas de conta.
+5. Experimentais e telas de conta (feita).
 
 ## Pendente
 
@@ -43,11 +43,14 @@ Um commit por etapa, tudo no mesmo PR.
 | Escritório (Clientes, Associados e Atividade; potencial cliente em âmbar) | aprovado | aplicada | feito |
 | Documento ("Liberar para o caso" como nome único) | aprovado | aplicada | feito |
 | Painel do Lume | aprovado | aplicada | feito |
-| Módulos experimentais (Processos, Modelos, Revisão, Honorários, Cálculos e Anúncios) | aprovado | proposta | pendente |
-| Perfil, Plano, Integrações, Tutorial e Administração | aprovado | proposta | pendente |
+| Módulos experimentais (Processos, Modelos, Revisão, Honorários, Cálculos e Anúncios) | aprovado | aplicada | feito |
+| Perfil, Plano, Integrações, Tutorial e Administração | aprovado | aplicada | feito |
 
 ## Questões em aberto
 
+- Administração, Clientes: o mockup mostra Plano e Situação por escritório, mas `listOfficesForPlatform` não devolve esses dados. Hoje a tabela mostra pessoas e data de cadastro.
+- Anúncios não foi visto no navegador: a instância de teste não tem a rollout `chatgpt-ads` ligada.
+- Revisão: "Adicionar observação" abre a avaliação inteira (marcas, comentário e notas), não só um campo de observação.
 - A demonstração da landing (`product-demo.tsx`) ainda mostra "O Lume só faz isso com a sua confirmação.", que saiu do produto.
 - `document-verification.tsx` não é importado por nenhuma tela. Pode ser removido.
 - Parcelas de honorários em "Hoje" não têm caixa de concluir, porque recebem baixa em Honorários.

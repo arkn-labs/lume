@@ -1,17 +1,27 @@
 'use client';
 
 import { CheckIcon, CircleIcon, PencilSimpleLineIcon, XIcon } from '@/components/ui/icons';
+import type { StatusTone } from '@/components/canvas/canvas-controls';
 import { cn } from '@/lib/utils';
 import { verdictLabels, type DatasetExample, type SavedReview } from '@/lib/dataset-review/contracts';
 import { exampleTitle, taskLabels, type QueueFilters } from '@/lib/dataset-review/queue';
 
 type Verdict = SavedReview['verdict'] | undefined;
 
-/** O estado de um exemplo em palavras (para leitores de tela) e em um ícone discreto. */
+/** A cor de cada veredito: verde aprovado, âmbar corrigido, vermelho reprovado. */
+export const verdictTones: Record<SavedReview['verdict'], StatusTone> = {
+  approved: 'success', approved_with_corrections: 'warning', rejected: 'danger',
+};
+
+const markColors: Record<SavedReview['verdict'], string> = {
+  approved: 'text-success-ink', approved_with_corrections: 'text-warning-ink', rejected: 'text-destructive',
+};
+
+/** O estado de um exemplo em palavras (para leitores de tela) e em um ícone na cor do veredito. */
 export function StatusMark({ verdict }: { verdict: Verdict }) {
   const Icon = !verdict ? CircleIcon : verdict === 'approved' ? CheckIcon : verdict === 'rejected' ? XIcon : PencilSimpleLineIcon;
   return <>
-    <Icon aria-hidden="true" className={cn('size-4 shrink-0', !verdict && 'text-subtle-foreground')} />
+    <Icon aria-hidden="true" className={cn('size-4 shrink-0', verdict ? markColors[verdict] : 'text-subtle-foreground')} />
     <span className="sr-only">{verdict ? verdictLabels[verdict] : 'Pendente'}</span>
   </>;
 }
@@ -26,7 +36,7 @@ export function QueueList({ examples, reviews, selectedId, filters, onFilters, o
   onSelect: (id: string) => void;
 }) {
   return <div className="grid min-w-0 gap-3">
-    <div role="list" aria-label="Exemplos" className="-mx-1 flex max-h-[calc(100dvh-20rem)] min-h-24 flex-col gap-0.5 overflow-y-auto px-1 max-md:max-h-[55dvh]">
+    <div role="list" aria-label="Exemplos" className="-mx-1 flex max-h-[55dvh] min-h-24 flex-col gap-0.5 overflow-y-auto px-1">
       {examples.map(example => {
         const current = example.id === selectedId;
         return <button key={example.id} type="button" role="listitem" aria-current={current ? 'true' : undefined}
