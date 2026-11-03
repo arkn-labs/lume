@@ -1,10 +1,27 @@
 import { Stack } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
+import { authClient } from '@/lib/auth';
+
+SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
+  const { data: session, isPending } = authClient.useSession();
+  useEffect(() => {
+    if (!isPending) SplashScreen.hideAsync();
+  }, [isPending]);
+  if (isPending) return null;
   return (
     <>
-      <Stack screenOptions={{ headerShown: false }} />
+      <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Protected guard={Boolean(session)}>
+          <Stack.Screen name="(tabs)" />
+        </Stack.Protected>
+        <Stack.Protected guard={!session}>
+          <Stack.Screen name="entrar" />
+        </Stack.Protected>
+      </Stack>
       <StatusBar style="auto" />
     </>
   );

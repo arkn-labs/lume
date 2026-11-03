@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { portalAuthClient } from '@/lib/portal-auth-client';
-import { authErrorMessage } from '@/lib/auth-validation';
+import { authErrorMessage } from '@k5/contracts/auth-validation';
 import { AuthShell } from '@/components/auth-shell';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';

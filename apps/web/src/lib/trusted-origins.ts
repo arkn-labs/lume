@@ -43,8 +43,16 @@ export function trustedOriginPatterns(): string[] {
   ].map((value) => value.trim()).filter(Boolean);
 }
 
+/**
+ * The origin the native app sends. A web page cannot put a custom scheme in its Origin header, so
+ * trusting it leaves the CSRF check intact; a client outside a browser can send any header anyway,
+ * and still needs the session cookie.
+ */
+export const NATIVE_APP_ORIGIN = 'lume://';
+
 export function isTrustedOrigin(origin: string | null | undefined, patterns: readonly string[] = trustedOriginPatterns()): boolean {
   if (!origin) return false;
+  if (origin === NATIVE_APP_ORIGIN) return true;
   let candidate: URL;
   try {
     candidate = new URL(origin);

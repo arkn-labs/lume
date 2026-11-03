@@ -5,7 +5,7 @@ import { ApiError, apiError, limitedJson } from '@/lib/workspace-api';
 import { isTrustedOrigin } from '@/lib/trusted-origins';
 import { portalInvitation, acceptPortalInvitation } from '@/lib/client-portal/invitations';
 import { withClientRegistration } from '@/lib/client-portal/registration';
-import { authErrorMessage } from '@/lib/auth-validation';
+import { authErrorMessage } from '@k5/contracts/auth-validation';
 import { LEGAL_VERSION } from '@/lib/legal-version';
 
 export async function POST(request: Request, { params }: { params: Promise<{ token: string }> }) {

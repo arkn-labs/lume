@@ -1,8 +1,9 @@
 import { betterAuth } from "better-auth";
+import { expo } from "@better-auth/expo";
 import { APIError, createAuthEndpoint, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
 import type { BetterAuthPlugin } from "better-auth";
 import { z } from "zod";
-import { authErrorMessage, signInSchema, signUpSchema } from "./auth-validation";
+import { authErrorMessage, signInSchema, signUpSchema } from "@k5/contracts/auth-validation";
 import type { Database } from "./database";
 import { withPostgres } from './database';
 import type { Pool } from 'pg';
@@ -13,6 +14,7 @@ import { portalInvitation, acceptPortalInvitation } from './client-portal/invita
 import { recordAcceptance } from './legal-acceptance';
 import { LEGAL_VERSION } from './legal-version';
 import { authAudit, DEVICE_COOKIE, DEVICE_COOKIE_MAX_AGE, newDeviceCookie } from './office-audit/auth-events';
+import { NATIVE_APP_ORIGIN } from './trusted-origins';
 
 /**
  * The landing's access asks for the e-mail first and opens the password or the sign-up from the
@@ -72,13 +74,13 @@ export function createAuth(store: AuthStore, db: Database, settings: { secret: s
   const resetting = new Map<string, string>();
   const instance = betterAuth({
     appName: "Lume",
-    // The landing's e-mail lookup belongs to the office's access.
-    plugins: realm === "office" ? [accessLookup] : [],
+    // The landing's e-mail lookup and the native app belong to the office's access; the portal stays web-only.
+    plugins: realm === "office" ? [accessLookup, expo()] : [],
     database: store,
     secret: settings.secret,
     baseURL: settings.baseURL,
     basePath: realms[realm].basePath,
-    trustedOrigins: [settings.baseURL, ...(settings.extraOrigins ?? [])],
+    trustedOrigins: [settings.baseURL, ...(realm === "office" ? [NATIVE_APP_ORIGIN] : []), ...(settings.extraOrigins ?? [])],
     emailAndPassword: { enabled: true, minPasswordLength: 8, maxPasswordLength: 128, revokeSessionsOnPasswordReset: true,
       requireEmailVerification: verifyEmail,
       sendResetPassword: settings.passwordReset ? settings.passwordReset.send : undefined },

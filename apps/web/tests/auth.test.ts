@@ -343,6 +343,17 @@ test("requisições de outra origem são recusadas", async (t) => {
   assert.equal((await db.prepare("SELECT count(*) AS total FROM user").get())?.total, 0);
 });
 
+test("o app nativo entra pela origem lume:// no escritório, e não no portal", async (t) => {
+  const { db, request, portalRequest, signup } = await fixture();
+  t.after(async () => (await db.close()));
+  await signup();
+  const app = await request("/sign-in/email", { email: "ana@example.test", password }, "", "lume://");
+  assert.equal(app.response.status, 200, JSON.stringify(app.data));
+  assert.ok((await request("/get-session", undefined, app.cookie)).data.user);
+  assert.equal((await request("/sign-in/email", { email: "ana@example.test", password }, "", "outro-app://")).response.status, 403);
+  assert.equal((await portalRequest("/sign-in/email", { email: "ana@example.test", password }, "", "lume://")).response.status, 403);
+});
+
 test("limita tentativas repetidas de login", async (t) => {
   const { db, request } = await fixture();
   t.after(async () => (await db.close()));

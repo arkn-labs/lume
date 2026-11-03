@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { authClient } from '@/lib/auth-client';
 import { portalAuthClient } from '@/lib/portal-auth-client';
-import { authErrorMessage, signInSchema, signUpSchema } from '@/lib/auth-validation';
+import { authErrorMessage, signInSchema, signUpSchema } from '@k5/contracts/auth-validation';
 
 type Props = { audience: 'office' | 'client' } & ({ mode: 'recover' | 'invalid' } | { mode: 'reset'; token: string });
 

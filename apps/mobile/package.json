@@ -8,8 +8,10 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@better-auth/expo": "1.7.5",
     "@k5/contracts": "workspace:*",
     "@k5/design-tokens": "workspace:*",
+    "better-auth": "1.7.5",
     "expo": "~58.0.21",
     "expo-constants": "~58.0.14",
     "expo-dev-client": "~58.0.17",
