@@ -8,7 +8,7 @@ import {
   lexMarkdownIncremental,
   tableToTsv,
   trimStreamingMarkers,
-} from "../src/lib/markdown-blocks";
+} from "@k5/contracts/markdown-blocks";
 
 test("trimStreamingMarkers remove abridores não fechados no fim, mantendo o texto", () => {
   assert.equal(trimStreamingMarkers("Olá **mundo"), "Olá mundo");

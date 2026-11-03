@@ -1,6 +1,7 @@
 import type { UIMessage } from 'ai';
 import { Text, View } from 'react-native';
 import { tokens } from '@k5/design-tokens';
+import { Markdown } from '@/components/markdown';
 import { useColors } from '@/lib/theme';
 
 function messageText(message: UIMessage) {
@@ -8,7 +9,7 @@ function messageText(message: UIMessage) {
 }
 
 /** The person's messages sit in a bubble on the right; the Lume's answer takes the full width. */
-export function MessageBubble({ message }: { message: UIMessage }) {
+export function MessageBubble({ message, streaming = false }: { message: UIMessage; streaming?: boolean }) {
   const colors = useColors();
   const text = messageText(message);
   if (!text) return null;
@@ -19,5 +20,5 @@ export function MessageBubble({ message }: { message: UIMessage }) {
       </View>
     );
   }
-  return <Text selectable style={{ color: colors.foreground, fontSize: 16, lineHeight: 24 }}>{text}</Text>;
+  return <Markdown text={text} streaming={streaming} />;
 }

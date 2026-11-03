@@ -3,7 +3,7 @@
 import { Fragment, memo, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { CheckIcon, CopyIcon } from "@/components/ui/icons";
 import { type Token, type Tokens } from "marked";
-import { blockKey, lexMarkdown, lexMarkdownIncremental, tableToTsv, trimStreamingMarkers, type MarkdownLexCache } from "@/lib/markdown-blocks";
+import { blockKey, lexMarkdown, lexMarkdownIncremental, tableToTsv, trimStreamingMarkers, type MarkdownLexCache } from "@k5/contracts/markdown-blocks";
 
 /**
  * The model answers in Markdown. Rendering it as plain text is what puts `## Título` and `**negrito**`

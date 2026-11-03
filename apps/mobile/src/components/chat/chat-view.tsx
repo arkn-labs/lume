@@ -54,7 +54,7 @@ export function ChatView({ conversationId, firstMessage, onFirstMessageSent }: {
         inverted
         data={messages}
         keyExtractor={message => message.id}
-        renderItem={({ item }) => <MessageBubble message={item} />}
+        renderItem={({ item, index }) => <MessageBubble message={item} streaming={running && index === 0 && item.role === 'assistant'} />}
         contentContainerStyle={{ padding: 16, gap: 16 }}
         keyboardShouldPersistTaps="handled"
         ListHeaderComponent={running ? <Text accessibilityLiveRegion="polite" style={{ color: colors.mutedForeground, fontSize: 14 }}>{working || 'Pensando…'}</Text> : undefined}

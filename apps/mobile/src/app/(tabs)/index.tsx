@@ -34,7 +34,8 @@ export default function LumeTab() {
 
   return (
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: colors.background, paddingTop: top }}>
-      <Text accessibilityRole="header" style={{ color: colors.foreground, fontSize: 28, fontWeight: '600', paddingHorizontal: 16, paddingTop: 16, paddingBottom: 8 }}>Lume</Text>
+      {/* Above the list, which an inverted FlatList would otherwise draw over while scrolling. */}
+      <Text accessibilityRole="header" style={{ zIndex: 1, backgroundColor: colors.background, color: colors.foreground, fontSize: 28, fontWeight: '600', paddingHorizontal: 16, paddingTop: 16, paddingBottom: 8 }}>Lume</Text>
       {started ? (
         <ChatView key={started.conversationId} conversationId={started.conversationId} firstMessage={started.firstMessage} onFirstMessageSent={firstMessageSent} />
       ) : (
