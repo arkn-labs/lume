@@ -10,7 +10,7 @@ import { SmartWorking } from "@/components/smart-options";
 import { ChatAttachmentView } from "@/components/chat-attachment";
 import Link from "next/link";
 import { ChatMentionView } from "./chat-mention-view";
-import { chatMentionSchema, type ChatMention } from "@/lib/chat-mention-contract";
+import { chatMentionSchema, type ChatMention } from "@k5/contracts/chat-mention-contract";
 import { mentionsOutsideText, splitMentions } from "@/lib/chat-mention-text";
 import { workflowsInText } from "@/lib/composer-trigger";
 import { THINKING } from "@/lib/chat-status";

@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 import { CaretDownIcon, CheckIcon, LightningIcon, ShieldCheckIcon } from "@/components/ui/icons";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Hint } from "@/components/ui/tooltip";
-import { DEFAULT_PERMISSION_MODE, permissionModes, type PermissionMode } from "@/lib/permission-mode";
+import { DEFAULT_PERMISSION_MODE, permissionModes, type PermissionMode } from "@k5/contracts/permission-mode";
 import { cn } from "@/lib/utils";
 
 const KEY = "lume-permission-mode";

@@ -1,7 +1,7 @@
 'use client';
 
 import { createContext, useContext, useSyncExternalStore } from 'react';
-import type { ChatMention } from '@/lib/chat-mention-contract';
+import type { ChatMention } from '@k5/contracts/chat-mention-contract';
 
 /** A conversation as the panel lists it; `hasDocument` says it produced a document. */
 export type ConversationSummary = { id: string; title: string; updatedAt: string; hasDocument?: boolean };

@@ -12,7 +12,7 @@ import { getActivity } from '@/lib/application/agenda-service';
 import { evaluate, fingerprint, type DecisionTransport } from './client';
 import { localInstant, temporalCandidates } from './agenda-time';
 import { proposalDto, type AgendaProposal } from './agenda-contracts';
-import { calendarHref } from '@/lib/office-routes';
+import { calendarHref } from '@k5/contracts/office-routes';
 
 export const agendaQuestionVersion = 'agenda-pt-BR-v2';
 const intents = { create_task: 'Criar tarefa humana', create_meeting: 'Criar reunião', reschedule: 'Reagendar atividade existente', complete: 'Concluir atividade existente', cancel: 'Cancelar atividade existente', query: 'Apenas consultar atividades', other: 'Sem pedido explícito, pedido negado, múltiplas ações ou intenção ambígua' };

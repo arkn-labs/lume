@@ -8,7 +8,7 @@ import { invite, respond } from '../src/lib/collaboration/service';
 import { runCapability } from '../src/lib/agent-tools';
 import { createPage } from '../src/lib/case-pages/service';
 import { createPrivateDocument } from '../src/lib/documents/service';
-import { mentionKey } from '../src/lib/chat-mention-contract';
+import { mentionKey } from '@k5/contracts/chat-mention-contract';
 import {
   authorizeChatMentions,
   resolveMentionedTurnContext,

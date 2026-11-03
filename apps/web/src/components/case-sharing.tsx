@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { CollaborationPanel } from './collaboration-panel';
 import { CaseLumePolicy } from './case-collaboration';
 import { agendaCall } from '@/lib/agenda-client';
-import { clientHref, officeHref } from '@/lib/office-routes';
+import { clientHref, officeHref } from '@k5/contracts/office-routes';
 
 /**
  * "Compartilhar caso": associates on the case, whether the Lume may act in it, and the client portal.

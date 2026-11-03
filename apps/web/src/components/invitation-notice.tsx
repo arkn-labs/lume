@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { officeHref } from '@/lib/office-routes';
+import { officeHref } from '@k5/contracts/office-routes';
 
 export function InvitationNotice({ count }: { count: number }) {
   if (!count) return null;

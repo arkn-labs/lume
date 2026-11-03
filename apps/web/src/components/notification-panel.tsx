@@ -6,7 +6,7 @@ import { Hint } from "@/components/ui/tooltip";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import type { NotificationView } from "@/lib/notifications/contracts";
+import type { NotificationView } from "@k5/contracts/notifications/contracts";
 import { cn } from "@/lib/utils";
 import { sectionTab, sectionTabRow } from "@/components/section-tabs";
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect } from "react";
-import type { CanvasSubject } from "@/lib/canvas-protocol";
+import type { CanvasSubject } from "@k5/contracts/canvas-protocol";
 import { useCanvasActive, useCanvasLocation } from '../lume/canvas-host';
 
 export type { CanvasSubject };

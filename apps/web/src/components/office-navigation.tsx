@@ -1,8 +1,8 @@
 'use client';
 import Link from 'next/link';
 import { useEffect, useRef } from 'react';
-import { calendarSections, officeSections } from '@/lib/navigation';
-import { calendarHref, officeHref, type CalendarView, type OfficeView } from '@/lib/office-routes';
+import { calendarSections, officeSections } from '@k5/contracts/office-routes';
+import { calendarHref, officeHref, type CalendarView, type OfficeView } from '@k5/contracts/office-routes';
 import { sectionTab, sectionTabRow } from '@/components/section-tabs';
 import { Hint } from '@/components/ui/tooltip';
 

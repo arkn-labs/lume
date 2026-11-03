@@ -1,6 +1,6 @@
 import { apiWorkspace,apiError,ApiError,limitedFormData } from '@/lib/workspace-api';
 import { createChatAttachment } from '@/lib/chat-attachments';
-import { MAX_CHAT_FILE_BYTES } from '@/lib/chat-attachment-contract';
+import { MAX_CHAT_FILE_BYTES } from '@k5/contracts/chat-attachment-contract';
 
 export async function POST(request:Request) {
   try {

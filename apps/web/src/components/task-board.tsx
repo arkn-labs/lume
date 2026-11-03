@@ -13,7 +13,7 @@ import { cn } from '@/lib/utils';
 import { LumeLogo } from './lume-logo';
 import { contextOf, dayMonth, isUrgent, type Names } from './agenda-rows';
 import { taskColumns, type TaskStatus } from './task-moves';
-import { taskHref } from '@/lib/office-routes';
+import { taskHref } from '@k5/contracts/office-routes';
 
 const columnOrder: readonly string[] = taskColumns.map(column => column.status);
 const keyboardCodes = { start: ['Space', 'Enter'], cancel: ['Escape', 'Tab'], end: ['Space', 'Enter'] };

@@ -28,8 +28,8 @@ test('the Cofre list and the Biblioteca open the Drive; cases and files keep the
   assert.equal(canonicalCanvasHref('/app/vault/cases/c1'), '/app/vault/cases/c1');
   assert.equal(canonicalCanvasHref('/app/vault/files/d1'), '/app/vault/files/d1');
 });
-import { requestedMessageScope, storedMessageScope, accessLost } from '../src/lib/chat-scope';
-import { documentKey } from '../src/lib/document-ref';
+import { requestedMessageScope, storedMessageScope, accessLost } from '@k5/contracts/chat-scope';
+import { documentKey } from '@k5/contracts/document-ref';
 
 const caseA: CanvasResource = { kind: 'case', caseId: 'case-a', folderId: null, href: '/app/vault/cases/case-a', title: 'Caso A' };
 const caseB: CanvasResource = { kind: 'case', caseId: 'case-b', folderId: null, href: '/app/vault/cases/case-b', title: 'Caso B' };

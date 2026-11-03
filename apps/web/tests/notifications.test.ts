@@ -14,7 +14,7 @@ import {
   cleanNotificationRetention, deliverNextNotification, emitNextReminder, projectNextNotification,
   reconcileNotificationReminders,
 } from '../src/lib/notifications/worker';
-import type { PushSender } from '../src/lib/notifications/push-contract';
+import type { PushSender } from '@k5/contracts/notifications/push-contract';
 import type { Database } from '../src/lib/database';
 
 async function notificationFixture() {

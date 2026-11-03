@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { calendarHref, officeHref } from '@/lib/office-routes';
+import { calendarHref, officeHref } from './office-routes';
 
 /**
  * What the Lume panel and the server tell each other about the canvas. With each message the panel

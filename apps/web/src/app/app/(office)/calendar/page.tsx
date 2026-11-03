@@ -1,8 +1,8 @@
 import { requireWorkspace } from '@/lib/session';
 import { AgendaWorkspace } from '@/components/agenda-workspace';
 import { officePage } from '@/components/lume/canvas-leaf';
-import { calendarSections } from '@/lib/navigation';
-import { calendarViewOf } from '@/lib/office-routes';
+import { calendarSections } from '@k5/contracts/office-routes';
+import { calendarViewOf } from '@k5/contracts/office-routes';
 
 type Params = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 

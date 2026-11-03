@@ -8,8 +8,9 @@ import { caseAccess } from './collaboration/access';
 import { scopeCapability } from './collaboration/capability-access';
 import { assertCapabilityAllowed, type WorkspaceContext } from './application/context';
 import { findVaultCase } from './vault';
-import type { MessageScope, StoredMessageScope } from './lume-workspace';
-import { documentKey } from './document-ref';
+import type { MessageScope } from '@k5/contracts/chat-scope';
+import type { StoredMessageScope } from './lume-workspace';
+import { documentKey } from '@k5/contracts/document-ref';
 import { getPage } from './case-pages/service';
 import { authorizeChatMentions } from './chat-mentions';
 

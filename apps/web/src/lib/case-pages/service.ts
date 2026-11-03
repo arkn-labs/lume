@@ -6,7 +6,7 @@ import { assertCapabilityAllowed, assertLumeAdmission, type WorkspaceContext } f
 import { canonicalInput, createApprovalProposal, type ApprovalRow } from '@/lib/application/approvals-service';
 import { caseAccess } from '@/lib/collaboration/access';
 import { CapabilityError } from '@/lib/capabilities/errors';
-import { documentHref } from '@/lib/document-ref';
+import { documentHref } from '@k5/contracts/document-ref';
 import type { CapabilityInput } from '@/lib/capabilities/contracts';
 import type { CasePage } from './contracts';
 import { unavailable } from './provenance';

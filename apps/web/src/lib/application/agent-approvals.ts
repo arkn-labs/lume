@@ -1,6 +1,6 @@
 import 'server-only';
 import { approvalPreview } from '@/lib/case-pages/service';
-import { documentHref } from '@/lib/document-ref';
+import { documentHref } from '@k5/contracts/document-ref';
 import { canonicalCanvasHref } from '@/lib/lume-workspace';
 import { database } from '@/lib/database';
 import { CapabilityError } from '@/lib/capabilities/errors';
@@ -22,7 +22,7 @@ import { agentSettingsCapabilities } from '@/lib/capabilities/agent-settings';
 import { getAgentSettings } from './agent-settings-service';
 import { getThread } from '@/lib/personal-chat/service';
 import { approvalDecision, type ApprovalDecision } from '@/lib/chat-approval-state';
-import { calendarHref, clientHref, officeHref } from '@/lib/office-routes';
+import { calendarHref, clientHref, officeHref } from '@k5/contracts/office-routes';
 
 export type AgentApprovalState = 'pending' | 'confirmed' | 'cancelled' | 'failed';
 export type AgentApprovalPart = { preparedContent?: boolean; approvalId: string; capability: string; summary: string; state: AgentApprovalState; result?: string; href?: string };

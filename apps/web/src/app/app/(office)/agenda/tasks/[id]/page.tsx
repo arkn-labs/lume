@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation';
-import { legacyAgendaHref, queryOf } from '@/lib/office-routes';
+import { legacyAgendaHref, queryOf } from '@k5/contracts/office-routes';
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 

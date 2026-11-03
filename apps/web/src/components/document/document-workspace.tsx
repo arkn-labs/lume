@@ -5,7 +5,7 @@ import { useCanvasActive } from '@/components/lume/canvas-host';
 
 import Link from "next/link";
 import { useRouter } from "@/components/lume/canvas-navigation";
-import { documentApi, documentHref, documentKey, type DocumentRef } from "@/lib/document-ref";
+import { documentApi, documentHref, documentKey, type DocumentRef } from "@k5/contracts/document-ref";
 import { CanvasResourceReadError } from "@/lib/lume-workspace";
 import { PublishDocument } from "./publish-document";
 import { DeleteArtifactDialog } from "./delete-artifact-dialog";

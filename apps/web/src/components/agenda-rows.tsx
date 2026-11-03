@@ -7,7 +7,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import type { Choice } from '@/lib/agenda-client';
 import { localDate } from '@/lib/calendar-days';
 import { legalAreaLabels, type AgendaActivity, type CrmClient } from '@/lib/capabilities/agenda';
-import { clientHref, taskHref } from '@/lib/office-routes';
+import { clientHref, taskHref } from '@k5/contracts/office-routes';
 
 /** A task's situation in the words of the board's columns. */
 export const statusWords = { pending: 'A fazer', in_progress: 'Em andamento', completed: 'Concluída', cancelled: 'Cancelada' } as const;

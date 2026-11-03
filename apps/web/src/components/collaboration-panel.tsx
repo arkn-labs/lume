@@ -18,7 +18,7 @@ import { avatarUrl, type ProfileCard } from '@/lib/profile-contract';
 import { useDebouncedValue } from '@/lib/use-debounced-value';
 import { collaborationLine as historyLine } from '@/lib/audit-format';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { officeHref } from '@/lib/office-routes';
+import { officeHref } from '@k5/contracts/office-routes';
 
 type Person = { id: string; name: string; email: string; avatarVersion?: string | null };
 type Invitation = { id: string; email: string; status: string; expiresAt: string; inviterName: string };

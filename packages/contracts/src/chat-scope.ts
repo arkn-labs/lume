@@ -1,8 +1,18 @@
 import { z } from 'zod';
-import type { UIMessage } from 'ai';
-import type { MessageScope } from './lume-workspace';
-import { documentRefSchema } from './document-ref';
-import { chatMentionSchema, chatMentionScopeSchema, MAX_CHAT_MENTIONS } from './chat-mention-contract';
+import { documentRefSchema, type DocumentRef } from './document-ref';
+import { chatMentionSchema, chatMentionScopeSchema, MAX_CHAT_MENTIONS, type ChatMentionScopeItem } from './chat-mention-contract';
+
+export type MessageScope = {
+  canvasHref?: string;
+  caseId?: string;
+  documentIds: string[];
+  researchReferenceIds: string[];
+  document?: DocumentRef;
+  selection?: { document: DocumentRef; excerpt: string };
+  mentions?: ChatMentionScopeItem[];
+};
+/** The part of an AI SDK `UIMessage` a scope depends on, so this package needs no `ai` dependency. */
+type ScopedMessage = { id: string; role: string; metadata?: unknown };
 
 export const messageScopeSchema = z.object({
   canvasHref: z.string().max(2048).optional(),
@@ -22,14 +32,14 @@ const legacyScope = messageScopeSchema.omit({ document: true, selection: true })
 }));
 export const storedMessageScopeSchema = z.union([messageScopeSchema.extend({ version: z.literal(2), label: z.string().max(1000), mentions: z.array(chatMentionSchema).max(MAX_CHAT_MENTIONS).optional() }), legacyScope]);
 
-export function storedMessageScope(message: UIMessage | undefined) {
+export function storedMessageScope(message: ScopedMessage | undefined) {
   const metadata = message?.metadata;
   const parsed = storedMessageScopeSchema.safeParse(metadata && typeof metadata === 'object' && 'lumeScope' in metadata ? metadata.lumeScope : undefined);
   return parsed.success ? parsed.data : null;
 }
 
 /** A retry or regeneration answers the original stored user turn, never the currently visible canvas. */
-export function requestedMessageScope(stored: UIMessage[], incomingId: string, trigger: string | undefined, requested: MessageScope): MessageScope {
+export function requestedMessageScope(stored: ScopedMessage[], incomingId: string, trigger: string | undefined, requested: MessageScope): MessageScope {
   const original = stored.find(message => message.id === incomingId && message.role === 'user');
   if (original) {
     const scope = storedMessageScope(original);

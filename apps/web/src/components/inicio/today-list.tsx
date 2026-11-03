@@ -5,7 +5,7 @@ import { CalendarBlankIcon, CheckSquareIcon, FolderIcon, WalletIcon } from '@/co
 import { CanvasRow } from '@/components/canvas/canvas-page';
 import type { AgendaActivity } from '@/lib/capabilities/agenda';
 import type { TodayItem, TodayKind } from './today';
-import { calendarHref } from '@/lib/office-routes';
+import { calendarHref } from '@k5/contracts/office-routes';
 
 const VISIBLE_ROWS = 8;
 

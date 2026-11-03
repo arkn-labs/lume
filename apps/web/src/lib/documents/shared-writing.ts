@@ -17,7 +17,7 @@ import { observeMentionedSources } from '@/lib/chat-mentions';
 import { selectionInSource } from './selection-match';
 import { DOCX_MIME, docxImages } from '@/lib/docx-images';
 import type { ChatAttachmentRow } from '@/lib/chat-attachments';
-import { MAX_CHAT_ATTACHMENTS, MAX_CHAT_FILE_BYTES } from '@/lib/chat-attachment-contract';
+import { MAX_CHAT_ATTACHMENTS, MAX_CHAT_FILE_BYTES } from '@k5/contracts/chat-attachment-contract';
 
 type Submission = { id: string; input_format: number; request_text: string; scope: StoredMessageScope; inputs: ContentSource[]; content_policy: unknown; continuation_id: string | null };
 type ProviderInput = { prompt: string; images: SubmittedImage[] };

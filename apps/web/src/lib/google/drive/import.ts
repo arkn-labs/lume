@@ -8,7 +8,7 @@ import type { CapabilityInput as Input } from '@/lib/capabilities/contracts';
 import type { WorkspaceContext } from '@/lib/application/context';
 import { objectStorage, storageKey } from '@/lib/storage';
 import { validatedFileName } from '@/lib/application/uploads-service';
-import { MAX_UPLOAD_MB, UPLOAD_SIZE_ERROR } from '@/lib/vault-upload-contract';
+import { MAX_UPLOAD_MB, UPLOAD_SIZE_ERROR } from '@k5/contracts/vault-upload-contract';
 import { requireConnection, googleJson, googleRequest } from '../connections';
 import type { GoogleJob } from '../jobs';
 import { findVaultCase, findVaultFolder } from '@/lib/vault';

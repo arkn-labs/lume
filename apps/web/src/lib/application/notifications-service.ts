@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { database } from '@/lib/database';
 import type { WorkspaceContext } from './context';
-import { NotificationRequestError, notificationPreferenceInput, pushSubscriptionInput } from '@/lib/notifications/contracts';
+import { NotificationRequestError, notificationPreferenceInput, pushSubscriptionInput } from '@k5/contracts/notifications/contracts';
 import {
   archiveNotification, getNotificationPreferences, listNotifications, listPushSubscriptions,
   markAllNotificationsRead, markNotificationRead, pushConfigurationView, registerPushSubscription,

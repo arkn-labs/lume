@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readTouches } from '../src/lib/canvas-protocol';
+import { readTouches } from '@k5/contracts/canvas-protocol';
 
 test('canvas: each Cofre file a reading tool returned lights up once, and nothing else does', () => {
   assert.deepEqual(readTouches('k5_vault_get_document', { document: { id: 'doc 1', name: 'Laudo.pdf' } }),

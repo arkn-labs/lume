@@ -15,7 +15,7 @@ import { ChargeForm } from './charge-form';
 import { PricingSummary } from './quote-panel';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { WORKSPACE_KEY } from '@/lib/query/workspace-query';
-import { clientHref } from '@/lib/office-routes';
+import { clientHref } from '@k5/contracts/office-routes';
 
 const methods: Record<HonorarioReceipt['method'], string> = { pix: 'Pix', transfer: 'Transferência', cash: 'Dinheiro', card: 'Cartão', boleto: 'Boleto', other: 'Outro' };
 export const installmentStatus: Record<HonorarioInstallment['status'], string> = { pending: 'A receber', partial: 'Recebida em parte', received: 'Recebida', cancelled: 'Cancelada' };

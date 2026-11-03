@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { mentionsOutsideText, splitMentions } from '../src/lib/chat-mention-text';
-import type { ChatMention } from '../src/lib/chat-mention-contract';
+import type { ChatMention } from '@k5/contracts/chat-mention-contract';
 
 const contestacao: ChatMention = { kind: 'artifact', id: 'a1', label: 'Contestação cível', href: '/app/documents/a1' };
 const ana: ChatMention = { kind: 'client', id: 'c1', label: 'Ana' };

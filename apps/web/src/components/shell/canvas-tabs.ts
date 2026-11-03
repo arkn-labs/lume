@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { canvasSubjectSchema } from '@/lib/canvas-protocol';
-import { currentHref } from '@/lib/office-routes';
+import { canvasSubjectSchema } from '@k5/contracts/canvas-protocol';
+import { currentHref } from '@k5/contracts/office-routes';
 import { HOME_HREF, isPanelRoute, pathnameOf, placeOf } from './places';
 import type { CanvasSubject } from './shell-context';
 

@@ -1,5 +1,5 @@
 import { Temporal } from '@js-temporal/polyfill';
-import type { NotificationCategory, NotificationEventType } from './contracts';
+import type { NotificationCategory, NotificationEventType } from '@k5/contracts/notifications/contracts';
 
 export const DEFAULT_TIMEZONE = 'America/Sao_Paulo';
 

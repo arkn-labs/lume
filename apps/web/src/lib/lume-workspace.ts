@@ -1,6 +1,7 @@
-import { documentKey, type DocumentRef } from './document-ref';
-import type { ChatMention, ChatMentionScopeItem } from './chat-mention-contract';
-import { CALENDAR_PATH, OFFICE_PATH, defaultCalendarView, defaultOfficeView, legacyAgendaHref } from './office-routes';
+import { documentKey, type DocumentRef } from '@k5/contracts/document-ref';
+import type { ChatMention } from '@k5/contracts/chat-mention-contract';
+import type { MessageScope } from '@k5/contracts/chat-scope';
+import { CALENDAR_PATH, OFFICE_PATH, defaultCalendarView, defaultOfficeView, legacyAgendaHref } from '@k5/contracts/office-routes';
 import { adminNavigation, appNavigation, profileNavigation, tutorialNavigation, type NavSlug } from './navigation';
 
 /**
@@ -18,15 +19,6 @@ export type CanvasResource = { href: string; title: string } & (
   | { kind: 'file'; documentId: string; caseId: string | null }
 );
 export type SourceSelection = { caseId: string | null; caseLabel?: string; documentIds: string[]; researchReferenceIds: string[] };
-export type MessageScope = {
-  canvasHref?: string;
-  caseId?: string;
-  documentIds: string[];
-  researchReferenceIds: string[];
-  document?: DocumentRef;
-  selection?: { document: DocumentRef; excerpt: string };
-  mentions?: ChatMentionScopeItem[];
-};
 export type StoredMessageScope = Omit<MessageScope, 'mentions'> & { version: 2; label: string; mentions?: ChatMention[] };
 export type WorkspaceState = {
   tabs: CanvasResource[];

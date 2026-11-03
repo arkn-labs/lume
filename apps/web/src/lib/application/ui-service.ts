@@ -1,11 +1,11 @@
 import 'server-only';
-import { canvasModules } from '@/lib/canvas-protocol';
+import { canvasModules } from '@k5/contracts/canvas-protocol';
 import { database } from '@/lib/database';
 import { CapabilityError } from '@/lib/capabilities/errors';
 import type { CapabilityInput, CapabilityOutput } from '@/lib/capabilities/contracts';
 import { assertCapabilityAllowed, type WorkspaceContext } from './context';
 import { authorizedCanvasResource } from '@/lib/canvas-resources';
-import { calendarHref, clientHref } from '@/lib/office-routes';
+import { calendarHref, clientHref } from '@k5/contracts/office-routes';
 
 /** The plan the Lume declares: nothing runs; the steps go back so the stream can show them. */
 export async function declarePlan(context: WorkspaceContext, input: CapabilityInput<'k5_ui_plan'>): Promise<CapabilityOutput<'k5_ui_plan'>> {

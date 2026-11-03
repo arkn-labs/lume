@@ -5,7 +5,7 @@ import { ShareNetworkIcon } from '@/components/ui/icons';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useLumeWorkspace } from '@/components/lume/workspace-context';
-import { documentHref } from '@/lib/document-ref';
+import { documentHref } from '@k5/contracts/document-ref';
 
 type Choice = { id: string; name: string };
 type Preview = { approvalId: string; title: string; content: string; destination: string; audience: string; artifactVersion: number; releaseUncertain?: boolean };

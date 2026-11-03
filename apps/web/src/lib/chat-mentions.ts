@@ -22,14 +22,14 @@ import {
 } from './content-policy';
 import { artifactProvenance, documentDependencies, sourceAccess } from './case-pages/provenance';
 import type { SourceDependency } from './case-pages/contracts';
-import { clientHref, officeHref, taskHref } from '@/lib/office-routes';
+import { clientHref, officeHref, taskHref } from '@k5/contracts/office-routes';
 import {
   MAX_CHAT_MENTIONS,
   mentionKey,
   type ChatMention,
   type ChatMentionKind,
   type ChatMentionScopeItem,
-} from './chat-mention-contract';
+} from '@k5/contracts/chat-mention-contract';
 
 type CandidateRow = {
   id: string;

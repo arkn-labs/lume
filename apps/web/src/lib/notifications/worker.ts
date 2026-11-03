@@ -1,10 +1,10 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { database as defaultDatabase, type BoundStatement, type Database } from '@/lib/database';
-import type { NotificationEventType } from './contracts';
+import type { NotificationEventType } from '@k5/contracts/notifications/contracts';
 import { eventInsertStatement } from './events';
 import { categoryForEvent, DEFAULT_TIMEZONE, quietUntil, reminderInstant } from './policy';
 import { decryptPushSubscription } from './subscriptions';
-import { PushTransportError, type PushSender } from './push-contract';
+import { PushTransportError, type PushSender } from '@k5/contracts/notifications/push-contract';
 import { emitChargeReminders } from '@/lib/honorarios/reminders';
 import { cleanAuditRetention } from '@/lib/office-audit/retention';
 

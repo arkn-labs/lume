@@ -1,5 +1,5 @@
 import { getPage } from './case-pages/service';
-import { documentHref } from './document-ref';
+import { documentHref } from '@k5/contracts/document-ref';
 import 'server-only';
 import { database } from './database';
 import { ownedArtifact } from './ai-store';

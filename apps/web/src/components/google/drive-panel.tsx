@@ -10,7 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { DrivePicker } from './drive-picker';
 import { GoogleConnectionNotice, googleCall, useGoogleAction, type GoogleStatus } from './client';
 import { useVaultDocumentOptions, VaultDocumentOptionsMore } from '@/components/vault-document-options';
-import { MAX_UPLOAD_BYTES } from '@/lib/vault-upload-contract';
+import { MAX_UPLOAD_BYTES } from '@k5/contracts/vault-upload-contract';
 
 type DriveFile = z.infer<typeof driveFileDto>;
 type Import = z.infer<typeof driveImportDto>;

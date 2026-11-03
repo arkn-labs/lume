@@ -286,7 +286,7 @@ Attachments belong to the message, apart from the Cofre. A message takes up to s
 
 ### The canvas follows the Lume
 
-Every message carries what the canvas shows: the subject and the open tabs (`canvas` in `src/lib/chat-contract.ts`). The model reads their names as data, never as instructions. While the Lume works, the server streams `data-canvas` commands (`src/lib/canvas-protocol.ts`). They move the canvas as it happens and are never stored, so a reload does not replay them.
+Every message carries what the canvas shows: the subject and the open tabs (`canvas` in `packages/contracts/src/chat-contract.ts`). The model reads their names as data, never as instructions. While the Lume works, the server streams `data-canvas` commands (`packages/contracts/src/canvas-protocol.ts`). They move the canvas as it happens and are never stored, so a reload does not replay them.
 
 - `open` brings a place up in its tab: what the person asked to see, through `k5_ui_open_resource` (a case, a page, a Cofre file at its folder, a client, an activity or a module by name), and whatever the Lume just created or changed. A page already on screen reloads instead.
 - `touch` marks the tab of a place the Lume only read, until the turn ends. Each Cofre file a reading tool returned gets its own `touch` (`readTouches`), and its card lights up in the case with a `brand` border and "Lido pelo Lume" until the person leaves the case or asks again (`lume/lume-reads.ts`).

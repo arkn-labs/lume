@@ -14,7 +14,7 @@ import { useLumeState, useLumeWorkspace } from '@/components/lume/workspace-cont
 import { CanvasMeta, useShell } from '@/components/shell/shell-context';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { localDate } from '@/lib/calendar-days';
-import type { ChatMention } from '@/lib/chat-mention-contract';
+import type { ChatMention } from '@k5/contracts/chat-mention-contract';
 import { toolModule } from '@/lib/chat-status';
 import type { HomeOverview } from '@/lib/home-overview';
 import { CapabilityRequestError, useCapabilityQuery, useWorkspaceQuery } from '@/lib/query/workspace-query';

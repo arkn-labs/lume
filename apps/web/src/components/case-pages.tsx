@@ -11,7 +11,7 @@ import { Hint } from './ui/tooltip';
 import type { ItemView } from './ui/view-toggle';
 import { DriveRow } from './casos/drive-items';
 import { useLumeWorkspace } from './lume/workspace-context';
-import { documentHref } from '@/lib/document-ref';
+import { documentHref } from '@k5/contracts/document-ref';
 import { NEW_NOTE_TITLE, type CasePage } from '@/lib/case-pages/contracts';
 
 /** The preview is the note's text flattened, so it may open with the title the card already shows. */

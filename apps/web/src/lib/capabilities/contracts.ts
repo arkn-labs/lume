@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { reviewIssue } from '@/lib/document-human-review-contract';
-import { canvasModuleNames } from '../canvas-protocol';
+import { canvasModuleNames } from '@k5/contracts/canvas-protocol';
 import { casePageCapabilities } from '@/lib/case-pages/contracts';
 import { caseTaskCapabilities } from '@/lib/case-tasks/contracts';
 import { agendaCapabilities } from './agenda';

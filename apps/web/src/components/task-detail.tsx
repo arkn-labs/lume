@@ -13,7 +13,7 @@ import { Button } from './ui/button';
 import { LumeLogo } from './lume-logo';
 import { BackLink, Facts } from './agenda-detail';
 import { dayWord, statusWords } from './agenda-rows';
-import { calendarHref, clientHref } from '@/lib/office-routes';
+import { calendarHref, clientHref } from '@k5/contracts/office-routes';
 
 const AgendaEditor = dynamic(() => import('./agenda-forms').then(module => module.AgendaEditor));
 

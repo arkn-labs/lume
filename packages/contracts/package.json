@@ -1,0 +1,28 @@
+{
+  "name": "@k5/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./chat-contract": "./src/chat-contract.ts",
+    "./permission-mode": "./src/permission-mode.ts",
+    "./chat-scope": "./src/chat-scope.ts",
+    "./chat-mention-contract": "./src/chat-mention-contract.ts",
+    "./document-ref": "./src/document-ref.ts",
+    "./canvas-protocol": "./src/canvas-protocol.ts",
+    "./office-routes": "./src/office-routes.ts",
+    "./chat-attachment-contract": "./src/chat-attachment-contract.ts",
+    "./vault-upload-contract": "./src/vault-upload-contract.ts",
+    "./notifications/contracts": "./src/notifications/contracts.ts",
+    "./notifications/push-contract": "./src/notifications/push-contract.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "zod": "^4.6.5"
+  },
+  "devDependencies": {
+    "typescript": "^5"
+  }
+}

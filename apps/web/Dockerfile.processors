@@ -7,6 +7,7 @@ RUN npm install -g pnpm@12.4.2
 WORKDIR /repo
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml turbo.json ./
 COPY apps/web/package.json apps/web/package.json
+COPY packages/contracts/package.json packages/contracts/package.json
 # Runtime only: tooling (wrangler, workerd, embedded-postgres, Sentry CLI) kept the image above the 4 GB Containers limit.
 RUN --mount=type=cache,id=k5-processors-pnpm,target=/pnpm/store pnpm install --frozen-lockfile --prod \
     && find /repo/node_modules -type f -name '*.map' -delete
@@ -18,6 +19,7 @@ COPY --chown=node:node apps/web/tsconfig.json apps/web/tsconfig.json
 COPY --chown=node:node apps/web/src apps/web/src
 COPY --chown=node:node apps/web/scripts apps/web/scripts
 COPY --chown=node:node apps/web/db apps/web/db
+COPY --chown=node:node packages/contracts/src packages/contracts/src
 RUN mkdir -p /repo/apps/web/.data && chown node:node /repo/apps/web/.data
 ENV NODE_ENV=production
 USER node

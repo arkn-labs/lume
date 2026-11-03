@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { initials } from "@/lib/profile-contract";
 import { CaseDialog, CaseDialogFooter } from "./case-dialog";
-import { clientHref, officeHref } from '@/lib/office-routes';
+import { clientHref, officeHref } from '@k5/contracts/office-routes';
 
 type Person = { id: string; name: string; email: string };
 type Overview = { associates: Person[]; participants: Person[]; owner: Person | null; isOwner: boolean; viewerId: string };

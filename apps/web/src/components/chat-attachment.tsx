@@ -1,6 +1,6 @@
 "use client";
 import { FileTextIcon, XIcon } from '@/components/ui/icons';
-import type { ChatAttachment } from '@/lib/chat-attachment-contract';
+import type { ChatAttachment } from '@k5/contracts/chat-attachment-contract';
 
 export function ChatAttachmentView({data,onRemove}:{data:ChatAttachment;onRemove?:()=>void}) {
   const href=`/api/chat/attachments/${encodeURIComponent(data.id)}`;

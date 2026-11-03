@@ -2,7 +2,7 @@
 
 import { createContext } from "react";
 import type { ApprovalDecision } from "@/lib/chat-approval-state";
-import type { CanvasCommand } from "@/lib/canvas-protocol";
+import type { CanvasCommand } from "@k5/contracts/canvas-protocol";
 import type { ToolStepData } from "./plan";
 
 /**

@@ -1,6 +1,6 @@
 import type { AgendaActivity } from '@/lib/capabilities/agenda';
 import { formatCnj, groupByProcess, processTitle } from '@/lib/judicial/publication-display';
-import { taskHref } from '@/lib/office-routes';
+import { taskHref } from '@k5/contracts/office-routes';
 import type { CaseTask, Day, JudicialPublication } from './today';
 
 /** A pending confirmation, as `/api/approvals` lists it, with the module that would act. */

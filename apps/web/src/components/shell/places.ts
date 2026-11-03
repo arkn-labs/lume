@@ -1,6 +1,7 @@
 import { BooksIcon, BriefcaseIcon, CalculatorIcon, CalendarBlankIcon, CalendarDotsIcon, ChatCircleIcon, ChatIcon, CheckSquareIcon, ClipboardTextIcon, CreditCardIcon, EnvelopeIcon, EnvelopeOpenIcon, FileIcon, FileTextIcon, FolderIcon, FoldersIcon, HouseIcon, MegaphoneIcon, PlugIcon, PulseIcon, QuestionIcon, ScalesIcon, ShieldIcon, StackIcon, UserCircleIcon, UserPlusIcon, UsersIcon, WalletIcon, type AppIcon } from '@/components/ui/icons';
-import { adminNavigation, appNavigation, calendarSections, officeSections, profileNavigation, tutorialNavigation } from '@/lib/navigation';
-import { calendarViewOf, currentHref, officeViewOf } from '@/lib/office-routes';
+import { adminNavigation, appNavigation, profileNavigation, tutorialNavigation } from '@/lib/navigation';
+import { calendarSections, officeSections } from '@k5/contracts/office-routes';
+import { calendarViewOf, currentHref, officeViewOf } from '@k5/contracts/office-routes';
 import type { CanvasSubject } from './shell-context';
 
 export type PlaceIcon = AppIcon;

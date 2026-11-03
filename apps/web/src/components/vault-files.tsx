@@ -8,7 +8,7 @@ import { FileItem } from "@/components/casos/case-items";
 import { approveAndRun } from "@/lib/approve-and-run";
 import type { VaultDocument } from "@/lib/vault";
 import { documentPageSize, fetchVaultDocumentPage } from '@/lib/vault-document-page';
-import { MAX_UPLOAD_BYTES, UPLOAD_SIZE_ERROR } from '@/lib/vault-upload-contract';
+import { MAX_UPLOAD_BYTES, UPLOAD_SIZE_ERROR } from '@k5/contracts/vault-upload-contract';
 
 export function usePolledDocuments(query: string, initial: VaultDocument[], initialTotal: number) {
   const [documents, setDocuments] = useState(initial);

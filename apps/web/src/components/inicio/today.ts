@@ -2,7 +2,7 @@ import { localDate } from '@/lib/calendar-days';
 import type { AgendaActivity } from '@/lib/capabilities/agenda';
 import type { CapabilityOutput } from '@/lib/capabilities/contracts';
 import type { HonorarioInstallment } from '@/lib/honorarios/contracts';
-import { calendarHref, taskHref } from '@/lib/office-routes';
+import { calendarHref, taskHref } from '@k5/contracts/office-routes';
 import { actsPhrase, courtLine, groupByProcess, processTitle } from '@/lib/judicial/publication-display';
 
 export type JudicialPublication = CapabilityOutput<'k5_judicial_list_publications'>['publications'][number];

@@ -1,5 +1,5 @@
 import webPush from 'web-push';
-import { PushTransportError, type PushMessage, type PushResult, type PushSender } from './push-contract';
+import { PushTransportError, type PushMessage, type PushResult, type PushSender } from '@k5/contracts/notifications/push-contract';
 
 export class NodeWebPushSender implements PushSender {
   private readonly details: { subject: string; publicKey: string; privateKey: string };
@@ -36,4 +36,4 @@ export class NodeWebPushSender implements PushSender {
   }
 }
 
-export { PushTransportError, type PushMessage, type PushResult, type PushSender } from './push-contract';
+export { PushTransportError, type PushMessage, type PushResult, type PushSender } from '@k5/contracts/notifications/push-contract';

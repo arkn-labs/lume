@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation';
-import { legacyAgendaHref, queryOf } from '@/lib/office-routes';
+import { legacyAgendaHref, queryOf } from '@k5/contracts/office-routes';
 
 /**
  * Escritório split into Calendário and Escritório. Notifications, messages and emails still carry

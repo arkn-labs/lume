@@ -11,7 +11,7 @@ import { imageMatchesType } from './image-signature';
 import { DOCX_MIME, docxImages } from './docx-images';
 import { captureBillingOrigin } from './billing/origin';
 import { type Owner, conversation } from './ai-store';
-import { MAX_CHAT_ATTACHMENTS, MAX_CHAT_FILE_BYTES, MAX_CHAT_FILE_TEXT, MAX_CHAT_IMAGE_BYTES, type ChatAttachment } from './chat-attachment-contract';
+import { MAX_CHAT_ATTACHMENTS, MAX_CHAT_FILE_BYTES, MAX_CHAT_FILE_TEXT, MAX_CHAT_IMAGE_BYTES, type ChatAttachment } from '@k5/contracts/chat-attachment-contract';
 
 export type ChatAttachmentRow = {
   id:string; conversation_id:string; office_id:string; user_id:string; message_id:string|null;

@@ -1,4 +1,4 @@
-import type { ChatMention } from './chat-mention-contract';
+import type { ChatMention } from '@k5/contracts/chat-mention-contract';
 
 /**
  * A person's message reads as they typed it: each "@Nome" of a mention stays in the text, marked, and

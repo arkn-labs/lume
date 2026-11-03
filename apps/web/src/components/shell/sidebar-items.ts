@@ -1,6 +1,6 @@
 import { BriefcaseIcon, CalendarDotsIcon, ChatsIcon, FoldersIcon } from '@/components/ui/icons';
 import { appNavigation, navIsBeta, navIsReleased, type NavSlug } from '@/lib/navigation';
-import { currentHref } from '@/lib/office-routes';
+import { currentHref } from '@k5/contracts/office-routes';
 import { placeOf, type PlaceIcon } from './places';
 
 /**

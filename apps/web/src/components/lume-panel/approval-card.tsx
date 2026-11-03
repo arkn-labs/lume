@@ -7,7 +7,7 @@ import { PageApprovalReview } from "@/components/document/page-approval-review";
 import { Button } from "@/components/ui/button";
 import { approvalDecision } from "@/lib/chat-approval-state";
 import { toolModule } from "@/lib/chat-status";
-import { isCanvasHref } from "@/lib/canvas-protocol";
+import { isCanvasHref } from "@k5/contracts/canvas-protocol";
 import { cn } from "@/lib/utils";
 import { ApprovalDecisionsContext, ConversationIdContext, DocumentLinksContext, SharedProposalContext, documentKeyFrom } from "./chat-context";
 import { MODULE_ICONS } from "./icons";

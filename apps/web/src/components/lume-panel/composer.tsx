@@ -11,8 +11,8 @@ import { ChatMentionIcon, ChatMentionView, ComposerMenu, composerOptionId, useMe
 import { PermissionModeControl, writePermissionMode } from "./permission-mode";
 import { useVoiceRecorder, VoiceLevel } from "@/components/voice-recorder";
 import { DOCUMENT_ACCEPT, IMAGE_ACCEPT, type Modalities } from "@/lib/ai-modalities";
-import type { ChatAttachment } from "@/lib/chat-attachment-contract";
-import { CHAT_MENTION_KIND_LABELS, mentionKey, type ChatMention } from "@/lib/chat-mention-contract";
+import type { ChatAttachment } from "@k5/contracts/chat-attachment-contract";
+import { CHAT_MENTION_KIND_LABELS, mentionKey, type ChatMention } from "@k5/contracts/chat-mention-contract";
 import { COMPOSER_COMMANDS } from "@/lib/composer-commands";
 import { CHAT_WORKFLOWS } from "@/lib/chat-workflows";
 import { TRIGGER_SIGILS, detectComposerTrigger, extendRangeForTrailingSpace, mentionsInText, rankItems, removeMentionFromText, replaceTextRange, type ComposerTrigger } from "@/lib/composer-trigger";

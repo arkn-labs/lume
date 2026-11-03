@@ -2,7 +2,7 @@ import { z } from 'zod';
 import type { Capability } from './contracts';
 import * as messages from '@/lib/personal-chat/domain';
 import { collaborationAction, collaborationOverviewDto } from '@/lib/collaboration/contracts';
-import { notificationListQuery, notificationPreferenceInput, notificationCategories, notificationEventTypes } from '@/lib/notifications/contracts';
+import { notificationListQuery, notificationPreferenceInput, notificationCategories, notificationEventTypes } from '@k5/contracts/notifications/contracts';
 
 const id = z.string().min(1).max(128);
 const approval = { approvalId: z.uuid().optional() };

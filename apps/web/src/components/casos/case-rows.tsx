@@ -8,7 +8,7 @@ import { CalendarBlankIcon, CheckSquareIcon, WalletIcon } from "@/components/ui/
 import { Button } from "@/components/ui/button";
 import { CanvasRow } from "@/components/canvas/canvas-page";
 import { brl, civilDayMonth, dayMonthTime } from "./labels";
-import { taskHref } from '@/lib/office-routes';
+import { taskHref } from '@k5/contracts/office-routes';
 
 type Task = { id: string; kind: "task" | "meeting"; title: string; status: string; dueOn: string | null; startsAt: string | null };
 type Installment = { id: string; agreementId: string; number: number; installmentCount: number; title: string; clientName: string;

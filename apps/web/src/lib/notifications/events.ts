@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { BoundStatement, Database } from '@/lib/database';
-import type { NotificationEventDraft } from './contracts';
+import type { NotificationEventDraft } from '@k5/contracts/notifications/contracts';
 
 export function eventInsertStatement(db: Database, draft: NotificationEventDraft): BoundStatement {
   return db.prepare(`INSERT INTO notification_event (

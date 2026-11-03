@@ -6,7 +6,7 @@ import { authorizedCanvasResource } from '@/lib/canvas-resources';
 import { CapabilityError } from '@/lib/capabilities/errors';
 import { DocumentWorkspace } from '@/components/document/document-workspace';
 import { CanvasResource } from '@/components/lume/workspace-context';
-import { documentHref } from '@/lib/document-ref';
+import { documentHref } from '@k5/contracts/document-ref';
 
 export const metadata = { title: 'Nota do caso' };
 async function CasePage({ params }: { params: Promise<{ id: string; pageId: string }> }) {

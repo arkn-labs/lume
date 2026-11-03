@@ -6,7 +6,7 @@ import { ChatMentionIcon, ChatMentionView, ComposerMenu, composerOptionId, useMe
 import { writePermissionMode } from '@/components/lume-panel/permission-mode';
 import { honoredNewRequest, takeNewRequest } from './new-request';
 import { Hint } from '@/components/ui/tooltip';
-import { CHAT_MENTION_KIND_LABELS, MAX_CHAT_MENTIONS, mentionKey, type ChatMention } from '@/lib/chat-mention-contract';
+import { CHAT_MENTION_KIND_LABELS, MAX_CHAT_MENTIONS, mentionKey, type ChatMention } from '@k5/contracts/chat-mention-contract';
 import { COMPOSER_COMMANDS } from '@/lib/composer-commands';
 import { CHAT_WORKFLOWS } from '@/lib/chat-workflows';
 import { TRIGGER_SIGILS, detectComposerTrigger, extendRangeForTrailingSpace, mentionsInText, rankItems, removeMentionFromText, replaceTextRange, type ComposerTrigger } from '@/lib/composer-trigger';

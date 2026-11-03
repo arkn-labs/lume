@@ -3,7 +3,7 @@ import { type Transaction } from './database';
 import { aclReadTransaction } from './acl-transaction';
 import { caseAccess } from './collaboration/access';
 import { artifactPolicy, assertPolicyAccess, pagePolicy } from './content-policy';
-import { documentHref } from './document-ref';
+import { documentHref } from '@k5/contracts/document-ref';
 import { CapabilityError } from './capabilities/errors';
 import type { Owner } from './ai-store';
 

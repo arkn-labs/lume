@@ -5,7 +5,7 @@ import { lockedModules } from '@/lib/billing/modules';
 import { randomUUID } from 'node:crypto';
 import type { UIMessage, UIMessageStreamWriter } from 'ai';
 import type { z } from 'zod';
-import type { chatRequestSchema } from '@/lib/chat-contract';
+import type { chatRequestSchema } from '@k5/contracts/chat-contract';
 import { captureOperationalError, traceAgentTurn } from '@/lib/observability/report';
 import { AgentTrace, type TraceStatus } from '@/lib/observability/agent-trace';
 import { database } from '@/lib/database';
@@ -35,7 +35,7 @@ import { CHECKING_CITATIONS, THINKING, WRITING, toolStatus, type ChatStatus } fr
 import { capabilities, type Capability } from '@/lib/capabilities/contracts';
 import { clockContext } from '@/lib/chat-clock';
 import { moduleResource } from '@/lib/lume-workspace';
-import { canvasCommandFor, canvasPrompt, readTouches } from '@/lib/canvas-protocol';
+import { canvasCommandFor, canvasPrompt, readTouches } from '@k5/contracts/canvas-protocol';
 import { instructionsPrompt } from '@/lib/agent-instructions';
 import { knowledgePrompt } from '@/lib/agent-knowledge';
 import { artifactProvenance, documentDependencies, mergeDependencies, readProvenance, recordProvenance, sourceAccess } from '@/lib/case-pages/provenance';

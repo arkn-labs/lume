@@ -10,7 +10,7 @@ import {
   scoreMatch,
   workflowsInText,
 } from '../src/lib/composer-trigger';
-import type { ChatMention } from '../src/lib/chat-mention-contract';
+import type { ChatMention } from '@k5/contracts/chat-mention-contract';
 
 test('detecta menção, comando e fluxo a partir do caret', () => {
   assert.deepEqual(detectComposerTrigger('oi @Sil', 7), { kind: 'mention', query: 'Sil', rangeStart: 3, rangeEnd: 7 });

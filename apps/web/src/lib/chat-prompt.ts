@@ -5,7 +5,7 @@ import { readProvenance, sourceAccess } from './case-pages/provenance';
 import type { UIMessage } from 'ai';
 import type { Owner } from './ai-store';
 import { resolveChatAttachments, type ChatAttachmentRow } from './chat-attachments';
-import { MAX_CHAT_PROMPT_TEXT } from './chat-attachment-contract';
+import { MAX_CHAT_PROMPT_TEXT } from '@k5/contracts/chat-attachment-contract';
 import { DOCX_MIME, docxImages } from './docx-images';
 import { objectStorage } from './storage';
 import { referenceLine, type ToolReference } from './chat-references';

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { calendarHref, officeHref } from '@/lib/office-routes';
+import { calendarHref, officeHref } from '@k5/contracts/office-routes';
 import { tutorialStepIds } from '@/lib/onboarding';
 
 /**

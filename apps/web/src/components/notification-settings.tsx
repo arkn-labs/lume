@@ -7,7 +7,7 @@ import { BellIcon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import type { NotificationCategory } from "@/lib/notifications/contracts";
+import type { NotificationCategory } from "@k5/contracts/notifications/contracts";
 
 /**
  * Notification preferences and push devices. Taken out of the notifications panel to keep it

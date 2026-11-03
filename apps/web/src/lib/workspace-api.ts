@@ -8,7 +8,7 @@ import { ZodError } from 'zod';
 import { VaultHttpError } from './vault';
 import { AiConnectionError } from './ai-connections-core';
 import { CredentialKeyError } from './platform-crypto';
-import { NotificationRequestError } from './notifications/contracts';
+import { NotificationRequestError } from '@k5/contracts/notifications/contracts';
 
 import { CapabilityError, statusForCapabilityError } from './capabilities/errors';
 import { isTrustedOrigin } from './trusted-origins';

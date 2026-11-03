@@ -7,7 +7,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { database } from '@/lib/database';
 import type { CapabilityInput as Input } from '@/lib/capabilities/contracts';
 import { CapabilityError } from '@/lib/capabilities/errors';
-import { UPLOAD_SIZE_ERROR } from '@/lib/vault-upload-contract';
+import { UPLOAD_SIZE_ERROR } from '@k5/contracts/vault-upload-contract';
 import type { WorkspaceContext } from '@/lib/application/context';
 import { findVaultDocument } from '@/lib/vault';
 import { googleJson, googleRequest, requireConnection, type ConnectionRow } from '../connections';

@@ -9,7 +9,7 @@ import { agendaCall } from '@/lib/agenda-client';
 import { localDate } from '@/lib/calendar-days';
 import type { AgendaActivity } from '@/lib/capabilities/agenda';
 import type { HomeOverview } from '@/lib/home-overview';
-import { calendarHref } from '@/lib/office-routes';
+import { calendarHref } from '@k5/contracts/office-routes';
 import { changeListItem, writeOptimistically } from '@/lib/query/optimistic';
 import { CapabilityRequestError, invalidateWorkspaceData, useCapabilityQuery, useWorkspaceQuery } from '@/lib/query/workspace-query';
 import { TodayList } from './today-list';

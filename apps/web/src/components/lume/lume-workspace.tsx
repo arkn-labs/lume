@@ -1,7 +1,7 @@
 'use client';
 
 import { SIGN_IN_PATH } from "@/lib/access-paths";
-import { documentKey } from '@/lib/document-ref';
+import { documentKey } from '@k5/contracts/document-ref';
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';

@@ -1,5 +1,5 @@
 import { PLACES_PER_MODULE, resourceKey, type CanvasResource } from '@/lib/lume-workspace';
-import { currentHref } from '@/lib/office-routes';
+import { currentHref } from '@k5/contracts/office-routes';
 import { appNavigation, moduleHref, navIsBeta, navIsReleased } from '@/lib/navigation';
 import type { ShellAccess } from './modules';
 import { HOME_HREF, placeOf, type PlaceIcon } from './places';

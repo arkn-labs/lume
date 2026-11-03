@@ -1,7 +1,7 @@
 import type { Browser, BrowserContext, Page } from '@cloudflare/puppeteer';
 import { z } from 'zod';
 import { activityDto } from '../capabilities/agenda';
-import { calendarHref } from '@/lib/office-routes';
+import { calendarHref } from '@k5/contracts/office-routes';
 
 export const BROWSER_JOURNEY_TIMEOUT_MS = 330_000;
 const ACTION_TIMEOUT_MS = 30_000;

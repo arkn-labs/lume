@@ -1,4 +1,8 @@
-import { calendarSections, officeSections } from './navigation';
+/** Tabs inside the Calendário module. */
+export const calendarSections = [{ slug: 'calendar', label: 'Agenda' }, { slug: 'tasks', label: 'Tarefas' }] as const;
+
+/** Tabs inside the Escritório module; the invitations received sit inside Associados. */
+export const officeSections = [{ slug: 'clients', label: 'Clientes' }, { slug: 'associates', label: 'Associados' }, { slug: 'activity', label: 'Atividade' }] as const;
 
 export const CALENDAR_PATH = '/app/calendar';
 export const OFFICE_PATH = '/app/office';

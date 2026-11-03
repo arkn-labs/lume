@@ -39,8 +39,8 @@ export type WorkspaceContext = {
    * From then on an action the office allowed to run without confirmation asks for it.
    */
   untrustedContent?: { seen: boolean };
-  /** The chat's "Modo de permissão" for this turn (`lib/permission-mode.ts`); absent means `complete`. */
-  permissionMode?: import('@/lib/permission-mode').PermissionMode;
+  /** The chat's "Modo de permissão" for this turn (`@k5/contracts/permission-mode`); absent means `complete`. */
+  permissionMode?: import('@k5/contracts/permission-mode').PermissionMode;
   /** The proposal the person confirmed in the chat, for a run whose input cannot carry its id. */
   manualApprovalId?: string;
   /** Set once the manual gate consumed this proposal, so the service's own gate does not ask again. */

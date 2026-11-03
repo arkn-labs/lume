@@ -1,5 +1,5 @@
 import { unreleasedModules, type NavSlug } from '@/lib/navigation';
-import { calendarHref, officeHref } from '@/lib/office-routes';
+import { calendarHref, officeHref } from '@k5/contracts/office-routes';
 
 export type TutorialAccess = { whatsappEnabled: boolean; adsEnabled: boolean; platformAdmin: boolean };
 export type TutorialStep = { id: string; title: string; description: string; href: string; target: string; module?: NavSlug | 'admin' };

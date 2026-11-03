@@ -1,4 +1,4 @@
-import { mentionKey, type ChatMention } from './chat-mention-contract';
+import { mentionKey, type ChatMention } from '@k5/contracts/chat-mention-contract';
 import { CHAT_WORKFLOWS, type ChatWorkflow } from './chat-workflows';
 
 export type ComposerTriggerKind = 'mention' | 'command' | 'workflow';

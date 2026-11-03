@@ -4,8 +4,8 @@ import { CollaborationPanel } from '@/components/collaboration-panel';
 import { OfficeActivity } from '@/components/office-activity';
 import { officePage } from '@/components/lume/canvas-leaf';
 import { auditCategories, type AuditCategory } from '@/lib/office-audit/catalog';
-import { officeSections } from '@/lib/navigation';
-import { officeViewOf } from '@/lib/office-routes';
+import { officeSections } from '@k5/contracts/office-routes';
+import { officeViewOf } from '@k5/contracts/office-routes';
 
 type Params = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 

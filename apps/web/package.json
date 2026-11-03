@@ -63,6 +63,7 @@
     "@formepdf/react": "^0.27.0",
     "@gsap/react": "^2.1.2",
     "@js-temporal/polyfill": "^0.5.1",
+    "@k5/contracts": "workspace:*",
     "@k5/tutorial-library": "workspace:*",
     "@mastra/ai-sdk": "^1.10.3",
     "@mastra/core": "^1.67.0",

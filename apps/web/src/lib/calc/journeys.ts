@@ -7,7 +7,7 @@ import { CapabilityError } from '@/lib/capabilities/errors';
 import { documentTransaction, createPrivateDocument } from '@/lib/documents/service';
 import { createPage } from '@/lib/case-pages/service';
 import { caseAccess } from '@/lib/collaboration/access';
-import { documentHref } from '@/lib/document-ref';
+import { documentHref } from '@k5/contracts/document-ref';
 import { getCalculation } from './service';
 import { calculationMarkdown } from './export';
 import { authorizeCalc } from './imports';

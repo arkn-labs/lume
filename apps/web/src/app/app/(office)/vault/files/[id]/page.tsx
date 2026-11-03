@@ -14,7 +14,7 @@ import { database } from '@/lib/database';
 import { auditActorKind } from '@/lib/office-audit/capabilities';
 import { listActivity } from '@/lib/office-audit/query';
 import { recordAuditLater } from '@/lib/office-audit/record';
-import { officeHref } from '@/lib/office-routes';
+import { officeHref } from '@k5/contracts/office-routes';
 
 export const metadata = { title: 'Arquivo do Cofre' };
 const historyTime = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Sao_Paulo' });

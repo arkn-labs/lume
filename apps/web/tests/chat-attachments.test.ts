@@ -4,7 +4,7 @@ import {randomUUID} from 'node:crypto';
 import {testDatabase as db} from './test-setup';
 import { createConversation } from '../src/lib/ai-store';
 import { createChatAttachment } from '../src/lib/chat-attachments';
-import {attachmentPart} from '../src/lib/chat-attachment-contract';
+import {attachmentPart} from '@k5/contracts/chat-attachment-contract';
 import {chatPromptMessages} from '../src/lib/chat-prompt';
 import type {UIMessage} from 'ai';
 import {PDFDocument} from 'pdf-lib';

@@ -16,7 +16,7 @@ import { BreakableEmail } from './breakable-email';
 import { PortalManager } from './client-portal/manager';
 import { BackLink, Facts } from './agenda-detail';
 import { AgendaRow, EmptyRows, RowsLoading, stageLabels } from './agenda-rows';
-import { calendarHref, officeHref } from '@/lib/office-routes';
+import { calendarHref, officeHref } from '@k5/contracts/office-routes';
 
 const AgendaEditor = dynamic(() => import('./agenda-forms').then(module => module.AgendaEditor));
 

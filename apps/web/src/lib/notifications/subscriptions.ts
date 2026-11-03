@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { encryptCredential, decryptCredential, parseCredentialKeyring } from '@/lib/platform-crypto';
-import { NotificationRequestError, type PushSubscriptionInput } from './contracts';
+import { NotificationRequestError, type PushSubscriptionInput } from '@k5/contracts/notifications/contracts';
 
 const allowedExactHosts = new Set([
   'fcm.googleapis.com',

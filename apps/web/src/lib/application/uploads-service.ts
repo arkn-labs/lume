@@ -5,9 +5,9 @@ import { database } from '@/lib/database';
 import { CapabilityError } from '@/lib/capabilities/errors';
 import { objectStorage, storageKey } from '@/lib/storage';
 import type { WorkspaceContext } from './context';
-import { MAX_UPLOAD_BYTES, UPLOAD_SIZE_ERROR } from '@/lib/vault-upload-contract';
+import { MAX_UPLOAD_BYTES, UPLOAD_SIZE_ERROR } from '@k5/contracts/vault-upload-contract';
 
-export { MAX_UPLOAD_BYTES } from '@/lib/vault-upload-contract';
+export { MAX_UPLOAD_BYTES } from '@k5/contracts/vault-upload-contract';
 
 export const ALLOWED_EXTENSIONS: Record<string, string> = {
   '.pdf': 'application/pdf',

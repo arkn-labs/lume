@@ -11,11 +11,13 @@ WORKDIR /repo
 FROM base AS deps
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml turbo.json ./
 COPY apps/web/package.json apps/web/package.json
+COPY packages/contracts/package.json packages/contracts/package.json
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile
 
 FROM base AS build
 COPY --from=deps /repo/node_modules ./node_modules
 COPY --from=deps /repo/apps/web/node_modules ./apps/web/node_modules
+COPY --from=deps /repo/packages/contracts/node_modules ./packages/contracts/node_modules
 COPY . .
 ARG NEXT_PUBLIC_SENTRY_ENVIRONMENT=production
 ARG NEXT_PUBLIC_SENTRY_ENABLED=true
@@ -37,6 +39,7 @@ ENV RESEARCH_STORAGE_PATH=/data/research-objects
 
 COPY --chown=node:node --from=deps /repo/node_modules ./node_modules
 COPY --chown=node:node --from=deps /repo/apps/web/node_modules ./apps/web/node_modules
+COPY --chown=node:node --from=deps /repo/packages/contracts/node_modules ./packages/contracts/node_modules
 COPY --chown=node:node --from=build /repo/apps/web/.next ./apps/web/.next
 COPY --chown=node:node --from=build /repo/apps/web/public ./apps/web/public
 COPY --chown=node:node package.json pnpm-lock.yaml pnpm-workspace.yaml turbo.json ./
@@ -44,6 +47,8 @@ COPY --chown=node:node apps/web/package.json apps/web/next.config.ts apps/web/ts
 COPY --chown=node:node apps/web/db ./apps/web/db
 COPY --chown=node:node apps/web/scripts ./apps/web/scripts
 COPY --chown=node:node apps/web/src ./apps/web/src
+COPY --chown=node:node packages/contracts/package.json ./packages/contracts/package.json
+COPY --chown=node:node packages/contracts/src ./packages/contracts/src
 
 # The runtime user owns /data so the volume is writable without running as root.
 RUN mkdir -p /data/uploads /data/research-objects && chown -R node:node /data

@@ -1,6 +1,6 @@
 import 'server-only';
 import { ApiError, limitedBlob, limitedFormData } from '@/lib/workspace-api';
-import { MAX_UPLOAD_BYTES } from '@/lib/vault-upload-contract';
+import { MAX_UPLOAD_BYTES } from '@k5/contracts/vault-upload-contract';
 import { validatedFileName } from '@/lib/application/uploads-service';
 
 export async function vaultUploadForm(request: Request): Promise<FormData> {

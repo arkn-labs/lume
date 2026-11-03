@@ -12,7 +12,7 @@ import { capabilityModules, lockedModules } from './billing/modules';
 import { findCaseLink } from './judicial/repositories/links';
 import { formatCnjNumber } from './judicial/normalization/cnj';
 import type { OfficeSearchHit } from './office-search-contract';
-import { clientHref, officeHref, taskHref } from '@/lib/office-routes';
+import { clientHref, officeHref, taskHref } from '@k5/contracts/office-routes';
 
 type Candidate = { id: string; kind: string; case_id: string | null };
 
