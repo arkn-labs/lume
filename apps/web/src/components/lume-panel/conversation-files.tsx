@@ -99,7 +99,7 @@ export function ConversationFiles({ conversationId, revision, references, open, 
         ) : files.error && !files.data ? (
           <p role="alert" className="flex flex-wrap items-center gap-2 px-2.5 py-2 text-[13px] text-destructive">
             <WarningCircleIcon className="size-4 shrink-0" aria-hidden="true" />{queryErrorMessage(files.error, "Não foi possível carregar os arquivos.")}
-            <button type="button" onClick={() => void files.refetch()} className="text-foreground underline underline-offset-2">Tentar de novo</button>
+            <button type="button" onClick={() => void files.refetch()} className="text-foreground underline underline-offset-2">Tentar novamente</button>
           </p>
         ) : !count ? (
           <p className="px-2.5 py-2 text-[13px] text-muted-foreground">Nada criado, enviado ou citado nesta conversa ainda.</p>

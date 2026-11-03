@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { findCitationSpans } from '../src/lib/citations/detect';
-import { citationGroups, citationLabel } from '../src/lib/citations/labels';
+import { citationCounts, citationGroups, citationLabel, citationName, citationRows, savedCitationLabel } from '../src/lib/citations/labels';
 import { lawForCitation, lawHref } from '../src/lib/citations/laws';
 import type { CitationItem } from '../src/lib/citations/verdict';
 
@@ -49,5 +49,18 @@ test('a lista agrupa por lei, mostra cada citação uma vez com o pior estado e 
   assert.match(seventh.href!, /#art7$/);
   assert.equal(citationLabel(seventh), 'Não conferida; leia o artigo no texto oficial');
   assert.equal(groups[1]!.items[0]!.href, null);
-  assert.equal(citationLabel(groups[1]!.items[0]!), 'Fonte correspondente não identificada');
+  assert.equal(citationLabel(groups[1]!.items[0]!), 'Fonte não encontrada');
+  // The reworded label must not change the key that saved replies hang on.
+  assert.equal(savedCitationLabel(groups[1]!.items[0]!), 'Fonte correspondente não identificada');
+  assert.equal(savedCitationLabel(seventh), 'Não conferida; leia o artigo no texto oficial');
+});
+
+test('as citações se contam uma vez, na ordem da barra, e a pior vem primeiro na lista', () => {
+  const item = (id: string, text: string, status: CitationItem['status']): CitationItem => ({ id, text, paragraph: '', kind: 'statute', status, confidence: null, source: null, law: null });
+  const items = [item('a', 'art. 350 do CPC', 'verified'), item('b', 'art. 427 do CC', 'verified'), item('c', 'REsp 1', 'contradicted'), item('d', 'Tema 123', 'weak'), item('e', 'tema 123', 'weak'), item('f', 'Súmula 54', 'no_source')];
+  assert.deepEqual(citationCounts(items).map(row => [row.label, row.tone]), [['2 conferem', 'success'], ['1 em parte', 'warning'], ['1 sem fonte', 'warning'], ['1 contradiz', 'danger']]);
+  assert.deepEqual(citationRows(items).map(row => row.text), ['REsp 1', 'Súmula 54', 'Tema 123', 'art. 350 do CPC', 'art. 427 do CC']);
+  const law = { id: 'lgpd', label: 'LGPD', url: 'https://x' };
+  assert.equal(citationName({ text: 'art. 7º', law }), 'art. 7º, LGPD');
+  assert.equal(citationName({ text: 'art. 7º da LGPD', law }), 'art. 7º da LGPD');
 });

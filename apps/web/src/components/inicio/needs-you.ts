@@ -2,6 +2,7 @@ import type { AgendaActivity } from '@/lib/capabilities/agenda';
 import { formatCnj, groupByProcess, processTitle } from '@/lib/judicial/publication-display';
 import { taskHref } from '@/lib/office-routes';
 import type { CaseTask, Day, JudicialPublication } from './today';
+import { isSendCapability } from '@/lib/chat-status';
 
 /** A pending confirmation, as `/api/approvals` lists it, with the module that would act. */
 export type PendingApproval = { id: string; capabilityName: string; conversationId: string | null; expiresAt: string; createdAt: string; module: string | null };
@@ -36,8 +37,6 @@ export const NEED_CARDS = 3;
 
 const shortDate = (date: string) => `${date.slice(8, 10)}/${date.slice(5, 7)}`;
 const clock = (value: string) => new Date(value).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-// Sending reaches someone outside the office; everything else the Lume asks before is an action.
-const SENDS = /_(send|reply|forward|share)|^k5_(gmail|whatsapp|messages|email)_/;
 
 type Deadline = { key: string; title: string; dueOn: string; caseName: string | null; href: string };
 
@@ -53,7 +52,7 @@ function deadlineCard(item: Deadline, day: Day): NeedCard {
 
 function approvalCard(approval: PendingApproval, conversations: Record<string, string>): NeedCard {
   const title = (approval.conversationId && conversations[approval.conversationId]) || 'O Lume aguarda sua confirmação';
-  const sends = SENDS.test(approval.capabilityName);
+  const sends = isSendCapability(approval.capabilityName);
   return {
     key: `approval:${approval.id}`,
     kind: sends ? 'send' : 'action',

@@ -12,6 +12,8 @@ export const humanReviewItem = z.object({ key: z.string(), label: z.string(), ex
   quote: z.string().nullable().default(null),
   /** Who raised it: a point the Lume registered, a citation the check found wanting, or the person. */
   origin: z.enum(['lume', 'citation', 'person']).default('lume'),
+  /** The citation check's verdict when the comment is a citation, which colors the comment and its underline. */
+  citationStatus: z.enum(['verified', 'weak', 'contradicted', 'no_source', 'unchecked']).nullable().default(null),
   /** The person's own comment, which they can edit or delete. */
   commentId: z.string().nullable().default(null) });
 export const humanReviewResponse = z.object({ version: z.number().int(), items: z.array(humanReviewItem) });

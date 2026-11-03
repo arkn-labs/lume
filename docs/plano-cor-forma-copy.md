@@ -26,7 +26,7 @@ Um commit por etapa, tudo no mesmo PR.
 
 1. Base (feita).
 2. Telas principais: Início, Cofre, página do caso, Agenda, Mensagens e Escritório (feita).
-3. Documento e painel do Lume.
+3. Documento e painel do Lume (feita).
 4. Playbooks.
 5. Experimentais e telas de conta.
 
@@ -41,13 +41,15 @@ Um commit por etapa, tudo no mesmo PR.
 | Agenda (abas Compromissos e Tarefas) | aprovado | aplicada | feito |
 | Mensagens, E-mails e WhatsApp (prioridade em âmbar) | aprovado | aplicada | feito |
 | Escritório (Clientes, Associados e Atividade; potencial cliente em âmbar) | aprovado | aplicada | feito |
-| Documento ("Liberar para o caso" como nome único) | aprovado | proposta | pendente |
-| Painel do Lume | aprovado | proposta | pendente |
+| Documento ("Liberar para o caso" como nome único) | aprovado | aplicada | feito |
+| Painel do Lume | aprovado | aplicada | feito |
 | Módulos experimentais (Processos, Modelos, Revisão, Honorários, Cálculos e Anúncios) | aprovado | proposta | pendente |
 | Perfil, Plano, Integrações, Tutorial e Administração | aprovado | proposta | pendente |
 
 ## Questões em aberto
 
+- A demonstração da landing (`product-demo.tsx`) ainda mostra "O Lume só faz isso com a sua confirmação.", que saiu do produto.
+- `document-verification.tsx` não é importado por nenhuma tela. Pode ser removido.
 - Parcelas de honorários em "Hoje" não têm caixa de concluir, porque recebem baixa em Honorários.
 - `revisao-nda`: nenhum resultado cobre quatro ou mais amarelos sem vermelho. Precisa de decisão jurídica.
 - Quadro de Verbas: a tela real precisa mostrar as ressalvas da rescisão indireta e do art. 479.

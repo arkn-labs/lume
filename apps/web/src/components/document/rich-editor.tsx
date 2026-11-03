@@ -50,11 +50,13 @@ export const RichEditor = forwardRef<RichEditorHandle, {
   before?: ReactNode;
   /** The open review comments, marked on the text they sit on. */
   comments?: readonly CommentAnchor[];
+  /** The citations that checked out, underlined in green. */
+  checkedCitations?: readonly string[];
   activeComment?: string | null;
   onCommentClick?: (key: string) => void;
   /** What sits beside the text from `lg`: the comments. */
   aside?: ReactNode;
-}>(function RichEditor({ initialMarkdown, onChange, onSave, style, label, onAsk, onComment, highlightAgainst, before, comments, activeComment = null, onCommentClick, aside }, ref) {
+}>(function RichEditor({ initialMarkdown, onChange, onSave, style, label, onAsk, onComment, highlightAgainst, before, comments, checkedCitations, activeComment = null, onCommentClick, aside }, ref) {
   const canvasActive = useCanvasActive();
   // The editor keeps the callbacks it was created with; these refs hand it the current ones.
   const onChangeRef = useRef(onChange);
@@ -100,8 +102,8 @@ export const RichEditor = forwardRef<RichEditorHandle, {
   // The comments' marks follow the text as it is edited, and are drawn again when the comments change.
   useEffect(() => {
     if (!editor || editor.isDestroyed) return;
-    editor.view.dispatch(editor.state.tr.setMeta(commentMarksKey, commentDecorations(editor.state.doc, comments ?? [], activeComment)));
-  }, [editor, comments, activeComment]);
+    editor.view.dispatch(editor.state.tr.setMeta(commentMarksKey, commentDecorations(editor.state.doc, comments ?? [], activeComment, checkedCitations)));
+  }, [editor, comments, activeComment, checkedCitations]);
 
   // Mark what changed, bring the first change into view, then let the marks go.
   useEffect(() => {

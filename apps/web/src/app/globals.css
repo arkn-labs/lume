@@ -217,6 +217,11 @@ html[data-agent-list-open="1"] .agent-chat-content { display: none; }
 /* The text a review comment sits on: underlined in brand, filled while its card is chosen. */
 .document-prose .document-comment { cursor: pointer; border-radius: 2px; background: color-mix(in oklab, var(--brand) 12%, transparent); box-shadow: inset 0 -1.5px 0 color-mix(in oklab, var(--brand) 70%, transparent); }
 .document-prose .document-comment-active { background: color-mix(in oklab, var(--brand) 28%, transparent); box-shadow: inset 0 -2px 0 var(--brand); }
+.document-prose .document-comment-warning { background: color-mix(in oklab, var(--warning) 12%, transparent); box-shadow: inset 0 -2px 0 var(--warning); }
+.document-prose .document-comment-warning.document-comment-active { background: color-mix(in oklab, var(--warning) 28%, transparent); }
+.document-prose .document-comment-danger { background: color-mix(in oklab, var(--destructive) 10%, transparent); box-shadow: inset 0 -2px 0 var(--destructive); }
+.document-prose .document-comment-danger.document-comment-active { background: color-mix(in oklab, var(--destructive) 24%, transparent); }
+.document-prose .document-citation-checked { box-shadow: inset 0 -2px 0 var(--success); }
 .document-prose .selectedCell::after { content: ""; position: absolute; inset: 0; background: var(--accent); opacity: .6; pointer-events: none; }
 
 /* docx-preview draws Word pages; they sit on the muted canvas like paper, in both themes. */

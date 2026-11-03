@@ -1,4 +1,4 @@
-import { statusModule, toolModule, type ToolModule } from "@/lib/chat-status";
+import { isSendCapability, statusModule, toolModule, type ToolModule } from "@/lib/chat-status";
 
 /**
  * The Lume's plan for one turn. When the work takes several steps the Lume declares them first
@@ -16,6 +16,8 @@ export type PlanStep = {
   state: StepState;
   /** What the step created or changed. */
   href?: string;
+  /** The confirmation this step waits on. */
+  approvalId?: string;
 };
 
 export type Plan = { steps: PlanStep[]; done: number; needs: number; failed: number; declared: boolean };
@@ -83,7 +85,7 @@ function toolSteps(calls: ToolCall[]): PlanStep[] {
       id: group[0].callId,
       module: toolModule(group[0].name),
       title,
-      detail: [...details, ...failures].join(" · "),
+      detail: [...details, ...failures].join(", "),
       state: group.some(call => call.state === 'running') ? 'running' : group.some(call => call.state === 'needs') ? 'needs' : group.some(call => call.state === 'cancelled') ? 'cancelled' : failed === group.length ? 'failed' : 'done',
       href: group.findLast((call) => call.href && !call.failed)?.href,
     };
@@ -114,9 +116,10 @@ function approvalStep(data: unknown, decisions: ReadonlyMap<string, ApprovalOutc
   const state = APPROVAL_STEP[outcome.state] ? outcome.state : "pending";
   return {
     id: approvalId,
+    approvalId,
     module: toolModule(text(record, "capability") ?? ""),
     title: approvalTitle(text(record, "summary") ?? ""),
-    detail: state === "pending" ? APPROVAL_DETAIL.pending : [APPROVAL_DETAIL[state], outcome.result].filter(Boolean).join(" · "),
+    detail: state === "pending" ? APPROVAL_DETAIL.pending : [APPROVAL_DETAIL[state], outcome.result].filter(Boolean).join(". "),
     state: APPROVAL_STEP[state],
   };
 }
@@ -175,7 +178,8 @@ export function buildPlan(parts: readonly PlanPart[], options: { running?: strin
   // Without a declared plan the status line stands for the running step while no tool call shows as
   // running. A declared plan lists only its steps; the status line stays under the card.
   if (options.running && !declared.length && !real.some((step) => step.state === "running")) real.push({ id: "running", module: statusModule(options.running), title: options.running, detail: "", state: "running" });
-  const steps = overDeclared(declared, real, Boolean(options.running));
+  // A confirmation holds the turn open: what comes after it still waits, it was not given up.
+  const steps = overDeclared(declared, real, Boolean(options.running) || approvals.some((step) => step.state === "needs"));
   return {
     steps,
     done: steps.filter((step) => step.state === "done").length,
@@ -229,11 +233,10 @@ function attentionParts(plan: Plan): string[] {
   return parts;
 }
 
-/** "2 de 4 concluídas · 1 precisa de você", the line beside "Plano do Lume". */
-export function planSummary(plan: Plan): string {
+/** "2 de 4 etapas concluídas, 1 precisa de você": the plan card's bar in words. */
+export function planProgress(plan: Plan): string {
   const total = plan.steps.length;
-  const parts = [`${plan.done} de ${total} ${total === 1 ? "concluída" : "concluídas"}`, ...attentionParts(plan)];
-  return parts.join(" · ");
+  return [`${plan.done} de ${total} ${total === 1 ? "etapa concluída" : "etapas concluídas"}`, ...attentionParts(plan)].join(", ");
 }
 
 /** Whether any step failed or still needs the person: such a turn stays open after it ends. */
@@ -251,9 +254,28 @@ export function latestPlanStep(plan: Plan): PlanStep | null {
   return plan.steps.findLast((step) => step.state === "running") ?? plan.steps.at(-1) ?? null;
 }
 
-/** The line on the collapsed row after the turn: declared plans read "Plano · 4 de 4 etapas concluídas", otherwise "3 ações". */
+/** The line on the collapsed row after the turn: a declared plan reads "4 de 4 etapas concluídas", otherwise "3 ações". */
 export function collapsedPlanSummary(plan: Plan): string {
+  if (plan.declared) return planProgress(plan);
   const total = plan.steps.length;
-  const head = plan.declared ? `Plano · ${plan.done} de ${total} ${total === 1 ? "etapa concluída" : "etapas concluídas"}` : `${total} ${total === 1 ? "ação" : "ações"}`;
-  return [head, ...attentionParts(plan)].join(" · ");
+  return [`${total} ${total === 1 ? "ação" : "ações"}`, ...attentionParts(plan)].join(", ");
+}
+
+/** What the person confirms, named by what the action does. */
+export function confirmLabel(capability: string): string {
+  if (/_(delete|remove)/.test(capability)) return "Confirmar exclusão";
+  return isSendCapability(capability) ? "Confirmar envio" : "Confirmar";
+}
+
+const WRITES_DOCUMENT = /^k5_artifacts_(draft|revise|create|edit|update|page)$/;
+
+/** The documents this turn wrote, each once with its latest title, for the cards under the answer. */
+export function turnDocuments(parts: readonly PlanPart[]): { href: string; title: string }[] {
+  const documents = new Map<string, string>();
+  for (const step of toolStepsOf(parts)) {
+    if (step.state !== "completed" || !step.href || !WRITES_DOCUMENT.test(step.name ?? "") || !/^\/app\/documents\/[^/]+$/.test(step.href)) continue;
+    // The summary may add the citations to review after the title ("Réplica · 2 citações para conferir").
+    documents.set(step.href, splitSummary(step.summary).detail.split(" · ")[0] || "Documento");
+  }
+  return [...documents].map(([href, title]) => ({ href, title }));
 }

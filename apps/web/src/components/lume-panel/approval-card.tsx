@@ -1,7 +1,7 @@
 "use client";
 
 import { useContext, useState } from "react";
-import { CheckIcon, CircleNotchIcon, MinusCircleIcon, ShieldCheckIcon, WarningCircleIcon } from "@/components/ui/icons";
+import { CheckIcon, CircleNotchIcon, MinusCircleIcon, WarningCircleIcon } from "@/components/ui/icons";
 import { GoogleApprovalReview } from "@/components/google/client";
 import { PageApprovalReview } from "@/components/document/page-approval-review";
 import { Button } from "@/components/ui/button";
@@ -10,8 +10,7 @@ import { toolModule } from "@/lib/chat-status";
 import { isCanvasHref } from "@/lib/canvas-protocol";
 import { cn } from "@/lib/utils";
 import { ApprovalDecisionsContext, ConversationIdContext, DocumentLinksContext, SharedProposalContext, documentKeyFrom } from "./chat-context";
-import { MODULE_ICONS } from "./icons";
-import { MODULE_LABELS } from "./plan";
+import { MODULE_LABELS, confirmLabel } from "./plan";
 import { OpenStep } from "./plan-card";
 
 export type ApprovalData = { approvalId: string; capability?: string; summary: string; state: "pending" | "confirmed" | "cancelled" | "failed"; result?: string; href?: string; preparedContent?: boolean };
@@ -50,7 +49,6 @@ export function ApprovalCard({ data }: { data: ApprovalData }) {
   const current = decisions?.decisions.get(data.approvalId) ?? data;
   const pending = current.state === "pending";
   const area = toolModule(capability);
-  const Icon = area ? MODULE_ICONS[area] : ShieldCheckIcon;
   const split = splitApproval(data.summary, area ? MODULE_LABELS[area] : "Ação do Lume");
   const { context } = split;
   const body = data.preparedContent ? "Revise o conteúdo preparado e quem poderá acessá-lo." : pageApproval ? "Revise o conteúdo e o destino da página." : split.body;
@@ -73,27 +71,24 @@ export function ApprovalCard({ data }: { data: ApprovalData }) {
   }
 
   return (
-    <div role="group" aria-label="Confirmação" className={cn("flex flex-col gap-3 rounded-lg border bg-card p-4", pending ? "border-brand" : "border-border")}>
-      <p className="flex items-start gap-2 text-[13px] leading-5 text-muted-foreground">
-        <Icon className="mt-0.5 size-4 shrink-0" aria-hidden="true" /><span className="min-w-0 break-words">{context}</span>
-      </p>
-      <p className="text-sm leading-[1.55] break-words whitespace-pre-wrap text-foreground max-md:text-[15px]">{body}</p>
+    <div id={`approval-${data.approvalId}`} tabIndex={-1} role="group" aria-label="Confirmação" className={cn("flex flex-col gap-2 rounded-[18px] px-[18px] py-4 outline-none focus-visible:ring-2 focus-visible:ring-ring", pending ? "border-[1.5px] border-brand bg-card" : "bg-canvas")}>
+      <p className="text-sm leading-[1.4] font-medium break-words">{context}</p>
+      <p className="text-[14.5px] leading-normal break-words whitespace-pre-wrap text-foreground">{body}</p>
       {pageApproval && pending && <PageApprovalReview key={data.approvalId} approvalId={data.approvalId} onReady={setReviewReady} />}
       {googleApproval && pending && <GoogleApprovalReview approvalId={data.approvalId} onReady={setReviewReady} />}
       {current.state === "pending" ? (
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="min-w-40 flex-1 text-[12.5px] text-muted-foreground max-md:basis-full">O Lume só faz isso com a sua confirmação.</span>
+        <div className="mt-1 flex flex-wrap items-center justify-end gap-2">
           <Button type="button" variant="outline" className="max-md:flex-1" disabled={Boolean(busy)} onClick={() => void decide("cancel")}>
             {busy === "cancel" && <CircleNotchIcon className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}Cancelar
           </Button>
           <Button type="button" className="max-md:flex-1" disabled={Boolean(busy) || !reviewed} onClick={() => void decide("confirm")}>
-            {busy === "confirm" && <CircleNotchIcon className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}Confirmar
+            {busy === "confirm" && <CircleNotchIcon className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}{confirmLabel(capability)}
           </Button>
         </div>
       ) : (
-        <p role="status" className={cn("flex flex-wrap items-center gap-x-1.5 text-[12.5px]", current.state === "failed" ? "text-destructive" : "text-muted-foreground")}>
+        <p role="status" className={cn("flex flex-wrap items-center gap-x-1.5 text-[13px]", current.state === "failed" ? "text-destructive" : current.state === "confirmed" ? "font-medium text-success-ink" : "text-muted-foreground")}>
           {current.state === "confirmed" ? <CheckIcon className="size-3.5" aria-hidden="true" /> : current.state === "cancelled" ? <MinusCircleIcon className="size-3.5" aria-hidden="true" /> : <WarningCircleIcon className="size-3.5" aria-hidden="true" />}
-          <span>{OUTCOME[current.state]}{current.result ? ` · ${current.result}` : ""}</span>
+          <span>{OUTCOME[current.state]}.{current.result ? ` ${current.result}` : ""}</span>
           {current.href && <OpenStep href={current.href} title={context} className="-my-1" />}
         </p>
       )}

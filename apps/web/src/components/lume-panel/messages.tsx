@@ -4,7 +4,6 @@ import { useContext, useEffect, useId, useMemo, useState } from "react";
 import { ActionBarPrimitive, MessagePrimitive, useAuiState } from "@assistant-ui/react";
 import { ArrowSquareOutIcon, ArrowsClockwiseIcon, CopyIcon, TreeStructureIcon } from "@/components/ui/icons";
 import { Markdown } from "@/components/markdown";
-import { InfoHint } from "@/components/ui/info-hint";
 import { Hint } from "@/components/ui/tooltip";
 import { SmartWorking } from "@/components/smart-options";
 import { ChatAttachmentView } from "@/components/chat-attachment";
@@ -15,12 +14,14 @@ import { mentionsOutsideText, splitMentions } from "@/lib/chat-mention-text";
 import { workflowsInText } from "@/lib/composer-trigger";
 import { THINKING } from "@/lib/chat-status";
 import type { CitationItem } from "@/lib/citations/verdict";
-import { citationGroups, citationLabel, toReview } from "@/lib/citations/labels";
+import { citationLabel, citationName, citationRows, citationTone } from "@/lib/citations/labels";
 import { citationMarkdown, webReference } from "@/lib/citations/web-references";
+import { CitationSummary } from "@/components/citation-summary";
+import { StatusText } from "@/components/canvas/canvas-controls";
 import { ApprovalCard } from "./approval-card";
 import { ApprovalDecisionsContext, DocumentLinksContext, WorkingContext } from "./chat-context";
-import { buildPlan, collapsedPlanSummary, latestPlanStep, planDefaultExpanded, showsPlan, toolStepsOf, type Plan, type PlanPart } from "./plan";
-import { PlanCard, PlanDisclosure, PlanStepList, ToolLine } from "./plan-card";
+import { buildPlan, collapsedPlanSummary, latestPlanStep, planDefaultExpanded, planNeedsAttention, showsPlan, toolStepsOf, turnDocuments, type Plan, type PlanPart } from "./plan";
+import { OpenStep, PlanCard, PlanDisclosure, PlanStepList, ToolLine, planSurface } from "./plan-card";
 
 /** The mentions of the message on screen and its typed text. */
 function useUserMentions() {
@@ -111,55 +112,54 @@ function JurisprudenceList({ data }: { data: JurisprudenceData }) {
   );
 }
 
+const CITATIONS_SHOWN = 6;
+
 /**
- * The answer's legal citations, checked against what the conversation consulted. The Lume writes
- * freely; this is where the lawyer sees which citations to confirm before relying on them.
+ * The answer's legal citations, checked against what the conversation consulted: the bar and counts
+ * of all of them, then the ones the lawyer should confirm before relying on them.
  */
 function CitationsList({ data }: { data: { items?: CitationItem[] } }) {
-  const items = data?.items ?? [];
-  const pending = toReview(items);
-  const groups = useMemo(() => citationGroups(toReview(data?.items ?? [])), [data?.items]);
-  const confirmed = items.length - pending.length;
-  const total = groups.reduce((sum, group) => sum + group.items.length, 0);
+  const items = useMemo(() => data?.items ?? [], [data?.items]);
+  const rows = useMemo(() => citationRows(items).filter((item) => item.status !== "verified"), [items]);
+  const [all, setAll] = useState(false);
   if (!items.length) return null;
+  const shown = all ? rows : rows.slice(0, CITATIONS_SHOWN);
   return (
-    <section aria-label="Citações da resposta" className="mt-4 grid gap-2">
-      {total > 0 && <details open={total <= 6} className="group rounded-lg border border-border">
-        <summary className="flex cursor-pointer list-none items-center gap-1 px-3 py-2 focus-visible:outline focus-visible:outline-ring">
-          <h3 className="text-sm font-medium">Citações para conferir</h3>
-          <span className="text-[13px] text-subtle-foreground">({total})</span>
-          <InfoHint about="as citações para conferir" side="bottom" align="start">Leis e julgados citados na resposta que as fontes consultadas nesta conversa não sustentam por completo. Abra o texto oficial de cada um e confira antes de usar.</InfoHint>
-          <span aria-hidden className="ml-auto text-xs text-subtle-foreground group-open:hidden">mostrar</span>
-        </summary>
-        <div className="grid gap-4 border-t border-border px-3 py-3">
-          {groups.map((group) => (
-            <div key={group.law?.id ?? "outras"} className="grid gap-1.5">
-              <div className="flex items-baseline gap-2">
-                <h4 className="text-[13px] font-medium">{group.law?.label ?? "Julgados e outras normas"}</h4>
-                {group.law && <a href={group.law.url} target="_blank" rel="noopener noreferrer" className="text-xs text-subtle-foreground underline underline-offset-4 hover:text-foreground">texto integral<span className="sr-only"> (abre em nova aba)</span></a>}
-              </div>
-              <ul className="grid gap-1">
-                {group.items.map((item) => (
-                  <li key={item.id} className="grid grid-cols-[1fr_auto] items-start gap-x-3 gap-y-0.5">
-                    <p className="text-sm leading-6">
-                      {item.text}
-                      {item.count > 1 && <span className="text-[13px] text-subtle-foreground"> · {item.count}×</span>}
-                    </p>
-                    {item.href
-                      ? <a href={item.href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 whitespace-nowrap text-[13px] leading-6 text-brand-ink underline-offset-4 hover:underline">
-                          {item.law ? "Ler o artigo" : item.source?.title || "Abrir fonte"}<ArrowSquareOutIcon aria-hidden className="size-3.5" /><span className="sr-only"> (abre em nova aba)</span>
-                        </a>
-                      : <span />}
-                    <p className={`col-span-2 text-[13px] leading-5 ${item.status === "contradicted" ? "text-destructive" : "text-subtle-foreground"}`}>{citationLabel(item)}</p>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
-      </details>}
-      {confirmed > 0 && <p className="text-xs text-subtle-foreground">{confirmed === 1 ? "1 citação confere" : `${confirmed} citações conferem`} com as fontes consultadas nesta conversa.</p>}
+    <section aria-label="Citações da resposta" className="mt-1.5">
+      <CitationSummary items={items} heading="h3" />
+      {rows.length > 0 && <ul className="mt-3 flex flex-col gap-2.5">
+        {shown.map((item) => (
+          <li key={item.id} className="text-[14px] leading-[1.4]">
+            <span className="block min-w-0 break-words">
+              <span className="block font-medium">
+                {item.href
+                  ? <a href={item.href} target="_blank" rel="noopener noreferrer" className="rounded-sm underline decoration-border-strong underline-offset-4 outline-none hover:decoration-foreground focus-visible:ring-2 focus-visible:ring-ring">{citationName(item)}<span className="sr-only"> (abre {item.law ? "o artigo" : "a fonte"} em nova aba)</span></a>
+                  : citationName(item)}
+                {item.count > 1 && <span className="font-normal text-muted-foreground"> ({item.count} vezes)</span>}
+              </span>
+              <StatusText tone={citationTone[item.status]} className="block text-[13px]">{citationLabel(item)}</StatusText>
+            </span>
+          </li>
+        ))}
+      </ul>}
+      {rows.length > CITATIONS_SHOWN && <button type="button" onClick={() => setAll(!all)} aria-expanded={all} className="mt-2 inline-flex min-h-8 items-center rounded-full text-[13px] text-muted-foreground underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring max-md:min-h-11">{all ? "Mostrar menos" : `Ver todas (${rows.length})`}</button>}
     </section>
+  );
+}
+
+/** A document the turn wrote, as a sheet on the canvas: the way into what the answer talks about. */
+function TurnDocument({ href, title }: { href: string; title: string }) {
+  return (
+    <div className="flex items-center gap-3 rounded-[18px] bg-canvas px-3.5 py-3">
+      <span aria-hidden="true" className="flex h-11 w-9 shrink-0 flex-col gap-1 rounded-md bg-card px-[5px] py-1.5">
+        {[0, 1, 2].map((line) => <span key={line} className="h-[3px] rounded-full bg-muted" />)}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-[14.5px] leading-[1.3] font-medium">{title}</span>
+        <span className="block text-[13px] leading-[1.3] text-muted-foreground">Só você vê</span>
+      </span>
+      <OpenStep href={href} title={title} className="mr-0 text-[13.5px] font-medium text-foreground" />
+    </div>
   );
 }
 
@@ -175,7 +175,7 @@ function WebSources({ data }: { data: unknown }) {
 
 const assistantParts = {
   Text: AssistantText,
-  data: { by_name: { tool: () => null, plan: () => null, approval: ApprovalCard, jurisprudence: JurisprudenceList, citations: CitationsList, "web-sources": WebSources } },
+  data: { by_name: { tool: () => null, plan: () => null, approval: ApprovalCard, jurisprudence: JurisprudenceList, citations: () => null, "web-sources": WebSources } },
 };
 
 /** The plan of this message, with the running step while it is the turn in progress. */
@@ -201,7 +201,7 @@ function TurnSteps({ parts, plan, card, running }: { parts: PlanPart[]; plan: Pl
   if (!plan.steps.length) return null;
 
   const fullList = card ? (
-    <section aria-label="Plano do Lume" className="overflow-hidden rounded-lg border border-border bg-card"><PlanStepList plan={plan} /></section>
+    <section aria-label="Plano do Lume" className={planSurface}><PlanStepList plan={plan} /></section>
   ) : (
     <div aria-label="Atividade do Lume" className="flex flex-col gap-1.5">{plan.steps.map((step) => <ToolLine key={step.id} step={step} />)}</div>
   );
@@ -223,6 +223,9 @@ function TurnSteps({ parts, plan, card, running }: { parts: PlanPart[]; plan: Pl
     );
   }
 
+  // A plan that waits on the person stays whole, with its bar, until they answer.
+  if (plan.declared && planNeedsAttention(plan)) return <PlanCard plan={plan} />;
+
   const expanded = override ?? planDefaultExpanded(plan, false);
   return (
     <PlanDisclosure summary={collapsedPlanSummary(plan)} expanded={expanded} onToggle={() => setOverride(!expanded)}>
@@ -240,12 +243,17 @@ const actionButton = "grid size-7 place-items-center rounded-full text-muted-for
 
 export function AssistantMessage() {
   const { parts, plan, label, running, card } = useTurnPlan();
+  const documents = useMemo(() => turnDocuments(parts), [parts]);
+  const citations = useMemo(() => parts.findLast((part) => part.name === "citations")?.data as { items?: CitationItem[] } | undefined, [parts]);
   return (
     <MessagePrimitive.Root className="group flex flex-col">
       <div className="flex flex-col gap-3 text-[15px] leading-[1.6] text-foreground max-md:text-[15.5px]">
         <TurnSteps parts={parts} plan={plan} card={card} running={running} />
         <MessagePrimitive.Parts components={assistantParts} />
-        <WorkingLine label={label} stepRunning={plan.steps.some((step) => step.state === "running" && step.id !== "running")} />
+        {/* What the turn wrote closes it; while it works or waits, the plan's rows open the same documents. */}
+        {!running && !planNeedsAttention(plan) && documents.map((document) => <TurnDocument key={document.href} {...document} />)}
+        {citations && <CitationsList data={citations} />}
+        <WorkingLine label={running && plan.needs > 0 ? "Aguardando sua confirmação…" : label} stepRunning={plan.steps.some((step) => step.state === "running" && step.id !== "running")} />
         <MessagePrimitive.Error>
           <p className="text-sm text-destructive" role="alert">Não foi possível concluir a resposta. Tente novamente.</p>
         </MessagePrimitive.Error>
