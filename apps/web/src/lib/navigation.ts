@@ -11,6 +11,7 @@ export const appNavigation = [
   { slug: "dataset-review", label: "Revisão de exemplos", short: "Revisão", beta: true, extra: true },
   { slug: "calendar", label: "Agenda", short: "Agenda" },
   { slug: "office", label: "Escritório", short: "Escritório" },
+  { slug: "playbooks", label: "Playbooks", short: "Playbooks" },
   { slug: "honorarios", label: "Honorários", short: "Honorários", beta: true, extra: true },
   { slug: "calc", label: "Cálculos jurídicos", short: "Calc", beta: true, extra: true },
   { slug: "email", label: "E-mails", short: "E-mails" },

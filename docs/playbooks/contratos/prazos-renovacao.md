@@ -3,6 +3,9 @@ id: prazos-renovacao
 area: contratos
 label: Prazos de renovação e denúncia
 description: Vencimentos, renovações automáticas, prazos de denúncia e reajustes dos contratos
+linha: Lista vencimentos, renovações e prazos de denúncia.
+forma: renovacao
+marca: prazo
 ---
 
 ## Cuidados deste playbook

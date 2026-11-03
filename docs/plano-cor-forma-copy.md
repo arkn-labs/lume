@@ -27,14 +27,14 @@ Um commit por etapa, tudo no mesmo PR.
 1. Base (feita).
 2. Telas principais: Início, Cofre, página do caso, Agenda, Mensagens e Escritório (feita).
 3. Documento e painel do Lume (feita).
-4. Playbooks.
+4. Playbooks (feita).
 5. Experimentais e telas de conta.
 
 ## Pendente
 
 | Tela | Mockup | Copy revista | Código |
 |---|---|---|---|
-| Playbooks | aprovado | feita | pendente |
+| Playbooks | aprovado | aplicada | feito |
 | Página do caso (sem responsáveis nas linhas de tarefa) | aprovado | aplicada | feito |
 | Início (com "Esta semana", sem "Recentes no Cofre") | aprovado | aplicada | feito |
 | Cofre (primeira aba "Início", casos por urgência) | aprovado | aplicada | feito |
@@ -52,5 +52,4 @@ Um commit por etapa, tudo no mesmo PR.
 - `document-verification.tsx` não é importado por nenhuma tela. Pode ser removido.
 - Parcelas de honorários em "Hoje" não têm caixa de concluir, porque recebem baixa em Honorários.
 - `revisao-nda`: nenhum resultado cobre quatro ou mais amarelos sem vermelho. Precisa de decisão jurídica.
-- Quadro de Verbas: a tela real precisa mostrar as ressalvas da rescisão indireta e do art. 479.
-- Playbooks: textos novos (resumos e exemplos de pedido) precisam de revisão jurídica, e 11 roteiros ainda não foram lidos.
+- Playbooks: os textos novos (`docs/playbooks/telas.json` e as linhas dos cartões) precisam de revisão jurídica. Os roteiros em si só mudaram em "conforme playbook", agora "conforme as regras do escritório", no NDA.

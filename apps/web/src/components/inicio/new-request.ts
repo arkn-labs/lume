@@ -4,10 +4,13 @@
  */
 let requested = 0;
 let honored = 0;
+let draft = '';
 const listeners = new Set<() => void>();
 
-export function requestNewRequest() {
+/** `text` starts the composer written: a playbook's `$id`, or an example the person will complete. */
+export function requestNewRequest(text = '') {
   requested += 1;
+  draft = text;
   for (const listener of listeners) listener();
 }
 
@@ -17,6 +20,8 @@ export function subscribeNewRequest(listener: () => void) {
 }
 
 export const newRequestSerial = () => requested;
+/** The text of the latest request. */
+export const newRequestDraft = () => draft;
 export const serverNewRequestSerial = () => 0;
 
 /** The latest request a composer has taken; a composer mounting later starts from it. */

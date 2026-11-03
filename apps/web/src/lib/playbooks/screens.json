@@ -1,0 +1,1201 @@
+{
+  "incidente-seguranca": {
+    "resumo": "Diz se você precisa comunicar a ANPD e os titulares, calcula os prazos e redige as comunicações.",
+    "passos": [
+      "Você conta o que aconteceu",
+      "O Lume avalia o risco e os prazos",
+      "Você revisa e comunica"
+    ],
+    "secoes": [
+      {
+        "tipo": "prazos",
+        "titulo": "Prazos depois de saber do incidente",
+        "nota": "Agente de pequeno porte tem esses prazos em dobro.",
+        "itens": [
+          {
+            "quando": "Dia 0",
+            "oque": "O controlador sabe que o incidente afetou dados pessoais."
+          },
+          {
+            "quando": "3 dias úteis",
+            "oque": "Comunicar a ANPD e os titulares (Res. CD/ANPD nº 15/2024, arts. 6º e 9º).",
+            "tom": "danger"
+          },
+          {
+            "quando": "20 dias úteis",
+            "oque": "Complementar a comunicação à ANPD, se estava incompleta. Conta da comunicação (art. 6º, §3º).",
+            "tom": "warning"
+          },
+          {
+            "quando": "5 anos",
+            "oque": "Guardar o registro do incidente, mesmo sem comunicação. Conta da data do registro (art. 10)."
+          }
+        ]
+      },
+      {
+        "tipo": "lista",
+        "titulo": "Quando o incidente é relevante",
+        "intro": "Quando puder afetar significativamente os titulares e envolver ao menos um destes dados:",
+        "itens": [
+          "Dado pessoal sensível",
+          "Dado de criança, adolescente ou idoso",
+          "Dado financeiro",
+          "Dado de autenticação em sistemas",
+          "Dado protegido por sigilo legal, judicial ou profissional",
+          "Dados em larga escala"
+        ]
+      },
+      {
+        "tipo": "lista",
+        "titulo": "O que você precisa informar",
+        "itens": [
+          "O que aconteceu e quando a empresa soube",
+          "Se o incidente está contido",
+          "Quais dados e quantos titulares",
+          "Se a empresa é controladora ou operadora",
+          "Se há indício de uso indevido",
+          "Se a empresa é regulada por outro órgão"
+        ]
+      }
+    ],
+    "exemplos": [
+      "Um funcionário perdeu um notebook com a base de clientes. Precisamos comunicar a ANPD?",
+      "Sofremos um ataque de ransomware ontem à noite. Calcule os prazos e redija as comunicações.",
+      "Um e-mail com dados de 200 titulares foi para o destinatário errado. Isso é incidente relevante?"
+    ],
+    "citacoes": {
+      "conferidas": 7,
+      "conferidasEm": "out/2026",
+      "consolidadas": 1,
+      "verificar": 1
+    }
+  },
+  "requisicao-titular": {
+    "resumo": "Classifica o pedido do titular, controla o prazo do art. 19 e redige a resposta.",
+    "passos": [
+      "Você encaminha o pedido",
+      "O Lume classifica e calcula o prazo",
+      "Você revisa e responde"
+    ],
+    "secoes": [
+      {
+        "tipo": "prazos",
+        "titulo": "Prazos de resposta",
+        "nota": "Agente de pequeno porte pode ter prazo em dobro. O Lume confere esse ponto antes de concluir.",
+        "itens": [
+          {
+            "quando": "Imediato",
+            "oque": "Confirmação ou acesso em formato simplificado (art. 19, I).",
+            "tom": "danger"
+          },
+          {
+            "quando": "15 dias",
+            "oque": "Declaração clara e completa. Conta do requerimento (art. 19, II).",
+            "tom": "warning"
+          },
+          {
+            "quando": "Prazo interno",
+            "oque": "Demais direitos, pelas regras do escritório, enquanto a ANPD não publicar o regulamento do art. 18, §5º."
+          }
+        ]
+      },
+      {
+        "tipo": "lista",
+        "titulo": "Direitos que o Lume identifica",
+        "intro": "Art. 18 da LGPD, além da oposição (§2º) e da revisão de decisão automatizada (art. 20).",
+        "itens": [
+          "Confirmação do tratamento",
+          "Acesso aos dados",
+          "Correção",
+          "Anonimização, bloqueio ou eliminação",
+          "Portabilidade",
+          "Eliminação de dados tratados com consentimento",
+          "Com quem os dados foram compartilhados",
+          "Possibilidade de não consentir",
+          "Revogação do consentimento"
+        ]
+      },
+      {
+        "tipo": "lista",
+        "titulo": "Quando o Lume pede para escalar",
+        "itens": [
+          "Pedido de advogado, ou que cite processo, PROCON, ANPD ou Ministério Público",
+          "Dado sensível, de criança ou de colaborador em litígio",
+          "Pedido de dados de terceiro",
+          "Indício de disputa, como demissão recente"
+        ]
+      }
+    ],
+    "exemplos": [
+      "Um cliente pediu a eliminação de todos os dados dele. Qual é o prazo e o que podemos guardar?",
+      "Uma ex-funcionária pediu acesso aos dados dela e mencionou um processo. Como responder?",
+      "Recebemos este pedido de portabilidade. Classifique e redija a confirmação de recebimento."
+    ],
+    "citacoes": {
+      "conferidas": 10,
+      "conferidasEm": "out/2026",
+      "consolidadas": 0,
+      "verificar": 4
+    }
+  },
+  "revisao-contrato-operador": {
+    "resumo": "Revisa o contrato de tratamento do lado do controlador ou do operador e sugere a redação.",
+    "passos": [
+      "Você anexa o contrato",
+      "O Lume confere 13 temas",
+      "Você revisa e negocia"
+    ],
+    "secoes": [
+      {
+        "tipo": "cores",
+        "titulo": "Como os achados são classificados",
+        "linhas": [
+          {
+            "tom": "danger",
+            "rotulo": "Crítico",
+            "texto": "Fere um ponto inegociável das regras do escritório ou deixa a empresa sem cobertura legal."
+          },
+          {
+            "tom": "warning",
+            "rotulo": "Relevante",
+            "texto": "Fora da posição padrão, mas dentro do recuo aceitável ou negociável."
+          },
+          {
+            "tom": "muted",
+            "rotulo": "Menor",
+            "texto": "Redação, definições e referências cruzadas."
+          }
+        ]
+      },
+      {
+        "tipo": "temas",
+        "titulo": "Os 13 temas",
+        "itens": [
+          {
+            "nome": "Papéis e objeto",
+            "texto": "Quem é controlador e operador. Finalidade, natureza, categorias de dados e de titulares, duração."
+          },
+          {
+            "nome": "Instruções",
+            "texto": "O operador trata só conforme instruções documentadas do controlador."
+          },
+          {
+            "nome": "Segurança",
+            "texto": "Medidas técnicas e administrativas descritas ou anexadas. Não basta dizer \"medidas adequadas\"."
+          },
+          {
+            "nome": "Sigilo",
+            "texto": "Pessoal do operador sujeito a confidencialidade."
+          },
+          {
+            "nome": "Suboperadores",
+            "texto": "Autorização prévia, mesmas obrigações repassadas e responsabilidade do operador por eles."
+          },
+          {
+            "nome": "Incidentes",
+            "texto": "Prazo de aviso que permita ao controlador comunicar a ANPD em 3 dias úteis (Res. CD/ANPD nº 15/2024, art. 6º) [conferido out/2026]."
+          },
+          {
+            "nome": "Direitos dos titulares",
+            "texto": "O operador encaminha pedidos e apoia o controlador em prazo compatível com o art. 19."
+          },
+          {
+            "nome": "Transferência internacional",
+            "texto": "Mecanismo do art. 33 [conferido out/2026]. Em regra, cláusulas-padrão da ANPD sem alteração do texto (Res. CD/ANPD nº 19/2024) [verificar]."
+          },
+          {
+            "nome": "Auditoria",
+            "texto": "Direito de auditar, frequência, aviso prévio, custos e relatórios de terceiros."
+          },
+          {
+            "nome": "Fim do contrato",
+            "texto": "Eliminação ou devolução, prazo, certificado e ressalva de guarda legal."
+          },
+          {
+            "nome": "Responsabilidade",
+            "texto": "O operador responde solidariamente se descumprir a LGPD ou as instruções lícitas (art. 42, §1º, I) [conferido out/2026]."
+          },
+          {
+            "nome": "Sanções e cooperação",
+            "texto": "Quem arca com multa causada por quem, e o dever de cooperar com a ANPD (art. 52) [conferido out/2026]."
+          },
+          {
+            "nome": "Ordem de prevalência",
+            "texto": "Se o contrato de tratamento prevalece sobre o principal em matéria de dados."
+          }
+        ]
+      }
+    ],
+    "exemplos": [
+      "Revise este DPA. Somos o controlador e o fornecedor está nos Estados Unidos.",
+      "O cliente nos enviou este contrato de tratamento. Somos o operador. O que devemos negociar?",
+      "Este contrato dá 10 dias para o operador avisar sobre incidentes. Isso funciona?"
+    ],
+    "citacoes": {
+      "conferidas": 4,
+      "conferidasEm": "out/2026",
+      "consolidadas": 5,
+      "verificar": 1
+    }
+  },
+  "triagem-tratamento": {
+    "resumo": "Aponta a base legal do tratamento, a transferência internacional e se o caso pede RIPD.",
+    "passos": [
+      "Você descreve o tratamento",
+      "O Lume confere a base legal e os riscos",
+      "Você revisa e decide"
+    ],
+    "secoes": [
+      {
+        "tipo": "cores",
+        "titulo": "O que cada cor significa",
+        "linhas": [
+          {
+            "tom": "success",
+            "rotulo": "Verde",
+            "texto": "Base legal clara e coerente com a política. Pode seguir, com os registros indicados."
+          },
+          {
+            "tom": "warning",
+            "rotulo": "Amarelo",
+            "texto": "Dá para seguir com ajustes, como atualizar a política ou registrar o teste de legítimo interesse."
+          },
+          {
+            "tom": "danger",
+            "rotulo": "Vermelho",
+            "texto": "Não siga sem advogado: sem base defensável, transferência sem mecanismo ou finalidade incompatível."
+          }
+        ]
+      },
+      {
+        "tipo": "temas",
+        "titulo": "O que o Lume confere",
+        "itens": [
+          {
+            "nome": "Papéis",
+            "texto": "Controlador, operador ou controladoria conjunta, com a responsabilidade solidária (art. 42, §1º, II) [conferido out/2026]."
+          },
+          {
+            "nome": "Base legal",
+            "texto": "A hipótese mais adequada do art. 7º, ou do art. 11 para dado sensível, e por que as outras não servem [consolidado]."
+          },
+          {
+            "nome": "Crianças e adolescentes",
+            "texto": "Melhor interesse e consentimento de um dos pais ou responsável para crianças (art. 14) [conferido out/2026]."
+          },
+          {
+            "nome": "Compatibilidade",
+            "texto": "Finalidade, adequação e necessidade (art. 6º) [consolidado], comparadas com o que a política de privacidade promete."
+          },
+          {
+            "nome": "Transferência internacional",
+            "texto": "Mecanismo do art. 33 [conferido out/2026]. Para fornecedores, costuma ser cláusula-padrão da ANPD [verificar]."
+          },
+          {
+            "nome": "RIPD",
+            "texto": "Recomendado em alto risco (art. 38), como dado sensível em larga escala ou decisão automatizada relevante [verificar]."
+          }
+        ]
+      },
+      {
+        "tipo": "lista",
+        "titulo": "O que você precisa informar",
+        "itens": [
+          "Quais dados, e se há sensíveis ou de crianças",
+          "De quem são os dados",
+          "A finalidade, em uma frase",
+          "Quem decide e quem executa",
+          "Onde ficam e se saem do Brasil",
+          "Por quanto tempo serão guardados",
+          "Se há decisão automatizada"
+        ]
+      }
+    ],
+    "exemplos": [
+      "Queremos usar a base de clientes para treinar um modelo de recomendação. Qual é a base legal?",
+      "Vamos contratar um CRM com servidores fora do Brasil. O que precisamos verificar?",
+      "O RH quer coletar dados de saúde dos colaboradores para um benefício. Isso precisa de RIPD?"
+    ],
+    "citacoes": {
+      "conferidas": 4,
+      "conferidasEm": "out/2026",
+      "consolidadas": 4,
+      "verificar": 5
+    }
+  },
+  "classificacao-vinculo": {
+    "resumo": "Confere os requisitos dos arts. 2º e 3º da CLT, a terceirização e o estado do Tema 1389 do STF.",
+    "passos": [
+      "Você descreve a contratação",
+      "O Lume confere os 5 requisitos",
+      "Você revisa e ajusta"
+    ],
+    "secoes": [
+      {
+        "tipo": "cores",
+        "titulo": "O que cada cor significa",
+        "nota": "O tema está no STF (Tema 1389) e a conclusão pode mudar. O Lume confere o andamento antes de concluir.",
+        "linhas": [
+          {
+            "tom": "success",
+            "rotulo": "Verde",
+            "texto": "Prestação autônoma real, sem subordinação, por entrega e com outros clientes."
+          },
+          {
+            "tom": "warning",
+            "rotulo": "Amarelo",
+            "texto": "Estrutura defensável com ajustes, como retirar o controle de jornada e faturar por entrega."
+          },
+          {
+            "tom": "danger",
+            "rotulo": "Vermelho",
+            "texto": "Subordinação, mesma função de empregados ou ex-empregado convertido. Contrate pela CLT ou reestruture."
+          }
+        ]
+      },
+      {
+        "tipo": "pontos",
+        "titulo": "Os 5 requisitos",
+        "verde": "Sinais de autonomia",
+        "vermelho": "Sinais de vínculo",
+        "itens": [
+          {
+            "nome": "Pessoa física",
+            "verde": "Empresa real, com estrutura e equipe",
+            "vermelho": "Presta pessoalmente, PJ só de fachada"
+          },
+          {
+            "nome": "Pessoalidade",
+            "verde": "Substituição livre e efetiva",
+            "vermelho": "Não pode ser substituído"
+          },
+          {
+            "nome": "Não eventualidade",
+            "verde": "Demandas pontuais por projeto",
+            "vermelho": "Trabalho contínuo, ligado à rotina do negócio"
+          },
+          {
+            "nome": "Onerosidade",
+            "verde": "Preço por entrega, com risco do prestador",
+            "vermelho": "Valor fixo mensal, como salário"
+          },
+          {
+            "nome": "Subordinação",
+            "verde": "Autonomia técnica e de agenda",
+            "vermelho": "Ordens, horário, controle, avaliação e punição"
+          }
+        ]
+      },
+      {
+        "tipo": "lista",
+        "titulo": "O que você precisa informar",
+        "itens": [
+          "Se há horário ou controle de jornada",
+          "Quem dá ordens sobre o trabalho",
+          "Se a pessoa pode mandar outra no lugar",
+          "Se tem outros clientes",
+          "Se recebe valor fixo mensal",
+          "Se usa e-mail, crachá e equipamentos da empresa",
+          "Se faz a função de empregados CLT",
+          "Há quanto tempo presta serviço, e se era empregado"
+        ]
+      }
+    ],
+    "exemplos": [
+      "Queremos contratar um desenvolvedor como PJ, com valor fixo e horário comercial. Qual é o risco?",
+      "Um empregado pediu para virar PJ na mesma função. Podemos fazer isso?",
+      "Revise este contrato de prestação de serviços e diga como reduzir o risco de vínculo."
+    ],
+    "citacoes": {
+      "conferidas": 6,
+      "conferidasEm": "out/2026",
+      "consolidadas": 0,
+      "verificar": 4
+    }
+  },
+  "revisao-desligamento": {
+    "resumo": "Confere estabilidades, justa causa, discriminação e dispensa coletiva antes de desligar.",
+    "passos": [
+      "Você descreve o desligamento",
+      "O Lume confere 5 pontos",
+      "Você revisa e decide"
+    ],
+    "secoes": [
+      {
+        "tipo": "temas",
+        "titulo": "O que o Lume confere",
+        "itens": [
+          {
+            "nome": "Estabilidades",
+            "texto": "Gestante, acidente de trabalho, CIPA, dirigente sindical, afastamento previdenciário e norma coletiva. Garantia presente é vermelho para dispensa sem justa causa."
+          },
+          {
+            "nome": "Discriminação",
+            "texto": "Doença que gere estigma (Súmula 443 TST) [verificar], Lei 9.029/95 (arts. 1º e 4º) [conferido out/2026] e proximidade com denúncia ou pedido de horas extras."
+          },
+          {
+            "nome": "Justa causa",
+            "texto": "Alínea do art. 482 [conferido out/2026], imediatidade, proporcionalidade, não dupla punição e prova. Prova fraca é vermelho."
+          },
+          {
+            "nome": "Coletiva e procedimento",
+            "texto": "Dispensa em massa (Tema 638 do STF) [verificar], norma coletiva e pagamento em 10 dias (art. 477, §6º) [conferido out/2026]."
+          },
+          {
+            "nome": "Exposição",
+            "texto": "Pedidos que tendem a vir numa reclamatória e a prescrição de 5 anos, limitada a 2 após o fim do contrato (CF, art. 7º, XXIX) [conferido out/2026]."
+          }
+        ]
+      },
+      {
+        "tipo": "lista",
+        "titulo": "O que você precisa informar",
+        "itens": [
+          "Cargo, admissão, salário e local de trabalho",
+          "Modalidade pretendida",
+          "O motivo real, em uma frase",
+          "Afastamento, licença, gestação, acidente ou mandato",
+          "Reclamações recentes do empregado"
+        ]
+      }
+    ],
+    "exemplos": [
+      "Queremos dispensar sem justa causa um analista que voltou de licença médica há dois meses. Há risco?",
+      "Temos três advertências e uma falta grave de ontem. Sustenta justa causa?",
+      "Vamos desligar 30 pessoas no próximo mês. O que precisamos fazer antes?"
+    ],
+    "citacoes": {
+      "conferidas": 9,
+      "conferidasEm": "out/2026",
+      "consolidadas": 2,
+      "verificar": 6
+    }
+  },
+  "verbas-rescisorias": {
+    "resumo": "Lista as verbas de cada modalidade de rescisão e apura os valores no módulo Cálculos.",
+    "secoes": [
+      {
+        "tipo": "matriz",
+        "titulo": "Verbas por modalidade",
+        "colunas": [
+          "Sem justa causa",
+          "Pedido de demissão",
+          "Justa causa",
+          "Acordo 484-A",
+          "Contrato a prazo"
+        ],
+        "notas": [
+          "A rescisão indireta (art. 483) segue as verbas da dispensa sem justa causa, com saque do FGTS [conferido out/2026].",
+          "Se o empregador antecipar o fim do contrato a prazo, deve metade da remuneração até o fim do contrato (art. 479), salvo a cláusula do art. 481 [conferido out/2026].",
+          "O valor é uma estimativa para revisão. Não substitui o cálculo da folha nem o termo de rescisão."
+        ],
+        "linhas": [
+          {
+            "rotulo": "Saldo de salário",
+            "celulas": [
+              true,
+              true,
+              true,
+              true,
+              true
+            ]
+          },
+          {
+            "rotulo": "Aviso prévio",
+            "celulas": [
+              true,
+              {
+                "texto": "cumpre",
+                "tom": "warning"
+              },
+              false,
+              {
+                "texto": "metade",
+                "tom": "warning"
+              },
+              false
+            ]
+          },
+          {
+            "rotulo": "13º proporcional",
+            "celulas": [
+              true,
+              true,
+              false,
+              true,
+              true
+            ]
+          },
+          {
+            "rotulo": "Férias vencidas + 1/3",
+            "celulas": [
+              true,
+              true,
+              true,
+              true,
+              true
+            ]
+          },
+          {
+            "rotulo": "Férias proporcionais + 1/3",
+            "celulas": [
+              true,
+              true,
+              false,
+              true,
+              true
+            ]
+          },
+          {
+            "rotulo": "Multa do FGTS",
+            "celulas": [
+              {
+                "texto": "40%",
+                "tom": "success"
+              },
+              false,
+              false,
+              {
+                "texto": "20%",
+                "tom": "warning"
+              },
+              false
+            ]
+          },
+          {
+            "rotulo": "Saque do FGTS",
+            "celulas": [
+              true,
+              false,
+              false,
+              {
+                "texto": "até 80%",
+                "tom": "warning"
+              },
+              true
+            ]
+          },
+          {
+            "rotulo": "Seguro-desemprego",
+            "celulas": [
+              {
+                "texto": "se elegível",
+                "tom": "warning"
+              },
+              false,
+              false,
+              false,
+              false
+            ]
+          }
+        ]
+      },
+      {
+        "tipo": "lista",
+        "titulo": "O que você precisa informar",
+        "itens": [
+          "Salário e médias dos últimos 12 meses",
+          "Datas de admissão e de saída",
+          "Modalidade e tipo de aviso",
+          "Férias vencidas",
+          "Saldo do FGTS, se tiver o extrato",
+          "13º já adiantado no ano"
+        ]
+      }
+    ],
+    "exemplos": [
+      "Calcule as verbas de uma dispensa sem justa causa com aviso indenizado. Salário de R$ 5.000, admissão em março de 2022.",
+      "Compare o custo de dispensa sem justa causa e de acordo do art. 484-A para este empregado.",
+      "Quais verbas são devidas no fim de um contrato de experiência?"
+    ],
+    "citacoes": {
+      "conferidas": 14,
+      "conferidasEm": "out/2026",
+      "consolidadas": 1,
+      "verificar": 5
+    }
+  },
+  "prazos-renovacao": {
+    "resumo": "Lista vencimentos, renovações automáticas, prazos de denúncia e reajustes dos contratos.",
+    "passos": [
+      "Você aponta os contratos",
+      "O Lume extrai as datas de cada um",
+      "Você confere e decide"
+    ],
+    "secoes": [
+      {
+        "tipo": "prazos",
+        "titulo": "Como o Lume calcula as datas",
+        "nota": "Cada data é um alerta. Quem decide denunciar ou renovar confere a cláusula no contrato assinado.",
+        "itens": [
+          {
+            "quando": "Alerta",
+            "oque": "Último dia para denunciar menos a antecedência das regras do escritório. Sem regra, 30 dias."
+          },
+          {
+            "quando": "Último dia para denunciar",
+            "oque": "Fim do prazo atual menos o aviso de denúncia.",
+            "tom": "danger"
+          },
+          {
+            "quando": "Fim do prazo atual",
+            "oque": "Início, mais o prazo inicial e as renovações já ocorridas.",
+            "tom": "warning"
+          }
+        ]
+      },
+      {
+        "tipo": "cores",
+        "titulo": "Como o quadro se organiza",
+        "linhas": [
+          {
+            "tom": "danger",
+            "rotulo": "Até 15 dias",
+            "texto": "A denúncia vence logo."
+          },
+          {
+            "tom": "warning",
+            "rotulo": "16 a 45 dias",
+            "texto": "A denúncia vence dentro da janela."
+          },
+          {
+            "tom": "warning",
+            "rotulo": "Reajustes",
+            "texto": "Índice e data-base dentro da janela."
+          },
+          {
+            "tom": "muted",
+            "rotulo": "Sem dados",
+            "texto": "O arquivo e o que não foi possível extrair."
+          }
+        ]
+      },
+      {
+        "tipo": "lista",
+        "titulo": "O que o Lume procura em cada contrato",
+        "itens": [
+          "Partes e objeto",
+          "Data de início",
+          "Prazo inicial",
+          "Renovação automática",
+          "Aviso de denúncia",
+          "Rescisão imotivada",
+          "Reajuste",
+          "Carências, marcos e garantias",
+          "Aditivos"
+        ]
+      }
+    ],
+    "exemplos": [
+      "Quais contratos desta pasta renovam nos próximos 90 dias?",
+      "Qual é o último dia para denunciar este contrato?",
+      "Monte o quadro de prazos dos contratos de fornecedores do caso."
+    ],
+    "citacoes": {
+      "conferidas": 1,
+      "conferidasEm": "out/2026",
+      "consolidadas": 0,
+      "verificar": 0
+    }
+  },
+  "revisao-contrato": {
+    "resumo": "Lista os ajustes de um contrato entre empresas por prioridade, pelo Código Civil e pelas regras do escritório.",
+    "passos": [
+      "Você anexa o contrato",
+      "O Lume confere 17 temas",
+      "Você revisa e negocia"
+    ],
+    "secoes": [
+      {
+        "tipo": "cores",
+        "titulo": "Como os achados são classificados",
+        "nota": "Se a contraparte for consumidora, o CDC muda várias respostas. Se for órgão público, vale a Lei 14.133/2021 e o caso deve ser escalado.",
+        "linhas": [
+          {
+            "tom": "danger",
+            "rotulo": "Crítico",
+            "texto": "Fere o ponto inegociável ou cria exposição sem teto."
+          },
+          {
+            "tom": "warning",
+            "rotulo": "Relevante",
+            "texto": "Fora da posição padrão, dentro do recuo ou negociável."
+          },
+          {
+            "tom": "muted",
+            "rotulo": "Menor",
+            "texto": "Redação, definições e referências cruzadas."
+          }
+        ]
+      },
+      {
+        "tipo": "temas",
+        "titulo": "Os 17 temas",
+        "itens": [
+          {
+            "nome": "Objeto e escopo",
+            "texto": "Entregáveis, SLA, critérios de aceite e o que fica fora do escopo."
+          },
+          {
+            "nome": "Preço e reajuste",
+            "texto": "Índice, periodicidade e gatilhos. Periodicidade inferior a um ano é nula (Lei 10.192/2001, art. 2º) [conferido out/2026]."
+          },
+          {
+            "nome": "Pagamento e mora",
+            "texto": "Prazo, multa, juros e correção (arts. 389 e 406, redação da Lei 14.905/2024) [conferido out/2026]."
+          },
+          {
+            "nome": "Cláusula penal",
+            "texto": "Limite do art. 412, redução do art. 413 e indenização suplementar do art. 416 [conferido out/2026]."
+          },
+          {
+            "nome": "Limitação de responsabilidade",
+            "texto": "Teto, exclusões, lucros cessantes e danos indiretos. Tende a não valer para dolo e culpa grave [verificar]."
+          },
+          {
+            "nome": "Caso fortuito e força maior",
+            "texto": "Definição, aviso, efeitos e se alguma parte assume o risco (art. 393) [conferido out/2026]."
+          },
+          {
+            "nome": "Prazo e rescisão",
+            "texto": "Renovação, aviso de denúncia, cura e investimentos consideráveis (art. 473) [conferido out/2026]."
+          },
+          {
+            "nome": "Onerosidade excessiva",
+            "texto": "Renúncia ou alocação de risco (arts. 478 a 480 e 421-A, II) [conferido out/2026]."
+          },
+          {
+            "nome": "Confidencialidade",
+            "texto": "Definição, exceções, prazo depois do contrato e devolução."
+          },
+          {
+            "nome": "Propriedade intelectual",
+            "texto": "Titularidade dos entregáveis e licenças (Lei 9.609/98, art. 4º) [conferido out/2026]. Sem cessão, pode não haver transferência [verificar]."
+          },
+          {
+            "nome": "LGPD",
+            "texto": "Papéis, contrato de tratamento, incidentes e transferência internacional."
+          },
+          {
+            "nome": "Anticorrupção",
+            "texto": "Declarações, auditoria e rescisão por violação (Lei 12.846/2013) [consolidado]."
+          },
+          {
+            "nome": "Trabalhista",
+            "texto": "Ausência de vínculo e comprovação de recolhimentos (Lei 6.019/74) [verificar]."
+          },
+          {
+            "nome": "Foro",
+            "texto": "Por escrito, ligado ao negócio e com pertinência (CPC, art. 63, §§1º e 5º) [conferido out/2026]."
+          },
+          {
+            "nome": "Arbitragem",
+            "texto": "Cláusula cheia ou vazia, câmara e sede. Em adesão, exige concordância expressa (Lei 9.307/96, art. 4º, §2º) [conferido out/2026]."
+          },
+          {
+            "nome": "Cessão e subcontratação",
+            "texto": "Se exige anuência e o que acontece na mudança de controle."
+          },
+          {
+            "nome": "Assinatura",
+            "texto": "Forma de assinatura e título executivo (CPC, art. 784, III e §4º) [verificar]."
+          }
+        ]
+      }
+    ],
+    "exemplos": [
+      "Revise este contrato de prestação de serviços. Somos a contratante.",
+      "A contraparte não aceita alterar a minuta. O que é crítico neste contrato?",
+      "Este contrato limita a responsabilidade a um mês de faturamento. Devemos aceitar?"
+    ],
+    "citacoes": {
+      "conferidas": 14,
+      "conferidasEm": "out/2026",
+      "consolidadas": 1,
+      "verificar": 4
+    }
+  },
+  "revisao-nda": {
+    "resumo": "Classifica o NDA em verde, amarelo ou vermelho e sugere a redação do que precisa mudar.",
+    "passos": [
+      "Você anexa o NDA",
+      "O Lume confere 13 pontos",
+      "Você revisa e decide"
+    ],
+    "secoes": [
+      {
+        "tipo": "cores",
+        "titulo": "O que cada cor significa",
+        "linhas": [
+          {
+            "tom": "success",
+            "rotulo": "Verde",
+            "texto": "Pode seguir para assinatura",
+            "faixa": "ggggggggggggg",
+            "faixaRotulo": "Todos os 13 pontos verdes"
+          },
+          {
+            "tom": "warning",
+            "rotulo": "Amarelo",
+            "texto": "Devolva com os ajustes sugeridos",
+            "faixa": "ggggggggggyyy",
+            "faixaRotulo": "Até três pontos amarelos e nenhum vermelho"
+          },
+          {
+            "tom": "danger",
+            "rotulo": "Vermelho",
+            "texto": "Escale pelas regras do escritório",
+            "faixa": "ggggggyggggrg",
+            "faixaRotulo": "Qualquer ponto vermelho"
+          }
+        ]
+      },
+      {
+        "tipo": "pontos",
+        "titulo": "Os 13 pontos",
+        "inicial": 6,
+        "itens": [
+          {
+            "nome": "Unilateral ou mútuo",
+            "verde": "Adequado ao fluxo de informação",
+            "amarelo": "Mútuo quando só nós revelamos, ou o contrário"
+          },
+          {
+            "nome": "Definição",
+            "verde": "Delimitada, com marcação ou identificação razoável",
+            "amarelo": "Ampla demais, como \"qualquer informação\"",
+            "vermelho": "Inclui informação pública ou já conhecida"
+          },
+          {
+            "nome": "Exceções",
+            "verde": "Pública, já conhecida, desenvolvida independentemente, recebida de terceiro, ordem judicial",
+            "amarelo": "Faltando uma",
+            "vermelho": "Sem exceções"
+          },
+          {
+            "nome": "Finalidade",
+            "verde": "Uso restrito à avaliação do negócio",
+            "amarelo": "Genérica",
+            "vermelho": "Autoriza uso para outros fins"
+          },
+          {
+            "nome": "Prazo",
+            "verde": "Conforme as regras do escritório (comum: 2 a 5 anos após o término)",
+            "amarelo": "Perpétuo para informação comum"
+          },
+          {
+            "nome": "Segredo comercial",
+            "verde": "Proteção enquanto durar o segredo"
+          },
+          {
+            "nome": "Cláusula penal",
+            "verde": "Ausente ou proporcional",
+            "amarelo": "Valor alto mas reduzível (CC art. 413) [conferido out/2026]",
+            "vermelho": "Multa sem relação com o dano e sem limite"
+          },
+          {
+            "nome": "Não concorrência",
+            "verde": "Ausente",
+            "amarelo": "Não aliciamento de empregados com prazo curto",
+            "vermelho": "Não concorrência ampla escondida num NDA"
+          },
+          {
+            "nome": "Propriedade intelectual",
+            "verde": "Nenhuma licença ou cessão implícita",
+            "vermelho": "Cessão de direitos sobre o que for revelado ou desenvolvido"
+          },
+          {
+            "nome": "Devolução e destruição",
+            "verde": "Com ressalva de cópias de backup e guarda legal",
+            "amarelo": "Sem ressalva"
+          },
+          {
+            "nome": "Dados pessoais",
+            "verde": "Não há ou há cláusula LGPD",
+            "amarelo": "Há troca de dados pessoais sem cláusula"
+          },
+          {
+            "nome": "Foro ou arbitragem",
+            "verde": "Conforme as regras do escritório, com pertinência (CPC art. 63, §1º) [conferido out/2026]",
+            "amarelo": "Comarca distante sem pertinência",
+            "vermelho": "Foro estrangeiro sem motivo"
+          },
+          {
+            "nome": "Lei aplicável",
+            "verde": "Brasileira",
+            "amarelo": "Estrangeira com justificativa"
+          }
+        ]
+      }
+    ],
+    "exemplos": [
+      "Revise este NDA com o fornecedor. Somos a parte reveladora.",
+      "O NDA anexo prevê multa fixa de R$ 100 mil. Isso é aceitável?",
+      "Este NDA é mútuo, mas só nós vamos revelar informação. Faz sentido?"
+    ],
+    "citacoes": {
+      "conferidas": 2,
+      "conferidasEm": "out/2026",
+      "consolidadas": 0,
+      "verificar": 0
+    }
+  },
+  "triagem-citacao": {
+    "resumo": "Aponta urgências, o prazo de defesa, os pedidos, as preliminares e o risco para provisão.",
+    "passos": [
+      "Você anexa a citação e a inicial",
+      "O Lume monta a ficha do processo",
+      "Você confere o prazo e decide"
+    ],
+    "secoes": [
+      {
+        "tipo": "prazos",
+        "titulo": "O que pede atenção primeiro",
+        "nota": "O Lume ainda não tem calculadora de prazos. Ele mostra a contagem dia a dia para o advogado conferir.",
+        "itens": [
+          {
+            "quando": "No mesmo dia",
+            "oque": "Tutela deferida contra a empresa, ou audiência em menos de 15 dias. A ficha mostra isso no topo.",
+            "tom": "danger"
+          },
+          {
+            "quando": "15 dias úteis",
+            "oque": "Contestação (CPC, art. 335), com o dia do começo pelo art. 231.",
+            "tom": "warning"
+          },
+          {
+            "quando": "20/12 a 20/01",
+            "oque": "Os prazos ficam suspensos (art. 220)."
+          }
+        ]
+      },
+      {
+        "tipo": "cores",
+        "titulo": "Risco para provisão",
+        "intro": "Pelo critério das regras do escritório. Sem critério, o CPC 25 do Comitê de Pronunciamentos Contábeis.",
+        "linhas": [
+          {
+            "tom": "danger",
+            "rotulo": "Provável",
+            "texto": "Perda mais provável que não. Provisiona e divulga em nota."
+          },
+          {
+            "tom": "warning",
+            "rotulo": "Possível",
+            "texto": "Perda menos que provável, mas não remota. Divulga em nota."
+          },
+          {
+            "tom": "success",
+            "rotulo": "Remota",
+            "texto": "Chance pequena de perda. Nem provisiona nem divulga."
+          }
+        ]
+      },
+      {
+        "tipo": "lista",
+        "titulo": "O que entra na ficha",
+        "itens": [
+          "Processo, juízo, rito, partes e valor da causa",
+          "Urgências e audiências",
+          "Prazo de defesa, com a contagem",
+          "Pedidos, com valor e risco de cada um",
+          "Preliminares possíveis (art. 337)",
+          "Teses de mérito iniciais",
+          "Documentos a reunir, com prazo interno"
+        ]
+      }
+    ],
+    "exemplos": [
+      "Recebemos esta citação pelo correio ontem. Qual é o prazo de defesa?",
+      "Faça a triagem desta inicial. Há pedido de tutela de urgência.",
+      "Classifique o risco de cada pedido desta ação para a provisão do trimestre."
+    ],
+    "citacoes": {
+      "conferidas": 5,
+      "conferidasEm": "out/2026",
+      "consolidadas": 1,
+      "verificar": 0
+    }
+  },
+  "revisao-lancamento": {
+    "resumo": "Aponta cláusulas abusivas e padrões enganosos antes de lançar um produto ao consumidor.",
+    "passos": [
+      "Você descreve o lançamento",
+      "O Lume confere 9 pontos",
+      "Você revisa e decide"
+    ],
+    "secoes": [
+      {
+        "tipo": "cores",
+        "titulo": "O que cada cor significa",
+        "linhas": [
+          {
+            "tom": "success",
+            "rotulo": "Verde",
+            "texto": "Sem achados relevantes. Siga com os ajustes menores."
+          },
+          {
+            "tom": "warning",
+            "rotulo": "Amarelo",
+            "texto": "Lance depois dos ajustes listados."
+          },
+          {
+            "tom": "danger",
+            "rotulo": "Vermelho",
+            "texto": "Não lance sem advogado: arrependimento restringido, cláusula nula central ou risco à segurança."
+          }
+        ]
+      },
+      {
+        "tipo": "temas",
+        "titulo": "Os 9 pontos",
+        "itens": [
+          {
+            "nome": "Informação",
+            "texto": "Características, preço total, garantia, validade e riscos, em português e com clareza (CDC, arts. 6º, III, e 31) [conferido out/2026]."
+          },
+          {
+            "nome": "Comércio eletrônico",
+            "texto": "Identificação do fornecedor, sumário do contrato, confirmação e atendimento em até 5 dias (Decreto 7.962/2013) [conferido out/2026]."
+          },
+          {
+            "nome": "Arrependimento",
+            "texto": "7 dias, com devolução imediata de tudo, inclusive o frete (CDC, art. 49) [conferido out/2026]."
+          },
+          {
+            "nome": "Assinaturas e renovação",
+            "texto": "Cancelamento, renovação e reajuste com destaque. Variação unilateral de preço é nula (art. 51, X) [conferido out/2026]."
+          },
+          {
+            "nome": "Cláusulas dos termos",
+            "texto": "Nulidades do art. 51 e destaque em contrato de adesão (art. 54, §§3º e 4º) [conferido out/2026]."
+          },
+          {
+            "nome": "Garantia e vícios",
+            "texto": "30 ou 90 dias para reclamar (art. 26) e 30 dias para sanar (art. 18, §1º) [conferido out/2026]."
+          },
+          {
+            "nome": "Segurança",
+            "texto": "Informação sobre riscos e recall (arts. 9º e 10, §1º) [conferido out/2026]. Sempre escala."
+          },
+          {
+            "nome": "Padrões enganosos",
+            "texto": "Caixa pré-marcada, contagem falsa, cancelamento escondido e venda casada (art. 39, I e III) [conferido out/2026]."
+          },
+          {
+            "nome": "Público sensível",
+            "texto": "Crianças, idosos e superendividados (art. 39, IV) [conferido out/2026] e crédito responsável (Lei 14.181/2021) [verificar]."
+          }
+        ]
+      }
+    ],
+    "exemplos": [
+      "Vamos lançar um plano de assinatura mensal com teste grátis. O que precisamos revisar?",
+      "Revise estes termos de uso e a página de checkout da nossa loja.",
+      "Nossa política só dá crédito na loja quando o cliente desiste da compra online. Isso é válido?"
+    ],
+    "citacoes": {
+      "conferidas": 18,
+      "conferidasEm": "out/2026",
+      "consolidadas": 0,
+      "verificar": 3
+    }
+  },
+  "revisao-publicidade": {
+    "resumo": "Confere promessas, preço e promoções de uma campanha pelo CDC e pelo CONAR.",
+    "passos": [
+      "Você anexa a peça",
+      "O Lume mapeia as promessas",
+      "Você revisa e publica"
+    ],
+    "secoes": [
+      {
+        "tipo": "cores",
+        "titulo": "O que cada cor significa",
+        "linhas": [
+          {
+            "tom": "success",
+            "rotulo": "Pode publicar",
+            "texto": "Promessas comprovadas ou subjetivas inofensivas, com as informações obrigatórias."
+          },
+          {
+            "tom": "warning",
+            "rotulo": "Ajustar antes",
+            "texto": "Falta comprovação acessível, destaque, informação de preço ou identificação de publicidade."
+          },
+          {
+            "tom": "danger",
+            "rotulo": "Não publicar sem advogado",
+            "texto": "Promessa objetiva sem prova, comparativa agressiva, dirigida a criança ou sorteio sem autorização."
+          }
+        ]
+      },
+      {
+        "tipo": "temas",
+        "titulo": "As 12 verificações",
+        "nota": "Em produto regulado, como alimentos, cosméticos e medicamentos, o Lume acrescenta a checagem da ANVISA.",
+        "itens": [
+          {
+            "nome": "Comprovação",
+            "texto": "Quem patrocina prova a veracidade e guarda os dados que sustentam a mensagem (CDC, arts. 36 e 38) [conferido out/2026]."
+          },
+          {
+            "nome": "Enganosa",
+            "texto": "Informação falsa ou capaz de induzir em erro (art. 37, §1º) [conferido out/2026]."
+          },
+          {
+            "nome": "Enganosa por omissão",
+            "texto": "Deixar de informar dado essencial (art. 37, §3º) [conferido out/2026]."
+          },
+          {
+            "nome": "Abusiva",
+            "texto": "Discriminatória, que explore medo ou a deficiência de julgamento da criança (art. 37, §2º) [conferido out/2026]."
+          },
+          {
+            "nome": "Identificação",
+            "texto": "Facilmente identificada como publicidade (art. 36) [conferido out/2026], com atenção a influenciadores [verificar]."
+          },
+          {
+            "nome": "Oferta vincula",
+            "texto": "Informação precisa obriga o fornecedor e integra o contrato (art. 30) [conferido out/2026]."
+          },
+          {
+            "nome": "Preço",
+            "texto": "Total à vista e, no parcelamento, número, valor, juros e encargos (art. 31 e Decreto 5.903/2006) [conferido out/2026]."
+          },
+          {
+            "nome": "Comparativa",
+            "texto": "Objetiva, comprovável e sem denegrir o concorrente (Código CONAR, art. 32) [verificar]."
+          },
+          {
+            "nome": "Público infantil",
+            "texto": "Regras restritivas e risco alto de abusividade (Código CONAR, art. 37, e Resolução CONANDA 163/2014) [verificar]."
+          },
+          {
+            "nome": "Promessas ambientais",
+            "texto": "Comprovação específica. Termos vagos são risco de greenwashing (Código CONAR, art. 36 e Anexo U) [verificar]."
+          },
+          {
+            "nome": "Promoção e sorteio",
+            "texto": "Depende de autorização prévia (Lei 5.768/71, art. 1º) [conferido out/2026]."
+          },
+          {
+            "nome": "Letras miúdas",
+            "texto": "O que limita direito tem destaque e não contradiz a chamada (arts. 31 e 54, §4º) [conferido out/2026]."
+          }
+        ]
+      }
+    ],
+    "exemplos": [
+      "Revise esta peça que diz \"nº 1 em vendas\" e \"reduz 50% das rugas\".",
+      "Um influenciador vai divulgar nosso produto. O que precisa constar no post?",
+      "Queremos sortear um carro entre os clientes. Precisamos de autorização?"
+    ],
+    "citacoes": {
+      "conferidas": 10,
+      "conferidasEm": "out/2026",
+      "consolidadas": 0,
+      "verificar": 7
+    }
+  }
+}

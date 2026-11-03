@@ -3,6 +3,9 @@ id: triagem-citacao
 area: contencioso
 label: Triagem de citação
 description: Urgências, prazo de defesa, pedidos, preliminares e risco para provisão
+linha: Aponta urgências e o prazo de defesa.
+forma: prazos
+marca: prazo
 ---
 
 ## Passo 1 — Identificação

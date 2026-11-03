@@ -7,7 +7,12 @@ import catalog from './catalog.json';
  */
 
 export type PlaybookArea = 'privacidade' | 'trabalhista' | 'contratos' | 'contencioso' | 'consumidor';
-export type PlaybookSummary = { id: string; area: PlaybookArea; label: string; description: string };
+export type PlaybookForm = 'semaforo' | 'prazos' | 'renovacao' | 'ajustes' | 'matriz' | 'risco' | 'checklist';
+export type PlaybookSummary = {
+  id: string; area: PlaybookArea; label: string; description: string;
+  /** The card on the module's page: one line, the shape it draws, and what stands out about it. */
+  linha: string; forma: PlaybookForm; marca?: 'prazo' | 'calculos';
+};
 
 export const PLAYBOOK_AREAS: Record<PlaybookArea, string> = {
   privacidade: 'Privacidade (LGPD)',
@@ -18,4 +23,9 @@ export const PLAYBOOK_AREAS: Record<PlaybookArea, string> = {
 };
 
 export const PLAYBOOKS = catalog.playbooks as readonly PlaybookSummary[];
+
+/** "Privacidade (LGPD)" as a tab and a way back: "Privacidade". */
+export const playbookAreaName = (area: PlaybookArea) => PLAYBOOK_AREAS[area].split(' (')[0]!;
+export const playbookAreaOf = (value: string | null): PlaybookArea | null => value && Object.hasOwn(PLAYBOOK_AREAS, value) ? value as PlaybookArea : null;
+export const playbookAreaHref = (area: PlaybookArea | null) => area ? `/app/playbooks?view=${area}` : '/app/playbooks';
 export const PLAYBOOK_TOOL = 'k5_playbooks_load';

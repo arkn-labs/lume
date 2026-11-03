@@ -4,7 +4,7 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type Reac
 import { ArrowUpIcon, AtIcon, CalendarDotIcon, CircleNotchIcon, ClockIcon, EnvelopeIcon, EraserIcon, FileMagnifyingGlassIcon, LightningIcon, MagnifyingGlassIcon, PencilLineIcon, ScalesIcon, ScrollIcon, ShieldCheckIcon } from '@/components/ui/icons';
 import { ChatMentionIcon, ChatMentionView, ComposerMenu, composerOptionId, useMentionSearch, type ComposerMenuItem } from '@/components/lume-panel/chat-mention-view';
 import { writePermissionMode } from '@/components/lume-panel/permission-mode';
-import { honoredNewRequest, takeNewRequest } from './new-request';
+import { honoredNewRequest, newRequestDraft, takeNewRequest } from './new-request';
 import { Hint } from '@/components/ui/tooltip';
 import { CHAT_MENTION_KIND_LABELS, MAX_CHAT_MENTIONS, mentionKey, type ChatMention } from '@/lib/chat-mention-contract';
 import { COMPOSER_COMMANDS } from '@/lib/composer-commands';
@@ -65,15 +65,21 @@ export function InicioComposer({ caseId, busy, onSend, fresh = 0, active = true,
   const composing = focused || text !== '';
   useEffect(() => { onComposingChange?.(composing); }, [composing, onComposingChange]);
 
-  // "Novo pedido": a request not yet taken clears the composer, then the effect focuses it.
+  // "Novo pedido": a request not yet taken clears the composer or writes its text, then the effect focuses it.
   const [taken, setTaken] = useState(honoredNewRequest);
   const [focusFor, setFocusFor] = useState(0);
   if (active && fresh > taken) {
     takeNewRequest(fresh);
     setTaken(fresh); setFocusFor(fresh);
-    setText(''); setRegistry([]); setCaret(0); setNotice('');
+    const draft = newRequestDraft();
+    setText(draft); setRegistry([]); setCaret(draft.length); setNotice('');
   }
-  useLayoutEffect(() => { if (focusFor) inputRef.current?.focus(); }, [focusFor]);
+  useLayoutEffect(() => {
+    const input = inputRef.current;
+    if (!focusFor || !input) return;
+    input.focus();
+    input.setSelectionRange(input.value.length, input.value.length);
+  }, [focusFor]);
 
   // Grows with the text from two rows up to ten, then scrolls.
   useLayoutEffect(() => {

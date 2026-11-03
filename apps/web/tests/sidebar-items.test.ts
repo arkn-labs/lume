@@ -4,9 +4,9 @@ import { activeSidebarLink, experimentalModules, HOME_HREF, recentConversations,
 
 const none: ExperimentalAccess = { whatsappEnabled: false, adsEnabled: false, locked: [] };
 
-test('the sidebar links Drive, Agenda, Mensagens and Escritório in that order', () => {
+test('the sidebar links Drive, Agenda, Mensagens, Escritório and Playbooks in that order', () => {
   assert.deepEqual(sidebarLinks.map(link => [link.label, link.href]), [
-    ['Cofre', '/app/vault'], ['Agenda', '/app/calendar'], ['Mensagens', '/app/messages'], ['Escritório', '/app/office'],
+    ['Cofre', '/app/vault'], ['Agenda', '/app/calendar'], ['Mensagens', '/app/messages'], ['Escritório', '/app/office'], ['Playbooks', '/app/playbooks'],
   ]);
 });
 
@@ -26,6 +26,7 @@ test('the link for the place on screen is the active one', () => {
   assert.equal(activeSidebarLink('/app/email'), 'messages');
   assert.equal(activeSidebarLink('/app/whatsapp'), 'messages');
   assert.equal(activeSidebarLink('/app/office/clients/c1'), 'office');
+  assert.equal(activeSidebarLink('/app/playbooks/revisao-nda'), 'playbooks');
   assert.equal(activeSidebarLink('/app/command-center'), null);
   assert.equal(activeSidebarLink('/app/honorarios'), null);
 });

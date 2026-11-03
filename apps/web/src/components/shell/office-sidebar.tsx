@@ -331,12 +331,12 @@ export type OfficeSidebarProps = RailProps | SheetProps;
 export function useNewRequest() {
   const shell = useShell();
   const { href } = useLumeState();
-  return () => {
-    if (sectionOf(href) !== 'command-center') { requestNewRequest(); shell?.open(HOME, 'Início'); return; }
-    if (!shell || shell.panel === 'collapsed') { requestNewRequest(); return; }
+  return (draft = '') => {
+    if (sectionOf(href) !== 'command-center') { requestNewRequest(draft); shell?.open(HOME, 'Início'); return; }
+    if (!shell || shell.panel === 'collapsed') { requestNewRequest(draft); return; }
     shell.setPanel('collapsed');
     // After the fold has focused the canvas, so the composer takes the focus last.
-    requestAnimationFrame(requestNewRequest);
+    requestAnimationFrame(() => requestNewRequest(draft));
   };
 }
 

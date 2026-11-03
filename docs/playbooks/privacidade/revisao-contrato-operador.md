@@ -3,6 +3,8 @@ id: revisao-contrato-operador
 area: privacidade
 label: Revisão de contrato de tratamento (DPA)
 description: Revisa DPA ou cláusulas LGPD do lado controlador ou operador, com redação sugerida
+linha: Revisa as cláusulas e sugere a redação.
+forma: ajustes
 ---
 
 ## Temas a verificar

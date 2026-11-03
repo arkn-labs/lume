@@ -3,6 +3,8 @@ id: revisao-publicidade
 area: consumidor
 label: Revisão de publicidade (CDC e CONAR)
 description: Comprovação de claims, publicidade enganosa ou abusiva, preço e promoções
+linha: Confere promessas, preço e promoções.
+forma: checklist
 ---
 
 ## Passo 1 — Mapa de claims
