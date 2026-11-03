@@ -2,7 +2,7 @@
 
 import { readPermissionMode } from './lume-panel/permission-mode';
 import { capabilityCompleted, isWriteCapability } from '@/lib/query/invalidation';
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { UIMessage } from "ai";
 import { DefaultChatTransport } from "ai";
 import { useChat } from "@ai-sdk/react";
@@ -11,24 +11,26 @@ import { accessLost, ConversationReadError, storedMessageScope, type MessageScop
 import { canonicalCanvasHref } from '@/lib/lume-workspace';
 import { AssistantRuntimeProvider, ThreadPrimitive } from "@assistant-ui/react";
 import { useAISDKRuntime } from "@assistant-ui/ai-sdk";
-import { ArrowDownIcon, CircleNotchIcon, WarningCircleIcon, XIcon } from "@/components/ui/icons";
+import { ArrowDownIcon, CircleNotchIcon, SidebarSimpleIcon, WarningCircleIcon, XIcon } from "@/components/ui/icons";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import type { AgentContext } from "@/components/agent-sources-panel";
 import { readListOpen, subscribeListOpen, writeListOpen, serverListOpen } from "@/lib/agent-history";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
-import { TooltipProvider } from "@/components/ui/tooltip";
+import { Hint, TooltipProvider } from "@/components/ui/tooltip";
 import { type Modalities } from "@/lib/ai-modalities";
 import { attachmentPart, MAX_CHAT_ATTACHMENTS, MAX_CHAT_FILE_BYTES, MAX_CHAT_IMAGE_BYTES, type ChatAttachment } from '@k5/contracts/chat-attachment-contract';
-import { MAX_CHAT_MENTIONS, mentionKey, mentionPart, type ChatMention } from '@k5/contracts/chat-mention-contract';
+import { chatMentionSchema, MAX_CHAT_MENTIONS, mentionKey, mentionPart, type ChatMention } from '@k5/contracts/chat-mention-contract';
 import { mentionsInText } from '@/lib/composer-trigger';
 import { THINKING, type ChatStatus } from "@/lib/chat-status";
 import { applyApprovalDecisions, type ApprovalDecision } from "@/lib/chat-approval-state";
 
 import { Composer, type ComposerToolsProps } from '@/components/lume-panel/composer';
 import { EmptyState } from '@/components/lume-panel/empty-state';
+import { ConversationFiles } from '@/components/lume-panel/conversation-files';
 import { ConversationList } from '@/components/lume-panel/history';
-import { AssistantMessage, UserMessage } from '@/components/lume-panel/messages';
+import { AssistantMessage, UserMessage, userBubble } from '@/components/lume-panel/messages';
+import { SmartWorking } from '@/components/smart-options';
 import { buildPlan, type ToolStepData } from '@/components/lume-panel/plan';
 import { ApprovalDecisionsContext, ConversationIdContext, DocumentLinksContext, SharedProposalContext, WorkingContext, documentKeyFrom, type DocumentLinks } from '@/components/lume-panel/chat-context';
 import { subjectChip } from '@/components/lume-panel/icons';
@@ -133,7 +135,29 @@ function ChatWelcome() {
   return <EmptyState userName={name} subject={resourceSubject(resource)} />;
 }
 
-function LumeThread({ tools }: { tools: ComposerToolsProps }) {
+/**
+ * A request from Início or search shows at once while its conversation is created: the person's words,
+ * the working line and a still composer, laid out as the thread will be, so nothing moves when the
+ * thread takes over.
+ */
+function StartingThread({ text }: { text: string }) {
+  return <div className="flex min-h-0 flex-1 flex-col">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain">
+      <div className="lume-thread-messages flex min-w-0 flex-1 flex-col gap-4 px-5 pt-[18px] max-md:px-4">
+        <div className="flex justify-end"><div className={userBubble}>{text}</div></div>
+        <SmartWorking className="text-sm">{THINKING}</SmartWorking>
+      </div>
+      <div className="lume-composer-wrap sticky bottom-0 z-10 mt-auto shrink-0 px-5 pt-3 pb-3 max-md:px-4" aria-hidden="true">
+        <div className="flex min-w-0 flex-col gap-1.5 rounded-xl border border-border-strong bg-card pt-3 pr-2.5 pb-2 pl-4 shadow-(--shadow-float) max-md:px-3">
+          <p className="min-h-[calc(2lh+4px)] py-0.5 text-[14.5px] leading-normal text-subtle-foreground max-md:min-h-[calc(1lh+4px)] max-md:text-base">Peça algo ao Lume</p>
+          <div className="flex h-8 items-center justify-end max-md:h-11"><span className="size-8 rounded-full bg-primary/60 max-md:size-11" /></div>
+        </div>
+      </div>
+    </div>
+  </div>;
+}
+
+function LumeThread({ tools, quiet = false }: { tools: ComposerToolsProps; quiet?: boolean }) {
   const [away, setAway] = useState(false);
   const { resource } = useLumeState();
   return <ThreadPrimitive.Root className="flex min-h-0 flex-1 flex-col">
@@ -142,7 +166,7 @@ function LumeThread({ tools }: { tools: ComposerToolsProps }) {
       setAway(el.scrollHeight - el.scrollTop - el.clientHeight > 240);
     }}>
       <div className="lume-thread-messages flex min-w-0 flex-1 flex-col gap-4 px-5 pt-[18px] max-md:px-4">
-        <ThreadPrimitive.Empty><ChatWelcome /></ThreadPrimitive.Empty>
+        {!quiet && <ThreadPrimitive.Empty><ChatWelcome /></ThreadPrimitive.Empty>}
         <ThreadPrimitive.Messages components={{ UserMessage, AssistantMessage }} />
       </div>
       <ThreadPrimitive.ViewportFooter className="lume-composer-wrap sticky bottom-0 z-10 mt-auto shrink-0 px-5 pt-3 pb-3 max-md:px-4">
@@ -153,8 +177,24 @@ function LumeThread({ tools }: { tools: ComposerToolsProps }) {
   </ThreadPrimitive.Root>;
 }
 
-function RuntimeThread({ conversationId, identityKey, messages, onFilesSent, onMentionsSent, tools, onFinish, onError, onSend, onAccessLost, firstMessage, onFirstMessageSent }: {
+/** What the person's messages cited with @, once each, in the order they were first cited. */
+function citedReferences(messages: UIMessage[]): ChatMention[] {
+  const cited = new Map<string, ChatMention>();
+  for (const message of messages) {
+    if (message.role !== 'user') continue;
+    for (const part of message.parts) {
+      if (part.type !== 'data-mention') continue;
+      const parsed = chatMentionSchema.safeParse((part as { data?: unknown }).data);
+      if (parsed.success && !cited.has(mentionKey(parsed.data))) cited.set(mentionKey(parsed.data), parsed.data);
+    }
+  }
+  return [...cited.values()];
+}
+
+function RuntimeThread({ conversationId, identityKey, messages, onFilesSent, onMentionsSent, tools, onFinish, onError, onSend, onAccessLost, firstMessage, onFirstMessageSent, onReferences }: {
   conversationId: string;
+  /** The references the conversation's messages cite, for "Arquivos desta conversa". */
+  onReferences?: (references: ChatMention[]) => void;
   /** A request started outside the panel (Início), sent once the new conversation is ready. */
   firstMessage?: string;
   onFirstMessageSent?: () => void;
@@ -200,7 +240,9 @@ function RuntimeThread({ conversationId, identityKey, messages, onFilesSent, onM
   const [runTarget, setRunTarget] = useState<string | null>(() => storedMessageScope(messages.findLast(message => message.role === 'user'))?.label ?? null);
   const [runHref, setRunHref] = useState<string | undefined>(() => storedMessageScope(messages.findLast(message => message.role === 'user'))?.canvasHref);
   const [activityHref, setActivityHref] = useState<string>();
-  const [reconnecting, setReconnecting] = useState(true);
+  // A conversation started with a request is new: no turn can be running, so it sends without reconnecting.
+  const [fresh] = useState(Boolean(firstMessage));
+  const [reconnecting, setReconnecting] = useState(!fresh);
   const chat = useChat({
     id: conversationId, messages, transport, onFinish,
     onError: error => { if (isConnectionDrop(error)) dropped.current?.(); else onError(chatErrorMessage(error)); },
@@ -220,12 +262,22 @@ function RuntimeThread({ conversationId, identityKey, messages, onFilesSent, onM
   });
   const resumeStream = chat.resumeStream;
   useEffect(() => {
+    if (fresh) return;
     // A late empty reconnect must finish before the SDK starts a new send.
     let live = true;
     void resumeStream().finally(() => { if (live) setReconnecting(false); });
     return () => { live = false; };
-  }, [resumeStream]);
+  }, [resumeStream, fresh]);
   const { setMessages: setChatMessages } = chat;
+  // Only a new citation publishes the list; a streaming answer leaves it as it was.
+  const references = useMemo(() => citedReferences(chat.messages), [chat.messages]);
+  const referenceKeys = references.map(mentionKey).join('|');
+  const publishedKeys = useRef<string | null>(null);
+  useEffect(() => {
+    if (publishedKeys.current === referenceKeys) return;
+    publishedKeys.current = referenceKeys;
+    onReferences?.(references);
+  }, [referenceKeys, references, onReferences]);
   useLayoutEffect(() => { link.shows(chat.messages.at(-1)?.id ?? ''); }, [chat.messages, link]);
   // A dropped stream reconnects to the turn, which replays from its start over the partial answer.
   // With no turn running anymore, the stored conversation has the answer (or the server's error).
@@ -325,9 +377,10 @@ function RuntimeThread({ conversationId, identityKey, messages, onFilesSent, onM
     if (reconnecting || chat.status === 'submitted' || chat.status === 'streaming') throw new Error('Aguarde a resposta atual do Lume.');
     void sendCurrent.current({ text });
   }), [registerSender, chat.status, reconnecting]);
-  // Início's request goes out as this conversation's first message, through the same send path.
+  // Início's request goes out as this conversation's first message, through the same send path,
+  // before the first paint, so the empty conversation never shows in between.
   const firstSent = useRef(false);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!firstMessage || firstSent.current || reconnecting || chat.status !== 'ready') return;
     firstSent.current = true;
     onFirstMessageSent?.();
@@ -349,7 +402,7 @@ function RuntimeThread({ conversationId, identityKey, messages, onFilesSent, onM
     <SharedProposalContext.Provider value={{ selected: selectedProposal, select: selectProposal }}>
     <ApprovalDecisionsContext.Provider value={approvalDecisions}>
       {selectedProposal && <div className="flex items-center justify-between px-4 text-xs"><span>Continuando a proposta selecionada</span><Button variant="ghost" size="sm" onClick={() => selectProposal(null)}>Novo pedido independente</Button></div>}
-      <AssistantRuntimeProvider runtime={runtime}><LumeThread tools={currentTools} /></AssistantRuntimeProvider>
+      <AssistantRuntimeProvider runtime={runtime}><LumeThread tools={currentTools} quiet={fresh} /></AssistantRuntimeProvider>
     </ApprovalDecisionsContext.Provider>
     </SharedProposalContext.Provider>
   </WorkingContext.Provider></ConversationIdContext.Provider>;
@@ -376,6 +429,12 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
   const sendNavigation = useRef<{ conversationId: string; navigation: number } | undefined>(undefined);
   // Início's request waits here until its new conversation is mounted and can send.
   const [firstMessage, setFirstMessage] = useState<{ conversationId: string; text: string } | null>(null);
+  // The request on screen while its conversation is created.
+  const [starting, setStarting] = useState<string | null>(null);
+  // "Arquivos desta conversa": open or not, refreshed when a turn ends, and the references cited.
+  const [filesOpen, setFilesOpen] = useState(false);
+  const [filesRevision, setFilesRevision] = useState(0);
+  const [references, setReferences] = useState<ChatMention[]>([]);
   const pendingFirst = useRef(false);
   const intentId = useRef<string | null>(null);
   const [handledIntent, setHandledIntent] = useState(0);
@@ -642,9 +701,11 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
 
   // The sidebar's Recentes reads the list and the selection, and asks the chat to select or start one.
   const bridge = useConversationBridge();
-  useEffect(() => { bridge?.publish({ conversations, selectedId, loading }); }, [bridge, conversations, selectedId, loading]);
+  // While a new conversation is created none is on screen, so the address and Recentes name none.
+  useEffect(() => { bridge?.publish({ conversations, selectedId: starting === null ? selectedId : null, loading }); }, [bridge, conversations, selectedId, starting, loading]);
   useEffect(() => bridge?.register({
     select(id) { setSelectedId(id); writeListOpen(false); },
+    showFiles(id) { setSelectedId(id); writeListOpen(false); setFilesOpen(true); },
     create() { void createConversation().catch(cause => setError(chatErrorMessage(cause))); },
     showHistory() { writeListOpen(true); },
     remove(id) { setDeleting(id); },
@@ -652,14 +713,17 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
     async start({ text, mentions }) {
       pendingFirst.current = true;
       setError('');
+      writeListOpen(false);
+      setStarting(text);
       try {
         const conversation = await createConversation();
         if (mentions.length) setDraftMentions(current => ({ ...current, [conversation.id]: mentions.slice(0, MAX_CHAT_MENTIONS) }));
         setFirstMessage({ conversationId: conversation.id, text });
       } catch (cause) {
         pendingFirst.current = false;
+        setError(chatErrorMessage(cause));
         throw cause;
-      }
+      } finally { setStarting(null); }
     },
   }), [bridge, createConversation, renameConversation]);
 
@@ -667,7 +731,10 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
     <UserNameContext value={displayName}><TooltipProvider>
       <DocumentLinksContext.Provider value={documentLinks}>
       <div className="agent-chat flex min-h-0 flex-1 flex-col overflow-hidden">
-        {selectedId && <ConversationTitle title={conversations.find(item => item.id === selectedId)?.title || 'Nova conversa'} />}
+        {(selectedId || starting !== null) && <ConversationTitle title={starting === null && conversations.find(item => item.id === selectedId)?.title || 'Nova conversa'}>
+          {selectedId && starting === null && <ConversationFiles conversationId={selectedId} revision={filesRevision} references={references}
+            open={filesOpen} onOpenChange={setFilesOpen} onOpen={href => void openResource(href, undefined, true)} />}
+        </ConversationTitle>}
         <AlertDialog open={deleting !== null} onOpenChange={open => { if (!open) setDeleting(null); }}>
           <AlertDialogContent>
             <AlertDialogHeader>
@@ -703,7 +770,7 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
               )}
           </aside>
           <div className="agent-chat-content relative z-[1] flex min-h-0 min-w-0 flex-1 flex-col" inert={listOpen} aria-hidden={listOpen}>
-            {loading || waitingForMessages ? (
+            {starting !== null ? <StartingThread text={starting} /> : loading || waitingForMessages ? (
               <div className="grid flex-1 place-items-center text-sm text-muted-foreground" role="status" aria-live="polite" aria-busy="true"><span className="flex items-center gap-2"><CircleNotchIcon className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />Carregando conversa…</span></div>
             ) : selectedId ? (
               <RuntimeThread
@@ -714,7 +781,9 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
                 onFilesSent={ids=>setDraftFiles(current=>({...current,[selectedId]:(current[selectedId]??[]).filter(file=>!ids.includes(file.id))}))}
                 onMentionsSent={keys=>setDraftMentions(current=>({...current,[selectedId]:(current[selectedId]??[]).filter(item=>!keys.includes(mentionKey(item)))}))}
                 tools={composerTools}
+                onReferences={setReferences}
                 onFinish={() => {
+                  setFilesRevision(value => value + 1);
                   void loadConversations().catch(() => undefined);
                   void fetch(`/api/conversations/${encodeURIComponent(selectedId)}`)
                     .then(async (response) => {
@@ -752,14 +821,24 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
 }
 
 /**
- * A computer's quiet line above the conversation: its title, nothing else, read from the list so a
- * rename shows at once. Novo pedido sits in the sidebar, and a conversation is renamed or deleted from
- * its row in Recentes or in the full list.
+ * A computer's quiet line above the conversation: its title, read from the list so a rename shows at
+ * once, then "Arquivos desta conversa" and "Recolher a conversa" at its right end. Novo pedido sits in
+ * the sidebar, and a conversation is renamed or deleted from its row in Recentes or in the full list.
  */
-function ConversationTitle({ title }: { title: string }) {
+function ConversationTitle({ title, children }: { title: string; children?: ReactNode }) {
+  const shell = useShell();
   return (
-    <div className="lume-chat-title hidden h-12 shrink-0 items-center px-5 md:flex">
-      <h2 className="min-w-0 truncate text-[13.5px] font-normal text-muted-foreground">{title}</h2>
+    <div className="lume-chat-title hidden h-12 shrink-0 items-center gap-0.5 pr-2.5 pl-5 md:flex">
+      <h2 className="min-w-0 flex-1 truncate text-[13.5px] font-normal text-muted-foreground">{title}</h2>
+      {children}
+      {shell && (
+        <Hint label="A conversa se recolhe no botão da barra lateral. Ctrl J traz de volta." side="bottom" align="end">
+          <button type="button" onClick={() => shell.setPanel('collapsed')} aria-label="Recolher a conversa"
+            className="grid size-[30px] shrink-0 place-items-center rounded-full text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
+            <SidebarSimpleIcon className="size-4 -scale-x-100" aria-hidden="true" />
+          </button>
+        </Hint>
+      )}
     </div>
   );
 }

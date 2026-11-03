@@ -2,8 +2,9 @@
 
 import { useRef, useState } from 'react';
 import { z } from 'zod';
-import { CanvasHeader } from '@/components/canvas/canvas-page';
+import { viewTitle } from '@/components/canvas/canvas-page';
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Field, Failure, ReferenceSelect } from '@/components/honorarios/fields';
@@ -51,7 +52,7 @@ export function CalcFamilyForm({ kind, seed, initialDraft, saved, back }: { kind
       else setFailure(error instanceof Error ? error.message : 'Não foi possível concluir o cálculo.');
     } finally { setBusy(false); }
   }
-  return <div className="grid min-w-0 gap-6"><CalcBack onClick={back} disabled={busy} /><CanvasHeader eyebrow={seed?.id ? `Versão ${seed.version} de ${seed.latestVersion}` : 'Novo cálculo'} title={calculators.find(item => item.kind === kind)?.name ?? title} />
+  return <div className="grid min-w-0 gap-6"><CalcBack onClick={back} disabled={busy} /><header className="flex flex-col gap-1.5"><h1 className={cn(viewTitle, 'min-w-0 break-words')}>{calculators.find(item => item.kind === kind)?.name ?? title}</h1>{seed?.id && <p className="text-[13px] text-muted-foreground">Versão {seed.version} de {seed.latestVersion}</p>}</header>
     <CalcJourneys kind={kind} initialDraft={initialDraft} capture={() => ({ title, snapshot: { input, title, notes, clientId, caseId, reviewIds, seed: seed?.id ? { id: seed.id, version: seed.version } : null } })} apply={(fields, id) => { const next = applySuggestions(input, fields); setInput(next); setReviewIds(current => [...current, id]); setResult(null); }} />
     <form noValidate className="grid min-w-0 gap-6" onSubmit={event => { event.preventDefault(); void submit(false); }}><fieldset disabled={busy} className="grid min-w-0 gap-6">
       <Field label="Título do cálculo">{id => <Input id={id} className="max-md:h-11" value={title} onChange={event => setTitle(event.target.value)} />}</Field>

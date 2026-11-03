@@ -23,6 +23,7 @@ import { ownedArtifact } from '@/lib/ai-store';
 import { artifactVaultFile, DOCX_FILE_MIME, PDF_MIME } from '@/lib/artifact-file';
 import { enqueueDeletion } from '@/lib/knowledge/indexing';
 import { searchKnowledgeEngine } from '@/lib/knowledge/retrieval';
+import { requireText } from './artifacts-service';
 
 /** Vault errors already carry the product message; only the status has to become a stable code. */
 export function asCapabilityError(error: unknown): unknown {
@@ -369,6 +370,7 @@ export async function saveArtifactToVault(context: WorkspaceContext, input: Capa
   const owner = { officeId: context.caseScope?.homeOfficeId ?? context.officeId, userId: context.userId };
   const artifact = await ownedArtifact(database, owner, input.artifactId);
   if (!artifact) throw new CapabilityError('NOT_FOUND', 'Documento não encontrado.');
+  requireText(artifact, 'salvar no Cofre');
   if (artifact.version !== input.version) throw new CapabilityError('CONFLICT', 'O documento mudou. Leia a versão atual antes de salvar no Cofre.');
   const policy = await artifactPolicy(owner, artifact.id);
   await assertPolicyAccess(context.userId, policy);

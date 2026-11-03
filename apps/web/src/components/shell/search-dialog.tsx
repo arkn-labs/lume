@@ -108,14 +108,16 @@ export function SearchDialog({ open, onOpenChange, access }: { open: boolean; on
   async function ask() {
     const text = typed;
     if (!text || !bridge || asking) return;
-    setAsking(true); setFailure('');
-    try {
-      if (!await bridge.start({ text, mentions: [] })) { shell?.setPanel('open'); setFailure(DATA_NOTICE); return; }
-      close();
-      shell?.setPanel('open');
-    } catch (cause) {
-      setFailure(cause instanceof Error ? cause.message : 'Não foi possível começar a conversa.');
-    } finally { setAsking(false); }
+    setFailure('');
+    // Before the AI data notice is accepted the panel shows the notice, and the question stays here.
+    if (!bridge.ready()) { shell?.setPanel('open'); setFailure(DATA_NOTICE); return; }
+    // The conversation opens at once with the question in it, and a failure shows in the panel.
+    setAsking(true);
+    close();
+    shell?.setPanel('open');
+    try { await bridge.start({ text, mentions: [] }); }
+    catch { /* The panel's error line says what failed. */ }
+    finally { setAsking(false); }
   }
 
   const optionOf = (row: SearchRow): Option => ({

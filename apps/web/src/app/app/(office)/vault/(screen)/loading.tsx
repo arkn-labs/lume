@@ -1,10 +1,10 @@
 import { CanvasPage } from "@/components/canvas/canvas-page";
 
-/** While the Vault opens: still, muted blocks where the title, the tabs, the folders and the cards go. */
+/** While the Cofre opens: still, muted blocks where the title, the tabs, the folders and the cards go. */
 export default function Loading() {
   return (
     <CanvasPage width="wide" className="md:gap-5 md:pt-9">
-      <div role="status" aria-label="Carregando o Vault" className="flex flex-col gap-6">
+      <div role="status" aria-label="Carregando o Cofre" className="flex flex-col gap-6">
         <span aria-hidden="true" className="h-9 w-32 rounded-md bg-muted/60" />
         <span aria-hidden="true" className="h-10 w-full max-w-md rounded-md bg-muted/60" />
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">

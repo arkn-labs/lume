@@ -4,12 +4,12 @@ import { DriveScreen } from '@/components/drive/drive-screen';
 import { driveLocation } from '@/components/drive/drive-model';
 import { requireWorkspace } from '@/lib/session';
 
-export const metadata = { title: 'Vault' };
+export const metadata = { title: 'Cofre' };
 
 type Params = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 /**
- * The Vault: the tab and the open folder come from the address, and the screen reads the listing
+ * The Cofre: the tab and the open folder come from the address, and the screen reads the listing
  * from `/api/drive`. A saved Cofre link naming a file in `documentId` still opens the file.
  */
 async function VaultPage({ searchParams }: Params) {

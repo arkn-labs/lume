@@ -11,6 +11,7 @@ import { assertSourcesAdmitted } from './context';
 import { ownedArtifact } from '@/lib/ai-store';
 import { database } from '@/lib/database';
 import { objectStorage } from '@/lib/storage';
+import { requireText } from './artifacts-service';
 
 export const getPortal = (context: WorkspaceContext, input: CapabilityInput<'k5_portal_get'>) => portal.managePortal(context, input.clientId);
 
@@ -36,6 +37,7 @@ export async function revokePortal(context: WorkspaceContext, input: CapabilityI
 export async function publishArtifact(context: WorkspaceContext, input: CapabilityInput<'k5_portal_publish_artifact'>) {
   const artifact = await ownedArtifact(database, context, input.artifactId);
   if (!artifact) throw new CapabilityError('NOT_FOUND', 'Documento não encontrado.');
+  requireText(artifact, 'publicar no Portal do cliente');
   if (artifact.version !== input.version) throw new CapabilityError('CONFLICT', 'O documento mudou. Consulte a versão atual antes de publicar.');
   const policy = await artifactPolicy(context, artifact.id);
   await assertExternalDelivery(context.userId, policy);

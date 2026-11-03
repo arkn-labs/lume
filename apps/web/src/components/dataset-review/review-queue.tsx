@@ -1,10 +1,8 @@
 'use client';
 
 import { CheckIcon, CircleIcon, PencilSimpleLineIcon, XIcon } from '@/components/ui/icons';
-import { Chip } from '@/components/canvas/canvas-controls';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
-import { datasetTasks, verdictLabels, type DatasetExample, type SavedReview } from '@/lib/dataset-review/contracts';
+import { verdictLabels, type DatasetExample, type SavedReview } from '@/lib/dataset-review/contracts';
 import { exampleTitle, taskLabels, type QueueFilters } from '@/lib/dataset-review/queue';
 
 type Verdict = SavedReview['verdict'] | undefined;
@@ -18,32 +16,16 @@ export function StatusMark({ verdict }: { verdict: Verdict }) {
   </>;
 }
 
-export function QueueList({ examples, reviews, selectedId, filters, counts, onFilters, onSelect }: {
+/** A fila filtrada; o status e a tarefa se escolhem nas abas e no filtro acima dela. */
+export function QueueList({ examples, reviews, selectedId, filters, onFilters, onSelect }: {
   examples: readonly DatasetExample[];
   reviews: ReadonlyMap<string, SavedReview>;
   selectedId: string;
   filters: QueueFilters;
-  counts: { all: number; pending: number; done: number };
   onFilters: (next: QueueFilters) => void;
   onSelect: (id: string) => void;
 }) {
-  const statusChips = [
-    { value: 'pending', label: `Pendentes ${counts.pending}` },
-    { value: 'done', label: `Revisados ${counts.done}` },
-    { value: 'all', label: `Todos ${counts.all}` },
-  ] as const;
   return <div className="grid min-w-0 gap-3">
-    <div className="flex gap-2 overflow-x-auto pb-0.5" role="group" aria-label="Filtrar por status">
-      {statusChips.map(chip => <Chip key={chip.value} pressed={filters.status === chip.value}
-        onClick={() => onFilters({ ...filters, status: chip.value })}>{chip.label}</Chip>)}
-    </div>
-    <Select value={filters.task} onValueChange={value => onFilters({ ...filters, task: value as QueueFilters['task'] })}>
-      <SelectTrigger aria-label="Filtrar por tarefa" className="w-full"><SelectValue /></SelectTrigger>
-      <SelectContent>
-        <SelectItem value="all">Todas as tarefas</SelectItem>
-        {datasetTasks.map(task => <SelectItem key={task} value={task}>{taskLabels[task]}</SelectItem>)}
-      </SelectContent>
-    </Select>
     <div role="list" aria-label="Exemplos" className="-mx-1 flex max-h-[calc(100dvh-20rem)] min-h-24 flex-col gap-0.5 overflow-y-auto px-1 max-md:max-h-[55dvh]">
       {examples.map(example => {
         const current = example.id === selectedId;

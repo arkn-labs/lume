@@ -1,18 +1,21 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { CaretLeftIcon, CaretRightIcon, DownloadSimpleIcon, ListChecksIcon } from '@/components/ui/icons';
-import { CanvasHeader, CanvasPage } from '@/components/canvas/canvas-page';
+import { CaretLeftIcon, CaretRightIcon, DotsThreeIcon, DownloadSimpleIcon, FunnelIcon, ListChecksIcon } from '@/components/ui/icons';
+import { CanvasPage, viewTitle } from '@/components/canvas/canvas-page';
 import { CanvasMeta } from '@/components/shell/shell-context';
-import { BetaLabel } from '@/components/ads/beta-label';
+import { FilterMenu } from '@/components/agenda-filters';
+import { sectionTab, sectionTabRow } from '@/components/section-tabs';
 import { Button, buttonVariants } from '@/components/ui/button';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Hint } from '@/components/ui/tooltip';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Skeleton } from '@/components/ui/skeleton';
-import { listResponseSchema, type DatasetReviewList, type SavedReview } from '@/lib/dataset-review/contracts';
+import { cn } from '@/lib/utils';
+import { datasetTasks, listResponseSchema, type DatasetReviewList, type SavedReview } from '@/lib/dataset-review/contracts';
 import {
   exampleTitle, filterQueue, firstPendingId, neighborId, nextPendingId, progressBreakdown, reviewProgress, shortcutFor,
-  type QueueFilters,
+  taskLabels, type QueueFilters,
 } from '@/lib/dataset-review/queue';
 import { isTypingTarget, message, request } from './api';
 import { QueueList } from './review-queue';
@@ -21,18 +24,29 @@ import { ReviewPanel, type Draft } from './review-panel';
 const subject = { kind: 'module', slug: 'dataset-review', title: 'Revisão de exemplos' } as const;
 const exportHref = '/api/dataset-review?export=1';
 
-function Shell({ children, actions }: { children: React.ReactNode; actions?: React.ReactNode }) {
-  return <CanvasPage width="wide" className="md:gap-6">
+const taskOptions = [{ value: 'all', label: 'Todas as tarefas' }, ...datasetTasks.map(task => ({ value: task, label: taskLabels[task] }))];
+
+function Shell({ children, menu = false }: { children: React.ReactNode; menu?: boolean }) {
+  return <CanvasPage width="wide" className="md:gap-5 md:pt-9">
     <CanvasMeta title="Revisão de exemplos" subject={subject} />
-    <CanvasHeader eyebrow="Qualidade do modelo" actions={actions}
-      title={<span className="inline-flex flex-wrap items-center gap-3">Revisão de exemplos<BetaLabel /></span>} />
+    <header className="flex items-center gap-3">
+      <h1 className={cn(viewTitle, 'min-w-0 flex-1')}>Revisão de exemplos</h1>
+      {menu && <DropdownMenu modal={false}>
+        <Hint label="Mais ações de Revisão de exemplos" side="bottom"><DropdownMenuTrigger asChild>
+          <Button variant="ghost" size="icon" className="shrink-0 text-muted-foreground" aria-label="Mais ações de Revisão de exemplos"><DotsThreeIcon aria-hidden="true" /></Button>
+        </DropdownMenuTrigger></Hint>
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem asChild><a href={exportHref}><DownloadSimpleIcon aria-hidden="true" />Baixar dataset corrigido</a></DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>}
+    </header>
     {children}
   </CanvasPage>;
 }
 
-function ExportLink({ primary = false }: { primary?: boolean }) {
+function ExportLink() {
   return <Hint label="Baixa só os exemplos aprovados, com a sua versão corrigida.">
-    <a className={buttonVariants({ variant: primary ? 'default' : 'outline' })} href={exportHref}>
+    <a className={buttonVariants()} href={exportHref}>
       <DownloadSimpleIcon aria-hidden="true" />Baixar dataset corrigido</a>
   </Hint>;
 }
@@ -125,10 +139,26 @@ export function DatasetReview() {
   }
 
   const queue = <QueueList examples={visible} reviews={reviews} selectedId={selected.id} filters={filters}
-    counts={{ all: progress.total, pending: progress.pending, done: progress.reviewed }}
     onFilters={setFilters} onSelect={select} />;
+  const statusTabs = [
+    { value: 'pending', label: 'Pendentes', count: progress.pending },
+    { value: 'done', label: 'Revisados', count: progress.reviewed },
+    { value: 'all', label: 'Todos', count: progress.total },
+  ] as const;
 
-  return <Shell actions={<ExportLink />}>
+  return <Shell menu>
+    <div className="flex flex-col gap-2">
+      <div role="group" aria-label="Filtrar por status" className={sectionTabRow}>
+        {statusTabs.map(item => <button key={item.value} type="button" aria-pressed={filters.status === item.value}
+          onClick={() => { setFilters({ ...filters, status: item.value }); }} className={sectionTab(filters.status === item.value, 'gap-1.5')}>
+          {item.label}<span className="font-mono text-[12px] font-normal text-muted-foreground">{item.count}</span></button>)}
+      </div>
+      <div className="flex flex-wrap items-center gap-1 -ml-2.5">
+        <FilterMenu quiet icon={<FunnelIcon aria-hidden="true" />} label="Tarefa" value={filters.task} options={taskOptions}
+          onChange={value => { setFilters({ ...filters, task: value as QueueFilters['task'] }); }} />
+      </div>
+    </div>
+
     <section aria-label="Progresso" className="grid gap-2">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <p className="text-[15px]"><span className="font-mono text-[13.5px]">{progress.reviewed} de {progress.total}</span> exemplos revisados
@@ -151,18 +181,18 @@ export function DatasetReview() {
             <ListChecksIcon aria-hidden="true" />Fila</Button>
           <p className="min-w-0 flex-1 truncate text-[13px] text-muted-foreground">
             {position >= 0 ? `Exemplo ${position + 1} de ${order.length}${order.length !== progress.total ? ' neste filtro' : ''}` : 'Fora do filtro atual'}</p>
-          <Hint label="Exemplo anterior (K)"><Button type="button" variant="outline" size="icon" aria-label="Exemplo anterior" aria-keyshortcuts="K"
+          <Hint label="Exemplo anterior (K)"><Button type="button" variant="ghost" size="icon" className="text-muted-foreground" aria-label="Exemplo anterior" aria-keyshortcuts="K"
             disabled={!previousId || previousId === selected.id} onClick={() => { select(previousId); }}><CaretLeftIcon aria-hidden="true" /></Button></Hint>
-          <Hint label="Próximo exemplo (J)"><Button type="button" variant="outline" size="icon" aria-label="Próximo exemplo" aria-keyshortcuts="J"
+          <Hint label="Próximo exemplo (J)"><Button type="button" variant="ghost" size="icon" className="text-muted-foreground" aria-label="Próximo exemplo" aria-keyshortcuts="J"
             disabled={!nextId || nextId === selected.id} onClick={() => { select(nextId); }}><CaretRightIcon aria-hidden="true" /></Button></Hint>
         </nav>
 
-        {finished ? <div className="grid justify-items-start gap-3 rounded-lg border border-border bg-card p-6">
+        {finished ? <div className="grid justify-items-start gap-3 py-4">
           <h2 className="text-[22px] tracking-[-0.015em]">Tudo revisado</h2>
           <p className="max-w-prose text-sm text-muted-foreground">
             Você revisou os {progress.total} exemplos{breakdown ? `: ${breakdown}` : ''}. Baixe o dataset corrigido ou volte para rever algum exemplo.</p>
           <div className="flex flex-wrap gap-2">
-            <ExportLink primary />
+            <ExportLink />
             <Button variant="outline" onClick={() => { setFilters({ task: 'all', status: 'all' }); select(data.examples[0]?.id); }}>Rever exemplos</Button>
           </div>
         </div> : <ReviewPanel key={`${selected.id}:${existing?.version ?? 0}`} example={selected} existing={existing}

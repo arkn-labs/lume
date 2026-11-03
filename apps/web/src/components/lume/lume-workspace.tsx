@@ -207,7 +207,8 @@ export function LumeWorkspace({ identity, aiNoticeAccepted, modalities, children
     controller.dispatch({ type: 'mode', mode: nextMode });
     // On a phone, a place the Lume opens while it works waits behind the conversation on screen.
     const waits = isMobile() && navigation !== undefined && origin.mobile !== 'canvas';
-    const surface = waits ? origin.mobile : nextMode === 'focused' ? 'chat' : 'canvas';
+    // An address that names the conversation opens on it, unless it is a document's, which fills the screen.
+    const surface = waits ? origin.mobile : nextMode === 'focused' || (showChat && !isDocumentHref(canonical ?? requested)) ? 'chat' : 'canvas';
     controller.dispatch({ type: 'mobile', mobile: surface });
     if (conversation) requestConversation(conversation);
     // The destination's address names the conversation that stays on screen.

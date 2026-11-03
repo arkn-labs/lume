@@ -499,9 +499,9 @@ export const capabilities = {
   },
   k5_artifacts_edit: { exposure: 'artifact',
     module: 'artifacts', effect: 'write',
-    // Exact edits by the person, or confirmed from a k5_artifacts_revise proposal.
-    publish: [],
-    description: 'Altera trechos de um documento: cada edição troca um trecho exato por outro. O trecho em find precisa aparecer exatamente uma vez no texto atual; inclua palavras vizinhas para torná-lo único. Leia com k5_artifacts_get antes e informe a versão lida.',
+    // Exact edits by the person or agent, including HTML pages; textual revisions may come from k5_artifacts_revise.
+    publish: ['agent'],
+    description: 'Altera trechos de um documento ou página: cada edição troca um trecho exato por outro. O trecho em find precisa aparecer exatamente uma vez no texto atual; inclua palavras vizinhas para torná-lo único. Leia com k5_artifacts_get antes e informe a versão lida.',
     input: z.object({
       artifactId: identifier,
       version: z.number().int().positive().describe('Versão lida em k5_artifacts_get ou devolvida pela última edição.'),

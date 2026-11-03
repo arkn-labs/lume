@@ -1,13 +1,14 @@
 'use client';
 
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { WarningCircleIcon } from '@/components/ui/icons';
+import { CaretDownIcon, WarningCircleIcon } from '@/components/ui/icons';
 import { honorariosOptionsDto, type HonorariosOptions } from '@/lib/honorarios/contracts';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PickerTrigger } from '@/components/ui/picker-trigger';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Chip } from '@/components/canvas/canvas-controls';
+import { Chip, colorShift } from '@/components/canvas/canvas-controls';
+import { cn } from '@/lib/utils';
 import { honorariosCall } from './client';
 
 export const controlClass = 'h-11 w-full min-w-0 rounded-md border border-input bg-background px-2.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 md:h-9 md:text-[13.5px]';
@@ -16,6 +17,22 @@ export const dialogClass = 'sm:max-w-[600px]';
 export function Field({ label, children }: { label: string; children: (id: string) => ReactNode }) {
   const id = useId();
   return <div className="grid min-w-0 gap-1.5"><label htmlFor={id} className="text-xs text-muted-foreground">{label}</label>{children(id)}</div>;
+}
+
+/** The quiet filter under the tabs, matching `FilterMenu quiet`: muted text, the selected fill once chosen. */
+export function quietFilter(active: boolean) {
+  return cn(`inline-flex h-[30px] max-w-full shrink-0 items-center gap-1.5 rounded-full px-2.5 text-[12.5px] whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-ring max-md:h-11 [&_svg]:size-3.5 ${colorShift}`,
+    active ? 'bg-selected text-foreground' : 'text-muted-foreground hover:bg-accent hover:text-foreground aria-expanded:bg-accent');
+}
+export const quietCaret = <CaretDownIcon aria-hidden="true" className="size-3!" />;
+
+/** A list of facts: term on the left, the value in mono on the right, rows split by hairlines. */
+export function Facts({ label, items }: { label?: string; items: readonly (readonly [term: string, value: ReactNode])[] }) {
+  return <dl aria-label={label} className="flex flex-col border-t border-line text-[13.5px]">
+    {items.map(([term, value]) => <div key={term} className="flex items-baseline justify-between gap-4 border-b border-line py-3">
+      <dt className="text-muted-foreground">{term}</dt><dd className="font-mono text-[12.5px] tabular-nums">{value}</dd>
+    </div>)}
+  </dl>;
 }
 
 export function Failure({ message }: { message: string }) {
@@ -28,10 +45,10 @@ type Reference = { id: string; name: string };
  * One field per choice: the trigger looks like a select and opens a search with the matching
  * clients or cases, so typing filters what is shown right there instead of in a second control.
  */
-export function ReferenceSelect({ kind, value, onChange, optional = false, purpose = 'create', error = '', variant = 'field' }: {
+export function ReferenceSelect({ kind, value, onChange, optional = false, purpose = 'create', error = '', variant = 'field', icon }: {
   kind: 'clients' | 'cases'; value: string; onChange: (value: string) => void; optional?: boolean; purpose?: 'create' | 'filter'; error?: string;
-  /** `chip` draws the closed choice as a filter chip of the module toolbar, without the label above it. */
-  variant?: 'field' | 'chip';
+  /** `chip` draws the closed choice as a filter chip of the module toolbar, without the label above it; `quiet` as the muted filter under the tabs, with its `icon`. */
+  variant?: 'field' | 'chip' | 'quiet'; icon?: ReactNode;
 }) {
   const id = useId();
   const [open, setOpen] = useState(false);
@@ -73,13 +90,14 @@ export function ReferenceSelect({ kind, value, onChange, optional = false, purpo
     setOpen(next);
   }
   const current = value ? selected?.id === value ? selected.name : 'Seleção atual' : emptyLabel;
-  const chip = variant === 'chip';
+  const chip = variant !== 'field';
   return <div className={chip ? 'contents' : 'grid min-w-0 gap-1.5'}>
     {/* The trigger is a button, which cannot be required; the label says it instead. */}
     {!chip && <label htmlFor={id} className="text-xs text-muted-foreground">{label}{!optional && <span className="sr-only"> (obrigatório)</span>}</label>}
     <Popover open={open} onOpenChange={changeOpen}>
-      <PopoverTrigger asChild>{chip
-        ? <Chip id={id} menu pressed={Boolean(value)} aria-label={`${label}: ${current}`}><span className="max-w-48 truncate">{value ? `${label}: ${current}` : label}</span></Chip>
+      <PopoverTrigger asChild>{variant === 'quiet'
+        ? <button type="button" id={id} aria-label={`${label}: ${current}`} className={quietFilter(Boolean(value))}>{icon}<span className="max-w-48 truncate">{value ? `${label}: ${current}` : label}</span>{quietCaret}</button>
+        : chip ? <Chip id={id} menu pressed={Boolean(value)} aria-label={`${label}: ${current}`}><span className="max-w-48 truncate">{value ? `${label}: ${current}` : label}</span></Chip>
         : <PickerTrigger id={id} className="h-11 md:h-9" aria-invalid={error ? true : undefined} aria-describedby={error ? `${id}-error` : undefined}>{current}</PickerTrigger>}</PopoverTrigger>
       <PopoverContent align="start" className="w-(--radix-popover-trigger-width) min-w-64 max-w-[calc(100vw-2rem)] p-3" aria-label={label} onFocusOutside={event => {
         const target = event.target;

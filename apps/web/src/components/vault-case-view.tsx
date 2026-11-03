@@ -258,7 +258,7 @@ export function VaultCaseView({ vaultCase, folders, path, initialDocuments, init
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto @4xl:grid @4xl:grid-cols-[minmax(0,1fr)_300px] @4xl:grid-rows-[minmax(0,1fr)] @4xl:overflow-hidden">
       <div className="flex min-w-0 flex-col px-8 pt-6 pb-16 max-md:px-4 max-md:pt-5 max-md:pb-8 @4xl:overflow-y-auto">
         <nav aria-label="Trilha" className="flex flex-wrap items-center gap-1 text-[13px] text-muted-foreground">
-          <Link href="/app/vault" className="rounded-md hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Vault</Link>
+          <Link href="/app/vault" className="rounded-md hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Cofre</Link>
           <CaretRightIcon className="size-3.5" aria-hidden="true" />
           <Link href={base} className="max-w-56 truncate rounded-md hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-current={folderId ? undefined : "page"}>{vaultCase.name}</Link>
           {path.map((folder, index) => (

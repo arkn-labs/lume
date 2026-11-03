@@ -1,10 +1,10 @@
 export const appNavigation = [
   { slug: "command-center", label: "Início", short: "Início" },
   { slug: "agents", label: "Lume", short: "Lume" },
-  // The module is the Vault: its screen, cases and files live under /app/vault. `drive` stays its id
+  // The module is the Cofre: its screen, cases and files live under /app/vault. `drive` stays its id
   // (and /app/drive an old address of it).
-  { slug: "drive", label: "Vault", short: "Vault" },
-  { slug: "vault", label: "Vault", short: "Vault" },
+  { slug: "drive", label: "Cofre", short: "Cofre" },
+  { slug: "vault", label: "Cofre", short: "Cofre" },
   { slug: "research", label: "Pesquisa", short: "Pesquisa", beta: true, extra: true },
   { slug: "publications", label: "Processos", short: "Processos", beta: true, extra: true },
   { slug: "petition-models", label: "Modelos de petição", short: "Modelos", beta: true, extra: true },
@@ -23,7 +23,7 @@ export const appNavigation = [
 
 export type NavSlug = (typeof appNavigation)[number]["slug"];
 
-/** Where a module's link goes. The Vault's screen is /app/vault under the module id `drive`; /app/drive only redirects old links. */
+/** Where a module's link goes. The Cofre's screen is /app/vault under the module id `drive`; /app/drive only redirects old links. */
 export function moduleHref(slug: NavSlug): string {
   return slug === "drive" ? "/app/vault" : `/app/${slug}`;
 }

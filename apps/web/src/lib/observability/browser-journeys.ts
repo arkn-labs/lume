@@ -292,7 +292,7 @@ export async function runBrowserJourneys(browser: Browser, credentials: {
       });
       await stage('vault_load', async () => {
         await goToLibrary(currentPage, origin);
-        await currentPage.waitForFunction(() => document.querySelector('h1')?.textContent === 'Vault');
+        await currentPage.waitForFunction(() => document.querySelector('h1')?.textContent === 'Cofre');
         const existing = await browserDocuments(currentPage);
         if (existing.some(document => document.name.startsWith(FILE_PREFIX))) throw new Error('synthetic_upload_residue');
       });
