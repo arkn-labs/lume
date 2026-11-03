@@ -2,27 +2,54 @@
 
 import { DownloadSimpleIcon } from '@/components/ui/icons';
 import { CanvasSection } from '@/components/canvas/canvas-page';
+import { totalComposition } from '@/lib/calc/composition';
 import { money, dateLabel } from '@/components/honorarios/editor';
+import type { ReactNode } from 'react';
 import type { CalculationResult, SavedCalculation } from '@/lib/calc/contracts';
+import { cn } from '@/lib/utils';
 import { familyLabels } from './family-labels';
 
-const columns = ['Parcela / rubrica', 'Data', 'Principal', 'Correção', 'Juros', 'Multa', 'Pagamento', 'Saldo / valor'];
 const exportLink = 'inline-flex h-11 items-center gap-1.5 rounded-md px-2 text-[13px] text-muted-foreground transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring md:h-8 [&_svg]:size-3.5';
 
-/** The result of a calculation: the total on one line, the exports, and the full memory as a table. */
-export function CalcResult({ result, saved }: { result: CalculationResult; saved?: SavedCalculation }) {
-  return <section className="flex min-w-0 flex-col gap-6" aria-label="Resultado do cálculo">
-    <div className="flex flex-wrap items-end justify-between gap-4">
-      <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
-        <h3 className="text-[13px] text-muted-foreground">{result.outcome?.kind === 'progression' ? 'Requisito objetivo' : result.outcome?.kind === 'sentence' ? 'Pena após concurso' : 'Resultado'}</h3>
-        <p className="font-mono text-[21px] leading-[1.35] tracking-[-0.01em]" data-testid="calc-total">{result.outcome?.kind === 'progression' ? dateLabel(result.outcome.eligibleOn) : result.outcome?.kind === 'sentence' ? `${result.outcome.days} dias` : money(result.totalCents)}</p>
+// The same mark in fading tints: the parts of a total are one quantity, not states.
+const TINTS = ['', 'opacity-70', 'opacity-[.42]', 'opacity-25'];
+
+/** The total on the view's one panel and, when its parts add up to it, what it is made of. */
+function CalcTotal({ result, children }: { result: CalculationResult; children: ReactNode }) {
+  const parts = totalComposition(result);
+  const label = result.outcome?.kind === 'progression' ? 'Requisito objetivo' : result.outcome?.kind === 'sentence' ? 'Pena após concurso' : 'Total estimado';
+  return <section aria-label="Total" className="rounded-4xl bg-canvas px-[26px] pt-[22px] pb-5 max-md:rounded-[24px] max-md:px-5">
+    <h2 className="text-[13.5px] font-normal text-muted-foreground">{label}</h2>
+    <p className="mt-1 font-heading text-[34px] leading-[1.1] tracking-[-0.025em] tabular-nums" data-testid="calc-total">{children}</p>
+    {parts && <>
+      <div role="img" aria-label={`Composição do total: ${parts.map(part => `${part.label} ${money(part.cents)}`).join(', ')}`} className="mt-3.5 flex h-2.5 gap-[3px]">
+        {parts.map((part, index) => <span key={part.label} className={cn('min-w-2 rounded-full bg-chart-mark', TINTS[index])} style={{ flexGrow: part.cents, flexBasis: 0 }} />)}
       </div>
-      {saved ? <div className="-mr-2 flex flex-wrap gap-1">
+      <dl className="mt-2.5 flex flex-wrap justify-between gap-x-4 gap-y-2 text-[13px]">
+        {parts.map(part => <div key={part.label} className="min-w-0"><dd className="font-medium tabular-nums">{money(part.cents)}</dd><dt className="text-muted-foreground">{part.label}</dt></div>)}
+      </dl>
+    </>}
+  </section>;
+}
+
+/** The result of a calculation: the total and what it is made of, the exports, and the full memory as a table. */
+export function CalcResult({ result, saved }: { result: CalculationResult; saved?: SavedCalculation }) {
+  // Only the columns that say something: Saldo always, the others when a row has a value in them.
+  const values = [
+    { label: 'Principal', cents: (row: CalculationResult['rows'][number]) => row.principalCents },
+    { label: 'Correção', cents: (row: CalculationResult['rows'][number]) => row.correctionCents },
+    { label: 'Juros', cents: (row: CalculationResult['rows'][number]) => row.interestCents },
+    { label: 'Multa', cents: (row: CalculationResult['rows'][number]) => row.penaltyCents },
+    { label: 'Pagamento', cents: (row: CalculationResult['rows'][number]) => row.paidCents },
+  ].filter((column) => result.rows.some((row) => !row.unit && column.cents(row) !== 0));
+  const dated = result.rows.some((row) => row.date);
+  return <section className="flex min-w-0 flex-col gap-6" aria-label="Resultado do cálculo">
+    <CalcTotal result={result}>{result.outcome?.kind === 'progression' ? dateLabel(result.outcome.eligibleOn) : result.outcome?.kind === 'sentence' ? `${result.outcome.days} dias` : money(result.totalCents)}</CalcTotal>
+    <div className="-ml-2 flex flex-wrap gap-1">{saved ? <>
         <a className={exportLink} href={`/api/calc/${saved.id}/export?version=${saved.version}&format=pdf`}><DownloadSimpleIcon aria-hidden="true" />Baixar memória PDF</a>
         <a className={exportLink} href={`/api/calc/${saved.id}/export?version=${saved.version}&format=csv`}><DownloadSimpleIcon aria-hidden="true" />Baixar planilha CSV</a>
         <a className={exportLink} href={`/api/calc/${saved.id}/export?version=${saved.version}&format=json`}><DownloadSimpleIcon aria-hidden="true" />Baixar dados completos</a>
-      </div> : <p className="text-xs text-muted-foreground">Salve uma versão para exportar.</p>}
-    </div>
+      </> : <p className="px-2 text-xs text-muted-foreground">Salve uma versão para exportar.</p>}</div>
     {result.outcome && <div className="grid gap-2 text-sm text-muted-foreground">
       {result.outcome.kind === 'plan' && <><p>Capacidade mensal: {money(result.outcome.capacityCents)}. Maior prestação: {money(result.outcome.maxInstallmentCents)}.</p><p>{result.outcome.affordable ? 'O plano cabe na capacidade informada.' : 'O plano excede a capacidade informada. Revise prazo, saldos ou premissas.'}</p></>}
       {result.outcome.kind === 'partition' && <><p>Primeira parte: {money(result.outcome.personACents)}. Segunda parte: {money(result.outcome.personBCents)}.</p><p>Compensação: {money(Math.abs(result.outcome.compensationCents))}, {result.outcome.compensationCents >= 0 ? 'da primeira para a segunda parte' : 'da segunda para a primeira parte'}.</p></>}
@@ -32,11 +59,17 @@ export function CalcResult({ result, saved }: { result: CalculationResult; saved
     <CanvasSection title="Memória de cálculo">
       <div className="-mx-4 max-w-[100vw] overflow-x-auto px-4 md:mx-0 md:px-0" tabIndex={0} role="region" aria-label="Memória de cálculo, role para ver todas as colunas">
         <table className="w-full text-left text-[13px]">
-          <thead className="border-b border-border text-xs text-muted-foreground"><tr>{columns.map(label => <th key={label} className="px-3 pb-2 font-medium whitespace-nowrap first:pl-0">{label}</th>)}</tr></thead>
+          <thead className="border-b border-border text-xs text-muted-foreground"><tr>
+            <th className="px-3 pb-2 pl-0 font-normal whitespace-nowrap">Parcela / rubrica</th>
+            {dated && <th className="px-3 pb-2 font-normal whitespace-nowrap">Data</th>}
+            {values.map(column => <th key={column.label} className="px-3 pb-2 text-right font-normal whitespace-nowrap">{column.label}</th>)}
+            <th className="px-3 pb-2 pr-0 text-right font-normal whitespace-nowrap">Saldo / valor</th>
+          </tr></thead>
           <tbody>{result.rows.map((row, index) => <tr key={index}>
-            <td className="min-w-60 py-2.5 pr-3"><p>{row.label}</p><p className="mt-0.5 text-xs text-muted-foreground">{row.formula}</p></td>
-            <td className="px-3 py-2.5 font-mono text-[12.5px] whitespace-nowrap">{row.date ? dateLabel(row.date) : '—'}</td>
-            {[row.principalCents, row.correctionCents, row.interestCents, row.penaltyCents, row.paidCents, row.totalCents].map((value, i) => <td className="px-3 py-2.5 text-right font-mono text-[12.5px] whitespace-nowrap" key={i}>{row.unit ? i === 5 ? `${row.quantity} ${row.unit === 'days' ? 'dias' : 'unid.'}` : '—' : money(value)}</td>)}
+            <td className="min-w-40 py-2.5 pr-3 md:min-w-60"><p>{row.label}</p><p className="mt-0.5 text-xs text-muted-foreground">{row.formula}</p></td>
+            {dated && <td className="px-3 py-2.5 text-[13px] whitespace-nowrap tabular-nums">{row.date ? dateLabel(row.date) : ''}</td>}
+            {values.map(column => <td key={column.label} className="px-3 py-2.5 text-right text-[13px] whitespace-nowrap tabular-nums">{row.unit ? '' : money(column.cents(row))}</td>)}
+            <td className="py-2.5 pl-3 text-right text-[13px] font-medium whitespace-nowrap tabular-nums">{row.unit ? `${row.quantity} ${row.unit === 'days' ? 'dias' : 'unid.'}` : money(row.totalCents)}</td>
           </tr>)}</tbody>
         </table>
       </div>

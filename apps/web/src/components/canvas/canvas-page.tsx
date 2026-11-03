@@ -7,15 +7,15 @@ type Width = "default" | "wide";
 /** A view inside the canvas: one centered column, 880px for modules and 1120px for wide views. */
 export function CanvasPage({ width = "default", className, children }: { width?: Width; className?: string; children: ReactNode }) {
   return (
-    <div className={cn("mx-auto flex w-full flex-col gap-4 px-4 pt-[18px] pb-10 md:gap-10 md:px-12 md:pt-10 md:pb-16",
+    <div className={cn("mx-auto flex w-full flex-col gap-8 px-4 pt-[18px] pb-10 md:gap-14 md:px-12 md:pt-10 md:pb-16",
       width === "default" ? "max-w-[880px]" : "max-w-[1120px] md:px-10 md:pt-7", className)}>
       {children}
     </div>
   );
 }
 
-/** A view's title, at the landing's tight leading: 28px on a phone, 34px from `md`, 400. */
-export const viewTitle = "font-heading text-[28px] leading-[1.1] font-normal tracking-[-0.025em] text-balance md:text-[34px]";
+/** A view's title, at the landing's tight leading: 28px on a phone, 38px from `md`, 400. */
+export const viewTitle = "font-heading text-[28px] leading-[1.1] font-normal tracking-[-0.025em] text-balance md:text-[38px]";
 
 /** The view's header: a short line above the title, the title, and its actions on the right. */
 export function CanvasHeader({ eyebrow, title, actions, className }: { eyebrow?: ReactNode; title: ReactNode; actions?: ReactNode; className?: string }) {
@@ -33,9 +33,9 @@ export function CanvasHeader({ eyebrow, title, actions, className }: { eyebrow?:
 /** A titled block of a view, with an optional quiet action such as "Ver todos". */
 export function CanvasSection({ title, action, label, className, children }: { title: ReactNode; action?: ReactNode; label?: string; className?: string; children: ReactNode }) {
   return (
-    <section aria-label={label} className={cn("flex flex-col gap-3", className)}>
+    <section aria-label={label} className={cn("flex flex-col gap-[18px]", className)}>
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="font-heading text-[17px] tracking-[-0.01em]">{title}</h2>
+        <h2 className="font-heading text-[20px] tracking-[-0.015em]">{title}</h2>
         {action}
       </div>
       {children}
@@ -62,9 +62,9 @@ type RowLead =
 
 type RowProps = RowLead & {
   title: ReactNode;
-  /** Context after the title on the same line (Início) or under it when `stacked`. On the phone it always goes under. */
+  /** One line of context under the title. */
   detail?: ReactNode;
-  /** Mono text at the end: a time, a date or a value. */
+  /** Text at the end: a time, a date or a value. */
   meta?: ReactNode;
   /** A second line under `meta` in stacked rows: a status in words. */
   status?: ReactNode;
@@ -83,7 +83,7 @@ export function CanvasRow({ icon, control, title, detail, meta, status, urgent =
   const interactive = Boolean(href || onClick);
   // A link or a button cannot hold another control, so with one the title takes the action and stretches over the row.
   const stretched = interactive && Boolean(control);
-  const titleClass = cn("truncate text-[14.5px] font-medium md:text-sm", !stacked && "md:shrink-0 md:overflow-visible");
+  const titleClass = "truncate text-[14.5px] font-medium";
   const actionClass = cn(titleClass, "text-left outline-none after:absolute after:inset-0");
   const titleNode = !stretched ? <span className={titleClass}>{title}</span>
     : href ? <Link href={href} aria-label={label} data-row-action className={actionClass}>{title}</Link>
@@ -92,21 +92,21 @@ export function CanvasRow({ icon, control, title, detail, meta, status, urgent =
     <>
       {control ? <span className="relative z-[1] flex shrink-0">{control}</span>
         : icon && <span aria-hidden="true" className="flex shrink-0 text-muted-foreground [&_svg]:size-4">{icon}</span>}
-      <span className={cn("flex min-w-0 flex-1 flex-col gap-px", !stacked && "overflow-hidden md:flex-row md:items-baseline md:gap-2.5")}>
+      <span className="flex min-w-0 flex-1 flex-col gap-px">
         {titleNode}
-        {detail && <span className={cn("truncate text-[12.5px] text-muted-foreground", !stacked && "md:text-[13.5px]")}>{detail}</span>}
+        {detail && <span className="truncate text-[13px] text-muted-foreground">{detail}</span>}
       </span>
       {urgent && <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-brand" />}
       {(meta || status) && (
         <span className="flex shrink-0 flex-col items-end gap-px md:min-w-[5.75rem]">
-          {meta && <span className={cn("font-mono text-[12.5px]", stacked ? "text-foreground" : "text-muted-foreground")}>{meta}</span>}
+          {meta && <span className="text-[13px] tabular-nums text-muted-foreground">{meta}</span>}
           {status && <span className="text-xs text-muted-foreground">{status}</span>}
         </span>
       )}
     </>
   );
   const rowClass = cn("-mx-2 flex items-center gap-3 rounded-[10px] px-2 text-left transition-colors duration-150 ease-(--ease) md:-mx-3 md:rounded-md md:px-3",
-    stacked ? "min-h-14 py-2" : "min-h-[52px] py-1.5 md:min-h-11",
+    stacked || detail ? "min-h-14 py-2" : "min-h-[52px] py-1.5 md:min-h-11",
     interactive && "outline-offset-[-2px] outline-ring hover:bg-accent",
     interactive && (stretched ? "relative has-[[data-row-action]:focus-visible]:outline-2" : "focus-visible:outline-2"),
     className);

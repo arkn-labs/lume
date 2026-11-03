@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from 'react';
 import { DownloadSimpleIcon, WarningCircleIcon } from '@/components/ui/icons';
+import { StatusText } from '@/components/canvas/canvas-controls';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -44,13 +45,13 @@ export function DataSection({ initial }: { initial: DeletionRequest | null }) {
   }
 
   return (
-    <section aria-labelledby="profile-data" className="grid gap-5 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-10">
-      <ProfileSectionHead id="profile-data" title="Seus dados">Leve uma cópia de tudo o que o escritório guarda no Lume, ou peça a exclusão da conta.</ProfileSectionHead>
+    <section aria-labelledby="profile-data" className="grid gap-[18px]">
+      <ProfileSectionHead id="profile-data" title="Seus dados">Baixe tudo o que o escritório guarda no Lume ou peça a exclusão da conta.</ProfileSectionHead>
       <div className="grid gap-10 md:grid-cols-2">
         <div className="grid content-start gap-4">
           <div className="grid gap-1">
-            <h3 className="text-sm font-medium">Exportar dados</h3>
-            <p className="text-[13.5px] text-muted-foreground">Um arquivo ZIP com clientes, casos, agenda, honorários, conversas e documentos do Lume, além do original de cada documento do Cofre. Pode levar alguns minutos em um acervo grande.</p>
+            <h3 className="text-[14.5px] font-medium">Exportar dados</h3>
+            <p className="text-[13px] leading-[1.45] text-muted-foreground">Baixe um ZIP com clientes, casos, agenda, honorários, conversas e documentos do Lume, além do original de cada documento do Cofre. Pode levar alguns minutos em um acervo grande.</p>
           </div>
           <Button asChild variant="outline" className="justify-self-start">
             <a href="/api/office/export" download><DownloadSimpleIcon className="size-4" aria-hidden="true" />Exportar dados</a>
@@ -59,16 +60,16 @@ export function DataSection({ initial }: { initial: DeletionRequest | null }) {
 
         <div className="grid content-start gap-4">
           <div className="grid gap-1">
-            <h3 className="text-sm font-medium">Excluir conta e escritório</h3>
+            <h3 className="text-[14.5px] font-medium">Excluir conta e escritório</h3>
             {deletion
-              ? <p role="status" className="text-[13.5px]">Exclusão agendada para {day(deletion.scheduledFor)}. Até lá, você pode cancelar e continuar usando o Lume normalmente.</p>
-              : <p className="text-[13.5px] text-muted-foreground">Apaga clientes, casos, documentos, conversas e o acesso. Você terá 7 dias para cancelar. Registros de pagamento e de auditoria ficam guardados pelo prazo legal. Exporte antes o que quiser manter.</p>}
+              ? <p role="status" className="text-[13px] leading-[1.45] text-muted-foreground"><StatusText tone="warning">Exclusão agendada para {day(deletion.scheduledFor)}.</StatusText> Até lá, você pode cancelar e continuar usando o Lume normalmente.</p>
+              : <p className="text-[13px] leading-[1.45] text-muted-foreground">Apaga clientes, casos, documentos, conversas e o acesso. Você terá 7 dias para cancelar. Registros de pagamento e de auditoria ficam guardados pelo prazo legal. Exporte antes o que quiser manter.</p>}
           </div>
           {error && <p role="alert" className="flex items-center gap-2 text-[13.5px] text-destructive"><WarningCircleIcon className="size-4 shrink-0" aria-hidden="true" />{error}</p>}
           {deletion
             ? <Button variant="outline" disabled={busy} onClick={() => void cancel()} className="justify-self-start">{busy ? 'Cancelando…' : 'Cancelar exclusão'}</Button>
             : confirming
-              ? <form onSubmit={request} noValidate className="grid gap-3 rounded-lg border border-border bg-card p-4">
+              ? <form onSubmit={request} noValidate className="grid gap-3">
                   <div className="grid gap-1.5">
                     <Label htmlFor="deletion-password" className="text-xs font-normal text-muted-foreground">Senha atual</Label>
                     <Input id="deletion-password" type="password" autoComplete="current-password" maxLength={128} value={password} onChange={event => setPassword(event.target.value)} />
@@ -78,7 +79,7 @@ export function DataSection({ initial }: { initial: DeletionRequest | null }) {
                     <Button type="button" variant="ghost" disabled={busy} onClick={() => { setConfirming(false); setPassword(''); setError(''); }}>Voltar</Button>
                   </div>
                 </form>
-              : <Button variant="destructive" onClick={() => setConfirming(true)} className="justify-self-start">Excluir conta</Button>}
+              : <Button variant="outline" onClick={() => setConfirming(true)} className="justify-self-start text-destructive hover:text-destructive">Excluir conta</Button>}
         </div>
       </div>
     </section>

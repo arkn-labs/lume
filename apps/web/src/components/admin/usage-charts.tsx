@@ -51,7 +51,7 @@ export function DailyColumns({ label, points, formatTick, height = 168 }: {
   return (
     <figure className="flex min-w-0 flex-col gap-2">
       <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-2">
-        <div aria-hidden className="flex flex-col justify-between pb-0 text-right font-mono text-[11px] leading-none text-muted-foreground" style={{ height }}>
+        <div aria-hidden className="flex flex-col justify-between pb-0 text-right text-[11px] leading-none tabular-nums text-muted-foreground" style={{ height }}>
           <span className="-translate-y-1/2">{tick(top)}</span>
           <span>{tick(top / 2)}</span>
           <span className="translate-y-1/2">{tick(0)}</span>
@@ -74,13 +74,13 @@ export function DailyColumns({ label, points, formatTick, height = 168 }: {
             <div role="status" className="pointer-events-none absolute top-1 z-10 flex min-w-36 flex-col gap-0.5 rounded-md border border-border bg-popover px-3 py-2 text-[12.5px] shadow-[var(--shadow-float)]"
               style={{ left: `${(active + 0.5) / points.length * 100}%`, translate: active > points.length * 0.5 ? "calc(-100% - 12px) 0" : "12px 0" }}>
               <span className="text-muted-foreground">{dayLabel(point.day)}</span>
-              <span className="font-mono text-[13.5px] text-foreground">{point.display}</span>
+              <span className="text-[13.5px] tabular-nums text-foreground">{point.display}</span>
               {point.detail && <span className="text-muted-foreground">{point.detail}</span>}
             </div>
           )}
         </div>
         <span aria-hidden />
-        <div aria-hidden className="relative mt-1.5 h-4 font-mono text-[11px] text-muted-foreground">
+        <div aria-hidden className="relative mt-1.5 h-4 text-[11px] tabular-nums text-muted-foreground">
           {points.length > 0 && <span className="absolute left-0">{dayLabel(points[0].day)}</span>}
           {points.length > 2 && <span className="absolute -translate-x-1/2" style={{ left: `${(middle + 0.5) / points.length * 100}%` }}>{dayLabel(points[middle].day)}</span>}
           {points.length > 1 && <span className="absolute right-0">{dayLabel(points[points.length - 1].day)}</span>}
@@ -112,7 +112,7 @@ export function BarList({ label, rows, empty }: { label: string; rows: readonly 
                 : <span className="truncate text-[13.5px] font-medium">{row.label}</span>}
               {row.sub && <span className="truncate text-xs text-muted-foreground">{row.sub}</span>}
             </span>
-            <span className="shrink-0 font-mono text-[12.5px] tabular-nums">{row.display}</span>
+            <span className="shrink-0 text-[12.5px] tabular-nums">{row.display}</span>
           </div>
           <div aria-hidden className="h-1.5 w-full">
             <div className="h-full rounded-r-[4px] bg-chart-mark" style={{ width: max > 0 && row.value > 0 ? `max(2px, ${row.value / max * 100}%)` : 0 }} />

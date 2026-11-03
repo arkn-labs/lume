@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Hint } from "@/components/ui/tooltip";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { DataTable, Pill } from "@/components/canvas/canvas-controls";
+import { DataTable, StatusText } from "@/components/canvas/canvas-controls";
 import { AdminBlock, AdminBlockHead, adminButton, adminQuietAction } from "@/components/admin/admin-blocks";
 import type { AssignmentOverview, AssignmentView, Origin, TaskModelPlan } from "@/lib/ai-assignments-core";
 import type { AiProvider } from "@/lib/ai-connections-core";
@@ -52,7 +52,7 @@ function PlanSummary({ plan, level, root }: { plan: TaskModelPlan; level: Level;
     : plan.effortNote === "other_provider" ? `o esforço de ${labelOf(plan.effortOrigin as Level)} foi escolhido para outro provider`
     : from(plan.effortOrigin);
   return <div className="grid gap-0.5 text-sm">
-    <p className="break-words">{plan.connectionName} · <span className="font-mono text-[13px]">{plan.modelId}</span>{root === "transcription" ? "" : ` · ${effort}`}</p>
+    <p className="break-words">{plan.connectionName}, <span className="font-mono text-[13px]">{plan.modelId}</span>{root === "transcription" ? "" : `, ${effort}`}</p>
     <p className="text-subtle-foreground text-xs">Modelo {from(plan.modelOrigin)}{root === "transcription" ? "" : `; esforço ${effortWhy}`}.</p>
   </div>;
 }
@@ -214,13 +214,13 @@ function Editor({ level, item, overview, catalogs, assignments, onSaved, onCance
 function modelCell(plan: TaskModelPlan) {
   if (plan.status === "ready") return plan.modelId;
   if (plan.status === "disabled") return "Desativada";
-  if (plan.status === "unavailable") return <Pill tone="accent">Indisponível</Pill>;
+  if (plan.status === "unavailable") return <StatusText tone="warning" className="font-sans">Indisponível</StatusText>;
   return "Sem conexão";
 }
 
 function effortCell(plan: TaskModelPlan, transcription: boolean) {
   if (transcription) return "";
-  if (plan.status !== "ready") return "—";
+  if (plan.status !== "ready") return "Não se aplica";
   return plan.effort ? reasoningEffortLabels[plan.effort] : "Padrão";
 }
 
@@ -265,9 +265,8 @@ export function AiTaskModels({ initial, catalogs }: { initial: AssignmentOvervie
       { header: "Modelo", width: "140px", mono: true, cell: task => modelCell(task.plan), sub: task => task.plan.status === "ready" ? task.plan.connectionName : undefined },
       { header: "Esforço", width: "72px", phone: false, cell: task => effortCell(task.plan, task.group === "transcription") },
       { header: "", width: "104px", align: "end", cell: task => (
-        <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+        <span className="inline-flex items-center gap-3 text-muted-foreground">
           <button type="button" className={adminQuietAction} aria-label={`Editar ${task.label}`} onClick={() => setEditing({ scope: "task", target: task.key })}>Editar</button>
-          <span aria-hidden="true">·</span>
           <Hint label="Envia uma requisição mínima ao modelo desta tarefa, sem dados de clientes. Pode gerar uma pequena cobrança." side="left">
             <button type="button" className={adminQuietAction} aria-label={`Testar ${task.label}`} disabled={Boolean(testing) || task.plan.status !== "ready"}
               onClick={() => void test(task)}>{testing === task.key ? "Testando…" : "Testar"}</button>

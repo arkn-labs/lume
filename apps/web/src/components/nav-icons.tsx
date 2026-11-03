@@ -1,4 +1,4 @@
-import { BriefcaseIcon, CalculatorIcon, CalendarDotsIcon, ChatCircleIcon, ChatsIcon, ClipboardTextIcon, CreditCardIcon, EnvelopeIcon, EnvelopeOpenIcon, FileTextIcon, FolderLockIcon, FoldersIcon, HouseIcon, MagnifyingGlassIcon, MegaphoneIcon, PlugIcon, WalletIcon } from "@/components/ui/icons";
+import { BookOpenTextIcon, BriefcaseIcon, CalculatorIcon, CalendarDotsIcon, ChatCircleIcon, ChatsIcon, ClipboardTextIcon, CreditCardIcon, EnvelopeIcon, EnvelopeOpenIcon, FileTextIcon, FolderLockIcon, FoldersIcon, HouseIcon, MagnifyingGlassIcon, MegaphoneIcon, PlugIcon, WalletIcon } from "@/components/ui/icons";
 import type { ComponentType } from "react";
 import { LumeLogo } from "./lume-logo";
 import type { NavSlug } from "@/lib/navigation";
@@ -14,6 +14,7 @@ export const navIcons: Record<NavSlug, ComponentType<{ className?: string }>> = 
   "dataset-review": ClipboardTextIcon,
   calendar: CalendarDotsIcon,
   office: BriefcaseIcon,
+  playbooks: BookOpenTextIcon,
   honorarios: WalletIcon,
   calc: CalculatorIcon,
   email: EnvelopeIcon,

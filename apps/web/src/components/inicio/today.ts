@@ -24,6 +24,8 @@ export type TodayItem = {
   sortAt: number;
   /** Open tasks carry their activity, so the row can complete them. */
   activity?: AgendaActivity;
+  /** A task of a shared case, completed through its case. */
+  caseTask?: { id: string; caseId: string };
 };
 
 /** A task of a shared case, due by today, as the home overview lists it. */
@@ -59,7 +61,7 @@ function taskItem(task: AgendaActivity, day: Day, caseNames: Record<string, stri
     key: `task:${task.id}`, kind: 'task', title: task.title,
     detail: task.caseId ? caseNames[task.caseId] ?? null : null,
     when: late ? shortDate(task.dueOn) : 'hoje', dateTime: task.dueOn,
-    urgent: late ? 'Atrasada' : null,
+    urgent: late ? 'Vencida' : null,
     href: taskHref(task.id),
     sortAt: endOf(task.dueOn), activity: task,
   };
@@ -70,9 +72,9 @@ function caseTaskItem(task: CaseTask, day: Day): TodayItem {
   return {
     key: `case-task:${task.id}`, kind: 'case-task', title: task.title, detail: task.caseName,
     when: late ? shortDate(task.dueOn) : 'hoje', dateTime: task.dueOn,
-    urgent: late ? 'Atrasada' : null,
+    urgent: late ? 'Vencida' : null,
     href: `/app/vault/cases/${encodeURIComponent(task.caseId)}?section=tasks&task=${encodeURIComponent(task.id)}`,
-    sortAt: endOf(task.dueOn),
+    sortAt: endOf(task.dueOn), caseTask: { id: task.id, caseId: task.caseId },
   };
 }
 

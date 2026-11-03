@@ -1,4 +1,4 @@
-import { BooksIcon, BriefcaseIcon, CalculatorIcon, CalendarBlankIcon, CalendarDotsIcon, ChatCircleIcon, ChatIcon, CheckSquareIcon, ClipboardTextIcon, CreditCardIcon, EnvelopeIcon, EnvelopeOpenIcon, FileIcon, FileTextIcon, FolderIcon, FoldersIcon, HouseIcon, MegaphoneIcon, PlugIcon, PulseIcon, QuestionIcon, ScalesIcon, ShieldIcon, StackIcon, UserCircleIcon, UserPlusIcon, UsersIcon, WalletIcon, type AppIcon } from '@/components/ui/icons';
+import { BookOpenTextIcon, BooksIcon, BriefcaseIcon, CalculatorIcon, CalendarBlankIcon, CalendarDotsIcon, ChatCircleIcon, ChatIcon, CheckSquareIcon, ClipboardTextIcon, CreditCardIcon, EnvelopeIcon, EnvelopeOpenIcon, FileIcon, FileTextIcon, FolderIcon, FoldersIcon, HouseIcon, MegaphoneIcon, PlugIcon, PulseIcon, QuestionIcon, ScalesIcon, ShieldIcon, StackIcon, UserCircleIcon, UserPlusIcon, UsersIcon, WalletIcon, type AppIcon } from '@/components/ui/icons';
 import { adminNavigation, appNavigation, calendarSections, officeSections, profileNavigation, tutorialNavigation } from '@/lib/navigation';
 import { calendarViewOf, currentHref, officeViewOf } from '@/lib/office-routes';
 import type { CanvasSubject } from './shell-context';
@@ -25,6 +25,7 @@ const sections: Record<string, { title: string; icon: PlaceIcon }> = {
   messages: { title: label('messages'), icon: ChatIcon },
   whatsapp: { title: label('whatsapp'), icon: ChatCircleIcon },
   ads: { title: label('ads'), icon: MegaphoneIcon },
+  playbooks: { title: label('playbooks'), icon: BookOpenTextIcon },
   integrations: { title: label('integrations'), icon: PlugIcon },
   billing: { title: label('billing'), icon: CreditCardIcon },
   profile: { title: profileNavigation.label, icon: UserCircleIcon },

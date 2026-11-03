@@ -1,4 +1,5 @@
 import { driveTabs, type DriveFolderEntry, type DriveItem, type DriveListing, type DriveTab } from '@/lib/drive';
+import { daysUntil } from '@/components/casos/case-page-model';
 import { fileKind, relativeWhen, type FileKind } from '@/components/inicio/drive-recents';
 
 /**
@@ -9,7 +10,7 @@ import { fileKind, relativeWhen, type FileKind } from '@/components/inicio/drive
 export const DRIVE_PATH = '/app/vault';
 
 export const driveTabLabels: Record<DriveTab, string> = {
-  'meu-drive': 'Cofre',
+  'meu-drive': 'Início',
   casos: 'Casos',
   compartilhados: 'Compartilhados comigo',
   recentes: 'Recentes',
@@ -66,16 +67,41 @@ export function mergeDrivePages(pages: readonly DriveListing[]): DriveListing | 
 
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
-/** "2 prazos · 3 tarefas" for a case (tasks with a date are its deadlines), "com Silva Advogados" when another office shared it. */
+/** "2 prazos e 3 tarefas" for a case (tasks with a date are its deadlines), "Compartilhado por Silva Advogados" when another office shared it. */
 export function folderMeta(entry: DriveFolderEntry): string {
   if (entry.kind === 'case') {
-    if (entry.meta.ownerOfficeName) return `com ${entry.meta.ownerOfficeName}`;
+    if (entry.meta.ownerOfficeName) return `Compartilhado por ${entry.meta.ownerOfficeName}`;
     const others = Math.max(0, entry.meta.openTasks - entry.meta.openDeadlines);
     const parts = [entry.meta.openDeadlines ? plural(entry.meta.openDeadlines, 'prazo', 'prazos') : '', others ? plural(others, 'tarefa', 'tarefas') : ''].filter(Boolean);
-    return parts.join(' · ') || 'Nada pendente';
+    return parts.join(' e ') || 'Nada pendente';
   }
   const parts = [entry.meta.folderCount ? plural(entry.meta.folderCount, 'pasta', 'pastas') : '', entry.meta.itemCount ? plural(entry.meta.itemCount, 'item', 'itens') : ''].filter(Boolean);
-  return parts.join(' · ') || 'Vazia';
+  return parts.join(' e ') || 'Vazia';
+}
+
+/**
+ * A folder's line and the color of its state: a case whose nearest deadline is late or at most a day
+ * away says so; everything else reads as `folderMeta`. `today` is unknown until the browser's clock is.
+ */
+export function folderStatus(entry: DriveFolderEntry, today: string | null): { text: string; tone: 'danger' | 'warning' | 'muted' } {
+  const due = entry.kind === 'case' && !entry.meta.ownerOfficeName ? entry.meta.nextDueOn : null;
+  if (due && today) {
+    const days = daysUntil(due, today);
+    if (days < 0) return { text: days === -1 ? 'Prazo venceu ontem' : `Prazo venceu em ${due.slice(8, 10)}/${due.slice(5, 7)}`, tone: 'danger' };
+    if (days <= 1) return { text: days === 0 ? 'Prazo hoje' : 'Prazo amanhã', tone: 'warning' };
+  }
+  return { text: folderMeta(entry), tone: 'muted' };
+}
+
+/** The cases of the Cofre's first tab: nearest deadline first, then those with no deadline as the listing had them. */
+export function casesByUrgency(cases: readonly DriveFolderEntry[]): DriveFolderEntry[] {
+  const due = (entry: DriveFolderEntry) => (entry.kind === 'case' ? entry.meta.nextDueOn : null) ?? '9999-12-31';
+  return [...cases].sort((a, b) => due(a).localeCompare(due(b)));
+}
+
+/** The cases of the Casos tab, whose order does not change from one day to the next. */
+export function casesByName(cases: readonly DriveFolderEntry[]): DriveFolderEntry[] {
+  return [...cases].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
 }
 
 /** A Lume document is drawn as a sheet; a file by its type, from its name or else its media type. */
@@ -90,45 +116,48 @@ export function driveItemKind(item: DriveItem): 'lume' | FileKind {
   return 'file';
 }
 
-/** Who can read it, when that is worth saying: "só você", "liberado no caso", "nota do caso". */
+/** Who can read it, when that is worth saying: "Só você vê", "Liberado no caso", "Nota do caso". */
 export function itemNote(item: DriveItem): string | null {
-  if (item.kind === 'case-page') return 'nota do caso';
-  if (item.kind === 'lume-document') return item.released ? 'liberado no caso' : item.private ? 'só você' : null;
+  if (item.kind === 'case-page') return 'Nota do caso';
+  if (item.kind === 'lume-document') return item.released ? 'Liberado no caso' : item.private ? 'Só você vê' : null;
   return null;
 }
+
+/** A document released to its case is done with its review; the rest of an item's line stays quiet. */
+export const itemTone = (item: DriveItem): 'success' | 'muted' => item.kind === 'lume-document' && item.released ? 'success' : 'muted';
 
 /** Recentes and Compartilhados mix items from the Drive and from cases, so their lines say where each lives. */
 export const showsItemPlace = (tab: DriveTab) => tab === 'recentes' || tab === 'compartilhados';
 
 /**
- * Where an item lives: "Caso · Silva" for a case's (just "Caso" when the person does not see that
- * case), "Meu Drive" for the person's own, and "Recebido em Mensagens" for a file someone sent from
+ * Where an item lives: "Caso Silva" for a case's (just "Caso" when the person does not see that
+ * case), "Cofre" for the person's own, and "Recebido em Mensagens" for a file someone sent from
  * their own Library, which is not this person's Drive.
  */
 export function itemPlace(item: DriveItem, tab: DriveTab): string {
-  if (item.place === 'case') return item.caseName ? `Caso · ${item.caseName}` : 'Caso';
+  if (item.place === 'case') return item.caseName ? `Caso ${item.caseName}` : 'Caso';
   return tab === 'compartilhados' ? 'Recebido em Mensagens' : 'Cofre';
 }
 
 const kindLabels: Record<'lume' | FileKind, string> = { lume: 'Documento', pdf: 'PDF', doc: 'Texto', sheet: 'Planilha', image: 'Imagem', file: 'Arquivo' };
 
 /**
- * A card's line: when it changed, then who reads it ("há 2 h · só você"). Where items mix, the place
- * leads, so a narrow card cuts the time rather than the case ("Caso · Silva · há 2 h").
+ * A card's one line: who reads it when that is worth saying ("Só você vê"), otherwise when it changed.
+ * Where items mix, the place leads, so a narrow card cuts the time rather than the case ("Caso Silva, há 2 h").
  */
 export function itemCardMeta(item: DriveItem, now: Date | null, tab?: DriveTab): string {
-  const place = tab && showsItemPlace(tab) ? itemPlace(item, tab) : '';
-  return [place, now ? relativeWhen(item.updatedAt, now) : '', itemNote(item)].filter(Boolean).join(' · ');
+  const when = now ? relativeWhen(item.updatedAt, now) : '';
+  if (tab && showsItemPlace(tab)) return [itemPlace(item, tab), when].filter(Boolean).join(', ');
+  return itemNote(item) ?? when;
 }
 
 /**
- * A row's line, its date sitting at the row's end: what it is, then who reads it ("Documento · só
- * você"). Where items mix, the place takes the type's spot, which the row's icon already shows
- * ("Caso · Silva · nota do caso", "Meu Drive · só você").
+ * A row's one line, its date sitting at the row's end: who reads it when that is worth saying,
+ * otherwise what it is ("PDF"). Where items mix, the place takes that spot ("Caso Silva").
  */
 export function itemRowDetail(item: DriveItem, tab?: DriveTab): string {
-  const lead = tab && showsItemPlace(tab) ? itemPlace(item, tab) : kindLabels[driveItemKind(item)];
-  return [lead, itemNote(item)].filter(Boolean).join(' · ');
+  if (tab && showsItemPlace(tab)) return itemPlace(item, tab);
+  return itemNote(item) ?? kindLabels[driveItemKind(item)];
 }
 
 /**
@@ -153,7 +182,7 @@ export function filterListing(listing: Pick<DriveListing, 'folders' | 'items'>, 
 
 /** The one quiet sentence of an empty tab. */
 export function emptyMessage(tab: DriveTab, folderId: string | null): string {
-  if (tab === 'meu-drive') return folderId ? 'Esta pasta está vazia.' : 'Seu Drive está vazio. Crie uma pasta ou envie arquivos.';
+  if (tab === 'meu-drive') return folderId ? 'Esta pasta está vazia.' : 'Crie uma pasta ou envie um arquivo para começar.';
   if (tab === 'casos') return 'Nenhum caso ainda. Crie o primeiro em Novo.';
   if (tab === 'compartilhados') return 'Nada foi compartilhado com você ainda.';
   return 'Nenhum arquivo recente.';

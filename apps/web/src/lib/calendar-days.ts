@@ -13,6 +13,27 @@ export function occursOn(activity: AgendaActivity, day: string) {
   return !!activity.startsAt && !!activity.endsAt && new Date(activity.startsAt) < end && new Date(activity.endsAt) > start;
 }
 
+export type DayMark = 'late' | 'soon' | 'later';
+
+/**
+ * One mark per activity on each day of the month. An open deadline already late shows on today, in
+ * red, because it has no later day to wait on; today's and tomorrow's are amber, the rest neutral.
+ */
+export function monthMarks(activities: readonly AgendaActivity[], today: string, tomorrow: string) {
+  const marks: Record<string, DayMark[]> = {};
+  const add = (day: string, mark: DayMark) => { (marks[day] ??= []).push(mark); };
+  for (const item of activities) {
+    if (item.kind === 'meeting') { if (item.startsAt) add(localDate(new Date(item.startsAt)), 'later'); continue; }
+    if (!item.dueOn || item.status === 'cancelled') continue;
+    const open = item.status !== 'completed';
+    if (open && item.dueOn < today) add(today, 'late');
+    else add(item.dueOn, open && item.dueOn <= tomorrow ? 'soon' : 'later');
+  }
+  const order: Record<DayMark, number> = { late: 0, soon: 1, later: 2 };
+  for (const day of Object.keys(marks)) marks[day]!.sort((a, b) => order[a] - order[b]);
+  return marks;
+}
+
 export function calendarDays(month: string, activities: AgendaActivity[]) {
   const [year, index] = month.split('-').map(Number);
   const result: Record<string, number> = {};

@@ -7,15 +7,17 @@ import type { CrmClient } from '@/lib/capabilities/agenda';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { PickerTrigger } from './ui/picker-trigger';
-import { Chip } from './canvas/canvas-controls';
+import { CaretDownIcon } from '@/components/ui/icons';
+import { cn } from '@/lib/utils';
+import { quietTrigger } from './agenda-filters';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 
 /** Only an opened picker fetches a page. Selecting a client never needs the full CRM. */
 export function ClientPicker({ value, onChange, choices, label, emptyLabel = 'Sem vínculo', id, name, variant = 'field' }: {
   value: string; onChange: (id: string, client?: CrmClient) => void; choices: Choice[];
   label: string; emptyLabel?: string; id?: string; name?: string;
-  /** `chip` draws the closed picker as a filter chip of a module toolbar. */
-  variant?: 'field' | 'chip';
+  /** `quiet` draws the closed picker as the muted filter under a module's tabs. */
+  variant?: 'field' | 'quiet';
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -57,8 +59,8 @@ export function ClientPicker({ value, onChange, choices, label, emptyLabel = 'Se
   return <>
     {name && <input type="hidden" name={name} value={value} />}
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>{variant === 'chip'
-        ? <Chip menu pressed={Boolean(value)} aria-label={`${label}: ${value ? selectedName : emptyLabel}`}><span className="max-w-48 truncate">{value ? `${label}: ${selectedName}` : label}</span></Chip>
+      <PopoverTrigger asChild>{variant === 'quiet'
+        ? <button type="button" aria-label={`${label}: ${value ? selectedName : emptyLabel}`} className={cn(quietTrigger, value ? 'bg-selected text-foreground' : 'text-muted-foreground hover:bg-accent hover:text-foreground aria-expanded:bg-accent')}><span className="max-w-48 truncate">{value ? `${label}: ${selectedName}` : label}</span><CaretDownIcon aria-hidden="true" className="size-3!" /></button>
         : <PickerTrigger id={id ?? name} aria-label={label}>{value ? selectedName : emptyLabel}</PickerTrigger>}</PopoverTrigger>
       <PopoverContent align="start" className="w-80 max-w-[calc(100vw-2rem)] p-3" aria-label={label}>
         <Input aria-label="Buscar cliente pelo nome" placeholder="Buscar cliente" value={query} onChange={event => { setQuery(event.target.value); setOffset(0); }} />

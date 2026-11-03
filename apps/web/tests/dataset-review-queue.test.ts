@@ -16,7 +16,7 @@ const examples = [example('a', 'GERAR'), example('b', 'GERAR'), example('c', 'RE
 const order = examples.map(item => item.id);
 
 test('revisão de exemplos: título humano deixa o id como detalhe', () => {
-  assert.equal(exampleTitle(examples[0]), 'Petição inicial · Civil');
+  assert.equal(exampleTitle(examples[0]), 'Petição inicial, área civil');
 });
 
 test('revisão de exemplos: progresso conta só exemplos existentes, um por exemplo', () => {
@@ -30,8 +30,8 @@ test('revisão de exemplos: progresso conta só exemplos existentes, um por exem
 
 test('revisão de exemplos: resumo do progresso omite zeros e flexiona o plural', () => {
   assert.equal(progressBreakdown({ approved: 0, corrected: 0, rejected: 0 }), '');
-  assert.equal(progressBreakdown({ approved: 1, corrected: 1, rejected: 1 }), '1 aprovado · 1 com correção · 1 reprovado');
-  assert.equal(progressBreakdown({ approved: 3, corrected: 2, rejected: 0 }), '3 aprovados · 2 com correções');
+  assert.equal(progressBreakdown({ approved: 1, corrected: 1, rejected: 1 }), '1 aprovado, 1 corrigido, 1 reprovado');
+  assert.equal(progressBreakdown({ approved: 3, corrected: 2, rejected: 0 }), '3 aprovados, 2 corrigidos');
 });
 
 test('revisão de exemplos: o próximo pendente pula revisados, dá a volta e nunca repete o atual', () => {

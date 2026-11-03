@@ -3,6 +3,9 @@ id: incidente-seguranca
 area: privacidade
 label: Incidente de segurança com dados
 description: Avalia se comunica à ANPD e aos titulares, calcula prazos e redige as comunicações
+linha: Diz se você precisa comunicar a ANPD e os titulares.
+forma: prazos
+marca: prazo
 ---
 
 ## Cuidados deste playbook

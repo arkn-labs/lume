@@ -9,8 +9,9 @@ export const appNavigation = [
   { slug: "publications", label: "Processos", short: "Processos", beta: true, extra: true },
   { slug: "petition-models", label: "Modelos de petição", short: "Modelos", beta: true, extra: true },
   { slug: "dataset-review", label: "Revisão de exemplos", short: "Revisão", beta: true, extra: true },
-  { slug: "calendar", label: "Calendário", short: "Calendário" },
+  { slug: "calendar", label: "Agenda", short: "Agenda" },
   { slug: "office", label: "Escritório", short: "Escritório" },
+  { slug: "playbooks", label: "Playbooks", short: "Playbooks" },
   { slug: "honorarios", label: "Honorários", short: "Honorários", beta: true, extra: true },
   { slug: "calc", label: "Cálculos jurídicos", short: "Calc", beta: true, extra: true },
   { slug: "email", label: "E-mails", short: "E-mails" },
@@ -51,8 +52,8 @@ export function navIsReleased(item: (typeof appNavigation)[number]): boolean {
   return !unreleasedModules.has(item.slug);
 }
 
-/** Tabs inside the Calendário module. */
-export const calendarSections = [{ slug: 'calendar', label: 'Agenda' }, { slug: 'tasks', label: 'Tarefas' }] as const;
+/** Tabs inside the Agenda module. */
+export const calendarSections = [{ slug: 'calendar', label: 'Compromissos' }, { slug: 'tasks', label: 'Tarefas' }] as const;
 
 /** Tabs inside the Escritório module; the invitations received sit inside Associados. */
 export const officeSections = [{ slug: 'clients', label: 'Clientes' }, { slug: 'associates', label: 'Associados' }, { slug: 'activity', label: 'Atividade' }] as const;

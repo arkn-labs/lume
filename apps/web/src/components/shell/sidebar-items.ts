@@ -1,4 +1,4 @@
-import { BriefcaseIcon, CalendarDotsIcon, ChatsIcon, FoldersIcon } from '@/components/ui/icons';
+import { BookOpenTextIcon, BriefcaseIcon, CalendarDotsIcon, ChatsIcon, FoldersIcon } from '@/components/ui/icons';
 import { appNavigation, navIsBeta, navIsReleased, type NavSlug } from '@/lib/navigation';
 import { currentHref } from '@/lib/office-routes';
 import { placeOf, type PlaceIcon } from './places';
@@ -7,7 +7,7 @@ import { placeOf, type PlaceIcon } from './places';
  * The sidebar's model on a computer: the places it links to, the modules under "Experimental" and
  * the recent conversations. Kept free of React so the rules can be tested on their own.
  */
-export type SidebarLink = { id: 'drive' | 'agenda' | 'messages' | 'office'; label: string; href: string; icon: PlaceIcon; sections: readonly string[] };
+export type SidebarLink = { id: 'drive' | 'agenda' | 'messages' | 'office' | 'playbooks'; label: string; href: string; icon: PlaceIcon; sections: readonly string[] };
 
 /** Início, where the logo leads and "Novo pedido" starts: the greeting and a fresh composer. */
 export const HOME_HREF = '/app/command-center';
@@ -18,6 +18,7 @@ export const sidebarLinks: readonly SidebarLink[] = [
   { id: 'agenda', label: 'Agenda', href: '/app/calendar', icon: CalendarDotsIcon, sections: ['calendar'] },
   { id: 'messages', label: 'Mensagens', href: '/app/messages', icon: ChatsIcon, sections: ['messages', 'email', 'whatsapp'] },
   { id: 'office', label: 'Escritório', href: '/app/office', icon: BriefcaseIcon, sections: ['office'] },
+  { id: 'playbooks', label: 'Playbooks', href: '/app/playbooks', icon: BookOpenTextIcon, sections: ['playbooks'] },
 ];
 
 /** The first segment after `/app/`, with the old Escritório addresses moved to their new module. */

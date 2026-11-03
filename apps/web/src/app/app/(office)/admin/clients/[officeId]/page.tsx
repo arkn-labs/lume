@@ -27,7 +27,7 @@ async function ClientPage({ params, searchParams }: PageProps<'/app/admin/client
   return <>
     <AdminMeta title={data.office.name} />
     <PlatformClientBilling data={data} usage={usage} />
-    <div className="mt-6"><AdminGrid><PlatformClientModules officeId={officeId} access={access} history={history} /></AdminGrid></div>
+    <div className="mt-8 md:mt-14"><AdminGrid><PlatformClientModules officeId={officeId} access={access} history={history} /></AdminGrid></div>
   </>;
 }
 

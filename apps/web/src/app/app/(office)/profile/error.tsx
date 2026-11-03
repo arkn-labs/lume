@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 
 export default function ProfileError({ retry, reset }: { retry?: () => void; reset?: () => void }) {
   useCanvasLoadError();
-  return <CanvasPage width="wide">
+  return <CanvasPage>
     <CanvasHeader title="Perfil" />
     <div className="flex flex-wrap items-center gap-3">
       <p role="alert" className="text-[13.5px] text-destructive">Não foi possível abrir seu perfil.</p>

@@ -1,13 +1,14 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { CaretLeftIcon, CaretRightIcon, DotsThreeIcon, DownloadSimpleIcon, FunnelIcon, ListChecksIcon } from '@/components/ui/icons';
+import { CaretLeftIcon, CaretRightIcon, DotsThreeIcon, DownloadSimpleIcon, ListChecksIcon } from '@/components/ui/icons';
 import { CanvasPage, viewTitle } from '@/components/canvas/canvas-page';
+import { SegmentedBar, StatusText } from '@/components/canvas/canvas-controls';
 import { CanvasMeta } from '@/components/shell/shell-context';
 import { FilterMenu } from '@/components/agenda-filters';
 import { sectionTab, sectionTabRow } from '@/components/section-tabs';
 import { Button, buttonVariants } from '@/components/ui/button';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Hint } from '@/components/ui/tooltip';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -25,8 +26,14 @@ const subject = { kind: 'module', slug: 'dataset-review', title: 'Revisão de ex
 const exportHref = '/api/dataset-review?export=1';
 
 const taskOptions = [{ value: 'all', label: 'Todas as tarefas' }, ...datasetTasks.map(task => ({ value: task, label: taskLabels[task] }))];
+const statusTabs = [
+  { value: 'pending', label: 'Pendentes' },
+  { value: 'done', label: 'Revisados' },
+  { value: 'all', label: 'Todos' },
+] as const;
+const countClass = 'text-[13px] font-medium tabular-nums';
 
-function Shell({ children, menu = false }: { children: React.ReactNode; menu?: boolean }) {
+function Shell({ children, menu = false, reviewer }: { children: React.ReactNode; menu?: boolean; reviewer?: string }) {
   return <CanvasPage width="wide" className="md:gap-5 md:pt-9">
     <CanvasMeta title="Revisão de exemplos" subject={subject} />
     <header className="flex items-center gap-3">
@@ -36,7 +43,8 @@ function Shell({ children, menu = false }: { children: React.ReactNode; menu?: b
           <Button variant="ghost" size="icon" className="shrink-0 text-muted-foreground" aria-label="Mais ações de Revisão de exemplos"><DotsThreeIcon aria-hidden="true" /></Button>
         </DropdownMenuTrigger></Hint>
         <DropdownMenuContent align="end">
-          <DropdownMenuItem asChild><a href={exportHref}><DownloadSimpleIcon aria-hidden="true" />Baixar dataset corrigido</a></DropdownMenuItem>
+          {reviewer && <DropdownMenuLabel>Revisando como {reviewer}</DropdownMenuLabel>}
+          <DropdownMenuItem asChild><a href={exportHref}><DownloadSimpleIcon aria-hidden="true" />Baixar exemplos corrigidos</a></DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>}
     </header>
@@ -47,7 +55,7 @@ function Shell({ children, menu = false }: { children: React.ReactNode; menu?: b
 function ExportLink() {
   return <Hint label="Baixa só os exemplos aprovados, com a sua versão corrigida.">
     <a className={buttonVariants()} href={exportHref}>
-      <DownloadSimpleIcon aria-hidden="true" />Baixar dataset corrigido</a>
+      <DownloadSimpleIcon aria-hidden="true" />Baixar exemplos corrigidos</a>
   </Hint>;
 }
 
@@ -56,7 +64,7 @@ export function DatasetReview() {
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
   const [selectedId, setSelectedId] = useState('');
-  const [filters, setFilters] = useState<QueueFilters>({ task: 'all', status: 'all' });
+  const [filters, setFilters] = useState<QueueFilters>({ task: 'all', status: 'pending' });
   const [finished, setFinished] = useState(false);
   const [queueOpen, setQueueOpen] = useState(false);
   const [notice, setNotice] = useState('');
@@ -109,16 +117,14 @@ export function DatasetReview() {
     </div></Shell>;
 
   if (!data) return <Shell>
-    <div role="status" aria-label="Carregando exemplos" className="grid gap-5">
+    <div role="status" aria-label="Carregando exemplos" className="flex flex-col gap-5">
       <Skeleton className="h-10 w-full" />
-      <div className="grid gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
-        <div className="hidden gap-2 lg:grid">{[0, 1, 2, 3, 4].map(row => <Skeleton key={row} className="h-11" />)}</div>
-        <div className="grid gap-4"><Skeleton className="h-8 w-2/3" /><Skeleton className="h-24" /><Skeleton className="h-64" /></div>
-      </div>
+      <Skeleton className="h-1.5 w-full" />
+      <div className="grid gap-4 md:mt-2.5"><Skeleton className="h-4 w-1/3" /><Skeleton className="h-48" /><Skeleton className="h-9 w-64" /></div>
     </div></Shell>;
 
   if (!data.examples.length) return <Shell>
-    <p className="text-sm text-muted-foreground">Não há exemplos para revisar no momento.</p></Shell>;
+    <p className="text-sm text-muted-foreground">Nenhum exemplo para revisar.</p></Shell>;
 
   const selected = data.examples.find(example => example.id === selectedId) ?? data.examples[0];
   const existing: SavedReview | undefined = reviews.get(selected.id);
@@ -140,71 +146,70 @@ export function DatasetReview() {
 
   const queue = <QueueList examples={visible} reviews={reviews} selectedId={selected.id} filters={filters}
     onFilters={setFilters} onSelect={select} />;
-  const statusTabs = [
-    { value: 'pending', label: 'Pendentes', count: progress.pending },
-    { value: 'done', label: 'Revisados', count: progress.reviewed },
-    { value: 'all', label: 'Todos', count: progress.total },
-  ] as const;
 
-  return <Shell menu>
-    <div className="flex flex-col gap-2">
-      <div role="group" aria-label="Filtrar por status" className={sectionTabRow}>
-        {statusTabs.map(item => <button key={item.value} type="button" aria-pressed={filters.status === item.value}
-          onClick={() => { setFilters({ ...filters, status: item.value }); }} className={sectionTab(filters.status === item.value, 'gap-1.5')}>
-          {item.label}<span className="font-mono text-[12px] font-normal text-muted-foreground">{item.count}</span></button>)}
+  // O atalho para a fila e os vizinhos, na linha do exemplo: a fila fica recolhida até ser pedida.
+  const nav = <nav aria-label="Navegar entre exemplos" className="flex shrink-0 items-center gap-1">
+    <p className="mr-1 text-[13px] whitespace-nowrap text-muted-foreground tabular-nums">
+      {position >= 0 ? `Exemplo ${position + 1} de ${order.length}` : 'Fora do filtro atual'}</p>
+    <Button type="button" variant="ghost" size="sm" className="text-muted-foreground" onClick={() => { setQueueOpen(true); }}>
+      <ListChecksIcon aria-hidden="true" />Fila</Button>
+    <Hint label="Exemplo anterior (K)"><Button type="button" variant="ghost" size="icon" className="text-muted-foreground" aria-label="Exemplo anterior" aria-keyshortcuts="K"
+      disabled={!previousId || previousId === selected.id} onClick={() => { select(previousId); }}><CaretLeftIcon aria-hidden="true" /></Button></Hint>
+    <Hint label="Próximo exemplo (J)"><Button type="button" variant="ghost" size="icon" className="text-muted-foreground" aria-label="Próximo exemplo" aria-keyshortcuts="J"
+      disabled={!nextId || nextId === selected.id} onClick={() => { select(nextId); }}><CaretRightIcon aria-hidden="true" /></Button></Hint>
+  </nav>;
+
+  return <Shell menu reviewer={data.reviewer.name}>
+    <div className="flex flex-col gap-5">
+      <div className="flex items-center gap-2 shadow-[inset_0_-1px_0_var(--border)]">
+        <div role="group" aria-label="Filtrar por status" className={cn(sectionTabRow, 'min-w-0 flex-1 shadow-none')}>
+          {statusTabs.map(item => <button key={item.value} type="button" aria-pressed={filters.status === item.value}
+            onClick={() => { setFilters({ ...filters, status: item.value }); }} className={sectionTab(filters.status === item.value)}>{item.label}</button>)}
+        </div>
+        <div className="-mr-2.5 shrink-0">
+          <FilterMenu quiet label="Tarefa" value={filters.task} options={taskOptions}
+            onChange={value => { setFilters({ ...filters, task: value as QueueFilters['task'] }); }} />
+        </div>
       </div>
-      <div className="flex flex-wrap items-center gap-1 -ml-2.5">
-        <FilterMenu quiet icon={<FunnelIcon aria-hidden="true" />} label="Tarefa" value={filters.task} options={taskOptions}
-          onChange={value => { setFilters({ ...filters, task: value as QueueFilters['task'] }); }} />
-      </div>
+
+      <section aria-label="Progresso" className="flex flex-col gap-2">
+        <SegmentedBar className="h-1.5" label={`${progress.reviewed} de ${progress.total} exemplos revisados`} parts={[
+          { value: progress.approved, tone: 'success' },
+          { value: progress.corrected, tone: 'warning' },
+          { value: progress.rejected, tone: 'danger' },
+          { value: progress.pending, tone: 'muted' },
+        ]} />
+        <div className="flex flex-wrap gap-x-4 gap-y-[3px]">
+          <StatusText className={countClass}>{progress.reviewed} de {progress.total} revisados</StatusText>
+          {progress.approved > 0 && <StatusText tone="success" className={countClass}>{progress.approved} {progress.approved === 1 ? 'aprovado' : 'aprovados'}</StatusText>}
+          {progress.corrected > 0 && <StatusText tone="warning" className={countClass}>{progress.corrected} {progress.corrected === 1 ? 'corrigido' : 'corrigidos'}</StatusText>}
+          {progress.rejected > 0 && <StatusText tone="danger" className={countClass}>{progress.rejected} {progress.rejected === 1 ? 'reprovado' : 'reprovados'}</StatusText>}
+          <p role="status" className="text-[13px] text-muted-foreground md:ml-auto">{notice}</p>
+        </div>
+      </section>
     </div>
 
-    <section aria-label="Progresso" className="grid gap-2">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <p className="text-[15px]"><span className="font-mono text-[13.5px]">{progress.reviewed} de {progress.total}</span> exemplos revisados
-          {progress.done && ' · Tudo revisado'}</p>
-        <p className="text-[13px] text-muted-foreground">{breakdown ? `${breakdown} · ` : ''}Revisando como {data.reviewer.name}</p>
-      </div>
-      <div role="progressbar" aria-label="Exemplos revisados" aria-valuemin={0} aria-valuemax={progress.total} aria-valuenow={progress.reviewed}
-        aria-valuetext={`${progress.reviewed} de ${progress.total} revisados`} className="h-1.5 overflow-hidden rounded-full bg-muted">
-        <div className="h-full rounded-full bg-primary" style={{ width: `${progress.percent}%` }} />
-      </div>
-      <p role="status" className="min-h-4 text-xs text-muted-foreground">{notice}</p>
-    </section>
-
-    <div className="grid items-start gap-6 lg:grid-cols-[300px_minmax(0,1fr)] xl:grid-cols-[320px_minmax(0,1fr)]">
-      <aside aria-label="Fila de exemplos" className="hidden lg:sticky lg:top-4 lg:block">{queue}</aside>
-
-      <div className="grid min-w-0 gap-5">
-        <nav aria-label="Navegar entre exemplos" className="flex items-center gap-2">
-          <Button type="button" variant="outline" className="lg:hidden" onClick={() => { setQueueOpen(true); }}>
-            <ListChecksIcon aria-hidden="true" />Fila</Button>
-          <p className="min-w-0 flex-1 truncate text-[13px] text-muted-foreground">
-            {position >= 0 ? `Exemplo ${position + 1} de ${order.length}${order.length !== progress.total ? ' neste filtro' : ''}` : 'Fora do filtro atual'}</p>
-          <Hint label="Exemplo anterior (K)"><Button type="button" variant="ghost" size="icon" className="text-muted-foreground" aria-label="Exemplo anterior" aria-keyshortcuts="K"
-            disabled={!previousId || previousId === selected.id} onClick={() => { select(previousId); }}><CaretLeftIcon aria-hidden="true" /></Button></Hint>
-          <Hint label="Próximo exemplo (J)"><Button type="button" variant="ghost" size="icon" className="text-muted-foreground" aria-label="Próximo exemplo" aria-keyshortcuts="J"
-            disabled={!nextId || nextId === selected.id} onClick={() => { select(nextId); }}><CaretRightIcon aria-hidden="true" /></Button></Hint>
-        </nav>
-
-        {finished ? <div className="grid justify-items-start gap-3 py-4">
-          <h2 className="text-[22px] tracking-[-0.015em]">Tudo revisado</h2>
-          <p className="max-w-prose text-sm text-muted-foreground">
-            Você revisou os {progress.total} exemplos{breakdown ? `: ${breakdown}` : ''}. Baixe o dataset corrigido ou volte para rever algum exemplo.</p>
+    <div className="min-w-0 md:mt-2.5">
+      {finished ? <div className="grid gap-4">
+        <div className="flex justify-end">{nav}</div>
+        <div className="grid justify-items-start gap-3">
+          <h2 className="font-heading text-[20px] tracking-[-0.015em]">Tudo revisado</h2>
+          <p className="max-w-[56ch] text-[15px] leading-[1.55] text-muted-foreground">
+            Você revisou os {progress.total} exemplos{breakdown ? `: ${breakdown}` : ''}. Baixe os exemplos corrigidos ou volte para rever algum exemplo.</p>
           <div className="flex flex-wrap gap-2">
             <ExportLink />
             <Button variant="outline" onClick={() => { setFilters({ task: 'all', status: 'all' }); select(data.examples[0]?.id); }}>Rever exemplos</Button>
           </div>
-        </div> : <ReviewPanel key={`${selected.id}:${existing?.version ?? 0}`} example={selected} existing={existing}
-          drafts={drafts} focusOnMount={interacted} onSaved={onSaved} />}
-      </div>
+        </div>
+      </div> : <ReviewPanel key={`${selected.id}:${existing?.version ?? 0}`} example={selected} existing={existing} nav={nav}
+        drafts={drafts} focusOnMount={interacted} onSaved={onSaved} />}
     </div>
 
     <Sheet open={queueOpen} onOpenChange={setQueueOpen}>
-      <SheetContent side="bottom" className="max-h-[85dvh] gap-3 overflow-y-auto p-4 lg:hidden">
+      <SheetContent side="bottom" className="max-h-[85dvh] gap-3 overflow-y-auto p-4 md:left-auto! md:right-6! md:bottom-6! md:w-[440px]! md:rounded-[18px]">
         <SheetHeader className="p-0">
           <SheetTitle className="text-[17px] font-normal">Fila de exemplos</SheetTitle>
-          <SheetDescription className="text-[13px]">{progress.pending} pendentes de {progress.total}.</SheetDescription>
+          <SheetDescription className="text-[13px]">{progress.pending} pendentes de {progress.total}. J e K trocam de exemplo. Cada decisão salva e abre o próximo pendente.</SheetDescription>
         </SheetHeader>
         {queue}
       </SheetContent>

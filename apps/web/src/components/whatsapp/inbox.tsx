@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { ArrowDownIcon, ArrowUpIcon, ChatCircleIcon, CircleNotchIcon, PaperclipIcon, WarningCircleIcon, XIcon } from '@/components/ui/icons';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { z } from 'zod';
-import { CanvasTrail } from '@/components/canvas/canvas-controls';
+import { CanvasTrail, StatusText } from '@/components/canvas/canvas-controls';
 import { CanvasHeader, CanvasPage, CanvasRow } from '@/components/canvas/canvas-page';
 import { MessageAttachment } from '@/components/message-attachment';
 import { messageWhen } from '@/components/messaging/client';
@@ -15,7 +15,7 @@ import {
   connectionStatusDto, historyPageDto, sendReceiptDto, threadPageDto, uploadReceiptDto,
   type ConnectionStatus, type HistoryPage, type InboxMessage, type SendReceipt, type Thread, type ThreadPage,
 } from '@/lib/whatsapp/domain';
-import { requestMessage, useVisiblePoll, whatsappRequest, WhatsAppRequestError } from './client';
+import { replyWindowLabel, requestMessage, useVisiblePoll, whatsappRequest, WhatsAppRequestError } from './client';
 
 type Remote<T> = { kind: 'loading' } | { kind: 'error'; error: string } | { kind: 'ready'; data: T; error: string | null };
 type SendIntent = { threadId: string; text: string; idempotencyKey: string; attachmentId?: string };
@@ -28,8 +28,8 @@ type SendAttempt =
 
 const syncResult = z.object({ queued: z.boolean() });
 const messageLabels = {
-  received: 'Recebida', pending: 'Aguardando envio', dispatching: 'Enviando', accepted: 'Envio aceito',
-  sent: 'Enviada', delivered: 'Entregue', read: 'Lida', failed: 'Falha no envio', unknown: 'Envio não confirmado',
+  received: 'Recebida', pending: 'Aguardando envio', dispatching: 'Enviando', accepted: 'Enviando',
+  sent: 'Enviada', delivered: 'Entregue', read: 'Lida', failed: 'Não foi possível enviar', unknown: 'Envio não confirmado',
 } satisfies Record<InboxMessage['status'], string>;
 const dateFormat = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 
@@ -298,7 +298,7 @@ function Conversation({ thread, connected, draft, attempt, revision, attachment,
   const windowOpen = loadedThread.windowClosesAt !== null && Date.parse(loadedThread.windowClosesAt) > now;
   const allowed = connected && history.kind === 'ready' && history.data.canSend && windowOpen;
   const unresolved = sendingUnresolved(attempt);
-  const disabledReason = !connected ? 'Reconecte a conta em Integrações para enviar mensagens.' : history.kind !== 'ready' ? 'Aguarde o carregamento da conversa.' : !windowOpen ? 'O prazo de 24 horas terminou. Aguarde uma nova mensagem do cliente para responder pelo Lume.' : !history.data.canSend ? 'O envio não está disponível para esta conversa.' : '';
+  const disabledReason = !connected ? 'Reconecte a conta em Integrações para enviar mensagens.' : history.kind !== 'ready' ? 'Aguarde o carregamento da conversa.' : !windowOpen ? 'O prazo de 24 horas terminou. Responda quando o cliente escrever de novo.' : !history.data.canSend ? 'O envio não está disponível para esta conversa.' : '';
   const checkable = attempt?.kind === 'uncertain' || (attempt?.kind === 'receipt' && ['pending', 'dispatching', 'unknown'].includes(attempt.receipt.status));
   const audioAttachment = attachment?.mimeType?.startsWith('audio/') ?? false;
   const textLimit = attachment ? audioAttachment ? 0 : 1024 : 4096;
@@ -322,7 +322,7 @@ function Conversation({ thread, connected, draft, attempt, revision, attachment,
       <div className={cn(column, 'flex flex-col gap-5 pt-6 pb-4 md:pt-10')}>
         <header className="flex flex-col gap-1">
           <h1 ref={title} tabIndex={-1} id="whatsapp-conversation-title" className="truncate font-heading text-[22px] tracking-[-0.02em] outline-none md:text-2xl">{name}</h1>
-          <p className="text-[13px] text-muted-foreground">{windowOpen && loadedThread.windowClosesAt ? `Respostas pelo Lume até ${dateLabel(loadedThread.windowClosesAt)}` : 'Prazo de resposta encerrado'}</p>
+          <StatusText tone={windowOpen ? 'warning' : 'muted'} className="text-[13px]">{replyWindowLabel(loadedThread.windowClosesAt, now)}</StatusText>
         </header>
         {history.kind === 'loading' && <p role="status" className="text-[13.5px] text-muted-foreground">Carregando mensagens…</p>}
         {history.kind !== 'loading' && history.error && <div className="flex flex-wrap items-center gap-3"><p role="alert" className="text-[13.5px] text-destructive">{history.error}</p><Button variant="outline" onClick={() => setRefresh(value => value + 1)}>Tentar novamente</Button></div>}
@@ -343,7 +343,7 @@ function Conversation({ thread, connected, draft, attempt, revision, attachment,
                   {!message.text && message.attachments.length === 0 && <p className="text-[14.5px] text-muted-foreground">Mensagem sem conteúdo disponível.</p>}
                 </>}
               </div>
-              <p className="px-1 text-xs text-muted-foreground">{own ? author : name} · <time dateTime={message.createdAt}>{dateLabel(message.createdAt)}</time>{own && ` · ${messageLabels[message.status]}`}{message.edited ? ' · Editada' : ''}</p>
+              <p className="px-1 text-xs text-muted-foreground">{own ? author : name}, <time dateTime={message.createdAt}>{dateLabel(message.createdAt)}</time>{own && <>. <StatusText tone={message.status === 'failed' ? 'danger' : message.status === 'unknown' ? 'warning' : 'muted'}>{messageLabels[message.status]}</StatusText></>}{message.edited ? '. Editada' : ''}</p>
             </article>;
           })}
         </>}

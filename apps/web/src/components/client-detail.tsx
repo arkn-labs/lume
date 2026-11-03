@@ -5,16 +5,21 @@ import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@/components/lume/canvas-navigation';
 import dynamic from 'next/dynamic';
-import { FolderIcon, PlusIcon } from '@/components/ui/icons';
-import { CanvasHeader, CanvasPage, CanvasRow, CanvasSection, CanvasSectionLink } from '@/components/canvas/canvas-page';
+import { DotsThreeIcon, PlusIcon } from '@/components/ui/icons';
+import { folderStatus } from '@/components/drive/drive-model';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import type { DriveListing } from '@/lib/drive';
+import { StatusText } from '@/components/canvas/canvas-controls';
+import { CanvasHeader, CanvasPage, CanvasSection, CanvasSectionLink, viewTitle } from '@/components/canvas/canvas-page';
 import { CanvasMeta } from '@/components/shell/shell-context';
-import { capabilityQuery, invalidateWorkspaceData, queryErrorMessage, useCapabilityQuery, WORKSPACE_KEY } from '@/lib/query/workspace-query';
+import { capabilityQuery, invalidateWorkspaceData, queryErrorMessage, useCapabilityQuery, useWorkspaceQuery, WORKSPACE_KEY } from '@/lib/query/workspace-query';
+import { cn } from '@/lib/utils';
 import { localDate } from '@/lib/calendar-days';
 import { legalAreaLabels, type CrmClient } from '@/lib/capabilities/agenda';
 import { Button } from './ui/button';
 import { BreakableEmail } from './breakable-email';
 import { PortalManager } from './client-portal/manager';
-import { BackLink, Facts } from './agenda-detail';
+import { BackLink } from './agenda-detail';
 import { AgendaRow, EmptyRows, RowsLoading, stageLabels } from './agenda-rows';
 import { calendarHref, officeHref } from '@/lib/office-routes';
 
@@ -48,6 +53,7 @@ export function ClientDetail({ clientId }: { clientId: string }) {
     },
   });
   const vault = useCapabilityQuery('k5_vault_list_cases', {});
+  const driveCases = useWorkspaceQuery<DriveListing>(['client-drive-cases'], '/api/drive?tab=casos');
   const agenda = useCapabilityQuery('k5_agenda_list_activities', { clientId, limit: PAGE, offset });
   const client = detail.data?.client ?? null;
   const cases = vault.data?.cases ?? [];
@@ -69,36 +75,56 @@ export function ClientDetail({ clientId }: { clientId: string }) {
     <CanvasMeta title={client.name} subject={{ kind: 'module', slug: 'office', title: client.name }} />
     <div className="flex flex-col gap-3">
       {back}
-      <CanvasHeader eyebrow={[stageLabels[client.stage], areas.length ? andList.format(areas) : ''].filter(Boolean).join(' · ')} title={<span className="break-words">{client.name}</span>}
-        actions={<>
-          <Button asChild variant="ghost" className="text-muted-foreground"><Link href={`/app/honorarios?clientId=${encoded}`}>Ver honorários deste cliente</Link></Button>
-          <Button variant="outline" onClick={() => setEditing(true)}>Editar cliente</Button>
-        </>} />
+      <div className="flex items-start gap-1">
+        <h1 className={cn(viewTitle, 'min-w-0 break-words')}>{client.name}</h1>
+        <DropdownMenu modal={false}>
+          <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="mt-0.5 shrink-0 text-muted-foreground md:mt-1.5" aria-label="Mais ações do cliente"><DotsThreeIcon aria-hidden="true" /></Button></DropdownMenuTrigger>
+          <DropdownMenuContent align="start">
+            <DropdownMenuItem onSelect={() => setEditing(true)}>Editar cliente</DropdownMenuItem>
+            <DropdownMenuItem asChild><Link href={`/app/honorarios?clientId=${encoded}`}>Ver honorários deste cliente</Link></DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
     </div>
-    <Facts items={[
-      { label: 'E-mail', value: client.email ? <a className={linkClass} href={`mailto:${client.email}`}><BreakableEmail email={client.email} /></a> : 'Não informado' },
-      { label: 'Telefone', value: client.phone ? <a className={linkClass} href={`tel:${client.phone.replace(/[^+\d]/g, '')}`}>{client.phone}</a> : 'Não informado' },
-      { label: 'Endereço', value: address(client) },
-    ]} />
-    <CanvasSection title={<>Tarefas e reuniões <span className="ml-1 font-mono text-[12.5px] font-normal text-muted-foreground">{total}</span></>}
-      action={<CanvasSectionLink href={calendarHref('calendar', { clientId })}>Ver na agenda</CanvasSectionLink>}>
+    <p className="-mt-4 flex flex-wrap gap-x-2 text-[14px]">
+      <StatusText tone={client.stage === 'active' ? 'success' : client.stage === 'prospect' ? 'warning' : 'muted'}>{stageLabels[client.stage]}</StatusText>
+      {areas.length > 0 && <span className="text-muted-foreground">{andList.format(areas)}</span>}
+    </p>
+    <p className="-mt-6 flex flex-wrap items-center gap-x-5 gap-y-1 text-[14.5px]">
+      {client.email && <a className={linkClass} href={`mailto:${client.email}`}><BreakableEmail email={client.email} /></a>}
+      {client.phone && <a className={linkClass} href={`tel:${client.phone.replace(/[^+\d]/g, '')}`}>{client.phone}</a>}
+      {address(client) !== 'Não informado' && <span>{address(client)}</span>}
+      {(!client.email || !client.phone || address(client) === 'Não informado') && <button type="button" className="rounded-sm text-[14px] text-brand-ink outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring" onClick={() => setEditing(true)}>
+        Adicionar {!client.email ? 'e-mail' : !client.phone ? 'telefone' : 'endereço'}
+      </button>}
+    </p>
+    <CanvasSection title="Casos">
+      {client.caseIds.length ? <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">{client.caseIds.map(id => {
+        const folder = driveCases.data?.folders.find(item => item.id === id);
+        const status = folder ? folderStatus(folder, today) : null;
+        return <Link key={id} href={folder?.href ?? `/app/vault/cases/${encodeURIComponent(id)}`} className="flex min-h-[68px] min-w-0 flex-col justify-center rounded-lg bg-canvas px-4 py-3 outline-none transition-colors duration-150 ease-(--ease) hover:bg-selected focus-visible:ring-2 focus-visible:ring-ring">
+          <span className="truncate text-[15px] font-medium">{folder?.name ?? cases.find(item => item.id === id)?.name ?? 'Abrir caso'}</span>
+          {status && <StatusText tone={status.tone} className="truncate text-[13px]">{status.text}</StatusText>}
+        </Link>;
+      })}</div>
+        : <EmptyRows>Nenhum caso deste cliente.</EmptyRows>}
+    </CanvasSection>
+    <CanvasSection title={'Tarefas e reuniões'}
+      action={<CanvasSectionLink href={calendarHref('calendar', { clientId })}>Ver na Agenda</CanvasSectionLink>}>
       <div aria-busy={loading || agenda.isFetching} className="flex flex-col gap-0.5">
         {loading ? <RowsLoading label="Carregando atividades" rows={2} /> : activities.length
           ? activities.map(activity => <AgendaRow key={activity.id} activity={activity} today={today} names={{ cases, clients: [], members: [] }}
             onOpen={meeting => router.push(calendarHref('calendar', { clientId, activityId: meeting.id }))} />)
-          : <EmptyRows>Nenhuma atividade vinculada a este cliente.</EmptyRows>}
+          : <EmptyRows>Nenhuma tarefa ou reunião deste cliente.</EmptyRows>}
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Button asChild variant="ghost" className="-ml-3 text-muted-foreground [&_svg]:size-3.5"><Link href={calendarHref('tasks', { clientId, action: 'new' })}><PlusIcon aria-hidden="true" />Nova atividade</Link></Button>
-        {total > PAGE && <div className="flex items-center gap-1"><span className="mr-2 font-mono text-[12.5px] text-muted-foreground">{offset + 1}–{Math.min(offset + PAGE, total)} de {total}</span><Button variant="ghost" disabled={!offset} onClick={() => setOffset(value => value - PAGE)}>Anterior</Button><Button variant="ghost" disabled={offset + PAGE >= total} onClick={() => setOffset(value => value + PAGE)}>Próxima</Button></div>}
+        <Button asChild variant="ghost" className="-ml-3 text-muted-foreground [&_svg]:size-3.5"><Link href={calendarHref('tasks', { clientId, action: 'new' })}><PlusIcon aria-hidden="true" />Nova tarefa</Link></Button>
+        {total > PAGE && <div className="flex items-center gap-1"><span className="mr-2 text-[13px] text-muted-foreground tabular-nums">{offset + 1}–{Math.min(offset + PAGE, total)} de {total}</span><Button variant="ghost" disabled={!offset} onClick={() => setOffset(value => value - PAGE)}>Anterior</Button><Button variant="ghost" disabled={offset + PAGE >= total} onClick={() => setOffset(value => value + PAGE)}>Próxima</Button></div>}
       </div>
     </CanvasSection>
-    <CanvasSection title="Casos no Cofre">
-      {client.caseIds.length ? <div className="flex flex-col gap-0.5">{client.caseIds.map(id => <CanvasRow key={id} icon={<FolderIcon />} title={cases.find(item => item.id === id)?.name ?? 'Abrir caso'} href={`/app/vault/cases/${encodeURIComponent(id)}`} />)}</div>
-        : <EmptyRows>Nenhum caso vinculado.</EmptyRows>}
-    </CanvasSection>
     <CanvasSection title="Observações">
-      <p className="max-w-[68ch] text-[14.5px] leading-relaxed break-words whitespace-pre-wrap text-muted-foreground">{client.notes || 'Sem observações.'}</p>
+      {client.notes ? <p className="max-w-[68ch] text-[14.5px] leading-relaxed break-words whitespace-pre-wrap text-muted-foreground">{client.notes}</p>
+        : <Button variant="ghost" className="-ml-3 self-start text-muted-foreground" onClick={() => setEditing(true)}>Adicionar observação</Button>}
     </CanvasSection>
     <PortalManager clientId={clientId} clientName={client.name} initialEmail={client.email ?? ''} />
     {editing && <AgendaEditor mode="client" client={client} cases={cases} clients={[client]} members={[]} day={today} clientId={clientId} caseId="" timeZone={Intl.DateTimeFormat().resolvedOptions().timeZone}

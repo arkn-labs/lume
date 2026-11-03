@@ -3,9 +3,11 @@
 import gsap from 'gsap';
 import Link from 'next/link';
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { FolderSimpleIcon } from '@/components/ui/icons';
-import { FileThumbnail } from '@/components/casos/file-thumbnail';
+import { FolderSimpleIcon, HourglassIcon, LightningIcon, NewspaperIcon, PaperPlaneTiltIcon, type AppIcon } from '@/components/ui/icons';
+import { StatusText, type StatusTone } from '@/components/canvas/canvas-controls';
+import { CanvasSection, CanvasSectionLink } from '@/components/canvas/canvas-page';
 import { LumeLogo } from '@/components/lume-logo';
+import { Button } from '@/components/ui/button';
 import { useModuleOpen } from '@/components/module-access';
 import { PermissionModeControl } from '@/components/lume-panel/permission-mode';
 import { MODULE_LABELS } from '@/components/lume-panel/plan';
@@ -18,15 +20,17 @@ import { localDate } from '@/lib/calendar-days';
 import type { ChatMention } from '@/lib/chat-mention-contract';
 import { toolModule } from '@/lib/chat-status';
 import type { HomeOverview } from '@/lib/home-overview';
-import { CapabilityRequestError, useCapabilityQuery, useWorkspaceQuery } from '@/lib/query/workspace-query';
+import { calendarHref } from '@/lib/office-routes';
+import { CapabilityRequestError, invalidateWorkspaceData, useCapabilityQuery, useWorkspaceQuery } from '@/lib/query/workspace-query';
 import { cn } from '@/lib/utils';
-import { driveRecents, firstName, greeting, relativeWhen, type DriveItem, type RecentArtifact, type RecentFile } from './drive-recents';
+import { firstName, greeting } from './drive-recents';
 import { FirstSteps } from './first-steps';
 import { InicioComposer } from './inicio-composer';
 import { needsYou, NEED_CARDS, type NeedCard, type PendingApproval } from './needs-you';
 import { newRequestSerial, serverNewRequestSerial, subscribeNewRequest } from './new-request';
 import { dayOf, type Day } from './today';
 import { useNow } from './use-minute';
+import { weekEnd, weekStrip, type WeekMark } from './week';
 
 const LIST_LIMIT = 50;
 const NO_CASE = '__none';
@@ -59,14 +63,22 @@ function CaseScope() {
   );
 }
 
-// What needs the person is the loudest thing under the composer: raised cards on paper, the reason in brand ink.
-const cardClass = 'flex min-h-[96px] min-w-0 flex-col gap-1 rounded-xl border border-border-strong bg-card px-4 py-3.5 text-left shadow-(--shadow-float) outline-none transition-colors duration-150 ease-(--ease) hover:border-ring focus-visible:ring-2 focus-visible:ring-ring';
+// A flat tile on the canvas tone; the label says what kind of thing waits, in the color of its state.
+const cardClass = 'flex min-h-[96px] min-w-0 flex-col rounded-lg bg-canvas p-4 text-left outline-none transition-colors duration-150 ease-(--ease) hover:bg-selected focus-visible:ring-2 focus-visible:ring-ring';
+const needLook: Record<NeedCard['kind'], { icon: AppIcon; tone: StatusTone }> = {
+  late: { icon: HourglassIcon, tone: 'danger' },
+  deadline: { icon: HourglassIcon, tone: 'warning' },
+  send: { icon: PaperPlaneTiltIcon, tone: 'lume' },
+  action: { icon: LightningIcon, tone: 'lume' },
+  publications: { icon: NewspaperIcon, tone: 'muted' },
+};
 
 function NeedCardView({ card, onConversation }: { card: NeedCard; onConversation: (id: string | null) => void }) {
+  const { icon: Icon, tone } = needLook[card.kind];
   const body = <>
-    <span className="text-[12.5px] font-medium text-brand-ink">{card.label}</span>
-    <span className="line-clamp-2 text-[14.5px] leading-snug font-medium text-foreground">{card.title}</span>
-    {card.detail && <span className={cn('truncate text-muted-foreground', card.mono ? 'font-mono text-[12px]' : 'text-[12.5px]')}>{card.detail}</span>}
+    <StatusText tone={tone} className="flex items-center gap-1.5 text-[13px]"><Icon aria-hidden="true" className="size-4 shrink-0" />{card.label}</StatusText>
+    <span className="mt-3 line-clamp-2 text-[15px] leading-snug font-medium text-balance text-foreground">{card.title}</span>
+    {card.detail && <span className={cn('mt-1 truncate text-muted-foreground', card.mono ? 'font-mono text-[12px]' : 'text-[13px]')}>{card.detail}</span>}
   </>;
   return 'href' in card.open
     ? <Link href={card.open.href} className={cardClass}>{body}</Link>
@@ -107,74 +119,64 @@ function NeedsYou({ day, caseNames }: { day: Day | null; caseNames: Record<strin
   }
 
   return (
-    <section aria-labelledby="inicio-needs" aria-busy={loading} className="flex flex-col gap-3">
-      <h2 id="inicio-needs" className="flex items-center gap-2 font-heading text-[20px] leading-tight font-normal tracking-[-0.015em] text-foreground">
-        Precisa de você
-        {cards.length > 0 && <><span aria-hidden="true" className="inline-grid h-5 min-w-5 place-items-center rounded-full bg-brand px-1.5 font-sans text-[11.5px] font-medium text-brand-foreground tabular-nums">{cards.length}</span><span className="sr-only">: {cards.length} {cards.length === 1 ? 'item' : 'itens'}</span></>}
-      </h2>
+    <section aria-labelledby="inicio-needs" aria-busy={loading} className="flex flex-col gap-4">
+      <h2 id="inicio-needs" className="font-heading text-[20px] leading-tight font-normal tracking-[-0.015em] text-foreground">Precisa de você</h2>
       {loading && !cards.length ? (
         <div role="status" className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
           <span className="sr-only">Carregando o que precisa de você…</span>
-          {Array.from({ length: NEED_CARDS }, (_, index) => <span key={index} aria-hidden="true" className={cn('h-[96px] rounded-xl bg-muted/60', index === 2 && 'max-sm:hidden')} />)}
+          {Array.from({ length: NEED_CARDS }, (_, index) => <span key={index} aria-hidden="true" className={cn('h-[96px] rounded-lg bg-muted/60', index === 2 && 'max-sm:hidden')} />)}
         </div>
       ) : cards.length ? (
         <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-          {cards.map((card) => <li key={card.key} className="grid min-w-0"><NeedCardView card={card} onConversation={openConversation} /></li>)}
+          {cards.map((card) => <li key={card.key} className="grid min-w-0 max-sm:last:odd:col-span-2"><NeedCardView card={card} onConversation={openConversation} /></li>)}
         </ul>
-      ) : <p className="text-[13.5px] text-muted-foreground">{failed ? 'Não foi possível ver o que precisa de você agora.' : 'Nada pede você agora.'}</p>}
+      ) : failed ? (
+        <div className="flex flex-wrap items-center gap-2 text-[13.5px] text-muted-foreground">
+          Não foi possível carregar os pendentes.
+          <Button variant="outline" size="sm" onClick={() => void invalidateWorkspaceData()}>Tentar novamente</Button>
+        </div>
+      ) : <p className="text-[13.5px] text-muted-foreground">Nada precisa de você agora.</p>}
     </section>
   );
 }
 
-/** The 4:5 thumbnail: a paper sheet with the title for a Lume document, the type's glyph for a file. */
-function Thumbnail({ item }: { item: DriveItem }) {
-  return <FileThumbnail kind={item.kind} title={item.title} />;
-}
+const longWeekday: Record<string, string> = { Seg: 'Segunda', Ter: 'Terça', Qua: 'Quarta', Qui: 'Quinta', Sex: 'Sexta', Sáb: 'Sábado', Dom: 'Domingo' };
+const markColor: Record<WeekMark, string> = { late: 'bg-destructive', soon: 'bg-warning', later: 'bg-border-strong' };
 
-/** Recentes no Cofre is a quiet shelf: six small sheets in the composer's column, three on a phone. */
-const recentGrid = 'grid grid-cols-3 gap-x-2.5 gap-y-3 sm:grid-cols-6';
-
-function DriveRecents({ now }: { now: Date | null }) {
-  const artifacts = useWorkspaceQuery<{ artifacts: RecentArtifact[] }>(['inicio-artifacts'], '/api/artifacts?limit=6&everywhere=true');
-  const files = useWorkspaceQuery<{ documents: RecentFile[] }>(['vault-documents', 'recent'], '/api/vault/documents?limit=6');
-  const items = useMemo(() => driveRecents(artifacts.data?.artifacts ?? [], files.data?.documents ?? []), [artifacts.data, files.data]);
-  const loading = (artifacts.isPending || files.isPending) && !items.length;
-  const failed = !items.length && Boolean(artifacts.error && files.error);
+/** Esta semana: Monday to Sunday, one dot per open deadline, in the color of its urgency. Each day opens the Agenda. */
+function WeekSummary({ day }: { day: Day | null }) {
+  const end = day ? weekEnd(day) : undefined;
+  const tasks = useCapabilityQuery('k5_agenda_list_activities', { kind: 'task', openOnly: true, dueTo: end, limit: LIST_LIMIT }, { enabled: Boolean(day) });
+  const home = useWorkspaceQuery<HomeOverview>(['home', end ?? ''], end ? `/api/home?today=${end}` : null);
+  const days = useMemo(() => !day ? [] : weekStrip([
+    ...(tasks.data?.activities ?? []).flatMap((task) => task.dueOn ? [task.dueOn] : []),
+    ...(home.data?.tasks ?? []).map((task) => task.dueOn),
+  ], day), [day, tasks.data, home.data]);
   return (
-    <section aria-labelledby="inicio-drive" className="mx-auto flex w-full max-w-[720px] flex-col gap-2.5">
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 id="inicio-drive" className="text-[12.5px] font-normal text-subtle-foreground">Recentes no Cofre</h2>
-        <Link href="/app/vault?tab=recentes" className="inline-flex h-7 items-center rounded-full px-2.5 text-[12.5px] text-muted-foreground outline-none hover:text-foreground transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring">Ver todos</Link>
-      </div>
-      {loading ? (
-        <div role="status" className={recentGrid}>
-          <span className="sr-only">Carregando os recentes…</span>
-          {Array.from({ length: 6 }, (_, index) => <span key={index} aria-hidden="true" className={cn('aspect-[4/5] rounded-lg bg-muted/60', index >= 3 && 'max-sm:hidden')} />)}
-        </div>
-      ) : items.length ? (
-        <ul className={recentGrid}>
-          {items.map((item, index) => (
-            <li key={item.key} className={cn('min-w-0', index >= 3 && 'max-sm:hidden')}>
-              <Link href={item.href} className="group flex flex-col gap-1.5 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
-                <span className="transition-opacity duration-150 ease-(--ease) group-hover:opacity-85"><Thumbnail item={item} /></span>
-                <span className="flex min-w-0 flex-col px-0.5">
-                  <span className="truncate text-[12px] text-foreground/85">{item.title}</span>
-                  <span className="min-h-[1lh] truncate text-[11.5px] text-subtle-foreground">
-                    {now && <time dateTime={item.at}>{relativeWhen(item.at, now)}</time>}{item.private && ' · só você'}
-                  </span>
+    <CanvasSection title="Esta semana" label="Esta semana" action={<CanvasSectionLink href={calendarHref('calendar')}>Abrir a Agenda</CanvasSectionLink>}>
+      {!days.length ? <div aria-hidden="true" className="h-[72px] rounded-lg bg-muted/60" /> : (
+        <ul className="grid grid-cols-7 gap-1">
+          {days.map((item) => (
+            <li key={item.date} className="min-w-0">
+              <Link href={calendarHref('calendar')} aria-label={`${longWeekday[item.weekday]}, dia ${item.day}: ${item.marks.length === 1 ? '1 prazo' : `${item.marks.length} prazos`}`}
+                className={cn('flex min-h-[72px] flex-col items-center gap-0.5 rounded-md px-0.5 py-2 outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring', item.today && 'bg-selected hover:bg-selected')}>
+                <span className={cn('text-[12.5px]', item.today ? 'font-medium text-brand-ink' : 'text-muted-foreground')}>{item.today ? 'Hoje' : item.weekday}</span>
+                <span className="text-[20px] leading-tight tabular-nums">{item.day}</span>
+                <span aria-hidden="true" className="flex flex-wrap justify-center gap-1 pt-1">
+                  {item.marks.map((mark, index) => <span key={index} className={cn('size-2 rounded-full', markColor[mark])} />)}
                 </span>
               </Link>
             </li>
           ))}
         </ul>
-      ) : <p className="text-[13.5px] text-muted-foreground">{failed ? 'Não foi possível carregar os recentes.' : 'Nada no Cofre ainda. Os documentos do Lume e os seus arquivos aparecem aqui.'}</p>}
-    </section>
+      )}
+    </CanvasSection>
   );
 }
 
 /**
  * Início: a greeting, the composer that starts a new conversation in the panel, what needs the person
- * today and their newest documents. The day's figures, lists and calendar live in Agenda. Writing
+ * today and the week's deadlines. The day's figures, lists and calendar live in Agenda. Writing
  * clears the page down to the greeting and the composer.
  */
 export function Inicio({ name, serverGreeting }: { name: string; serverGreeting: string }) {
@@ -259,7 +261,7 @@ export function Inicio({ name, serverGreeting }: { name: string; serverGreeting:
         </div>
         <div data-inicio-below hidden={composing}><NeedsYou day={day} caseNames={caseNames} /></div>
       </div>
-      <div data-inicio-below hidden={composing} className="w-full"><DriveRecents now={now} /></div>
+      <div data-inicio-below hidden={composing} className="mx-auto w-full max-w-[720px]"><WeekSummary day={day} /></div>
       {/* Primeiros passos stays on Início until the person finishes or dismisses it. */}
       <div data-inicio-below hidden={composing} className="mx-auto w-full max-w-[720px]"><FirstSteps /></div>
     </div>

@@ -83,12 +83,12 @@ export function CalcPanel() {
             <DropdownMenu modal={false}>
               <Hint label="Mais ações do cálculo" side="bottom"><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="mt-0.5 shrink-0 text-muted-foreground md:mt-1" aria-label="Mais ações do cálculo"><DotsThreeIcon aria-hidden="true" /></Button></DropdownMenuTrigger></Hint>
               <DropdownMenuContent align="start">
-                <DropdownMenuItem onSelect={() => setView({ kind: 'edit', calculator: value.input.kind, seed: { ...value, id: '', title: `${value.title} · cópia`, latestVersion: 0 }, key: Date.now() })}><CopyIcon aria-hidden="true" />Duplicar cenário</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setView({ kind: 'edit', calculator: value.input.kind, seed: { ...value, id: '', title: `${value.title} (cópia)`, latestVersion: 0 }, key: Date.now() })}><CopyIcon aria-hidden="true" />Duplicar cenário</DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => setView({ kind: 'edit', calculator: value.input.kind, seed: value, key: Date.now() })}><SlidersHorizontalIcon aria-hidden="true" />Revisar parâmetros</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
-          <p className="text-[13px] text-muted-foreground">{[kindName, `Versão ${value.version} de ${value.latestVersion}`, `salvo em ${new Date(value.createdAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}`].filter(Boolean).join(' · ')}</p>
+          <p className="text-[13px] text-muted-foreground tabular-nums">{[kindName, `versão ${value.version} de ${value.latestVersion}`, `salvo em ${new Date(value.createdAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}`].filter(Boolean).join(', ')}</p>
         </header>
       </div>
       <Failure message={error} />

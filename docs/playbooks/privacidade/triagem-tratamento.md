@@ -3,6 +3,8 @@ id: triagem-tratamento
 area: privacidade
 label: Triagem de tratamento de dados (LGPD)
 description: Base legal, dados sensíveis, transferência internacional e necessidade de RIPD, com semáforo
+linha: Aponta a base legal e se o caso pede RIPD.
+forma: semaforo
 ---
 
 ## Fatos mínimos

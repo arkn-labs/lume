@@ -331,12 +331,12 @@ export type OfficeSidebarProps = RailProps | SheetProps;
 export function useNewRequest() {
   const shell = useShell();
   const { href } = useLumeState();
-  return () => {
-    if (sectionOf(href) !== 'command-center') { requestNewRequest(); shell?.open(HOME, 'Início'); return; }
-    if (!shell || shell.panel === 'collapsed') { requestNewRequest(); return; }
+  return (draft = '') => {
+    if (sectionOf(href) !== 'command-center') { requestNewRequest(draft); shell?.open(HOME, 'Início'); return; }
+    if (!shell || shell.panel === 'collapsed') { requestNewRequest(draft); return; }
     shell.setPanel('collapsed');
     // After the fold has focused the canvas, so the composer takes the focus last.
-    requestAnimationFrame(requestNewRequest);
+    requestAnimationFrame(() => requestNewRequest(draft));
   };
 }
 
@@ -368,9 +368,9 @@ export function OfficeSidebar(props: OfficeSidebarProps) {
       <div className={cn('flex flex-none items-center gap-1 pr-1.5 pl-2', sheet ? 'h-14' : 'h-[52px]')}>
         <a href={HOME} aria-label="Lume, Início" aria-current={here === 'command-center' ? 'page' : undefined}
           onClick={(event: MouseEvent) => { if (!opensInCanvas(event)) return; event.preventDefault(); go(HOME, 'Início'); }}
-          className={cn('flex min-w-0 shrink items-center gap-2 rounded-full pr-2.5 pl-1.5 text-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring', sheet ? 'h-11' : 'h-8')}>
+          className={cn('flex shrink-0 items-center gap-1.5 rounded-full pr-1.5 pl-1 text-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring', sheet ? 'h-11' : 'h-8')}>
           <LumeLogo className="h-[20px]" />
-          <span className="truncate text-[15px] font-medium">Lume</span>
+          <span className="text-[15px] font-medium">Lume</span>
         </a>
         <span className="flex-1" />
         {props.variant !== 'sheet' && <RailButtons {...props} open={open} />}

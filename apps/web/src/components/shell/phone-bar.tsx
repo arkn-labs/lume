@@ -64,7 +64,7 @@ export function PhoneBar({ access, person, unread, pending, onSearch, onNotifica
         )}
         <p className="min-w-0 truncate text-center text-[15px] font-medium">{title}</p>
         <div className="flex items-center justify-end">
-          <button type="button" aria-label="Novo pedido" onClick={newRequest} className={barButton}>
+          <button type="button" aria-label="Novo pedido" onClick={() => newRequest()} className={barButton}>
             <NotePencilIcon className="size-[18px]" aria-hidden="true" />
           </button>
           <button type="button" aria-label={bellLabel} onClick={(event) => onNotifications(event.currentTarget)} className={barButton}>

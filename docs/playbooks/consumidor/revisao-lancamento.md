@@ -3,6 +3,8 @@ id: revisao-lancamento
 area: consumidor
 label: Revisão de lançamento ao consumidor
 description: Arrependimento, e-commerce, assinaturas, cláusulas abusivas e padrões enganosos
+linha: Aponta cláusulas abusivas e padrões enganosos.
+forma: checklist
 ---
 
 ## Cuidados deste playbook

@@ -2,9 +2,10 @@
 
 import { useId, useRef, useState } from 'react';
 import { useSearchParams } from '@/components/lume/canvas-navigation';
-import { CalendarBlankIcon, CheckIcon, FolderSimpleIcon, UserIcon, WalletIcon, XIcon } from '@/components/ui/icons';
+import { CalendarBlankIcon, FolderSimpleIcon, UserIcon } from '@/components/ui/icons';
 import { honorariosListDto, type HonorarioInstallment, type HonorariosList } from '@/lib/honorarios/contracts';
 import { CanvasPage, CanvasRow } from '@/components/canvas/canvas-page';
+import { SegmentedBar, StatusText } from '@/components/canvas/canvas-controls';
 import { EmptyRows, RowsLoading } from '@/components/agenda-rows';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -12,6 +13,7 @@ import { Label } from '@/components/ui/label';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useDebouncedValue } from '@/lib/use-debounced-value';
 import { honorariosCall } from './client';
+import { installmentStatus } from './status';
 import { CreateHonorarioDialog } from './create-dialog';
 import { DetailHonorarioDialog } from './detail-dialog';
 import { money } from './editor';
@@ -29,21 +31,37 @@ const empty: Record<View, string> = {
   cancelled: 'Nenhuma parcela cancelada para estes filtros.',
 };
 const pageSize = 30;
-const shortDate = (day: string) => day.split('-').reverse().slice(0, 2).join('/');
 const fullDate = (day: string) => day.split('-').reverse().join('/');
 const saoPauloToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 
-/** One installment as a module row: the client, which installment of what, the amount and when. */
-function InstallmentRow({ row, view, onOpen }: { row: HonorarioInstallment; view: View; onOpen: () => void }) {
+/** One installment as a module row: which installment of what, the client, the amount and when, in color. */
+function InstallmentRow({ row, view, today, onOpen }: { row: HonorarioInstallment; view: View; today: string; onOpen: () => void }) {
   const which = row.installmentCount === 1 ? 'Parcela única' : `Parcela ${row.number} de ${row.installmentCount}`;
   const partial = view === 'pending' && row.receivedCents > 0 ? `recebido ${money(row.receivedCents)}` : '';
-  const status = view === 'received' ? `recebida · venc. ${shortDate(row.dueOn)}`
-    : view === 'cancelled' ? `cancelada · venc. ${shortDate(row.dueOn)}`
-    : `${row.overdue ? 'venceu' : 'vence'} ${shortDate(row.dueOn)}`;
-  return <CanvasRow stacked icon={view === 'received' ? <CheckIcon /> : view === 'cancelled' ? <XIcon /> : <WalletIcon />}
-    title={row.clientName} detail={[which, row.title, row.caseName, partial].filter(Boolean).join(' · ')}
-    meta={money(view === 'cancelled' ? row.amountCents : view === 'received' ? row.receivedCents : row.pendingCents)} status={status}
-    urgent={view === 'pending' && row.overdue} onClick={onOpen} label={`Abrir ${row.title}, parcela ${row.number} de ${row.installmentCount}`} />;
+  const status = installmentStatus(row, view, today);
+  return <CanvasRow stacked title={`${which}, ${row.title}`} detail={[row.clientName, row.caseName, partial].filter(Boolean).join(', ')}
+    meta={<span className="text-sm font-medium text-foreground">{money(view === 'cancelled' ? row.amountCents : view === 'received' ? row.receivedCents : row.pendingCents)}</span>}
+    status={<StatusText tone={status.tone} className="text-[13px]">{status.text}</StatusText>}
+    onClick={onOpen} label={`Abrir ${row.title}, parcela ${row.number} de ${row.installmentCount}`} />;
+}
+
+/** The sums of the filters as one bar: late, still to come and received. Cancelled values stay out. */
+function SummaryPanel({ overdue, upcoming, received }: { overdue: number; upcoming: number; received: number }) {
+  if (overdue + upcoming + received <= 0) return null;
+  const parts = [
+    { cents: overdue, label: 'Vencidos', tone: 'danger' as const },
+    { cents: upcoming, label: 'A vencer', tone: 'muted' as const },
+    { cents: received, label: 'Recebidos', tone: 'success' as const },
+  ];
+  return <section aria-label="Totais dos honorários" className="rounded-4xl bg-canvas px-[26px] pt-[22px] pb-5 max-md:rounded-[24px] max-md:px-5">
+    <SegmentedBar className="h-2.5" label={parts.map(part => `${money(part.cents)} ${part.label.toLowerCase()}`).join(', ')} parts={parts.map(part => ({ value: part.cents, tone: part.tone }))} />
+    <dl className="mt-3 grid grid-cols-3 gap-2.5 max-sm:grid-cols-1">
+      {parts.map((part, index) => <div key={part.label} className={index === 2 ? 'sm:text-right' : index === 1 ? 'sm:text-center' : ''}>
+        <dd className="text-[22px] leading-[1.2] tracking-[-0.015em] tabular-nums max-md:text-lg">{money(part.cents)}</dd>
+        <dt><StatusText tone={part.tone} className="text-[13px] font-medium">{part.label}</StatusText></dt>
+      </div>)}
+    </dl>
+  </section>;
 }
 
 /** The due date range behind a quiet filter: two dates and an apply button in a popover. */
@@ -110,8 +128,6 @@ export function HonorariosPanel() {
   }
   const filtered = Boolean(clientId || caseId || due.from || due.to);
   const summary = load.kind === 'ready' ? load.data.summary : null;
-  // The sums follow the client, case, search and due filters across every situation; cancelled values stay out.
-  const sums: [cents: number, label: string][] = summary ? [[summary.pendingCents, 'a receber'], ...(summary.overdueCents ? [[summary.overdueCents, 'em atraso'] as [number, string]] : []), [summary.receivedCents, 'recebido']] : [];
 
   return <CanvasPage width="wide" className="md:gap-5 md:pt-9">
     <HonorariosHeader tab={view} titleRef={titleRef} keep={{ clientId, caseId }} query={query} onQuery={filter(setQuery)}
@@ -122,20 +138,18 @@ export function HonorariosPanel() {
         <DueFilter value={due} onChange={filter(setDue)} />
         {filtered && <button type="button" className="inline-flex h-[30px] items-center rounded-full px-2.5 text-[12.5px] text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-md:h-11"
           onClick={() => { setClientId(''); setCaseId(''); setDue({ from: '', to: '' }); setOffset(0); }}>Limpar filtros</button>}
-        {sums.length > 0 && <p className="ml-auto text-[12.5px] text-muted-foreground max-sm:w-full max-sm:px-2.5">
-          {sums.map(([cents, label], index) => <span key={label}>{index > 0 && ' · '}<span className="font-mono text-foreground">{money(cents)}</span> {label}</span>)}
-        </p>}
       </div>} />
+    {summary && <SummaryPanel overdue={summary.overdueCents} upcoming={Math.max(0, summary.pendingCents - summary.overdueCents)} received={summary.receivedCents} />}
     {notice && <p role="status" className="text-[13px] text-muted-foreground">{notice}</p>}
     <section aria-label={honorariosTabLabels[view]} aria-busy={load.kind === 'loading'} className="flex flex-col gap-3">
       {load.kind === 'loading' ? <RowsLoading label="Carregando honorários" />
         : load.kind === 'error' ? <div className="flex flex-wrap items-center gap-3"><Failure message={load.message} /><Button variant="outline" onClick={refresh}>Tentar novamente</Button></div>
         : <>
-          {load.data.installments.length ? <div className="flex flex-col gap-0.5">{load.data.installments.map(row => <InstallmentRow key={row.id} row={row} view={view}
+          {load.data.installments.length ? <div className="flex flex-col gap-0.5">{load.data.installments.map(row => <InstallmentRow key={row.id} row={row} view={view} today={load.data.today}
             onOpen={() => { opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null; setDialog({ kind: 'detail', agreementId: row.agreementId, today: load.data.today }); }} />)}</div>
             : <EmptyRows>{empty[view]}</EmptyRows>}
           {load.data.total > pageSize && <div className="flex items-center justify-between gap-3 pt-2">
-            <span className="font-mono text-[12.5px] text-muted-foreground">{offset + 1}–{Math.min(offset + pageSize, load.data.total)} de {load.data.total}</span>
+            <span className="text-[12.5px] text-muted-foreground tabular-nums">{offset + 1} a {Math.min(offset + pageSize, load.data.total)} de {load.data.total}</span>
             <div className="flex gap-1"><Button variant="ghost" disabled={offset === 0} onClick={() => setOffset(value => Math.max(0, value - pageSize))}>Anterior</Button><Button variant="ghost" disabled={offset + pageSize >= load.data.total} onClick={() => setOffset(value => value + pageSize)}>Próxima</Button></div>
           </div>}
         </>}

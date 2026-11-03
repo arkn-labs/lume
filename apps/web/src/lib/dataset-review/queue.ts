@@ -13,9 +13,9 @@ export const taskLabels: Record<Task, string> = {
 
 const capitalize = (text: string) => text ? text.charAt(0).toUpperCase() + text.slice(1) : text;
 
-/** Nome humano do exemplo ("Petição inicial · Civil"); o id fica como detalhe secundário. */
+/** Nome humano do exemplo ("Petição inicial, área civil"); o id fica como detalhe secundário. */
 export function exampleTitle(example: Pick<DatasetExample, 'tipoPeca' | 'area'>) {
-  return `${capitalize(example.tipoPeca)} · ${example.area}`;
+  return `${capitalize(example.tipoPeca)}, área ${example.area.toLocaleLowerCase('pt-BR')}`;
 }
 
 export type QueueFilters = { task: 'all' | Task; status: 'all' | 'pending' | 'done' };
@@ -54,13 +54,13 @@ export function reviewProgress(
   };
 }
 
-/** "3 aprovados · 1 com correção · 2 reprovados", sem os zeros. */
+/** "3 aprovados, 1 corrigido, 2 reprovados", sem os zeros. */
 export function progressBreakdown(progress: Pick<ReviewProgress, 'approved' | 'corrected' | 'rejected'>) {
   const parts: string[] = [];
   if (progress.approved) parts.push(`${progress.approved} ${progress.approved === 1 ? 'aprovado' : 'aprovados'}`);
-  if (progress.corrected) parts.push(`${progress.corrected} com ${progress.corrected === 1 ? 'correção' : 'correções'}`);
+  if (progress.corrected) parts.push(`${progress.corrected} ${progress.corrected === 1 ? 'corrigido' : 'corrigidos'}`);
   if (progress.rejected) parts.push(`${progress.rejected} ${progress.rejected === 1 ? 'reprovado' : 'reprovados'}`);
-  return parts.join(' · ');
+  return parts.join(', ');
 }
 
 /** O primeiro pendente da fila; sem pendentes, o primeiro item. */

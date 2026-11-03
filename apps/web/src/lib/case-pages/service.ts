@@ -21,7 +21,7 @@ type WriteName = 'k5_case_pages_create' | 'k5_case_pages_update' | 'k5_case_page
 type Mutation = { caseId: string; folderId: string | null; pageId?: string; version?: number; title: string; content: string; policy: ContentPolicy; sourceArtifactId?: string | null; releasedUncertain?: boolean };
 type PageApproval = { mutation: Mutation | null; content_policy: unknown; source_dependencies: unknown; conversation_id: string | null; result_page_id: string | null; result_version: number | null };
 const view = (row: PageRow): CasePage => ({ id: row.id, caseId: row.case_id, folderId: row.folder_id, title: row.title, content: row.content, version: row.version, updatedAt: String(row.updated_at) });
-const conflict = () => new CapabilityError('CONFLICT', 'Esta nota mudou. Suas alterações foram preservadas. Leia a versão atual antes de salvar.');
+const conflict = () => new CapabilityError('CONFLICT', 'Esta nota mudou. Suas alterações estão salvas. Leia a versão atual antes de salvar.');
 
 async function destination(context: WorkspaceContext, caseId: string, folderId: string | null, db: Transaction = database) {
   if (context.caseScope && context.caseScope.caseId !== caseId) throw unavailable();

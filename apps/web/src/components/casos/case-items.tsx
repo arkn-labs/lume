@@ -52,7 +52,7 @@ export function FolderItem({ folder, href, canRemove, onAccess, onRemove }: {
   return (
     <>
       <ItemCard title={folder.name} icon={folderIcon(folder)} preview={{ kind: "folder" }}
-        meta={[fileCount(folder.documentCount), visibilityNote(folder)].filter(Boolean).join(" · ")}
+        meta={[fileCount(folder.documentCount), visibilityNote(folder)].filter(Boolean).join(", ")}
         action={{ kind: "route", href }} menu={menu || undefined} />
       <AlertDialog open={confirming} onOpenChange={setConfirming}>
         <AlertDialogContent>

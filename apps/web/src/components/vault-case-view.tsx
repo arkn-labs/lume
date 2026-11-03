@@ -30,7 +30,10 @@ import { useModuleOpen } from "@/components/module-access";
 import { DrivePanel } from "@/components/google/drive-panel";
 import { ItemMenu } from "@/components/casos/item-card";
 import { DriveCard, DriveCardGrid, DriveRow, FileMenu } from "@/components/casos/drive-items";
+import { StatusText } from "@/components/canvas/canvas-controls";
+import { viewTitle } from "@/components/canvas/canvas-page";
 import { CaseAside } from "@/components/casos/case-aside";
+import { CaseDeadlines } from "@/components/casos/case-deadlines";
 import { caseConversationRows, casePlace, sectionParam, type CasePanel, type CaseTab } from "@/components/casos/case-page-model";
 import { dayMonth, documentMeta, fileCount, isImage } from "@/components/casos/labels";
 import { fileKind } from "@/components/inicio/drive-recents";
@@ -45,7 +48,7 @@ const tabLabels: [CaseTab, string][] = [['files', 'Arquivos'], ['conversations',
 const tabHints: Record<CaseTab, string> = {
   files: 'As pastas e os arquivos do caso, com os documentos do Lume ligados a ele.',
   conversations: 'Suas conversas com o Lume que citaram este caso ou produziram documentos para ele.',
-  notes: 'Textos do caso, escritos por você ou pelo Lume, como minutas e pareceres.',
+  notes: 'Minutas, pareceres e outros textos do caso.',
 };
 const panelTitles: Record<CasePanel, string> = { processes: 'Processos vinculados', honorarios: 'Honorários' };
 
@@ -76,7 +79,7 @@ export function VaultCaseView({ vaultCase, folders, path, initialDocuments, init
 
   const query = `caseId=${encodeURIComponent(vaultCase.id)}&folderId=${folderId ? encodeURIComponent(folderId) : "root"}`;
   const { documents, setDocuments, refresh, firstPage, pagination } = usePolledDocuments(query, initialDocuments, initialTotal);
-  const [fileView, setFileView] = useViewPreference('case-files', 'list');
+  const [fileView, setFileView] = useViewPreference('case-files', 'grid');
   const [noteView, setNoteView] = useViewPreference('case-notes', 'grid');
 
   const firstPlace = casePlace(initialSection, allowed);
@@ -213,9 +216,9 @@ export function VaultCaseView({ vaultCase, folders, path, initialDocuments, init
   const filesLoading = !folderId && artifacts.items === null && !artifacts.error && !documents.length && !shownFolders.length;
 
   const folderRow = (folder: VaultFolder) => <DriveRow key={folder.id} icon={folderIcon(folder)} title={folder.name} href={href(folder.id)}
-    detail={[fileCount(folder.documentCount), visibilityNote(folder)].filter(Boolean).join(" · ")}
+    detail={[fileCount(folder.documentCount), visibilityNote(folder)].filter(Boolean).join(", ")}
     menu={<FolderMenu folder={folder} canRemove={folder.owned || !external} onAccess={() => setAccessFolder(folder)} onRemove={() => void removeFolder(folder.id)} />} />;
-  const entryDetail = (entry: Entry) => entry.kind === 'file' ? documentMeta(entry.document) : `Documento · ${artifactPlace(entry.artifact)}`;
+  const entryDetail = (entry: Entry) => entry.kind === 'file' ? documentMeta(entry.document) : <StatusText tone={entry.artifact.released && entry.artifact.place !== 'case-page' && entry.artifact.place !== 'vault' ? 'success' : 'muted'}>{artifactPlace(entry.artifact)}</StatusText>;
   const entryMenu = (entry: Entry) => entry.kind === 'file'
     ? <FileMenu document={entry.document} onRetry={() => void retry(entry.document.id)} onDelete={() => void remove(entry.document.id)} />
     : artifactMenus.menuFor(entry.artifact);
@@ -272,7 +275,7 @@ export function VaultCaseView({ vaultCase, folders, path, initialDocuments, init
         <header className="mt-3 flex flex-col gap-1.5 pb-6">
           <div className="flex items-start gap-1">
             {/* The record's name stays whole on a phone (DESIGN.md, "Mobile"). */}
-            <h1 className="min-w-0 font-heading text-[28px] leading-[1.1] font-normal tracking-[-0.025em] text-balance break-words md:text-[36px]">{vaultCase.name}</h1>
+            <h1 className={cn(viewTitle, "min-w-0 break-words")}>{vaultCase.name}</h1>
             <DropdownMenu modal={false}>
               <Hint label="Mais ações do caso" side="bottom"><DropdownMenuTrigger asChild><Button ref={moreActions} variant="ghost" size="icon" className="mt-0.5 shrink-0 text-muted-foreground md:mt-1.5" aria-label="Mais ações do caso"><DotsThreeIcon aria-hidden="true" /></Button></DropdownMenuTrigger></Hint>
               <DropdownMenuContent align="start" onCloseAutoFocus={event => { if (deleting) event.preventDefault(); }}>
@@ -290,6 +293,8 @@ export function VaultCaseView({ vaultCase, folders, path, initialDocuments, init
         </header>
 
         {editing && <CaseDetailsForm vaultCase={vaultCase} onSaved={() => { setEditing(false); router.refresh(); }} onError={setFailure} />}
+
+        <div className="pb-8"><CaseDeadlines caseId={vaultCase.id} focusTask={initialTask} /></div>
 
         <div className="flex items-center gap-1 shadow-[inset_0_-1px_0_var(--border)] max-sm:flex-col-reverse max-sm:items-stretch">
           <div role="group" aria-label="Seção do caso" className={cn(sectionTabRow, "min-w-0 flex-1 shadow-none max-sm:shadow-[inset_0_-1px_0_var(--border)]")}>
@@ -317,7 +322,7 @@ export function VaultCaseView({ vaultCase, folders, path, initialDocuments, init
         <div className="min-w-0 pt-4">
           {panel ? <section aria-label={panelTitles[panel]} className="min-w-0">
             <div className="flex items-center justify-between gap-3 pb-2">
-              <h2 className="font-heading text-[17px] tracking-[-0.01em]">{panelTitles[panel]}</h2>
+              <h2 className="font-heading text-[20px] tracking-[-0.015em]">{panelTitles[panel]}</h2>
               <Hint label="Voltar para a aba"><Button variant="ghost" size="icon" aria-label={`Fechar ${panelTitles[panel]}`} onClick={() => show(tab)}><XIcon aria-hidden="true" /></Button></Hint>
             </div>
             {panel === 'processes' && <JudicialCaseLinks caseId={vaultCase.id} />}
@@ -329,7 +334,7 @@ export function VaultCaseView({ vaultCase, folders, path, initialDocuments, init
         </div>
       </div>
 
-      <aside aria-label="Detalhes do caso" className="border-t border-border bg-pane px-5 py-6 max-md:px-4 @4xl:overflow-y-auto @4xl:border-t-0 @4xl:border-l">
+      <aside aria-label="Detalhes do caso" className="border-t border-border px-5 py-6 max-md:px-4 @4xl:overflow-y-auto @4xl:border-t-0 @4xl:border-l">
         <CaseAside caseId={vaultCase.id} focusTask={initialTask} focusTasks={focusTasks} sharing={sharing} onShare={() => setSharing(true)} />
       </aside>
     </div>
@@ -374,7 +379,7 @@ function ProcessLine({ caseId, lead }: { caseId: string; lead: ReactNode[] }) {
   const link = links.data?.links.find((item) => item.status === 'active' && item.confirmation !== 'rejected');
   const number = link ? link.cnjNumber ?? link.nativeNumber : null;
   const parts = [...lead];
-  if (link && number) parts.push(<span key="process"><span className="font-mono text-[12.5px]">{number}</span> · {link.courtName}</span>);
+  if (link && number) parts.push(<span key="process">processo <span className="font-mono text-[12.5px]">{number}</span> no {link.courtName}</span>);
   if (!parts.length) return null;
   return <p className="flex flex-wrap items-baseline gap-x-1.5 text-[14px] text-muted-foreground">{parts.map((part, index) => <span key={index} className="contents">{index > 0 && <span aria-hidden="true">·</span>}{part}</span>)}</p>;
 }
@@ -404,7 +409,7 @@ function CaseConversations({ caseId, artifacts, error, filter }: { caseId: strin
   const loading = (!artifacts && !error) || (cited.loading && !cited.error);
   const alert = failure ? <p role="alert" className="py-4 text-sm text-destructive">{failure}</p> : null;
   if (loading) return <p role="status" className="py-4 text-sm text-muted-foreground">Carregando conversas…</p>;
-  if (!rows.length) return alert ?? <p className="py-8 text-sm text-muted-foreground">As conversas que citarem este caso aparecem aqui.</p>;
+  if (!rows.length) return alert ?? <p className="py-8 text-sm text-muted-foreground">Cite este caso numa conversa para vê-la aqui.</p>;
   if (!shown.length) return <>{alert}<p className="py-8 text-sm text-muted-foreground">Nenhuma conversa com esse nome.</p></>;
   return <>{alert}<div role="list" aria-label="Conversas do caso">{shown.map((row) => (
     <div role="listitem" key={row.id} className="relative -mx-3 flex min-h-14 min-w-0 items-center gap-3 rounded-md px-3 py-1.5 transition-colors duration-150 ease-(--ease) hover:bg-accent has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-ring">

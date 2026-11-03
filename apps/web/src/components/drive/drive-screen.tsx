@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { Field } from "@/components/canvas/canvas-controls";
+import { Field, StatusText } from "@/components/canvas/canvas-controls";
 import { CanvasPage, viewTitle } from "@/components/canvas/canvas-page";
 import { ViewToggle, useViewPreference } from "@/components/ui/view-toggle";
 import { sectionTab, sectionTabRow } from "@/components/section-tabs";
@@ -21,11 +21,12 @@ import { ItemMenu } from "@/components/casos/item-card";
 import { DrivePanel } from "@/components/google/drive-panel";
 import { useNow } from "@/components/inicio/use-minute";
 import { useUploadPicker } from "@/components/vault-files";
+import { localDate } from "@/lib/calendar-days";
 import { CapabilityRequestError, WORKSPACE_KEY, invalidateWorkspaceAreas, invalidateWorkspaceData, queryErrorMessage, useWorkspaceQuery } from "@/lib/query/workspace-query";
 import { caseHref, driveTabs, type DriveFolderEntry, type DriveItem, type DriveListing, type DriveTab } from "@/lib/drive";
 import { cn } from "@/lib/utils";
 import {
-  DRIVE_PATH, canMoveItem, driveApiHref, driveItemKind, driveLocation, driveScreenHref, driveTabLabels, emptyMessage, filterListing, folderMeta, itemCardMeta, itemRowDetail, mergeDrivePages,
+  DRIVE_PATH, canMoveItem, casesByName, casesByUrgency, driveApiHref, driveItemKind, driveLocation, driveScreenHref, driveTabLabels, emptyMessage, filterListing, folderStatus, itemCardMeta, itemRowDetail, itemTone, mergeDrivePages,
 } from "./drive-model";
 
 type Movable = DriveItem & { kind: "file" | "lume-document" };
@@ -126,6 +127,10 @@ export function DriveScreen({ tab: routeTab, folderId: routeFolderId, initialImp
   };
   const data = listing.data ? mergeDrivePages(listing.data.pages) : undefined;
   const shown = data ? filterListing(data, query) : { folders: [], items: [] };
+  const today = now ? localDate(now) : null;
+  const allCases = shown.folders.filter((folder) => folder.kind === "case");
+  const cases = tab === "meu-drive" ? casesByUrgency(allCases) : tab === "casos" ? casesByName(allCases) : allCases;
+  const folders = shown.folders.filter((folder) => folder.kind !== "case");
   const loadingMore = listing.isFetchingNextPage;
   const moreFailed = listing.isFetchNextPageError && !loadingMore;
 
@@ -235,26 +240,32 @@ export function DriveScreen({ tab: routeTab, folderId: routeFolderId, initialImp
   } else if (view === "list") {
     content = (
       <div role="list" aria-label={driveTabLabels[tab]}>
-        {shown.folders.map((folder) => <DriveRow key={`${folder.kind}:${folder.id}`} icon={folderIcon(folder)} title={folder.name} href={folder.href}
-          detail={folderMeta(folder)} at={folder.updatedAt} menu={folderMenu(folder)} />)}
+        {[...cases, ...folders].map((folder) => { const status = folderStatus(folder, today); return <DriveRow key={`${folder.kind}:${folder.id}`} icon={folderIcon(folder)} title={folder.name} href={folder.href}
+          detail={<StatusText tone={status.tone}>{status.text}</StatusText>} at={folder.updatedAt} menu={folderMenu(folder)} />; })}
         {shown.items.map((item) => <DriveRow key={`${item.kind}:${item.id}`} icon={itemIcon(item)} title={item.title} href={item.href}
-          detail={itemRowDetail(item, tab)} at={item.updatedAt} menu={itemMenu(item)} />)}
+          detail={<StatusText tone={itemTone(item)}>{itemRowDetail(item, tab)}</StatusText>} at={item.updatedAt} menu={itemMenu(item)} />)}
       </div>
     );
   } else {
+    const section = "flex flex-col gap-4";
+    const heading = "font-heading text-[20px] tracking-[-0.015em]";
+    const tiles = (entries: DriveFolderEntry[], label: string, columns: string) => (
+      <section aria-label={label} className={section}>
+        <h2 className={heading}>{label}</h2>
+        <div role="list" aria-label={label} className={cn("grid grid-cols-1 gap-3", columns)}>
+          {entries.map((folder) => <FolderTile key={`${folder.kind}:${folder.id}`} icon={folderIcon(folder)} folder={folder} today={today} menu={folderMenu(folder)} />)}
+        </div>
+      </section>
+    );
     content = (
-      <div className="flex flex-col gap-6">
-        {shown.folders.length > 0 && <section aria-label="Pastas" className="flex flex-col gap-2.5">
-          <h2 className="text-[13px] font-medium text-muted-foreground">{tab === "casos" ? "Casos" : "Pastas"}</h2>
-          <div role="list" aria-label="Pastas" className="grid grid-cols-1 gap-2 @xl:grid-cols-2 @3xl:grid-cols-3 @5xl:grid-cols-4">
-            {shown.folders.map((folder) => <FolderTile key={`${folder.kind}:${folder.id}`} icon={folderIcon(folder)} folder={folder} menu={folderMenu(folder)} />)}
-          </div>
-        </section>}
-        {shown.items.length > 0 && <section aria-label="Arquivos" className="flex flex-col gap-2.5">
-          <h2 className="text-[13px] font-medium text-muted-foreground">Arquivos</h2>
-          <div role="list" aria-label="Arquivos" className="grid grid-cols-2 gap-x-3 gap-y-4 @xl:grid-cols-3 @2xl:grid-cols-4 @4xl:grid-cols-6">
+      <div className="flex flex-col gap-10">
+        {cases.length > 0 && tiles(cases, "Casos", "@xl:grid-cols-2")}
+        {folders.length > 0 && tiles(folders, "Pastas", "@xl:grid-cols-2 @3xl:grid-cols-3")}
+        {shown.items.length > 0 && <section aria-label="Arquivos" className={section}>
+          <h2 className={heading}>Arquivos</h2>
+          <div role="list" aria-label="Arquivos" className="grid grid-cols-2 gap-x-3.5 gap-y-6 @xl:grid-cols-3 @2xl:grid-cols-4 @4xl:grid-cols-6">
             {shown.items.map((item) => <DriveCard key={`${item.kind}:${item.id}`} kind={driveItemKind(item)} title={item.title} href={item.href}
-              detail={itemCardMeta(item, now, tab)} menu={itemMenu(item)} />)}
+              detail={<StatusText tone={itemTone(item)}>{itemCardMeta(item, now, tab)}</StatusText>} menu={itemMenu(item)} />)}
           </div>
         </section>}
       </div>
@@ -331,7 +342,7 @@ export function DriveScreen({ tab: routeTab, folderId: routeFolderId, initialImp
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Excluir a pasta {removing?.name}?</AlertDialogTitle>
-            <AlertDialogDescription>Só uma pasta vazia pode ser excluída. Nada do que estava nela é apagado.</AlertDialogDescription>
+            <AlertDialogDescription>Só uma pasta vazia pode ser excluída.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
@@ -346,13 +357,14 @@ export function DriveScreen({ tab: routeTab, folderId: routeFolderId, initialImp
 }
 
 /** A Drive folder or a case at the top of the listing: a compact tile on `muted`, its icon, name and one line. */
-function FolderTile({ folder, icon: Icon, menu }: { folder: DriveFolderEntry; icon: typeof FolderSimpleIcon; menu?: ReactNode }) {
+function FolderTile({ folder, icon: Icon, today, menu }: { folder: DriveFolderEntry; icon: typeof FolderSimpleIcon; today: string | null; menu?: ReactNode }) {
+  const status = folderStatus(folder, today);
   return (
-    <div role="listitem" className="group/tile relative flex min-h-14 min-w-0 items-center gap-3 rounded-lg bg-muted/60 px-3 py-2 transition-colors duration-150 ease-(--ease) hover:bg-accent has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-ring">
+    <div role="listitem" className="group/tile relative flex min-h-[68px] min-w-0 items-center gap-3 rounded-lg bg-canvas px-4 py-3 transition-colors duration-150 ease-(--ease) hover:bg-selected has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-ring">
       <Icon aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
       <span className="flex min-w-0 flex-1 flex-col gap-px">
-        <Link href={folder.href} className="min-w-0 truncate text-[13.5px] font-medium outline-none after:absolute after:inset-0">{folder.name}</Link>
-        <span className="truncate text-[12px] text-muted-foreground">{folderMeta(folder)}</span>
+        <Link href={folder.href} className="min-w-0 truncate text-[15px] font-medium outline-none after:absolute after:inset-0">{folder.name}</Link>
+        <StatusText tone={status.tone} className="truncate text-[13px]">{status.text}</StatusText>
       </span>
       {menu && <span className="relative z-10 -mr-1.5 shrink-0 md:opacity-0 md:group-focus-within/tile:opacity-100 md:group-hover/tile:opacity-100 md:has-[[data-state=open]]:opacity-100 [@media(hover:none)]:opacity-100">{menu}</span>}
     </div>

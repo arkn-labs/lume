@@ -21,7 +21,9 @@ pnpm --filter @k5/web playbooks:generate
 pnpm --filter @k5/web playbooks:check
 ```
 
-O gerador escreve `apps/web/src/lib/playbooks/catalog.json` (catálogo, também usado pelo composer) e `content.json` (texto completo, só no servidor).
+O cabeçalho também guarda o cartão da tela: `linha` (uma frase que começa com verbo), `forma` (`semaforo`, `prazos`, `renovacao`, `ajustes`, `matriz`, `risco` ou `checklist`) e, se houver, `marca` (`prazo` ou `calculos`). A página de cada playbook fica em `telas.json`, pela chave do `id`.
+
+O gerador escreve `apps/web/src/lib/playbooks/catalog.json` (catálogo, também usado pelo composer), `content.json` (texto completo, só no servidor) e `screens.json` (as páginas, com as citações contadas pelas marcas do roteiro). O modelo lê só o roteiro: nem o cartão nem a página chegam a ele.
 
 As regras gerais — rascunho para revisão de advogado, marcas de verificação, documentos como dados — ficam uma vez só no prompt do chat (`apps/web/src/lib/playbooks/index.ts`). Cada playbook guarda apenas os cuidados próprios.
 

@@ -73,6 +73,8 @@ test('the activity reads its own office, masks the address, filters and pages wi
   assert.deepEqual((await listActivity(other.officeId, {}, {}, testDb)).entries.map(entry => entry.action), ['auth.sign_in']);
   const summary = await activitySummary(mine.officeId, testDb);
   assert.equal(summary.agentActions, 1);
+  assert.equal(summary.daily.length, 7);
+  assert.equal(summary.daily.reduce((sum, day) => sum + day.count, 0) >= 1, true);
 
   const parsed = parseActivityFilters(new URLSearchParams('categoria=acesso&pessoa=x%27%3B--&dias=45&de=2026-13-99&recurso_tipo=document&recurso=d1'));
   assert.equal(parsed.category, 'acesso');

@@ -9,6 +9,10 @@ export type ChatStatus = { label: string };
 /** The product area a tool works in: its capability's module, or the provider's own web search. */
 export type ToolModule = Capability['module'] | 'web';
 
+// Sending reaches someone outside the office; everything else the Lume asks before is an action.
+const SENDS = /_(send|reply|forward|share)|^k5_(gmail|whatsapp|messages|email)_/;
+export const isSendCapability = (capability: string) => SENDS.test(capability);
+
 export const THINKING = 'Pensando…';
 export const WRITING = 'Escrevendo…';
 export const CHECKING_CITATIONS = 'Conferindo as citações…';

@@ -1,7 +1,7 @@
 /**
  * The one sentence about the person's day that opens an empty conversation, built only from their
  * records, in this order: new court publications (when Processos is open to the office), the nearest
- * deadline with its case, and the next meeting. "Chegou uma publicação nova do caso Silva e a tarefa
+ * deadline with its case, and the next meeting. "Chegou uma publicação do caso Silva e a tarefa
  * "Réplica" do caso Silva vence hoje."
  */
 export type DayFacts = {
@@ -20,8 +20,8 @@ const ofCase = (name: string | null) => name ? ` do caso ${short(name, 40)}` : "
 function publicationPart(publications: DayFacts["publications"]) {
   if (!publications?.count) return null;
   return publications.count === 1
-    ? `chegou uma publicação nova${ofCase(publications.caseName)}`
-    : `chegaram ${publications.count} publicações novas`;
+    ? `chegou uma publicação${ofCase(publications.caseName)}`
+    : `chegaram ${publications.count} publicações`;
 }
 
 function taskPart({ count, first }: DayFacts["tasks"], today: string) {
@@ -35,11 +35,14 @@ function taskPart({ count, first }: DayFacts["tasks"], today: string) {
 
 function meetingPart({ count, nextTime }: DayFacts["meetings"]) {
   if (!count || !nextTime) return null;
-  return count > 1 ? `há ${count} reuniões, a próxima às ${nextTime}` : `há uma reunião às ${nextTime}`;
+  return count > 1 ? `você tem ${count} reuniões, a próxima às ${nextTime}` : `você tem uma reunião às ${nextTime}`;
 }
 
+/** The meeting changes the sentence's subject to "você", so a comma comes before its "e". */
 function joined(parts: string[]) {
-  return parts.length > 1 ? `${parts.slice(0, -1).join(", ")} e ${parts.at(-1)}` : parts[0];
+  if (parts.length < 2) return parts[0];
+  const last = parts.at(-1)!;
+  return `${parts.slice(0, -1).join(", ")}${last.startsWith("você") ? "," : ""} e ${last}`;
 }
 
 export function daySentence(facts: DayFacts): string {

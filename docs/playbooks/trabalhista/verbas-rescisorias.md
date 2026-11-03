@@ -3,6 +3,9 @@ id: verbas-rescisorias
 area: trabalhista
 label: Verbas rescisórias
 description: Verbas por modalidade de rescisão, com os valores apurados no módulo de cálculos
+linha: Lista as verbas de cada modalidade de rescisão.
+forma: matriz
+marca: calculos
 ---
 
 ## Cuidados deste playbook

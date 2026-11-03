@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { AgendaActivity } from '../src/lib/capabilities/agenda';
-import { driveRecents, fileKind, firstName, greeting, relativeWhen } from '../src/components/inicio/drive-recents';
+import { fileKind, firstName, greeting, relativeWhen } from '../src/components/inicio/drive-recents';
 import { needsYou, type NeedSources, type PendingApproval } from '../src/components/inicio/needs-you';
 import { dayOf, type JudicialPublication } from '../src/components/inicio/today';
+import { weekEnd, weekStrip } from '../src/components/inicio/week';
 
 const day = dayOf(new Date(2026, 9, 28, 10));
 const task = (id: string, dueOn: string) => ({ id, kind: 'task', title: `Tarefa ${id}`, dueOn, caseId: null } as unknown as AgendaActivity);
@@ -20,7 +21,8 @@ test('Precisa de você puts one of each kind first, then fills up to three', () 
     publications: [publication('p1', '00000011120268170001'), publication('p2', '00000011120268170001')],
     conversations: { 'c-a1': 'Mensagem para a cliente' },
   }, day, {});
-  assert.deepEqual(cards.map(card => card.label), ['Prazo vencido', 'Confirmar envio', '2 publicações']);
+  assert.deepEqual(cards.map(card => card.label), ['Prazo vencido', 'Confirmar envio', '2 publicações hoje']);
+  assert.deepEqual(cards.map(card => card.kind), ['late', 'send', 'publications']);
   assert.equal(cards[1].title, 'Mensagem para a cliente');
   assert.deepEqual(cards[1].open, { conversationId: 'c-a1' });
   assert.equal(cards[2].mono, true);
@@ -40,18 +42,22 @@ test('without Processos open there is no publication card', () => {
 test('an action that sends nothing reads Confirmar ação', () => {
   const [card] = needsYou({ ...empty, approvals: [approval('a', '2026-10-28T09:00:00Z', 'k5_vault_delete_case')] }, day, {});
   assert.equal(card.label, 'Confirmar ação');
-  assert.equal(card.title, 'Pedido do Lume aguardando você');
+  assert.equal(card.title, 'O Lume aguarda sua confirmação');
 });
 
-test('Recentes no Drive mixes Lume documents and Cofre files, newest first, up to six', () => {
-  const items = driveRecents(
-    [{ id: 'd1', title: 'Minuta', kind: 'draft', updatedAt: '2026-10-28T09:00:00Z' }],
-    Array.from({ length: 6 }, (_, index) => ({ id: `f${index}`, name: `Arquivo ${index}.pdf`, caseName: null, createdAt: `2026-10-2${index}T09:00:00Z` })),
-  );
-  assert.equal(items.length, 6);
-  assert.deepEqual(items[0], { key: 'artifact:d1', title: 'Minuta', href: '/app/documents/d1', at: '2026-10-28T09:00:00Z', kind: 'lume', private: true });
-  assert.equal(items[1].href, '/app/vault/files/f5');
-  assert.equal(items[1].kind, 'pdf');
+test('Esta semana runs Monday to Sunday, with late deadlines on today and an amber mark through tomorrow', () => {
+  // 28/10/2026 is a Wednesday.
+  const week = weekStrip(['2026-10-20', '2026-10-28', '2026-10-29', '2026-10-30', '2026-11-03'], day);
+  assert.equal(weekEnd(day), '2026-11-01');
+  assert.deepEqual(week.map(item => item.date), ['2026-10-26', '2026-10-27', '2026-10-28', '2026-10-29', '2026-10-30', '2026-10-31', '2026-11-01']);
+  assert.deepEqual(week.map(item => item.marks), [[], [], ['late', 'soon'], ['soon'], ['later'], [], []]);
+  assert.equal(week[2].today, true);
+});
+
+test('on a Sunday the week still ends that day and starts on the Monday before', () => {
+  const sunday = dayOf(new Date(2026, 10, 1, 10));
+  assert.equal(weekEnd(sunday), '2026-11-01');
+  assert.equal(weekStrip([], sunday)[0].date, '2026-10-26');
 });
 
 test('file kinds, greeting, first name and short dates', () => {

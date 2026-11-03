@@ -23,8 +23,8 @@ async function PlatformClientsPage() {
       <AdminBlock label="Escritórios">
         <DataTable label="Escritórios clientes" rows={offices} rowKey={office => office.id} empty="Nenhum escritório cadastrado." columns={[
           { header: "Escritório", width: "minmax(0, 1fr)", cell: office => <Link href={`/app/admin/clients/${office.id}`} className={adminLink}>{office.name}</Link> },
-          { header: "Pessoas", width: "90px", align: "end", mono: true, cell: office => Number(office.memberCount) },
-          { header: "Desde", width: "110px", align: "end", mono: true, cell: office => dateFormat.format(new Date(office.createdAt)) },
+          { header: "Pessoas", width: "90px", align: "end", cell: office => Number(office.memberCount) },
+          { header: "Desde", width: "110px", align: "end", cell: office => dateFormat.format(new Date(office.createdAt)) },
         ]} />
       </AdminBlock>
     </AdminGrid>

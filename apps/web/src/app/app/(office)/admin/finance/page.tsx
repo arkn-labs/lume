@@ -6,8 +6,7 @@ import { requirePlatformPage } from '@/lib/platform';
 import { listOfficesForPlatform } from '@/lib/ai-connections-core';
 import { platformFinance, type FinanceFilters } from '@/lib/billing/platform-billing';
 import { PlatformPayments, PAYMENTS_PER_PAGE, formatMoney, paymentStatuses } from '@/components/platform-payments';
-import { Kpi, KpiRow } from '@/components/canvas/canvas-controls';
-import { AdminBar, AdminBlock, AdminBlockHead, AdminFooter, AdminGrid, AdminNote, AdminPages } from '@/components/admin/admin-blocks';
+import { AdminBar, AdminBlock, AdminBlockHead, AdminFooter, AdminGrid, AdminNote, AdminPages, AdminStat, AdminStats } from '@/components/admin/admin-blocks';
 import { AdminFilterMenu } from '@/components/admin/admin-filters';
 import { adminHref } from '@/components/admin/admin-href';
 import { AdminMeta } from '@/components/admin/admin-meta';
@@ -40,7 +39,7 @@ async function FinancePage({ searchParams }: PageProps<'/app/admin/finance'>) {
   return <>
     <AdminMeta title="Financeiro" />
     <AdminGrid>
-      <AdminBlock label="Filtros">
+      <AdminBlock label="Filtros e totais do período">
         <AdminBar label="Filtrar cobranças">
           <AdminFilterMenu label={`Cliente: ${filters.query || 'Todos'}`} active={Boolean(filters.query)} options={[
             { label: 'Todos', href: href({ q: undefined }), selected: !filters.query },
@@ -59,16 +58,14 @@ async function FinancePage({ searchParams }: PageProps<'/app/admin/finance'>) {
           ]} />
         </AdminBar>
         {filters.sandbox && <AdminNote icon={InfoIcon}>Pagamentos de teste, sem movimentação real.</AdminNote>}
-      </AdminBlock>
-      <AdminBlock label="Totais do período">
-        <KpiRow>
-          <Kpi label="Recebido" value={formatMoney(data.summary.received)} />
-          <Kpi label="Reembolsado" value={formatMoney(data.summary.refunded)} />
-          <Kpi label="Após reembolsos" value={formatMoney(data.summary.received - data.summary.refunded)} />
-          <Kpi label="Aguardando pagamento" value={formatMoney(data.summary.pending)} />
-        </KpiRow>
+        <AdminStats>
+          <AdminStat label="Recebido" value={formatMoney(data.summary.received)} />
+          <AdminStat label="Reembolsado" value={formatMoney(data.summary.refunded)} />
+          <AdminStat label="Após reembolsos" value={formatMoney(data.summary.received - data.summary.refunded)} />
+          <AdminStat label="Aguardando pagamento" value={formatMoney(data.summary.pending)} />
+        </AdminStats>
         <AdminFooter>
-          {data.recurring.count} {data.recurring.count === 1 ? 'assinatura ativa' : 'assinaturas ativas'} · {formatMoney(data.recurring.amount)} por mês em recorrência contratada · Valores antes das taxas
+          <span>{data.recurring.count} {data.recurring.count === 1 ? 'assinatura ativa' : 'assinaturas ativas'}, com {formatMoney(data.recurring.amount)} por mês em recorrência contratada. Valores antes das taxas.</span>
         </AdminFooter>
       </AdminBlock>
       <AdminBlock labelledBy="finance-charges">

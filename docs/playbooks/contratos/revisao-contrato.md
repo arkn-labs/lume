@@ -3,6 +3,8 @@ id: revisao-contrato
 area: contratos
 label: Revisão de contrato empresarial
 description: Quadro de ajustes pelo Código Civil e pelas regras do escritório, com prioridades
+linha: Lista os ajustes por prioridade.
+forma: ajustes
 ---
 
 ## Premissa

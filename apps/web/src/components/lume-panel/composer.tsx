@@ -59,7 +59,7 @@ function HintedControl({ hint, bare, children }: { hint?: string; bare?: boolean
 }
 
 const ATTACH_HINT = "Anexa documentos ou fotos só a esta conversa, até 6 por mensagem. Ctrl + V cola uma imagem copiada. Eles não vão para o Cofre.";
-const MENTION_HINT = "Digite @ para mencionar, / para ações e $ para fluxos.";
+const MENTION_HINT = "Use @ para citar algo, / para ações e $ para roteiros.";
 const MIC_HINT = "Grava a sua voz, transcreve e envia como mensagem. A gravação não fica guardada.";
 const CONTEXT_HINT = "O Lume lê o que está aberto no canvas. Abra outro caso ou módulo para mudar o assunto.";
 
@@ -145,9 +145,9 @@ function ContextChip({ chip, hint }: { chip: ComposerChip; hint: React.ReactNode
   const Icon = chip.icon;
   return (
     <Hint label={hint}>
-      <span tabIndex={0} className="inline-flex h-[26px] max-w-full min-w-0 items-center gap-1.5 rounded-sm bg-muted px-[9px] text-[12.5px] text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring max-md:h-7 max-md:rounded-md">
+      <span tabIndex={0} className="inline-flex h-[26px] max-w-full min-w-0 items-center gap-[5px] rounded-sm text-[12.5px] text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring max-md:h-7">
         <Icon className="size-3.5 shrink-0" aria-hidden="true" />
-        <span className="truncate"><span className="sr-only">O Lume vê: </span>{chip.label}</span>
+        <span className="truncate max-md:sr-only">{chip.label}</span>
       </span>
     </Hint>
   );
@@ -341,7 +341,7 @@ export function Composer({ tools, chip }: { tools: ComposerToolsProps; chip?: Co
       {tools.pendingFiles.length > 0 && <div className="flex flex-wrap gap-2 pt-1" aria-label="Anexos da próxima mensagem">{tools.pendingFiles.map((file) => <ChatAttachmentView key={file.id} data={file} onRemove={() => tools.onRemoveFile(file.id)} />)}</div>}
       {tools.uploading > 0 && <p role="status" className="text-xs text-muted-foreground">{tools.uploading === 1 ? "Preparando anexo…" : `Preparando ${tools.uploading} anexos…`}</p>}
       {voice.state === "transcribing" && <p role="status" className="flex items-center gap-2 text-xs text-muted-foreground"><CircleNotchIcon className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" />Transcrevendo áudio…</p>}
-      {tools.runningTarget && <p role="status" className="text-xs text-muted-foreground">Pedido em andamento · {tools.runningTarget}</p>}
+      {tools.runningTarget && <p role="status" className="text-xs text-muted-foreground">Pedido em andamento em {tools.runningTarget}</p>}
       <ComposerPrimitive.Input
         ref={inputRef}
         minRows={phone ? 1 : 2}

@@ -39,7 +39,7 @@ export function PlatformModulePrices({ prices }: { prices: ModulePrice[] }) {
       <DataTable label="Preços dos módulos extras" rows={prices} rowKey={item => item.module} columns={[
         { header: 'Módulo', width: 'minmax(0, 1fr)', strong: true, cell: item => item.label },
         { header: 'Por mês (R$)', width: '140px', interactive: true, cell: item => (
-          <Input aria-label={`Preço mensal de ${item.label}, em reais`} className={`${adminInput} font-mono`} inputMode="decimal" value={values[item.module] ?? ''}
+          <Input aria-label={`Preço mensal de ${item.label}, em reais`} className={`${adminInput} tabular-nums`} inputMode="decimal" value={values[item.module] ?? ''}
             onChange={event => setValues(current => ({ ...current, [item.module]: event.target.value.replace(/[^\d.,]/g, '') }))} />
         ) },
         { header: 'Ações', width: '100px', align: 'end', interactive: true, cell: item => (

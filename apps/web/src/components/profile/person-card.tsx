@@ -28,7 +28,7 @@ const since = (value: string) => new Date(value).toLocaleDateString('pt-BR', { m
 
 /** The summary another person sees: photo, name, practice, OAB and city, a few lines about them. */
 export function ProfileSummary({ profile }: { profile: ProfileCard }) {
-  const details = [profile.oab && `OAB ${profile.oab}`, profile.location].filter(Boolean).join(' · ');
+  const details = [profile.oab && `OAB ${profile.oab}`, profile.location].filter(Boolean).join(', ');
   return (
     <div className="grid gap-3">
       <div className="flex items-center gap-3">

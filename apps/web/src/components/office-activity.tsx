@@ -5,17 +5,16 @@ import Link from 'next/link';
 import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
 import { DownloadSimpleIcon, FileTextIcon, GearSixIcon, KeyIcon, PlugIcon, ShareNetworkIcon, TrashIcon } from '@/components/ui/icons';
 import { CanvasHeader, CanvasPage, CanvasRow } from '@/components/canvas/canvas-page';
-import { Chip, Kpi, KpiRow } from '@/components/canvas/canvas-controls';
+import { StatusText } from '@/components/canvas/canvas-controls';
+import { FilterMenu } from './agenda-filters';
 import { InfoHint } from '@/components/ui/info-hint';
 import { Hint } from '@/components/ui/tooltip';
 import { Button } from '@/components/ui/button';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { auditCategories, auditCategoryLabels, type AuditCategory } from '@/lib/office-audit/catalog';
 import type { ActivityEntry } from '@/lib/office-audit/query';
 import { WORKSPACE_KEY, queryErrorMessage } from '@/lib/query/workspace-query';
-import { cn } from '@/lib/utils';
 import { LumeLogo } from './lume-logo';
 import { OfficeNavigation } from './office-navigation';
 
@@ -29,12 +28,41 @@ const icons: Record<AuditCategory, ReactNode> = {
   acesso: <KeyIcon />, conteudo: <FileTextIcon />, compartilhamento: <ShareNetworkIcon />, exclusao: <TrashIcon />,
   lume: <LumeLogo className="size-4 text-foreground" />, integracoes: <PlugIcon />, configuracoes: <GearSixIcon />,
 };
-const outcomes: Record<string, string> = { ok: 'Concluído', denied: 'Negado', error: 'Falhou', pending: 'Em andamento', unknown: 'Sem confirmação' };
+const outcomes: Record<string, string> = { ok: 'Concluído', denied: 'Acesso negado', error: 'Falhou', pending: 'Em andamento', unknown: 'Sem confirmação' };
 const periods = [{ value: '7', label: 'Últimos 7 dias' }, { value: '30', label: 'Últimos 30 dias' }, { value: '90', label: 'Últimos 90 dias' }] as const;
 const ANYONE = 'todos';
 
-type Summary = { signIns: number; failures: number; devices: number; downloads: number; agentActions: number; sensitive: number };
+type Summary = { signIns: number; failures: number; devices: number; downloads: number; agentActions: number; sensitive: number; daily: { day: string; count: number }[] };
 type Person = { id: string; name: string; kind: string };
+const weekdayFormat = new Intl.DateTimeFormat('pt-BR', { weekday: 'short', timeZone: 'UTC' });
+const weekday = (day: string) => { const name = weekdayFormat.format(new Date(`${day}T12:00:00Z`)).replace('.', ''); return name.charAt(0).toUpperCase() + name.slice(1); };
+
+/** Os últimos 7 dias: the records of each day as columns, then the figures that matter in one line. */
+function WeekChart({ summary }: { summary: Summary | null }) {
+  const days = summary?.daily ?? [];
+  const peak = Math.max(1, ...days.map(day => day.count));
+  const total = days.reduce((sum, day) => sum + day.count, 0);
+  return (
+    <section aria-label="Últimos 7 dias" className="rounded-4xl bg-canvas px-6 py-5 max-md:rounded-[24px] max-md:px-5">
+      <div className="flex items-center gap-1">
+        <h2 className="font-heading text-[20px] tracking-[-0.015em]">Últimos 7 dias</h2>
+        <InfoHint about="os números dos últimos 7 dias" align="start">Entradas e Dispositivos contam os acessos à conta; Downloads, os arquivos que saíram do Lume; Ações do Lume, o que ele fez a pedido de alguém.</InfoHint>
+      </div>
+      <p className="text-[13.5px] text-muted-foreground">{summary ? `${total} ${total === 1 ? 'registro' : 'registros'}` : 'Carregando…'}</p>
+      <div role="img" aria-label={`Registros por dia: ${days.map(day => `${weekday(day.day)} ${day.count}`).join(', ')}`} className="mt-4 grid h-24 grid-cols-7 items-end gap-2.5">
+        {days.map(day => <span key={day.day} className="rounded-t-md rounded-b-[2px] bg-chart-mark" style={{ height: `${Math.max(4, (day.count / peak) * 100)}%` }} />)}
+      </div>
+      <div aria-hidden="true" className="mt-1.5 grid grid-cols-7 gap-2.5 text-center text-[12.5px] text-muted-foreground">{days.map(day => <span key={day.day}>{weekday(day.day)}</span>)}</div>
+      {summary && <p className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-[13.5px] text-muted-foreground">
+        <span><b className="font-medium text-foreground tabular-nums">{summary.signIns}</b> {summary.signIns === 1 ? 'entrada' : 'entradas'}{summary.failures > 0 && <StatusText tone="danger" className="ml-1.5">{summary.failures} com senha errada</StatusText>}</span>
+        <span><b className="font-medium text-foreground tabular-nums">{summary.devices}</b> {summary.devices === 1 ? 'dispositivo' : 'dispositivos'}</span>
+        <span><b className="font-medium text-foreground tabular-nums">{summary.downloads}</b> {summary.downloads === 1 ? 'download' : 'downloads'}</span>
+        <span><b className="font-medium text-foreground tabular-nums">{summary.agentActions}</b> {summary.agentActions === 1 ? 'ação do Lume' : 'ações do Lume'}</span>
+      </p>}
+    </section>
+  );
+}
+
 type Page = { entries: ActivityEntry[]; next: string | null; summary?: Summary; people?: Person[] };
 export type ActivityFiltersState = { category: AuditCategory | ''; actor: string; days: '7' | '30' | '90' };
 
@@ -96,45 +124,16 @@ export function OfficeActivity({ initial }: { initial: ActivityFiltersState }) {
   const filtered = Boolean(filters.category || filters.actor !== ANYONE);
 
   return <CanvasPage className="gap-5 md:gap-5">
-    <CanvasHeader eyebrow="Acessos, documentos, compartilhamentos e ações do Lume no seu escritório" title="Atividade"
+    <CanvasHeader title="Escritório"
       actions={<Hint label="Baixa em planilha o que a lista mostra, com os filtros atuais."><Button asChild variant="outline"><a href={exportHref} download><DownloadSimpleIcon aria-hidden="true" />Exportar CSV</a></Button></Hint>} />
     <OfficeNavigation module="office" view="activity" />
 
-    <section aria-label="Últimos 7 dias" className="flex flex-col gap-2">
-      <div className="flex items-center gap-1">
-        <h2 className="text-xs font-medium text-muted-foreground">Últimos 7 dias</h2>
-        <InfoHint about="os números dos últimos 7 dias" align="start">Entradas e Dispositivos contam os acessos à conta; Downloads e exportações, os arquivos que saíram do Lume; Ações do Lume, o que ele fez em seu nome. O ponto na lista marca eventos sensíveis.</InfoHint>
-      </div>
-      <KpiRow>
-        <Kpi label="Entradas" value={summary ? <>{summary.signIns}{summary.failures > 0 && <span className="ml-2 align-middle font-sans text-[12.5px] text-muted-foreground">{summary.failures} com senha errada</span>}</> : '—'} />
-        <Kpi label="Dispositivos" value={summary?.devices ?? '—'} />
-        <Kpi label="Downloads e exportações" value={summary?.downloads ?? '—'} />
-        <Kpi label="Ações do Lume" value={summary?.agentActions ?? '—'} />
-      </KpiRow>
-    </section>
+    <WeekChart summary={summary} />
 
-    <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between md:gap-4">
-      <div role="group" aria-label="Categoria" className="-mx-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:overflow-visible md:px-0">
-        <Chip pressed={!filters.category} onClick={() => set({ category: '' })}>Tudo</Chip>
-        {auditCategories.map(category => (
-          <Chip key={category} pressed={filters.category === category} onClick={() => set({ category })}>{auditCategoryLabels[category]}</Chip>
-        ))}
-      </div>
-      <div className="grid grid-cols-2 gap-2 md:flex md:shrink-0">
-        <Select value={filters.actor} onValueChange={actor => set({ actor })}>
-          <SelectTrigger aria-label="Pessoa" className="h-11 w-full md:h-[30px] md:w-44"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ANYONE}>Todas as pessoas</SelectItem>
-            {people.map(person => <SelectItem key={person.id} value={person.id}>{person.name}{person.kind === 'owner' ? ' (você)' : person.kind === 'client' ? ' (cliente)' : ''}</SelectItem>)}
-            <SelectItem value="agent">Lume</SelectItem>
-            <SelectItem value="system">Plataforma e rotinas</SelectItem>
-          </SelectContent>
-        </Select>
-        <Select value={filters.days} onValueChange={days => set({ days: days as ActivityFiltersState['days'] })}>
-          <SelectTrigger aria-label="Período" className="h-11 w-full md:h-[30px] md:w-40"><SelectValue /></SelectTrigger>
-          <SelectContent>{periods.map(period => <SelectItem key={period.value} value={period.value}>{period.label}</SelectItem>)}</SelectContent>
-        </Select>
-      </div>
+    <div className="-ml-2.5 flex flex-wrap items-center gap-1">
+      <FilterMenu quiet label="Categoria" value={filters.category} options={[{ value: '', label: 'Tudo' }, ...auditCategories.map(category => ({ value: category, label: auditCategoryLabels[category] }))]} onChange={category => set({ category: category as ActivityFiltersState['category'] })} />
+      <FilterMenu quiet label="Pessoa" value={filters.actor} options={[{ value: ANYONE, label: 'Todas as pessoas' }, ...people.map(person => ({ value: person.id, label: `${person.name}${person.kind === 'owner' ? ' (você)' : person.kind === 'client' ? ' (cliente)' : ''}` })), { value: 'agent', label: 'Lume' }, { value: 'system', label: 'Sistema' }]} onChange={actor => set({ actor })} />
+      <FilterMenu quiet showChoice label="Período" value={filters.days} options={periods} onChange={days => set({ days: days as ActivityFiltersState['days'] })} />
     </div>
 
     {/* A filter reloads only this list, in place, over what was on screen. */}
@@ -144,21 +143,21 @@ export function OfficeActivity({ initial }: { initial: ActivityFiltersState }) {
       {list.isError && !entries.length && (
         <p role="alert" className="flex flex-wrap items-baseline gap-x-2 py-3 text-[13.5px] text-muted-foreground">
           {queryErrorMessage(list.error, 'Não foi possível carregar a atividade.')}
-          <button type="button" onClick={() => void list.refetch()} className="rounded-sm text-foreground underline underline-offset-4 outline-ring focus-visible:outline-2 focus-visible:outline-offset-2">Tentar de novo</button>
+          <button type="button" onClick={() => void list.refetch()} className="rounded-sm text-foreground underline underline-offset-4 outline-ring focus-visible:outline-2 focus-visible:outline-offset-2">Tentar novamente</button>
         </p>
       )}
       {list.isSuccess && !entries.length && <p className="py-3 text-[13.5px] text-muted-foreground">{filtered ? 'Nada registrado com estes filtros no período.' : 'Nada registrado no período.'}</p>}
       {groups.length > 0 && <div role="region" aria-label="Atividade do escritório" className="flex flex-col gap-5">
       {groups.map(([key, items]) => (
         <section key={key} aria-label={dayLabel(key, now)} className="flex flex-col gap-0.5">
-          <h3 className="pb-1 text-xs font-medium text-muted-foreground">{dayLabel(key, now)}</h3>
+          <h3 className="pb-1 font-heading text-[17px] font-normal tracking-[-0.01em]">{dayLabel(key, now)}</h3>
           <ol className="flex flex-col gap-0.5">
             {items.map(entry => (
               <li key={`${entry.source}:${entry.id}`}>
                 <CanvasRow stacked icon={entry.actorKind === 'agent' ? <LumeLogo className="size-4 text-foreground" /> : icons[entry.category]}
-                  onClick={() => setOpen(entry)} label={`${entry.actor} ${entry.line}. Ver detalhes`} urgent={entry.sensitive}
+                  onClick={() => setOpen(entry)} label={`${entry.actor} ${entry.line}. Ver detalhes`}
                   title={<span className="whitespace-normal">{entry.actor} {entry.line}</span>}
-                  detail={<>{auditCategoryLabels[entry.category]}{entry.outcome !== 'ok' && <> · <span className={cn(entry.outcome === 'error' && 'text-destructive')}>{outcomes[entry.outcome] ?? entry.outcome}</span></>}</>}
+                  detail={entry.outcome !== 'ok' ? <StatusText tone={entry.outcome === 'error' || entry.outcome === 'denied' ? 'danger' : 'warning'}>{outcomes[entry.outcome] ?? entry.outcome}</StatusText> : auditCategoryLabels[entry.category]}
                   meta={<time dateTime={entry.occurredAt}>{timeFormat.format(new Date(entry.occurredAt))}</time>} />
               </li>
             ))}
@@ -172,7 +171,7 @@ export function OfficeActivity({ initial }: { initial: ActivityFiltersState }) {
           {list.isFetchingNextPage ? 'Carregando…' : 'Mais antigos'}
         </button>
       )}
-      {list.isFetchNextPageError && <p role="alert" className="text-[13px] text-muted-foreground">Não foi possível carregar mais. Tente de novo.</p>}
+      {list.isFetchNextPageError && <p role="alert" className="text-[13px] text-muted-foreground">Não foi possível carregar mais. Tente novamente.</p>}
     </div>
     </div>
 
@@ -213,7 +212,7 @@ function EventDetail({ entry }: { entry: ActivityEntry }) {
       {entry.region && <DetailRow label="Região">{entry.region}</DetailRow>}
       {entry.device && <DetailRow label="Dispositivo">{entry.device}</DetailRow>}
       {entry.sessionId && <DetailRow label="Sessão"><span className="font-mono text-[12.5px]">…{entry.sessionId.slice(-8)}</span></DetailRow>}
-      {entry.source !== 'audit' && <DetailRow label="Origem">Registro anterior à trilha, sem endereço e dispositivo</DetailRow>}
+      {entry.source !== 'audit' && <DetailRow label="Origem">Registro antigo, sem endereço e dispositivo</DetailRow>}
     </dl>
     <p className="px-5 pb-5 text-xs text-muted-foreground">O endereço IP aparece mascarado. O completo está na exportação em CSV e na exportação dos dados do escritório.</p>
   </>;

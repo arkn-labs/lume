@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 
 /**
  * The controls of the prototype's module and administration views (`Main.dc.html`, `admBloco` and
- * `admTabela`): filter chips, status pills, the data table, KPI tiles, a labelled field, and the
+ * `admTabela`): filter chips, status in colored text, the data table, a labelled field, and the
  * trail over a page opened from a module.
  */
 
@@ -98,14 +98,48 @@ export function ChoiceGroup<Value extends string>({ label, value, options, onCha
   );
 }
 
-/** A status in words: muted by default, in the brand tint when it needs the person. */
-export function Pill({ tone = "muted", className, children }: { tone?: "muted" | "accent"; className?: string; children: ReactNode }) {
+export type StatusTone = "success" | "warning" | "danger" | "lume" | "muted";
+
+const statusText: Record<StatusTone, string> = {
+  success: "text-success-ink font-medium",
+  warning: "text-warning-ink font-medium",
+  danger: "text-destructive font-medium",
+  lume: "text-brand-ink font-medium",
+  muted: "text-muted-foreground",
+};
+
+/** A state as colored words, with no container: green done or safe, amber attention, red wrong or late, blue the Lume. */
+export function StatusText({ tone = "muted", className, children }: { tone?: StatusTone; className?: string; children: ReactNode }) {
+  return <span className={cn(statusText[tone], className)}>{children}</span>;
+}
+
+const barTone: Record<StatusTone, string> = {
+  success: "bg-success",
+  warning: "bg-warning",
+  danger: "bg-destructive",
+  lume: "bg-brand",
+  muted: "bg-border-strong",
+};
+
+/**
+ * Parts of a whole as one bar, each segment as wide as its value; parts worth zero stay out. `label`
+ * is the accessible name and says in words what the colors show. With `units`, every unit is its own
+ * equal segment, for counts small enough to read one by one (3 of 7 tasks).
+ */
+export function SegmentedBar({ parts, label, units = false, className }: { parts: readonly { value: number; tone: StatusTone }[]; label: string; units?: boolean; className?: string }) {
+  const shown = parts.filter((part) => part.value > 0);
+  const segments = units ? shown.flatMap((part) => Array.from({ length: part.value }, () => ({ value: 1, tone: part.tone }))) : shown;
   return (
-    <span className={cn("inline-flex h-[22px] shrink-0 items-center rounded-full px-2 text-xs font-medium whitespace-nowrap",
-      tone === "accent" ? "bg-brand-soft text-brand-ink" : "bg-muted text-muted-foreground", className)}>
-      {children}
-    </span>
+    <div role="img" aria-label={label} className={cn("flex h-2 w-full gap-[3px]", className)}>
+      {segments.map((part, index) => <span key={index} className={cn("min-w-2 rounded-full", barTone[part.tone])} style={{ flexGrow: part.value, flexBasis: 0 }} />)}
+    </div>
   );
+}
+
+/** A person as their initials, in a round muted tile. An address reads by its parts ("contato@rocha" is CR). */
+export function InitialsAvatar({ name, className }: { name: string; className?: string }) {
+  const initials = name.trim().split(/[\s@._-]+/).filter(Boolean).slice(0, 2).map((word) => word.charAt(0)).join('').toUpperCase();
+  return <span aria-hidden="true" className={cn("grid size-[38px] shrink-0 place-items-center rounded-full bg-muted text-[13px] text-muted-foreground", className)}>{initials}</span>;
 }
 
 /** A label above its control: 12px in the secondary ink, 6px apart. */
@@ -114,21 +148,6 @@ export function Field({ label, htmlFor, className, children }: { label: ReactNod
     <div className={cn("flex min-w-0 flex-col gap-1.5", className)}>
       <label htmlFor={htmlFor} className="text-xs text-muted-foreground">{label}</label>
       {children}
-    </div>
-  );
-}
-
-/** Equal KPI tiles, 12px apart: two per line on a phone, one line from `md`. */
-export function KpiRow({ className, children }: { className?: string; children: ReactNode }) {
-  return <dl className={cn("grid grid-cols-2 gap-3 md:auto-cols-fr md:grid-flow-col md:grid-cols-none", className)}>{children}</dl>;
-}
-
-/** One figure on a raised 12px tile. Goes inside `KpiRow`. */
-export function Kpi({ label, value, size = "default" }: { label: ReactNode; value: ReactNode; size?: "default" | "small" }) {
-  return (
-    <div className="flex min-w-0 flex-col gap-1 rounded-lg border border-border bg-card px-4 py-3.5">
-      <dt className="text-[12.5px] text-muted-foreground">{label}</dt>
-      <dd className={cn("truncate font-mono leading-[1.45] tracking-[-0.01em]", size === "small" ? "text-lg" : "text-[21px]")}>{value}</dd>
     </div>
   );
 }

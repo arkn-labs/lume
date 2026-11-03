@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { CheckSquareIcon, HourglassIcon, PlusIcon, SquareIcon } from "@/components/ui/icons";
+import { CheckSquareIcon, PlusIcon, SquareIcon } from "@/components/ui/icons";
+import { SegmentedBar, StatusText } from "@/components/canvas/canvas-controls";
 import { Button } from "@/components/ui/button";
 import { Hint } from "@/components/ui/tooltip";
 import { Avatar } from "@/components/profile/avatar";
@@ -9,7 +10,7 @@ import { CaseTaskDialog, caseTasksUrl, setCaseTaskDone, useCaseData, type CaseTa
 import { avatarUrl } from "@/lib/profile-contract";
 import type { CaseTask } from "@/lib/case-tasks/contracts";
 import { cn } from "@/lib/utils";
-import { asideTasks, deadlinePhrase, isUrgent, officeToday } from "./case-page-model";
+import { asideTasks } from "./case-page-model";
 
 type Person = { id: string; name: string; avatarVersion?: string | null };
 type People = { owner: Person | null; participants: Person[] };
@@ -20,7 +21,7 @@ function AsideSection({ title, add, addLabel, id, children }: { title: string; a
   return (
     <section aria-label={title} id={id} className="flex scroll-mt-4 flex-col gap-2 py-5 first:pt-0 last:pb-0">
       <div className="flex min-h-7 items-center justify-between gap-2">
-        <h2 className="text-[13px] font-medium text-muted-foreground">{title}</h2>
+        <h2 className="font-heading text-[17px] tracking-[-0.01em]">{title}</h2>
         {add && addLabel && <Hint label={addLabel}><Button variant="ghost" size="icon-sm" aria-label={addLabel} onClick={add}><PlusIcon aria-hidden="true" className="size-4" /></Button></Hint>}
       </div>
       {children}
@@ -38,13 +39,13 @@ function Failure({ error, retry }: { error: string; retry: () => void }) {
 
 function More({ total, open, onToggle }: { total: number; open: boolean; onToggle: () => void }) {
   if (total <= SHOWN) return null;
-  return <button type="button" onClick={onToggle} className="self-start rounded-full px-1 text-[12.5px] text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-md:min-h-11">{open ? "Mostrar menos" : `Mostrar todas (${total})`}</button>;
+  return <button type="button" onClick={onToggle} className="self-start rounded-full px-1 text-[13px] text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-md:min-h-11">{open ? "Mostrar menos" : `Ver todas as ${total}`}</button>;
 }
 
 /**
- * The case's quiet column: Prazos (open tasks with a date, nearest first, the urgent ones in brand
- * ink), Tarefas (open tasks without a date and the latest done, a checkbox completes or reopens) and
- * Pessoas (who works on the case). Each "+" opens the existing flow: a task, or the share dialog.
+ * The case's quiet column: Tarefas (progress over all the case's tasks, then the open ones without a
+ * date and the latest done, a checkbox completes or reopens) and Pessoas (who works on the case).
+ * Each "+" opens the existing flow: a task, or the share dialog. Prazos has its own line above the tabs.
  */
 export function CaseAside({ caseId, focusTask, focusTasks, sharing, onShare }: {
   caseId: string;
@@ -58,15 +59,13 @@ export function CaseAside({ caseId, focusTask, focusTasks, sharing, onShare }: {
 }) {
   const tasks = useCaseData<CaseTasksData>(caseTasksUrl(caseId));
   const people = useCaseData<People>(`/api/collaboration?caseId=${encodeURIComponent(caseId)}`);
-  const [editing, setEditing] = useState<{ task: CaseTask | null; dated: boolean } | null>(null);
+  const [editing, setEditing] = useState<CaseTask | "new" | null>(null);
   const [toggling, setToggling] = useState<string | null>(null);
   const [failure, setFailure] = useState("");
-  const [allDeadlines, setAllDeadlines] = useState(false);
   const [allTodo, setAllTodo] = useState(false);
-  const today = officeToday();
   const lists = tasks.data ? asideTasks(tasks.data.tasks) : null;
   const members = tasks.data?.members ?? [];
-  const memberName = (id: string | null) => id ? members.find(member => member.id === id)?.name ?? "Acesso removido" : null;
+  const progress = tasks.data ? { done: tasks.data.tasks.filter(task => task.status === "completed").length, total: tasks.data.tasks.filter(task => task.status !== "cancelled").length } : null;
 
   const wasSharing = useRef(sharing);
   const reloadPeople = people.load;
@@ -95,39 +94,29 @@ export function CaseAside({ caseId, focusTask, focusTasks, sharing, onShare }: {
   const rowClass = (task: CaseTask) => cn("relative -mx-2 flex min-h-9 min-w-0 items-center gap-2.5 rounded-md px-2 transition-colors duration-150 ease-(--ease) hover:bg-accent max-md:min-h-11",
     focusTask === task.id && "bg-selected hover:bg-selected");
   const openButton = (task: CaseTask, done = false) => (
-    <button type="button" data-task-open onClick={() => setEditing({ task, dated: false })}
+    <button type="button" data-task-open onClick={() => setEditing(task)}
       className={cn("min-w-0 flex-1 truncate text-left text-[13.5px] outline-none after:absolute after:inset-0 focus-visible:after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-ring",
         done && "text-muted-foreground line-through")}>{task.title}</button>
   );
 
-  const deadlines = lists ? (allDeadlines ? lists.deadlines : lists.deadlines.slice(0, SHOWN)) : [];
   const todo = lists ? (allTodo ? lists.todo : lists.todo.slice(0, SHOWN)) : [];
 
   return (
     <div className="flex flex-col divide-y divide-border">
-      <AsideSection title="Prazos" addLabel="Novo prazo" add={tasks.data ? () => setEditing({ task: null, dated: true }) : undefined}>
-        {tasks.error ? <Failure error={tasks.error} retry={() => void tasks.load()} />
-          : !lists ? <Quiet role="status">Carregando prazos…</Quiet>
-          : !lists.deadlines.length ? <Quiet>Nenhum prazo aberto.</Quiet>
-          : <ul className="flex flex-col">{deadlines.map(task => {
-            const urgent = isUrgent(task.dueOn!, today);
-            return <li key={task.id} id={`case-task-${task.id}`} className={rowClass(task)}>
-              <HourglassIcon aria-hidden="true" className={cn("size-4 shrink-0", urgent ? "text-brand-ink" : "text-muted-foreground")} />
-              {openButton(task)}
-              <span className={cn("shrink-0 text-[12.5px]", urgent ? "text-brand-ink" : "text-muted-foreground")}>{deadlinePhrase(task.dueOn!, today)}</span>
-            </li>;
-          })}</ul>}
-        {lists && <More total={lists.deadlines.length} open={allDeadlines} onToggle={() => setAllDeadlines(value => !value)} />}
-      </AsideSection>
-
-      <AsideSection title="Tarefas" id="case-aside-tasks" addLabel="Nova tarefa" add={tasks.data ? () => setEditing({ task: null, dated: false }) : undefined}>
+      <AsideSection title="Tarefas" id="case-aside-tasks" addLabel="Nova tarefa" add={tasks.data ? () => setEditing("new") : undefined}>
+        {progress && progress.total > 0 && (
+          <div className="flex flex-col gap-1.5 pb-1">
+            <SegmentedBar units className="h-1.5" label={`${progress.done} de ${progress.total} tarefas concluídas`}
+              parts={[{ value: progress.done, tone: "success" }, { value: progress.total - progress.done, tone: "muted" }]} />
+            <StatusText tone="success" className="text-[13px]">{progress.done} de {progress.total} concluídas</StatusText>
+          </div>
+        )}
         {tasks.error ? <Failure error={tasks.error} retry={() => void tasks.load()} />
           : !lists ? <Quiet role="status">Carregando tarefas…</Quiet>
           : !lists.todo.length ? <Quiet>{lists.deadlines.length ? "As tarefas com data estão em Prazos." : "Nenhuma tarefa neste caso ainda."}</Quiet>
           : <ul className="flex flex-col">{todo.map(task => {
             const done = task.status === "completed";
             const Box = done ? CheckSquareIcon : SquareIcon;
-            const assignee = memberName(task.assigneeId);
             return <li key={task.id} id={`case-task-${task.id}`} className={rowClass(task)}>
               <button type="button" role="checkbox" aria-checked={done} aria-label={done ? `Reabrir ${task.title}` : `Concluir ${task.title}`}
                 disabled={toggling !== null} onClick={() => void toggle(task)}
@@ -135,7 +124,6 @@ export function CaseAside({ caseId, focusTask, focusTasks, sharing, onShare }: {
                 <Box aria-hidden="true" className="size-4" />
               </button>
               {openButton(task, done)}
-              {assignee && <span className="max-w-24 shrink-0 truncate text-[12px] text-muted-foreground">{assignee}</span>}
             </li>;
           })}</ul>}
         {lists && <More total={lists.todo.length} open={allTodo} onToggle={() => setAllTodo(value => !value)} />}
@@ -146,8 +134,8 @@ export function CaseAside({ caseId, focusTask, focusTasks, sharing, onShare }: {
         {people.error ? <Failure error={people.error} retry={() => void people.load()} />
           : !people.data ? <Quiet role="status">Carregando pessoas…</Quiet>
           : <ul className="flex flex-col gap-1">{[
-            ...(people.data.owner ? [{ person: people.data.owner, role: "responsável" }] : []),
-            ...people.data.participants.filter(person => person.id !== people.data?.owner?.id).map(person => ({ person, role: "associado(a)" })),
+            ...(people.data.owner ? [{ person: people.data.owner, role: "Responsável" }] : []),
+            ...people.data.participants.filter(person => person.id !== people.data?.owner?.id).map(person => ({ person, role: "Participa do caso" })),
           ].map(({ person, role }) => <li key={person.id} className="flex min-h-10 min-w-0 items-center gap-2.5">
             <Avatar name={person.name} src={avatarUrl(person.id, person.avatarVersion ?? null)} className="size-7 min-w-7 text-[10.5px]" />
             <span className="flex min-w-0 flex-col">
@@ -157,7 +145,7 @@ export function CaseAside({ caseId, focusTask, focusTasks, sharing, onShare }: {
           </li>)}</ul>}
       </AsideSection>
 
-      <CaseTaskDialog caseId={caseId} task={editing?.task ?? null} dated={editing?.dated ?? false} members={members}
+      <CaseTaskDialog caseId={caseId} task={editing === "new" ? null : editing} dated={false} members={members}
         open={editing !== null} onOpenChange={open => { if (!open) setEditing(null); }} onSaved={() => tasks.load()} />
     </div>
   );

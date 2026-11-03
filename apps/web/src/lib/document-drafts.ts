@@ -5,7 +5,7 @@ export type DocumentWrite = Text & { snapshot: boolean };
 export type DocumentDraftRevision = { generation: number; revision: number };
 
 export class DocumentConflictError extends Error {}
-const conflictMessage = 'Este documento mudou em outro lugar. Suas alterações foram preservadas. Escolha qual versão manter.';
+const conflictMessage = 'Este documento mudou em outro lugar. Suas alterações estão salvas. Escolha qual versão manter.';
 
 /** Shared by successive editors of the same document, including their in-flight writes. */
 export class DocumentDraft {

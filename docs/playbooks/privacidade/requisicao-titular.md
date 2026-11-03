@@ -3,6 +3,9 @@ id: requisicao-titular
 area: privacidade
 label: Requisição de titular (LGPD)
 description: Conduz pedido de titular do art. 18, controla o prazo do art. 19 e redige as respostas
+linha: Controla o prazo do art. 19 e redige a resposta.
+forma: prazos
+marca: prazo
 ---
 
 ## Premissa de jurisdição

@@ -93,7 +93,7 @@ export function eventCopy(type: NotificationEventType, data: Record<string, unkn
     case 'vault.processing.completed':
       return { title: 'Processamento concluído', summary: 'Um documento terminou de ser processado.' };
     case 'vault.processing.failed':
-      return { title: 'Falha no processamento', summary: 'Um documento não pôde ser processado.' };
+      return { title: 'Não foi possível processar', summary: 'Um documento não pôde ser processado.' };
     case 'vault.index.ready':
       return { title: 'Documento disponível na busca', summary: 'A indexação de um documento foi concluída.' };
     case 'vault.index.failed':
