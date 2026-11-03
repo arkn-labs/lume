@@ -108,6 +108,8 @@ Isso confirma que a sessão por cookie serve ao app sem mudar `getSession`, e qu
 
 **Saída:** login e saída funcionam, e a revogação imediata e o logout global continuam derrubando o app.
 
+**Resultado (03/11/2026, emulador Android):** login, erro de senha em português, sessão mantida ao reiniciar, Perfil e Sair funcionam. A saída só apaga a sessão local depois que o servidor revoga todas; sem rede, a pessoa continua dentro e pode tentar de novo. Sessão encerrada em outro aparelho leva o app ao login quando ele volta do segundo plano. Falta ver a tela de termos no aparelho e decidir a duração da sessão.
+
 ### Fase 3: conversa com o Lume (3 a 4 semanas)
 
 É a maior fase, porque o chat precisa de renderização própria:
