@@ -1,9 +1,11 @@
 import { useChat } from '@ai-sdk/react';
-import { useEffect, useRef, useState } from 'react';
+import type { UIMessage } from 'ai';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { FlatList, Text, View } from 'react-native';
 import { createChatTransport } from '@/lib/chat-transport';
 import { stopTurn } from '@/lib/conversations';
 import { useColors } from '@/lib/theme';
+import { CONNECTION_LOST, isConnectionDrop, useStreamReconnect } from '@/lib/use-stream-reconnect';
 import { Composer } from './composer';
 import { MessageBubble } from './message-bubble';
 
@@ -18,22 +20,53 @@ function chatErrorMessage(error: Error) {
   return 'Não foi possível falar com o Lume. Confira a internet e tente novamente.';
 }
 
-export function ChatView({ conversationId, firstMessage, onFirstMessageSent }: { conversationId: string; firstMessage?: string; onFirstMessageSent: () => void }) {
+type Props = {
+  conversationId: string;
+  /** The stored messages of a conversation opened from the history. */
+  initialMessages?: UIMessage[];
+  /** The request that started a new conversation, sent once on mount. */
+  firstMessage?: string;
+  onFirstMessageSent: () => void;
+};
+
+export function ChatView({ conversationId, initialMessages = [], firstMessage, onFirstMessageSent }: Props) {
   const colors = useColors();
-  const [transport] = useState(() => createChatTransport(conversationId));
+  const [{ transport, link }] = useState(() => createChatTransport(conversationId, initialMessages.at(-1)?.id));
   const [working, setWorking] = useState('');
+  const dropped = useRef<() => void>(() => undefined);
   const chat = useChat({
     id: conversationId,
+    messages: initialMessages,
     transport,
+    onError: error => { if (isConnectionDrop(error)) dropped.current(); },
     onData: part => {
       if (part.type === 'data-status' && part.data && typeof part.data === 'object' && 'label' in part.data) setWorking(String(part.data.label));
     },
   });
-  const running = chat.status === 'submitted' || chat.status === 'streaming';
+  const { sendMessage, resumeStream, setMessages, status } = chat;
+  const running = status === 'submitted' || status === 'streaming';
   useEffect(() => { if (!running) setWorking(''); }, [running]);
+  // The SDK can render once with no messages before it hands over the stored ones; that render must not
+  // erase the newest id the transport already has.
+  useLayoutEffect(() => {
+    const newest = chat.messages.at(-1)?.id;
+    if (newest) link.shows(newest);
+  }, [chat.messages, link]);
+
+  const reconnection = useStreamReconnect({ conversationId, link, status, resumeStream, setMessages });
+  useLayoutEffect(() => { dropped.current = () => void reconnection.dropped(); });
+
+  // A conversation opened from the history may still have its turn running: follow it before sending anything.
+  const [fresh] = useState(Boolean(firstMessage));
+  const [resuming, setResuming] = useState(!fresh);
+  useEffect(() => {
+    if (fresh) return;
+    let live = true;
+    void resumeStream().finally(() => { if (live) setResuming(false); });
+    return () => { live = false; };
+  }, [fresh, resumeStream]);
 
   // The parent drops the first message once it is sent, so a remount of this screen never sends it again.
-  const { sendMessage } = chat;
   const sentFirst = useRef(false);
   useEffect(() => {
     if (!firstMessage || sentFirst.current) return;
@@ -47,6 +80,7 @@ export function ChatView({ conversationId, firstMessage, onFirstMessageSent }: {
     await stopTurn(conversationId);
   }
 
+  const error = reconnection.lost ? CONNECTION_LOST : chat.error && !isConnectionDrop(chat.error) ? chatErrorMessage(chat.error) : '';
   const messages = [...chat.messages].reverse();
   return (
     <View style={{ flex: 1 }}>
@@ -59,8 +93,8 @@ export function ChatView({ conversationId, firstMessage, onFirstMessageSent }: {
         keyboardShouldPersistTaps="handled"
         ListHeaderComponent={running ? <Text accessibilityLiveRegion="polite" style={{ color: colors.mutedForeground, fontSize: 14 }}>{working || 'Pensando…'}</Text> : undefined}
       />
-      {chat.error ? <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: 14, paddingHorizontal: 16, paddingBottom: 8 }}>{chatErrorMessage(chat.error)}</Text> : null}
-      <Composer running={running} onSend={text => void sendMessage({ text })} onStop={() => void stop()} />
+      {error ? <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: 14, paddingHorizontal: 16, paddingBottom: 8 }}>{error}</Text> : null}
+      <Composer running={running} disabled={resuming} onSend={text => void sendMessage({ text })} onStop={() => void stop()} />
     </View>
   );
 }
