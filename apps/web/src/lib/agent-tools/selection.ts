@@ -3,6 +3,8 @@ import { z } from 'zod';
 import { capabilities, capabilityNames, type CapabilityName } from '@/lib/capabilities/contracts';
 import { PLAYBOOK_TOOL } from '@/lib/playbooks/catalog';
 
+const LEGISLATION_TOOL = 'k5_legislation_lookup';
+
 export const SELECT_MODULES = 'k5_tools_select_modules';
 const modules = z.enum(['case_tasks', 'case_pages', 'vault', 'knowledge', 'runs', 'artifacts', 'conversations', 'memory', 'citations', 'ui', 'judicial', 'agenda', 'research', 'google', 'whatsapp', 'honorarios', 'calc', 'collaboration', 'messages', 'notifications', 'agent_settings', 'help', 'portal']);
 export const selectModulesInput = z.object({ modules: z.array(modules).min(1) });
@@ -26,7 +28,7 @@ export function moduleToolSelection(available: ReadonlySet<string>) {
     ...entrypoints.filter(name => available.has(name)),
     ...published.filter(name => chosen.some(module => module === capabilities[name].module)),
     SELECT_MODULES, 'updateWorkingMemory', ...(available.has('web_search') ? ['web_search'] : []),
-    ...(available.has(PLAYBOOK_TOOL) ? [PLAYBOOK_TOOL] : []),
+    ...[PLAYBOOK_TOOL, LEGISLATION_TOOL].filter(name => available.has(name)),
   ])];
   return {
     activeTools: () => activeFor(selected),

@@ -33,6 +33,7 @@ const actions: Record<string, string> = {
   k5_ui_open_resource: 'Abrindo…',
   k5_ui_plan: 'Planejando os passos…',
   k5_playbooks_load: 'Abrindo o playbook…',
+  k5_legislation_lookup: 'Consultando a legislação…',
 };
 
 /**
