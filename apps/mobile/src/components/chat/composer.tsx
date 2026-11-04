@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { tokens } from '@k5/design-tokens';
 import { MAX_CHAT_ATTACHMENTS, type ChatAttachment } from '@k5/contracts/chat-attachment-contract';
 import { ApiRequestError } from '@/lib/api';
 import { sizeProblem, type PickedFile } from '@/lib/attachments';
-import { pickFiles } from '@/lib/pick-file';
+import { pendingPhotos, pickFiles } from '@/lib/pick-file';
 import { useColors } from '@/lib/theme';
 
 type Props = {
@@ -32,10 +32,19 @@ export function Composer({ running, disabled = false, onSend, onStop, upload }: 
     setAttachments([]);
   }
 
+  // A photo taken just before Android closed the app comes back here, once, when the composer opens again.
+  useEffect(() => {
+    void pendingPhotos().then(photos => { if (photos.length > 0) void addFiles(photos); });
+  }, []);
+
   async function attach() {
     setError('');
     const picked = await pickFiles();
     if (typeof picked === 'string') return setError(picked);
+    await addFiles(picked);
+  }
+
+  async function addFiles(picked: PickedFile[]) {
     const room = MAX_CHAT_ATTACHMENTS - attachments.length;
     if (picked.length > room) setError(`Anexe até ${MAX_CHAT_ATTACHMENTS} arquivos por mensagem.`);
     for (const file of picked.slice(0, room)) {

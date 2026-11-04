@@ -1,4 +1,5 @@
 import { MAX_CHAT_FILE_BYTES, MAX_CHAT_IMAGE_BYTES, type ChatAttachment } from '@k5/contracts/chat-attachment-contract';
+import { File } from 'expo-file-system';
 import { ApiRequestError, sessionEnded, sessionHeaders } from './api';
 import { SERVER_URL } from './config';
 import { USAGE_LIMIT_STATUS, appUsageMessage } from './usage-limit';
@@ -17,8 +18,10 @@ export function sizeProblem(file: PickedFile) {
 /** Sends one file to the conversation; the server reads it and keeps it for the next message. */
 export async function uploadAttachment(conversationId: string, file: PickedFile): Promise<ChatAttachment> {
   const form = new FormData();
-  // React Native's FormData takes a file as its uri, name and type.
-  form.append('file', { uri: file.uri, name: file.name, type: file.mimeType } as unknown as Blob);
+  // The global fetch is Expo's, which takes a part with bytes(), not React Native's { uri, name, type }.
+  // The picked copy can have a cache name, so the part keeps the name the person saw.
+  const part = { name: file.name, type: file.mimeType, bytes: () => new File(file.uri).bytes() };
+  form.append('file', part as unknown as Blob);
   form.append('conversationId', conversationId);
   let response: Response;
   try {

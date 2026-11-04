@@ -27,6 +27,15 @@ async function pickFrom(source: Source): Promise<PickedFile[] | string> {
 }
 
 /**
+ * Android can close the app while the camera or gallery is open, which loses the photo. When the app
+ * opens again, this returns what the person picked before it closed; elsewhere it returns nothing.
+ */
+export async function pendingPhotos(): Promise<PickedFile[]> {
+  const result = await ImagePicker.getPendingResultAsync().catch(() => null);
+  return result && 'assets' in result && !result.canceled && result.assets ? result.assets.map(fromImage) : [];
+}
+
+/**
  * Asks where the files come from and returns them, or the message to show. Android alerts take three
  * buttons at most, so there the alert closes with a tap outside instead of a Cancelar button.
  */
