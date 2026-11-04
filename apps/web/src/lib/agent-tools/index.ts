@@ -22,6 +22,7 @@ import type { ExtraModule } from '@/lib/navigation';
 import { assertCapabilityAllowed, assertSourcesAdmitted, assertWorkspaceSession, type WorkspaceContext } from '@/lib/application/context';
 import { approvalIdFromMessage } from '@/lib/application/approvals-service';
 import * as vault from '@/lib/application/vault-service';
+import * as docxRevision from '@/lib/application/docx-revision-service';
 import * as runs from '@/lib/application/runs-service';
 import * as artifacts from '@/lib/application/artifacts-service';
 import * as conversations from '@/lib/application/conversations-service';
@@ -195,6 +196,12 @@ const executors: { [N in CapabilityName]: Executor } = {
   k5_vault_ingest_upload: vault.ingestUpload,
   k5_vault_import_chat_attachment: vault.importChatAttachment,
   k5_vault_save_artifact: vault.saveArtifactToVault,
+  k5_docx_read: docxRevision.readDocx,
+  k5_docx_inspect: docxRevision.inspectDocx,
+  k5_docx_validate: docxRevision.validateDocx,
+  k5_docx_save: docxRevision.saveDocx,
+  k5_docx_transform: docxRevision.transformDocx,
+  k5_docx_ensure_part: docxRevision.ensureDocxPart,
   k5_knowledge_search: knowledge.searchKnowledge,
   k5_knowledge_get_source: knowledge.getKnowledgeSource,
   k5_knowledge_get_index_status: knowledge.getKnowledgeIndexStatus,
@@ -462,6 +469,8 @@ export function toolSummary(name: string, result: unknown, failed: boolean): str
   const labels: Record<string, string> = {
     k5_tools_select_modules: 'Selecionou as ferramentas necessárias',
     k5_playbooks_load: 'Abriu um playbook jurídico',
+    k5_skills_load: 'Abriu uma skill jurídica',
+    k5_legislation_lookup: 'Consultou a legislação no LexML',
     k5_help_search: 'Consultou o manual do Lume',
     k5_agent_settings_get: 'Consultou as preferências do Lume',
     k5_agent_settings_change: 'Atualizou as preferências do Lume',
@@ -548,6 +557,12 @@ export function toolSummary(name: string, result: unknown, failed: boolean): str
     k5_vault_ingest_upload: 'Enviou upload para ingestão',
     k5_vault_import_chat_attachment: 'Salvou o anexo no Cofre',
     k5_vault_save_artifact: 'Salvou o documento no Cofre',
+    k5_docx_read: 'Leu o Word para revisão',
+    k5_docx_inspect: 'Conferiu as alterações do Word',
+    k5_docx_validate: 'Conferiu as alterações propostas',
+    k5_docx_save: 'Salvou o Word revisado no Cofre',
+    k5_docx_transform: 'Aceitou ou rejeitou alterações do Word',
+    k5_docx_ensure_part: 'Criou cabeçalho ou rodapé no Word',
     k5_knowledge_search: 'Buscou trechos nos documentos',
     k5_knowledge_get_source: 'Consultou trecho de evidência',
     k5_knowledge_get_index_status: 'Consultou estado de indexação',

@@ -53,6 +53,4 @@ Responda em markdown, sem bloco de código, com esta estrutura:
 - **Informações obrigatórias faltando:** ...
 - **Documentos de comprovação a arquivar:** ...
 
-> **Nota ao revisor:** fontes e marcas, premissas, o que conferir.
-
 Sugira redação alternativa que preserve a intenção comercial — o objetivo é publicar com segurança, não apagar a campanha.

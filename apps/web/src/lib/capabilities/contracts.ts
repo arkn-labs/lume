@@ -7,6 +7,7 @@ import { agendaCapabilities } from './agenda';
 import { honorariosCapabilities } from './honorarios';
 import { calcCapabilities } from './calc';
 import { annexCapabilities } from './annexes';
+import { docxRevisionCapabilities } from './docx-revision';
 import { researchCapabilities } from './research';
 import { researchCaseCapabilities } from './research-case';
 import { verificationCapabilities } from './verification';
@@ -215,6 +216,7 @@ export const capabilities = {
   ...honorariosCapabilities,
   ...calcCapabilities,
   ...annexCapabilities,
+  ...docxRevisionCapabilities,
   ...researchCapabilities,
   ...researchCaseCapabilities,
   ...verificationCapabilities,

@@ -76,7 +76,3 @@ Produza:
 1. **Confirmação de recebimento**, com prazo e, se for o caso, pedido de informação para verificar identidade.
 2. **Resposta substantiva**, em linguagem simples: o que tratamos, para quê, com qual base legal, com quem compartilhamos, por quanto tempo guardamos, o que foi feito com o pedido e o que não foi (com o motivo). Inclua o canal do encarregado e a menção ao direito de peticionar à ANPD (art. 18, §1º `[conferido out/2026]`).
 3. **Registro interno**: data de recebimento, direitos invocados, sistemas consultados, exceções aplicadas, quem aprovou, data de envio.
-
-## Nota ao revisor
-
-Feche com um bloco curto: fontes usadas e suas marcas, premissas (jurisdição, prazo), lacunas (sistemas não consultados) e o que conferir antes de enviar.

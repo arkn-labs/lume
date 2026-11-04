@@ -142,6 +142,7 @@ const agentActions: Record<string, string> = {
   k5_vault_create_case: 'criou um caso', k5_vault_update_case: 'alterou um caso', k5_vault_delete_case: 'excluiu um caso',
   k5_vault_create_folder: 'criou uma pasta', k5_vault_delete_folder: 'excluiu uma pasta', k5_vault_delete_document: 'excluiu um documento do Cofre',
   k5_vault_update_document: 'renomeou ou moveu um documento', k5_vault_save_artifact: 'salvou um documento no Cofre',
+  k5_docx_save: 'salvou um Word revisado no Cofre', k5_docx_transform: 'aceitou ou rejeitou alterações de um Word', k5_docx_ensure_part: 'criou cabeçalho ou rodapé em um Word',
   k5_vault_import_chat_attachment: 'guardou um anexo no Cofre', k5_vault_ingest_upload: 'guardou um arquivo no Cofre',
   k5_whatsapp_send: 'enviou uma mensagem no WhatsApp', k5_messages_send: 'enviou uma mensagem',
   k5_memory_clear: 'apagou a própria memória', k5_agent_settings_change: 'alterou as próprias regras',

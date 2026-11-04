@@ -56,7 +56,3 @@ Mostre a data e hora-limite de cada um e a premissa de contagem.
 - Não admita culpa nem atribua causa antes da investigação técnica. Use "identificamos", "estamos apurando".
 - Em caso de extorsão, a decisão sobre pagamento é da diretoria com advogado criminal e segurança — esta skill não orienta sobre isso.
 - Preserve evidências: oriente a não apagar logs nem reinstalar sistemas antes da perícia.
-
-## Nota ao revisor
-
-Feche com: fontes e marcas, prazos calculados e a premissa, fatos ainda não confirmados, e o que conferir antes de protocolar.

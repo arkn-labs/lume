@@ -71,6 +71,4 @@ Responda em markdown, sem bloco de código, com esta estrutura:
 
 - **Premissas e pendências:** ...
 
-> **Nota ao revisor:** fontes e marcas, o que conferir na folha.
-
 A coluna de incidências mostra se o encargo incide; valores de INSS e IRRF ficam para a folha, salvo se o usuário fornecer as tabelas vigentes.

@@ -47,6 +47,8 @@ Contrato entre empresas, regido pelo Código Civil. Se a contraparte for consumi
 
 ## Saída
 
+Se a pessoa enviou o contrato em DOCX, carregue a skill `legal-docx-revisor` e entregue também uma cópia em Word no Cofre, com controle de alterações e comentários. O quadro continua sendo o resumo no chat.
+
 Responda em markdown, sem bloco de código, com esta estrutura:
 
 ### Revisão de contrato — [tipo] com [contraparte]
@@ -63,7 +65,5 @@ Responda em markdown, sem bloco de código, com esta estrutura:
 2. ...
 
 - **Precisa de aprovação de:** [conforme escalonamento]
-
-> **Nota ao revisor:** fontes e marcas, premissas, o que conferir.
 
 Redação sugerida em português, pronta para colar, com o mínimo de alteração. Use a redação padrão do escritório quando as regras do escritório ou o conhecimento do Lume trouxerem modelo. Se as regras pedirem comentários no documento em vez de quadro, siga as regras.

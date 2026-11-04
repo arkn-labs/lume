@@ -60,6 +60,4 @@ Responda em markdown, sem bloco de código, com esta estrutura:
 | Arquivo | O que faltou |
 |---|---|
 
-> **Nota ao revisor:** premissas de contagem, aditivos não encontrados, divergências entre CLM e contrato.
-
 Se a pessoa pedir, ofereça criar tarefas na agenda para cada data de denúncia ou redigir a mensagem de alerta para quem cuida do contrato. Se houver muitos contratos, ofereça gerar uma planilha.
