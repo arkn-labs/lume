@@ -1,5 +1,5 @@
 import { requireOptionalNativeModule } from 'expo';
-import { File, Paths } from 'expo-file-system';
+import { Directory, File, Paths } from 'expo-file-system';
 import { MAX_UPLOAD_BYTES, UPLOAD_SIZE_ERROR } from '@k5/contracts/vault-upload-contract';
 import type { VaultFile } from '@k5/contracts/vault-case';
 import { ApiRequestError, sessionEnded, sessionHeaders } from './api';
@@ -16,10 +16,11 @@ export function viewOf(file: Pick<VaultFile, 'mimeType'>): FileView {
   return TEXT_TYPES.some(type => file.mimeType.startsWith(type)) ? 'text' : 'other';
 }
 
-/** The copy in the phone's cache keeps the file's id, so another version of the same name never mixes in. */
+/** One cache folder per file id keeps versions apart, and the copy keeps the person's name for the app it opens in. */
 function cached(file: Pick<VaultFile, 'id' | 'name'>) {
-  const safe = file.name.replace(/[\\/:*?"<>|]/g, '_');
-  return new File(Paths.cache, `cofre-${file.id}-${safe}`);
+  const folder = new Directory(Paths.cache, `cofre-${file.id}`);
+  folder.create({ idempotent: true, intermediates: true });
+  return new File(folder, file.name.replace(/[\\/:*?"<>|]/g, '_'));
 }
 
 /** Downloads the original with the session, as the web's download link does, and returns the local copy. */
