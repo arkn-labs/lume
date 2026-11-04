@@ -9,7 +9,7 @@ import { MAX_CHAT_PROMPT_TEXT } from '@k5/contracts/chat-attachment-contract';
 import { DOCX_MIME, docxImages } from './docx-images';
 import { objectStorage } from './storage';
 import { referenceLine, type ToolReference } from './chat-references';
-import { workflowsInText } from './composer-trigger';
+import { workflowsInText } from './chat-workflows';
 
 const IMAGE_BUDGET=30*1024*1024;
 const attachmentIds=(message:UIMessage)=>message.parts.flatMap(part=>part.type==='data-attachment' && part.data && typeof part.data==='object' && 'id' in part.data && typeof part.data.id==='string'?[part.data.id]:[]);

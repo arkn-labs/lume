@@ -4,7 +4,7 @@ import test from 'node:test';
 import { PLAYBOOK_TOOL, PLAYBOOKS } from '../src/lib/playbooks/catalog';
 import { playbookById, playbookInput, playbooksPrompt, playbookTool } from '../src/lib/playbooks';
 import { CHAT_WORKFLOWS, chatWorkflowById } from '../src/lib/chat-workflows';
-import { workflowsInText } from '../src/lib/composer-trigger';
+import { workflowsInText } from '../src/lib/chat-workflows';
 import { moduleToolSelection } from '../src/lib/agent-tools/selection';
 import { toolStatus } from '@k5/contracts/chat-status';
 

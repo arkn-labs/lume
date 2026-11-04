@@ -2,15 +2,20 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { tokens } from '@k5/design-tokens';
 import { MAX_CHAT_ATTACHMENTS, type ChatAttachment } from '@k5/contracts/chat-attachment-contract';
+import { MAX_CHAT_MENTIONS, mentionKey, type ChatMention } from '@k5/contracts/chat-mention-contract';
+import { detectComposerTrigger, extendRangeForTrailingSpace, mentionsInText, replaceTextRange } from '@k5/contracts/composer-trigger';
 import { ApiRequestError } from '@/lib/api';
 import { sizeProblem, type PickedFile } from '@/lib/attachments';
+import type { Outgoing } from '@/lib/chat-transport';
 import { pendingPhotos, pickFiles } from '@/lib/pick-file';
+import { useMentionSearch } from '@/lib/use-mention-search';
 import { useColors } from '@/lib/theme';
+import { MentionSuggestions } from './mention-suggestions';
 
 type Props = {
   running: boolean;
   disabled?: boolean;
-  onSend: (text: string, attachments: ChatAttachment[]) => void;
+  onSend: (message: Outgoing) => void;
   onStop: () => void;
   /** Sends one file to the conversation; a new conversation is created on the first file. */
   upload: (file: PickedFile) => Promise<ChatAttachment>;
@@ -25,11 +30,31 @@ export function Composer({ running, disabled = false, onSend, onStop, upload }: 
   const [error, setError] = useState('');
   const canSend = !disabled && !running && !uploading && text.trim().length > 0;
 
+  // "@" opens the suggestions; what was chosen stays registered and counts only while its "@Nome" is in the text.
+  const [caret, setCaret] = useState(0);
+  const [placeCaret, setPlaceCaret] = useState<number | null>(null);
+  const [chosen, setChosen] = useState<ChatMention[]>([]);
+  const trigger = detectComposerTrigger(text, caret);
+  const mentioning = trigger?.kind === 'mention' ? trigger : null;
+  const search = useMentionSearch(mentioning !== null, mentioning?.query ?? '');
+
+  function mention(item: ChatMention) {
+    if (!mentioning) return;
+    const replacement = `@${item.label} `;
+    const next = replaceTextRange(text, mentioning.rangeStart, extendRangeForTrailingSpace(text, mentioning.rangeEnd, replacement), replacement);
+    setText(next.text);
+    setCaret(next.caret);
+    setPlaceCaret(next.caret);
+    setChosen(current => (current.some(entry => mentionKey(entry) === mentionKey(item)) ? current : [...current, item]));
+  }
+
   function send() {
     if (!canSend) return;
-    onSend(text.trim(), attachments);
+    const message = text.trim();
+    onSend({ text: message, attachments, mentions: mentionsInText(message, chosen).slice(0, MAX_CHAT_MENTIONS) });
     setText('');
     setAttachments([]);
+    setChosen([]);
   }
 
   // A photo taken just before Android closed the app comes back here, once, when the composer opens again.
@@ -65,6 +90,7 @@ export function Composer({ running, disabled = false, onSend, onStop, upload }: 
   const iconButton = { minWidth: 44, minHeight: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' } as const;
   return (
     <View style={{ gap: 8, padding: 12, borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.background }}>
+      {mentioning && <MentionSuggestions items={search.items} loading={search.loading} error={search.error} onChoose={mention} />}
       {error ? <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: 13 }}>{error}</Text> : null}
       {(attachments.length > 0 || uploading > 0) && (
         <ScrollView horizontal keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8 }}>
@@ -101,6 +127,12 @@ export function Composer({ running, disabled = false, onSend, onStop, upload }: 
           placeholderTextColor={colors.subtleForeground}
           value={text}
           onChangeText={setText}
+          // The caret is set once after a mention is chosen, then left to the person again.
+          selection={placeCaret === null ? undefined : { start: placeCaret, end: placeCaret }}
+          onSelectionChange={event => {
+            setCaret(event.nativeEvent.selection.end);
+            if (placeCaret !== null) setPlaceCaret(null);
+          }}
           multiline
           style={{ flex: 1, minHeight: 44, maxHeight: 160, borderWidth: 1, borderColor: colors.input, borderRadius: tokens.radii.lg, paddingHorizontal: 14, paddingTop: 11, paddingBottom: 11, fontSize: 16, color: colors.foreground, backgroundColor: colors.card }}
         />

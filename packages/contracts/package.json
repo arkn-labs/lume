@@ -17,6 +17,8 @@
     "./permission-mode": "./src/permission-mode.ts",
     "./chat-scope": "./src/chat-scope.ts",
     "./chat-mention-contract": "./src/chat-mention-contract.ts",
+    "./chat-mention-text": "./src/chat-mention-text.ts",
+    "./composer-trigger": "./src/composer-trigger.ts",
     "./document-ref": "./src/document-ref.ts",
     "./canvas-protocol": "./src/canvas-protocol.ts",
     "./office-routes": "./src/office-routes.ts",

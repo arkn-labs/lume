@@ -8,7 +8,7 @@ import {
   type ChatMention,
   type ChatMentionKind,
 } from "@k5/contracts/chat-mention-contract";
-import type { ComposerTriggerKind } from "@/lib/composer-trigger";
+import type { ComposerTriggerKind } from "@k5/contracts/composer-trigger";
 
 export function ChatMentionIcon({ kind, className = "size-3.5 shrink-0 text-muted-foreground" }: { kind: ChatMentionKind; className?: string }) {
   switch (kind) {

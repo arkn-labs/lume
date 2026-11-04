@@ -15,7 +15,7 @@ import type { ChatAttachment } from "@k5/contracts/chat-attachment-contract";
 import { CHAT_MENTION_KIND_LABELS, mentionKey, type ChatMention } from "@k5/contracts/chat-mention-contract";
 import { COMPOSER_COMMANDS } from "@/lib/composer-commands";
 import { CHAT_WORKFLOWS } from "@/lib/chat-workflows";
-import { TRIGGER_SIGILS, detectComposerTrigger, extendRangeForTrailingSpace, mentionsInText, rankItems, removeMentionFromText, replaceTextRange, type ComposerTrigger } from "@/lib/composer-trigger";
+import { TRIGGER_SIGILS, detectComposerTrigger, extendRangeForTrailingSpace, mentionsInText, rankItems, removeMentionFromText, replaceTextRange, type ComposerTrigger } from "@k5/contracts/composer-trigger";
 import { cn } from "@/lib/utils";
 
 export type ComposerToolsProps = {

@@ -9,7 +9,7 @@ import { Hint } from '@/components/ui/tooltip';
 import { CHAT_MENTION_KIND_LABELS, MAX_CHAT_MENTIONS, mentionKey, type ChatMention } from '@k5/contracts/chat-mention-contract';
 import { COMPOSER_COMMANDS } from '@/lib/composer-commands';
 import { CHAT_WORKFLOWS } from '@/lib/chat-workflows';
-import { TRIGGER_SIGILS, detectComposerTrigger, extendRangeForTrailingSpace, mentionsInText, rankItems, removeMentionFromText, replaceTextRange, type ComposerTrigger } from '@/lib/composer-trigger';
+import { TRIGGER_SIGILS, detectComposerTrigger, extendRangeForTrailingSpace, mentionsInText, rankItems, removeMentionFromText, replaceTextRange, type ComposerTrigger } from '@k5/contracts/composer-trigger';
 
 const icon = 'size-3.5 shrink-0 text-muted-foreground';
 // Início starts a new conversation, so only the commands that make sense before one exists.

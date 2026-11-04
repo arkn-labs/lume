@@ -8,8 +8,8 @@ import {
   removeMentionFromText,
   replaceTextRange,
   scoreMatch,
-  workflowsInText,
-} from '../src/lib/composer-trigger';
+} from '@k5/contracts/composer-trigger';
+import { workflowsInText } from '../src/lib/chat-workflows';
 import type { ChatMention } from '@k5/contracts/chat-mention-contract';
 
 test('detecta menção, comando e fluxo a partir do caret', () => {

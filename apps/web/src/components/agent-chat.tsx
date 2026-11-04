@@ -21,7 +21,7 @@ import { Hint, TooltipProvider } from "@/components/ui/tooltip";
 import { type Modalities } from "@/lib/ai-modalities";
 import { attachmentPart, MAX_CHAT_ATTACHMENTS, MAX_CHAT_FILE_BYTES, MAX_CHAT_IMAGE_BYTES, type ChatAttachment } from '@k5/contracts/chat-attachment-contract';
 import { chatMentionSchema, MAX_CHAT_MENTIONS, mentionKey, mentionPart, type ChatMention } from '@k5/contracts/chat-mention-contract';
-import { mentionsInText } from '@/lib/composer-trigger';
+import { mentionsInText } from '@k5/contracts/composer-trigger';
 import { THINKING, type ChatStatus } from "@k5/contracts/chat-status";
 import { applyApprovalDecisions, type ApprovalDecision } from "@k5/contracts/chat-approval-state";
 

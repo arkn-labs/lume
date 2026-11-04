@@ -1,5 +1,4 @@
 import { mentionKey, type ChatMention } from '@k5/contracts/chat-mention-contract';
-import { CHAT_WORKFLOWS, type ChatWorkflow } from './chat-workflows';
 
 export type ComposerTriggerKind = 'mention' | 'command' | 'workflow';
 export type ComposerTrigger = { kind: ComposerTriggerKind; query: string; rangeStart: number; rangeEnd: number };
@@ -82,7 +81,8 @@ export function rankItems<T>(
   return scored.sort((a, b) => a.score - b.score || a.index - b.index).map((entry) => entry.item);
 }
 
-function tokenOccurrences(text: string, token: string): number[] {
+/** Where a whole token such as "@Nome" appears, not inside a longer word. */
+export function tokenOccurrences(text: string, token: string): number[] {
   const found: number[] = [];
   let from = 0;
   for (;;) {
@@ -119,8 +119,4 @@ export function removeMentionFromText(text: string, label: string): string {
   if (text[end] === ' ') return `${text.slice(0, index)}${text.slice(end + 1)}`;
   if (index > 0 && text[index - 1] === ' ') return `${text.slice(0, index - 1)}${text.slice(end)}`;
   return `${text.slice(0, index)}${text.slice(end)}`;
-}
-
-export function workflowsInText(text: string): ChatWorkflow[] {
-  return CHAT_WORKFLOWS.filter((workflow) => tokenOccurrences(text, `$${workflow.id}`).length > 0);
 }

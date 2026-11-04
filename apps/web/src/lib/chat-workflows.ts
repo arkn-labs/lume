@@ -1,3 +1,4 @@
+import { tokenOccurrences } from '@k5/contracts/composer-trigger';
 import { PLAYBOOK_TOOL, PLAYBOOKS } from './playbooks/catalog';
 
 export type ChatWorkflow = {
@@ -78,4 +79,8 @@ export const CHAT_WORKFLOWS: ChatWorkflow[] = [...BASE_WORKFLOWS, ...PLAYBOOK_WO
 
 export function chatWorkflowById(id: string): ChatWorkflow | undefined {
   return CHAT_WORKFLOWS.find((workflow) => workflow.id === id);
+}
+
+export function workflowsInText(text: string): ChatWorkflow[] {
+  return CHAT_WORKFLOWS.filter((workflow) => tokenOccurrences(text, `$${workflow.id}`).length > 0);
 }

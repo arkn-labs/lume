@@ -1,13 +1,26 @@
 import { DefaultChatTransport, type UIMessage } from 'ai';
 import { attachmentPart, type ChatAttachment } from '@k5/contracts/chat-attachment-contract';
+import { chatMentionSchema, mentionPart, type ChatMention } from '@k5/contracts/chat-mention-contract';
 import { fetch as expoFetch } from 'expo/fetch';
 import { sessionEnded, sessionHeaders } from './api';
 import { SERVER_URL } from './config';
 import { USAGE_LIMIT_STATUS, appUsageMessage } from './usage-limit';
 
-/** The person's message as the web sends it: the text, then each attached file as a part. */
-export function userMessage(text: string, attachments: readonly ChatAttachment[] = []) {
-  return { role: 'user' as const, parts: [{ type: 'text' as const, text }, ...attachments.map(attachmentPart)] };
+/** What the person sends: the text, the files already uploaded and what the text mentions with "@". */
+export type Outgoing = { text: string; attachments: readonly ChatAttachment[]; mentions: readonly ChatMention[] };
+
+/** The person's message as the web shows it: the text, then each file and each mention as a part. */
+export function userMessage({ text, attachments, mentions }: Outgoing) {
+  return { role: 'user' as const, parts: [{ type: 'text' as const, text }, ...attachments.map(attachmentPart), ...mentions.map(mentionPart)] };
+}
+
+/** The mentions a message carries, which the server checks again before the Lume reads them. */
+function mentionsOf(message: UIMessage | undefined): ChatMention[] {
+  return message?.parts.flatMap(part => {
+    if (part.type !== 'data-mention') return [];
+    const parsed = chatMentionSchema.safeParse(part.data);
+    return parsed.success ? [parsed.data] : [];
+  }) ?? [];
 }
 
 /** What a reconnection needs: the newest message shown, and whether the last one found no turn running (204). */
@@ -27,6 +40,7 @@ export function createChatTransport(conversationId: string, lastMessageId = '') 
     prepareReconnectToStreamRequest: () => ({ api: `${SERVER_URL}/api/chat/${path}/stream?last=${encodeURIComponent(last)}` }),
     prepareSendMessagesRequest: ({ messages, trigger, messageId }) => {
       const message = messages.findLast(item => item.role === 'user');
+      const mentions = mentionsOf(message);
       const attachmentIds = message?.parts.flatMap(part => (part.type === 'data-attachment' && part.data && typeof part.data === 'object' && 'id' in part.data ? [String(part.data.id)] : [])) ?? [];
       return {
         body: {
@@ -37,6 +51,7 @@ export function createChatTransport(conversationId: string, lastMessageId = '') 
           documentIds: [],
           researchReferenceIds: [],
           attachmentIds,
+          ...(mentions.length ? { mentions } : {}),
           timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
         },
       };

@@ -5,6 +5,8 @@ import { tokens } from '@k5/design-tokens';
 import type { ApprovalDecision } from '@k5/contracts/chat-approval-state';
 import { buildPlan, type PlanPart } from '@k5/contracts/chat-plan';
 import { THINKING } from '@k5/contracts/chat-status';
+import { chatMentionSchema, type ChatMention } from '@k5/contracts/chat-mention-contract';
+import { mentionsOutsideText, splitMentions } from '@k5/contracts/chat-mention-text';
 import { Markdown } from '@/components/markdown';
 import { useColors } from '@/lib/theme';
 import type { CitationItem } from '@k5/contracts/citations/types';
@@ -25,17 +27,31 @@ function UserMessage({ message }: { message: UIMessage }) {
   const colors = useColors();
   const text = message.parts.flatMap(part => (part.type === 'text' ? [part.text] : [])).join('');
   const files = message.parts.flatMap(part => (part.type === 'data-attachment' && part.data && typeof part.data === 'object' && 'name' in part.data ? [String(part.data.name)] : []));
-  if (!text && !files.length) return null;
+  const mentions = message.parts.flatMap(part => {
+    const parsed = part.type === 'data-mention' ? chatMentionSchema.safeParse(part.data) : null;
+    return parsed?.success ? [parsed.data] : [];
+  });
+  // A mention whose "@Nome" the person erased still went with the message, so it shows apart.
+  const loose = mentionsOutsideText(text, mentions);
+  const chips = [
+    ...files.map(name => ({ text: `📎 ${name}`, spoken: `Anexo: ${name}` })),
+    ...loose.map((item: ChatMention) => ({ text: `@${item.label}`, spoken: `Menção: ${item.label}` })),
+  ];
+  if (!text && !chips.length) return null;
   return (
     <View style={{ alignSelf: 'flex-end', maxWidth: '85%', gap: 6, alignItems: 'flex-end' }}>
-      {files.map((name, index) => (
-        <View key={index} accessibilityLabel={`Anexo: ${name}`} style={{ borderRadius: tokens.radii.md, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 12, paddingVertical: 8 }}>
-          <Text numberOfLines={1} style={{ color: colors.foreground, fontSize: 14 }}>📎 {name}</Text>
+      {chips.map((chip, index) => (
+        <View key={index} accessibilityLabel={chip.spoken} style={{ borderRadius: tokens.radii.md, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 12, paddingVertical: 8 }}>
+          <Text numberOfLines={1} style={{ color: colors.foreground, fontSize: 14 }}>{chip.text}</Text>
         </View>
       ))}
       {text ? (
         <View style={{ borderRadius: tokens.radii.lg, paddingHorizontal: 14, paddingVertical: 10, backgroundColor: colors.secondary }}>
-          <Text selectable style={{ color: colors.secondaryForeground, fontSize: 16, lineHeight: 22 }}>{text}</Text>
+          <Text selectable style={{ color: colors.secondaryForeground, fontSize: 16, lineHeight: 22 }}>
+            {splitMentions(text, mentions).map((segment, index) => (
+              segment.mention ? <Text key={index} style={{ color: colors.brandInk, fontWeight: '600' }}>{segment.text}</Text> : segment.text
+            ))}
+          </Text>
         </View>
       ) : null}
     </View>

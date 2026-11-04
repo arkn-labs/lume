@@ -3,8 +3,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import type { ChatAttachment } from '@k5/contracts/chat-attachment-contract';
-import { ChatView, type FirstMessage } from '@/components/chat/chat-view';
+import type { Outgoing } from '@/lib/chat-transport';
+import { ChatView } from '@/components/chat/chat-view';
 import { Composer } from '@/components/chat/composer';
 import { ApiRequestError } from '@/lib/api';
 import { uploadAttachment } from '@/lib/attachments';
@@ -15,7 +15,7 @@ import { useColors } from '@/lib/theme';
 type Current =
   | { state: 'new' }
   | { state: 'loading'; conversationId: string }
-  | { state: 'open'; conversationId: string; messages?: UIMessage[]; firstMessage?: FirstMessage };
+  | { state: 'open'; conversationId: string; messages?: UIMessage[]; firstMessage?: Outgoing };
 
 function errorText(cause: unknown, fallback: string) {
   return cause instanceof ApiRequestError ? cause.message : fallback;
@@ -56,13 +56,13 @@ export default function LumeTab() {
     return draft.current;
   }
 
-  async function start(text: string, attachments: ChatAttachment[]) {
+  async function start(message: Outgoing) {
     setCreating(true);
     setError('');
     try {
       const conversationId = await draftConversation();
       draft.current = null;
-      setCurrent({ state: 'open', conversationId, firstMessage: { text, attachments } });
+      setCurrent({ state: 'open', conversationId, firstMessage: message });
     } catch (cause) {
       setError(errorText(cause, 'Não foi possível abrir a conversa. Tente novamente.'));
     } finally {
@@ -107,7 +107,7 @@ export default function LumeTab() {
           <Composer
             running={false}
             disabled={creating}
-            onSend={(text, attachments) => void start(text, attachments)}
+            onSend={message => void start(message)}
             onStop={() => undefined}
             upload={async file => uploadAttachment(await draftConversation(), file)}
           />
