@@ -140,6 +140,8 @@ OpenAI e Anthropic usam a busca do provedor; modelos sem busca própria usam Exa
 
 Skills jurídicas (`docs/skills`) entram no prompt do chat por `src/lib/skills`; `pnpm skills:generate` recompila o texto.
 
+A revisão de Word com controle de alterações usa o MCP `legal-dxe` do z.ai com `ZAI_API_KEY` (a chave padrão, não a do Coding Plan). Vazia, as ferramentas `k5_docx_*` respondem que a revisão não está configurada. O DOCX inteiro é enviado ao serviço do z.ai.
+
 `k5_legislation_lookup` identifica normas federais pelo resolvedor de URN do LexML, sem chave: devolve nome, ementa e links oficiais, não o texto dos artigos.
 O microfone do composer grava, mostra o nível do áudio e, ao parar, envia a gravação para
 `/api/chat/transcribe`; a transcrição vira a mensagem da pessoa. A tarefa `transcription.voice_note`

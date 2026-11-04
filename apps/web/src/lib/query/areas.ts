@@ -34,7 +34,7 @@ const capabilityWrites: Record<string, Areas> = {
 const moduleWrites: Record<string, Areas> = {
   agenda: ['agenda'], calendar: ['agenda', 'google'], case: ['agenda', 'documents'],
   crm: 'all',
-  artifacts: ['documents'], docs: ['documents'], documents: ['documents'], drive: ['documents', 'google'], knowledge: ['documents'], vault: ['documents'],
+  artifacts: ['documents'], docs: ['documents'], documents: ['documents'], docx: ['documents'], drive: ['documents', 'google'], knowledge: ['documents'], vault: ['documents'],
   runs: ['documents', 'research'], research: ['research'],
   honorarios: ['honorarios'], calc: ['calc'], judicial: ['judicial'], notifications: ['notifications'],
   collaboration: ['collaboration', 'documents'], portal: ['collaboration', 'documents'],

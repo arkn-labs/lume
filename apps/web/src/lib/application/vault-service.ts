@@ -35,7 +35,7 @@ export function asCapabilityError(error: unknown): unknown {
   return new CapabilityError('INVALID', error.message);
 }
 
-async function requireDocument(context: WorkspaceContext, documentId: string, db: Transaction = database) {
+export async function requireDocument(context: WorkspaceContext, documentId: string, db: Transaction = database) {
   const document = await findVaultDocument(context.officeId, documentId, context.userId, db);
   if (!document || (context.caseScope && document.caseId !== context.caseScope.caseId)) throw new CapabilityError('NOT_FOUND', 'Documento não encontrado no Cofre deste escritório.');
   return document;
@@ -306,8 +306,8 @@ async function requireDestination(context: WorkspaceContext, input: VaultDestina
   }
 }
 
-async function copyIntoVault(context: WorkspaceContext, input: VaultDestination, source: {
-  identity: unknown[]; origin: { kind: VaultOriginKind; id: string; version?: number };
+export async function copyIntoVault(context: WorkspaceContext, input: VaultDestination, source: {
+  identity: unknown[]; origin?: { kind: VaultOriginKind; id: string; version?: number };
   name: string; mimeType: string; extension: string; bytes: () => Promise<Uint8Array>; policy: ContentPolicy;
 }) {
   await requireDestination(context, input);
