@@ -5,7 +5,7 @@ import { CheckIcon, CircleNotchIcon, MinusCircleIcon, ShieldCheckIcon, WarningCi
 import { GoogleApprovalReview } from "@/components/google/client";
 import { PageApprovalReview } from "@/components/document/page-approval-review";
 import { Button } from "@/components/ui/button";
-import { approvalDecision } from "@k5/contracts/chat-approval-state";
+import { approvalDecision, approvalOutcome } from "@k5/contracts/chat-approval-state";
 import { toolModule } from "@k5/contracts/chat-status";
 import { isCanvasHref } from "@k5/contracts/canvas-protocol";
 import { cn } from "@/lib/utils";
@@ -19,7 +19,6 @@ export type ApprovalData = { approvalId: string; capability?: string; summary: s
 const PROPOSALS = new Set(["k5_case_pages_create", "k5_case_pages_update"]);
 
 const GOOGLE_WITHOUT_REVIEW = new Set(["k5_calendar_discard_pending", "k5_calendar_unshare_event"]);
-const OUTCOME = { confirmed: "Confirmado", cancelled: "Cancelado", failed: "Não concluído" } as const;
 
 /** "Enviar para Felipe no WhatsApp:\nOlá…" → the line that says what it is, and the content itself. */
 function splitApproval(summary: string, fallback: string) {
@@ -93,7 +92,7 @@ export function ApprovalCard({ data }: { data: ApprovalData }) {
       ) : (
         <p role="status" className={cn("flex flex-wrap items-center gap-x-1.5 text-[12.5px]", current.state === "failed" ? "text-destructive" : "text-muted-foreground")}>
           {current.state === "confirmed" ? <CheckIcon className="size-3.5" aria-hidden="true" /> : current.state === "cancelled" ? <MinusCircleIcon className="size-3.5" aria-hidden="true" /> : <WarningCircleIcon className="size-3.5" aria-hidden="true" />}
-          <span>{OUTCOME[current.state]}{current.result ? ` · ${current.result}` : ""}</span>
+          <span>{approvalOutcome(current.state, current.result)}</span>
           {current.href && <OpenStep href={current.href} title={context} className="-my-1" />}
         </p>
       )}

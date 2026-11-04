@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
 import { tokens } from '@k5/design-tokens';
-import { approvalDecision, type ApprovalDecision } from '@k5/contracts/chat-approval-state';
+import { approvalDecision, approvalOutcome, type ApprovalDecision } from '@k5/contracts/chat-approval-state';
 import { MODULE_LABELS } from '@k5/contracts/chat-plan';
 import { toolModule } from '@k5/contracts/chat-status';
 import { linkTarget } from '@/components/markdown';
@@ -12,7 +12,6 @@ import { useColors } from '@/lib/theme';
 
 export type ApprovalData = { approvalId: string; capability?: string; summary: string; state: 'pending' | 'confirmed' | 'cancelled' | 'failed'; result?: string; href?: string; preparedContent?: boolean };
 
-const OUTCOME = { confirmed: 'Confirmado', cancelled: 'Cancelado', failed: 'Não concluído' } as const;
 const GOOGLE_WITHOUT_REVIEW = new Set(['k5_calendar_discard_pending', 'k5_calendar_unshare_event']);
 
 /** "Enviar para Felipe no WhatsApp:\nOlá…" → the line that says what it is, and the content itself. */
@@ -86,7 +85,7 @@ export function ApprovalCard({ data, conversationId, onDecided }: { data: Approv
       {data.state !== 'pending' && (
         <View style={{ gap: 4 }}>
           <Text accessibilityLiveRegion="polite" style={{ color: data.state === 'failed' ? colors.destructive : colors.mutedForeground, fontSize: 13 }}>
-            {OUTCOME[data.state]}{data.result ? ` · ${data.result}` : ''}
+            {approvalOutcome(data.state, data.result)}
           </Text>
           {opened && (
             <Pressable accessibilityRole="link" onPress={() => void WebBrowser.openBrowserAsync(opened)} style={{ minHeight: 44, justifyContent: 'center' }}>

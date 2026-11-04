@@ -15,3 +15,12 @@ export function applyApprovalDecisions(messages: UIMessage[], decisions: Readonl
     return decision ? { ...part, data: { ...part.data, ...decision } } : part;
   }) }));
 }
+
+const OUTCOME = { confirmed: 'Confirmado', cancelled: 'Cancelado', failed: 'Não concluído' } as const;
+
+/** The line under a decided card: the outcome, then what the server said, without saying the outcome twice. */
+export function approvalOutcome(state: keyof typeof OUTCOME, result?: string): string {
+  const label = OUTCOME[state];
+  if (!result) return label;
+  return result.startsWith(label) ? result : `${label} · ${result}`;
+}
