@@ -11,6 +11,7 @@ import { pendingPhotos, pickFiles } from '@/lib/pick-file';
 import { useMentionSearch } from '@/lib/use-mention-search';
 import { useColors } from '@/lib/theme';
 import { MentionSuggestions } from './mention-suggestions';
+import { PermissionModeControl } from './permission-mode-control';
 
 type Props = {
   running: boolean;
@@ -110,6 +111,7 @@ export function Composer({ running, disabled = false, onSend, onStop, upload }: 
           )}
         </ScrollView>
       )}
+      <PermissionModeControl disabled={running} />
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
         <Pressable
           accessibilityRole="button"

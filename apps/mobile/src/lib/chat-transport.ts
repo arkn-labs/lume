@@ -3,6 +3,7 @@ import { attachmentPart, type ChatAttachment } from '@k5/contracts/chat-attachme
 import { chatMentionSchema, mentionPart, type ChatMention } from '@k5/contracts/chat-mention-contract';
 import { fetch as expoFetch } from 'expo/fetch';
 import { sessionEnded, sessionHeaders } from './api';
+import { readPermissionMode } from './permission-mode';
 import { SERVER_URL } from './config';
 import { USAGE_LIMIT_STATUS, appUsageMessage } from './usage-limit';
 
@@ -52,6 +53,7 @@ export function createChatTransport(conversationId: string, lastMessageId = '') 
           researchReferenceIds: [],
           attachmentIds,
           ...(mentions.length ? { mentions } : {}),
+          permissionMode: readPermissionMode(),
           timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
         },
       };
