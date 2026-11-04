@@ -22,6 +22,7 @@
     "./document-ref": "./src/document-ref.ts",
     "./vault-case": "./src/vault-case.ts",
     "./case-labels": "./src/case-labels.ts",
+    "./case-task": "./src/case-task.ts",
     "./canvas-protocol": "./src/canvas-protocol.ts",
     "./office-routes": "./src/office-routes.ts",
     "./chat-attachment-contract": "./src/chat-attachment-contract.ts",

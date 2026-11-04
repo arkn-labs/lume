@@ -10,3 +10,9 @@ export const caseDto = z.object({
   documentCount: z.number(),
 });
 export type VaultCase = z.infer<typeof caseDto>;
+
+/** A file of a case in the Cofre as GET /api/vault/documents lists it; the labels in case-labels read it. */
+export type VaultFile = {
+  id: string; name: string; caseId: string | null; folderId: string | null; mimeType: string; byteSize: number;
+  status: 'queued' | 'processing' | 'ready' | 'failed'; progress: number; errorMessage: string | null; createdAt: string;
+};

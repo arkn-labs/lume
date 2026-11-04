@@ -1,0 +1,92 @@
+import { Stack, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { fileCount } from '@k5/contracts/case-labels';
+import { asideTasks, officeToday, type CaseTask } from '@k5/contracts/case-task';
+import type { VaultCase, VaultFile } from '@k5/contracts/vault-case';
+import { CaseSection, FileRow, TaskRow } from '@/components/cases/case-sections';
+import { PrimaryButton } from '@/components/primary-button';
+import { ApiRequestError } from '@/lib/api';
+import { listCaseFiles, listCaseTasks, listCases, setCaseTaskDone } from '@/lib/cases';
+import { useColors } from '@/lib/theme';
+
+type Loaded = { vaultCase: VaultCase; tasks: CaseTask[]; files: VaultFile[]; total: number };
+
+const failure = (cause: unknown, fallback: string) => (cause instanceof ApiRequestError ? cause.message : fallback);
+
+/** A case as the web's page shows it: who and what it is, its deadlines and tasks, then its files. */
+export default function CaseScreen() {
+  const colors = useColors();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const [loaded, setLoaded] = useState<Loaded | null>(null);
+  const [error, setError] = useState('');
+  const [refreshing, setRefreshing] = useState(false);
+  const [saving, setSaving] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setError('');
+    try {
+      // There is no route for one case, so the screen finds it in the list, as the web's board does.
+      const [cases, tasks, files] = await Promise.all([listCases(), listCaseTasks(id), listCaseFiles(id)]);
+      const vaultCase = cases.find(item => item.id === id);
+      if (!vaultCase) return setError('Este caso não existe mais ou você perdeu o acesso.');
+      setLoaded({ vaultCase, tasks, files: files.documents, total: files.total });
+    } catch (cause) {
+      setError(failure(cause, 'Não foi possível abrir o caso.'));
+    }
+  }, [id]);
+  useEffect(() => { void load(); }, [load]);
+
+  async function refresh() {
+    setRefreshing(true);
+    await load();
+    setRefreshing(false);
+  }
+
+  async function toggle(task: CaseTask) {
+    setSaving(task.id);
+    setError('');
+    try {
+      await setCaseTaskDone(id, task, task.status !== 'completed');
+      const tasks = await listCaseTasks(id);
+      setLoaded(current => (current ? { ...current, tasks } : current));
+    } catch (cause) {
+      setError(failure(cause, 'Não foi possível salvar a tarefa.'));
+    } finally {
+      setSaving(null);
+    }
+  }
+
+  const title = <Stack.Screen options={{ title: loaded?.vaultCase.name ?? 'Caso' }} />;
+  if (!loaded && !error) return <>{title}<ActivityIndicator accessibilityLabel="Abrindo o caso…" color={colors.brand} style={{ flex: 1, backgroundColor: colors.background }} /></>;
+  if (!loaded) {
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 16, backgroundColor: colors.background }}>
+        {title}
+        <Text accessibilityRole="alert" style={{ color: colors.foreground, fontSize: 16 }}>{error}</Text>
+        <PrimaryButton label="Tentar novamente" busyLabel="Carregando…" onPress={() => void load()} />
+      </View>
+    );
+  }
+
+  const { vaultCase, tasks, files, total } = loaded;
+  const today = officeToday();
+  const { deadlines, todo } = asideTasks(tasks);
+  const taskRow = (task: CaseTask) => <TaskRow key={task.id} task={task} today={today} busy={saving === task.id} onToggle={item => void toggle(item)} />;
+  return (
+    <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={{ paddingBottom: 32 }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} />}>
+      {title}
+      <View style={{ paddingHorizontal: 16, paddingTop: 16, gap: 4 }}>
+        {vaultCase.client.name ? <Text style={{ color: colors.foreground, fontSize: 16, fontWeight: '500' }}>{vaultCase.client.name}</Text> : null}
+        {vaultCase.description ? <Text style={{ color: colors.mutedForeground, fontSize: 15, lineHeight: 21 }}>{vaultCase.description}</Text> : null}
+      </View>
+      {error ? <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: 14, paddingHorizontal: 16, paddingTop: 12 }}>{error}</Text> : null}
+      <CaseSection title="Prazos" empty="Nenhum prazo aberto.">{deadlines.map(taskRow)}</CaseSection>
+      <CaseSection title="Tarefas" empty="Nenhuma tarefa.">{todo.map(taskRow)}</CaseSection>
+      <CaseSection title={`Documentos · ${fileCount(total)}`} empty="Nenhum arquivo neste caso.">
+        {files.map(file => <FileRow key={file.id} file={file} />)}
+      </CaseSection>
+      {total > files.length ? <Text style={{ color: colors.mutedForeground, fontSize: 13, paddingHorizontal: 16, paddingTop: 8 }}>Mostrando os {files.length} mais recentes.</Text> : null}
+    </ScrollView>
+  );
+}
