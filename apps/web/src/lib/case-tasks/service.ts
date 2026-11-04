@@ -75,17 +75,24 @@ async function assignee(context: WorkspaceContext, caseId: string, userId: strin
 type WriteName = 'k5_case_tasks_create' | 'k5_case_tasks_update';
 async function prepare(context: WorkspaceContext,name:WriteName,raw:unknown) {
   let values=z.record(z.string(),z.unknown()).parse(raw);
-  if(context.invocation !== 'webmcp' || values.approvalId) return values;
+  // WebMCP always proposes, with the text it prepared. The chat agent proposes only in the manual mode, with the
+  // task as written: the generic manual gate cannot, since a confirmed task needs the policy recorded here.
+  const webmcp=context.invocation === 'webmcp';
+  const proposes=webmcp || (context.invocation === 'agent' && context.permissionMode === 'manual');
+  if(!proposes || values.approvalId) return values;
   const caseId=z.string().parse(values.caseId);
   await taskAccess(context,caseId);
   const old=name==='k5_case_tasks_update' ? await documentTransaction(context,tx=>taskRow(context,caseId,z.string().parse(values.activityId),tx)) : undefined;
   if(old && old.version!==values.version) throw conflict();
-  const generated=name==='k5_case_tasks_create' || values.editText ? await prepareSharedWriting(context,name,values) : undefined;
+  const generated=webmcp && (name==='k5_case_tasks_create' || values.editText) ? await prepareSharedWriting(context,name,values) : undefined;
   const changes={...values};delete changes.editText;
   values={...(old ? {title:old.title,notes:old.notes,status:old.status,dueOn:old.due_on,assigneeId:old.assignee_id} : {}),...changes,
     ...(generated ? {title:generated.title,notes:generated.content} : {})};
   const input=name==='k5_case_tasks_create' ? caseTaskCreate.parse(values) : caseTaskUpdate.parse(values);
-  const policy=combinePolicy(input.title,input.notes,[...(old ? [taskPolicy(old)] : []),...(generated ? [generated.policy] : [personPolicy(input.title,input.notes)])],'generated',generated?.attemptId);
+  // The agent's task carries the same policy as one it writes directly; createCaseTask and updateCaseTask apply it.
+  const policy=webmcp
+    ? combinePolicy(input.title,input.notes,[...(old ? [taskPolicy(old)] : []),...(generated ? [generated.policy] : [personPolicy(input.title,input.notes)])],'generated',generated?.attemptId)
+    : personPolicy(input.title,input.notes);
   const id=await documentTransaction(context,async tx=>{
     await taskAccess(context,caseId,tx);await assertPolicyAccess(context.userId,policy,tx);await assertSourcesAdmitted(policy,tx);
     if(generated) {

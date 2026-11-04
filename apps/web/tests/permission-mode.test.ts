@@ -49,6 +49,17 @@ test('modo Manual: an action with its own confirmation is asked once and runs on
   assert.equal((await testDb.prepare('SELECT deleted_at FROM vault_case WHERE id=?').get<{ deleted_at: string | null }>(caseId))?.deleted_at !== null, true);
 });
 
+test('modo Manual: a case task waits for Confirmar and is created when confirmed', async () => {
+  const { person, manual, caseId } = await office();
+  const title = `Ligar para o cliente ${randomUUID().slice(0, 8)}`;
+  const id = await proposal(runCapability(manual, 'k5_case_tasks_create', { caseId, title, idempotencyKey: randomUUID() }));
+  const task = () => testDb.prepare("SELECT id FROM agenda_activity WHERE case_id=? AND title=? AND visibility='case'").get<{ id: string }>(caseId, title);
+  assert.equal(await task(), undefined, 'nothing ran before Confirmar');
+  const decided = await decideAgentApproval(person, id, 'confirm');
+  assert.equal(decided.state, 'confirmed', decided.result);
+  assert.ok(await task());
+});
+
 test('modo Manual: reads run directly, and Cancelar leaves everything as it was', async () => {
   const { person, manual } = await office();
   const listed = await runCapability(manual, 'k5_vault_list_cases', {}) as { cases: unknown[] };

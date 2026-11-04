@@ -231,12 +231,12 @@ const manualExempt: ReadonlySet<string> = new Set([
 
 /**
  * Whether the manual mode stops this agent call for Confirmar at the tool gate. Reads always run,
- * since the model needs their answer to continue; Google writes and shared notes are asked by their
- * own services, which show the review the card needs.
+ * since the model needs their answer to continue; Google writes, shared notes and case tasks are asked by
+ * their own services, which record what the confirmed run checks.
  */
 export function manualGate(context: WorkspaceContext, name: string, effect: 'read' | 'write') {
   return context.invocation === 'agent' && context.permissionMode === 'manual' && effect === 'write'
-    && !manualExempt.has(name) && !googleOperationCapabilities.has(name) && !name.startsWith('k5_case_pages_');
+    && !manualExempt.has(name) && !googleOperationCapabilities.has(name) && !name.startsWith('k5_case_pages_') && !name.startsWith('k5_case_tasks_');
 }
 
 /** The manual mode's question before an agent write runs, or its confirmed run. Returns the context the call continues with. */
