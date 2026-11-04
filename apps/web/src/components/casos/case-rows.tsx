@@ -7,7 +7,7 @@ import { READ_REQUEST_HEADER } from "@/lib/query/write-requests";
 import { CalendarBlankIcon, CheckSquareIcon, WalletIcon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
 import { CanvasRow } from "@/components/canvas/canvas-page";
-import { brl, civilDayMonth, dayMonthTime } from "./labels";
+import { brl, civilDayMonth, dayMonthTime } from "@k5/contracts/case-labels";
 import { taskHref } from '@k5/contracts/office-routes';
 
 type Task = { id: string; kind: "task" | "meeting"; title: string; status: string; dueOn: string | null; startsAt: string | null };

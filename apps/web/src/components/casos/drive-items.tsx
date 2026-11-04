@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 import type { VaultDocument } from "@/lib/vault";
 import { FileThumbnail } from "./file-thumbnail";
 import { ItemMenu } from "./item-card";
-import { dayMonth } from "./labels";
+import { dayMonth } from "@k5/contracts/case-labels";
 
 type ItemProps = {
   icon: AppIcon;

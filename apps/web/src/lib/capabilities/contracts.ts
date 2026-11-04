@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { reviewIssue } from '@/lib/document-human-review-contract';
 import { canvasModuleNames } from '@k5/contracts/canvas-protocol';
 import type { CapabilityModule } from '@k5/contracts/chat-status';
+import { caseDto } from '@k5/contracts/vault-case';
 import { casePageCapabilities } from '@/lib/case-pages/contracts';
 import { caseTaskCapabilities } from '@/lib/case-tasks/contracts';
 import { agendaCapabilities } from './agenda';
@@ -70,14 +71,6 @@ const caseClient = z.object({
   notes: z.string().trim().max(4000).nullish(),
 });
 
-export const caseDto = z.object({
-  id: z.string(), name: z.string(), description: z.string().nullable(), createdAt: z.string(), updatedAt: z.string(),
-  client: z.object({
-    name: z.string().nullable(), document: z.string().nullable(), email: z.string().nullable(),
-    phone: z.string().nullable(), notes: z.string().nullable(),
-  }),
-  documentCount: z.number(),
-});
 const folderVisibility = z.enum(['public', 'private', 'restricted']).describe('public: todos do caso; private: só quem criou; restricted: quem criou e as pessoas de memberIds.');
 export const folderDto = z.object({
   id: z.string(), caseId: z.string(), parentId: z.string().nullable(), name: z.string(),

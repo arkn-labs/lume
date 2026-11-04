@@ -7,7 +7,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { visibilityNote } from "@/components/vault-folder-access";
 import type { VaultDocument, VaultFolder } from "@/lib/vault";
 import { ItemCard, ItemMenu } from "./item-card";
-import { ago, documentMeta, fileCount, isImage } from "./labels";
+import { ago, documentMeta, fileCount, isImage } from "@k5/contracts/case-labels";
 
 /** A page of the case: a document the viewer wrote in a conversation about it. */
 export type CasePage = { id: string; title: string; excerpt: string; createdByAgent: boolean; updatedAt: string };

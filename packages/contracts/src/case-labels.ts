@@ -1,4 +1,5 @@
-import type { VaultDocument } from "@/lib/vault";
+/** The fields of a Cofre file these labels read, as the API sends them. */
+type LabeledDocument = { mimeType: string; name: string; byteSize: number; status: string; progress: number; errorMessage: string | null };
 
 const zone = "America/Sao_Paulo";
 const dayKey = new Intl.DateTimeFormat("en-CA", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" });
@@ -66,16 +67,16 @@ const kinds: Record<string, string> = {
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "XLSX",
 };
 
-export const isImage = (document: Pick<VaultDocument, "mimeType">) => document.mimeType.startsWith("image/");
+export const isImage = (document: Pick<LabeledDocument, "mimeType">) => document.mimeType.startsWith("image/");
 
-export function fileKind(document: Pick<VaultDocument, "mimeType" | "name">) {
+export function fileKind(document: Pick<LabeledDocument, "mimeType" | "name">) {
   if (isImage(document)) return "Imagem";
   const extension = document.name.includes(".") ? document.name.split(".").pop()?.toUpperCase() : undefined;
   return kinds[document.mimeType] ?? extension ?? "Arquivo";
 }
 
 /** The file's second line: what it is and its size once ready, its processing state before that. */
-export function documentMeta(document: VaultDocument) {
+export function documentMeta(document: LabeledDocument) {
   if (document.status === "queued") return "Na fila";
   if (document.status === "processing") return `Processando ${document.progress}%`;
   if (document.status === "failed") return document.errorMessage ? `Falhou: ${document.errorMessage}` : "Falhou";

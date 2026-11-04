@@ -5,7 +5,7 @@ import { invalidateWorkspaceData, queryErrorMessage, useWorkspaceQuery } from '@
 import { CircleNotchIcon, FileTextIcon, PlusIcon } from '@/components/ui/icons';
 import { ItemCard, ItemGrid } from './casos/item-card';
 import { pageLines } from './casos/case-items';
-import { ago } from './casos/labels';
+import { ago } from '@k5/contracts/case-labels';
 import { Button } from './ui/button';
 import { Hint } from './ui/tooltip';
 import type { ItemView } from './ui/view-toggle';

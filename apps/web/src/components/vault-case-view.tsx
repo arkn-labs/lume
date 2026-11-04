@@ -32,7 +32,7 @@ import { ItemMenu } from "@/components/casos/item-card";
 import { DriveCard, DriveCardGrid, DriveRow, FileMenu } from "@/components/casos/drive-items";
 import { CaseAside } from "@/components/casos/case-aside";
 import { caseConversationRows, casePlace, sectionParam, type CasePanel, type CaseTab } from "@/components/casos/case-page-model";
-import { dayMonth, documentMeta, fileCount, isImage } from "@/components/casos/labels";
+import { dayMonth, documentMeta, fileCount, isImage } from "@k5/contracts/case-labels";
 import { fileKind } from "@/components/inicio/drive-recents";
 import { FolderAccessDialog, FolderAccessFields, visibilityNote, type FolderAccessValue } from './vault-folder-access';
 import type { VaultCase, VaultDocument, VaultFolder } from "@/lib/vault";
