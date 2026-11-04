@@ -33,6 +33,8 @@ forma: semaforo
 
 ## Saída
 
+Se a pessoa enviou o contrato em DOCX, carregue a skill `legal-docx-revisor` e entregue também uma cópia em Word no Cofre, com controle de alterações e comentários. O quadro continua sendo o resumo no chat.
+
 Responda em markdown, sem bloco de código, com esta estrutura:
 
 ### Triagem de nda — [contraparte]
@@ -45,5 +47,3 @@ Responda em markdown, sem bloco de código, com esta estrutura:
 |---|---|---|---|---|
 
 - **Próximo passo:** [assinar / devolver com ajustes / escalar para ...]
-
-> **Nota ao revisor:** fontes e marcas, o que conferir.

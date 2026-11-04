@@ -66,5 +66,3 @@ Responda em markdown, sem bloco de código, com esta estrutura:
 
 #### Ajustes recomendados
 - [ ] ...
-
-> **Nota ao revisor:** fontes e marcas, premissas, o que conferir.

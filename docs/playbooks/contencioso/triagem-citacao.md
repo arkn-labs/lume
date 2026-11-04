@@ -72,5 +72,3 @@ Responda em markdown, sem bloco de código, com esta estrutura:
 - **Risco global proposto:** [provável / possível / remota]
 - **Valor estimado em risco:** R$ ... (premissas)
 - **Escalonar para:** [conforme as regras do escritório, se aplicável]
-
-> **Nota ao revisor:** fontes e marcas, premissas, o que conferir.

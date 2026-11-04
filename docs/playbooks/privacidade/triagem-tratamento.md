@@ -77,6 +77,4 @@ Responda em markdown, sem bloco de código, com esta estrutura:
 - [ ] registrar no inventário de operações (art. 37)
 - [ ] ...
 
-> **Nota ao revisor:** fontes e marcas, premissas, o que conferir.
-
 Se a pessoa não for advogada, troque "pode seguir" por "pontos para levar ao advogado antes de seguir".

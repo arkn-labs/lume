@@ -72,6 +72,4 @@ Responda em markdown, sem bloco de código, com esta estrutura:
 #### Documentos a reunir
 - [ ] ...
 
-> **Nota ao revisor:** fontes e marcas, premissas, o que conferir.
-
 Não use o nome do empregado em títulos ou nomes de arquivo.
