@@ -2,9 +2,12 @@ import 'server-only';
 import { randomUUID } from 'node:crypto';
 import { database as defaultDatabase, type BoundStatement, type Database } from '@/lib/database';
 import type { WorkspaceContext } from '@/lib/application/context';
-import { NotificationRequestError, type NotificationCategory, type NotificationEventType, type NotificationPreferenceInput, type NotificationView, type PushSubscriptionInput } from '@k5/contracts/notifications/contracts';
+import { NotificationRequestError, type NativePushDeviceInput, type NotificationCategory, type NotificationEventType, type NotificationPreferenceInput, type NotificationView, type PushSubscriptionInput } from '@k5/contracts/notifications/contracts';
 import { categoryForEvent, eventCopy, isTimeZone } from './policy';
-import { endpointHash, encryptPushSubscription, publicPushConfiguration, validatePushSubscription } from './subscriptions';
+import {
+  encryptNativeDevice, encryptPushSubscription, endpointHash, nativeDeviceHash, nativeTransport, publicPushConfiguration,
+  validatePushSubscription, type PushTransport,
+} from './subscriptions';
 import { calendarHref, clientHref, officeHref } from '@k5/contracts/office-routes';
 
 const notificationAccess = `(e.source_kind<>'activity' AND e.office_id=r.office_id OR e.source_kind='activity' AND lume_activity_notification_allowed(e.source_id,r.user_id,e.event_type,e.source_version,e.data_json))`;
@@ -202,59 +205,91 @@ export async function updateNotificationPreferences(context: WorkspaceContext, i
 }
 
 export async function listPushSubscriptions(context: WorkspaceContext, db: Database = defaultDatabase) {
-  return db.prepare(`SELECT id,device_id AS deviceId,device_label AS deviceLabel,state,subscribed_at AS subscribedAt,
+  return db.prepare(`SELECT id,device_id AS deviceId,device_label AS deviceLabel,transport,state,subscribed_at AS subscribedAt,
     revoked_at AS revokedAt,last_reconciled_at AS lastReconciledAt,vapid_key_id AS vapidKeyId
     FROM push_subscription WHERE office_id=? AND user_id=? ORDER BY last_reconciled_at DESC`)
     .all(context.officeId, context.userId);
 }
 
-export async function registerPushSubscription(context: WorkspaceContext, raw: PushSubscriptionInput, db: Database = defaultDatabase) {
+/** What a browser or a phone stores to receive push; web, FCM and APNs share one table and one lifecycle. */
+type StoredSubscription = {
+  transport: PushTransport;
+  deviceId: string;
+  deviceLabel: string | null;
+  hash: string;
+  encrypted: string;
+  vapidKeyId: string | null;
+  authorizationGeneration: number;
+};
+
+/**
+ * Saves a device's subscription for the signed-in person, as long as its authorization generation is current:
+ * a sign-out raises the generation, so a request sent before it cannot bring the device back.
+ * Returns false when the generation is stale.
+ */
+async function storeSubscription(context: WorkspaceContext, stored: StoredSubscription, db: Database) {
   await ensureNotificationDefaults(context, db);
-  const input = validatePushSubscription(raw);
-  const config = publicPushConfiguration();
-  if (!config.available || input.vapidKeyId !== config.keyId) throw new NotificationRequestError(409, 'A configuração de push mudou. Atualize a página e tente novamente.');
-  const hash = endpointHash(input.endpoint);
   const owner = await db.prepare('SELECT office_id,user_id FROM push_subscription WHERE endpoint_hash=?')
-    .get<{ office_id: string; user_id: string }>(hash);
+    .get<{ office_id: string; user_id: string }>(stored.hash);
   if (owner && (owner.office_id !== context.officeId || owner.user_id !== context.userId)) {
     throw new NotificationRequestError(409, 'Este dispositivo está associado a outra conta. Saia dela antes de ativar as notificações.');
   }
-  const id = randomUUID();
   const now = new Date().toISOString();
   const existingDevice = await db.prepare(`SELECT id,endpoint_hash FROM push_subscription
-    WHERE office_id=? AND user_id=? AND device_id=?`).get<{ id: string; endpoint_hash: string }>(context.officeId, context.userId, input.deviceId);
+    WHERE office_id=? AND user_id=? AND device_id=?`).get<{ id: string; endpoint_hash: string }>(context.officeId, context.userId, stored.deviceId);
   if (!existingDevice) {
     const active = await db.prepare(`SELECT count(*) AS total FROM push_subscription
       WHERE office_id=? AND user_id=? AND state='active'`).get<{ total: number }>(context.officeId, context.userId);
     if (Number(active?.total ?? 0) >= 10) throw new NotificationRequestError(429, 'Revogue um dispositivo antigo antes de ativar outro.');
   }
-  if (existingDevice && existingDevice.endpoint_hash !== hash) {
+  if (existingDevice && existingDevice.endpoint_hash !== stored.hash) {
     const result = await db.prepare(`UPDATE push_subscription SET device_label=?,endpoint_hash=?,encrypted_subscription=?,
-      vapid_key_id=?,auth_generation=?,state='active',revoked_at=NULL,last_error_code=NULL,last_reconciled_at=?
+      vapid_key_id=?,transport=?,auth_generation=?,state='active',revoked_at=NULL,last_error_code=NULL,last_reconciled_at=?
       WHERE id=? AND office_id=? AND user_id=? AND EXISTS(SELECT 1 FROM notification_preference
         WHERE office_id=? AND user_id=? AND revocation_generation=?)`).run(
-      input.deviceLabel ?? null, hash, encryptPushSubscription(input), input.vapidKeyId,
-      input.authorizationGeneration, now, existingDevice.id, context.officeId, context.userId,
-      context.officeId, context.userId, input.authorizationGeneration,
+      stored.deviceLabel, stored.hash, stored.encrypted, stored.vapidKeyId, stored.transport,
+      stored.authorizationGeneration, now, existingDevice.id, context.officeId, context.userId,
+      context.officeId, context.userId, stored.authorizationGeneration,
     );
-    if (!result.changes) throw new NotificationRequestError(409, 'A autorização deste dispositivo expirou. Atualize a página e tente novamente.');
-    return { subscriptions: await listPushSubscriptions(context, db) };
+    return result.changes > 0;
   }
   const result = await db.prepare(`INSERT INTO push_subscription(
-    id,office_id,user_id,device_id,device_label,endpoint_hash,encrypted_subscription,vapid_key_id,
+    id,office_id,user_id,device_id,device_label,endpoint_hash,encrypted_subscription,vapid_key_id,transport,
     auth_generation,state,subscribed_at,last_reconciled_at
-  ) SELECT ?,?,?,?,?,?,?,?,?, 'active',?,? FROM notification_preference
+  ) SELECT ?,?,?,?,?,?,?,?,?,?, 'active',?,? FROM notification_preference
     WHERE office_id=? AND user_id=? AND revocation_generation=?
     ON CONFLICT(endpoint_hash) DO UPDATE SET
       device_id=excluded.device_id,device_label=excluded.device_label,
-      encrypted_subscription=excluded.encrypted_subscription,vapid_key_id=excluded.vapid_key_id,
+      encrypted_subscription=excluded.encrypted_subscription,vapid_key_id=excluded.vapid_key_id,transport=excluded.transport,
       auth_generation=excluded.auth_generation,state='active',revoked_at=NULL,last_error_code=NULL,
       last_reconciled_at=excluded.last_reconciled_at
     WHERE push_subscription.office_id=excluded.office_id AND push_subscription.user_id=excluded.user_id`)
-    .run(id, context.officeId, context.userId, input.deviceId, input.deviceLabel ?? null, hash,
-      encryptPushSubscription(input), input.vapidKeyId, input.authorizationGeneration, now, now,
-      context.officeId, context.userId, input.authorizationGeneration);
-  if (!result.changes) throw new NotificationRequestError(409, 'A autorização deste dispositivo expirou. Atualize a página e tente novamente.');
+    .run(randomUUID(), context.officeId, context.userId, stored.deviceId, stored.deviceLabel, stored.hash,
+      stored.encrypted, stored.vapidKeyId, stored.transport, stored.authorizationGeneration, now, now,
+      context.officeId, context.userId, stored.authorizationGeneration);
+  return result.changes > 0;
+}
+
+export async function registerPushSubscription(context: WorkspaceContext, raw: PushSubscriptionInput, db: Database = defaultDatabase) {
+  const input = validatePushSubscription(raw);
+  const config = publicPushConfiguration();
+  if (!config.available || input.vapidKeyId !== config.keyId) throw new NotificationRequestError(409, 'A configuração de push mudou. Atualize a página e tente novamente.');
+  const stored = await storeSubscription(context, {
+    transport: 'web', deviceId: input.deviceId, deviceLabel: input.deviceLabel ?? null, hash: endpointHash(input.endpoint),
+    encrypted: encryptPushSubscription(input), vapidKeyId: input.vapidKeyId, authorizationGeneration: input.authorizationGeneration,
+  }, db);
+  if (!stored) throw new NotificationRequestError(409, 'A autorização deste dispositivo expirou. Atualize a página e tente novamente.');
+  return { subscriptions: await listPushSubscriptions(context, db) };
+}
+
+/** Registers a phone of the native app; the same sign-out, preferences and cleanup apply as to a browser. */
+export async function registerNativePushDevice(context: WorkspaceContext, input: NativePushDeviceInput, db: Database = defaultDatabase) {
+  const transport = nativeTransport(input);
+  const stored = await storeSubscription(context, {
+    transport, deviceId: input.deviceId, deviceLabel: input.deviceLabel ?? null, hash: nativeDeviceHash(transport, input.token),
+    encrypted: encryptNativeDevice(input), vapidKeyId: null, authorizationGeneration: input.authorizationGeneration,
+  }, db);
+  if (!stored) throw new NotificationRequestError(409, 'A autorização deste aparelho expirou. Feche e abra o app para tentar de novo.');
   return { subscriptions: await listPushSubscriptions(context, db) };
 }
 

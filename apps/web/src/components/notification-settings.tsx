@@ -19,7 +19,7 @@ type Preferences = {
 };
 type Device = {
   id: string; deviceId: string; deviceLabel: string | null; state: string;
-  subscribedAt: string; revokedAt: string | null; lastReconciledAt: string; vapidKeyId: string;
+  subscribedAt: string; revokedAt: string | null; lastReconciledAt: string; vapidKeyId: string | null; transport: "web" | "fcm" | "apns";
 };
 type PushConfig = { available: boolean; publicKey: string | null; keyId: string | null; authorizationGeneration: number };
 

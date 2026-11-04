@@ -3,10 +3,10 @@ import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { database } from '@/lib/database';
 import type { WorkspaceContext } from './context';
-import { NotificationRequestError, notificationPreferenceInput, pushSubscriptionInput } from '@k5/contracts/notifications/contracts';
+import { NotificationRequestError, nativePushDeviceInput, notificationPreferenceInput, pushSubscriptionInput } from '@k5/contracts/notifications/contracts';
 import {
   archiveNotification, getNotificationPreferences, listNotifications, listPushSubscriptions,
-  markAllNotificationsRead, markNotificationRead, pushConfigurationView, registerPushSubscription,
+  markAllNotificationsRead, markNotificationRead, pushConfigurationView, registerNativePushDevice, registerPushSubscription,
   resolveNotificationDestination, revokePushSubscription, unreadCount, updateNotificationPreferences,
   getCaseFollowState, setCaseFollowState, deleteAllNotifications,
 } from '@/lib/notifications/repository';
@@ -17,9 +17,9 @@ export const testInput = z.strictObject({ subscriptionId: id });
 export const caseFollowInput = z.strictObject({ caseId: id, following: z.boolean() });
 
 export {
-  notificationPreferenceInput, pushSubscriptionInput,
+  nativePushDeviceInput, notificationPreferenceInput, pushSubscriptionInput,
   archiveNotification, getNotificationPreferences, listNotifications, listPushSubscriptions,
-  markAllNotificationsRead, markNotificationRead, pushConfigurationView, registerPushSubscription,
+  markAllNotificationsRead, markNotificationRead, pushConfigurationView, registerNativePushDevice, registerPushSubscription,
   resolveNotificationDestination, revokePushSubscription, unreadCount, updateNotificationPreferences,
   getCaseFollowState, setCaseFollowState, deleteAllNotifications,
 };

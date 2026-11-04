@@ -79,12 +79,14 @@ export async function projectNextNotification(db: Database = defaultDatabase, no
         SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM notification_event e WHERE e.id=? AND (e.source_kind<>'activity' OR lume_activity_notification_allowed(e.source_id,?,e.event_type,e.source_version,e.data_json))) ON CONFLICT(event_id,user_id) DO NOTHING`)
         .bind(event.id, recipientOffice, userId, event.created_at,event.id,userId));
       if (!event.historical && event.push_eligible) {
+        // One row per device: the id joins the batch's id with the device's, so a person with several devices
+        // never repeats it. Only browsers get one until the worker can send to phones.
         writes.push(db.prepare(`INSERT INTO notification_delivery(
           id,event_id,office_id,user_id,subscription_id,group_key,state,next_attempt_at,expires_at,created_at,updated_at
-        ) SELECT ?,?,?,?,s.id,?,'pending',?,?,?,? FROM push_subscription s
+        ) SELECT ?||':'||s.id,?,?,?,s.id,?,'pending',?,?,?,? FROM push_subscription s
           JOIN notification_preference p ON p.office_id=s.office_id AND p.user_id=s.user_id
           JOIN notification_rollout ro ON ro.office_id=s.office_id
-          WHERE s.office_id=? AND s.user_id=? AND s.state='active'
+          WHERE s.office_id=? AND s.user_id=? AND s.state='active' AND s.transport='web'
             AND s.auth_generation=p.revocation_generation AND p.push_enabled=1 AND ro.push_enabled=1
             AND ${categoryPreferenceSql(category)}
             AND EXISTS(SELECT 1 FROM notification_recipient r WHERE r.event_id=? AND r.user_id=? AND r.office_id=s.office_id)
@@ -213,7 +215,7 @@ type DeliveryRow = {
 };
 
 type DeliveryContext = {
-  encrypted_subscription: string; state: string; auth_generation: number; preference_generation: number;
+  encrypted_subscription: string; state: string; transport: string; auth_generation: number; preference_generation: number;
   read_at: string | null; archived_at: string | null; event_type: NotificationEventType;
   categories_json: string; push_enabled: number; quiet_enabled: number; quiet_start: string | null;
   quiet_end: string | null; timezone: string; rollout_push: number;
@@ -244,7 +246,7 @@ export async function deliverNextNotification(
     RETURNING id,event_id,office_id,user_id,subscription_id,group_key,attempts,expires_at,lease_token`)
     .get<DeliveryRow>(token, leaseUntil, now, now, now);
   if (!delivery) return false;
-  const context = await db.prepare(`SELECT s.encrypted_subscription,s.state,s.auth_generation,
+  const context = await db.prepare(`SELECT s.encrypted_subscription,s.state,s.auth_generation,s.transport,
     p.revocation_generation AS preference_generation,r.read_at,r.archived_at,e.event_type,
     p.categories_json,p.push_enabled,p.quiet_enabled,p.quiet_start,p.quiet_end,p.timezone,
     ro.push_enabled AS rollout_push
@@ -259,7 +261,8 @@ export async function deliverNextNotification(
     .get<DeliveryContext>(delivery.event_id, delivery.subscription_id, delivery.office_id, delivery.user_id);
   const category = context ? categoryForEvent(context.event_type) : null;
   const categories = context ? JSON.parse(context.categories_json) as Record<string, boolean> : {};
-  if (!context || context.state !== 'active' || context.auth_generation !== context.preference_generation
+  // A phone's delivery (from a test push, say) is cancelled until the worker can send through FCM and APNs.
+  if (!context || context.state !== 'active' || context.transport !== 'web' || context.auth_generation !== context.preference_generation
     || context.read_at || context.archived_at || !context.push_enabled || !context.rollout_push
     || (category && categories[category] === false)) {
     await db.prepare(`UPDATE notification_delivery SET state='cancelled',lease_token=NULL,lease_until=NULL,updated_at=?

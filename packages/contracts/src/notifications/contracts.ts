@@ -66,6 +66,24 @@ export const pushSubscriptionInput = z.strictObject({
   authorizationGeneration: z.number().int().positive(),
 });
 
+const nativeDeviceFields = {
+  deviceId: z.string().min(8).max(128),
+  deviceLabel: z.string().trim().max(120).nullable().optional(),
+  authorizationGeneration: z.number().int().positive(),
+};
+
+/**
+ * A phone of the native app: its token from Firebase (Android) or Apple (iPhone), in place of a browser's
+ * Web Push endpoint. An iPhone token belongs to Apple's sandbox in development builds and to production in store builds.
+ */
+export const nativePushDeviceInput = z.discriminatedUnion('platform', [
+  z.strictObject({ platform: z.literal('android'), token: z.string().regex(/^[A-Za-z0-9_:-]{20,4096}$/), ...nativeDeviceFields }),
+  z.strictObject({
+    platform: z.literal('ios'), token: z.string().regex(/^[0-9a-fA-F]{64,200}$/),
+    apnsEnvironment: z.enum(['sandbox', 'production']), ...nativeDeviceFields,
+  }),
+]);
+
 export const notificationListQuery = z.object({
   unreadOnly: z.boolean().default(false),
   archived: z.boolean().default(false),
@@ -75,6 +93,7 @@ export const notificationListQuery = z.object({
 
 export type NotificationPreferenceInput = z.infer<typeof notificationPreferenceInput>;
 export type PushSubscriptionInput = z.infer<typeof pushSubscriptionInput>;
+export type NativePushDeviceInput = z.infer<typeof nativePushDeviceInput>;
 
 export type NotificationEventDraft = {
   id: string;

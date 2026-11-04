@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { encryptCredential, decryptCredential, parseCredentialKeyring } from '@/lib/platform-crypto';
-import { NotificationRequestError, type PushSubscriptionInput } from '@k5/contracts/notifications/contracts';
+import { NotificationRequestError, type NativePushDeviceInput, type PushSubscriptionInput } from '@k5/contracts/notifications/contracts';
 
 const allowedExactHosts = new Set([
   'fcm.googleapis.com',
@@ -51,6 +51,26 @@ const storedSubscription = z.object({
 
 export function decryptPushSubscription(value: string) {
   return storedSubscription.parse(JSON.parse(decryptCredential(value, parseCredentialKeyring())));
+}
+
+/** How a subscription is delivered: Web Push for browsers, Firebase for Android phones, Apple for iPhones. */
+export type PushTransport = 'web' | 'fcm' | 'apns';
+
+export function nativeTransport(input: Pick<NativePushDeviceInput, 'platform'>): PushTransport {
+  return input.platform === 'ios' ? 'apns' : 'fcm';
+}
+
+// Apple's token is hex, so its case carries no meaning; one spelling keeps a phone from registering twice.
+const nativeToken = (input: Pick<NativePushDeviceInput, 'platform' | 'token'>) => (input.platform === 'ios' ? input.token.toLowerCase() : input.token);
+
+/** The same token always lands on the same row, whichever account sends it, as a browser's endpoint does. */
+export function nativeDeviceHash(transport: PushTransport, token: string) {
+  return endpointHash(`${transport}:${transport === 'apns' ? token.toLowerCase() : token}`);
+}
+
+export function encryptNativeDevice(input: NativePushDeviceInput) {
+  const stored = { token: nativeToken(input), ...(input.platform === 'ios' ? { apnsEnvironment: input.apnsEnvironment } : {}) };
+  return encryptCredential(JSON.stringify(stored), parseCredentialKeyring());
 }
 
 export function publicPushConfiguration() {
