@@ -3,7 +3,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import type { Outgoing } from '@/lib/chat-transport';
+import { storedMessageScope } from '@k5/contracts/chat-scope';
+import type { ChatCase, Outgoing } from '@/lib/chat-transport';
 import { ChatView } from '@/components/chat/chat-view';
 import { Composer } from '@/components/chat/composer';
 import { ApiRequestError } from '@/lib/api';
@@ -13,18 +14,24 @@ import { useColors } from '@/lib/theme';
 
 /** A new conversation exists on the server only once the person sends the first message. */
 type Current =
-  | { state: 'new' }
+  | { state: 'new'; chatCase?: ChatCase }
   | { state: 'loading'; conversationId: string }
-  | { state: 'open'; conversationId: string; messages?: UIMessage[]; firstMessage?: Outgoing };
+  | { state: 'open'; conversationId: string; messages?: UIMessage[]; firstMessage?: Outgoing; chatCase?: ChatCase };
 
 function errorText(cause: unknown, fallback: string) {
   return cause instanceof ApiRequestError ? cause.message : fallback;
 }
 
+/** A conversation keeps the case of its last request, as the web reads it; the server's label names the case. */
+function caseOf(messages: UIMessage[]): ChatCase | undefined {
+  const scope = storedMessageScope(messages.findLast(message => message.role === 'user'));
+  return scope?.caseId ? { id: scope.caseId, name: scope.label.split(' · ')[0] || 'Caso' } : undefined;
+}
+
 export default function LumeTab() {
   const colors = useColors();
   const { top } = useSafeAreaInsets();
-  const { conversa } = useLocalSearchParams<{ conversa?: string }>();
+  const { conversa, caso, casoNome } = useLocalSearchParams<{ conversa?: string; caso?: string; casoNome?: string }>();
   const [current, setCurrent] = useState<Current>({ state: 'new' });
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState('');
@@ -36,7 +43,7 @@ export default function LumeTab() {
     setError('');
     setCurrent({ state: 'loading', conversationId: conversa });
     loadMessages(conversa)
-      .then(messages => { if (live) setCurrent({ state: 'open', conversationId: conversa, messages }); })
+      .then(messages => { if (live) setCurrent({ state: 'open', conversationId: conversa, messages, chatCase: caseOf(messages) }); })
       .catch(cause => {
         if (!live) return;
         setError(errorText(cause, 'Não foi possível abrir a conversa. Tente novamente.'));
@@ -44,6 +51,15 @@ export default function LumeTab() {
       });
     return () => { live = false; };
   }, [conversa]);
+
+  // "Perguntar ao Lume" on a case starts a new conversation about it through `caso`.
+  useEffect(() => {
+    if (!caso) return;
+    setError('');
+    draft.current = null;
+    setCurrent({ state: 'new', chatCase: { id: caso, name: casoNome || 'Caso' } });
+    router.setParams({ caso: undefined, casoNome: undefined, conversa: undefined });
+  }, [caso, casoNome]);
 
   // A file attached before the first message needs the conversation already: it is created then, once,
   // and the first message goes to that same conversation.
@@ -62,7 +78,7 @@ export default function LumeTab() {
     try {
       const conversationId = await draftConversation();
       draft.current = null;
-      setCurrent({ state: 'open', conversationId, firstMessage: message });
+      setCurrent(value => ({ state: 'open', conversationId, firstMessage: message, chatCase: value.state === 'new' ? value.chatCase : undefined }));
     } catch (cause) {
       setError(errorText(cause, 'Não foi possível abrir a conversa. Tente novamente.'));
     } finally {
@@ -91,11 +107,11 @@ export default function LumeTab() {
       <View style={{ zIndex: 1, backgroundColor: colors.background, flexDirection: 'row', alignItems: 'center', paddingLeft: 16, paddingRight: 8, paddingTop: 16, paddingBottom: 8 }}>
         <Text accessibilityRole="header" style={{ flex: 1, color: colors.foreground, fontSize: 28, fontWeight: '600' }}>Lume</Text>
         {headerButton('Conversas', () => router.push('/conversas'))}
-        {current.state !== 'new' && headerButton('Nova', startOver)}
+        {(current.state !== 'new' || current.chatCase) && headerButton('Nova', startOver)}
       </View>
       {current.state === 'loading' && <ActivityIndicator accessibilityLabel="Abrindo a conversa…" color={colors.brand} style={{ flex: 1 }} />}
       {current.state === 'open' && (
-        <ChatView key={current.conversationId} conversationId={current.conversationId} initialMessages={current.messages} firstMessage={current.firstMessage} onFirstMessageSent={firstMessageSent} />
+        <ChatView key={current.conversationId} conversationId={current.conversationId} initialMessages={current.messages} firstMessage={current.firstMessage} onFirstMessageSent={firstMessageSent} chatCase={current.chatCase} />
       )}
       {current.state === 'new' && (
         <>
@@ -110,6 +126,7 @@ export default function LumeTab() {
             onSend={message => void start(message)}
             onStop={() => undefined}
             upload={async file => uploadAttachment(await draftConversation(), file)}
+            context={current.chatCase ? `No caso: ${current.chatCase.name}` : undefined}
           />
         </>
       )}

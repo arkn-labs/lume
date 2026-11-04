@@ -20,10 +20,12 @@ type Props = {
   onStop: () => void;
   /** Sends one file to the conversation; a new conversation is created on the first file. */
   upload: (file: PickedFile) => Promise<ChatAttachment>;
+  /** What the Lume reads along with the message, such as the case the conversation is about. */
+  context?: string;
 };
 
 /** The message field and its attachments. While a turn runs, its button stops the turn instead of sending. */
-export function Composer({ running, disabled = false, onSend, onStop, upload }: Props) {
+export function Composer({ running, disabled = false, onSend, onStop, upload, context }: Props) {
   const colors = useColors();
   const [text, setText] = useState('');
   const [attachments, setAttachments] = useState<ChatAttachment[]>([]);
@@ -111,6 +113,7 @@ export function Composer({ running, disabled = false, onSend, onStop, upload }: 
           )}
         </ScrollView>
       )}
+      {context ? <Text accessibilityLabel={context} numberOfLines={1} style={{ alignSelf: 'flex-start', maxWidth: '100%', color: colors.secondaryForeground, fontSize: 14, paddingHorizontal: 12, paddingVertical: 6, borderRadius: tokens.radii.md, backgroundColor: colors.secondary }}>{context}</Text> : null}
       <PermissionModeControl disabled={running} />
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
         <Pressable

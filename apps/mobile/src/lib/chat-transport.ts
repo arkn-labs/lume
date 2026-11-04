@@ -7,6 +7,9 @@ import { readPermissionMode } from './permission-mode';
 import { SERVER_URL } from './config';
 import { USAGE_LIMIT_STATUS, appUsageMessage } from './usage-limit';
 
+/** The case a conversation is about: every message sends it, as the web does while the case is open. */
+export type ChatCase = { id: string; name: string };
+
 /** What the person sends: the text, the files already uploaded and what the text mentions with "@". */
 export type Outgoing = { text: string; attachments: readonly ChatAttachment[]; mentions: readonly ChatMention[] };
 
@@ -31,7 +34,7 @@ export type StreamLink = { shows: (messageId: string) => void; reset: () => void
  * Talks to the same chat API as the web. React Native's fetch cannot stream a body, so the transport uses
  * expo/fetch, with the session cookie and the app's origin on every request.
  */
-export function createChatTransport(conversationId: string, lastMessageId = '') {
+export function createChatTransport(conversationId: string, lastMessageId = '', caseId?: string) {
   let last = lastMessageId;
   let noRunningTurn = false;
   const link: StreamLink = { shows: id => { last = id; }, reset: () => { noRunningTurn = false; }, noRunningTurn: () => noRunningTurn };
@@ -53,6 +56,7 @@ export function createChatTransport(conversationId: string, lastMessageId = '') 
           researchReferenceIds: [],
           attachmentIds,
           ...(mentions.length ? { mentions } : {}),
+          ...(caseId ? { caseId } : {}),
           permissionMode: readPermissionMode(),
           timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
         },

@@ -5,7 +5,7 @@ import { FlatList, Text, View } from 'react-native';
 import { applyApprovalDecisions, type ApprovalDecision } from '@k5/contracts/chat-approval-state';
 import { THINKING } from '@k5/contracts/chat-status';
 import { uploadAttachment } from '@/lib/attachments';
-import { createChatTransport, userMessage, type Outgoing } from '@/lib/chat-transport';
+import { createChatTransport, userMessage, type ChatCase, type Outgoing } from '@/lib/chat-transport';
 import { stopTurn } from '@/lib/conversations';
 import { useColors } from '@/lib/theme';
 import { CONNECTION_LOST, isConnectionDrop, useStreamReconnect } from '@/lib/use-stream-reconnect';
@@ -30,11 +30,13 @@ type Props = {
   /** The request that started a new conversation, sent once on mount. */
   firstMessage?: Outgoing;
   onFirstMessageSent: () => void;
+  /** The case the conversation is about, sent with every message. */
+  chatCase?: ChatCase;
 };
 
-export function ChatView({ conversationId, initialMessages = [], firstMessage, onFirstMessageSent }: Props) {
+export function ChatView({ conversationId, initialMessages = [], firstMessage, onFirstMessageSent, chatCase }: Props) {
   const colors = useColors();
-  const [{ transport, link }] = useState(() => createChatTransport(conversationId, initialMessages.at(-1)?.id));
+  const [{ transport, link }] = useState(() => createChatTransport(conversationId, initialMessages.at(-1)?.id, chatCase?.id));
   const [working, setWorking] = useState('');
   const dropped = useRef<() => void>(() => undefined);
   const chat = useChat({
@@ -113,6 +115,7 @@ export function ChatView({ conversationId, initialMessages = [], firstMessage, o
         onSend={message => void sendMessage(userMessage(message))}
         onStop={() => void stop()}
         upload={file => uploadAttachment(conversationId, file)}
+        context={chatCase ? `No caso: ${chatCase.name}` : undefined}
       />
     </View>
   );

@@ -1,4 +1,4 @@
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { fileCount } from '@k5/contracts/case-labels';
@@ -79,6 +79,10 @@ export default function CaseScreen() {
       <View style={{ paddingHorizontal: 16, paddingTop: 16, gap: 4 }}>
         {vaultCase.client.name ? <Text style={{ color: colors.foreground, fontSize: 16, fontWeight: '500' }}>{vaultCase.client.name}</Text> : null}
         {vaultCase.description ? <Text style={{ color: colors.mutedForeground, fontSize: 15, lineHeight: 21 }}>{vaultCase.description}</Text> : null}
+        <View style={{ paddingTop: 12 }}>
+          {/* A new conversation about this case, in the Lume tab: every message sends the case, as on the web. */}
+          <PrimaryButton label="Perguntar ao Lume" busyLabel="Abrindo…" onPress={() => router.dismissTo({ pathname: '/', params: { caso: vaultCase.id, casoNome: vaultCase.name } })} />
+        </View>
       </View>
       {error ? <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: 14, paddingHorizontal: 16, paddingTop: 12 }}>{error}</Text> : null}
       <CaseSection title="Prazos" empty="Nenhum prazo aberto.">{deadlines.map(taskRow)}</CaseSection>
