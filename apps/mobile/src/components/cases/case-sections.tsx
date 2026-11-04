@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { documentMeta } from '@k5/contracts/case-labels';
@@ -39,14 +40,21 @@ export function TaskRow({ task, today, busy, onToggle }: TaskProps) {
   );
 }
 
-/** A file of the case: its name, then what it is and its size, or how its processing goes. */
+/** A file of the case: its name, then what it is and its size, or how its processing goes. A ready one opens on a tap. */
 export function FileRow({ file }: { file: VaultFile }) {
   const colors = useColors();
   const failed = file.status === 'failed';
+  const ready = file.status === 'ready';
   return (
-    <View accessible accessibilityLabel={`${file.name}, ${documentMeta(file)}`} style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 16, paddingVertical: 8, gap: 2 }}>
+    <Pressable
+      accessibilityRole={ready ? 'button' : undefined}
+      accessibilityLabel={`${file.name}, ${documentMeta(file)}`}
+      disabled={!ready}
+      onPress={() => router.push({ pathname: '/arquivo/[id]', params: { id: file.id, name: file.name, mimeType: file.mimeType } })}
+      style={({ pressed }) => ({ minHeight: 48, justifyContent: 'center', paddingHorizontal: 16, paddingVertical: 8, gap: 2, backgroundColor: pressed ? colors.accent : 'transparent' })}
+    >
       <Text numberOfLines={1} style={{ color: colors.foreground, fontSize: 16 }}>{file.name}</Text>
       <Text style={{ color: failed ? colors.destructive : colors.mutedForeground, fontSize: 13 }}>{documentMeta(file)}</Text>
-    </View>
+    </Pressable>
   );
 }

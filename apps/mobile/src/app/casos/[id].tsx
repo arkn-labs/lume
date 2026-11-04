@@ -7,7 +7,9 @@ import type { VaultCase, VaultFile } from '@k5/contracts/vault-case';
 import { CaseSection, FileRow, TaskRow } from '@/components/cases/case-sections';
 import { PrimaryButton } from '@/components/primary-button';
 import { ApiRequestError } from '@/lib/api';
+import { uploadCaseFile } from '@/lib/case-files';
 import { listCaseFiles, listCaseTasks, listCases, setCaseTaskDone } from '@/lib/cases';
+import { pickFiles } from '@/lib/pick-file';
 import { useColors } from '@/lib/theme';
 
 type Loaded = { vaultCase: VaultCase; tasks: CaseTask[]; files: VaultFile[]; total: number };
@@ -22,6 +24,7 @@ export default function CaseScreen() {
   const [error, setError] = useState('');
   const [refreshing, setRefreshing] = useState(false);
   const [saving, setSaving] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
 
   const load = useCallback(async () => {
     setError('');
@@ -57,6 +60,25 @@ export default function CaseScreen() {
     }
   }
 
+  // Each picked file goes to the case root, as the web's upload; the list reloads once all are sent.
+  async function sendFiles() {
+    setError('');
+    const picked = await pickFiles();
+    if (typeof picked === 'string') return setError(picked);
+    if (!picked.length) return;
+    setSending(true);
+    const failed: string[] = [];
+    for (const file of picked) {
+      try { await uploadCaseFile(id, file); } catch (cause) { failed.push(failure(cause, `Não foi possível enviar ${file.name}.`)); }
+    }
+    try {
+      const files = await listCaseFiles(id);
+      setLoaded(current => (current ? { ...current, files: files.documents, total: files.total } : current));
+    } catch { /* The files went up; the next refresh shows them. */ }
+    setSending(false);
+    if (failed.length) setError(failed.join(' '));
+  }
+
   const title = <Stack.Screen options={{ title: loaded?.vaultCase.name ?? 'Caso' }} />;
   if (!loaded && !error) return <>{title}<ActivityIndicator accessibilityLabel="Abrindo o caso…" color={colors.brand} style={{ flex: 1, backgroundColor: colors.background }} /></>;
   if (!loaded) {
@@ -90,6 +112,9 @@ export default function CaseScreen() {
       <CaseSection title={`Documentos · ${fileCount(total)}`} empty="Nenhum arquivo neste caso.">
         {files.map(file => <FileRow key={file.id} file={file} />)}
       </CaseSection>
+      <View style={{ paddingHorizontal: 16, paddingTop: 8 }}>
+        <PrimaryButton label="Enviar arquivo" busyLabel="Enviando…" busy={sending} onPress={() => void sendFiles()} />
+      </View>
       {total > files.length ? <Text style={{ color: colors.mutedForeground, fontSize: 13, paddingHorizontal: 16, paddingTop: 8 }}>Mostrando os {files.length} mais recentes.</Text> : null}
     </ScrollView>
   );

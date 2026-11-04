@@ -19,6 +19,7 @@ export default function RootLayout() {
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="conversas" options={{ presentation: 'modal', headerShown: true, title: 'Conversas' }} />
           <Stack.Screen name="casos/[id]" options={{ headerShown: true, title: '', headerBackTitle: 'Casos' }} />
+          <Stack.Screen name="arquivo/[id]" options={{ headerShown: true, title: '' }} />
         </Stack.Protected>
         <Stack.Protected guard={!session}>
           <Stack.Screen name="entrar" />
