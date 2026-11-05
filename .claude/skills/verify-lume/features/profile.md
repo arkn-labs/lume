@@ -8,7 +8,7 @@ A person edits their own profile (name, practice, OAB, city, a short text and a 
 - `profile-photo`: "Adicionar foto" / "Trocar foto" crops and shrinks the image to 256px in the browser; "Remover" clears it.
 - `profile-password`: "Alterar senha" needs the current one and can end the other sessions.
 - `profile-email`: "Alterar e-mail" needs the current password; an address of another account is refused.
-- `profile-card-invite`: typing an existing user's e-mail in "E-mail do advogado" shows "… já usa o Lume" with the card on hover.
+- `profile-card-invite`: typing an existing user's e-mail in "E-mail do advogado" shows "… já usa o Tensor Jud" with the card on hover.
 - `profile-card-lists`: associate and participant rows show the avatar, and the e-mail opens the card.
 - `profile-mobile`: the page fits 390px; "Mais" leads with the person's row linking to Perfil.
 

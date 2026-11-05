@@ -11,7 +11,7 @@ Cada frente segue o formato dos outros planos: **Situação anterior**, **Feito*
 | 1. Marca, metadados e páginas públicas | Feita, falta o nome da Labs | `apps/web/src/app`, `apps/web/public` |
 | 2. Assistente Jud na interface do escritório | Feita | `apps/web/src/components` |
 | 3. Prompts, ferramentas e conteúdo gerado | Feita, falta publicar a ajuda | `apps/web/src/lib`, `apps/web/src/workers`, `docs/skills`, `docs/playbooks`, `docs/manual-lume.md` |
-| 4. Documentação viva e testes | Em andamento | `README.md`, `AGENTS.md`, `CONTEXT.md`, `apps/web/DESIGN.md`, `apps/web/README.md`, `apps/web/tests`, skill `verify-lume` |
+| 4. Documentação viva e testes | Feita | `README.md`, `AGENTS.md`, `CONTEXT.md`, `apps/web/DESIGN.md`, `apps/web/README.md`, `apps/web/tests`, skill `verify-lume` |
 | 5. Propostas de logo | Aguardando escolha | `docs/brand/tensor-jud/` |
 | 6. Empresa responsável nos termos e na política | Aguardando dados | `apps/web/src/components/legal-document.tsx`, `apps/web/src/lib/legal-version.ts` |
 | 7. Domínio novo | Depois | Cloudflare, e-mail, Better Auth, Google OAuth |
@@ -130,13 +130,18 @@ O prompt de sistema, as descrições das capacidades (`apps/web/src/lib/capabili
 
 ### Feito
 
+- `README.md`, `AGENTS.md`, `CONTEXT.md`, `apps/web/README.md`, `apps/web/DESIGN.md`, `apps/web/.env.example`, `apps/web/docs/integracao-whatsapp.md`: nome novo, e as regras de nomeação resumidas em `AGENTS.md` e no início do `DESIGN.md`, para que trabalho novo já nasça com os nomes certos.
+- `DESIGN.md` cita os textos novos da interface ("Peça algo ao Jud", "Plano Tensor Jud", "Personalizar Jud", "Barra do Tensor Jud").
+- Testes ajustados nos commits das frentes 1 e 3.
+- Roteiros da skill `verify-lume` (cópias em `.claude/` e `.agents/`, idênticas) procuram os textos novos. A skill e os scripts mantêm o nome.
+
 ### Pendente
 
-- Atualizar os documentos vivos com o nome novo e as regras de nomeação.
-- Ajustar os testes aos textos novos.
-- Ajustar os roteiros da skill `verify-lume` aos textos novos, sem renomear a skill.
+- O mapa de cobertura datado em `verify-lume/coverage/` continua com os textos de 06/10/2026, como registro daquela revisão.
 
 ### Decisões
+
+- Os roteiros que citavam textos que já não existiam antes do rebranding ("Entre no Lume", "Recolher o Lume") só tiveram o nome trocado. Conferir esses roteiros na próxima verificação no navegador.
 
 ## Frente 5. Propostas de logo
 

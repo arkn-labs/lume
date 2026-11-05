@@ -1,5 +1,5 @@
 /**
- * lume-verify: one entry point to launch an isolated Lume instance, check features on it in a real
+ * lume-verify: one entry point to launch an isolated Tensor Jud instance, check features on it in a real
  * browser by their recipes, inspect its database read-only, and tear it down. Every command prints one JSON object
  * on stdout ({ ok: true, ... } or { ok: false, error: { code, message, fix } }); progress goes to
  * stderr. Run `lume-verify.mts help` or `lume-verify.mts <command> --help`.
@@ -331,7 +331,7 @@ async function down(flags: Flags) {
 // ---------------------------------------------------------------- help and dispatch
 
 const HELP: Record<string, string> = {
-  '': `lume-verify: isolated Lume instance for verification in a real browser. Every command prints JSON on stdout.
+  '': `lume-verify: isolated Tensor Jud instance for verification in a real browser. Every command prints JSON on stdout.
 
 Usage: ${CLI} <command> [options]
 
@@ -353,7 +353,7 @@ Blocks until ready (first compile about 1 minute). Only one instance at a time.
 Output: { ok, instance: { runId, baseURL, account, evidenceDir, log, ... } }`,
   doctor: `doctor
 Read-only checks: status ready, supervisor and next dev alive, ports isolated from 3000/55432,
-/sign-in serving Lume, verification account provisioned with its office.
+/sign-in serving Tensor Jud, verification account provisioned with its office.
 Output: { ok, healthy, checks: [{ name, ok, detail, fix? }] }. ok:false means do not use the instance.`,
   features: `features
 List the feature map (features/*.md) with each recipe path.

@@ -1,11 +1,11 @@
 # Client portal
 
-From a client's page the office invites that client, publishes a Lume document as a PDF, and publishes a fee charge. The client opens the invite, sets a password, ticks the terms checkbox, and lands in the portal with no office membership. The published PDF downloads. The charge shows a download link. The client uploads a payment proof. The office sees it and can revoke access.
+From a client's page the office invites that client, publishes a Jud document as a PDF, and publishes a fee charge. The client opens the invite, sets a password, ticks the terms checkbox, and lands in the portal with no office membership. The published PDF downloads. The charge shows a download link. The client uploads a payment proof. The office sees it and can revoke access.
 
 ## Sub-features
 
 - `portal-invite`: button "Convidar cliente" on the client page reveals `label "Link do convite"` whose value matches `/client/invite/`.
-- `portal-publish-pdf`: `label "Publicar documento do Lume em PDF"` selects a document, then button "Publicar versão em PDF". The text "A versão selecionada foi publicada em PDF para este cliente." appears. The client later sees `link "<título>.pdf"` and that URL returns 200.
+- `portal-publish-pdf`: `label "Publicar documento do Jud em PDF"` selects a document, then button "Publicar versão em PDF". The text "A versão selecionada foi publicada em PDF para este cliente." appears. The client later sees `link "<título>.pdf"` and that URL returns 200.
 - `portal-accept`: on the invite, fill `label "Nova senha"` and `label "Confirmar nova senha"`, check `checkbox /Li e aceito os Termos de uso/`, tap button "Criar acesso ao portal". `heading "Portal do cliente"` is visible and a session cookie is set. `sql` returns `accountKind` `client` and zero rows in `office_member`.
 - `portal-charge-link`: `link "Baixar cobrança em PDF"` is visible. The drive does not open it, so it does not prove the charge file bytes.
 - `portal-proof`: button "Enviar comprovante desta parcela", `label "Arquivo para enviar"` set to `e2e/fixtures/comprovante.pdf`, then button "Enviar arquivo ao escritório". The text "Comprovante enviado. O escritório fará a conferência do pagamento." appears. Back in the office, button "Atualizar portal" shows `link "comprovante.pdf"`.
@@ -29,7 +29,7 @@ Test: `apps/web/e2e/client-portal.e2e.ts`
 Preconditions:
 
 - `doctor` all OK. `soffice` (LibreOffice Writer) is on PATH. The Next.js process converts the DOCX itself. This instance does not start a worker, and the test does not need one.
-- The test signs up its own office with `uniqueAccount('Ana')` and creates the client through the same API the UI uses. It seeds the Lume document with `seedArtifact`, because only an AI run creates that row. The verification account stays unused.
+- The test signs up its own office with `uniqueAccount('Ana')` and creates the client through the same API the UI uses. It seeds the Jud document with `seedArtifact`, because only an AI run creates that row. The verification account stays unused.
 
 - **Invite.** Open the client page, tap "Convidar cliente", and read `label "Link do convite"`.
 - **Publish.** Select the seeded document and tap "Publicar versão em PDF". Wait for the published-PDF text. The assertion allows 90 seconds.

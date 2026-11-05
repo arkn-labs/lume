@@ -1,11 +1,11 @@
 ---
 name: verify-lume
-description: Launch an isolated Lume (the K5 web app in apps/web) on its own database and port, check it in a real browser as the office user by the feature recipes, and capture proof (screenshots, read-only DB checks). Use to prove a change to a screen, form, route or office-scoped data works end to end, without touching the developer's `pnpm dev` or database.
+description: Launch an isolated Tensor Jud (antes Lume; the K5 web app in apps/web) on its own database and port, check it in a real browser as the office user by the feature recipes, and capture proof (screenshots, read-only DB checks). Use to prove a change to a screen, form, route or office-scoped data works end to end, without touching the developer's `pnpm dev` or database.
 ---
 
-# Verify Lume
+# Verify Tensor Jud
 
-Lume's user surface is the Next.js web app in `apps/web`: pt-BR, public pages at `/`, the signed-in app under `/app`. This skill runs a **separate** instance with a throwaway embedded PostgreSQL, fresh secrets, and `next dev` on a free port with build directory `.next-verify`. The developer's server on port 3000, their database on `127.0.0.1:55432` and `.next` are never touched. Separate workers (`pnpm worker`, judicial, notifications, integrations) are not started. Local Node may process uploaded TXT inline after the response; verify it with `vault-upload`. Court collection, queued recovery and push delivery need their own processors. Do not infer that all ingestion is unavailable or that every format works from the TXT result. Portal and charge PDFs are converted in the Next.js process by LibreOffice (`soffice` on PATH): checking the client portal needs Writer installed, not a worker.
+Tensor Jud's user surface is the Next.js web app in `apps/web`: pt-BR, public pages at `/`, the signed-in app under `/app`. This skill runs a **separate** instance with a throwaway embedded PostgreSQL, fresh secrets, and `next dev` on a free port with build directory `.next-verify`. The developer's server on port 3000, their database on `127.0.0.1:55432` and `.next` are never touched. Separate workers (`pnpm worker`, judicial, notifications, integrations) are not started. Local Node may process uploaded TXT inline after the response; verify it with `vault-upload`. Court collection, queued recovery and push delivery need their own processors. Do not infer that all ingestion is unavailable or that every format works from the TXT result. Portal and charge PDFs are converted in the Next.js process by LibreOffice (`soffice` on PATH): checking the client portal needs Writer installed, not a worker.
 
 Everything goes through one CLI, run from the repository root:
 

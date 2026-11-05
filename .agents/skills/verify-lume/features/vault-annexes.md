@@ -11,7 +11,7 @@ Receita derivada do código para validação futura. Nenhum cenário desta revis
 
 ## How to get to it (user POV)
 
-- Pelo chat do Lume, com o caso aberto: peça para separar os anexos do PDF digitalizado. A aba Anexos do caso saiu em 25/10/2026; `?section=annexes` cai na Visão geral.
+- Pelo chat do Jud, com o caso aberto: peça para separar os anexos do PDF digitalizado. A aba Anexos do caso saiu em 25/10/2026; `?section=annexes` cai na Visão geral.
 - A revisão manual de nomes, páginas e ordem (`vault-annexes-02`) dependia da aba e não tem mais entrada na interface; o chat devolve a proposta e a geração.
 - Precisa de uma conexão de IA na instância, o que a verificação padrão não tem.
 
