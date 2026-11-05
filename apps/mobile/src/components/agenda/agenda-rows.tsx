@@ -16,8 +16,8 @@ export function contextOf(activity: AgendaActivity, names: AgendaChoices) {
 const openTask = (activity: AgendaActivity) => router.push({ pathname: '/tarefa/[id]', params: { id: activity.id } });
 const openMeeting = (activity: AgendaActivity) => router.push({ pathname: '/agenda-form', params: { id: activity.id } });
 
-/** Title over its detail, with the meta and the situation on the right; the urgent dot before the meta. */
-function Row({ lead, title, detail, meta, status, urgent, struck, label, onPress }: {
+/** A row of the office's lists, as the web's CanvasRow: title over its detail, the meta and the situation on the right, the urgent dot before the meta. */
+export function Row({ lead, title, detail, meta, status, urgent, struck, label, onPress }: {
   lead: ReactNode; title: string; detail?: string; meta: string; status?: string; urgent?: boolean; struck?: boolean; label: string; onPress: () => void;
 }) {
   const colors = useColors();

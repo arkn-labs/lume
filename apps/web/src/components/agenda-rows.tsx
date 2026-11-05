@@ -8,9 +8,10 @@ import type { Choice } from '@/lib/agenda-client';
 import { activityDate, clockTime, dayMonth, dayWord, isOpenActivity as isOpen, isUrgent, statusWords } from '@k5/contracts/agenda';
 import { legalAreaLabels, type AgendaActivity, type CrmClient } from '@/lib/capabilities/agenda';
 import { clientHref, taskHref } from '@k5/contracts/office-routes';
+import { stageLabels } from '@k5/contracts/crm-client';
 
 export { activityDate, addDays, clockTime, dayMonth, dayWord, isUrgent, longDate, statusWords } from '@k5/contracts/agenda';
-export const stageLabels = { prospect: 'Potencial cliente', active: 'Cliente ativo', archived: 'Arquivado' } as const;
+export { stageLabels } from '@k5/contracts/crm-client';
 
 const andList = new Intl.ListFormat('pt-BR', { type: 'conjunction' });
 
