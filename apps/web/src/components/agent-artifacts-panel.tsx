@@ -229,7 +229,7 @@ export function AgentArtifactsPanel({ conversationId, context, onChange, onOpenD
             </p>
           )}
         </div>
-        {!conversationId && <p className="text-sm text-subtle-foreground">Comece uma conversa para ver o que o Lume criar e os arquivos que você enviar.</p>}
+        {!conversationId && <p className="text-sm text-subtle-foreground">Comece uma conversa para ver o que o Jud criar e os arquivos que você enviar.</p>}
         {loading && !artifacts && <p role="status" className="text-sm text-muted-foreground">Carregando artefatos…</p>}
         {loadError && (
           <p className="flex flex-wrap items-center gap-2 text-sm text-destructive" role="alert">
@@ -237,11 +237,11 @@ export function AgentArtifactsPanel({ conversationId, context, onChange, onOpenD
             <Button variant="outline" size="sm" onClick={reload}>Tentar de novo</Button>
           </p>
         )}
-        {empty && <p className="text-sm text-subtle-foreground">Nada criado ou enviado nesta conversa ainda. Documentos do Lume e anexos aparecem aqui.</p>}
+        {empty && <p className="text-sm text-subtle-foreground">Nada criado ou enviado nesta conversa ainda. Documentos do Jud e anexos aparecem aqui.</p>}
 
         {conversationId && artifacts && artifacts.documents.length > 0 && (
           <section aria-labelledby="artifacts-documents" className="mb-6">
-            <h3 id="artifacts-documents" className="text-sm font-medium">Documentos do Lume</h3>
+            <h3 id="artifacts-documents" className="text-sm font-medium">Documentos do Jud</h3>
             <ul>
               {artifacts.documents.map(document => (
                 <ArtifactRow key={document.id} icon={<FileTextIcon className="size-4" />}

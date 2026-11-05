@@ -78,10 +78,10 @@ async function chapter(id: string, title: string, route: string, run: (page: Pag
 
 try {
   await chapter('01-inicio', 'Início e navegação', '/app/command-center', async (page, cue) => {
-    await cue('Bem-vindo ao Lume. Este tutorial usa um escritório demonstrativo e dados fictícios.');
+    await cue('Bem-vindo ao Tensor Jud. Este tutorial usa um escritório demonstrativo e dados fictícios.');
     await cue('No Início, acompanhe tarefas, reuniões, casos e clientes. O menu abre cada módulo.', async () => { await page.mouse.move(140, 150, { steps: 20 }); });
     await cue('O Tutorial acompanha você pelas telas. Use Próximo, Voltar ou saia para continuar depois.', async () => {
-      await click(page.getByRole('button', { name: 'Tutorial do Lume' }));
+      await click(page.getByRole('button', { name: 'Tutorial do Tensor Jud' }));
       await click(page.getByRole('button', { name: /Começar tutorial|Continuar tutorial/ }));
       await click(page.getByRole('button', { name: 'Próximo', exact: true }));
     }, 8);
@@ -172,13 +172,13 @@ try {
     }, 8);
     await cue('Os totais mostram o valor recebido e o saldo. O histórico preserva os registros e as correções.');
   });
-  await chapter('06-lume', 'Lume · Assistente e documentos', '/app/agents', async (page, cue) => {
+  await chapter('06-lume', 'Jud · Assistente e documentos', '/app/agents', async (page, cue) => {
     await click(page.getByRole('button', { name: 'Nova conversa', exact: true }));
     // Keep existing conversation titles out of this public tutorial.
     const historyToggle = page.getByRole('button', { name: 'Ocultar conversas', exact: true });
     if (await historyToggle.isVisible()) await click(historyToggle);
-    await cue('No Lume, descreva o que precisa. Você pode anexar arquivos ou selecionar fontes do Cofre.', async () => {
-      await fill(page.getByRole('textbox', { name: 'Peça algo ao Lume' }), 'Demonstração do tutorial: crie um documento com o título Roteiro de atendimento demonstrativo. Escreva dois parágrafos curtos sobre uma reunião fictícia de revisão contratual com Ana Costa. Não consulte dados do escritório nem a web. Use apenas dados fictícios e identifique o documento como demonstração.');
+    await cue('No Jud, descreva o que precisa. Você pode anexar arquivos ou selecionar fontes do Cofre.', async () => {
+      await fill(page.getByRole('textbox', { name: 'Peça algo ao Jud' }), 'Demonstração do tutorial: crie um documento com o título Roteiro de atendimento demonstrativo. Escreva dois parágrafos curtos sobre uma reunião fictícia de revisão contratual com Ana Costa. Não consulte dados do escritório nem a web. Use apenas dados fictícios e identifique o documento como demonstração.');
       await click(page.getByRole('button', { name: 'Enviar mensagem', exact: true }));
     }, 8);
     await visible(page.getByRole('button', { name: 'Copiar resposta' }).last(), 240_000);
@@ -227,14 +227,14 @@ try {
     await visible(page.getByRole('button', { name: 'Escrever', exact: true }).filter({ visible: true }), 90_000);
     await page.addStyleTag({ content: '[aria-label="Lista de e-mails"] { filter: blur(7px); }' });
     await cue('Com o Google conectado, use as pastas e a busca do Gmail. Mensagens pessoais estão desfocadas nesta gravação.', async () => {
-      await fill(page.getByRole('textbox', { name: 'Buscar e-mails' }), 'subject:"Tutorial demonstrativo Lume"');
+      await fill(page.getByRole('textbox', { name: 'Buscar e-mails' }), 'subject:"Tutorial demonstrativo Tensor Jud"');
       await click(page.getByRole('button', { name: 'Buscar', exact: true }));
     }, 7);
     await cue('Clique em Escrever. Preencha destinatário, assunto e mensagem; revise tudo antes de enviar.', async () => {
       await click(page.getByRole('button', { name: 'Escrever', exact: true }).filter({ visible: true }));
       await fill(page.getByLabel('Para', { exact: true }), 'ana.costa@example.test');
-      await fill(page.getByLabel('Assunto', { exact: true }), 'Tutorial demonstrativo Lume');
-      await fill(page.getByLabel('Mensagem', { exact: true }), 'Olá, Ana. Este é um exemplo fictício para demonstrar a preparação de uma mensagem no Lume.');
+      await fill(page.getByLabel('Assunto', { exact: true }), 'Tutorial demonstrativo Tensor Jud');
+      await fill(page.getByLabel('Mensagem', { exact: true }), 'Olá, Ana. Este é um exemplo fictício para demonstrar a preparação de uma mensagem no Tensor Jud.');
     }, 9);
     await cue('Você pode anexar arquivos ou salvar um rascunho. Este exemplo será fechado sem enviar.', async () => {
       await page.getByRole('button', { name: 'Salvar rascunho', exact: true }).scrollIntoViewIfNeeded();
@@ -251,9 +251,9 @@ try {
       await click(page.getByRole('button', { name: /Pedro Lima · Demo/ }));
     });
     await cue('Escreva e envie a mensagem. Compartilhar do Cofre permite enviar documentos com controle de acesso.', async () => {
-      await fill(page.getByPlaceholder('Escreva uma mensagem'), 'Olá, Pedro. Esta é uma conversa fictícia para o tutorial do Lume.');
+      await fill(page.getByPlaceholder('Escreva uma mensagem'), 'Olá, Pedro. Esta é uma conversa fictícia para o tutorial do Tensor Jud.');
       await click(page.getByRole('button', { name: 'Enviar', exact: true }));
-      await visible(page.getByText('Olá, Pedro. Esta é uma conversa fictícia para o tutorial do Lume.', { exact: true }).last());
+      await visible(page.getByText('Olá, Pedro. Esta é uma conversa fictícia para o tutorial do Tensor Jud.', { exact: true }).last());
     }, 7);
     await page.keyboard.press('Escape');
   });
@@ -285,7 +285,7 @@ try {
   await chapter('14-final', 'Continue no seu ritmo', '/app/command-center', async (page, cue) => {
     await cue('Comece por um cliente, organize os documentos no Cofre e acompanhe o trabalho na Agenda.', undefined, 6);
     await cue('Quando precisar, abra Tutorial para rever os passos. Você pode pausar e retomar pelo menu.', async () => {
-      await click(page.getByRole('button', { name: 'Tutorial do Lume' }));
+      await click(page.getByRole('button', { name: 'Tutorial do Tensor Jud' }));
     }, 6);
   });
 } finally { await browser.close(); }

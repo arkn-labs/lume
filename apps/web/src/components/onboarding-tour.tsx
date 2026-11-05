@@ -25,7 +25,7 @@ function persistTour(storageKey: string, value: string) {
 
 export function TutorialTrigger({ onOpen, className = '' }: { onOpen?: () => void; className?: string }) {
   const open = useContext(TutorialContext);
-  return <button type="button" aria-label="Tutorial do Lume" data-tutorial="trigger" onClick={() => { onOpen?.(); open(); }}
+  return <button type="button" aria-label="Tutorial do Tensor Jud" data-tutorial="trigger" onClick={() => { onOpen?.(); open(); }}
     className={`flex min-h-11 w-full items-center gap-3 px-3 text-sm text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${className}`}>
     <QuestionIcon className="size-4 shrink-0" aria-hidden="true" /><span className="nav-label">Tutorial</span>
   </button>;
@@ -137,7 +137,7 @@ export function OnboardingTour({ children, userId, officeId, savedStep, whatsapp
           className={`fixed z-[52] grid rounded-xl max-h-[calc(100dvh-2rem)] gap-4 overflow-y-auto border border-line bg-popover p-5 text-popover-foreground shadow-[var(--shadow-float)] outline-none ${view === 'welcome' ? 'top-1/2 left-1/2 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2' : 'motion-safe:transition-[top,left] motion-safe:duration-300'}`}
           style={view === 'tour' ? placement.card : undefined}>
           <p className="text-[13px] text-muted-foreground" aria-live="polite">{view === 'welcome' ? 'Primeiros passos' : `${index + 1} de ${steps.length}`}</p>
-          <DialogPrimitive.Title className="text-xl leading-[1.3] font-normal tracking-[-0.015em]">{view === 'welcome' ? 'Conheça o Lume' : step?.title}</DialogPrimitive.Title>
+          <DialogPrimitive.Title className="text-xl leading-[1.3] font-normal tracking-[-0.015em]">{view === 'welcome' ? 'Conheça o Tensor Jud' : step?.title}</DialogPrimitive.Title>
           <DialogPrimitive.Description id="tutorial-description" className="text-sm leading-relaxed text-muted-foreground">
             {view === 'welcome' ? 'Um passeio pelas telas para você encontrar o que precisa. Avance no seu ritmo ou saia a qualquer momento. O tutorial não altera seus dados.' : step?.description}
           </DialogPrimitive.Description>

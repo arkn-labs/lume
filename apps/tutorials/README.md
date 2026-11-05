@@ -1,4 +1,4 @@
-# Tutoriais do Lume
+# Tutoriais do Tensor Jud
 
 Biblioteca de vídeos em português, composta no Remotion a partir de gravações reais do navegador.
 Cada vídeo tem títulos, cliques destacados, legendas na imagem, arquivos SRT/VTT e narração pt-BR.

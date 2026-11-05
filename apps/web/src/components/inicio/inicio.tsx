@@ -227,7 +227,7 @@ export function Inicio({ name, serverGreeting }: { name: string; serverGreeting:
     shell?.setPanel('open');
     try {
       if (!await bridge?.start({ text, mentions })) {
-        setFailure('Leia e aceite o aviso sobre os dados no painel do Lume para começar.');
+        setFailure('Leia e aceite o aviso sobre os dados no painel do Jud para começar.');
         return false;
       }
       return true;

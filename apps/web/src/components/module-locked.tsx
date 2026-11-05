@@ -15,8 +15,8 @@ export function ModuleLocked({ access, priceCents }: { access: ModuleAccess; pri
       <CanvasHeader eyebrow="Módulo extra" title={access.label} />
       <section aria-label="Contratar módulo" className="flex max-w-[560px] flex-col gap-4 text-[15px] leading-relaxed">
         {access.waitingPlan && access.until
-          ? <p>O mês de {access.label} já está pago até {day(access.until)}, mas os módulos extras só funcionam com o Plano Lume em dia. Pague um mês do plano para voltar a usar.</p>
-          : <p>{access.label} não faz parte do Plano Lume. Contrate um mês{priceCents ? ` por ${money(priceCents)}` : ''} na página Plano, sem assinatura nem renovação automática. Os dados do módulo continuam guardados enquanto ele estiver fechado.</p>}
+          ? <p>O mês de {access.label} já está pago até {day(access.until)}, mas os módulos extras só funcionam com o Plano Tensor Jud em dia. Pague um mês do plano para voltar a usar.</p>
+          : <p>{access.label} não faz parte do Plano Tensor Jud. Contrate um mês{priceCents ? ` por ${money(priceCents)}` : ''} na página Plano, sem assinatura nem renovação automática. Os dados do módulo continuam guardados enquanto ele estiver fechado.</p>}
         <Button asChild className="self-start"><Link href="/app/billing#modulos">{access.waitingPlan ? 'Abrir Plano' : 'Contratar em Plano'}</Link></Button>
       </section>
     </CanvasPage>

@@ -46,8 +46,8 @@ export type { CaseSection } from "@/components/casos/case-page-model";
 
 const tabLabels: [CaseTab, string][] = [['files', 'Arquivos'], ['conversations', 'Conversas'], ['notes', 'Notas']];
 const tabHints: Record<CaseTab, string> = {
-  files: 'As pastas e os arquivos do caso, com os documentos do Lume ligados a ele.',
-  conversations: 'Suas conversas com o Lume que citaram este caso ou produziram documentos para ele.',
+  files: 'As pastas e os arquivos do caso, com os documentos do Jud ligados a ele.',
+  conversations: 'Suas conversas com o Jud que citaram este caso ou produziram documentos para ele.',
   notes: 'Minutas, pareceres e outros textos do caso.',
 };
 const panelTitles: Record<CasePanel, string> = { processes: 'Processos vinculados', honorarios: 'Honorários' };
@@ -283,7 +283,7 @@ export function VaultCaseView({ vaultCase, folders, path, initialDocuments, init
                 <DropdownMenuItem onSelect={() => setEditing(value => !value)}><PencilSimpleIcon aria-hidden="true" />{editing ? 'Fechar edição' : 'Editar caso'}</DropdownMenuItem>
                 {processesOpen && <DropdownMenuItem onSelect={() => show(tab, 'processes')}><GavelIcon aria-hidden="true" />Processos vinculados</DropdownMenuItem>}
                 {honorariosOpen && <DropdownMenuItem onSelect={() => show(tab, 'honorarios')}><WalletIcon aria-hidden="true" />Honorários</DropdownMenuItem>}
-                <DropdownMenuItem onSelect={() => setPolicyOpen(true)}><SparkleIcon aria-hidden="true" />Permissão do Lume</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setPolicyOpen(true)}><SparkleIcon aria-hidden="true" />Permissão do Jud</DropdownMenuItem>
                 {!external && <DropdownMenuItem onSelect={toggleDrive}><ArrowSquareInIcon aria-hidden="true" />{driveOpen ? "Fechar Google Drive" : "Importar do Google Drive"}</DropdownMenuItem>}
                 {!external && <><DropdownMenuSeparator /><DropdownMenuItem variant="destructive" onSelect={() => setDeleting(true)}><TrashIcon aria-hidden="true" />Excluir caso</DropdownMenuItem></>}
               </DropdownMenuContent>
@@ -342,7 +342,7 @@ export function VaultCaseView({ vaultCase, folders, path, initialDocuments, init
     <CaseShareDialog caseId={vaultCase.id} name={vaultCase.name} open={sharing} onOpenChange={setSharing} />
     <Dialog open={policyOpen} onOpenChange={setPolicyOpen}>
       <DialogContent>
-        <DialogHeader><DialogTitle>Permissão do Lume</DialogTitle><DialogDescription>{vaultCase.name}</DialogDescription></DialogHeader>
+        <DialogHeader><DialogTitle>Permissão do Jud</DialogTitle><DialogDescription>{vaultCase.name}</DialogDescription></DialogHeader>
         <CaseLumePolicy caseId={vaultCase.id} />
       </DialogContent>
     </Dialog>

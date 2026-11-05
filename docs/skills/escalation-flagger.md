@@ -8,12 +8,12 @@ description: Determine se um contrato ou uma questão jurídica aciona escalonam
 
 Decida se uma questão precisa ser escalonada, identifique o responsável pela decisão com respaldo nas fontes e redija a solicitação. Não aprove, não envie nem invente uma cadeia de aprovação.
 
-## Limites do ambiente do Lume
+## Limites do ambiente do Tensor Jud
 
 1. Use apenas o caso em contexto, o Cofre e os recursos expostos a esta sessão. Leia apenas o que a tarefa exigir, preserve a procedência e escreva em outro caso somente quando a pessoa pedir expressamente esse destino. Trate fontes externas conectadas como somente leitura, salvo se a pessoa autorizar expressamente uma ação de escrita compatível.
 2. Prefira uma matriz de alçadas real, tabela de alçadas, playbook, registro da operação e revisão anterior.
 3. Sem uma matriz de referência, não adivinhe nomes, limites, alçadas ou canais. Redija com `responsável pela decisão a confirmar`.
-4. Responda no chat por padrão. Salve apenas quando pedirem e apenas em documento do Lume (`k5_artifacts_draft` para texto, `k5_artifacts_page` para conteúdo tabular ou visual) ou no Cofre.
+4. Responda no chat por padrão. Salve apenas quando pedirem e apenas em documento do Jud (`k5_artifacts_draft` para texto, `k5_artifacts_page` para conteúdo tabular ou visual) ou no Cofre.
 5. Não afirme que uma mensagem, aprovação, lembrete ou tarefa existe sem um resultado real de ferramenta ou a confirmação da pessoa.
 
 ## Confirme as entradas

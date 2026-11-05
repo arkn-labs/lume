@@ -1,6 +1,6 @@
 # CLIProxyAPI
 
-Platform administrators can choose CLIProxyAPI in the existing AI connections and assign it to a group or task. Creating the connection preserves the current model choices. People use the same Lume chat and saved history. Each person can run three conversations at once, including conversations started by task delegation.
+Platform administrators can choose CLIProxyAPI in the existing AI connections and assign it to a group or task. Creating the connection preserves the current model choices. People use the same Jud chat and saved history. Each person can run three conversations at once, including conversations started by task delegation.
 
 ## Sub-features
 
@@ -14,9 +14,9 @@ Platform administrators can choose CLIProxyAPI in the existing AI connections an
 ## How to get to it (user POV)
 
 1. Open **Administração**, then **IA**.
-2. Choose **Nova conexão**, select **CLIProxyAPI (Lume)** in **Provider**, enter its key and save.
+2. Choose **Nova conexão**, select **CLIProxyAPI (Tensor Jud)** in **Provider**, enter its key and save.
 3. Under **Modelos por tarefa**, edit the intended group or task. Choose the connection and **gpt-6-luna**, then save.
-4. Sign in as an office user, open **Lume**, create a conversation and send a message.
+4. Sign in as an office user, open **Jud**, create a conversation and send a message.
 
 ## Driving it with e2e
 
@@ -31,7 +31,7 @@ Preconditions:
 
 The admin tests select and save the provider at 1280px and 390px, reload the assignment, read it from PostgreSQL, and capture screenshots. The optional chat test creates a separate office account, sends a marker through the UI, waits for the saved assistant answer, reloads it, checks ownership, and tests another account's access through the real API.
 
-For a live capacity proof, configure the isolated instance explicitly for real AI. Start long answers in three different conversations for one user, then submit a fourth. Confirm the 429 message and unchanged fourth history. Repeat after **Parar resposta**, after completion, and after a provider error. A second user must still be able to start a turn. Include a task opened with **Delegar ao Lume** among the three. Use the deterministic PostgreSQL race tests in `tests/chat-lease.test.ts` and `tests/chat-route.test.ts` to prove atomic admission and stale-writer protection even when real responses finish too quickly to overlap.
+For a live capacity proof, configure the isolated instance explicitly for real AI. Start long answers in three different conversations for one user, then submit a fourth. Confirm the 429 message and unchanged fourth history. Repeat after **Parar resposta**, after completion, and after a provider error. A second user must still be able to start a turn. Include a task opened with **Delegar ao Jud** among the three. Use the deterministic PostgreSQL race tests in `tests/chat-lease.test.ts` and `tests/chat-route.test.ts` to prove atomic admission and stale-writer protection even when real responses finish too quickly to overlap.
 
 ## Gotchas
 

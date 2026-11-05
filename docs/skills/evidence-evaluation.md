@@ -8,10 +8,10 @@ description: Avalie as provas e o material do caso fornecidos quanto a procedên
 
 Transforme um conjunto misto de material em um mapa de provas rastreável. Avalie o que cada item pode sustentar, o que pode enfraquecê-lo e o que ainda falta, sem decidir fatos que cabem a um tribunal, a um órgão julgador, a um investigador ou a um revisor autorizado.
 
-## Limites do ambiente do Lume
+## Limites do ambiente do Tensor Jud
 
 1. Use apenas o caso em contexto, o Cofre e os recursos expostos a esta sessão. Leia apenas o que a tarefa exigir, mantenha distinta a procedência de cada fonte e trate fontes externas conectadas como somente leitura, salvo se a pessoa autorizar expressamente uma ação de escrita compatível.
-2. Não altere a prova original. Grave índices, cronologias e relatórios apenas em documento do Lume (`k5_artifacts_draft` para texto, `k5_artifacts_page` para conteúdo tabular ou visual) ou no Cofre, conforme as regras de acesso do Lume.
+2. Não altere a prova original. Grave índices, cronologias e relatórios apenas em documento do Jud (`k5_artifacts_draft` para texto, `k5_artifacts_page` para conteúdo tabular ou visual) ou no Cofre, conforme as regras de acesso do Jud.
 3. Verifique admissibilidade, ônus, preservação ou procedimento específicos da jurisdição apenas pelas ferramentas de pesquisa autorizadas da jurisdição ativa (Brasil).
 
 ## Fluxo de trabalho

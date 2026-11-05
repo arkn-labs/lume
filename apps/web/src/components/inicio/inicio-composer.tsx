@@ -194,7 +194,7 @@ export function InicioComposer({ caseId, busy, onSend, fresh = 0, active = true,
           {mentions.map((item) => <ChatMentionView key={mentionKey(item)} data={item} onRemove={() => removeMention(item)} />)}
         </div>
       )}
-      <textarea ref={inputRef} rows={2} value={text} placeholder="Peça algo ao Lume" aria-label="Peça algo ao Lume"
+      <textarea ref={inputRef} rows={2} value={text} placeholder="Peça algo ao Jud" aria-label="Peça algo ao Jud"
         aria-controls={trigger ? menuId : undefined} aria-autocomplete="list" aria-haspopup="listbox"
         aria-activedescendant={trigger && activeId ? composerOptionId(menuId, activeId) : undefined}
         onChange={(event) => { setText(event.currentTarget.value); updateCaret(event); }}

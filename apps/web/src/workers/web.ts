@@ -43,7 +43,7 @@ export default withSentry<WebEnv>(env => serverOptions('web', env), {
         try { await env.PROCESSORS.getByName(role).run(role); }
         catch (error) { captureOperationalError(error, 'processors.dispatch', { processor: role }); throw error; }
       }));
-      if (results.some(result => result.status === 'rejected')) throw new Error('Lume processor dispatch did not complete.');
+      if (results.some(result => result.status === 'rejected')) throw new Error('Tensor Jud processor dispatch did not complete.');
     } finally { await pool.end(); }
     });
   },

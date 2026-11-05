@@ -216,8 +216,8 @@ export function AccessCard({ anchor, fieldPrefix = "", invite, messageClaim, sig
   if (signedIn) {
     return (
       <div className={frame}>
-        <p className="text-center text-[16px] leading-relaxed">Você já está conectado ao Lume.</p>
-        <Button asChild className={cn("mt-4 h-11 w-full rounded-full text-[15px]", look.button)}><Link prefetch={false} href={destination}>Abrir o Lume</Link></Button>
+        <p className="text-center text-[16px] leading-relaxed">Você já está conectado ao Tensor Jud.</p>
+        <Button asChild className={cn("mt-4 h-11 w-full rounded-full text-[15px]", look.button)}><Link prefetch={false} href={destination}>Abrir o Tensor Jud</Link></Button>
       </div>
     );
   }
@@ -226,7 +226,7 @@ export function AccessCard({ anchor, fieldPrefix = "", invite, messageClaim, sig
     return (
       <div className={cn(frame, "grid gap-4 text-[15px] leading-relaxed")} role="status">
         <p className="text-[19px] leading-snug tracking-[-0.015em]">Confira seu e-mail</p>
-        <p>Enviamos um link de confirmação para <strong className="break-all font-medium">{sentTo}</strong>. Abra o link em até 24 horas para entrar no Lume.</p>
+        <p>Enviamos um link de confirmação para <strong className="break-all font-medium">{sentTo}</strong>. Abra o link em até 24 horas para entrar no Tensor Jud.</p>
         <p className={cn("text-sm", look.muted)}>Se a mensagem não chegar em alguns minutos, confira a caixa de spam. Se você tentar entrar antes de confirmar, enviamos um novo link.</p>
         <Button type="button" className={cn("mt-1 h-11 w-full rounded-full text-[15px]", look.button)} onClick={() => { setSentTo(null); setStep("password"); }}>Entrar</Button>
       </div>
@@ -238,7 +238,7 @@ export function AccessCard({ anchor, fieldPrefix = "", invite, messageClaim, sig
       {context && <p className={cn("mb-4 text-center text-[14.5px]", look.muted)}>{context}</p>}
       {/* The step still speaks to screen readers; the heading beside the card already says what the form is. */}
       <p aria-live="polite" className="sr-only">{title}</p>
-      <form ref={form} id={id("access-form")} aria-label="Acesso ao Lume" onSubmit={submit} noValidate aria-busy={pending}>
+      <form ref={form} id={id("access-form")} aria-label="Acesso ao Tensor Jud" onSubmit={submit} noValidate aria-busy={pending}>
         <fieldset disabled={pending || !hydrated} className={cn("flex min-w-0 flex-col gap-3.5", step === "signup" && "sm:grid sm:grid-cols-2 sm:gap-x-3")}>
           {step === "email" ? (
             <div className="grid gap-1.5">

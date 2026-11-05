@@ -127,7 +127,7 @@ async function attempt(context: WorkspaceContext, claimed: NonNullable<Awaited<R
   } catch (error) {
     if (!(error instanceof AsaasProviderError) || error.kind === 'unavailable') {
       // The request may still land in Asaas: keep the lease running, so the lookup happens only after it ends.
-      throw new AsaasProviderError(502, 'O Asaas não confirmou a cobrança. Em um minuto, use "Conferir no Asaas"; o Lume confere antes de emitir outra.', 'unavailable');
+      throw new AsaasProviderError(502, 'O Asaas não confirmou a cobrança. Em um minuto, use "Conferir no Asaas"; o Jud confere antes de emitir outra.', 'unavailable');
     }
     await fail(context.officeId, claimed.id, error.message);
     throw error;

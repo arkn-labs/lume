@@ -46,7 +46,7 @@ async function resolveCandidate(context: WorkspaceContext, item: CandidateRow): 
         kind: 'artifact',
         id: artifact.id,
         label: artifact.title || 'Documento sem título',
-        detail: 'Documento do Lume',
+        detail: 'Documento do Jud',
         href: `/app/documents/${encodeURIComponent(artifact.id)}`,
       };
     }
@@ -335,7 +335,7 @@ export async function resolveMentionedTurnContext(
       if (!provenance.complete) complete = false;
       policies.push(policy);
       dependencies.push(...provenance.dependencies);
-      promptBlocks.push(`Documento do Lume mencionado (@${artifact.title || 'Documento sem título'}): artifactId=${artifact.id}, versão=${artifact.version}, tipo=${artifact.kind}.\nConteúdo atual:\n${artifact.content.slice(0, 30_000)}`);
+      promptBlocks.push(`Documento do Jud mencionado (@${artifact.title || 'Documento sem título'}): artifactId=${artifact.id}, versão=${artifact.version}, tipo=${artifact.kind}.\nConteúdo atual:\n${artifact.content.slice(0, 30_000)}`);
       continue;
     }
 

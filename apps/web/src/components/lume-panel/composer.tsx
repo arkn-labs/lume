@@ -61,7 +61,7 @@ function HintedControl({ hint, bare, children }: { hint?: string; bare?: boolean
 const ATTACH_HINT = "Anexa documentos ou fotos só a esta conversa, até 6 por mensagem. Ctrl + V cola uma imagem copiada. Eles não vão para o Cofre.";
 const MENTION_HINT = "Use @ para citar algo, / para ações e $ para roteiros.";
 const MIC_HINT = "Grava a sua voz, transcreve e envia como mensagem. A gravação não fica guardada.";
-const CONTEXT_HINT = "O Lume lê o que está aberto no canvas. Abra outro caso ou módulo para mudar o assunto.";
+const CONTEXT_HINT = "O Jud lê o que está aberto no canvas. Abra outro caso ou módulo para mudar o assunto.";
 
 const COMMAND_ICONS: Record<string, React.ReactNode> = {
   nova: <ChatTextIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />,
@@ -89,7 +89,7 @@ function AttachMenu({ modalities, uploading, onPickFiles, voice, attachPickRef }
   const [accept, setAccept] = useState(DOCUMENT_ACCEPT);
   const [menuOpen, setMenuOpen] = useState(false);
   const [cameraOpen, setCameraOpen] = useState(false);
-  const imageHint = modalities.image ? undefined : "O Lume não lê imagens nesta configuração.";
+  const imageHint = modalities.image ? undefined : "O Jud não lê imagens nesta configuração.";
 
   function pick(kind: "document" | "image") {
     setAccept(kind === "image" ? IMAGE_ACCEPT : DOCUMENT_ACCEPT);
@@ -313,7 +313,7 @@ export function Composer({ tools, chip }: { tools: ComposerToolsProps; chip?: Co
     });
   }
 
-  const audioHint = tools.modalities.audio ? undefined : "O Lume não aceita áudio nesta configuração.";
+  const audioHint = tools.modalities.audio ? undefined : "O Jud não aceita áudio nesta configuração.";
   const phone = useSyncExternalStore(subscribePhone, () => window.matchMedia(PHONE).matches, () => false);
   return (
     <ComposerPrimitive.Root className="relative flex min-w-0 flex-col gap-1.5 rounded-xl border border-border-strong bg-card pt-3 pr-2.5 pb-2 pl-4 shadow-(--shadow-float) transition-colors duration-150 ease-(--ease) focus-within:border-ring max-md:px-3">
@@ -346,8 +346,8 @@ export function Composer({ tools, chip }: { tools: ComposerToolsProps; chip?: Co
         ref={inputRef}
         minRows={phone ? 1 : 2}
         maxRows={10}
-        placeholder="Peça algo ao Lume"
-        aria-label="Peça algo ao Lume"
+        placeholder="Peça algo ao Jud"
+        aria-label="Peça algo ao Jud"
         aria-expanded={Boolean(activeTrigger)}
         aria-controls={activeTrigger ? menuId : undefined}
         aria-activedescendant={activeTrigger && effectiveHighlightedId ? composerOptionId(menuId, effectiveHighlightedId) : undefined}
@@ -358,7 +358,7 @@ export function Composer({ tools, chip }: { tools: ComposerToolsProps; chip?: Co
           const images = pastedImages(event.clipboardData);
           if (!images.length) return;
           event.preventDefault();
-          if (!tools.modalities.image) { tools.onError("O Lume não lê imagens nesta configuração."); return; }
+          if (!tools.modalities.image) { tools.onError("O Jud não lê imagens nesta configuração."); return; }
           if (voice.state === "idle") tools.onPickFiles(images);
         }}
         // No onChange here: a state update in it runs before the primitive saves the text, so React
@@ -425,7 +425,7 @@ export function Composer({ tools, chip }: { tools: ComposerToolsProps; chip?: Co
           <span className={cn(round, "bg-primary/85")} aria-hidden="true"><CircleNotchIcon className="size-4 animate-spin motion-reduce:animate-none" /></span>
         ) : <>
           <AuiIf condition={(state) => state.thread.isRunning}>
-            <Hint label="Interrompe a resposta do Lume."><ComposerPrimitive.Cancel className={round} aria-label="Parar resposta"><SquareIcon weight="fill" className="size-3.5" /></ComposerPrimitive.Cancel></Hint>
+            <Hint label="Interrompe a resposta do Jud."><ComposerPrimitive.Cancel className={round} aria-label="Parar resposta"><SquareIcon weight="fill" className="size-3.5" /></ComposerPrimitive.Cancel></Hint>
           </AuiIf>
           <AuiIf condition={(state) => !state.thread.isRunning}>
             <Hint label="Enter envia a mensagem; Shift + Enter quebra a linha."><ComposerPrimitive.Send disabled={tools.uploading > 0 || !tools.contextReady} className={cn(round, "disabled:cursor-default disabled:bg-primary/85", (tools.uploading > 0 || !tools.contextReady) && "bg-primary/85")} aria-label="Enviar mensagem"><ArrowUpIcon className="size-4" /></ComposerPrimitive.Send></Hint>

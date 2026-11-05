@@ -18,7 +18,7 @@ import { getSession } from "@/lib/session";
 import { turnstileSiteKey } from "@/lib/turnstile";
 import { cn } from "@/lib/utils";
 
-const title = "Lume | Software jurídico para advogados e escritórios";
+const title = "Tensor Jud | Software jurídico para advogados e escritórios";
 const description = "Organize documentos por caso, prepare minutas com IA e acompanhe clientes, tarefas, prazos e honorários. Para advogados autônomos e pequenos escritórios.";
 const siteUrl = "https://lume.software/";
 
@@ -36,10 +36,10 @@ const metadata: Metadata = {
     type: "website",
     locale: "pt_BR",
     url: siteUrl,
-    siteName: "Lume",
+    siteName: "Tensor Jud",
     title,
     description,
-    images: [{ url: `${siteUrl}icons/icon-512.png`, width: 512, height: 512, alt: "Lume" }],
+    images: [{ url: `${siteUrl}icons/icon-512.png`, width: 512, height: 512, alt: "Tensor Jud" }],
   },
   twitter: { card: "summary", title, description, images: [`${siteUrl}icons/icon-512.png`] },
 };
@@ -66,16 +66,16 @@ const facts = [
 ];
 
 const questions = [
-  { q: "Para quem é o Lume?", a: "Para advogados autônomos e pequenos escritórios que querem reunir documentos, prazos, tarefas e honorários de cada caso num só lugar e preparar minutas com IA." },
-  { q: "O Lume envia ou apaga algo sem a minha confirmação?", a: "Não. Antes de enviar uma mensagem, apagar um arquivo, sobrescrever um rascunho ou falar com um tribunal, o Lume mostra o que vai fazer e só segue depois que você confirma." },
-  { q: "Como o Lume trata as citações das minutas?", a: "O Lume compara cada citação com a fonte. As que não batem, ou que não puderam ser conferidas, aparecem numa lista para você revisar antes de usar a peça." },
+  { q: "Para quem é o Tensor Jud?", a: "Para advogados autônomos e pequenos escritórios que querem reunir documentos, prazos, tarefas e honorários de cada caso num só lugar e preparar minutas com IA." },
+  { q: "O Jud envia ou apaga algo sem a minha confirmação?", a: "Não. Antes de enviar uma mensagem, apagar um arquivo, sobrescrever um rascunho ou falar com um tribunal, o Jud mostra o que vai fazer e só segue depois que você confirma." },
+  { q: "Como o Jud trata as citações das minutas?", a: "O Jud compara cada citação com a fonte. As que não batem, ou que não puderam ser conferidas, aparecem numa lista para você revisar antes de usar a peça." },
   { q: "Outros escritórios veem os meus casos?", a: "Não. Cada escritório acessa apenas os próprios casos e documentos." },
   { q: "A minuta sai no formato do meu escritório?", a: "Sim. Envie o modelo do Word do escritório e a peça sai em DOCX com a fonte, as margens e o espaçamento dele." },
   { q: "Meus clientes podem acompanhar o caso?", a: "Sim. Pelo Portal do cliente, você compartilha com o cliente o que escolher de cada caso." },
-  { q: "Funciona no celular?", a: "Sim. O Lume funciona no navegador do celular, pode ser instalado na tela inicial e avisa sobre prazos e tarefas." },
+  { q: "Funciona no celular?", a: "Sim. O Tensor Jud funciona no navegador do celular, pode ser instalado na tela inicial e avisa sobre prazos e tarefas." },
 ];
 
-const website = { "@context": "https://schema.org", "@type": "WebSite", name: "Lume", url: siteUrl, inLanguage: "pt-BR" };
+const website = { "@context": "https://schema.org", "@type": "WebSite", name: "Tensor Jud", url: siteUrl, inLanguage: "pt-BR" };
 const faq = {
   "@context": "https://schema.org",
   "@type": "FAQPage",
@@ -116,14 +116,14 @@ export default async function Landing({ searchParams }: { searchParams: SearchPa
           <div aria-hidden="true" className="sky-lines pointer-events-none absolute top-0 left-0 -z-10 h-[70%] w-[min(100%,720px)]" />
 
           <div className="relative z-10 mx-auto flex w-full max-w-[1320px] flex-1 flex-col px-6 pt-[calc(1.75rem+env(safe-area-inset-top))] sm:px-10 lg:pt-10">
-            <Link prefetch={false} href="/" aria-label="Lume, início" className="-ml-2 inline-flex min-h-11 items-center gap-2.5 self-start rounded-full px-2 text-[22px] font-medium tracking-[-0.02em] outline-none focus-visible:ring-2 focus-visible:ring-white">
-              <LumeLogo className="h-11" />Lume
+            <Link prefetch={false} href="/" aria-label="Tensor Jud, início" className="-ml-2 inline-flex min-h-11 items-center gap-2.5 self-start rounded-full px-2 text-[22px] font-medium tracking-[-0.02em] outline-none focus-visible:ring-2 focus-visible:ring-white">
+              <LumeLogo className="h-11" />Tensor Jud
             </Link>
             {/* The heading, the access and the facts sit close together, just under the mark. */}
             <div className="flex max-w-[480px] flex-col gap-6 pt-8 lg:pt-12 xl:max-w-[540px]">
               <div className="grid gap-4">
                 <h1 id="hero-title" className="text-[28px] leading-[1.18] font-normal tracking-[-0.025em] text-balance sm:text-[36px] xl:text-[40px]">
-                  <strong className="font-semibold text-white">O Lume</strong> é a plataforma de superinteligência jurídica de ponta a ponta.
+                  <strong className="font-semibold text-white">O Tensor Jud</strong> é a plataforma de superinteligência jurídica de ponta a ponta.
                 </h1>
                 <p className="max-w-[480px] text-[16px] leading-relaxed text-white/85 sm:text-[17px]">
                   Isso significa peças jurídicas rápidas com conferência de fontes, acompanhamento de casos e gestão de clientes que entendem a sua rotina.
@@ -144,7 +144,7 @@ export default async function Landing({ searchParams }: { searchParams: SearchPa
           {/* On a computer the hero fills the screen, so a glass pill at its foot says the page goes on. */}
           <div className="absolute bottom-16 left-1/2 z-10 hidden -translate-x-1/2 lg:block">
             <a href="#jornada" className={cn("glass inline-flex min-h-9 items-center gap-1.5 rounded-full px-4 text-[13.5px] text-foreground/75 hover:text-foreground", colorShift, focusRing)}>
-              Conheça o Lume<ArrowDownIcon className="size-4" aria-hidden="true" />
+              Conheça o Tensor Jud<ArrowDownIcon className="size-4" aria-hidden="true" />
             </a>
           </div>
 
@@ -168,7 +168,7 @@ export default async function Landing({ searchParams }: { searchParams: SearchPa
         {/* The presentation: the fifteen-second film, played at half speed in a wide frame under its heading. */}
         <section id="apresentacao" aria-labelledby="apresentacao-title" className="scroll-mt-24 px-3 sm:px-6">
           <div className="mx-auto max-w-[1240px] px-2">
-            <h2 id="apresentacao-title" className="text-[40px] leading-[1.05] tracking-[-0.03em] text-balance sm:text-[52px] lg:text-[64px]">O Lume em 30 segundos</h2>
+            <h2 id="apresentacao-title" className="text-[40px] leading-[1.05] tracking-[-0.03em] text-balance sm:text-[52px] lg:text-[64px]">O Tensor Jud em 30 segundos</h2>
             <p className="mt-5 max-w-[46ch] text-[17px] leading-relaxed text-pretty text-muted-foreground lg:text-[18px]">Do pedido à confirmação: prazos, minutas, citações e clientes num só lugar.</p>
           </div>
           <div className="mx-auto mt-12 max-w-[1320px] overflow-hidden rounded-4xl bg-day-sky lg:mt-16">
@@ -200,7 +200,7 @@ export default async function Landing({ searchParams }: { searchParams: SearchPa
           <div className="mx-auto grid max-w-[1240px] gap-8 rounded-4xl bg-muted p-6 sm:p-12 lg:grid-cols-2 lg:gap-12">
             <div className="flex flex-col">
               <h2 id="planos-title" className="text-[36px] leading-[1.05] tracking-[-0.03em] text-balance sm:text-[44px] lg:text-[52px]">Um plano para o escritório, módulos quando precisar</h2>
-              <p className="mt-3 max-w-[50ch] text-[16px] leading-relaxed text-pretty text-muted-foreground">O Plano Lume traz o que o dia a dia pede. Os módulos extras entram por um mês, quando o trabalho pedir.</p>
+              <p className="mt-3 max-w-[50ch] text-[16px] leading-relaxed text-pretty text-muted-foreground">O Plano Tensor Jud traz o que o dia a dia pede. Os módulos extras entram por um mês, quando o trabalho pedir.</p>
               <div className="mt-8 border-t border-line pt-6">
                 <h3 className="text-[17px] tracking-[-0.01em]">{PLAN_NAME}</h3>
                 <p className="mt-3 flex items-baseline gap-2">

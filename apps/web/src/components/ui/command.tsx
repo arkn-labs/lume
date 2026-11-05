@@ -30,7 +30,7 @@ function Command({
 }
 
 function CommandDialog({
-  title = "Buscar no Lume",
+  title = "Buscar no Tensor Jud",
   description = "Digite para buscar…",
   children,
   className,

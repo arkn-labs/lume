@@ -371,7 +371,7 @@ test('a month of an extra module needs a paid plan, opens the module once, stack
   const remote = fakeBillingAsaas(KEY);
   await via(remote.handler, async () => {
     const access = async () => (await moduleAccess(payer.officeId)).find(item => item.module === 'calc')!;
-    await assert.rejects(startModuleCheckout(payer, 'calc'), /Plano Lume em dia/);
+    await assert.rejects(startModuleCheckout(payer, 'calc'), /Plano Tensor Jud em dia/);
     await assert.rejects(startModuleCheckout(payer, 'research'), /Escolha um dos módulos extras/, 'an unreleased module is not sold');
     await assert.rejects(startModuleCheckout(payer, 'vault'), /Escolha um dos módulos extras/, 'a base module is not sold');
     const planId = checkoutIdOf((await startPlanCheckout(payer)).url);

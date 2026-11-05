@@ -43,12 +43,12 @@ export async function delegateTask(context: WorkspaceContext, raw: unknown, opti
   else await assertCapabilityAllowed(authorized, 'k5_agenda_update_activity');
   const activity = shared ? { ...(await getCaseTask(authorized,{caseId:identity.case_id!,activityId:input.activityId})).task, kind:'task', clientId:null }
     : (await getActivity(authorized,input)).activity;
-  if (activity.kind !== 'task') throw new CapabilityError('INVALID', 'Somente tarefas podem ser delegadas ao Lume.');
+  if (activity.kind !== 'task') throw new CapabilityError('INVALID', 'Somente tarefas podem ser delegadas ao Jud.');
   const taskOfficeId = shared ? identity!.office_id : authorized.officeId;
   await scopeCapability({ ...authorized, invocation:'agent' }, 'k5_knowledge_search', { caseId: activity.caseId ?? undefined, documentIds: [] });
   const ready = options.ready ?? (async () => (await planTaskModel('agent.chat')).status === 'ready');
   const available = await ready();
-  const requireReady = () => { if (!available) throw new CapabilityError('NOT_READY', 'O Lume está indisponível. Confira a configuração de IA com o administrador.'); };
+  const requireReady = () => { if (!available) throw new CapabilityError('NOT_READY', 'O Jud está indisponível. Confira a configuração de IA com o administrador.'); };
   const result = await documentTransaction(authorized, async (tx): Promise<{ id: string; lease: TurnLease | null }> => {
     const sharedRow = shared ? await taskRow(authorized,activity.caseId!,activity.id,tx) : undefined;
     if (activity.caseId) {

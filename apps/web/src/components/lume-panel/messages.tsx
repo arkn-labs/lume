@@ -201,9 +201,9 @@ function TurnSteps({ parts, plan, card, running }: { parts: PlanPart[]; plan: Pl
   if (!plan.steps.length) return null;
 
   const fullList = card ? (
-    <section aria-label="Plano do Lume" className={planSurface}><PlanStepList plan={plan} /></section>
+    <section aria-label="Plano do Jud" className={planSurface}><PlanStepList plan={plan} /></section>
   ) : (
-    <div aria-label="Atividade do Lume" className="flex flex-col gap-1.5">{plan.steps.map((step) => <ToolLine key={step.id} step={step} />)}</div>
+    <div aria-label="Atividade do Jud" className="flex flex-col gap-1.5">{plan.steps.map((step) => <ToolLine key={step.id} step={step} />)}</div>
   );
 
   if (running) {
@@ -216,7 +216,7 @@ function TurnSteps({ parts, plan, card, running }: { parts: PlanPart[]; plan: Pl
     const expanded = override ?? false;
     const visible = expanded ? real : [current];
     return (
-      <div aria-label="Atividade do Lume" className="flex flex-col gap-1.5">
+      <div aria-label="Atividade do Jud" className="flex flex-col gap-1.5">
         <div id={listId} className="flex flex-col gap-1.5">{visible.map((step) => <ToolLine key={step.id} step={step} />)}</div>
         {others.length > 0 && <button type="button" aria-expanded={expanded} aria-controls={listId} onClick={() => setOverride(!expanded)} className="inline-flex min-h-8 items-center self-start rounded-full px-2 text-[13px] text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-md:min-h-11">{expanded ? "Mostrar menos" : `e mais ${others.length} ${others.length === 1 ? "ação" : "ações"}`}</button>}
       </div>
@@ -260,7 +260,7 @@ export function AssistantMessage() {
       </div>
       <ActionBarPrimitive.Root className="-ml-1.5 mt-1 flex min-h-7 items-center gap-0.5 transition-opacity md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100">
         <Hint label="Copia o texto desta resposta." side="bottom"><ActionBarPrimitive.Copy className={actionButton} aria-label="Copiar resposta"><CopyIcon className="size-3.5" /></ActionBarPrimitive.Copy></Hint>
-        <Hint label="Pede ao Lume uma nova resposta para a mesma pergunta." side="bottom"><ActionBarPrimitive.Reload className={actionButton} aria-label="Gerar novamente"><ArrowsClockwiseIcon className="size-3.5" /></ActionBarPrimitive.Reload></Hint>
+        <Hint label="Pede ao Jud uma nova resposta para a mesma pergunta." side="bottom"><ActionBarPrimitive.Reload className={actionButton} aria-label="Gerar novamente"><ArrowsClockwiseIcon className="size-3.5" /></ActionBarPrimitive.Reload></Hint>
       </ActionBarPrimitive.Root>
     </MessagePrimitive.Root>
   );

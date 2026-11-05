@@ -19,7 +19,7 @@ export type OnboardingState = { tourStep: string | null; checklist: OnboardingCh
 export const checklistCopy: Record<ChecklistStepId, { title: string; detail: string; action: string }> = {
   client: { title: 'Cadastre seu primeiro cliente', detail: 'Nome e contato bastam para começar.', action: 'Novo cliente' },
   case: { title: 'Crie um caso e envie um documento', detail: 'Abra um caso no Cofre e envie um arquivo.', action: 'Abrir o Cofre' },
-  lume: { title: 'Peça ao Lume algo sobre o caso', detail: 'Com o caso aberto, peça um resumo ao Lume.', action: 'Abrir o caso' },
+  lume: { title: 'Peça ao Jud algo sobre o caso', detail: 'Com o caso aberto, peça um resumo ao Jud.', action: 'Abrir o caso' },
   task: { title: 'Crie uma tarefa com prazo', detail: 'Ela aparece na Agenda no dia do prazo.', action: 'Nova tarefa' },
 };
 

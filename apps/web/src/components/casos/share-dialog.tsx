@@ -141,7 +141,7 @@ export function ShareDialog({ caseId, caseName, client, open, onOpenChange }: {
       </div>
 
       <p className="-mt-1.5 flex items-center gap-2 text-[12.5px] text-muted-foreground">
-        <LockIcon aria-hidden="true" className="size-3.5 shrink-0" />Conversas com o Lume, as páginas que você escreve com ele e a memória de cada pessoa continuam pessoais.
+        <LockIcon aria-hidden="true" className="size-3.5 shrink-0" />Conversas com o Jud, as páginas que você escreve com ele e a memória de cada pessoa continuam pessoais.
       </p>
 
       {data?.isOwner && (

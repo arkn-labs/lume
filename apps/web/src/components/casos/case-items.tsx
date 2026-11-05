@@ -25,7 +25,7 @@ export function pageLines(excerpt: string, title: string) {
 export function PageItem({ page, href }: { page: CasePage; href: string }) {
   return (
     <ItemCard title={page.title} icon={FileTextIcon} preview={{ kind: "page", lines: pageLines(page.excerpt, page.title) }}
-      meta={<span suppressHydrationWarning>{`Nota · atualizada ${page.createdByAgent ? "pelo Lume " : ""}${ago(page.updatedAt)}`}</span>}
+      meta={<span suppressHydrationWarning>{`Nota · atualizada ${page.createdByAgent ? "pelo Jud " : ""}${ago(page.updatedAt)}`}</span>}
       action={{ kind: "tab", href, tab: page.title }} />
   );
 }
@@ -89,7 +89,7 @@ export function FileItem({ document, onRetry, onDelete }: { document: VaultDocum
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Excluir {document.name}?</AlertDialogTitle>
-            <AlertDialogDescription>O arquivo sai do Lume e da busca, e as versões anteriores vão junto. Não dá para desfazer.</AlertDialogDescription>
+            <AlertDialogDescription>O arquivo sai do Tensor Jud e da busca, e as versões anteriores vão junto. Não dá para desfazer.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>

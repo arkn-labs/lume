@@ -3,7 +3,7 @@
     "resumo": "Diz se você precisa comunicar a ANPD e os titulares, calcula os prazos e redige as comunicações.",
     "passos": [
       "Você conta o que aconteceu",
-      "O Lume avalia o risco e os prazos",
+      "O Jud avalia o risco e os prazos",
       "Você revisa e comunica"
     ],
     "secoes": [
@@ -74,14 +74,14 @@
     "resumo": "Classifica o pedido do titular, controla o prazo do art. 19 e redige a resposta.",
     "passos": [
       "Você encaminha o pedido",
-      "O Lume classifica e calcula o prazo",
+      "O Jud classifica e calcula o prazo",
       "Você revisa e responde"
     ],
     "secoes": [
       {
         "tipo": "prazos",
         "titulo": "Prazos de resposta",
-        "nota": "Agente de pequeno porte pode ter prazo em dobro. O Lume confere esse ponto antes de concluir.",
+        "nota": "Agente de pequeno porte pode ter prazo em dobro. O Jud confere esse ponto antes de concluir.",
         "itens": [
           {
             "quando": "Imediato",
@@ -101,7 +101,7 @@
       },
       {
         "tipo": "lista",
-        "titulo": "Direitos que o Lume identifica",
+        "titulo": "Direitos que o Jud identifica",
         "intro": "Art. 18 da LGPD, além da oposição (§2º) e da revisão de decisão automatizada (art. 20).",
         "itens": [
           "Confirmação do tratamento",
@@ -117,7 +117,7 @@
       },
       {
         "tipo": "lista",
-        "titulo": "Quando o Lume pede para escalar",
+        "titulo": "Quando o Jud pede para escalar",
         "itens": [
           "Pedido de advogado, ou que cite processo, PROCON, ANPD ou Ministério Público",
           "Dado sensível, de criança ou de colaborador em litígio",
@@ -142,7 +142,7 @@
     "resumo": "Revisa o contrato de tratamento do lado do controlador ou do operador e sugere a redação.",
     "passos": [
       "Você anexa o contrato",
-      "O Lume confere 13 temas",
+      "O Jud confere 13 temas",
       "Você revisa e negocia"
     ],
     "secoes": [
@@ -242,7 +242,7 @@
     "resumo": "Aponta a base legal do tratamento, a transferência internacional e se o caso pede RIPD.",
     "passos": [
       "Você descreve o tratamento",
-      "O Lume confere a base legal e os riscos",
+      "O Jud confere a base legal e os riscos",
       "Você revisa e decide"
     ],
     "secoes": [
@@ -269,7 +269,7 @@
       },
       {
         "tipo": "temas",
-        "titulo": "O que o Lume confere",
+        "titulo": "O que o Jud confere",
         "itens": [
           {
             "nome": "Papéis",
@@ -327,14 +327,14 @@
     "resumo": "Confere os requisitos dos arts. 2º e 3º da CLT, a terceirização e o estado do Tema 1389 do STF.",
     "passos": [
       "Você descreve a contratação",
-      "O Lume confere os 5 requisitos",
+      "O Jud confere os 5 requisitos",
       "Você revisa e ajusta"
     ],
     "secoes": [
       {
         "tipo": "cores",
         "titulo": "O que cada cor significa",
-        "nota": "O tema está no STF (Tema 1389) e a conclusão pode mudar. O Lume confere o andamento antes de concluir.",
+        "nota": "O tema está no STF (Tema 1389) e a conclusão pode mudar. O Jud confere o andamento antes de concluir.",
         "linhas": [
           {
             "tom": "success",
@@ -417,13 +417,13 @@
     "resumo": "Confere estabilidades, justa causa, discriminação e dispensa coletiva antes de desligar.",
     "passos": [
       "Você descreve o desligamento",
-      "O Lume confere 5 pontos",
+      "O Jud confere 5 pontos",
       "Você revisa e decide"
     ],
     "secoes": [
       {
         "tipo": "temas",
-        "titulo": "O que o Lume confere",
+        "titulo": "O que o Jud confere",
         "itens": [
           {
             "nome": "Estabilidades",
@@ -619,13 +619,13 @@
     "resumo": "Lista vencimentos, renovações automáticas, prazos de denúncia e reajustes dos contratos.",
     "passos": [
       "Você aponta os contratos",
-      "O Lume extrai as datas de cada um",
+      "O Jud extrai as datas de cada um",
       "Você confere e decide"
     ],
     "secoes": [
       {
         "tipo": "prazos",
-        "titulo": "Como o Lume calcula as datas",
+        "titulo": "Como o Jud calcula as datas",
         "nota": "Cada data é um alerta. Quem decide denunciar ou renovar confere a cláusula no contrato assinado.",
         "itens": [
           {
@@ -672,7 +672,7 @@
       },
       {
         "tipo": "lista",
-        "titulo": "O que o Lume procura em cada contrato",
+        "titulo": "O que o Jud procura em cada contrato",
         "itens": [
           "Partes e objeto",
           "Data de início",
@@ -702,7 +702,7 @@
     "resumo": "Lista os ajustes de um contrato entre empresas por prioridade, pelo Código Civil e pelas regras do escritório.",
     "passos": [
       "Você anexa o contrato",
-      "O Lume confere 17 temas",
+      "O Jud confere 17 temas",
       "Você revisa e negocia"
     ],
     "secoes": [
@@ -819,7 +819,7 @@
     "resumo": "Classifica o NDA em verde, amarelo ou vermelho e sugere a redação do que precisa mudar.",
     "passos": [
       "Você anexa o NDA",
-      "O Lume confere 13 pontos",
+      "O Jud confere 13 pontos",
       "Você revisa e decide"
     ],
     "secoes": [
@@ -944,14 +944,14 @@
     "resumo": "Aponta urgências, o prazo de defesa, os pedidos, as preliminares e o risco para provisão.",
     "passos": [
       "Você anexa a citação e a inicial",
-      "O Lume monta a ficha do processo",
+      "O Jud monta a ficha do processo",
       "Você confere o prazo e decide"
     ],
     "secoes": [
       {
         "tipo": "prazos",
         "titulo": "O que pede atenção primeiro",
-        "nota": "O Lume ainda não tem calculadora de prazos. Ele mostra a contagem dia a dia para o advogado conferir.",
+        "nota": "O Jud ainda não tem calculadora de prazos. Ele mostra a contagem dia a dia para o advogado conferir.",
         "itens": [
           {
             "quando": "No mesmo dia",
@@ -1021,7 +1021,7 @@
     "resumo": "Aponta cláusulas abusivas e padrões enganosos antes de lançar um produto ao consumidor.",
     "passos": [
       "Você descreve o lançamento",
-      "O Lume confere 9 pontos",
+      "O Jud confere 9 pontos",
       "Você revisa e decide"
     ],
     "secoes": [
@@ -1105,7 +1105,7 @@
     "resumo": "Confere promessas, preço e promoções de uma campanha pelo CDC e pelo CONAR.",
     "passos": [
       "Você anexa a peça",
-      "O Lume mapeia as promessas",
+      "O Jud mapeia as promessas",
       "Você revisa e publica"
     ],
     "secoes": [
@@ -1133,7 +1133,7 @@
       {
         "tipo": "temas",
         "titulo": "As 12 verificações",
-        "nota": "Em produto regulado, como alimentos, cosméticos e medicamentos, o Lume acrescenta a checagem da ANVISA.",
+        "nota": "Em produto regulado, como alimentos, cosméticos e medicamentos, o Jud acrescenta a checagem da ANVISA.",
         "itens": [
           {
             "nome": "Comprovação",

@@ -306,7 +306,7 @@ function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; art
 
   // The Lume reads the stored text, so what is on screen is saved as a version first.
   async function ask(request: { excerpt: string; instruction: string }) {
-    if (!await save(true)) throw new Error("Salve o documento antes de pedir ao Lume.");
+    if (!await save(true)) throw new Error("Salve o documento antes de pedir ao Jud.");
     await workspace.ask({ document: resource, title: draft.getSnapshot()?.title.trim() || "Documento sem título", ...request });
     setAsked(true);
   }
@@ -511,7 +511,7 @@ function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; art
               <Button type="button" variant="ghost" size="icon" aria-label="Restaurar painel" onClick={() => workspace.maximizeCanvas(false)}><ArrowsInIcon /></Button>
             </Hint>
           ) : (
-            <Hint label="Abre a conversa com o Lume ao lado do documento." side="bottom">
+            <Hint label="Abre a conversa com o Jud ao lado do documento." side="bottom">
               <Button type="button" variant="ghost" size="icon" aria-label="Mostrar a conversa ao lado" onClick={() => workspace.maximizeCanvas(false)}><ChatCircleIcon /></Button>
             </Hint>
           )}
@@ -574,14 +574,14 @@ function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; art
       {asked && !lumeChanged && (
         <div className="flex flex-wrap items-center gap-2 px-4 py-2 text-[13px] text-brand-ink" role="status">
           <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-brand" />
-          <span className="min-w-0 flex-1">Pedido enviado ao Lume. A resposta segue no painel, e o que ele mudar aparece aqui.</span>
+          <span className="min-w-0 flex-1">Pedido enviado ao Jud. A resposta segue no painel, e o que ele mudar aparece aqui.</span>
         </div>
       )}
       {(lumeChanged || saveState === 'conflict') && (
         <div className="flex flex-wrap items-center gap-2 px-4 py-2 text-[13px] text-brand-ink" role="status">
           <WarningCircleIcon aria-hidden="true" className="size-4 shrink-0" />
-          <span className="min-w-0 flex-1">{lumeChanged ? 'O Lume alterou este documento enquanto você editava.' : 'Este documento mudou em outro lugar. Suas alterações estão salvas.'}</span>
-          <Button size="sm" variant="outline" className="md:min-h-8" onClick={() => void load(true)}>{lumeChanged ? 'Ver versão do Lume' : 'Ver versão salva'}</Button>
+          <span className="min-w-0 flex-1">{lumeChanged ? 'O Jud alterou este documento enquanto você editava.' : 'Este documento mudou em outro lugar. Suas alterações estão salvas.'}</span>
+          <Button size="sm" variant="outline" className="md:min-h-8" onClick={() => void load(true)}>{lumeChanged ? 'Ver versão do Jud' : 'Ver versão salva'}</Button>
           <Button size="sm" variant="ghost" className="md:min-h-8" onClick={() => void keepMine()}>Manter a minha</Button>
         </div>
       )}
@@ -601,7 +601,7 @@ function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; art
         <div className="grid flex-1 place-items-center px-6 text-center" role="status" aria-live="polite">
           <div className="flex max-w-sm flex-col items-center gap-2">
             <CircleNotchIcon className="size-5 animate-spin text-brand-ink motion-reduce:animate-none" aria-hidden="true" />
-            <p className="text-[15px] text-foreground">O Lume está redigindo este documento.</p>
+            <p className="text-[15px] text-foreground">O Jud está redigindo este documento.</p>
             <p className="text-sm text-muted-foreground">O texto aparece aqui quando ficar pronto, em alguns minutos. Você pode continuar a conversa enquanto isso.</p>
           </div>
         </div>

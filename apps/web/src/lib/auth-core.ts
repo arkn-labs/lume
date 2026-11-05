@@ -71,7 +71,7 @@ export function createAuth(store: AuthStore, db: Database, settings: { secret: s
   // A reset link carries only its token; the person is read before Better Auth spends it.
   const resetting = new Map<string, string>();
   const instance = betterAuth({
-    appName: "Lume",
+    appName: "Tensor Jud",
     // The landing's e-mail lookup belongs to the office's access.
     plugins: realm === "office" ? [accessLookup] : [],
     database: store,

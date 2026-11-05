@@ -66,4 +66,4 @@ Responda em markdown, sem bloco de código, com esta estrutura:
 
 - **Precisa de aprovação de:** [conforme escalonamento]
 
-Redação sugerida em português, pronta para colar, com o mínimo de alteração. Use a redação padrão do escritório quando as regras do escritório ou o conhecimento do Lume trouxerem modelo. Se as regras pedirem comentários no documento em vez de quadro, siga as regras.
+Redação sugerida em português, pronta para colar, com o mínimo de alteração. Use a redação padrão do escritório quando as regras do escritório ou o conhecimento do Jud trouxerem modelo. Se as regras pedirem comentários no documento em vez de quadro, siga as regras.

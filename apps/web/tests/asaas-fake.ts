@@ -11,7 +11,7 @@ export function fakeAsaas(accounts: Record<string, Account>, calls: Call[] = [])
     const key = new Headers(init?.headers).get('access_token');
     calls.push({ method: init?.method ?? 'GET', url, key, body: init?.body ? JSON.parse(String(init.body)) : undefined });
     assert.equal(init?.redirect, 'manual');
-    assert.match(new Headers(init?.headers).get('user-agent') ?? '', /^Lume\//);
+    assert.match(new Headers(init?.headers).get('user-agent') ?? '', /^TensorJud\//);
     const account = key ? accounts[key] : undefined;
     if (!account || account.host !== url.host) return Response.json({ errors: [{ code: 'invalid_access_token', description: 'Chave inválida' }] }, { status: 401 });
     if (url.pathname === '/v3/myAccount/commercialInfo/') return Response.json({ name: 'Ana Advogada', companyName: 'Ana Advocacia', email: 'ana@example.com', cpfCnpj: '12345678000190', personType: 'JURIDICA', status: 'APPROVED', incomeValue: 10_000 });

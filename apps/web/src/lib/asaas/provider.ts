@@ -70,7 +70,7 @@ export async function asaasRequest<T extends z.ZodType>(environment: AsaasEnviro
   const request = async () => {
     const response = await (transport.getStore() ?? globalThis.fetch)(`${baseUrls[environment]}${path}`, {
       method, cache: 'no-store', redirect: 'manual', signal: controller.signal,
-      headers: { access_token: apiKey, Accept: 'application/json', 'User-Agent': 'Lume/1.0 (lume.software)', ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
+      headers: { access_token: apiKey, Accept: 'application/json', 'User-Agent': 'TensorJud/1.0 (lume.software)', ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
     const text = await readBounded(response);
