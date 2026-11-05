@@ -12,7 +12,7 @@ Cada frente segue o formato dos outros planos: **Situação anterior**, **Feito*
 | 2. Assistente Jud na interface do escritório | Feita | `apps/web/src/components` |
 | 3. Prompts, ferramentas e conteúdo gerado | Feita, falta publicar a ajuda | `apps/web/src/lib`, `apps/web/src/workers`, `docs/skills`, `docs/playbooks`, `docs/manual-lume.md` |
 | 4. Documentação viva e testes | Em andamento | `README.md`, `AGENTS.md`, `CONTEXT.md`, `apps/web/DESIGN.md`, `apps/web/README.md`, `apps/web/tests`, skill `verify-lume` |
-| 5. Propostas de logo | Em andamento | `docs/brand/tensor-jud/` |
+| 5. Propostas de logo | Aguardando escolha | `docs/brand/tensor-jud/` |
 | 6. Empresa responsável nos termos e na política | Aguardando dados | `apps/web/src/components/legal-document.tsx`, `apps/web/src/lib/legal-version.ts` |
 | 7. Domínio novo | Depois | Cloudflare, e-mail, Better Auth, Google OAuth |
 
@@ -146,13 +146,20 @@ O logo é a Justiça vendada com uma faísca acima da mão aberta (`apps/web/pub
 
 ### Feito
 
+- `docs/brand/tensor-jud/propostas.html`: quatro direções, cada uma com justificativa, assinaturas horizontal e empilhada em fundo claro e escuro, ícone de app em 512, 64, 32 e 16 px, cabeçalho da barra lateral, aba do navegador, cores e tipografia.
+  1. **Evolução**: a Justiça atual com uma assinatura "Tensor Jud" em Lora.
+  2. **Balança T**: o T de Tensor desenhado como balança, com a faísca em azul.
+  3. **Bloco vendado**: um bloco 3D (o tensor) com a venda da Justiça.
+  4. **Família Tensor**: uma grade 3×3 em T para a Tensor SI, em que o Tensor Jud troca um quadrado por um sinal de igual.
+
 ### Pendente
 
-- Quatro propostas de logo para o Tensor Jud, para escolha. Nenhuma é aplicada ao produto neste PR.
+- Escolher uma direção. Depois, desenhar a versão final em vetor e trocar `public/brand`, `src/app/icon.svg`, `favicon.ico`, os ícones do PWA e o logo dos e-mails.
 
 ### Decisões
 
 - Até a escolha, o produto usa o logo atual.
+- A Justiça atual existe só em PNG e vira borrão abaixo de 32 px. Por isso a proposta 1 usa só a faísca no favicon.
 
 ## Frente 6. Empresa responsável nos termos e na política
 
