@@ -155,6 +155,33 @@ Isso confirma que a sessão por cookie serve ao app sem mudar `getSession`, e qu
 
 **Saída:** push chega nos dois sistemas, e nenhum aparelho recebe depois de sair da conta.
 
+### Fase 5b: áreas do escritório no app (10 a 14 semanas)
+
+Decidido em 2026-11-05: o app passa a ter também as áreas do escritório que antes ficavam só no site. Todas já têm API, porque as páginas da web carregam os dados pelo navegador. Os esquemas ainda estão só em `apps/web/src/lib` e vão para `@k5/contracts`, área por área, como nas fases anteriores.
+
+| Área | Entra | Fica no site |
+|---|---|---|
+| Navegação | Aba **Mais** com as áreas novas; Agenda ganha aba própria | |
+| Casos | Criar e editar caso | Excluir caso, pessoas do caso |
+| Agenda | Semana e mês, tarefas por situação, detalhe, criar, editar, concluir, delegar ao Lume, sugestões do Lume | Quadro de arrastar (vira menu de situação), Google Agenda pessoal |
+| Clientes | Lista, busca, filtros, detalhe, criar, editar, arquivar | |
+| Portal do cliente (lado do escritório) | Acesso, pendências, mensagens, documentos e assinaturas | |
+| Honorários | Parcelas, recebimentos, cancelamento, cobrança (PIX, boleto, portal, Asaas), propostas | Conectar o Asaas |
+| Publicações | Consultar e acompanhar OAB, ler publicações | |
+| Pesquisas | Jurisprudência e marcas, se o módulo for lançado no site | |
+| Documentos do Lume | Leitor, versões, comentários, exportar, publicar no caso, editor | |
+| Mensagens | Conversas entre pessoas, compartilhar documento | |
+| E-mail (Gmail) | Ler, responder, rascunhos, anexos | Conectar a conta Google |
+| WhatsApp | Conversas e envio | Conectar o número |
+
+**Pontos difíceis:**
+- O editor do site usa TipTap, que não existe para React Native. O caminho é rodar o TipTap numa WebView (por exemplo, `@10play/tentap-editor`), mantendo o texto em Markdown e a regra de versão do site.
+- Conectar Google, WhatsApp e Asaas usa redirecionamento para a web, por isso fica no site.
+- Mensagens, WhatsApp e o portal hoje se atualizam por consulta a cada 8 segundos; no app, a consulta para em segundo plano, e o push avisa.
+- Pesquisas está desligado no site (`unreleasedModules`), e Publicações é um módulo pago em beta.
+
+**Saída:** cada área com as ações principais do site, estados de carregando, vazio e erro, e conferência visual registrada em `docs/conferencia-visual-app/fase-5b.md`.
+
 ### Fase 6: teste com o escritório (2 semanas)
 
 - Sentry no app, e aviso de versão desatualizada.
