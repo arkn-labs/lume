@@ -27,6 +27,17 @@ Plano criado em 2026-10-30, a partir da `main` em `12345127`. Os prazos são est
 
 No celular, Lume e canvas não cabem lado a lado. A navegação tem quatro abas: **Lume**, **Casos**, **Notificações** e **Perfil**. O canvas abre sobre a conversa, em tela cheia ou num painel que sobe da parte de baixo.
 
+## Conferência visual com o site
+
+Os tokens (`@k5/design-tokens --check`) garantem as mesmas cores, fontes e medidas, mas não garantem que as telas se pareçam. Por isso, cada fase com telas novas (3, 4 e 5) termina com uma conferência visual:
+
+1. Capturar cada tela do site e a tela equivalente do app, no emulador Android, com os mesmos dados.
+2. Comparar lado a lado a hierarquia, os espaçamentos, os textos, os ícones e os estados de carregando, vazio e erro.
+3. Classificar cada diferença como **intencional**, porque é celular (abas, painel que sobe, alvos maiores), ou como **ajuste**.
+4. Corrigir os ajustes antes de fechar a fase. Os que ficarem para depois viram tarefa na planilha.
+
+O registro fica em `docs/conferencia-visual-app/fase-N.md`, com as capturas e a lista de diferenças.
+
 ## Bibliotecas
 
 | Parte | Biblioteca |
@@ -120,6 +131,7 @@ Isso confirma que a sessão por cookie serve ao app sem mudar `getSession`, e qu
 - Campo de mensagem com teclado, anexos, câmera, menções e parar.
 - Histórico de conversas.
 - Aviso de limite de uso sem link nem menção a compra.
+- Conferência visual com o site: conversa, campo de mensagem, cartões de plano, confirmação, citação e fontes, histórico e aviso de limite.
 
 **Saída:** um turno real com ferramenta, confirmação e citação funciona até o fim, mesmo com o app minimizado no meio.
 
@@ -129,6 +141,7 @@ Isso confirma que a sessão por cookie serve ao app sem mudar `getSession`, e qu
 - Abrir o Lume no contexto do caso.
 - Leitor nativo para os documentos e envio de arquivos.
 - Levantar as telas que hoje leem dados só no servidor. O catálogo de tutoriais e a visão de cobrança já têm essa limitação, mas estão fora da versão 1.
+- Conferência visual com o site: lista e busca de casos, detalhe, tarefas e leitor de documentos.
 
 **Saída:** do caso ao documento aberto, com estados de carregando, vazio e erro.
 
@@ -138,6 +151,7 @@ Isso confirma que a sessão por cookie serve ao app sem mudar `getSession`, e qu
 - Mudanças de servidor do item 3.
 - Toque no push abre o caso ou a conversa certa.
 - Push de "resposta pronta" quando o app estiver em segundo plano.
+- Conferência visual com o site: lista de notificações e Perfil.
 
 **Saída:** push chega nos dois sistemas, e nenhum aparelho recebe depois de sair da conta.
 
@@ -184,4 +198,5 @@ Isso confirma que a sessão por cookie serve ao app sem mudar `getSession`, e qu
 - Lint e typecheck na raiz em todo commit.
 - Testes do `apps/web` em toda mudança de servidor, perguntando antes de rodar localmente.
 - Telas verificadas em iPhone e Android reais, incluindo carregando, vazio e erro.
+- Conferência visual com o site no fim das fases 3, 4 e 5, sem ajuste pendente para fechar a fase.
 - Revisão do Codex nas mudanças de autenticação, schema, contrato de API e CI.
