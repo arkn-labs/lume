@@ -1,6 +1,7 @@
 import { createPostgresPool, postgresDatabase } from '@/lib/db/postgres';
 import { cleanNotificationRetention, deliverNextNotification, emitNextReminder, projectNextNotification, reconcileNotificationReminders } from '@/lib/notifications/worker';
 import { WebCryptoPushSender } from '@/lib/notifications/push-webcrypto';
+import { nativeSendersFromEnv } from '@/lib/notifications/native-push';
 import { withSentry } from '@sentry/cloudflare';
 import { serverOptions } from '@/lib/observability/options';
 import { captureOperationalError, observeSchedule } from '@/lib/observability/report';
@@ -16,6 +17,12 @@ type Env = {
   K5_VAPID_SUBJECT: string;
   K5_VAPID_PUBLIC_KEY: string;
   K5_VAPID_PRIVATE_KEY: string;
+  // Phones: Firebase for Android, Apple for iPhones. Either left blank turns that service off.
+  K5_FCM_SERVICE_ACCOUNT?: string;
+  K5_APNS_KEY_ID?: string;
+  K5_APNS_TEAM_ID?: string;
+  K5_APNS_PRIVATE_KEY?: string;
+  K5_APNS_BUNDLE_ID?: string;
 } & Pick<CloudflareEnv, 'SENTRY_ENVIRONMENT' | 'SENTRY_TRACES_SAMPLE_RATE'>;
 
 const notificationWorker = {
@@ -45,9 +52,10 @@ const notificationWorker = {
       publicKey: env.K5_VAPID_PUBLIC_KEY,
       privateKey: env.K5_VAPID_PRIVATE_KEY,
     });
+    const native = nativeSendersFromEnv(env);
     for (const message of batch.messages) {
       try {
-        for (let index = 0; index < 20 && await deliverNextNotification(db, sender); index++);
+        for (let index = 0; index < 20 && await deliverNextNotification(db, sender, undefined, native); index++);
         message.ack();
       } catch (error) {
         captureOperationalError(error, 'notifications.queue');

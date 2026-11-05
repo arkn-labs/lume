@@ -73,6 +73,12 @@ export function encryptNativeDevice(input: NativePushDeviceInput) {
   return encryptCredential(JSON.stringify(stored), parseCredentialKeyring());
 }
 
+const storedNativeDevice = z.object({ token: z.string().min(1), apnsEnvironment: z.enum(['sandbox', 'production']).optional() });
+
+export function decryptNativeDevice(value: string) {
+  return storedNativeDevice.parse(JSON.parse(decryptCredential(value, parseCredentialKeyring())));
+}
+
 export function publicPushConfiguration() {
   const publicKey = process.env.K5_VAPID_PUBLIC_KEY?.trim() ?? '';
   const keyId = process.env.K5_VAPID_KEY_ID?.trim() ?? '';

@@ -10,12 +10,16 @@ async function main() {
   const { database } = await import('../src/lib/database');
   const { NodeWebPushSender } = await import('../src/lib/notifications/push');
   const { runNotificationPass } = await import('../src/lib/notifications/worker');
+  const { nativeSendersFromEnv } = await import('../src/lib/notifications/native-push');
+  const { http2Fetch } = await import('../src/lib/notifications/http2-fetch');
+  // APNs answers only HTTP/2, which Node's fetch does not speak; FCM takes the ordinary fetch.
+  const native = nativeSendersFromEnv(process.env, { apns: http2Fetch() });
   const sender = process.env.K5_VAPID_PRIVATE_KEY && process.env.K5_VAPID_PUBLIC_KEY && process.env.K5_VAPID_SUBJECT
     ? new NodeWebPushSender()
     : undefined;
   do {
     try {
-      const counts = await observeWorkerTask('notifications.pass', () => runNotificationPass({ db: database, sender, maxPerQueue: once ? 100 : 25 }));
+      const counts = await observeWorkerTask('notifications.pass', () => runNotificationPass({ db: database, sender, native, maxPerQueue: once ? 100 : 25 }));
       if (once) console.log(JSON.stringify({ worker: 'notifications', ...counts }));
       if (!once && !Object.values(counts).some(Boolean)) await sleep(1_500);
     } catch (error) {

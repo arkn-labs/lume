@@ -2,8 +2,9 @@ import { createHash, randomUUID } from 'node:crypto';
 import { database as defaultDatabase, type BoundStatement, type Database } from '@/lib/database';
 import type { NotificationEventType } from '@k5/contracts/notifications/contracts';
 import { eventInsertStatement } from './events';
-import { categoryForEvent, DEFAULT_TIMEZONE, quietUntil, reminderInstant } from './policy';
-import { decryptPushSubscription } from './subscriptions';
+import { categoryForEvent, DEFAULT_TIMEZONE, eventCopy, quietUntil, reminderInstant } from './policy';
+import { decryptNativeDevice, decryptPushSubscription } from './subscriptions';
+import type { NativeSenders } from './native-push';
 import { PushTransportError, type PushSender } from '@k5/contracts/notifications/push-contract';
 import { emitChargeReminders } from '@/lib/honorarios/reminders';
 import { cleanAuditRetention } from '@/lib/office-audit/retention';
@@ -79,14 +80,14 @@ export async function projectNextNotification(db: Database = defaultDatabase, no
         SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM notification_event e WHERE e.id=? AND (e.source_kind<>'activity' OR lume_activity_notification_allowed(e.source_id,?,e.event_type,e.source_version,e.data_json))) ON CONFLICT(event_id,user_id) DO NOTHING`)
         .bind(event.id, recipientOffice, userId, event.created_at,event.id,userId));
       if (!event.historical && event.push_eligible) {
-        // One row per device: the id joins the batch's id with the device's, so a person with several devices
-        // never repeats it. Only browsers get one until the worker can send to phones.
+        // One row per device, browser or phone: the id joins the batch's id with the device's, so a person
+        // with several devices never repeats it.
         writes.push(db.prepare(`INSERT INTO notification_delivery(
           id,event_id,office_id,user_id,subscription_id,group_key,state,next_attempt_at,expires_at,created_at,updated_at
         ) SELECT ?||':'||s.id,?,?,?,s.id,?,'pending',?,?,?,? FROM push_subscription s
           JOIN notification_preference p ON p.office_id=s.office_id AND p.user_id=s.user_id
           JOIN notification_rollout ro ON ro.office_id=s.office_id
-          WHERE s.office_id=? AND s.user_id=? AND s.state='active' AND s.transport='web'
+          WHERE s.office_id=? AND s.user_id=? AND s.state='active'
             AND s.auth_generation=p.revocation_generation AND p.push_enabled=1 AND ro.push_enabled=1
             AND ${categoryPreferenceSql(category)}
             AND EXISTS(SELECT 1 FROM notification_recipient r WHERE r.event_id=? AND r.user_id=? AND r.office_id=s.office_id)
@@ -232,10 +233,41 @@ function retryAt(attempts: number, now: string, retryAfter: string | null) {
   return new Date(Date.parse(now) + Math.round(ceiling * (0.75 + Math.random() * 0.5))).toISOString();
 }
 
+/** The phone's lock screen shows only the kind of event, under the Lume name; the app opens the rest. */
+function nativeCopy(context: DeliveryContext, userId: string) {
+  return { title: 'Lume', body: eventCopy(context.event_type, {}, userId).title };
+}
+
+/**
+ * How this delivery goes out: Web Push for a browser, FCM or APNs for a phone. Null when the service is not
+ * configured on this worker, so the delivery is cancelled instead of blocking the ones behind it.
+ */
+function sendFor(context: DeliveryContext, delivery: DeliveryRow, now: string, web: PushSender | null, native: NativeSenders) {
+  const topic = createHash('sha256').update(delivery.group_key).digest('base64url').slice(0, 32);
+  const ttl = Math.max(0, Math.floor((Date.parse(delivery.expires_at) - Date.parse(now)) / 1000));
+  if (context.transport === 'web') {
+    if (!web) return null;
+    return () => web.send({
+      subscription: decryptPushSubscription(context.encrypted_subscription), ttl, topic,
+      payload: JSON.stringify({ version: 1, id: delivery.event_id, tag: topic, expiresAt: delivery.expires_at }),
+    });
+  }
+  const phone = context.transport === 'fcm' ? native.fcm : context.transport === 'apns' ? native.apns : undefined;
+  if (!phone) return null;
+  return () => {
+    const device = decryptNativeDevice(context.encrypted_subscription);
+    return phone.send({
+      token: device.token, apnsEnvironment: device.apnsEnvironment, ...nativeCopy(context, delivery.user_id),
+      notificationId: delivery.event_id, ttl, collapseKey: topic,
+    });
+  };
+}
+
 export async function deliverNextNotification(
   db: Database,
-  sender: PushSender,
+  sender: PushSender | null,
   now = new Date().toISOString(),
+  native: NativeSenders = {},
 ) {
   const token = randomUUID();
   const leaseUntil = new Date(Date.parse(now) + 60_000).toISOString();
@@ -261,8 +293,7 @@ export async function deliverNextNotification(
     .get<DeliveryContext>(delivery.event_id, delivery.subscription_id, delivery.office_id, delivery.user_id);
   const category = context ? categoryForEvent(context.event_type) : null;
   const categories = context ? JSON.parse(context.categories_json) as Record<string, boolean> : {};
-  // A phone's delivery (from a test push, say) is cancelled until the worker can send through FCM and APNs.
-  if (!context || context.state !== 'active' || context.transport !== 'web' || context.auth_generation !== context.preference_generation
+  if (!context || context.state !== 'active' || context.auth_generation !== context.preference_generation
     || context.read_at || context.archived_at || !context.push_enabled || !context.rollout_push
     || (category && categories[category] === false)) {
     await db.prepare(`UPDATE notification_delivery SET state='cancelled',lease_token=NULL,lease_until=NULL,updated_at=?
@@ -284,16 +315,14 @@ export async function deliverNextNotification(
       WHERE id=? AND lease_token=?`).run(deferUntil, deferUntil, now, delivery.id, token);
     return true;
   }
+  const send = sendFor(context, delivery, now, sender, native);
+  if (!send) {
+    await db.prepare(`UPDATE notification_delivery SET state='cancelled',error_code='transport_unconfigured',lease_token=NULL,lease_until=NULL,updated_at=?
+      WHERE id=? AND lease_token=?`).run(now, delivery.id, token);
+    return true;
+  }
   try {
-    const subscription = decryptPushSubscription(context.encrypted_subscription);
-    const topic = createHash('sha256').update(delivery.group_key).digest('base64url').slice(0, 32);
-    const ttl = Math.max(0, Math.floor((Date.parse(delivery.expires_at) - Date.parse(now)) / 1000));
-    await sender.send({
-      subscription,
-      ttl,
-      topic,
-      payload: JSON.stringify({ version: 1, id: delivery.event_id, tag: topic, expiresAt: delivery.expires_at }),
-    });
+    await send();
     await db.prepare(`UPDATE notification_delivery SET state='accepted',accepted_at=?,error_code=NULL,
       lease_token=NULL,lease_until=NULL,updated_at=? WHERE id=? AND lease_token=?`).run(now, now, delivery.id, token);
   } catch (error) {
@@ -341,7 +370,7 @@ export async function cleanNotificationRetention(db: Database = defaultDatabase,
 }
 
 export async function runNotificationPass(input: {
-  db?: Database; sender?: PushSender; now?: string; maxPerQueue?: number;
+  db?: Database; sender?: PushSender; native?: NativeSenders; now?: string; maxPerQueue?: number;
 } = {}) {
   const db = input.db ?? defaultDatabase;
   const now = input.now ?? new Date().toISOString();
@@ -356,9 +385,10 @@ export async function runNotificationPass(input: {
   const counts = { reminders: await emitChargeReminders(db, now, max), projected: 0, delivered: 0 };
   for (let index = 0; index < max && await emitNextReminder(db, now); index++) counts.reminders++;
   for (let index = 0; index < max && await projectNextNotification(db, now); index++) counts.projected++;
-  if (input.sender) {
-    const sender = input.sender;
-    for (let index = 0; index < max && await deliverNextNotification(db, sender, now); index++) counts.delivered++;
+  const native = input.native ?? {};
+  if (input.sender || native.fcm || native.apns) {
+    const sender = input.sender ?? null;
+    for (let index = 0; index < max && await deliverNextNotification(db, sender, now, native); index++) counts.delivered++;
   }
   return counts;
 }

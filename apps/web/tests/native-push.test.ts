@@ -8,7 +8,8 @@ import { registerNativePushDevice, registerPushSubscription } from '../src/lib/n
 import { revokePushSubscriptionsForUser } from '../src/lib/notifications/revocation';
 import { eventInsertStatement } from '../src/lib/notifications/events';
 import { deliverNextNotification, projectNextNotification } from '../src/lib/notifications/worker';
-import type { PushSender } from '@k5/contracts/notifications/push-contract';
+import { PushTransportError, type PushSender } from '@k5/contracts/notifications/push-contract';
+import type { NativePushMessage, NativePushSender } from '../src/lib/notifications/native-push';
 
 async function member(): Promise<WorkspaceContext> {
   const officeId = randomUUID();
@@ -82,29 +83,50 @@ test('native push: an iPhone token is one device whatever its letter case', asyn
   assert.deepEqual(rows.map(item => item.transport), ['apns']);
 });
 
-test('native push: a person with two browsers and a phone gets one delivery per browser, and none for the phone yet', async () => {
-  const person = await member();
-  await registerPushSubscription(person, browser(), testDatabase);
-  await registerPushSubscription(person, browser(), testDatabase);
-  const phone = (await registerNativePushDevice(person, androidPhone(), testDatabase)).subscriptions
-    .find(item => (item as { transport: string }).transport === 'fcm') as { id: string };
-  const now = '2026-11-04T12:00:00.000Z';
+async function pushEvent(person: WorkspaceContext, now: string) {
   const eventId = randomUUID();
   await testDatabase.batch([eventInsertStatement(testDatabase, {
     id: eventId, officeId: person.officeId, eventType: 'system.push.test', sourceKind: 'system', sourceId: null,
     sourceVersion: 1, actorUserId: null, intendedRecipientIds: [person.userId], data: {},
-    dedupeKey: eventId, createdAt: now, expiresAt: '2026-11-05T12:00:00.000Z',
+    dedupeKey: eventId, createdAt: now, expiresAt: '2026-11-06T12:00:00.000Z',
   })]);
   while (await projectNextNotification(testDatabase, now)) { /* Drain global projection. */ }
-  const deliveries = await testDb.prepare(`SELECT s.transport FROM notification_delivery d
-    JOIN push_subscription s ON s.id=d.subscription_id WHERE d.event_id=?`).all(eventId);
-  assert.deepEqual(deliveries.map(item => item.transport), ['web', 'web']);
+  return eventId;
+}
 
-  // A delivery that reaches a phone anyway, as a test push does, is cancelled without calling the web sender.
-  await testDb.prepare(`INSERT INTO notification_delivery(id,event_id,office_id,user_id,subscription_id,group_key,next_attempt_at,expires_at,created_at,updated_at)
-    VALUES(?,?,?,?,?,?,?,?,?,?)`).run(`phone-${eventId}`, eventId, person.officeId, person.userId, phone.id, 'test', '2000-01-01T00:00:00.000Z',
-    '2026-11-05T12:00:00.000Z', now, now);
-  const sender: PushSender = { send: async () => ({ accepted: true, statusCode: 201 }) };
-  while (await deliverNextNotification(testDatabase, sender, now)) { /* Drain deliveries. */ }
-  assert.equal((await testDb.prepare('SELECT state FROM notification_delivery WHERE id=?').get(`phone-${eventId}`))!.state, 'cancelled');
+const webSender: PushSender = { send: async () => ({ accepted: true, statusCode: 201 }) };
+const deliveryStates = async (eventId: string) => (await testDb.prepare(`SELECT s.transport,d.state,d.error_code FROM notification_delivery d
+  JOIN push_subscription s ON s.id=d.subscription_id WHERE d.event_id=? ORDER BY s.transport`).all(eventId))
+  .map(item => `${item.transport}:${item.state}${item.error_code ? `:${item.error_code}` : ''}`);
+
+test('native push: two browsers and a phone each get a delivery, and the phone shows only generic text', async () => {
+  const person = await member();
+  await registerPushSubscription(person, browser(), testDatabase);
+  await registerPushSubscription(person, browser(), testDatabase);
+  const phone = androidPhone();
+  await registerNativePushDevice(person, phone, testDatabase);
+  const now = '2026-11-05T12:00:00.000Z';
+  const eventId = await pushEvent(person, now);
+  const sent: NativePushMessage[] = [];
+  const fcm: NativePushSender = { send: async (message) => { sent.push(message); return { accepted: true, statusCode: 200 }; } };
+  while (await deliverNextNotification(testDatabase, webSender, now, { fcm })) { /* Drain deliveries. */ }
+  assert.deepEqual(await deliveryStates(eventId), ['fcm:accepted', 'web:accepted', 'web:accepted']);
+  const toPhone = sent.find(message => message.notificationId === eventId)!;
+  assert.equal(toPhone.token, phone.token);
+  assert.deepEqual({ title: toPhone.title, body: toPhone.body }, { title: 'Lume', body: 'Notificação de teste' });
+});
+
+test('native push: a phone the provider forgot is retired, and a service left unconfigured cancels without blocking', async () => {
+  const person = await member();
+  const registered = await registerNativePushDevice(person, androidPhone(), testDatabase);
+  const phoneId = (registered.subscriptions[0] as { id: string }).id;
+  const unconfigured = await pushEvent(person, '2026-11-05T12:00:00.000Z');
+  while (await deliverNextNotification(testDatabase, webSender, '2026-11-05T12:00:00.000Z')) { /* Drain deliveries. */ }
+  assert.deepEqual(await deliveryStates(unconfigured), ['fcm:cancelled:transport_unconfigured']);
+
+  const forgotten = await pushEvent(person, '2026-11-05T12:01:00.000Z');
+  const fcm: NativePushSender = { send: async () => { throw new PushTransportError(410, null, '410_UNREGISTERED'); } };
+  while (await deliverNextNotification(testDatabase, null, '2026-11-05T12:01:00.000Z', { fcm })) { /* Drain deliveries. */ }
+  assert.deepEqual(await deliveryStates(forgotten), ['fcm:expired:http_410']);
+  assert.equal((await row(phoneId)).state, 'invalid');
 });
