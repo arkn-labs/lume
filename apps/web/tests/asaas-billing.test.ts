@@ -153,7 +153,7 @@ test('billing webhook registration creates once then updates without exposing it
     const created = await syncBillingWebhook();
     assert.equal(created.action, 'created'); assert.equal(remote.state.webhooks.length, 1);
     const hook = remote.state.webhooks[0];
-    assert.equal(hook.name, 'Lume — Plano'); assert.equal(hook.url, 'https://lume.test/api/billing/webhook');
+    assert.equal(hook.name, 'Tensor Jud — Plano'); assert.equal(hook.url, 'https://lume.test/api/billing/webhook');
     assert.equal(hook.authToken, token); assert.equal(hook.apiVersion, 3); assert.equal(hook.sendType, 'SEQUENTIALLY');
     assert.ok(hook.events.includes('CHECKOUT_PAID')); assert.ok(hook.events.includes('SUBSCRIPTION_DELETED'));
     assert.equal(JSON.stringify(created).includes(token), false);

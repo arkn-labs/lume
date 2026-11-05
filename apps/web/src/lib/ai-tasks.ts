@@ -42,7 +42,7 @@ export type AiTaskGroupDefinition = {
 
 export const AI_TASK_GROUP_DEFINITIONS: Record<AiTaskGroup, AiTaskGroupDefinition> = {
   agent: { key: "agent", label: "Agente", parent: null, execution: "tool_agent", canDisable: false,
-    description: "Conversa do Lume com ferramentas, busca e memória." },
+    description: "Conversa do Jud com ferramentas, busca e memória." },
   drafting: { key: "drafting", label: "Redação jurídica", parent: "agent", execution: "structured", canDisable: false,
     description: "Estrutura e texto das minutas que o advogado revisa e assina." },
   extraction: { key: "extraction", label: "Extração de documentos", parent: "agent", execution: "structured", canDisable: false,
@@ -59,10 +59,10 @@ export const AI_TASK_GROUP_DEFINITIONS: Record<AiTaskGroup, AiTaskGroupDefinitio
 export type AiTaskDefinition = { key: AiTaskKey; group: AiTaskGroup; label: string; description: string };
 
 export const AI_TASK_DEFINITIONS: Record<AiTaskKey, AiTaskDefinition> = {
-  "agent.chat": { key: "agent.chat", group: "agent", label: "Conversa", description: "Cada turno do Lume, com ferramentas e memória." },
+  "agent.chat": { key: "agent.chat", group: "agent", label: "Conversa", description: "Cada turno do Jud, com ferramentas e memória." },
   "drafting.outline": { key: "drafting.outline", group: "drafting", label: "Estrutura da minuta", description: "Seções e termos de busca a partir do pedido e do modelo." },
   "drafting.section": { key: "drafting.section", group: "drafting", label: "Seções da minuta", description: "Texto de cada seção, com evidências das fontes do caso." },
-  "drafting.document": { key: "drafting.document", group: "drafting", label: "Documentos da conversa", description: "Petições, contratos e outros documentos que o Lume redige ou altera a pedido na conversa." },
+  "drafting.document": { key: "drafting.document", group: "drafting", label: "Documentos da conversa", description: "Petições, contratos e outros documentos que o Jud redige ou altera a pedido na conversa." },
   "extraction.chronology_facts": { key: "extraction.chronology_facts", group: "extraction", label: "Fatos da cronologia", description: "Acontecimentos de cada fonte, com citação literal verificada." },
   "extraction.chronology_review": { key: "extraction.chronology_review", group: "extraction", label: "Divergências da cronologia", description: "Datas, valores e envolvidos incompatíveis entre fontes." },
   "extraction.annex_plan": { key: "extraction.annex_plan", group: "extraction", label: "Anexos do PJe", description: "Documentos de um PDF digitalizado e onde a petição os cita." },

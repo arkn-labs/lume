@@ -1,4 +1,4 @@
-# Skills jurídicas do Lume
+# Skills jurídicas do Jud
 
 Tradução para pt-BR das 29 skills que a z.ai publica para o Brasil no [Legal MCP](https://docs.z.ai/guides/legal-mcp#26-brazil). `legal-core-rules` entra inteira no prompt do chat; as outras 28 aparecem no catálogo e chegam ao modelo por `k5_skills_load`.
 
@@ -13,16 +13,16 @@ pnpm skills:check
 
 São traduções, com estas trocas por causa do ambiente:
 
-- Referências a Zwork, AutoClaw, pastas `outputs` e catálogo de skills deles viraram caso, Cofre, documentos do Lume e `k5_skills_load`.
+- Referências a Zwork, AutoClaw, pastas `outputs` e catálogo de skills deles viraram caso, Cofre, documentos do Jud e `k5_skills_load`.
 - `legal-core-rules`: saíram os trechos sobre bases chinesas, marcas de citação `[[legal:...]]`, Japão e separação entre versão chinesa e internacional. A jurisdição ativa é o Brasil.
-- `legal-docx` e `legal-research-drafting`: os scripts Python viraram `k5_artifacts_draft` e `k5_artifacts_export_docx`, porque Python não roda no servidor do Lume.
+- `legal-docx` e `legal-research-drafting`: os scripts Python viraram `k5_artifacts_draft` e `k5_artifacts_export_docx`, porque Python não roda no servidor do Tensor Jud.
 - `legal-docx-revisor`: os comandos da CLI viraram as ferramentas `k5_docx_*`, que chamam o MCP `legal-dxe` do z.ai.
 
-## Ainda sem ferramenta no Lume
+## Ainda sem ferramenta no Tensor Jud
 
 - `legal-docx-revisor`: `validate-docx`, `compare`, `compare-report`, `embed-image`, `enable-update-fields`, `latex-to-omml` e `unit-convert` não têm ferramenta correspondente.
 - `contract-desensitize`: o comando `sanitize` não existe no MCP. A skill avisa no início, mas os passos 3 a 5 ainda o mencionam.
-- `tabular-review`: não há saída `.xlsx` nem CSV pelo Lume; `k5_artifacts_page` é o caminho disponível.
+- `tabular-review`: não há saída `.xlsx` nem CSV pelo Jud; `k5_artifacts_page` é o caminho disponível.
 
 ## Conflitos com os playbooks
 

@@ -10,7 +10,7 @@ Cada frente segue o formato dos outros planos: **Situação anterior**, **Feito*
 | --- | --- | --- |
 | 1. Marca, metadados e páginas públicas | Feita, falta o nome da Labs | `apps/web/src/app`, `apps/web/public` |
 | 2. Assistente Jud na interface do escritório | Feita | `apps/web/src/components` |
-| 3. Prompts, ferramentas e conteúdo gerado | Em andamento | `apps/web/src/lib`, `apps/web/src/workers`, `docs/skills`, `docs/playbooks`, `docs/manual-lume.md` |
+| 3. Prompts, ferramentas e conteúdo gerado | Feita, falta publicar a ajuda | `apps/web/src/lib`, `apps/web/src/workers`, `docs/skills`, `docs/playbooks`, `docs/manual-lume.md` |
 | 4. Documentação viva e testes | Em andamento | `README.md`, `AGENTS.md`, `CONTEXT.md`, `apps/web/DESIGN.md`, `apps/web/README.md`, `apps/web/tests`, skill `verify-lume` |
 | 5. Propostas de logo | Em andamento | `docs/brand/tensor-jud/` |
 | 6. Empresa responsável nos termos e na política | Aguardando dados | `apps/web/src/components/legal-document.tsx`, `apps/web/src/lib/legal-version.ts` |
@@ -106,15 +106,21 @@ O prompt de sistema, as descrições das capacidades (`apps/web/src/lib/capabili
 
 ### Feito
 
+- `apps/web/src/lib` e `apps/web/src/workers`: o prompt do chat abre com "Você é o Jud, o assistente jurídico do Tensor Jud"; descrições das capacidades, resumos das ferramentas, mensagens de erro, auditoria do escritório, e-mails (assuntos, corpo e remetente "Tensor Jud"), notificações, exportação do escritório e metadados de PDF seguem as regras. O nome do agente no Mastra é "Jud"; o id continua `k5`.
+- Arquivos dentro da exportação: `conversas-jud`, `documentos-jud`, `instrucoes-jud` e `memoria-jud.md`.
+- User-Agent enviado a serviços externos: `TensorJud/1.0`, `TensorJud-Judicial/0.1` e `TensorJud`.
+- Webhook do plano no Asaas: "Tensor Jud — Plano". O script encontra o webhook existente pela URL e só atualiza o nome.
+- Fontes em `docs/skills/`, `docs/playbooks/` e `docs/manual-lume.md` editadas; skills (29), playbooks (13) e ajuda (32 seções) regeradas, e os três `:check` passam. O manual abre com "Manual do Tensor Jud" e apresenta o Tensor Jud como sistema de superinteligência jurídica da Tensor SI, com o assistente Jud.
+- Testes ajustados aos textos novos.
+
 ### Pendente
 
-- Aplicar as regras de nomeação em `apps/web/src/lib/**` e `apps/web/src/workers/**`.
-- Editar as fontes em `docs/` e rodar `pnpm --filter @k5/web skills:generate`, `playbooks:generate` e `help:generate`.
-- Depois do deploy, publicar a ajuda nova com `help:publish`, que reindexa a busca de ajuda.
+- Depois do deploy, publicar a ajuda nova com `pnpm --filter @k5/web help:publish`, que reindexa a busca de ajuda.
 
 ### Decisões
 
 - O agente se apresenta como Jud. Conversas e memórias antigas que dizem "Lume" ficam como estão: são registro do que foi dito.
+- Rotinas automáticas da plataforma (monitor sintético, conferência de cobranças, verificação de tarefas) usam "Tensor Jud".
 
 ## Frente 4. Documentação viva e testes
 

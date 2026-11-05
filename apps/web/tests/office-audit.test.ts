@@ -55,7 +55,7 @@ test('the activity reads its own office, masks the address, filters and pages wi
   assert.equal(download.device, 'Chrome no Windows');
   assert.match(download.line, /^baixou o documento “Documento \d”$/);
   assert.equal(download.resource?.href, `/app/vault/files/${download.resource?.id}`);
-  assert.equal(all.entries.find(entry => entry.action === 'agent.action')?.actor, 'Duda, pelo Lume,');
+  assert.equal(all.entries.find(entry => entry.action === 'agent.action')?.actor, 'Duda, pelo Jud,');
   assert.equal(all.entries.find(entry => entry.source === 'ads')?.category, 'integracoes');
   assert.equal((await listActivity(mine.officeId, { limit: 50 }, { fullIp: true }, testDb)).entries.find(entry => entry.action === 'vault.document_downloaded')?.ip, '189.40.12.7');
 

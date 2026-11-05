@@ -8,9 +8,9 @@ description: Avalia a exposição externa de natureza regulatória, de licenciam
 
 Identifique a exposição relevante para a decisão sem inventar fatos, fontes de autoridade, controles ou aprovações.
 
-## Limites do ambiente do Lume
+## Limites do ambiente do Tensor Jud
 
-1. Use o caso em contexto e o Cofre, e o local de saída autorizado: documento do Lume (k5_artifacts_draft para texto, k5_artifacts_page para conteúdo tabular ou visual) ou o Cofre. Leia outros casos apenas quando a tarefa exigir, e escreva em outro caso apenas quando a pessoa indicar expressamente esse destino.
+1. Use o caso em contexto e o Cofre, e o local de saída autorizado: documento do Jud (k5_artifacts_draft para texto, k5_artifacts_page para conteúdo tabular ou visual) ou o Cofre. Leia outros casos apenas quando a tarefa exigir, e escreva em outro caso apenas quando a pessoa indicar expressamente esse destino.
 2. Aplique a jurisdição ativa. Verifique o direito vigente e os registros oficiais apenas por meio das ferramentas de pesquisa autorizadas da jurisdição ativa (Brasil).
 3. Use um playbook fornecido pela pessoa, quando houver; nunca fabrique playbook, limite de aprovação ou regra.
 4. Distinga fatos verificados, declarações da pessoa, premissas, provas ausentes e conclusões jurídicas.

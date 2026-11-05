@@ -119,7 +119,7 @@ export function eventCopy(type: NotificationEventType, data: Record<string, unkn
     case 'portal.access.activated':
       return { title: 'Cliente ativou o acesso', summary: `${typeof data.clientName === 'string' ? data.clientName : 'Um cliente'} criou a senha e entrou no portal do cliente.` };
     case 'system.push.test':
-      return { title: 'Notificação de teste', summary: 'Este dispositivo está pronto para receber avisos do Lume.' };
+      return { title: 'Notificação de teste', summary: 'Este dispositivo está pronto para receber avisos do Tensor Jud.' };
     case 'system.security.new_device':
       return { title: 'Entrada de um novo dispositivo', summary: 'Sua conta foi acessada de um dispositivo novo. Se não foi você, troque a senha e encerre a sessão em Perfil.' };
     case 'system.security.sign_in_failures':
