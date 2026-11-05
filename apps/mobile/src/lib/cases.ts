@@ -8,6 +8,20 @@ export async function listCases() {
   return body.cases;
 }
 
+/** What the case form sends, as the web's: the name, what it is about and the client's details. */
+export type CaseFields = { name: string; description: string | null; client: VaultCase['client'] };
+
+/**
+ * Creates a case, or saves the one with this id. A second tap or a retry after a lost answer makes no copy:
+ * the server answers a name already in the Cofre with that case.
+ */
+export async function saveCase(fields: CaseFields, caseId?: string) {
+  const body = caseId
+    ? await apiJson<{ case: VaultCase }>(`/api/vault/cases/${encodeURIComponent(caseId)}`, { method: 'PATCH', body: JSON.stringify(fields) })
+    : await apiJson<{ case: VaultCase }>('/api/vault/cases', { method: 'POST', body: JSON.stringify(fields) });
+  return body.case;
+}
+
 const casePath = (caseId: string) => `/api/cases/${encodeURIComponent(caseId)}`;
 
 /** The case's shared tasks, as the web's Prazos and Tarefas read them. */

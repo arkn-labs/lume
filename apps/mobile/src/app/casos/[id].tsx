@@ -1,6 +1,6 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { fileCount } from '@k5/contracts/case-labels';
 import { asideTasks, officeToday, type CaseTask } from '@k5/contracts/case-task';
 import type { VaultCase, VaultFile } from '@k5/contracts/vault-case';
@@ -38,7 +38,8 @@ export default function CaseScreen() {
       setError(failure(cause, 'Não foi possível abrir o caso.'));
     }
   }, [id]);
-  useEffect(() => { void load(); }, [load]);
+  // Read again on coming back from "Editar", so the new name and details show at once.
+  useFocusEffect(useCallback(() => { void load(); }, [load]));
 
   async function refresh() {
     setRefreshing(true);
@@ -79,7 +80,13 @@ export default function CaseScreen() {
     if (failed.length) setError(failed.join(' '));
   }
 
-  const title = <Stack.Screen options={{ title: loaded?.vaultCase.name ?? 'Caso' }} />;
+  const edit = (
+    <Pressable accessibilityRole="button" accessibilityLabel="Editar caso" onPress={() => router.push({ pathname: '/caso-form', params: { id } })} hitSlop={8}
+      style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', paddingHorizontal: 8, opacity: pressed ? 0.6 : 1 })}>
+      <Text style={{ color: colors.brandInk, fontSize: 16 }}>Editar</Text>
+    </Pressable>
+  );
+  const title = <Stack.Screen options={{ title: loaded?.vaultCase.name ?? 'Caso', headerRight: loaded ? () => edit : undefined }} />;
   if (!loaded && !error) return <>{title}<ActivityIndicator accessibilityLabel="Abrindo o caso…" color={colors.brand} style={{ flex: 1, backgroundColor: colors.background }} /></>;
   if (!loaded) {
     return (

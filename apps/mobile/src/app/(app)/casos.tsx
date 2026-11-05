@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, RefreshControl, Text, TextInput, View } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useMemo, useState } from 'react';
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, Text, TextInput, View } from 'react-native';
 import { tokens } from '@k5/design-tokens';
 import { rankItems } from '@k5/contracts/composer-trigger';
 import type { VaultCase } from '@k5/contracts/vault-case';
@@ -25,7 +26,8 @@ export default function CasosTab() {
       setError(cause instanceof ApiRequestError ? cause.message : 'Não foi possível carregar os casos.');
     }
   }, []);
-  useEffect(() => { void load(); }, [load]);
+  // Read again each time the Cofre comes back, so a case just created or renamed is already in the list.
+  useFocusEffect(useCallback(() => { void load(); }, [load]));
 
   async function refresh() {
     setRefreshing(true);
@@ -57,6 +59,12 @@ export default function CasosTab() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.background, paddingTop: 16 }}>
       <View style={{ paddingHorizontal: 16, paddingBottom: 8, gap: 12 }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'flex-end' }}>
+          <Pressable accessibilityRole="button" onPress={() => router.push('/caso-form')} hitSlop={8}
+            style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', paddingHorizontal: 8, opacity: pressed ? 0.6 : 1 })}>
+            <Text style={{ color: colors.brandInk, fontSize: 15, fontWeight: '500' }}>Novo caso</Text>
+          </Pressable>
+        </View>
         <TextInput
           accessibilityLabel="Buscar casos"
           placeholder="Buscar por caso ou cliente"

@@ -2,7 +2,8 @@ import { Text, TextInput, View, type TextInputProps } from 'react-native';
 import { tokens } from '@k5/design-tokens';
 import { useColors } from '@/lib/theme';
 
-export function TextField({ label, ...input }: TextInputProps & { label: string }) {
+/** A labelled input; a style passed in adds to the field's own instead of replacing its border. */
+export function TextField({ label, style, ...input }: TextInputProps & { label: string }) {
   const colors = useColors();
   return (
     <View style={{ gap: 6 }}>
@@ -10,7 +11,7 @@ export function TextField({ label, ...input }: TextInputProps & { label: string 
       <TextInput
         accessibilityLabel={label}
         placeholderTextColor={colors.subtleForeground}
-        style={{
+        style={[{
           minHeight: 48,
           borderWidth: 1,
           borderColor: colors.input,
@@ -19,7 +20,7 @@ export function TextField({ label, ...input }: TextInputProps & { label: string 
           fontSize: 16,
           color: colors.foreground,
           backgroundColor: colors.card,
-        }}
+        }, style]}
         {...input}
       />
     </View>
