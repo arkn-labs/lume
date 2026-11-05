@@ -23,17 +23,21 @@ function cached(file: Pick<VaultFile, 'id' | 'name'>) {
   return new File(folder, file.name.replace(/[\\/:*?"<>|]/g, '_'));
 }
 
-/** Downloads the original with the session, as the web's download link does, and returns the local copy. */
-export async function downloadCaseFile(file: Pick<VaultFile, 'id' | 'name'>) {
-  const target = cached(file);
+/** Downloads a file of the server with the session into `target`, and returns the local copy. */
+export async function downloadWithSession(url: string, target: File) {
   try {
-    return await File.downloadFileAsync(`${SERVER_URL}/api/vault/documents/${encodeURIComponent(file.id)}/download`, target, { headers: await sessionHeaders(), idempotent: true });
+    return await File.downloadFileAsync(url, target, { headers: await sessionHeaders(), idempotent: true });
   } catch (cause) {
     const message = cause instanceof Error ? cause.message : '';
     if (/401/.test(message)) await sessionEnded();
     if (/404/.test(message)) throw new ApiRequestError(404, 'Este arquivo não existe mais ou você perdeu o acesso.');
     throw new ApiRequestError(0, 'Não foi possível baixar o arquivo. Confira a internet e tente novamente.');
   }
+}
+
+/** Downloads the original with the session, as the web's download link does, and returns the local copy. */
+export function downloadCaseFile(file: Pick<VaultFile, 'id' | 'name'>) {
+  return downloadWithSession(`${SERVER_URL}/api/vault/documents/${encodeURIComponent(file.id)}/download`, cached(file));
 }
 
 /** Hands the downloaded copy to the phone: its viewer, another app or the share sheet. */

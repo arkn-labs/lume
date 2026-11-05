@@ -1,21 +1,12 @@
 'use client';
 import { useState } from 'react';
-import { z } from 'zod';
-import { portalManageDto, type PortalManage } from '@/lib/client-portal/contracts';
+import { portalAccessStateWords, portalDeliveryNotice, portalInvitationDto, portalManageDto, type PortalManage } from '@/lib/client-portal/contracts';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Facts } from '@/components/agenda-detail';
 import { Failure, Field } from '@/components/honorarios/fields';
 import { dateTime, portalMutation, useAction } from './client';
-
-const states = { invited: 'Convidado, aguardando o primeiro acesso', active: 'Ativo', expired: 'Convite expirado', revoked: 'Desativado' } as const;
-const result = portalManageDto.extend({ invitationPath: z.string(), delivery: z.enum(['sent', 'failed', 'not_configured']) });
-const deliveryNotice = {
-  sent: (email: string) => `Convite enviado para ${email}. O cliente escolhe a própria senha pelo link, que vale por 7 dias.`,
-  failed: () => 'Não foi possível enviar o e-mail. Copie o link e envie ao cliente pelo seu canal habitual.',
-  not_configured: () => 'O envio de e-mail não está configurado neste ambiente. Copie o link e envie ao cliente pelo seu canal habitual.',
-} as const;
 
 /**
  * Where the lawyer turns the client's portal access on and off: the e-mail, the invitation (sent by
@@ -31,9 +22,9 @@ export function AccessPanel({ clientId, initialEmail, data, onData }: { clientId
 
   async function issue(operation: 'invite' | 'resend') {
     await action.run(async () => {
-      const body = result.parse(await portalMutation(operation, operation === 'invite' ? { clientId, email, version: access?.version ?? 0 } : { clientId, version: access?.version }));
+      const body = portalInvitationDto.parse(await portalMutation(operation, operation === 'invite' ? { clientId, email, version: access?.version ?? 0 } : { clientId, version: access?.version }));
       onData(body); setLink(new URL(body.invitationPath, window.location.origin).href);
-      return deliveryNotice[body.delivery](body.access?.email ?? email);
+      return portalDeliveryNotice[body.delivery](body.access?.email ?? email);
     });
   }
   async function disable() {
@@ -52,7 +43,7 @@ export function AccessPanel({ clientId, initialEmail, data, onData }: { clientId
       O que você publica, pede ou escreve aqui é tudo o que ele vê. Observações internas e casos do Cofre permanecem no escritório.
     </p>
     <Facts items={[
-      { label: 'Situação', value: access ? states[access.state] : 'Sem acesso ao portal' },
+      { label: 'Situação', value: access ? portalAccessStateWords[access.state] : 'Sem acesso ao portal' },
       { label: 'E-mail do acesso', value: access ? <span className="break-all">{access.email}</span> : 'Ainda não informado' },
       { label: 'Último acesso', value: access?.lastAccessAt ? dateTime(access.lastAccessAt) : access?.acceptedAt ? 'Sem registro' : 'Nunca entrou' },
       ...(access && pendingInvite ? [{ label: 'Convite', value: [access.state === 'expired' ? 'expirou' : access.expiresAt ? `vale até ${dateTime(access.expiresAt)}` : '', sent].filter(Boolean).join(' · ') || 'sem envio registrado' }] : []),

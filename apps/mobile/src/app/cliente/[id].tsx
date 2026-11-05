@@ -1,5 +1,5 @@
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useState, type ReactNode } from 'react';
+import { useCallback, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { ActivityIndicator, Linking, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { localDate, type AgendaActivity } from '@k5/contracts/agenda';
@@ -7,28 +7,20 @@ import type { CrmClient } from '@k5/contracts/crm-client';
 import type { VaultCase } from '@k5/contracts/vault-case';
 import { AgendaRow, Row } from '@/components/agenda/agenda-rows';
 import { clientSummary } from '@/components/clients/client-row';
+import { Fact } from '@/components/fact';
 import { Icon } from '@/components/icon';
+import { PortalSection } from '@/components/portal/portal-section';
 import { PrimaryButton } from '@/components/primary-button';
 import { ApiRequestError } from '@/lib/api';
 import { listActivities } from '@/lib/agenda';
 import { listCases } from '@/lib/cases';
 import { getClient } from '@/lib/clients';
 import { useColors } from '@/lib/theme';
+import { useKeyboardScroll } from '@/lib/use-keyboard-scroll';
 
 /** As the web's page: the first twenty of the client's tasks and meetings, and how many there are. */
 const ACTIVITIES = 20;
 const failureOf = (cause: unknown, fallback: string) => (cause instanceof ApiRequestError ? cause.message : fallback);
-
-function Fact({ label, value, onPress }: { label: string; value: string; onPress?: () => void }) {
-  const colors = useColors();
-  const text = <Text selectable={!onPress} style={{ color: onPress ? colors.brandInk : colors.foreground, fontSize: 16, textDecorationLine: onPress ? 'underline' : 'none' }}>{value}</Text>;
-  return (
-    <View style={{ gap: 2, paddingVertical: 6 }}>
-      <Text style={{ color: colors.mutedForeground, fontSize: 13 }}>{label}</Text>
-      {onPress ? <Pressable accessibilityRole="link" accessibilityLabel={`${label}: ${value}`} onPress={onPress} hitSlop={8} style={{ alignSelf: 'flex-start', minHeight: 32, justifyContent: 'center' }}>{text}</Pressable> : text}
-    </View>
-  );
-}
 
 function Section({ title, children }: { title: ReactNode; children: ReactNode }) {
   const colors = useColors();
@@ -57,6 +49,9 @@ export default function ClientScreen() {
   const [error, setError] = useState('');
   const [agendaFailure, setAgendaFailure] = useState('');
   const [refreshing, setRefreshing] = useState(false);
+  const [revision, setRevision] = useState(0);
+  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
+  const { inset, onScroll } = useKeyboardScroll(scroller);
 
   const load = useCallback(async () => {
     setError('');
@@ -75,6 +70,7 @@ export default function ClientScreen() {
 
   async function refresh() {
     setRefreshing(true);
+    setRevision(value => value + 1);
     await load();
     setRefreshing(false);
   }
@@ -103,7 +99,8 @@ export default function ClientScreen() {
   const separator = <View style={{ height: 1, backgroundColor: colors.border, marginLeft: 52 }} />;
   const quiet = (text: string) => <Text style={{ color: colors.mutedForeground, fontSize: 15, paddingHorizontal: 16, paddingVertical: 6 }}>{text}</Text>;
   return (
-    <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={{ paddingBottom: 24 + bottom }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} />}>
+    <ScrollView ref={scroller} onScroll={onScroll} scrollEventThrottle={64} style={{ backgroundColor: colors.background }} contentContainerStyle={{ paddingBottom: 24 + bottom + inset }} keyboardShouldPersistTaps="handled"
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} />}>
       {title}
       <View style={{ paddingHorizontal: 16, paddingTop: 16, gap: 6 }}>
         <Text style={{ color: colors.mutedForeground, fontSize: 14 }}>{clientSummary(client)}</Text>
@@ -135,6 +132,9 @@ export default function ClientScreen() {
       </Section>
       <Section title="Observações">
         <Text selectable style={{ color: colors.mutedForeground, fontSize: 15, lineHeight: 22, paddingHorizontal: 16 }}>{client.notes || 'Sem observações.'}</Text>
+      </Section>
+      <Section title="Portal do cliente">
+        <PortalSection clientId={id} clientName={client.name} initialEmail={client.email ?? ''} revision={revision} />
       </Section>
     </ScrollView>
   );

@@ -9,6 +9,7 @@ import { PrimaryButton } from '@/components/primary-button';
 import { TextField } from '@/components/text-field';
 import { ApiRequestError } from '@/lib/api';
 import { applyProposal, createActivity, getActivity, getProposal, listActivities, loadChoices, newIdempotencyKey, updateActivity, type ActivityInput, type AgendaChoices, type Choice } from '@/lib/agenda';
+import { civilDate, typedDate } from '@/lib/dates';
 import { useColors } from '@/lib/theme';
 
 const TITLE_MIN = 2;
@@ -27,17 +28,7 @@ type Form = {
   assigneeId: string; clientId: string; caseId: string;
 };
 
-const typed = (date: string) => (date ? `${date.slice(8, 10)}/${date.slice(5, 7)}/${date.slice(0, 4)}` : '');
 const clock = (date: Date) => `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
-
-/** "05/11/2026" as "2026-11-05", or null when it is not a day of the calendar. */
-function civilDate(text: string) {
-  const match = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(text.trim());
-  if (!match) return null;
-  const [day, month, year] = [Number(match[1]), Number(match[2]), Number(match[3])];
-  const date = new Date(year, month - 1, day);
-  return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day ? localDate(date) : null;
-}
 
 /** A day and "14:30" as the instant in the phone's time zone, or null when the time is not one. */
 function instant(date: string, time: string) {
@@ -48,14 +39,14 @@ function instant(date: string, time: string) {
 }
 
 function formOf(kind: ActivityKind, activity?: AgendaActivity): Form {
-  const today = typed(localDate(new Date()));
+  const today = typedDate(localDate(new Date()));
   if (!activity) return { kind, title: '', status: 'pending', notes: '', day: today, endDay: today, starts: '09:00', ends: '10:00', assigneeId: '', clientId: '', caseId: '' };
   const start = activity.startsAt ? new Date(activity.startsAt) : null;
   const end = activity.endsAt ? new Date(activity.endsAt) : null;
-  const day = start ? typed(localDate(start)) : typed(activity.dueOn ?? '');
+  const day = start ? typedDate(localDate(start)) : typedDate(activity.dueOn ?? '');
   return {
     kind: activity.kind, title: activity.title, status: activity.status, notes: activity.notes,
-    day, endDay: end ? typed(localDate(end)) : day || today,
+    day, endDay: end ? typedDate(localDate(end)) : day || today,
     starts: start ? clock(start) : '09:00', ends: end ? clock(end) : '10:00',
     assigneeId: activity.assigneeId ?? '', clientId: activity.clientId ?? '', caseId: activity.caseId ?? '',
   };

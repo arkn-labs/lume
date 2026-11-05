@@ -1,6 +1,6 @@
 'use client';
 import { useRef, useState } from 'react';
-import { type PortalTask } from '@/lib/client-portal/work-contracts';
+import { portalTaskStateWords, type PortalTask } from '@/lib/client-portal/work-contracts';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -8,8 +8,6 @@ import { CanvasRow } from '@/components/canvas/canvas-page';
 import { EmptyRows } from '@/components/agenda-rows';
 import { Failure, Field } from '@/components/honorarios/fields';
 import { dateTime, dayLabel, portalMutation, useAction } from './client';
-
-const stateWords = { open: 'Aberta', done: 'Feita pelo cliente', cancelled: 'Cancelada' } as const;
 
 /** Tasks ("pendências") the lawyer asks of the client, with their state and the files the client attached. */
 export function TasksPanel({ clientId, tasks, reload }: { clientId: string; tasks: PortalTask[]; reload: () => void }) {
@@ -54,7 +52,7 @@ export function TasksPanel({ clientId, tasks, reload }: { clientId: string; task
       {tasks.length ? <div className="flex flex-col gap-1">{tasks.map(task => <div key={task.id} className="flex min-w-0 flex-col">
         <CanvasRow stacked title={task.title} urgent={task.overdue} meta={task.dueOn ? dayLabel(task.dueOn) : undefined}
           detail={task.description ?? (task.wantsFile ? 'Pede um arquivo anexado' : undefined)}
-          status={task.state === 'open' && task.overdue ? 'Atrasada' : task.state === 'done' && task.doneAt ? `${stateWords.done} em ${dateTime(task.doneAt)}` : stateWords[task.state]} />
+          status={task.state === 'open' && task.overdue ? 'Atrasada' : task.state === 'done' && task.doneAt ? `${portalTaskStateWords.done} em ${dateTime(task.doneAt)}` : portalTaskStateWords[task.state]} />
         {task.files.length > 0 && <p className="flex flex-wrap gap-x-4 pb-1 text-[13px]">{task.files.map(file => <a key={file.id} href={file.url} className="inline-flex min-h-11 items-center break-all underline decoration-border-strong underline-offset-4 md:min-h-7">{file.name}</a>)}</p>}
         <div className="flex flex-wrap gap-1 pb-2">
           {task.state === 'open' && <Button variant="ghost" size="sm" disabled={change.pending} onClick={() => move('cancel-task', task, 'Pendência cancelada.')}>Cancelar pendência</Button>}
