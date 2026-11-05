@@ -84,7 +84,7 @@ export function ClientPortal({ accesses }: { accesses: { id: string; officeName:
       <div className="mx-auto w-full max-w-6xl px-5 pt-[calc(1rem+env(safe-area-inset-top))] pb-16 md:px-10 md:pb-20">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link href="/client" className="-ml-2 inline-flex min-h-11 items-center gap-2.5 rounded-full px-2 text-[17px] font-medium tracking-[-0.01em] outline-none focus-visible:ring-2 focus-visible:ring-white">
-            <LumeLogo className="h-6" />Lume<span className="text-white/70">· Portal do cliente</span>
+            <LumeLogo className="h-6" />Tensor Jud<span className="text-white/70">· Portal do cliente</span>
           </Link>
           <PortalSignOut className="text-white hover:bg-white/10 hover:text-white" />
         </div>

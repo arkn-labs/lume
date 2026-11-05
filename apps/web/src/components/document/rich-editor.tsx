@@ -242,16 +242,16 @@ function SelectionMenu({ editor, onAsk, onComment }: {
       {open === null ? (
         <div className="flex items-center gap-0.5 p-0.5">
           {onComment && (
-            <Hint label="Anota o trecho para você. Só você vê; o comentário vai ao Lume quando você usa “Enviar ao Lume”." side="top">
+            <Hint label="Anota o trecho para você. Só você vê; o comentário vai ao Jud quando você usa “Enviar ao Jud”." side="top">
               <Button type="button" variant="ghost" size="sm" className="md:min-h-8" onMouseDown={(event) => event.preventDefault()} onClick={() => start("comment")}>
                 <ChatTextIcon className="size-4" aria-hidden="true" />Comentar
               </Button>
             </Hint>
           )}
           {onAsk && (
-            <Hint label="Manda o trecho ao Lume, no painel, com o seu pedido: mudar, revisar ou explicar." side="top">
+            <Hint label="Manda o trecho ao Jud, no painel, com o seu pedido: mudar, revisar ou explicar." side="top">
               <Button type="button" variant="ghost" size="sm" className="md:min-h-8" onMouseDown={(event) => event.preventDefault()} onClick={() => start("ask")}>
-                <LumeLogo className="h-3.5" />Pedir ao Lume
+                <LumeLogo className="h-3.5" />Pedir ao Jud
               </Button>
             </Hint>
           )}
@@ -263,7 +263,7 @@ function SelectionMenu({ editor, onAsk, onComment }: {
             <input id="document-selection" autoFocus value={value} onChange={(event) => setValue(event.target.value)} maxLength={2000} disabled={busy}
               onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); reset(); editor.commands.focus(); } }}
               placeholder={comment ? "Comente este trecho" : "O que pedir sobre este trecho?"} className="h-11 min-w-0 flex-1 rounded-md border bg-background px-3 text-sm outline-none placeholder:text-subtle-foreground focus-visible:ring-2 focus-visible:ring-ring md:h-9" />
-            <Button type="submit" size="icon-lg" disabled={busy || !value.trim()} aria-label={comment ? "Salvar comentário" : "Enviar ao Lume"}>
+            <Button type="submit" size="icon-lg" disabled={busy || !value.trim()} aria-label={comment ? "Salvar comentário" : "Enviar ao Jud"}>
               {busy ? <CircleNotchIcon className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <ArrowUpIcon aria-hidden="true" />}
             </Button>
           </div>

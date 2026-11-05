@@ -45,11 +45,11 @@ function InviteeHint({ email }: { email: string }) {
   }, [settled, valid]);
   if (!valid || result?.email !== settled || email.trim().toLowerCase() !== settled) return null;
   if ('error' in result) return null;
-  if (!result.profile) return <p className="text-[13px] text-muted-foreground" aria-live="polite">Ainda não tem conta no Lume. O convite gera um link para você enviar.</p>;
+  if (!result.profile) return <p className="text-[13px] text-muted-foreground" aria-live="polite">Ainda não tem conta no Tensor Jud. O convite gera um link para você enviar.</p>;
   const profile = result.profile;
   return <div className="flex min-w-0 items-center gap-2.5 text-[13px]" aria-live="polite">
     <Avatar name={profile.name} src={profile.avatarUrl} className="size-7 text-[10px]" />
-    <p className="min-w-0 text-muted-foreground"><PersonHoverCard email={profile.email} className="font-medium text-foreground">{profile.name}</PersonHoverCard> já usa o Lume{profile.headline ? ` · ${profile.headline}` : ''}. O convite chega na conta da pessoa.</p>
+    <p className="min-w-0 text-muted-foreground"><PersonHoverCard email={profile.email} className="font-medium text-foreground">{profile.name}</PersonHoverCard> já usa o Tensor Jud{profile.headline ? ` · ${profile.headline}` : ''}. O convite chega na conta da pessoa.</p>
   </div>;
 }
 
@@ -110,7 +110,7 @@ export function CollaborationPanel({ caseId }: { caseId?: string }) {
     const result = await act({ action: 'invite', invitation: { email: email.trim() } });
     if (result?.path) {
       setLink(`${window.location.origin}${result.path}`); setEmail(''); setFormOpen(false);
-      setNotice(result.deliveredInApp ? 'Convite disponível na conta da pessoa. Você também pode compartilhar o link.' : 'Convite criado. Copie o link e envie à pessoa. O Lume não envia e-mail.');
+      setNotice(result.deliveredInApp ? 'Convite disponível na conta da pessoa. Você também pode compartilhar o link.' : 'Convite criado. Copie o link e envie à pessoa. O Tensor Jud não envia e-mail.');
     }
   }
   async function addParticipant(event: FormEvent) {
@@ -206,7 +206,7 @@ export function InvitationAcceptance({ token }: { token: string }) {
   return <AuthShell title="Convite para colaborar"><div className="text-[15px] leading-relaxed">
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     {!invitation && !error && <p role="status">Carregando convite…</p>}
-    {done ? <p role="status">Resposta registrada.</p> : invitation && <div className="grid gap-4"><p>{invitation.inviterName} convidou você para ser associado no Lume.</p><p className="text-sm text-muted-foreground">A associação não libera arquivos: cada um escolhe em quais dos próprios casos o outro participa.</p>
+    {done ? <p role="status">Resposta registrada.</p> : invitation && <div className="grid gap-4"><p>{invitation.inviterName} convidou você para ser associado no Tensor Jud.</p><p className="text-sm text-muted-foreground">A associação não libera arquivos: cada um escolhe em quais dos próprios casos o outro participa.</p>
       {invitation.status !== 'pending' || Date.parse(invitation.expiresAt) <= openedAt ? <p>Este convite já foi respondido, cancelado ou expirou.</p> : <div className="flex gap-3">{[true, false].map(accept => <Button key={String(accept)} variant={accept ? 'default' : 'ghost'} disabled={busy} onClick={async () => {
         setBusy(true); setError(''); try { await call({ action: 'respond', id: invitation.id, accept, token }); if (accept) { router.push(officeHref('associates')); router.refresh(); } else setDone(true); }
         catch (e) { setError(e instanceof Error ? e.message : 'Não foi possível responder.'); } finally { setBusy(false); }

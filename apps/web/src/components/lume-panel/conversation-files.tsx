@@ -83,7 +83,7 @@ export function ConversationFiles({ conversationId, revision, references, open, 
 
   return <>
     <Popover open={open} onOpenChange={onOpenChange}>
-      <Hint label="O que o Lume criou, os arquivos enviados e o que a conversa citou.">
+      <Hint label="O que o Jud criou, os arquivos enviados e o que a conversa citou.">
         <PopoverTrigger asChild>
           <button type="button" aria-label={label}
             className="inline-flex h-[30px] min-w-[30px] shrink-0 items-center justify-center gap-1 rounded-full px-1.5 text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-selected aria-expanded:text-foreground">
@@ -105,7 +105,7 @@ export function ConversationFiles({ conversationId, revision, references, open, 
           <p className="px-2.5 py-2 text-[13px] text-muted-foreground">Nada criado, enviado ou citado nesta conversa ainda.</p>
         ) : null}
         {documents.length > 0 && (
-          <Section title="Criados pelo Lume">
+          <Section title="Criados pelo Jud">
             {documents.map((item) => {
               const title = item.title || "Documento sem título";
               return <Row key={item.id} icon={item.kind === "page" ? <BrowserIcon /> : <FileTextIcon />} label={title} meta={`v${item.version}`}

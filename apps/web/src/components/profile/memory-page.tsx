@@ -35,27 +35,27 @@ export function MemoryPage({ initial, inferred: initialInferred }: { initial: Wo
   return (
     <>
       <CanvasMeta title="Perfil" subject={{ kind: "module", slug: "profile", title: "Perfil" }} />
-      <CanvasTrail back={{ href: "/app/profile", label: "Perfil" }} icon={<UserIcon />} current="Memória do Lume" />
+      <CanvasTrail back={{ href: "/app/profile", label: "Perfil" }} icon={<UserIcon />} current="Memória do Jud" />
       <CanvasPage className="md:gap-12 [&_[data-slot=button]]:min-h-11 md:[&_[data-slot=button]]:min-h-[34px]">
         <div className="flex flex-col gap-3">
-          <CanvasHeader eyebrow="Perfil" title="Memória do Lume"
-            actions={<Button asChild variant="outline"><Link href="/app/profile/lume">Personalizar Lume</Link></Button>} />
+          <CanvasHeader eyebrow="Perfil" title="Memória do Jud"
+            actions={<Button asChild variant="outline"><Link href="/app/profile/lume">Personalizar Jud</Link></Button>} />
           <p className="max-w-2xl text-[14.5px] leading-[1.6] text-muted-foreground">
-            O que o Lume guardou sobre você e o seu jeito de trabalhar, para não perguntar de novo a cada conversa. Só você vê esta memória, e ela vale para este escritório.
+            O que o Jud guardou sobre você e o seu jeito de trabalhar, para não perguntar de novo a cada conversa. Só você vê esta memória, e ela vale para este escritório.
           </p>
         </div>
 
-        <SettingsSection id="memory-notes" title="O que o Lume anotou"
-          description="Preferências, atuação e pedidos para lembrar. O Lume lê estas anotações antes de responder. Corrija o que estiver errado ou apague o que não deve mais valer."
+        <SettingsSection id="memory-notes" title="O que o Jud anotou"
+          description="Preferências, atuação e pedidos para lembrar. O Jud lê estas anotações antes de responder. Corrija o que estiver errado ou apague o que não deve mais valer."
           meter={!empty && view.updatedAt ? (
             <p className="text-[12.5px] text-muted-foreground sm:text-right">
               {view.entryCount.toLocaleString("pt-BR")} {view.entryCount === 1 ? "anotação" : "anotações"}<br />
-              Atualizada em {when(view.updatedAt)}{view.lastChangeBy ? ` ${view.lastChangeBy === "person" ? "por você" : "pelo Lume"}` : ""}
+              Atualizada em {when(view.updatedAt)}{view.lastChangeBy ? ` ${view.lastChangeBy === "person" ? "por você" : "pelo Jud"}` : ""}
             </p>
           ) : undefined}>
           {empty ? (
-            <EmptyState title="O Lume ainda não anotou nada">
-              Conforme vocês conversam, o Lume guarda o que ajuda nas próximas conversas: como você prefere as respostas, em que área atua, o que pediu para lembrar. Você também pode pedir direto, como “lembre que prefiro respostas curtas”. Tudo aparece aqui, e você edita ou apaga quando quiser.
+            <EmptyState title="O Jud ainda não anotou nada">
+              Conforme vocês conversam, o Jud guarda o que ajuda nas próximas conversas: como você prefere as respostas, em que área atua, o que pediu para lembrar. Você também pode pedir direto, como “lembre que prefiro respostas curtas”. Tudo aparece aqui, e você edita ou apaga quando quiser.
             </EmptyState>
           ) : (
             <div className="flex flex-col gap-5">
@@ -77,8 +77,8 @@ export function MemoryPage({ initial, inferred: initialInferred }: { initial: Wo
         </SettingsSection>
 
         {inferred.length > 0 && (
-          <SettingsSection id="memory-inferred" title="O que o Lume concluiu"
-            description="Conclusões que o Lume tirou das suas conversas ao longo do tempo. São inferências e podem estar erradas. Elas não são editadas uma a uma: para tirá-las, apague toda a memória.">
+          <SettingsSection id="memory-inferred" title="O que o Jud concluiu"
+            description="Conclusões que o Jud tirou das suas conversas ao longo do tempo. São inferências e podem estar erradas. Elas não são editadas uma a uma: para tirá-las, apague toda a memória.">
             <div className="flex flex-col rounded-xl border border-border bg-card p-1.5">
               {inferred.map((line, index) => <p key={index} className="px-3 py-2.5 text-sm">{line}</p>)}
             </div>
@@ -86,8 +86,8 @@ export function MemoryPage({ initial, inferred: initialInferred }: { initial: Wo
         )}
 
         <SettingsSection id="memory-reset" title="Apagar toda a memória"
-          description="O Lume esquece as anotações e o que concluiu sobre você. Suas conversas e documentos continuam como estão, e o Lume volta a aprender do zero.">
-          <ResetMemory disabled={empty && inferred.length === 0} onCleared={() => { setView(emptyView(view)); setInferred([]); setEditing(null); setNotice("A memória do Lume foi apagada."); }} />
+          description="O Jud esquece as anotações e o que concluiu sobre você. Suas conversas e documentos continuam como estão, e o Jud volta a aprender do zero.">
+          <ResetMemory disabled={empty && inferred.length === 0} onCleared={() => { setView(emptyView(view)); setInferred([]); setEditing(null); setNotice("A memória do Jud foi apagada."); }} />
         </SettingsSection>
       </CanvasPage>
     </>
@@ -156,7 +156,7 @@ function NoteRow({ entry, version, editing, onEdit, onCancel, onChanged }: {
           <AlertDialogContent>
             <AlertDialogHeader>
               <AlertDialogTitle>Apagar esta anotação?</AlertDialogTitle>
-              <AlertDialogDescription>“{entry.text}” deixa de valer nas próximas conversas. O que o Lume já concluiu sobre você não muda; para isso, apague toda a memória.</AlertDialogDescription>
+              <AlertDialogDescription>“{entry.text}” deixa de valer nas próximas conversas. O que o Jud já concluiu sobre você não muda; para isso, apague toda a memória.</AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel>Cancelar</AlertDialogCancel>
@@ -196,8 +196,8 @@ function ResetMemory({ disabled, onCleared }: { disabled: boolean; onCleared: ()
         </AlertDialogTrigger>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Apagar toda a memória do Lume?</AlertDialogTitle>
-            <AlertDialogDescription>O Lume esquece tudo o que anotou e concluiu sobre você neste escritório. Isso não pode ser desfeito. Suas conversas e documentos não são apagados.</AlertDialogDescription>
+            <AlertDialogTitle>Apagar toda a memória do Jud?</AlertDialogTitle>
+            <AlertDialogDescription>O Jud esquece tudo o que anotou e concluiu sobre você neste escritório. Isso não pode ser desfeito. Suas conversas e documentos não são apagados.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>

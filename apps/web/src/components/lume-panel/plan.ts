@@ -37,10 +37,10 @@ export const PLAN_MIN_STEPS = 2;
 export const MODULE_LABELS: Record<ToolModule, string> = {
   case_pages: 'Notas', case_tasks: 'Tarefas do caso',
   vault: "Cofre", knowledge: "Cofre", runs: "Documentos", artifacts: "Documentos", conversations: "Conversas",
-  memory: "Memória", citations: "Citações", ui: "Lume", session: "Sessão", platform: "Plataforma", judicial: "Processos",
+  memory: "Memória", citations: "Citações", ui: "Tensor Jud", session: "Sessão", platform: "Plataforma", judicial: "Processos",
   agenda: "Agenda", research: "Pesquisa", google: "Google", whatsapp: "WhatsApp", honorarios: "Honorários",
   calc: "Cálculos", collaboration: "Equipe", messages: "Mensagens", notifications: "Notificações",
-  agent_settings: "Preferências do Lume", help: "Ajuda", web: "Web",
+  agent_settings: "Preferências do Jud", help: "Ajuda", web: "Web",
   portal: "Portal do cliente",
 };
 

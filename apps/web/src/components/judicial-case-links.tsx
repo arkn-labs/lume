@@ -375,7 +375,7 @@ function LinkDetail({ link, source, publications, job, completedJob }: {
         />
         <Field
           term="Cobertura documentada pela fonte"
-          detail={`${formatDate(source?.coverage.from)} a ${formatDate(source?.coverage.to)}. É o que a fonte declara cobrir, não o que o Lume já coletou.`}
+          detail={`${formatDate(source?.coverage.from)} a ${formatDate(source?.coverage.to)}. É o que a fonte declara cobrir, não o que o Tensor Jud já coletou.`}
         />
         <Field term="Data da consulta" detail={collectionAgeSentence(completedJob?.completedAt)} />
         <Field

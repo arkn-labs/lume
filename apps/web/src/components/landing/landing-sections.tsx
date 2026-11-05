@@ -65,7 +65,7 @@ export function ShowreelVideo({ className }: { className?: string }) {
   }, []);
   return (
     <video ref={film} src="/media/lume-showreel.mp4" poster="/media/lume-showreel.jpg" muted loop playsInline controls preload="metadata"
-      aria-label="Apresentação do Lume, 30 segundos, sem som" className={className} />
+      aria-label="Apresentação do Tensor Jud, 30 segundos, sem som" className={className} />
   );
 }
 
@@ -75,7 +75,7 @@ export function LandingAnnouncement() {
   if (dismissed) return null;
   return (
     <div role="region" aria-label="Novidade" className="relative flex min-h-10 items-center justify-center bg-primary px-11 py-2 text-center text-[13.5px] text-primary-foreground">
-      <p className="text-balance"><span className="text-primary-foreground/75">Lançamento oficial · </span><span className="font-medium">Lume v0.1.0 em beta aberto</span></p>
+      <p className="text-balance"><span className="text-primary-foreground/75">Lançamento oficial · </span><span className="font-medium">Tensor Jud v0.1.0 em beta aberto</span></p>
       <button type="button" onClick={() => setDismissed(true)} aria-label="Fechar aviso"
         className="absolute right-1 inline-flex size-11 items-center justify-center rounded-full text-primary-foreground/70 transition-colors duration-150 ease-(--ease) outline-none hover:text-primary-foreground focus-visible:ring-2 focus-visible:ring-white md:right-2 md:size-8">
         <XIcon className="size-4" aria-hidden="true" />
@@ -133,7 +133,7 @@ const moduleDetails: Record<string, { title: string; description: string }> = {
   },
   "Autos OCR": {
     title: "Leitura integral de autos e PDFs escaneados",
-    description: "O Lume extrai texto de PDFs digitalizados e documentos longos para responder perguntas com base nos autos reais do caso.",
+    description: "O Jud extrai texto de PDFs digitalizados e documentos longos para responder perguntas com base nos autos reais do caso.",
   },
   "Jurisprudência": {
     title: "Pesquisa de jurisprudência nos tribunais",
@@ -149,7 +149,7 @@ const moduleDetails: Record<string, { title: string; description: string }> = {
   },
   "Minutas DOCX": {
     title: "Minutas no modelo Word do escritório",
-    description: "O Lume redige peças aplicando a fonte, o tamanho, as margens e o espaçamento do modelo DOCX da sua banca.",
+    description: "O Jud redige peças aplicando a fonte, o tamanho, as margens e o espaçamento do modelo DOCX da sua banca.",
   },
   "Citações": {
     title: "Conferência de citações com a fonte",
@@ -181,11 +181,11 @@ const moduleDetails: Record<string, { title: string; description: string }> = {
   },
   "Auditoria": {
     title: "Trilha de auditoria imutável do escritório",
-    description: "Consulte entradas, dispositivos, downloads, compartilhamentos e ações do Lume, com exportação em CSV quando precisar.",
+    description: "Consulte entradas, dispositivos, downloads, compartilhamentos e ações do Jud, com exportação em CSV quando precisar.",
   },
   "+": {
     title: "Personalização e integrações do escritório",
-    description: "Adicione regras e base de conhecimento próprias ao Lume, conecte Google Drive e Docs, WhatsApp Business e mensagens.",
+    description: "Adicione regras e base de conhecimento próprias ao Jud, conecte Google Drive e Docs, WhatsApp Business e mensagens.",
   },
 };
 

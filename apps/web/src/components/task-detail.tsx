@@ -87,7 +87,7 @@ export function TaskDetail({ taskId, from = 'list' }: { taskId: string; from?: '
       <p className="max-w-[68ch] text-[14.5px] leading-relaxed break-words whitespace-pre-wrap text-muted-foreground">{activity.notes || 'Sem observações.'}</p>
     </CanvasSection>
     {activity.agentConversationId && <Link href={`/app/agents?conversationId=${encodeURIComponent(activity.agentConversationId)}${activity.caseId ? `&caseId=${encodeURIComponent(activity.caseId)}` : ''}`}
-      className="inline-flex min-h-11 items-center gap-2 self-start rounded-md text-[13.5px] text-brand-ink hover:underline focus-visible:outline-2 focus-visible:outline-ring md:min-h-8"><LumeLogo className="h-3.5" />Abrir sessão do Lume</Link>}
+      className="inline-flex min-h-11 items-center gap-2 self-start rounded-md text-[13.5px] text-brand-ink hover:underline focus-visible:outline-2 focus-visible:outline-ring md:min-h-8"><LumeLogo className="h-3.5" />Abrir sessão do Jud</Link>}
     {editing && <AgendaEditor mode="activity" fields="task-details" activity={activity} cases={caseList} clients={clientRecord ? [clientRecord] : []} members={memberList} day={today} caseId="" clientId="" timeZone={Intl.DateTimeFormat().resolvedOptions().timeZone}
       close={() => setEditing(false)} saved={() => { setEditing(false); setNotice('Tarefa atualizada.'); }} />}
   </CanvasPage>;

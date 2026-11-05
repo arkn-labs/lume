@@ -42,7 +42,7 @@ test('without Processos open there is no publication card', () => {
 test('an action that sends nothing reads Confirmar ação', () => {
   const [card] = needsYou({ ...empty, approvals: [approval('a', '2026-10-28T09:00:00Z', 'k5_vault_delete_case')] }, day, {});
   assert.equal(card.label, 'Confirmar ação');
-  assert.equal(card.title, 'O Lume aguarda sua confirmação');
+  assert.equal(card.title, 'O Jud aguarda sua confirmação');
 });
 
 test('Esta semana runs Monday to Sunday, with late deadlines on today and an amber mark through tomorrow', () => {

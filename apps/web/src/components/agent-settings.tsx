@@ -30,13 +30,13 @@ export function AgentSettings({ initialTemplates, initialCandidates, initialRule
   return (
     <>
       <CanvasMeta title="Perfil" subject={{ kind: "module", slug: "profile", title: "Perfil" }} />
-      <CanvasTrail back={{ href: "/app/profile", label: "Perfil" }} icon={<UserIcon />} current="Personalizar Lume" />
+      <CanvasTrail back={{ href: "/app/profile", label: "Perfil" }} icon={<UserIcon />} current="Personalizar Jud" />
       <CanvasPage className="md:gap-12 [&_[data-slot=button]]:min-h-11 md:[&_[data-slot=button]]:min-h-[34px]">
         <div className="flex flex-col gap-3">
-          <CanvasHeader eyebrow="Perfil" title="Personalizar Lume"
+          <CanvasHeader eyebrow="Perfil" title="Personalizar Jud"
             actions={<Button asChild variant="outline"><Link href={lumeProfilePages.memory.href}>{lumeProfilePages.memory.label}</Link></Button>} />
           <p className="max-w-2xl text-[14.5px] leading-[1.6] text-muted-foreground">
-            Ensine o Lume a escrever e a trabalhar como o seu escritório: as regras de redação, os documentos que ele deve conhecer e o Word com o seu timbrado. O que você define aqui vale para as suas conversas e para os documentos que o Lume produz.
+            Ensine o Jud a escrever e a trabalhar como o seu escritório: as regras de redação, os documentos que ele deve conhecer e o Word com o seu timbrado. O que você define aqui vale para as suas conversas e para os documentos que o Jud produz.
           </p>
         </div>
 
@@ -45,7 +45,7 @@ export function AgentSettings({ initialTemplates, initialCandidates, initialRule
         <AgentKnowledge initial={initialKnowledge} initialCandidates={knowledgeCandidates} />
 
         <SettingsSection id="template-heading" title="Modelo de documento"
-          description="O Word com o timbrado do escritório. Documentos e minutas do Lume saem nele ao exportar, quando nenhum outro modelo foi escolhido."
+          description="O Word com o timbrado do escritório. Documentos e minutas do Jud saem nele ao exportar, quando nenhum outro modelo foi escolhido."
           meter={<p className="text-[12.5px] text-muted-foreground">{(templates.personal ?? templates.office) ? "Timbrado em uso" : "Sem timbrado"}</p>}>
           <TemplateBlock current={templates.personal ?? templates.office}
             candidates={candidates} onChange={setTemplates} onUploaded={(document) => setCandidates((list) => [document, ...list])} />
@@ -144,7 +144,7 @@ function TemplateBlock({ current, candidates, onChange, onUploaded }: {
       ) : (
         <EmptyState title="Nenhum timbrado definido"
           actions={controls}>
-          Sem um modelo, os documentos saem em Word sem cabeçalho nem rodapé. Envie o .docx do escritório e minutas e documentos do Lume já saem com o seu timbrado.
+          Sem um modelo, os documentos saem em Word sem cabeçalho nem rodapé. Envie o .docx do escritório e minutas e documentos do Jud já saem com o seu timbrado.
         </EmptyState>
       )}
       <InlineError message={error} />

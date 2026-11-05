@@ -88,7 +88,7 @@ export function AdsConnection() {
       if (!response.ok) throw new Error(apiFailure.safeParse(result).data?.error ?? 'Não foi possível concluir. Tente novamente.');
       setStatus(adsStatus.parse(result));
       setEditKey(false); setConfirmDisconnect(false);
-      setNotice(method === 'DELETE' ? { text: 'Conexão removida do Lume.', tone: 'muted' } : { text: 'Acesso à conta verificado.', tone: 'success' });
+      setNotice(method === 'DELETE' ? { text: 'Conexão removida do Tensor Jud.', tone: 'muted' } : { text: 'Acesso à conta verificado.', tone: 'success' });
     } catch (failure) { setError(failure instanceof Error ? failure.message : 'Não foi possível concluir. Tente novamente.'); }
     finally { setPending(false); }
   }
@@ -109,7 +109,7 @@ export function AdsConnection() {
       </DropdownMenu>
     </header>
     <CanvasSection title="Conta do ChatGPT Ads" label="Conta do ChatGPT Ads" className="max-w-[720px] md:mt-2.5">
-      <p className={cn(quiet, 'max-w-[56ch]')}>Conecte a conta de anúncios do escritório e confira o acesso à OpenAI. O Lume só valida a conexão: criar, publicar e gerir campanhas ainda não está disponível aqui.</p>
+      <p className={cn(quiet, 'max-w-[56ch]')}>Conecte a conta de anúncios do escritório e confira o acesso à OpenAI. O Tensor Jud só valida a conexão: criar, publicar e gerir campanhas ainda não está disponível aqui.</p>
       {notice && <p role="status" className="text-[13.5px]"><StatusText tone={notice.tone}>{notice.text}</StatusText></p>}
       {error && <div className="flex flex-wrap items-center gap-3"><p role="alert" className="text-[13.5px] text-destructive">{error}</p>
         <Button variant="outline" disabled={pending || loading} onClick={() => void reload()}>Recarregar conexão</Button></div>}
@@ -128,7 +128,7 @@ export function AdsConnection() {
             <Button variant="ghost" disabled={pending} onClick={() => setConfirmDisconnect(true)}>Desconectar</Button>
           </div>}
           {confirmDisconnect && <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4">
-            <p className="text-[13.5px]">Desconectar remove a chave do Lume. Campanhas existentes continuam no OpenAI Ads; esta ação não pausa anúncios nem revoga a chave na OpenAI.</p>
+            <p className="text-[13.5px]">Desconectar remove a chave do Tensor Jud. Campanhas existentes continuam no OpenAI Ads; esta ação não pausa anúncios nem revoga a chave na OpenAI.</p>
             <div className="flex flex-wrap gap-2"><Button variant="destructive" disabled={pending} onClick={() => void mutate('DELETE')}>Confirmar desconexão</Button>
               <Button variant="ghost" disabled={pending} onClick={() => setConfirmDisconnect(false)}>Cancelar</Button></div>
           </div>}

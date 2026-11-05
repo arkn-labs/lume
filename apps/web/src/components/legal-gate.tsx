@@ -64,7 +64,7 @@ export function TermsGate({ updatedLabel, firstTime, signInHref = SIGN_IN_PATH, 
         <h1 id="terms-title" className="mb-6 text-[36px] leading-[1.05] font-normal tracking-[-0.03em] text-balance md:text-[48px]">{firstTime ? "Antes de continuar" : "Atualizamos os termos"}</h1>
         <div className="grid gap-4 text-[16px] leading-relaxed text-pretty">
           <p>{firstTime
-            ? "Para usar o Lume, leia e aceite os Termos de uso e a Política de privacidade."
+            ? "Para usar o Tensor Jud, leia e aceite os Termos de uso e a Política de privacidade."
             : `Os Termos de uso e a Política de privacidade foram atualizados em ${updatedLabel}. Para continuar, leia e aceite a nova versão.`}</p>
           <p className="text-sm text-muted-foreground">
             <Link href="/termos-de-uso" target="_blank" rel="noopener noreferrer" className="text-foreground underline underline-offset-4">Termos de uso<span className="sr-only"> (abre em nova aba)</span></Link>
@@ -106,9 +106,9 @@ export function AiDataNotice() {
   return (
     <section aria-labelledby="ai-notice-title" className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-5 py-10 md:px-8">
       <div>
-        <h1 id="ai-notice-title" className="mb-5 text-[28px] leading-[1.15] font-normal tracking-[-0.025em] text-balance">Antes de usar o Lume</h1>
+        <h1 id="ai-notice-title" className="mb-5 text-[28px] leading-[1.15] font-normal tracking-[-0.025em] text-balance">Antes de usar o Tensor Jud</h1>
         <div className="grid gap-4 text-[15px] leading-relaxed text-pretty">
-          <p>Para responder, o Lume envia a provedores de inteligência artificial, como OpenAI, Anthropic e Google, o que você escreve, os anexos e os trechos dos documentos consultados. Esse conteúdo é processado como enviado, <strong className="font-medium">sem anonimização</strong>.</p>
+          <p>Para responder, o Jud envia a provedores de inteligência artificial, como OpenAI, Anthropic e Google, o que você escreve, os anexos e os trechos dos documentos consultados. Esse conteúdo é processado como enviado, <strong className="font-medium">sem anonimização</strong>.</p>
           <p>Inclua somente os dados pessoais e as informações sigilosas necessários à tarefa. Antes de tratar dados de clientes ou de terceiros, considere o sigilo profissional e a base legal aplicável. Dados sensíveis, como informações de saúde ou de crianças e adolescentes, pedem cuidado redobrado.</p>
           <p>As respostas podem conter erros. Confira fatos, citações e fontes antes de usá-las em um caso.</p>
           <p className="text-sm text-muted-foreground">Mais detalhes na <Link href="/politica-privacidade#inteligencia-artificial" target="_blank" rel="noopener noreferrer" className="text-foreground underline underline-offset-4">Política de privacidade<span className="sr-only"> (abre em nova aba)</span></Link>.</p>

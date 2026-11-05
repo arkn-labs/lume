@@ -9,7 +9,7 @@ Cada frente segue o formato dos outros planos: **Situação anterior**, **Feito*
 | Frente | Estado | Onde |
 | --- | --- | --- |
 | 1. Marca, metadados e páginas públicas | Feita, falta o nome da Labs | `apps/web/src/app`, `apps/web/public` |
-| 2. Assistente Jud na interface do escritório | Em andamento | `apps/web/src/components` |
+| 2. Assistente Jud na interface do escritório | Feita | `apps/web/src/components` |
 | 3. Prompts, ferramentas e conteúdo gerado | Em andamento | `apps/web/src/lib`, `apps/web/src/workers`, `docs/skills`, `docs/playbooks`, `docs/manual-lume.md` |
 | 4. Documentação viva e testes | Em andamento | `README.md`, `AGENTS.md`, `CONTEXT.md`, `apps/web/DESIGN.md`, `apps/web/README.md`, `apps/web/tests`, skill `verify-lume` |
 | 5. Propostas de logo | Em andamento | `docs/brand/tensor-jud/` |
@@ -85,13 +85,18 @@ O painel, o chat, o Drive, o editor de documentos, a memória, a personalizaçã
 
 ### Feito
 
-### Pendente
+- 90 arquivos de `apps/web/src/components`: painel, chat, Drive, editor, comentários, memória, Personalizar Jud, agenda, colaboração, portal do cliente, integrações, plano, landing e demo.
+- O cabeçalho da barra lateral, a barra do celular e o rodapé da landing mostram "Tensor Jud" ao lado do logo. O painel do assistente se chama "Jud" (`aside#lume-panel`), e o composer pede "Peça algo ao Jud".
+- A frase do manifesto da landing fala pela empresa: "Na Tensor SI, construímos o software jurídico que trabalha ao lado do advogado, e não no lugar dele."
 
-- Aplicar as regras de nomeação em `apps/web/src/components/**`.
+### Pendente
 
 ### Decisões
 
 - O cabeçalho da barra lateral e o Início mostram "Tensor Jud" ao lado do logo. As frases sobre o assistente usam "Jud".
+- O que roda sem a pessoa, como a consulta ao DJEN e a conferência com o Google, é "Tensor Jud", mesmo com verbo de ação: é a plataforma trabalhando, não o assistente na conversa.
+- Chaves, dados guardados e integrações ("O Tensor Jud não guarda o número", "Desconectar remove a chave do Tensor Jud") usam o produto.
+- A avaliação de produto ("Avaliar o Tensor Jud", "equipe do Tensor Jud") usa o produto; a avaliação das respostas usa Jud.
 
 ## Frente 3. Prompts, ferramentas e conteúdo gerado
 

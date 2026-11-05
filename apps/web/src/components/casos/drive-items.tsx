@@ -32,7 +32,7 @@ const focusRing = "has-[[data-item-link]:focus-visible]:outline-2 has-[[data-ite
 
 /** The item's one line: "Lido pelo Lume" while that holds, otherwise its own detail. */
 function ItemLine({ read, detail }: { read: boolean; detail: ReactNode }) {
-  return read ? <StatusText tone="lume" className="truncate">Lido pelo Lume</StatusText> : <span className="truncate">{detail}</span>;
+  return read ? <StatusText tone="lume" className="truncate">Lido pelo Jud</StatusText> : <span className="truncate">{detail}</span>;
 }
 
 /** One row of a case's Drive: icon, name over a muted line, the date at the end, the "•••" after it. No dividers. */

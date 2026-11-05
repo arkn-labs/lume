@@ -51,7 +51,7 @@ function deadlineCard(item: Deadline, day: Day): NeedCard {
 }
 
 function approvalCard(approval: PendingApproval, conversations: Record<string, string>): NeedCard {
-  const title = (approval.conversationId && conversations[approval.conversationId]) || 'O Lume aguarda sua confirmação';
+  const title = (approval.conversationId && conversations[approval.conversationId]) || 'O Jud aguarda sua confirmação';
   const sends = isSendCapability(approval.capabilityName);
   return {
     key: `approval:${approval.id}`,

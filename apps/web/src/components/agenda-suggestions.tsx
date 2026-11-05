@@ -44,7 +44,7 @@ export function AgendaSuggestions({ cases, clients, members, day, timeZone, init
   const id = useId();
   useEffect(() => {
     let cancelled = false;
-    agendaCall('k5_agenda_list_proposals', {}).then(({ proposals }) => { if (!cancelled) setProposals(proposals); }).catch(() => { if (!cancelled) setError('Não foi possível consultar as sugestões do Lume.'); });
+    agendaCall('k5_agenda_list_proposals', {}).then(({ proposals }) => { if (!cancelled) setProposals(proposals); }).catch(() => { if (!cancelled) setError('Não foi possível consultar as sugestões do Jud.'); });
     return () => { cancelled = true; };
   }, [revision]);
   useEffect(() => {
@@ -85,16 +85,16 @@ export function AgendaSuggestions({ cases, clients, members, day, timeZone, init
   }
 
   return <>
-    {proposals.length > 0 && <section aria-label="Sugestões do Lume" className="flex flex-col gap-0.5">
+    {proposals.length > 0 && <section aria-label="Sugestões do Jud" className="flex flex-col gap-0.5">
       {proposals.map(proposal => <CanvasRow key={proposal.id} stacked icon={<LumeLogo className="size-4 text-foreground" />} title={proposal.payload.title || proposal.message}
-        detail={<StatusText tone="lume">Sugestão do Lume</StatusText>} meta={<span className="inline-flex h-9 items-center rounded-full border border-input bg-card px-3.5 text-sm text-foreground">Revisar</span>} onClick={() => select(proposal)}
+        detail={<StatusText tone="lume">Sugestão do Jud</StatusText>} meta={<span className="inline-flex h-9 items-center rounded-full border border-input bg-card px-3.5 text-sm text-foreground">Revisar</span>} onClick={() => select(proposal)}
         label={`Revisar sugestão: ${proposal.payload.title || proposal.message}`} className="bg-brand-soft hover:bg-brand/20" />)}
     </section>}
     {error && !selected && !describing && <p role="alert" className="text-[13px] text-destructive">{error}</p>}
 
     <Dialog open={describing} onOpenChange={open => { if (!busy) { onDescribingChange(open); setError(''); } }}>
       <DialogContent>
-        <DialogHeader><DialogTitle>Descrever ao Lume</DialogTitle><DialogDescription>O Lume prepara a tarefa ou a reunião, e nada é salvo antes da sua revisão.</DialogDescription></DialogHeader>
+        <DialogHeader><DialogTitle>Descrever ao Jud</DialogTitle><DialogDescription>O Jud prepara a tarefa ou a reunião, e nada é salvo antes da sua revisão.</DialogDescription></DialogHeader>
         <form id={`${id}-describe`} onSubmit={event => { event.preventDefault(); void interpret(); }} className="grid gap-1.5">
           <Label htmlFor={`${id}-message`}>O que você deseja organizar?</Label>
           <Textarea id={`${id}-message`} value={message} onChange={event => setMessage(event.target.value)} minLength={2} maxLength={4000} required rows={4} placeholder="Ex.: reunião amanhã das 9h às 10h para revisar o contrato." />
