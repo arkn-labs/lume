@@ -15,8 +15,9 @@ const RECENT_CONVERSATIONS = 8;
 type IconName = { ios: string; android: string };
 
 /** The office's places, in the web sidebar's order. Each area joins this list as the app gains it. */
-const PLACES: { href: '/casos'; label: string; icon: IconName }[] = [
+const PLACES: { href: '/casos' | '/agenda'; label: string; icon: IconName }[] = [
   { href: '/casos', label: 'Cofre', icon: { ios: 'folder', android: 'folder' } },
+  { href: '/agenda', label: 'Calendário', icon: { ios: 'calendar', android: 'calendar_today' } },
 ];
 
 function Row({ label, icon, active, onPress }: { label: string; icon?: IconName; active?: boolean; onPress: () => void }) {

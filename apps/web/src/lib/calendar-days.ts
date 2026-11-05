@@ -1,8 +1,7 @@
+import { localDate } from '@k5/contracts/agenda';
 import type { AgendaActivity } from './capabilities/agenda';
 
-export function localDate(date: Date) {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-}
+export { localDate };
 
 /** Civil dates for tasks; half-open local-day overlap for meetings, including DST. */
 export function occursOn(activity: AgendaActivity, day: string) {

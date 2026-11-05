@@ -1,0 +1,59 @@
+import type { AgendaActivity } from '@k5/contracts/agenda';
+import { apiJson } from './api';
+import { listCases } from './cases';
+
+/** Who, which client or which case an activity is tied to: an id and the name the rows show. */
+export type Choice = { id: string; name: string };
+export type AgendaChoices = { members: Choice[]; clients: Choice[]; cases: Choice[] };
+
+/** What a new task or meeting, or an edited one, sends: the web form's fields. */
+export type ActivityInput = Pick<AgendaActivity, 'kind' | 'title' | 'notes' | 'status' | 'dueOn' | 'startsAt' | 'endsAt' | 'clientId' | 'caseId' | 'assigneeId'>;
+
+export type ActivityQuery = {
+  openOnly?: boolean; kind?: AgendaActivity['kind']; status?: AgendaActivity['status']; query?: string;
+  dueFrom?: string; dueTo?: string; from?: string; to?: string; limit?: number; offset?: number;
+};
+
+const call = <T>(operation: string, input: object) => apiJson<T>(`/api/agenda/${operation}`, { method: 'POST', body: JSON.stringify(input) });
+
+/** A retry after a lost answer reuses the key, so the server keeps one copy; any change makes a new one. */
+export const newIdempotencyKey = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+
+export async function listActivities(query: ActivityQuery) {
+  return call<{ activities: AgendaActivity[]; total: number }>('activities/list', query);
+}
+
+export async function getActivity(activityId: string) {
+  return (await call<{ activity: AgendaActivity }>('activities/get', { activityId })).activity;
+}
+
+export async function createActivity(fields: ActivityInput, idempotencyKey: string) {
+  return (await call<{ activity: AgendaActivity }>('activities/create', { ...fields, idempotencyKey })).activity;
+}
+
+/** Saves the fields given against the version read, as the web does; a stale version answers with a conflict. */
+export async function updateActivity(activity: Pick<AgendaActivity, 'id' | 'version'>, changes: Partial<ActivityInput>, idempotencyKey = newIdempotencyKey()) {
+  return (await call<{ activity: AgendaActivity }>('activities/update', { ...changes, activityId: activity.id, version: activity.version, idempotencyKey })).activity;
+}
+
+/** The office's people, its first hundred clients and its cases, which the rows name and the form offers. */
+export async function loadChoices(): Promise<AgendaChoices> {
+  const [members, clients, cases] = await Promise.all([
+    call<{ members: Choice[] }>('members/list', {}),
+    call<{ clients: Choice[] }>('clients/list', { limit: 100, offset: 0 }),
+    listCases(),
+  ]);
+  return {
+    members: members.members.map(({ id, name }) => ({ id, name })),
+    clients: clients.clients.map(({ id, name }) => ({ id, name })),
+    cases: cases.map(({ id, name }) => ({ id, name })),
+  };
+}
+
+/** Opens a conversation of the Lume that carries out the task; the server says NOT_READY without an AI connection. */
+export async function delegateTask(activityId: string) {
+  return apiJson<{ conversationId: string; url: string }>('/api/agenda/delegate', {
+    method: 'POST',
+    body: JSON.stringify({ activityId, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone }),
+  });
+}

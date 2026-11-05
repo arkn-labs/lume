@@ -5,42 +5,14 @@ import { CalendarBlankIcon, CheckIcon, ClockIcon, UsersIcon, XIcon } from '@/com
 import { CanvasRow } from '@/components/canvas/canvas-page';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { Choice } from '@/lib/agenda-client';
-import { localDate } from '@/lib/calendar-days';
+import { activityDate, clockTime, dayMonth, dayWord, isOpenActivity as isOpen, isUrgent, statusWords } from '@k5/contracts/agenda';
 import { legalAreaLabels, type AgendaActivity, type CrmClient } from '@/lib/capabilities/agenda';
 import { clientHref, taskHref } from '@k5/contracts/office-routes';
 
-/** A task's situation in the words of the board's columns. */
-export const statusWords = { pending: 'A fazer', in_progress: 'Em andamento', completed: 'Concluída', cancelled: 'Cancelada' } as const;
+export { activityDate, addDays, clockTime, dayMonth, dayWord, isUrgent, longDate, statusWords } from '@k5/contracts/agenda';
 export const stageLabels = { prospect: 'Potencial cliente', active: 'Cliente ativo', archived: 'Arquivado' } as const;
 
-const weekdays = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
-const DAY_MS = 86_400_000;
-const noon = (date: string) => new Date(`${date}T12:00:00`);
 const andList = new Intl.ListFormat('pt-BR', { type: 'conjunction' });
-
-/** "14/10". */
-export const dayMonth = (date: string) => noon(date).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
-export const clockTime = (instant: string) => new Date(instant).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-export const addDays = (date: string, days: number) => { const next = noon(date); next.setDate(next.getDate() + days); return localDate(next); };
-
-/**
- * The day in words: "hoje", "amanhã", "ontem", otherwise the weekday ("sexta"). `withDate` adds the
- * date to a weekday outside the coming week ("sexta, 16/10"), for rows whose meta is a time.
- */
-export function dayWord(date: string, today: string, { withDate = false } = {}) {
-  const days = Math.round((noon(date).getTime() - noon(today).getTime()) / DAY_MS);
-  if (days === 0) return 'hoje';
-  if (days === 1) return 'amanhã';
-  if (days === -1) return 'ontem';
-  const weekday = weekdays[noon(date).getDay()];
-  return withDate && (days < 0 || days > 6) ? `${weekday}, ${dayMonth(date)}` : weekday;
-}
-
-/** "Terça-feira, 6 de outubro". */
-export function longDate(date: string) {
-  const label = noon(date).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
-  return label.charAt(0).toUpperCase() + label.slice(1);
-}
 
 export type Names = { cases: Choice[]; clients: Choice[]; members: Choice[] };
 const nameIn = (choices: Choice[], id: string | null) => id ? choices.find(choice => choice.id === id)?.name : undefined;
@@ -49,11 +21,6 @@ const nameIn = (choices: Choice[], id: string | null) => id ? choices.find(choic
 export function contextOf(activity: AgendaActivity, names: Names) {
   return [nameIn(names.cases, activity.caseId), nameIn(names.clients, activity.clientId), nameIn(names.members, activity.assigneeId)].filter(Boolean).join(' · ') || undefined;
 }
-
-const isOpen = (activity: AgendaActivity) => activity.status === 'pending' || activity.status === 'in_progress';
-
-/** An open task due today or earlier carries the urgent dot, in the rows and on the board alike. */
-export const isUrgent = (activity: AgendaActivity, today: string) => isOpen(activity) && Boolean(activity.dueOn) && activity.dueOn! <= today;
 
 /** The task checkbox: the prototype's square in the secondary ink, a check once done. */
 function TaskCheck({ activity, disabled, onToggle }: { activity: AgendaActivity; disabled: boolean; onToggle: () => void }) {
@@ -83,9 +50,6 @@ export function TaskRow({ activity, today, names, busy, onToggle }: { activity: 
       href={taskHref(activity.id)} label={activity.title} />
   );
 }
-
-/** When an activity happens, as a civil date: a task's due date, a meeting's local start. */
-export const activityDate = (activity: AgendaActivity) => activity.kind === 'meeting' ? localDate(new Date(activity.startsAt!)) : activity.dueOn;
 
 /** A row of Agenda: a meeting at its time, a deadline on its date, and the day in words. */
 export function AgendaRow({ activity, today, names, onOpen }: { activity: AgendaActivity; today: string; names: Names; onOpen: (activity: AgendaActivity) => void }) {
