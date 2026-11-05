@@ -2,7 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { database as defaultDatabase, type BoundStatement, type Database } from '@/lib/database';
 import type { NotificationEventType } from '@k5/contracts/notifications/contracts';
 import { eventInsertStatement } from './events';
-import { categoryForEvent, DEFAULT_TIMEZONE, eventCopy, quietUntil, reminderInstant } from './policy';
+import { categoryForEvent, DEFAULT_TIMEZONE, eventCopy, isPhoneOnly, quietUntil, reminderInstant } from './policy';
 import { decryptNativeDevice, decryptPushSubscription } from './subscriptions';
 import type { NativeSenders } from './native-push';
 import { PushTransportError, type PushSender } from '@k5/contracts/notifications/push-contract';
@@ -38,6 +38,7 @@ async function sourceAllowed(db: Database, event: ClaimedEvent, userId: string) 
     run: { sql: 'SELECT 1 FROM ai_run WHERE id=? AND office_id=? AND user_id=?', params: [event.source_id, event.office_id, userId] },
     artifact: { sql: 'SELECT 1 FROM ai_artifact WHERE id=? AND office_id=? AND user_id=?', params: [event.source_id, event.office_id, userId] },
     judicial_alert: { sql: 'SELECT 1 FROM judicial_alert WHERE id=? AND office_id=?', params: [event.source_id, event.office_id] },
+    conversation: { sql: 'SELECT 1 FROM ai_conversation WHERE id=? AND office_id=? AND user_id=?', params: [event.source_id, event.office_id, userId] },
   };
   const lookup = lookups[event.source_kind];
   return Boolean(lookup && await db.prepare(lookup.sql).get(...lookup.params));
@@ -87,7 +88,7 @@ export async function projectNextNotification(db: Database = defaultDatabase, no
         ) SELECT ?||':'||s.id,?,?,?,s.id,?,'pending',?,?,?,? FROM push_subscription s
           JOIN notification_preference p ON p.office_id=s.office_id AND p.user_id=s.user_id
           JOIN notification_rollout ro ON ro.office_id=s.office_id
-          WHERE s.office_id=? AND s.user_id=? AND s.state='active'
+          WHERE s.office_id=? AND s.user_id=? AND s.state='active'${isPhoneOnly(event.event_type) ? " AND s.transport<>'web'" : ''}
             AND s.auth_generation=p.revocation_generation AND p.push_enabled=1 AND ro.push_enabled=1
             AND ${categoryPreferenceSql(category)}
             AND EXISTS(SELECT 1 FROM notification_recipient r WHERE r.event_id=? AND r.user_id=? AND r.office_id=s.office_id)

@@ -11,6 +11,7 @@ import { AgentTrace, type TraceStatus } from '@/lib/observability/agent-trace';
 import { database } from '@/lib/database';
 import { conversation, ownedArtifact } from '@/lib/ai-store';
 import { releaseTurn, TURN_ABORT_MARGIN_MS, type TurnLease } from '@/lib/chat-lease';
+import { notifyReplyReady } from '@/lib/notifications/reply-ready';
 import { documentFocusPrompt } from '@/lib/artifact-edits';
 import { reviewCitations, type CitationItem } from '@/lib/citations/review';
 import { conversationSources, recordSources, type RecordedSource } from '@/lib/citations/sources';
@@ -60,6 +61,8 @@ export type ChatTurn = {
   conversationId: string;
   /** The answer is stored, and the conversation freed, only while this lease is the turn's (chat-lease.ts). */
   lease: TurnLease;
+  /** Sent from the native app: a finished reply then reaches the person's phones as a push. */
+  fromApp?: boolean;
   request: Pick<z.output<typeof chatRequestSchema>, 'documentIds' | 'caseId' | 'researchReferenceIds' | 'attachments' | 'timeZone' | 'document' | 'selection' | 'canvasHref' | 'canvas' | 'mentions' | 'permissionMode'>;
 };
 
@@ -483,6 +486,9 @@ export async function runChatTurn(turn: ChatTurn, writer: UIMessageStreamWriter,
             text: userMessage.parts.flatMap(part => part.type === 'text' ? [part.text] : []).join('\n').trim(),
             changed: memoryBefore !== (await readMemory(owner)).memory, requestedModel: config.modelId }); }
           catch (error) { captureOperationalError(error, 'usage-evaluation.memory'); }
+        }
+        if (saved && turn.fromApp && failure === undefined && !signal.aborted) {
+          try { await notifyReplyReady(owner, id, messageId); } catch (error) { captureOperationalError(error, 'chat.reply-ready'); }
         }
         await trace.close(status, usage, failure, failure === undefined ? undefined : errorClass(failure));
       }

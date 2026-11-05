@@ -12,6 +12,13 @@ export function isTimeZone(value: string): boolean {
   }
 }
 
+/**
+ * Events that only reach phones, as a push, and stay out of the inbox: a finished reply already shows in its
+ * conversation, so listing it too would only add an unread item for every answer.
+ */
+export const PHONE_ONLY_EVENTS: readonly NotificationEventType[] = ['lume.reply.ready'];
+export const isPhoneOnly = (type: NotificationEventType) => PHONE_ONLY_EVENTS.includes(type);
+
 export function categoryForEvent(type: NotificationEventType): NotificationCategory {
   if (type.startsWith('agenda.')) return 'agenda';
   if (type.startsWith('vault.')) return 'vault';
@@ -126,6 +133,8 @@ export function eventCopy(type: NotificationEventType, data: Record<string, unkn
       return { title: 'Várias senhas erradas seguidas', summary: `Erraram a senha da sua conta ${typeof data.count === 'number' ? `${data.count} vezes` : 'várias vezes'} em poucos minutos. Se não foi você, troque a senha.` };
     case 'system.security.bulk_download':
       return { title: 'Muitos downloads em pouco tempo', summary: `Foram ${typeof data.count === 'number' ? `${data.count} downloads` : 'muitos downloads'} de documentos em poucos minutos. Confira a Atividade.` };
+    case 'lume.reply.ready':
+      return { title: 'Resposta pronta', summary: 'O Lume terminou de responder.' };
     case 'system.feedback.resolved':
       return { title: 'Seu relato foi resolvido', summary: typeof data.ticketNumber === 'number' ? `O relato #${data.ticketNumber} foi resolvido. Veja a resposta em Feedback.` : 'Um relato seu foi resolvido. Veja a resposta em Feedback.' };
   }

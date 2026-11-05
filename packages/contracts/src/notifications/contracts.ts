@@ -29,12 +29,13 @@ export const notificationEventTypes = [
   'system.security.new_device',
   'system.security.sign_in_failures',
   'system.security.bulk_download',
+  'lume.reply.ready',
 ] as const;
 
 export type NotificationEventType = typeof notificationEventTypes[number];
 
 export const notificationSourceKinds = [
-  'activity', 'case', 'document', 'run', 'artifact', 'judicial_alert', 'honorario', 'system',
+  'activity', 'case', 'document', 'run', 'artifact', 'judicial_alert', 'honorario', 'system', 'conversation',
 ] as const;
 export type NotificationSourceKind = typeof notificationSourceKinds[number];
 

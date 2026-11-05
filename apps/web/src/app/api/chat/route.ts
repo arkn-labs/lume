@@ -16,6 +16,7 @@ import { planTaskModel } from '@/lib/ai-connections';
 import { captureBillingOrigin } from '@/lib/billing/origin';
 import { transcribeVoiceNote, TranscriptionError } from '@/lib/audio-transcription';
 import { chatRunResponse, followChatRun, startChatRun } from '@/lib/chat-run';
+import { NATIVE_APP_ORIGIN } from '@/lib/trusted-origins';
 import { assertUsage } from '@/lib/billing/usage';
 import { recordPersonRequest } from '@/lib/documents/shared-writing';
 
@@ -93,6 +94,7 @@ export async function POST(request: Request) {
         billingOriginId: owner.billingOrigin.id,
         conversationId: id,
         lease,
+        fromApp: request.headers.get('origin') === NATIVE_APP_ORIGIN,
         request: { documentIds: scope.documentIds, caseId: scope.caseId, researchReferenceIds: scope.researchReferenceIds,
           canvas: body.canvas, canvasHref: scope.canvasHref, document: scope.document, selection: scope.selection,
           ...(scope.mentions?.length ? { mentions: scope.mentions } : {}),

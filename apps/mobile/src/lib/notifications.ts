@@ -29,13 +29,21 @@ export async function deleteAllNotifications() {
 }
 
 /** The app screen a notification leads to, when the app has one; the web path comes from the server's open route. */
-export type NotificationDestination = { pathname: '/casos/[id]'; params: { id: string } } | null;
+export type NotificationDestination =
+  | { pathname: '/casos/[id]'; params: { id: string } }
+  | { pathname: '/'; params: { conversa: string } }
+  | null;
 
 const CASE_PATH = /^\/app\/vault\/cases\/([^/?#]+)/;
 
 export function destinationOf(path: string | null): NotificationDestination {
-  const match = path ? CASE_PATH.exec(new URL(path, SERVER_URL).pathname) : null;
-  return match ? { pathname: '/casos/[id]', params: { id: decodeURIComponent(match[1]) } } : null;
+  if (!path) return null;
+  const url = new URL(path, SERVER_URL);
+  const match = CASE_PATH.exec(url.pathname);
+  if (match) return { pathname: '/casos/[id]', params: { id: decodeURIComponent(match[1]) } };
+  // The web opens a conversation on any office page through ?conversationId=; the app opens it in the Lume tab.
+  const conversation = url.pathname.startsWith('/app/') ? url.searchParams.get('conversationId') : null;
+  return conversation ? { pathname: '/', params: { conversa: conversation } } : null;
 }
 
 /**

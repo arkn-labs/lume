@@ -3,13 +3,15 @@ import { randomUUID } from 'node:crypto';
 import { database as defaultDatabase, type BoundStatement, type Database } from '@/lib/database';
 import type { WorkspaceContext } from '@/lib/application/context';
 import { NotificationRequestError, type NativePushDeviceInput, type NotificationCategory, type NotificationEventType, type NotificationPreferenceInput, type NotificationView, type PushSubscriptionInput } from '@k5/contracts/notifications/contracts';
-import { categoryForEvent, eventCopy, isTimeZone } from './policy';
+import { categoryForEvent, eventCopy, isTimeZone, PHONE_ONLY_EVENTS } from './policy';
 import {
   encryptNativeDevice, encryptPushSubscription, endpointHash, nativeDeviceHash, nativeTransport, publicPushConfiguration,
   validatePushSubscription, type PushTransport,
 } from './subscriptions';
 import { calendarHref, clientHref, officeHref } from '@k5/contracts/office-routes';
 
+// Phone-only events never enter the inbox list or its unread count; the names are this file's constants, not input.
+const inboxEvents = `e.event_type NOT IN (${PHONE_ONLY_EVENTS.map(type => `'${type}'`).join(',')})`;
 const notificationAccess = `(e.source_kind<>'activity' AND e.office_id=r.office_id OR e.source_kind='activity' AND lume_activity_notification_allowed(e.source_id,r.user_id,e.event_type,e.source_version,e.data_json))`;
 
 type NotificationRow = {
@@ -86,7 +88,7 @@ export async function listNotifications(context: WorkspaceContext, input: {
     .get<{ inbox_enabled: number }>(context.officeId);
   if (!rollout?.inbox_enabled) return { notifications: [], nextCursor: null };
   // The inbox holds what is still unread; anything read or archived moves to "Arquivadas".
-  const clauses = ['r.office_id=?', 'r.user_id=?', notificationAccess,
+  const clauses = ['r.office_id=?', 'r.user_id=?', notificationAccess, inboxEvents,
     input.archived ? '(r.read_at IS NOT NULL OR r.archived_at IS NOT NULL)' : 'r.archived_at IS NULL'];
   const params: unknown[] = [context.officeId, context.userId];
   if (input.unreadOnly && !input.archived) clauses.push('r.read_at IS NULL');
@@ -117,7 +119,7 @@ export async function unreadCount(context: WorkspaceContext, db: Database = defa
   const row = await db.prepare(`SELECT count(*) AS total FROM notification_recipient r
     JOIN notification_rollout ro ON ro.office_id=r.office_id AND ro.inbox_enabled=1
     JOIN notification_event e ON e.id=r.event_id
-    WHERE ${notificationAccess} AND r.office_id=? AND r.user_id=? AND r.read_at IS NULL AND r.archived_at IS NULL`)
+    WHERE ${notificationAccess} AND ${inboxEvents} AND r.office_id=? AND r.user_id=? AND r.read_at IS NULL AND r.archived_at IS NULL`)
     .get<{ total: number }>(context.officeId, context.userId);
   return Number(row?.total ?? 0);
 }
@@ -385,6 +387,10 @@ export async function resolveNotificationDestination(context: WorkspaceContext, 
       ON j.id=a.subject_id AND j.office_id=a.office_id WHERE a.id=? AND a.office_id=?
       AND a.subject_kind='job' AND j.request::jsonb->>'kind'='oab_watch'`).get(row.source_id,context.officeId))
       return '/app/publications';
+  }
+  if (row.source_kind === 'conversation' && row.source_id && await db.prepare('SELECT 1 FROM ai_conversation WHERE id=? AND office_id=? AND user_id=?')
+    .get(row.source_id, context.officeId, context.userId)) {
+    return `/app/command-center?conversationId=${encodeURIComponent(row.source_id)}`;
   }
   return '/app/notifications';
 }
