@@ -6,7 +6,7 @@ import { documentTemplates, templateCandidates } from "@/lib/agent-profile";
 import { INSTRUCTION_BUDGET, listInstructions } from "@/lib/agent-instructions";
 import { ALWAYS_BUDGET, knowledgeCandidates, listKnowledge } from "@/lib/agent-knowledge";
 
-export const metadata: Metadata = { title: "Personalizar Lume" };
+export const metadata: Metadata = { title: "Personalizar Jud" };
 
 async function AgentSettingsPage() {
   const { office, user } = await requireWorkspace();

@@ -5,7 +5,7 @@ import { requireWorkspace } from '@/lib/session';
 import { workingMemoryView } from '@/lib/agent-memory';
 import { honchoCard } from '@/lib/honcho-memory';
 
-export const metadata: Metadata = { title: 'Memória do Lume' };
+export const metadata: Metadata = { title: 'Memória do Jud' };
 
 async function MemoryRoute() {
   const { office, user } = await requireWorkspace();

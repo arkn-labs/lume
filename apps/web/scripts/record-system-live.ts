@@ -52,7 +52,7 @@ async function sleep(ms: number) {
 
 async function main() {
   console.log('===============================================================');
-  console.log('Lume LIVE PROOF RECORDING & FUNCTIONAL VALIDATION');
+  console.log('Tensor Jud LIVE PROOF RECORDING & FUNCTIONAL VALIDATION');
   console.log('Target Base URL:', BASE_URL);
   console.log('Account:', USER_EMAIL);
   console.log('===============================================================');
@@ -192,7 +192,7 @@ async function main() {
     await saveScreenshot('step6_agent_without_model_picker.png');
 
     // Type prompt into chat composer
-    const composerInput = page.locator('textarea[placeholder="Peça algo ao Lume"], textarea[aria-label="Peça algo ao Lume"]');
+    const composerInput = page.locator('textarea[placeholder="Peça algo ao Jud"], textarea[aria-label="Peça algo ao Jud"]');
     await composerInput.waitFor({ state: 'visible', timeout: 10000 });
     await composerInput.fill('Qual é a multa rescisória estipulada no contrato?');
     await sleep(1500);

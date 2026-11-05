@@ -1,0 +1,186 @@
+# Plano: rebranding de Lume para Tensor Jud
+
+Aberto em 05/11/2026. O produto deixa de se chamar Lume e passa a se chamar **Tensor Jud**, o sistema de superinteligência jurídica da **Tensor SI** (Tensor Super Intelligence), empresa que constrói sistemas superinteligentes movidos por IA. O assistente do chat passa a se chamar **Jud**.
+
+Cada frente segue o formato dos outros planos: **Situação anterior**, **Feito**, **Pendente** e **Decisões**. Cada frente tem um commit próprio no mesmo pull request.
+
+## Estado geral
+
+| Frente | Estado | Onde |
+| --- | --- | --- |
+| 1. Marca, metadados e páginas públicas | Feita, falta o nome da Labs | `apps/web/src/app`, `apps/web/public` |
+| 2. Assistente Jud na interface do escritório | Em andamento | `apps/web/src/components` |
+| 3. Prompts, ferramentas e conteúdo gerado | Em andamento | `apps/web/src/lib`, `apps/web/src/workers`, `docs/skills`, `docs/playbooks`, `docs/manual-lume.md` |
+| 4. Documentação viva e testes | Em andamento | `README.md`, `AGENTS.md`, `CONTEXT.md`, `apps/web/DESIGN.md`, `apps/web/README.md`, `apps/web/tests`, skill `verify-lume` |
+| 5. Propostas de logo | Em andamento | `docs/brand/tensor-jud/` |
+| 6. Empresa responsável nos termos e na política | Aguardando dados | `apps/web/src/components/legal-document.tsx`, `apps/web/src/lib/legal-version.ts` |
+| 7. Domínio novo | Depois | Cloudflare, e-mail, Better Auth, Google OAuth |
+
+## Regras de nomeação
+
+Estas regras valem para todo texto que alguém lê: interface, e-mails, mensagens de erro, prompts do agente, descrições de ferramentas, manual, playbooks e skills.
+
+### Tensor Jud ou Jud
+
+- **Tensor Jud** é o produto e o serviço: a plataforma, a conta, a assinatura e o plano, a entrada e a sessão, o site, o aplicativo instalado, os dados guardados, os termos e a política, os tutoriais e o manual, os e-mails enviados pela plataforma e o nome do arquivo exportado.
+  - Exemplos: "Entre novamente no Tensor Jud", "Plano Tensor Jud", "O arquivo sai do Tensor Jud e da busca", "Tutoriais do Tensor Jud", "Manual do Tensor Jud", "O Tensor Jud é um serviço de...".
+- **Jud** é o assistente que age: conversa, lê, redige, pesquisa, lembra, pede confirmação, trabalha, sugere e consulta.
+  - Exemplos: "Pergunte ao Jud", "O Jud está trabalhando.", "Memória do Jud", "Personalizar Jud", "Documentos do Jud", "Lido pelo Jud", "Permissão do Jud", "Conversas com o Jud ficam particulares".
+- Na dúvida, pergunte se a frase faz sentido com "o assistente" no lugar do nome. Se fizer, use **Jud**. Se fizer sentido com "a plataforma", use **Tensor Jud**.
+
+### Gramática
+
+- Os dois nomes são masculinos. "o Lume", "ao Lume", "do Lume", "no Lume", "pelo Lume" e "um Lume" viram "o Jud", "ao Jud", "do Jud", "no Jud" e "pelo Jud", ou as formas com Tensor Jud. Nunca use "a Jud" nem "da Jud".
+- Escreva sempre "Tensor Jud", com espaço e as duas iniciais maiúsculas. Não use "TensorJud", "Tensor-Jud", "TJ" nem "tensor jud" em texto corrido.
+- **Tensor SI** é a empresa. Ela aparece onde hoje aparece a empresa responsável, como "Tensor Jud, da Tensor SI". Não substitui "Lume" em frases de produto.
+- O prompt do agente apresenta o assistente assim: "Você é o Jud, o assistente jurídico do Tensor Jud".
+- Mantenha o pt-BR, o tom e a estrutura da frase. Troque o nome e, se a concordância pedir, o artigo. Não reescreva o resto.
+
+### O que não muda
+
+Identificadores internos ficam como estão. Quem usa o produto não os vê, e renomeá-los exigiria migrações, quebraria preferências salvas e encheria a revisão de ruído:
+
+- Funções e colunas SQL (`lume_vault_visible`, `lume_enabled` e outras) e as migrações já aplicadas, inclusive os comentários.
+- Classes de Durable Object e bindings (`LumeChatRun`, `LumeProcessor`, `LumeTrademarkRun`), nomes de Worker e de recursos Cloudflare, e `wrangler*.jsonc`.
+- Nomes de componentes, hooks, tipos, arquivos e pastas (`LumeLogo`, `useLumeWorkspace`, `lume-panel/`), classes CSS (`lume-*`), chaves de `localStorage` e de eventos (`lume:day`, `lume:session-ended`), ids de capacidades (`k5_*`) e valores de enum (`lume-document`).
+- O domínio `lume.software`, os endereços de e-mail (`nao-responda@notify.lume.software`), o Sentry (`lume-wr`) e as URLs.
+- O caminho público `/manual-lume.md`, porque a busca de ajuda o referencia. O conteúdo muda; o nome do arquivo fica.
+- Comentários de código. Eles podem ser atualizados quando o arquivo for editado por outro motivo.
+- Documentos históricos em `docs/` (planos, auditorias, pesquisas, coletas, incidentes). Eles registram o que aconteceu com o nome da época.
+- O nome da skill `verify-lume` e dos scripts dela.
+
+Mudam também alguns textos em minúsculas que as pessoas veem: nomes de arquivos exportados (`lume-exportacao-...` vira `tensor-jud-exportacao-...`), o autor de PDF ou DOCX e os textos alternativos e `aria-label`.
+
+## Frente 1. Marca, metadados e páginas públicas
+
+### Situação anterior
+
+O título, o `applicationName`, o `siteName` e o manifest do PWA dizem "Lume" (`apps/web/src/app/layout.tsx:17-21`, `apps/web/src/app/manifest.ts`). A landing, o vídeo tutorial, a página offline, a política de privacidade e os termos de uso apresentam o produto como Lume.
+
+### Feito
+
+- Título, `applicationName`, `siteName`, `appleWebApp` e manifest: "Tensor Jud"; o nome do app instalado é "Tensor Jud — Seu escritório", e o atalho do assistente se chama "Jud".
+- Landing, página offline, vídeo tutorial, erros e páginas do escritório em `apps/web/src/app/**` seguem as regras.
+- Política de privacidade e termos de uso: só o nome do produto. Frases sobre a memória do assistente usam Jud ("pedindo ao próprio Jud").
+- Arquivos baixados: `tensor-jud-exportacao-<dia>.zip`, `tensor-jud-atividade-<dia>.csv`, `tensor-jud-avaliacao.json` e `tensor-jud-dataset-corrigido.json`.
+- Notificação push sem conteúdo (`scripts/service-worker.js`): "Tensor Jud" e "Você tem uma atualização no Tensor Jud.".
+- Scripts de gravação de tutorial, capítulo "Jud" da biblioteca de tutoriais (`packages/tutorial-library`) e a vinheta dos vídeos (`apps/tutorials`).
+
+### Pendente
+
+- Nome e título da página Lume Labs (`apps/web/src/app/labs/page.tsx`). O título ocupa a largura da tela em uma linha, então o nome novo também decide o tamanho da fonte. O rodapé da landing já diz "Tensor Jud Labs".
+- Legendas dos vídeos atuais (`apps/web/public/tutorial/videos/*/legendas.pt-BR.vtt`) ficam como estão até a regravação, porque acompanham o áudio que diz "Lume".
+
+### Decisões
+
+- O logo atual, a Justiça vendada com a faísca, continua. Ele não tem o nome escrito.
+- Ícones do app e favicon continuam, porque usam o mesmo desenho.
+- Logs de operador, mensagens de verificação do Sentry e a telemetria (`invoke_agent Lume chat`, `gen_ai.agent.name`) ficam como estão: os painéis e filtros do Sentry dependem desses nomes.
+
+## Frente 2. Assistente Jud na interface do escritório
+
+### Situação anterior
+
+O painel, o chat, o Drive, o editor de documentos, a memória, a personalização, a agenda e a colaboração chamam o assistente de "Lume" (cerca de 350 ocorrências em 118 arquivos de `apps/web/src/components`). O cabeçalho da barra lateral mostra o logo e o nome "Lume".
+
+### Feito
+
+### Pendente
+
+- Aplicar as regras de nomeação em `apps/web/src/components/**`.
+
+### Decisões
+
+- O cabeçalho da barra lateral e o Início mostram "Tensor Jud" ao lado do logo. As frases sobre o assistente usam "Jud".
+
+## Frente 3. Prompts, ferramentas e conteúdo gerado
+
+### Situação anterior
+
+O prompt de sistema, as descrições das capacidades (`apps/web/src/lib/capabilities/contracts.ts`), as mensagens de erro, os e-mails (`apps/web/src/lib/auth-email.ts`, remetente "Lume" em `apps/web/src/lib/personal-chat/email-transport.ts`), a auditoria do escritório e o conteúdo gerado de skills, playbooks e ajuda usam "Lume". O conteúdo gerado vem de `docs/skills/`, `docs/playbooks/` e `docs/manual-lume.md`.
+
+### Feito
+
+### Pendente
+
+- Aplicar as regras de nomeação em `apps/web/src/lib/**` e `apps/web/src/workers/**`.
+- Editar as fontes em `docs/` e rodar `pnpm --filter @k5/web skills:generate`, `playbooks:generate` e `help:generate`.
+- Depois do deploy, publicar a ajuda nova com `help:publish`, que reindexa a busca de ajuda.
+
+### Decisões
+
+- O agente se apresenta como Jud. Conversas e memórias antigas que dizem "Lume" ficam como estão: são registro do que foi dito.
+
+## Frente 4. Documentação viva e testes
+
+### Situação anterior
+
+`README.md`, `AGENTS.md`, `CONTEXT.md`, `apps/web/README.md`, `apps/web/DESIGN.md` e `apps/web/.env.example` descrevem o produto como Lume. Os testes conferem textos com "Lume". A skill `verify-lume` procura textos da interface que vão mudar.
+
+### Feito
+
+### Pendente
+
+- Atualizar os documentos vivos com o nome novo e as regras de nomeação.
+- Ajustar os testes aos textos novos.
+- Ajustar os roteiros da skill `verify-lume` aos textos novos, sem renomear a skill.
+
+### Decisões
+
+## Frente 5. Propostas de logo
+
+### Situação anterior
+
+O logo é a Justiça vendada com uma faísca acima da mão aberta (`apps/web/public/brand/lume-logo-claro.png`), desenhado na cor do texto por máscara (`apps/web/src/components/lume-logo.tsx`). Não há assinatura com o nome.
+
+### Feito
+
+### Pendente
+
+- Quatro propostas de logo para o Tensor Jud, para escolha. Nenhuma é aplicada ao produto neste PR.
+
+### Decisões
+
+- Até a escolha, o produto usa o logo atual.
+
+## Frente 6. Empresa responsável nos termos e na política
+
+### Situação anterior
+
+Os termos de uso e a política de privacidade dizem que o serviço é da WEB STAR STUDIO DESENVOLVIMENTO DE SOFTWARE LTDA, CNPJ 57.717.768/0001-06 (`apps/web/src/components/legal-document.tsx:12`).
+
+### Feito
+
+### Pendente
+
+- Receber razão social, CNPJ e endereço da Tensor SI.
+- Revisão por advogado da troca de controladora antes de publicar.
+- Aumentar `LEGAL_VERSION` (`apps/web/src/lib/legal-version.ts`) no mesmo commit, para que todos aceitem os termos novos.
+
+### Decisões
+
+- A troca da empresa é jurídica e fica fora deste PR até ter os dados e a revisão.
+
+## Frente 7. Domínio novo
+
+### Situação anterior
+
+O domínio `lume.software` aparece nos e-mails, nos links, no Sentry e na configuração do deploy.
+
+### Pendente
+
+- Escolher e registrar o domínio do Tensor Jud.
+- Migrar DNS, Workers, remetente de e-mail, `BETTER_AUTH_URL` e origens confiáveis, redirecionamento do domínio antigo e URIs de redirecionamento do Google OAuth.
+
+### Decisões
+
+- O domínio fica como está nesta primeira fase.
+
+## Fora do código
+
+Itens que dependem de painéis externos ou de gravação. Ficam listados para não se perderem:
+
+- Nome do app na tela de consentimento do Google OAuth (Google Cloud Console).
+- Nome da empresa e descrição das cobranças na conta Asaas.
+- Vídeos de tutorial e showreel (`apps/web/public/tutorial/videos`, `apps/web/public/media/lume-showreel.mp4`), que mostram a interface com o nome antigo. Regravar com `apps/web/scripts/record-tutorial.ts` depois do deploy.
+- Perfis e materiais de marketing.
