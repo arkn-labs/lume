@@ -172,7 +172,7 @@ export async function withdrawPortalCharge(context: WorkspaceContext, raw: unkno
   return { published: false };
 }
 
-const MAX_BYTES = 20_000_000;
+const MAX_BYTES = contract.PORTAL_FILE_MAX_BYTES;
 function validateFile(file: File, published: boolean) {
   const name = validatedFileName(file.name);
   const allowed = published ? ['.pdf'] : ['.pdf','.docx','.png','.jpg','.jpeg'];

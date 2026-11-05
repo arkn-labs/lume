@@ -49,21 +49,29 @@ export async function openWithAnotherApp(local: File, mimeType: string) {
   await Sharing.shareAsync(local.uri, { mimeType, dialogTitle: 'Abrir com' });
 }
 
-/** Sends a file picked on the phone to the case, as the web's upload does. */
-export async function uploadCaseFile(caseId: string, file: PickedFile) {
-  if (file.size && file.size > MAX_UPLOAD_BYTES) throw new ApiRequestError(413, `${file.name}: ${UPLOAD_SIZE_ERROR}`);
+/**
+ * Posts a file picked on the phone as a form, with `fields` beside it, as the web's uploads do, and returns the
+ * server's answer. Expo's fetch takes a part with bytes(); the picked copy can have a cache name, so the part keeps
+ * the person's name.
+ */
+export async function postFile<T = unknown>(path: string, file: PickedFile, fields: Record<string, string>): Promise<T> {
   const form = new FormData();
-  // Expo's fetch takes a part with bytes(); the picked copy can have a cache name, so the part keeps the person's name.
   form.append('file', { name: file.name, type: file.mimeType, bytes: () => new File(file.uri).bytes() } as unknown as Blob);
-  form.append('scope', 'case');
-  form.append('caseId', caseId);
+  for (const [name, value] of Object.entries(fields)) form.append(name, value);
   let response: Response;
   try {
-    response = await fetch(`${SERVER_URL}/api/vault/documents`, { method: 'POST', body: form, credentials: 'omit', headers: await sessionHeaders() });
+    response = await fetch(`${SERVER_URL}${path}`, { method: 'POST', body: form, credentials: 'omit', headers: await sessionHeaders() });
   } catch {
     throw new ApiRequestError(0, 'Não foi possível enviar o arquivo. Confira a internet e tente novamente.');
   }
-  const body = await response.json().catch(() => null) as { error?: string } | null;
+  const body = await response.json().catch(() => null) as ({ error?: string } & T) | null;
   if (response.status === 401) await sessionEnded();
   if (!response.ok) throw new ApiRequestError(response.status, body?.error ?? `Não foi possível enviar ${file.name}.`);
+  return body as T;
+}
+
+/** Sends a file picked on the phone to the case, as the web's upload does. */
+export async function uploadCaseFile(caseId: string, file: PickedFile) {
+  if (file.size && file.size > MAX_UPLOAD_BYTES) throw new ApiRequestError(413, `${file.name}: ${UPLOAD_SIZE_ERROR}`);
+  await postFile('/api/vault/documents', file, { scope: 'case', caseId });
 }

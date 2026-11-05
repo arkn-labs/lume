@@ -51,3 +51,10 @@ export function pickFiles(): Promise<PickedFile[] | string> {
     Alert.alert('Anexar', undefined, buttons, { cancelable: true, onDismiss: () => resolve([]) });
   });
 }
+
+/** One PDF from the phone's files, as the web's file input that takes only PDFs; null when the person gives up. */
+export async function pickPdf(): Promise<PickedFile | null> {
+  const result = await DocumentPicker.getDocumentAsync({ type: 'application/pdf', copyToCacheDirectory: true });
+  const asset = result.canceled ? null : result.assets[0];
+  return asset ? { uri: asset.uri, name: asset.name, mimeType: asset.mimeType ?? 'application/pdf', size: asset.size } : null;
+}

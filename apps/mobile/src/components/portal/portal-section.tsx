@@ -7,22 +7,24 @@ import { ApiRequestError } from '@/lib/api';
 import { loadPortal } from '@/lib/portal';
 import { useColors } from '@/lib/theme';
 import { PortalAccess } from './portal-access';
+import { PortalDocuments } from './portal-documents';
 import { PortalTasks } from './portal-tasks';
 import { PortalThread } from './portal-thread';
 
-/** The web's tabs of the portal, less Documentos, which the app does not carry yet. */
-const tabs = [['acesso', 'Acesso'], ['mensagens', 'Mensagens'], ['pendencias', 'Pendências']] as const;
+/** The web's tabs of the portal, in its order. */
+const tabs = [['acesso', 'Acesso'], ['documentos', 'Documentos'], ['mensagens', 'Mensagens'], ['pendencias', 'Pendências']] as const;
 type Tab = typeof tabs[number][0];
 
-/** "2 abertas", "1 nova": what waits in a tab, as the web counts it. */
+/** "1 para assinar", "2 abertas", "1 nova": what waits in a tab, as the web counts it. */
 function counts(work: PortalWork | null): Record<Tab, string | null> {
+  const toSign = work?.signatures.filter(signature => signature.state === 'pending').length ?? 0;
   const open = work?.tasks.filter(task => task.state === 'open').length ?? 0;
   const unread = work?.messages.unread ?? 0;
-  return { acesso: null, mensagens: unread ? `${unread} ${unread === 1 ? 'nova' : 'novas'}` : null, pendencias: open ? `${open} ${open === 1 ? 'aberta' : 'abertas'}` : null };
+  return { acesso: null, documentos: toSign ? `${toSign} para assinar` : null, mensagens: unread ? `${unread} ${unread === 1 ? 'nova' : 'novas'}` : null, pendencias: open ? `${open} ${open === 1 ? 'aberta' : 'abertas'}` : null };
 }
 
 /**
- * The client's portal, as the web's PortalManager on the client's page: the access, the conversation and the tasks.
+ * The client's portal, as the web's PortalManager on the client's page: the access, the documents, the conversation and the tasks.
  * `revision` from the screen reads it again on a pull to refresh.
  */
 export function PortalSection({ clientId, clientName, initialEmail, revision }: { clientId: string; clientName: string; initialEmail: string; revision: number }) {
@@ -67,6 +69,7 @@ export function PortalSection({ clientId, clientName, initialEmail, revision }: 
         </View>
       ) : !data || !work ? <ActivityIndicator accessibilityLabel="Carregando o portal…" color={colors.brand} style={{ paddingVertical: 12 }} />
         : tab === 'acesso' ? <PortalAccess clientId={clientId} initialEmail={initialEmail} data={data} onData={next => { setData(next); reload(); }} />
+        : tab === 'documentos' ? <PortalDocuments clientId={clientId} data={data} work={work} reload={reload} />
         : tab === 'pendencias' ? <PortalTasks clientId={clientId} tasks={work.tasks} reload={reload} />
         : <PortalThread clientId={clientId} clientName={clientName} onRead={clearUnread} />}
     </View>

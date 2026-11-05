@@ -1,8 +1,9 @@
 import { Directory, File, Paths } from 'expo-file-system';
-import type { PortalInvitation, PortalManage } from '@k5/contracts/client-portal/contracts';
-import type { PortalThread, PortalWork } from '@k5/contracts/client-portal/work-contracts';
-import { apiJson } from './api';
-import { downloadWithSession } from './case-files';
+import { PORTAL_FILE_MAX_BYTES, type PortalInvitation, type PortalManage } from '@k5/contracts/client-portal/contracts';
+import type { PortalThread, PortalWork, SendForSignature } from '@k5/contracts/client-portal/work-contracts';
+import { ApiRequestError, apiJson } from './api';
+import type { PickedFile } from './attachments';
+import { downloadWithSession, postFile } from './case-files';
 import { SERVER_URL } from './config';
 
 /** The web's `/api/client-portal/manage`: one POST per operation, as the web's PortalManager sends them. */
@@ -47,7 +48,25 @@ export const loadThread = (clientId: string) => apiJson<PortalThread>(`${base(cl
 export const sendPortalMessage = (clientId: string, body: string, idempotencyKey: string) => mutate('send-message', { clientId, body, idempotencyKey });
 export const markPortalRead = (clientId: string) => mutate('mark-read', { clientId });
 
-/** A file the client attached to a task, downloaded with the session into its own cache folder. */
+/** Where a document sent to the client comes from: the Cofre, a Lume document (artifact) or a PDF already on the portal. */
+export type DocumentSource = SendForSignature['source'];
+
+/** Publishes a document of the Cofre or of the Lume without asking for a signature. */
+export const publishPortalDocument = (clientId: string, source: Exclude<DocumentSource, { kind: 'file' }>, idempotencyKey: string) =>
+  source.kind === 'vault' ? mutate('publish-vault', { clientId, documentId: source.documentId, idempotencyKey })
+    : mutate('publish-artifact', { clientId, artifactId: source.artifactId, version: source.version, idempotencyKey });
+export const sendForSignature = (clientId: string, request: { title: string; message: string; source: DocumentSource }, idempotencyKey: string) =>
+  mutate('send-for-signature', { clientId, title: request.title, message: request.message, source: request.source, idempotencyKey });
+export const cancelSignature = (clientId: string, requestId: string) => mutate('cancel-signature', { clientId, requestId });
+export const removePortalFile = (clientId: string, fileId: string) => mutate('remove-file', { clientId, fileId });
+
+/** A PDF of the phone published on the portal, as the web's "Publicar PDF do computador". */
+export async function publishPortalPdf(clientId: string, file: PickedFile, idempotencyKey: string) {
+  if (file.size && file.size > PORTAL_FILE_MAX_BYTES) throw new ApiRequestError(413, `${file.name} passa de 20 MB. Escolha um PDF menor.`);
+  return postFile(`${base(clientId)}/files`, file, { idempotencyKey });
+}
+
+/** A file of the portal or a document to sign, downloaded with the session into its own cache folder. */
 export function downloadPortalFile(file: { id: string; name: string; url: string }) {
   const folder = new Directory(Paths.cache, `portal-${file.id}`);
   folder.create({ idempotent: true, intermediates: true });

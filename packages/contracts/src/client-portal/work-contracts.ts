@@ -73,7 +73,20 @@ export type ClientWork = z.output<typeof clientWorkDto>;
 export type PortalWork = z.output<typeof portalWorkDto>;
 export type PortalThread = z.output<typeof portalThreadDto>;
 export type PortalTask = z.output<typeof portalTaskDto>;
+export type SendForSignature = z.input<typeof sendForSignatureInput>;
 export type OfficeSignature = z.output<typeof officeSignatureDto>;
 export type ClientSignature = z.output<typeof clientSignatureDto>;
 /** A task's situation in the office's words. */
 export const portalTaskStateWords = { open: 'Aberta', done: 'Feita pelo cliente', cancelled: 'Cancelada' } as const satisfies Record<PortalTask['state'], string>;
+
+/** A signature request's state in one word, and in a sentence with who signed and whether the client opened it. */
+export const signatureStateWords = { pending: 'Pendente', signed: 'Assinado', cancelled: 'Cancelado' } as const satisfies Record<OfficeSignature['state'], string>;
+export function signatureStatus(signature: OfficeSignature, when: (instant: string) => string) {
+  if (signature.state === 'signed') return `Assinado por ${signature.signerName} em ${when(signature.signedAt!)}`;
+  if (signature.state === 'cancelled') return 'Pedido cancelado';
+  return signature.firstViewedAt ? `Aguardando assinatura · o cliente abriu o documento em ${when(signature.firstViewedAt)}` : 'Aguardando assinatura · o cliente ainda não abriu o documento';
+}
+/** The signed file's hash, shortened for reading: the start and the end. */
+export const shortHash = (hash: string) => `${hash.slice(0, 12)}…${hash.slice(-6)}`;
+/** The signer's browser without the parenthesised platform details. */
+export const browserName = (agent: string | null) => (agent ? agent.replace(/\s*\(.*?\)\s*/g, ' ').trim().slice(0, 80) : null);

@@ -2,6 +2,8 @@ import { z } from 'zod';
 const id = z.string().uuid();
 // CRM client ids are UUIDs, or a sha256 hex when created with an idempotencyKey (lib/capabilities/agenda.ts).
 export const clientId = z.string().min(1).max(64);
+/** The largest file the portal keeps, published by the office or sent by the client. */
+export const PORTAL_FILE_MAX_BYTES = 20_000_000;
 export const portalFileDto = z.object({ id, name: z.string(), kind: z.enum(['published','upload','proof']), mimeType: z.string(), byteSize: z.number().int(),
   createdAt: z.iso.datetime({ offset: true }), installmentId: z.string().nullable(), taskId: z.string().nullable().default(null), createdByName: z.string(), url: z.string() });
 export const portalAccessDto = z.object({ id, email: z.email(), state: z.enum(['invited','active','expired','revoked']), version: z.number().int(),
@@ -34,3 +36,10 @@ export const portalDeliveryNotice = {
 } as const satisfies Record<PortalInvitationDelivery, (email: string) => string>;
 export type PortalAccess = z.output<typeof portalAccessDto>;
 export type PortalInvitation = z.output<typeof portalInvitationDto>;
+/** Where a file of the portal came from, as the office's list says it. */
+export function portalFileOrigin(file: Pick<PortalFile, 'kind' | 'taskId'>) {
+  if (file.kind === 'published') return 'Publicado pelo escritório';
+  if (file.kind === 'proof') return 'Comprovante para conferência';
+  return file.taskId ? 'Anexo de uma pendência' : 'Enviado pelo cliente';
+}
+export type PortalFile = z.output<typeof portalFileDto>;

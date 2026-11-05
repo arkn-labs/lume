@@ -1,8 +1,8 @@
 'use client';
 import Link from 'next/link';
 import { useRef, useState } from 'react';
-import { type PortalManage } from '@/lib/client-portal/contracts';
-import { type OfficeSignature, type PortalWork } from '@/lib/client-portal/work-contracts';
+import { portalFileOrigin, type PortalManage } from '@/lib/client-portal/contracts';
+import { browserName, shortHash, signatureStateWords, signatureStatus, type OfficeSignature, type PortalWork } from '@/lib/client-portal/work-contracts';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -12,15 +12,6 @@ import { controlClass, Failure, Field } from '@/components/honorarios/fields';
 import { dateTime, portalCall, portalMutation, useAction } from './client';
 
 type Mode = 'vault' | 'artifact' | 'file';
-const shortHash = (hash: string) => `${hash.slice(0, 12)}…${hash.slice(-6)}`;
-const browser = (agent: string | null) => agent ? agent.replace(/\s*\(.*?\)\s*/g, ' ').trim().slice(0, 80) : null;
-
-function signatureStatus(signature: OfficeSignature) {
-  if (signature.state === 'signed') return `Assinado por ${signature.signerName} em ${dateTime(signature.signedAt!)}`;
-  if (signature.state === 'cancelled') return 'Pedido cancelado';
-  return signature.firstViewedAt ? `Aguardando assinatura · o cliente abriu o documento em ${dateTime(signature.firstViewedAt)}` : 'Aguardando assinatura · o cliente ainda não abriu o documento';
-}
-
 /**
  * Documents the lawyer sends to the client, with or without a request for signature, and the
  * signature status of each. The signature is a simple electronic acceptance; the record shows
@@ -107,7 +98,7 @@ export function DocumentsPanel({ clientId, data, work, reload }: { clientId: str
     <section aria-label="Arquivos do portal" className="flex min-w-0 flex-col gap-2">
       <h3 className="text-[15px] font-medium">Arquivos trocados</h3>
       {data.files.length ? <div className="flex flex-col gap-0.5">{data.files.map(row => <CanvasRow key={row.id} title={<a href={row.url} className="underline decoration-border-strong underline-offset-4 after:absolute after:inset-0">{row.name}</a>} stacked className="relative"
-        detail={`${row.kind === 'published' ? 'Publicado pelo escritório' : row.kind === 'proof' ? 'Comprovante para conferência' : row.taskId ? 'Anexo de uma pendência' : 'Enviado pelo cliente'} · ${dateTime(row.createdAt)}`}
+        detail={`${portalFileOrigin(row)} · ${dateTime(row.createdAt)}`}
         status={row.kind === 'proof' ? <Link className="relative z-[1] underline" href={`/app/honorarios?clientId=${encodeURIComponent(clientId)}`}>Conferir nos honorários</Link> : undefined}
         control={<Button variant="ghost" size="sm" disabled={files.pending} aria-label={`Retirar ${row.name} do portal`}
           onClick={() => void files.run(async () => { await portalMutation('remove-file', { clientId, fileId: row.id }); reload(); return 'Arquivo retirado do portal.'; })}>Retirar</Button>} />)}</div>
@@ -126,8 +117,8 @@ function SignatureRow({ clientId, signature, reload }: { clientId: string; signa
   const [open, setOpen] = useState(false);
   const action = useAction();
   return <div className="flex min-w-0 flex-col">
-    <CanvasRow stacked title={signature.title} detail={signatureStatus(signature)} meta={dateTime(signature.requestedAt)} urgent={signature.state === 'pending'}
-      status={signature.state === 'signed' ? 'Assinado' : signature.state === 'cancelled' ? 'Cancelado' : 'Pendente'} />
+    <CanvasRow stacked title={signature.title} detail={signatureStatus(signature, dateTime)} meta={dateTime(signature.requestedAt)} urgent={signature.state === 'pending'}
+      status={signatureStateWords[signature.state]} />
     <div className="flex flex-wrap items-center gap-1 pb-2">
       <Button asChild variant="ghost" size="sm"><a href={signature.documentUrl}>Baixar documento</a></Button>
       {signature.state === 'signed' && <Button variant="ghost" size="sm" aria-expanded={open} onClick={() => setOpen(value => !value)}>{open ? 'Ocultar registro' : 'Ver registro da assinatura'}</Button>}
@@ -138,7 +129,7 @@ function SignatureRow({ clientId, signature, reload }: { clientId: string; signa
       <dt className="text-muted-foreground">Assinou</dt><dd className="break-words">{signature.signerName} ({signature.signerEmail})</dd>
       <dt className="text-muted-foreground">Quando</dt><dd>{dateTime(signature.signedAt!)}</dd>
       <dt className="text-muted-foreground">IP</dt><dd className="font-mono">{signature.signerIp ?? 'não registrado'}</dd>
-      <dt className="text-muted-foreground">Navegador</dt><dd className="break-words">{browser(signature.signerUserAgent) ?? 'não registrado'}</dd>
+      <dt className="text-muted-foreground">Navegador</dt><dd className="break-words">{browserName(signature.signerUserAgent) ?? 'não registrado'}</dd>
       <dt className="text-muted-foreground">Hash SHA-256</dt><dd className="break-all font-mono" title={signature.documentSha256}>{shortHash(signature.documentSha256)}</dd>
       <dt className="text-muted-foreground">Declaração</dt><dd className="break-words">{signature.acceptanceText}</dd>
     </dl>}
