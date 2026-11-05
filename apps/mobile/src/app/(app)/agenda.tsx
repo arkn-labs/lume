@@ -2,11 +2,12 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, SectionList, Text, TextInput, View } from 'react-native';
 import { tokens } from '@k5/design-tokens';
-import { activityDate, addDays, localDate, longDate, type AgendaActivity } from '@k5/contracts/agenda';
+import { activityDate, addDays, localDate, longDate, type AgendaActivity, type AgendaProposal } from '@k5/contracts/agenda';
 import { AgendaRow, TaskRow } from '@/components/agenda/agenda-rows';
+import { DescribeLink, SuggestionRows } from '@/components/agenda/agenda-suggestions';
 import { PrimaryButton } from '@/components/primary-button';
 import { ApiRequestError } from '@/lib/api';
-import { listActivities, loadChoices, updateActivity, type ActivityQuery, type AgendaChoices } from '@/lib/agenda';
+import { listActivities, listProposals, loadChoices, updateActivity, type ActivityQuery, type AgendaChoices } from '@/lib/agenda';
 import { useColors } from '@/lib/theme';
 
 type ScreenView = 'agenda' | 'tasks';
@@ -75,7 +76,8 @@ function Choices<T extends string>({ label, value, options, onChange }: { label:
 
 /**
  * Calendário, as the web on a phone: Agenda lists the week from today, or a month, day by day; Tarefas lists the
- * tasks by situation, with a search and the checkbox that concludes or reopens a task.
+ * tasks by situation, with a search and the checkbox that concludes or reopens a task. Above both, the suggestions the
+ * Lume prepared wait for their review, and "Descrever ao Lume" asks for a new one.
  */
 export default function AgendaScreen() {
   const colors = useColors();
@@ -88,6 +90,8 @@ export default function AgendaScreen() {
   const [names, setNames] = useState<AgendaChoices>(NO_CHOICES);
   const [range, setRange] = useState<AgendaActivity[] | null>(null);
   const [tasks, setTasks] = useState<{ items: AgendaActivity[]; total: number } | null>(null);
+  const [proposals, setProposals] = useState<AgendaProposal[]>([]);
+  const [proposalFailure, setProposalFailure] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [refreshing, setRefreshing] = useState(false);
@@ -111,6 +115,9 @@ export default function AgendaScreen() {
     setError('');
     // The names only label the rows: without them the rows still show, so their failure stays quiet.
     loadChoices().then(setNames).catch(() => undefined);
+    // The Lume's suggestions sit above both views; their failure leaves the activities in place.
+    listProposals().then(found => { if (current()) { setProposals(found); setProposalFailure(''); } })
+      .catch(() => { if (current()) setProposalFailure('Não foi possível consultar as sugestões do Lume.'); });
     try {
       if (view === 'agenda') {
         const rows = await readRange(rangeQuery(first, last));
@@ -209,6 +216,9 @@ export default function AgendaScreen() {
           <Choices label="Situação" value={situation} options={situations} onChange={next => { setSituation(next); setTasks(null); setNotice(''); }} />
         </View>
       )}
+      <SuggestionRows proposals={proposals} />
+      {proposalFailure ? <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: 13 }}>{proposalFailure}</Text> : null}
+      <DescribeLink />
       {notice ? <Text accessibilityRole="alert" style={{ color: colors.mutedForeground, fontSize: 13 }}>{notice}</Text> : null}
       {error && !loading ? <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text> : null}
     </View>

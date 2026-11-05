@@ -24,6 +24,7 @@ export default function RootLayout() {
           <Stack.Screen name="caso-form" options={{ headerShown: true, title: '', presentation: 'modal' }} />
           <Stack.Screen name="tarefa/[id]" options={{ headerShown: true, title: 'Tarefa', headerBackTitle: 'Calendário' }} />
           <Stack.Screen name="agenda-form" options={{ headerShown: true, title: '', presentation: 'modal' }} />
+          <Stack.Screen name="agenda-descrever" options={{ headerShown: true, title: 'Descrever ao Lume', presentation: 'modal' }} />
           <Stack.Screen name="arquivo/[id]" options={{ headerShown: true, title: '' }} />
           <Stack.Screen name="notificacao/[id]" options={{ headerShown: true, title: 'Notificação' }} />
         </Stack.Protected>

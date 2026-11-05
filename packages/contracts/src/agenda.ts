@@ -22,6 +22,22 @@ export type AgendaActivity = z.output<typeof activityDto>;
 export type ActivityKind = AgendaActivity['kind'];
 export type ActivityStatus = AgendaActivity['status'];
 
+/** What the Lume prepared from a description: the fields it could read, every one optional, and the activity it means to change. */
+export const proposalPayload = z.object({
+  kind: z.enum(['task', 'meeting']).optional(), title: z.string().max(180).optional(), notes: z.string().max(8000).optional(),
+  status: z.enum(['pending', 'in_progress', 'completed', 'cancelled']).optional(), dueOn: z.string().nullable().optional(),
+  startsAt: z.string().nullable().optional(), endsAt: z.string().nullable().optional(),
+  clientId: z.string().nullable().optional(), caseId: z.string().nullable().optional(), assigneeId: z.string().nullable().optional(),
+  activityId: z.string().optional(), version: z.number().int().positive().optional(),
+});
+/** A suggestion of the Lume waiting for the person's review; nothing is saved before `proposals/apply`. */
+export const proposalDto = z.object({
+  id: z.string(), message: z.string(), referenceAt: z.string(), timeZone: z.string(), operation: z.string(),
+  payload: proposalPayload, questions: z.array(z.string()), provenance: z.record(z.string(), z.string()),
+  evaluationStatus: z.string(), status: z.string(), version: z.number(), expiresAt: z.number(),
+});
+export type AgendaProposal = z.infer<typeof proposalDto>;
+
 /** A task's situation in the words of the web board's columns. */
 export const statusWords = { pending: 'A fazer', in_progress: 'Em andamento', completed: 'Concluída', cancelled: 'Cancelada' } as const satisfies Record<ActivityStatus, string>;
 export const isOpenActivity = (activity: Pick<AgendaActivity, 'status'>) => activity.status === 'pending' || activity.status === 'in_progress';

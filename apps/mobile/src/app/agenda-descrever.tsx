@@ -1,0 +1,50 @@
+import { router, Stack } from 'expo-router';
+import { useState } from 'react';
+import { KeyboardAvoidingView, ScrollView, Text } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { PrimaryButton } from '@/components/primary-button';
+import { TextField } from '@/components/text-field';
+import { ApiRequestError } from '@/lib/api';
+import { interpretAgenda, newIdempotencyKey } from '@/lib/agenda';
+import { useColors } from '@/lib/theme';
+
+const MESSAGE_MIN = 2;
+const MESSAGE_MAX = 4000;
+
+/** "Descrever ao Lume": the Lume prepares the task or the meeting, and the review opens in its place; nothing is saved before it. */
+export default function DescribeScreen() {
+  const colors = useColors();
+  const { bottom } = useSafeAreaInsets();
+  const [message, setMessage] = useState('');
+  const [key, setKey] = useState(newIdempotencyKey);
+  const [failure, setFailure] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  async function submit() {
+    if (message.trim().length < MESSAGE_MIN) return setFailure('Descreva o que você deseja organizar.');
+    setBusy(true);
+    setFailure('');
+    try {
+      const proposal = await interpretAgenda(message.trim(), key);
+      router.replace({ pathname: '/agenda-form', params: { sugestao: proposal.id } });
+    } catch (cause) {
+      setFailure(cause instanceof ApiRequestError ? cause.message : 'Não foi possível preparar a sugestão.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: colors.background }}>
+      <Stack.Screen options={{ title: 'Descrever ao Lume' }} />
+      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 16 + bottom, gap: 18 }} keyboardShouldPersistTaps="handled">
+        <Text style={{ color: colors.mutedForeground, fontSize: 15 }}>O Lume prepara a tarefa ou a reunião, e nada é salvo antes da sua revisão.</Text>
+        <TextField label="O que você deseja organizar?" value={message} onChangeText={value => { setMessage(value); setKey(newIdempotencyKey()); }}
+          maxLength={MESSAGE_MAX} autoFocus multiline placeholder="Ex.: reunião amanhã das 9h às 10h para revisar o contrato."
+          style={{ minHeight: 112, textAlignVertical: 'top', paddingTop: 12 }} />
+        {failure ? <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: 14 }}>{failure}</Text> : null}
+        <PrimaryButton label="Preparar sugestão" busyLabel="Preparando…" busy={busy} onPress={() => void submit()} />
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+}

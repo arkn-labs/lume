@@ -1,4 +1,4 @@
-import type { AgendaActivity } from '@k5/contracts/agenda';
+import type { AgendaActivity, AgendaProposal } from '@k5/contracts/agenda';
 import { apiJson } from './api';
 import { listCases } from './cases';
 
@@ -56,4 +56,26 @@ export async function delegateTask(activityId: string) {
     method: 'POST',
     body: JSON.stringify({ activityId, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone }),
   });
+}
+
+/** The Lume's suggestions still waiting for this person's review, newest first. */
+export async function listProposals() {
+  return (await call<{ proposals: AgendaProposal[] }>('proposals/list', {})).proposals;
+}
+
+export async function getProposal(proposalId: string) {
+  return (await call<{ proposal: AgendaProposal }>('proposals/get', { proposalId })).proposal;
+}
+
+/** The Lume reads a description and prepares a suggestion; nothing is saved. Without an AI connection the server says why. */
+export async function interpretAgenda(message: string, idempotencyKey: string) {
+  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  return (await call<{ proposal: AgendaProposal }>('proposals/interpret', { message, timeZone, idempotencyKey })).proposal;
+}
+
+/** Saves the reviewed fields of a suggestion; a change names the activity and the version the person reviewed. */
+export async function applyProposal(proposal: Pick<AgendaProposal, 'id' | 'version'>, payload: ActivityInput, target?: Pick<AgendaActivity, 'id' | 'version'>) {
+  return (await call<{ activity: AgendaActivity }>('proposals/apply', {
+    proposalId: proposal.id, version: proposal.version, payload, ...(target ? { activityId: target.id, activityVersion: target.version } : {}),
+  })).activity;
 }
