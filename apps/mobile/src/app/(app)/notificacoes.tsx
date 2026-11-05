@@ -1,7 +1,6 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Pressable, RefreshControl, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NotificationView } from '@k5/contracts/notifications/contracts';
 import { NotificationRow } from '@/components/notifications/notification-row';
 import { PrimaryButton } from '@/components/primary-button';
@@ -21,7 +20,6 @@ const failure = (cause: unknown, fallback: string) => (cause instanceof ApiReque
 /** The person's notifications, as the web's panel: what is new, and what was already read or archived. */
 export default function NotificacoesTab() {
   const colors = useColors();
-  const { top } = useSafeAreaInsets();
   const [tab, setTab] = useState<NotificationTab>('new');
   const [items, setItems] = useState<NotificationView[] | null>(null);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
@@ -121,9 +119,8 @@ export default function NotificacoesTab() {
   const empty = TABS.find(item => item.tab === tab)!.empty;
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.background, paddingTop: top + 16 }}>
+    <View style={{ flex: 1, backgroundColor: colors.background, paddingTop: 12 }}>
       <View style={{ paddingHorizontal: 16, gap: 12 }}>
-        <Text accessibilityRole="header" style={{ color: colors.foreground, fontSize: 28, fontWeight: '600' }}>Notificações</Text>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           {TABS.map(item => {
             const active = item.tab === tab;

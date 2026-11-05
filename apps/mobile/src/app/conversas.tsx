@@ -51,7 +51,7 @@ export default function ConversationsScreen() {
       renderItem={({ item }) => (
         <Pressable
           accessibilityRole="button"
-          onPress={() => router.dismissTo({ pathname: '/', params: { conversa: item.id } })}
+          onPress={() => router.dismissTo({ pathname: '/', params: { conversa: item.id, titulo: item.title || 'Nova conversa' } })}
           style={({ pressed }) => ({ minHeight: 56, paddingHorizontal: 16, paddingVertical: 12, gap: 2, backgroundColor: pressed ? colors.accent : 'transparent' })}
         >
           <Text numberOfLines={1} style={{ color: colors.foreground, fontSize: 16, fontWeight: '500' }}>{item.title || 'Nova conversa'}</Text>

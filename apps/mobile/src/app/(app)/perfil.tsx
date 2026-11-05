@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Alert, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PrimaryButton } from '@/components/primary-button';
 import { authClient } from '@/lib/auth';
 import { signOutEverywhere } from '@/lib/sign-out';
@@ -8,7 +7,6 @@ import { useColors } from '@/lib/theme';
 
 export default function PerfilTab() {
   const colors = useColors();
-  const { top } = useSafeAreaInsets();
   const { data: session } = authClient.useSession();
   const [busy, setBusy] = useState(false);
 
@@ -29,8 +27,7 @@ export default function PerfilTab() {
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.background, paddingTop: top + 16, paddingHorizontal: 16, gap: 24 }}>
-      <Text accessibilityRole="header" style={{ color: colors.foreground, fontSize: 28, fontWeight: '600' }}>Perfil</Text>
+    <View style={{ flex: 1, backgroundColor: colors.background, paddingTop: 24, paddingHorizontal: 16, gap: 24 }}>
       <View style={{ gap: 4 }}>
         <Text style={{ color: colors.foreground, fontSize: 17, fontWeight: '500' }}>{session?.user.name}</Text>
         <Text style={{ color: colors.mutedForeground, fontSize: 15 }}>{session?.user.email}</Text>

@@ -18,7 +18,7 @@ export default function RootLayout() {
     <>
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Protected guard={Boolean(session)}>
-          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="(app)" />
           <Stack.Screen name="conversas" options={{ presentation: 'modal', headerShown: true, title: 'Conversas' }} />
           <Stack.Screen name="casos/[id]" options={{ headerShown: true, title: '', headerBackTitle: 'Casos' }} />
           <Stack.Screen name="arquivo/[id]" options={{ headerShown: true, title: '' }} />

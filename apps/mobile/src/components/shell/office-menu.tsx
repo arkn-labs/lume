@@ -1,0 +1,105 @@
+import { router, usePathname } from 'expo-router';
+import { useDrawerStatus, type DrawerContentComponentProps } from 'expo-router/drawer';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Pressable, ScrollView, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Icon } from '@/components/icon';
+import { authClient } from '@/lib/auth';
+import { listConversations, type Conversation } from '@/lib/conversations';
+import { useColors } from '@/lib/theme';
+import { newRequest } from './phone-bar';
+
+/** How many conversations "Recentes" lists before "Ver todas", as on the web. */
+const RECENT_CONVERSATIONS = 8;
+
+type IconName = { ios: string; android: string };
+
+/** The office's places, in the web sidebar's order. Each area joins this list as the app gains it. */
+const PLACES: { href: '/casos'; label: string; icon: IconName }[] = [
+  { href: '/casos', label: 'Cofre', icon: { ios: 'folder', android: 'folder' } },
+];
+
+function Row({ label, icon, active, onPress }: { label: string; icon?: IconName; active?: boolean; onPress: () => void }) {
+  const colors = useColors();
+  return (
+    <Pressable accessibilityRole="button" accessibilityState={{ selected: active }} onPress={onPress}
+      style={({ pressed }) => ({ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 10, borderRadius: 8,
+        backgroundColor: active || pressed ? colors.accent : 'transparent' })}>
+      {icon ? <Icon name={icon as never} color={colors.mutedForeground} /> : null}
+      <Text numberOfLines={1} style={{ flex: 1, color: colors.foreground, fontSize: 15 }}>{label}</Text>
+    </Pressable>
+  );
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  const colors = useColors();
+  return (
+    <View style={{ gap: 1 }}>
+      <Text accessibilityRole="header" style={{ color: colors.mutedForeground, fontSize: 13, fontWeight: '500', paddingHorizontal: 10, paddingBottom: 4 }}>{title}</Text>
+      {children}
+    </View>
+  );
+}
+
+/**
+ * The side menu, as the web's phone sheet: the Lume, which leads to the start; "Novo pedido"; the office's
+ * places; the recent conversations; and the person at the foot, who opens Perfil.
+ */
+export function OfficeMenu({ navigation }: DrawerContentComponentProps) {
+  const colors = useColors();
+  const { top, bottom } = useSafeAreaInsets();
+  const pathname = usePathname();
+  const open = useDrawerStatus() === 'open';
+  const { data: session } = authClient.useSession();
+  const [recent, setRecent] = useState<Conversation[] | null>(null);
+
+  // Read each time the menu opens, so a conversation started a moment ago is already there.
+  useEffect(() => {
+    if (!open) return;
+    let live = true;
+    listConversations()
+      .then(conversations => { if (live) setRecent([...conversations].sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt)).slice(0, RECENT_CONVERSATIONS)); })
+      .catch(() => { if (live) setRecent(current => current ?? []); });
+    return () => { live = false; };
+  }, [open]);
+
+  const go = (action: () => void) => { navigation.closeDrawer(); action(); };
+
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.canvas, paddingTop: top, paddingBottom: bottom }}>
+      <View style={{ height: 56, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8 }}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Lume, Início" onPress={() => go(() => router.navigate('/'))}
+          style={({ pressed }) => ({ height: 44, justifyContent: 'center', paddingHorizontal: 10, borderRadius: 22, backgroundColor: pressed ? colors.accent : 'transparent' })}>
+          <Text style={{ color: colors.foreground, fontSize: 17, fontWeight: '600' }}>Lume</Text>
+        </Pressable>
+      </View>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 8, paddingBottom: 8, gap: 16 }}>
+        <View style={{ gap: 1 }}>
+          <Row label="Novo pedido" icon={{ ios: 'square.and.pencil', android: 'edit_square' }} onPress={() => go(newRequest)} />
+          {PLACES.map(place => (
+            <Row key={place.href} label={place.label} icon={place.icon} active={pathname.startsWith(place.href)} onPress={() => go(() => router.navigate(place.href))} />
+          ))}
+        </View>
+        <Section title="Recentes">
+          {recent === null ? null : recent.length === 0
+            ? <Text style={{ color: colors.mutedForeground, fontSize: 14, paddingHorizontal: 10 }}>Nenhuma conversa ainda.</Text>
+            : recent.map(conversation => (
+              <Row key={conversation.id} label={conversation.title || 'Nova conversa'}
+                onPress={() => go(() => router.navigate({ pathname: '/', params: { conversa: conversation.id, titulo: conversation.title || 'Nova conversa' } }))} />
+            ))}
+          <Row label="Ver todas" onPress={() => go(() => router.push('/conversas'))} />
+        </Section>
+      </ScrollView>
+      <View style={{ paddingHorizontal: 8, paddingTop: 8, borderTopWidth: 1, borderTopColor: colors.border }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={`Perfil de ${session?.user.name ?? 'você'}`} onPress={() => go(() => router.navigate('/perfil'))}
+          style={({ pressed }) => ({ minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 10, borderRadius: 8, backgroundColor: pressed ? colors.accent : 'transparent' })}>
+          <Icon name={{ ios: 'person.crop.circle', android: 'account_circle' }} color={colors.mutedForeground} size={22} />
+          <View style={{ flex: 1 }}>
+            <Text numberOfLines={1} style={{ color: colors.foreground, fontSize: 15, fontWeight: '500' }}>{session?.user.name}</Text>
+            <Text numberOfLines={1} style={{ color: colors.mutedForeground, fontSize: 13 }}>{session?.user.email}</Text>
+          </View>
+        </Pressable>
+      </View>
+    </View>
+  );
+}

@@ -1,8 +1,7 @@
 import type { UIMessage } from 'ai';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Pressable, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ActivityIndicator, KeyboardAvoidingView, Text, View } from 'react-native';
 import { storedMessageScope } from '@k5/contracts/chat-scope';
 import type { ChatCase, Outgoing } from '@/lib/chat-transport';
 import { ChatView } from '@/components/chat/chat-view';
@@ -30,8 +29,8 @@ function caseOf(messages: UIMessage[]): ChatCase | undefined {
 
 export default function LumeTab() {
   const colors = useColors();
-  const { top } = useSafeAreaInsets();
-  const { conversa, caso, casoNome } = useLocalSearchParams<{ conversa?: string; caso?: string; casoNome?: string }>();
+  const navigation = useNavigation();
+  const { conversa, titulo, caso, casoNome, novo } = useLocalSearchParams<{ conversa?: string; titulo?: string; caso?: string; casoNome?: string; novo?: string }>();
   const [current, setCurrent] = useState<Current>({ state: 'new' });
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState('');
@@ -90,25 +89,26 @@ export default function LumeTab() {
     setError('');
     draft.current = null;
     setCurrent({ state: 'new' });
-    router.setParams({ conversa: undefined });
+    router.setParams({ conversa: undefined, titulo: undefined });
   }
+
+  // "Novo pedido" in the top bar or the menu sends a fresh `novo`, from any screen.
+  const lastNew = useRef(novo);
+  useEffect(() => {
+    if (!novo || novo === lastNew.current) return;
+    lastNew.current = novo;
+    startOver();
+    router.setParams({ novo: undefined });
+  }, [novo]);
+
+  // The bar names the conversation on screen, as the web's: its title, "Nova conversa" until it has one, or "Lume".
+  const title = current.state === 'new' ? 'Lume' : titulo || 'Nova conversa';
+  useEffect(() => { navigation.setOptions({ title }); }, [navigation, title]);
 
   const firstMessageSent = useCallback(() => setCurrent(value => (value.state === 'open' ? { ...value, firstMessage: undefined } : value)), []);
 
-  const headerButton = (label: string, onPress: () => void) => (
-    <Pressable accessibilityRole="button" onPress={onPress} style={{ minHeight: 44, minWidth: 44, justifyContent: 'center', paddingHorizontal: 8 }}>
-      <Text style={{ color: colors.brandInk, fontSize: 16 }}>{label}</Text>
-    </Pressable>
-  );
-
   return (
-    <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: colors.background, paddingTop: top }}>
-      {/* Above the list, which an inverted FlatList would otherwise draw over while scrolling. */}
-      <View style={{ zIndex: 1, backgroundColor: colors.background, flexDirection: 'row', alignItems: 'center', paddingLeft: 16, paddingRight: 8, paddingTop: 16, paddingBottom: 8 }}>
-        <Text accessibilityRole="header" style={{ flex: 1, color: colors.foreground, fontSize: 28, fontWeight: '600' }}>Lume</Text>
-        {headerButton('Conversas', () => router.push('/conversas'))}
-        {(current.state !== 'new' || current.chatCase) && headerButton('Nova', startOver)}
-      </View>
+    <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: colors.background }}>
       {current.state === 'loading' && <ActivityIndicator accessibilityLabel="Abrindo a conversa…" color={colors.brand} style={{ flex: 1 }} />}
       {current.state === 'open' && (
         <ChatView key={current.conversationId} conversationId={current.conversationId} initialMessages={current.messages} firstMessage={current.firstMessage} onFirstMessageSent={firstMessageSent} chatCase={current.chatCase} />

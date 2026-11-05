@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, Text, TextInput, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { tokens } from '@k5/design-tokens';
 import { rankItems } from '@k5/contracts/composer-trigger';
 import type { VaultCase } from '@k5/contracts/vault-case';
@@ -13,7 +12,6 @@ import { useColors } from '@/lib/theme';
 /** The office's cases, with a search that ignores accents and case, by name, client or description. */
 export default function CasosTab() {
   const colors = useColors();
-  const { top } = useSafeAreaInsets();
   const [cases, setCases] = useState<VaultCase[] | null>(null);
   const [error, setError] = useState('');
   const [refreshing, setRefreshing] = useState(false);
@@ -40,19 +38,16 @@ export default function CasosTab() {
     description: item => [item.client.name, item.description].filter(Boolean).join(' '),
   }), [cases, query]);
 
-  const header = <Text accessibilityRole="header" style={{ color: colors.foreground, fontSize: 28, fontWeight: '600' }}>Casos</Text>;
   if (!cases && !error) {
     return (
-      <View style={{ flex: 1, backgroundColor: colors.background, paddingTop: top + 16, paddingHorizontal: 16 }}>
-        {header}
+      <View style={{ flex: 1, backgroundColor: colors.background, paddingTop: 16, paddingHorizontal: 16 }}>
         <ActivityIndicator accessibilityLabel="Carregando casos…" color={colors.brand} style={{ flex: 1 }} />
       </View>
     );
   }
   if (!cases) {
     return (
-      <View style={{ flex: 1, backgroundColor: colors.background, paddingTop: top + 16, paddingHorizontal: 16, gap: 16 }}>
-        {header}
+      <View style={{ flex: 1, backgroundColor: colors.background, paddingTop: 16, paddingHorizontal: 16, gap: 16 }}>
         <Text accessibilityRole="alert" style={{ color: colors.foreground, fontSize: 16 }}>{error}</Text>
         <PrimaryButton label="Tentar novamente" busyLabel="Carregando…" onPress={() => void load()} />
       </View>
@@ -60,9 +55,8 @@ export default function CasosTab() {
   }
   const empty = cases.length === 0 ? 'Nenhum caso no Cofre ainda.' : 'Nenhum caso com esse nome.';
   return (
-    <View style={{ flex: 1, backgroundColor: colors.background, paddingTop: top + 16 }}>
+    <View style={{ flex: 1, backgroundColor: colors.background, paddingTop: 16 }}>
       <View style={{ paddingHorizontal: 16, paddingBottom: 8, gap: 12 }}>
-        {header}
         <TextInput
           accessibilityLabel="Buscar casos"
           placeholder="Buscar por caso ou cliente"
