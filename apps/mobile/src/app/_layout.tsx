@@ -3,11 +3,13 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { authClient } from '@/lib/auth';
+import { usePushTaps } from '@/lib/push-taps';
 
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   const { data: session, isPending } = authClient.useSession();
+  usePushTaps(Boolean(session));
   useEffect(() => {
     if (!isPending) SplashScreen.hideAsync();
   }, [isPending]);
@@ -20,6 +22,7 @@ export default function RootLayout() {
           <Stack.Screen name="conversas" options={{ presentation: 'modal', headerShown: true, title: 'Conversas' }} />
           <Stack.Screen name="casos/[id]" options={{ headerShown: true, title: '', headerBackTitle: 'Casos' }} />
           <Stack.Screen name="arquivo/[id]" options={{ headerShown: true, title: '' }} />
+          <Stack.Screen name="notificacao/[id]" options={{ headerShown: true, title: 'Notificação' }} />
         </Stack.Protected>
         <Stack.Protected guard={!session}>
           <Stack.Screen name="entrar" />
