@@ -71,7 +71,7 @@ test('platform checkouts send reais, callbacks and monthly recurrence and cannot
     assert.equal(request.subscription.cycle, 'MONTHLY'); assert.match(request.subscription.nextDueDate, /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/);
     assert.equal(remote.state.checkouts[1].subscription?.cycle, 'MONTHLY');
     const missing = await remote.handler(`https://api-sandbox.asaas.com/v3/checkouts/${remote.state.checkouts[1].id}`, {
-      method: 'GET', redirect: 'manual', headers: { access_token: key, 'User-Agent': 'Lume/test' },
+      method: 'GET', redirect: 'manual', headers: { access_token: key, 'User-Agent': 'TensorJud/test' },
     });
     assert.equal(missing.status, 404);
     assert.equal(billing.toCents(10.555), 1056);
