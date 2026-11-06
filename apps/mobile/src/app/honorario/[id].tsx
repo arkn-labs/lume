@@ -3,8 +3,9 @@ import { useCallback, useEffect, useRef, useState, type ComponentRef, type React
 import { ActivityIndicator, KeyboardAvoidingView, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { localDate } from '@k5/contracts/agenda';
-import { dateLabel, installmentStatusLabels, money, paymentMethodLabels, type HonorarioDetailView } from '@k5/contracts/honorarios';
+import { dateLabel, installmentStatusLabels, money, paymentMethodLabels, type HonorarioDetailView, type HonorarioInstallment } from '@k5/contracts/honorarios';
 import { Fact } from '@/components/fact';
+import { ChargeForm } from '@/components/honorarios/charge-form';
 import { HonorarioActionForm, type HonorarioAction } from '@/components/honorarios/honorario-action';
 import { PricingSummary } from '@/components/honorarios/pricing-summary';
 import { dateTime, QuietButton } from '@/components/portal/portal-kit';
@@ -32,9 +33,12 @@ function Link({ label, onPress }: { label: string; onPress: () => void }) {
   );
 }
 
+/** What takes the screen's place: one of the agreement's forms, or an installment's charge. */
+type ScreenAction = HonorarioAction | { kind: 'charge'; installment: HonorarioInstallment };
+
 /**
  * An agreement as the web's dialog: the client and the case, the balances, the installments with "Registrar
- * recebimento", the receipts with "Desfazer registro", and the cancellation at the foot. Each action takes the
+ * recebimento" and "Cobrança", the receipts with "Desfazer registro", and the cancellation at the foot. Each action takes the
  * screen's place until it is saved or abandoned, as on the web.
  */
 export default function HonorarioScreen() {
@@ -43,7 +47,7 @@ export default function HonorarioScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [detail, setDetail] = useState<HonorarioDetailView | null>(null);
   const [error, setError] = useState('');
-  const [action, setAction] = useState<HonorarioAction | null>(null);
+  const [action, setAction] = useState<ScreenAction | null>(null);
   const [notice, setNotice] = useState('');
   const [refreshing, setRefreshing] = useState(false);
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -64,7 +68,7 @@ export default function HonorarioScreen() {
     setRefreshing(false);
   }
 
-  function open(next: HonorarioAction | null) {
+  function open(next: ScreenAction | null) {
     setAction(next);
     setNotice('');
     scroller.current?.scrollTo({ y: 0, animated: false });
@@ -95,7 +99,11 @@ export default function HonorarioScreen() {
         refreshControl={action ? undefined : <RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} />}>
         <Text accessibilityRole="header" style={{ color: colors.foreground, fontSize: 22, fontWeight: '600' }}>{agreement.title}</Text>
         {muted(cancelled ? 'Honorário cancelado. O histórico permanece disponível.' : 'Parcelas e registros manuais de recebimento.')}
-        {action ? (
+        {action?.kind === 'charge' ? (
+          <View style={{ paddingTop: 20 }}>
+            <ChargeForm key={action.installment.id} installmentId={action.installment.id} back={() => { open(null); void load(); }} />
+          </View>
+        ) : action ? (
           <View style={{ paddingTop: 20 }}>
             <HonorarioActionForm key={action.kind === 'receive' ? action.installment.id : action.kind === 'reverse' ? action.receipt.id : 'cancel'}
               action={action} agreementId={agreement.id} today={localDate(new Date())} back={() => open(null)}
@@ -123,7 +131,10 @@ export default function HonorarioScreen() {
                   <Text style={{ color: colors.foreground, fontSize: 16 }}>Parcela {row.number} de {row.installmentCount} · <Text style={{ fontVariant: ['tabular-nums'] }}>{money(row.amountCents)}</Text></Text>
                   {muted(`${dateLabel(row.dueOn)} · ${row.overdue ? 'Em atraso' : installmentStatusLabels[row.status]}${row.status === 'partial' ? ` · recebido ${money(row.receivedCents)}, saldo ${money(row.pendingCents)}` : ''}`)}
                 </View>
-                {row.canManage && row.pendingCents > 0 && active ? <QuietButton label="Registrar recebimento" onPress={() => open({ kind: 'receive', installment: row })} /> : null}
+                {row.canManage && row.pendingCents > 0 && active ? <>
+                  <QuietButton label="Registrar recebimento" onPress={() => open({ kind: 'receive', installment: row })} />
+                  <QuietButton bare label="Cobrança" onPress={() => open({ kind: 'charge', installment: row })} />
+                </> : null}
               </View>
             ))}
           </Section>

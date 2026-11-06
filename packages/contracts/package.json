@@ -26,6 +26,8 @@
     "./agenda": "./src/agenda.ts",
     "./crm-client": "./src/crm-client.ts",
     "./honorarios": "./src/honorarios.ts",
+    "./honorarios-charges": "./src/honorarios-charges.ts",
+    "./asaas-charges": "./src/asaas-charges.ts",
     "./client-portal/contracts": "./src/client-portal/contracts.ts",
     "./client-portal/work-contracts": "./src/client-portal/work-contracts.ts",
     "./canvas-protocol": "./src/canvas-protocol.ts",
