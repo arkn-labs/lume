@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
-import { amountInput, money, parseAmount, paymentMethod, paymentMethodLabels, receiveHonorarioInput, type HonorarioDetailBase, type HonorarioInstallment, type HonorarioReceipt, type PaymentMethod } from '@k5/contracts/honorarios';
+import { amountInput, money, parseAmount, paymentMethod, paymentMethodLabels, receiveHonorarioInput, type HonorarioDetailView, type HonorarioInstallment, type HonorarioReceipt, type PaymentMethod } from '@k5/contracts/honorarios';
 import { ChoiceField } from '@/components/choice-field';
 import { ActionResult, QuietButton, useAction } from '@/components/portal/portal-kit';
 import { PrimaryButton } from '@/components/primary-button';
@@ -31,7 +31,7 @@ function copy(action: HonorarioAction) {
  * fields reuses it.
  */
 export function HonorarioActionForm({ action, agreementId, today, back, saved }: {
-  action: HonorarioAction; agreementId: string; today: string; back: () => void; saved: (detail: HonorarioDetailBase) => void;
+  action: HonorarioAction; agreementId: string; today: string; back: () => void; saved: (detail: HonorarioDetailView) => void;
 }) {
   const colors = useColors();
   const { pending, error, run, setError } = useAction();

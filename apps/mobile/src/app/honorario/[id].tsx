@@ -3,9 +3,10 @@ import { useCallback, useEffect, useRef, useState, type ComponentRef, type React
 import { ActivityIndicator, KeyboardAvoidingView, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { localDate } from '@k5/contracts/agenda';
-import { dateLabel, installmentStatusLabels, money, paymentMethodLabels, type HonorarioDetailBase } from '@k5/contracts/honorarios';
+import { dateLabel, installmentStatusLabels, money, paymentMethodLabels, type HonorarioDetailView } from '@k5/contracts/honorarios';
 import { Fact } from '@/components/fact';
 import { HonorarioActionForm, type HonorarioAction } from '@/components/honorarios/honorario-action';
+import { PricingSummary } from '@/components/honorarios/pricing-summary';
 import { dateTime, QuietButton } from '@/components/portal/portal-kit';
 import { PrimaryButton } from '@/components/primary-button';
 import { ApiRequestError } from '@/lib/api';
@@ -40,7 +41,7 @@ export default function HonorarioScreen() {
   const colors = useColors();
   const { bottom } = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const [detail, setDetail] = useState<HonorarioDetailBase | null>(null);
+  const [detail, setDetail] = useState<HonorarioDetailView | null>(null);
   const [error, setError] = useState('');
   const [action, setAction] = useState<HonorarioAction | null>(null);
   const [notice, setNotice] = useState('');
@@ -126,6 +127,8 @@ export default function HonorarioScreen() {
               </View>
             ))}
           </Section>
+
+          {agreement.pricing ? <PricingSummary pricing={agreement.pricing} /> : null}
 
           <Section title="Histórico de recebimentos">
             {receipts.length ? receipts.map(receipt => (

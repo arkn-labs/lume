@@ -52,6 +52,24 @@ export type HonorariosList = z.output<typeof honorariosListDto>;
 export type HonorariosOptions = z.output<typeof honorariosOptionsDto>;
 export type PaymentMethod = z.output<typeof paymentMethod>;
 
+/**
+ * How a proposal priced an agreement, as the web's "Formação dos honorários" reads it. The web validates the full
+ * pricing (with the OAB catalog); this is the part a screen shows, and the web checks its pricing still fits it.
+ */
+export type HonorarioPricing = {
+  contractedCents: number; contingentCents: number; totalCents: number; warnings: string[];
+  components: { label: string; formula: string; totalCents: number }[];
+  terms: { scope: string; paymentTerms: string; justification: string; allocations: { name: string; percent: string }[] };
+  reference: { uf: string; code: string; label: string; fixedCents: number; percent: string; source: string } | null;
+};
+/** An agreement as `get` answers it, with the proposal's pricing when it came from one. */
+export type HonorarioDetailView = Omit<HonorarioDetailBase, 'agreement'> & { agreement: HonorarioDetailBase['agreement'] & { pricing: HonorarioPricing | null } };
+/** The case's installments, as `/api/cases/<id>/honorarios` answers them, fifty at a time. */
+export type CaseHonorarios = {
+  total: number; summary: { totalCents: number; receivedCents: number; pendingCents: number };
+  installments: Pick<HonorarioInstallment, 'id' | 'agreementId' | 'title' | 'number' | 'installmentCount' | 'dueOn' | 'amountCents' | 'receivedCents' | 'pendingCents' | 'status' | 'overdue' | 'canManage'>[];
+};
+
 /** The web's words for the installments' tabs, the payment methods and an installment's situation. */
 export const honorariosViewLabels: Record<HonorariosView, string> = { pending: 'A receber', received: 'Recebidos', cancelled: 'Cancelados' };
 export const paymentMethodLabels: Record<PaymentMethod, string> = { pix: 'Pix', transfer: 'Transferência', cash: 'Dinheiro', card: 'Cartão', boleto: 'Boleto', other: 'Outro' };

@@ -5,6 +5,7 @@ import { tokens } from '@k5/design-tokens';
 import { honorariosViewLabels, honorariosViews, money, type HonorarioInstallment, type HonorariosList, type HonorariosOptions, type HonorariosView } from '@k5/contracts/honorarios';
 import { Row } from '@/components/agenda/agenda-rows';
 import { Choices, FilterChip, type Option } from '@/components/choice-field';
+import { DueFilter, type Due } from '@/components/honorarios/due-filter';
 import { Icon } from '@/components/icon';
 import { PrimaryButton } from '@/components/primary-button';
 import { ApiRequestError } from '@/lib/api';
@@ -56,7 +57,7 @@ function InstallmentRow({ row, view }: { row: HonorarioInstallment; view: Honora
 
 /**
  * Honorários, as the web on a phone: the installments by situation (A receber, Recebidos, Cancelados), the search,
- * the client and the case to filter, and the sums. A row opens its agreement; "Novo honorário" opens the form.
+ * the client, the case and the due dates to filter, and the sums. A row opens its agreement; "Novo honorário" opens the form.
  */
 export default function HonorariosScreen() {
   const colors = useColors();
@@ -66,6 +67,7 @@ export default function HonorariosScreen() {
   const [search, setSearch] = useState('');
   const [clientId, setClientId] = useState(params.clientId ?? '');
   const [caseId, setCaseId] = useState(params.caseId ?? '');
+  const [due, setDue] = useState<Due>({ from: '', to: '' });
   const [options, setOptions] = useState<HonorariosOptions>({ clients: [], cases: [] });
   const [list, setList] = useState<HonorariosList | null>(null);
   const [error, setError] = useState('');
@@ -92,7 +94,8 @@ export default function HonorariosScreen() {
 
   const filters = useMemo<Omit<HonorariosQuery, 'offset'>>(() => ({
     view, limit: PAGE, ...(search ? { query: search } : {}), ...(clientId ? { clientId } : {}), ...(caseId ? { caseId } : {}),
-  }), [view, search, clientId, caseId]);
+    ...(due.from ? { dueFrom: due.from } : {}), ...(due.to ? { dueTo: due.to } : {}),
+  }), [view, search, clientId, caseId, due]);
 
   // An answer that arrives after a newer read began belongs to an old filter and is dropped.
   const request = useRef(0);
@@ -136,7 +139,7 @@ export default function HonorariosScreen() {
   const filter = <T,>(set: (value: T) => void) => (value: T) => { set(value); setList(null); };
   const clientOptions = filterOptions('Todos os clientes', options.clients, clientId, 'Cliente escolhido');
   const caseOptions = filterOptions('Todos os casos', options.cases, caseId, 'Caso escolhido');
-  const filtered = Boolean(clientId || caseId);
+  const filtered = Boolean(clientId || caseId || due.from || due.to);
   const summary = list?.summary;
   const sums = summary ? [`${money(summary.pendingCents)} a receber`, ...(summary.overdueCents ? [`${money(summary.overdueCents)} em atraso`] : []), `${money(summary.receivedCents)} recebido`].join(' · ') : '';
 
@@ -156,8 +159,9 @@ export default function HonorariosScreen() {
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, alignItems: 'center' }}>
         <FilterChip label="Cliente" value={clientId} options={clientOptions} onChange={filter(setClientId)} />
         <FilterChip label="Caso" value={caseId} options={caseOptions} onChange={filter(setCaseId)} />
+        <DueFilter value={due} onChange={filter(setDue)} />
         {filtered ? (
-          <Pressable accessibilityRole="button" onPress={() => { setClientId(''); setCaseId(''); setList(null); }} hitSlop={4}
+          <Pressable accessibilityRole="button" onPress={() => { setClientId(''); setCaseId(''); setDue({ from: '', to: '' }); setList(null); }} hitSlop={4}
             style={({ pressed }) => ({ minHeight: 36, justifyContent: 'center', paddingHorizontal: 10, opacity: pressed ? 0.6 : 1 })}>
             <Text style={{ color: colors.mutedForeground, fontSize: 14 }}>Limpar filtros</Text>
           </Pressable>

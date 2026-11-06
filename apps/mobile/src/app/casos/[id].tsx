@@ -5,6 +5,7 @@ import { fileCount } from '@k5/contracts/case-labels';
 import { asideTasks, officeToday, type CaseTask } from '@k5/contracts/case-task';
 import type { VaultCase, VaultFile } from '@k5/contracts/vault-case';
 import { CaseSection, FileRow, TaskRow } from '@/components/cases/case-sections';
+import { CaseHonorariosSection } from '@/components/honorarios/case-honorarios';
 import { PrimaryButton } from '@/components/primary-button';
 import { ApiRequestError } from '@/lib/api';
 import { uploadCaseFile } from '@/lib/case-files';
@@ -16,7 +17,7 @@ type Loaded = { vaultCase: VaultCase; tasks: CaseTask[]; files: VaultFile[]; tot
 
 const failure = (cause: unknown, fallback: string) => (cause instanceof ApiRequestError ? cause.message : fallback);
 
-/** A case as the web's page shows it: who and what it is, its deadlines and tasks, then its files. */
+/** A case as the web's page shows it: who and what it is, its deadlines and tasks, its files, then its honorários. */
 export default function CaseScreen() {
   const colors = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -25,6 +26,7 @@ export default function CaseScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [saving, setSaving] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
+  const [revision, setRevision] = useState(0);
 
   const load = useCallback(async () => {
     setError('');
@@ -39,10 +41,11 @@ export default function CaseScreen() {
     }
   }, [id]);
   // Read again on coming back from "Editar", so the new name and details show at once.
-  useFocusEffect(useCallback(() => { void load(); }, [load]));
+  useFocusEffect(useCallback(() => { void load(); setRevision(value => value + 1); }, [load]));
 
   async function refresh() {
     setRefreshing(true);
+    setRevision(value => value + 1);
     await load();
     setRefreshing(false);
   }
@@ -123,6 +126,7 @@ export default function CaseScreen() {
         <PrimaryButton label="Enviar arquivo" busyLabel="Enviando…" busy={sending} onPress={() => void sendFiles()} />
       </View>
       {total > files.length ? <Text style={{ color: colors.mutedForeground, fontSize: 13, paddingHorizontal: 16, paddingTop: 8 }}>Mostrando os {files.length} mais recentes.</Text> : null}
+      <CaseHonorariosSection caseId={id} revision={revision} />
     </ScrollView>
   );
 }
