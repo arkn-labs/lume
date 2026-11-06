@@ -25,6 +25,7 @@
     "./case-task": "./src/case-task.ts",
     "./agenda": "./src/agenda.ts",
     "./crm-client": "./src/crm-client.ts",
+    "./honorarios": "./src/honorarios.ts",
     "./client-portal/contracts": "./src/client-portal/contracts.ts",
     "./client-portal/work-contracts": "./src/client-portal/work-contracts.ts",
     "./canvas-protocol": "./src/canvas-protocol.ts",

@@ -123,3 +123,22 @@ export function FilterChip({ label, value, options, onChange }: { label: string;
     </>
   );
 }
+
+/** A row of pills where one is chosen, as the web's section tabs: Agenda's views, Honorários' situations. */
+export function Choices<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: { value: T; label: string }[]; onChange: (value: T) => void }) {
+  const colors = useColors();
+  return (
+    <View accessibilityRole="tablist" accessibilityLabel={label} style={{ flexDirection: 'row', gap: 6 }}>
+      {options.map(option => {
+        const selected = option.value === value;
+        return (
+          <Pressable key={option.value} accessibilityRole="tab" accessibilityState={{ selected }} onPress={() => onChange(option.value)}
+            style={({ pressed }) => ({ minHeight: 36, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 18, borderWidth: 1,
+              borderColor: selected ? colors.foreground : colors.border, backgroundColor: selected ? colors.foreground : pressed ? colors.accent : 'transparent' })}>
+            <Text style={{ color: selected ? colors.background : colors.foreground, fontSize: 14, fontWeight: '500' }}>{option.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}

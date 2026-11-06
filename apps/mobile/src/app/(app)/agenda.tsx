@@ -5,6 +5,7 @@ import { tokens } from '@k5/design-tokens';
 import { activityDate, addDays, localDate, longDate, type AgendaActivity, type AgendaProposal } from '@k5/contracts/agenda';
 import { AgendaRow, TaskRow } from '@/components/agenda/agenda-rows';
 import { DescribeLink, SuggestionRows } from '@/components/agenda/agenda-suggestions';
+import { Choices } from '@/components/choice-field';
 import { PrimaryButton } from '@/components/primary-button';
 import { ApiRequestError } from '@/lib/api';
 import { listActivities, listProposals, loadChoices, updateActivity, type ActivityQuery, type AgendaChoices } from '@/lib/agenda';
@@ -54,24 +55,6 @@ function byDay(activities: AgendaActivity[], first: string) {
   const order = (activity: AgendaActivity) => (activity.kind === 'meeting' ? activity.startsAt! : '');
   return [...days.entries()].sort(([a], [b]) => a.localeCompare(b))
     .map(([day, items]) => ({ day, data: [...items].sort((a, b) => order(a).localeCompare(order(b))) }));
-}
-
-function Choices<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: { value: T; label: string }[]; onChange: (value: T) => void }) {
-  const colors = useColors();
-  return (
-    <View accessibilityRole="tablist" accessibilityLabel={label} style={{ flexDirection: 'row', gap: 6 }}>
-      {options.map(option => {
-        const selected = option.value === value;
-        return (
-          <Pressable key={option.value} accessibilityRole="tab" accessibilityState={{ selected }} onPress={() => onChange(option.value)}
-            style={({ pressed }) => ({ minHeight: 36, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 18, borderWidth: 1,
-              borderColor: selected ? colors.foreground : colors.border, backgroundColor: selected ? colors.foreground : pressed ? colors.accent : 'transparent' })}>
-            <Text style={{ color: selected ? colors.background : colors.foreground, fontSize: 14, fontWeight: '500' }}>{option.label}</Text>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
 }
 
 /**

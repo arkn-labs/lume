@@ -15,9 +15,8 @@ import { PricingSummary } from './quote-panel';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { WORKSPACE_KEY } from '@/lib/query/workspace-query';
 import { clientHref } from '@k5/contracts/office-routes';
+import { installmentStatusLabels, paymentMethodLabels } from '@k5/contracts/honorarios';
 
-const methods: Record<HonorarioReceipt['method'], string> = { pix: 'Pix', transfer: 'Transferência', cash: 'Dinheiro', card: 'Cartão', boleto: 'Boleto', other: 'Outro' };
-export const installmentStatus: Record<HonorarioInstallment['status'], string> = { pending: 'A receber', partial: 'Recebida em parte', received: 'Recebida', cancelled: 'Cancelada' };
 type FinancialAction = { kind: 'receive'; installment: HonorarioInstallment } | { kind: 'reverse'; receipt: HonorarioReceipt } | { kind: 'cancel' };
 type Action = FinancialAction | { kind: 'charge'; installment: HonorarioInstallment };
 
@@ -52,7 +51,7 @@ export function DetailHonorarioDialog({ agreementId, today, close, changed }: { 
           <div className="flex flex-col">{detail.installments.map(row => <div key={row.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-2.5">
             <div className="min-w-0">
               <p className="flex flex-wrap items-baseline gap-x-2 text-sm">Parcela {row.number} de {row.installmentCount}<span className="font-mono text-[12.5px]">{money(row.amountCents)}</span></p>
-              <p className="text-[12.5px] text-muted-foreground"><span className="font-mono">{dateLabel(row.dueOn)}</span> · {row.overdue ? 'Em atraso' : installmentStatus[row.status]}{row.status === 'partial' && <> · recebido {money(row.receivedCents)}, saldo {money(row.pendingCents)}</>}</p>
+              <p className="text-[12.5px] text-muted-foreground"><span className="font-mono">{dateLabel(row.dueOn)}</span> · {row.overdue ? 'Em atraso' : installmentStatusLabels[row.status]}{row.status === 'partial' && <> · recebido {money(row.receivedCents)}, saldo {money(row.pendingCents)}</>}</p>
             </div>
             {row.canManage && row.pendingCents > 0 && agreement.status === 'active' && <div className="flex flex-wrap gap-1.5">
               <Button variant="ghost" className={rowAction} aria-label={`Preparar cobrança da parcela ${row.number}`} onClick={() => setAction({ kind: 'charge', installment: row })}>Cobrança</Button>
@@ -65,7 +64,7 @@ export function DetailHonorarioDialog({ agreementId, today, close, changed }: { 
           <h3 id={`${agreementId}-recebimentos`} className="text-[17px] tracking-[-0.01em]">Histórico de recebimentos</h3>
           {detail.receipts.length ? <div className="flex flex-col">{detail.receipts.map(receipt => <div key={receipt.id} className="py-2.5">
             <div className="flex flex-wrap items-start justify-between gap-3">
-              <div><p className="text-sm"><span className="font-mono text-[12.5px]">{money(receipt.amountCents)}</span> · {methods[receipt.method]}</p><p className="text-[12.5px] text-muted-foreground">{dateLabel(receipt.receivedOn)} · Parcela {detail.installments.find(row => row.id === receipt.installmentId)?.number} · {receipt.createdByName}</p></div>
+              <div><p className="text-sm"><span className="font-mono text-[12.5px]">{money(receipt.amountCents)}</span> · {paymentMethodLabels[receipt.method]}</p><p className="text-[12.5px] text-muted-foreground">{dateLabel(receipt.receivedOn)} · Parcela {detail.installments.find(row => row.id === receipt.installmentId)?.number} · {receipt.createdByName}</p></div>
               {agreement.canManage && !receipt.reversal && agreement.status === 'active' && <Button variant="ghost" className={rowAction} aria-label={`Desfazer recebimento de ${money(receipt.amountCents)}`} onClick={() => setAction({ kind: 'reverse', receipt })}>Desfazer registro</Button>}
             </div>
             {receipt.notes && <p className="mt-1 whitespace-pre-wrap break-words text-[13.5px] text-muted-foreground">{receipt.notes}</p>}
@@ -112,7 +111,7 @@ function MutationForm({ action, agreementId, today, back, busy, saved }: { actio
       {action.kind === 'receive' ? <>
         <Field label="Valor recebido (R$)">{id => <Input id={id} className="max-md:h-11" required inputMode="decimal" value={amount} onChange={event => setAmount(event.target.value)} />}</Field>
         <Field label="Data do recebimento">{id => <Input id={id} className="max-md:h-11" required type="date" max={today} value={receivedOn} onChange={event => setReceivedOn(event.target.value)} />}</Field>
-        <Field label="Meio de recebimento">{id => <select id={id} className={controlClass} value={method} onChange={event => { const parsed = paymentMethod.safeParse(event.target.value); if (parsed.success) setMethod(parsed.data); }}>{paymentMethod.options.map(value => <option key={value} value={value}>{methods[value]}</option>)}</select>}</Field>
+        <Field label="Meio de recebimento">{id => <select id={id} className={controlClass} value={method} onChange={event => { const parsed = paymentMethod.safeParse(event.target.value); if (parsed.success) setMethod(parsed.data); }}>{paymentMethod.options.map(value => <option key={value} value={value}>{paymentMethodLabels[value]}</option>)}</select>}</Field>
         <Field label="Observação do recebimento">{id => <Textarea id={id} maxLength={2000} value={notes} onChange={event => setNotes(event.target.value)} />}</Field>
       </> : <Field label={action.kind === 'reverse' ? 'Motivo da correção' : 'Motivo do cancelamento'}>{id => <Textarea id={id} required minLength={3} maxLength={1000} value={reason} onChange={event => setReason(event.target.value)} />}</Field>}
     </fieldset>

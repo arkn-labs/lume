@@ -9,6 +9,7 @@ import { AgendaRow, Row } from '@/components/agenda/agenda-rows';
 import { clientSummary } from '@/components/clients/client-row';
 import { Fact } from '@/components/fact';
 import { Icon } from '@/components/icon';
+import { QuietButton } from '@/components/portal/portal-kit';
 import { PortalSection } from '@/components/portal/portal-section';
 import { PrimaryButton } from '@/components/primary-button';
 import { ApiRequestError } from '@/lib/api';
@@ -111,6 +112,9 @@ export default function ClientScreen() {
         <Fact label="E-mail" value={client.email || 'Não informado'} onPress={client.email ? () => void Linking.openURL(`mailto:${client.email}`) : undefined} />
         <Fact label="Telefone" value={client.phone || 'Não informado'} onPress={client.phone ? () => void Linking.openURL(`tel:${client.phone!.replace(/[^+\d]/g, '')}`) : undefined} />
         <Fact label="Endereço" value={address(client)} />
+      </View>
+      <View style={{ paddingHorizontal: 16 }}>
+        <QuietButton bare label="Ver honorários deste cliente" onPress={() => router.navigate({ pathname: '/honorarios', params: { clientId: id } })} />
       </View>
       <Section title={`Tarefas e reuniões${agenda ? ` · ${agenda.total}` : ''}`}>
         {agendaFailure ? <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: 14, paddingHorizontal: 16 }}>{agendaFailure}</Text>
