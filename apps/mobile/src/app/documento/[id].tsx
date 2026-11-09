@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { artifactKindLabels, exportMimeTypes, type ExportFormat, type LumeDocument } from '@k5/contracts/documents/artifacts';
 import { Choices } from '@/components/choice-field';
 import { DocumentComments, useDocumentComments } from '@/components/documents/document-comments';
+import { DocumentEditor } from '@/components/documents/document-editor';
 import { DocumentVersions } from '@/components/documents/document-versions';
 import { PublishDocument } from '@/components/documents/publish-document';
 import { Markdown } from '@/components/markdown';
@@ -25,8 +26,7 @@ const exportLabels: Record<ExportFormat, { idle: string; busy: string }> = {
 
 /**
  * A Lume document as the web's reader on a phone: the text, its comments and its versions, the Word or PDF file
- * handed to the phone's share sheet, and "Publicar no caso", which takes the screen's place until published or
- * abandoned. Writing the text stays on the web's editor.
+ * handed to the phone's share sheet, and "Publicar no caso" or "Editar", each taking the screen's place until done.
  */
 export default function DocumentoScreen() {
   const colors = useColors();
@@ -36,6 +36,7 @@ export default function DocumentoScreen() {
   const [error, setError] = useState('');
   const [tab, setTab] = useState<Tab>('text');
   const [publishing, setPublishing] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [notice, setNotice] = useState('');
   const [refreshing, setRefreshing] = useState(false);
   const [exporting, setExporting] = useState<ExportFormat | null>(null);
@@ -72,6 +73,15 @@ export default function DocumentoScreen() {
     scroller.current?.scrollTo({ y: 0, animated: false });
   }
 
+  function edited(saved: Pick<LumeDocument, 'title' | 'content' | 'version'>) {
+    setEditing(false);
+    setTab('text');
+    setDocument(current => current && { ...current, ...saved });
+    setNotice(`Versão ${saved.version} salva.`);
+    scroller.current?.scrollTo({ y: 0, animated: false });
+    void load();
+  }
+
   const share = (current: LumeDocument, format: ExportFormat) => {
     setExporting(format);
     void download.run(async () => {
@@ -80,7 +90,8 @@ export default function DocumentoScreen() {
     });
   };
 
-  const screen = <Stack.Screen options={{ title: document ? artifactKindLabels[document.kind ?? 'document'] : 'Documento' }} />;
+  // The editor shows its save state at the header's right; leaving it clears that.
+  const screen = <Stack.Screen options={{ title: document ? artifactKindLabels[document.kind ?? 'document'] : 'Documento', ...(editing ? {} : { headerRight: undefined }) }} />;
   if (!document) {
     return (
       <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 16, backgroundColor: colors.background }}>
@@ -107,8 +118,9 @@ export default function DocumentoScreen() {
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: colors.background }}>
       {screen}
       <ScrollView ref={scroller} contentContainerStyle={{ padding: 16, paddingBottom: 24 + bottom, gap: 12 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
-        refreshControl={publishing ? undefined : <RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} />}>
-        {publishing ? <PublishDocument document={document} back={() => showPublish(false)} published={message => showPublish(false, message)} /> : <>
+        refreshControl={publishing || editing ? undefined : <RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} />}>
+        {editing ? <DocumentEditor document={document} done={edited} />
+          : publishing ? <PublishDocument document={document} back={() => showPublish(false)} published={message => showPublish(false, message)} /> : <>
           <View style={{ gap: 4 }}>
             {muted(`${artifactKindLabels[document.kind ?? 'document']} · versão ${document.version}`)}
             <Text accessibilityRole="header" selectable style={{ color: colors.foreground, fontSize: 22, fontWeight: '600' }}>{document.title}</Text>
@@ -123,7 +135,10 @@ export default function DocumentoScreen() {
                 </View>
               ))}
             </View>
-            <QuietButton label="Publicar no caso" disabled={download.pending} onPress={() => showPublish(true)} />
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <View style={{ flex: 1 }}><QuietButton label="Editar" disabled={download.pending} onPress={() => { setNotice(''); setEditing(true); }} /></View>
+              <View style={{ flex: 1 }}><QuietButton label="Publicar no caso" disabled={download.pending} onPress={() => showPublish(true)} /></View>
+            </View>
             <ActionResult error={download.error} notice="" />
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ alignItems: 'center' }}>
               <Choices label="Parte do documento" value={tab} options={tabs} onChange={setTab} />

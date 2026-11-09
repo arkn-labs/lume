@@ -1,5 +1,6 @@
 import { Directory, File, Paths } from 'expo-file-system';
 import { exportFileName, type ArtifactDto, type ArtifactList, type CaseArtifact, type ArtifactVersion, type ExportFormat, type LumeDocument, type PublicationPreview } from '@k5/contracts/documents/artifacts';
+import { DocumentConflictError, type DocumentWrite } from '@k5/contracts/documents/drafts';
 import { humanReviewResponse, type HumanReviewItem } from '@k5/contracts/documents/human-review';
 import { ApiRequestError, apiJson, sessionEnded, sessionHeaders } from './api';
 import { SERVER_URL } from './config';
@@ -17,6 +18,16 @@ export function listDocuments(query: string, offset = 0) {
 }
 
 export const getDocument = async (id: string) => (await apiJson<{ artifact: LumeDocument }>(documentPath(id))).artifact;
+
+/** Saves the text on screen over the version it was read from; a newer stored version is a conflict, so nothing is overwritten. */
+export async function saveDocument(id: string, write: DocumentWrite) {
+  try {
+    return (await apiJson<{ artifact: ArtifactDto }>(documentPath(id), { method: 'PUT', body: JSON.stringify(write) })).artifact;
+  } catch (cause) {
+    if (cause instanceof ApiRequestError && cause.status === 409) throw new DocumentConflictError(cause.message);
+    throw cause;
+  }
+}
 
 /** The saved versions, the newest first. */
 export const listVersions = async (id: string) => (await apiJson<{ versions: ArtifactVersion[] }>(`${documentPath(id)}/versions`)).versions;

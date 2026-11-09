@@ -16,6 +16,18 @@ export const artifactDto = z.object({
 });
 export type ArtifactDto = z.infer<typeof artifactDto>;
 
+/** The longest title a document takes. */
+export const DOCUMENT_TITLE_MAX = 200;
+
+/**
+ * `PUT /api/artifacts/<id>`: the text on screen over `version`, the one it was read from; a newer stored version
+ * refuses it with 409. `snapshot` keeps the result in the Versões list, as leaving the editor does; autosaves do not.
+ */
+export const documentWriteInput = z.object({
+  title: z.string().trim().min(1).max(DOCUMENT_TITLE_MAX), content: z.string().min(1).max(2_000_000),
+  version: z.number().int().positive(), snapshot: z.boolean().default(true),
+});
+
 export const artifactVersionDto = z.object({ version: z.number(), title: z.string(), createdAt: z.string() });
 export type ArtifactVersion = z.infer<typeof artifactVersionDto>;
 

@@ -3,7 +3,7 @@ import { workspaceContext } from '@/lib/application/context';
 import { database } from '@/lib/database';
 import { apiWorkspace, apiError, ApiError, limitedJson } from '@/lib/workspace-api';
 import { ownedArtifact, publicArtifact } from '@/lib/ai-store';
-import { z } from 'zod';
+import { documentWriteInput } from '@k5/contracts/documents/artifacts';
 import { handleCapability } from '@/lib/capability-route';
 type Context = { params: Promise<{ id: string }> };
 export async function DELETE(request: Request, context: Context) {
@@ -21,7 +21,7 @@ export async function PUT(request: Request, context: Context) {
   try {
     const workspace = await apiWorkspace(request, true);
     const { office, user } = workspace;
-    const body = z.object({ title: z.string().trim().min(1).max(200), content: z.string().min(1).max(2_000_000), version: z.number().int().positive(), snapshot: z.boolean().default(true) }).parse(await limitedJson(request, 2_100_000));
+    const body = documentWriteInput.parse(await limitedJson(request, 2_100_000));
     const owner = { officeId: (office).officeId, userId: user.id };
     const id = (await context.params).id;
     if (!await ownedArtifact(database, owner, id)) throw new ApiError(404, 'Documento não encontrado.');

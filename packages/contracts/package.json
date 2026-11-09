@@ -43,7 +43,8 @@
     "./notifications/push-contract": "./src/notifications/push-contract.ts",
     "./documents/artifacts": "./src/documents/artifacts.ts",
     "./documents/human-review": "./src/documents/human-review.ts",
-    "./documents/review-replies": "./src/documents/review-replies.ts"
+    "./documents/review-replies": "./src/documents/review-replies.ts",
+    "./documents/drafts": "./src/documents/drafts.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"
