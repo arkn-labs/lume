@@ -15,7 +15,7 @@ function Quiet({ label, tone = 'muted', disabled, onPress }: { label: string; to
   const color = tone === 'destructive' ? colors.destructive : tone === 'link' ? colors.foreground : colors.mutedForeground;
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
-      style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', paddingHorizontal: 10, borderRadius: 8, alignSelf: 'flex-start', backgroundColor: pressed ? colors.accent : 'transparent', opacity: disabled ? 0.5 : 1 })}>
+      style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', paddingHorizontal: 10, marginHorizontal: -10, borderRadius: 8, alignSelf: 'flex-start', backgroundColor: pressed ? colors.accent : 'transparent', opacity: disabled ? 0.5 : 1 })}>
       <Text style={{ color, fontSize: 14, fontWeight: tone === 'link' ? '500' : '400', textDecorationLine: tone === 'link' ? 'underline' : 'none' }}>{label}</Text>
     </Pressable>
   );
@@ -68,7 +68,7 @@ export function MessageEntry({ message, onChanged }: { message: PersonalMessage;
           {body.canRevoke && (shareState === 'active' || shareState === 'pending_claim') ? (confirmRevoke ? (
             <View style={{ gap: 4 }}>
               <Text style={{ color: colors.foreground, fontSize: 14 }}>Remover o acesso a este documento?</Text>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4 }}>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 24 }}>
                 <Quiet label={busy ? 'Removendo…' : 'Remover acesso'} tone="destructive" disabled={busy} onPress={() => void revoke()} />
                 <Quiet label="Cancelar" disabled={busy} onPress={() => setConfirmRevoke(false)} />
               </View>
