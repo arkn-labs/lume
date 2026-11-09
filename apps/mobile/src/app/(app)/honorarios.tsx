@@ -20,7 +20,9 @@ const empty: Record<HonorariosView, string> = {
   received: 'Nenhuma parcela recebida para estes filtros.',
   cancelled: 'Nenhuma parcela cancelada para estes filtros.',
 };
-const views = honorariosViews.map(value => ({ value, label: honorariosViewLabels[value] }));
+/** The web's section tabs: the installments' situations, then the proposals, which open their own screen. */
+type Tab = HonorariosView | 'propostas';
+const tabs: { value: Tab; label: string }[] = [...honorariosViews.map(value => ({ value, label: honorariosViewLabels[value] })), { value: 'propostas', label: 'Propostas' }];
 const shortDate = (day: string) => day.split('-').reverse().slice(0, 2).join('/');
 const failureOf = (cause: unknown, fallback: string) => (cause instanceof ApiRequestError ? cause.message : fallback);
 
@@ -56,7 +58,7 @@ function InstallmentRow({ row, view }: { row: HonorarioInstallment; view: Honora
 }
 
 /**
- * Honorários, as the web on a phone: the installments by situation (A receber, Recebidos, Cancelados), the search,
+ * Honorários, as the web on a phone: the installments by situation (A receber, Recebidos, Cancelados), the proposals' tab, the search,
  * the client, the case and the due dates to filter, and the sums. A row opens its agreement; "Novo honorário" opens the form.
  */
 export default function HonorariosScreen() {
@@ -152,7 +154,9 @@ export default function HonorariosScreen() {
           <Text style={{ color: colors.brandInk, fontSize: 15, fontWeight: '500' }}>Novo honorário</Text>
         </Pressable>
       </View>
-      <Choices label="Situação das parcelas" value={view} options={views} onChange={filter(setView)} />
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ alignItems: 'center' }}>
+        <Choices<Tab> label="Seções de Honorários" value={view} options={tabs} onChange={tab => (tab === 'propostas' ? router.push('/propostas') : filter(setView)(tab))} />
+      </ScrollView>
       <TextInput accessibilityLabel="Procurar aqui" placeholder="Procurar aqui" placeholderTextColor={colors.subtleForeground} value={query} onChangeText={setQuery}
         returnKeyType="search" clearButtonMode="while-editing" autoCorrect={false}
         style={{ minHeight: 44, borderWidth: 1, borderColor: colors.input, borderRadius: tokens.radii.lg, paddingHorizontal: 14, fontSize: 16, color: colors.foreground, backgroundColor: colors.card }} />

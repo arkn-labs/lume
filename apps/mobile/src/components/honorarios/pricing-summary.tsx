@@ -10,20 +10,22 @@ const HTTPS = /^https:\/\//i;
 /**
  * The web's "Formação dos honorários", folded like its <details>: what the contract and the success fee add up to,
  * each component's formula, the scope and payment terms, the OAB reference, the warnings, the split and the reasons.
+ * A proposal shows it unfolded, as the web's proposal page does.
  */
-export function PricingSummary({ pricing }: { pricing: HonorarioPricing }) {
+export function PricingSummary({ pricing, folded = true }: { pricing: HonorarioPricing; folded?: boolean }) {
   const colors = useColors();
-  const [open, setOpen] = useState(false);
+  const [opened, setOpen] = useState(false);
+  const open = opened || !folded;
   const muted = (text: string, small = false) => <Text selectable style={{ color: colors.mutedForeground, fontSize: small ? 13 : 15 }}>{text}</Text>;
   const plain = (text: string) => <Text selectable style={{ color: colors.foreground, fontSize: 15 }}>{text}</Text>;
   const { reference, terms } = pricing;
   return (
     <View style={{ paddingTop: 20, gap: 8 }}>
-      <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(value => !value)} hitSlop={4}
+      {folded ? <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(value => !value)} hitSlop={4}
         style={({ pressed }) => ({ minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: 6, opacity: pressed ? 0.6 : 1 })}>
         <Text style={{ color: colors.mutedForeground, fontSize: 15 }}>{open ? '▾' : '▸'}</Text>
         <Text style={{ color: colors.mutedForeground, fontSize: 15 }}>Formação dos honorários</Text>
-      </Pressable>
+      </Pressable> : null}
       {open ? (
         <View style={{ gap: 8 }}>
           <View>

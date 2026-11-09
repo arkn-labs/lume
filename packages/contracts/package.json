@@ -27,6 +27,8 @@
     "./crm-client": "./src/crm-client.ts",
     "./honorarios": "./src/honorarios.ts",
     "./honorarios-charges": "./src/honorarios-charges.ts",
+    "./honorarios-catalog": "./src/honorarios-catalog.ts",
+    "./honorarios-quotes": "./src/honorarios-quotes.ts",
     "./asaas-charges": "./src/asaas-charges.ts",
     "./client-portal/contracts": "./src/client-portal/contracts.ts",
     "./client-portal/work-contracts": "./src/client-portal/work-contracts.ts",
