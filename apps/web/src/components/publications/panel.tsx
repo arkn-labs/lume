@@ -21,7 +21,7 @@ import {
   oabSearchInputSchema, oabStateSchema, oabWatchSchema, ufSchema,
   type OabJob, type OabPublication, type OabState, type OabWatch,
 } from '@/lib/judicial/oab-contracts';
-import { actLabel, courtLine, formatCnj, groupByProcess, processTitle, type ProcessGroup } from '@/lib/judicial/publication-display';
+import { actLabel, courtLine, formatCnj, processTitle, publicationsByDay, type ProcessGroup } from '@/lib/judicial/publication-display';
 import { formatDate, formatDateTime } from '@/components/judicial-common';
 import { localDate } from '@/lib/calendar-days';
 import { cn } from '@/lib/utils';
@@ -49,8 +49,6 @@ const shortDateTime = (value: string | number) => new Date(value).toLocaleString
 const pagePath = (selection: Selection) => selection.kind === 'search'
   ? `oab/search/${encodeURIComponent(selection.id)}` : `oab/watches/${encodeURIComponent(selection.id)}/publications`;
 const processAnchor = (key: string) => `processo-${key.replace(/[^\w-]/g, '')}`;
-/** The day a publication reached the gazette, which is the day the person reads it by. */
-const dayOf = (publication: OabPublication) => publication.madeAvailableOn ?? publication.publishedOn ?? publication.collectedAt.slice(0, 10);
 
 function dayLabel(day: string, today: string) {
   if (day === today) return 'Hoje';
@@ -64,13 +62,6 @@ function recentPeriod() {
   const start = new Date(end);
   start.setDate(start.getDate() - 6);
   return { from: localDate(start), to: localDate(end) };
-}
-
-/** Publications by day, and inside each day by proceeding: two acts of one process read as one process. */
-function byDay(publications: OabPublication[]) {
-  const days = new Map<string, OabPublication[]>();
-  for (const publication of publications) days.set(dayOf(publication), [...(days.get(dayOf(publication)) ?? []), publication]);
-  return [...days].map(([day, items]) => ({ day, groups: groupByProcess(items) }));
 }
 
 export function PublicationsPanel() {
@@ -157,7 +148,7 @@ export function PublicationsPanel() {
 
   const available = state?.source.kind === 'available';
   const showFollowing = following && watches.length > 0;
-  const days = useMemo(() => byDay(results?.publications ?? []), [results]);
+  const days = useMemo(() => publicationsByDay(results?.publications ?? []), [results]);
 
   // Arriving from Início with a proceeding in the address: bring it into view once it is listed.
   useEffect(() => {
