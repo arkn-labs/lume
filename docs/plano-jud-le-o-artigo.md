@@ -48,11 +48,14 @@ Isso acontecia por três motivos:
 
 ## Frente 3: cada citação com a sua lei
 
-**Feito:** —
+**Feito:**
 
-**Pendente:**
+- `lawIn` (`laws.ts`) reconhece qualquer norma federal citada por espécie, número e ano: lei, LC, decreto, decreto-lei, MP (inclusive "2.200-2") e EC. O ano com dois dígitos vira 19xx ou 20xx. A norma ganha o rótulo da citação ("LC 182/2021") e o link para o normas.leg.br. As 14 leis já catalogadas mantêm o endereço do Planalto.
+- `lawHref` aponta para o artigo: `!art5` no normas.leg.br e `#art5` no Planalto, com letra ("980-A" vira `art980-1`).
+- `detect.ts` aceita artigo com letra e número de norma com sufixo.
+- Regressão coberta em `apps/web/tests/citation-laws.test.ts`: numa resposta que fala antes do Código Civil, "Art. 5º da LC 182/2021" fica com a LC 182/2021 e com o link para o art. 5º dela.
 
-- Quando a citação nomeia uma norma federal fora de `laws.ts` (LC, lei, decreto, decreto-lei, MP com número e ano), usar essa norma, com link para o normas.leg.br no artigo, e nunca a lei vizinha.
+**Pendente:** —
 
 ## Decisões
 
