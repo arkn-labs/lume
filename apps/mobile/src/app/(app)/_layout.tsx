@@ -37,6 +37,7 @@ export default function OfficeLayout() {
       <Drawer.Screen name="agenda" options={{ title: 'Calendário' }} />
       <Drawer.Screen name="escritorio" options={{ title: 'Escritório' }} />
       <Drawer.Screen name="honorarios" options={{ title: 'Honorários' }} />
+      <Drawer.Screen name="mensagens" options={{ title: 'Mensagens' }} />
       <Drawer.Screen name="notificacoes" options={{ title: 'Notificações' }} />
       <Drawer.Screen name="perfil" options={{ title: 'Perfil' }} />
     </Drawer>

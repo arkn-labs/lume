@@ -9,13 +9,11 @@ import { CanvasTrail } from '@/components/canvas/canvas-controls';
 import { MessageAttachment } from '@/components/message-attachment';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { caseInvitationLabels as invitationLabels, documentShareLabels as shareLabels, emailDeliveryLabels as emailLabels } from '@k5/contracts/messages/display';
 import { jsonPost, messageDate, messageError, messageRequest, revokeDocumentShare, useMessagePoll } from './client';
 
 export type SendAttempt = { clientMessageId: string; text: string; phase: 'sending' | 'unknown' | 'failed'; error: string };
 type MessagePage = z.infer<typeof messagePageDto>;
-const emailLabels = { pending: 'Aguardando envio por e-mail', accepted: 'E-mail aceito para envio', retry: 'Aguardando nova tentativa de e-mail', unknown: 'Envio por e-mail não confirmado', failed: 'E-mail não enviado', cancelled: 'Envio por e-mail cancelado' };
-const shareLabels = { active: 'Acesso disponível', pending_claim: 'Aguardando confirmação do destinatário', revoked: 'Acesso removido', unavailable: 'Documento indisponível' };
-const invitationLabels = { pending: 'Convite aguardando aceite', accepted: 'Convite aceito', declined: 'Convite recusado', revoked: 'Convite cancelado', expired: 'Convite expirado' };
 
 function mergeMessages(current: Message[], incoming: Message[]) {
   return [...new Map([...current, ...incoming].map(message => [message.id, message])).values()];

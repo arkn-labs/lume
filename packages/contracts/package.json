@@ -44,7 +44,9 @@
     "./documents/artifacts": "./src/documents/artifacts.ts",
     "./documents/human-review": "./src/documents/human-review.ts",
     "./documents/review-replies": "./src/documents/review-replies.ts",
-    "./documents/drafts": "./src/documents/drafts.ts"
+    "./documents/drafts": "./src/documents/drafts.ts",
+    "./messages/personal-chat": "./src/messages/personal-chat.ts",
+    "./messages/display": "./src/messages/display.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"

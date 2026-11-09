@@ -1,6 +1,5 @@
-import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, AppState, FlatList, KeyboardAvoidingView, Pressable, RefreshControl, ScrollView, SectionList, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, KeyboardAvoidingView, Pressable, RefreshControl, ScrollView, SectionList, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { localDate } from '@k5/contracts/agenda';
 import type { OabState, OabWatch } from '@k5/contracts/judicial/oab-publications';
@@ -12,6 +11,7 @@ import { dayLabel, JobStatus, ProcessBlock, registration, waiting, WatchRow } fr
 import { ApiRequestError } from '@/lib/api';
 import { changeWatch, listPublications, oabState, type PublicationResults, type PublicationSource } from '@/lib/publications';
 import { useColors } from '@/lib/theme';
+import { useOnView } from '@/lib/use-on-view';
 
 const STATE_POLL_MS = 30_000;
 const PENDING_POLL_MS = 5_000;
@@ -24,18 +24,6 @@ const failureOf = (cause: unknown, fallback: string) => (cause instanceof ApiReq
 const keyOf = (source: PublicationSource) => `${source.kind}:${source.id}`;
 
 type Selection = PublicationSource & { label: string };
-
-/** True while the screen is on view and the app in front, so the polling stops when nobody reads it. */
-function useOnView() {
-  const [focused, setFocused] = useState(false);
-  const [active, setActive] = useState(AppState.currentState === 'active');
-  useFocusEffect(useCallback(() => { setFocused(true); return () => setFocused(false); }, []));
-  useEffect(() => {
-    const subscription = AppState.addEventListener('change', state => setActive(state === 'active'));
-    return () => subscription.remove();
-  }, []);
-  return focused && active;
-}
 
 /**
  * Processos, as the web's page on a phone: the publications of each watched OAB and of the search just run, by day

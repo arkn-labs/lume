@@ -6,12 +6,12 @@ import { contactPageDto, startThreadOutput, type PersonalThread as Thread, type 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { contactSourceLabels as sourceLabels } from '@k5/contracts/messages/display';
 import { jsonPost, messageError, messageRequest, MessageRequestError } from './client';
 
 type ContactPage = z.infer<typeof contactPageDto>;
 type Recipient = StartThreadInput['recipient'];
 type Attempt = StartThreadInput;
-const sourceLabels = { team: 'Equipe', associate: 'Associado', case_participant: 'Participante de caso' };
 
 export function NewConversation({ open, onOpenChange, onCreated }: { open: boolean; onOpenChange: (open: boolean) => void; onCreated: (thread: Thread) => void }) {
   const [query, setQuery] = useState('');
