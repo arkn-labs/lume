@@ -4,6 +4,7 @@ import test from 'node:test';
 import { moduleToolSelection } from '../src/lib/agent-tools/selection';
 import { toolStatus } from '../src/lib/chat-status';
 import { LEGISLATION_TOOL, legislationUrn, lookupLegislation, parseLexmlPage } from '../src/lib/research/legislation-lookup';
+import { LEGISLATION_READ_TOOL } from '../src/lib/research/legislation-text';
 
 const lawPage = `<html><head><title>Lei nº 13.709, de 14 de Agosto de 2018 - LGPD :: Legislação::Lei 13709/2018 (Federal - Brasil) :: </title></head>
 <div><strong>Ementa</strong></div><div class="text-left"> Dispõe sobre a proteção de dados pessoais. </div>
@@ -46,7 +47,10 @@ test('erro de rede vira indisponível, sem inventar a norma', async () => {
   assert.equal(result.urn, null);
 });
 
-test('a consulta de legislação fica disponível antes de qualquer módulo ser escolhido', () => {
-  assert.ok(moduleToolSelection(new Set([LEGISLATION_TOOL])).activeFor([]).includes(LEGISLATION_TOOL));
+test('as ferramentas de legislação ficam disponíveis antes de qualquer módulo ser escolhido', () => {
+  const active = moduleToolSelection(new Set([LEGISLATION_TOOL, LEGISLATION_READ_TOOL])).activeFor([]);
+  assert.ok(active.includes(LEGISLATION_TOOL));
+  assert.ok(active.includes(LEGISLATION_READ_TOOL));
   assert.equal(toolStatus(LEGISLATION_TOOL, 'read'), 'Consultando a legislação…');
+  assert.equal(toolStatus(LEGISLATION_READ_TOOL, 'read'), 'Lendo o texto da lei…');
 });

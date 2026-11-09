@@ -35,13 +35,16 @@ Isso acontecia por três motivos:
 
 ## Frente 2: o texto lido vira fonte da conferência
 
-**Feito:** —
+**Feito:**
+
+- Cada artigo lido vira uma fonte em `conversation_source` (`legislationSources`, chamada em `chat-turn.ts` e em `sourcesFromTool`). O título junta artigo, nome popular e número da lei ("Art. 1.057. — Código Civil (Lei nº 10.406/2002)"), para que `candidateSources` ache a fonte. Na prova ao vivo, "Art. 5º da LC 182/2021" e "art. 1.057 do CC" acharam a fonte certa. Resultados `no_text` e `unavailable` não viram fonte.
+- A ferramenta fica ativa desde o primeiro passo (`selection.ts`), com o status "Lendo o texto da lei…" e o resumo "Leu o texto da legislação no Normas.leg.br".
+- O prompt do Jud manda ler o artigo antes de usá-lo como fundamento e, quando vier `no_text` ou `unavailable`, dizer que o artigo não foi conferido no texto oficial.
 
 **Pendente:**
 
-- Gravar o resultado de `k5_legislation_read` em `conversation_source`, para a conferência dar "Confere com a fonte consultada" ou apontar divergência.
-- Deixar a ferramenta disponível desde o primeiro passo.
-- Pôr uma regra no prompt: antes de usar um artigo como fundamento, ler o texto.
+- Um trecho com vários artigos ("Arts. 463, 464 e 1.057 do Código Civil") só procura fonte pelo primeiro número (`candidateSources`), então os outros artigos não entram na conferência. Pode sair "em parte" mesmo com os três artigos lidos.
+- Conferir num chat real, numa instância isolada, que o Jud chama a ferramenta e que as citações saem como "Confere com a fonte consultada".
 
 ## Frente 3: cada citação com a sua lei
 
