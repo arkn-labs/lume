@@ -37,6 +37,7 @@ const actions: Record<string, string> = {
   k5_docx_read: 'Lendo o Word…',
   k5_docx_save: 'Salvando o Word revisado…',
   k5_legislation_lookup: 'Consultando a legislação…',
+  k5_legislation_read: 'Lendo o texto da lei…',
 };
 
 /**

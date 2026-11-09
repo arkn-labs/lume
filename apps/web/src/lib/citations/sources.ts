@@ -7,6 +7,7 @@ import { trademarkDetail, trademarkSearchView } from '@/lib/research/trademarks/
 import { researchCapabilities } from '@/lib/capabilities/research';
 import { assertPolicyAccess, combinePolicy, exposeContent, exposedPolicies, exposedSourcePolicies, parsePolicy, type ContentPolicy } from '@/lib/content-policy';
 import { CapabilityError } from '@/lib/capabilities/errors';
+import { LEGISLATION_READ_TOOL, legislationSources } from '@/lib/research/legislation-text';
 
 type Owner = { officeId: string; userId: string };
 export type RecordedSource = Omit<CitationSource, 'id'> & { ref: string; policy?: ContentPolicy };
@@ -61,6 +62,7 @@ function judgmentSource(item: Judgment, texts: Array<string | null | undefined>,
 
 /** Sources worth recording from a finished tool call; everything else is ignored. */
 export function sourcesFromTool(name: string, result: unknown): RecordedSource[] {
+  if (name === LEGISLATION_READ_TOOL) return legislationSources(result);
   if (!result || typeof result !== 'object') return [];
   const value = result as Record<string, unknown>;
   const policies = exposedSourcePolicies(result);

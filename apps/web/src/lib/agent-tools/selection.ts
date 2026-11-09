@@ -5,6 +5,7 @@ import { PLAYBOOK_TOOL } from '@/lib/playbooks/catalog';
 import { SKILL_TOOL } from '@/lib/skills/catalog';
 
 const LEGISLATION_TOOL = 'k5_legislation_lookup';
+const LEGISLATION_READ_TOOL = 'k5_legislation_read';
 
 export const SELECT_MODULES = 'k5_tools_select_modules';
 const modules = z.enum(['case_tasks', 'case_pages', 'vault', 'knowledge', 'runs', 'artifacts', 'conversations', 'memory', 'citations', 'ui', 'judicial', 'agenda', 'research', 'google', 'whatsapp', 'honorarios', 'calc', 'collaboration', 'messages', 'notifications', 'agent_settings', 'help', 'portal']);
@@ -29,7 +30,7 @@ export function moduleToolSelection(available: ReadonlySet<string>) {
     ...entrypoints.filter(name => available.has(name)),
     ...published.filter(name => chosen.some(module => module === capabilities[name].module)),
     SELECT_MODULES, 'updateWorkingMemory', ...(available.has('web_search') ? ['web_search'] : []),
-    ...[PLAYBOOK_TOOL, SKILL_TOOL, LEGISLATION_TOOL].filter(name => available.has(name)),
+    ...[PLAYBOOK_TOOL, SKILL_TOOL, LEGISLATION_TOOL, LEGISLATION_READ_TOOL].filter(name => available.has(name)),
   ])];
   return {
     activeTools: () => activeFor(selected),

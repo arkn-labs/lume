@@ -64,3 +64,36 @@ test('as citações se contam uma vez, na ordem da barra, e a pior vem primeiro 
   assert.equal(citationName({ text: 'art. 7º', law }), 'art. 7º, LGPD');
   assert.equal(citationName({ text: 'art. 7º da LGPD', law }), 'art. 7º da LGPD');
 });
+
+test('a norma nomeada pela citação não herda o Código Civil mencionado antes', () => {
+  const text = 'O Código Civil rege os contratos. A opção de compra tem previsão no Art. 5º da LC 182/2021.';
+  const span = findCitationSpans(text).find(item => item.text.startsWith('Art. 5º'))!;
+  assert.deepEqual(span.law, {
+    id: 'lc-182-2021',
+    label: 'LC 182/2021',
+    url: 'https://normas.leg.br/?urn=urn:lex:br:federal:lei.complementar:2021;182',
+  });
+  assert.equal(lawHref(span.law!, span.text), 'https://normas.leg.br/?urn=urn:lex:br:federal:lei.complementar:2021;182!art5');
+});
+
+test('normas fora da lista ganham URN própria, inclusive ano com dois dígitos e MP com sufixo', () => {
+  const decreeCitation = 'art. 1º do Decreto-Lei 4.657/42';
+  const decree = lawForCitation(decreeCitation, decreeCitation, 0)!;
+  assert.equal(decree.id, 'decreto-lei-4657-1942');
+  assert.equal(decree.label, 'Decreto-Lei 4.657/1942');
+  assert.equal(decree.url, 'https://normas.leg.br/?urn=urn:lex:br:federal:decreto.lei:1942;4657');
+
+  const mpCitation = 'art. 2º da Medida Provisória 2.200-2/2001';
+  const mp = lawForCitation(mpCitation, mpCitation, 0)!;
+  assert.equal(mp.id, 'mp-2200-2-2001');
+  assert.equal(mp.url, 'https://normas.leg.br/?urn=urn:lex:br:federal:medida.provisoria:2001;2200-2');
+  assert.equal(lawHref(mp, mpCitation), `${mp.url}!art2`);
+  assert.equal(lawHref(decree, 'Art. 980-A do Decreto-Lei 4.657/42'), `${decree.url}!art980-1`);
+});
+
+test('uma norma catalogada e nomeada pelo número mantém o endereço curado do Planalto', () => {
+  const citation = 'art. 7º da Lei nº 13.709/2018';
+  const law = lawForCitation(citation, citation, 0)!;
+  assert.equal(law.id, 'lgpd');
+  assert.equal(lawHref(law, citation), 'https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709compilado.htm#art7');
+});
