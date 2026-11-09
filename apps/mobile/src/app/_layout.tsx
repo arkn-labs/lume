@@ -34,6 +34,7 @@ export default function RootLayout() {
           <Stack.Screen name="documento/[id]" options={{ headerShown: true, title: 'Documento', headerBackTitle: 'Documentos' }} />
           <Stack.Screen name="mensagem/[id]" options={{ headerShown: true, title: '', headerBackTitle: 'Mensagens' }} />
           <Stack.Screen name="mensagem-nova" options={{ headerShown: true, title: 'Nova mensagem', presentation: 'modal' }} />
+          <Stack.Screen name="mensagem-compartilhar" options={{ headerShown: true, title: 'Compartilhar', presentation: 'modal' }} />
           <Stack.Screen name="agenda-descrever" options={{ headerShown: true, title: 'Descrever ao Lume', presentation: 'modal' }} />
           <Stack.Screen name="arquivo/[id]" options={{ headerShown: true, title: '' }} />
           <Stack.Screen name="notificacao/[id]" options={{ headerShown: true, title: 'Notificação' }} />

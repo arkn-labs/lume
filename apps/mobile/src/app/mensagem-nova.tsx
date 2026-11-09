@@ -37,8 +37,10 @@ export default function NovaMensagemScreen() {
   useEffect(() => {
     const controller = new AbortController();
     pageController.current?.abort();
+    // Loading from the first keystroke, so "more" cannot read the old search's next page with the new search.
+    setLoading(true);
     const timer = setTimeout(() => {
-      setLoading(true); setError('');
+      setError('');
       listContacts(query, null, controller.signal)
         .then(page => { if (!controller.signal.aborted) setContacts(page); })
         .catch(cause => { if (!controller.signal.aborted) { setContacts(null); setError(messageError(cause)); } })

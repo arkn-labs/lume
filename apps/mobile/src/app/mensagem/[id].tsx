@@ -1,4 +1,4 @@
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, FlatList, Keyboard, KeyboardAvoidingView, Pressable, Text, TextInput, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -140,6 +140,10 @@ export default function MensagemScreen() {
   }
 
   const thread = history?.thread;
+  const shareFromVault = () => {
+    if (!thread) return;
+    router.push({ pathname: '/mensagem-compartilhar', params: { id, nome: peerName(thread), canal: thread.channel } });
+  };
   const title = thread ? peerName(thread) : nome ?? 'Mensagens';
   const email = thread?.channel === 'email_outbound';
   const sending = attempt?.phase === 'sending';
@@ -201,7 +205,11 @@ export default function MensagemScreen() {
         {error && error !== attempt?.error ? <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text> : null}
         {attempt?.error ? <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: 14 }}>{attempt.error}</Text> : null}
         {unknown ? <Text style={{ color: colors.foreground, fontSize: 14 }}>O envio ainda não foi confirmado. Confira esta mensagem antes de escrever outra.</Text> : null}
-        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, borderWidth: 1, borderColor: colors.input, borderRadius: 14, backgroundColor: colors.card, paddingLeft: 14, paddingRight: 6, paddingVertical: 6 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 4, borderWidth: 1, borderColor: colors.input, borderRadius: 14, backgroundColor: colors.card, paddingLeft: 4, paddingRight: 6, paddingVertical: 6 }}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Compartilhar do Cofre" onPress={shareFromVault}
+            style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? colors.accent : 'transparent' })}>
+            <Icon name={{ ios: 'paperclip', android: 'attach_file' }} color={colors.mutedForeground} size={20} />
+          </Pressable>
           <TextInput accessibilityLabel={`Mensagem para ${title}`} value={draft} onChangeText={edit} editable={!sending && !unknown} multiline maxLength={MESSAGE_MAX}
             placeholder={email ? 'Escreva um e-mail' : 'Escreva uma mensagem'} placeholderTextColor={colors.subtleForeground}
             style={{ flex: 1, minHeight: 36, maxHeight: 144, paddingVertical: 8, fontSize: 16, color: colors.foreground, opacity: sending || unknown ? 0.6 : 1 }} />

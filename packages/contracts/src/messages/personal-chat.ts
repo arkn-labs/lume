@@ -153,6 +153,8 @@ export type CreateShareInput = z.infer<typeof createShareInput>;
 export type ThreadPage = z.infer<typeof threadPageDto>;
 export type ContactPage = z.infer<typeof contactPageDto>;
 export type MessagePage = z.infer<typeof messagePageDto>;
+export type DocumentPickPage = z.infer<typeof documentPickPageDto>;
+export type DocumentPick = z.infer<typeof documentPickDto>;
 
 /** The address typed in "Nova mensagem", lower-cased, when it is a whole e-mail; otherwise null. */
 export function exactEmail(value: string): string | null {
