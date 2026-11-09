@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { reviewIssue } from '@/lib/document-human-review-contract';
+import { reviewIssue } from '@k5/contracts/documents/human-review';
+import { artifactDto, artifactSummaryDto, artifactVersionDto } from '@k5/contracts/documents/artifacts';
 import { canvasModuleNames } from '@k5/contracts/canvas-protocol';
 import type { CapabilityModule } from '@k5/contracts/chat-status';
 import { caseClientInput, caseDto } from '@k5/contracts/vault-case';
@@ -88,15 +89,6 @@ export const sourceDto = z.object({
   materialVersionId: z.string().optional(), judgmentId: z.string().optional(), researchChunkId: z.string().optional(),
   adjacentContext: z.string().optional(),
 });
-export const artifactDto = z.object({
-  id: z.string(), title: z.string(), content: z.string(), version: z.number(), status: z.string(),
-  validationIssues: z.array(reviewIssue),
-  /** 'running' while the drafting model writes it (the content is still empty), 'failed' if it could not. */
-  drafting: z.enum(['running', 'failed']).nullable().optional(),
-  draftingError: z.string().nullable().optional(),
-  /** 'page' is a whole HTML document shown in an isolated frame; edit it with k5_artifacts_edit. */
-  kind: z.enum(['draft', 'chronology', 'document', 'page']).optional(),
-});
 const conversationTitleSchema = z.string()
   .trim()
   .refine(title => title.length >= 1, 'Informe um título para a conversa.')
@@ -108,19 +100,12 @@ export const citationCandidateDto = z.object({ id: z.string(), documentId: z.str
   sourceType: z.enum(['vault', 'research']).optional(), researchReferenceId: z.string().optional(),
   materialVersionId: z.string().optional(), judgmentId: z.string().optional(), researchChunkId: z.string().optional(),
 });
-export const artifactVersionDto = z.object({ version: z.number(), title: z.string(), createdAt: z.string() });
 /** Result of checking the agent's citations after it wrote; the ones found wanting become the document's comments. */
 export const citationSummaryDto = z.object({
   status: z.enum(['evaluated', 'partial', 'disabled', 'unavailable']),
   total: z.number().describe('Citações jurídicas encontradas no documento.'),
   toReview: z.number().describe('Citações que a pessoa precisa conferir: sem fonte consultada, fonte fraca, contrária ou não verificada.'),
   noSource: z.number().describe('Citações que não correspondem a nenhuma fonte consultada nesta conversa.'),
-});
-export const artifactSummaryDto = z.object({
-  id: z.string(), title: z.string(), version: z.number(), kind: z.enum(['draft', 'chronology', 'document', 'page']),
-  updatedAt: z.string(), inThisConversation: z.boolean(),
-  relation: z.enum(['open', 'conversation', 'case', 'source', 'recent']).optional()
-    .describe('Por que entrou na lista: o documento aberto, um desta conversa, ligado ao caso, derivado das fontes selecionadas, ou só recente.'),
 });
 
 export const judicialSourceDto = z.object({

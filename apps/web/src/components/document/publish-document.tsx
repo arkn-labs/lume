@@ -6,9 +6,9 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useLumeWorkspace } from '@/components/lume/workspace-context';
 import { documentHref } from '@k5/contracts/document-ref';
+import type { PublicationPreview as Preview } from '@k5/contracts/documents/artifacts';
 
 type Choice = { id: string; name: string };
-type Preview = { approvalId: string; title: string; content: string; destination: string; audience: string; artifactVersion: number; releaseUncertain?: boolean };
 
 async function read(response: Response) {
   const body = await response.json();

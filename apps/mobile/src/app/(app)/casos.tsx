@@ -59,7 +59,11 @@ export default function CasosTab() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.background, paddingTop: 16 }}>
       <View style={{ paddingHorizontal: 16, paddingBottom: 8, gap: 12 }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'flex-end' }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+          <Pressable accessibilityRole="button" onPress={() => router.push('/documentos')} hitSlop={8}
+            style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', paddingHorizontal: 8, opacity: pressed ? 0.6 : 1 })}>
+            <Text style={{ color: colors.brandInk, fontSize: 15, fontWeight: '500' }}>Documentos do Lume</Text>
+          </Pressable>
           <Pressable accessibilityRole="button" onPress={() => router.push('/caso-form')} hitSlop={8}
             style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', paddingHorizontal: 8, opacity: pressed ? 0.6 : 1 })}>
             <Text style={{ color: colors.brandInk, fontSize: 15, fontWeight: '500' }}>Novo caso</Text>

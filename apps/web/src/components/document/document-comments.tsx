@@ -7,12 +7,13 @@ import { Hint } from '@/components/ui/tooltip';
 import { Markdown } from '@/components/markdown';
 import { sourceHref } from '@k5/contracts/citations/labels';
 import type { CitationReview } from '@k5/contracts/citations/types';
+import type { ArtifactReference } from '@k5/contracts/documents/artifacts';
 import { humanReviewResponse, type HumanReviewItem } from '@/lib/document-human-review-contract';
 import { isOpen, isReplied, repliesMessage, sendState } from '@/lib/review-replies';
 import { cn } from '@/lib/utils';
 
 export type StoredCitations = { review: (CitationReview & { artifactVersion: number }) | null; version: number };
-export type ArtifactReference = { id?: string; sourceLabel?: string; label?: string; locator?: string; excerpt?: string };
+export type { ArtifactReference };
 export type ValidationIssue = string | { title?: string; reason?: string; details?: string; message?: string; text?: string; quote?: string };
 
 type Decision = HumanReviewItem['decision'];

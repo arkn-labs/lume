@@ -30,6 +30,8 @@ export default function RootLayout() {
           <Stack.Screen name="honorario-form" options={{ headerShown: true, title: '', presentation: 'modal' }} />
           <Stack.Screen name="propostas" options={{ headerShown: true, title: 'Propostas', headerBackTitle: 'Honorários' }} />
           <Stack.Screen name="proposta/[id]" options={{ headerShown: true, title: 'Proposta', headerBackTitle: 'Propostas' }} />
+          <Stack.Screen name="documentos" options={{ headerShown: true, title: 'Documentos do Lume', headerBackTitle: 'Cofre' }} />
+          <Stack.Screen name="documento/[id]" options={{ headerShown: true, title: 'Documento', headerBackTitle: 'Documentos' }} />
           <Stack.Screen name="agenda-descrever" options={{ headerShown: true, title: 'Descrever ao Lume', presentation: 'modal' }} />
           <Stack.Screen name="arquivo/[id]" options={{ headerShown: true, title: '' }} />
           <Stack.Screen name="notificacao/[id]" options={{ headerShown: true, title: 'Notificação' }} />

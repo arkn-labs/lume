@@ -6,6 +6,7 @@ import { useCanvasActive } from '@/components/lume/canvas-host';
 import Link from "next/link";
 import { useRouter } from "@/components/lume/canvas-navigation";
 import { documentApi, documentHref, documentKey, type DocumentRef } from "@k5/contracts/document-ref";
+import { exportFileName } from "@k5/contracts/documents/artifacts";
 import { CanvasResourceReadError } from "@/lib/lume-workspace";
 import { PublishDocument } from "./publish-document";
 import { DeleteArtifactDialog } from "./delete-artifact-dialog";
@@ -348,7 +349,7 @@ function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; art
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-      link.download = `${draft.getSnapshot()?.title.replace(/[\\/:*?"<>|]/g, "-") || "documento"}.${format}`;
+      link.download = exportFileName(draft.getSnapshot()?.title ?? "", format);
       document.body.append(link);
       link.click();
       link.remove();

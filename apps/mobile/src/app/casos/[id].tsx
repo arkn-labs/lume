@@ -3,17 +3,19 @@ import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { fileCount } from '@k5/contracts/case-labels';
 import { asideTasks, officeToday, type CaseTask } from '@k5/contracts/case-task';
+import type { CaseArtifact } from '@k5/contracts/documents/artifacts';
 import type { VaultCase, VaultFile } from '@k5/contracts/vault-case';
-import { CaseSection, FileRow, TaskRow } from '@/components/cases/case-sections';
+import { CaseSection, DocumentRow, FileRow, TaskRow } from '@/components/cases/case-sections';
 import { CaseHonorariosSection } from '@/components/honorarios/case-honorarios';
 import { PrimaryButton } from '@/components/primary-button';
 import { ApiRequestError } from '@/lib/api';
 import { uploadCaseFile } from '@/lib/case-files';
+import { listCaseDocuments } from '@/lib/documents';
 import { listCaseFiles, listCaseTasks, listCases, setCaseTaskDone } from '@/lib/cases';
 import { pickFiles } from '@/lib/pick-file';
 import { useColors } from '@/lib/theme';
 
-type Loaded = { vaultCase: VaultCase; tasks: CaseTask[]; files: VaultFile[]; total: number };
+type Loaded = { vaultCase: VaultCase; tasks: CaseTask[]; files: VaultFile[]; total: number; documents: CaseArtifact[] | null };
 
 const failure = (cause: unknown, fallback: string) => (cause instanceof ApiRequestError ? cause.message : fallback);
 
@@ -32,10 +34,10 @@ export default function CaseScreen() {
     setError('');
     try {
       // There is no route for one case, so the screen finds it in the list, as the web's board does.
-      const [cases, tasks, files] = await Promise.all([listCases(), listCaseTasks(id), listCaseFiles(id)]);
+      const [cases, tasks, files, documents] = await Promise.all([listCases(), listCaseTasks(id), listCaseFiles(id), listCaseDocuments(id).catch(() => null)]);
       const vaultCase = cases.find(item => item.id === id);
       if (!vaultCase) return setError('Este caso não existe mais ou você perdeu o acesso.');
-      setLoaded({ vaultCase, tasks, files: files.documents, total: files.total });
+      setLoaded({ vaultCase, tasks, files: files.documents, total: files.total, documents });
     } catch (cause) {
       setError(failure(cause, 'Não foi possível abrir o caso.'));
     }
@@ -101,7 +103,7 @@ export default function CaseScreen() {
     );
   }
 
-  const { vaultCase, tasks, files, total } = loaded;
+  const { vaultCase, tasks, files, total, documents } = loaded;
   const today = officeToday();
   const { deadlines, todo } = asideTasks(tasks);
   const taskRow = (task: CaseTask) => <TaskRow key={task.id} task={task} today={today} busy={saving === task.id} onToggle={item => void toggle(item)} />;
@@ -126,6 +128,10 @@ export default function CaseScreen() {
         <PrimaryButton label="Enviar arquivo" busyLabel="Enviando…" busy={sending} onPress={() => void sendFiles()} />
       </View>
       {total > files.length ? <Text style={{ color: colors.mutedForeground, fontSize: 13, paddingHorizontal: 16, paddingTop: 8 }}>Mostrando os {files.length} mais recentes.</Text> : null}
+      {/* The Lume's documents are the person's own; when they cannot be read, the rest of the case still shows. */}
+      <CaseSection title="Documentos do Lume" empty={documents ? 'Nenhum documento do Lume neste caso.' : 'Não foi possível carregar os documentos do Lume.'}>
+        {(documents ?? []).map(item => <DocumentRow key={item.id} document={item} />)}
+      </CaseSection>
       <CaseHonorariosSection caseId={id} revision={revision} />
     </ScrollView>
   );

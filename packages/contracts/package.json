@@ -40,7 +40,10 @@
     "./chat-attachment-contract": "./src/chat-attachment-contract.ts",
     "./vault-upload-contract": "./src/vault-upload-contract.ts",
     "./notifications/contracts": "./src/notifications/contracts.ts",
-    "./notifications/push-contract": "./src/notifications/push-contract.ts"
+    "./notifications/push-contract": "./src/notifications/push-contract.ts",
+    "./documents/artifacts": "./src/documents/artifacts.ts",
+    "./documents/human-review": "./src/documents/human-review.ts",
+    "./documents/review-replies": "./src/documents/review-replies.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"

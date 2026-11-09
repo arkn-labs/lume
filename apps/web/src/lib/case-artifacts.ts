@@ -4,10 +4,11 @@ import { aclReadTransaction } from './acl-transaction';
 import { caseAccess } from './collaboration/access';
 import { artifactPolicy, assertPolicyAccess, pagePolicy } from './content-policy';
 import { documentHref } from '@k5/contracts/document-ref';
+import type { CaseArtifact } from '@k5/contracts/documents/artifacts';
 import { CapabilityError } from './capabilities/errors';
 import type { Owner } from './ai-store';
 
-export type CaseArtifact = { id: string; title: string; version: number; updatedAt: string; href: string; place: 'private' | 'vault' | 'case-page'; conversationId?: string | null; released?: boolean };
+export type { CaseArtifact };
 
 export type ArtifactCase = { caseId: string; caseName: string };
 

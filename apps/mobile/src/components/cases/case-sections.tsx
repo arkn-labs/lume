@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { documentMeta } from '@k5/contracts/case-labels';
 import { deadlinePhrase, isUrgent, type CaseTask } from '@k5/contracts/case-task';
+import type { CaseArtifact } from '@k5/contracts/documents/artifacts';
 import type { VaultFile } from '@k5/contracts/vault-case';
 import { useColors } from '@/lib/theme';
 
@@ -55,6 +56,30 @@ export function FileRow({ file }: { file: VaultFile }) {
     >
       <Text numberOfLines={1} style={{ color: colors.foreground, fontSize: 16 }}>{file.name}</Text>
       <Text style={{ color: failed ? colors.destructive : colors.mutedForeground, fontSize: 13 }}>{documentMeta(file)}</Text>
+    </Pressable>
+  );
+}
+
+const copyLabels: Record<CaseArtifact['place'], string | null> = { private: null, vault: 'Cópia no Cofre', 'case-page': 'Publicado no caso' };
+
+/**
+ * A Lume document of the case: its title, then what it is and when it last changed. The person's private original
+ * opens in the reader; a copy in the Cofre or published to the case opens on the web.
+ */
+export function DocumentRow({ document }: { document: CaseArtifact }) {
+  const colors = useColors();
+  const copy = copyLabels[document.place];
+  const meta = [copy ?? `Versão ${document.version}`, new Date(document.updatedAt).toLocaleDateString('pt-BR'), copy ? 'abre na web' : null].filter(Boolean).join(' · ');
+  return (
+    <Pressable
+      accessibilityRole={copy ? undefined : 'button'}
+      accessibilityLabel={`${document.title}, ${meta}`}
+      disabled={Boolean(copy)}
+      onPress={() => router.push({ pathname: '/documento/[id]', params: { id: document.id } })}
+      style={({ pressed }) => ({ minHeight: 48, justifyContent: 'center', paddingHorizontal: 16, paddingVertical: 8, gap: 2, backgroundColor: pressed ? colors.accent : 'transparent' })}
+    >
+      <Text numberOfLines={1} style={{ color: colors.foreground, fontSize: 16 }}>{document.title}</Text>
+      <Text style={{ color: colors.mutedForeground, fontSize: 13 }}>{meta}</Text>
     </Pressable>
   );
 }
