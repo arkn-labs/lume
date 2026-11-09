@@ -2,8 +2,9 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, SectionList, Text, TextInput, View } from 'react-native';
 import { tokens } from '@k5/design-tokens';
-import { activityDate, addDays, localDate, longDate, type AgendaActivity, type AgendaProposal } from '@k5/contracts/agenda';
+import { activityDate, addDays, localDate, longDate, timeZoneLabel, type AgendaActivity, type AgendaProposal } from '@k5/contracts/agenda';
 import { AgendaRow, TaskRow } from '@/components/agenda/agenda-rows';
+import { DayOverview } from '@/components/agenda/day-overview';
 import { DescribeLink, SuggestionRows } from '@/components/agenda/agenda-suggestions';
 import { Choices } from '@/components/choice-field';
 import { PrimaryButton } from '@/components/primary-button';
@@ -78,6 +79,8 @@ export default function AgendaScreen() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [refreshing, setRefreshing] = useState(false);
+  // Each pull reads the day's overview again too; the overview reads itself when the screen comes back.
+  const [revision, setRevision] = useState(0);
   const [toggling, setToggling] = useState<ReadonlySet<string>>(new Set());
   const loadedMore = useRef(false);
   const today = localDate(new Date());
@@ -120,6 +123,7 @@ export default function AgendaScreen() {
 
   async function refresh() {
     setRefreshing(true);
+    setRevision(count => count + 1);
     await load();
     setRefreshing(false);
   }
@@ -164,9 +168,17 @@ export default function AgendaScreen() {
   const loading = view === 'agenda' ? !range : !tasks;
   const refreshControl = <RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} />;
   const separator = () => <View style={{ height: 1, backgroundColor: colors.border, marginLeft: 52 }} />;
+  const caseNames = useMemo(() => Object.fromEntries(names.cases.map(item => [item.id, item.name])), [names]);
+  const openTasks = () => { setView('tasks'); setError(''); setNotice(''); };
 
   const header = (
     <View style={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: 8, gap: 12 }}>
+      {view === 'agenda' ? (
+        <View style={{ gap: 2 }}>
+          <Text style={{ color: colors.mutedForeground, fontSize: 13 }}>{[longDate(today), timeZoneLabel(Intl.DateTimeFormat().resolvedOptions().timeZone)].filter(Boolean).join(' · ')}</Text>
+          <Text accessibilityRole="header" style={{ color: colors.foreground, fontSize: 22, fontWeight: '600' }}>Agenda</Text>
+        </View>
+      ) : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
         <Choices label="Visão do calendário" value={view} options={[{ value: 'agenda', label: 'Agenda' }, { value: 'tasks', label: 'Tarefas' }]}
           onChange={next => { setView(next); setError(''); setNotice(''); }} />
@@ -174,6 +186,7 @@ export default function AgendaScreen() {
           <Text style={{ color: colors.brandInk, fontSize: 15, fontWeight: '500' }}>{view === 'agenda' ? 'Nova reunião' : 'Nova tarefa'}</Text>
         </Pressable>
       </View>
+      {view === 'agenda' ? <DayOverview revision={revision} caseNames={caseNames} onTasks={openTasks} /> : null}
       {view === 'agenda' ? (
         <View style={{ gap: 10 }}>
           <Choices label="Período" value={span} options={[{ value: 'week', label: 'Semana' }, { value: 'month', label: 'Mês' }]} onChange={next => { setSpan(next); setRange(null); }} />
