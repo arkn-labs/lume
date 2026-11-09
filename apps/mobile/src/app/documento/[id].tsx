@@ -124,6 +124,7 @@ export default function DocumentoScreen() {
           <View style={{ gap: 4 }}>
             {muted(`${artifactKindLabels[document.kind ?? 'document']} · versão ${document.version}`)}
             <Text accessibilityRole="header" selectable style={{ color: colors.foreground, fontSize: 22, fontWeight: '600' }}>{document.title}</Text>
+            {muted('Particular. Só você pode acessar este documento.')}
           </View>
           {error ? <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text> : null}
           {notice ? <Text accessibilityLiveRegion="polite" style={{ color: colors.foreground, fontSize: 14 }}>{notice}</Text> : null}

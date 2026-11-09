@@ -131,10 +131,12 @@ export default function HonorarioScreen() {
                   <Text style={{ color: colors.foreground, fontSize: 16 }}>Parcela {row.number} de {row.installmentCount} · <Text style={{ fontVariant: ['tabular-nums'] }}>{money(row.amountCents)}</Text></Text>
                   {muted(`${dateLabel(row.dueOn)} · ${row.overdue ? 'Em atraso' : installmentStatusLabels[row.status]}${row.status === 'partial' ? ` · recebido ${money(row.receivedCents)}, saldo ${money(row.pendingCents)}` : ''}`)}
                 </View>
-                {row.canManage && row.pendingCents > 0 && active ? <>
-                  <QuietButton label="Registrar recebimento" onPress={() => open({ kind: 'receive', installment: row })} />
-                  <QuietButton bare label="Cobrança" onPress={() => open({ kind: 'charge', installment: row })} />
-                </> : null}
+                {row.canManage && row.pendingCents > 0 && active ? (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                    <QuietButton bare label="Cobrança" accessibilityLabel={`Preparar cobrança da parcela ${row.number}`} onPress={() => open({ kind: 'charge', installment: row })} />
+                    <View style={{ flex: 1 }}><QuietButton label="Registrar recebimento" accessibilityLabel={`Registrar recebimento da parcela ${row.number}`} onPress={() => open({ kind: 'receive', installment: row })} /></View>
+                  </View>
+                ) : null}
               </View>
             ))}
           </Section>

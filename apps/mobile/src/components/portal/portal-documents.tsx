@@ -113,7 +113,7 @@ function SignatureRow({ clientId, signature, reload }: { clientId: string; signa
         <Text style={{ color: pending ? colors.destructive : colors.mutedForeground, fontSize: 14 }}>{signatureStateWords[signature.state]}</Text>
       </View>
       <Text style={{ color: colors.mutedForeground, fontSize: 15, lineHeight: 21 }}>{signatureStatus(signature, dateTime)}</Text>
-      <Text style={{ color: colors.mutedForeground, fontSize: 14 }}>Pedido em {dateTime(signature.requestedAt)}</Text>
+      <Text style={{ color: colors.mutedForeground, fontSize: 14 }}>{dateTime(signature.requestedAt)}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 16 }}>
         <QuietButton bare label="Baixar documento" disabled={action.pending}
           onPress={() => void action.run(() => openFile({ id: signature.fileId, name: signature.fileName, url: signature.documentUrl }, 'application/pdf'))} />
@@ -167,7 +167,7 @@ function FileList({ clientId, files, reload }: { clientId: string; files: Portal
               <Text style={{ color: colors.brandInk, fontSize: 16, textDecorationLine: 'underline' }}>{row.name}</Text>
             </Pressable>
             <Text style={{ color: colors.mutedForeground, fontSize: 14 }}>{portalFileOrigin(row)} · {dateTime(row.createdAt)}</Text>
-            <QuietButton bare label="Retirar do portal" disabled={action.pending}
+            <QuietButton bare label="Retirar" accessibilityLabel={`Retirar ${row.name} do portal`} disabled={action.pending}
               onPress={() => void action.run(async () => { await removePortalFile(clientId, row.id); reload(); return 'Arquivo retirado do portal.'; })} />
           </View>
         </View>

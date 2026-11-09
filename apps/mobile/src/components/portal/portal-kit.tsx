@@ -46,10 +46,10 @@ export function ActionResult({ error, notice }: { error: string; notice: string 
 }
 
 /** The web's outline and ghost buttons: a bordered one, or the text alone for a row's action. */
-export function QuietButton({ label, onPress, disabled = false, bare = false }: { label: string; onPress: () => void; disabled?: boolean; bare?: boolean }) {
+export function QuietButton({ label, onPress, disabled = false, bare = false, accessibilityLabel }: { label: string; onPress: () => void; disabled?: boolean; bare?: boolean; accessibilityLabel?: string }) {
   const colors = useColors();
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} hitSlop={bare ? 4 : 0}
+    <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} hitSlop={bare ? 4 : 0}
       style={({ pressed }) => ({
         minHeight: bare ? 40 : 48, alignSelf: bare ? 'flex-start' : 'stretch', justifyContent: 'center', alignItems: 'center', paddingHorizontal: bare ? 4 : 16,
         borderRadius: tokens.radii.md, borderWidth: bare ? 0 : 1, borderColor: colors.input, backgroundColor: pressed ? colors.accent : 'transparent', opacity: disabled ? 0.45 : 1,

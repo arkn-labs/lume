@@ -80,7 +80,10 @@ export default function MensagensScreen() {
 
   const header = (
     <View style={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: 8, gap: 12 }}>
-      <Text style={{ color: colors.mutedForeground, fontSize: 13 }}>Equipe, associados e clientes</Text>
+      <View style={{ gap: 2 }}>
+        <Text style={{ color: colors.mutedForeground, fontSize: 13 }}>Equipe, associados e clientes</Text>
+        <Text accessibilityRole="header" style={{ color: colors.foreground, fontSize: 22, fontWeight: '600' }}>Mensagens</Text>
+      </View>
       <PrimaryButton label="Nova mensagem" busyLabel="Abrindo…" onPress={() => router.push('/mensagem-nova')} />
       {error && threads ? <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text> : null}
     </View>

@@ -82,7 +82,7 @@ export default function ClientScreen() {
       <Text style={{ color: colors.brandInk, fontSize: 16 }}>Editar</Text>
     </Pressable>
   );
-  const title = <Stack.Screen options={{ title: 'Cliente', headerRight: client ? () => edit : undefined }} />;
+  const title = <Stack.Screen options={{ title: client?.name ?? 'Cliente', headerRight: client ? () => edit : undefined }} />;
   if (!client && !error) return <>{title}<ActivityIndicator accessibilityLabel="Carregando cliente…" color={colors.brand} style={{ flex: 1, backgroundColor: colors.background }} /></>;
   if (!client) {
     return (
@@ -106,15 +106,13 @@ export default function ClientScreen() {
       <View style={{ paddingHorizontal: 16, paddingTop: 16, gap: 6 }}>
         <Text style={{ color: colors.mutedForeground, fontSize: 14 }}>{clientSummary(client)}</Text>
         <Text accessibilityRole="header" style={{ color: colors.foreground, fontSize: 22, fontWeight: '600' }}>{client.name}</Text>
+        <QuietButton bare label="Ver honorários deste cliente" onPress={() => router.navigate({ pathname: '/honorarios', params: { clientId: id } })} />
       </View>
       {error ? <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: 14, paddingHorizontal: 16, paddingTop: 12 }}>{error}</Text> : null}
       <View style={{ paddingHorizontal: 16, paddingTop: 12 }}>
         <Fact label="E-mail" value={client.email || 'Não informado'} onPress={client.email ? () => void Linking.openURL(`mailto:${client.email}`) : undefined} />
         <Fact label="Telefone" value={client.phone || 'Não informado'} onPress={client.phone ? () => void Linking.openURL(`tel:${client.phone!.replace(/[^+\d]/g, '')}`) : undefined} />
         <Fact label="Endereço" value={address(client)} />
-      </View>
-      <View style={{ paddingHorizontal: 16 }}>
-        <QuietButton bare label="Ver honorários deste cliente" onPress={() => router.navigate({ pathname: '/honorarios', params: { clientId: id } })} />
       </View>
       <Section title={`Tarefas e reuniões${agenda ? ` · ${agenda.total}` : ''}`}>
         {agendaFailure ? <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: 14, paddingHorizontal: 16 }}>{agendaFailure}</Text>

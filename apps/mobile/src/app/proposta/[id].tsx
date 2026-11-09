@@ -95,7 +95,7 @@ export default function PropostaScreen() {
   }
 
   const latest = quote.version === quote.latestVersion;
-  const versions = Array.from({ length: quote.latestVersion }, (_, index) => ({ value: String(index + 1), label: `Versão ${index + 1}` }));
+  const versions = Array.from({ length: quote.latestVersion }, (_, index) => quote.latestVersion - index).map(version => ({ value: String(version), label: `Versão ${version}` }));
   const muted = (text: string) => <Text style={{ color: colors.mutedForeground, fontSize: 14 }}>{text}</Text>;
   return (
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: colors.background }}>
