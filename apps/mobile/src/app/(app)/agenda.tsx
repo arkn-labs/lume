@@ -131,7 +131,7 @@ export default function AgendaScreen() {
           .then(([open, late]) => { if (current()) setTaskSummary(open.total ? `${count(open.total, 'aberta', 'abertas')}${late.total ? `, ${count(late.total, 'atrasada', 'atrasadas')}` : ''}` : 'Nenhuma tarefa aberta'); })
           .catch(() => { if (current()) setTaskSummary(''); });
         const scope = situation === 'open' ? { openOnly: true } : { status: situation };
-        const page = await listActivities({ kind: 'task', ...scope, ...(search ? { query: search } : {}), limit: PAGE, offset: 0 });
+        const page = await listActivities({ kind: 'task', ...scope, ...links, limit: PAGE, offset: 0 });
         if (current()) setTasks({ items: page.activities, total: page.total });
       }
     } catch (cause) {
@@ -170,7 +170,7 @@ export default function AgendaScreen() {
     const mine = request.current;
     try {
       const scope = situation === 'open' ? { openOnly: true } : { status: situation };
-      const page = await listActivities({ kind: 'task', ...scope, ...(search ? { query: search } : {}), limit: PAGE, offset: tasks.items.length });
+      const page = await listActivities({ kind: 'task', ...scope, ...links, limit: PAGE, offset: tasks.items.length });
       if (mine !== request.current) return;
       setTasks(current => current && { items: [...current.items, ...page.activities.filter(item => !current.items.some(old => old.id === item.id))], total: page.total });
     } catch (cause) {
@@ -234,12 +234,13 @@ export default function AgendaScreen() {
       <TextInput accessibilityLabel={searchLabel} placeholder={searchLabel} placeholderTextColor={colors.subtleForeground} value={query} onChangeText={setQuery}
         returnKeyType="search" clearButtonMode="while-editing" autoCorrect={false}
         style={{ minHeight: 44, borderWidth: 1, borderColor: colors.input, borderRadius: tokens.radii.lg, paddingHorizontal: 14, fontSize: 16, color: colors.foreground, backgroundColor: colors.card }} />
-      {view === 'agenda' ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8 }}>
-          <FilterChip label="Caso" value={caseId} options={caseOptions} onChange={filterBy(setCaseId)} />
-          <FilterChip label="Cliente" value={clientId} options={clientOptions} onChange={filterBy(setClientId)} />
-        </ScrollView>
-      ) : <Choices label="Situação" value={situation} options={situations} onChange={next => { setSituation(next); setTasks(null); setNotice(''); }} />}
+      {/* The web's filters under the search: Tarefas adds Situação first; the case and the client narrow both views. */}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8 }}>
+        {view === 'tasks' ? <FilterChip label="Situação" value={situation} options={situations} unfiltered="open"
+          onChange={next => { setSituation(next as Situation); setTasks(null); setNotice(''); }} /> : null}
+        <FilterChip label="Caso" value={caseId} options={caseOptions} onChange={filterBy(setCaseId)} />
+        <FilterChip label="Cliente" value={clientId} options={clientOptions} onChange={filterBy(setClientId)} />
+      </ScrollView>
       <SuggestionRows proposals={proposals} />
       {proposalFailure ? <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: 13 }}>{proposalFailure}</Text> : null}
       <DescribeLink />

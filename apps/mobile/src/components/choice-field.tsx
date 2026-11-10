@@ -109,12 +109,15 @@ export function MultiChoiceField({ label, values, options, empty, onChange }: { 
   );
 }
 
-/** A filter of a list as the web's chips: "Área" while unfiltered, "Área: Trabalhista" outlined in the text's colour once it filters. */
-export function FilterChip({ label, value, options, onChange }: { label: string; value: string; options: Option[]; onChange: (value: string) => void }) {
+/**
+ * A filter of a list as the web's chips: "Área" while unfiltered, "Área: Trabalhista" outlined in the text's colour once it filters.
+ * `unfiltered` is the value that leaves the list whole: none by default, "Abertas" for Tarefas' Situação.
+ */
+export function FilterChip({ label, value, options, onChange, unfiltered = '' }: { label: string; value: string; options: Option[]; onChange: (value: string) => void; unfiltered?: string }) {
   const colors = useColors();
   const [open, setOpen] = useState(false);
   const current = options.find(option => option.value === value)?.label ?? '';
-  const active = value !== '';
+  const active = value !== unfiltered;
   return (
     <>
       <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${current}`} accessibilityHint="Abre as opções" onPress={() => setOpen(true)}
