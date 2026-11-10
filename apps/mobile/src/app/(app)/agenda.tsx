@@ -7,20 +7,25 @@ import { AgendaRow, TaskRow } from '@/components/agenda/agenda-rows';
 import { DayOverview } from '@/components/agenda/day-overview';
 import { DescribeLink, SuggestionRows } from '@/components/agenda/agenda-suggestions';
 import { MonthCard } from '@/components/agenda/month-card';
+import { TaskBoard, taskColumns, type TaskStatus } from '@/components/agenda/task-board';
 import { Choices, FilterChip } from '@/components/choice-field';
 import { PrimaryButton } from '@/components/primary-button';
 import { ApiRequestError } from '@/lib/api';
-import { listActivities, listProposals, loadChoices, updateActivity, type ActivityQuery, type AgendaChoices } from '@/lib/agenda';
+import { getActivity, listActivities, listProposals, loadChoices, updateActivity, type ActivityQuery, type AgendaChoices } from '@/lib/agenda';
 import { useColors } from '@/lib/theme';
 
 type ScreenView = 'agenda' | 'tasks';
 type Situation = 'open' | 'completed' | 'cancelled';
 
 const PAGE = 50;
+/** The board shows every task at once and reads them a hundred at a time, as the web. */
+const BOARD_PAGE = 100;
 const WEEK = 7;
 const SEARCH_DELAY_MS = 300;
 const NO_CHOICES: AgendaChoices = { members: [], clients: [], cases: [] };
 const situations: { value: Situation; label: string }[] = [{ value: 'open', label: 'Abertas' }, { value: 'completed', label: 'Concluídas' }, { value: 'cancelled', label: 'Canceladas' }];
+type TaskLayout = 'list' | 'board';
+const layouts: { value: TaskLayout; label: string }[] = [{ value: 'list', label: 'Lista' }, { value: 'board', label: 'Quadro' }];
 const emptyTasks: Record<Situation, string> = { open: 'Nenhuma tarefa aberta.', completed: 'Nenhuma tarefa concluída.', cancelled: 'Nenhuma tarefa cancelada.' };
 
 const failureOf = (cause: unknown, fallback: string) => (cause instanceof ApiRequestError ? cause.message : fallback);
@@ -83,6 +88,8 @@ export default function AgendaScreen() {
     router.setParams({ cliente: undefined, nome: undefined });
   }, [cliente, nome]);
   const [situation, setSituation] = useState<Situation>('open');
+  const [layout, setLayout] = useState<TaskLayout>('list');
+  const [moving, setMoving] = useState<ReadonlySet<string>>(new Set());
   const [query, setQuery] = useState('');
   const [search, setSearch] = useState('');
   const [names, setNames] = useState<AgendaChoices>(NO_CHOICES);
@@ -130,14 +137,25 @@ export default function AgendaScreen() {
         Promise.all([listActivities({ kind: 'task', openOnly: true, limit: 1 }), listActivities({ kind: 'task', openOnly: true, dueTo: addDays(today, -1), limit: 1 })])
           .then(([open, late]) => { if (current()) setTaskSummary(open.total ? `${count(open.total, 'aberta', 'abertas')}${late.total ? `, ${count(late.total, 'atrasada', 'atrasadas')}` : ''}` : 'Nenhuma tarefa aberta'); })
           .catch(() => { if (current()) setTaskSummary(''); });
-        const scope = situation === 'open' ? { openOnly: true } : { status: situation };
-        const page = await listActivities({ kind: 'task', ...scope, ...links, limit: PAGE, offset: 0 });
-        if (current()) setTasks({ items: page.activities, total: page.total });
+        // The board has a column for each situation, so it reads them all, every page.
+        const board = layout === 'board';
+        const scope = board ? {} : situation === 'open' ? { openOnly: true } : { status: situation };
+        const page = await listActivities({ kind: 'task', ...scope, ...links, limit: board ? BOARD_PAGE : PAGE, offset: 0 });
+        let items = page.activities;
+        for (let next = items.length; board && next < page.total; next += BOARD_PAGE) {
+          if (!current()) return;
+          const rest = await listActivities({ kind: 'task', ...links, limit: BOARD_PAGE, offset: next });
+          if (!rest.activities.length) break;
+          // A task created or removed between pages shifts the offsets; one seen already is not drawn twice.
+          const seen = new Set(items.map(item => item.id));
+          items = [...items, ...rest.activities.filter(item => !seen.has(item.id))];
+        }
+        if (current()) setTasks({ items, total: page.total });
       }
     } catch (cause) {
       if (current()) setError(failureOf(cause, 'Não foi possível carregar.'));
     }
-  }, [view, first, last, situation, search, links, today]);
+  }, [view, first, last, situation, layout, search, links, today]);
 
   // Read again each time the screen comes back, so a task just created or edited is already in the list.
   useFocusEffect(useCallback(() => { void load(); }, [load]));
@@ -165,7 +183,7 @@ export default function AgendaScreen() {
   }
 
   async function more() {
-    if (!tasks || tasks.items.length >= tasks.total || loadedMore.current) return;
+    if (!tasks || layout === 'board' || tasks.items.length >= tasks.total || loadedMore.current) return;
     loadedMore.current = true;
     const mine = request.current;
     try {
@@ -196,6 +214,24 @@ export default function AgendaScreen() {
       setError(failureOf(cause, 'Não foi possível atualizar.'));
     } finally {
       setToggling(current => { const next = new Set(current); next.delete(activity.id); return next; });
+    }
+  }
+
+  // A card moves at once and waits for the server; a failure says so and reads the task again, as the web's board.
+  async function moveTask(activity: AgendaActivity, status: TaskStatus) {
+    const swap = (next: AgendaActivity) => setTasks(current => current && { ...current, items: current.items.map(item => (item.id === next.id ? next : item)) });
+    const mark = (on: boolean) => setMoving(current => { const next = new Set(current); if (on) next.add(activity.id); else next.delete(activity.id); return next; });
+    setError(''); setNotice('');
+    mark(true);
+    swap({ ...activity, status });
+    try {
+      swap(await updateActivity(activity, { status }));
+    } catch (cause) {
+      const column = taskColumns.find(item => item.status === status)?.title;
+      setError(`Não foi possível mover “${activity.title}” para ${column}. ${failureOf(cause, '')}`.trim());
+      swap(await getActivity(activity.id).catch(() => activity));
+    } finally {
+      mark(false);
     }
   }
 
@@ -236,11 +272,13 @@ export default function AgendaScreen() {
         style={{ minHeight: 44, borderWidth: 1, borderColor: colors.input, borderRadius: tokens.radii.lg, paddingHorizontal: 14, fontSize: 16, color: colors.foreground, backgroundColor: colors.card }} />
       {/* The web's filters under the search: Tarefas adds Situação first; the case and the client narrow both views. */}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8 }}>
-        {view === 'tasks' ? <FilterChip label="Situação" value={situation} options={situations} unfiltered="open"
+        {view === 'tasks' && layout === 'list' ? <FilterChip label="Situação" value={situation} options={situations} unfiltered="open"
           onChange={next => { setSituation(next as Situation); setTasks(null); setNotice(''); }} /> : null}
         <FilterChip label="Caso" value={caseId} options={caseOptions} onChange={filterBy(setCaseId)} />
         <FilterChip label="Cliente" value={clientId} options={clientOptions} onChange={filterBy(setClientId)} />
       </ScrollView>
+      {view === 'tasks' ? <Choices label="Visualização das tarefas" value={layout} options={layouts}
+        onChange={next => { setLayout(next); setTasks(null); setError(''); setNotice(''); }} /> : null}
       <SuggestionRows proposals={proposals} />
       {proposalFailure ? <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: 13 }}>{proposalFailure}</Text> : null}
       <DescribeLink />
@@ -287,6 +325,15 @@ export default function AgendaScreen() {
         ItemSeparatorComponent={separator}
         renderItem={({ item }) => <AgendaRow activity={item} today={today} names={names} />}
       />
+    );
+  }
+
+  if (layout === 'board') {
+    return (
+      <ScrollView style={{ flex: 1, backgroundColor: colors.background }} refreshControl={refreshControl} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+        {header}
+        <TaskBoard activities={tasks!.items} today={today} names={names} saving={moving} move={(activity, status) => void moveTask(activity, status)} />
+      </ScrollView>
     );
   }
 
