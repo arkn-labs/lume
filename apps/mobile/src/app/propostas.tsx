@@ -1,5 +1,5 @@
-import { router, Stack, useFocusEffect } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
+import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, KeyboardAvoidingView, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { tokens } from '@k5/design-tokens';
@@ -42,6 +42,13 @@ export default function PropostasScreen() {
   const [editing, setEditing] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const request = useRef(0);
+  // Honorários' "Nova proposta" arrives with `nova`; taken once, so coming back later shows the list.
+  const { nova } = useLocalSearchParams<{ nova?: string }>();
+  useEffect(() => {
+    if (!nova) return;
+    setEditing(true);
+    router.setParams({ nova: undefined });
+  }, [nova]);
 
   const load = useCallback(async () => {
     const mine = ++request.current;

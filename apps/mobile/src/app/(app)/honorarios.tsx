@@ -6,6 +6,7 @@ import { honorariosViewLabels, honorariosViews, money, type HonorarioInstallment
 import { Row } from '@/components/agenda/agenda-rows';
 import { Choices, FilterChip, type Option } from '@/components/choice-field';
 import { DueFilter, type Due } from '@/components/honorarios/due-filter';
+import { HonorariosActions } from '@/components/honorarios/honorarios-actions';
 import { Icon } from '@/components/icon';
 import { PrimaryButton } from '@/components/primary-button';
 import { ApiRequestError } from '@/lib/api';
@@ -147,19 +148,17 @@ export default function HonorariosScreen() {
 
   const header = (
     <View style={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: 8, gap: 12 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 8 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <Text accessibilityRole="header" style={{ flex: 1, color: colors.foreground, fontSize: 22, fontWeight: '600' }}>Honorários</Text>
-        <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/honorario-form', params: { clientId, caseId } })} hitSlop={8}
-          style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', paddingHorizontal: 8, opacity: pressed ? 0.6 : 1 })}>
-          <Text style={{ color: colors.brandInk, fontSize: 15, fontWeight: '500' }}>Novo honorário</Text>
-        </Pressable>
+        <HonorariosActions newHonorario={() => router.push({ pathname: '/honorario-form', params: { clientId, caseId } })} />
       </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ alignItems: 'center' }}>
-        <Choices<Tab> label="Seções de Honorários" value={view} options={tabs} onChange={tab => (tab === 'propostas' ? router.push('/propostas') : filter(setView)(tab))} />
-      </ScrollView>
+      {/* On a phone the web stacks the search above the section tabs. */}
       <TextInput accessibilityLabel="Procurar aqui" placeholder="Procurar aqui" placeholderTextColor={colors.subtleForeground} value={query} onChangeText={setQuery}
         returnKeyType="search" clearButtonMode="while-editing" autoCorrect={false}
         style={{ minHeight: 44, borderWidth: 1, borderColor: colors.input, borderRadius: tokens.radii.lg, paddingHorizontal: 14, fontSize: 16, color: colors.foreground, backgroundColor: colors.card }} />
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ alignItems: 'center' }}>
+        <Choices<Tab> label="Seções de Honorários" value={view} options={tabs} onChange={tab => (tab === 'propostas' ? router.push('/propostas') : filter(setView)(tab))} />
+      </ScrollView>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, alignItems: 'center' }}>
         <FilterChip label="Cliente" value={clientId} options={clientOptions} onChange={filter(setClientId)} />
         <FilterChip label="Caso" value={caseId} options={caseOptions} onChange={filter(setCaseId)} />

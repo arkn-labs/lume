@@ -13,7 +13,7 @@ import { ActionResult, QuietButton, useAction } from '@/components/portal/portal
 import { PrimaryButton } from '@/components/primary-button';
 import { ApiRequestError } from '@/lib/api';
 import { openWithAnotherApp } from '@/lib/case-files';
-import { exportDocument, getDocument } from '@/lib/documents';
+import { documentTemplateName, exportDocument, getDocument } from '@/lib/documents';
 import { useColors } from '@/lib/theme';
 
 /** How often a document the Lume is still drafting is read again, as on the web. */
@@ -40,6 +40,7 @@ export default function DocumentoScreen() {
   const [notice, setNotice] = useState('');
   const [refreshing, setRefreshing] = useState(false);
   const [exporting, setExporting] = useState<ExportFormat | null>(null);
+  const [templateName, setTemplateName] = useState<string | null>(null);
   const download = useAction();
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
 
@@ -49,6 +50,8 @@ export default function DocumentoScreen() {
     catch (cause) { setError(cause instanceof ApiRequestError ? cause.message : 'Não foi possível abrir o documento.'); }
   }, [id]);
   useEffect(() => { void load(); }, [load]);
+  // The template only completes the privacy line, so the line stays without it when it can't be read, as on the web.
+  useEffect(() => { void documentTemplateName(id).then(setTemplateName, () => undefined); }, [id]);
 
   const reload = useCallback(() => { void load(); }, [load]);
   const comments = useDocumentComments(id, document?.version ?? null, reload);
@@ -124,7 +127,7 @@ export default function DocumentoScreen() {
           <View style={{ gap: 4 }}>
             {muted(`${artifactKindLabels[document.kind ?? 'document']} · versão ${document.version}`)}
             <Text accessibilityRole="header" selectable style={{ color: colors.foreground, fontSize: 22, fontWeight: '600' }}>{document.title}</Text>
-            {muted('Particular. Só você pode acessar este documento.')}
+            {muted(`Particular. Só você pode acessar este documento.${templateName ? ` Modelo: ${templateName}.` : ''}`)}
           </View>
           {error ? <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text> : null}
           {notice ? <Text accessibilityLiveRegion="polite" style={{ color: colors.foreground, fontSize: 14 }}>{notice}</Text> : null}

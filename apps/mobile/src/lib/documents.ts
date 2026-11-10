@@ -19,6 +19,10 @@ export function listDocuments(query: string, offset = 0) {
 
 export const getDocument = async (id: string) => (await apiJson<{ artifact: LumeDocument }>(documentPath(id))).artifact;
 
+/** The name of the Word template the document exports with, as the web's reader names it; null when there is none. */
+export const documentTemplateName = async (id: string) =>
+  (await apiJson<{ templateName: string | null }>(`${documentPath(id)}/format`)).templateName;
+
 /** Saves the text on screen over the version it was read from; a newer stored version is a conflict, so nothing is overwritten. */
 export async function saveDocument(id: string, write: DocumentWrite) {
   try {

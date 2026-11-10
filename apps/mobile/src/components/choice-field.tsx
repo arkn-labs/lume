@@ -59,6 +59,12 @@ function OptionsSheet({ label, options, selected, multiple, open, onPick, onClos
   );
 }
 
+/** A menu of actions in the same sheet, as the web's dropdown menus: a tap runs the action and closes it. */
+export function MenuSheet({ label, open, items, onClose }: { label: string; open: boolean; items: { label: string; run: () => void }[]; onClose: () => void }) {
+  const options = items.map((item, index) => ({ value: String(index), label: item.label }));
+  return <OptionsSheet label={label} options={options} selected={() => false} open={open} onPick={value => items[Number(value)]?.run()} onClose={onClose} />;
+}
+
 /** The labelled box that shows the current choice and opens the sheet. */
 function FieldBox({ label, summary, onPress }: { label: string; summary: string; onPress: () => void }) {
   const colors = useColors();
