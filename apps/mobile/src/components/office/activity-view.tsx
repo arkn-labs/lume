@@ -4,7 +4,7 @@ import { ActivityIndicator, Modal, Pressable, RefreshControl, ScrollView, Sectio
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { tokens } from '@k5/design-tokens';
 import { auditCategories, auditCategoryLabels, auditOutcomeLabels, type ActivityEntry, type ActivityPage, type AuditCategory, type AuditOutcome } from '@k5/contracts/office/display';
-import { FilterChip, type Option } from '@/components/choice-field';
+import { SelectBox, type Option } from '@/components/choice-field';
 import { Icon } from '@/components/icon';
 import { PrimaryButton } from '@/components/primary-button';
 import { QuietButton } from '@/components/portal/portal-kit';
@@ -234,11 +234,11 @@ export function ActivityView({ tabs }: { tabs: ReactNode }) {
         <Chip label="Tudo" pressed={!filters.category} onPress={() => set({ category: '' })} />
         {auditCategories.map(category => <Chip key={category} label={auditCategoryLabels[category]} pressed={filters.category === category} onPress={() => set({ category })} />)}
       </ScrollView>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-        <FilterChip label="Pessoa" value={filters.actor === ANYONE ? '' : filters.actor} options={people.map(option => (option.value === ANYONE ? { ...option, value: '' } : option))}
-          onChange={actor => set({ actor: actor || ANYONE })} />
-        <FilterChip label="Período" value={filters.days} options={periods} onChange={days => set({ days: days as ActivityFilters['days'] })} />
-      </ScrollView>
+      {/* The web's two selects side by side on a phone, each naming its choice. */}
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <View style={{ flex: 1 }}><SelectBox label="Pessoa" value={filters.actor} options={people} onChange={actor => set({ actor })} /></View>
+        <View style={{ flex: 1 }}><SelectBox label="Período" value={filters.days} options={periods} onChange={days => set({ days: days as ActivityFilters['days'] })} /></View>
+      </View>
       {failure && list ? <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: 14 }}>{failure}</Text> : null}
     </View>
   );

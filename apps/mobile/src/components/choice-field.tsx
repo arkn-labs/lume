@@ -96,6 +96,27 @@ export function ChoiceField({ label, value, options, onChange }: { label: string
   );
 }
 
+/**
+ * A select without a visible label, as the web's compact selects (Atividade's Pessoa and Período): the box names the
+ * current choice and `label` is read aloud with it.
+ */
+export function SelectBox({ label, value, options, onChange }: { label: string; value: string; options: Option[]; onChange: (value: string) => void }) {
+  const colors = useColors();
+  const [open, setOpen] = useState(false);
+  const current = options.find(option => option.value === value)?.label ?? '';
+  return (
+    <>
+      <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${current}`} accessibilityHint="Abre as opções" onPress={() => setOpen(true)}
+        style={({ pressed }) => ({ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderColor: colors.input, borderRadius: tokens.radii.md,
+          paddingHorizontal: 12, backgroundColor: pressed ? colors.accent : colors.card })}>
+        <Text numberOfLines={1} style={{ flex: 1, color: colors.foreground, fontSize: 15 }}>{current}</Text>
+        <Text style={{ color: colors.mutedForeground, fontSize: 12 }}>▾</Text>
+      </Pressable>
+      <OptionsSheet label={label} options={options} selected={option => option === value} open={open} onPick={onChange} onClose={() => setOpen(false)} />
+    </>
+  );
+}
+
 /** Several choices at once, as the web's checkbox lists: the field names them all, or `empty` when none is ticked. */
 export function MultiChoiceField({ label, values, options, empty, onChange }: { label: string; values: string[]; options: Option[]; empty: string; onChange: (values: string[]) => void }) {
   const [open, setOpen] = useState(false);
