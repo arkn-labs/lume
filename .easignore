@@ -1,0 +1,37 @@
+# EAS reads only this file (or the root .gitignore), so the folders ignored by apps' own .gitignore files are repeated here.
+# The local verify build alone passes EAS's 2 GB upload limit.
+node_modules/
+.pnpm-store/
+.turbo/
+dist/
+build/
+.next/
+coverage/
+!/.agents/skills/verify-lume/coverage/
+!/.claude/skills/verify-lume/coverage/
+*.tsbuildinfo
+*.log
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db
+.data/
+test-results/
+playwright-report/
+# e2e output: report, artifacts, replay cache and app log (apps/web/.e2e).
+.e2e/
+/.audit/
+apps/web/public/sw.js
+.agents/*
+!.agents/skills/
+/tmp/
+/output/jurisprudencia/
+/output/tutorial-library/
+
+# From apps/web/.gitignore and apps/mobile/.gitignore.
+apps/web/.next-verify/
+apps/web/.next*/
+apps/mobile/android/
+apps/mobile/ios/
+apps/mobile/.expo/

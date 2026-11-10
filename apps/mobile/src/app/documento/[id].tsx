@@ -100,7 +100,8 @@ export default function DocumentoScreen() {
   // Copies the text as written, in the editor's Markdown, so it pastes as on the web.
   async function copyText(current: LumeDocument) {
     try {
-      await Clipboard.setStringAsync(current.content);
+      // A private document: Android keeps the text out of the keyboard's clipboard previews.
+      await Clipboard.setStringAsync(current.content, { android: { isSensitive: true } });
       setCopied(true);
       setTimeout(() => setCopied(false), COPIED_MS);
     } catch {
