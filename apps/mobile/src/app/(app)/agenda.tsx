@@ -1,19 +1,19 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, SectionList, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, SectionList, Text, TextInput, View } from 'react-native';
 import { tokens } from '@k5/design-tokens';
-import { activityDate, addDays, localDate, longDate, timeZoneLabel, type AgendaActivity, type AgendaProposal } from '@k5/contracts/agenda';
+import { activityDate, addDays, calendarDays, localDate, longDate, timeZoneLabel, type AgendaActivity, type AgendaProposal } from '@k5/contracts/agenda';
 import { AgendaRow, TaskRow } from '@/components/agenda/agenda-rows';
 import { DayOverview } from '@/components/agenda/day-overview';
 import { DescribeLink, SuggestionRows } from '@/components/agenda/agenda-suggestions';
-import { Choices } from '@/components/choice-field';
+import { MonthCard } from '@/components/agenda/month-card';
+import { Choices, FilterChip } from '@/components/choice-field';
 import { PrimaryButton } from '@/components/primary-button';
 import { ApiRequestError } from '@/lib/api';
 import { listActivities, listProposals, loadChoices, updateActivity, type ActivityQuery, type AgendaChoices } from '@/lib/agenda';
 import { useColors } from '@/lib/theme';
 
 type ScreenView = 'agenda' | 'tasks';
-type Span = 'week' | 'month';
 type Situation = 'open' | 'completed' | 'cancelled';
 
 const PAGE = 50;
@@ -24,10 +24,8 @@ const situations: { value: Situation; label: string }[] = [{ value: 'open', labe
 const emptyTasks: Record<Situation, string> = { open: 'Nenhuma tarefa aberta.', completed: 'Nenhuma tarefa concluída.', cancelled: 'Nenhuma tarefa cancelada.' };
 
 const failureOf = (cause: unknown, fallback: string) => (cause instanceof ApiRequestError ? cause.message : fallback);
-const monthStart = (day: string) => `${day.slice(0, 7)}-01`;
-const monthEnd = (start: string) => { const [year, month] = start.split('-').map(Number); return localDate(new Date(year, month, 0)); };
-const shiftMonth = (start: string, months: number) => { const [year, month] = start.split('-').map(Number); return localDate(new Date(year, month - 1 + months, 1)); };
-const monthLabel = (start: string) => { const label = new Date(`${start}T12:00:00`).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }); return label.charAt(0).toUpperCase() + label.slice(1); };
+const monthEnd = (day: string) => { const [year, month] = day.split('-').map(Number); return localDate(new Date(year, month, 0)); };
+const count = (value: number, one: string, many: string) => `${value} ${value === 1 ? one : many}`;
 
 /** The dates of a range, inclusive, as the server's dueFrom/dueTo, and its instants, local midnight to midnight, as from/to. */
 function rangeQuery(first: string, last: string): ActivityQuery {
@@ -66,8 +64,13 @@ function byDay(activities: AgendaActivity[], first: string) {
 export default function AgendaScreen() {
   const colors = useColors();
   const [view, setView] = useState<ScreenView>('agenda');
-  const [span, setSpan] = useState<Span>('week');
-  const [month, setMonth] = useState(() => monthStart(localDate(new Date())));
+  // The chosen day of the month card: the Agenda lists it and the six days after, as the web's.
+  const [day, setDay] = useState(() => localDate(new Date()));
+  const [caseId, setCaseId] = useState('');
+  const [clientId, setClientId] = useState('');
+  const [markers, setMarkers] = useState<Record<string, number>>({});
+  const [markerFailure, setMarkerFailure] = useState('');
+  const [taskSummary, setTaskSummary] = useState('');
   const [situation, setSituation] = useState<Situation>('open');
   const [query, setQuery] = useState('');
   const [search, setSearch] = useState('');
@@ -90,8 +93,11 @@ export default function AgendaScreen() {
     return () => clearTimeout(timer);
   }, [query]);
 
-  const first = span === 'week' ? today : month;
-  const last = span === 'week' ? addDays(today, WEEK - 1) : monthEnd(month);
+  const first = day;
+  const last = addDays(day, WEEK - 1);
+  const month = day.slice(0, 7);
+  // The search, the case and the client narrow the Agenda and its month's dots alike, as on the web.
+  const links = useMemo(() => ({ ...(search ? { query: search } : {}), ...(caseId ? { caseId } : {}), ...(clientId ? { clientId } : {}) }), [search, caseId, clientId]);
 
   // Each read takes a number; an answer that arrives after a newer read began belongs to an old filter and is dropped.
   const request = useRef(0);
@@ -106,9 +112,13 @@ export default function AgendaScreen() {
       .catch(() => { if (current()) setProposalFailure('Não foi possível consultar as sugestões do Lume.'); });
     try {
       if (view === 'agenda') {
-        const rows = await readRange(rangeQuery(first, last));
+        const rows = await readRange({ ...rangeQuery(first, last), ...links });
         if (current()) setRange(rows);
       } else {
+        // The eyebrow counts the office's open and late tasks, whatever the filters show.
+        Promise.all([listActivities({ kind: 'task', openOnly: true, limit: 1 }), listActivities({ kind: 'task', openOnly: true, dueTo: addDays(today, -1), limit: 1 })])
+          .then(([open, late]) => { if (current()) setTaskSummary(open.total ? `${count(open.total, 'aberta', 'abertas')}${late.total ? `, ${count(late.total, 'atrasada', 'atrasadas')}` : ''}` : 'Nenhuma tarefa aberta'); })
+          .catch(() => { if (current()) setTaskSummary(''); });
         const scope = situation === 'open' ? { openOnly: true } : { status: situation };
         const page = await listActivities({ kind: 'task', ...scope, ...(search ? { query: search } : {}), limit: PAGE, offset: 0 });
         if (current()) setTasks({ items: page.activities, total: page.total });
@@ -116,14 +126,29 @@ export default function AgendaScreen() {
     } catch (cause) {
       if (current()) setError(failureOf(cause, 'Não foi possível carregar.'));
     }
-  }, [view, first, last, situation, search]);
+  }, [view, first, last, situation, search, links, today]);
 
   // Read again each time the screen comes back, so a task just created or edited is already in the list.
   useFocusEffect(useCallback(() => { void load(); }, [load]));
 
+  // The month card's dots: every activity of the chosen day's month under the same filters.
+  const markerRequest = useRef(0);
+  const loadMarkers = useCallback(async () => {
+    const mine = ++markerRequest.current;
+    setMarkerFailure('');
+    try {
+      const rows = await readRange({ ...rangeQuery(`${month}-01`, monthEnd(month)), ...links });
+      if (mine === markerRequest.current) setMarkers(calendarDays(month, rows));
+    } catch {
+      if (mine === markerRequest.current) setMarkerFailure('Não foi possível carregar os marcadores do mês.');
+    }
+  }, [month, links]);
+  useFocusEffect(useCallback(() => { if (view === 'agenda') void loadMarkers(); }, [view, loadMarkers]));
+
   async function refresh() {
     setRefreshing(true);
-    setRevision(count => count + 1);
+    setRevision(value => value + 1);
+    if (view === 'agenda') void loadMarkers();
     await load();
     setRefreshing(false);
   }
@@ -171,52 +196,47 @@ export default function AgendaScreen() {
   const caseNames = useMemo(() => Object.fromEntries(names.cases.map(item => [item.id, item.name])), [names]);
   const openTasks = () => { setView('tasks'); setError(''); setNotice(''); };
 
+  const switchView = (next: ScreenView) => { setView(next); setQuery(''); setSearch(''); setError(''); setNotice(''); };
+  // The rows on screen stay while the new ones load, as the web keeps the previous page: the list does not jump to the top.
+  const filterBy = (set: (value: string) => void) => (value: string) => set(value);
+  const caseOptions = [{ value: '', label: 'Todos os casos' }, ...names.cases.map(item => ({ value: item.id, label: item.name }))];
+  const clientOptions = [{ value: '', label: 'Todos os clientes' }, ...names.clients.map(item => ({ value: item.id, label: item.name }))];
+  const eyebrow = view === 'agenda' ? [longDate(today), timeZoneLabel(Intl.DateTimeFormat().resolvedOptions().timeZone)].filter(Boolean).join(' · ') : taskSummary;
+  const searchLabel = view === 'agenda' ? 'Buscar na agenda' : 'Buscar tarefas';
+
   const header = (
     <View style={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: 8, gap: 12 }}>
-      {view === 'agenda' ? (
-        <View style={{ gap: 2 }}>
-          <Text style={{ color: colors.mutedForeground, fontSize: 13 }}>{[longDate(today), timeZoneLabel(Intl.DateTimeFormat().resolvedOptions().timeZone)].filter(Boolean).join(' · ')}</Text>
-          <Text accessibilityRole="header" style={{ color: colors.foreground, fontSize: 22, fontWeight: '600' }}>Agenda</Text>
-        </View>
-      ) : null}
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-        <Choices label="Visão do calendário" value={view} options={[{ value: 'agenda', label: 'Agenda' }, { value: 'tasks', label: 'Tarefas' }]}
-          onChange={next => { setView(next); setError(''); setNotice(''); }} />
-        <Pressable accessibilityRole="button" onPress={create} hitSlop={8} style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', paddingHorizontal: 8, opacity: pressed ? 0.6 : 1 })}>
-          <Text style={{ color: colors.brandInk, fontSize: 15, fontWeight: '500' }}>{view === 'agenda' ? 'Nova reunião' : 'Nova tarefa'}</Text>
-        </Pressable>
+      <View style={{ gap: 2 }}>
+        <Text style={{ color: colors.mutedForeground, fontSize: 13 }}>{eyebrow || ' '}</Text>
+        <Text accessibilityRole="header" style={{ color: colors.foreground, fontSize: 22, fontWeight: '600' }}>{view === 'agenda' ? 'Agenda' : 'Tarefas'}</Text>
       </View>
+      <Pressable accessibilityRole="button" onPress={create}
+        style={({ pressed }) => ({ alignSelf: 'flex-start', minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, borderRadius: 22, borderWidth: 1,
+          borderColor: colors.input, backgroundColor: pressed ? colors.accent : 'transparent' })}>
+        <Text style={{ color: colors.foreground, fontSize: 18 }}>+</Text>
+        <Text style={{ color: colors.foreground, fontSize: 15, fontWeight: '500' }}>{view === 'agenda' ? 'Nova reunião' : 'Nova tarefa'}</Text>
+      </Pressable>
+      <Choices label="Visão do calendário" value={view} options={[{ value: 'agenda', label: 'Agenda' }, { value: 'tasks', label: 'Tarefas' }]} onChange={switchView} />
       {view === 'agenda' ? <DayOverview revision={revision} caseNames={caseNames} onTasks={openTasks} /> : null}
+      <TextInput accessibilityLabel={searchLabel} placeholder={searchLabel} placeholderTextColor={colors.subtleForeground} value={query} onChangeText={setQuery}
+        returnKeyType="search" clearButtonMode="while-editing" autoCorrect={false}
+        style={{ minHeight: 44, borderWidth: 1, borderColor: colors.input, borderRadius: tokens.radii.lg, paddingHorizontal: 14, fontSize: 16, color: colors.foreground, backgroundColor: colors.card }} />
       {view === 'agenda' ? (
-        <View style={{ gap: 10 }}>
-          <Choices label="Período" value={span} options={[{ value: 'week', label: 'Semana' }, { value: 'month', label: 'Mês' }]} onChange={next => { setSpan(next); setRange(null); }} />
-          {span === 'month' ? (
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-              <Pressable accessibilityRole="button" accessibilityLabel="Mês anterior" onPress={() => { setMonth(current => shiftMonth(current, -1)); setRange(null); }} hitSlop={8}
-                style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>
-                <Text style={{ color: colors.foreground, fontSize: 20 }}>‹</Text>
-              </Pressable>
-              <Text accessibilityRole="header" style={{ color: colors.foreground, fontSize: 16, fontWeight: '500' }}>{monthLabel(month)}</Text>
-              <Pressable accessibilityRole="button" accessibilityLabel="Próximo mês" onPress={() => { setMonth(current => shiftMonth(current, 1)); setRange(null); }} hitSlop={8}
-                style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>
-                <Text style={{ color: colors.foreground, fontSize: 20 }}>›</Text>
-              </Pressable>
-            </View>
-          ) : <Text style={{ color: colors.mutedForeground, fontSize: 14 }}>Hoje e os próximos seis dias</Text>}
-        </View>
-      ) : (
-        <View style={{ gap: 10 }}>
-          <TextInput accessibilityLabel="Buscar tarefas" placeholder="Buscar tarefas" placeholderTextColor={colors.subtleForeground} value={query} onChangeText={setQuery}
-            returnKeyType="search" clearButtonMode="while-editing" autoCorrect={false}
-            style={{ minHeight: 44, borderWidth: 1, borderColor: colors.input, borderRadius: tokens.radii.lg, paddingHorizontal: 14, fontSize: 16, color: colors.foreground, backgroundColor: colors.card }} />
-          <Choices label="Situação" value={situation} options={situations} onChange={next => { setSituation(next); setTasks(null); setNotice(''); }} />
-        </View>
-      )}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8 }}>
+          <FilterChip label="Caso" value={caseId} options={caseOptions} onChange={filterBy(setCaseId)} />
+          <FilterChip label="Cliente" value={clientId} options={clientOptions} onChange={filterBy(setClientId)} />
+        </ScrollView>
+      ) : <Choices label="Situação" value={situation} options={situations} onChange={next => { setSituation(next); setTasks(null); setNotice(''); }} />}
       <SuggestionRows proposals={proposals} />
       {proposalFailure ? <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: 13 }}>{proposalFailure}</Text> : null}
       <DescribeLink />
       {notice ? <Text accessibilityRole="alert" style={{ color: colors.mutedForeground, fontSize: 13 }}>{notice}</Text> : null}
       {error && !loading ? <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text> : null}
+    </View>
+  );
+  const monthCard = (
+    <View style={{ padding: 16 }}>
+      <MonthCard day={day} markers={markers} onChange={setDay} status={markerFailure} />
     </View>
   );
 
@@ -243,7 +263,10 @@ export default function AgendaScreen() {
         ListHeaderComponent={header}
         refreshControl={refreshControl}
         stickySectionHeadersEnabled={false}
-        ListEmptyComponent={<Text style={{ color: colors.mutedForeground, fontSize: 16, padding: 24, textAlign: 'center' }}>{span === 'week' ? 'Nada marcado nestes sete dias.' : 'Nada marcado neste mês.'}</Text>}
+        ListEmptyComponent={<Text style={{ color: colors.mutedForeground, fontSize: 16, padding: 24, textAlign: 'center' }}>Nada marcado nestes sete dias.</Text>}
+        ListFooterComponent={monthCard}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         renderSectionHeader={({ section }) => (
           <Text accessibilityRole="header" style={{ color: colors.mutedForeground, fontSize: 13, fontWeight: '600', paddingHorizontal: 16, paddingTop: 16, paddingBottom: 4 }}>{longDate(section.day)}</Text>
         )}
