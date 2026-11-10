@@ -1,6 +1,7 @@
+import * as Clipboard from 'expo-clipboard';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { artifactKindLabels, exportMimeTypes, type ExportFormat, type LumeDocument } from '@k5/contracts/documents/artifacts';
 import { Choices } from '@/components/choice-field';
@@ -18,6 +19,8 @@ import { useColors } from '@/lib/theme';
 
 /** How often a document the Lume is still drafting is read again, as on the web. */
 const DRAFTING_POLL_MS = 4000;
+/** How long "Copiado" stays before the button reads "Copiar" again, as on the web. */
+const COPIED_MS = 2000;
 type Tab = 'text' | 'comments' | 'versions';
 const exportLabels: Record<ExportFormat, { idle: string; busy: string }> = {
   pdf: { idle: 'Exportar PDF', busy: 'Gerando o PDF…' },
@@ -41,6 +44,7 @@ export default function DocumentoScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [exporting, setExporting] = useState<ExportFormat | null>(null);
   const [templateName, setTemplateName] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
   const download = useAction();
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
 
@@ -93,8 +97,26 @@ export default function DocumentoScreen() {
     });
   };
 
-  // The editor shows its save state at the header's right; leaving it clears that.
-  const screen = <Stack.Screen options={{ title: document ? artifactKindLabels[document.kind ?? 'document'] : 'Documento', ...(editing ? {} : { headerRight: undefined }) }} />;
+  // Copies the text as written, in the editor's Markdown, so it pastes as on the web.
+  async function copyText(current: LumeDocument) {
+    try {
+      await Clipboard.setStringAsync(current.content);
+      setCopied(true);
+      setTimeout(() => setCopied(false), COPIED_MS);
+    } catch {
+      setError('Não foi possível copiar o texto. Selecione-o e copie.');
+    }
+  }
+  const copyButton = (current: LumeDocument) => (
+    <Pressable accessibilityRole="button" accessibilityLabel={copied ? 'Texto copiado' : 'Copiar o texto'} onPress={() => void copyText(current)} hitSlop={8}
+      style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', paddingHorizontal: 8, opacity: pressed ? 0.6 : 1 })}>
+      <Text style={{ color: colors.brandInk, fontSize: 16 }}>{copied ? 'Copiado' : 'Copiar'}</Text>
+    </Pressable>
+  );
+  // The editor shows its save state at the header's right; elsewhere "Copiar" sits there once the text is there, as on the web.
+  const copyable = document && document.kind !== 'page' && document.drafting !== 'running' && document.drafting !== 'failed' && !publishing;
+  const screen = <Stack.Screen options={{ title: document ? artifactKindLabels[document.kind ?? 'document'] : 'Documento',
+    ...(editing ? {} : { headerRight: copyable ? () => copyButton(document) : undefined }) }} />;
   if (!document) {
     return (
       <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 16, backgroundColor: colors.background }}>
