@@ -1,6 +1,6 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, SectionList, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, RefreshControl, ScrollView, SectionList, Text, TextInput, View } from 'react-native';
 import { tokens } from '@k5/design-tokens';
 import { activityDate, addDays, calendarDays, localDate, longDate, timeZoneLabel, type AgendaActivity, type AgendaProposal } from '@k5/contracts/agenda';
 import { AgendaRow, TaskRow } from '@/components/agenda/agenda-rows';
@@ -9,6 +9,7 @@ import { DescribeLink, SuggestionRows } from '@/components/agenda/agenda-suggest
 import { MonthCard } from '@/components/agenda/month-card';
 import { TaskBoard, taskColumns, type TaskStatus } from '@/components/agenda/task-board';
 import { Choices, FilterChip } from '@/components/choice-field';
+import { OutlineAction } from '@/components/outline-action';
 import { PrimaryButton } from '@/components/primary-button';
 import { ApiRequestError } from '@/lib/api';
 import { getActivity, listActivities, listProposals, loadChoices, updateActivity, type ActivityQuery, type AgendaChoices } from '@/lib/agenda';
@@ -259,12 +260,7 @@ export default function AgendaScreen() {
         <Text style={{ color: colors.mutedForeground, fontSize: 13 }}>{eyebrow || ' '}</Text>
         <Text accessibilityRole="header" style={{ color: colors.foreground, fontSize: 22, fontWeight: '600' }}>{view === 'agenda' ? 'Agenda' : 'Tarefas'}</Text>
       </View>
-      <Pressable accessibilityRole="button" onPress={create}
-        style={({ pressed }) => ({ alignSelf: 'flex-start', minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, borderRadius: 22, borderWidth: 1,
-          borderColor: colors.input, backgroundColor: pressed ? colors.accent : 'transparent' })}>
-        <Text style={{ color: colors.foreground, fontSize: 18 }}>+</Text>
-        <Text style={{ color: colors.foreground, fontSize: 15, fontWeight: '500' }}>{view === 'agenda' ? 'Nova reunião' : 'Nova tarefa'}</Text>
-      </Pressable>
+      <OutlineAction label={view === 'agenda' ? 'Nova reunião' : 'Nova tarefa'} onPress={create} />
       <Choices label="Visão do calendário" value={view} options={[{ value: 'agenda', label: 'Agenda' }, { value: 'tasks', label: 'Tarefas' }]} onChange={switchView} />
       {view === 'agenda' ? <DayOverview revision={revision} caseNames={caseNames} onTasks={openTasks} /> : null}
       <TextInput accessibilityLabel={searchLabel} placeholder={searchLabel} placeholderTextColor={colors.subtleForeground} value={query} onChangeText={setQuery}

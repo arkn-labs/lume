@@ -1,12 +1,12 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, Share, Text, View } from 'react-native';
 import { collaborationLine, type CollaborationInvitation, type CollaborationOverview, type CollaborationPerson } from '@k5/contracts/office/display';
 import { PrimaryButton } from '@/components/primary-button';
 import { QuietButton } from '@/components/portal/portal-kit';
 import { TextField } from '@/components/text-field';
 import { ApiRequestError } from '@/lib/api';
-import { collaborate, collaborationOverview, invitationLink, type CollaborationAction } from '@/lib/office';
+import { collaborate, collaborationOverview, invitationLink, lookupProfile, type CollaborationAction, type ProfileCard } from '@/lib/office';
 import { useColors } from '@/lib/theme';
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -52,6 +52,35 @@ function PersonRow({ person, viewerId, children }: { person: CollaborationPerson
 function Heading({ children }: { children: string }) {
   const colors = useColors();
   return <Text accessibilityRole="header" style={{ color: colors.foreground, fontSize: 18, paddingTop: 20, paddingBottom: 4 }}>{children}</Text>;
+}
+
+/** The web's pause before it looks the typed address up. */
+const LOOKUP_DELAY_MS = 450;
+
+/** Under the invite field, as the web's: whether the typed address already has a Lume account. A failed lookup shows nothing. */
+function InviteeHint({ email }: { email: string }) {
+  const colors = useColors();
+  const typed = email.trim().toLowerCase();
+  const [result, setResult] = useState<{ email: string; profile: ProfileCard | null } | null>(null);
+  useEffect(() => {
+    if (!emailPattern.test(typed)) return;
+    let active = true;
+    const timer = setTimeout(() => {
+      lookupProfile(typed).then(profile => { if (active) setResult({ email: typed, profile }); }, () => undefined);
+    }, LOOKUP_DELAY_MS);
+    return () => { active = false; clearTimeout(timer); };
+  }, [typed]);
+  if (!emailPattern.test(typed) || result?.email !== typed) return null;
+  if (!result.profile) return <Text accessibilityLiveRegion="polite" style={{ color: colors.mutedForeground, fontSize: 13 }}>Ainda não tem conta no Lume. O convite gera um link para você enviar.</Text>;
+  const profile = result.profile;
+  return (
+    <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+      <Avatar name={profile.name} />
+      <Text style={{ flex: 1, color: colors.mutedForeground, fontSize: 13 }}>
+        <Text style={{ color: colors.foreground, fontWeight: '500' }}>{profile.name}</Text> já usa o Lume{profile.headline ? ` · ${profile.headline}` : ''}. O convite chega na conta da pessoa.
+      </Text>
+    </View>
+  );
 }
 
 /** Asks before a removal, as the web's dialog: the title, what happens, Cancelar and the action. */
@@ -138,6 +167,7 @@ export function AssociatesView({ tabs }: { tabs: ReactNode }) {
         <View style={{ gap: 12 }}>
           <Divider />
           <TextField label="E-mail do advogado" value={email} onChangeText={setEmail} editable={!busy} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} maxLength={254} autoFocus />
+          <InviteeHint email={email} />
           <Text style={{ color: colors.mutedForeground, fontSize: 14, lineHeight: 20 }}>
             A associação sozinha não libera nenhum arquivo: cada um escolhe em quais dos próprios casos o outro participa. O convite expira em 7 dias, e a pessoa precisa entrar com este e-mail para aceitar.
           </Text>

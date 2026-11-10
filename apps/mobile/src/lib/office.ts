@@ -11,6 +11,13 @@ export type CollaborationAction =
   | { action: 'cancel'; id: string }
   | { action: 'associate'; userId: string };
 
+/** What the web's card shows of a person with a Lume account. */
+export type ProfileCard = { id: string; name: string; email: string; headline: string; avatarUrl: string | null };
+
+/** The account behind an e-mail, or null when there is none, as the web's invite field asks. */
+export const lookupProfile = async (email: string) =>
+  (await apiJson<{ profile: ProfileCard | null }>(`/api/profile/lookup?email=${encodeURIComponent(email)}`)).profile;
+
 export const collaborationOverview = () => apiJson<CollaborationOverview>('/api/collaboration');
 
 /** Runs one action; an invitation answers with the path of its link and whether the person already sees it in the Lume. */

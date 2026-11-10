@@ -5,6 +5,7 @@ import type { PersonalThread } from '@k5/contracts/messages/personal-chat';
 import { messageWhen } from '@k5/contracts/messages/display';
 import { Row } from '@/components/agenda/agenda-rows';
 import { Icon } from '@/components/icon';
+import { OutlineAction } from '@/components/outline-action';
 import { PrimaryButton } from '@/components/primary-button';
 import { listThreads, mergeThreads, messageError, peerName, type ThreadPage } from '@/lib/messages';
 import { useMessagePoll } from '@/lib/use-message-poll';
@@ -84,7 +85,7 @@ export default function MensagensScreen() {
         <Text style={{ color: colors.mutedForeground, fontSize: 13 }}>Equipe, associados e clientes</Text>
         <Text accessibilityRole="header" style={{ color: colors.foreground, fontSize: 22, fontWeight: '600' }}>Mensagens</Text>
       </View>
-      <PrimaryButton label="Nova mensagem" busyLabel="Abrindo…" onPress={() => router.push('/mensagem-nova')} />
+      <OutlineAction label="Nova mensagem" onPress={() => router.push('/mensagem-nova')} />
       {error && threads ? <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text> : null}
     </View>
   );
