@@ -185,6 +185,8 @@ export default function MensagemScreen() {
         ListFooterComponent={(
           <View style={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: 8, gap: 4 }}>
             {paging ? <ActivityIndicator accessibilityLabel="Carregando mensagens anteriores" color={colors.brand} /> : null}
+            {/* The conversation's own header at the top of its history, as the web's: the person's name over the e-mail. */}
+            <Text accessibilityRole="header" numberOfLines={1} style={{ color: colors.foreground, fontSize: 22, fontWeight: '600' }}>{title}</Text>
             <Text style={{ color: colors.mutedForeground, fontSize: 13 }}>
               {email ? 'Suas mensagens saem por e-mail. Respostas por e-mail não aparecem aqui.' : thread?.channel === 'in_app' ? thread.peer.email : ''}
             </Text>
