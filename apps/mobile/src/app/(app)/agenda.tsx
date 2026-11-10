@@ -1,4 +1,4 @@
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, SectionList, Text, TextInput, View } from 'react-native';
 import { tokens } from '@k5/design-tokens';
@@ -71,6 +71,17 @@ export default function AgendaScreen() {
   const [markers, setMarkers] = useState<Record<string, number>>({});
   const [markerFailure, setMarkerFailure] = useState('');
   const [taskSummary, setTaskSummary] = useState('');
+  // A client's "Ver na agenda" sends its id and name; the name labels the chip when the client is beyond the first hundred.
+  const { cliente, nome } = useLocalSearchParams<{ cliente?: string; nome?: string }>();
+  const [clientName, setClientName] = useState('');
+  useEffect(() => {
+    if (!cliente) return;
+    // A fresh Agenda of the client, as the web's link opens: today's week, no search and no case left from before.
+    setView('agenda'); setQuery(''); setSearch(''); setCaseId(''); setDay(localDate(new Date()));
+    setClientId(cliente); setClientName(nome ?? '');
+    // Taken once: coming back to Calendário later keeps whatever filter the person chose since.
+    router.setParams({ cliente: undefined, nome: undefined });
+  }, [cliente, nome]);
   const [situation, setSituation] = useState<Situation>('open');
   const [query, setQuery] = useState('');
   const [search, setSearch] = useState('');
@@ -200,7 +211,9 @@ export default function AgendaScreen() {
   // The rows on screen stay while the new ones load, as the web keeps the previous page: the list does not jump to the top.
   const filterBy = (set: (value: string) => void) => (value: string) => set(value);
   const caseOptions = [{ value: '', label: 'Todos os casos' }, ...names.cases.map(item => ({ value: item.id, label: item.name }))];
-  const clientOptions = [{ value: '', label: 'Todos os clientes' }, ...names.clients.map(item => ({ value: item.id, label: item.name }))];
+  const clientOptions = [{ value: '', label: 'Todos os clientes' },
+    ...(clientId && !names.clients.some(item => item.id === clientId) ? [{ value: clientId, label: clientName || 'Cliente escolhido' }] : []),
+    ...names.clients.map(item => ({ value: item.id, label: item.name }))];
   const eyebrow = view === 'agenda' ? [longDate(today), timeZoneLabel(Intl.DateTimeFormat().resolvedOptions().timeZone)].filter(Boolean).join(' · ') : taskSummary;
   const searchLabel = view === 'agenda' ? 'Buscar na agenda' : 'Buscar tarefas';
 

@@ -74,9 +74,9 @@ function payloadOf(form: Form): ActivityInput | string {
 }
 
 /** The links the form offers, with the one already chosen kept when the list no longer has it, as the web's selects. */
-function linkOptions(choices: Choice[], current: string): Option[] {
+function linkOptions(choices: Choice[], current: string, currentName?: string): Option[] {
   const options = choices.map(choice => ({ value: choice.id, label: choice.name }));
-  const kept = current && !choices.some(choice => choice.id === current) ? [{ value: current, label: 'Vínculo anterior' }] : [];
+  const kept = current && !choices.some(choice => choice.id === current) ? [{ value: current, label: currentName || 'Vínculo anterior' }] : [];
   return [{ value: '', label: 'Sem vínculo' }, ...kept, ...options];
 }
 
@@ -98,7 +98,8 @@ export default function AgendaFormScreen() {
   const colors = useColors();
   // The modal reaches the foot of the screen on Android: the button stays above the phone's navigation bar.
   const { bottom } = useSafeAreaInsets();
-  const { id, tipo, sugestao } = useLocalSearchParams<{ id?: string; tipo?: ActivityKind; sugestao?: string }>();
+  // A client's "Nova atividade" sends its id and name; the name labels the field when the client is beyond the first hundred.
+  const { id, tipo, sugestao, cliente, nome } = useLocalSearchParams<{ id?: string; tipo?: ActivityKind; sugestao?: string; cliente?: string; nome?: string }>();
   const [activity, setActivity] = useState<AgendaActivity | null>(null);
   const [proposal, setProposal] = useState<AgendaProposal | null>(null);
   const [operation, setOperation] = useState<ReviewOperation>('create');
@@ -108,7 +109,7 @@ export default function AgendaFormScreen() {
   const [target, setTarget] = useState<AgendaActivity | null>(null);
   const [targetFailure, setTargetFailure] = useState('');
   const [choices, setChoices] = useState<AgendaChoices | null>(null);
-  const [form, setForm] = useState<Form>(() => formOf(tipo === 'meeting' ? 'meeting' : 'task'));
+  const [form, setForm] = useState<Form>(() => ({ ...formOf(tipo === 'meeting' ? 'meeting' : 'task'), clientId: cliente ?? '' }));
   const [key, setKey] = useState(newIdempotencyKey);
   const [loadFailure, setLoadFailure] = useState('');
   const [failure, setFailure] = useState('');
@@ -238,7 +239,7 @@ export default function AgendaFormScreen() {
             </View>
           )}
           <ChoiceField label="Responsável" value={form.assigneeId} options={linkOptions(choices.members, form.assigneeId)} onChange={value => set('assigneeId', value)} />
-          <ChoiceField label="Cliente" value={form.clientId} options={linkOptions(choices.clients, form.clientId)} onChange={value => set('clientId', value)} />
+          <ChoiceField label="Cliente" value={form.clientId} options={linkOptions(choices.clients, form.clientId, form.clientId === cliente ? nome : undefined)} onChange={value => set('clientId', value)} />
           <ChoiceField label="Caso do Cofre" value={form.caseId} options={linkOptions(choices.cases, form.caseId)} onChange={value => set('caseId', value)} />
           <TextField label="Observações" value={form.notes} onChangeText={value => set('notes', value)} maxLength={NOTES_MAX}
             multiline style={{ minHeight: 96, textAlignVertical: 'top', paddingTop: 12 }} />

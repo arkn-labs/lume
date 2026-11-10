@@ -23,11 +23,14 @@ import { useKeyboardScroll } from '@/lib/use-keyboard-scroll';
 const ACTIVITIES = 20;
 const failureOf = (cause: unknown, fallback: string) => (cause instanceof ApiRequestError ? cause.message : fallback);
 
-function Section({ title, children }: { title: ReactNode; children: ReactNode }) {
+function Section({ title, action, children }: { title: ReactNode; action?: ReactNode; children: ReactNode }) {
   const colors = useColors();
   return (
     <View style={{ gap: 4, paddingTop: 20 }}>
-      <Text accessibilityRole="header" style={{ color: colors.mutedForeground, fontSize: 13, fontWeight: '600', paddingHorizontal: 16 }}>{title}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingRight: 8 }}>
+        <Text accessibilityRole="header" style={{ flex: 1, color: colors.mutedForeground, fontSize: 13, fontWeight: '600', paddingHorizontal: 16 }}>{title}</Text>
+        {action}
+      </View>
       {children}
     </View>
   );
@@ -114,13 +117,18 @@ export default function ClientScreen() {
         <Fact label="Telefone" value={client.phone || 'Não informado'} onPress={client.phone ? () => void Linking.openURL(`tel:${client.phone!.replace(/[^+\d]/g, '')}`) : undefined} />
         <Fact label="Endereço" value={address(client)} />
       </View>
-      <Section title={`Tarefas e reuniões${agenda ? ` · ${agenda.total}` : ''}`}>
+      <Section title={`Tarefas e reuniões${agenda ? ` ${agenda.total}` : ''}`}
+        action={<QuietButton bare label="Ver na agenda" onPress={() => router.navigate({ pathname: '/agenda', params: { cliente: id, nome: client.name } })} />}>
         {agendaFailure ? <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: 14, paddingHorizontal: 16 }}>{agendaFailure}</Text>
           : !agenda ? <ActivityIndicator accessibilityLabel="Carregando atividades…" color={colors.brand} style={{ paddingVertical: 12 }} />
           : agenda.items.length ? agenda.items.map((activity, index) => (
             <View key={activity.id}>{index ? separator : null}<AgendaRow activity={activity} today={today} names={names} /></View>
           )) : quiet('Nenhuma atividade vinculada a este cliente.')}
         {agenda && agenda.total > agenda.items.length ? quiet(`Mostrando ${agenda.items.length} de ${agenda.total}.`) : null}
+        <View style={{ paddingHorizontal: 12 }}>
+          <QuietButton bare label="+ Nova atividade" accessibilityLabel={`Nova atividade de ${client.name}`}
+            onPress={() => router.push({ pathname: '/agenda-form', params: { tipo: 'task', cliente: id, nome: client.name } })} />
+        </View>
       </Section>
       <Section title="Casos no Cofre">
         {client.caseIds.length ? client.caseIds.map((caseId, index) => (
