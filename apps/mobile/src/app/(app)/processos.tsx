@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, KeyboardAvoidingView, Pressable, RefreshControl, ScrollView, SectionList, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, KeyboardAvoidingView, RefreshControl, ScrollView, SectionList, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { localDate } from '@k5/contracts/agenda';
 import type { OabState, OabWatch } from '@k5/contracts/judicial/oab-publications';
 import { publicationsByDay } from '@k5/contracts/judicial/publication-display';
 import { Choices } from '@/components/choice-field';
+import { NewMenu } from '@/components/new-menu';
 import { PrimaryButton } from '@/components/primary-button';
 import { OabForm, type OabFormMode } from '@/components/publications/oab-form';
 import { dayLabel, JobStatus, ProcessBlock, registration, waiting, WatchRow } from '@/components/publications/publication-blocks';
@@ -28,7 +29,7 @@ type Selection = PublicationSource & { label: string };
 /**
  * Processos, as the web's page on a phone: the publications of each watched OAB and of the search just run, by day
  * and by proceeding, with each act's text a tap away; "Acompanhamento" pauses, resumes or ends a watch; "Consultar"
- * and "Acompanhar" open the OAB form in the screen's place. The watches are read every 30 s while the screen is on
+ * and "Acompanhar" (under "Novo") open the OAB form in the screen's place. The watches are read every 30 s while the screen is on
  * view, a watch's publications too, and a running collection every 5 s.
  */
 export default function ProcessosScreen() {
@@ -161,20 +162,13 @@ export default function ProcessosScreen() {
     ...choices.map(choice => ({ value: keyOf(choice), label: choice.kind === 'search' ? `Consulta ${choice.label}` : choice.label })),
     ...(watches.length ? [{ value: FOLLOWING, label: 'Acompanhamento' }] : []),
   ];
-  const action = (label: string, mode: OabFormMode) => (
-    <Pressable accessibilityRole="button" accessibilityState={{ disabled: !state }} disabled={!state} onPress={() => setForm(mode)} hitSlop={8}
-      style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', paddingHorizontal: 8, opacity: !state ? 0.45 : pressed ? 0.6 : 1 })}>
-      <Text style={{ color: colors.brandInk, fontSize: 15, fontWeight: '500' }}>{label}</Text>
-    </Pressable>
-  );
   const notice = (text: string, alert = false) => <Text accessibilityRole={alert ? 'alert' : 'text'} style={{ color: alert ? colors.destructive : colors.mutedForeground, fontSize: 14 }}>{text}</Text>;
 
   const header = (
     <View style={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: 8, gap: 12 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 4 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <Text accessibilityRole="header" style={{ flex: 1, color: colors.foreground, fontSize: 22, fontWeight: '600' }}>Processos</Text>
-        {action('Consultar', 'search')}
-        {action('Acompanhar', 'watch')}
+        <NewMenu disabled={!state} items={[{ label: 'Consultar OAB', run: () => setForm('search') }, { label: 'Acompanhar OAB', run: () => setForm('watch') }]} />
       </View>
       {tabs.length ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ alignItems: 'center' }}>
@@ -183,7 +177,7 @@ export default function ProcessosScreen() {
       ) : null}
       {error || stateError ? notice(error || stateError, true) : null}
       {state?.source.kind === 'unavailable' ? notice(`${sourceLabels[state.source.reason]} Os resultados já coletados continuam disponíveis.`) : null}
-      {state && !selection ? <Text style={{ color: colors.mutedForeground, fontSize: 15, lineHeight: 22 }}>Nenhuma OAB acompanhada. Em Consultar, busque as publicações de uma inscrição, ou em Acompanhar receba as novas todos os dias.</Text> : null}
+      {state && !selection ? <Text style={{ color: colors.mutedForeground, fontSize: 15, lineHeight: 22 }}>Nenhuma OAB acompanhada. Em Novo, consulte as publicações de uma inscrição ou acompanhe-a para receber as novas todos os dias.</Text> : null}
       {selection && !following ? (
         <>
           <JobStatus job={currentJob} />

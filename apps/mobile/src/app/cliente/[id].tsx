@@ -143,7 +143,7 @@ export default function ClientScreen() {
       <Section title="Observações">
         <Text selectable style={{ color: colors.mutedForeground, fontSize: 15, lineHeight: 22, paddingHorizontal: 16 }}>{client.notes || 'Sem observações.'}</Text>
       </Section>
-      <Section title="Portal do cliente">
+      <Section title="Portal do cliente" action={<QuietButton bare label="Atualizar portal" onPress={() => setRevision(value => value + 1)} />}>
         <PortalSection clientId={id} clientName={client.name} initialEmail={client.email ?? ''} revision={revision} />
       </Section>
     </ScrollView>
