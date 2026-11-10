@@ -1,4 +1,7 @@
 import { z } from 'zod';
+import type { AuditCategory } from '@k5/contracts/office/display';
+
+export { auditCategories, auditCategoryLabels, type AuditCategory } from '@k5/contracts/office/display';
 
 /*
  * The office audit catalog (docs/plano-auditoria-escritorio.md, frente 0). Every event the trail
@@ -10,18 +13,12 @@ import { z } from 'zod';
  * keys); the schemas below list what may enter, and anything else is dropped before writing.
  */
 
-export const auditCategories = ['acesso', 'conteudo', 'compartilhamento', 'exclusao', 'lume', 'integracoes', 'configuracoes'] as const;
-export type AuditCategory = typeof auditCategories[number];
 export type AuditSensitivity = 'normal' | 'sensivel';
 /** acesso: 6 months with IP, then 12 without; conteudo: 12 months; governanca: 5 years (migration 0107). */
 export type AuditRetention = 'acesso' | 'conteudo' | 'governanca';
 export type AuditActorKind = 'owner' | 'associate' | 'client' | 'agent' | 'system';
 export type AuditOutcome = 'ok' | 'denied' | 'error';
 
-export const auditCategoryLabels: Record<AuditCategory, string> = {
-  acesso: 'Acessos', conteudo: 'Documentos', compartilhamento: 'Compartilhamentos', exclusao: 'Exclusões',
-  lume: 'Lume', integracoes: 'Integrações', configuracoes: 'Configurações',
-};
 
 const short = z.string().trim().max(120);
 const empty = z.object({});

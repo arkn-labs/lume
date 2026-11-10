@@ -1,11 +1,14 @@
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
 import { tokens } from '@k5/design-tokens';
 import { legalAreaLabels, legalAreas, stageLabels, type ClientStage, type CrmClient, type LegalArea } from '@k5/contracts/crm-client';
+import { officeSections, type OfficeView } from '@k5/contracts/office-routes';
 import type { VaultCase } from '@k5/contracts/vault-case';
-import { FilterChip, type Option } from '@/components/choice-field';
+import { Choices, FilterChip, type Option } from '@/components/choice-field';
 import { ClientRow } from '@/components/clients/client-row';
+import { ActivityView } from '@/components/office/activity-view';
+import { AssociatesView } from '@/components/office/associates-view';
 import { PrimaryButton } from '@/components/primary-button';
 import { ApiRequestError } from '@/lib/api';
 import { listCases } from '@/lib/cases';
@@ -28,10 +31,18 @@ async function officeSummary() {
 }
 
 /**
- * Escritório, as the web on a phone: Clientes, with the search, the relationship, the area and the case to filter,
- * fifty at a time. A row opens the client; "Novo cliente" opens the form.
+ * Escritório, as the web on a phone: the views Clientes, Associados and Atividade under one row of tabs.
  */
 export default function OfficeScreen() {
+  const [view, setView] = useState<OfficeView>('clients');
+  const tabs = <Choices label="Visões do escritório" value={view} options={officeSections.map(({ slug, label }) => ({ value: slug, label }))} onChange={setView} />;
+  if (view === 'associates') return <AssociatesView tabs={tabs} />;
+  if (view === 'activity') return <ActivityView tabs={tabs} />;
+  return <ClientsView tabs={tabs} />;
+}
+
+/** Clientes, with the search, the relationship, the area and the case to filter, fifty at a time. A row opens the client; "Novo cliente" opens the form. */
+function ClientsView({ tabs }: { tabs: ReactNode }) {
   const colors = useColors();
   const [query, setQuery] = useState('');
   const [search, setSearch] = useState('');
@@ -113,6 +124,7 @@ export default function OfficeScreen() {
           <Text style={{ color: colors.brandInk, fontSize: 15, fontWeight: '500' }}>Novo cliente</Text>
         </Pressable>
       </View>
+      {tabs}
       <TextInput accessibilityLabel="Buscar clientes" placeholder="Buscar clientes" placeholderTextColor={colors.subtleForeground} value={query} onChangeText={setQuery}
         returnKeyType="search" clearButtonMode="while-editing" autoCorrect={false}
         style={{ minHeight: 44, borderWidth: 1, borderColor: colors.input, borderRadius: tokens.radii.lg, paddingHorizontal: 14, fontSize: 16, color: colors.foreground, backgroundColor: colors.card }} />

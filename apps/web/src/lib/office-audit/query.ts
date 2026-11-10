@@ -6,6 +6,7 @@ export { parseSourceDocuments };
 import { auditCategories, auditLine, type AuditCategory } from './catalog';
 import { browserFamily, maskIp } from './request';
 import { clientHref } from '@k5/contracts/office-routes';
+import type { ActivityEntry } from '@k5/contracts/office/display';
 
 /*
  * Reading the office's activity (frente 5). The new trail and the five module logs are read side
@@ -36,14 +37,7 @@ export type ActivityFilters = {
   limit?: number;
 };
 
-export type ActivityEntry = {
-  id: string; source: 'audit' | OfficeAuditSource; action: string; category: AuditCategory; sensitive: boolean;
-  actorKind: string; actor: string; actorUserId: string | null; line: string; outcome: string; occurredAt: string;
-  resource: { kind: string; id: string | null; label: string | null; caseId: string | null; href: string | null } | null;
-  /** Vault documents a Lume search used as sources (frente 4): only id and name, never a passage. */
-  sources: Array<{ id: string; name: string }>;
-  ip: string | null; region: string | null; device: string | null; sessionId: string | null;
-};
+export type { ActivityEntry } from '@k5/contracts/office/display';
 
 type Row = {
   source: string; id: string; action: string; category: string; sensitivity: string; actor_kind: string; actor_id: string | null;

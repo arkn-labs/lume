@@ -46,7 +46,8 @@
     "./documents/review-replies": "./src/documents/review-replies.ts",
     "./documents/drafts": "./src/documents/drafts.ts",
     "./messages/personal-chat": "./src/messages/personal-chat.ts",
-    "./messages/display": "./src/messages/display.ts"
+    "./messages/display": "./src/messages/display.ts",
+    "./office/display": "./src/office/display.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"

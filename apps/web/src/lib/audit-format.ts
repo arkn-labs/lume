@@ -5,8 +5,9 @@ import type { GoogleAction } from './google/policy';
  * e-mail"); platform rows name the action on their own, because the actor sits on a line below.
  */
 
-export type OfficeAuditSource = 'judicial' | 'collaboration' | 'google' | 'ads' | 'knowledge';
-export type AuditOutcome = 'ok' | 'denied' | 'error' | 'pending' | 'unknown';
+import { collaborationLine, type OfficeAuditSource } from '@k5/contracts/office/display';
+
+export { auditOutcomeLabels, collaborationActions, collaborationLine, type AuditOutcome, type OfficeAuditSource } from '@k5/contracts/office/display';
 export type AuditActorKind = 'user' | 'agent' | 'worker';
 
 export const officeAuditFilters = [
@@ -22,21 +23,7 @@ export const officeAuditSourceLabels: Record<OfficeAuditSource, string> = {
   judicial: 'Processos', collaboration: 'Acessos', google: 'Google', ads: 'Anúncios', knowledge: 'Buscas',
 };
 
-export const auditOutcomeLabels: Record<AuditOutcome, string> = {
-  ok: 'Concluído', denied: 'Negado', error: 'Falhou', pending: 'Em andamento', unknown: 'Sem confirmação',
-};
 
-// Shared with the case's own "Histórico de acessos", so both screens say the same thing.
-export const collaborationActions: Record<string, (target: string | null) => string> = {
-  'invitation.created': target => target ? `criou um convite para ${target}` : 'criou um convite',
-  'invitation.accepted': () => 'aceitou o convite',
-  'invitation.declined': () => 'recusou o convite',
-  'invitation.revoked': target => target ? `cancelou o convite de ${target}` : 'cancelou um convite',
-  'associate.removed': target => `removeu ${target ?? 'uma pessoa'} dos associados`,
-  'participant.added': target => `incluiu ${target ?? 'uma pessoa'} no caso`,
-  'participant.removed': target => `removeu ${target ?? 'uma pessoa'} do caso`,
-};
-export const collaborationLine = (action: string, target: string | null) => collaborationActions[action]?.(target) ?? `${action} ${target ?? ''}`.trim();
 
 const judicialActions: Record<string, string> = {
   'judicial.link_case': 'pediu o acompanhamento de um processo no tribunal',
