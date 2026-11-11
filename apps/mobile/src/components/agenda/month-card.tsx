@@ -36,7 +36,9 @@ export function MonthCard({ day, markers, onChange, status }: { day: string; mar
   const count = new Date(year, month + 1, 0).getDate();
   const today = localDate(new Date());
   const cells: (string | null)[] = [...Array.from({ length: start }, () => null), ...Array.from({ length: count }, (_, i) => localDate(new Date(year, month, i + 1)))];
-  const cell = { width: `${100 / 7}%` as const, alignItems: 'center' as const };
+  // One row per week with flex cells: percentage widths round per cell and seven of them overflow a wrapping row.
+  const weeks = Array.from({ length: Math.ceil(cells.length / 7) }, (_, w) => Array.from({ length: 7 }, (_, d) => cells[w * 7 + d] ?? null));
+  const cell = { flex: 1, alignItems: 'center' as const };
   return (
     <View accessibilityLabel="Calendário mensal" style={{ borderWidth: 1, borderColor: colors.border, borderRadius: tokens.radii.lg, backgroundColor: colors.card, padding: 12 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
@@ -47,8 +49,8 @@ export function MonthCard({ day, markers, onChange, status }: { day: string; mar
       <View importantForAccessibility="no-hide-descendants" style={{ flexDirection: 'row' }}>
         {weekLetters.map((letter, i) => <View key={i} style={cell}><Text style={{ color: colors.subtleForeground, fontSize: 12, paddingVertical: 6 }}>{letter}</Text></View>)}
       </View>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 2 }}>
-        {cells.map((value, i) => {
+      <View style={{ gap: 2 }}>
+        {weeks.map((week, w) => <View key={w} style={{ flexDirection: 'row' }}>{week.map((value, i) => {
           if (!value) return <View key={`empty-${i}`} style={cell} />;
           const marked = Boolean(markers[value]);
           const chosen = value === day;
@@ -65,7 +67,7 @@ export function MonthCard({ day, markers, onChange, status }: { day: string; mar
               </Pressable>
             </View>
           );
-        })}
+        })}</View>)}
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8, paddingTop: 8, borderTopWidth: 1, borderTopColor: colors.border }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
