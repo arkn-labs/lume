@@ -11,6 +11,7 @@ import { OabForm, type OabFormMode } from '@/components/publications/oab-form';
 import { dayLabel, JobStatus, ProcessBlock, registration, waiting, WatchRow } from '@/components/publications/publication-blocks';
 import { ApiRequestError } from '@/lib/api';
 import { changeWatch, listPublications, oabState, type PublicationResults, type PublicationSource } from '@/lib/publications';
+import { usePhoneBarHeight } from '@/components/shell/phone-bar';
 import { useColors } from '@/lib/theme';
 import { useOnView } from '@/lib/use-on-view';
 
@@ -34,6 +35,7 @@ type Selection = PublicationSource & { label: string };
  */
 export default function ProcessosScreen() {
   const colors = useColors();
+  const barHeight = usePhoneBarHeight();
   const { bottom } = useSafeAreaInsets();
   const onView = useOnView();
   const [state, setState] = useState<OabState | null>(null);
@@ -143,7 +145,7 @@ export default function ProcessosScreen() {
 
   if (form) {
     return (
-      <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: colors.background }}>
+      <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={barHeight} style={{ flex: 1, backgroundColor: colors.background }}>
         <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 24 + bottom }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
           <OabForm mode={form} available={available} defaultUf={watches[0]?.uf ?? 'SP'} back={() => setForm(null)}
             searched={(job, label) => {

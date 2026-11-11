@@ -14,14 +14,17 @@ const RECENT_CONVERSATIONS = 8;
 
 type IconName = { ios: string; android: string };
 
-/** The office's places, in the web sidebar's order. Each area joins this list as the app gains it. */
+/**
+ * The office's places, as the web sidebar's `sidebarLinks` (Cofre, Agenda, Mensagens, Escritório). The web keeps
+ * Processos and Honorários under "Experimental"; the app lists them after the four.
+ */
 const PLACES: { href: '/casos' | '/processos' | '/agenda' | '/escritorio' | '/honorarios' | '/mensagens'; label: string; icon: IconName }[] = [
   { href: '/casos', label: 'Cofre', icon: { ios: 'folder', android: 'folder' } },
-  { href: '/processos', label: 'Processos', icon: { ios: 'envelope.open', android: 'drafts' } },
-  { href: '/agenda', label: 'Calendário', icon: { ios: 'calendar', android: 'calendar_today' } },
-  { href: '/escritorio', label: 'Escritório', icon: { ios: 'briefcase', android: 'work' } },
-  { href: '/honorarios', label: 'Honorários', icon: { ios: 'wallet.pass', android: 'account_balance_wallet' } },
+  { href: '/agenda', label: 'Agenda', icon: { ios: 'calendar', android: 'calendar_today' } },
   { href: '/mensagens', label: 'Mensagens', icon: { ios: 'bubble.left.and.bubble.right', android: 'forum' } },
+  { href: '/escritorio', label: 'Escritório', icon: { ios: 'briefcase', android: 'work' } },
+  { href: '/processos', label: 'Processos', icon: { ios: 'envelope.open', android: 'drafts' } },
+  { href: '/honorarios', label: 'Honorários', icon: { ios: 'wallet.pass', android: 'account_balance_wallet' } },
 ];
 
 function Row({ label, icon, active, onPress }: { label: string; icon?: IconName; active?: boolean; onPress: () => void }) {

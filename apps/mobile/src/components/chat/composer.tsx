@@ -128,7 +128,7 @@ export function Composer({ running, disabled = false, onSend, onStop, upload, co
         </Pressable>
         <TextInput
           accessibilityLabel="Mensagem para o Lume"
-          placeholder="Pergunte ao Lume"
+          placeholder="Peça algo ao Lume"
           placeholderTextColor={colors.subtleForeground}
           value={text}
           onChangeText={setText}

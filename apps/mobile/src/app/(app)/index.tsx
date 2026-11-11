@@ -9,13 +9,17 @@ import { Composer } from '@/components/chat/composer';
 import { ApiRequestError } from '@/lib/api';
 import { uploadAttachment } from '@/lib/attachments';
 import { createConversation, loadMessages } from '@/lib/conversations';
+import { usePhoneBarHeight } from '@/components/shell/phone-bar';
 import { useColors } from '@/lib/theme';
+
+/** The server's `conversationTitle`: the first message's text, cut to this length. */
+const CONVERSATION_TITLE_LENGTH = 80;
 
 /** A new conversation exists on the server only once the person sends the first message. */
 type Current =
   | { state: 'new'; chatCase?: ChatCase }
   | { state: 'loading'; conversationId: string }
-  | { state: 'open'; conversationId: string; messages?: UIMessage[]; firstMessage?: Outgoing; chatCase?: ChatCase };
+  | { state: 'open'; conversationId: string; messages?: UIMessage[]; firstMessage?: Outgoing; chatCase?: ChatCase; title?: string };
 
 function errorText(cause: unknown, fallback: string) {
   return cause instanceof ApiRequestError ? cause.message : fallback;
@@ -30,6 +34,7 @@ function caseOf(messages: UIMessage[]): ChatCase | undefined {
 export default function LumeTab() {
   const colors = useColors();
   const navigation = useNavigation();
+  const barHeight = usePhoneBarHeight();
   const { conversa, titulo, caso, casoNome, novo } = useLocalSearchParams<{ conversa?: string; titulo?: string; caso?: string; casoNome?: string; novo?: string }>();
   const [current, setCurrent] = useState<Current>({ state: 'new' });
   const [creating, setCreating] = useState(false);
@@ -77,7 +82,10 @@ export default function LumeTab() {
     try {
       const conversationId = await draftConversation();
       draft.current = null;
-      setCurrent(value => ({ state: 'open', conversationId, firstMessage: message, chatCase: value.state === 'new' ? value.chatCase : undefined }));
+      // The server titles a conversation with its first message's text; the bar shows it at once. The title
+      // travels with this conversation, so it never names another one opened meanwhile.
+      const title = message.text.slice(0, CONVERSATION_TITLE_LENGTH) || undefined;
+      setCurrent(value => ({ state: 'open', conversationId, firstMessage: message, chatCase: value.state === 'new' ? value.chatCase : undefined, title }));
     } catch (cause) {
       setError(errorText(cause, 'Não foi possível abrir a conversa. Tente novamente.'));
     } finally {
@@ -102,13 +110,13 @@ export default function LumeTab() {
   }, [novo]);
 
   // The bar names the conversation on screen, as the web's: its title, "Nova conversa" until it has one, or "Lume".
-  const title = current.state === 'new' ? 'Lume' : titulo || 'Nova conversa';
+  const title = current.state === 'new' ? 'Lume' : (current.state === 'open' && current.title) || titulo || 'Nova conversa';
   useEffect(() => { navigation.setOptions({ title }); }, [navigation, title]);
 
   const firstMessageSent = useCallback(() => setCurrent(value => (value.state === 'open' ? { ...value, firstMessage: undefined } : value)), []);
 
   return (
-    <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: colors.background }}>
+    <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={barHeight} style={{ flex: 1, backgroundColor: colors.background }}>
       {current.state === 'loading' && <ActivityIndicator accessibilityLabel="Abrindo a conversa…" color={colors.brand} style={{ flex: 1 }} />}
       {current.state === 'open' && (
         <ChatView key={current.conversationId} conversationId={current.conversationId} initialMessages={current.messages} firstMessage={current.firstMessage} onFirstMessageSent={firstMessageSent} chatCase={current.chatCase} />

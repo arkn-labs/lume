@@ -21,6 +21,18 @@ function BarButton({ label, onPress, children }: { label: string; onPress: () =>
   );
 }
 
+const BAR_HEIGHT = 56;
+const BAR_BORDER = 1;
+
+/**
+ * How far the bar pushes a screen down. A KeyboardAvoidingView under the bar takes it as
+ * keyboardVerticalOffset: it measures itself from the screen's top, not the window's, and would
+ * otherwise leave the bar's height of the composer behind the keyboard.
+ */
+export function usePhoneBarHeight() {
+  return useSafeAreaInsets().top + BAR_HEIGHT + BAR_BORDER;
+}
+
 /**
  * The phone's top bar, as on the web's phone layout: the menu, which opens the side menu; the title of
  * the screen; then "Novo pedido" and the bell, with a dot while something is unread.
@@ -31,8 +43,8 @@ export function PhoneBar({ title, onMenu }: { title: string; onMenu: () => void 
   const unread = useUnreadNotifications();
   const bellLabel = unread > 0 ? `Notificações, ${unread} não ${unread === 1 ? 'lida' : 'lidas'}` : 'Notificações';
   return (
-    <View style={{ paddingTop: top, backgroundColor: colors.background, borderBottomWidth: 1, borderBottomColor: colors.border }}>
-      <View style={{ height: 56, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6 }}>
+    <View style={{ paddingTop: top, backgroundColor: colors.background, borderBottomWidth: BAR_BORDER, borderBottomColor: colors.border }}>
+      <View style={{ height: BAR_HEIGHT, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6 }}>
         <View style={{ width: 88, flexDirection: 'row' }}>
           <BarButton label="Abrir o menu" onPress={onMenu}>
             <Icon name={{ ios: 'line.3.horizontal', android: 'menu' }} color={colors.mutedForeground} />
