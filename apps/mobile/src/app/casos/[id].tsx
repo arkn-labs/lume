@@ -120,8 +120,8 @@ export default function CaseScreen() {
       </View>
       {error ? <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: 14, paddingHorizontal: 16, paddingTop: 12 }}>{error}</Text> : null}
       <CaseSection title="Prazos" empty="Nenhum prazo aberto.">{deadlines.map(taskRow)}</CaseSection>
-      <CaseSection title="Tarefas" empty="Nenhuma tarefa.">{todo.map(taskRow)}</CaseSection>
-      <CaseSection title={`Documentos · ${fileCount(total)}`} empty="Nenhum arquivo neste caso.">
+      <CaseSection title="Tarefas" empty={deadlines.length ? 'As tarefas com data estão em Prazos.' : 'Nenhuma tarefa neste caso ainda.'}>{todo.map(taskRow)}</CaseSection>
+      <CaseSection title={`Documentos · ${fileCount(total)}`} empty="Nenhum arquivo neste caso ainda.">
         {files.map(file => <FileRow key={file.id} file={file} />)}
       </CaseSection>
       <View style={{ paddingHorizontal: 16, paddingTop: 8 }}>
