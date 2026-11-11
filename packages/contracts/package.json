@@ -50,7 +50,8 @@
     "./messages/display": "./src/messages/display.ts",
     "./office/display": "./src/office/display.ts",
     "./whatsapp": "./src/whatsapp.ts",
-    "./whatsapp-display": "./src/whatsapp-display.ts"
+    "./whatsapp-display": "./src/whatsapp-display.ts",
+    "./mobile-version": "./src/mobile-version.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"

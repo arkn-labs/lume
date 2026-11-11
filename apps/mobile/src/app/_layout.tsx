@@ -2,18 +2,32 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { UpdateRequired } from '@/components/update-required';
 import { authClient } from '@/lib/auth';
 import { usePushTaps } from '@/lib/push-taps';
+import { useVersionGate } from '@/lib/version-gate';
 
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   const { data: session, isPending } = authClient.useSession();
-  usePushTaps(Boolean(session));
+  const versionGate = useVersionGate();
+  usePushTaps(Boolean(session) && versionGate.state === 'supported');
+  const ready = !isPending && versionGate.state !== 'checking';
   useEffect(() => {
-    if (!isPending) SplashScreen.hideAsync();
-  }, [isPending]);
-  if (isPending) return null;
+    if (ready) SplashScreen.hideAsync();
+  }, [ready]);
+  if (!ready) return null;
+  // Checked here and not in AccessGate, which only runs signed in: a version the server refuses
+  // must not reach the sign-in screen either, since sign-in is one of the things that may have changed.
+  if (versionGate.state === 'outdated') {
+    return (
+      <>
+        <UpdateRequired storeUrl={versionGate.storeUrl} />
+        <StatusBar style="auto" />
+      </>
+    );
+  }
   return (
     <>
       <Stack screenOptions={{ headerShown: false }}>

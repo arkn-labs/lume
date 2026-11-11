@@ -185,6 +185,8 @@ Decidido em 2026-11-05: o app passa a ter também as áreas do escritório que a
 ### Fase 6: teste com o escritório (2 semanas)
 
 - Sentry no app, e aviso de versão desatualizada.
+  - O aviso é checado no layout raiz (`apps/mobile/src/app/_layout.tsx`), antes do login, e não no `AccessGate`, que só roda com sessão. O app pergunta a `/api/mobile/version` ao abrir e a cada volta ao primeiro plano. Sem resposta, o app abre normalmente.
+  - A versão mínima e o link da loja vêm do ambiente do servidor, por plataforma: `MOBILE_MIN_VERSION_IOS`, `MOBILE_MIN_VERSION_ANDROID`, `MOBILE_STORE_URL_IOS` e `MOBILE_STORE_URL_ANDROID` (`apps/web/.env.example`). Vazio não bloqueia ninguém.
 - Acessibilidade: alvos de 44px, leitor de tela, texto ampliado.
 - Distribuição pelo TestFlight e pelo teste interno do Google Play.
 
