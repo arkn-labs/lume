@@ -50,6 +50,8 @@ export type AccessCardProps = {
   fieldPrefix?: string;
   invite?: string;
   messageClaim?: string;
+  /** The page of the app that sent the person here to sign in, already checked by `returnPath`. */
+  returnTo?: string;
   signedIn: boolean;
   /** The Turnstile site key, when sign-up asks for a human check. */
   challengeKey?: string;
@@ -61,7 +63,7 @@ export type AccessCardProps = {
  * the address has an account (behind the same rate limit as sign-in), and the card opens the
  * password or the sign-up form.
  */
-export function AccessCard({ anchor, fieldPrefix = "", invite, messageClaim, signedIn, challengeKey, className }: AccessCardProps) {
+export function AccessCard({ anchor, fieldPrefix = "", invite, messageClaim, returnTo, signedIn, challengeKey, className }: AccessCardProps) {
   const router = useRouter();
   const [step, setStep] = useState<Step>("email");
   const [address, setAddress] = useState("");
@@ -78,7 +80,12 @@ export function AccessCard({ anchor, fieldPrefix = "", invite, messageClaim, sig
   const hydrated = useSyncExternalStore(noop, () => true, () => false);
   const challenge = step === "signup" && challengeKey ? challengeKey : undefined;
   const id = (name: string) => `${fieldPrefix}${name}`;
-  const destination = invite ? `/invite/${encodeURIComponent(invite)}` : messageClaim ? `/messages/claim/${encodeURIComponent(messageClaim)}` : APP_HOME_PATH;
+  const destination = invite ? `/invite/${encodeURIComponent(invite)}` : messageClaim ? `/messages/claim/${encodeURIComponent(messageClaim)}` : returnTo ?? APP_HOME_PATH;
+  // The redirect to the sign-in keeps the fragment of the page asked for (`/app/profile#profile-data`).
+  // It is read on arrival, before a link on the landing replaces it, and goes back with that page.
+  const fragment = useRef("");
+  useEffect(() => { if (/^#[\w-]+$/.test(window.location.hash)) fragment.current = window.location.hash; }, []);
+  const arrival = () => destination === returnTo ? `${destination}${fragment.current}` : destination;
   const title = titleOf(step);
   const frameRef = useRef<HTMLDivElement>(null);
   const previousStep = useRef<Step | null>(null);
@@ -177,10 +184,11 @@ export function AccessCard({ anchor, fieldPrefix = "", invite, messageClaim, sig
     try {
       // The confirmation link sent by e-mail returns to the same place the form would have.
       // The ticked version travels with the sign-up; the server records it with the new account.
-      const signUp = () => ({ ...signUpSchema.parse(values), callbackURL: destination, acceptedLegalVersion: LEGAL_VERSION });
+      // Better Auth's client also sends the browser to `callbackURL` once the session exists.
+      const signUp = () => ({ ...signUpSchema.parse(values), callbackURL: arrival(), acceptedLegalVersion: LEGAL_VERSION });
       const result = isSignUp
         ? await authClient.signUp.email(signUp(), challenge ? { headers: { "x-captcha-response": challengeToken } } : undefined)
-        : await authClient.signIn.email({ ...signInSchema.parse(values), callbackURL: destination });
+        : await authClient.signIn.email({ ...signInSchema.parse(values), callbackURL: arrival() });
       if (result.error) {
         // A Turnstile token is good for one attempt.
         if (challenge) setChallengeReset(value => value + 1);
@@ -194,7 +202,7 @@ export function AccessCard({ anchor, fieldPrefix = "", invite, messageClaim, sig
         setPending(false);
         return;
       }
-      router.replace(destination);
+      router.replace(arrival());
       router.refresh();
     } catch {
       setError("Não foi possível conectar. Confira sua conexão e tente novamente.");

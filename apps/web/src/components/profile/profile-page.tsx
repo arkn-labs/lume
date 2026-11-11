@@ -19,6 +19,7 @@ import { ProfileSummary } from './person-card';
 import { DataSection, type DeletionRequest } from './data-section';
 import { ProfileSectionHead } from './section-head';
 import { SessionsSection } from './sessions-section';
+import { useSectionAnchor } from './use-section-anchor';
 import { UsageMeter } from '@/components/usage-meter';
 import type { UsageMeter as Meter } from '@/lib/billing/usage';
 
@@ -81,6 +82,7 @@ function authMessage(error: { status?: number; code?: string } | null | undefine
 /** `emailConfirmation`: a new address must open a link before it replaces the current one. */
 export function ProfilePage({ initial, deletion, meter, emailConfirmation = false }: { initial: ProfileCard; deletion: DeletionRequest | null; meter: Meter; emailConfirmation?: boolean }) {
   const router = useRouter();
+  useSectionAnchor();
   const [profile, setProfile] = useState(initial);
   const [fields, setFields] = useState<Fields>(() => fieldsOf(initial));
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<keyof Fields, string>>>({});

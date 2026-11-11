@@ -1,6 +1,6 @@
 import "server-only";
 import { cache } from "react";
-import { SIGN_IN_PATH } from "./access-paths";
+import { accessPath, REQUESTED_PATH_HEADER, returnPath } from "./access-paths";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { auth } from "./auth";
@@ -17,9 +17,18 @@ export const getSession = cache(async () => {
   return auth.api.getSession({ headers: requestHeaders, query: { disableRefresh: true } });
 });
 
+/**
+ * The sign-in address for a request that has no session. Under /app the proxy names the page that
+ * was asked for (src/proxy.ts), and signing in returns to it. Elsewhere the proxy does not run and
+ * the header is whatever the client sent, so `returnPath` lets through a page of the app or nothing.
+ */
+export async function signInPath() {
+  return accessPath("entrar", { returnTo: returnPath((await headers()).get(REQUESTED_PATH_HEADER)) });
+}
+
 export const requireWorkspace = cache(async () => {
   const session = await getSession();
-  if (!session) redirect(SIGN_IN_PATH);
+  if (!session) redirect(await signInPath());
   if (session.user.accountKind === 'client' && !await findOfficeForUser(database, session.user.id)) redirect('/client');
   const office = await ensureOfficeForUser(database, session.user);
   // The session id travels with the context so a privileged step taken later in a long turn can

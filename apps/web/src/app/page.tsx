@@ -10,6 +10,7 @@ import { colorShift, focusRing, PublicFooter, PublicHeaderLinks } from "@/compon
 import { LandingManifesto } from "@/components/landing/meeting-hands";
 import { LandingDemo } from "@/components/landing/product-demo";
 import { parseMessageClaimToken } from "@/components/messaging/claim-token";
+import { returnPath } from "@/lib/access-paths";
 import { billingSettings } from "@/lib/billing/office-billing";
 import { PLAN_INCLUDES, PLAN_NAME } from "@/lib/billing/plan-copy";
 import { modulePrices } from "@/lib/billing/modules";
@@ -55,7 +56,7 @@ async function access(searchParams: SearchParams) {
   const params = await searchParams;
   const invite = typeof params.invite === "string" && /^[A-Za-z0-9_-]{43}$/.test(params.invite) ? params.invite : undefined;
   const signedIn = await getSession().then(Boolean).catch(() => false);
-  return { invite, messageClaim: parseMessageClaimToken(params.messageClaim), signedIn, challengeKey: turnstileSiteKey() };
+  return { invite, messageClaim: parseMessageClaimToken(params.messageClaim), returnTo: returnPath(params.returnTo), signedIn, challengeKey: turnstileSiteKey() };
 }
 
 /** What the product already does, set under the access like figures on a statement. */
