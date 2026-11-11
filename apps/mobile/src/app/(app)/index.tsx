@@ -4,8 +4,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Text, View } from 'react-native';
 import { storedMessageScope } from '@k5/contracts/chat-scope';
 import type { ChatCase, Outgoing } from '@/lib/chat-transport';
+import { AiNotice } from '@/components/chat/ai-notice';
 import { ChatView } from '@/components/chat/chat-view';
 import { Composer } from '@/components/chat/composer';
+import { useAiNotice } from '@/lib/ai-notice';
 import { ApiRequestError } from '@/lib/api';
 import { uploadAttachment } from '@/lib/attachments';
 import { createConversation, loadMessages } from '@/lib/conversations';
@@ -31,7 +33,13 @@ function caseOf(messages: UIMessage[]): ChatCase | undefined {
   return scope?.caseId ? { id: scope.caseId, name: scope.label.split(' · ')[0] || 'Caso' } : undefined;
 }
 
+/** The web shows the AI notice in place of the chat until the person accepts it; so does the app. */
 export default function LumeTab() {
+  const { notice, check, accepted } = useAiNotice();
+  return notice.state === 'accepted' ? <LumeConversation /> : <AiNotice notice={notice} onRetry={check} onAccepted={accepted} />;
+}
+
+function LumeConversation() {
   const colors = useColors();
   const navigation = useNavigation();
   const barHeight = usePhoneBarHeight();

@@ -110,3 +110,23 @@ test('the portal invitation creates no account without the current legal version
   const { user } = await created.json() as { user: { id: string } };
   assert.equal((await testDb.prepare("SELECT version FROM legal_acceptance WHERE user_id=? AND document='terms'").get<{ version: string }>(user.id))?.version, LEGAL_VERSION);
 });
+
+test('GET reports which current documents the person accepted, so the app can show the AI notice first', async () => {
+  const f = await fixture();
+  const { user, cookie } = await f.signUpOffice();
+  const { GET, POST } = await import('../src/app/api/legal/acceptance/route');
+  const state = async (headers: Headers) => {
+    const response = await f.call(headers, () => GET(new Request(`${origin}/api/legal/acceptance`, { headers })));
+    return { status: response.status, body: await response.json() as { accepted?: Record<string, boolean> } };
+  };
+  const signedIn = new Headers({ cookie });
+  assert.equal((await state(new Headers())).status, 401);
+  assert.deepEqual((await state(signedIn)).body.accepted, { terms: true, ai_notice: false });
+  const noticeAccepted = await f.call(signedIn, () => POST(new Request(`${origin}/api/legal/acceptance`, {
+    method: 'POST', headers: { origin, cookie, 'content-type': 'application/json' }, body: JSON.stringify({ document: 'ai_notice' }),
+  })));
+  assert.equal(noticeAccepted.status, 204);
+  assert.deepEqual((await state(signedIn)).body.accepted, { terms: true, ai_notice: true });
+  await testDb.prepare("UPDATE legal_acceptance SET version='0' WHERE user_id=? AND document='ai_notice'").run(user.id);
+  assert.deepEqual((await state(signedIn)).body.accepted, { terms: true, ai_notice: false });
+});
