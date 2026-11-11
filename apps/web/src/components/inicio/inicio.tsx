@@ -18,6 +18,7 @@ import { CanvasMeta, useShell } from '@/components/shell/shell-context';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { localDate } from '@/lib/calendar-days';
 import type { ChatMention } from '@/lib/chat-mention-contract';
+import type { Modalities } from '@/lib/ai-modalities';
 import { toolModule } from '@/lib/chat-status';
 import type { HomeOverview } from '@/lib/home-overview';
 import { calendarHref } from '@/lib/office-routes';
@@ -179,7 +180,7 @@ function WeekSummary({ day }: { day: Day | null }) {
  * today and the week's deadlines. The day's figures, lists and calendar live in Agenda. Writing
  * clears the page down to the greeting and the composer.
  */
-export function Inicio({ name, serverGreeting }: { name: string; serverGreeting: string }) {
+export function Inicio({ name, serverGreeting, modalities }: { name: string; serverGreeting: string; modalities: Modalities }) {
   const now = useNow();
   const dayKey = now ? localDate(now) : null;
   const day = useMemo(() => dayKey ? dayOf(new Date(`${dayKey}T12:00:00`)) : null, [dayKey]);
@@ -222,11 +223,11 @@ export function Inicio({ name, serverGreeting }: { name: string; serverGreeting:
 
   // The conversation opens at once with the request in it, while the new conversation is created
   // behind it; a failure folds it back so the text and the reason show here.
-  async function send(text: string, mentions: ChatMention[]) {
+  async function send(text: string, mentions: ChatMention[], files: File[]) {
     setBusy(true); setFailure('');
     shell?.setPanel('open');
     try {
-      if (!await bridge?.start({ text, mentions })) {
+      if (!await bridge?.start({ text, mentions, files })) {
         setFailure('Leia e aceite o aviso sobre os dados no painel do Jud para começar.');
         return false;
       }
@@ -251,7 +252,7 @@ export function Inicio({ name, serverGreeting }: { name: string; serverGreeting:
             <span>{hello}</span>
           </h1>
           <div className="flex flex-col gap-2">
-            <InicioComposer caseId={sources.caseId} busy={busy} onSend={send} fresh={requested} active={active} onComposingChange={compose} />
+            <InicioComposer caseId={sources.caseId} busy={busy} onSend={send} fresh={requested} active={active} onComposingChange={compose} modalities={modalities} />
             <div className="flex min-w-0 items-center justify-between gap-2 px-1">
               <CaseScope />
               <PermissionModeControl />
