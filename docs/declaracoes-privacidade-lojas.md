@@ -214,10 +214,14 @@ O site permite pedir a exclusão (Perfil → Seus dados → Excluir conta). O Pe
 
 **A pessoa não chega logada** (conferido em 11/11/2026 no emulador Android e na instância local). A sessão do app fica no armazenamento seguro do aparelho e o navegador não a recebe.
 
-- Sem sessão no navegador, `/app/profile` redireciona para `/?acesso=entrar`. Depois do login o site abre o Início (`/app/command-center`), não o Perfil. A pessoa precisa abrir o Perfil à mão.
-- Com sessão no navegador, o endereço abre o Perfil no topo da página. O site não rola até a âncora `#profile-data`, e "Seus dados" é a última seção. A pessoa precisa rolar até ela.
+**O site leva a pessoa até "Seus dados" nos dois casos** (feito em 11/11/2026 no site, commit `e92effc7`, conferido na instância local em viewport de celular, 375x812).
 
-O texto do item no app avisa dos dois casos. **[DECIDIR]** Para encurtar o caminho, o site pode guardar o destino no redirecionamento do login e rolar até a âncora ao abrir o Perfil. São mudanças no site, fora do app. O app já envia a âncora, então passa a aproveitá-las sem build novo.
+- Sem sessão no navegador, `/app/profile#profile-data` redireciona para `/?acesso=entrar&returnTo=%2Fapp%2Fprofile#profile-data`. Depois do login o site abre `/app/profile#profile-data`, com "Seus dados" e o botão "Excluir conta" na tela.
+- Com sessão no navegador, o endereço abre o Perfil já rolado até "Seus dados".
+
+Como funciona: `apps/web/src/proxy.ts` informa aos layouts de `/app` o endereço pedido, e eles o enviam ao login no parâmetro `returnTo`. `returnPath` (`apps/web/src/lib/access-paths.ts`) aceita só caminhos internos que começam com `/app/`. Um destino externo ou malformado leva ao Início, e o login normal continua indo para o Início. O Perfil rola até a seção da âncora (`apps/web/src/components/profile/use-section-anchor.ts`). O app já enviava a âncora, então aproveita a mudança sem build novo, assim que o site for publicado.
+
+Falta conferir no site de produção, que roda em outro runtime (vinext na Cloudflare), no Safari do iPhone e no Chrome Custom Tabs. O texto do item no app continua valendo: ele diz que a exclusão é pedida no site.
 
 A política só cita o e-mail info@lume.software. Ela não fala do autoatendimento.
 
