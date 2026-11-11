@@ -150,7 +150,7 @@ export function PersonalCalendar({ day }: { day: string }) {
   if (!status) {
     return failure ? (
       <View style={{ gap: 12 }}>
-        <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: 14 }}>{failure}</Text>
+        <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{failure}</Text>
         <QuietButton label="Tentar novamente" onPress={refresh} />
       </View>
     ) : <Text accessibilityRole="progressbar" style={{ color: colors.mutedForeground, fontSize: 14 }}>Carregando Agenda Google…</Text>;

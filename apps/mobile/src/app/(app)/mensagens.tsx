@@ -92,7 +92,7 @@ export default function MensagensScreen() {
       <OutlineAction label="Nova mensagem" onPress={() => router.push('/mensagem-nova')} />
       {/* The web's channels under the header: Mensagens, and E-mails, the person's Gmail. */}
       <Choices<Channel> label="Canais de mensagens" value="messages" options={channels} onChange={value => { if (value === 'email') router.navigate('/mensagens-email'); }} />
-      {error && threads ? <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text> : null}
+      {error && threads ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text> : null}
     </View>
   );
 
@@ -102,7 +102,7 @@ export default function MensagensScreen() {
         {header}
         {error ? (
           <View style={{ padding: 16, gap: 16 }}>
-            <Text accessibilityRole="alert" style={{ color: colors.foreground, fontSize: 16 }}>{error}</Text>
+            <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.foreground, fontSize: 16 }}>{error}</Text>
             <PrimaryButton label="Tentar novamente" busyLabel="Carregando…" onPress={() => setRevision(value => value + 1)} />
           </View>
         ) : <ActivityIndicator accessibilityLabel="Carregando conversas" color={colors.brand} style={{ flex: 1 }} />}

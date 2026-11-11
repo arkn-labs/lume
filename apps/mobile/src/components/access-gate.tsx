@@ -54,15 +54,15 @@ export function AccessGate({ access, onRetry }: { access: Exclude<WorkspaceAcces
           <Text style={{ color: colors.mutedForeground, fontSize: 16 }}>{access.message}</Text>
           {link('Ler os Termos de uso', '/termos-de-uso')}
           {link('Ler a Política de privacidade', '/politica-privacidade')}
-          {error ? <Text accessibilityRole="alert" style={{ color: colors.destructive }}>{error}</Text> : null}
+          {error ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive }}>{error}</Text> : null}
           <PrimaryButton label="Aceitar e continuar" busyLabel="Registrando…" busy={busy} onPress={accept} />
           {signOutButton}
         </>
       )}
       {access.state === 'error' && (
         <>
-          <Text accessibilityRole="alert" style={{ color: colors.foreground, fontSize: 16 }}>{access.message}</Text>
-          {error ? <Text accessibilityRole="alert" style={{ color: colors.destructive }}>{error}</Text> : null}
+          <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.foreground, fontSize: 16 }}>{access.message}</Text>
+          {error ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive }}>{error}</Text> : null}
           <PrimaryButton label="Tentar novamente" busyLabel="Abrindo…" onPress={onRetry} />
           {signOutButton}
         </>

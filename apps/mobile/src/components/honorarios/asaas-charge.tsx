@@ -72,7 +72,7 @@ export function AsaasChargeSection({ installmentId, changed }: { installmentId: 
       <View style={frame}>
         {heading}
         {loadError ? <>
-          <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: 14 }}>{loadError}</Text>
+          <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{loadError}</Text>
           <QuietButton label="Tentar novamente" onPress={() => void load()} />
         </> : <ActivityIndicator accessibilityLabel="Carregando cobrança do Asaas…" color={colors.brand} />}
       </View>

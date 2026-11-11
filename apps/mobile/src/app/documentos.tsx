@@ -87,7 +87,7 @@ export default function DocumentosScreen() {
       <TextInput accessibilityLabel="Procurar pelo título" placeholder="Procurar pelo título" placeholderTextColor={colors.subtleForeground} value={query} onChangeText={setQuery}
         returnKeyType="search" clearButtonMode="while-editing" autoCorrect={false}
         style={{ minHeight: 44, borderWidth: 1, borderColor: colors.input, borderRadius: tokens.radii.lg, paddingHorizontal: 14, fontSize: 16, color: colors.foreground, backgroundColor: colors.card }} />
-      {error && loaded ? <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text> : null}
+      {error && loaded ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text> : null}
     </View>
   );
 
@@ -98,7 +98,7 @@ export default function DocumentosScreen() {
         {header}
         {error ? (
           <View style={{ padding: 16, gap: 16 }}>
-            <Text accessibilityRole="alert" style={{ color: colors.foreground, fontSize: 16 }}>{error}</Text>
+            <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.foreground, fontSize: 16 }}>{error}</Text>
             <PrimaryButton label="Tentar novamente" busyLabel="Carregando…" onPress={() => void load()} />
           </View>
         ) : <ActivityIndicator accessibilityLabel="Carregando documentos" color={colors.brand} style={{ flex: 1 }} />}

@@ -64,7 +64,7 @@ export function PortalSection({ clientId, clientName, initialEmail, revision }: 
       </View>
       {error ? (
         <View style={{ gap: 12 }}>
-          <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: 15 }}>{error}</Text>
+          <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 15 }}>{error}</Text>
           <PrimaryButton label="Tentar novamente" busyLabel="Carregando…" onPress={reload} />
         </View>
       ) : !data || !work ? <ActivityIndicator accessibilityLabel="Carregando o portal…" color={colors.brand} style={{ paddingVertical: 12 }} />

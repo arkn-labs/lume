@@ -172,7 +172,7 @@ function NewComment({ passages, busy, back, send }: { passages: Passage[]; busy:
       <Text style={{ color: colors.mutedForeground, fontSize: 13 }}>Você pode encurtar o trecho; ele precisa continuar igual ao texto.</Text>
       <TextField label="Comentário" placeholder="O que deve mudar neste trecho?" value={body} onChangeText={setBody} multiline maxLength={COMMENT_LIMIT} editable={!busy} autoFocus
         style={{ minHeight: 88, paddingTop: 12, textAlignVertical: 'top' }} />
-      {error ? <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text> : null}
+      {error ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text> : null}
       <PrimaryButton label="Comentar" busyLabel="Comentando…" busy={busy} disabled={!quote.trim() || !body.trim()} onPress={() => void submit()} />
       <QuietButton label="Escolher outro trecho" disabled={busy} onPress={() => setPassage(null)} />
     </View>
@@ -204,7 +204,7 @@ export function DocumentComments({ documentId, content, comments }: { documentId
   if (!state) {
     return error ? (
       <View style={{ gap: 12 }}>
-        <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text>
+        <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text>
         <QuietButton label="Tentar novamente" onPress={() => void load()} />
       </View>
     ) : <Text accessibilityRole="progressbar" style={{ color: colors.mutedForeground, fontSize: 15 }}>Carregando comentários…</Text>;

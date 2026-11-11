@@ -104,7 +104,7 @@ export default function CaseFormScreen() {
             {field('notes', 'Observações', 4000, { multiline: true, style: { minHeight: 96, textAlignVertical: 'top', paddingTop: 12 } })}
           </View>
         ) : null}
-        {failure ? <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: 14 }}>{failure}</Text> : null}
+        {failure ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{failure}</Text> : null}
         <PrimaryButton label={id ? 'Salvar caso' : 'Criar caso'} busyLabel={id ? 'Salvando…' : 'Criando…'} busy={busy} onPress={() => void submit()} />
       </ScrollView>
     </KeyboardAvoidingView>

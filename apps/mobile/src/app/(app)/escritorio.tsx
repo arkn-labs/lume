@@ -133,7 +133,7 @@ function ClientsView({ tabs }: { tabs: ReactNode }) {
         <FilterChip label="Área" value={legalArea} options={areaOptions} onChange={filter(setLegalArea)} />
         <FilterChip label="Caso" value={caseId} options={caseOptions} onChange={filter(setCaseId)} />
       </ScrollView>
-      {error && clients ? <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text> : null}
+      {error && clients ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text> : null}
     </View>
   );
 
@@ -143,7 +143,7 @@ function ClientsView({ tabs }: { tabs: ReactNode }) {
         {header}
         {error ? (
           <View style={{ padding: 16, gap: 16 }}>
-            <Text accessibilityRole="alert" style={{ color: colors.foreground, fontSize: 16 }}>{error}</Text>
+            <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.foreground, fontSize: 16 }}>{error}</Text>
             <PrimaryButton label="Tentar novamente" busyLabel="Carregando…" onPress={() => void load()} />
           </View>
         ) : <ActivityIndicator accessibilityLabel="Carregando clientes…" color={colors.brand} style={{ flex: 1 }} />}

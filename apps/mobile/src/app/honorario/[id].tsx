@@ -80,7 +80,7 @@ export default function HonorarioScreen() {
       <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 16, backgroundColor: colors.background }}>
         {screen}
         {error ? <>
-          <Text accessibilityRole="alert" style={{ color: colors.foreground, fontSize: 16 }}>{error}</Text>
+          <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.foreground, fontSize: 16 }}>{error}</Text>
           <PrimaryButton label="Tentar novamente" busyLabel="Carregando…" onPress={() => void load()} />
         </> : <ActivityIndicator accessibilityLabel="Carregando honorário…" color={colors.brand} />}
       </View>

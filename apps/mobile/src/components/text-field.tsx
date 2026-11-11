@@ -7,7 +7,8 @@ export function TextField({ label, style, ...input }: TextInputProps & { label: 
   const colors = useColors();
   return (
     <View style={{ gap: 6 }}>
-      <Text style={{ color: colors.foreground, fontSize: 14, fontWeight: '500' }}>{label}</Text>
+      {/* The field itself carries the label, so a screen reader names it once. */}
+      <Text importantForAccessibility="no" accessibilityElementsHidden style={{ color: colors.foreground, fontSize: 14, fontWeight: '500' }}>{label}</Text>
       <TextInput
         accessibilityLabel={label}
         placeholderTextColor={colors.subtleForeground}

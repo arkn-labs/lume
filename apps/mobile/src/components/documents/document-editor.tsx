@@ -121,7 +121,7 @@ export function DocumentEditor({ document, done }: { document: LumeDocument; don
         {`${statusLabels[state]} · versão ${value.version}`}
       </Text>
       {state === 'conflict' ? (
-        <View accessibilityRole="alert" style={{ gap: 8, padding: 12, borderRadius: tokens.radii.md, borderWidth: 1, borderColor: colors.input, backgroundColor: colors.card }}>
+        <View accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ gap: 8, padding: 12, borderRadius: tokens.radii.md, borderWidth: 1, borderColor: colors.input, backgroundColor: colors.card }}>
           <Text style={{ color: colors.foreground, fontSize: 15, lineHeight: 21 }}>Este documento mudou em outro lugar. Suas alterações foram preservadas.</Text>
           <QuietButton label="Manter a minha" onPress={() => void keepMine()} />
           <QuietButton label="Ver versão salva" onPress={showSaved} />
@@ -129,11 +129,11 @@ export function DocumentEditor({ document, done }: { document: LumeDocument; don
       ) : null}
       {state === 'error' ? (
         <View style={{ gap: 8 }}>
-          <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: 14 }}>{value.error}</Text>
+          <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{value.error}</Text>
           <QuietButton label="Tentar salvar novamente" onPress={() => void save(true)} />
         </View>
       ) : null}
-      {error ? <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text> : null}
+      {error ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text> : null}
       <TextField label="Título do documento" value={value.title} onChangeText={title => draft.edit({ title })} maxLength={DOCUMENT_TITLE_MAX} placeholder="Título do documento" />
       <View style={{ gap: 6 }}>
         <Text style={{ color: colors.foreground, fontSize: 14, fontWeight: '500' }}>Texto</Text>

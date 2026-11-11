@@ -94,7 +94,7 @@ export default function NovaMensagemScreen() {
       ) : address ? <PrimaryButton label="Continuar com este e-mail" busyLabel="Abrindo…" busy={busy} onPress={() => void start({ kind: 'exact_email', email: address })} /> : null}
       {error ? (
         <View style={{ gap: 8 }}>
-          <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text>
+          <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text>
           {!attempt ? <PrimaryButton label="Tentar novamente" busyLabel="Carregando…" onPress={() => setRevision(value => value + 1)} /> : null}
         </View>
       ) : null}

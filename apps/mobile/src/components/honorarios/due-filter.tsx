@@ -61,7 +61,7 @@ export function DueFilter({ value, onChange }: { value: Due; onChange: (value: D
               <View style={{ flex: 1 }}><TextField label="Vencimento de" value={from} onChangeText={text => { setFrom(text); setError(''); }} placeholder="dd/mm/aaaa" maxLength={10} keyboardType="numbers-and-punctuation" returnKeyType="done" onSubmitEditing={() => apply({ from, to })} /></View>
               <View style={{ flex: 1 }}><TextField label="Vencimento até" value={to} onChangeText={text => { setTo(text); setError(''); }} placeholder="dd/mm/aaaa" maxLength={10} keyboardType="numbers-and-punctuation" returnKeyType="done" onSubmitEditing={() => apply({ from, to })} /></View>
             </View>
-            {error ? <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text> : null}
+            {error ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text> : null}
             <PrimaryButton label="Aplicar" busyLabel="Aplicar" onPress={() => apply({ from, to })} />
             <QuietButton label="Limpar" onPress={() => apply({ from: '', to: '' })} />
           </View>

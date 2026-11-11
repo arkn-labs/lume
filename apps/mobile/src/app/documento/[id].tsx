@@ -123,7 +123,7 @@ export default function DocumentoScreen() {
       <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 16, backgroundColor: colors.background }}>
         {screen}
         {error ? <>
-          <Text accessibilityRole="alert" style={{ color: colors.foreground, fontSize: 16 }}>{error}</Text>
+          <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.foreground, fontSize: 16 }}>{error}</Text>
           <PrimaryButton label="Tentar novamente" busyLabel="Carregando…" onPress={() => void load()} />
         </> : <ActivityIndicator accessibilityLabel="Abrindo o documento…" color={colors.brand} />}
       </View>
@@ -152,7 +152,7 @@ export default function DocumentoScreen() {
             <Text accessibilityRole="header" selectable style={{ color: colors.foreground, fontSize: 22, fontWeight: '600' }}>{document.title}</Text>
             {muted(`Particular. Só você pode acessar este documento.${templateName ? ` Modelo: ${templateName}.` : ''}`)}
           </View>
-          {error ? <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text> : null}
+          {error ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text> : null}
           {notice ? <Text accessibilityLiveRegion="polite" style={{ color: colors.foreground, fontSize: 14 }}>{notice}</Text> : null}
           {ready ? <>
             <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -176,7 +176,7 @@ export default function DocumentoScreen() {
             <ActivityIndicator color={colors.brand} />
             {muted('O Lume ainda está escrevendo este documento.')}
           </View> : null}
-          {document.drafting === 'failed' ? <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: 14 }}>
+          {document.drafting === 'failed' ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>
             {document.draftingError || 'O Lume não conseguiu escrever este documento.'}
           </Text> : null}
           {ready && tab === 'text' ? (document.content.trim() ? <Markdown text={document.content} /> : muted('Este documento está vazio.')) : null}

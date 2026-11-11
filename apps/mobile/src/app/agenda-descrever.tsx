@@ -42,7 +42,7 @@ export default function DescribeScreen() {
         <TextField label="O que você deseja organizar?" value={message} onChangeText={value => { setMessage(value); setKey(newIdempotencyKey()); }}
           maxLength={MESSAGE_MAX} autoFocus multiline placeholder="Ex.: reunião amanhã das 9h às 10h para revisar o contrato."
           style={{ minHeight: 112, textAlignVertical: 'top', paddingTop: 12 }} />
-        {failure ? <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: 14 }}>{failure}</Text> : null}
+        {failure ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{failure}</Text> : null}
         <PrimaryButton label="Preparar sugestão" busyLabel="Preparando…" busy={busy} onPress={() => void submit()} />
       </ScrollView>
     </KeyboardAvoidingView>

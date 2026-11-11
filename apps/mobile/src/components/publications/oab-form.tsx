@@ -95,7 +95,7 @@ export function OabForm({ mode, available, defaultUf, back, searched, watched }:
         </>
       ) : null}
       {!available ? <Text style={{ color: colors.mutedForeground, fontSize: 13 }}>O DJEN não está disponível agora.</Text> : null}
-      {error ? <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text> : null}
+      {error ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text> : null}
       <PrimaryButton label={mode === 'watch' ? 'Acompanhar esta OAB' : 'Buscar publicações'} busyLabel={mode === 'watch' ? 'Ativando…' : 'Consultando…'}
         busy={busy} disabled={!available} onPress={() => void submit()} />
       <QuietButton label="Cancelar" disabled={busy} onPress={back} />

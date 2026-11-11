@@ -155,7 +155,7 @@ export function AssociatesView({ tabs }: { tabs: ReactNode }) {
       {tabs}
       <Text style={{ color: colors.mutedForeground, fontSize: 15, lineHeight: 21 }}>Advogados que trabalham com você. Cada um pode incluir o outro como participante nos próprios casos.</Text>
       <PrimaryButton label={formOpen ? 'Fechar convite' : 'Convidar associado'} busyLabel="Aguarde…" disabled={busy} onPress={() => { setFormOpen(value => !value); setError(''); }} />
-      {error ? <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text> : null}
+      {error ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text> : null}
       {notice ? <Text accessibilityLiveRegion="polite" style={{ color: colors.foreground, fontSize: 14 }}>{notice}</Text> : null}
       {link ? (
         <View style={{ gap: 8 }}>
@@ -178,7 +178,7 @@ export function AssociatesView({ tabs }: { tabs: ReactNode }) {
 
       {!data ? (failure ? (
         <View style={{ gap: 12, paddingVertical: 16 }}>
-          <Text accessibilityRole="alert" style={{ color: colors.foreground, fontSize: 16 }}>{failure}</Text>
+          <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.foreground, fontSize: 16 }}>{failure}</Text>
           <PrimaryButton label="Tentar novamente" busyLabel="Carregando…" onPress={() => void load()} />
         </View>
       ) : <ActivityIndicator accessibilityLabel="Carregando associados e convites…" color={colors.brand} style={{ paddingVertical: 32 }} />) : <>

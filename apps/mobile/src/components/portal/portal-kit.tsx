@@ -41,7 +41,7 @@ export function useAction() {
 /** The error in the destructive colour, or the notice, under the action that produced it. */
 export function ActionResult({ error, notice }: { error: string; notice: string }) {
   const colors = useColors();
-  if (error) return <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text>;
+  if (error) return <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text>;
   return notice ? <Text accessibilityLiveRegion="polite" style={{ color: colors.foreground, fontSize: 14 }}>{notice}</Text> : null;
 }
 

@@ -89,7 +89,7 @@ export function PublishDocument({ document, back, published }: { document: Pick<
     <View style={{ gap: 12 }}>
       {header}
       <QuietButton bare label="Cancelar" disabled={action.pending} onPress={back} />
-      {error ? <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text> : null}
+      {error ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text> : null}
       {!chosen ? <>
         <Text style={{ color: colors.foreground, fontSize: 16, fontWeight: '500' }}>Caso</Text>
         {!cases && !error ? <ActivityIndicator accessibilityLabel="Carregando casos…" color={colors.brand} /> : null}

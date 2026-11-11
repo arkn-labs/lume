@@ -98,7 +98,7 @@ export function TaskBoard({ activities, today, names, saving, move }: {
 
   return (
     <View style={{ gap: 8 }}>
-      {failure ? <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: 14, paddingHorizontal: 16 }}>{failure}</Text> : null}
+      {failure ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14, paddingHorizontal: 16 }}>{failure}</Text> : null}
       <ScrollView horizontal accessibilityLabel="Quadro de tarefas" showsHorizontalScrollIndicator={false} snapToInterval={columnWidth + GAP} decelerationRate="fast"
         contentContainerStyle={{ gap: GAP, paddingHorizontal: 16, paddingBottom: 24 }}>
         {taskColumns.map(column => {

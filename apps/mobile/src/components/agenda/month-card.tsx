@@ -79,7 +79,7 @@ export function MonthCard({ day, markers, onChange, status }: { day: string; mar
           <Text style={{ color: colors.foreground, fontSize: 14 }}>Hoje</Text>
         </Pressable>
       </View>
-      {status ? <Text accessibilityRole="alert" style={{ color: colors.mutedForeground, fontSize: 12, marginTop: 8 }}>{status}</Text> : null}
+      {status ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.mutedForeground, fontSize: 12, marginTop: 8 }}>{status}</Text> : null}
     </View>
   );
 }

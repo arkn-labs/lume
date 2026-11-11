@@ -91,7 +91,7 @@ export default function ClientScreen() {
     return (
       <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 16, backgroundColor: colors.background }}>
         {title}
-        <Text accessibilityRole="alert" style={{ color: colors.foreground, fontSize: 16 }}>{error}</Text>
+        <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.foreground, fontSize: 16 }}>{error}</Text>
         <PrimaryButton label="Tentar novamente" busyLabel="Carregando…" onPress={() => void load()} />
       </View>
     );
@@ -111,7 +111,7 @@ export default function ClientScreen() {
         <Text accessibilityRole="header" style={{ color: colors.foreground, fontSize: 22, fontWeight: '600' }}>{client.name}</Text>
         <QuietButton bare label="Ver honorários deste cliente" onPress={() => router.navigate({ pathname: '/honorarios', params: { clientId: id } })} />
       </View>
-      {error ? <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: 14, paddingHorizontal: 16, paddingTop: 12 }}>{error}</Text> : null}
+      {error ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14, paddingHorizontal: 16, paddingTop: 12 }}>{error}</Text> : null}
       <View style={{ paddingHorizontal: 16, paddingTop: 12 }}>
         <Fact label="E-mail" value={client.email || 'Não informado'} onPress={client.email ? () => void Linking.openURL(`mailto:${client.email}`) : undefined} />
         <Fact label="Telefone" value={client.phone || 'Não informado'} onPress={client.phone ? () => void Linking.openURL(`tel:${client.phone!.replace(/[^+\d]/g, '')}`) : undefined} />
@@ -119,7 +119,7 @@ export default function ClientScreen() {
       </View>
       <Section title={`Tarefas e reuniões${agenda ? ` ${agenda.total}` : ''}`}
         action={<QuietButton bare label="Ver na agenda" onPress={() => router.navigate({ pathname: '/agenda', params: { cliente: id, nome: client.name } })} />}>
-        {agendaFailure ? <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: 14, paddingHorizontal: 16 }}>{agendaFailure}</Text>
+        {agendaFailure ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14, paddingHorizontal: 16 }}>{agendaFailure}</Text>
           : !agenda ? <ActivityIndicator accessibilityLabel="Carregando atividades…" color={colors.brand} style={{ paddingVertical: 12 }} />
           : agenda.items.length ? agenda.items.map((activity, index) => (
             <View key={activity.id}>{index ? separator : null}<AgendaRow activity={activity} today={today} names={names} /></View>

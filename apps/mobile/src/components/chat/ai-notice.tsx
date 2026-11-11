@@ -31,7 +31,7 @@ export function AiNotice({ notice, onRetry, onAccepted }: { notice: Exclude<AiNo
   if (notice.state === 'error') {
     return (
       <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 16, backgroundColor: colors.background }}>
-        <Text accessibilityRole="alert" style={{ color: colors.foreground, fontSize: 16 }}>{notice.message}</Text>
+        <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.foreground, fontSize: 16 }}>{notice.message}</Text>
         <PrimaryButton label="Tentar novamente" busyLabel="Abrindo…" onPress={onRetry} />
       </View>
     );
@@ -52,7 +52,7 @@ export function AiNotice({ notice, onRetry, onAccepted }: { notice: Exclude<AiNo
           Mais detalhes na <Text style={{ color: colors.foreground, textDecorationLine: 'underline' }}>Política de privacidade</Text>.
         </Text>
       </Pressable>
-      {error ? <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text> : null}
+      {error ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text> : null}
       <PrimaryButton label="Entendi" busyLabel="Registrando…" busy={busy} onPress={accept} />
     </ScrollView>
   );

@@ -48,7 +48,7 @@ export default function SignIn() {
         </View>
         <TextField label="E-mail" value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email" keyboardType="email-address" textContentType="username" returnKeyType="next" placeholder="voce@escritorio.com.br" />
         <TextField label="Senha" value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password" textContentType="password" returnKeyType="go" onSubmitEditing={submit} />
-        {error ? <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text> : null}
+        {error ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text> : null}
         <PrimaryButton label="Entrar" busyLabel="Entrando…" busy={busy} onPress={submit} />
         <Pressable accessibilityRole="link" onPress={() => WebBrowser.openBrowserAsync(`${SERVER_URL}/recover-password`)} style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'center' }}>
           <Text style={{ color: colors.brandInk, fontSize: 15 }}>Esqueci minha senha</Text>

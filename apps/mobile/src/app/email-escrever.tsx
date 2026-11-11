@@ -85,7 +85,7 @@ export default function EmailComposeScreen() {
     return (
       <View style={{ flex: 1, backgroundColor: colors.background, padding: 16 }}>
         {screen}
-        {error ? <Text accessibilityRole="alert" style={{ color: colors.foreground, fontSize: 16 }}>{error}</Text>
+        {error ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.foreground, fontSize: 16 }}>{error}</Text>
           : <ActivityIndicator accessibilityLabel="Carregando rascunho…" color={colors.brand} style={{ flex: 1 }} />}
       </View>
     );

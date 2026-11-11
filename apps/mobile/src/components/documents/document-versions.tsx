@@ -34,14 +34,14 @@ export function DocumentVersions({ document, restored }: { document: Pick<LumeDo
   if (!versions) {
     return error ? (
       <View style={{ gap: 12 }}>
-        <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text>
+        <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text>
         <QuietButton label="Tentar novamente" onPress={() => void load()} />
       </View>
     ) : <Text accessibilityRole="progressbar" style={{ color: colors.mutedForeground, fontSize: 15 }}>Carregando versões…</Text>;
   }
   return (
     <View style={{ gap: 4 }}>
-      {action.error ? <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: 14 }}>{action.error}</Text> : null}
+      {action.error ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{action.error}</Text> : null}
       {versions.length === 0 ? <Text style={{ color: colors.mutedForeground, fontSize: 15 }}>Nenhuma versão registrada.</Text> : null}
       {versions.map(item => (
         <View key={item.version} style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: 1, borderBottomColor: colors.border }}>

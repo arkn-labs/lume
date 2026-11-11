@@ -94,7 +94,7 @@ export function Composer({ running, disabled = false, onSend, onStop, upload, co
   return (
     <View style={{ gap: 8, padding: 12, borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.background }}>
       {mentioning && <MentionSuggestions items={search.items} loading={search.loading} error={search.error} onChoose={mention} />}
-      {error ? <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: 13 }}>{error}</Text> : null}
+      {error ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 13 }}>{error}</Text> : null}
       {(attachments.length > 0 || uploading > 0) && (
         <ScrollView horizontal keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8 }}>
           {attachments.map(attachment => (

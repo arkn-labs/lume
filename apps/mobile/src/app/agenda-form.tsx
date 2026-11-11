@@ -192,7 +192,7 @@ export default function AgendaFormScreen() {
     return (
       <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 16, backgroundColor: colors.background }}>
         {title}
-        <Text accessibilityRole="alert" style={{ color: colors.foreground, fontSize: 16 }}>{loadFailure}</Text>
+        <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.foreground, fontSize: 16 }}>{loadFailure}</Text>
       </View>
     );
   }
@@ -218,7 +218,7 @@ export default function AgendaFormScreen() {
                 <Text style={{ color: colors.mutedForeground, fontSize: 13 }}>Até {TARGETS} resultados; refine a busca para localizar outra atividade.</Text>
               </View>
             ) : null}
-            {targetFailure ? <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: 14 }}>{targetFailure}</Text> : null}
+            {targetFailure ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{targetFailure}</Text> : null}
           </View>
         ) : null}
         {changing && !target ? null : <>
@@ -243,7 +243,7 @@ export default function AgendaFormScreen() {
           <ChoiceField label="Caso do Cofre" value={form.caseId} options={linkOptions(choices.cases, form.caseId)} onChange={value => set('caseId', value)} />
           <TextField label="Observações" value={form.notes} onChangeText={value => set('notes', value)} maxLength={NOTES_MAX}
             multiline style={{ minHeight: 96, textAlignVertical: 'top', paddingTop: 12 }} />
-          {failure ? <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: 14 }}>{failure}</Text> : null}
+          {failure ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{failure}</Text> : null}
           {applied ? <Text style={{ color: colors.mutedForeground, fontSize: 14 }}>Esta sugestão já foi confirmada.</Text>
             : <PrimaryButton label={proposal ? 'Confirmar' : 'Salvar'} busyLabel="Salvando…" busy={busy} onPress={() => void submit()} />}
         </>}

@@ -124,7 +124,7 @@ export default function EmailScreen() {
           onSubmitEditing={runSearch} returnKeyType="search" clearButtonMode="while-editing" autoCorrect={false} maxLength={QUERY_MAX}
           style={{ minHeight: 44, borderWidth: 1, borderColor: colors.input, borderRadius: tokens.radii.lg, paddingHorizontal: 14, fontSize: 16, color: colors.foreground, backgroundColor: colors.card }} />
       ) : null}
-      {error && page ? <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text> : null}
+      {error && page ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text> : null}
     </View>
   );
 
@@ -134,7 +134,7 @@ export default function EmailScreen() {
         {header}
         {error ? (
           <View style={{ padding: 16, gap: 16 }}>
-            <Text accessibilityRole="alert" style={{ color: colors.foreground, fontSize: 16 }}>{error}</Text>
+            <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.foreground, fontSize: 16 }}>{error}</Text>
             <PrimaryButton label="Tentar novamente" busyLabel="Carregando…" onPress={() => void load()} />
           </View>
         ) : <ActivityIndicator accessibilityLabel={status ? 'Carregando e-mails…' : 'Carregando conexão…'} color={colors.brand} style={{ flex: 1 }} />}

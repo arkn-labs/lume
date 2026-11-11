@@ -86,7 +86,7 @@ export default function CompartilharScreen() {
       <TextField label="Buscar documento" value={query} onChangeText={setQuery} editable={!locked} autoCorrect={false} maxLength={QUERY_MAX} returnKeyType="search" />
       {error ? (
         <View style={{ gap: 8 }}>
-          <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text>
+          <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text>
           {!attempt ? <PrimaryButton label="Tentar novamente" busyLabel="Carregando…" onPress={() => setRevision(value => value + 1)} /> : null}
         </View>
       ) : null}
@@ -116,7 +116,7 @@ export default function CompartilharScreen() {
           <Text style={{ color: colors.foreground, fontSize: 15, fontWeight: '500' }}>{selection.name}, versão {selection.currentVersion}</Text>
           <Text style={{ color: colors.mutedForeground, fontSize: 14 }}>Permite visualizar e baixar esta versão. Outros documentos e novas versões continuam privados.</Text>
           {canal === 'email_outbound' ? <Text style={{ color: colors.mutedForeground, fontSize: 14 }}>O link será enviado por e-mail. O acesso exige entrar com o endereço destinatário.</Text> : null}
-          {attempt && !busy ? <Text accessibilityRole="alert" style={{ color: colors.foreground, fontSize: 14 }}>O resultado ainda não foi confirmado. Confira o mesmo compartilhamento antes de criar outro.</Text> : null}
+          {attempt && !busy ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.foreground, fontSize: 14 }}>O resultado ainda não foi confirmado. Confira o mesmo compartilhamento antes de criar outro.</Text> : null}
           <PrimaryButton label={attempt ? 'Conferir compartilhamento' : 'Compartilhar documento'} busyLabel="Confirmando…" busy={busy} onPress={() => void share()} />
         </View>
       ) : null}

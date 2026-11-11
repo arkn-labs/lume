@@ -60,7 +60,7 @@ export function CaseHonorariosSection({ caseId, revision }: { caseId: string; re
       {load.kind === 'loading' ? <ActivityIndicator accessibilityLabel="Carregando honorários…" color={colors.brand} style={{ paddingVertical: 12 }} />
         : load.kind === 'error' ? (
           <View style={{ paddingHorizontal: 16, gap: 8 }}>
-            <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: 14 }}>{load.message}</Text>
+            <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{load.message}</Text>
             <QuietButton label="Tentar novamente" onPress={() => void read()} />
           </View>
         ) : <>

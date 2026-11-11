@@ -30,7 +30,7 @@ export function JobStatus({ job }: { job: OabJob | null | undefined }) {
   if (!job) return null;
   if (waiting(job)) return <Text accessibilityRole="text" style={{ color: colors.mutedForeground, fontSize: 14 }}>Consultando o DJEN…</Text>;
   const problem = job.errorMessage ?? jobProblems[job.status];
-  if (problem) return <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: 14 }}>{problem}</Text>;
+  if (problem) return <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{problem}</Text>;
   const notes = [
     !job.coverage.complete ? 'Cobertura incompleta: as publicações abaixo podem não ser todas as do período.' : '',
     job.coverage.rejected > 0 ? `${job.coverage.rejected} registro(s) da fonte não puderam ser interpretados.` : '',

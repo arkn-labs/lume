@@ -94,7 +94,7 @@ export default function HonorarioFormScreen() {
     return (
       <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 16, backgroundColor: colors.background }}>
         {screen}
-        <Text accessibilityRole="alert" style={{ color: colors.foreground, fontSize: 16 }}>{loadFailure}</Text>
+        <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.foreground, fontSize: 16 }}>{loadFailure}</Text>
       </View>
     );
   }
@@ -135,7 +135,7 @@ export default function HonorarioFormScreen() {
             </>
           ) : hint('Preencha valor, quantidade e primeiro vencimento para conferir as parcelas.')}
         </View>
-        {failure ? <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: 14 }}>{failure}</Text> : null}
+        {failure ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{failure}</Text> : null}
         <PrimaryButton label="Cadastrar honorário" busyLabel="Cadastrando…" busy={busy} disabled={!installments.length} onPress={() => void submit()} />
       </ScrollView>
     </KeyboardAvoidingView>

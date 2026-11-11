@@ -76,7 +76,7 @@ export function MessageEntry({ message, onChanged }: { message: PersonalMessage;
           ) : <Quiet label="Remover acesso" disabled={busy} onPress={() => setConfirmRevoke(true)} />) : null}
         </> : null}
         {body.kind === 'case_invitation' ? <Invitation body={body} /> : null}
-        {error ? <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text> : null}
+        {error ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text> : null}
       </View>
       <Text style={{ color: colors.mutedForeground, fontSize: 12, paddingHorizontal: 4 }}>
         {own ? `${when} · ${deliveryOf(message)}` : `${message.sender.name} · ${when}`}

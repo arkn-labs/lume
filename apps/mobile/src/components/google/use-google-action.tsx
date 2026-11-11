@@ -24,7 +24,7 @@ function Review({ approvalId, onReady }: { approvalId: string; onReady: (ready: 
       .catch(cause => { if (active) setError(googleError(cause, 'Não foi possível carregar a confirmação.')); });
     return () => { active = false; };
   }, [approvalId, onReady]);
-  if (error) return <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text>;
+  if (error) return <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text>;
   if (!review) return <ActivityIndicator accessibilityLabel="Carregando a confirmação" color={colors.brand} />;
   return (
     <View style={{ gap: 12 }}>
@@ -88,7 +88,7 @@ export function useGoogleAction() {
         <Text accessibilityRole="header" style={{ color: colors.foreground, fontSize: 18, fontWeight: '600' }}>Confirme a ação no Google</Text>
         {pending ? <Text style={{ color: colors.mutedForeground, fontSize: 14 }}>{pending.message}</Text> : null}
         <ScrollView style={{ flexGrow: 0 }}>{pending ? <Review approvalId={pending.id} onReady={setReady} /> : null}</ScrollView>
-        {error ? <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text> : null}
+        {error ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text> : null}
         <PrimaryButton label="Confirmar" busyLabel="Confirmando…" busy={confirming} disabled={!ready} onPress={() => void confirm()} />
         <QuietButton label="Cancelar" disabled={confirming} onPress={cancel} />
       </View>

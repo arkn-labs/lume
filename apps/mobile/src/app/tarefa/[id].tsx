@@ -99,7 +99,7 @@ export default function TaskScreen() {
     return (
       <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 16, backgroundColor: colors.background }}>
         {title}
-        <Text accessibilityRole="alert" style={{ color: colors.foreground, fontSize: 16 }}>{error}</Text>
+        <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.foreground, fontSize: 16 }}>{error}</Text>
         <PrimaryButton label="Tentar novamente" busyLabel="Carregando…" onPress={() => void load()} />
       </View>
     );
@@ -115,7 +115,7 @@ export default function TaskScreen() {
         <Text style={{ color: colors.mutedForeground, fontSize: 14 }}>{when(activity, today)}</Text>
         <Text accessibilityRole="header" style={{ color: colors.foreground, fontSize: 22, fontWeight: '600' }}>{activity.title}</Text>
       </View>
-      {error ? <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: 14, paddingHorizontal: 16, paddingTop: 12 }}>{error}</Text> : null}
+      {error ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14, paddingHorizontal: 16, paddingTop: 12 }}>{error}</Text> : null}
       <Section title="Detalhes">
         <Fact label="Situação" value={statusWords[activity.status]} />
         <Fact label="Data" value={activity.dueOn ? dateLabel(activity.dueOn) : 'Sem data'} />
@@ -130,7 +130,7 @@ export default function TaskScreen() {
         <Text selectable style={{ color: colors.mutedForeground, fontSize: 15, lineHeight: 22 }}>{activity.notes || 'Sem observações.'}</Text>
       </Section>
       <View style={{ paddingHorizontal: 16, paddingTop: 24, gap: 12 }}>
-        {failure ? <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: 14 }}>{failure}</Text> : null}
+        {failure ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{failure}</Text> : null}
         {activity.agentConversationId
           ? <PrimaryButton label="Abrir sessão do Lume" busyLabel="Abrindo…" onPress={() => router.dismissTo({ pathname: '/', params: { conversa: activity.agentConversationId!, titulo: activity.title } })} />
           : isOpenActivity(activity) ? <PrimaryButton label="Delegar ao Lume" busyLabel="Iniciando…" busy={delegating} onPress={() => void delegate(activity)} /> : null}

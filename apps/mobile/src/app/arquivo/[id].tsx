@@ -53,7 +53,7 @@ export default function FileScreen() {
     return (
       <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 16, backgroundColor: colors.background }}>
         {title}
-        <Text accessibilityRole="alert" style={{ color: colors.foreground, fontSize: 16 }}>{error}</Text>
+        <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.foreground, fontSize: 16 }}>{error}</Text>
         <PrimaryButton label="Tentar novamente" busyLabel="Baixando…" onPress={() => void load()} />
       </View>
     );
@@ -61,7 +61,7 @@ export default function FileScreen() {
   const outside = (
     // The button sits at the bottom of the screen, so it keeps clear of the phone's navigation bar.
     <View style={{ padding: 16, paddingBottom: 16 + insets.bottom, gap: 8 }}>
-      {error ? <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text> : null}
+      {error ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text> : null}
       <PrimaryButton label="Abrir com outro app" busyLabel="Abrindo…" onPress={() => void openOutside()} />
     </View>
   );

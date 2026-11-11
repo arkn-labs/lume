@@ -115,7 +115,7 @@ export default function ClientFormScreen() {
     return (
       <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 16, backgroundColor: colors.background }}>
         {title}
-        <Text accessibilityRole="alert" style={{ color: colors.foreground, fontSize: 16 }}>{loadFailure}</Text>
+        <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.foreground, fontSize: 16 }}>{loadFailure}</Text>
       </View>
     );
   }
@@ -143,7 +143,7 @@ export default function ClientFormScreen() {
           </View>}
         <TextField label="Observações" value={form.notes} onChangeText={value => set('notes', value)} maxLength={8000}
           multiline style={{ minHeight: 96, textAlignVertical: 'top', paddingTop: 12 }} />
-        {failure ? <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: 14 }}>{failure}</Text> : null}
+        {failure ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{failure}</Text> : null}
         <PrimaryButton label="Salvar" busyLabel="Salvando…" busy={busy} onPress={() => void submit()} />
       </ScrollView>
     </KeyboardAvoidingView>

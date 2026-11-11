@@ -108,7 +108,7 @@ export function ChatView({ conversationId, initialMessages = [], firstMessage, o
         // Until the answer starts, the status line stands alone; then the answer carries it.
         ListHeaderComponent={running && messages[0]?.role !== 'assistant' ? <Text accessibilityLiveRegion="polite" style={{ color: colors.mutedForeground, fontSize: 14 }}>{working || THINKING}</Text> : undefined}
       />
-      {error ? <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: 14, paddingHorizontal: 16, paddingBottom: 8 }}>{error}</Text> : null}
+      {error ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14, paddingHorizontal: 16, paddingBottom: 8 }}>{error}</Text> : null}
       <Composer
         running={running}
         disabled={resuming}

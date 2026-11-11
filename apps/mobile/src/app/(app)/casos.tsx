@@ -50,7 +50,7 @@ export default function CasosTab() {
   if (!cases) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.background, paddingTop: 16, paddingHorizontal: 16, gap: 16 }}>
-        <Text accessibilityRole="alert" style={{ color: colors.foreground, fontSize: 16 }}>{error}</Text>
+        <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.foreground, fontSize: 16 }}>{error}</Text>
         <PrimaryButton label="Tentar novamente" busyLabel="Carregando…" onPress={() => void load()} />
       </View>
     );

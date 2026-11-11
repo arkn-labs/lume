@@ -94,7 +94,7 @@ export function ApprovalCard({ data, conversationId, onDecided }: { data: Approv
           )}
         </View>
       )}
-      {error ? <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: 13 }}>{error}</Text> : null}
+      {error ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 13 }}>{error}</Text> : null}
     </View>
   );
 }
