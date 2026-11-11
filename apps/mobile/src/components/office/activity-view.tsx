@@ -105,7 +105,7 @@ function EventDetail({ entry, onClose }: { entry: ActivityEntry; onClose: () => 
   );
   return (
     <Modal visible transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Fechar" onPress={onClose} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' }} />
+      <Pressable accessibilityRole="button" accessibilityLabel="Fechar" importantForAccessibility="no" onPress={onClose} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' }} />
       <View style={{ maxHeight: '85%', backgroundColor: colors.background, borderTopLeftRadius: 16, borderTopRightRadius: 16, paddingBottom: bottom }}>
         <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingVertical: 16 }}>
           <Text accessibilityRole="header" style={{ color: colors.foreground, fontSize: 17, fontWeight: '500' }}>{entry.actor} {entry.line}</Text>

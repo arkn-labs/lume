@@ -27,6 +27,8 @@ export default function OfficeLayout() {
       screenOptions={{
         header: ({ navigation, options }) => <PhoneBar title={typeof options.title === 'string' ? options.title : ''} onMenu={() => navigation.openDrawer()} />,
         drawerStyle: { width: Math.min(MENU_MAX_WIDTH, width * MENU_SCREEN_SHARE), backgroundColor: colors.canvas },
+        // The shaded side of the open menu, read aloud by a screen reader; the library says "Close drawer".
+        overlayAccessibilityLabel: 'Fechar o menu',
         // The tabs used to keep the screens above the phone's navigation bar; without them the scene does.
         sceneStyle: { backgroundColor: colors.background, paddingBottom: bottom },
       }}

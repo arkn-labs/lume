@@ -65,7 +65,7 @@ function EventSheet({ event, onClose }: { event: PersonalEvent | null; onClose: 
   ].filter(item => item.value) : [];
   return (
     <Modal visible={Boolean(event)} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Fechar" onPress={onClose} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' }} />
+      <Pressable accessibilityRole="button" accessibilityLabel="Fechar" importantForAccessibility="no" onPress={onClose} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' }} />
       <View style={{ maxHeight: '80%', backgroundColor: colors.background, borderTopLeftRadius: 16, borderTopRightRadius: 16, padding: 16, paddingBottom: bottom + 16, gap: 12 }}>
         <Text accessibilityRole="header" style={{ color: colors.foreground, fontSize: 18, fontWeight: '600' }}>{event?.title || 'Sem título'}</Text>
         <Text style={{ color: colors.mutedForeground, fontSize: 14 }}>{event?.readOnly ? 'Este calendário permite somente leitura.' : 'Evento pessoal da sua conta Google. Para alterá-lo, use o site.'}</Text>

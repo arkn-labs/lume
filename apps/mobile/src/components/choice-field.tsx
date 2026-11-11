@@ -28,7 +28,8 @@ function OptionsSheet({ label, options, selected, multiple, open, onPick, onClos
     <Modal visible={open} transparent animationType="slide" onRequestClose={close}>
       {/* The search's keyboard would cover the sheet: the sheet rises above it. */}
       <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Fechar" onPress={close} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' }} />
+      {/* TalkBack skips the backdrop, so it lands on the sheet's title; Android's back closes the sheet, VoiceOver keeps "Fechar". */}
+      <Pressable accessibilityRole="button" accessibilityLabel="Fechar" importantForAccessibility="no" onPress={close} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' }} />
       <View style={{ maxHeight: '70%', backgroundColor: colors.background, borderTopLeftRadius: 16, borderTopRightRadius: 16, paddingTop: 12, paddingBottom: bottom + 8 }}>
         <Text accessibilityRole="header" style={{ color: colors.foreground, fontSize: 16, fontWeight: '600', paddingHorizontal: 16, paddingBottom: 8 }}>{label}</Text>
         {options.length > SEARCH_FROM ? (
@@ -43,7 +44,7 @@ function OptionsSheet({ label, options, selected, multiple, open, onPick, onClos
           renderItem={({ item }) => {
             const chosen = selected(item.value);
             return (
-              <Pressable accessibilityRole={multiple ? 'checkbox' : 'button'} accessibilityState={multiple ? { checked: chosen } : { selected: chosen }}
+              <Pressable accessibilityRole={multiple ? 'checkbox' : 'button'} accessibilityLabel={item.label} accessibilityState={multiple ? { checked: chosen } : { selected: chosen }}
                 onPress={() => { onPick(item.value); if (!multiple) close(); }}
                 style={({ pressed }) => ({ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, backgroundColor: pressed || (chosen && !multiple) ? colors.accent : 'transparent' })}>
                 <Text numberOfLines={2} style={{ flex: 1, color: colors.foreground, fontSize: 16 }}>{item.label}</Text>

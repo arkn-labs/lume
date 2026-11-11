@@ -83,7 +83,7 @@ export function useGoogleAction() {
 
   const sheet = (
     <Modal visible={Boolean(pending)} transparent animationType="slide" onRequestClose={cancel}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Cancelar" onPress={cancel} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' }} />
+      <Pressable accessibilityRole="button" accessibilityLabel="Cancelar" importantForAccessibility="no" onPress={cancel} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' }} />
       <View style={{ maxHeight: '80%', backgroundColor: colors.background, borderTopLeftRadius: 16, borderTopRightRadius: 16, padding: 16, paddingBottom: bottom + 16, gap: 12 }}>
         <Text accessibilityRole="header" style={{ color: colors.foreground, fontSize: 18, fontWeight: '600' }}>Confirme a ação no Google</Text>
         {pending ? <Text style={{ color: colors.mutedForeground, fontSize: 14 }}>{pending.message}</Text> : null}
