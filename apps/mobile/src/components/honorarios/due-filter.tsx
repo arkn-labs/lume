@@ -44,7 +44,7 @@ export function DueFilter({ value, onChange }: { value: Due; onChange: (value: D
 
   return (
     <>
-      <Pressable accessibilityRole="button" accessibilityLabel={`Vencimento: ${summary(value)}`} accessibilityHint="Abre as datas" onPress={show}
+      <Pressable accessibilityRole="button" accessibilityLabel={`Vencimento: ${summary(value)}`} accessibilityHint="Abre as datas" onPress={show} hitSlop={{ top: 4, bottom: 4 }}
         style={({ pressed }) => ({ minHeight: 36, maxWidth: 280, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, borderRadius: 18, borderWidth: 1,
           borderColor: active ? colors.foreground : colors.border, backgroundColor: pressed ? colors.accent : 'transparent' })}>
         <Text numberOfLines={1} style={{ flexShrink: 1, color: colors.foreground, fontSize: 14 }}>
@@ -65,7 +65,7 @@ export function DueFilter({ value, onChange }: { value: Due; onChange: (value: D
             <PrimaryButton label="Aplicar" busyLabel="Aplicar" onPress={() => apply({ from, to })} />
             <QuietButton label="Limpar" onPress={() => apply({ from: '', to: '' })} />
           </View>
-          <Pressable accessibilityLabel="Fechar" onPress={() => setOpen(false)} style={{ flex: 1 }} />
+          <Pressable accessibilityRole="button" accessibilityLabel="Fechar" onPress={() => setOpen(false)} style={{ flex: 1 }} />
         </View>
       </Modal>
     </>

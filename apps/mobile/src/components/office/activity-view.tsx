@@ -53,7 +53,7 @@ function Kpi({ label, value, note }: { label: string; value: string; note?: stri
 function Chip({ label, pressed, onPress }: { label: string; pressed: boolean; onPress: () => void }) {
   const colors = useColors();
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ selected: pressed }} onPress={onPress}
+    <Pressable accessibilityRole="button" accessibilityState={{ selected: pressed }} onPress={onPress} hitSlop={{ top: 4, bottom: 4 }}
       style={({ pressed: down }) => ({ minHeight: 36, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 18, borderWidth: 1,
         borderColor: pressed ? colors.foreground : colors.border, backgroundColor: pressed ? colors.foreground : down ? colors.accent : 'transparent' })}>
       <Text style={{ color: pressed ? colors.background : colors.foreground, fontSize: 14, fontWeight: '500' }}>{label}</Text>
@@ -105,7 +105,7 @@ function EventDetail({ entry, onClose }: { entry: ActivityEntry; onClose: () => 
   );
   return (
     <Modal visible transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable accessibilityLabel="Fechar" onPress={onClose} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' }} />
+      <Pressable accessibilityRole="button" accessibilityLabel="Fechar" onPress={onClose} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' }} />
       <View style={{ maxHeight: '85%', backgroundColor: colors.background, borderTopLeftRadius: 16, borderTopRightRadius: 16, paddingBottom: bottom }}>
         <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingVertical: 16 }}>
           <Text accessibilityRole="header" style={{ color: colors.foreground, fontSize: 17, fontWeight: '500' }}>{entry.actor} {entry.line}</Text>

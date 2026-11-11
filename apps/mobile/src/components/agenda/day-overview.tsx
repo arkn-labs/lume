@@ -37,15 +37,22 @@ function open(target: TodayTarget) {
 /** A figure that opens where it comes from, as the web's KPI tile. */
 function Stat({ label, value, urgent, onPress }: { label: string; value: string; urgent?: boolean; onPress?: () => void }) {
   const colors = useColors();
-  return (
-    <Pressable accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={`${label}: ${value}`} onPress={onPress} disabled={!onPress}
-      style={({ pressed }) => ({ flexBasis: '47%', flexGrow: 1, gap: 4, borderWidth: 1, borderColor: colors.border, borderRadius: tokens.radii.lg,
-        backgroundColor: pressed ? colors.accent : colors.card, paddingHorizontal: 16, paddingVertical: 14 })}>
+  const tile = (pressed: boolean) => ({ flexBasis: '47%' as const, flexGrow: 1, gap: 4, borderWidth: 1, borderColor: colors.border, borderRadius: tokens.radii.lg,
+    backgroundColor: pressed ? colors.accent : colors.card, paddingHorizontal: 16, paddingVertical: 14 });
+  const body = (
+    <>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
         {urgent ? <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: colors.brand }} /> : null}
         <Text style={{ color: colors.mutedForeground, fontSize: 13 }}>{label}</Text>
       </View>
       <Text numberOfLines={1} style={{ color: colors.foreground, fontSize: 21, fontVariant: ['tabular-nums'] }}>{value}</Text>
+    </>
+  );
+  // A figure with nowhere to open is read as text, not as a button that is switched off.
+  if (!onPress) return <View accessible accessibilityLabel={`${label}: ${value}`} style={tile(false)}>{body}</View>;
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${value}`} onPress={onPress} style={({ pressed }) => tile(pressed)}>
+      {body}
     </Pressable>
   );
 }

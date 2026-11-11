@@ -75,9 +75,9 @@ export function OfficeMenu({ navigation }: DrawerContentComponentProps) {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.canvas, paddingTop: top, paddingBottom: bottom }}>
-      <View style={{ height: 56, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8 }}>
+      <View style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8 }}>
         <Pressable accessibilityRole="button" accessibilityLabel="Lume, Início" onPress={() => go(() => router.navigate('/'))}
-          style={({ pressed }) => ({ height: 44, justifyContent: 'center', paddingHorizontal: 10, borderRadius: 22, backgroundColor: pressed ? colors.accent : 'transparent' })}>
+          style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', paddingHorizontal: 10, borderRadius: 22, backgroundColor: pressed ? colors.accent : 'transparent' })}>
           <Text style={{ color: colors.foreground, fontSize: 17, fontWeight: '600' }}>Lume</Text>
         </Pressable>
       </View>

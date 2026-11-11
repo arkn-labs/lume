@@ -198,7 +198,7 @@ export default function MensagemScreen() {
       />
       <View style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 8 + (typing ? 0 : bottom), gap: 8 }}>
         {awayFromEnd ? (
-          <Pressable accessibilityRole="button" onPress={toEnd}
+          <Pressable accessibilityRole="button" onPress={toEnd} hitSlop={{ top: 4, bottom: 4 }}
             style={({ pressed }) => ({ alignSelf: 'center', minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, borderRadius: 18, borderWidth: 1, borderColor: colors.border, backgroundColor: pressed ? colors.accent : colors.card })}>
             <Icon name={{ ios: 'arrow.down', android: 'arrow_downward' }} color={colors.foreground} size={16} />
             <Text style={{ color: colors.foreground, fontSize: 13 }}>Mensagens recentes</Text>
@@ -208,7 +208,7 @@ export default function MensagemScreen() {
         {attempt?.error ? <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: 14 }}>{attempt.error}</Text> : null}
         {unknown ? <Text style={{ color: colors.foreground, fontSize: 14 }}>O envio ainda não foi confirmado. Confira esta mensagem antes de escrever outra.</Text> : null}
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 4, borderWidth: 1, borderColor: colors.input, borderRadius: 14, backgroundColor: colors.card, paddingLeft: 4, paddingRight: 6, paddingVertical: 6 }}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Compartilhar do Cofre" onPress={shareFromVault}
+          <Pressable accessibilityRole="button" accessibilityLabel="Compartilhar do Cofre" onPress={shareFromVault} hitSlop={2}
             style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? colors.accent : 'transparent' })}>
             <Icon name={{ ios: 'paperclip', android: 'attach_file' }} color={colors.mutedForeground} size={20} />
           </Pressable>
@@ -216,7 +216,7 @@ export default function MensagemScreen() {
             placeholder={email ? 'Escreva um e-mail' : 'Escreva uma mensagem'} placeholderTextColor={colors.subtleForeground}
             style={{ flex: 1, minHeight: 36, maxHeight: 144, paddingVertical: 8, fontSize: 16, color: colors.foreground, opacity: sending || unknown ? 0.6 : 1 }} />
           <Pressable accessibilityRole="button" accessibilityLabel={sending ? 'Enviando…' : unknown ? 'Conferir envio' : email ? 'Enviar por e-mail' : 'Enviar'}
-            accessibilityState={{ disabled: !canSend, busy: sending }} disabled={!canSend} onPress={() => void send()}
+            accessibilityState={{ disabled: !canSend, busy: sending }} disabled={!canSend} onPress={() => void send()} hitSlop={2}
             style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary, opacity: !canSend ? 0.45 : pressed ? 0.8 : 1 })}>
             {sending ? <ActivityIndicator color={colors.primaryForeground} /> : <Icon name={{ ios: 'arrow.up', android: 'arrow_upward' }} color={colors.primaryForeground} size={20} />}
           </Pressable>

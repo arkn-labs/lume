@@ -131,6 +131,7 @@ export default function NotificacoesTab() {
                 accessibilityState={{ selected: active, disabled: working }}
                 disabled={working}
                 onPress={() => changeTab(item.tab)}
+                hitSlop={{ top: 2, bottom: 2 }}
                 style={{ minHeight: 40, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 999, backgroundColor: active ? colors.accent : 'transparent' }}
               >
                 <Text style={{ color: active ? colors.foreground : colors.mutedForeground, fontSize: 15, fontWeight: active ? '600' : '400' }}>{item.label}</Text>

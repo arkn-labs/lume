@@ -57,7 +57,7 @@ export function MonthCard({ day, markers, onChange, status }: { day: string; mar
           const label = `${dateLabel(value)}${marked ? `, ${markers[value]} atividade${markers[value] === 1 ? '' : 's'}` : ''}`;
           return (
             <View key={value} style={cell}>
-              <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: chosen }} onPress={() => onChange(value)}
+              <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: chosen }} onPress={() => onChange(value)} hitSlop={2}
                 style={({ pressed }) => ({ width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: tokens.radii.md,
                   backgroundColor: chosen ? colors.primary : value === today ? colors.selected : pressed ? colors.accent : 'transparent' })}>
                 <Text style={{ color: chosen ? colors.primaryForeground : colors.foreground, fontSize: 14, fontWeight: value === today && !chosen ? '600' : '400', fontVariant: ['tabular-nums'] }}>

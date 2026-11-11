@@ -52,7 +52,7 @@ export function PortalSection({ clientId, clientName, initialEmail, revision }: 
         {tabs.map(([id, label]) => {
           const selected = tab === id;
           return (
-            <Pressable key={id} accessibilityRole="tab" accessibilityState={{ selected }} accessibilityLabel={waiting[id] ? `${label}, ${waiting[id]}` : label} onPress={() => setTab(id)}
+            <Pressable key={id} accessibilityRole="tab" accessibilityState={{ selected }} accessibilityLabel={waiting[id] ? `${label}, ${waiting[id]}` : label} onPress={() => setTab(id)} hitSlop={{ top: 2, bottom: 2 }}
               style={({ pressed }) => ({ minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, borderRadius: 20, borderWidth: 1,
                 borderColor: selected ? colors.foreground : colors.border, backgroundColor: pressed ? colors.accent : 'transparent' })}>
               <Text style={{ color: colors.foreground, fontSize: 15, fontWeight: selected ? '600' : '400' }}>{label}</Text>

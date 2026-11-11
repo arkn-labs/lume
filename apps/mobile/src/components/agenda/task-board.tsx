@@ -38,7 +38,7 @@ function Card({ activity, today, names, saving, busy, onMove, onDelegate }: Card
   const lume = activity.agentConversationId ? 'Abrir sessão do Lume' : open ? 'Delegar ao Lume' : '';
   return (
     <View style={{ gap: 6, borderWidth: 1, borderColor: colors.border, borderRadius: 10, backgroundColor: colors.card, paddingVertical: 10, paddingHorizontal: 12, opacity: saving ? 0.6 : 1 }}>
-      <Pressable accessibilityRole="link" onPress={() => router.push({ pathname: '/tarefa/[id]', params: { id: activity.id } })}
+      <Pressable accessibilityRole="link" onPress={() => router.push({ pathname: '/tarefa/[id]', params: { id: activity.id } })} hitSlop={{ top: 6, bottom: 6 }}
         style={({ pressed }) => ({ minHeight: 32, justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
         <Text style={{ color: colors.foreground, fontSize: 15, fontWeight: '500' }}>{activity.title}</Text>
       </Pressable>

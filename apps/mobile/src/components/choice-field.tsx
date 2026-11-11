@@ -28,7 +28,7 @@ function OptionsSheet({ label, options, selected, multiple, open, onPick, onClos
     <Modal visible={open} transparent animationType="slide" onRequestClose={close}>
       {/* The search's keyboard would cover the sheet: the sheet rises above it. */}
       <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
-      <Pressable accessibilityLabel="Fechar" onPress={close} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' }} />
+      <Pressable accessibilityRole="button" accessibilityLabel="Fechar" onPress={close} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' }} />
       <View style={{ maxHeight: '70%', backgroundColor: colors.background, borderTopLeftRadius: 16, borderTopRightRadius: 16, paddingTop: 12, paddingBottom: bottom + 8 }}>
         <Text accessibilityRole="header" style={{ color: colors.foreground, fontSize: 16, fontWeight: '600', paddingHorizontal: 16, paddingBottom: 8 }}>{label}</Text>
         {options.length > SEARCH_FROM ? (
@@ -141,7 +141,7 @@ export function FilterChip({ label, value, options, onChange, unfiltered = '' }:
   const active = value !== unfiltered;
   return (
     <>
-      <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${current}`} accessibilityHint="Abre as opções" onPress={() => setOpen(true)}
+      <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${current}`} accessibilityHint="Abre as opções" onPress={() => setOpen(true)} hitSlop={{ top: 4, bottom: 4 }}
         style={({ pressed }) => ({ minHeight: 36, maxWidth: 240, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, borderRadius: 18, borderWidth: 1,
           borderColor: active ? colors.foreground : colors.border, backgroundColor: pressed ? colors.accent : 'transparent' })}>
         <Text numberOfLines={1} style={{ flexShrink: 1, color: colors.foreground, fontSize: 14 }}>
@@ -162,7 +162,7 @@ export function Choices<T extends string>({ label, value, options, onChange }: {
       {options.map(option => {
         const selected = option.value === value;
         return (
-          <Pressable key={option.value} accessibilityRole="tab" accessibilityState={{ selected }} onPress={() => onChange(option.value)}
+          <Pressable key={option.value} accessibilityRole="tab" accessibilityState={{ selected }} onPress={() => onChange(option.value)} hitSlop={{ top: 4, bottom: 4 }}
             style={({ pressed }) => ({ minHeight: 36, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 18, borderWidth: 1,
               borderColor: selected ? colors.foreground : colors.border, backgroundColor: selected ? colors.foreground : pressed ? colors.accent : 'transparent' })}>
             <Text style={{ color: selected ? colors.background : colors.foreground, fontSize: 14, fontWeight: '500' }}>{option.label}</Text>
