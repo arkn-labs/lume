@@ -43,7 +43,7 @@ Notas:
 
 A pessoa pode pedir a exclusão da conta e do escritório no site, em **Perfil → Seus dados → Excluir conta** (`POST /api/office/deletion`). A exclusão é agendada para 7 dias depois e a operação a executa (`docs/exclusao-de-escritorio.md`). Também pode pedir pelo e-mail info@lume.software. A memória do assistente pode ser apagada pedindo ao Lume na conversa.
 
-**O app não tem esse caminho.** O Perfil do app mostra só nome, e-mail e Sair (ver §5.2).
+**O app leva a esse caminho.** O Perfil do app tem o item "Excluir conta", que abre essa página do site no navegador. O pedido, a senha e o cancelamento continuam no site (ver §5.2).
 
 ## 2. App Store Connect: App Privacy
 
@@ -208,12 +208,21 @@ O servidor recusa `/api/chat` sem o aceite do aviso (commits 14d8ced1 e b2a190e9
 
 A política não promete um aviso antes de cada uso. Mas a diretriz 5.1.2(i) da App Store pede que o app diga com clareza quando dados pessoais vão a uma IA de terceiros e peça permissão explícita antes. **[DECIDIR]** Recomendação: mostre o mesmo aviso antes desses dois fluxos no app e exija o aceite também nessas rotas do servidor.
 
-### 5.2 Exclusão de conta não está no app
+### 5.2 Exclusão de conta: o app abre a página do site
 
-O site permite pedir a exclusão (Perfil → Seus dados → Excluir conta). O app não tem esse caminho, e a política só cita o e-mail info@lume.software. Ela não fala do autoatendimento.
+O site permite pedir a exclusão (Perfil → Seus dados → Excluir conta). O Perfil do app tem o item "Excluir conta" (`apps/mobile/src/app/(app)/perfil.tsx`). Ele abre `https://lume.software/app/profile#profile-data` no navegador do aparelho, com um texto que diz que a exclusão é pedida no site, fica agendada e pode ser cancelada até a data marcada. O app não chama `POST /api/office/deletion`: a senha, o prazo de 7 dias e o cancelamento ficam no site.
 
-- **Apple (5.1.1(v))**: a regra vale para apps que criam conta. O Lume não cria conta no app. Mesmo assim, a revisão costuma pedir esse caminho. Recomendação: um item "Excluir conta" no Perfil do app que abra a página do site.
-- **Google**: o formulário pede uma URL pública para pedir a exclusão.
+**A pessoa não chega logada** (conferido em 11/11/2026 no emulador Android e na instância local). A sessão do app fica no armazenamento seguro do aparelho e o navegador não a recebe.
+
+- Sem sessão no navegador, `/app/profile` redireciona para `/?acesso=entrar`. Depois do login o site abre o Início (`/app/command-center`), não o Perfil. A pessoa precisa abrir o Perfil à mão.
+- Com sessão no navegador, o endereço abre o Perfil no topo da página. O site não rola até a âncora `#profile-data`, e "Seus dados" é a última seção. A pessoa precisa rolar até ela.
+
+O texto do item no app avisa dos dois casos. **[DECIDIR]** Para encurtar o caminho, o site pode guardar o destino no redirecionamento do login e rolar até a âncora ao abrir o Perfil. São mudanças no site, fora do app. O app já envia a âncora, então passa a aproveitá-las sem build novo.
+
+A política só cita o e-mail info@lume.software. Ela não fala do autoatendimento.
+
+- **Apple (5.1.1(v))**: a regra vale para apps que criam conta. O Lume não cria conta no app. Mesmo assim, a revisão costuma pedir esse caminho, e o item do Perfil o atende. Nas notas para a revisão, diga onde ele fica: menu → Perfil → Excluir conta.
+- **Google**: o formulário pede uma URL pública para pedir a exclusão. `/app/profile` exige login, então não serve. Essa URL continua pendente (§3.1).
 - **Política**: acrescente em "Seus direitos" o caminho Perfil → Seus dados → Excluir conta, o prazo de 7 dias para cancelar e o que fica guardado.
 
 ### 5.3 Provedores de IA que a política não cita
@@ -242,6 +251,6 @@ O aviso do app cita "como OpenAI, Anthropic e Google". Como é uma lista de exem
 3. **[DECIDIR]** Declarar "Other Financial Info" (§2.2).
 4. **[DECIDIR]** Quais provedores de IA estão ligados em produção (§5.3).
 5. **[DECIDIR]** Aviso de IA antes de "Descrever ao Lume" e "Delegar ao Lume" (§5.1).
-6. Caminho de exclusão de conta no app e URL pública de exclusão (§5.2).
+6. **[DECIDIR]** URL pública de exclusão para o formulário do Google (§3.1 e §5.2). O caminho de exclusão no app está feito: Perfil → Excluir conta abre a página do site.
 7. Ajustes da política: app nativo, sessão no aparelho, APNs e FCM, exclusão por autoatendimento (§5.2 e §5.4).
 8. **[MUDA COM]** T29–T31 (token de push), T32 (Sentry), T43 (áudio): reveja §2.2, §3.3 e §4 antes de cada envio.
