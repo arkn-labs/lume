@@ -1,8 +1,9 @@
-import type { Breadcrumb, ErrorEvent } from '@sentry/react-native';
+import type { Breadcrumb, ErrorEvent } from '@sentry/core';
 
 /**
- * What an error report may carry. The app shows legal documents, client records and conversations, so
- * everything is dropped unless listed here: the same rule as the server's observability/privacy.ts.
+ * What an error report from the native app may carry. The app shows legal documents, client records and
+ * conversations, so everything is dropped unless listed here: the same rule as the server's
+ * observability/privacy.ts. It lives here, apart from the app, so the site's test suite covers it.
  */
 const CONTEXT_FIELDS: Record<string, readonly string[]> = {
   os: ['name', 'version'],

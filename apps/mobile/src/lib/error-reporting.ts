@@ -1,7 +1,7 @@
 import type * as SentrySdk from '@sentry/react-native';
+import { scrubBreadcrumb, scrubEvent } from '@k5/contracts/mobile-error-privacy';
 import { ApiRequestError } from './api';
 import { CheckedRequestError } from './checked-request';
-import { scrubBreadcrumb, scrubEvent } from './error-privacy';
 
 const DSN = process.env.EXPO_PUBLIC_SENTRY_DSN?.trim();
 

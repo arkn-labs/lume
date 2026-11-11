@@ -662,6 +662,9 @@ importers:
         specifier: ^4.6.5
         version: 4.6.5
     devDependencies:
+      '@sentry/core':
+        specifier: 10.75.2
+        version: 10.75.2
       ai:
         specifier: 7.0.102
         version: 7.0.102(zod@4.6.5)

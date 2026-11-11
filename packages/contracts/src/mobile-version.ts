@@ -8,10 +8,12 @@ export const NO_MINIMUM_VERSION = '0.0.0';
 
 const VERSION = /^(\d+)\.(\d+)\.(\d+)$/;
 
+const storeUrl = z.url({ protocol: /^https$/ });
+
 const platformPolicy = z.object({
   minimumVersion: z.string().regex(VERSION),
   /** The page the update button opens; null while the app has no page in that store. */
-  storeUrl: z.url({ protocol: /^https$/ }).nullable(),
+  storeUrl: storeUrl.nullable(),
 });
 
 /**
@@ -24,6 +26,11 @@ export type MobilePlatform = keyof MobileVersionPolicy;
 
 export function isVersion(value: string): boolean {
   return VERSION.test(value);
+}
+
+/** The app opens only https pages from the update button. */
+export function isStoreUrl(value: string): boolean {
+  return storeUrl.safeParse(value).success;
 }
 
 function parts(version: string): number[] | null {

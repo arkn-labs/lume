@@ -182,7 +182,7 @@ Notas do Android:
 
 A T32 deixou o Sentry pronto no app, na configuração da primeira linha da tabela, mas desligado. Ele só envia quando o build tem `EXPO_PUBLIC_SENTRY_DSN`. Nenhum build atual tem essa variável nem o módulo nativo do SDK, então hoje nada é coletado. Atualize os formulários quando o primeiro build com o DSN for enviado.
 
-O que o app envia quando ligado (`apps/mobile/src/lib/error-reporting.ts` e `error-privacy.ts`):
+O que o app envia quando ligado (`apps/mobile/src/lib/error-reporting.ts` e o filtro em `packages/contracts/src/mobile-error-privacy.ts`, coberto por `apps/web/tests/mobile-error-privacy.test.ts`):
 
 - Só erros e travamentos. Não há sessão, desempenho, replay, captura de tela nem hierarquia de telas.
 - Sem `setUser` e sem `sendDefaultPii`. O filtro remove usuário, requisição e dados extras, e pede ao Sentry que não infira o IP.
