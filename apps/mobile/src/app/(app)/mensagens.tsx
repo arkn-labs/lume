@@ -4,6 +4,7 @@ import { ActivityIndicator, FlatList, RefreshControl, Text, View } from 'react-n
 import type { PersonalThread } from '@k5/contracts/messages/personal-chat';
 import { messageWhen } from '@k5/contracts/messages/display';
 import { Row } from '@/components/agenda/agenda-rows';
+import { Choices } from '@/components/choice-field';
 import { Icon } from '@/components/icon';
 import { OutlineAction } from '@/components/outline-action';
 import { PrimaryButton } from '@/components/primary-button';
@@ -15,6 +16,9 @@ const glyphs = {
   in_app: { ios: 'bubble.left.and.bubble.right', android: 'forum' },
   email_outbound: { ios: 'envelope', android: 'mail' },
 } as const;
+
+type Channel = 'messages' | 'email';
+const channels: { value: Channel; label: string }[] = [{ value: 'messages', label: 'Mensagens' }, { value: 'email', label: 'E-mails' }];
 
 const openThread = (thread: PersonalThread) => router.push({ pathname: '/mensagem/[id]', params: { id: thread.id, nome: peerName(thread) } });
 
@@ -86,6 +90,8 @@ export default function MensagensScreen() {
         <Text accessibilityRole="header" style={{ color: colors.foreground, fontSize: 22, fontWeight: '600' }}>Mensagens</Text>
       </View>
       <OutlineAction label="Nova mensagem" onPress={() => router.push('/mensagem-nova')} />
+      {/* The web's channels under the header: Mensagens, and E-mails, the person's Gmail. */}
+      <Choices<Channel> label="Canais de mensagens" value="messages" options={channels} onChange={value => { if (value === 'email') router.navigate('/mensagens-email'); }} />
       {error && threads ? <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text> : null}
     </View>
   );

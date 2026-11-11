@@ -7,6 +7,7 @@ import { AgendaRow, TaskRow } from '@/components/agenda/agenda-rows';
 import { DayOverview } from '@/components/agenda/day-overview';
 import { DescribeLink, SuggestionRows } from '@/components/agenda/agenda-suggestions';
 import { MonthCard } from '@/components/agenda/month-card';
+import { PersonalCalendar } from '@/components/agenda/personal-calendar';
 import { TaskBoard, taskColumns, type TaskStatus } from '@/components/agenda/task-board';
 import { Choices, FilterChip } from '@/components/choice-field';
 import { OutlineAction } from '@/components/outline-action';
@@ -16,6 +17,7 @@ import { getActivity, listActivities, listProposals, loadChoices, updateActivity
 import { useColors } from '@/lib/theme';
 
 type ScreenView = 'agenda' | 'tasks';
+type Source = 'office' | 'personal';
 type Situation = 'open' | 'completed' | 'cancelled';
 
 const PAGE = 50;
@@ -26,6 +28,8 @@ const SEARCH_DELAY_MS = 300;
 const NO_CHOICES: AgendaChoices = { members: [], clients: [], cases: [] };
 const situations: { value: Situation; label: string }[] = [{ value: 'open', label: 'Abertas' }, { value: 'completed', label: 'Concluídas' }, { value: 'cancelled', label: 'Canceladas' }];
 type TaskLayout = 'list' | 'board';
+/** The web's "Origem da agenda": the office's agenda, or the person's own Google events. */
+const sources: { value: Source; label: string }[] = [{ value: 'office', label: 'Escritório' }, { value: 'personal', label: 'Google pessoal' }];
 const layouts: { value: TaskLayout; label: string }[] = [{ value: 'list', label: 'Lista' }, { value: 'board', label: 'Quadro' }];
 const emptyTasks: Record<Situation, string> = { open: 'Nenhuma tarefa aberta.', completed: 'Nenhuma tarefa concluída.', cancelled: 'Nenhuma tarefa cancelada.' };
 
@@ -70,6 +74,8 @@ function byDay(activities: AgendaActivity[], first: string) {
 export default function AgendaScreen() {
   const colors = useColors();
   const [view, setView] = useState<ScreenView>('agenda');
+  const [source, setSource] = useState<Source>('office');
+  const personal = view === 'agenda' && source === 'personal';
   // The chosen day of the month card: the Agenda lists it and the six days after, as the web's.
   const [day, setDay] = useState(() => localDate(new Date()));
   const [caseId, setCaseId] = useState('');
@@ -83,7 +89,7 @@ export default function AgendaScreen() {
   useEffect(() => {
     if (!cliente) return;
     // A fresh Agenda of the client, as the web's link opens: today's week, no search and no case left from before.
-    setView('agenda'); setQuery(''); setSearch(''); setCaseId(''); setDay(localDate(new Date()));
+    setView('agenda'); setSource('office'); setQuery(''); setSearch(''); setCaseId(''); setDay(localDate(new Date()));
     setClientId(cliente); setClientName(nome ?? '');
     // Taken once: coming back to Calendário later keeps whatever filter the person chose since.
     router.setParams({ cliente: undefined, nome: undefined });
@@ -129,6 +135,7 @@ export default function AgendaScreen() {
     // The Lume's suggestions sit above both views; their failure leaves the activities in place.
     listProposals().then(found => { if (current()) { setProposals(found); setProposalFailure(''); } })
       .catch(() => { if (current()) setProposalFailure('Não foi possível consultar as sugestões do Lume.'); });
+    if (personal) return;
     try {
       if (view === 'agenda') {
         const rows = await readRange({ ...rangeQuery(first, last), ...links });
@@ -156,7 +163,7 @@ export default function AgendaScreen() {
     } catch (cause) {
       if (current()) setError(failureOf(cause, 'Não foi possível carregar.'));
     }
-  }, [view, first, last, situation, layout, search, links, today]);
+  }, [view, personal, first, last, situation, layout, search, links, today]);
 
   // Read again each time the screen comes back, so a task just created or edited is already in the list.
   useFocusEffect(useCallback(() => { void load(); }, [load]));
@@ -173,7 +180,7 @@ export default function AgendaScreen() {
       if (mine === markerRequest.current) setMarkerFailure('Não foi possível carregar os marcadores do mês.');
     }
   }, [month, links]);
-  useFocusEffect(useCallback(() => { if (view === 'agenda') void loadMarkers(); }, [view, loadMarkers]));
+  useFocusEffect(useCallback(() => { if (view === 'agenda' && !personal) void loadMarkers(); }, [view, personal, loadMarkers]));
 
   async function refresh() {
     setRefreshing(true);
@@ -260,9 +267,11 @@ export default function AgendaScreen() {
         <Text style={{ color: colors.mutedForeground, fontSize: 13 }}>{eyebrow || ' '}</Text>
         <Text accessibilityRole="header" style={{ color: colors.foreground, fontSize: 22, fontWeight: '600' }}>{view === 'agenda' ? 'Agenda' : 'Tarefas'}</Text>
       </View>
-      <OutlineAction label={view === 'agenda' ? 'Nova reunião' : 'Nova tarefa'} onPress={create} />
+      {personal ? null : <OutlineAction label={view === 'agenda' ? 'Nova reunião' : 'Nova tarefa'} onPress={create} />}
       <Choices label="Visão do calendário" value={view} options={[{ value: 'agenda', label: 'Agenda' }, { value: 'tasks', label: 'Tarefas' }]} onChange={switchView} />
-      {view === 'agenda' ? <DayOverview revision={revision} caseNames={caseNames} onTasks={openTasks} /> : null}
+      {view === 'agenda' && !personal ? <DayOverview revision={revision} caseNames={caseNames} onTasks={openTasks} /> : null}
+      {view === 'agenda' ? <Choices label="Origem da agenda" value={source} options={sources} onChange={setSource} /> : null}
+      {personal ? null : <>
       <TextInput accessibilityLabel={searchLabel} placeholder={searchLabel} placeholderTextColor={colors.subtleForeground} value={query} onChangeText={setQuery}
         returnKeyType="search" clearButtonMode="while-editing" autoCorrect={false}
         style={{ minHeight: 44, borderWidth: 1, borderColor: colors.input, borderRadius: tokens.radii.lg, paddingHorizontal: 14, fontSize: 16, color: colors.foreground, backgroundColor: colors.card }} />
@@ -280,13 +289,25 @@ export default function AgendaScreen() {
       <DescribeLink />
       {notice ? <Text accessibilityRole="alert" style={{ color: colors.mutedForeground, fontSize: 13 }}>{notice}</Text> : null}
       {error && !loading ? <Text accessibilityRole="alert" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text> : null}
+      </>}
     </View>
   );
   const monthCard = (
     <View style={{ padding: 16 }}>
-      <MonthCard day={day} markers={markers} onChange={setDay} status={markerFailure} />
+      <MonthCard day={day} markers={personal ? {} : markers} onChange={setDay} status={personal ? '' : markerFailure} />
     </View>
   );
+
+  // Google pessoal lists the chosen day's own events above the month card, as the web's panel beside it.
+  if (personal) {
+    return (
+      <ScrollView style={{ flex: 1, backgroundColor: colors.background }} keyboardShouldPersistTaps="handled">
+        {header}
+        <View style={{ paddingHorizontal: 16 }}><PersonalCalendar day={day} /></View>
+        {monthCard}
+      </ScrollView>
+    );
+  }
 
   if (loading) {
     return (

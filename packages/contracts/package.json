@@ -24,6 +24,7 @@
     "./case-labels": "./src/case-labels.ts",
     "./case-task": "./src/case-task.ts",
     "./agenda": "./src/agenda.ts",
+    "./google": "./src/google.ts",
     "./crm-client": "./src/crm-client.ts",
     "./honorarios": "./src/honorarios.ts",
     "./honorarios-charges": "./src/honorarios-charges.ts",
