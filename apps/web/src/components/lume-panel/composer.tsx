@@ -35,6 +35,10 @@ export type ComposerToolsProps = {
   contextReady: boolean;
   contextLabel: string;
   runningTarget: string | null;
+  /** Sends an instruction to the turn already running; absent outside a live conversation. */
+  onSteer?: (text: string) => void;
+  /** Where the last steering stands: waiting for the next step, or already read by the Jud. */
+  steeringStatus?: string | null;
 };
 
 export type ComposerChip = { label: string; icon: AppIcon };
@@ -129,7 +133,7 @@ function AttachMenu({ modalities, uploading, onPickFiles, voice, attachPickRef }
 
 const PASTED_EXTENSIONS: Record<string, string> = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" };
 
-function pastedImages(data: DataTransfer): File[] {
+export function pastedImages(data: DataTransfer): File[] {
   if (data.getData("text/plain").trim()) return [];
   const images = [...data.files].filter((file) => file.type.startsWith("image/"));
   const time = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }).replace(":", "h");
@@ -156,6 +160,7 @@ function ContextChip({ chip, hint }: { chip: ComposerChip; hint: React.ReactNode
 export function Composer({ tools, chip }: { tools: ComposerToolsProps; chip?: ComposerChip | null }) {
   const aui = useAui();
   const composerText = useAuiState((state) => state.composer.text);
+  const isRunning = useAuiState((state) => state.thread.isRunning);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
   const attachPickRef = useRef<AttachPick | null>(null);
   const selectLockRef = useRef(false);
@@ -170,8 +175,11 @@ export function Composer({ tools, chip }: { tools: ComposerToolsProps; chip?: Co
     onText: (spoken) => {
       const composer = aui.composer();
       const typed = composer.getState().text.trim();
-      composer.setText(typed ? `${typed}\n\n${spoken}` : spoken);
-      if (!aui.thread().getState().isRunning && !tools.uploading && tools.contextReady) composer.send();
+      const text = typed ? `${typed}\n\n${spoken}` : spoken;
+      composer.setText(text);
+      if (aui.thread().getState().isRunning) {
+        if (tools.onSteer) { tools.onSteer(text); composer.setText(""); }
+      } else if (!tools.uploading && tools.contextReady) composer.send();
     },
   });
 
@@ -239,6 +247,15 @@ export function Composer({ tools, chip }: { tools: ComposerToolsProps; chip?: Co
     aui.composer().setText(next.text);
     setCaretPos(next.caret);
     return next;
+  }
+
+  /** Hands the typed words to the turn in flight and clears the composer for the next ones. */
+  function steerNow() {
+    const text = aui.composer().getState().text;
+    if (!text.trim() || !tools.onSteer) return;
+    tools.onSteer(text);
+    aui.composer().setText("");
+    setCaretPos(0);
   }
 
   function runCommand(id: string) {
@@ -342,6 +359,7 @@ export function Composer({ tools, chip }: { tools: ComposerToolsProps; chip?: Co
       {tools.uploading > 0 && <p role="status" className="text-xs text-muted-foreground">{tools.uploading === 1 ? "Preparando anexo…" : `Preparando ${tools.uploading} anexos…`}</p>}
       {voice.state === "transcribing" && <p role="status" className="flex items-center gap-2 text-xs text-muted-foreground"><CircleNotchIcon className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" />Transcrevendo áudio…</p>}
       {tools.runningTarget && <p role="status" className="text-xs text-muted-foreground">Pedido em andamento em {tools.runningTarget}</p>}
+      {tools.steeringStatus && <p role="status" className="text-xs text-brand-ink">{tools.steeringStatus}</p>}
       <ComposerPrimitive.Input
         ref={inputRef}
         minRows={phone ? 1 : 2}
@@ -390,6 +408,11 @@ export function Composer({ tools, chip }: { tools: ComposerToolsProps; chip?: Co
               event.preventDefault(); event.stopPropagation(); return;
             }
           }
+          if (event.key === "Enter" && !event.shiftKey && isRunning && tools.onSteer && composerText.trim()) {
+            event.preventDefault(); event.stopPropagation();
+            steerNow();
+            return;
+          }
           if (event.key === "Enter" && !event.shiftKey && !tools.contextReady) {
             event.preventDefault(); event.stopPropagation();
           }
@@ -424,12 +447,18 @@ export function Composer({ tools, chip }: { tools: ComposerToolsProps; chip?: Co
         ) : voice.state === "transcribing" ? (
           <span className={cn(round, "bg-primary/85")} aria-hidden="true"><CircleNotchIcon className="size-4 animate-spin motion-reduce:animate-none" /></span>
         ) : <>
-          <AuiIf condition={(state) => state.thread.isRunning}>
+          {isRunning && composerText.trim() && tools.onSteer ? (
+            <span className="flex items-center gap-1">
+              <Hint label="Interrompe a resposta do Jud."><ComposerPrimitive.Cancel className={control} aria-label="Parar resposta"><SquareIcon weight="fill" className="size-3.5" /></ComposerPrimitive.Cancel></Hint>
+              <Hint label="O Jud lê no próximo passo, sem parar o que está fazendo."><button type="button" onClick={steerNow} className={round} aria-label="Enviar instrução agora"><ArrowUpIcon className="size-4" /></button></Hint>
+            </span>
+          ) : <><AuiIf condition={(state) => state.thread.isRunning}>
             <Hint label="Interrompe a resposta do Jud."><ComposerPrimitive.Cancel className={round} aria-label="Parar resposta"><SquareIcon weight="fill" className="size-3.5" /></ComposerPrimitive.Cancel></Hint>
           </AuiIf>
           <AuiIf condition={(state) => !state.thread.isRunning}>
             <Hint label="Enter envia a mensagem; Shift + Enter quebra a linha."><ComposerPrimitive.Send disabled={tools.uploading > 0 || !tools.contextReady} className={cn(round, "disabled:cursor-default disabled:bg-primary/85", (tools.uploading > 0 || !tools.contextReady) && "bg-primary/85")} aria-label="Enviar mensagem"><ArrowUpIcon className="size-4" /></ComposerPrimitive.Send></Hint>
           </AuiIf>
+          </>}
         </>}
         </span>
       </div>

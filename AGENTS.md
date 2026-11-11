@@ -3,7 +3,7 @@
 K5 is a pnpm/Turborepo monorepo for a Portuguese-language office application.
 The application lives in `apps/web`; `packages/` is reserved for shared libraries.
 
-The product is **Tensor Jud**, the legal superintelligence system of Tensor SI, and its chat assistant is **Jud**. It was called Lume until November 2026, and internal identifiers (`lume_*` SQL functions, `Lume*` components and Durable Objects, `lume-*` CSS classes, the `lume.software` domain, the `verify-lume` skill) keep that name. In user-facing copy and agent prompts, follow the naming rules in `docs/plano-rebranding-tensor-jud.md`: "Jud" for the assistant that acts, "Tensor Jud" for the product and service.
+The product and company are **Signum** (feminine: "a Signum") since 11/11/2026, and its chat assistant is **Jud**. It was called Lume, then briefly Tensor Jud, and internal identifiers (`lume_*` SQL functions, `Lume*` components and Durable Objects, `lume-*` CSS classes, the `lume.software` domain, the `verify-lume` skill) keep that name. In user-facing copy and agent prompts, follow the naming rules in `docs/plano-rebranding-tensor-jud.md` (Frente 8): "Jud" for the assistant that acts, "Signum" for the product, the service and the company. Office screens still being renamed keep "Tensor Jud" until that front lands; never coin "Signum Labs" or other suffixed entities.
 
 ## Before making changes
 

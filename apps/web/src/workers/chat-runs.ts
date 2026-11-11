@@ -6,6 +6,7 @@ import { createPostgresPool } from '../lib/db/postgres';
 import { captureOperationalError } from '../lib/observability/report';
 import { executeChatRun, followable, nextRun, type ChatRun } from '../lib/chat-run';
 import type { ChatTurn } from '../lib/chat-turn';
+import type { SteeringNote } from '../lib/chat-steering';
 import { withWhatsAppEnvironment, type WhatsAppEnvironment } from '../lib/whatsapp/environment';
 import { withTrademarkEnvironment } from '../lib/research/trademarks/environment';
 import { observeBackgroundRun, type RunContext } from './observe-run';
@@ -40,6 +41,11 @@ class ChatRunObject extends DurableObject<ChatRunEnv> {
 
   follow(lastMessageId?: string) {
     return followable(this.run, lastMessageId);
+  }
+
+  steer(note: SteeringNote) {
+    if (!this.run) return false;
+    return this.run.pushSteering(note);
   }
 
   cancel() {

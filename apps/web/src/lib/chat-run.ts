@@ -3,6 +3,7 @@ import { createUIMessageStream, JsonToSseTransformStream, UI_MESSAGE_STREAM_HEAD
 import { captureOperationalError } from '@/lib/observability/report';
 import { runChatTurn, type ChatTurn } from '@/lib/chat-turn';
 import { holdsTurn, TurnFenced } from '@/lib/chat-lease';
+import { SteeringMailbox, type SteeringNote } from '@/lib/chat-steering';
 
 /**
  * A chat turn in flight: the chunks written so far and the runs following them. Whoever connects
@@ -13,7 +14,15 @@ export class ChatRun {
   private readonly chunks: UIMessageChunk[] = [];
   private readonly waiting = new Set<() => void>();
   readonly controller = new AbortController();
+  /** Instructions sent while this turn runs, waiting for its next model call (chat-steering.ts). */
+  readonly steering = new SteeringMailbox();
   messageId: string | undefined;
+
+  /** Queues one instruction for the turn in flight; a finished turn takes no more. */
+  pushSteering(note: SteeringNote): boolean {
+    if (this.done) return false;
+    return this.steering.push(note);
+  }
   done = false;
 
   /** The lease token of the turn this run answers. */
@@ -45,7 +54,7 @@ export class ChatRun {
 /** Runs the turn into `run`; resolves when the answer is stored. Never rejects. */
 export async function executeChatRun(run: ChatRun, turn: ChatTurn) {
   const stream = createUIMessageStream({
-    execute: ({ writer }) => runChatTurn(turn, writer, run.controller.signal),
+    execute: ({ writer }) => runChatTurn(turn, writer, run.controller.signal, () => run.steering.take()),
     onError: error => {
       captureOperationalError(error, 'chat.response');
       return 'Não foi possível concluir a resposta.';
@@ -86,6 +95,7 @@ type ChatRunStub = {
   start(turn: ChatTurn): Promise<void>;
   follow(lastMessageId?: string): Promise<ReadableStream<Uint8Array> | null>;
   cancel(): Promise<boolean>;
+  steer(note: SteeringNote): Promise<boolean>;
 };
 type ChatRunNamespace = { getByName(name: string): ChatRunStub };
 
@@ -125,6 +135,15 @@ export async function followChatRun(conversationId: string, lastMessageId?: stri
   const durable = await durableRuns();
   if (durable) return durable.getByName(conversationId).follow(lastMessageId);
   return followable(processRuns.get(conversationId), lastMessageId);
+}
+
+/** Queues an instruction for the conversation's turn in flight; false when no turn is running. */
+export async function steerChatRun(conversationId: string, note: SteeringNote) {
+  const durable = await durableRuns();
+  if (durable) return durable.getByName(conversationId).steer(note);
+  const run = processRuns.get(conversationId);
+  if (!run) return false;
+  return run.pushSteering(note);
 }
 
 export async function cancelChatRun(conversationId: string) {

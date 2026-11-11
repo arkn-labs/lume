@@ -1,6 +1,6 @@
-# Tensor Jud
+# Signum
 
-Sistema de superinteligência jurídica da Tensor SI. O assistente do chat se chama Jud. Até novembro de 2026 o produto se chamava Lume, e os identificadores internos mantêm esse nome (veja [o plano do rebranding](docs/plano-rebranding-tensor-jud.md)).
+A Signum é a empresa brasileira de software jurídico com IA que confere cada citação contra a fonte, para advogados autônomos e pequenos escritórios. O assistente do chat se chama Jud. Até novembro de 2026 o produto se chamava Lume, e os identificadores internos mantêm esse nome (veja [o plano do rebranding](docs/plano-rebranding-tensor-jud.md)).
 
 Monorepo pnpm + Turborepo. Frontend em Next.js 16, TypeScript e Tailwind CSS.
 Autenticação com Better Auth e PostgreSQL. Workers Cloudflare acessam o banco pelo Hyperdrive.

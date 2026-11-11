@@ -90,7 +90,7 @@ export async function startModuleCheckout(payer: Payer, module: string) {
   const item = appNavigation.find(entry => entry.slug === module);
   if (!item || !isExtraModule(module) || !navIsReleased(item)) throw new BillingError(400, 'Escolha um dos módulos extras.');
   const plan = await defaultDatabase.prepare('SELECT paid_until > CURRENT_TIMESTAMP AS active FROM office_billing WHERE office_id = ?').get<{ active: boolean | null }>(payer.officeId);
-  if (!plan?.active) throw new BillingError(409, 'Os módulos extras funcionam com o Plano Tensor Jud em dia. Pague um mês do plano antes de contratar um módulo.');
+  if (!plan?.active) throw new BillingError(409, `Os módulos extras funcionam com o ${PLAN_NAME} em dia. Pague um mês do plano antes de contratar um módulo.`);
   return startPlanCheckout(payer, { module });
 }
 

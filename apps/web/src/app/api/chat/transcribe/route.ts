@@ -14,8 +14,9 @@ export async function POST(request: Request) {
     const { user, office } = await apiWorkspace(request, true);
     const owner = { officeId: office.officeId, userId: user.id };
     const conversationId = request.headers.get('x-lume-conversation-id');
-    if (!conversationId || conversationId.length > 200) throw new ApiError(400, 'Selecione uma conversa antes de gravar.');
-    const billingOrigin = await captureBillingOrigin(owner, conversationId);
+    if (conversationId && conversationId.length > 200) throw new ApiError(400, 'Selecione uma conversa antes de gravar.');
+    // Início records before any conversation exists; that transcription bills the office alone.
+    const billingOrigin = conversationId ? await captureBillingOrigin(owner, conversationId) : undefined;
     const mediaType = (request.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase();
     if (!AUDIO_TYPES.includes(mediaType)) throw new ApiError(415, 'Formato de áudio não suportado.');
     const reader = request.body?.getReader();
@@ -31,7 +32,7 @@ export async function POST(request: Request) {
     }
     if (!size) throw new ApiError(400, 'A gravação ficou vazia. Tente de novo.');
     try {
-      const text = await transcribeVoiceNote({ ...owner, billingOrigin }, { mediaType, bytes: Buffer.concat(chunks) }, request.signal);
+      const text = await transcribeVoiceNote({ ...owner, ...(billingOrigin ? { billingOrigin } : {}) }, { mediaType, bytes: Buffer.concat(chunks) }, request.signal);
       return Response.json({ text }, { headers: { 'Cache-Control': 'private, no-store' } });
     } catch (error) {
       if (error instanceof TranscriptionError && error.reason === 'unsupported') throw new ApiError(400, 'O Jud não aceita áudio nesta configuração.');
