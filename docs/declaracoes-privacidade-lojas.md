@@ -31,7 +31,7 @@ O app **não** tem SDK de anúncios, de análise ou de rastreamento. Ele não l�
 | Registro de atividade do escritório (ações, com IP) | Escritório → Atividade, `/api/office/audit` | Auditoria e segurança | Sim | Não | Nenhum | Sim |
 | Consumo de uso do Lume | `lib/usage-limit.ts` | Aplicar o limite mensal | Sim | Não | Nenhum | Sim |
 | Token de push do aparelho | **Ainda não coletado.** O app só trata o toque no push (`lib/push-taps.ts`) e não chama `/api/notifications/devices` | Entregar notificações | Sim, quando existir | Não | Apple (APNs) e Google (FCM). O servidor criptografa o token (`subscriptions.ts`) | Sim |
-| Falhas e desempenho do app | **Ainda não coletado.** Não há Sentry no mobile | Diagnóstico | Depende da configuração | Não | Sentry, quando existir | Sim |
+| Falhas do app | **Ainda não coletado.** O código está pronto (`lib/error-reporting.ts`), mas só envia quando o build tem `EXPO_PUBLIC_SENTRY_DSN` (ver §4) | Diagnóstico | Não | Não | Sentry, quando ligado | Sim |
 
 Notas:
 
@@ -180,7 +180,17 @@ Notas do Android:
 
 ## 4. Quando o Sentry entrar no app (T32) [DECIDIR]
 
-Hoje não há Sentry no mobile. Ao entregar a T32, configure o SDK e atualize os formulários:
+A T32 deixou o Sentry pronto no app, na configuração da primeira linha da tabela, mas desligado. Ele só envia quando o build tem `EXPO_PUBLIC_SENTRY_DSN`. Nenhum build atual tem essa variável nem o módulo nativo do SDK, então hoje nada é coletado. Atualize os formulários quando o primeiro build com o DSN for enviado.
+
+O que o app envia quando ligado (`apps/mobile/src/lib/error-reporting.ts` e `error-privacy.ts`):
+
+- Só erros e travamentos. Não há sessão, desempenho, replay, captura de tela nem hierarquia de telas.
+- Sem `setUser` e sem `sendDefaultPii`. O filtro remove usuário, requisição e dados extras, e pede ao Sentry que não infira o IP.
+- Do aparelho ficam só modelo, fabricante, sistema e versão do app. O nome do aparelho sai.
+- Das chamadas ao servidor ficam só a rota, o método e o status. Os IDs e a busca saem da URL.
+- A mensagem de um erro que veio do servidor é trocada por um texto fixo, porque pode citar um cliente ou um caso.
+
+**Conferir antes de preencher as lojas:** uma falha nativa (fora do JavaScript) é enviada pelo SDK nativo e não passa pelo filtro do app. Com o primeiro build que tiver o DSN, provoque uma falha e leia o evento no painel do Sentry. O Android costuma incluir um ID aleatório da instalação. Se esse ID aparecer, ele não identifica a pessoa, e Linked continua No.
 
 | Configuração do Sentry no app | App Store | Google Play |
 |---|---|---|

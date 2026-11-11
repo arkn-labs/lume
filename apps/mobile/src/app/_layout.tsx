@@ -4,9 +4,11 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { UpdateRequired } from '@/components/update-required';
 import { authClient } from '@/lib/auth';
+import { startErrorReporting } from '@/lib/error-reporting';
 import { usePushTaps } from '@/lib/push-taps';
 import { useVersionGate } from '@/lib/version-gate';
 
+startErrorReporting();
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {

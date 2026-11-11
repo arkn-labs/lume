@@ -12,6 +12,7 @@
     "@better-auth/expo": "1.7.5",
     "@k5/contracts": "workspace:*",
     "@k5/design-tokens": "workspace:*",
+    "@sentry/react-native": "~8.28.0",
     "ai": "7.0.102",
     "better-auth": "1.7.5",
     "expo": "~58.0.21",

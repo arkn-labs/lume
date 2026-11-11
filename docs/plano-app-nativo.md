@@ -187,6 +187,8 @@ Decidido em 2026-11-05: o app passa a ter também as áreas do escritório que a
 - Sentry no app, e aviso de versão desatualizada.
   - O aviso é checado no layout raiz (`apps/mobile/src/app/_layout.tsx`), antes do login, e não no `AccessGate`, que só roda com sessão. O app pergunta a `/api/mobile/version` ao abrir e a cada volta ao primeiro plano. Sem resposta, o app abre normalmente.
   - A versão mínima e o link da loja vêm do ambiente do servidor, por plataforma: `MOBILE_MIN_VERSION_IOS`, `MOBILE_MIN_VERSION_ANDROID`, `MOBILE_STORE_URL_IOS` e `MOBILE_STORE_URL_ANDROID` (`apps/web/.env.example`). Vazio não bloqueia ninguém.
+  - O Sentry (`apps/mobile/src/lib/error-reporting.ts`) só liga quando o build tem `EXPO_PUBLIC_SENTRY_DSN`. Um build de desenvolvimento também precisa de `EXPO_PUBLIC_SENTRY_ENABLED=true`. A variável vai no ambiente do EAS, porque o `.easignore` deixa os arquivos `.env` fora do build. O `@sentry/react-native` é um módulo nativo: precisa de um build novo do EAS.
+  - Falta para ligar: criar o projeto mobile no Sentry, definir o DSN no EAS e gerar o build. Os mapas de código (plugin `@sentry/react-native/expo`, `metro.config.js` e `SENTRY_AUTH_TOKEN`) ficam para quando o projeto existir. Sem eles, os erros de um build de produção chegam com a pilha minificada.
 - Acessibilidade: alvos de 44px, leitor de tela, texto ampliado.
 - Distribuição pelo TestFlight e pelo teste interno do Google Play.
 
