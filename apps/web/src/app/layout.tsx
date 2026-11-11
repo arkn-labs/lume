@@ -14,11 +14,11 @@ const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono" });
 const lora = Lora({ subsets: ["latin"], style: ["normal", "italic"], variable: "--font-lora" });
 
 const metadata: Metadata = {
-  title: { default: "Tensor Jud", template: "%s | Tensor Jud" },
+  title: { default: "Signum", template: "%s | Signum" },
   description: "O espaço de trabalho do seu escritório.",
   robots: { index: false, follow: false },
-  applicationName: "Tensor Jud",
-  appleWebApp: { capable: true, statusBarStyle: "default", title: "Tensor Jud" },
+  applicationName: "Signum",
+  appleWebApp: { capable: true, statusBarStyle: "default", title: "Signum" },
   icons: { apple: "/icons/apple-touch-icon.png" },
 };
 

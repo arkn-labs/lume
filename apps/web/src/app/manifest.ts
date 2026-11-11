@@ -4,8 +4,8 @@ import { APP_HOME_PATH } from "@/lib/access-paths";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: "Tensor Jud — Seu escritório",
-    short_name: "Tensor Jud",
+    name: "Signum — Seu escritório",
+    short_name: "Signum",
     description: "O espaço de trabalho do seu escritório.",
     lang: "pt-BR",
     start_url: APP_HOME_PATH,

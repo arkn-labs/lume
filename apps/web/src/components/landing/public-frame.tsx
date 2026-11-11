@@ -35,8 +35,8 @@ export function PublicHeader() {
 export function PublicHeaderLinks({ access }: { access: Access }) {
   return (
     <>
-      <Link prefetch={false} href="/" aria-label="Tensor Jud, início" className={cn("inline-flex min-h-11 items-center gap-2 rounded-full px-2 text-[17px] font-medium tracking-[-0.01em] md:min-h-9", focusRing)}>
-        <LumeLogo className="h-7" /><span className="max-sm:sr-only">Tensor Jud</span>
+      <Link prefetch={false} href="/" aria-label="Signum, início" className={cn("inline-flex min-h-11 items-center gap-2 rounded-full px-2 text-[17px] font-medium tracking-[-0.01em] md:min-h-9", focusRing)}>
+        <LumeLogo className="h-7" /><span className="max-sm:sr-only">Signum</span>
       </Link>
       <nav aria-label="Acesso" className="ml-2 flex items-center gap-1">
         <a {...accessLink(access, "entrar")} className={quietLink}>Entrar</a>
@@ -55,22 +55,23 @@ export function PublicFooter({ access = "route", className }: { access?: Access;
         <div className="mx-auto max-w-[1320px] px-3 sm:px-6">
           <div className="grid border-x border-line lg:grid-cols-5">
             <div className="flex flex-col items-center justify-center border-b border-line p-10 lg:border-r lg:border-b-0">
-              <Link prefetch={false} href="/" aria-label="Tensor Jud, início" className={cn("flex flex-col items-center gap-3 rounded-xl p-3 text-foreground", focusRing)}>
+              <Link prefetch={false} href="/" aria-label="Signum, início" className={cn("flex flex-col items-center gap-3 rounded-xl p-3 text-foreground", focusRing)}>
                 <LumeLogo className="h-16" />
-                <span className="text-[28px] leading-none font-medium tracking-[-0.03em] text-foreground">Tensor Jud</span>
+                <span className="text-[28px] leading-none font-medium tracking-[-0.03em] text-foreground">Signum</span>
               </Link>
             </div>
             <nav aria-label="Rodapé" className="flex flex-wrap content-center items-center justify-center gap-x-1 gap-y-1 p-6 sm:p-10 lg:col-span-4 lg:justify-start">
               <a {...accessLink(access, "entrar")} className={footerLink}>Entrar</a>
               <a {...accessLink(access, "criar")} className={footerLink}>Criar conta</a>
               <Link prefetch={false} href="/client" className={footerLink}>Portal do cliente</Link>
-              <Link prefetch={false} href="/labs" className={footerLink}>Tensor Jud Labs</Link>
+              <Link prefetch={false} href="/labs" className={footerLink}>Labs</Link>
               <a href={access === "anchor" ? "#perguntas" : "/#perguntas"} className={footerLink}>Perguntas</a>
               <a href="mailto:contato@lume.software" className={footerLink}>contato@lume.software</a>
+              <Link prefetch={false} href="/sobre" className={footerLink}>Sobre</Link>
               <Link prefetch={false} href="/politica-privacidade" className={footerLink}>Privacidade</Link>
               <Link prefetch={false} href="/termos-de-uso" className={footerLink}>Termos de uso</Link>
-              <InstallApp label="Instalar o Tensor Jud" className="rounded-full text-[14px]" />
-              <span className="px-2.5 text-[13.5px] text-subtle-foreground">© 2026 Tensor Jud</span>
+              <InstallApp label="Instalar a Signum" className="rounded-full text-[14px]" />
+              <span className="px-2.5 text-[13.5px] text-subtle-foreground">© 2026 Signum</span>
             </nav>
           </div>
         </div>

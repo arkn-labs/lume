@@ -199,6 +199,36 @@ O domínio `lume.software` aparece nos e-mails, nos links, no Sentry e na config
 
 - O domínio fica como está nesta primeira fase.
 
+## Frente 8. Signum: um nome só (decisão de 11/11/2026)
+
+Esta frente **supera** as frentes 1 a 7 onde elas divergem. A verificação de marca (`signum-verificacao-e-marca.md`, fora do repositório) mostrou que Signum só está livre em `.adv.br` e já é usado por seis empresas ativas, incluindo uma plataforma de IA (`signum.ai`) e a dona de `signum.com.br`. Mesmo assim, **o nome escolhido foi Signum**, aceitando esse custo: nunca ter `signum.com.br` nem `signum.ai`, competir nas buscas com esses usos e conviver com o risco de oposição em classes 9/42. As alternativas avaliadas e não escolhidas foram Iudicata (a recomendada pela verificação) e Veridicta.
+
+### Decisões
+
+- **Um nome só:** empresa = produto = **Signum** (feminino: "a Signum", "na Signum", "da Signum"). Sem "Signum Labs", "Signum Tecnologia" ou outros sufixos-entidade. O braço de pesquisa, se nascer, é subordinado e óbvio no domínio.
+- O assistente continua **Jud** (masculino). "Tensor Jud" e "Tensor SI" saem da copy pública; identificadores internos continuam `lume_*`/`Lume*`, como nas frentes anteriores.
+- **Frase canônica** (idêntica em toda superfície pública; fonte única em `apps/web/src/lib/brand.ts`): "A Signum é a empresa brasileira de software jurídico com IA que confere cada citação contra a fonte, para advogados autônomos e pequenos escritórios."
+- **Tagline principal:** "Cada citação, conferida na fonte." A expressão "superinteligência jurídica" está aposentada da copy pública.
+- Domínio, 301 e INPI ficam fora deste PR: o site continua em `lume.software` até o domínio Signum existir e a migração da Frente 7 ser refeita para ele.
+
+### Feito
+
+- `apps/web/src/lib/brand.ts`: nome, frase canônica, tagline, URL e e-mail atuais num lugar só.
+- Landing (`apps/web/src/app/page.tsx` e `src/components/landing/`): marca Signum no cabeçalho, hero, anúncio, rodapé e cartão de acesso; hero sem "superinteligência jurídica"; schemas `Organization` e `SoftwareApplication` (com o preço vigente do plano) ao lado dos de `WebSite`/`FAQPage`; meta description da home é a frase canônica.
+- Metadados e instalação: `layout.tsx`, `manifest.ts`, `public/offline.html` e a notificação do service worker (`scripts/service-worker.js`) dizem Signum; `PLAN_NAME` é "Plano Signum".
+- `/sobre` (`apps/web/src/app/sobre/page.tsx`): primeira página institucional, abre com a frase canônica e a origem do nome (*signum*, latim: sinal, marca); link "Sobre" no rodapé público.
+- `apps/web/public/llms.txt` com a frase canônica e os links públicos atuais.
+- Documentos vivos: `AGENTS.md`, `README.md` e o início de `apps/web/DESIGN.md` registram a decisão; as descrições das telas do escritório continuam como estão até a frente de renomeação abaixo.
+
+### Pendente
+
+- Renomear a copy do escritório, dos e-mails, dos termos e da política e do manual/playbooks de "Tensor Jud" para Signum (frente própria, nos moldes das frentes 2 e 3, com concordância feminina).
+- INPI: busca e pedido nas classes 9, 42 e 35 antes de investir em mídia.
+- Registrar `signum.adv.br` e grafias defensivas; confirmar se a PJ pode registrar `.adv.br`; reservar `@signum` (ou variante única) nas redes.
+- Domínio e 301: refazer a Frente 7 para o domínio Signum, mantendo os 301 de `lume.software` por no mínimo 12 meses.
+- Página Labs: aposentar ou renomear sem criar uma segunda entidade; por enquanto o rodapé linka só "Labs" e a página `/labs` mantém o título herdado até essa decisão.
+- Empresa responsável (Frente 6) passa a ser a pessoa jurídica da Signum quando os dados chegarem.
+
 ## Fora do código
 
 Itens que dependem de painéis externos ou de gravação. Ficam listados para não se perderem:
