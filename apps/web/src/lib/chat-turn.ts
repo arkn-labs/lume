@@ -32,6 +32,7 @@ import { modelModalities, modelReadsPdf } from '@/lib/ai-modalities';
 import { chatPromptMessages } from '@/lib/chat-prompt';
 import { takeApproval, toolOutcome } from '@/lib/chat-tool-outcome';
 import { CHECKING_CITATIONS, THINKING, WRITING, toolStatus, type ChatStatus } from '@/lib/chat-status';
+import { createSteeringProcessor, type SteeringNote } from '@/lib/chat-steering';
 import { capabilities, type Capability } from '@/lib/capabilities/contracts';
 import { clockContext } from '@/lib/chat-clock';
 import { moduleResource } from '@/lib/lume-workspace';
@@ -99,7 +100,7 @@ function permissionInstructions(mode: ChatTurn['request']['permissionMode']) {
     : 'Modo de permissão: Completo. As ações executam diretamente com os acessos da pessoa, sem pedir confirmação.';
 }
 
-export async function runChatTurn(turn: ChatTurn, writer: UIMessageStreamWriter, stop: AbortSignal) {
+export async function runChatTurn(turn: ChatTurn, writer: UIMessageStreamWriter, stop: AbortSignal, takeSteering: () => SteeringNote[] = () => []) {
   const { workspace, conversationId: id, request: body, lease } = turn;
   const owner = { officeId: workspace.officeId, userId: workspace.userId };
   const timeoutSignal = AbortSignal.timeout(Math.max(0, lease.expiresAt - TURN_ABORT_MARGIN_MS - Date.now()));
@@ -183,6 +184,13 @@ export async function runChatTurn(turn: ChatTurn, writer: UIMessageStreamWriter,
       dependencies: mergeDependencies(await documentDependencies(scopeDocuments.map(doc => doc.id)), focusProvenance.dependencies,
         focusedPage ? [{ kind: 'page', id: focusedPage.id, caseId: focusedPage.caseId }] : [], body.caseId ? [{ kind: 'case', id: body.caseId }] : []),
     });
+    // Steering the person sends mid-turn: read into the prompt at the next model call, announced to
+    // the page as it is read, and stored with the answer so the conversation keeps the instruction.
+    const steered: SteeringNote[] = [];
+    const steeringProcessor = createSteeringProcessor({ take: takeSteering, onDelivered: notes => {
+      steered.push(...notes);
+      for (const note of notes) writer.write({ type: 'data-steering', id: note.id, data: { id: note.id }, transient: true });
+    } });
     const availableTools = { ...officeTools, ...webSearchFor(provider), [PLAYBOOK_TOOL]: playbookTool(), [SKILL_TOOL]: skillTool(), [LEGISLATION_TOOL]: legislationTool(), [LEGISLATION_READ_TOOL]: legislationReadTool() };
     const selection = moduleToolSelection(new Set(Object.keys(availableTools)));
     const tools = { ...availableTools, k5_tools_select_modules: selection.tool };
@@ -233,7 +241,7 @@ export async function runChatTurn(turn: ChatTurn, writer: UIMessageStreamWriter,
       ].join('\n\n'),
       tools,
       { memory: await agentMemory(async () => { await recordProvenance(context, 'conversation', id, { complete: false, dependencies: [] }); }),
-        ...(toolChanges ? { inputProcessors: [toolChangesProcessor(selection)] } : {}) },
+        inputProcessors: [...(toolChanges ? [toolChangesProcessor(selection)] : []), steeringProcessor] },
     );
 
     await traceAgentTurn({ task: 'chat', provider: config.provider, modelId: config.modelId }, async span => {
@@ -482,7 +490,13 @@ export async function runChatTurn(turn: ChatTurn, writer: UIMessageStreamWriter,
           ...(citations ? [{ type: 'data-citations' as const, id: `${messageId}-citations`, data: citations }] : []),
           ...(plan ? [{ type: 'data-plan' as const, id: `${messageId}-plan`, data: plan }] : []),
         ];
-        const saved = await releaseTurn(owner, id, lease, [...messages, { id: messageId, role: 'assistant', metadata: { contentPolicy: await privateGenerationPolicy(context) }, parts }]);
+        // Read steering joins the history as the person's own messages, under the scope of the
+        // request it steered; what the turn never read stays out, and the page sends it anew.
+        const originMetadata = messages.findLast(message => message.role === 'user')?.metadata;
+        const steeredMessages: UIMessage[] = steered.map(note => ({ id: note.id, role: 'user',
+          metadata: { ...(originMetadata && typeof originMetadata === 'object' && 'lumeScope' in originMetadata ? { lumeScope: (originMetadata as { lumeScope: unknown }).lumeScope } : {}), steering: true },
+          parts: [{ type: 'text', text: note.text }] }));
+        const saved = await releaseTurn(owner, id, lease, [...messages, ...steeredMessages, { id: messageId, role: 'assistant', metadata: { contentPolicy: await privateGenerationPolicy(context) }, parts }]);
         if (!saved) trace.event('fenced', null, {});
         released = true;
         const userMessage = messages.findLast(message => message.role === 'user');
