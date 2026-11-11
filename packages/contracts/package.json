@@ -48,7 +48,9 @@
     "./documents/drafts": "./src/documents/drafts.ts",
     "./messages/personal-chat": "./src/messages/personal-chat.ts",
     "./messages/display": "./src/messages/display.ts",
-    "./office/display": "./src/office/display.ts"
+    "./office/display": "./src/office/display.ts",
+    "./whatsapp": "./src/whatsapp.ts",
+    "./whatsapp-display": "./src/whatsapp-display.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"

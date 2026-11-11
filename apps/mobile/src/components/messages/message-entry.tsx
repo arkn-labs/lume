@@ -10,7 +10,8 @@ const CASE_PATH = '/app/vault/cases/';
 /** The case an accepted invitation leads to, when its page is a case of the Cofre the app has. */
 const caseOf = (actionPath: string | null) => (actionPath?.startsWith(CASE_PATH) ? actionPath.slice(CASE_PATH.length).split(/[/?#]/)[0] || null : null);
 
-function Quiet({ label, tone = 'muted', disabled, onPress }: { label: string; tone?: 'muted' | 'destructive' | 'link'; disabled?: boolean; onPress: () => void }) {
+/** A text-only action inside a message: an underlined link, a muted action or a destructive one. */
+export function Quiet({ label, tone = 'muted', disabled, onPress }: { label: string; tone?: 'muted' | 'destructive' | 'link'; disabled?: boolean; onPress: () => void }) {
   const colors = useColors();
   const color = tone === 'destructive' ? colors.destructive : tone === 'link' ? colors.foreground : colors.mutedForeground;
   return (

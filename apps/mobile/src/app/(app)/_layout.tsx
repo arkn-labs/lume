@@ -40,8 +40,9 @@ export default function OfficeLayout() {
       <Drawer.Screen name="escritorio" options={{ title: 'Escritório' }} />
       <Drawer.Screen name="honorarios" options={{ title: 'Honorários' }} />
       <Drawer.Screen name="mensagens" options={{ title: 'Mensagens' }} />
-      {/* Reached from Mensagens' channel tabs; its path keeps Mensagens lit in the menu. */}
+      {/* Reached from Mensagens' channel tabs; their paths keep Mensagens lit in the menu. */}
       <Drawer.Screen name="mensagens-email" options={{ title: 'E-mails' }} />
+      <Drawer.Screen name="mensagens-whatsapp" options={{ title: 'WhatsApp' }} />
       <Drawer.Screen name="notificacoes" options={{ title: 'Notificações' }} />
       <Drawer.Screen name="perfil" options={{ title: 'Perfil' }} />
     </Drawer>

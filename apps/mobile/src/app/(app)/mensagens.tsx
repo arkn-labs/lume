@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, Text, View } from 'react-native';
 import type { PersonalThread } from '@k5/contracts/messages/personal-chat';
@@ -11,14 +11,18 @@ import { PrimaryButton } from '@/components/primary-button';
 import { listThreads, mergeThreads, messageError, peerName, type ThreadPage } from '@/lib/messages';
 import { useMessagePoll } from '@/lib/use-message-poll';
 import { useColors } from '@/lib/theme';
+import { getStatus } from '@/lib/whatsapp';
 
 const glyphs = {
   in_app: { ios: 'bubble.left.and.bubble.right', android: 'forum' },
   email_outbound: { ios: 'envelope', android: 'mail' },
 } as const;
 
-type Channel = 'messages' | 'email';
+type Channel = 'messages' | 'email' | 'whatsapp';
 const channels: { value: Channel; label: string }[] = [{ value: 'messages', label: 'Mensagens' }, { value: 'email', label: 'E-mails' }];
+const whatsappChannel = { value: 'whatsapp', label: 'WhatsApp' } as const;
+/** Where each of the other channels lives; Mensagens is this screen. */
+const channelScreens = { email: '/mensagens-email', whatsapp: '/mensagens-whatsapp' } as const;
 
 const openThread = (thread: PersonalThread) => router.push({ pathname: '/mensagem/[id]', params: { id: thread.id, nome: peerName(thread) } });
 
@@ -49,6 +53,15 @@ export default function MensagensScreen() {
   const [paging, setPaging] = useState(false);
   const [revision, setRevision] = useState(0);
   const paged = useRef(false);
+  const [whatsapp, setWhatsapp] = useState(false);
+
+  // WhatsApp is a channel only where the office has it, as on the web; read on each visit, since the platform turns it on per office.
+  useFocusEffect(useCallback(() => {
+    let live = true;
+    // Without an answer the channels stay as they were: the list below says when the Lume cannot be reached.
+    getStatus().then(status => { if (live) setWhatsapp(status.enabled); }, () => undefined);
+    return () => { live = false; };
+  }, []));
 
   const load = useCallback(async (signal: AbortSignal) => {
     try {
@@ -90,8 +103,9 @@ export default function MensagensScreen() {
         <Text accessibilityRole="header" style={{ color: colors.foreground, fontSize: 22, fontWeight: '600' }}>Mensagens</Text>
       </View>
       <OutlineAction label="Nova mensagem" onPress={() => router.push('/mensagem-nova')} />
-      {/* The web's channels under the header: Mensagens, and E-mails, the person's Gmail. */}
-      <Choices<Channel> label="Canais de mensagens" value="messages" options={channels} onChange={value => { if (value === 'email') router.navigate('/mensagens-email'); }} />
+      {/* The web's channels under the header: Mensagens, E-mails (the person's Gmail), and WhatsApp where the office has it. */}
+      <Choices<Channel> label="Canais de mensagens" value="messages" options={whatsapp ? [...channels, whatsappChannel] : channels}
+        onChange={value => { if (value !== 'messages') router.navigate(channelScreens[value]); }} />
       {error && threads ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text> : null}
     </View>
   );

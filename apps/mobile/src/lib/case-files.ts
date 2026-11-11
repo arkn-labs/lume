@@ -16,11 +16,11 @@ export function viewOf(file: Pick<VaultFile, 'mimeType'>): FileView {
   return TEXT_TYPES.some(type => file.mimeType.startsWith(type)) ? 'text' : 'other';
 }
 
-/** One cache folder per file id keeps versions apart, and the copy keeps the person's name for the app it opens in. */
-function cached(file: Pick<VaultFile, 'id' | 'name'>) {
-  const folder = new Directory(Paths.cache, `cofre-${file.id}`);
-  folder.create({ idempotent: true, intermediates: true });
-  return new File(folder, file.name.replace(/[\\/:*?"<>|]/g, '_'));
+/** Where a download lands: a cache folder of its own keeps versions apart, and the copy keeps the person's name for the app it opens in. */
+export function cacheFile(folder: string, name: string) {
+  const directory = new Directory(Paths.cache, folder);
+  directory.create({ idempotent: true, intermediates: true });
+  return new File(directory, name.replace(/[\\/:*?"<>|]/g, '_'));
 }
 
 /** Downloads a file of the server with the session into `target`, and returns the local copy. */
@@ -37,7 +37,7 @@ export async function downloadWithSession(url: string, target: File) {
 
 /** Downloads the original with the session, as the web's download link does, and returns the local copy. */
 export function downloadCaseFile(file: Pick<VaultFile, 'id' | 'name'>) {
-  return downloadWithSession(`${SERVER_URL}/api/vault/documents/${encodeURIComponent(file.id)}/download`, cached(file));
+  return downloadWithSession(`${SERVER_URL}/api/vault/documents/${encodeURIComponent(file.id)}/download`, cacheFile(`cofre-${file.id}`, file.name));
 }
 
 /** Hands the downloaded copy to the phone: its viewer, another app or the share sheet. */

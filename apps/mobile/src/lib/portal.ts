@@ -1,9 +1,8 @@
-import { Directory, File, Paths } from 'expo-file-system';
 import { PORTAL_FILE_MAX_BYTES, type PortalInvitation, type PortalManage } from '@k5/contracts/client-portal/contracts';
 import type { PortalThread, PortalWork, SendForSignature } from '@k5/contracts/client-portal/work-contracts';
 import { ApiRequestError, apiJson } from './api';
 import type { PickedFile } from './attachments';
-import { downloadWithSession, postFile } from './case-files';
+import { cacheFile, downloadWithSession, postFile } from './case-files';
 import { SERVER_URL } from './config';
 
 /** The web's `/api/client-portal/manage`: one POST per operation, as the web's PortalManager sends them. */
@@ -68,7 +67,5 @@ export async function publishPortalPdf(clientId: string, file: PickedFile, idemp
 
 /** A file of the portal or a document to sign, downloaded with the session into its own cache folder. */
 export function downloadPortalFile(file: { id: string; name: string; url: string }) {
-  const folder = new Directory(Paths.cache, `portal-${file.id}`);
-  folder.create({ idempotent: true, intermediates: true });
-  return downloadWithSession(`${SERVER_URL}${file.url}`, new File(folder, file.name.replace(/[\\/:*?"<>|]/g, '_')));
+  return downloadWithSession(`${SERVER_URL}${file.url}`, cacheFile(`portal-${file.id}`, file.name));
 }

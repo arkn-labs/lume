@@ -3,7 +3,6 @@
 import Link from 'next/link';
 import { ArrowDownIcon, ArrowUpIcon, ChatCircleIcon, CircleNotchIcon, PaperclipIcon, WarningCircleIcon, XIcon } from '@/components/ui/icons';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { z } from 'zod';
 import { CanvasTrail } from '@/components/canvas/canvas-controls';
 import { CanvasHeader, CanvasPage, CanvasRow } from '@/components/canvas/canvas-page';
 import { MessageAttachment } from '@/components/message-attachment';
@@ -12,25 +11,16 @@ import { CanvasMeta } from '@/components/shell/shell-context';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import {
-  connectionStatusDto, historyPageDto, sendReceiptDto, threadPageDto, uploadReceiptDto,
-  type ConnectionStatus, type HistoryPage, type InboxMessage, type SendReceipt, type Thread, type ThreadPage,
+  attemptMessage, composeBlock, connectionNotice, contactName, isAudio, isConnected, mergeMessages, mergeThreads, messageAuthor, messageStatusLabels,
+  SEND_UNAVAILABLE, SEND_UNCERTAIN, sendCheckable, sendLanded, sendUnresolved, textLimitFor, type SendAttempt, type SendIntent,
+} from '@k5/contracts/whatsapp-display';
+import {
+  connectionStatusDto, historyPageDto, sendReceiptDto, syncReceiptDto, threadPageDto, uploadReceiptDto,
+  type ConnectionStatus, type HistoryPage, type Thread, type ThreadPage, type UploadedAttachment,
 } from '@/lib/whatsapp/domain';
 import { requestMessage, useVisiblePoll, whatsappRequest, WhatsAppRequestError } from './client';
 
 type Remote<T> = { kind: 'loading' } | { kind: 'error'; error: string } | { kind: 'ready'; data: T; error: string | null };
-type SendIntent = { threadId: string; text: string; idempotencyKey: string; attachmentId?: string };
-type UploadedAttachment = z.infer<typeof uploadReceiptDto>;
-type SendAttempt =
-  | { kind: 'sending'; intent: SendIntent }
-  | { kind: 'uncertain'; intent: SendIntent; error: string }
-  | { kind: 'failed'; intent: SendIntent; error: string }
-  | { kind: 'receipt'; intent: SendIntent; receipt: SendReceipt };
-
-const syncResult = z.object({ queued: z.boolean() });
-const messageLabels = {
-  received: 'Recebida', pending: 'Aguardando envio', dispatching: 'Enviando', accepted: 'Envio aceito',
-  sent: 'Enviada', delivered: 'Entregue', read: 'Lida', failed: 'Falha no envio', unknown: 'Envio não confirmado',
-} satisfies Record<InboxMessage['status'], string>;
 const dateFormat = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 
 function dateLabel(value: string) {
@@ -38,25 +28,8 @@ function dateLabel(value: string) {
   return Number.isNaN(date.getTime()) ? '' : dateFormat.format(date);
 }
 
-function mergeThreads(current: Thread[], incoming: Thread[]) {
-  const entries = new Map(current.map(thread => [thread.id, thread]));
-  for (const thread of incoming) entries.set(thread.id, thread);
-  return Array.from(entries.values()).sort((left, right) => right.lastMessageAt.localeCompare(left.lastMessageAt));
-}
-
-function mergeMessages(current: InboxMessage[], incoming: InboxMessage[]) {
-  const entries = new Map(current.map(message => [message.id, message]));
-  for (const message of incoming) entries.set(message.id, message);
-  return Array.from(entries.values()).sort((left, right) => left.createdAt.localeCompare(right.createdAt) || left.id.localeCompare(right.id));
-}
-
 function failedRemote<T>(current: Remote<T>, error: string): Remote<T> {
   return current.kind === 'ready' ? { ...current, error } : { kind: 'error', error };
-}
-
-function sendingUnresolved(attempt: SendAttempt | undefined) {
-  return attempt?.kind === 'sending' || attempt?.kind === 'uncertain' ||
-    (attempt?.kind === 'receipt' && ['pending', 'dispatching', 'unknown'].includes(attempt.receipt.status));
 }
 
 export function WhatsAppInbox() {
@@ -127,7 +100,7 @@ export function WhatsAppInbox() {
     requests.current.add(controller);
     setSync('requesting'); setSyncError('');
     try {
-      const result = await whatsappRequest('sync', syncResult, 'Não foi possível retomar a atualização.', { method: 'POST', signal: controller.signal });
+      const result = await whatsappRequest('sync', syncReceiptDto, 'Não foi possível retomar a atualização.', { method: 'POST', signal: controller.signal });
       if (!controller.signal.aborted) { setSync(result.queued ? 'queued' : 'idle'); setRevision(value => value + 1); }
     } catch (failure) {
       if (!controller.signal.aborted) { setSync('idle'); setSyncError(requestMessage(failure, 'Não foi possível solicitar a sincronização.')); }
@@ -137,7 +110,7 @@ export function WhatsAppInbox() {
   async function send(intent: SendIntent, windowClosesAt: string | null, checkExisting = false) {
     if (sends.current.has(intent.threadId)) return;
     if (!checkExisting && (status?.connection?.status !== 'connected' || !windowClosesAt || Date.parse(windowClosesAt) <= Date.now())) {
-      setAttempts(current => ({ ...current, [intent.threadId]: { kind: 'failed', intent, error: 'Não é possível enviar agora. Confira a conexão e o prazo de resposta.' } }));
+      setAttempts(current => ({ ...current, [intent.threadId]: { kind: 'failed', intent, error: SEND_UNAVAILABLE } }));
       return;
     }
     const controller = new AbortController();
@@ -149,7 +122,7 @@ export function WhatsAppInbox() {
       });
       if (controller.signal.aborted) return;
       setAttempts(current => ({ ...current, [intent.threadId]: { kind: 'receipt', intent, receipt } }));
-      if (['accepted', 'sent', 'delivered', 'read'].includes(receipt.status)) {
+      if (sendLanded(receipt)) {
         setDrafts(current => current[intent.threadId]?.trim() === intent.text ? { ...current, [intent.threadId]: '' } : current);
         setAttachments(current => current[intent.threadId]?.id === intent.attachmentId ? { ...current, [intent.threadId]: undefined } : current);
       }
@@ -159,7 +132,7 @@ export function WhatsAppInbox() {
       const uncertain = !(failure instanceof WhatsAppRequestError) || failure.uncertain;
       setAttempts(current => ({ ...current, [intent.threadId]: {
         kind: uncertain ? 'uncertain' : 'failed', intent,
-        error: uncertain ? 'A conexão caiu antes da confirmação. Verifique este envio antes de tentar enviar outra mensagem.' : requestMessage(failure, 'Não foi possível concluir o envio.'),
+        error: uncertain ? SEND_UNCERTAIN : requestMessage(failure, 'Não foi possível concluir o envio.'),
       } }));
     } finally { sends.current.delete(intent.threadId); }
   }
@@ -170,20 +143,16 @@ export function WhatsAppInbox() {
     requestAnimationFrame(() => { if (id) document.querySelector<HTMLElement>(`[data-thread="${id}"] button`)?.focus(); });
   }
 
-  const connected = status?.enabled && status.connection?.status === 'connected';
+  const connected = isConnected(status);
   const currentThread = selected && threads.kind === 'ready' ? threads.data.items.find(thread => thread.id === selected.id) ?? selected : selected;
   const syncPending = sync === 'requesting' || (threads.kind === 'ready' && threads.data.syncState === 'pending');
 
-  const notice = !status || connected ? '' : !status.enabled ? 'O WhatsApp está desativado para este escritório.'
-    : status.connection?.status === 'reconnect_required' ? 'Reconecte a conta em Integrações para voltar a receber e enviar mensagens. O histórico disponível continua aqui.'
-    : status.connection?.status === 'pending' ? 'Conclua a conexão no WhatsApp Business. As conversas aparecerão após a sincronização.'
-    : status.connection?.status === 'disconnecting' ? 'A conta está sendo desconectada.'
-    : 'Conecte o WhatsApp Business em Integrações para receber as conversas do escritório.';
+  const notice = connectionNotice(status);
   const quiet = 'text-[13.5px] text-muted-foreground';
 
   return <>
     <CanvasMeta title="WhatsApp" subject={{ kind: 'module', slug: 'whatsapp', title: 'WhatsApp' }} />
-    {currentThread ? <Conversation key={currentThread.id} thread={currentThread} connected={Boolean(connected)} draft={drafts[currentThread.id] ?? ''} attempt={attempts[currentThread.id]} revision={revision}
+    {currentThread ? <Conversation key={currentThread.id} thread={currentThread} connected={connected} draft={drafts[currentThread.id] ?? ''} attempt={attempts[currentThread.id]} revision={revision}
       attachment={attachments[currentThread.id]} onAttachment={file => setAttachments(current => ({ ...current, [currentThread.id]: file }))}
       onDraft={text => setDrafts(current => ({ ...current, [currentThread.id]: text }))} onBack={back}
       onSend={(intent, windowClosesAt, checkExisting) => void send(intent, windowClosesAt, checkExisting)} />
@@ -200,7 +169,7 @@ export function WhatsAppInbox() {
           {threads.data.items.length === 0 && <p className={quiet}>{threads.data.syncState === 'pending' ? 'Buscando as primeiras conversas…' : 'As mensagens recebidas aparecerão aqui automaticamente.'}</p>}
           {!!threads.data.items.length && <div role="list" aria-label="Conversas do WhatsApp" className="flex flex-col gap-0.5">{threads.data.items.map(thread => <div role="listitem" key={thread.id} data-thread={thread.id}>
             <CanvasRow stacked icon={<ChatCircleIcon />} onClick={() => setSelected(thread)} urgent={thread.unreadCount > 0}
-              title={<>{thread.participantName || 'Contato'}{thread.unreadCount > 0 && <span className="sr-only">, {thread.unreadCount} {thread.unreadCount === 1 ? 'não lida' : 'não lidas'}</span>}</>}
+              title={<>{contactName(thread)}{thread.unreadCount > 0 && <span className="sr-only">, {thread.unreadCount} {thread.unreadCount === 1 ? 'não lida' : 'não lidas'}</span>}</>}
               detail={thread.lastText || 'Mensagem sem texto'} meta={<time dateTime={thread.lastMessageAt}>{messageWhen(thread.lastMessageAt)}</time>} />
           </div>)}</div>}
           {threads.data.nextCursor && <div><Button variant="ghost" className="text-muted-foreground" disabled={paging} onClick={() => void loadMoreThreads()}>{paging ? 'Carregando…' : 'Carregar mais conversas'}</Button></div>}
@@ -297,11 +266,11 @@ function Conversation({ thread, connected, draft, attempt, revision, attachment,
   const loadedThread = history.kind === 'ready' ? history.data.thread : thread;
   const windowOpen = loadedThread.windowClosesAt !== null && Date.parse(loadedThread.windowClosesAt) > now;
   const allowed = connected && history.kind === 'ready' && history.data.canSend && windowOpen;
-  const unresolved = sendingUnresolved(attempt);
-  const disabledReason = !connected ? 'Reconecte a conta em Integrações para enviar mensagens.' : history.kind !== 'ready' ? 'Aguarde o carregamento da conversa.' : !windowOpen ? 'O prazo de 24 horas terminou. Aguarde uma nova mensagem do cliente para responder pelo Lume.' : !history.data.canSend ? 'O envio não está disponível para esta conversa.' : '';
-  const checkable = attempt?.kind === 'uncertain' || (attempt?.kind === 'receipt' && ['pending', 'dispatching', 'unknown'].includes(attempt.receipt.status));
-  const audioAttachment = attachment?.mimeType?.startsWith('audio/') ?? false;
-  const textLimit = attachment ? audioAttachment ? 0 : 1024 : 4096;
+  const unresolved = sendUnresolved(attempt);
+  const disabledReason = composeBlock({ connected, loaded: history.kind === 'ready', windowOpen, canSend: history.kind === 'ready' && history.data.canSend });
+  const checkable = sendCheckable(attempt);
+  const audioAttachment = isAudio(attachment);
+  const textLimit = textLimitFor(attachment);
 
   function submit() {
     const text = draft.trim();
@@ -310,7 +279,7 @@ function Conversation({ thread, connected, draft, attempt, revision, attachment,
   }
 
   const column = 'mx-auto w-full max-w-[720px] px-4 md:px-10';
-  const name = thread.participantName || 'Contato';
+  const name = contactName(thread);
   return <section aria-labelledby="whatsapp-conversation-title" className="whatsapp-workspace flex min-h-0 min-w-0 flex-1 flex-col" data-whatsapp-inbox
     onKeyDown={event => { if (event.key === 'Escape' && !event.defaultPrevented) { event.preventDefault(); onBack(); } }}>
     <CanvasTrail back={{ label: 'WhatsApp', onClick: onBack }} icon={<ChatCircleIcon />} current={name} />
@@ -332,7 +301,7 @@ function Conversation({ thread, connected, draft, attempt, revision, attachment,
           {history.data.items.length === 0 && <p className="text-[13.5px] text-muted-foreground">Nenhuma mensagem disponível nesta conversa.</p>}
           {history.data.items.map(message => {
             const own = message.direction === 'outbound';
-            const author = own ? message.source === 'whatsapp_business_app' ? 'Enviada pelo celular' : 'Escritório' : name;
+            const author = messageAuthor(message, name);
             return <article key={message.id} aria-label={`${author}, ${dateLabel(message.createdAt)}`} className={cn('flex min-w-0 flex-col gap-1', own ? 'items-end' : 'items-start')}>
               <div className={cn('flex min-w-0 max-w-[86%] flex-col gap-2', own ? 'rounded-[14px] bg-muted px-3.5 py-2.5' : 'py-0.5')}>
                 {message.deleted ? <p className="text-[14.5px] text-muted-foreground">Mensagem apagada.</p> : <>
@@ -343,7 +312,7 @@ function Conversation({ thread, connected, draft, attempt, revision, attachment,
                   {!message.text && message.attachments.length === 0 && <p className="text-[14.5px] text-muted-foreground">Mensagem sem conteúdo disponível.</p>}
                 </>}
               </div>
-              <p className="px-1 text-xs text-muted-foreground">{own ? author : name} · <time dateTime={message.createdAt}>{dateLabel(message.createdAt)}</time>{own && ` · ${messageLabels[message.status]}`}{message.edited ? ' · Editada' : ''}</p>
+              <p className="px-1 text-xs text-muted-foreground">{own ? author : name} · <time dateTime={message.createdAt}>{dateLabel(message.createdAt)}</time>{own && ` · ${messageStatusLabels[message.status]}`}{message.edited ? ' · Editada' : ''}</p>
             </article>;
           })}
         </>}
@@ -372,7 +341,7 @@ function Conversation({ thread, connected, draft, attempt, revision, attachment,
       {uploadError && <p role="alert" className="mt-2 text-[13.5px] text-destructive">{uploadError}</p>}
       {attempt && <div className="mt-2 flex flex-wrap items-center gap-2" aria-live="polite">
         <p className={cn('text-[13.5px]', attempt.kind === 'failed' ? 'text-destructive' : 'text-muted-foreground')}>
-          {attempt.kind === 'sending' ? 'Aguardando a confirmação do envio…' : attempt.kind === 'failed' || attempt.kind === 'uncertain' ? attempt.error : attempt.receipt.status === 'unknown' ? 'O envio ainda não foi confirmado. Confira no WhatsApp Business antes de enviar novamente.' : attempt.receipt.status === 'failed' ? 'A mensagem não foi enviada. Você pode revisar o texto e tentar novamente.' : messageLabels[attempt.receipt.status]}
+          {attemptMessage(attempt)}
         </p>
         {checkable && <Button type="button" variant="outline" onClick={() => onSend(attempt.intent, loadedThread.windowClosesAt, true)}>Verificar este envio</Button>}
       </div>}

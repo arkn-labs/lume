@@ -2,10 +2,10 @@ import {
   contactPageDto, createShareOutput, documentPickPageDto, markReadOutput, messagePageDto, sendMessageOutput, startThreadOutput, threadPageDto,
   type ContactPage, type DocumentPick, type DocumentPickPage, type MessagePage, type PersonalThread, type StartThreadInput, type ThreadPage,
 } from '@k5/contracts/messages/personal-chat';
-import { Directory, File, Paths } from 'expo-file-system';
 import type { MessageBody } from '@k5/contracts/messages/personal-chat';
 import { ApiRequestError, apiJson } from './api';
-import { downloadWithSession, openWithAnotherApp } from './case-files';
+import { cacheFile, downloadWithSession, openWithAnotherApp } from './case-files';
+import { CheckedRequestError, GENERIC_FAILURE, checkedRequest, requestError } from './checked-request';
 import { SERVER_URL } from './config';
 import { newPortalKey } from './portal';
 
@@ -20,38 +20,14 @@ const CONTACT_QUERY_MAX = 160;
 export type { ContactPage, DocumentPick, DocumentPickPage, MessagePage, ThreadPage };
 export type Recipient = StartThreadInput['recipient'];
 
-/**
- * A failed request, and whether it may have reached the server anyway (no answer, a timeout or a server error):
- * then the same request is sent again with the same key, so a message is never sent twice.
- */
-export class MessageRequestError extends Error {
-  constructor(message: string, readonly uncertain: boolean) { super(message); }
-}
+export { CheckedRequestError as MessageRequestError };
 
-const UNCONFIRMED = 'Não foi possível confirmar a resposta. Confira a operação antes de continuar.';
-const GENERIC = 'Não foi possível concluir. Tente novamente.';
-const REQUEST_TIMEOUT = 408;
-const SERVER_ERROR = 500;
-
-type Schema<T> = { safeParse: (value: unknown) => { success: true; data: T } | { success: false } };
-
-async function request<T>(path: string, schema: Schema<T>, init?: RequestInit): Promise<T> {
-  let body: unknown;
-  try {
-    body = await apiJson<unknown>(`/api/messages/${path}`, init);
-  } catch (cause) {
-    if (!(cause instanceof ApiRequestError)) throw new MessageRequestError(GENERIC, true);
-    throw new MessageRequestError(cause.message, cause.status === 0 || cause.status === REQUEST_TIMEOUT || cause.status >= SERVER_ERROR);
-  }
-  const parsed = schema.safeParse(body);
-  if (!parsed.success) throw new MessageRequestError(UNCONFIRMED, true);
-  return parsed.data;
-}
+const request = checkedRequest('/api/messages/');
 
 const post = (body: unknown): RequestInit => ({ method: 'POST', body: JSON.stringify(body) });
 const threadPath = (id: string) => `threads/${encodeURIComponent(id)}`;
 
-export const messageError = (cause: unknown) => (cause instanceof Error ? cause.message : GENERIC);
+export const messageError = requestError;
 /** A new idempotency key: the server takes a UUID, and Hermes has no crypto.randomUUID. */
 export const newMessageKey = newPortalKey;
 
@@ -110,7 +86,7 @@ export async function revokeShare(shareId: string) {
   try {
     await apiJson<null>(`/api/messages/document-shares/${encodeURIComponent(shareId)}`, { method: 'DELETE' });
   } catch (cause) {
-    throw new MessageRequestError(cause instanceof ApiRequestError ? cause.message : GENERIC, false);
+    throw new CheckedRequestError(cause instanceof ApiRequestError ? cause.message : GENERIC_FAILURE, false);
   }
 }
 
@@ -118,9 +94,7 @@ type SharedDocument = Extract<MessageBody, { kind: 'document_share' }>;
 
 /** Downloads the shared version with the session, in a cache folder of its own, and hands it to the phone to open. */
 export async function openSharedDocument(body: SharedDocument) {
-  const folder = new Directory(Paths.cache, `mensagem-${body.shareId}-v${body.version}`);
-  folder.create({ idempotent: true, intermediates: true });
-  const local = await downloadWithSession(`${SERVER_URL}${body.contentUrl}`, new File(folder, body.name.replace(/[\\/:*?"<>|]/g, '_')));
+  const local = await downloadWithSession(`${SERVER_URL}${body.contentUrl}`, cacheFile(`mensagem-${body.shareId}-v${body.version}`, body.name));
   await openWithAnotherApp(local, body.mimeType);
 }
 
