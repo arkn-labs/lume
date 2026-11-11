@@ -23,6 +23,13 @@ export async function assertTermsAccepted(db: Database, userId: string) {
   if (!await hasAcceptedCurrent(db, userId, 'terms')) throw new ApiError(403, 'Para continuar, aceite os Termos de uso e a Política de privacidade.');
 }
 
+export const AI_NOTICE_REFUSAL = 'Antes de usar o Lume, leia o aviso sobre o uso de inteligência artificial.';
+
+/** The API side of the AI notice: no content reaches the AI providers through the chat until the person read it. */
+export async function assertAiNoticeAccepted(db: Database, userId: string) {
+  if (!await hasAcceptedCurrent(db, userId, 'ai_notice')) throw new ApiError(403, AI_NOTICE_REFUSAL);
+}
+
 /** Whether any version was accepted before: tells a first acceptance from an update. */
 export async function hasAcceptedAny(db: Database, userId: string, document: LegalDocumentKind) {
   return Boolean(await db.prepare('SELECT 1 FROM legal_acceptance WHERE user_id=? AND document=? LIMIT 1').get(userId, document));

@@ -1,3 +1,4 @@
+import { assertAiNoticeAccepted } from '@/lib/legal-acceptance';
 import type { UIMessage } from 'ai';
 import { chatRequestSchema } from '@k5/contracts/chat-contract';
 import { captureOperationalError } from '@/lib/observability/report';
@@ -31,6 +32,7 @@ export async function POST(request: Request) {
   try {
     const workspace = await apiWorkspace(request, true);
     const { user, office } = workspace;
+    await assertAiNoticeAccepted(database, user.id);
     const parsed = chatRequestSchema.safeParse(await limitedJson(request));
     if (!parsed.success) {
       captureOperationalError(parsed.error, 'chat.request.invalid');

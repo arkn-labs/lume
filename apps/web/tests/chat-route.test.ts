@@ -11,6 +11,7 @@ import { requestHeaders } from './support/request-headers';
 import { executor } from './support/chat-route-executor';
 import { createPage } from '../src/lib/case-pages/service';
 import { LEGAL_VERSION } from '../src/lib/legal-version';
+import { recordAcceptance } from '../src/lib/legal-acceptance';
 
 process.env.BETTER_AUTH_SECRET = randomBytes(48).toString('base64url');
 process.env.BETTER_AUTH_URL = 'http://localhost:3000';
@@ -35,6 +36,7 @@ async function fixture() {
   assert.equal(signup.status, 200);
   const cookie = signup.headers.getSetCookie().map(value => value.split(';')[0]).join('; ');
   const { user } = await signup.json();
+  await recordAcceptance(testDb, user.id, 'ai_notice');
   const member = await testDb.prepare('SELECT office_id FROM office_member WHERE user_id=?').get<{ office_id: string }>(user.id);
   assert.ok(member);
   const owner = { userId: user.id, officeId: member.office_id };
@@ -48,6 +50,23 @@ async function fixture() {
   };
   return { owner, post };
 }
+
+test('POST refuses the turn until the person accepts the current AI notice, and stores nothing', async () => {
+  const { owner, post } = await fixture();
+  const { id } = await createConversation(testDb, owner);
+  const turns = executor.turns.length;
+  await testDb.prepare("DELETE FROM legal_acceptance WHERE user_id=? AND document='ai_notice'").run(owner.userId);
+  const refused = await post(id, 'Conteúdo que não pode sair');
+  assert.equal(refused.status, 403);
+  assert.match((await refused.json()).error, /aviso sobre o uso de inteligência artificial/);
+  assert.equal(executor.turns.length, turns);
+  const stored = await testDb.prepare('SELECT messages FROM ai_conversation WHERE id=?').get<{ messages: string }>(id);
+  assert.doesNotMatch(String(stored?.messages), /Conteúdo que não pode sair/);
+  await recordAcceptance(testDb, owner.userId, 'ai_notice');
+  const accepted = await post(id, 'Agora pode');
+  assert.equal(accepted.status, 200, await accepted.text());
+  await releaseTurn(owner, id, executor.turns.at(-1)!.lease);
+});
 
 test('POST regenerates the stored shared page selection and refuses it after current case access disappears', async () => {
   const { owner, post } = await fixture();

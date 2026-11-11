@@ -11,6 +11,7 @@ import { updateModelAssignment } from '../src/lib/ai-assignments-core';
 import { saveInstruction } from '../src/lib/agent-instructions';
 import { memoryResource } from '../src/lib/agent-memory';
 import { LEGAL_VERSION } from '../src/lib/legal-version';
+import { recordAcceptance } from '../src/lib/legal-acceptance';
 
 process.env.BETTER_AUTH_SECRET = randomBytes(48).toString('base64url');
 process.env.BETTER_AUTH_URL = 'http://localhost:3000';
@@ -45,6 +46,7 @@ test('authenticated HTTP: voice and memory reach the model and its chosen conten
   assert.equal(signup.status, 200);
   const cookie = signup.headers.getSetCookie().map(value => value.split(';')[0]).join('; ');
   const { user } = await signup.json();
+  await recordAcceptance(db, user.id, 'ai_notice');
   const member = await db.prepare('SELECT office_id FROM office_member WHERE user_id=?').get<{ office_id: string }>(user.id);
   const owner = { officeId: member!.office_id, userId: user.id };
   const caseId = randomUUID();

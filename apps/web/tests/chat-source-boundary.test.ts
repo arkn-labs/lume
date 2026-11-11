@@ -15,6 +15,7 @@ import { createUploadRef } from '../src/lib/application/uploads-service';
 import { createVaultDocument } from '../src/lib/vault';
 import { personPolicy } from '../src/lib/content-policy';
 import { LEGAL_VERSION } from '../src/lib/legal-version';
+import { recordAcceptance } from '../src/lib/legal-acceptance';
 
 process.env.BETTER_AUTH_SECRET = randomBytes(48).toString('base64url');
 process.env.BETTER_AUTH_URL = 'http://localhost:3000';
@@ -49,6 +50,7 @@ test('authenticated HTTP chat considers personalization and executes the content
   assert.equal(signup.status, 200);
   const cookie = signup.headers.getSetCookie().map(value => value.split(';')[0]).join('; ');
   const { user } = await signup.json();
+  await recordAcceptance(db, user.id, 'ai_notice');
   const member = await db.prepare('SELECT office_id FROM office_member WHERE user_id=?').get<{ office_id: string }>(user.id);
   const owner = { officeId: member!.office_id, userId: user.id };
   const caseId = randomUUID();
@@ -111,6 +113,7 @@ test('authenticated private case chat admits queued original PDF and failed meta
     body: JSON.stringify({ name: 'Pessoa', officeName: 'Chat privado', email: `${randomUUID()}@test.local`, password: 'Http-Private-2026!', acceptedLegalVersion: LEGAL_VERSION }) })));
   assert.equal(signup.status, 200);
   const cookie = signup.headers.getSetCookie().map(value => value.split(';')[0]).join('; '), { user } = await signup.json();
+  await recordAcceptance(db, user.id, 'ai_notice');
   const member = await db.prepare('SELECT office_id FROM office_member WHERE user_id=?').get<{ office_id: string }>(user.id);
   const owner = { officeId: member!.office_id, userId: user.id }, caseId = randomUUID();
   await db.prepare('INSERT INTO vault_case(id,office_id,name,created_by) VALUES(?,?,?,?)').run(caseId, owner.officeId, 'Chat com processamento pendente', user.id);
