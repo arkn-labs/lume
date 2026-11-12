@@ -3,6 +3,7 @@ import { useCallback, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { dayWord, isOpenActivity, localDate, statusWords, type AgendaActivity } from '@k5/contracts/agenda';
+import { useAiNoticeGate } from '@/components/chat/ai-notice';
 import { PrimaryButton } from '@/components/primary-button';
 import { ApiRequestError } from '@/lib/api';
 import { delegateTask, getActivity, loadChoices, type AgendaChoices } from '@/lib/agenda';
@@ -51,6 +52,7 @@ export default function TaskScreen() {
   const [failure, setFailure] = useState('');
   const [refreshing, setRefreshing] = useState(false);
   const [delegating, setDelegating] = useState(false);
+  const aiNotice = useAiNoticeGate();
 
   const load = useCallback(async () => {
     setError('');
@@ -78,6 +80,7 @@ export default function TaskScreen() {
     setDelegating(true);
     setFailure('');
     try {
+      if (!await aiNotice.cleared()) return;
       const { conversationId } = await delegateTask(task.id);
       router.dismissTo({ pathname: '/', params: { conversa: conversationId, titulo: task.title } });
     } catch (cause) {
@@ -135,6 +138,7 @@ export default function TaskScreen() {
           ? <PrimaryButton label="Abrir sessão do Lume" busyLabel="Abrindo…" onPress={() => router.dismissTo({ pathname: '/', params: { conversa: activity.agentConversationId!, titulo: activity.title } })} />
           : isOpenActivity(activity) ? <PrimaryButton label="Delegar ao Lume" busyLabel="Iniciando…" busy={delegating} onPress={() => void delegate(activity)} /> : null}
       </View>
+      {aiNotice.sheet}
     </ScrollView>
   );
 }

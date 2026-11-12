@@ -10,13 +10,17 @@ export type AiNoticeState =
 
 type Acceptance = { accepted: { ai_notice?: boolean } };
 
+/** Whether the server holds this person's acceptance of the current AI notice. */
+export async function aiNoticeAccepted() {
+  return Boolean((await apiJson<Acceptance>('/api/legal/acceptance')).accepted.ai_notice);
+}
+
 export function useAiNotice() {
   const [notice, setNotice] = useState<AiNoticeState>({ state: 'checking' });
   const check = useCallback(async () => {
     setNotice({ state: 'checking' });
     try {
-      const { accepted } = await apiJson<Acceptance>('/api/legal/acceptance');
-      setNotice({ state: accepted.ai_notice ? 'accepted' : 'pending' });
+      setNotice({ state: await aiNoticeAccepted() ? 'accepted' : 'pending' });
     } catch (error) {
       setNotice({ state: 'error', message: error instanceof ApiRequestError ? error.message : 'Não foi possível abrir o Lume. Tente novamente.' });
     }

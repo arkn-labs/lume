@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { dayMonth, isOpenActivity, isUrgent, type AgendaActivity } from '@k5/contracts/agenda';
 import { contextOf } from '@/components/agenda/agenda-rows';
+import { useAiNoticeGate } from '@/components/chat/ai-notice';
 import { MenuSheet } from '@/components/choice-field';
 import { ApiRequestError } from '@/lib/api';
 import { delegateTask, type AgendaChoices } from '@/lib/agenda';
@@ -78,6 +79,7 @@ export function TaskBoard({ activities, today, names, saving, move }: {
   const [moving, setMoving] = useState<AgendaActivity | null>(null);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState('');
+  const aiNotice = useAiNoticeGate();
 
   // The Lume opens the conversation in its own tab, as the task's page does.
   async function delegate(activity: AgendaActivity) {
@@ -87,6 +89,7 @@ export function TaskBoard({ activities, today, names, saving, move }: {
     }
     setBusy(true); setFailure('');
     try {
+      if (!await aiNotice.cleared()) return;
       const { conversationId } = await delegateTask(activity.id);
       router.dismissTo({ pathname: '/', params: { conversa: conversationId, titulo: activity.title } });
     } catch (cause) {
@@ -119,6 +122,7 @@ export function TaskBoard({ activities, today, names, saving, move }: {
       </ScrollView>
       <MenuSheet label={moving ? `Mover “${moving.title}” para` : 'Mover para'} open={moving !== null} onClose={() => setMoving(null)}
         items={moving ? taskColumns.filter(column => column.status !== moving.status).map(column => ({ label: column.title, run: () => move(moving, column.status) })) : []} />
+      {aiNotice.sheet}
     </View>
   );
 }

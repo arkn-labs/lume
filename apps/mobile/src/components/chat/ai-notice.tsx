@@ -1,8 +1,10 @@
-import { useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as WebBrowser from 'expo-web-browser';
+import { QuietButton } from '@/components/portal/portal-kit';
 import { PrimaryButton } from '@/components/primary-button';
-import { acceptAiNotice, type AiNoticeState } from '@/lib/ai-notice';
+import { acceptAiNotice, aiNoticeAccepted, type AiNoticeState } from '@/lib/ai-notice';
 import { SERVER_URL } from '@/lib/config';
 import { useColors } from '@/lib/theme';
 
@@ -10,6 +12,21 @@ const ACCEPT_FAILURE = 'Não foi possível registrar. Confira sua conexão e ten
 
 /** The web's AiDataNotice: shown in place of the chat until the person reads, once, how their content reaches the AI providers. */
 export function AiNotice({ notice, onRetry, onAccepted }: { notice: Exclude<AiNoticeState, { state: 'accepted' }>; onRetry: () => void; onAccepted: () => void }) {
+  const colors = useColors();
+  if (notice.state === 'checking') return <ActivityIndicator accessibilityLabel="Abrindo o Lume…" color={colors.brand} style={{ flex: 1, backgroundColor: colors.background }} />;
+  if (notice.state === 'error') {
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 16, backgroundColor: colors.background }}>
+        <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.foreground, fontSize: 16 }}>{notice.message}</Text>
+        <PrimaryButton label="Tentar novamente" busyLabel="Abrindo…" onPress={onRetry} />
+      </View>
+    );
+  }
+  return <AiNoticeText onAccepted={onAccepted} />;
+}
+
+/** The notice itself and "Entendi", which records the acceptance. `onCancel` adds a way out where the notice covers another screen. */
+function AiNoticeText({ onAccepted, onCancel }: { onAccepted: () => void; onCancel?: () => void }) {
   const colors = useColors();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -25,16 +42,6 @@ export function AiNotice({ notice, onRetry, onAccepted }: { notice: Exclude<AiNo
     } finally {
       setBusy(false);
     }
-  }
-
-  if (notice.state === 'checking') return <ActivityIndicator accessibilityLabel="Abrindo o Lume…" color={colors.brand} style={{ flex: 1, backgroundColor: colors.background }} />;
-  if (notice.state === 'error') {
-    return (
-      <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 16, backgroundColor: colors.background }}>
-        <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.foreground, fontSize: 16 }}>{notice.message}</Text>
-        <PrimaryButton label="Tentar novamente" busyLabel="Abrindo…" onPress={onRetry} />
-      </View>
-    );
   }
 
   const paragraph = { color: colors.foreground, fontSize: 15, lineHeight: 23 };
@@ -54,6 +61,41 @@ export function AiNotice({ notice, onRetry, onAccepted }: { notice: Exclude<AiNo
       </Pressable>
       {error ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text> : null}
       <PrimaryButton label="Entendi" busyLabel="Registrando…" busy={busy} onPress={accept} />
+      {onCancel ? <QuietButton label="Agora não" disabled={busy} onPress={onCancel} /> : null}
     </ScrollView>
   );
+}
+
+/**
+ * For an action outside the Lume tab that sends content to the AI providers, as "Delegar ao Lume": `cleared`
+ * answers true once the person has accepted the AI notice, showing it first when they have not, and false
+ * when they leave it. The server refuses those actions without it. Render `sheet` once.
+ */
+export function useAiNoticeGate() {
+  const colors = useColors();
+  const { top, bottom } = useSafeAreaInsets();
+  const [open, setOpen] = useState(false);
+  const decision = useRef<((accepted: boolean) => void) | null>(null);
+  useEffect(() => () => decision.current?.(false), []);
+
+  const cleared = useCallback(async () => {
+    if (await aiNoticeAccepted()) return true;
+    setOpen(true);
+    decision.current?.(false);
+    return new Promise<boolean>(resolve => { decision.current = resolve; });
+  }, []);
+  function settle(accepted: boolean) {
+    setOpen(false);
+    decision.current?.(accepted);
+    decision.current = null;
+  }
+
+  const sheet = (
+    <Modal visible={open} animationType="slide" onRequestClose={() => settle(false)}>
+      <View style={{ flex: 1, paddingTop: top, paddingBottom: bottom, backgroundColor: colors.background }}>
+        <AiNoticeText onAccepted={() => settle(true)} onCancel={() => settle(false)} />
+      </View>
+    </Modal>
+  );
+  return { cleared, sheet };
 }

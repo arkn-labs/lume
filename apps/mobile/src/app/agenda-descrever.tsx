@@ -2,8 +2,10 @@ import { router, Stack } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, ScrollView, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AiNotice } from '@/components/chat/ai-notice';
 import { PrimaryButton } from '@/components/primary-button';
 import { TextField } from '@/components/text-field';
+import { useAiNotice } from '@/lib/ai-notice';
 import { ApiRequestError } from '@/lib/api';
 import { interpretAgenda, newIdempotencyKey } from '@/lib/agenda';
 import { useColors } from '@/lib/theme';
@@ -11,8 +13,21 @@ import { useColors } from '@/lib/theme';
 const MESSAGE_MIN = 2;
 const MESSAGE_MAX = 4000;
 
-/** "Descrever ao Lume": the Lume prepares the task or the meeting, and the review opens in its place; nothing is saved before it. */
+/**
+ * "Descrever ao Lume": the Lume prepares the task or the meeting, and the review opens in its place; nothing is saved before it.
+ * The description goes to the AI providers, so the AI notice takes the form's place until accepted, as on the Lume tab.
+ */
 export default function DescribeScreen() {
+  const { notice, check, accepted } = useAiNotice();
+  return (
+    <>
+      <Stack.Screen options={{ title: 'Descrever ao Lume' }} />
+      {notice.state === 'accepted' ? <DescribeForm /> : <AiNotice notice={notice} onRetry={check} onAccepted={accepted} />}
+    </>
+  );
+}
+
+function DescribeForm() {
   const colors = useColors();
   const { bottom } = useSafeAreaInsets();
   const [message, setMessage] = useState('');
@@ -36,7 +51,6 @@ export default function DescribeScreen() {
 
   return (
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: colors.background }}>
-      <Stack.Screen options={{ title: 'Descrever ao Lume' }} />
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 16 + bottom, gap: 18 }} keyboardShouldPersistTaps="handled">
         <Text style={{ color: colors.mutedForeground, fontSize: 15 }}>O Lume prepara a tarefa ou a reunião, e nada é salvo antes da sua revisão.</Text>
         <TextField label="O que você deseja organizar?" value={message} onChangeText={value => { setMessage(value); setKey(newIdempotencyKey()); }}
