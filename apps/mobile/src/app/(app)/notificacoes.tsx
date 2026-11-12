@@ -9,6 +9,7 @@ import {
   archiveAllNotifications, archiveNotification, deleteAllNotifications, listNotifications, openNotification, type NotificationTab,
 } from '@/lib/notifications';
 import { useColors } from '@/lib/theme';
+import { AlertText } from '@/components/alert-text';
 
 const TABS: { tab: NotificationTab; label: string; empty: string }[] = [
   { tab: 'new', label: 'Novas', empty: 'Nada novo por aqui.' },
@@ -149,7 +150,7 @@ export default function NotificacoesTab() {
           </View>
         ) : null}
       </View>
-      {error ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14, paddingHorizontal: 16, paddingTop: 8 }}>{error}</Text> : null}
+      {error ? <AlertText style={{ color: colors.destructive, fontSize: 14, paddingHorizontal: 16, paddingTop: 8 }}>{error}</AlertText> : null}
       {!items && !error ? <ActivityIndicator accessibilityLabel="Carregando notificações…" color={colors.brand} style={{ flex: 1 }} /> : null}
       {!items && error ? <View style={{ padding: 16 }}><PrimaryButton label="Tentar novamente" busyLabel="Carregando…" onPress={() => void load(tab)} /></View> : null}
       {items ? (

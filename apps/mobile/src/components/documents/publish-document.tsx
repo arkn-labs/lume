@@ -8,6 +8,7 @@ import { ApiRequestError } from '@/lib/api';
 import { listCases } from '@/lib/cases';
 import { listFolders, publish, reviewPublication, type CaseFolder } from '@/lib/documents';
 import { useColors } from '@/lib/theme';
+import { AlertText } from '@/components/alert-text';
 
 const failure = (cause: unknown, fallback: string) => (cause instanceof ApiRequestError ? cause.message : fallback);
 
@@ -89,7 +90,7 @@ export function PublishDocument({ document, back, published }: { document: Pick<
     <View style={{ gap: 12 }}>
       {header}
       <QuietButton bare label="Cancelar" disabled={action.pending} onPress={back} />
-      {error ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text> : null}
+      {error ? <AlertText style={{ color: colors.destructive, fontSize: 14 }}>{error}</AlertText> : null}
       {!chosen ? <>
         <Text style={{ color: colors.foreground, fontSize: 16, fontWeight: '500' }}>Caso</Text>
         {!cases && !error ? <ActivityIndicator accessibilityLabel="Carregando casos…" color={colors.brand} /> : null}

@@ -8,6 +8,7 @@ import { TextField } from '@/components/text-field';
 import { ApiRequestError } from '@/lib/api';
 import { listCases, saveCase } from '@/lib/cases';
 import { useColors } from '@/lib/theme';
+import { AlertText } from '@/components/alert-text';
 
 type Client = Record<keyof VaultCase['client'], string>;
 
@@ -104,7 +105,7 @@ export default function CaseFormScreen() {
             {field('notes', 'Observações', 4000, { multiline: true, style: { minHeight: 96, textAlignVertical: 'top', paddingTop: 12 } })}
           </View>
         ) : null}
-        {failure ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{failure}</Text> : null}
+        {failure ? <AlertText style={{ color: colors.destructive, fontSize: 14 }}>{failure}</AlertText> : null}
         <PrimaryButton label={id ? 'Salvar caso' : 'Criar caso'} busyLabel={id ? 'Salvando…' : 'Criando…'} busy={busy} onPress={() => void submit()} />
       </ScrollView>
     </KeyboardAvoidingView>

@@ -7,6 +7,7 @@ import { ApiRequestError } from '@/lib/api';
 import { loadThread, markPortalRead, newPortalKey, sendPortalMessage } from '@/lib/portal';
 import { useColors } from '@/lib/theme';
 import { ActionResult, dateTime, useAction } from './portal-kit';
+import { AlertText } from '@/components/alert-text';
 
 /** As the web's Thread: it reads again every 20 seconds while the app is in front. */
 const POLL_MS = 20_000;
@@ -60,7 +61,7 @@ export function PortalThread({ clientId, clientName, onRead }: { clientId: strin
     <View style={{ gap: 12 }}>
       <ScrollView ref={scroller} nestedScrollEnabled accessibilityLabel="Conversa" style={{ maxHeight: THREAD_HEIGHT, borderWidth: 1, borderColor: colors.border, borderRadius: 12 }}
         contentContainerStyle={{ padding: 12, gap: 12 }} onContentSizeChange={() => scroller.current?.scrollToEnd({ animated: false })}>
-        {loadError ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 15, paddingVertical: 16 }}>{loadError}</Text>
+        {loadError ? <AlertText style={{ color: colors.destructive, fontSize: 15, paddingVertical: 16 }}>{loadError}</AlertText>
           : !thread ? <ActivityIndicator accessibilityLabel="Carregando a conversa…" color={colors.brand} style={{ paddingVertical: 16 }} />
           : !thread.messages.length ? <Text style={{ color: colors.mutedForeground, fontSize: 15, paddingVertical: 16 }}>Nenhuma mensagem ainda. Escreva abaixo para {clientName}.</Text>
           : thread.messages.map(message => {

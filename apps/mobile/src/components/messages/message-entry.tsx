@@ -5,6 +5,7 @@ import type { PersonalMessage } from '@k5/contracts/messages/personal-chat';
 import { caseInvitationLabels, documentShareLabels, emailDeliveryLabels, messageDate } from '@k5/contracts/messages/display';
 import { messageError, openSharedDocument, revokeShare } from '@/lib/messages';
 import { useColors } from '@/lib/theme';
+import { AlertText } from '@/components/alert-text';
 
 const CASE_PATH = '/app/vault/cases/';
 /** The case an accepted invitation leads to, when its page is a case of the Cofre the app has. */
@@ -77,7 +78,7 @@ export function MessageEntry({ message, onChanged }: { message: PersonalMessage;
           ) : <Quiet label="Remover acesso" disabled={busy} onPress={() => setConfirmRevoke(true)} />) : null}
         </> : null}
         {body.kind === 'case_invitation' ? <Invitation body={body} /> : null}
-        {error ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text> : null}
+        {error ? <AlertText style={{ color: colors.destructive, fontSize: 14 }}>{error}</AlertText> : null}
       </View>
       <Text style={{ color: colors.mutedForeground, fontSize: 12, paddingHorizontal: 4 }}>
         {own ? `${when} · ${deliveryOf(message)}` : `${message.sender.name} · ${when}`}

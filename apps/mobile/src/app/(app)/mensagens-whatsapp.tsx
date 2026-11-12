@@ -12,6 +12,7 @@ import { openIntegrations } from '@/lib/google';
 import { useMessagePoll } from '@/lib/use-message-poll';
 import { useColors } from '@/lib/theme';
 import { getStatus, listThreads, requestSync, whatsappError } from '@/lib/whatsapp';
+import { AlertText } from '@/components/alert-text';
 
 const glyph = { ios: 'bubble.left', android: 'chat_bubble' } as const;
 
@@ -113,7 +114,7 @@ export default function WhatsAppScreen() {
         <Text style={{ color: colors.mutedForeground, fontSize: 13 }}>Conversas dos clientes com o escritório</Text>
         <Text accessibilityRole="header" style={{ color: colors.foreground, fontSize: 22, fontWeight: '600' }}>WhatsApp</Text>
       </View>
-      {alert ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{alert}</Text> : null}
+      {alert ? <AlertText style={{ color: colors.destructive, fontSize: 14 }}>{alert}</AlertText> : null}
       {notice ? <Text accessibilityLiveRegion="polite" style={{ color: colors.foreground, fontSize: 14 }}>{notice}</Text> : null}
       {/* Connecting takes the person to WhatsApp and back to the site, so the app opens Integrações there. */}
       {notice && status?.enabled ? <QuietButton label="Abrir Integrações" onPress={() => void openIntegrations()} /> : null}
@@ -133,7 +134,7 @@ export default function WhatsAppScreen() {
         {header}
         {readError ? (
           <View style={{ padding: 16, gap: 16 }}>
-            <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.foreground, fontSize: 16 }}>{readError}</Text>
+            <AlertText style={{ color: colors.foreground, fontSize: 16 }}>{readError}</AlertText>
             <PrimaryButton label="Tentar novamente" busyLabel="Carregando…" onPress={() => setRevision(value => value + 1)} />
           </View>
         ) : notice ? null : <ActivityIndicator accessibilityLabel="Carregando conversas" color={colors.brand} style={{ flex: 1 }} />}

@@ -12,6 +12,7 @@ import { newIdempotencyKey } from '@/lib/agenda';
 import { listCases } from '@/lib/cases';
 import { createClient, getClient, updateClient, type ClientInput } from '@/lib/clients';
 import { useColors } from '@/lib/theme';
+import { AlertText } from '@/components/alert-text';
 
 const NAME_MAX = 180;
 const stages: Option[] = (Object.keys(stageLabels) as ClientStage[]).map(value => ({ value, label: stageLabels[value] }));
@@ -115,7 +116,7 @@ export default function ClientFormScreen() {
     return (
       <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 16, backgroundColor: colors.background }}>
         {title}
-        <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.foreground, fontSize: 16 }}>{loadFailure}</Text>
+        <AlertText style={{ color: colors.foreground, fontSize: 16 }}>{loadFailure}</AlertText>
       </View>
     );
   }
@@ -143,7 +144,7 @@ export default function ClientFormScreen() {
           </View>}
         <TextField label="Observações" value={form.notes} onChangeText={value => set('notes', value)} maxLength={8000}
           multiline style={{ minHeight: 96, textAlignVertical: 'top', paddingTop: 12 }} />
-        {failure ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{failure}</Text> : null}
+        {failure ? <AlertText style={{ color: colors.destructive, fontSize: 14 }}>{failure}</AlertText> : null}
         <PrimaryButton label="Salvar" busyLabel="Salvando…" busy={busy} onPress={() => void submit()} />
       </ScrollView>
     </KeyboardAvoidingView>

@@ -11,6 +11,7 @@ import { civilDate, typedDate } from '@/lib/dates';
 import { newPortalKey } from '@/lib/portal';
 import { searchOab, watchOab } from '@/lib/publications';
 import { useColors } from '@/lib/theme';
+import { AlertText } from '@/components/alert-text';
 
 /** "Consultar OAB" searches a period once; "Acompanhar OAB" only asks for the inscription. */
 export type OabFormMode = 'search' | 'watch';
@@ -95,7 +96,7 @@ export function OabForm({ mode, available, defaultUf, back, searched, watched }:
         </>
       ) : null}
       {!available ? <Text style={{ color: colors.mutedForeground, fontSize: 13 }}>O DJEN não está disponível agora.</Text> : null}
-      {error ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text> : null}
+      {error ? <AlertText style={{ color: colors.destructive, fontSize: 14 }}>{error}</AlertText> : null}
       <PrimaryButton label={mode === 'watch' ? 'Acompanhar esta OAB' : 'Buscar publicações'} busyLabel={mode === 'watch' ? 'Ativando…' : 'Consultando…'}
         busy={busy} disabled={!available} onPress={() => void submit()} />
       <QuietButton label="Cancelar" disabled={busy} onPress={back} />

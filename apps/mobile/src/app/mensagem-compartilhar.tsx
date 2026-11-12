@@ -6,6 +6,7 @@ import { PrimaryButton } from '@/components/primary-button';
 import { TextField } from '@/components/text-field';
 import { listDocumentPicks, MessageRequestError, messageError, newMessageKey, shareDocument, type DocumentPick, type DocumentPickPage, type ShareAttempt } from '@/lib/messages';
 import { useColors } from '@/lib/theme';
+import { AlertText } from '@/components/alert-text';
 
 /** How long the search waits after the last keystroke, as the web's. */
 const SEARCH_DELAY_MS = 200;
@@ -86,7 +87,7 @@ export default function CompartilharScreen() {
       <TextField label="Buscar documento" value={query} onChangeText={setQuery} editable={!locked} autoCorrect={false} maxLength={QUERY_MAX} returnKeyType="search" />
       {error ? (
         <View style={{ gap: 8 }}>
-          <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text>
+          <AlertText style={{ color: colors.destructive, fontSize: 14 }}>{error}</AlertText>
           {!attempt ? <PrimaryButton label="Tentar novamente" busyLabel="Carregando…" onPress={() => setRevision(value => value + 1)} /> : null}
         </View>
       ) : null}
@@ -116,7 +117,7 @@ export default function CompartilharScreen() {
           <Text style={{ color: colors.foreground, fontSize: 15, fontWeight: '500' }}>{selection.name}, versão {selection.currentVersion}</Text>
           <Text style={{ color: colors.mutedForeground, fontSize: 14 }}>Permite visualizar e baixar esta versão. Outros documentos e novas versões continuam privados.</Text>
           {canal === 'email_outbound' ? <Text style={{ color: colors.mutedForeground, fontSize: 14 }}>O link será enviado por e-mail. O acesso exige entrar com o endereço destinatário.</Text> : null}
-          {attempt && !busy ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.foreground, fontSize: 14 }}>O resultado ainda não foi confirmado. Confira o mesmo compartilhamento antes de criar outro.</Text> : null}
+          {attempt && !busy ? <AlertText style={{ color: colors.foreground, fontSize: 14 }}>O resultado ainda não foi confirmado. Confira o mesmo compartilhamento antes de criar outro.</AlertText> : null}
           <PrimaryButton label={attempt ? 'Conferir compartilhamento' : 'Compartilhar documento'} busyLabel="Confirmando…" busy={busy} onPress={() => void share()} />
         </View>
       ) : null}

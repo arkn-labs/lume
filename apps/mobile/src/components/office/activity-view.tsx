@@ -12,6 +12,7 @@ import { ApiRequestError } from '@/lib/api';
 import { openWithAnotherApp } from '@/lib/case-files';
 import { ANYONE, activityPage, exportActivity, type ActivityFilters } from '@/lib/office';
 import { useColors } from '@/lib/theme';
+import { AlertText } from '@/components/alert-text';
 
 // The web reads the trail in Brasília's time, whatever the device says, so both show the same days and hours.
 const ZONE = 'America/Sao_Paulo';
@@ -219,7 +220,7 @@ export function ActivityView({ tabs }: { tabs: ReactNode }) {
         <Text accessibilityRole="header" style={{ color: colors.foreground, fontSize: 22, fontWeight: '600' }}>Atividade</Text>
       </View>
       <QuietButton label={exporting ? 'Exportando…' : 'Exportar CSV'} disabled={exporting} onPress={() => void exportCsv()} />
-      {exportFailure ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{exportFailure}</Text> : null}
+      {exportFailure ? <AlertText style={{ color: colors.destructive, fontSize: 14 }}>{exportFailure}</AlertText> : null}
       {tabs}
       <View accessibilityLabel="Últimos 7 dias" style={{ gap: 8 }}>
         <Text style={{ color: colors.mutedForeground, fontSize: 12, fontWeight: '500' }}>Últimos 7 dias</Text>
@@ -239,14 +240,14 @@ export function ActivityView({ tabs }: { tabs: ReactNode }) {
         <View style={{ flex: 1 }}><SelectBox label="Pessoa" value={filters.actor} options={people} onChange={actor => set({ actor })} /></View>
         <View style={{ flex: 1 }}><SelectBox label="Período" value={filters.days} options={periods} onChange={days => set({ days: days as ActivityFilters['days'] })} /></View>
       </View>
-      {failure && list ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{failure}</Text> : null}
+      {failure && list ? <AlertText style={{ color: colors.destructive, fontSize: 14 }}>{failure}</AlertText> : null}
     </View>
   );
 
   const footer = list?.next || moreFailure ? (
     <View style={{ paddingHorizontal: 16, paddingVertical: 12, gap: 8 }}>
       {list?.next ? <QuietButton bare label={loadingMore ? 'Carregando…' : 'Mais antigos'} disabled={loadingMore} onPress={() => void more()} /> : null}
-      {moreFailure ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.mutedForeground, fontSize: 13 }}>{moreFailure}</Text> : null}
+      {moreFailure ? <AlertText style={{ color: colors.mutedForeground, fontSize: 13 }}>{moreFailure}</AlertText> : null}
     </View>
   ) : undefined;
 
@@ -262,7 +263,7 @@ export function ActivityView({ tabs }: { tabs: ReactNode }) {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} />}
         ListEmptyComponent={!list ? (failure ? (
           <View style={{ padding: 16, gap: 16 }}>
-            <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.foreground, fontSize: 16 }}>{failure}</Text>
+            <AlertText style={{ color: colors.foreground, fontSize: 16 }}>{failure}</AlertText>
             <PrimaryButton label="Tentar de novo" busyLabel="Carregando…" onPress={() => void load()} />
           </View>
         ) : <ActivityIndicator accessibilityLabel="Carregando a atividade…" color={colors.brand} style={{ paddingVertical: 32 }} />)

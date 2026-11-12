@@ -1,10 +1,11 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 import { PrimaryButton } from '@/components/primary-button';
 import { ApiRequestError } from '@/lib/api';
 import { openNotification } from '@/lib/notifications';
 import { useColors } from '@/lib/theme';
+import { AlertText } from '@/components/alert-text';
 
 /**
  * Where a push tap or a lume://notificacao/<id> link lands: the server marks the notification read and says
@@ -29,7 +30,7 @@ export default function NotificationScreen() {
   if (!error) return <ActivityIndicator accessibilityLabel="Abrindo a notificação…" color={colors.brand} style={{ flex: 1, backgroundColor: colors.background }} />;
   return (
     <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 16, backgroundColor: colors.background }}>
-      <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.foreground, fontSize: 16 }}>{error}</Text>
+      <AlertText style={{ color: colors.foreground, fontSize: 16 }}>{error}</AlertText>
       <PrimaryButton label="Tentar novamente" busyLabel="Abrindo…" onPress={() => void open()} />
       <PrimaryButton label="Ver notificações" busyLabel="Abrindo…" onPress={() => router.replace('/notificacoes')} />
     </View>

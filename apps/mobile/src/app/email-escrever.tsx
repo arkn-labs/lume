@@ -10,6 +10,7 @@ import {
   type Composition, type DraftSaveResult, type GoogleOperationState, type SendResult,
 } from '@/lib/google';
 import { useColors } from '@/lib/theme';
+import { AlertText } from '@/components/alert-text';
 
 /** Gmail's limits, as the web's fields. */
 const SUBJECT_MAX = 998;
@@ -85,7 +86,7 @@ export default function EmailComposeScreen() {
     return (
       <View style={{ flex: 1, backgroundColor: colors.background, padding: 16 }}>
         {screen}
-        {error ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.foreground, fontSize: 16 }}>{error}</Text>
+        {error ? <AlertText style={{ color: colors.foreground, fontSize: 16 }}>{error}</AlertText>
           : <ActivityIndicator accessibilityLabel="Carregando rascunho…" color={colors.brand} style={{ flex: 1 }} />}
       </View>
     );

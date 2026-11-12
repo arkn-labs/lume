@@ -13,6 +13,7 @@ import { uploadAttachment } from '@/lib/attachments';
 import { createConversation, loadMessages } from '@/lib/conversations';
 import { usePhoneBarHeight } from '@/components/shell/phone-bar';
 import { useColors } from '@/lib/theme';
+import { AlertText } from '@/components/alert-text';
 
 /** The server's `conversationTitle`: the first message's text, cut to this length. */
 const CONVERSATION_TITLE_LENGTH = 80;
@@ -135,7 +136,7 @@ function LumeConversation() {
             <Text style={{ color: colors.foreground, fontSize: 20, fontWeight: '600' }}>Como posso ajudar?</Text>
             <Text style={{ color: colors.mutedForeground, fontSize: 16 }}>Pergunte sobre um caso, peça uma peça ou uma pesquisa.</Text>
           </View>
-          {error ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14, paddingHorizontal: 16, paddingBottom: 8 }}>{error}</Text> : null}
+          {error ? <AlertText style={{ color: colors.destructive, fontSize: 14, paddingHorizontal: 16, paddingBottom: 8 }}>{error}</AlertText> : null}
           <Composer
             running={false}
             disabled={creating}

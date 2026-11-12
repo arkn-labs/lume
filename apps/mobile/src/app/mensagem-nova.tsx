@@ -7,6 +7,7 @@ import { PrimaryButton } from '@/components/primary-button';
 import { TextField } from '@/components/text-field';
 import { listContacts, MessageRequestError, messageError, newMessageKey, peerName, startThread, type ContactPage, type Recipient } from '@/lib/messages';
 import { useColors } from '@/lib/theme';
+import { AlertText } from '@/components/alert-text';
 
 /** How long the search waits after the last keystroke, as the web's. */
 const SEARCH_DELAY_MS = 200;
@@ -94,7 +95,7 @@ export default function NovaMensagemScreen() {
       ) : address ? <PrimaryButton label="Continuar com este e-mail" busyLabel="Abrindo…" busy={busy} onPress={() => void start({ kind: 'exact_email', email: address })} /> : null}
       {error ? (
         <View style={{ gap: 8 }}>
-          <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text>
+          <AlertText style={{ color: colors.destructive, fontSize: 14 }}>{error}</AlertText>
           {!attempt ? <PrimaryButton label="Tentar novamente" busyLabel="Carregando…" onPress={() => setRevision(value => value + 1)} /> : null}
         </View>
       ) : null}

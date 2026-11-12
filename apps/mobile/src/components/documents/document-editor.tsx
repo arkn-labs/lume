@@ -11,6 +11,7 @@ import { ApiRequestError } from '@/lib/api';
 import { getDocument, saveDocument } from '@/lib/documents';
 import { useColors } from '@/lib/theme';
 import { NamedInput } from '@/components/named-input';
+import { AlertText } from '@/components/alert-text';
 
 /** The web's pause in typing before an autosave. */
 const AUTOSAVE_MS = 1500;
@@ -122,19 +123,19 @@ export function DocumentEditor({ document, done }: { document: LumeDocument; don
         {`${statusLabels[state]} · versão ${value.version}`}
       </Text>
       {state === 'conflict' ? (
-        <View accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ gap: 8, padding: 12, borderRadius: tokens.radii.md, borderWidth: 1, borderColor: colors.input, backgroundColor: colors.card }}>
-          <Text style={{ color: colors.foreground, fontSize: 15, lineHeight: 21 }}>Este documento mudou em outro lugar. Suas alterações foram preservadas.</Text>
+        <View style={{ gap: 8, padding: 12, borderRadius: tokens.radii.md, borderWidth: 1, borderColor: colors.input, backgroundColor: colors.card }}>
+          <AlertText style={{ color: colors.foreground, fontSize: 15, lineHeight: 21 }}>Este documento mudou em outro lugar. Suas alterações foram preservadas.</AlertText>
           <QuietButton label="Manter a minha" onPress={() => void keepMine()} />
           <QuietButton label="Ver versão salva" onPress={showSaved} />
         </View>
       ) : null}
       {state === 'error' ? (
         <View style={{ gap: 8 }}>
-          <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{value.error}</Text>
+          <AlertText style={{ color: colors.destructive, fontSize: 14 }}>{value.error}</AlertText>
           <QuietButton label="Tentar salvar novamente" onPress={() => void save(true)} />
         </View>
       ) : null}
-      {error ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text> : null}
+      {error ? <AlertText style={{ color: colors.destructive, fontSize: 14 }}>{error}</AlertText> : null}
       <TextField label="Título do documento" value={value.title} onChangeText={title => draft.edit({ title })} maxLength={DOCUMENT_TITLE_MAX} placeholder="Título do documento" />
       <View style={{ gap: 6 }}>
         <Text style={{ color: colors.foreground, fontSize: 14, fontWeight: '500' }}>Texto</Text>

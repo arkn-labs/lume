@@ -8,6 +8,7 @@ import { TextField } from '@/components/text-field';
 import { ApiRequestError } from '@/lib/api';
 import { collaborate, collaborationOverview, invitationLink, lookupProfile, type CollaborationAction, type ProfileCard } from '@/lib/office';
 import { useColors } from '@/lib/theme';
+import { AlertText } from '@/components/alert-text';
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const failureOf = (cause: unknown, fallback: string) => (cause instanceof ApiRequestError ? cause.message : fallback);
@@ -155,7 +156,7 @@ export function AssociatesView({ tabs }: { tabs: ReactNode }) {
       {tabs}
       <Text style={{ color: colors.mutedForeground, fontSize: 15, lineHeight: 21 }}>Advogados que trabalham com você. Cada um pode incluir o outro como participante nos próprios casos.</Text>
       <PrimaryButton label={formOpen ? 'Fechar convite' : 'Convidar associado'} busyLabel="Aguarde…" disabled={busy} onPress={() => { setFormOpen(value => !value); setError(''); }} />
-      {error ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text> : null}
+      {error ? <AlertText style={{ color: colors.destructive, fontSize: 14 }}>{error}</AlertText> : null}
       {notice ? <Text accessibilityLiveRegion="polite" style={{ color: colors.foreground, fontSize: 14 }}>{notice}</Text> : null}
       {link ? (
         <View style={{ gap: 8 }}>
@@ -178,7 +179,7 @@ export function AssociatesView({ tabs }: { tabs: ReactNode }) {
 
       {!data ? (failure ? (
         <View style={{ gap: 12, paddingVertical: 16 }}>
-          <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.foreground, fontSize: 16 }}>{failure}</Text>
+          <AlertText style={{ color: colors.foreground, fontSize: 16 }}>{failure}</AlertText>
           <PrimaryButton label="Tentar novamente" busyLabel="Carregando…" onPress={() => void load()} />
         </View>
       ) : <ActivityIndicator accessibilityLabel="Carregando associados e convites…" color={colors.brand} style={{ paddingVertical: 32 }} />) : <>

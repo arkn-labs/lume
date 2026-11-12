@@ -16,6 +16,7 @@ import { saveQuote } from '@/lib/honorarios-quotes';
 import { newPortalKey } from '@/lib/portal';
 import { emptyComponent, initialFields, quoteTerms, type ComponentDraft, type QuoteFields } from '@/lib/quote-draft';
 import { useColors } from '@/lib/theme';
+import { AlertText } from '@/components/alert-text';
 
 const MAX_COMPONENTS = 20;
 const multiline = { minHeight: 96, textAlignVertical: 'top', paddingTop: 12 } as const;
@@ -100,7 +101,7 @@ export function QuoteEditor({ seed, back, saved }: { seed: FeeQuote | null; back
     }
   }
 
-  if (loadFailure) return <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.foreground, fontSize: 16 }}>{loadFailure}</Text>;
+  if (loadFailure) return <AlertText style={{ color: colors.foreground, fontSize: 16 }}>{loadFailure}</AlertText>;
   if (!options) return <ActivityIndicator accessibilityLabel="Abrindo o editor…" color={colors.brand} style={{ paddingVertical: 32 }} />;
 
   const clientOptions: Option[] = [{ value: '', label: 'Selecione um cliente' }, ...options.clients.map(item => ({ value: item.id, label: item.name }))];
@@ -134,7 +135,7 @@ export function QuoteEditor({ seed, back, saved }: { seed: FeeQuote | null; back
       <AllocationFields allocations={fields.allocations} editable={editable} onChange={allocations => edit({ allocations })} />
       <TextField label="Justificativa e observações da precificação" value={fields.justification} onChangeText={justification => edit({ justification })} maxLength={2000} multiline style={multiline} editable={editable} />
 
-      {error ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text> : null}
+      {error ? <AlertText style={{ color: colors.destructive, fontSize: 14 }}>{error}</AlertText> : null}
       <PrimaryButton label="Salvar proposta" busyLabel="Salvando…" busy={busy} onPress={() => void submit(true)} />
       <QuietButton label="Conferir composição" disabled={busy} onPress={() => void submit(false)} />
       <QuietButton bare label="Voltar" disabled={busy} onPress={back} />

@@ -16,6 +16,7 @@ import { ApiRequestError } from '@/lib/api';
 import { getActivity, listActivities, listProposals, loadChoices, updateActivity, type ActivityQuery, type AgendaChoices } from '@/lib/agenda';
 import { useColors } from '@/lib/theme';
 import { NamedInput } from '@/components/named-input';
+import { AlertText } from '@/components/alert-text';
 
 type ScreenView = 'agenda' | 'tasks';
 type Source = 'office' | 'personal';
@@ -286,10 +287,10 @@ export default function AgendaScreen() {
       {view === 'tasks' ? <Choices label="Visualização das tarefas" value={layout} options={layouts}
         onChange={next => { setLayout(next); setTasks(null); setError(''); setNotice(''); }} /> : null}
       <SuggestionRows proposals={proposals} />
-      {proposalFailure ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 13 }}>{proposalFailure}</Text> : null}
+      {proposalFailure ? <AlertText style={{ color: colors.destructive, fontSize: 13 }}>{proposalFailure}</AlertText> : null}
       <DescribeLink />
-      {notice ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.mutedForeground, fontSize: 13 }}>{notice}</Text> : null}
-      {error && !loading ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text> : null}
+      {notice ? <AlertText style={{ color: colors.mutedForeground, fontSize: 13 }}>{notice}</AlertText> : null}
+      {error && !loading ? <AlertText style={{ color: colors.destructive, fontSize: 14 }}>{error}</AlertText> : null}
       </>}
     </View>
   );
@@ -316,7 +317,7 @@ export default function AgendaScreen() {
         {header}
         {error ? (
           <View style={{ padding: 16, gap: 16 }}>
-            <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.foreground, fontSize: 16 }}>{error}</Text>
+            <AlertText style={{ color: colors.foreground, fontSize: 16 }}>{error}</AlertText>
             <PrimaryButton label="Tentar novamente" busyLabel="Carregando…" onPress={() => void load()} />
           </View>
         ) : <ActivityIndicator accessibilityLabel={view === 'agenda' ? 'Carregando agenda…' : 'Carregando tarefas…'} color={colors.brand} style={{ flex: 1 }} />}

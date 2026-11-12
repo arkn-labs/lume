@@ -5,6 +5,7 @@ import { PrimaryButton } from '@/components/primary-button';
 import { ApiRequestError } from '@/lib/api';
 import { listConversations, type Conversation } from '@/lib/conversations';
 import { useColors } from '@/lib/theme';
+import { AlertText } from '@/components/alert-text';
 
 const updatedFormat = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
 
@@ -35,7 +36,7 @@ export default function ConversationsScreen() {
   if (!conversations) {
     return (
       <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 16, backgroundColor: colors.background }}>
-        <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.foreground, fontSize: 16 }}>{error}</Text>
+        <AlertText style={{ color: colors.foreground, fontSize: 16 }}>{error}</AlertText>
         <PrimaryButton label="Tentar novamente" busyLabel="Carregando…" onPress={() => void load()} />
       </View>
     );

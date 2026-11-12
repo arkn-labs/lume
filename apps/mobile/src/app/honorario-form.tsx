@@ -11,6 +11,7 @@ import { newIdempotencyKey } from '@/lib/agenda';
 import { civilDate, typedDate } from '@/lib/dates';
 import { createHonorario, honorariosOptions } from '@/lib/honorarios';
 import { useColors } from '@/lib/theme';
+import { AlertText } from '@/components/alert-text';
 
 /** An installment as typed: the amount in reais and the due date as dd/mm/aaaa. */
 type Draft = { amount: string; due: string };
@@ -94,7 +95,7 @@ export default function HonorarioFormScreen() {
     return (
       <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 16, backgroundColor: colors.background }}>
         {screen}
-        <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.foreground, fontSize: 16 }}>{loadFailure}</Text>
+        <AlertText style={{ color: colors.foreground, fontSize: 16 }}>{loadFailure}</AlertText>
       </View>
     );
   }
@@ -135,7 +136,7 @@ export default function HonorarioFormScreen() {
             </>
           ) : hint('Preencha valor, quantidade e primeiro vencimento para conferir as parcelas.')}
         </View>
-        {failure ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{failure}</Text> : null}
+        {failure ? <AlertText style={{ color: colors.destructive, fontSize: 14 }}>{failure}</AlertText> : null}
         <PrimaryButton label="Cadastrar honorário" busyLabel="Cadastrando…" busy={busy} disabled={!installments.length} onPress={() => void submit()} />
       </ScrollView>
     </KeyboardAvoidingView>

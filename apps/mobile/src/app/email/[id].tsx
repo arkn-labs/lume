@@ -5,6 +5,7 @@ import { QuietButton } from '@/components/portal/portal-kit';
 import { PrimaryButton } from '@/components/primary-button';
 import { addressOf, fullDate, getStatus, getThread, googleError, type MailMessage, type MailThread } from '@/lib/google';
 import { useColors } from '@/lib/theme';
+import { AlertText } from '@/components/alert-text';
 
 /** "Re: " once, as the web's reply. */
 const replySubject = (subject: string) => (/^re:/i.test(subject) ? subject : `Re: ${subject}`);
@@ -67,7 +68,7 @@ export default function EmailThreadScreen() {
         {screen}
         {error ? (
           <View style={{ padding: 16, gap: 16 }}>
-            <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.foreground, fontSize: 16 }}>{error}</Text>
+            <AlertText style={{ color: colors.foreground, fontSize: 16 }}>{error}</AlertText>
             <PrimaryButton label="Tentar novamente" busyLabel="Carregando…" onPress={() => void load()} />
           </View>
         ) : <ActivityIndicator accessibilityLabel="Carregando mensagem…" color={colors.brand} style={{ flex: 1 }} />}

@@ -10,6 +10,7 @@ import { ApiRequestError } from '@/lib/api';
 import { listCases } from '@/lib/cases';
 import { useColors } from '@/lib/theme';
 import { NamedInput } from '@/components/named-input';
+import { AlertText } from '@/components/alert-text';
 
 /** The office's cases, with a search that ignores accents and case, by name, client or description. */
 export default function CasosTab() {
@@ -51,7 +52,7 @@ export default function CasosTab() {
   if (!cases) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.background, paddingTop: 16, paddingHorizontal: 16, gap: 16 }}>
-        <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.foreground, fontSize: 16 }}>{error}</Text>
+        <AlertText style={{ color: colors.foreground, fontSize: 16 }}>{error}</AlertText>
         <PrimaryButton label="Tentar novamente" busyLabel="Carregando…" onPress={() => void load()} />
       </View>
     );

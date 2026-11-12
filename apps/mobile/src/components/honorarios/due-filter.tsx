@@ -7,6 +7,7 @@ import { PrimaryButton } from '@/components/primary-button';
 import { TextField } from '@/components/text-field';
 import { civilDate, typedDate } from '@/lib/dates';
 import { useColors } from '@/lib/theme';
+import { AlertText } from '@/components/alert-text';
 
 /** The due date range, as `yyyy-mm-dd` days; an empty end is open. */
 export type Due = { from: string; to: string };
@@ -61,7 +62,7 @@ export function DueFilter({ value, onChange }: { value: Due; onChange: (value: D
               <View style={{ flex: 1 }}><TextField label="Vencimento de" value={from} onChangeText={text => { setFrom(text); setError(''); }} placeholder="dd/mm/aaaa" maxLength={10} keyboardType="numbers-and-punctuation" returnKeyType="done" onSubmitEditing={() => apply({ from, to })} /></View>
               <View style={{ flex: 1 }}><TextField label="Vencimento até" value={to} onChangeText={text => { setTo(text); setError(''); }} placeholder="dd/mm/aaaa" maxLength={10} keyboardType="numbers-and-punctuation" returnKeyType="done" onSubmitEditing={() => apply({ from, to })} /></View>
             </View>
-            {error ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text> : null}
+            {error ? <AlertText style={{ color: colors.destructive, fontSize: 14 }}>{error}</AlertText> : null}
             <PrimaryButton label="Aplicar" busyLabel="Aplicar" onPress={() => apply({ from, to })} />
             <QuietButton label="Limpar" onPress={() => apply({ from: '', to: '' })} />
           </View>

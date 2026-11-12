@@ -4,6 +4,7 @@ import { tokens } from '@k5/design-tokens';
 import { clockTime } from '@k5/contracts/agenda';
 import { ApiRequestError } from '@/lib/api';
 import { useColors } from '@/lib/theme';
+import { AlertText } from '@/components/alert-text';
 
 /** "05/11/2026, 14:30", as the web's portal writes an instant. */
 export const dateTime = (instant: string) => `${new Date(instant).toLocaleDateString('pt-BR')}, ${clockTime(instant)}`;
@@ -41,7 +42,7 @@ export function useAction() {
 /** The error in the destructive colour, or the notice, under the action that produced it. */
 export function ActionResult({ error, notice }: { error: string; notice: string }) {
   const colors = useColors();
-  if (error) return <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text>;
+  if (error) return <AlertText style={{ color: colors.destructive, fontSize: 14 }}>{error}</AlertText>;
   return notice ? <Text accessibilityLiveRegion="polite" style={{ color: colors.foreground, fontSize: 14 }}>{notice}</Text> : null;
 }
 

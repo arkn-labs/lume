@@ -13,6 +13,7 @@ import { ApiRequestError } from '@/lib/api';
 import { listQuotes } from '@/lib/honorarios-quotes';
 import { useColors } from '@/lib/theme';
 import { NamedInput } from '@/components/named-input';
+import { AlertText } from '@/components/alert-text';
 
 /** Case- and accent-insensitive text for the title search, as the web's. */
 const fold = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('pt-BR');
@@ -97,7 +98,7 @@ export default function PropostasScreen() {
       <NamedInput name="Procurar aqui" placeholder="Procurar aqui" placeholderTextColor={colors.subtleForeground} value={query} onChangeText={setQuery}
         returnKeyType="search" clearButtonMode="while-editing" autoCorrect={false}
         style={{ minHeight: 44, borderWidth: 1, borderColor: colors.input, borderRadius: tokens.radii.lg, paddingHorizontal: 14, fontSize: 16, color: colors.foreground, backgroundColor: colors.card }} />
-      {error && quotes ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text> : null}
+      {error && quotes ? <AlertText style={{ color: colors.destructive, fontSize: 14 }}>{error}</AlertText> : null}
     </View>
   );
   // Who can see the amounts is not a footnote to drop: say it once, quietly.
@@ -110,7 +111,7 @@ export default function PropostasScreen() {
         {header}
         {error ? (
           <View style={{ padding: 16, gap: 16 }}>
-            <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.foreground, fontSize: 16 }}>{error}</Text>
+            <AlertText style={{ color: colors.foreground, fontSize: 16 }}>{error}</AlertText>
             <PrimaryButton label="Tentar novamente" busyLabel="Carregando…" onPress={() => void load()} />
           </View>
         ) : <ActivityIndicator accessibilityLabel="Carregando propostas" color={colors.brand} style={{ flex: 1 }} />}

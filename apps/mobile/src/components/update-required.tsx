@@ -3,6 +3,7 @@ import { Linking, Platform, Text, View } from 'react-native';
 import { PrimaryButton } from '@/components/primary-button';
 import { useColors } from '@/lib/theme';
 import { APP_VERSION } from '@/lib/version-gate';
+import { AlertText } from '@/components/alert-text';
 
 const STORE = Platform.OS === 'ios'
   ? { open: 'Abrir a App Store', through: 'pela App Store', search: 'Procure por Lume na App Store.' }
@@ -28,7 +29,7 @@ export function UpdateRequired({ storeUrl }: { storeUrl: string | null }) {
       <Text style={{ color: colors.mutedForeground, fontSize: 16 }}>
         Esta versão do app não é mais aceita. Atualize {STORE.through} para continuar. Seus dados continuam guardados no Lume.
       </Text>
-      {error ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive }}>{error}</Text> : null}
+      {error ? <AlertText style={{ color: colors.destructive }}>{error}</AlertText> : null}
       {storeUrl
         ? <PrimaryButton label={STORE.open} busyLabel="Abrindo…" onPress={() => openStore(storeUrl)} />
         : <Text style={{ color: colors.foreground, fontSize: 16 }}>{STORE.search}</Text>}

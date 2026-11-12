@@ -13,6 +13,7 @@ import { openWithAnotherApp } from '@/lib/case-files';
 import { downloadBoleto, downloadChargePdf, getCharge, markChargeSent, prepareCharge, setChargeOnPortal, uploadBoleto } from '@/lib/honorarios-charges';
 import { pickPdf } from '@/lib/pick-file';
 import { useColors } from '@/lib/theme';
+import { AlertText } from '@/components/alert-text';
 
 const channels: { value: ChargeChannel; label: string }[] = [{ value: 'whatsapp', label: 'WhatsApp' }, { value: 'email', label: 'E-mail' }, { value: 'other', label: 'Outro' }];
 const sentVia: Record<ChargeChannel, string> = { whatsapp: 'WhatsApp', email: 'e-mail', other: 'outro' };
@@ -63,7 +64,7 @@ export function ChargeForm({ installmentId, back }: { installmentId: string; bac
       <View style={{ gap: 16 }}>
         <Heading>Cobrança da parcela</Heading>
         {loadError ? <>
-          <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{loadError}</Text>
+          <AlertText style={{ color: colors.destructive, fontSize: 14 }}>{loadError}</AlertText>
           <QuietButton label="Tentar novamente" onPress={() => void load()} />
         </> : <ActivityIndicator accessibilityLabel="Carregando cobrança…" color={colors.brand} />}
         {leave}

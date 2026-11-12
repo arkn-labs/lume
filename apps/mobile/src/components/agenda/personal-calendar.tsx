@@ -10,6 +10,7 @@ import {
   type Calendar, type GoogleStatus, type PersonalEvent, type SharedEvent,
 } from '@/lib/google';
 import { useColors } from '@/lib/theme';
+import { AlertText } from '@/components/alert-text';
 
 type Section = 'mine' | 'shared';
 const sections: { value: Section; label: string }[] = [{ value: 'mine', label: 'Minha agenda' }, { value: 'shared', label: 'Compartilhados com o escritório' }];
@@ -150,7 +151,7 @@ export function PersonalCalendar({ day }: { day: string }) {
   if (!status) {
     return failure ? (
       <View style={{ gap: 12 }}>
-        <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{failure}</Text>
+        <AlertText style={{ color: colors.destructive, fontSize: 14 }}>{failure}</AlertText>
         <QuietButton label="Tentar novamente" onPress={refresh} />
       </View>
     ) : <Text accessibilityRole="progressbar" style={{ color: colors.mutedForeground, fontSize: 14 }}>Carregando Agenda Google…</Text>;

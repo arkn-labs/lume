@@ -15,6 +15,7 @@ import { listCases } from '@/lib/cases';
 import { listClients, type ClientQuery } from '@/lib/clients';
 import { useColors } from '@/lib/theme';
 import { NamedInput } from '@/components/named-input';
+import { AlertText } from '@/components/alert-text';
 
 const PAGE = 50;
 const SEARCH_DELAY_MS = 300;
@@ -134,7 +135,7 @@ function ClientsView({ tabs }: { tabs: ReactNode }) {
         <FilterChip label="Área" value={legalArea} options={areaOptions} onChange={filter(setLegalArea)} />
         <FilterChip label="Caso" value={caseId} options={caseOptions} onChange={filter(setCaseId)} />
       </ScrollView>
-      {error && clients ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text> : null}
+      {error && clients ? <AlertText style={{ color: colors.destructive, fontSize: 14 }}>{error}</AlertText> : null}
     </View>
   );
 
@@ -144,7 +145,7 @@ function ClientsView({ tabs }: { tabs: ReactNode }) {
         {header}
         {error ? (
           <View style={{ padding: 16, gap: 16 }}>
-            <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.foreground, fontSize: 16 }}>{error}</Text>
+            <AlertText style={{ color: colors.foreground, fontSize: 16 }}>{error}</AlertText>
             <PrimaryButton label="Tentar novamente" busyLabel="Carregando…" onPress={() => void load()} />
           </View>
         ) : <ActivityIndicator accessibilityLabel="Carregando clientes…" color={colors.brand} style={{ flex: 1 }} />}

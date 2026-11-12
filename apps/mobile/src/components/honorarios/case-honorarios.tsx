@@ -8,6 +8,7 @@ import { QuietButton } from '@/components/portal/portal-kit';
 import { ApiRequestError } from '@/lib/api';
 import { listCaseHonorarios } from '@/lib/honorarios';
 import { useColors } from '@/lib/theme';
+import { AlertText } from '@/components/alert-text';
 
 /** The case route answers fifty at a time. */
 const PAGE = 50;
@@ -60,7 +61,7 @@ export function CaseHonorariosSection({ caseId, revision }: { caseId: string; re
       {load.kind === 'loading' ? <ActivityIndicator accessibilityLabel="Carregando honorários…" color={colors.brand} style={{ paddingVertical: 12 }} />
         : load.kind === 'error' ? (
           <View style={{ paddingHorizontal: 16, gap: 8 }}>
-            <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{load.message}</Text>
+            <AlertText style={{ color: colors.destructive, fontSize: 14 }}>{load.message}</AlertText>
             <QuietButton label="Tentar novamente" onPress={() => void read()} />
           </View>
         ) : <>

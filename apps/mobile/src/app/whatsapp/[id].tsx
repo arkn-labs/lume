@@ -18,6 +18,7 @@ import { useMessagePoll } from '@/lib/use-message-poll';
 import { useColors } from '@/lib/theme';
 import { getStatus, listMessages, sendMessage, uploadAttachment, WhatsAppRequestError, whatsappError } from '@/lib/whatsapp';
 import { NamedInput } from '@/components/named-input';
+import { AlertText } from '@/components/alert-text';
 
 /** Within this distance of the newest message the person is at the end of the conversation. */
 const NEAR_END = 80;
@@ -172,7 +173,7 @@ export default function WhatsAppConversationScreen() {
         {screen}
         {error ? (
           <View style={{ padding: 16, gap: 16 }}>
-            <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.foreground, fontSize: 16 }}>{error}</Text>
+            <AlertText style={{ color: colors.foreground, fontSize: 16 }}>{error}</AlertText>
             <PrimaryButton label="Tentar novamente" busyLabel="Carregando…" onPress={refresh} />
           </View>
         ) : <ActivityIndicator accessibilityLabel="Carregando mensagens" color={colors.brand} style={{ flex: 1 }} />}
@@ -222,7 +223,7 @@ export default function WhatsAppConversationScreen() {
             <Text style={{ color: colors.foreground, fontSize: 13 }}>Mensagens recentes</Text>
           </Pressable>
         ) : null}
-        {error ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text> : null}
+        {error ? <AlertText style={{ color: colors.destructive, fontSize: 14 }}>{error}</AlertText> : null}
         {block ? <Text style={quiet}>{block}</Text> : null}
         <View style={{ borderWidth: 1, borderColor: colors.input, borderRadius: 14, backgroundColor: colors.card, paddingLeft: 4, paddingRight: 6, paddingVertical: 6, gap: 4 }}>
           {attachment ? (
@@ -257,7 +258,7 @@ export default function WhatsAppConversationScreen() {
             <QuietButton bare label="Limpar texto" onPress={() => setDraft('')} />
           </View>
         ) : null}
-        {uploadNote ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{uploadNote}</Text> : null}
+        {uploadNote ? <AlertText style={{ color: colors.destructive, fontSize: 14 }}>{uploadNote}</AlertText> : null}
         {attempt ? (
           <View style={{ gap: 4 }}>
             <Text accessibilityLiveRegion="polite" style={{ color: attempt.kind === 'failed' ? colors.destructive : colors.mutedForeground, fontSize: 14 }}>{attemptMessage(attempt)}</Text>

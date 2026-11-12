@@ -11,6 +11,7 @@ import { ApiRequestError } from '@/lib/api';
 import { civilDate, typedDate } from '@/lib/dates';
 import { createAsaasCharge, getAsaasCharge, moveAsaasCharge } from '@/lib/honorarios-charges';
 import { useColors } from '@/lib/theme';
+import { AlertText } from '@/components/alert-text';
 
 /**
  * The web's AsaasChargeSection: the installment's charge in the office's Asaas account, to issue, follow, confirm
@@ -72,7 +73,7 @@ export function AsaasChargeSection({ installmentId, changed }: { installmentId: 
       <View style={frame}>
         {heading}
         {loadError ? <>
-          <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{loadError}</Text>
+          <AlertText style={{ color: colors.destructive, fontSize: 14 }}>{loadError}</AlertText>
           <QuietButton label="Tentar novamente" onPress={() => void load()} />
         </> : <ActivityIndicator accessibilityLabel="Carregando cobrança do Asaas…" color={colors.brand} />}
       </View>

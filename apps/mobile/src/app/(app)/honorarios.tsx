@@ -13,6 +13,7 @@ import { ApiRequestError } from '@/lib/api';
 import { honorariosOptions, listHonorarios, type HonorariosQuery } from '@/lib/honorarios';
 import { useColors } from '@/lib/theme';
 import { NamedInput } from '@/components/named-input';
+import { AlertText } from '@/components/alert-text';
 
 /** The web's page size. */
 const PAGE = 30;
@@ -172,7 +173,7 @@ export default function HonorariosScreen() {
         ) : null}
       </ScrollView>
       {sums ? <Text style={{ color: colors.mutedForeground, fontSize: 13, fontVariant: ['tabular-nums'] }}>{sums}</Text> : null}
-      {error && list ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text> : null}
+      {error && list ? <AlertText style={{ color: colors.destructive, fontSize: 14 }}>{error}</AlertText> : null}
     </View>
   );
 
@@ -182,7 +183,7 @@ export default function HonorariosScreen() {
         {header}
         {error ? (
           <View style={{ padding: 16, gap: 16 }}>
-            <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.foreground, fontSize: 16 }}>{error}</Text>
+            <AlertText style={{ color: colors.foreground, fontSize: 16 }}>{error}</AlertText>
             <PrimaryButton label="Tentar novamente" busyLabel="Carregando…" onPress={() => void load()} />
           </View>
         ) : <ActivityIndicator accessibilityLabel="Carregando honorários…" color={colors.brand} style={{ flex: 1 }} />}

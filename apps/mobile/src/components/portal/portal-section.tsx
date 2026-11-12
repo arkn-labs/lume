@@ -10,6 +10,7 @@ import { PortalAccess } from './portal-access';
 import { PortalDocuments } from './portal-documents';
 import { PortalTasks } from './portal-tasks';
 import { PortalThread } from './portal-thread';
+import { AlertText } from '@/components/alert-text';
 
 /** The web's tabs of the portal, in its order. */
 const tabs = [['acesso', 'Acesso'], ['documentos', 'Documentos'], ['mensagens', 'Mensagens'], ['pendencias', 'Pendências']] as const;
@@ -64,7 +65,7 @@ export function PortalSection({ clientId, clientName, initialEmail, revision }: 
       </View>
       {error ? (
         <View style={{ gap: 12 }}>
-          <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 15 }}>{error}</Text>
+          <AlertText style={{ color: colors.destructive, fontSize: 15 }}>{error}</AlertText>
           <PrimaryButton label="Tentar novamente" busyLabel="Carregando…" onPress={reload} />
         </View>
       ) : !data || !work ? <ActivityIndicator accessibilityLabel="Carregando o portal…" color={colors.brand} style={{ paddingVertical: 12 }} />

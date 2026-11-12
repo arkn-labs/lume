@@ -14,6 +14,7 @@ import { listCaseDocuments } from '@/lib/documents';
 import { listCaseFiles, listCaseTasks, listCases, setCaseTaskDone } from '@/lib/cases';
 import { pickFiles } from '@/lib/pick-file';
 import { useColors } from '@/lib/theme';
+import { AlertText } from '@/components/alert-text';
 
 type Loaded = { vaultCase: VaultCase; tasks: CaseTask[]; files: VaultFile[]; total: number; documents: CaseArtifact[] | null };
 
@@ -97,7 +98,7 @@ export default function CaseScreen() {
     return (
       <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 16, backgroundColor: colors.background }}>
         {title}
-        <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.foreground, fontSize: 16 }}>{error}</Text>
+        <AlertText style={{ color: colors.foreground, fontSize: 16 }}>{error}</AlertText>
         <PrimaryButton label="Tentar novamente" busyLabel="Carregando…" onPress={() => void load()} />
       </View>
     );
@@ -118,7 +119,7 @@ export default function CaseScreen() {
           <PrimaryButton label="Perguntar ao Lume" busyLabel="Abrindo…" onPress={() => router.dismissTo({ pathname: '/', params: { caso: vaultCase.id, casoNome: vaultCase.name } })} />
         </View>
       </View>
-      {error ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14, paddingHorizontal: 16, paddingTop: 12 }}>{error}</Text> : null}
+      {error ? <AlertText style={{ color: colors.destructive, fontSize: 14, paddingHorizontal: 16, paddingTop: 12 }}>{error}</AlertText> : null}
       <CaseSection title="Prazos" empty="Nenhum prazo aberto.">{deadlines.map(taskRow)}</CaseSection>
       <CaseSection title="Tarefas" empty={deadlines.length ? 'As tarefas com data estão em Prazos.' : 'Nenhuma tarefa neste caso ainda.'}>{todo.map(taskRow)}</CaseSection>
       <CaseSection title={`Documentos · ${fileCount(total)}`} empty="Nenhum arquivo neste caso ainda.">

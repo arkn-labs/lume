@@ -5,6 +5,7 @@ import { dateTime, QuietButton, useAction } from '@/components/portal/portal-kit
 import { ApiRequestError } from '@/lib/api';
 import { listVersions, restoreVersion } from '@/lib/documents';
 import { useColors } from '@/lib/theme';
+import { AlertText } from '@/components/alert-text';
 
 /**
  * The document's saved versions, as the web's Versões list: each one says when it was saved, and an older one can
@@ -34,14 +35,14 @@ export function DocumentVersions({ document, restored }: { document: Pick<LumeDo
   if (!versions) {
     return error ? (
       <View style={{ gap: 12 }}>
-        <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text>
+        <AlertText style={{ color: colors.destructive, fontSize: 14 }}>{error}</AlertText>
         <QuietButton label="Tentar novamente" onPress={() => void load()} />
       </View>
     ) : <Text accessibilityRole="progressbar" style={{ color: colors.mutedForeground, fontSize: 15 }}>Carregando versões…</Text>;
   }
   return (
     <View style={{ gap: 4 }}>
-      {action.error ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{action.error}</Text> : null}
+      {action.error ? <AlertText style={{ color: colors.destructive, fontSize: 14 }}>{action.error}</AlertText> : null}
       {versions.length === 0 ? <Text style={{ color: colors.mutedForeground, fontSize: 15 }}>Nenhuma versão registrada.</Text> : null}
       {versions.map(item => (
         <View key={item.version} style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: 1, borderBottomColor: colors.border }}>

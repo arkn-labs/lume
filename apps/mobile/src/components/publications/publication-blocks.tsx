@@ -4,6 +4,7 @@ import { localDate } from '@k5/contracts/agenda';
 import type { OabJob, OabPublication, OabWatch } from '@k5/contracts/judicial/oab-publications';
 import { actLabel, courtLine, formatCnj, processTitle, type ProcessGroup } from '@k5/contracts/judicial/publication-display';
 import { useColors } from '@/lib/theme';
+import { AlertText } from '@/components/alert-text';
 
 const jobProblems: Partial<Record<OabJob['status'], string>> = {
   failed: 'A última consulta ao DJEN falhou.', cancelled: 'A consulta foi cancelada.', quarantined: 'A resposta do DJEN precisa de revisão.',
@@ -30,7 +31,7 @@ export function JobStatus({ job }: { job: OabJob | null | undefined }) {
   if (!job) return null;
   if (waiting(job)) return <Text accessibilityRole="text" style={{ color: colors.mutedForeground, fontSize: 14 }}>Consultando o DJEN…</Text>;
   const problem = job.errorMessage ?? jobProblems[job.status];
-  if (problem) return <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{problem}</Text>;
+  if (problem) return <AlertText style={{ color: colors.destructive, fontSize: 14 }}>{problem}</AlertText>;
   const notes = [
     !job.coverage.complete ? 'Cobertura incompleta: as publicações abaixo podem não ser todas as do período.' : '',
     job.coverage.rejected > 0 ? `${job.coverage.rejected} registro(s) da fonte não puderam ser interpretados.` : '',

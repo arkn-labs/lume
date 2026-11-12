@@ -8,6 +8,7 @@ import { PrimaryButton } from '@/components/primary-button';
 import { ApiRequestError } from '@/lib/api';
 import { downloadCaseFile, openWithAnotherApp, viewOf } from '@/lib/case-files';
 import { useColors } from '@/lib/theme';
+import { AlertText } from '@/components/alert-text';
 
 /** Text above this size opens in another app: a long file on one screen is slow and hard to read. */
 const MAX_TEXT_BYTES = 512 * 1024;
@@ -53,7 +54,7 @@ export default function FileScreen() {
     return (
       <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 16, backgroundColor: colors.background }}>
         {title}
-        <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.foreground, fontSize: 16 }}>{error}</Text>
+        <AlertText style={{ color: colors.foreground, fontSize: 16 }}>{error}</AlertText>
         <PrimaryButton label="Tentar novamente" busyLabel="Baixando…" onPress={() => void load()} />
       </View>
     );
@@ -61,7 +62,7 @@ export default function FileScreen() {
   const outside = (
     // The button sits at the bottom of the screen, so it keeps clear of the phone's navigation bar.
     <View style={{ padding: 16, paddingBottom: 16 + insets.bottom, gap: 8 }}>
-      {error ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text> : null}
+      {error ? <AlertText style={{ color: colors.destructive, fontSize: 14 }}>{error}</AlertText> : null}
       <PrimaryButton label="Abrir com outro app" busyLabel="Abrindo…" onPress={() => void openOutside()} />
     </View>
   );

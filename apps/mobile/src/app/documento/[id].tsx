@@ -16,6 +16,7 @@ import { ApiRequestError } from '@/lib/api';
 import { openWithAnotherApp } from '@/lib/case-files';
 import { documentTemplateName, exportDocument, getDocument } from '@/lib/documents';
 import { useColors } from '@/lib/theme';
+import { AlertText } from '@/components/alert-text';
 
 /** How often a document the Lume is still drafting is read again, as on the web. */
 const DRAFTING_POLL_MS = 4000;
@@ -123,7 +124,7 @@ export default function DocumentoScreen() {
       <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 16, backgroundColor: colors.background }}>
         {screen}
         {error ? <>
-          <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.foreground, fontSize: 16 }}>{error}</Text>
+          <AlertText style={{ color: colors.foreground, fontSize: 16 }}>{error}</AlertText>
           <PrimaryButton label="Tentar novamente" busyLabel="Carregando…" onPress={() => void load()} />
         </> : <ActivityIndicator accessibilityLabel="Abrindo o documento…" color={colors.brand} />}
       </View>
@@ -152,7 +153,7 @@ export default function DocumentoScreen() {
             <Text accessibilityRole="header" selectable style={{ color: colors.foreground, fontSize: 22, fontWeight: '600' }}>{document.title}</Text>
             {muted(`Particular. Só você pode acessar este documento.${templateName ? ` Modelo: ${templateName}.` : ''}`)}
           </View>
-          {error ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text> : null}
+          {error ? <AlertText style={{ color: colors.destructive, fontSize: 14 }}>{error}</AlertText> : null}
           {notice ? <Text accessibilityLiveRegion="polite" style={{ color: colors.foreground, fontSize: 14 }}>{notice}</Text> : null}
           {ready ? <>
             <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -176,9 +177,9 @@ export default function DocumentoScreen() {
             <ActivityIndicator color={colors.brand} />
             {muted('O Lume ainda está escrevendo este documento.')}
           </View> : null}
-          {document.drafting === 'failed' ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>
+          {document.drafting === 'failed' ? <AlertText style={{ color: colors.destructive, fontSize: 14 }}>
             {document.draftingError || 'O Lume não conseguiu escrever este documento.'}
-          </Text> : null}
+          </AlertText> : null}
           {ready && tab === 'text' ? (document.content.trim() ? <Markdown text={document.content} /> : muted('Este documento está vazio.')) : null}
           {ready && tab === 'comments' ? <DocumentComments documentId={document.id} content={document.content} comments={comments} /> : null}
           {ready && tab === 'versions' ? <DocumentVersions document={document} restored={version => { setNotice(`Versão ${version} restaurada como versão atual.`); setTab('text'); void load(); }} /> : null}

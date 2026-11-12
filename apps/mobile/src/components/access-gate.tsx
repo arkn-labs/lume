@@ -7,6 +7,7 @@ import { SERVER_URL } from '@/lib/config';
 import { signOutEverywhere } from '@/lib/sign-out';
 import { useColors } from '@/lib/theme';
 import { acceptTerms, type WorkspaceAccess } from '@/lib/workspace-access';
+import { AlertText } from '@/components/alert-text';
 
 /** Stands in for the tabs until the server opens the office: loading, the terms to accept, or an error. */
 export function AccessGate({ access, onRetry }: { access: Exclude<WorkspaceAccess, { state: 'open' }>; onRetry: () => void }) {
@@ -54,15 +55,15 @@ export function AccessGate({ access, onRetry }: { access: Exclude<WorkspaceAcces
           <Text style={{ color: colors.mutedForeground, fontSize: 16 }}>{access.message}</Text>
           {link('Ler os Termos de uso', '/termos-de-uso')}
           {link('Ler a Política de privacidade', '/politica-privacidade')}
-          {error ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive }}>{error}</Text> : null}
+          {error ? <AlertText style={{ color: colors.destructive }}>{error}</AlertText> : null}
           <PrimaryButton label="Aceitar e continuar" busyLabel="Registrando…" busy={busy} onPress={accept} />
           {signOutButton}
         </>
       )}
       {access.state === 'error' && (
         <>
-          <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.foreground, fontSize: 16 }}>{access.message}</Text>
-          {error ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive }}>{error}</Text> : null}
+          <AlertText style={{ color: colors.foreground, fontSize: 16 }}>{access.message}</AlertText>
+          {error ? <AlertText style={{ color: colors.destructive }}>{error}</AlertText> : null}
           <PrimaryButton label="Tentar novamente" busyLabel="Abrindo…" onPress={onRetry} />
           {signOutButton}
         </>

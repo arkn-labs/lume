@@ -10,6 +10,7 @@ import { dayOf, loadDay, publicationRows, todayItems, todayMeetings, type DaySou
 import { useColors } from '@/lib/theme';
 import { useUnreadNotifications } from '@/lib/unread';
 import { Row } from './agenda-rows';
+import { AlertText } from '@/components/alert-text';
 
 const VISIBLE_ROWS = 8;
 const VISIBLE_PUBLICATIONS = 6;
@@ -191,7 +192,7 @@ export function DayOverview({ revision, caseNames, onTasks }: { revision: number
           ? <Stat label="A receber no mês" value={wholeMoney(sources.fees.summary.pendingCents)} onPress={() => router.navigate('/honorarios')} />
           : <Stat label="Notificações novas" value={String(unread)} onPress={() => router.navigate('/notificacoes')} />}
       </View>
-      {failure ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{failure}</Text> : null}
+      {failure ? <AlertText style={{ color: colors.destructive, fontSize: 14 }}>{failure}</AlertText> : null}
       <Section title="Para hoje" link="Ver tarefas" onLink={onTasks}>
         {loading ? <Quiet>Carregando o que é para hoje…</Quiet>
           : <TodayList items={items} failed={failed} partial={Boolean(sources?.partialCaseTasks)} busy={busy} onComplete={task => void complete(task)} onRetry={retry} />}

@@ -9,6 +9,7 @@ import { linkTarget } from '@/components/markdown';
 import { ApiRequestError, apiJson } from '@/lib/api';
 import { SERVER_URL } from '@/lib/config';
 import { useColors } from '@/lib/theme';
+import { AlertText } from '@/components/alert-text';
 
 export type ApprovalData = { approvalId: string; capability?: string; summary: string; state: 'pending' | 'confirmed' | 'cancelled' | 'failed'; result?: string; href?: string; preparedContent?: boolean };
 
@@ -94,7 +95,7 @@ export function ApprovalCard({ data, conversationId, onDecided }: { data: Approv
           )}
         </View>
       )}
-      {error ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 13 }}>{error}</Text> : null}
+      {error ? <AlertText style={{ color: colors.destructive, fontSize: 13 }}>{error}</AlertText> : null}
     </View>
   );
 }

@@ -2,6 +2,7 @@ import { Pressable, Text, View } from 'react-native';
 import { tokens } from '@k5/design-tokens';
 import { localDate } from '@k5/contracts/agenda';
 import { useColors } from '@/lib/theme';
+import { AlertText } from '@/components/alert-text';
 
 const weekLetters = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
 const dateLabel = (value: string) => new Date(`${value}T12:00:00`).toLocaleDateString('pt-BR');
@@ -79,7 +80,7 @@ export function MonthCard({ day, markers, onChange, status }: { day: string; mar
           <Text style={{ color: colors.foreground, fontSize: 14 }}>Hoje</Text>
         </Pressable>
       </View>
-      {status ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.mutedForeground, fontSize: 12, marginTop: 8 }}>{status}</Text> : null}
+      {status ? <AlertText style={{ color: colors.mutedForeground, fontSize: 12, marginTop: 8 }}>{status}</AlertText> : null}
     </View>
   );
 }

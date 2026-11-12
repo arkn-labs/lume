@@ -10,6 +10,7 @@ import { listMessages, markRead, MessageRequestError, messageError, newMessageKe
 import { useMessagePoll } from '@/lib/use-message-poll';
 import { useColors } from '@/lib/theme';
 import { NamedInput } from '@/components/named-input';
+import { AlertText } from '@/components/alert-text';
 
 /** The server's cap on a message. */
 const MESSAGE_MAX = 20_000;
@@ -158,7 +159,7 @@ export default function MensagemScreen() {
         {screen}
         {error ? (
           <View style={{ padding: 16, gap: 16 }}>
-            <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.foreground, fontSize: 16 }}>{error}</Text>
+            <AlertText style={{ color: colors.foreground, fontSize: 16 }}>{error}</AlertText>
             <PrimaryButton label="Tentar novamente" busyLabel="Carregando…" onPress={refresh} />
           </View>
         ) : <ActivityIndicator accessibilityLabel="Carregando mensagens" color={colors.brand} style={{ flex: 1 }} />}
@@ -205,8 +206,8 @@ export default function MensagemScreen() {
             <Text style={{ color: colors.foreground, fontSize: 13 }}>Mensagens recentes</Text>
           </Pressable>
         ) : null}
-        {error && error !== attempt?.error ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text> : null}
-        {attempt?.error ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{attempt.error}</Text> : null}
+        {error && error !== attempt?.error ? <AlertText style={{ color: colors.destructive, fontSize: 14 }}>{error}</AlertText> : null}
+        {attempt?.error ? <AlertText style={{ color: colors.destructive, fontSize: 14 }}>{attempt.error}</AlertText> : null}
         {unknown ? <Text style={{ color: colors.foreground, fontSize: 14 }}>O envio ainda não foi confirmado. Confira esta mensagem antes de escrever outra.</Text> : null}
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 4, borderWidth: 1, borderColor: colors.input, borderRadius: 14, backgroundColor: colors.card, paddingLeft: 4, paddingRight: 6, paddingVertical: 6 }}>
           <Pressable accessibilityRole="button" accessibilityLabel="Compartilhar do Cofre" onPress={shareFromVault} hitSlop={2}

@@ -14,6 +14,7 @@ import { ApiRequestError } from '@/lib/api';
 import { openWithAnotherApp } from '@/lib/case-files';
 import { downloadProposal, getQuote, proposalMimeType, type ProposalFormat } from '@/lib/honorarios-quotes';
 import { useColors } from '@/lib/theme';
+import { AlertText } from '@/components/alert-text';
 
 /** What takes the screen's place: the editor for a revision, or one component's installments. */
 type ScreenAction = { kind: 'edit' } | { kind: 'bill'; index: number };
@@ -87,7 +88,7 @@ export default function PropostaScreen() {
       <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 16, backgroundColor: colors.background }}>
         {screen}
         {error ? <>
-          <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.foreground, fontSize: 16 }}>{error}</Text>
+          <AlertText style={{ color: colors.foreground, fontSize: 16 }}>{error}</AlertText>
           <PrimaryButton label="Tentar novamente" busyLabel="Carregando…" onPress={() => void load()} />
         </> : <ActivityIndicator accessibilityLabel="Carregando proposta…" color={colors.brand} />}
       </View>
@@ -111,7 +112,7 @@ export default function PropostaScreen() {
             {muted(`${feeUfLabels[quote.pricing.terms.uf]} · versão ${quote.version} de ${quote.latestVersion}`)}
             <Text accessibilityRole="header" selectable style={{ color: colors.foreground, fontSize: 22, fontWeight: '600' }}>{quote.title}</Text>
           </View>
-          {error ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text> : null}
+          {error ? <AlertText style={{ color: colors.destructive, fontSize: 14 }}>{error}</AlertText> : null}
           {notice ? <Text accessibilityLiveRegion="polite" style={{ color: colors.foreground, fontSize: 14 }}>{notice}</Text> : null}
           <QuietButton label="Revisar proposta" disabled={loadingVersion || quote.billed.length > 0 || !latest} onPress={() => open({ kind: 'edit' })} />
           {quote.latestVersion > 1 ? (

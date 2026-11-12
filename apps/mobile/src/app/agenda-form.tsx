@@ -11,6 +11,7 @@ import { ApiRequestError } from '@/lib/api';
 import { applyProposal, createActivity, getActivity, getProposal, listActivities, loadChoices, newIdempotencyKey, updateActivity, type ActivityInput, type AgendaChoices, type Choice } from '@/lib/agenda';
 import { civilDate, typedDate } from '@/lib/dates';
 import { useColors } from '@/lib/theme';
+import { AlertText } from '@/components/alert-text';
 
 const TITLE_MIN = 2;
 const TITLE_MAX = 180;
@@ -192,7 +193,7 @@ export default function AgendaFormScreen() {
     return (
       <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 16, backgroundColor: colors.background }}>
         {title}
-        <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.foreground, fontSize: 16 }}>{loadFailure}</Text>
+        <AlertText style={{ color: colors.foreground, fontSize: 16 }}>{loadFailure}</AlertText>
       </View>
     );
   }
@@ -218,7 +219,7 @@ export default function AgendaFormScreen() {
                 <Text style={{ color: colors.mutedForeground, fontSize: 13 }}>Até {TARGETS} resultados; refine a busca para localizar outra atividade.</Text>
               </View>
             ) : null}
-            {targetFailure ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{targetFailure}</Text> : null}
+            {targetFailure ? <AlertText style={{ color: colors.destructive, fontSize: 14 }}>{targetFailure}</AlertText> : null}
           </View>
         ) : null}
         {changing && !target ? null : <>
@@ -243,7 +244,7 @@ export default function AgendaFormScreen() {
           <ChoiceField label="Caso do Cofre" value={form.caseId} options={linkOptions(choices.cases, form.caseId)} onChange={value => set('caseId', value)} />
           <TextField label="Observações" value={form.notes} onChangeText={value => set('notes', value)} maxLength={NOTES_MAX}
             multiline style={{ minHeight: 96, textAlignVertical: 'top', paddingTop: 12 }} />
-          {failure ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{failure}</Text> : null}
+          {failure ? <AlertText style={{ color: colors.destructive, fontSize: 14 }}>{failure}</AlertText> : null}
           {applied ? <Text style={{ color: colors.mutedForeground, fontSize: 14 }}>Esta sugestão já foi confirmada.</Text>
             : <PrimaryButton label={proposal ? 'Confirmar' : 'Salvar'} busyLabel="Salvando…" busy={busy} onPress={() => void submit()} />}
         </>}

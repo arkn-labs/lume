@@ -12,6 +12,7 @@ import { listThreads, mergeThreads, messageError, peerName, type ThreadPage } fr
 import { useMessagePoll } from '@/lib/use-message-poll';
 import { useColors } from '@/lib/theme';
 import { getStatus } from '@/lib/whatsapp';
+import { AlertText } from '@/components/alert-text';
 
 const glyphs = {
   in_app: { ios: 'bubble.left.and.bubble.right', android: 'forum' },
@@ -106,7 +107,7 @@ export default function MensagensScreen() {
       {/* The web's channels under the header: Mensagens, E-mails (the person's Gmail), and WhatsApp where the office has it. */}
       <Choices<Channel> label="Canais de mensagens" value="messages" options={whatsapp ? [...channels, whatsappChannel] : channels}
         onChange={value => { if (value !== 'messages') router.navigate(channelScreens[value]); }} />
-      {error && threads ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text> : null}
+      {error && threads ? <AlertText style={{ color: colors.destructive, fontSize: 14 }}>{error}</AlertText> : null}
     </View>
   );
 
@@ -116,7 +117,7 @@ export default function MensagensScreen() {
         {header}
         {error ? (
           <View style={{ padding: 16, gap: 16 }}>
-            <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.foreground, fontSize: 16 }}>{error}</Text>
+            <AlertText style={{ color: colors.foreground, fontSize: 16 }}>{error}</AlertText>
             <PrimaryButton label="Tentar novamente" busyLabel="Carregando…" onPress={() => setRevision(value => value + 1)} />
           </View>
         ) : <ActivityIndicator accessibilityLabel="Carregando conversas" color={colors.brand} style={{ flex: 1 }} />}

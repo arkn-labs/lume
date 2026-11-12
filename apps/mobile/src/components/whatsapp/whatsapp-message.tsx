@@ -6,6 +6,7 @@ import { messageAuthor, messageStatusLabels } from '@k5/contracts/whatsapp-displ
 import { Quiet } from '@/components/messages/message-entry';
 import { useColors } from '@/lib/theme';
 import { attachmentName, isReady, openAttachment, whatsappError } from '@/lib/whatsapp';
+import { AlertText } from '@/components/alert-text';
 
 /**
  * A file of the conversation: its name opens it in another app of the phone once the server has it; until then, or
@@ -36,7 +37,7 @@ export function AttachmentLine({ file }: { file: WhatsAppAttachment }) {
   return (
     <View style={{ gap: 2 }}>
       <Quiet label={busy ? 'Abrindo…' : name} tone="link" disabled={busy} onPress={() => void open(file)} />
-      {error ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text> : null}
+      {error ? <AlertText style={{ color: colors.destructive, fontSize: 14 }}>{error}</AlertText> : null}
     </View>
   );
 }

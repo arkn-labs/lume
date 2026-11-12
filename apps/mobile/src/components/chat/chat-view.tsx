@@ -11,6 +11,7 @@ import { useColors } from '@/lib/theme';
 import { CONNECTION_LOST, isConnectionDrop, useStreamReconnect } from '@/lib/use-stream-reconnect';
 import { Composer } from './composer';
 import { MessageBubble } from './message-bubble';
+import { AlertText } from '@/components/alert-text';
 
 /** The server answers errors as {"error": "..."}, which the SDK hands over as the error's message. */
 function chatErrorMessage(error: Error) {
@@ -108,7 +109,7 @@ export function ChatView({ conversationId, initialMessages = [], firstMessage, o
         // Until the answer starts, the status line stands alone; then the answer carries it.
         ListHeaderComponent={running && messages[0]?.role !== 'assistant' ? <Text accessibilityLiveRegion="polite" style={{ color: colors.mutedForeground, fontSize: 14 }}>{working || THINKING}</Text> : undefined}
       />
-      {error ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14, paddingHorizontal: 16, paddingBottom: 8 }}>{error}</Text> : null}
+      {error ? <AlertText style={{ color: colors.destructive, fontSize: 14, paddingHorizontal: 16, paddingBottom: 8 }}>{error}</AlertText> : null}
       <Composer
         running={running}
         disabled={resuming}
