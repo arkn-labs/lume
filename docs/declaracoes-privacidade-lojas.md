@@ -21,7 +21,7 @@ O app **não** tem SDK de anúncios, de análise ou de rastreamento. Ele não l�
 | Anexos: arquivos, fotos da galeria, fotos da câmera | `lib/pick-file.ts`, `/api/chat/attachments`, `/api/vault/documents` | Anexar à conversa ou ao caso, ler o conteúdo, fazer OCR e indexar para busca | Sim | Não | Provedores de IA, quando anexados à conversa ou consultados por ela | Sim |
 | Trechos de documentos do Cofre e Documentos do Lume | `lib/document-passages.ts`, `documento/[id]`, editor | Responder com base no acervo, editar e versionar minutas | Sim | Não | Provedores de IA, quando a conversa consulta os trechos | Sim |
 | Casos, clientes (nome, e-mail, telefone, CPF/CNPJ), tarefas, compromissos, notas, comentários | Casos, Escritório, Agenda, `cliente-form`, `caso-form`, `agenda-form` | Gestão do escritório | Sim | Não | Provedores de IA, quando a conversa ou "Delegar ao Lume" usa esses dados | Sim |
-| "Descrever ao Lume" e "Delegar ao Lume" (Agenda) | `agenda-descrever.tsx`, `tarefa/[id].tsx`, `/api/agenda/proposals/interpret`, `/api/agenda/delegate` | Transformar texto em compromisso ou tarefa; iniciar uma conversa sobre a tarefa | Sim | Não | Provedores de IA. **Hoje esses fluxos não exigem o aviso de IA** (ver §5.1) | Sim |
+| "Descrever ao Lume" e "Delegar ao Lume" (Agenda) | `agenda-descrever.tsx`, `tarefa/[id].tsx`, `components/agenda/task-board.tsx`, `/api/agenda/proposals/interpret`, `/api/agenda/delegate` | Transformar texto em compromisso ou tarefa; iniciar uma conversa sobre a tarefa | Sim | Não | Provedores de IA, depois do aviso de IA: o app mostra o aviso da conversa antes do primeiro envio e o servidor recusa as rotas sem o aceite (ver §5.1) | Sim |
 | Mensagens entre pessoas do escritório e do Portal do cliente | Mensagens, `portal-thread.tsx` | Comunicação interna e com o cliente | Sim | Não | Nenhum. O cliente convidado recebe a mensagem como destinatário | Sim |
 | E-mails do Gmail (ler, rascunhos, enviar) | Mensagens → E-mails, `lib/google.ts` | Ler e responder e-mails da conta Google conectada | Sim | Não | Google (a origem). Provedores de IA só se a pessoa pedir à conversa que use um e-mail | Sim |
 | Eventos do Google Calendar | Agenda pessoal, `calendar-sync`, `events` | Ver e sincronizar a agenda | Sim | Não | Google (a origem) | Sim |
@@ -199,14 +199,21 @@ O que o app envia quando ligado (`apps/mobile/src/lib/error-reporting.ts` e o fi
 
 ## 5. Diferenças entre o app e a Política de privacidade
 
-### 5.1 Aviso de IA só cobre a conversa
+### 5.1 Aviso de IA cobre a conversa e a Agenda
 
-O servidor recusa `/api/chat` sem o aceite do aviso (commits 14d8ced1 e b2a190e9). Dois fluxos do app enviam conteúdo à IA sem passar pelo aviso:
+A diretriz 5.1.2(i) da App Store pede que o app diga com clareza quando dados pessoais vão a uma IA de terceiros e peça permissão explícita antes. O aviso "Antes de usar o Lume" é um só, com um só registro de aceite, e vale para os três caminhos pelos quais o app envia conteúdo à IA:
 
-- "Descrever ao Lume", na Agenda (`/api/agenda/proposals/interpret`);
-- "Delegar ao Lume", na tarefa (`/api/agenda/delegate`).
+- A conversa. O servidor recusa `/api/chat` e `/api/chat/transcribe` sem o aceite (commits 14d8ced1 e b2a190e9).
+- "Descrever ao Lume", na Agenda. A tela mostra o aviso no lugar do formulário até o aceite, como a aba Lume (commit 9c8a56b7).
+- "Delegar ao Lume", na tela da tarefa e no quadro de tarefas. O toque consulta o aceite, mostra o aviso sobre a tela quando ele falta e segue depois de "Entendi". "Agora não" desiste da ação (commit 9c8a56b7).
 
-A política não promete um aviso antes de cada uso. Mas a diretriz 5.1.2(i) da App Store pede que o app diga com clareza quando dados pessoais vão a uma IA de terceiros e peça permissão explícita antes. **[DECIDIR]** Recomendação: mostre o mesmo aviso antes desses dois fluxos no app e exija o aceite também nessas rotas do servidor.
+O servidor recusa com a mesma resposta da conversa (403, "Antes de usar o Lume, leia o aviso sobre o uso de inteligência artificial.") as rotas `/api/agenda/delegate`, `/api/agenda/proposals/interpret` e `/api/capabilities/k5_agenda_interpret` e `/api/capabilities/k5_agenda_delegate_task` (commit 42a06096). Uma versão antiga do app, sem o aviso nesses fluxos, recebe essa mensagem como erro e a pessoa aceita o aviso na aba Lume.
+
+No site, "Delegar ao Lume" no quadro de tarefas e "Pedir ao Lume" na tarefa do caso mostram o mesmo aviso em um diálogo antes de delegar (commit 15a7f092). O formulário "Descrever ao Lume" do site não é aberto por nenhum botão hoje.
+
+Conferido: `tsc` em `apps/mobile`, `packages/contracts` e `apps/web`, e lint do site nos arquivos alterados. O teste `apps/web/tests/agenda-ai-notice.test.ts` cobre as recusas, precisa de banco e não foi rodado. O teste no emulador não foi rodado: a instância local estava fora do ar.
+
+Fica de fora: confirmar em `/api/chat/approvals/[id]` uma delegação proposta antes de uma nova versão do aviso não pede o aceite de novo.
 
 ### 5.2 Exclusão de conta: o app abre a página do site
 
@@ -254,7 +261,7 @@ O aviso do app cita "como OpenAI, Anthropic e Google". Como é uma lista de exem
 2. **[DECIDIR]** Compartilhamento com a IA no Google Play: marcar como compartilhado (recomendado) ou não (§3.2).
 3. **[DECIDIR]** Declarar "Other Financial Info" (§2.2).
 4. **[DECIDIR]** Quais provedores de IA estão ligados em produção (§5.3).
-5. **[DECIDIR]** Aviso de IA antes de "Descrever ao Lume" e "Delegar ao Lume" (§5.1).
+5. Aviso de IA antes de "Descrever ao Lume" e "Delegar ao Lume": feito no app, no site e no servidor (§5.1). Falta rodar o teste no emulador e o teste com banco.
 6. **[DECIDIR]** URL pública de exclusão para o formulário do Google (§3.1 e §5.2). O caminho de exclusão no app está feito: Perfil → Excluir conta abre a página do site.
 7. Ajustes da política: app nativo, sessão no aparelho, APNs e FCM, exclusão por autoatendimento (§5.2 e §5.4).
 8. **[MUDA COM]** T29–T31 (token de push), T32 (Sentry), T43 (áudio): reveja §2.2, §3.3 e §4 antes de cada envio.
