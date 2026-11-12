@@ -30,7 +30,7 @@ O app **não** tem SDK de anúncios, de análise ou de rastreamento. Ele não l�
 | Buscas no app (casos, menções, e-mails, OAB) | Campos de busca | Mostrar os resultados | Sim | Não | Google, na busca de e-mails | Sim |
 | Registro de atividade do escritório (ações, com IP) | Escritório → Atividade, `/api/office/audit` | Auditoria e segurança | Sim | Não | Nenhum | Sim |
 | Consumo de uso do Lume | `lib/usage-limit.ts` | Aplicar o limite mensal | Sim | Não | Nenhum | Sim |
-| Token de push do aparelho | **Ainda não coletado.** O app só trata o toque no push (`lib/push-taps.ts`) e não chama `/api/notifications/devices` | Entregar notificações | Sim, quando existir | Não | Apple (APNs) e Google (FCM). O servidor criptografa o token (`subscriptions.ts`) | Sim |
+| Token de push do aparelho, um identificador aleatório da instalação e o nome do aparelho | Só quando a pessoa toca em Ativar em Perfil → Notificações neste aparelho (`lib/push-device.ts`, rota `/api/notifications/devices`). Desativar ou sair da conta revoga o registro. Até existir um build com as credenciais da Apple e do Firebase (T29), nenhum token é emitido | Entregar notificações e listar os aparelhos da conta no site | Sim | Não | Apple (APNs) e Google (FCM). O servidor criptografa o token (`subscriptions.ts`) | Sim |
 | Falhas do app | **Ainda não coletado.** O código está pronto (`lib/error-reporting.ts`), mas só envia quando o build tem `EXPO_PUBLIC_SENTRY_DSN` (ver §4) | Diagnóstico | Não | Não | Sentry, quando ligado | Sim |
 
 Notas:
@@ -80,7 +80,7 @@ Marque estes tipos:
 | Browsing History | — | Não |
 | Search History | — | Sim |
 | Identifiers | User ID | Sim |
-| Identifiers | Device ID | Não por enquanto **[MUDA COM]** T29–T31. Quando o app registrar o token de push, marque Sim |
+| Identifiers | Device ID | Sim, a partir do build com push (T29): o token de push é enviado quando a pessoa ativa as notificações no Perfil. Vinculado à conta, sem rastreamento, finalidade App Functionality. Enquanto o build enviado à loja não tiver as credenciais de push, marque Não |
 | Purchases | — | Não |
 | Usage Data | Product Interaction | Sim (registro de atividade do escritório) |
 | Usage Data | Advertising Data | Não |
@@ -170,7 +170,7 @@ Para cada tipo marcado, o formulário pergunta: coletado, compartilhado, process
 | Atividade no app → Apps instalados | Não | — | — | — |
 | Navegação na Web | Não | — | — | — |
 | Informações e desempenho do app → Registros de falhas, Diagnóstico | Não por enquanto **[MUDA COM]** T32. Ver §4 | — | — | — |
-| IDs do dispositivo ou outros IDs | Não por enquanto **[MUDA COM]** T29–T31. Quando o app registrar o token de push, marque: Coletado Sim, Compartilhado Não (APNs e FCM são prestadores), Obrigatório Não, Funcionalidade do app | — | — | — |
+| IDs do dispositivo ou outros IDs | A partir do build com push (T29): Coletado Sim (token de push e ID de instalação do Firebase, só quando a pessoa ativa as notificações no Perfil), Compartilhado Não (APNs e FCM são prestadores), Obrigatório Não, Funcionalidade do app. Enquanto o build enviado à loja não tiver as credenciais de push, marque Não | — | — | — |
 | Local, Saúde e fitness | Não | — | — | — |
 
 Notas do Android:

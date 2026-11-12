@@ -199,6 +199,9 @@ importers:
       expo:
         specifier: ~58.0.21
         version: 58.0.21(261bde85eac7e53cb2683f64568716c5)
+      expo-application:
+        specifier: ~58.1.2
+        version: 58.1.2(expo@58.0.21)
       expo-clipboard:
         specifier: ~58.0.4
         version: 58.0.4(expo@58.0.21)(react-native@0.88.1(@babel/core@7.29.7(supports-color@7.2.0))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@7.2.0))(supports-color@7.2.0))(@types/react@19.3.0)(react@19.3.0)(supports-color@7.2.0))(react@19.3.0)

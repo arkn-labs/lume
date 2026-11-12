@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 import { UpdateRequired } from '@/components/update-required';
 import { authClient } from '@/lib/auth';
 import { startErrorReporting } from '@/lib/error-reporting';
+import { usePushDeviceSync } from '@/lib/push-device';
 import { usePushTaps } from '@/lib/push-taps';
 import { useVersionGate } from '@/lib/version-gate';
 
@@ -14,7 +15,9 @@ SplashScreen.preventAutoHideAsync();
 export default function RootLayout() {
   const { data: session, isPending } = authClient.useSession();
   const versionGate = useVersionGate();
-  usePushTaps(Boolean(session) && versionGate.state === 'supported');
+  const signedIn = Boolean(session) && versionGate.state === 'supported';
+  usePushTaps(signedIn);
+  usePushDeviceSync(signedIn);
   const ready = !isPending && versionGate.state !== 'checking';
   useEffect(() => {
     if (ready) SplashScreen.hideAsync();

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
+import { PushDeviceSection } from '@/components/notifications/push-device-section';
 import { PrimaryButton } from '@/components/primary-button';
 import { authClient } from '@/lib/auth';
 import { SERVER_URL } from '@/lib/config';
@@ -46,6 +47,7 @@ export default function PerfilTab() {
         <Text style={{ color: colors.foreground, fontSize: 17, fontWeight: '500' }}>{session?.user.name}</Text>
         <Text style={{ color: colors.mutedForeground, fontSize: 15 }}>{session?.user.email}</Text>
       </View>
+      <PushDeviceSection />
       <PrimaryButton label="Sair" busyLabel="Saindo…" busy={busy} onPress={confirmSignOut} />
       <View style={{ gap: 4 }}>
         <Pressable accessibilityRole="link" accessibilityHint="Abre o site do Lume no navegador" onPress={openDeletionPage} style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
