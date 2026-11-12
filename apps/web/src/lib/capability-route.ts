@@ -5,6 +5,16 @@ import { capabilities, type CapabilityName } from '@/lib/capabilities/contracts'
 import { runCapability } from '@/lib/agent-tools';
 import { sharedCaseCapabilities } from '@/lib/collaboration/capability-access';
 import { withAuditHeaders } from '@/lib/office-audit/request';
+import { database } from '@/lib/database';
+import { assertAiNoticeAccepted } from '@/lib/legal-acceptance';
+
+/** Capabilities whose HTTP call sends the person's content to the AI providers outside a conversation: "Descrever ao Lume" and "Delegar ao Lume". */
+const sendsToAi: ReadonlySet<CapabilityName> = new Set<CapabilityName>(['k5_agenda_interpret', 'k5_agenda_delegate_task']);
+
+/** Those are refused until the person accepted the AI notice, with the chat's own answer. */
+export async function assertCapabilityAiNotice(name: CapabilityName, userId: string) {
+  if (sendsToAi.has(name)) await assertAiNoticeAccepted(database, userId);
+}
 
 /**
  * HTTP entry point for a capability. HTTP and agent adapters use `runCapability`
@@ -21,6 +31,7 @@ export async function handleCapability(
     const workspace = sharedCaseCapabilities.has(name) || (capabilities[name].module === 'research' && !write)
       ? await apiPersonalWorkspace(request, write)
       : await apiWorkspace(request, write);
+    await assertCapabilityAiNotice(name, workspace.user.id);
     let body: Record<string, unknown> = {};
     if (request.method !== 'GET' && request.method !== 'DELETE') {
       body = (await limitedJson(request).catch(() => ({}))) as Record<string, unknown>;

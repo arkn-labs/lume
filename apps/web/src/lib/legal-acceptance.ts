@@ -25,7 +25,7 @@ export async function assertTermsAccepted(db: Database, userId: string) {
 
 export const AI_NOTICE_REFUSAL = 'Antes de usar o Lume, leia o aviso sobre o uso de inteligência artificial.';
 
-/** The API side of the AI notice: no content reaches the AI providers through the chat until the person read it. */
+/** The API side of the AI notice: until the person read it, no content reaches the AI providers through the chat or the Agenda's "Descrever ao Lume" and "Delegar ao Lume". */
 export async function assertAiNoticeAccepted(db: Database, userId: string) {
   if (!await hasAcceptedCurrent(db, userId, 'ai_notice')) throw new ApiError(403, AI_NOTICE_REFUSAL);
 }

@@ -3,6 +3,7 @@ import { runCapability } from '@/lib/agent-tools';
 import { workspaceContext } from '@/lib/application/context';
 import { apiPersonalWorkspace, apiError, limitedJson } from '@/lib/workspace-api';
 import { CapabilityError } from '@/lib/capabilities/errors';
+import { assertCapabilityAiNotice } from '@/lib/capability-route';
 
 export const runtime = 'nodejs';
 
@@ -15,6 +16,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ nam
     const workspace = await apiPersonalWorkspace(request, true);
     const context = workspaceContext(workspace);
     if (!publishedCapabilities('webmcp').includes(name)) throw new CapabilityError('FORBIDDEN', 'Operação indisponível para este acesso.');
+    await assertCapabilityAiNotice(name, workspace.user.id);
     const result = await runCapability({ ...context, invocation: 'webmcp', signal: request.signal }, name, await limitedJson(request));
     return Response.json(result, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch (error) {
