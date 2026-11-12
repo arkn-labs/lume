@@ -1,6 +1,6 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { tokens } from '@k5/design-tokens';
 import { honorariosViewLabels, honorariosViews, money, type HonorarioInstallment, type HonorariosList, type HonorariosOptions, type HonorariosView } from '@k5/contracts/honorarios';
 import { Row } from '@/components/agenda/agenda-rows';
@@ -12,6 +12,7 @@ import { PrimaryButton } from '@/components/primary-button';
 import { ApiRequestError } from '@/lib/api';
 import { honorariosOptions, listHonorarios, type HonorariosQuery } from '@/lib/honorarios';
 import { useColors } from '@/lib/theme';
+import { NamedInput } from '@/components/named-input';
 
 /** The web's page size. */
 const PAGE = 30;
@@ -153,7 +154,7 @@ export default function HonorariosScreen() {
         <HonorariosActions newHonorario={() => router.push({ pathname: '/honorario-form', params: { clientId, caseId } })} />
       </View>
       {/* On a phone the web stacks the search above the section tabs. */}
-      <TextInput accessibilityLabel="Procurar aqui" placeholder="Procurar aqui" placeholderTextColor={colors.subtleForeground} value={query} onChangeText={setQuery}
+      <NamedInput name="Procurar aqui" placeholder="Procurar aqui" placeholderTextColor={colors.subtleForeground} value={query} onChangeText={setQuery}
         returnKeyType="search" clearButtonMode="while-editing" autoCorrect={false}
         style={{ minHeight: 44, borderWidth: 1, borderColor: colors.input, borderRadius: tokens.radii.lg, paddingHorizontal: 14, fontSize: 16, color: colors.foreground, backgroundColor: colors.card }} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ alignItems: 'center' }}>

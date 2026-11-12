@@ -1,6 +1,6 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, RefreshControl, ScrollView, SectionList, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, RefreshControl, ScrollView, SectionList, Text, View } from 'react-native';
 import { tokens } from '@k5/design-tokens';
 import { activityDate, addDays, calendarDays, localDate, longDate, timeZoneLabel, type AgendaActivity, type AgendaProposal } from '@k5/contracts/agenda';
 import { AgendaRow, TaskRow } from '@/components/agenda/agenda-rows';
@@ -15,6 +15,7 @@ import { PrimaryButton } from '@/components/primary-button';
 import { ApiRequestError } from '@/lib/api';
 import { getActivity, listActivities, listProposals, loadChoices, updateActivity, type ActivityQuery, type AgendaChoices } from '@/lib/agenda';
 import { useColors } from '@/lib/theme';
+import { NamedInput } from '@/components/named-input';
 
 type ScreenView = 'agenda' | 'tasks';
 type Source = 'office' | 'personal';
@@ -272,7 +273,7 @@ export default function AgendaScreen() {
       {view === 'agenda' && !personal ? <DayOverview revision={revision} caseNames={caseNames} onTasks={openTasks} /> : null}
       {view === 'agenda' ? <Choices label="Origem da agenda" value={source} options={sources} onChange={setSource} /> : null}
       {personal ? null : <>
-      <TextInput accessibilityLabel={searchLabel} placeholder={searchLabel} placeholderTextColor={colors.subtleForeground} value={query} onChangeText={setQuery}
+      <NamedInput name={searchLabel} placeholder={searchLabel} placeholderTextColor={colors.subtleForeground} value={query} onChangeText={setQuery}
         returnKeyType="search" clearButtonMode="while-editing" autoCorrect={false}
         style={{ minHeight: 44, borderWidth: 1, borderColor: colors.input, borderRadius: tokens.radii.lg, paddingHorizontal: 14, fontSize: 16, color: colors.foreground, backgroundColor: colors.card }} />
       {/* The web's filters under the search: Tarefas adds Situação first; the case and the client narrow both views. */}

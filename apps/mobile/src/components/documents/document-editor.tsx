@@ -1,6 +1,6 @@
 import { Stack, usePreventRemove } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { Alert, AppState, Text, TextInput, View } from 'react-native';
+import { Alert, AppState, Text, View } from 'react-native';
 import { tokens } from '@k5/design-tokens';
 import { DOCUMENT_TITLE_MAX, type LumeDocument } from '@k5/contracts/documents/artifacts';
 import { DocumentDraft, type DocumentSaveState } from '@k5/contracts/documents/drafts';
@@ -10,6 +10,7 @@ import { TextField } from '@/components/text-field';
 import { ApiRequestError } from '@/lib/api';
 import { getDocument, saveDocument } from '@/lib/documents';
 import { useColors } from '@/lib/theme';
+import { NamedInput } from '@/components/named-input';
 
 /** The web's pause in typing before an autosave. */
 const AUTOSAVE_MS = 1500;
@@ -138,7 +139,7 @@ export function DocumentEditor({ document, done }: { document: LumeDocument; don
       <View style={{ gap: 6 }}>
         <Text style={{ color: colors.foreground, fontSize: 14, fontWeight: '500' }}>Texto</Text>
         {muted('Em Markdown: **negrito**, *itálico*, # para títulos e - no começo da linha para listas.')}
-        <TextInput accessibilityLabel="Texto do documento" value={value.content} onChangeText={content => draft.edit({ content })} multiline scrollEnabled={false}
+        <NamedInput name="Texto do documento" value={value.content} onChangeText={content => draft.edit({ content })} multiline scrollEnabled={false}
           textAlignVertical="top" autoCapitalize="sentences" autoCorrect={false} spellCheck={false} placeholder="Escreva o documento" placeholderTextColor={colors.subtleForeground}
           style={{
             minHeight: 320, borderWidth: 1, borderColor: colors.input, borderRadius: tokens.radii.md, padding: 14,

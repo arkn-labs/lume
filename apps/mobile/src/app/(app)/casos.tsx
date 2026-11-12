@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, Text, View } from 'react-native';
 import { tokens } from '@k5/design-tokens';
 import { rankItems } from '@k5/contracts/composer-trigger';
 import type { VaultCase } from '@k5/contracts/vault-case';
@@ -9,6 +9,7 @@ import { PrimaryButton } from '@/components/primary-button';
 import { ApiRequestError } from '@/lib/api';
 import { listCases } from '@/lib/cases';
 import { useColors } from '@/lib/theme';
+import { NamedInput } from '@/components/named-input';
 
 /** The office's cases, with a search that ignores accents and case, by name, client or description. */
 export default function CasosTab() {
@@ -69,8 +70,8 @@ export default function CasosTab() {
             <Text style={{ color: colors.brandInk, fontSize: 15, fontWeight: '500' }}>Novo caso</Text>
           </Pressable>
         </View>
-        <TextInput
-          accessibilityLabel="Buscar casos"
+        <NamedInput
+          name="Buscar casos"
           placeholder="Buscar por caso ou cliente"
           placeholderTextColor={colors.subtleForeground}
           value={query}

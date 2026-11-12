@@ -1,6 +1,6 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
-import { ActivityIndicator, FlatList, Keyboard, KeyboardAvoidingView, Pressable, Text, TextInput, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { ActivityIndicator, FlatList, Keyboard, KeyboardAvoidingView, Pressable, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { messageDate } from '@k5/contracts/messages/display';
 import type { ConnectionStatus, HistoryPage, InboxMessage, UploadedAttachment } from '@k5/contracts/whatsapp';
@@ -17,6 +17,7 @@ import { pickFiles } from '@/lib/pick-file';
 import { useMessagePoll } from '@/lib/use-message-poll';
 import { useColors } from '@/lib/theme';
 import { getStatus, listMessages, sendMessage, uploadAttachment, WhatsAppRequestError, whatsappError } from '@/lib/whatsapp';
+import { NamedInput } from '@/components/named-input';
 
 /** Within this distance of the newest message the person is at the end of the conversation. */
 const NEAR_END = 80;
@@ -238,7 +239,7 @@ export default function WhatsAppConversationScreen() {
               style={({ pressed }) => ({ ...round, backgroundColor: pressed ? colors.accent : 'transparent', opacity: !canWrite ? 0.45 : 1 })}>
               {uploading ? <ActivityIndicator color={colors.mutedForeground} /> : <Icon name={{ ios: 'paperclip', android: 'attach_file' }} color={colors.mutedForeground} size={20} />}
             </Pressable>
-            <TextInput accessibilityLabel={`Mensagem para ${title}`} value={draft} onChangeText={setDraft} editable={canWrite && !audio} multiline maxLength={limit || TEXT_MAX}
+            <NamedInput name={`Mensagem para ${title}`} value={draft} onChangeText={setDraft} editable={canWrite && !audio} multiline maxLength={limit || TEXT_MAX}
               placeholder={audio ? 'Áudio sem legenda' : 'Escreva uma mensagem'} placeholderTextColor={colors.subtleForeground}
               style={{ flex: 1, minHeight: 36, maxHeight: 144, paddingVertical: 8, fontSize: 16, color: colors.foreground, opacity: canWrite && !audio ? 1 : 0.6 }} />
             <Pressable accessibilityRole="button" accessibilityLabel={sending ? 'Enviando…' : 'Enviar'} accessibilityState={{ disabled: !canSubmit, busy: sending }} disabled={!canSubmit} onPress={submit} hitSlop={2}

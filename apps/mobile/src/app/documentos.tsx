@@ -1,6 +1,6 @@
 import { router, Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, RefreshControl, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, RefreshControl, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { tokens } from '@k5/design-tokens';
 import { artifactKindLabels, type ArtifactSummary } from '@k5/contracts/documents/artifacts';
@@ -10,6 +10,7 @@ import { PrimaryButton } from '@/components/primary-button';
 import { ApiRequestError } from '@/lib/api';
 import { listDocuments } from '@/lib/documents';
 import { useColors } from '@/lib/theme';
+import { NamedInput } from '@/components/named-input';
 
 /** How long the search waits after the last keystroke before asking the server. */
 const SEARCH_DELAY_MS = 300;
@@ -84,7 +85,7 @@ export default function DocumentosScreen() {
   const screen = <Stack.Screen options={{ title: 'Documentos do Lume' }} />;
   const header = (
     <View style={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: 8, gap: 12 }}>
-      <TextInput accessibilityLabel="Procurar pelo título" placeholder="Procurar pelo título" placeholderTextColor={colors.subtleForeground} value={query} onChangeText={setQuery}
+      <NamedInput name="Procurar pelo título" placeholder="Procurar pelo título" placeholderTextColor={colors.subtleForeground} value={query} onChangeText={setQuery}
         returnKeyType="search" clearButtonMode="while-editing" autoCorrect={false}
         style={{ minHeight: 44, borderWidth: 1, borderColor: colors.input, borderRadius: tokens.radii.lg, paddingHorizontal: 14, fontSize: 16, color: colors.foreground, backgroundColor: colors.card }} />
       {error && loaded ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text> : null}

@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { tokens } from '@k5/design-tokens';
 import { Choices } from '@/components/choice-field';
 import { ConnectionNotice } from '@/components/google/connection-notice';
@@ -11,6 +11,7 @@ import {
   type DraftSummary, type Folder, type GoogleStatus, type ThreadSummary,
 } from '@/lib/google';
 import { useColors } from '@/lib/theme';
+import { NamedInput } from '@/components/named-input';
 
 type Page = { threads: ThreadSummary[]; drafts: DraftSummary[]; nextToken: string | null };
 /** The search box takes what Gmail's takes. */
@@ -120,7 +121,7 @@ export default function EmailScreen() {
         </ScrollView>
       ) : null}
       {enabled && folder !== 'DRAFT' ? (
-        <TextInput accessibilityLabel="Buscar e-mails" placeholder="Buscar no Gmail" placeholderTextColor={colors.subtleForeground} value={query} onChangeText={setQuery}
+        <NamedInput name="Buscar e-mails" placeholder="Buscar no Gmail" placeholderTextColor={colors.subtleForeground} value={query} onChangeText={setQuery}
           onSubmitEditing={runSearch} returnKeyType="search" clearButtonMode="while-editing" autoCorrect={false} maxLength={QUERY_MAX}
           style={{ minHeight: 44, borderWidth: 1, borderColor: colors.input, borderRadius: tokens.radii.lg, paddingHorizontal: 14, fontSize: 16, color: colors.foreground, backgroundColor: colors.card }} />
       ) : null}

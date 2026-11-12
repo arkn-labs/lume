@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { tokens } from '@k5/design-tokens';
 import { MAX_CHAT_ATTACHMENTS, type ChatAttachment } from '@k5/contracts/chat-attachment-contract';
 import { MAX_CHAT_MENTIONS, mentionKey, type ChatMention } from '@k5/contracts/chat-mention-contract';
@@ -12,6 +12,7 @@ import { useMentionSearch } from '@/lib/use-mention-search';
 import { useColors } from '@/lib/theme';
 import { MentionSuggestions } from './mention-suggestions';
 import { PermissionModeControl } from './permission-mode-control';
+import { NamedInput } from '@/components/named-input';
 
 type Props = {
   running: boolean;
@@ -126,8 +127,8 @@ export function Composer({ running, disabled = false, onSend, onStop, upload, co
         >
           <Text style={{ color: colors.foreground, fontSize: 22, lineHeight: 24 }}>+</Text>
         </Pressable>
-        <TextInput
-          accessibilityLabel="Mensagem para o Lume"
+        <NamedInput
+          name="Mensagem para o Lume"
           placeholder="Peça algo ao Lume"
           placeholderTextColor={colors.subtleForeground}
           value={text}

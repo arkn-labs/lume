@@ -1,6 +1,6 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
-import { ActivityIndicator, FlatList, Keyboard, KeyboardAvoidingView, Pressable, Text, TextInput, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { ActivityIndicator, FlatList, Keyboard, KeyboardAvoidingView, Pressable, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { PersonalMessage } from '@k5/contracts/messages/personal-chat';
 import { Icon } from '@/components/icon';
@@ -9,6 +9,7 @@ import { PrimaryButton } from '@/components/primary-button';
 import { listMessages, markRead, MessageRequestError, messageError, newMessageKey, peerName, sendMessage, type MessagePage } from '@/lib/messages';
 import { useMessagePoll } from '@/lib/use-message-poll';
 import { useColors } from '@/lib/theme';
+import { NamedInput } from '@/components/named-input';
 
 /** The server's cap on a message. */
 const MESSAGE_MAX = 20_000;
@@ -212,7 +213,7 @@ export default function MensagemScreen() {
             style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? colors.accent : 'transparent' })}>
             <Icon name={{ ios: 'paperclip', android: 'attach_file' }} color={colors.mutedForeground} size={20} />
           </Pressable>
-          <TextInput accessibilityLabel={`Mensagem para ${title}`} value={draft} onChangeText={edit} editable={!sending && !unknown} multiline maxLength={MESSAGE_MAX}
+          <NamedInput name={`Mensagem para ${title}`} value={draft} onChangeText={edit} editable={!sending && !unknown} multiline maxLength={MESSAGE_MAX}
             placeholder={email ? 'Escreva um e-mail' : 'Escreva uma mensagem'} placeholderTextColor={colors.subtleForeground}
             style={{ flex: 1, minHeight: 36, maxHeight: 144, paddingVertical: 8, fontSize: 16, color: colors.foreground, opacity: sending || unknown ? 0.6 : 1 }} />
           <Pressable accessibilityRole="button" accessibilityLabel={sending ? 'Enviando…' : unknown ? 'Conferir envio' : email ? 'Enviar por e-mail' : 'Enviar'}

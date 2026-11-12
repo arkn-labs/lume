@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
-import { FlatList, KeyboardAvoidingView, Modal, Pressable, Text, TextInput, View } from 'react-native';
+import { FlatList, KeyboardAvoidingView, Modal, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { tokens } from '@k5/design-tokens';
 import { rankItems } from '@k5/contracts/composer-trigger';
 import { PrimaryButton } from '@/components/primary-button';
 import { useColors } from '@/lib/theme';
+import { NamedInput } from '@/components/named-input';
 
 export type Option = { value: string; label: string };
 
@@ -33,7 +34,7 @@ function OptionsSheet({ label, options, selected, multiple, open, onPick, onClos
       <View style={{ maxHeight: '70%', backgroundColor: colors.background, borderTopLeftRadius: 16, borderTopRightRadius: 16, paddingTop: 12, paddingBottom: bottom + 8 }}>
         <Text accessibilityRole="header" style={{ color: colors.foreground, fontSize: 16, fontWeight: '600', paddingHorizontal: 16, paddingBottom: 8 }}>{label}</Text>
         {options.length > SEARCH_FROM ? (
-          <TextInput accessibilityLabel={`Buscar em ${label}`} placeholder="Buscar" placeholderTextColor={colors.subtleForeground} value={query} onChangeText={setQuery} autoCorrect={false}
+          <NamedInput name={`Buscar em ${label}`} placeholder="Buscar" placeholderTextColor={colors.subtleForeground} value={query} onChangeText={setQuery} autoCorrect={false}
             style={{ minHeight: 44, marginHorizontal: 16, marginBottom: 8, borderWidth: 1, borderColor: colors.input, borderRadius: tokens.radii.lg, paddingHorizontal: 14, fontSize: 16, color: colors.foreground, backgroundColor: colors.card }} />
         ) : null}
         <FlatList

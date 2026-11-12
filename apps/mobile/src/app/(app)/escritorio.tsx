@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { tokens } from '@k5/design-tokens';
 import { legalAreaLabels, legalAreas, stageLabels, type ClientStage, type CrmClient, type LegalArea } from '@k5/contracts/crm-client';
 import { officeSections, type OfficeView } from '@k5/contracts/office-routes';
@@ -14,6 +14,7 @@ import { ApiRequestError } from '@/lib/api';
 import { listCases } from '@/lib/cases';
 import { listClients, type ClientQuery } from '@/lib/clients';
 import { useColors } from '@/lib/theme';
+import { NamedInput } from '@/components/named-input';
 
 const PAGE = 50;
 const SEARCH_DELAY_MS = 300;
@@ -125,7 +126,7 @@ function ClientsView({ tabs }: { tabs: ReactNode }) {
         </Pressable>
       </View>
       {tabs}
-      <TextInput accessibilityLabel="Buscar clientes" placeholder="Buscar clientes" placeholderTextColor={colors.subtleForeground} value={query} onChangeText={setQuery}
+      <NamedInput name="Buscar clientes" placeholder="Buscar clientes" placeholderTextColor={colors.subtleForeground} value={query} onChangeText={setQuery}
         returnKeyType="search" clearButtonMode="while-editing" autoCorrect={false}
         style={{ minHeight: 44, borderWidth: 1, borderColor: colors.input, borderRadius: tokens.radii.lg, paddingHorizontal: 14, fontSize: 16, color: colors.foreground, backgroundColor: colors.card }} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
