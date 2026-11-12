@@ -9,6 +9,7 @@ import { useAiNotice } from '@/lib/ai-notice';
 import { ApiRequestError } from '@/lib/api';
 import { interpretAgenda, newIdempotencyKey } from '@/lib/agenda';
 import { useColors } from '@/lib/theme';
+import { AlertText } from '@/components/alert-text';
 
 const MESSAGE_MIN = 2;
 const MESSAGE_MAX = 4000;
@@ -56,7 +57,7 @@ function DescribeForm() {
         <TextField label="O que você deseja organizar?" value={message} onChangeText={value => { setMessage(value); setKey(newIdempotencyKey()); }}
           maxLength={MESSAGE_MAX} autoFocus multiline placeholder="Ex.: reunião amanhã das 9h às 10h para revisar o contrato."
           style={{ minHeight: 112, textAlignVertical: 'top', paddingTop: 12 }} />
-        {failure ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{failure}</Text> : null}
+        {failure ? <AlertText style={{ color: colors.destructive, fontSize: 14 }}>{failure}</AlertText> : null}
         <PrimaryButton label="Preparar sugestão" busyLabel="Preparando…" busy={busy} onPress={() => void submit()} />
       </ScrollView>
     </KeyboardAvoidingView>

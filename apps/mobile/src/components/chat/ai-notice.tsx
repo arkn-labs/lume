@@ -7,6 +7,7 @@ import { PrimaryButton } from '@/components/primary-button';
 import { acceptAiNotice, aiNoticeAccepted, type AiNoticeState } from '@/lib/ai-notice';
 import { SERVER_URL } from '@/lib/config';
 import { useColors } from '@/lib/theme';
+import { AlertText } from '@/components/alert-text';
 
 const ACCEPT_FAILURE = 'Não foi possível registrar. Confira sua conexão e tente novamente.';
 
@@ -17,7 +18,7 @@ export function AiNotice({ notice, onRetry, onAccepted }: { notice: Exclude<AiNo
   if (notice.state === 'error') {
     return (
       <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 16, backgroundColor: colors.background }}>
-        <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.foreground, fontSize: 16 }}>{notice.message}</Text>
+        <AlertText style={{ color: colors.foreground, fontSize: 16 }}>{notice.message}</AlertText>
         <PrimaryButton label="Tentar novamente" busyLabel="Abrindo…" onPress={onRetry} />
       </View>
     );
@@ -59,7 +60,7 @@ function AiNoticeText({ onAccepted, onCancel }: { onAccepted: () => void; onCanc
           Mais detalhes na <Text style={{ color: colors.foreground, textDecorationLine: 'underline' }}>Política de privacidade</Text>.
         </Text>
       </Pressable>
-      {error ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{error}</Text> : null}
+      {error ? <AlertText style={{ color: colors.destructive, fontSize: 14 }}>{error}</AlertText> : null}
       <PrimaryButton label="Entendi" busyLabel="Registrando…" busy={busy} onPress={accept} />
       {onCancel ? <QuietButton label="Agora não" disabled={busy} onPress={onCancel} /> : null}
     </ScrollView>

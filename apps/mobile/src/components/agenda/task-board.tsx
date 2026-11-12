@@ -8,6 +8,7 @@ import { MenuSheet } from '@/components/choice-field';
 import { ApiRequestError } from '@/lib/api';
 import { delegateTask, type AgendaChoices } from '@/lib/agenda';
 import { useColors } from '@/lib/theme';
+import { AlertText } from '@/components/alert-text';
 
 export type TaskStatus = AgendaActivity['status'];
 
@@ -101,7 +102,7 @@ export function TaskBoard({ activities, today, names, saving, move }: {
 
   return (
     <View style={{ gap: 8 }}>
-      {failure ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14, paddingHorizontal: 16 }}>{failure}</Text> : null}
+      {failure ? <AlertText style={{ color: colors.destructive, fontSize: 14, paddingHorizontal: 16 }}>{failure}</AlertText> : null}
       <ScrollView horizontal accessibilityLabel="Quadro de tarefas" showsHorizontalScrollIndicator={false} snapToInterval={columnWidth + GAP} decelerationRate="fast"
         contentContainerStyle={{ gap: GAP, paddingHorizontal: 16, paddingBottom: 24 }}>
         {taskColumns.map(column => {

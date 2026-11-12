@@ -8,6 +8,7 @@ import { PrimaryButton } from '@/components/primary-button';
 import { ApiRequestError } from '@/lib/api';
 import { delegateTask, getActivity, loadChoices, type AgendaChoices } from '@/lib/agenda';
 import { useColors } from '@/lib/theme';
+import { AlertText } from '@/components/alert-text';
 
 const dateLabel = (value: string) => new Date(`${value}T12:00:00`).toLocaleDateString('pt-BR');
 const instantLabel = (value: string) => new Date(value).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
@@ -102,7 +103,7 @@ export default function TaskScreen() {
     return (
       <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 16, backgroundColor: colors.background }}>
         {title}
-        <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.foreground, fontSize: 16 }}>{error}</Text>
+        <AlertText style={{ color: colors.foreground, fontSize: 16 }}>{error}</AlertText>
         <PrimaryButton label="Tentar novamente" busyLabel="Carregando…" onPress={() => void load()} />
       </View>
     );
@@ -118,7 +119,7 @@ export default function TaskScreen() {
         <Text style={{ color: colors.mutedForeground, fontSize: 14 }}>{when(activity, today)}</Text>
         <Text accessibilityRole="header" style={{ color: colors.foreground, fontSize: 22, fontWeight: '600' }}>{activity.title}</Text>
       </View>
-      {error ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14, paddingHorizontal: 16, paddingTop: 12 }}>{error}</Text> : null}
+      {error ? <AlertText style={{ color: colors.destructive, fontSize: 14, paddingHorizontal: 16, paddingTop: 12 }}>{error}</AlertText> : null}
       <Section title="Detalhes">
         <Fact label="Situação" value={statusWords[activity.status]} />
         <Fact label="Data" value={activity.dueOn ? dateLabel(activity.dueOn) : 'Sem data'} />
@@ -133,7 +134,7 @@ export default function TaskScreen() {
         <Text selectable style={{ color: colors.mutedForeground, fontSize: 15, lineHeight: 22 }}>{activity.notes || 'Sem observações.'}</Text>
       </Section>
       <View style={{ paddingHorizontal: 16, paddingTop: 24, gap: 12 }}>
-        {failure ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ color: colors.destructive, fontSize: 14 }}>{failure}</Text> : null}
+        {failure ? <AlertText style={{ color: colors.destructive, fontSize: 14 }}>{failure}</AlertText> : null}
         {activity.agentConversationId
           ? <PrimaryButton label="Abrir sessão do Lume" busyLabel="Abrindo…" onPress={() => router.dismissTo({ pathname: '/', params: { conversa: activity.agentConversationId!, titulo: activity.title } })} />
           : isOpenActivity(activity) ? <PrimaryButton label="Delegar ao Lume" busyLabel="Iniciando…" busy={delegating} onPress={() => void delegate(activity)} /> : null}
