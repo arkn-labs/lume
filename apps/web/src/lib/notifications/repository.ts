@@ -231,9 +231,10 @@ type StoredSubscription = {
  */
 async function storeSubscription(context: WorkspaceContext, stored: StoredSubscription, db: Database) {
   await ensureNotificationDefaults(context, db);
-  const owner = await db.prepare('SELECT office_id,user_id FROM push_subscription WHERE endpoint_hash=?')
-    .get<{ office_id: string; user_id: string }>(stored.hash);
-  if (owner && (owner.office_id !== context.officeId || owner.user_id !== context.userId)) {
+  const owner = await db.prepare('SELECT office_id,user_id,state FROM push_subscription WHERE endpoint_hash=?')
+    .get<{ office_id: string; user_id: string; state: string }>(stored.hash);
+  const foreign = Boolean(owner) && (owner!.office_id !== context.officeId || owner!.user_id !== context.userId);
+  if (foreign && owner!.state === 'active') {
     throw new NotificationRequestError(409, 'Este dispositivo está associado a outra conta. Saia dela antes de ativar as notificações.');
   }
   const now = new Date().toISOString();
@@ -243,6 +244,14 @@ async function storeSubscription(context: WorkspaceContext, stored: StoredSubscr
     const active = await db.prepare(`SELECT count(*) AS total FROM push_subscription
       WHERE office_id=? AND user_id=? AND state='active'`).get<{ total: number }>(context.officeId, context.userId);
     if (Number(active?.total ?? 0) >= 10) throw new NotificationRequestError(429, 'Revogue um dispositivo antigo antes de ativar outro.');
+  }
+  if (foreign) {
+    // The other account signed out or revoked this device, and a phone keeps its token across accounts.
+    // Its row lets go of the token and keeps its history; a request with a stale generation releases nothing.
+    await db.prepare(`UPDATE push_subscription SET endpoint_hash='released:'||id
+      WHERE endpoint_hash=? AND state<>'active' AND NOT (office_id=? AND user_id=?)
+      AND EXISTS(SELECT 1 FROM notification_preference WHERE office_id=? AND user_id=? AND revocation_generation=?)`)
+      .run(stored.hash, context.officeId, context.userId, context.officeId, context.userId, stored.authorizationGeneration);
   }
   if (existingDevice && existingDevice.endpoint_hash !== stored.hash) {
     const result = await db.prepare(`UPDATE push_subscription SET device_label=?,endpoint_hash=?,encrypted_subscription=?,

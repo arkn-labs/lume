@@ -73,6 +73,29 @@ test('native push: a phone is stored encrypted, belongs to one account and goes 
   await assert.rejects(registerNativePushDevice(person, phone, testDatabase), /autorização deste aparelho expirou/);
 });
 
+test('native push: after a sign-out the same phone can be registered by another account', async () => {
+  const first = await member();
+  const phone = androidPhone();
+  const before = (await registerNativePushDevice(first, phone, testDatabase)).subscriptions[0] as { id: string };
+  await revokePushSubscriptionsForUser(testDatabase, first.userId);
+
+  const second = await member();
+  const after = (await registerNativePushDevice(second, { ...phone, deviceId: randomUUID() }, testDatabase)).subscriptions[0] as { id: string; state: string };
+  assert.equal(after.state, 'active');
+  assert.equal((await row(before.id)).state, 'revoked', 'the first account keeps its revoked row and its history');
+
+  // The first account cannot take the phone back while the second one holds it.
+  await testDb.prepare('UPDATE notification_preference SET revocation_generation=1 WHERE user_id=?').run(first.userId);
+  await assert.rejects(registerNativePushDevice(first, phone, testDatabase), /associado a outra conta/);
+
+  // A request with a stale generation releases nothing: the token stays on the row of whoever held it last.
+  await revokePushSubscriptionsForUser(testDatabase, second.userId);
+  const third = await member();
+  await assert.rejects(registerNativePushDevice(third, { ...phone, deviceId: randomUUID(), authorizationGeneration: 7 }, testDatabase), /autorização deste aparelho expirou/);
+  const held = await testDb.prepare('SELECT endpoint_hash FROM push_subscription WHERE id=?').get(after.id) as { endpoint_hash: string };
+  assert.equal(held.endpoint_hash.startsWith('released:'), false);
+});
+
 test('native push: an iPhone token is one device whatever its letter case', async () => {
   const person = await member();
   const token = 'AB'.repeat(32);
