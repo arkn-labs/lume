@@ -211,7 +211,14 @@ O servidor recusa com a mesma resposta da conversa (403, "Antes de usar o Lume, 
 
 No site, "Delegar ao Lume" no quadro de tarefas e "Pedir ao Lume" na tarefa do caso mostram o mesmo aviso em um diálogo antes de delegar (commit 15a7f092). O formulário "Descrever ao Lume" do site não é aberto por nenhum botão hoje.
 
-Conferido: `tsc` em `apps/mobile`, `packages/contracts` e `apps/web`, e lint do site nos arquivos alterados. O teste `apps/web/tests/agenda-ai-notice.test.ts` cobre as recusas, precisa de banco e não foi rodado. O teste no emulador não foi rodado: a instância local estava fora do ar.
+Conferido em 12/11/2026:
+
+- `tsc` em `apps/mobile`, `packages/contracts` e `apps/web`, e lint do site nos arquivos alterados.
+- Servidor, na instância local, com uma conta sem o aceite: as quatro rotas acima responderam 403 com a mensagem do aviso, e `/api/agenda/activities/list` respondeu 200.
+- Emulador Android, mesma conta. "Descrever ao Lume" mostrou o aviso no lugar do formulário; depois de "Entendi" o aceite foi gravado e o `POST /api/agenda/proposals/interpret` saiu e voltou 201. "Delegar ao Lume" na tela da tarefa mostrou o aviso sobre a tela e nenhum pedido de delegar saiu; "Agora não" fechou o aviso sem enviar; depois de "Entendi" saíram o aceite e o `POST /api/agenda/delegate`.
+- O pedido de delegar foi retido por um substituto na frente da instância, que respondeu no lugar dela. A instância tem uma conexão de IA ativa, e o pedido real iniciaria uma conversa paga.
+
+Não conferido: o teste `apps/web/tests/agenda-ai-notice.test.ts`, que cobre as recusas e precisa de banco; "Delegar ao Lume" no quadro de tarefas do app, que usa o mesmo código da tela da tarefa; o diálogo do site no navegador; iPhone, TalkBack e VoiceOver.
 
 Fica de fora: confirmar em `/api/chat/approvals/[id]` uma delegação proposta antes de uma nova versão do aviso não pede o aceite de novo.
 
@@ -261,7 +268,7 @@ O aviso do app cita "como OpenAI, Anthropic e Google". Como é uma lista de exem
 2. **[DECIDIR]** Compartilhamento com a IA no Google Play: marcar como compartilhado (recomendado) ou não (§3.2).
 3. **[DECIDIR]** Declarar "Other Financial Info" (§2.2).
 4. **[DECIDIR]** Quais provedores de IA estão ligados em produção (§5.3).
-5. Aviso de IA antes de "Descrever ao Lume" e "Delegar ao Lume": feito no app, no site e no servidor (§5.1). Falta rodar o teste no emulador e o teste com banco.
+5. Aviso de IA antes de "Descrever ao Lume" e "Delegar ao Lume": feito no app, no site e no servidor, e conferido no emulador (§5.1). Falta rodar o teste com banco.
 6. **[DECIDIR]** URL pública de exclusão para o formulário do Google (§3.1 e §5.2). O caminho de exclusão no app está feito: Perfil → Excluir conta abre a página do site.
 7. Ajustes da política: app nativo, sessão no aparelho, APNs e FCM, exclusão por autoatendimento (§5.2 e §5.4).
 8. **[MUDA COM]** T29–T31 (token de push), T32 (Sentry), T43 (áudio): reveja §2.2, §3.3 e §4 antes de cada envio.
