@@ -26,7 +26,7 @@ async function accept(document: LegalDocumentKind) {
   if (!response.ok) throw new Error();
 }
 
-function useAcceptance(document: LegalDocumentKind) {
+function useAcceptance(document: LegalDocumentKind, onAccepted?: () => void) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [refreshing, startRefresh] = useTransition();
@@ -36,6 +36,7 @@ function useAcceptance(document: LegalDocumentKind) {
     setError("");
     try {
       await accept(document);
+      onAccepted?.();
       startRefresh(() => router.refresh());
     } catch {
       setError("Não foi possível registrar. Confira sua conexão e tente novamente.");
@@ -100,11 +101,14 @@ export function TermsGate({ updatedLabel, firstTime, signInHref = SIGN_IN_PATH, 
   );
 }
 
-/** Shown in place of the chat until the person reads, once, how their content reaches the AI providers. */
-export function AiDataNotice() {
-  const { pending, error, submit } = useAcceptance("ai_notice");
+/**
+ * Shown in place of the chat until the person reads, once, how their content reaches the AI providers.
+ * `onAccepted` is for the same notice ahead of an action elsewhere (see `useAiNoticeGate`).
+ */
+export function AiDataNotice({ onAccepted, className }: { onAccepted?: () => void; className?: string }) {
+  const { pending, error, submit } = useAcceptance("ai_notice", onAccepted);
   return (
-    <section aria-labelledby="ai-notice-title" className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-5 py-10 md:px-8">
+    <section aria-labelledby="ai-notice-title" className={cn("mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-5 py-10 md:px-8", className)}>
       <div>
         <h1 id="ai-notice-title" className="mb-5 text-[28px] leading-[1.15] font-normal tracking-[-0.025em] text-balance">Antes de usar o Lume</h1>
         <div className="grid gap-4 text-[15px] leading-relaxed text-pretty">

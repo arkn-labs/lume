@@ -9,6 +9,7 @@ import { ArrowsClockwiseIcon, KanbanIcon, ListBulletsIcon, PlusIcon } from '@/co
 import { CanvasHeader, CanvasPage } from '@/components/canvas/canvas-page';
 import { Button } from '@/components/ui/button';
 import { agendaCall } from '@/lib/agenda-client';
+import { useAiNoticeGate } from '@/components/ai-notice-gate';
 import { calendarDays, localDate } from '@/lib/calendar-days';
 import { legalAreaLabels, legalAreas, type AgendaActivity, type CrmClient } from '@/lib/capabilities/agenda';
 import { timeZoneLabel } from '@/lib/time-zone-label';
@@ -64,6 +65,7 @@ export function AgendaWorkspace({ initialCaseId, initialClientId, initialActivit
   initialTaskLayout?: Layout; initialCaseId: string; initialClientId: string; initialActivityId: string; initialProposalId?: string; initialView?: View; initialAction?: string; initialPersonalEventId?: string;
 }) {
   const router = useRouter();
+  const aiNotice = useAiNoticeGate();
   const queryClient = useQueryClient();
   const view = initialView;
   const [taskLayout, setTaskLayout] = useState(initialTaskLayout);
@@ -210,6 +212,7 @@ export function AgendaWorkspace({ initialCaseId, initialClientId, initialActivit
   async function delegate(activity: AgendaActivity) {
     setBusy(true); setFailure('');
     try {
+      if (!await aiNotice.cleared()) return;
       const response = await fetch('/api/agenda/delegate', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ activityId: activity.id, timeZone }) });
       const result: unknown = await response.json();
       if (!response.ok) throw new Error(z.object({ error: z.string() }).parse(result).error);
@@ -254,6 +257,7 @@ export function AgendaWorkspace({ initialCaseId, initialClientId, initialActivit
       actions={!personal && <Button variant="outline" className="[&_svg]:size-3.5" aria-busy={opening} onClick={create}><PlusIcon aria-hidden="true" />{opening ? 'Abrindo…' : head.action}</Button>} />
     {view === 'clients' ? <OfficeNavigation module="office" view="clients" /> : <OfficeNavigation module="calendar" view={view} />}
     {notice && <p role="status" className="text-[13px] text-muted-foreground">{notice}</p>}
+    {aiNotice.dialog}
     {view === 'calendar' && !personal && <DayOverview />}
     <div className="flex flex-wrap items-center gap-2 md:flex-nowrap">
       {view === 'calendar' && <ChoiceGroup label="Origem da agenda" value={calendarMode} options={sources} onChange={setCalendarMode} />}

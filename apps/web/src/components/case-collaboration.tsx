@@ -12,6 +12,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { selectStyle } from '@/lib/agenda-client';
+import { useAiNoticeGate } from '@/components/ai-notice-gate';
 import { caseTaskFields, type CaseTask } from '@/lib/case-tasks/contracts';
 import type { z } from 'zod';
 
@@ -78,6 +79,7 @@ export async function setCaseTaskDone(caseId:string,task:CaseTask,done:boolean) 
  */
 export function CaseTaskDialog({caseId,task,members,dated=false,open,onOpenChange,onSaved}:{caseId:string;task:CaseTask|null;members:{id:string;name:string}[];dated?:boolean;open:boolean;onOpenChange:(open:boolean)=>void;onSaved:()=>Promise<void>|void}) {
   const { navigate } = useLumeWorkspace();
+  const aiNotice = useAiNoticeGate();
   const [version,setVersion]=useState(task?.version ?? 0),[draft,setDraft]=useState<Draft>(task ? caseTaskFields.parse(task) : {...empty});
   const [failure,setFailure]=useState(''),[busy,setBusy]=useState(false);
   const [creationKey,setCreationKey]=useState(()=>crypto.randomUUID());
@@ -97,7 +99,7 @@ export function CaseTaskDialog({caseId,task,members,dated=false,open,onOpenChang
   }
   async function delegate() {
     if(!task)return;setBusy(true);setFailure('');
-    try{const result=await call<{url:string}>('/api/agenda/delegate',{activityId:task.id,timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone});onOpenChange(false);await onSaved();await navigate(result.url);}
+    try{if(!await aiNotice.cleared())return;const result=await call<{url:string}>('/api/agenda/delegate',{activityId:task.id,timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone});onOpenChange(false);await onSaved();await navigate(result.url);}
     catch(error){setFailure(message(error));}finally{setBusy(false);}
   }
   async function refreshVersion() {
@@ -107,6 +109,7 @@ export function CaseTaskDialog({caseId,task,members,dated=false,open,onOpenChang
   }
   const isOpen=task && ['pending','in_progress'].includes(task.status);
   return <Dialog open={open} onOpenChange={onOpenChange}>
+    {aiNotice.dialog}
     <DialogContent className="sm:max-w-xl">
       <DialogHeader><DialogTitle>{task ? 'Editar tarefa' : dated ? 'Novo prazo' : 'Nova tarefa'}</DialogTitle><DialogDescription>Todos do caso podem colaborar. Conversas com o Lume ficam particulares.</DialogDescription></DialogHeader>
       <form aria-label={task ? 'Editar tarefa compartilhada' : 'Nova tarefa compartilhada'} onSubmit={save} className="grid gap-4">
