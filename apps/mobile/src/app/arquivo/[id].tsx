@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, Image, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fileKind } from '@k5/contracts/case-labels';
+import { FileHistory } from '@/components/cases/file-history';
 import { PrimaryButton } from '@/components/primary-button';
 import { ApiRequestError } from '@/lib/api';
 import type { VaultFileText } from '@k5/contracts/vault-case';
@@ -103,6 +104,7 @@ export default function FileScreen() {
         {title}
         <ScrollView contentContainerStyle={{ padding: 16 }}>
           <Text selectable style={{ color: colors.foreground, fontSize: 15, lineHeight: 22 }}>{shown.text}</Text>
+          <FileHistory documentId={id} />
         </ScrollView>
         {outside}
       </View>
@@ -129,6 +131,7 @@ export default function FileScreen() {
             {state}
           </View>
         }
+        ListFooterComponent={<FileHistory documentId={id} />}
         renderItem={({ item }) => (
           <View style={{ gap: 6 }}>
             <Text style={{ color: colors.mutedForeground, fontSize: 12 }}>{passagePlace(item.reference)}</Text>

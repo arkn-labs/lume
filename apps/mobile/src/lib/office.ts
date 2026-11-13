@@ -51,3 +51,15 @@ export function exportActivity(filters: ActivityFilters) {
   if (target.exists) target.delete();
   return downloadWithSession(`${SERVER_URL}/api/office/audit/export?${activityQuery(filters)}`, target);
 }
+
+/** How many events the file reader shows, as the web's "Histórico deste documento". */
+const DOCUMENT_HISTORY_SIZE = 10;
+
+/**
+ * The latest events of one Cofre file in the person's own office. A file of a case shared by another office has no
+ * trail here: the history is its owner's.
+ */
+export async function documentHistory(documentId: string) {
+  const params = new URLSearchParams({ recurso_tipo: 'document', recurso: documentId });
+  return (await apiJson<ActivityPage>(`/api/office/audit?${params}`)).entries.slice(0, DOCUMENT_HISTORY_SIZE);
+}

@@ -1,4 +1,4 @@
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { tokens } from '@k5/design-tokens';
@@ -36,7 +36,13 @@ async function officeSummary() {
  * Escritório, as the web on a phone: the views Clientes, Associados and Atividade under one row of tabs.
  */
 export default function OfficeScreen() {
+  // The file reader's "Ver toda a atividade" arrives with the view to open.
+  const { visao } = useLocalSearchParams<{ visao?: string }>();
   const [view, setView] = useState<OfficeView>('clients');
+  useEffect(() => {
+    const asked = officeSections.find(section => section.slug === visao);
+    if (asked) setView(asked.slug);
+  }, [visao]);
   const tabs = <Choices label="Visões do escritório" value={view} options={officeSections.map(({ slug, label }) => ({ value: slug, label }))} onChange={setView} />;
   if (view === 'associates') return <AssociatesView tabs={tabs} />;
   if (view === 'activity') return <ActivityView tabs={tabs} />;
