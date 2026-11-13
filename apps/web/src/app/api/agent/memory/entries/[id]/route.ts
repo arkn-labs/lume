@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { apiWorkspace, apiError, limitedJson } from '@/lib/workspace-api';
 import { workspaceContext } from '@/lib/application/context';
 import { deleteMemoryEntry, editMemoryEntry } from '@/lib/agent-memory';
-import { MEMORY_ENTRY_MAX } from '@/lib/agent-memory-entries';
+import { MEMORY_ENTRY_MAX } from '@k5/contracts/memory-entries';
 
 export const runtime = 'nodejs';
 

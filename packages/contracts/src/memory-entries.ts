@@ -77,3 +77,17 @@ export function removeMemoryEntry(memory: string, id: number): string | null {
   lines.splice(id, 1);
   return lines.join('\n');
 }
+
+/** Who wrote the memory's current text: the Lume in a conversation, or the person on the Memória page. */
+export type MemoryAuthor = 'lume' | 'person';
+
+/** The notes the Lume keeps about the person in one office, as the Memória page shows them on the web and in the app. */
+export type WorkingMemoryView = {
+  /** A hash of the whole text; a manual change names the version it was made on. */
+  version: string;
+  createdAt: string | null;
+  updatedAt: string | null;
+  lastChangeBy: MemoryAuthor | null;
+  sections: MemorySection[];
+  entryCount: number;
+};

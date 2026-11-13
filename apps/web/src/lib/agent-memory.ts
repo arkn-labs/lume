@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { authStore, database, withTransaction } from './database';
 import type { Owner } from './ai-store';
 import { CapabilityError } from './capabilities/errors';
-import { MEMORY_MAX, memoryEntryCount, memoryEntryProblem, memorySections, removeMemoryEntry, replaceMemoryEntry, type MemorySection } from './agent-memory-entries';
+import { MEMORY_MAX, memoryEntryCount, memoryEntryProblem, memorySections, removeMemoryEntry, replaceMemoryEntry, type WorkingMemoryView } from '@k5/contracts/memory-entries';
 import { forgetHoncho, forgetHonchoConversation, honchoCard } from './honcho-memory';
 
 /**
@@ -129,17 +129,7 @@ export async function forgetThread(owner: Owner, conversationId: string) {
   await forgetHonchoConversation(owner, conversationId);
 }
 
-/** Who wrote the memory's current text: the Lume in a conversation, or the person on the Memória page. */
-export type MemoryAuthor = 'lume' | 'person';
-export type WorkingMemoryView = {
-  /** A hash of the whole text; a manual change names the version it was made on. */
-  version: string;
-  createdAt: string | null;
-  updatedAt: string | null;
-  lastChangeBy: MemoryAuthor | null;
-  sections: MemorySection[];
-  entryCount: number;
-};
+export type { MemoryAuthor, WorkingMemoryView } from '@k5/contracts/memory-entries';
 
 const versionOf = (memory: string) => createHash('sha256').update(memory).digest('hex').slice(0, 16);
 

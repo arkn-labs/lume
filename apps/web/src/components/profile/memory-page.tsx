@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { MEMORY_ENTRY_MAX, memoryEntryProblem, type MemoryEntry } from "@/lib/agent-memory-entries";
+import { MEMORY_ENTRY_MAX, memoryEntryProblem, type MemoryEntry } from "@k5/contracts/memory-entries";
 import type { WorkingMemoryView } from "@/lib/agent-memory";
 
 const when = (iso: string) => new Date(iso).toLocaleString("pt-BR", {
