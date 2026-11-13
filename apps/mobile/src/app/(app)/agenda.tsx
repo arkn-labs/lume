@@ -1,6 +1,6 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, RefreshControl, ScrollView, SectionList, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, KeyboardAvoidingView, RefreshControl, ScrollView, SectionList, Text, View } from 'react-native';
 import { tokens } from '@k5/design-tokens';
 import { activityDate, addDays, calendarDays, localDate, longDate, timeZoneLabel, type AgendaActivity, type AgendaProposal } from '@k5/contracts/agenda';
 import { AgendaRow, TaskRow } from '@/components/agenda/agenda-rows';
@@ -12,6 +12,7 @@ import { TaskBoard, taskColumns, type TaskStatus } from '@/components/agenda/tas
 import { Choices, FilterChip } from '@/components/choice-field';
 import { OutlineAction } from '@/components/outline-action';
 import { PrimaryButton } from '@/components/primary-button';
+import { usePhoneBarHeight } from '@/components/shell/phone-bar';
 import { ApiRequestError } from '@/lib/api';
 import { getActivity, listActivities, listProposals, loadChoices, updateActivity, type ActivityQuery, type AgendaChoices } from '@/lib/agenda';
 import { useColors } from '@/lib/theme';
@@ -74,6 +75,18 @@ function byDay(activities: AgendaActivity[], first: string) {
  * Lume prepared wait for their review, and "Descrever ao Lume" asks for a new one.
  */
 export default function AgendaScreen() {
+  const colors = useColors();
+  const barHeight = usePhoneBarHeight();
+  // On Android the keyboard covered the search, which sits low on the screen under the day's panel: the list now ends
+  // above the keyboard, and the focused field comes into view. The offset is the top bar's height, as in the conversation.
+  return (
+    <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={barHeight} style={{ flex: 1, backgroundColor: colors.background }}>
+      <Calendar />
+    </KeyboardAvoidingView>
+  );
+}
+
+function Calendar() {
   const colors = useColors();
   const [view, setView] = useState<ScreenView>('agenda');
   const [source, setSource] = useState<Source>('office');
