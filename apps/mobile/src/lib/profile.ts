@@ -15,3 +15,6 @@ export const listSessions = async () => (await apiJson<{ sessions: OpenSession[]
 export async function endSession(sessionId: string) {
   await apiJson(`/api/session/devices/${encodeURIComponent(sessionId)}`, { method: 'DELETE' });
 }
+
+/** Takes the person's photo away; the two letters show in its place. A new photo is sent from the web for now. */
+export const removePhoto = async () => (await apiJson<{ profile: ProfileCard }>('/api/profile/avatar', { method: 'DELETE' })).profile;

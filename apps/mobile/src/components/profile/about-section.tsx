@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Text, View } from 'react-native';
 import { profileInput, type ProfileCard, type ProfileInput } from '@k5/contracts/profile';
 import { AlertText } from '@/components/alert-text';
 import { QuietButton } from '@/components/portal/portal-kit';
@@ -7,7 +7,8 @@ import { PrimaryButton } from '@/components/primary-button';
 import { TextField } from '@/components/text-field';
 import { ApiRequestError } from '@/lib/api';
 import { authClient } from '@/lib/auth';
-import { getProfile, saveProfile } from '@/lib/profile';
+import { ProfilePhoto, ProfileSummary } from '@/components/profile/profile-summary';
+import { getProfile, removePhoto, saveProfile } from '@/lib/profile';
 import { useColors } from '@/lib/theme';
 
 const BIO_MAX = 600;
@@ -16,8 +17,9 @@ const fieldsOf = (profile: ProfileCard): ProfileInput => ({ name: profile.name, 
 const same = (a: ProfileInput, b: ProfileInput) => (Object.keys(a) as (keyof ProfileInput)[]).every(key => a[key] === b[key]);
 
 /**
- * The web's "Sobre você": name, atuação, OAB, cidade and the text others see when they look the person up. The
- * photo is changed on the web.
+ * The web's "Sobre você" and "Como os outros veem": the photo, name, atuação, OAB, cidade and the text others see
+ * when they look the person up, then the card as they see it. A new photo is sent from the web: the app has no way
+ * yet to shrink a picture to the size the server takes.
  */
 export function AboutSection() {
   const colors = useColors();
@@ -28,6 +30,7 @@ export function AboutSection() {
   const [failure, setFailure] = useState('');
   const [saved, setSaved] = useState('');
   const [saving, setSaving] = useState(false);
+  const [removing, setRemoving] = useState(false);
 
   function load() {
     setLoadFailure('');
@@ -79,6 +82,24 @@ export function AboutSection() {
     }
   }
 
+  async function takePhotoAway() {
+    setRemoving(true); setFailure(''); setSaved('');
+    try {
+      const next = await removePhoto();
+      // Only the photo changed: what the person is typing stays.
+      setProfile(current => current && { ...current, avatarUrl: next.avatarUrl });
+      setSaved('Foto removida.');
+    } catch (cause) {
+      setFailure(cause instanceof ApiRequestError ? cause.message : 'Não foi possível remover a foto.');
+    } finally {
+      setRemoving(false);
+    }
+  }
+  const confirmPhotoRemoval = () => Alert.alert('Remover a foto?', 'No lugar dela ficam as iniciais do seu nome.', [
+    { text: 'Cancelar', style: 'cancel' },
+    { text: 'Remover', style: 'destructive', onPress: () => void takePhotoAway() },
+  ]);
+
   const field = (key: keyof ProfileInput, label: string, max: number, extra: object = {}) => (
     <View style={{ gap: 4 }}>
       <TextField label={label} value={fields[key]} onChangeText={set(key)} maxLength={max} {...extra} />
@@ -88,6 +109,13 @@ export function AboutSection() {
   return (
     <View style={{ gap: 14 }}>
       {heading}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <ProfilePhoto name={profile.name} avatarUrl={profile.avatarUrl} />
+        <View style={{ flex: 1, gap: 2 }}>
+          {profile.avatarUrl ? <QuietButton bare label={removing ? 'Removendo…' : 'Remover foto'} disabled={removing} onPress={confirmPhotoRemoval} /> : null}
+          <Text style={{ color: colors.mutedForeground, fontSize: 13 }}>Para enviar uma foto nova, abra o Perfil no site do Lume.</Text>
+        </View>
+      </View>
       {field('name', 'Nome', 120, { autoComplete: 'name' })}
       {field('headline', 'Atuação', 120, { placeholder: 'Advocacia trabalhista' })}
       {field('oab', 'OAB', 40, { placeholder: 'SP 123.456', autoCapitalize: 'characters' })}
@@ -98,6 +126,12 @@ export function AboutSection() {
       {saved ? <Text accessibilityLiveRegion="polite" style={{ color: colors.foreground, fontSize: 14 }}>{saved}</Text> : null}
       <PrimaryButton label="Salvar perfil" busyLabel="Salvando…" busy={saving} disabled={!dirty} onPress={() => void save()} />
       {dirty && !saving ? <QuietButton bare label="Descartar alterações" onPress={() => { setFields(fieldsOf(profile)); setFieldErrors({}); }} /> : null}
+      <View style={{ gap: 8, paddingTop: 12 }}>
+        <Text accessibilityRole="header" style={{ color: colors.foreground, fontSize: 17, fontWeight: '600' }}>Como os outros veem</Text>
+        <Text style={{ color: colors.mutedForeground, fontSize: 14, lineHeight: 20 }}>Quem pesquisa seu e-mail para convidar você a um caso ou como associado vê este resumo.</Text>
+        {/* The card follows what is being typed, as on the web, before it is saved. */}
+        <ProfileSummary profile={{ ...profile, ...fields }} />
+      </View>
     </View>
   );
 }
