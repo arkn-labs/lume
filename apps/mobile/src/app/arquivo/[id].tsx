@@ -16,6 +16,12 @@ const MAX_TEXT_BYTES = 512 * 1024;
 
 type Shown = { local: File; text?: string };
 
+/** Where a passage sits in the original, as the server keeps it ("página:3"), in the words a person reads: "Página 3". */
+const passagePlace = (reference: string) => {
+  const place = reference.replace(':', ' ').trim();
+  return place.charAt(0).toLocaleUpperCase('pt-BR') + place.slice(1);
+};
+
 const failure = (cause: unknown, fallback: string) => (cause instanceof ApiRequestError ? cause.message : fallback);
 
 /** A file of a case: images and text on this screen, the rest in the phone's own viewer. */
@@ -39,15 +45,17 @@ export default function FileScreen() {
   }, [id, name, view]);
   useEffect(() => { void load(); }, [load]);
 
-  // What cannot be shown on this screen comes with its extracted text; it loads apart from the download.
+  // What cannot be shown on this screen (a PDF, a Word file, a text too long for it) comes with its extracted text,
+  // which loads apart from the download: a slow or failed download does not hold the text back.
   const [extracted, setExtracted] = useState<VaultFileText | 'unavailable' | null>(null);
+  const needsText = view === 'other' || (view === 'text' && shown !== null && shown.text === undefined);
   useEffect(() => {
-    if (view !== 'other') return;
+    if (!needsText) return;
     let live = true;
     setExtracted(null);
     fileText(id).then(text => { if (live) setExtracted(text); }, () => { if (live) setExtracted('unavailable'); });
     return () => { live = false; };
-  }, [id, view]);
+  }, [id, needsText]);
 
   async function openOutside() {
     if (!shown) return;
@@ -60,8 +68,10 @@ export default function FileScreen() {
   }
 
   const title = <Stack.Screen options={{ title: name }} />;
-  if (!shown && !error) return <>{title}<ActivityIndicator accessibilityLabel="Baixando o arquivo…" color={colors.brand} style={{ flex: 1, backgroundColor: colors.background }} /></>;
-  if (!shown) {
+  const downloading = !shown && !error;
+  // An image or a text shows from the downloaded copy, so they wait for it; the extracted text does not.
+  if (view !== 'other' && downloading) return <>{title}<ActivityIndicator accessibilityLabel="Baixando o arquivo…" color={colors.brand} style={{ flex: 1, backgroundColor: colors.background }} /></>;
+  if (view !== 'other' && !shown) {
     return (
       <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 16, backgroundColor: colors.background }}>
         {title}
@@ -74,10 +84,11 @@ export default function FileScreen() {
     // The button sits at the bottom of the screen, so it keeps clear of the phone's navigation bar.
     <View style={{ padding: 16, paddingBottom: 16 + insets.bottom, gap: 8 }}>
       {error ? <AlertText style={{ color: colors.destructive, fontSize: 14 }}>{error}</AlertText> : null}
-      <PrimaryButton label="Abrir com outro app" busyLabel="Abrindo…" onPress={() => void openOutside()} />
+      {shown ? <PrimaryButton label="Abrir com outro app" busyLabel="Abrindo…" onPress={() => void openOutside()} />
+        : <PrimaryButton label="Baixar o original de novo" busyLabel="Baixando o original…" busy={downloading} onPress={() => void load()} />}
     </View>
   );
-  if (view === 'image') {
+  if (view === 'image' && shown) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.background }}>
         {title}
@@ -86,7 +97,7 @@ export default function FileScreen() {
       </View>
     );
   }
-  if (shown.text !== undefined) {
+  if (shown && shown.text !== undefined) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.background }}>
         {title}
@@ -120,7 +131,7 @@ export default function FileScreen() {
         }
         renderItem={({ item }) => (
           <View style={{ gap: 6 }}>
-            <Text style={{ color: colors.mutedForeground, fontSize: 12 }}>{item.reference}</Text>
+            <Text style={{ color: colors.mutedForeground, fontSize: 12 }}>{passagePlace(item.reference)}</Text>
             <Text selectable style={{ color: colors.foreground, fontSize: 15, lineHeight: 24 }}>{item.content}</Text>
           </View>
         )}
