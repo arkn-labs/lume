@@ -131,7 +131,7 @@ export default function CaseScreen() {
       {total > files.length ? <Text style={{ color: colors.mutedForeground, fontSize: 13, paddingHorizontal: 16, paddingTop: 8 }}>Mostrando os {files.length} mais recentes.</Text> : null}
       {/* The Lume's documents are the person's own; when they cannot be read, the rest of the case still shows. */}
       <CaseSection title="Documentos do Lume" empty={documents ? 'Nenhum documento do Lume neste caso.' : 'Não foi possível carregar os documentos do Lume.'}>
-        {(documents ?? []).map(item => <DocumentRow key={item.id} document={item} />)}
+        {(documents ?? []).map(item => <DocumentRow key={item.id} document={item} caseId={id} />)}
       </CaseSection>
       <CaseHonorariosSection caseId={id} revision={revision} />
     </ScrollView>

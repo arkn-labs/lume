@@ -64,18 +64,22 @@ const copyLabels: Record<CaseArtifact['place'], string | null> = { private: null
 
 /**
  * A Lume document of the case: its title, then what it is and when it last changed. The person's private original
- * opens in the reader; a copy in the Cofre or published to the case opens on the web.
+ * opens in the reader and the copy published to the case in its own, to read; a copy saved in the Cofre opens on the web.
  */
-export function DocumentRow({ document }: { document: CaseArtifact }) {
+export function DocumentRow({ document, caseId }: { document: CaseArtifact; caseId: string }) {
   const colors = useColors();
   const copy = copyLabels[document.place];
-  const meta = [copy ?? `Versão ${document.version}`, new Date(document.updatedAt).toLocaleDateString('pt-BR'), copy ? 'abre na web' : null].filter(Boolean).join(' · ');
+  const webOnly = document.place === 'vault';
+  const meta = [copy ?? `Versão ${document.version}`, new Date(document.updatedAt).toLocaleDateString('pt-BR'), webOnly ? 'abre na web' : null].filter(Boolean).join(' · ');
+  const open = () => (document.place === 'case-page'
+    ? router.push({ pathname: '/pagina/[id]', params: { id: document.id, caso: caseId } })
+    : router.push({ pathname: '/documento/[id]', params: { id: document.id } }));
   return (
     <Pressable
-      accessibilityRole={copy ? undefined : 'button'}
+      accessibilityRole={webOnly ? undefined : 'button'}
       accessibilityLabel={`${document.title}, ${meta}`}
-      disabled={Boolean(copy)}
-      onPress={() => router.push({ pathname: '/documento/[id]', params: { id: document.id } })}
+      disabled={webOnly}
+      onPress={open}
       style={({ pressed }) => ({ minHeight: 48, justifyContent: 'center', paddingHorizontal: 16, paddingVertical: 8, gap: 2, backgroundColor: pressed ? colors.accent : 'transparent' })}
     >
       <Text numberOfLines={1} style={{ color: colors.foreground, fontSize: 16 }}>{document.title}</Text>

@@ -108,6 +108,12 @@ export const reviewPublication = (document: Pick<LumeDocument, 'id' | 'version'>
 export const publish = (document: Pick<LumeDocument, 'id'>, preview: PublicationPreview, target: PublicationTarget) =>
   publication(target, { artifactId: document.id, artifactVersion: preview.artifactVersion, approvalId: preview.approvalId }) as Promise<{ page: { id: string } }>;
 
+/** A copy published to a case, as `GET /api/cases/<caseId>/pages/<pageId>` returns it: everyone on the case reads it. */
+export type CasePage = { id: string; caseId: string; title: string; content: string; version: number; updatedAt: string };
+
+export const getCasePage = async (caseId: string, pageId: string) =>
+  (await apiJson<{ page: CasePage }>(`/api/cases/${encodeURIComponent(caseId)}/pages/${encodeURIComponent(pageId)}`)).page;
+
 /** The case's Lume documents: the person's private originals, their copies in the Cofre and those published to the case. */
 export async function listCaseDocuments(caseId: string) {
   return (await apiJson<{ artifacts: CaseArtifact[] }>(`/api/vault/cases/${encodeURIComponent(caseId)}/artifacts`)).artifacts;

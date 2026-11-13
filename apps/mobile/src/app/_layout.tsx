@@ -51,6 +51,7 @@ export default function RootLayout() {
           <Stack.Screen name="proposta/[id]" options={{ headerShown: true, title: 'Proposta', headerBackTitle: 'Propostas' }} />
           <Stack.Screen name="documentos" options={{ headerShown: true, title: 'Documentos do Lume', headerBackTitle: 'Cofre' }} />
           <Stack.Screen name="documento/[id]" options={{ headerShown: true, title: 'Documento', headerBackTitle: 'Documentos' }} />
+          <Stack.Screen name="pagina/[id]" options={{ headerShown: true, title: 'Documento', headerBackTitle: 'Caso' }} />
           <Stack.Screen name="mensagem/[id]" options={{ headerShown: true, title: '', headerBackTitle: 'Mensagens' }} />
           <Stack.Screen name="mensagem-nova" options={{ headerShown: true, title: 'Nova mensagem', presentation: 'modal' }} />
           <Stack.Screen name="email/[id]" options={{ headerShown: true, title: '', headerBackTitle: 'E-mails' }} />
