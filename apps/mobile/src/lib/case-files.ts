@@ -1,8 +1,8 @@
 import { requireOptionalNativeModule } from 'expo';
 import { Directory, File, Paths } from 'expo-file-system';
 import { MAX_UPLOAD_BYTES, UPLOAD_SIZE_ERROR } from '@k5/contracts/vault-upload-contract';
-import type { VaultFile } from '@k5/contracts/vault-case';
-import { ApiRequestError, sessionEnded, sessionHeaders } from './api';
+import type { VaultFile, VaultFileText } from '@k5/contracts/vault-case';
+import { ApiRequestError, apiJson, sessionEnded, sessionHeaders } from './api';
 import type { PickedFile } from './attachments';
 import { SERVER_URL } from './config';
 
@@ -38,6 +38,11 @@ export async function downloadWithSession(url: string, target: File) {
 /** Downloads the original with the session, as the web's download link does, and returns the local copy. */
 export function downloadCaseFile(file: Pick<VaultFile, 'id' | 'name'>) {
   return downloadWithSession(`${SERVER_URL}/api/vault/documents/${encodeURIComponent(file.id)}/download`, cacheFile(`cofre-${file.id}`, file.name));
+}
+
+/** The text the Lume extracted from the file, passage by passage, as the web's "Texto extraído". */
+export function fileText(fileId: string) {
+  return apiJson<VaultFileText>(`/api/vault/documents/${encodeURIComponent(fileId)}/text`);
 }
 
 /** Hands the downloaded copy to the phone: its viewer, another app or the share sheet. */

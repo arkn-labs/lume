@@ -1,12 +1,13 @@
 import type { File } from 'expo-file-system';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Image, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, Image, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fileKind } from '@k5/contracts/case-labels';
 import { PrimaryButton } from '@/components/primary-button';
 import { ApiRequestError } from '@/lib/api';
-import { downloadCaseFile, openWithAnotherApp, viewOf } from '@/lib/case-files';
+import type { VaultFileText } from '@k5/contracts/vault-case';
+import { downloadCaseFile, fileText, openWithAnotherApp, viewOf } from '@/lib/case-files';
 import { useColors } from '@/lib/theme';
 import { AlertText } from '@/components/alert-text';
 
@@ -37,6 +38,16 @@ export default function FileScreen() {
     }
   }, [id, name, view]);
   useEffect(() => { void load(); }, [load]);
+
+  // What cannot be shown on this screen comes with its extracted text; it loads apart from the download.
+  const [extracted, setExtracted] = useState<VaultFileText | 'unavailable' | null>(null);
+  useEffect(() => {
+    if (view !== 'other') return;
+    let live = true;
+    setExtracted(null);
+    fileText(id).then(text => { if (live) setExtracted(text); }, () => { if (live) setExtracted('unavailable'); });
+    return () => { live = false; };
+  }, [id, view]);
 
   async function openOutside() {
     if (!shown) return;
@@ -86,12 +97,34 @@ export default function FileScreen() {
       </View>
     );
   }
+  // A PDF or a Word file: the phone's viewer shows the original; here, the text the Lume extracted from it, as the web's page.
+  const note = (text: string) => <Text style={{ color: colors.mutedForeground, fontSize: 15, lineHeight: 21 }}>{text}</Text>;
+  const state = extracted === null ? <ActivityIndicator accessibilityLabel="Carregando o texto extraído…" color={colors.brand} style={{ alignSelf: 'flex-start' }} />
+    // A server from before this route, or a failure: the screen says what it always said.
+    : extracted === 'unavailable' ? note(`${fileKind({ mimeType, name })}: abra no visualizador do aparelho.`)
+    : extracted.status === 'failed' ? <AlertText style={{ color: colors.destructive, fontSize: 15 }}>{extracted.errorMessage ?? 'Não foi possível processar este arquivo.'}</AlertText>
+    : extracted.status !== 'ready' ? note('Arquivo em processamento. O original está disponível para abrir.')
+    : extracted.passages.length ? null : note('Este arquivo não possui texto extraído. Consulte o original.');
   return (
-    <View style={{ flex: 1, justifyContent: 'center', backgroundColor: colors.background }}>
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
       {title}
-      <Text style={{ color: colors.mutedForeground, fontSize: 16, paddingHorizontal: 16, textAlign: 'center' }}>
-        {fileKind({ mimeType, name })}: abra no visualizador do aparelho.
-      </Text>
+      <FlatList
+        data={extracted && extracted !== 'unavailable' && extracted.status === 'ready' ? extracted.passages : []}
+        keyExtractor={passage => passage.id}
+        contentContainerStyle={{ padding: 16, gap: 20 }}
+        ListHeaderComponent={
+          <View style={{ gap: 12 }}>
+            <Text accessibilityRole="header" style={{ color: colors.foreground, fontSize: 15, fontWeight: '600' }}>Texto extraído</Text>
+            {state}
+          </View>
+        }
+        renderItem={({ item }) => (
+          <View style={{ gap: 6 }}>
+            <Text style={{ color: colors.mutedForeground, fontSize: 12 }}>{item.reference}</Text>
+            <Text selectable style={{ color: colors.foreground, fontSize: 15, lineHeight: 24 }}>{item.content}</Text>
+          </View>
+        )}
+      />
       {outside}
     </View>
   );

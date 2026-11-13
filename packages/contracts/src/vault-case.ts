@@ -24,6 +24,15 @@ export const caseClientInput = z.object({
 export const CASE_NAME_MIN = 2;
 export const CASE_NAME_MAX = 180;
 
+/**
+ * `GET /api/vault/documents/<id>/text`: the text the Lume extracted from a file, passage by passage in reading order,
+ * each with where it sits in the original ("p. 3"). Empty while the file is not ready, or when it has no text.
+ */
+export type VaultFileText = {
+  status: VaultFile['status']; errorMessage: string | null;
+  passages: { id: string; reference: string; content: string }[];
+};
+
 /** A file of a case in the Cofre as GET /api/vault/documents lists it; the labels in case-labels read it. */
 export type VaultFile = {
   id: string; name: string; caseId: string | null; folderId: string | null; mimeType: string; byteSize: number;
