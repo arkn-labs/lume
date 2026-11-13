@@ -24,6 +24,8 @@
     "./case-labels": "./src/case-labels.ts",
     "./case-task": "./src/case-task.ts",
     "./case-conversations": "./src/case-conversations.ts",
+    "./drive": "./src/drive.ts",
+    "./drive-labels": "./src/drive-labels.ts",
     "./agenda": "./src/agenda.ts",
     "./google": "./src/google.ts",
     "./crm-client": "./src/crm-client.ts",

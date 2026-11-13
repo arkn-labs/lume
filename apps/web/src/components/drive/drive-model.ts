@@ -1,5 +1,8 @@
-import { driveTabs, type DriveFolderEntry, type DriveItem, type DriveListing, type DriveTab } from '@/lib/drive';
+import { driveTabs, type DriveItem, type DriveListing, type DriveTab } from '@/lib/drive';
 import { fileKind, relativeWhen, type FileKind } from '@/components/inicio/drive-recents';
+import { itemNote, itemPlace, showsItemPlace } from '@k5/contracts/drive-labels';
+
+export { driveTabLabels, folderMeta, itemNote, itemPlace, showsItemPlace } from '@k5/contracts/drive-labels';
 
 /**
  * The Drive screen's rules, kept free of React so they can be tested on their own: which tab an
@@ -7,13 +10,6 @@ import { fileKind, relativeWhen, type FileKind } from '@/components/inicio/drive
  */
 
 export const DRIVE_PATH = '/app/vault';
-
-export const driveTabLabels: Record<DriveTab, string> = {
-  'meu-drive': 'Cofre',
-  casos: 'Casos',
-  compartilhados: 'Compartilhados comigo',
-  recentes: 'Recentes',
-};
 
 /** The tab an address names; anything unknown is Meu Drive. */
 export function driveTabOf(value: string | null | undefined): DriveTab {
@@ -64,20 +60,6 @@ export function mergeDrivePages(pages: readonly DriveListing[]): DriveListing | 
   return { path: first.path, folders: first.folders, items, hasMore: Boolean(nextCursor), nextCursor };
 }
 
-const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
-
-/** "2 prazos · 3 tarefas" for a case (tasks with a date are its deadlines), "com Silva Advogados" when another office shared it. */
-export function folderMeta(entry: DriveFolderEntry): string {
-  if (entry.kind === 'case') {
-    if (entry.meta.ownerOfficeName) return `com ${entry.meta.ownerOfficeName}`;
-    const others = Math.max(0, entry.meta.openTasks - entry.meta.openDeadlines);
-    const parts = [entry.meta.openDeadlines ? plural(entry.meta.openDeadlines, 'prazo', 'prazos') : '', others ? plural(others, 'tarefa', 'tarefas') : ''].filter(Boolean);
-    return parts.join(' · ') || 'Nada pendente';
-  }
-  const parts = [entry.meta.folderCount ? plural(entry.meta.folderCount, 'pasta', 'pastas') : '', entry.meta.itemCount ? plural(entry.meta.itemCount, 'item', 'itens') : ''].filter(Boolean);
-  return parts.join(' · ') || 'Vazia';
-}
-
 /** A Lume document is drawn as a sheet; a file by its type, from its name or else its media type. */
 export function driveItemKind(item: DriveItem): 'lume' | FileKind {
   if (item.kind !== 'file') return 'lume';
@@ -88,26 +70,6 @@ export function driveItemKind(item: DriveItem): 'lume' | FileKind {
   if (item.mediaType.includes('spreadsheet') || item.mediaType === 'text/csv') return 'sheet';
   if (item.mediaType.includes('wordprocessing') || item.mediaType === 'text/plain') return 'doc';
   return 'file';
-}
-
-/** Who can read it, when that is worth saying: "só você", "liberado no caso", "nota do caso". */
-export function itemNote(item: DriveItem): string | null {
-  if (item.kind === 'case-page') return 'nota do caso';
-  if (item.kind === 'lume-document') return item.released ? 'liberado no caso' : item.private ? 'só você' : null;
-  return null;
-}
-
-/** Recentes and Compartilhados mix items from the Drive and from cases, so their lines say where each lives. */
-export const showsItemPlace = (tab: DriveTab) => tab === 'recentes' || tab === 'compartilhados';
-
-/**
- * Where an item lives: "Caso · Silva" for a case's (just "Caso" when the person does not see that
- * case), "Meu Drive" for the person's own, and "Recebido em Mensagens" for a file someone sent from
- * their own Library, which is not this person's Drive.
- */
-export function itemPlace(item: DriveItem, tab: DriveTab): string {
-  if (item.place === 'case') return item.caseName ? `Caso · ${item.caseName}` : 'Caso';
-  return tab === 'compartilhados' ? 'Recebido em Mensagens' : 'Cofre';
 }
 
 const kindLabels: Record<'lume' | FileKind, string> = { lume: 'Documento', pdf: 'PDF', doc: 'Texto', sheet: 'Planilha', image: 'Imagem', file: 'Arquivo' };
