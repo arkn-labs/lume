@@ -7,6 +7,9 @@ import { deadlinePhrase, isUrgent, type CaseTask } from '@k5/contracts/case-task
 import type { CaseArtifact } from '@k5/contracts/documents/artifacts';
 import type { VaultFile } from '@k5/contracts/vault-case';
 import { Icon } from '@/components/icon';
+import { PersonAvatar } from '@/components/person-avatar';
+import type { CasePersonRow } from '@/lib/case-people';
+import type { CaseNote } from '@/lib/cases';
 import { useColors } from '@/lib/theme';
 
 /** A titled part of the case screen, with the line shown when it has nothing; `add` is the web's "+" beside the title. */
@@ -117,5 +120,36 @@ export function DocumentRow({ document, caseId }: { document: CaseArtifact; case
       <Text numberOfLines={1} style={{ color: colors.foreground, fontSize: 16 }}>{document.title}</Text>
       <Text style={{ color: colors.mutedForeground, fontSize: 13 }}>{meta}</Text>
     </Pressable>
+  );
+}
+
+/** A shared note of the case; a tap opens it in the reader of published documents. */
+export function NoteRow({ note, caseId }: { note: CaseNote; caseId: string }) {
+  const colors = useColors();
+  const day = new Date(note.updatedAt).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${note.title}, nota, ${day}`}
+      onPress={() => router.push({ pathname: '/pagina/[id]', params: { id: note.id, caso: caseId } })}
+      style={({ pressed }) => ({ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 8, backgroundColor: pressed ? colors.accent : 'transparent' })}
+    >
+      <Text numberOfLines={1} style={{ flex: 1, color: colors.foreground, fontSize: 16 }}>{note.title}</Text>
+      <Text style={{ color: colors.mutedForeground, fontSize: 13 }}>{day}</Text>
+    </Pressable>
+  );
+}
+
+/** Someone who works on the case, with the web's role under the name. */
+export function PersonRow({ person }: { person: CasePersonRow }) {
+  const colors = useColors();
+  return (
+    <View accessible accessibilityLabel={`${person.name}, ${person.role}`} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 6 }}>
+      <PersonAvatar name={person.name} />
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text numberOfLines={1} style={{ color: colors.foreground, fontSize: 16 }}>{person.name}</Text>
+        <Text style={{ color: colors.mutedForeground, fontSize: 13 }}>{person.role}</Text>
+      </View>
+    </View>
   );
 }

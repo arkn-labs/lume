@@ -6,19 +6,20 @@ import { fileCount } from '@k5/contracts/case-labels';
 import { asideTasks, officeToday, type CaseTask } from '@k5/contracts/case-task';
 import type { CaseArtifact } from '@k5/contracts/documents/artifacts';
 import type { VaultCase, VaultFile } from '@k5/contracts/vault-case';
-import { CaseSection, ConversationRow, DocumentRow, FileRow, TaskRow } from '@/components/cases/case-sections';
+import { CaseSection, ConversationRow, DocumentRow, FileRow, NoteRow, PersonRow, TaskRow } from '@/components/cases/case-sections';
 import { CaseHonorariosSection } from '@/components/honorarios/case-honorarios';
 import { PrimaryButton } from '@/components/primary-button';
 import { ApiRequestError } from '@/lib/api';
 import { uploadCaseFile } from '@/lib/case-files';
 import { listCaseDocuments } from '@/lib/documents';
-import { listCaseConversations, listCaseFiles, listCaseTasks, listCases, setCaseTaskDone } from '@/lib/cases';
+import { casePersonRows, type CasePersonRow } from '@/lib/case-people';
+import { casePeople, listCaseConversations, listCaseFiles, listCaseNotes, listCaseTasks, listCases, setCaseTaskDone, type CaseNote } from '@/lib/cases';
 import { listConversations } from '@/lib/conversations';
 import { pickFiles } from '@/lib/pick-file';
 import { useColors } from '@/lib/theme';
 import { AlertText } from '@/components/alert-text';
 
-type Loaded = { vaultCase: VaultCase; tasks: CaseTask[]; files: VaultFile[]; total: number; documents: CaseArtifact[] | null; conversations: CaseConversationRow[] | null };
+type Loaded = { vaultCase: VaultCase; tasks: CaseTask[]; files: VaultFile[]; total: number; documents: CaseArtifact[] | null; conversations: CaseConversationRow[] | null; notes: CaseNote[] | null; people: CasePersonRow[] | null };
 
 const failure = (cause: unknown, fallback: string) => (cause instanceof ApiRequestError ? cause.message : fallback);
 
@@ -37,12 +38,14 @@ export default function CaseScreen() {
     setError('');
     try {
       // There is no route for one case, so the screen finds it in the list, as the web's board does.
-      const [cases, tasks, files, documents, cited, live] = await Promise.all([listCases(), listCaseTasks(id), listCaseFiles(id), listCaseDocuments(id).catch(() => null),
+      const [cases, tasks, files, documents, cited, live, notes, people] = await Promise.all([listCases(), listCaseTasks(id), listCaseFiles(id), listCaseDocuments(id).catch(() => null),
         // The person's own conversations about the case; when they cannot be read, the rest of the case still shows.
-        listCaseConversations(id).catch(() => null), listConversations().catch(() => [])]);
+        listCaseConversations(id).catch(() => null), listConversations().catch(() => []),
+        // Notas and Pessoas fail on their own too: each section then says it could not load.
+        listCaseNotes(id).catch(() => null), casePeople(id).then(casePersonRows).catch(() => null)]);
       const vaultCase = cases.find(item => item.id === id);
       if (!vaultCase) return setError('Este caso não existe mais ou você perdeu o acesso.');
-      setLoaded({ vaultCase, tasks, files: files.documents, total: files.total, documents, conversations: cited && caseConversationRows(cited, documents ?? [], live) });
+      setLoaded({ vaultCase, tasks, files: files.documents, total: files.total, documents, conversations: cited && caseConversationRows(cited, documents ?? [], live), notes, people });
     } catch (cause) {
       setError(failure(cause, 'Não foi possível abrir o caso.'));
     }
@@ -108,7 +111,7 @@ export default function CaseScreen() {
     );
   }
 
-  const { vaultCase, tasks, files, total, documents, conversations } = loaded;
+  const { vaultCase, tasks, files, total, documents, conversations, notes, people } = loaded;
   const newTask = (dated: boolean) => router.push({ pathname: '/caso-tarefa', params: dated ? { caso: id, prazo: '1' } : { caso: id } });
   const today = officeToday();
   const { deadlines, todo } = asideTasks(tasks);
@@ -141,6 +144,14 @@ export default function CaseScreen() {
       {/* The web's Conversas tab: only the person's own conversations, even on a shared case. */}
       <CaseSection title="Conversas" empty={conversations ? 'As conversas que citarem este caso aparecem aqui.' : 'Não foi possível carregar as conversas.'}>
         {(conversations ?? []).map(item => <ConversationRow key={item.id} conversation={item} />)}
+      </CaseSection>
+      {/* The web's Notas tab; a note is written on the web and read here. */}
+      <CaseSection title="Notas" empty={notes ? 'Nenhuma nota neste caso ainda.' : 'Não foi possível carregar as notas.'}>
+        {(notes ?? []).map(item => <NoteRow key={item.id} note={item} caseId={id} />)}
+      </CaseSection>
+      <CaseSection title="Pessoas" empty={people ? 'Ninguém neste caso ainda.' : 'Não foi possível carregar as pessoas.'}
+        add={{ label: 'Adicionar pessoa ao caso', onPress: () => router.push({ pathname: '/caso-pessoas', params: { caso: id, nome: vaultCase.name } }) }}>
+        {(people ?? []).map(item => <PersonRow key={item.id} person={item} />)}
       </CaseSection>
       <CaseHonorariosSection caseId={id} revision={revision} />
     </ScrollView>

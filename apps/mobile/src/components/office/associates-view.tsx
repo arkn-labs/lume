@@ -2,6 +2,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, Share, Text, View } from 'react-native';
 import { collaborationLine, type CollaborationInvitation, type CollaborationOverview, type CollaborationPerson } from '@k5/contracts/office/display';
+import { PersonAvatar } from '@/components/person-avatar';
 import { PrimaryButton } from '@/components/primary-button';
 import { QuietButton } from '@/components/portal/portal-kit';
 import { TextField } from '@/components/text-field';
@@ -14,20 +15,6 @@ const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const failureOf = (cause: unknown, fallback: string) => (cause instanceof ApiRequestError ? cause.message : fallback);
 const day = (instant: string) => new Date(instant).toLocaleDateString('pt-BR');
 
-function initials(name: string) {
-  const words = name.trim().split(/\s+/).filter(Boolean);
-  return (words.length > 1 ? words[0][0] + words[words.length - 1][0] : (words[0] ?? '').slice(0, 2)).toUpperCase();
-}
-
-function Avatar({ name }: { name: string }) {
-  const colors = useColors();
-  return (
-    <View importantForAccessibility="no-hide-descendants" style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.muted }}>
-      <Text style={{ color: colors.foreground, fontSize: 13, fontWeight: '500' }}>{initials(name)}</Text>
-    </View>
-  );
-}
-
 function Divider() {
   const colors = useColors();
   return <View style={{ height: 1, backgroundColor: colors.border }} />;
@@ -38,7 +25,7 @@ function PersonRow({ person, viewerId, children }: { person: CollaborationPerson
   const colors = useColors();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14 }}>
-      <Avatar name={person.name} />
+      <PersonAvatar name={person.name} />
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={{ color: colors.foreground, fontSize: 16, fontWeight: '500' }}>
           {person.name}{person.id === viewerId ? <Text style={{ color: colors.mutedForeground, fontWeight: '400' }}> · você</Text> : null}
@@ -76,7 +63,7 @@ function InviteeHint({ email }: { email: string }) {
   const profile = result.profile;
   return (
     <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-      <Avatar name={profile.name} />
+      <PersonAvatar name={profile.name} />
       <Text style={{ flex: 1, color: colors.mutedForeground, fontSize: 13 }}>
         <Text style={{ color: colors.foreground, fontWeight: '500' }}>{profile.name}</Text> já usa o Lume{profile.headline ? ` · ${profile.headline}` : ''}. O convite chega na conta da pessoa.
       </Text>

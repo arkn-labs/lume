@@ -1,4 +1,5 @@
 import { caseTaskFields, type CaseTask } from '@k5/contracts/case-task';
+import type { CollaborationOverview } from '@k5/contracts/office/display';
 import type { VaultCase, VaultFile } from '@k5/contracts/vault-case';
 import { apiJson } from './api';
 
@@ -56,4 +57,21 @@ export async function setCaseTaskDone(caseId: string, task: CaseTask, done: bool
 /** The newest files of the case (the API sends at most 50 at a time) and how many there are in all. */
 export async function listCaseFiles(caseId: string) {
   return apiJson<{ documents: VaultFile[]; total: number }>(`/api/vault/documents?caseId=${encodeURIComponent(caseId)}&limit=50`);
+}
+
+/** A note of the case without its text, as the web's Notas tab lists them. */
+export type CaseNote = { id: string; title: string; updatedAt: string };
+
+/** The case's shared notes: texts written by hand or published from a Lume document. */
+export async function listCaseNotes(caseId: string) {
+  const body = await apiJson<{ pages: CaseNote[] }>(`${casePath(caseId)}/pages`);
+  return body.pages;
+}
+
+/** Who works on the case, the person's associates and whether the person is its owner. */
+export const casePeople = (caseId: string) => apiJson<CollaborationOverview>(`/api/collaboration?caseId=${encodeURIComponent(caseId)}`);
+
+/** Adds an associate to the case or takes someone out of it; taking oneself out is leaving the case. */
+export async function setCaseParticipant(caseId: string, userId: string, add: boolean) {
+  await apiJson('/api/collaboration', { method: 'POST', body: JSON.stringify({ action: 'participant', caseId, userId, add }) });
 }
