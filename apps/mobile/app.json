@@ -21,7 +21,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "O Lume usa suas fotos para anexar imagens à conversa.",
+          "photosPermission": "O Lume usa suas fotos para anexar imagens à conversa e trocar a foto do seu perfil.",
           "cameraPermission": "O Lume usa a câmera para fotografar documentos e anexá-los à conversa.",
           "microphonePermission": false
         }

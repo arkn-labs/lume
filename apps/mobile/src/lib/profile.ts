@@ -1,5 +1,8 @@
-import type { OpenSession, ProfileCard, ProfileInput } from '@k5/contracts/profile';
+import { requireOptionalNativeModule } from 'expo';
+import * as ImagePicker from 'expo-image-picker';
+import { avatarSize, type OpenSession, type ProfileCard, type ProfileInput } from '@k5/contracts/profile';
 import { apiJson } from './api';
+import { postFile } from './case-files';
 
 /** The person's own profile, as the web's Perfil reads it. */
 export const getProfile = async () => (await apiJson<{ profile: ProfileCard }>('/api/profile')).profile;
@@ -16,5 +19,31 @@ export async function endSession(sessionId: string) {
   await apiJson(`/api/session/devices/${encodeURIComponent(sessionId)}`, { method: 'DELETE' });
 }
 
-/** Takes the person's photo away; the two letters show in its place. A new photo is sent from the web for now. */
+/** How much the photo is compressed: a 256-pixel JPEG at this quality stays far under the server's 512 KB. */
+const PHOTO_QUALITY = 0.85;
+
+/** False on a build from before the module that shrinks pictures: there, the photo is still sent from the web. */
+export const canSendPhoto = () => Boolean(requireOptionalNativeModule('ExpoImageManipulator'));
+
+/** The largest centred square of a picture, for a picker that did not crop it. */
+function centredSquare(width: number, height: number) {
+  const side = Math.min(width, height);
+  return { originX: Math.round((width - side) / 2), originY: Math.round((height - side) / 2), width: side, height: side };
+}
+
+/**
+ * Asks for a picture from the phone's photos, cropped to a square, and sends it as the person's photo at the size
+ * the web sends. Null when the person gives up.
+ */
+export async function sendPhoto(): Promise<ProfileCard | null> {
+  const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 1 });
+  const asset = picked.canceled ? null : picked.assets[0];
+  if (!asset) return null;
+  const { manipulateAsync, SaveFormat } = await import('expo-image-manipulator');
+  const square = asset.width === asset.height ? [] : [{ crop: centredSquare(asset.width, asset.height) }];
+  const photo = await manipulateAsync(asset.uri, [...square, { resize: { width: avatarSize, height: avatarSize } }], { compress: PHOTO_QUALITY, format: SaveFormat.JPEG });
+  return (await postFile<{ profile: ProfileCard }>('/api/profile/avatar', { uri: photo.uri, name: 'foto.jpg', mimeType: 'image/jpeg' }, {})).profile;
+}
+
+/** Takes the person's photo away; the two letters show in its place. */
 export const removePhoto = async () => (await apiJson<{ profile: ProfileCard }>('/api/profile/avatar', { method: 'DELETE' })).profile;

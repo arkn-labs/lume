@@ -8,7 +8,7 @@ import { TextField } from '@/components/text-field';
 import { ApiRequestError } from '@/lib/api';
 import { authClient } from '@/lib/auth';
 import { ProfilePhoto, ProfileSummary } from '@/components/profile/profile-summary';
-import { getProfile, removePhoto, saveProfile } from '@/lib/profile';
+import { canSendPhoto, getProfile, removePhoto, saveProfile, sendPhoto } from '@/lib/profile';
 import { useColors } from '@/lib/theme';
 
 const BIO_MAX = 600;
@@ -18,8 +18,8 @@ const same = (a: ProfileInput, b: ProfileInput) => (Object.keys(a) as (keyof Pro
 
 /**
  * The web's "Sobre você" and "Como os outros veem": the photo, name, atuação, OAB, cidade and the text others see
- * when they look the person up, then the card as they see it. A new photo is sent from the web: the app has no way
- * yet to shrink a picture to the size the server takes.
+ * when they look the person up, then the card as they see it. A build from before the module that shrinks pictures
+ * sends the person to the web for a new photo.
  */
 export function AboutSection() {
   const colors = useColors();
@@ -31,6 +31,7 @@ export function AboutSection() {
   const [saved, setSaved] = useState('');
   const [saving, setSaving] = useState(false);
   const [removing, setRemoving] = useState(false);
+  const [sending, setSending] = useState(false);
 
   function load() {
     setLoadFailure('');
@@ -82,6 +83,21 @@ export function AboutSection() {
     }
   }
 
+  async function changePhoto() {
+    setSending(true); setFailure(''); setSaved('');
+    try {
+      const next = await sendPhoto();
+      if (!next) return;
+      // Only the photo changed: what the person is typing stays.
+      setProfile(current => current && { ...current, avatarUrl: next.avatarUrl });
+      setSaved('Foto atualizada.');
+    } catch (cause) {
+      setFailure(cause instanceof ApiRequestError ? cause.message : 'Não foi possível enviar a foto. Tente outra imagem.');
+    } finally {
+      setSending(false);
+    }
+  }
+
   async function takePhotoAway() {
     setRemoving(true); setFailure(''); setSaved('');
     try {
@@ -112,8 +128,11 @@ export function AboutSection() {
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <ProfilePhoto name={profile.name} avatarUrl={profile.avatarUrl} />
         <View style={{ flex: 1, gap: 2 }}>
-          {profile.avatarUrl ? <QuietButton bare label={removing ? 'Removendo…' : 'Remover foto'} disabled={removing} onPress={confirmPhotoRemoval} /> : null}
-          <Text style={{ color: colors.mutedForeground, fontSize: 13 }}>Para enviar uma foto nova, abra o Perfil no site do Lume.</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 12 }}>
+            {canSendPhoto() ? <QuietButton bare label={sending ? 'Enviando…' : profile.avatarUrl ? 'Trocar foto' : 'Enviar foto'} disabled={sending || removing} onPress={() => void changePhoto()} /> : null}
+            {profile.avatarUrl ? <QuietButton bare label={removing ? 'Removendo…' : 'Remover foto'} disabled={sending || removing} onPress={confirmPhotoRemoval} /> : null}
+          </View>
+          {canSendPhoto() ? null : <Text style={{ color: colors.mutedForeground, fontSize: 13 }}>Para enviar uma foto nova, abra o Perfil no site do Lume.</Text>}
         </View>
       </View>
       {field('name', 'Nome', 120, { autoComplete: 'name' })}
