@@ -13,6 +13,17 @@ export async function listConversations(): Promise<Conversation[]> {
   return conversations;
 }
 
+/** The person's own name for the conversation; its place in the list, by activity, does not change. */
+export async function renameConversation(conversationId: string, title: string): Promise<Conversation> {
+  const { conversation } = await apiJson<{ conversation: Conversation }>(`/api/conversations/${encodeURIComponent(conversationId)}`, { method: 'PATCH', body: JSON.stringify({ title }) });
+  return conversation;
+}
+
+/** The server refuses (409) while the conversation's turn is still running. */
+export async function deleteConversation(conversationId: string) {
+  await apiJson(`/api/conversations/${encodeURIComponent(conversationId)}`, { method: 'DELETE' });
+}
+
 /** The stored messages, with the decisions on the Lume's requests already merged in by the server. */
 export async function loadMessages(conversationId: string): Promise<UIMessage[]> {
   const { messages } = await apiJson<{ messages?: UIMessage[] }>(`/api/conversations/${encodeURIComponent(conversationId)}`);

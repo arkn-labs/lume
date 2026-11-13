@@ -10,6 +10,7 @@ import { Composer } from '@/components/chat/composer';
 import { useAiNotice } from '@/lib/ai-notice';
 import { ApiRequestError } from '@/lib/api';
 import { uploadAttachment } from '@/lib/attachments';
+import { useConversationChanges } from '@/lib/conversation-changes';
 import { createConversation, loadMessages } from '@/lib/conversations';
 import { usePhoneBarHeight } from '@/components/shell/phone-bar';
 import { useColors } from '@/lib/theme';
@@ -108,6 +109,17 @@ function LumeConversation() {
     setCurrent({ state: 'new' });
     router.setParams({ conversa: undefined, titulo: undefined });
   }
+
+  // The conversation on screen renamed or excluded from the menu or the history: the bar takes the new name, and
+  // an excluded one gives way to a new request.
+  useConversationChanges(change => {
+    if (current.state === 'new' || current.conversationId !== change.id) return;
+    if (change.type === 'deleted') startOver();
+    else {
+      setCurrent(value => (value.state === 'open' && value.conversationId === change.id ? { ...value, title: change.title } : value));
+      router.setParams({ titulo: change.title });
+    }
+  });
 
   // "Novo pedido" in the top bar or the menu sends a fresh `novo`, from any screen.
   const lastNew = useRef(novo);

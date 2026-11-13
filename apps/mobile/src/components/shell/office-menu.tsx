@@ -3,8 +3,10 @@ import { useDrawerStatus, type DrawerContentComponentProps } from 'expo-router/d
 import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ConversationRowActions, useConversationActions } from '@/components/chat/conversation-actions';
 import { Icon } from '@/components/icon';
 import { authClient } from '@/lib/auth';
+import { applyConversationChange, useConversationChanges } from '@/lib/conversation-changes';
 import { listConversations, type Conversation } from '@/lib/conversations';
 import { useColors } from '@/lib/theme';
 import { newRequest } from './phone-bar';
@@ -71,6 +73,10 @@ export function OfficeMenu({ navigation }: DrawerContentComponentProps) {
     return () => { live = false; };
   }, [open]);
 
+  // The web's pencil and bin on each recent conversation; the list follows a change made here or in the history.
+  const actions = useConversationActions();
+  useConversationChanges(change => setRecent(current => current && applyConversationChange(current, change)));
+
   const go = (action: () => void) => { navigation.closeDrawer(); action(); };
 
   return (
@@ -92,8 +98,13 @@ export function OfficeMenu({ navigation }: DrawerContentComponentProps) {
           {recent === null ? null : recent.length === 0
             ? <Text style={{ color: colors.mutedForeground, fontSize: 14, paddingHorizontal: 10 }}>Nenhuma conversa ainda.</Text>
             : recent.map(conversation => (
-              <Row key={conversation.id} label={conversation.title || 'Nova conversa'}
-                onPress={() => go(() => router.navigate({ pathname: '/', params: { conversa: conversation.id, titulo: conversation.title || 'Nova conversa' } }))} />
+              <View key={conversation.id} style={{ flexDirection: 'row', alignItems: 'center' }}>
+                <View style={{ flex: 1 }}>
+                  <Row label={conversation.title || 'Nova conversa'}
+                    onPress={() => go(() => router.navigate({ pathname: '/', params: { conversa: conversation.id, titulo: conversation.title || 'Nova conversa' } }))} />
+                </View>
+                <ConversationRowActions conversation={conversation} onRename={actions.rename} onRemove={actions.remove} />
+              </View>
             ))}
           <Row label="Ver todas" onPress={() => go(() => router.push('/conversas'))} />
         </Section>
@@ -108,6 +119,7 @@ export function OfficeMenu({ navigation }: DrawerContentComponentProps) {
           </View>
         </Pressable>
       </View>
+      {actions.dialog}
     </View>
   );
 }
