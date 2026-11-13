@@ -52,6 +52,7 @@
     "./office/display": "./src/office/display.ts",
     "./whatsapp": "./src/whatsapp.ts",
     "./whatsapp-display": "./src/whatsapp-display.ts",
+    "./profile": "./src/profile.ts",
     "./mobile-version": "./src/mobile-version.ts",
     "./mobile-error-privacy": "./src/mobile-error-privacy.ts"
   },

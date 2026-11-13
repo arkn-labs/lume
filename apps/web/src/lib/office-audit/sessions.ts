@@ -1,5 +1,6 @@
 import 'server-only';
 import { database, type Database } from '@/lib/database';
+import type { OpenSession } from '@k5/contracts/profile';
 import { browserFamily, maskIp } from './request';
 
 /*
@@ -7,7 +8,7 @@ import { browserFamily, maskIp } from './request';
  * Better Auth's; ending one deletes it, which revokes it at once because the cookie cache is off.
  */
 
-export type OpenSession = { id: string; device: string; ip: string | null; createdAt: string; lastUsedAt: string; current: boolean };
+export type { OpenSession };
 
 export async function listOpenSessions(userId: string, currentId: string | undefined, db: Database = database): Promise<OpenSession[]> {
   const rows = await db.prepare(`SELECT id, "userAgent" AS user_agent, "ipAddress" AS ip, "createdAt" AS created_at, "updatedAt" AS updated_at

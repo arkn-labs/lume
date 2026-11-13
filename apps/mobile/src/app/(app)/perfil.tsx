@@ -1,8 +1,11 @@
 import { useState } from 'react';
-import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Pressable, ScrollView, Text, View } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
 import { PushDeviceSection } from '@/components/notifications/push-device-section';
 import { PrimaryButton } from '@/components/primary-button';
+import { AboutSection } from '@/components/profile/about-section';
+import { SessionsSection } from '@/components/profile/sessions-section';
+import { usePhoneBarHeight } from '@/components/shell/phone-bar';
 import { authClient } from '@/lib/auth';
 import { SERVER_URL } from '@/lib/config';
 import { signOutEverywhere } from '@/lib/sign-out';
@@ -18,6 +21,7 @@ export default function PerfilTab() {
   const colors = useColors();
   const { data: session } = authClient.useSession();
   const [busy, setBusy] = useState(false);
+  const barHeight = usePhoneBarHeight();
 
   async function signOut() {
     setBusy(true);
@@ -42,12 +46,16 @@ export default function PerfilTab() {
   }
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.background }} contentContainerStyle={{ paddingVertical: 24, paddingHorizontal: 16, gap: 24 }}>
+    // The fields of "Sobre você" stay above the keyboard; the offset is the top bar's height, as in the conversation.
+    <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={barHeight} style={{ flex: 1, backgroundColor: colors.background }}>
+    <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingVertical: 24, paddingHorizontal: 16, gap: 32 }} keyboardShouldPersistTaps="handled">
       <View style={{ gap: 4 }}>
         <Text style={{ color: colors.foreground, fontSize: 17, fontWeight: '500' }}>{session?.user.name}</Text>
         <Text style={{ color: colors.mutedForeground, fontSize: 15 }}>{session?.user.email}</Text>
       </View>
+      <AboutSection />
       <PushDeviceSection />
+      <SessionsSection />
       <PrimaryButton label="Sair" busyLabel="Saindo…" busy={busy} onPress={confirmSignOut} />
       <View style={{ gap: 4 }}>
         <Pressable accessibilityRole="link" accessibilityHint="Abre o site do Lume no navegador" onPress={openDeletionPage} style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
@@ -58,5 +66,6 @@ export default function PerfilTab() {
         </Text>
       </View>
     </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
