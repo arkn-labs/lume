@@ -1,6 +1,7 @@
 import { requireOptionalNativeModule } from 'expo';
 import * as ImagePicker from 'expo-image-picker';
 import { avatarSize, type OpenSession, type ProfileCard, type ProfileInput } from '@k5/contracts/profile';
+import type { UsageMeter } from '@k5/contracts/usage-meter';
 import { apiJson } from './api';
 import { postFile } from './case-files';
 
@@ -10,6 +11,9 @@ export const getProfile = async () => (await apiJson<{ profile: ProfileCard }>('
 /** Saves "Sobre você"; the server checks the same limits as the form. */
 export const saveProfile = async (fields: ProfileInput) =>
   (await apiJson<{ profile: ProfileCard }>('/api/profile', { method: 'PATCH', body: JSON.stringify(fields) })).profile;
+
+/** How much of the AI usage limit is taken, as Perfil → Uso shows it on the web. */
+export const getUsage = async () => (await apiJson<{ meter: UsageMeter }>('/api/profile/usage')).meter;
 
 /** Where the account is open now, the most recently used first. */
 export const listSessions = async () => (await apiJson<{ sessions: OpenSession[] }>('/api/session/devices')).sessions;

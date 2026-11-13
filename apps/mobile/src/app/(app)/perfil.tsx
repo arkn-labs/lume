@@ -5,6 +5,7 @@ import { PushDeviceSection } from '@/components/notifications/push-device-sectio
 import { PrimaryButton } from '@/components/primary-button';
 import { AboutSection } from '@/components/profile/about-section';
 import { SessionsSection } from '@/components/profile/sessions-section';
+import { UsageSection } from '@/components/profile/usage-section';
 import { usePhoneBarHeight } from '@/components/shell/phone-bar';
 import { authClient } from '@/lib/auth';
 import { SERVER_URL } from '@/lib/config';
@@ -54,6 +55,7 @@ export default function PerfilTab() {
         <Text style={{ color: colors.mutedForeground, fontSize: 15 }}>{session?.user.email}</Text>
       </View>
       <AboutSection />
+      <UsageSection />
       <PushDeviceSection />
       <SessionsSection />
       <PrimaryButton label="Sair" busyLabel="Saindo…" busy={busy} onPress={confirmSignOut} />

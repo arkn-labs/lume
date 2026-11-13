@@ -168,12 +168,10 @@ export async function chargeOcrPages(tx: Transaction, owner: BillingOwner, attac
     reference: `ocr:${attachmentId}`, description: `OCR de ${pages} página${pages === 1 ? '' : 's'}` });
 }
 
-/**
- * What a person sees: how much of the limit is used and when it renews, with no amounts. `used` is
- * a share of the limit, from 0 to 1 (a call may take it slightly past 1).
- */
-export type UsageMeter = { kind: UsageWindow['kind']; used: number; renewsAt: string | null; exempt: boolean };
+export type { UsageMeter } from '@k5/contracts/usage-meter';
+import type { UsageMeter } from '@k5/contracts/usage-meter';
 
+/** What a person sees: how much of the limit is used and when it renews, with no amounts. */
 export async function usageMeter(officeId: string, userId: string): Promise<UsageMeter> {
   const [status, exempt] = await Promise.all([usageStatus(officeId), isUsageExempt(userId)]);
   const used = status.limitMicro > 0 ? status.usedMicro / status.limitMicro : 1;
