@@ -46,7 +46,7 @@ export function DataSection({ initial }: { initial: DeletionRequest | null }) {
 
   return (
     <section aria-labelledby="profile-data" className="grid gap-[18px]">
-      <ProfileSectionHead id="profile-data" title="Seus dados">Baixe tudo o que o escritório guarda no Tensor Jud ou peça a exclusão da conta.</ProfileSectionHead>
+      <ProfileSectionHead id="profile-data" title="Seus dados">Baixe tudo o que o escritório guarda na Signum ou peça a exclusão da conta.</ProfileSectionHead>
       <div className="grid gap-10 md:grid-cols-2">
         <div className="grid content-start gap-4">
           <div className="grid gap-1">
@@ -62,7 +62,7 @@ export function DataSection({ initial }: { initial: DeletionRequest | null }) {
           <div className="grid gap-1">
             <h3 className="text-[14.5px] font-medium">Excluir conta e escritório</h3>
             {deletion
-              ? <p role="status" className="text-[13px] leading-[1.45] text-muted-foreground"><StatusText tone="warning">Exclusão agendada para {day(deletion.scheduledFor)}.</StatusText> Até lá, você pode cancelar e continuar usando o Tensor Jud normalmente.</p>
+              ? <p role="status" className="text-[13px] leading-[1.45] text-muted-foreground"><StatusText tone="warning">Exclusão agendada para {day(deletion.scheduledFor)}.</StatusText> Até lá, você pode cancelar e continuar usando a Signum normalmente.</p>
               : <p className="text-[13px] leading-[1.45] text-muted-foreground">Apaga clientes, casos, documentos, conversas e o acesso. Você terá 7 dias para cancelar. Registros de pagamento e de auditoria ficam guardados pelo prazo legal. Exporte antes o que quiser manter.</p>}
           </div>
           {error && <p role="alert" className="flex items-center gap-2 text-[13.5px] text-destructive"><WarningCircleIcon className="size-4 shrink-0" aria-hidden="true" />{error}</p>}

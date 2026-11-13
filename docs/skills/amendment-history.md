@@ -8,7 +8,7 @@ description: Reconstrua a cronologia de um contrato-base e de seus aditivos ou v
 
 Leia o contrato-base e os aditivos posteriores em ordem cronológica. Reconstrua os fatos históricos e o texto atual verificável; não decida automaticamente a prioridade jurídica entre documentos conflitantes nem revise a conformidade substantiva.
 
-## Limites do ambiente do Tensor Jud
+## Limites do ambiente da Signum
 
 1. O caso em contexto e o Cofre identificam o caso atual, e o destino padrão é um documento do Jud (`k5_artifacts_draft` para texto, `k5_artifacts_page` para conteúdo tabular ou visual) ou o Cofre. Para outros casos, siga as regras de acesso do Jud: leia apenas o que a tarefa exigir, preserve a procedência e escreva em outro caso somente quando a pessoa pedir expressamente esse destino. Pastas externas vinculadas continuam somente leitura.
 2. Não vasculhe material sem relação com a tarefa nem modifique, mova ou renomeie documentos de origem. Grave entregáveis apenas em documento do Jud ou no Cofre, conforme as regras de acesso do Jud.

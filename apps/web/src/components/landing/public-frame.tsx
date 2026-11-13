@@ -31,12 +31,16 @@ export function PublicHeader() {
   );
 }
 
-/** The contents of the landing's header pill. */
-export function PublicHeaderLinks({ access }: { access: Access }) {
+/**
+ * The contents of a public header pill. The landing's pill only appears after the hero, which already
+ * shows the name, so it passes `wordmark={false}` and shows the logo alone.
+ */
+export function PublicHeaderLinks({ access, wordmark = true }: { access: Access; wordmark?: boolean }) {
   return (
     <>
       <Link prefetch={false} href="/" aria-label="Signum, início" className={cn("inline-flex min-h-11 items-center gap-2 rounded-full px-2 text-[17px] font-medium tracking-[-0.01em] md:min-h-9", focusRing)}>
-        <LumeLogo className="h-7" /><span className="max-sm:sr-only">Signum</span>
+        <LumeLogo className="h-7" />
+        {wordmark && <span className="max-sm:sr-only">Signum</span>}
       </Link>
       <nav aria-label="Acesso" className="ml-2 flex items-center gap-1">
         <a {...accessLink(access, "entrar")} className={quietLink}>Entrar</a>

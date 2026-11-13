@@ -50,7 +50,7 @@ export function AsaasConnectionPanel() {
       if (!response.ok) throw new Error(apiFailure.safeParse(result).data?.error ?? 'Não foi possível concluir. Tente novamente.');
       setStatus(asaasStatus.parse(result));
       setEditKey(false); setConfirmDisconnect(false);
-      setNotice(method === 'DELETE' ? 'Conta do Asaas desconectada do Tensor Jud.' : 'Acesso à conta do Asaas verificado.');
+      setNotice(method === 'DELETE' ? 'Conta do Asaas desconectada da Signum.' : 'Acesso à conta do Asaas verificado.');
     } catch (failure) { setError(failure instanceof Error && !(failure instanceof TypeError) ? failure.message : 'Não foi possível concluir. Tente novamente.'); }
     finally { setPending(false); }
   }
@@ -93,7 +93,7 @@ export function AsaasConnectionPanel() {
     </>}
     <Dialog open={confirmDisconnect} onOpenChange={setConfirmDisconnect}>
       <DialogContent>
-        <DialogHeader><DialogTitle>Desconectar o Asaas?</DialogTitle><DialogDescription>O Tensor Jud apaga a chave e deixa de criar cobranças nesta conta. As cobranças já emitidas continuam no Asaas e podem ser pagas normalmente. A chave não é revogada no Asaas.</DialogDescription></DialogHeader>
+        <DialogHeader><DialogTitle>Desconectar o Asaas?</DialogTitle><DialogDescription>A Signum apaga a chave e deixa de criar cobranças nesta conta. As cobranças já emitidas continuam no Asaas e podem ser pagas normalmente. A chave não é revogada no Asaas.</DialogDescription></DialogHeader>
         <DialogFooter><Button variant="outline" disabled={pending} onClick={() => setConfirmDisconnect(false)}>Cancelar</Button><Button disabled={pending} onClick={() => void mutate('DELETE')}>{pending ? 'Desconectando…' : 'Desconectar'}</Button></DialogFooter>
       </DialogContent>
     </Dialog>

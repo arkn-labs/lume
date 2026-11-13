@@ -87,7 +87,7 @@ export function safeSegment(name: string, fallback: string) {
   return clean || fallback;
 }
 
-const README = (officeName: string, exportedAt: string) => `Exportação do Tensor Jud — ${officeName}
+const README = (officeName: string, exportedAt: string) => `Exportação da Signum — ${officeName}
 Gerada em ${exportedAt}.
 
 dados/   Um arquivo JSON Lines por tipo de registro (um registro por linha), com os

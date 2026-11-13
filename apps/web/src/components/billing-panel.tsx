@@ -104,7 +104,7 @@ export function BillingPanel({ overview, meter, extraUsage, returned, hasSubscri
           {configured
             ? <p className="text-[13px] text-muted-foreground">Cada pagamento soma um mês ao prazo e renova o limite de uso. PIX ou cartão, na página segura do Asaas.</p>
             : <p className="text-[13.5px] text-muted-foreground">Os pagamentos ainda não foram configurados neste ambiente.</p>}
-          {hasSubscription && <p className="text-[13px] text-muted-foreground">Assinatura mensal ativa no cartão, com renovação automática. Para gerenciar ou cancelar, fale com a administração do Tensor Jud.</p>}
+          {hasSubscription && <p className="text-[13px] text-muted-foreground">Assinatura mensal ativa no cartão, com renovação automática. Para gerenciar ou cancelar, fale com a administração da Signum.</p>}
           {error && <p role="alert" className="flex items-center gap-2 text-[13.5px] text-destructive"><WarningCircleIcon className="size-3.5 shrink-0" aria-hidden="true" />{error}</p>}
         </section>
       </div>

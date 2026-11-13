@@ -18,7 +18,7 @@ export async function GET(request: Request) {
     return new Response(makeZip(officeExportEntries({ officeId: office.officeId, userId: user.id })), {
       headers: {
         'Content-Type': 'application/zip',
-        'Content-Disposition': `attachment; filename="tensor-jud-exportacao-${day}.zip"`,
+        'Content-Disposition': `attachment; filename="signum-exportacao-${day}.zip"`,
         'Cache-Control': 'private, no-store',
       },
     });

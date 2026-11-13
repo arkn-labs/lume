@@ -48,7 +48,7 @@ export function AccessPanel({ clientId, initialEmail, data, onData }: { clientId
     : access?.inviteDelivery === 'failed' ? 'o envio por e-mail falhou; use o link' : access?.inviteDelivery === 'not_configured' ? 'não enviado por e-mail; use o link' : null;
   return <div className="flex min-w-0 flex-col gap-5">
     <p className="max-w-[68ch] text-[14.5px] leading-relaxed text-muted-foreground md:text-sm">
-      O cliente entra em <span className="font-mono text-[13px]">/client</span> com o próprio e-mail e a própria senha. No primeiro acesso ele recebe um link e escolhe a senha; o Tensor Jud nunca envia uma senha.
+      O cliente entra em <span className="font-mono text-[13px]">/client</span> com o próprio e-mail e a própria senha. No primeiro acesso ele recebe um link e escolhe a senha; a Signum nunca envia uma senha.
       O que você publica, pede ou escreve aqui é tudo o que ele vê. Observações internas e casos do Cofre permanecem no escritório.
     </p>
     <Facts items={[

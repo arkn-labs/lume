@@ -8,7 +8,7 @@ description: Faça a triagem de uma pergunta jurídica rápida de produto ou de 
 
 Dê a resposta responsável mais curta para uma pergunta de decisão. Esta é uma triagem inicial, não aconselhamento jurídico final nem substituto de revisão especializada.
 
-## Limites do ambiente do Tensor Jud
+## Limites do ambiente da Signum
 
 1. Use apenas o caso em contexto, o Cofre e os recursos expostos a esta sessão. Leia apenas o que a tarefa exigir e mantenha a procedência distinta. Não varra material sem relação com a tarefa; trate fontes externas conectadas como somente leitura, salvo se a pessoa autorizar expressamente uma ação de escrita suportada.
 2. Sem caso em contexto, responda com base neste turno. Não exija a criação de um caso.

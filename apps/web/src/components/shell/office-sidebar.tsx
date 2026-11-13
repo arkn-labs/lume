@@ -366,11 +366,11 @@ export function OfficeSidebar(props: OfficeSidebarProps) {
     <aside id={sheet ? undefined : SIDEBAR_ID} aria-label="Barra lateral"
       className={cn('lume-sidebar h-full flex-col bg-canvas', sheet ? 'flex w-full min-w-0' : 'hidden w-[272px] flex-none border-r border-border md:flex')}>
       <div className={cn('flex flex-none items-center gap-1 pr-1.5 pl-2', sheet ? 'h-14' : 'h-[52px]')}>
-        <a href={HOME} aria-label="Tensor Jud, Início" aria-current={here === 'command-center' ? 'page' : undefined}
+        <a href={HOME} aria-label="Signum, Início" aria-current={here === 'command-center' ? 'page' : undefined}
           onClick={(event: MouseEvent) => { if (!opensInCanvas(event)) return; event.preventDefault(); go(HOME, 'Início'); }}
           className={cn('flex shrink-0 items-center gap-1.5 rounded-full pr-1.5 pl-1 text-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring', sheet ? 'h-11' : 'h-8')}>
           <LumeLogo className="h-[20px]" />
-          <span className="text-[15px] font-medium">Tensor Jud</span>
+          <span className="text-[15px] font-medium">Signum</span>
         </a>
         <span className="flex-1" />
         {props.variant !== 'sheet' && <RailButtons {...props} open={open} />}
@@ -453,7 +453,7 @@ function CollapsedRail(props: RailProps & { open: boolean; here: string; active:
     <aside id={SIDEBAR_ID} aria-label="Barra lateral" className="lume-sidebar hidden h-full w-[60px] flex-none flex-col items-center border-r border-border bg-canvas md:flex">
       <div className="flex flex-none flex-col items-center gap-1 pt-2.5">
         <Hint label="Início" side="right">
-          <a href={HOME} aria-label="Tensor Jud, Início" aria-current={here === 'command-center' ? 'page' : undefined}
+          <a href={HOME} aria-label="Signum, Início" aria-current={here === 'command-center' ? 'page' : undefined}
             onClick={(event: MouseEvent) => { if (!opensInCanvas(event)) return; event.preventDefault(); go(HOME, 'Início'); }}
             className="grid size-10 place-items-center rounded-lg text-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring">
             <LumeLogo className="h-[22px]" />

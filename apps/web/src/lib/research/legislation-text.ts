@@ -193,7 +193,7 @@ async function fetchDocument(urn: string, signal: AbortSignal | undefined, fetch
   const timeout = AbortSignal.timeout(TIMEOUT_MS);
   const url = `${NORMAS_API}?urn=${encodeURIComponent(urn)}&tipo_documento=maior-detalhe`;
   const response = await fetcher(url, {
-    headers: { 'user-agent': 'TensorJud' },
+    headers: { 'user-agent': 'Signum' },
     signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
   });
   if (!response.ok || new URL(response.url || NORMAS_API).hostname !== 'normas.leg.br') throw new Error('Normas.leg.br indisponível');

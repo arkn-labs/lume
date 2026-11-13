@@ -8,7 +8,7 @@ description: Faça uma revisão substantiva de contrato, cláusula por cláusula
 
 Revise o contrato real, não apenas o título ou um checklist. Mantenha separadas a interpretação contratual, a preferência de negócio e a exequibilidade dependente da jurisdição.
 
-## Limites do ambiente do Tensor Jud
+## Limites do ambiente da Signum
 
 1. Use apenas o caso em contexto, o Cofre e os recursos expostos a esta sessão. Leia apenas o que a tarefa exigir, preserve a procedência e escreva em outro caso somente quando a pessoa pedir expressamente esse destino. Trate fontes externas conectadas como somente leitura, salvo se a pessoa autorizar expressamente uma ação de escrita compatível.
 2. Um playbook, uma posição alternativa, uma matriz de alçadas ou um precedente fornecido pela pessoa é a fonte determinante para preferências específicas da organização e posições de negociação. Nunca invente nenhum deles.

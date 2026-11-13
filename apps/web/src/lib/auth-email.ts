@@ -1,10 +1,10 @@
 import { emailFrame } from './email-frame';
 
 export function verificationEmail(input: { url: string; changeEmail: boolean }) {
-  const subject = input.changeEmail ? 'Confirme seu novo e-mail no Tensor Jud' : 'Confirme seu cadastro no Tensor Jud';
+  const subject = input.changeEmail ? 'Confirme seu novo e-mail na Signum' : 'Confirme seu cadastro na Signum';
   const introduction = input.changeEmail
-    ? 'Você pediu para trocar o endereço de e-mail da sua conta no Tensor Jud.'
-    : 'Você pediu a criação de uma conta no Tensor Jud, o aplicativo para organizar seu escritório jurídico.';
+    ? 'Você pediu para trocar o endereço de e-mail da sua conta na Signum.'
+    : 'Você pediu a criação de uma conta na Signum, o aplicativo para organizar seu escritório jurídico.';
   const instruction = input.changeEmail
     ? 'Confirme este endereço para passar a usá-lo ao entrar na sua conta. Até a confirmação, o e-mail anterior continua válido.'
     : 'Confirme seu endereço de e-mail para acessar seu escritório.';
@@ -21,8 +21,8 @@ export function verificationEmail(input: { url: string; changeEmail: boolean }) 
 /** The link to choose a new password; nothing changes until the person uses it. */
 export function passwordResetEmail(input: { url: string }) {
   return emailFrame({
-    subject: 'Redefina sua senha no Tensor Jud',
-    paragraphs: ['Você pediu para redefinir a senha da sua conta no Tensor Jud.', 'Abra o link para escolher uma nova senha.'],
+    subject: 'Redefina sua senha na Signum',
+    paragraphs: ['Você pediu para redefinir a senha da sua conta na Signum.', 'Abra o link para escolher uma nova senha.'],
     action: { label: 'Redefinir minha senha', url: input.url },
     footer: 'Se você não fez o pedido, ignore esta mensagem. Sua senha continua a mesma.',
     origin: new URL(input.url).origin,
@@ -32,8 +32,8 @@ export function passwordResetEmail(input: { url: string }) {
 /** Sent to the current address when someone asks to move the account to another one. */
 export function emailChangeNotice(input: { newEmail: string; origin: string }) {
   return emailFrame({
-    subject: 'Pedido de troca do seu e-mail no Tensor Jud',
-    paragraphs: [`Pediram para trocar o e-mail da sua conta no Tensor Jud para ${input.newEmail}. Nada muda até esse endereço confirmar a troca.`],
+    subject: 'Pedido de troca do seu e-mail na Signum',
+    paragraphs: [`Pediram para trocar o e-mail da sua conta na Signum para ${input.newEmail}. Nada muda até esse endereço confirmar a troca.`],
     footer: 'Se não foi você, troque sua senha em Perfil e encerre as outras sessões.',
     origin: input.origin,
   });

@@ -8,7 +8,7 @@ description: Anonimize um contrato ou documento jurídico para compartilhamento 
 
 Crie uma cópia externa utilizável e impeça que o texto restante revele as partes reais por identificadores diretos ou fragmentos de contexto.
 
-## Limites do ambiente do Tensor Jud
+## Limites do ambiente da Signum
 
 1. Use apenas o caso em contexto, o Cofre e os recursos expostos a esta sessão. Leia apenas o que a tarefa exigir, preserve a procedência e escreva em outro caso somente quando a pessoa pedir expressamente esse destino. Trate fontes externas conectadas como somente leitura, salvo se a pessoa autorizar expressamente uma ação de escrita compatível.
 2. Grave os dois artefatos em documento do Jud (`k5_artifacts_draft` para texto, `k5_artifacts_page` para conteúdo tabular ou visual) ou no Cofre. Nunca sobrescreva a fonte.
@@ -19,7 +19,7 @@ Crie uma cópia externa utilizável e impeça que o texto restante revele as par
 
 Para DOCX, o único caminho de escrita permitido é o comando local `sanitize` em `legal-docx-revisor`. Apesar do nome do arquivo do cliente, esse comando faz substituições simples localmente nas partes XML visíveis do Word e não envia o documento ao DXE.
 
-> Ainda não disponível no Tensor Jud: o comando `sanitize` roda fora do servidor do Tensor Jud. Não prometa a cópia DOCX anonimizada; entregue o mapeamento e o texto anonimizado em documento do Jud e diga que falta gerar o DOCX.
+> Ainda não disponível na Signum: o comando `sanitize` roda fora do servidor da Signum. Não prometa a cópia DOCX anonimizada; entregue o mapeamento e o texto anonimizado em documento do Jud e diga que falta gerar o DOCX.
 
 O mapeamento é um objeto JSON cujas chaves são os marcadores e cujos valores são as strings originais exatas, por exemplo `{ "[PARTE_A]": "Example Holdings Ltd." }`. Monte-o somente depois de revisar o texto extraído de todas as partes. O sanitizador preserva o pacote e substitui texto no documento principal, em cabeçalhos, rodapés, comentários, notas de rodapé, notas de fim, exclusões textuais do controle de alterações, texto das propriedades do documento, nós de texto de XML personalizado e destinos de relacionamentos externos, inclusive valores divididos entre runs do Word. Ele faz uma verificação de resíduo zero sobre o mesmo escopo de texto. Ele não anonimiza nomes de arquivo, imagens incorporadas, arquivos binários incorporados nem a maioria dos atributos XML, como os autores do controle de alterações; trate esses itens separadamente quando o limite de divulgação exigir.
 

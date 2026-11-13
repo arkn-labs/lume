@@ -8,7 +8,7 @@ description: Revisa um lote de contratos ou documentos jurídicos segundo um ún
 
 Responda às mesmas perguntas confirmadas em todo um conjunto de documentos e torne cada célula rastreável. Isto é extração e comparação estruturadas, não conclusões jurídicas automáticas; cada célula continua sendo uma pista a verificar.
 
-## Limites do ambiente do Tensor Jud
+## Limites do ambiente da Signum
 
 1. Use apenas o caso em contexto, o Cofre e os recursos disponibilizados nesta sessão. Leia apenas o que a tarefa exigir, preserve a procedência por linha e escreva em outro caso apenas quando a pessoa solicitar expressamente esse destino. Trate as fontes externas conectadas como somente leitura, salvo se a pessoa autorizar expressamente uma ação de escrita suportada.
 2. Não varra material sem relação com o pedido nem presuma que um VDR, CLM, drive ou planilha online esteja conectado. Grave os arquivos solicitados apenas em documento do Jud (k5_artifacts_draft para texto, k5_artifacts_page para conteúdo tabular ou visual) ou no Cofre, conforme as regras de acesso do Jud.

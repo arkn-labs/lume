@@ -84,7 +84,7 @@ export function UsageEvaluationPanel() {
     </div>
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     {examples === null ? <p role="status" className="text-sm text-muted-foreground">Carregando seus exemplos…</p>
-      : visible?.length === 0 ? <p className="text-sm text-muted-foreground">Seus exemplos aparecerão conforme você usar o Tensor Jud.</p>
+      : visible?.length === 0 ? <p className="text-sm text-muted-foreground">Seus exemplos aparecerão conforme você usar a Signum.</p>
         : <div className="divide-y border-y border-line">{visible?.map(example => <article key={example.id} data-evaluation-id={example.id} className="space-y-3 py-4">
           <div><p className="text-xs text-muted-foreground">{kindLabels[example.kind]} · {example.review.kind === 'pending' ? 'Para conferir' : example.review.label === 'skip' ? 'Sem conferência' : 'Conferido'}</p>
             <h3 className="mt-1 break-words text-sm font-medium">{example.title}</h3></div>

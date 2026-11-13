@@ -215,7 +215,7 @@ export function ProfilePage({ initial, deletion, meter, emailConfirmation = fals
           <MoreRow title="Acesso" detail="Troque o e-mail e a senha que você usa para entrar.">
             <Access email={profile.email} emailConfirmation={emailConfirmation} onEmailChanged={email => { setProfile(current => ({ ...current, email })); router.refresh(); }} />
           </MoreRow>
-          <MoreRow title="Uso" detail="Veja quanto do seu limite de uso da IA do Tensor Jud já foi usado.">
+          <MoreRow title="Uso" detail="Veja quanto do seu limite de uso da IA da Signum já foi usado.">
             <div className="grid max-w-xl content-start gap-4">
               <UsageMeter meter={meter} />
               <Button asChild variant="outline" className="justify-self-start"><Link href="/app/billing">Ver plano</Link></Button>

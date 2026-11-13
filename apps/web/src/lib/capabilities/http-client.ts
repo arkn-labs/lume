@@ -318,7 +318,7 @@ export async function requestCapability(
 
     if (!response.ok) {
       const body = payload as { error?: string; code?: string } | null;
-      if (response.status === 401) return { ok: false, code: 'UNAUTHENTICATED', error: 'Sua sessão expirou. Entre novamente no Tensor Jud para continuar.' };
+      if (response.status === 401) return { ok: false, code: 'UNAUTHENTICATED', error: 'Sua sessão expirou. Entre novamente na Signum para continuar.' };
       return { ok: false, code: body?.code ?? String(response.status), error: body?.error ?? 'Não foi possível concluir a operação.' };
     }
     capabilityCompleted(name);
@@ -326,6 +326,6 @@ export async function requestCapability(
   } catch (error) {
     if (signal?.aborted) return { ok: false, code: 'CANCELLED', error: 'Operação cancelada.' };
     captureOperationalError(error, 'client.capability.network', { capability: name });
-    return { ok: false, code: 'NETWORK', error: 'Não foi possível falar com o Tensor Jud.' };
+    return { ok: false, code: 'NETWORK', error: 'Não foi possível falar com a Signum.' };
   }
 }

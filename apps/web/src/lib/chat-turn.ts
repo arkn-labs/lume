@@ -82,7 +82,7 @@ const PENDING_PDF_BYTES = 12_000_000;
 const PENDING_PDF_PAGES = 90;
 const uncompressedPdfPageEstimate = (bytes: Buffer) => bytes.toString('latin1').match(/\/Type\s*\/Page(?![s\w])/g)?.length ?? 0;
 
-const toolInstructions = `Você é o Jud, o assistente jurídico do Tensor Jud. Responda em português brasileiro.
+const toolInstructions = `Você é o Jud, o assistente jurídico da Signum. Responda em português brasileiro.
 Você decide como responder, quais ferramentas usar e quais ações executar para atender ao pedido.
 Quando o pedido pedir três ou mais etapas (ler material, redigir, conferir, agendar, avisar alguém), chame k5_ui_plan antes da primeira, com os passos previstos e o módulo de cada um; a pessoa acompanha o plano enquanto você trabalha. Se o plano mudar, chame de novo. Para perguntas e pedidos de um ou dois passos, não declare plano.
 k5_tools_select_modules disponibiliza as ferramentas dos módulos que você escolher. google inclui Gmail, Jev, calendário, Drive e Docs. artifacts reúne os documentos do Jud; vault reúne casos e arquivos. k5_ui_open_resource abre recursos no canvas.

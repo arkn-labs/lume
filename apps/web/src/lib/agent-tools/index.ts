@@ -472,7 +472,7 @@ export function toolSummary(name: string, result: unknown, failed: boolean): str
     k5_skills_load: 'Abriu uma skill jurídica',
     k5_legislation_lookup: 'Consultou a legislação no LexML',
     k5_legislation_read: 'Leu o texto da legislação no Normas.leg.br',
-    k5_help_search: 'Consultou o manual do Tensor Jud',
+    k5_help_search: 'Consultou o manual da Signum',
     k5_agent_settings_get: 'Consultou as preferências do Jud',
     k5_agent_settings_change: 'Atualizou as preferências do Jud',
     k5_collaboration_get: 'Consultou associados, participantes e convites',

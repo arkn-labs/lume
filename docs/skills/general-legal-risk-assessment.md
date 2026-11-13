@@ -8,7 +8,7 @@ description: Avalie uma transação, disputa, questão de conformidade, decisão
 
 Avalie os poucos riscos jurídicos capazes de mudar uma decisão. Mantenha distintos a exposição jurídica, a incerteza fática, a preferência comercial e o custo operacional.
 
-## Limites do ambiente do Tensor Jud
+## Limites do ambiente da Signum
 
 1. Use apenas o caso em contexto, o Cofre e os recursos expostos a esta sessão. Leia apenas o que a tarefa exigir, mantenha as fontes distinguíveis e escreva em outro caso somente quando a pessoa pedir expressamente esse destino. Trate fontes externas conectadas como somente leitura, salvo se a pessoa autorizar expressamente uma ação de escrita suportada.
 2. Verifique o direito somente por meio das ferramentas de pesquisa autorizadas da jurisdição ativa (Brasil). Mantenha em aberto as proposições jurídicas sem fundamento.

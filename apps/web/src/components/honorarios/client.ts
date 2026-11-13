@@ -34,7 +34,7 @@ export function useHonorarioMutation(saved: (detail: HonorarioDetail) => void) {
     try {
       const detail = await honorariosCall(operation, { ...input, idempotencyKey: attempt.current.key }, honorarioDetailDto);
       saved(detail);
-    } catch (cause) { setError(cause instanceof Error && !(cause instanceof TypeError) ? cause.message : 'Não foi possível falar com o Tensor Jud. Tente novamente.'); }
+    } catch (cause) { setError(cause instanceof Error && !(cause instanceof TypeError) ? cause.message : 'Não foi possível falar com a Signum. Tente novamente.'); }
     finally { running.current = false; setPending(false); }
   }
   return { submit, pending, error, setError };

@@ -3,5 +3,5 @@ export type AiProvider = typeof AI_PROVIDERS[number];
 
 export const providerLabels: Record<AiProvider, string> = {
   openai: "OpenAI", anthropic: "Anthropic", google: "Google", deepseek: "DeepSeek",
-  inception: "Inception", openrouter: "OpenRouter", vercel: "AI Gateway", cliproxyapi: "CLIProxyAPI (Tensor Jud)",
+  inception: "Inception", openrouter: "OpenRouter", vercel: "AI Gateway", cliproxyapi: "CLIProxyAPI (Signum)",
 };

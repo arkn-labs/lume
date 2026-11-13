@@ -187,4 +187,4 @@ export function ErrorText({ failure }: { failure: ApiFailure | null }) {
 
 /** The one sentence neither surface may drop, however complete the collection looks. */
 export const OFFICIAL_NOTICE =
-  "Acompanhamento interno do Tensor Jud. Não substitui a intimação oficial nem o prazo publicado pelo tribunal.";
+  "Acompanhamento interno da Signum. Não substitui a intimação oficial nem o prazo publicado pelo tribunal.";

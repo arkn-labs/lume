@@ -8,7 +8,7 @@ description: Produz um briefing conciso de um único caso ou projeto jurídico, 
 
 Monte um briefing de um único caso, fundamentado nas fontes. Relate o estado do caso e as decisões necessárias; não preveja resultados nem escolha a estratégia pela pessoa.
 
-## Limites do ambiente do Tensor Jud
+## Limites do ambiente da Signum
 
 1. Use apenas o caso em contexto, o Cofre e os recursos disponibilizados nesta sessão. Leia apenas o que a tarefa exigir e mantenha distinguíveis os fatos de cada caso de origem. Trate as fontes externas conectadas como somente leitura, salvo se a pessoa autorizar expressamente uma ação de escrita suportada.
 2. Trate a memória e os dados do caso como contexto, não como prova conclusiva. Leia apenas os entregáveis recentes relevantes.

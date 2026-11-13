@@ -1,4 +1,4 @@
-# Abas e controles do Tensor Jud
+# Abas e controles da Signum
 
 Canvas navigation preserves the mounted private conversation and its draft.
 

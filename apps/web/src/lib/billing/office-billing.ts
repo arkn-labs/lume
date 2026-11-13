@@ -53,11 +53,11 @@ type Payer = { officeId: string; userId: string; email: string; name: string };
 type CheckoutKind = 'ONE_TIME' | 'SUBSCRIPTION' | 'CREDITS' | 'MODULE';
 type ProductSpec = { externalId: string; name: string; price: number; description: string };
 function productFor(price: number, kind: CheckoutKind, extra: { micro: number; percent: ExtraUsagePercent } | null, module: ExtraModule | null): ProductSpec {
-  if (kind === 'MODULE') return { externalId: `lume-modulo-${module}-${price}`, name: `Módulo ${moduleLabel(module!)} do Tensor Jud`, price, description: `Um mês do módulo extra ${moduleLabel(module!)} para o escritório.` };
-  if (kind === 'CREDITS') return { externalId: `lume-uso-extra-${extra!.micro}-${price}`, name: 'Uso extra do Tensor Jud', price, description: `Mais ${extra!.percent}% do limite de uso do mês.` };
+  if (kind === 'MODULE') return { externalId: `lume-modulo-${module}-${price}`, name: `Módulo ${moduleLabel(module!)} da Signum`, price, description: `Um mês do módulo extra ${moduleLabel(module!)} para o escritório.` };
+  if (kind === 'CREDITS') return { externalId: `lume-uso-extra-${extra!.micro}-${price}`, name: 'Uso extra da Signum', price, description: `Mais ${extra!.percent}% do limite de uso do mês.` };
   const recurring = kind === 'SUBSCRIPTION';
   return { externalId: `lume-${recurring ? 'assinatura' : 'plano'}-mensal-${price}`, name: PLAN_NAME, price,
-    description: recurring ? 'Assinatura mensal do Tensor Jud.' : 'Um mês do Tensor Jud para o escritório.' };
+    description: recurring ? 'Assinatura mensal da Signum.' : 'Um mês da Signum para o escritório.' };
 }
 
 type CheckoutReservation = { id: string; officeId: string; userId: string | null; actorUserId: string | null; kind: CheckoutKind; amount: number; productId: string | null; state: string; extraUsageMicro: number | null; module: ExtraModule | null };

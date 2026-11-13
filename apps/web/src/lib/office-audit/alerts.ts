@@ -66,8 +66,8 @@ export async function evaluateAlerts(db: Writer, event: AuditEvent) {
   const details = (event.details ?? {}) as Record<string, unknown>;
   if (event.action === 'auth.sign_in' && details.newDevice) {
     await notify(db, event, 'new_device');
-    await email(db, event.actorUserId, { subject: 'Novo acesso à sua conta no Tensor Jud',
-      text: `Sua conta no Tensor Jud foi acessada de um novo dispositivo${event.request?.userAgent ? ` (${(await import('./request')).browserFamily(event.request.userAgent)})` : ''}.\n\nSe foi você, não precisa fazer nada. Se não foi, entre no Tensor Jud, troque sua senha em Perfil e encerre as outras sessões em Perfil > Sessões e dispositivos.` });
+    await email(db, event.actorUserId, { subject: 'Novo acesso à sua conta na Signum',
+      text: `Sua conta na Signum foi acessada de um novo dispositivo${event.request?.userAgent ? ` (${(await import('./request')).browserFamily(event.request.userAgent)})` : ''}.\n\nSe foi você, não precisa fazer nada. Se não foi, entre na Signum, troque sua senha em Perfil e encerre as outras sessões em Perfil > Sessões e dispositivos.` });
     return;
   }
   if (event.action === 'auth.sign_in_failed') {
@@ -82,8 +82,8 @@ export async function evaluateAlerts(db: Writer, event: AuditEvent) {
     return;
   }
   if (event.action === 'auth.password_changed' || event.action === 'auth.password_reset') {
-    const sent = await email(db, event.actorUserId, { subject: 'A senha da sua conta no Tensor Jud foi trocada',
-      text: 'A senha da sua conta no Tensor Jud acabou de ser trocada.\n\nSe foi você, não precisa fazer nada. Se não foi, redefina a senha pela opção "Esqueci minha senha" na entrada do Tensor Jud e responda a este e-mail para avisar a equipe.' });
+    const sent = await email(db, event.actorUserId, { subject: 'A senha da sua conta na Signum foi trocada',
+      text: 'A senha da sua conta na Signum acabou de ser trocada.\n\nSe foi você, não precisa fazer nada. Se não foi, redefina a senha pela opção "Esqueci minha senha" na entrada da Signum e responda a este e-mail para avisar a equipe.' });
     if (sent) await recordAudit(db, { officeId: event.officeId, action: 'security.alert_sent', actorKind: 'system', actorUserId: event.actorUserId,
       details: { rule: 'password_changed' }, request: { ipAddress: null, region: null, userAgent: null, deviceId: null, requestId: event.request?.requestId ?? null } });
   }

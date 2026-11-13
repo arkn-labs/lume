@@ -15,8 +15,8 @@ export default function ErrorPage({ error, reset, retry }: { error: Error & { di
   useReportError(error);
   return (
     <div className={cn(sans.className, "landing-day flex min-h-dvh flex-col items-center justify-center gap-4 bg-background px-6 py-16 text-center text-foreground")}>
-      <Link href="/" aria-label="Tensor Jud, início" className="mb-4 inline-flex min-h-11 items-center gap-2 rounded-full px-2 text-[17px] font-medium tracking-[-0.01em] outline-none focus-visible:ring-2 focus-visible:ring-ring">
-        <LumeLogo className="h-7" />Tensor Jud
+      <Link href="/" aria-label="Signum, início" className="mb-4 inline-flex min-h-11 items-center gap-2 rounded-full px-2 text-[17px] font-medium tracking-[-0.01em] outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <LumeLogo className="h-7" />Signum
       </Link>
       <h1 className="text-[36px] leading-[1.05] font-normal tracking-[-0.03em] text-balance sm:text-[44px]">Não foi possível carregar esta página</h1>
       <p className="max-w-[46ch] text-[16px] leading-relaxed text-pretty text-muted-foreground">Tente novamente em instantes.</p>

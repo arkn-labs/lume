@@ -11,7 +11,7 @@ import { tutorialLibrary, tutorialDuration } from '@/lib/tutorial-library';
 import { tutorialNavigation } from '@/lib/navigation';
 import { TutorialPlayer } from '@/components/tutorial-player';
 
-export const metadata = { title: 'Vídeo tutorial do Tensor Jud' };
+export const metadata = { title: 'Vídeo tutorial da Signum' };
 
 async function TutorialVideoPage({ params }: { params: Promise<{ videoId: string }> }) {
   const { user } = await requireWorkspace();
@@ -32,7 +32,7 @@ async function TutorialVideoPage({ params }: { params: Promise<{ videoId: string
       </div>
       <div className="flex flex-col gap-3">
         <TutorialPlayer key={`${video.id}:${video.revision}`} title={video.title} media={video.media} revision={video.revision} />
-        <p className="text-xs text-muted-foreground"><StatusText>Demonstração com dados fictícios.</StatusText> As telas e a disponibilidade dos recursos podem variar conforme sua conta e a versão do Tensor Jud.</p>
+        <p className="text-xs text-muted-foreground"><StatusText>Demonstração com dados fictícios.</StatusText> As telas e a disponibilidade dos recursos podem variar conforme sua conta e a versão da Signum.</p>
       </div>
       <CanvasSection title={`Outros tutoriais de ${tutorialModule.title}`} label={`Outros tutoriais de ${tutorialModule.title}`}
         action={<CanvasSectionLink href={tutorialNavigation.href}>Ver todos os módulos</CanvasSectionLink>}>

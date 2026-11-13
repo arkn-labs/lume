@@ -1,4 +1,4 @@
-# Mapa de verificação do Tensor Jud
+# Mapa de verificação da Signum
 
 > A suíte e2e foi removida do repositório. Nas receitas, "How to get to it (user POV)" é o roteiro a seguir no navegador; as seções "Driving it with e2e" e as linhas `Test:` apontam para arquivos que não existem mais e ficam só como registro do que a suíte cobria.
 
@@ -55,7 +55,7 @@ Cada arquivo tem H1, introdução e quatro H2: Sub-features; How to get to it (u
 
 ### Jud e documentos
 
-- [Abas e controles do Tensor Jud](./workspace-tabs.md) - `workspace-tabs`; persistent navigation and centered desktop/mobile dialogs.
+- [Abas e controles da Signum](./workspace-tabs.md) - `workspace-tabs`; persistent navigation and centered desktop/mobile dialogs.
 
 - [Artefatos e cópias no Cofre](./conversation-artifacts.md) — `conversation-artifacts`; 9 itens; testes existentes, cobertura parcial a conferir.
 - [Provedor de IA e chat real](./cliproxyapi.md) — `cliproxyapi`; 5 itens; testes existentes, cobertura parcial a conferir.

@@ -81,7 +81,7 @@ function hrefFor(kind: string | null, id: string | null, caseId: string | null) 
 
 /** Who acted, as the line starts: the person, the person through the Lume, or the platform. */
 function actorName(kind: string, name: string | null) {
-  if (kind === 'system') return 'Tensor Jud';
+  if (kind === 'system') return 'Signum';
   if (kind === 'user' || kind === 'worker') return auditActor(kind, name);
   const person = name ?? (kind === 'client' ? 'Cliente' : 'Pessoa removida');
   return kind === 'agent' ? `${person}, pelo Jud,` : person;

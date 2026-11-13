@@ -8,7 +8,7 @@ description: Identifica a estrutura de um pacote contratual, encaminha cada cont
 
 Mapeie o pacote de documentos antes de revisá-lo, selecione as capacidades que realmente constam do catálogo de skills do Jud, carregadas com `k5_skills_load`, e devolva um único resultado integrado. Prefira skills especializadas de revisão quando disponíveis. Quando nenhuma estiver disponível, use a revisão de base desta skill e informe a limitação.
 
-## Limites do ambiente do Tensor Jud
+## Limites do ambiente da Signum
 
 1. Use apenas o caso em contexto, o Cofre e os recursos disponibilizados nesta sessão. Leia apenas o que a tarefa exigir, preserve a procedência e escreva em outro caso apenas quando a pessoa solicitar expressamente esse destino. Trate as fontes externas conectadas como somente leitura, salvo se a pessoa autorizar expressamente uma ação de escrita suportada.
 2. Não varra material sem relação com o pedido. Grave os relatórios ou redlines solicitados apenas em documento do Jud (k5_artifacts_draft para texto, k5_artifacts_page para conteúdo tabular ou visual) ou no Cofre, conforme as regras de acesso do Jud.

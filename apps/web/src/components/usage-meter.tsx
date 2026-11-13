@@ -14,7 +14,7 @@ export function UsageMeter({ meter, className }: { meter: Meter; className?: str
   const end = meter.exempt ? 'Como administrador da plataforma, seu uso não conta no limite.'
     : meter.kind === 'plan' && meter.renewsAt
       ? percent >= 100 ? `Limite atingido. Renova em ${shortDay(meter.renewsAt)}.` : `Renova em ${shortDay(meter.renewsAt)}`
-      : percent >= 100 ? 'O uso inicial acabou. Assine o plano para continuar usando a IA.' : 'Para experimentar o Tensor Jud. Com o plano, o uso renova todo mês.';
+      : percent >= 100 ? 'O uso inicial acabou. Assine o plano para continuar usando a IA.' : 'Para experimentar a Signum. Com o plano, o uso renova todo mês.';
   return (
     <div className={cn('flex flex-col gap-[7px]', className)}>
       <div role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} aria-valuetext={`${percent}% usado`}

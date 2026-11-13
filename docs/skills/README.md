@@ -15,10 +15,10 @@ São traduções, com estas trocas por causa do ambiente:
 
 - Referências a Zwork, AutoClaw, pastas `outputs` e catálogo de skills deles viraram caso, Cofre, documentos do Jud e `k5_skills_load`.
 - `legal-core-rules`: saíram os trechos sobre bases chinesas, marcas de citação `[[legal:...]]`, Japão e separação entre versão chinesa e internacional. A jurisdição ativa é o Brasil.
-- `legal-docx` e `legal-research-drafting`: os scripts Python viraram `k5_artifacts_draft` e `k5_artifacts_export_docx`, porque Python não roda no servidor do Tensor Jud.
+- `legal-docx` e `legal-research-drafting`: os scripts Python viraram `k5_artifacts_draft` e `k5_artifacts_export_docx`, porque Python não roda no servidor da Signum.
 - `legal-docx-revisor`: os comandos da CLI viraram as ferramentas `k5_docx_*`, que chamam o MCP `legal-dxe` do z.ai.
 
-## Ainda sem ferramenta no Tensor Jud
+## Ainda sem ferramenta na Signum
 
 - `legal-docx-revisor`: `validate-docx`, `compare`, `compare-report`, `embed-image`, `enable-update-fields`, `latex-to-omml` e `unit-convert` não têm ferramenta correspondente.
 - `contract-desensitize`: o comando `sanitize` não existe no MCP. A skill avisa no início, mas os passos 3 a 5 ainda o mencionam.

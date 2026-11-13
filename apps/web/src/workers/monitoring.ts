@@ -65,7 +65,7 @@ async function run(env: Env, name: MonitoringRunName) {
       const reported = error instanceof Error && (error.message === 'Synthetic journey failed.' || error.message === 'Queue health thresholds exceeded.');
       if (!reported) captureOperationalError(error, `monitor.${name}`, { run_id: runId });
       await finishMonitoringRun(db, name, token, 'error', evidence);
-      throw new Error(`Tensor Jud ${name} monitor failed.`);
+      throw new Error(`Signum ${name} monitor failed.`);
     }
   } finally { await pool.end(); }
 }

@@ -4,7 +4,7 @@ Next.js App Router com Better Auth, PostgreSQL, TypeScript e Tailwind CSS.
 
 Pesquisa tem as modalidades Marcas e Jurisprudência. Novas pesquisas de marcas usam a automação do WIPO Global Brand Database por nome ou logotipo, inclusive no Brasil. A busca Web continua disponível ao agente. O acervo importado do INPI foi removido, junto com as pesquisas feitas nele (migração 0063). A execução e os limites estão em [Pesquisa de marcas](../../docs/implementacao-pesquisa-marcas.md).
 
-O produto se chama **Tensor Jud**, da Tensor SI, e o assistente se chama **Jud**. Até novembro de 2026 o produto se chamava Lume. Identificadores técnicos existentes — como o pacote
+O produto e a empresa se chamam **Signum**, e o assistente se chama **Jud**. Até novembro de 2026 o produto se chamava Lume. Identificadores técnicos existentes — como o pacote
 `@k5/web`, variáveis `K5_*`, capabilities `k5_*`, funções SQL `lume_*`, componentes `Lume*`, o domínio `lume.software` e nomes de recursos de infraestrutura —
 permanecem estáveis por compatibilidade e não aparecem como marca na interface.
 
@@ -170,7 +170,7 @@ Escopo e próximas etapas: [plano de Tarefas e Agenda](../../docs/plano-tarefas-
 
 ## CLIProxyAPI e conversas simultâneas
 
-Em **Administração → IA → Conexões**, o administrador pode cadastrar **CLIProxyAPI (Tensor Jud)**
+Em **Administração → IA → Conexões**, o administrador pode cadastrar **CLIProxyAPI (Signum)**
 com uma chave própria desse serviço. A conexão usa exclusivamente `https://api.lume.software/v1`
 pela API Responses. A chave fica cifrada no banco e não volta ao navegador. Redirecionamentos
 do endpoint são recusados. Ao trocar de ou para esse provider, informe uma chave nova.
@@ -198,7 +198,7 @@ a vaga de uma execução mais nova. O número de conversas salvas continua ilimi
 
 O servidor deriva um `Session-Id` opaco por escritório, pessoa e conversa. Ele permanece
 estável entre turnos e não contém o identificador da sessão de login. O histórico continua
-no Tensor Jud, sem depender de um histórico local do Codex.
+na Signum, sem depender de um histórico local do Codex.
 
 Os testes de contrato e concorrência rodam sem uma chave externa. A [receita verify-lume](../../.agents/skills/verify-lume/features/cliproxyapi.md) descreve
 a configuração isolada, as evidências e os limites da prova local.
@@ -321,7 +321,7 @@ aplicativo continua exigindo salvar antes: rascunhos privados não são gravados
 
 ## Exemplos privados de avaliação
 
-Em **Enviar feedback → Avaliar o Tensor Jud**, a pessoa confere candidatos coletados no uso normal:
+Em **Enviar feedback → Avaliar a Signum**, a pessoa confere candidatos coletados no uso normal:
 pedidos de conversas concluídas, correções de datas no editor de cronologias e julgados que ela
 adicionou manualmente a um caso. Uma edição ou seleção é uma pista; só a conferência explícita
 entra no JSON de exemplos aprovados. Conferir uma preferência não altera a memória da conversa.
@@ -406,7 +406,7 @@ no rodapé da sidebar, em **Mais** no celular e no cabeçalho da plataforma.
 A escolha fica neste navegador e acompanha as outras abas; **Sistema** segue as
 mudanças de aparência do dispositivo. A preferência é aplicada antes da hidratação.
 
-Use **Instalar Tensor Jud** para instalar em navegadores compatíveis. No iPhone/iPad, use
+Use **Instalar Signum** para instalar em navegadores compatíveis. No iPhone/iPad, use
 Safari → Compartilhar → Adicionar à Tela de Início. O manifesto define abertura em
 janela própria, ícones normais/maskable e atalhos para Jud, Cofre e Agenda.
 Instalação e service worker exigem HTTPS em produção (localhost funciona para testes).
@@ -463,7 +463,7 @@ Cada advogado administra a mensalidade do seu escritório em **Plano** (`/app/bi
 O pagamento usa o [Asaas Checkout](https://docs.asaas.com/docs/checkout-asaas), a página
 hospedada pelo Asaas: o avulso (um mês do plano, uso extra ou módulo) aceita PIX e cartão,
 e a assinatura é recorrente no cartão. Quem paga preenche os dados na página do Asaas; o
-O Tensor Jud não pede CPF/CNPJ. `POST /api/billing/checkout` abre o checkout e devolve a URL.
+A Signum não pede CPF/CNPJ. `POST /api/billing/checkout` abre o checkout e devolve a URL.
 Um checkout pendente é reaproveitado por 30 minutos — o checkout expira em 60 minutos
 (`minutesToExpire`), então o link reaproveitado tem sempre ao menos meia hora — inclusive
 quando chegam pedidos simultâneos do mesmo escritório (lock transacional no PostgreSQL).
@@ -474,10 +474,10 @@ pagamento. Por enquanto nada é bloqueado sem pagamento. Depois do primeiro paga
 do escritório o reaproveitam.
 
 A confirmação chega por dois caminhos, e o mês é creditado uma única vez. O webhook
-`POST /api/billing/webhook` só aponta o que mudou: o Tensor Jud relê a cobrança
+`POST /api/billing/webhook` só aponta o que mudou: a Signum relê a cobrança
 (`GET /payments/{id}`) ou a assinatura antes de creditar ou estornar, confere se o valor
 pago bate com o da cobrança e se o ambiente bate com o da linha, e ignora cobranças que
-não são do Tensor Jud. A própria página Plano faz a mesma conciliação ao abrir
+não são da Signum. A própria página Plano faz a mesma conciliação ao abrir
 (`syncPendingCheckouts`), inclusive das renovações sem webhook. Por isso o fluxo também
 funciona localmente, onde nenhum webhook chega: basta voltar a `/app/billing` depois de
 pagar para a baixa acontecer pela releitura. Passado `expires_at` sem cobrança paga, a
@@ -492,7 +492,7 @@ Pix cadastrada, senão o checkout com PIX é recusado. Com `NODE_ENV=production`
 de sandbox só vale com `BILLING_ALLOW_SANDBOX=true` (só para homologação); sem isso, o
 cartão de teste nunca libera nada na produção por engano. Cadastre o webhook na conta com
 `pnpm --filter @k5/web billing:webhook`: o script cadastra ou atualiza, de forma
-idempotente, o webhook "Tensor Jud — Plano" em `<BETTER_AUTH_URL>/api/billing/webhook`, com
+idempotente, o webhook "Signum — Plano" em `<BETTER_AUTH_URL>/api/billing/webhook`, com
 `sendType: SEQUENTIALLY` e os eventos de [checkout](https://docs.asaas.com/docs/eventos-para-checkout),
 de [cobrança](https://docs.asaas.com/docs/webhook-para-cobrancas) e de
 [assinatura](https://docs.asaas.com/docs/eventos-para-assinaturas). A entrega autentica
@@ -502,15 +502,14 @@ pelo header `asaas-access-token`, é at least once e o `id` do evento identifica
 URLs `http://localhost`, então abrir pagamentos num ambiente local exige uma URL pública
 (por exemplo, um túnel temporário) nessa variável.
 
-Enquanto a chave de produção não for configurada, a página Plano mostra os pagamentos
-como não configurados. A produção continua pendente até a conta Asaas da Lume Labs ser
-aprovada para produção e ter uma chave Pix; a validação antiga, com a AbacatePay em Dev
-mode, está registrada como histórico em
+Sem chave configurada, a página Plano mostra os pagamentos como não configurados. A
+produção cobra pelo Asaas desde 05/11/2026, com a conta da Lume Labs; a validação antiga,
+com a AbacatePay em Dev mode, está registrada como histórico em
 [validação AbacatePay](../../docs/validacao-abacatepay.md).
 
 ### Administração financeira
 
-`/app/admin/finance` reúne somente cobranças criadas pelo Tensor Jud, com filtros de cliente, período,
+`/app/admin/finance` reúne somente cobranças criadas pela Signum, com filtros de cliente, período,
 situação e ambiente (Teste ou Produção). Os totais são brutos, antes das taxas,
 e o valor após reembolsos não representa saldo disponível no Asaas. A lista de Clientes abre
 `/app/admin/clients/[officeId]`, com histórico paginado, comprovantes, assinaturas e ações auditadas.
@@ -536,10 +535,10 @@ Se a resposta da criação de um checkout se perder, a reserva é liberada na ho
 (`FAILED`) e o escritório pode tentar de novo: sem consulta de checkout no Asaas, um
 checkout cuja resposta se perdeu não tem link conhecido, então ninguém consegue pagá-lo,
 e ele expira sozinho. Pedidos de reembolso/cancelamento gravados, mas ainda não
-despachados, são retomados ao atualizar. Depois da marca de despacho, o Tensor Jud somente
+despachados, são retomados ao atualizar. Depois da marca de despacho, a Signum somente
 consulta o resultado. Se uma ação continuar em "Aguardando confirmação", confira o ID da
 cobrança/assinatura no painel do Asaas antes de qualquer ação manual; após confirmação no
-provedor, atualize novamente no Tensor Jud. Não apague registros de auditoria nem libere uma
+provedor, atualize novamente na Signum. Não apague registros de auditoria nem libere uma
 tentativa incerta por tempo decorrido. Um cancelamento necessário pode ser concluído no
 painel do provedor após conferir o estado; a atualização importará a confirmação.
 

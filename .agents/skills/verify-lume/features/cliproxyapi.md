@@ -14,7 +14,7 @@ Platform administrators can choose CLIProxyAPI in the existing AI connections an
 ## How to get to it (user POV)
 
 1. Open **Administração**, then **IA**.
-2. Choose **Nova conexão**, select **CLIProxyAPI (Tensor Jud)** in **Provider**, enter its key and save.
+2. Choose **Nova conexão**, select **CLIProxyAPI (Signum)** in **Provider**, enter its key and save.
 3. Under **Modelos por tarefa**, edit the intended group or task. Choose the connection and **gpt-6-luna**, then save.
 4. Sign in as an office user, open **Jud**, create a conversation and send a message.
 

@@ -62,7 +62,7 @@ export const attendeeDto = z.object({
   optional: z.boolean(), organizer: z.boolean(), self: z.boolean(),
 });
 export const personalEventDto = z.object({
-  id: z.string().describe('Referência do evento no Tensor Jud.'),
+  id: z.string().describe('Referência do evento na Signum.'),
   occurrenceStart: z.string().nullable().describe('Identifica uma ocorrência de evento recorrente; informe ao editar só esta ocorrência.'),
   calendarId: z.string(), calendarName: z.string(), readOnly: z.boolean(),
   title: z.string(), description: z.string(), location: z.string(),
@@ -129,7 +129,7 @@ const composeFields = {
 // ---------- Drive and Docs ----------
 
 export const driveFileDto = z.object({
-  id: z.string().describe('Referência do arquivo no Tensor Jud.'), name: z.string(), mimeType: z.string(),
+  id: z.string().describe('Referência do arquivo na Signum.'), name: z.string(), mimeType: z.string(),
   kind: z.enum(['document', 'spreadsheet', 'presentation', 'pdf', 'other']), sizeBytes: z.number().nullable(),
   modifiedTime: z.string().nullable(), version: z.string().nullable(), sharedDrive: z.boolean(),
   capabilities: z.object({ canRename: z.boolean(), canShare: z.boolean(), canEdit: z.boolean(), canModifyContent: z.boolean(), canDownload: z.boolean() }),

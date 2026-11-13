@@ -83,7 +83,7 @@ export function PlatformClientBilling({ data, usage }: { data: ClientBilling; us
       <PlatformClientWhatsApp key={data.office.id} officeId={data.office.id} />
 
       <AdminBlock half labelledBy="client-plan">
-        <AdminBlockHead id="client-plan" level={3} title="Plano Tensor Jud" actions={
+        <AdminBlockHead id="client-plan" level={3} title="Plano Signum" actions={
           <Button variant="outline" disabled={busy || !data.overview.configured} className={adminButton} onClick={()=>void command({ action: 'refresh' }, 'plan')}>{busy ? 'Aguarde…' : 'Atualizar pagamentos'}</Button>
         } />
         <AdminFacts>

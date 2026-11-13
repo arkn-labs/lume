@@ -11,7 +11,7 @@ import { CanvasMeta } from '@/components/shell/shell-context';
 import { tutorialLibrary, tutorialDuration } from '@/lib/tutorial-library';
 import { tutorialNavigation } from '@/lib/navigation';
 
-export const metadata = { title: 'Tutoriais do Tensor Jud' };
+export const metadata = { title: 'Tutoriais da Signum' };
 
 /** The video library: one tab per module, each video a row that opens its page. */
 async function TutorialPage({ searchParams }: { searchParams: Promise<{ modulo?: string }> }) {
@@ -22,7 +22,7 @@ async function TutorialPage({ searchParams }: { searchParams: Promise<{ modulo?:
   return <CanvasPage className="md:gap-8">
     <CanvasMeta title="Tutorial" subject={{ kind: 'module', slug: 'tutorial', title: 'Tutorial' }} />
     <div className="flex flex-col gap-4 md:gap-5">
-      <CanvasHeader eyebrow="Vídeos curtos, com legendas em português" title="Tutoriais do Tensor Jud"
+      <CanvasHeader eyebrow="Vídeos curtos, com legendas em português" title="Tutoriais da Signum"
         actions={<TutorialTrigger className="h-11 w-auto rounded-sm border border-input text-foreground md:h-[34px] md:min-h-0" />} />
       <nav aria-label="Módulos dos tutoriais" className={sectionTabRow}>
         {[{ id: '', title: 'Todos os módulos' }, ...modules].map(module => <Link key={module.id}

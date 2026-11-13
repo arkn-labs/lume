@@ -89,7 +89,7 @@ export function FileItem({ document, onRetry, onDelete }: { document: VaultDocum
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Excluir {document.name}?</AlertDialogTitle>
-            <AlertDialogDescription>O arquivo sai do Tensor Jud e da busca, e as versões anteriores vão junto. Não dá para desfazer.</AlertDialogDescription>
+            <AlertDialogDescription>O arquivo sai da Signum e da busca, e as versões anteriores vão junto. Não dá para desfazer.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>

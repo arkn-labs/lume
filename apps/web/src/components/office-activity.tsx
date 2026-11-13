@@ -46,7 +46,7 @@ function WeekChart({ summary }: { summary: Summary | null }) {
     <section aria-label="Últimos 7 dias" className="rounded-4xl bg-canvas px-6 py-5 max-md:rounded-[24px] max-md:px-5">
       <div className="flex items-center gap-1">
         <h2 className="font-heading text-[20px] tracking-[-0.015em]">Últimos 7 dias</h2>
-        <InfoHint about="os números dos últimos 7 dias" align="start">Entradas e Dispositivos contam os acessos à conta; Downloads, os arquivos que saíram do Tensor Jud; Ações do Jud, o que ele fez a pedido de alguém.</InfoHint>
+        <InfoHint about="os números dos últimos 7 dias" align="start">Entradas e Dispositivos contam os acessos à conta; Downloads, os arquivos que saíram da Signum; Ações do Jud, o que ele fez a pedido de alguém.</InfoHint>
       </div>
       <p className="text-[13.5px] text-muted-foreground">{summary ? `${total} ${total === 1 ? 'registro' : 'registros'}` : 'Carregando…'}</p>
       <div role="img" aria-label={`Registros por dia: ${days.map(day => `${weekday(day.day)} ${day.count}`).join(', ')}`} className="mt-4 grid h-24 grid-cols-7 items-end gap-2.5">

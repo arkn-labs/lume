@@ -1,10 +1,10 @@
-# Manual do Tensor Jud
+# Manual da Signum
 
 Referência da plataforma para clientes e para a busca de ajuda do assistente. Revisado em 02/10/2026. Descreve o comportamento implementado, inclusive as ferramentas do agente nesta revisão. Recursos que dependem de conexão, permissão ou processamento não ficam disponíveis apenas por serem mencionados aqui.
 
-## O que é o Tensor Jud
+## O que é a Signum
 
-O Tensor Jud é o sistema de superinteligência jurídica da Tensor SI. Organiza o trabalho de um escritório jurídico. Reúne casos e documentos, clientes, tarefas, reuniões, honorários, pesquisa, redação e comunicação. Seu assistente se chama Jud e opera essas áreas em nome da pessoa autenticada e responde dúvidas sobre a plataforma. A página Início, em `/app/command-center`, reúne o resumo do escritório e atalhos para o trabalho.
+A Signum é a empresa brasileira de software jurídico com IA que confere cada citação contra a fonte, para advogados autônomos e pequenos escritórios. Organiza o trabalho de um escritório jurídico. Reúne casos e documentos, clientes, tarefas, reuniões, honorários, pesquisa, redação e comunicação. O assistente se chama Jud e opera essas áreas em nome da pessoa autenticada e responde dúvidas sobre a plataforma. A página Início, em `/app/command-center`, reúne o resumo do escritório e atalhos para o trabalho.
 
 Um caso do escritório organiza um assunto de trabalho, seus arquivos, clientes e participantes. Não é necessariamente um processo judicial. Um caso pode não ter processo ou envolver vários processos. Um julgado é uma decisão judicial usada em pesquisa; não é o caso de um cliente. A Biblioteca do Cofre guarda documentos que não pertencem a um caso específico.
 
@@ -105,7 +105,7 @@ Notificações internas podem avisar atribuições e alterações; lembretes dep
 
 Associados fica em Escritório, em `/app/office?view=associates`, e reúne os associados, os convites enviados e os convites recebidos. O aceite do convite torna os advogados associados sem liberar arquivos. Em Participantes, só o dono inclui seus associados no caso. Todos colaboram na raiz e cada criador controla suas subpastas.
 
-O convite expira em sete dias. Contas existentes o recebem no Tensor Jud; o link também pode ser compartilhado. Não há envio automático por e-mail. Quem não tem conta precisa do link e deve entrar com o e-mail convidado.
+O convite expira em sete dias. Contas existentes o recebem na Signum; o link também pode ser compartilhado. Não há envio automático por e-mail. Quem não tem conta precisa do link e deve entrar com o e-mail convidado.
 
 O dono remove participantes; eles podem sair. Encerrar a associação retira cada um dos casos do outro. O acesso é revogado nas próximas operações; arquivos e pastas privadas permanecem. O agente pode gerenciar convites e mudanças de acesso diretamente.
 
@@ -113,7 +113,7 @@ O dono remove participantes; eles podem sair. Encerrar a associação retira cad
 
 O acesso do cliente ao portal é gerenciado em um só lugar: a página do cliente em Escritório (`/app/office/clients/<id>`), na seção **Portal do cliente**, que tem as abas Acesso, Documentos, Mensagens e Pendências.
 
-**Acesso.** Informe o e-mail e use **Liberar acesso ao portal**. O Tensor Jud envia ao cliente um e-mail com um link de uso único, válido por sete dias, para escolher a própria senha. Nenhuma senha é enviada por e-mail. Se o envio de e-mail não estiver configurado ou falhar, a tela avisa e mostra o link para você enviar pelo canal habitual. A tela mostra a situação (Convidado, Ativo, Convite expirado ou Desativado), o e-mail do acesso, se o convite saiu por e-mail e o último acesso. **Reenviar convite** gera um novo link e invalida o anterior. **Desativar acesso ao portal** encerra na hora as sessões do cliente no portal; documentos, mensagens e pendências ficam guardados, e assinaturas já feitas continuam registradas. **Reativar acesso** cria um novo convite. Com outro e-mail, o convite encerra o acesso atual até ser aceito.
+**Acesso.** Informe o e-mail e use **Liberar acesso ao portal**. A Signum envia ao cliente um e-mail com um link de uso único, válido por sete dias, para escolher a própria senha. Nenhuma senha é enviada por e-mail. Se o envio de e-mail não estiver configurado ou falhar, a tela avisa e mostra o link para você enviar pelo canal habitual. A tela mostra a situação (Convidado, Ativo, Convite expirado ou Desativado), o e-mail do acesso, se o convite saiu por e-mail e o último acesso. **Reenviar convite** gera um novo link e invalida o anterior. **Desativar acesso ao portal** encerra na hora as sessões do cliente no portal; documentos, mensagens e pendências ficam guardados, e assinaturas já feitas continuam registradas. **Reativar acesso** cria um novo convite. Com outro e-mail, o convite encerra o acesso atual até ser aceito.
 
 **Entrada do cliente.** O cliente entra em `/client/sign-in` com o e-mail e a senha dele. Esqueci minha senha funciona em `/client/recover-password` e depende do remetente de e-mail configurado na instalação. A conta do cliente não cria um escritório nem dá acesso à equipe. Sessão do portal e sessão do escritório são separadas: uma não vale na outra.
 
@@ -121,7 +121,7 @@ O acesso do cliente ao portal é gerenciado em um só lugar: a página do client
 
 **Documentos.** Publique um PDF do computador, um PDF do Cofre ou uma versão salva de um documento do Jud. A publicação guarda uma cópia do PDF; edições posteriores não alteram o arquivo entregue. O cliente pode enviar PDF, DOCX, PNG e JPG de até 20 MB e anexar comprovantes de pagamento. O advogado confere o comprovante e registra o recebimento em Honorários; o envio não quita a parcela automaticamente. Na cobrança de uma parcela própria, use **Publicar cobrança no portal** para liberar instruções, saldo atual, PDF e boleto anexado.
 
-**Mensagens.** Cada cliente tem uma conversa com o escritório, no portal e na aba Mensagens da página dele. Não é a caixa de Mensagens entre contas do escritório. Quando o cliente escreve, o escritório recebe uma notificação que abre a conversa. Quando o advogado escreve, o cliente recebe um aviso por e-mail, sem o texto da mensagem, e a conversa fica no portal. Respostas por e-mail não voltam para o Tensor Jud.
+**Mensagens.** Cada cliente tem uma conversa com o escritório, no portal e na aba Mensagens da página dele. Não é a caixa de Mensagens entre contas do escritório. Quando o cliente escreve, o escritório recebe uma notificação que abre a conversa. Quando o advogado escreve, o cliente recebe um aviso por e-mail, sem o texto da mensagem, e a conversa fica no portal. Respostas por e-mail não voltam para a Signum.
 
 **Pendências.** Em **Pedir uma providência ao cliente**, descreva o que falta (por exemplo, enviar o RG), com prazo opcional e a opção de pedir um arquivo anexado. O cliente vê a pendência no portal, anexa arquivos e marca como feita; se você pediu arquivo, ele só conclui depois de anexar. O escritório é notificado e vê o estado, os anexos e o atraso. O advogado pode reabrir ou cancelar.
 
@@ -133,13 +133,13 @@ Na aba **Documentos** da seção Portal do cliente, escolha o PDF (do Cofre, um 
 
 O registro guarda a data e a hora, o e-mail e a conta do cliente, o nome digitado, o endereço de IP que a infraestrutura confirma, o navegador, a declaração aceita e o hash SHA-256 do arquivo assinado. O advogado vê a situação de cada pedido (aguardando, assinado ou cancelado), quando o cliente abriu o documento e o registro completo na página do cliente, e recebe uma notificação quando o cliente assina. Uma assinatura registrada não pode ser editada, cancelada nem retirada do portal. Um pedido ainda aberto pode ser cancelado, e some junto com o arquivo se ele for retirado do portal.
 
-Este é um aceite eletrônico simples: o registro mostra quem aceitou, quando e o que foi aceito. Não é assinatura com certificado ICP-Brasil: o Tensor Jud não emite certificados nem valida a cadeia ICP-Brasil. Se o escritório precisa de assinatura qualificada, o cliente pode baixar o PDF, assinar no Assinador gov.br e devolver o arquivo pelo portal para conferência do advogado; esse fluxo é manual e não confirma automaticamente a assinatura de um arquivo enviado. PDFs assinados podem ser conferidos no VALIDAR do ITI.
+Este é um aceite eletrônico simples: o registro mostra quem aceitou, quando e o que foi aceito. Não é assinatura com certificado ICP-Brasil: a Signum não emite certificados nem valida a cadeia ICP-Brasil. Se o escritório precisa de assinatura qualificada, o cliente pode baixar o PDF, assinar no Assinador gov.br e devolver o arquivo pelo portal para conferência do advogado; esse fluxo é manual e não confirma automaticamente a assinatura de um arquivo enviado. PDFs assinados podem ser conferidos no VALIDAR do ITI.
 
 ## Honorários e parcelas
 
-Dentro de cada parcela própria, **Cobrança** prepara instruções de pagamento com chave PIX e boleto em PDF já emitido pelo banco. Salve para baixar o PDF ou copiar a mensagem. Depois de enviar pelo seu canal habitual, registre o envio no histórico. Nesse caso o cliente paga diretamente ao advogado, e o Tensor Jud não movimenta o dinheiro.
+Dentro de cada parcela própria, **Cobrança** prepara instruções de pagamento com chave PIX e boleto em PDF já emitido pelo banco. Salve para baixar o PDF ou copiar a mensagem. Depois de enviar pelo seu canal habitual, registre o envio no histórico. Nesse caso o cliente paga diretamente ao advogado, e a Signum não movimenta o dinheiro.
 
-Escritórios que já tinham a conta do Asaas conectada (chave de API de produção ou de sandbox) continuam emitindo a cobrança no Asaas pela mesma tela; a conexão de novas contas saiu de Integrações. O cliente paga por um link, com PIX, boleto ou cartão, e o dinheiro entra na conta do Asaas do escritório. Na primeira cobrança de um cliente, informe o CPF ou o CNPJ; o número vai só ao Asaas. O link entra na mensagem de cobrança. Quando o Asaas confirma o pagamento, o Tensor Jud lança o recebimento no honorário e avisa o responsável; um estorno integral ou uma contestação no Asaas desfaz o lançamento; estornos parciais ainda não são conciliados automaticamente. A baixa automática depende de o Asaas alcançar o endereço público do Tensor Jud. O assistente não emite cobranças no Asaas.
+Escritórios que já tinham a conta do Asaas conectada (chave de API de produção ou de sandbox) continuam emitindo a cobrança no Asaas pela mesma tela; a conexão de novas contas saiu de Integrações. O cliente paga por um link, com PIX, boleto ou cartão, e o dinheiro entra na conta do Asaas do escritório. Na primeira cobrança de um cliente, informe o CPF ou o CNPJ; o número vai só ao Asaas. O link entra na mensagem de cobrança. Quando o Asaas confirma o pagamento, a Signum lança o recebimento no honorário e avisa o responsável; um estorno integral ou uma contestação no Asaas desfaz o lançamento; estornos parciais ainda não são conciliados automaticamente. A baixa automática depende de o Asaas alcançar o endereço público da Signum. O assistente não emite cobranças no Asaas.
 
 As cobranças podem lembrar o responsável às 9h de São Paulo: três dias antes, no vencimento e a cada sete dias de atraso. Os avisos usam o saldo atual e param após quitação, cancelamento ou remoção do acesso. Podem ser desligados na cobrança e na categoria Honorários das notificações. Um recebimento parcial reduz o valor da próxima cobrança consultada.
 
@@ -163,7 +163,7 @@ Estornar um recebimento exige motivo, preserva o registro original e cria o hist
 
 Cancelar um honorário exige que não haja recebimentos líquidos válidos. Estorne recebimentos incorretos primeiro. O cancelamento preserva o histórico e retira os valores dos totais ativos. Também exige motivo. Não se apagam registros financeiros para esconder baixas ou correções.
 
-Valores, vínculos e cronograma não são editados após o cadastro nesta versão. Não há cancelamento isolado de uma parcela nem renegociação de parcelas futuras após recebimento. Sem a conta do Asaas conectada, o módulo não emite PIX de cobrança nem boletos. Em nenhum caso emite notas fiscais. Este cadastro de parcelas não calcula juros nem correção monetária. Os pagamentos da assinatura Tensor Jud pertencem ao módulo Plano, separado dos honorários dos clientes.
+Valores, vínculos e cronograma não são editados após o cadastro nesta versão. Não há cancelamento isolado de uma parcela nem renegociação de parcelas futuras após recebimento. Sem a conta do Asaas conectada, o módulo não emite PIX de cobrança nem boletos. Em nenhum caso emite notas fiscais. Este cadastro de parcelas não calcula juros nem correção monetária. Os pagamentos da assinatura Signum pertencem ao módulo Plano, separado dos honorários dos clientes.
 
 ## Cálculos jurídicos
 
@@ -207,7 +207,7 @@ O Jud cria textos para uso fora da conversa como documentos no editor, em `/app/
 
 Você pode pedir ao Jud para buscar documentos pessoais pelo título e excluir uma minuta, cronologia ou artefato. A exclusão verifica a versão atual e apaga o documento com seu histórico. Cópias no Cofre ou publicadas para clientes têm exclusões próprias. Um título parecido não estabelece vínculo com um caso; o agente consulta essa relação antes de escolher o documento.
 
-O editor permite alterar texto, salvar versões, consultar o histórico, restaurar versão e exportar PDF ou DOCX. Exportar salva a edição atual antes de gerar o arquivo. Sem um modelo Word, o PDF usa o layout A4 do Tensor Jud com PDFcn. Quando há um modelo Word aplicado no editor, a exportação PDF preserva o timbrado pela conversão do DOCX. O agente também oferece a exportação PDFcn da versão salva, com layout próprio, sem aplicar o timbrado Word. Quando você pede ajustes, o assistente deve consultar a versão atual e editar os trechos necessários. Conflitos de versão exigem nova leitura, sem sobrescrever uma edição recente silenciosamente. O agente pode alterar documentos existentes diretamente.
+O editor permite alterar texto, salvar versões, consultar o histórico, restaurar versão e exportar PDF ou DOCX. Exportar salva a edição atual antes de gerar o arquivo. Sem um modelo Word, o PDF usa o layout A4 da Signum com PDFcn. Quando há um modelo Word aplicado no editor, a exportação PDF preserva o timbrado pela conversão do DOCX. O agente também oferece a exportação PDFcn da versão salva, com layout próprio, sem aplicar o timbrado Word. Quando você pede ajustes, o assistente deve consultar a versão atual e editar os trechos necessários. Conflitos de versão exigem nova leitura, sem sobrescrever uma edição recente silenciosamente. O agente pode alterar documentos existentes diretamente.
 
 O modelo Word define o timbrado e o formato de exportação. A seleção pessoal prevalece sobre a do escritório quando o documento não tem modelo próprio. Exportar não protocola o documento nem o envia a um tribunal ou destinatário.
 
@@ -239,7 +239,7 @@ Quando habilitado, é possível consultar arquivos registrados, atualizar metada
 
 Mensagens fica em `/app/messages` e é diferente do chat com o assistente. A caixa pertence à pessoa. Trocar de escritório altera sugestões de contatos e opções do Cofre, mas não transfere a caixa a outros integrantes. O destinatário pode ser um contato conhecido ou um endereço completo de e-mail.
 
-Conversas internas permitem receber e enviar mensagens. Para endereços externos, o sistema envia por e-mail. As respostas por e-mail não voltam ao Tensor Jud nesta versão. A interface informa o canal antes do envio. Mensagens já enviadas não têm edição ou exclusão implementadas; uma correção deve ser enviada como nova mensagem. O assistente pode consultar conversas, enviar mensagens e marcar leitura diretamente.
+Conversas internas permitem receber e enviar mensagens. Para endereços externos, o sistema envia por e-mail. As respostas por e-mail não voltam à Signum nesta versão. A interface informa o canal antes do envio. Mensagens já enviadas não têm edição ou exclusão implementadas; uma correção deve ser enviada como nova mensagem. O assistente pode consultar conversas, enviar mensagens e marcar leitura diretamente.
 
 O envio externo depende de configuração e processamento. Pendente, aceito, falha e não confirmado são estados diferentes. Não confirmado não deve ser repetido automaticamente, pois o destinatário pode já ter recebido. Aceitação pelo serviço de e-mail não garante chegada à caixa de entrada ou leitura.
 
@@ -277,7 +277,7 @@ Alguns módulos não fazem parte do plano: Processos, Modelos de petição, Revi
 
 ## Aplicativo instalado, celular e temas
 
-O Tensor Jud pode ser instalado como aplicativo web quando o navegador oferece essa opção. No celular, a navegação reúne as áreas principais e um menu com as demais. A interface tem temas claro, escuro e conforme o sistema. Câmera, microfone, notificações e downloads dependem das permissões e recursos do dispositivo.
+A Signum pode ser instalada como aplicativo web quando o navegador oferece essa opção. No celular, a navegação reúne as áreas principais e um menu com as demais. A interface tem temas claro, escuro e conforme o sistema. Câmera, microfone, notificações e downloads dependem das permissões e recursos do dispositivo.
 
 O funcionamento offline é limitado. Não prometa executar chat, consultar dados atualizados, enviar mensagens ou concluir gravações sem conexão. Ao voltar a ficar online, confira o estado da operação antes de repetir uma escrita. Instalar como aplicativo não transforma serviços remotos em funções locais.
 

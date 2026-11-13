@@ -63,7 +63,7 @@ export function CredentialRotation() {
         <Button variant="outline" className={adminButton} disabled={busy} onClick={() => void run(false)}>{busy ? 'Conferindo…' : 'Conferir novamente'}</Button>
         <Button variant="outline" className={adminButton} disabled={busy || !canRotate} onClick={() => void run(true)}>Atualizar proteção das credenciais</Button>
       </>} />
-      <AdminNote>As chaves ficam cifradas. Trocar a proteção é sempre manual e fica fora do Tensor Jud.</AdminNote>
+      <AdminNote>As chaves ficam cifradas. Trocar a proteção é sempre manual e fica fora da Signum.</AdminNote>
       {error && <p role="alert" className="flex items-start gap-2 text-[13.5px] text-destructive"><WarningCircleIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />{error}</p>}
       {message && <p role="status" className="text-[12.5px] text-muted-foreground">{message}</p>}
       {status && <>

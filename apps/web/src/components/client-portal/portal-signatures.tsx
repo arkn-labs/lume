@@ -56,7 +56,7 @@ function SignForm({ accessId, item, reload }: { accessId: string; item: ClientSi
           <input type="checkbox" className="mt-1 size-4 shrink-0 accent-foreground" checked={agree} onChange={event => setAgree(event.target.checked)} />
           <span><strong className="font-medium">Li e concordo.</strong> {SIGNATURE_ACCEPTANCE_TEXT}</span>
         </label>
-        <p className="text-xs leading-relaxed text-muted-foreground">Ao assinar, o Tensor Jud guarda a data e a hora, o seu endereço de IP, o navegador e o hash do documento. É um aceite eletrônico simples, sem certificado digital ICP-Brasil.</p>
+        <p className="text-xs leading-relaxed text-muted-foreground">Ao assinar, a Signum guarda a data e a hora, o seu endereço de IP, o navegador e o hash do documento. É um aceite eletrônico simples, sem certificado digital ICP-Brasil.</p>
         <Button type="submit" className="w-full rounded-full sm:w-auto" disabled={!item.firstViewedAt || name.trim().split(/\s+/).length < 2 || !agree}>{action.pending ? 'Assinando…' : 'Assinar documento'}</Button>
       </fieldset>
       <Failure message={action.error} />{action.notice && <p role="status" className="text-sm">{action.notice}</p>}

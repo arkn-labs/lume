@@ -51,7 +51,7 @@ const places: ReadonlyArray<readonly [prefix: string, place: string, module: Too
   ['k5_messages_', 'as mensagens', 'messages'], ['k5_collaboration_', 'os associados e os convites', 'collaboration'],
   ['k5_notifications_', 'as notificações', 'notifications'], ['k5_agent_settings_', 'as preferências do Jud', 'agent_settings'],
   ['k5_portal_', 'o Portal do cliente', 'portal'],
-  ['k5_help_', 'a documentação do Tensor Jud', 'help'],
+  ['k5_help_', 'a documentação da Signum', 'help'],
   ['k5_vault_', 'o Cofre', 'vault'], ['k5_knowledge_', 'os documentos do Cofre', 'knowledge'], ['k5_context_', 'as fontes da conversa', 'knowledge'],
   ['k5_agenda_', 'a Agenda', 'agenda'], ['k5_crm_', 'os clientes', 'agenda'], ['k5_artifacts_', 'os documentos', 'artifacts'],
   ['k5_runs_', 'as tarefas de documentos', 'runs'], ['k5_documents_', 'as tarefas de documentos', 'runs'],

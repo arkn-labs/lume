@@ -78,10 +78,10 @@ async function chapter(id: string, title: string, route: string, run: (page: Pag
 
 try {
   await chapter('01-inicio', 'Início e navegação', '/app/command-center', async (page, cue) => {
-    await cue('Bem-vindo ao Tensor Jud. Este tutorial usa um escritório demonstrativo e dados fictícios.');
+    await cue('Bem-vindo à Signum. Este tutorial usa um escritório demonstrativo e dados fictícios.');
     await cue('No Início, acompanhe tarefas, reuniões, casos e clientes. O menu abre cada módulo.', async () => { await page.mouse.move(140, 150, { steps: 20 }); });
     await cue('O Tutorial acompanha você pelas telas. Use Próximo, Voltar ou saia para continuar depois.', async () => {
-      await click(page.getByRole('button', { name: 'Tutorial do Tensor Jud' }));
+      await click(page.getByRole('button', { name: 'Tutorial da Signum' }));
       await click(page.getByRole('button', { name: /Começar tutorial|Continuar tutorial/ }));
       await click(page.getByRole('button', { name: 'Próximo', exact: true }));
     }, 8);
@@ -227,14 +227,14 @@ try {
     await visible(page.getByRole('button', { name: 'Escrever', exact: true }).filter({ visible: true }), 90_000);
     await page.addStyleTag({ content: '[aria-label="Lista de e-mails"] { filter: blur(7px); }' });
     await cue('Com o Google conectado, use as pastas e a busca do Gmail. Mensagens pessoais estão desfocadas nesta gravação.', async () => {
-      await fill(page.getByRole('textbox', { name: 'Buscar e-mails' }), 'subject:"Tutorial demonstrativo Tensor Jud"');
+      await fill(page.getByRole('textbox', { name: 'Buscar e-mails' }), 'subject:"Tutorial demonstrativo Signum"');
       await click(page.getByRole('button', { name: 'Buscar', exact: true }));
     }, 7);
     await cue('Clique em Escrever. Preencha destinatário, assunto e mensagem; revise tudo antes de enviar.', async () => {
       await click(page.getByRole('button', { name: 'Escrever', exact: true }).filter({ visible: true }));
       await fill(page.getByLabel('Para', { exact: true }), 'ana.costa@example.test');
-      await fill(page.getByLabel('Assunto', { exact: true }), 'Tutorial demonstrativo Tensor Jud');
-      await fill(page.getByLabel('Mensagem', { exact: true }), 'Olá, Ana. Este é um exemplo fictício para demonstrar a preparação de uma mensagem no Tensor Jud.');
+      await fill(page.getByLabel('Assunto', { exact: true }), 'Tutorial demonstrativo Signum');
+      await fill(page.getByLabel('Mensagem', { exact: true }), 'Olá, Ana. Este é um exemplo fictício para demonstrar a preparação de uma mensagem na Signum.');
     }, 9);
     await cue('Você pode anexar arquivos ou salvar um rascunho. Este exemplo será fechado sem enviar.', async () => {
       await page.getByRole('button', { name: 'Salvar rascunho', exact: true }).scrollIntoViewIfNeeded();
@@ -251,9 +251,9 @@ try {
       await click(page.getByRole('button', { name: /Pedro Lima · Demo/ }));
     });
     await cue('Escreva e envie a mensagem. Compartilhar do Cofre permite enviar documentos com controle de acesso.', async () => {
-      await fill(page.getByPlaceholder('Escreva uma mensagem'), 'Olá, Pedro. Esta é uma conversa fictícia para o tutorial do Tensor Jud.');
+      await fill(page.getByPlaceholder('Escreva uma mensagem'), 'Olá, Pedro. Esta é uma conversa fictícia para o tutorial da Signum.');
       await click(page.getByRole('button', { name: 'Enviar', exact: true }));
-      await visible(page.getByText('Olá, Pedro. Esta é uma conversa fictícia para o tutorial do Tensor Jud.', { exact: true }).last());
+      await visible(page.getByText('Olá, Pedro. Esta é uma conversa fictícia para o tutorial da Signum.', { exact: true }).last());
     }, 7);
     await page.keyboard.press('Escape');
   });
@@ -285,7 +285,7 @@ try {
   await chapter('14-final', 'Continue no seu ritmo', '/app/command-center', async (page, cue) => {
     await cue('Comece por um cliente, organize os documentos no Cofre e acompanhe o trabalho na Agenda.', undefined, 6);
     await cue('Quando precisar, abra Tutorial para rever os passos. Você pode pausar e retomar pelo menu.', async () => {
-      await click(page.getByRole('button', { name: 'Tutorial do Tensor Jud' }));
+      await click(page.getByRole('button', { name: 'Tutorial da Signum' }));
     }, 6);
   });
 } finally { await browser.close(); }

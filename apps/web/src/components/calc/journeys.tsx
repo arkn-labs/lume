@@ -50,7 +50,7 @@ export function CalcJourneys({ kind, initialDraft, capture, apply }: { kind: Cal
   }
   return <section aria-label="Rascunhos e importação" className="grid min-w-0 gap-3 border-y border-border py-4">
     <div className="flex flex-wrap items-center gap-3"><Button type="button" variant="outline" disabled={busy} onClick={() => void save()}>Salvar rascunho</Button><Field label="Importar documento para revisão">{id => <Input id={id} type="file" disabled={busy} accept=".pdf,.docx,.xlsx,.csv,.txt,.json,.png,.jpg,.jpeg,.webp" onChange={event => void upload(event.target.files?.[0])} />}</Field></div>
-    <p className="text-xs text-muted-foreground">Rascunhos aceitam campos incompletos. Documentos de até 15 MB: a extração por IA usa os serviços e créditos do Tensor Jud; JSON é lido diretamente. Nenhum valor é calculado pela IA.</p>
+    <p className="text-xs text-muted-foreground">Rascunhos aceitam campos incompletos. Documentos de até 15 MB: a extração por IA usa os serviços e créditos da Signum; JSON é lido diretamente. Nenhum valor é calculado pela IA.</p>
     {busy && <p role="status" className="text-sm text-muted-foreground">Processando…</p>}{status && <p role="status" className="text-sm text-muted-foreground">{status}</p>}<Failure message={error} />
     {source && <div className="grid min-w-0 gap-4"><h3 className="text-sm font-medium">Revisar dados de {source.filename}</h3><p className="break-all text-xs text-muted-foreground">Origem identificada · SHA-256 {source.sha256}</p>
       {source.suggestions.length === 0 && <p className="text-sm text-muted-foreground">Nenhum campo com origem verificável. Preencha os parâmetros pelo documento.</p>}

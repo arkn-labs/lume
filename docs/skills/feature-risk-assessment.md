@@ -8,7 +8,7 @@ description: Faça uma avaliação estruturada de risco jurídico de uma funcion
 
 Avalie uma funcionalidade ou caso de uso com profundidade suficiente para embasar uma decisão. Concentre-se nos poucos riscos capazes de mudar a decisão; não tome a decisão final de lançamento ou de aceitação de risco.
 
-## Limites do ambiente do Tensor Jud
+## Limites do ambiente da Signum
 
 1. O caso em contexto e o Cofre identificam o caso atual; o destino padrão é um documento do Jud (`k5_artifacts_draft` para texto, `k5_artifacts_page` para conteúdo tabular ou visual) ou o Cofre. Para outros casos, siga as regras de acesso do Jud: leia apenas o que a tarefa exigir, mantenha a procedência distinta e escreva em outro caso somente quando a pessoa pedir expressamente esse destino. Pastas externas vinculadas continuam somente leitura.
 2. Não varra material sem relação com a tarefa nem combine casos silenciosamente. Sem caso em contexto, trabalhe com os materiais atuais e pergunte apenas os fatos capazes de reverter a avaliação.

@@ -74,7 +74,7 @@ export async function lookupLegislation(input: LegislationInput, signal?: AbortS
   const timeout = AbortSignal.timeout(TIMEOUT_MS);
   try {
     const response = await fetcher(`${LEXML_URN}${legislationUrn(input)}`, {
-      headers: { 'user-agent': 'TensorJud' },
+      headers: { 'user-agent': 'Signum' },
       signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
     });
     if (!response.ok || new URL(response.url || LEXML_URN).hostname !== 'www.lexml.gov.br') return empty('unavailable', 'O LexML não respondeu. Nada foi confirmado.');

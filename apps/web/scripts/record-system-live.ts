@@ -52,7 +52,7 @@ async function sleep(ms: number) {
 
 async function main() {
   console.log('===============================================================');
-  console.log('Tensor Jud LIVE PROOF RECORDING & FUNCTIONAL VALIDATION');
+  console.log('Signum LIVE PROOF RECORDING & FUNCTIONAL VALIDATION');
   console.log('Target Base URL:', BASE_URL);
   console.log('Account:', USER_EMAIL);
   console.log('===============================================================');

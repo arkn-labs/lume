@@ -5,7 +5,7 @@ Receita derivada do código para validação futura. Nenhum cenário desta revis
 ## Sub-features
 
 - `pwa-01`: Manifesto e ícones estão publicados e consistentes.
-- `pwa-02`: Instalar Tensor Jud abre convite nativo ou instruções adequadas ao navegador.
+- `pwa-02`: Instalar Signum abre convite nativo ou instruções adequadas ao navegador.
 - `pwa-03`: Tema escuro atualiza a cor da barra.
 - `pwa-04`: Service worker existe no build de produção; modo offline apresenta o comportamento documentado sem expor dados privados.
 
@@ -20,7 +20,7 @@ Test: `apps/web/e2e/pwa.e2e.ts`
 
 Preconditions: instância isolada saudável segundo `doctor`, contas descartáveis e dados do cenário. Preparar os resultados de [brand-shell](./brand-shell.md). Dependências adicionais de cenários: `production-build`. Consultar [o catálogo e o escopo das dependências](../coverage/README.md); elas não bloqueiam automaticamente os cenários locais.
 
-1. Abra Instalar Tensor Jud no desktop e em 390px e siga o caminho disponível.
+1. Abra Instalar Signum no desktop e em 390px e siga o caminho disponível.
 2. Inspecione manifesto/ícones e alterne o tema.
 3. Em ambiente isolado com build, confirme service worker e teste offline conforme README.
 4. Para cada subitem, registrar ação, estado anterior/posterior, evidência, desktop e 390px quando houver interface, acesso por teclado e persistência por recarga/leitura autenticada. Aplicar cenários negativos de autorização com outra conta.

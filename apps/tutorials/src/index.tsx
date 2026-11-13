@@ -12,7 +12,7 @@ function Tutorial({ clips, overlayOnly = false }: TutorialProps) {
       offset += clip.frames;
       return <Sequence key={index} from={from} durationInFrames={clip.frames}>
         <div style={{ position: 'absolute', top: 22, left: 56, right: 56, display: 'flex', justifyContent: 'space-between', fontSize: 24 }}>
-          <span style={{ letterSpacing: -1, fontWeight: 700 }}>Tensor Jud <span style={{ color: '#d97757', marginLeft: 20, fontWeight: 400 }}>Guia da plataforma</span><span style={{ marginLeft: 24, fontWeight: 400, fontSize: 18, color: '#b8b8b8' }}>Narração gerada por IA</span></span>
+          <span style={{ letterSpacing: -1, fontWeight: 700 }}>Signum <span style={{ color: '#d97757', marginLeft: 20, fontWeight: 400 }}>Guia da plataforma</span><span style={{ marginLeft: 24, fontWeight: 400, fontSize: 18, color: '#b8b8b8' }}>Narração gerada por IA</span></span>
           <span>{clip.title}</span>
         </div>
         {!overlayOnly && <OffthreadVideo muted src={staticFile(clip.file)} trimBefore={Math.round(clip.start * fps)} playbackRate={clip.sourceDuration / (clip.frames / fps)} style={{ position: 'absolute', left: 176, top: 66, width: 1568, height: 882, objectFit: 'contain' }} />}

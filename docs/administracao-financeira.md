@@ -7,7 +7,7 @@
 > não foram reescritas. O estado atual da migração está no
 > [plano de migração para o Asaas](plano-migracao-asaas-plano.md).
 
-Implementação publicada em [Lume staging](https://k5-staging.k5-web.workers.dev/app/admin/finance?environment=sandbox). Os pagamentos usam o Asaas Checkout, na conta Asaas da Lume Labs; a produção continua pendente até essa conta ser aprovada para produção e ter uma chave Pix.
+Implementação publicada em [Lume staging](https://k5-staging.k5-web.workers.dev/app/admin/finance?environment=sandbox). Os pagamentos usam o Asaas Checkout, na conta Asaas da Lume Labs, em produção desde 05/11/2026.
 
 ## Fluxos disponíveis
 
@@ -57,12 +57,12 @@ Capturas locais não versionadas em `apps/web/playwright-report/abacatepay/`: `f
   `$aact_hmlg_` no sandbox) e `BILLING_ASAAS_WEBHOOK_TOKEN` (32 a 255 caracteres).
 - A conta Asaas da Lume Labs precisa ter uma chave Pix cadastrada, senão o checkout
   com PIX é recusado.
-- Webhook "Lume — Plano" cadastrado com `pnpm --filter @k5/web billing:webhook`, em
+- Webhook "Signum — Plano" cadastrado com `pnpm --filter @k5/web billing:webhook`, em
   `<BETTER_AUTH_URL>/api/billing/webhook`, com os eventos de checkout, de cobrança e
-  de assinatura. A baixa também acontece pela releitura quando a pessoa volta à
-  página Plano, sem depender do webhook.
-- Produção pendente até a conta ser aprovada para produção e ter uma chave Pix;
-  enquanto isso, a página Plano mostra os pagamentos como não configurados.
+  de assinatura. O Asaas exige `BILLING_ASAAS_WEBHOOK_EMAIL`. A baixa também acontece
+  pela releitura quando a pessoa volta à página Plano, sem depender do webhook.
+- Produção ativa desde 05/11/2026: a conta está aprovada, tem chave Pix, e o Worker
+  `lume` tem a chave `$aact_prod_` e o token do webhook.
 
 ## Referências
 

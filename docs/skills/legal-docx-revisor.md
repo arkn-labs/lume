@@ -14,7 +14,7 @@ Todas as operações são executadas pelas ferramentas MCP do servidor legal-dxe
 
 ## Autenticação e transferência de arquivos
 
-O servidor do Tensor Jud guarda a credencial e transfere o arquivo. O modelo nunca manipula tokens nem endereços de serviço. Se o canal estiver indisponível, relate o erro com honestidade e não tente contorná-lo.
+O servidor da Signum guarda a credencial e transfere o arquivo. O modelo nunca manipula tokens nem endereços de serviço. Se o canal estiver indisponível, relate o erro com honestidade e não tente contorná-lo.
 
 ## `k5_docx_read` — ler o texto integral
 
@@ -418,11 +418,11 @@ Logo no cabeçalho; se o documento não tiver cabeçalho, chame antes `k5_docx_e
 - `sanitize` faz substituição comum com o mapping `{placeholder: texto original}`, sem criar novas marcas de alteração. Depois da substituição, confere que não resta nada no texto visível sem as tags XML; atributos XML ficam fora dessa conferência, e em documentos com alterações / comentários o nome do autor no atributo `w:author` é mantido. Para anonimizar também o nome do autor, aceite antes todas as alterações e exclua os comentários.
 - `sanitize` é a única forma de gravação em DOCX de contract-desensitize.
 
-> Ainda não disponível no Tensor Jud: não prometa a cópia anonimizada em DOCX.
+> Ainda não disponível na Signum: não prometa a cópia anonimizada em DOCX.
 
 ## `k5_docx_ensure_part` — criar o part de cabeçalho ou rodapé
 
-Uma só chamada faz envio → criação → regravação (pelo servidor do Tensor Jud, sem upload/curl/download manual). Se o documento não tiver cabeçalho / rodapé, crie primeiro e, com o nome do part em mãos, siga o fluxo normal de read / save:
+Uma só chamada faz envio → criação → regravação (pelo servidor da Signum, sem upload/curl/download manual). Se o documento não tiver cabeçalho / rodapé, crie primeiro e, com o nome do part em mãos, siga o fluxo normal de read / save:
 
 `k5_docx_ensure_part` com o arquivo e `part: "header"` ou `part: "footer"`.
 

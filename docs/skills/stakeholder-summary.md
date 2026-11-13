@@ -8,7 +8,7 @@ description: Traduz uma revisão de contrato, análise jurídica ou relatório d
 
 Transforme trabalho jurídico concluído em um apoio conciso à decisão. Condense e traduza a análise de origem; não revise de novo, silenciosamente, o contrato de origem nem transforme uma avaliação preliminar em aprovação final.
 
-## Limites do ambiente do Tensor Jud
+## Limites do ambiente da Signum
 
 1. Use apenas o caso em contexto, o Cofre e os recursos disponibilizados nesta sessão. Leia apenas o que a tarefa exigir, preserve a procedência e escreva em outro caso apenas quando a pessoa solicitar expressamente esse destino. Trate as fontes externas conectadas como somente leitura, salvo se a pessoa autorizar expressamente uma ação de escrita suportada.
 2. Não varra material sem relação com o pedido nem misture silenciosamente fatos de casos.

@@ -16,7 +16,7 @@ pnpm install
 pnpm dev
 ```
 
-Abra http://localhost:3000. A raiz é a página pública do Tensor Jud e também o acesso: o cartão do topo entra e cria contas (`/?acesso=entrar` ou `/?acesso=criar`).
+Abra http://localhost:3000. A raiz é a página pública da Signum e também o acesso: o cartão do topo entra e cria contas (`/?acesso=entrar` ou `/?acesso=criar`).
 `pnpm dev` prepara o PostgreSQL e gera `apps/web/.env.local` com um segredo aleatório,
 caso ainda não exista configuração. Não sobrescreve dados nem segredos existentes.
 No primeiro acesso, escolha **Criar conta** para cadastrar seu escritório.
@@ -112,7 +112,7 @@ A consulta a tribunais também precisa de `pnpm judicial:worker` e de uma instal
 habilitada pelo operador. A extração de PDF e as avaliações de Pesquisa usam `pnpm worker`.
 Veja [operação da Pesquisa](apps/web/README.md#pesquisa-de-jurisprudência).
 A interface usa pt-BR, temas claro/escuro (ou o tema do sistema) e sidebar responsiva.
-O Tensor Jud pode ser instalado como PWA; veja [instalação e funcionamento offline](apps/web/README.md#pwa-e-temas).
+A Signum pode ser instalada como PWA; veja [instalação e funcionamento offline](apps/web/README.md#pwa-e-temas).
 
 Tarefas e Agenda reúne clientes, vínculos com casos do Cofre, tarefas e reuniões internas,
 com operações também disponíveis ao agente e ao WebMCP. Veja o
@@ -139,7 +139,7 @@ Ela oferece caixa compartilhada e ferramentas do agente com confirmação de env
 Veja [configuração e homologação](apps/web/docs/integracao-whatsapp.md) e
 [verificação local](apps/web/docs/whatsapp-verificacao.md).
 
-O módulo [Mensagens](docs/mensagens.md) permite conversar com outras pessoas no Tensor Jud
+O módulo [Mensagens](docs/mensagens.md) permite conversar com outras pessoas na Signum
 e compartilhar versões de documentos do Cofre. Destinatários externos recebem e-mail;
 respostas por e-mail não são importadas nesta versão. O envio externo exige a
 configuração do Cloudflare Email Service e o worker de integrações.
@@ -152,7 +152,7 @@ Criação e gestão de campanhas dependem da próxima etapa de implementação e
 
 O [tutorial e primeiros passos](docs/onboarding.md) apresenta o tour interativo e a biblioteca de vídeos em português, organizada por módulo.
 
-Consulte o [Manual do Tensor Jud](docs/manual-lume.md) para o funcionamento de cada módulo e os limites do assistente. A [operação do agente e da ajuda](docs/agente-modulos-e-ajuda.md) descreve ferramentas, confirmações e publicação da base de conhecimento na Cloudflare.
+Consulte o [Manual da Signum](docs/manual-lume.md) para o funcionamento de cada módulo e os limites do assistente. A [operação do agente e da ajuda](docs/agente-modulos-e-ajuda.md) descreve ferramentas, confirmações e publicação da base de conhecimento na Cloudflare.
 
 Veja [o guia do frontend](apps/web/README.md) e [as variáveis de exemplo](apps/web/.env.example).
 O cadastro cria o escritório pessoal do advogado. Cada advogado tem um único escritório.

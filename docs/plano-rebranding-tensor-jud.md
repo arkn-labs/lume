@@ -220,9 +220,15 @@ Esta frente **supera** as frentes 1 a 7 onde elas divergem. A verificação de m
 - `apps/web/public/llms.txt` com a frase canônica e os links públicos atuais.
 - Documentos vivos: `AGENTS.md`, `README.md` e o início de `apps/web/DESIGN.md` registram a decisão; as descrições das telas do escritório continuam como estão até a frente de renomeação abaixo.
 
+- Renomeação de 13/11/2026: a copy do escritório (`apps/web/src/components`), das páginas (`apps/web/src/app`, incluindo termos e política), do servidor (`apps/web/src/lib`, `apps/web/src/workers`), dos e-mails, dos prompts e dos scripts diz Signum, com concordância feminina. Os prompts abrem com "Você é o Jud, o assistente jurídico da Signum".
+- Arquivos baixados: `signum-exportacao-<dia>.zip`, `signum-atividade-<dia>.csv`, `signum-avaliacao.json` e `signum-dataset-corrigido.json`. User-Agent: `Signum/1.0`, `Signum-Judicial/0.1` e `Signum`. Webhooks no Asaas: "Signum — Plano" e "Signum - honorários".
+- Manual, skills e ajuda regerados a partir de `docs/manual-lume.md` e `docs/skills/`; os três `:check` passam. Documentos vivos e roteiros da skill `verify-lume` procuram os textos novos.
+- Landing: a seção "Pergunte ao Jud sem sair da tela em que está" saiu da página (`product-demo.tsx` fica no repositório como desenho de referência do escritório, ver `apps/web/DESIGN.md`), e a pílula do cabeçalho mostra só o logo.
+
 ### Pendente
 
-- Renomear a copy do escritório, dos e-mails, dos termos e da política e do manual/playbooks de "Tensor Jud" para Signum (frente própria, nos moldes das frentes 2 e 3, com concordância feminina).
+- Depois do deploy, publicar a ajuda nova com `pnpm --filter @k5/web help:publish`.
+- Os termos e a política trocaram só o nome do produto. `LEGAL_VERSION` não mudou; a troca da empresa responsável continua na Frente 6.
 - INPI: busca e pedido nas classes 9, 42 e 35 antes de investir em mídia.
 - Registrar `signum.adv.br` e grafias defensivas; confirmar se a PJ pode registrar `.adv.br`; reservar `@signum` (ou variante única) nas redes.
 - Domínio e 301: refazer a Frente 7 para o domínio Signum, mantendo os 301 de `lume.software` por no mínimo 12 meses.

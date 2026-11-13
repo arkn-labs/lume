@@ -8,7 +8,6 @@ import { HeroVideo, LandingAnnouncement, LandingHeader, LandingStages, ShowreelV
 import { LumeLogo } from "@/components/lume-logo";
 import { colorShift, focusRing, PublicFooter, PublicHeaderLinks } from "@/components/landing/public-frame";
 import { LandingManifesto } from "@/components/landing/meeting-hands";
-import { LandingDemo } from "@/components/landing/product-demo";
 import { parseMessageClaimToken } from "@/components/messaging/claim-token";
 import { billingSettings } from "@/lib/billing/office-billing";
 import { PLAN_INCLUDES, PLAN_NAME } from "@/lib/billing/plan-copy";
@@ -131,7 +130,7 @@ export default async function Landing({ searchParams }: { searchParams: SearchPa
       <LandingAnnouncement />
 
       <LandingHeader watch="acesso">
-        <PublicHeaderLinks access="anchor" />
+        <PublicHeaderLinks access="anchor" wordmark={false} />
       </LandingHeader>
 
       <main id="conteudo">
@@ -187,9 +186,6 @@ export default async function Landing({ searchParams }: { searchParams: SearchPa
             and React hydrates one boundary at a time, yielding between them, instead of the whole page in
             one long task. None suspends, so the fallback never shows. */}
         <Suspense fallback={null}><LandingStages /></Suspense>
-
-        {/* The Lume beside every screen: the office as it is in the app, played by the scroll. */}
-        <Suspense fallback={null}><LandingDemo /></Suspense>
 
         {/* The presentation: the fifteen-second film, played at half speed in a wide frame under its heading. */}
         <section id="apresentacao" aria-labelledby="apresentacao-title" className="scroll-mt-24 px-3 sm:px-6">
