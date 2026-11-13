@@ -1,18 +1,28 @@
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
+import { caseConversationNote, type CaseConversationRow } from '@k5/contracts/case-conversations';
 import { documentMeta } from '@k5/contracts/case-labels';
 import { deadlinePhrase, isUrgent, type CaseTask } from '@k5/contracts/case-task';
 import type { CaseArtifact } from '@k5/contracts/documents/artifacts';
 import type { VaultFile } from '@k5/contracts/vault-case';
+import { Icon } from '@/components/icon';
 import { useColors } from '@/lib/theme';
 
-/** A titled part of the case screen, with the line shown when it has nothing. */
-export function CaseSection({ title, empty, children }: { title: string; empty: string; children: ReactNode[] }) {
+/** A titled part of the case screen, with the line shown when it has nothing; `add` is the web's "+" beside the title. */
+export function CaseSection({ title, empty, add, children }: { title: string; empty: string; add?: { label: string; onPress: () => void }; children: ReactNode[] }) {
   const colors = useColors();
   return (
     <View style={{ gap: 4 }}>
-      <Text accessibilityRole="header" style={{ color: colors.mutedForeground, fontSize: 13, fontWeight: '600', paddingHorizontal: 16, paddingTop: 16 }}>{title}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', paddingLeft: 16, paddingRight: 8, paddingTop: add ? 4 : 16 }}>
+        <Text accessibilityRole="header" style={{ color: colors.mutedForeground, fontSize: 13, fontWeight: '600', paddingBottom: add ? 8 : 0 }}>{title}</Text>
+        {add ? (
+          <Pressable accessibilityRole="button" accessibilityLabel={add.label} onPress={add.onPress}
+            style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? colors.accent : 'transparent' })}>
+            <Icon name={{ ios: 'plus', android: 'add' }} color={colors.mutedForeground} size={18} />
+          </Pressable>
+        ) : null}
+      </View>
       {children.length ? children : <Text style={{ color: colors.mutedForeground, fontSize: 15, paddingHorizontal: 16, paddingVertical: 8 }}>{empty}</Text>}
     </View>
   );
@@ -56,6 +66,28 @@ export function FileRow({ file }: { file: VaultFile }) {
     >
       <Text numberOfLines={1} style={{ color: colors.foreground, fontSize: 16 }}>{file.name}</Text>
       <Text style={{ color: failed ? colors.destructive : colors.mutedForeground, fontSize: 13 }}>{documentMeta(file)}</Text>
+    </Pressable>
+  );
+}
+
+/** A conversation of the case, as the web's Conversas tab: its title, what ties it to the case, and when it last moved. It opens in the Lume. */
+export function ConversationRow({ conversation }: { conversation: CaseConversationRow }) {
+  const colors = useColors();
+  const title = conversation.title || 'Nova conversa';
+  const note = caseConversationNote(conversation.documents);
+  const day = new Date(conversation.at).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${title}, ${note}, ${day}`}
+      onPress={() => router.dismissTo({ pathname: '/', params: { conversa: conversation.id, titulo: title } })}
+      style={({ pressed }) => ({ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 8, backgroundColor: pressed ? colors.accent : 'transparent' })}
+    >
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text numberOfLines={1} style={{ color: colors.foreground, fontSize: 16 }}>{title}</Text>
+        <Text style={{ color: colors.mutedForeground, fontSize: 13 }}>{note}</Text>
+      </View>
+      <Text style={{ color: colors.mutedForeground, fontSize: 13 }}>{day}</Text>
     </Pressable>
   );
 }

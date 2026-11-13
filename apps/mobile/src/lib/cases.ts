@@ -30,6 +30,21 @@ export async function listCaseTasks(caseId: string) {
   return body.tasks;
 }
 
+/** What "Nova tarefa" and "Novo prazo" send: a prazo is a task with a due day. */
+export type NewCaseTask = { title: string; notes: string; dueOn: string | null };
+
+/** Creates a shared task of the case; the same key on a retry makes no second task. */
+export async function createCaseTask(caseId: string, task: NewCaseTask, idempotencyKey: string) {
+  const body = await apiJson<{ task: CaseTask }>(`${casePath(caseId)}/tasks`, { method: 'POST', body: JSON.stringify({ ...caseTaskFields.parse(task), idempotencyKey }) });
+  return body.task;
+}
+
+/** The person's own conversations that cited the case; another person's never show, even on a shared case. */
+export async function listCaseConversations(caseId: string) {
+  const body = await apiJson<{ conversations: { id: string; title: string; updatedAt: string }[] }>(`${casePath(caseId)}/conversations`);
+  return body.conversations;
+}
+
 /** Marks a shared task done, or open again, against the version read, as the web's checkbox does. */
 export async function setCaseTaskDone(caseId: string, task: CaseTask, done: boolean) {
   await apiJson(`${casePath(caseId)}/tasks/${encodeURIComponent(task.id)}`, {

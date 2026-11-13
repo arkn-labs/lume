@@ -1,22 +1,24 @@
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { caseConversationRows, type CaseConversationRow } from '@k5/contracts/case-conversations';
 import { fileCount } from '@k5/contracts/case-labels';
 import { asideTasks, officeToday, type CaseTask } from '@k5/contracts/case-task';
 import type { CaseArtifact } from '@k5/contracts/documents/artifacts';
 import type { VaultCase, VaultFile } from '@k5/contracts/vault-case';
-import { CaseSection, DocumentRow, FileRow, TaskRow } from '@/components/cases/case-sections';
+import { CaseSection, ConversationRow, DocumentRow, FileRow, TaskRow } from '@/components/cases/case-sections';
 import { CaseHonorariosSection } from '@/components/honorarios/case-honorarios';
 import { PrimaryButton } from '@/components/primary-button';
 import { ApiRequestError } from '@/lib/api';
 import { uploadCaseFile } from '@/lib/case-files';
 import { listCaseDocuments } from '@/lib/documents';
-import { listCaseFiles, listCaseTasks, listCases, setCaseTaskDone } from '@/lib/cases';
+import { listCaseConversations, listCaseFiles, listCaseTasks, listCases, setCaseTaskDone } from '@/lib/cases';
+import { listConversations } from '@/lib/conversations';
 import { pickFiles } from '@/lib/pick-file';
 import { useColors } from '@/lib/theme';
 import { AlertText } from '@/components/alert-text';
 
-type Loaded = { vaultCase: VaultCase; tasks: CaseTask[]; files: VaultFile[]; total: number; documents: CaseArtifact[] | null };
+type Loaded = { vaultCase: VaultCase; tasks: CaseTask[]; files: VaultFile[]; total: number; documents: CaseArtifact[] | null; conversations: CaseConversationRow[] | null };
 
 const failure = (cause: unknown, fallback: string) => (cause instanceof ApiRequestError ? cause.message : fallback);
 
@@ -35,10 +37,12 @@ export default function CaseScreen() {
     setError('');
     try {
       // There is no route for one case, so the screen finds it in the list, as the web's board does.
-      const [cases, tasks, files, documents] = await Promise.all([listCases(), listCaseTasks(id), listCaseFiles(id), listCaseDocuments(id).catch(() => null)]);
+      const [cases, tasks, files, documents, cited, live] = await Promise.all([listCases(), listCaseTasks(id), listCaseFiles(id), listCaseDocuments(id).catch(() => null),
+        // The person's own conversations about the case; when they cannot be read, the rest of the case still shows.
+        listCaseConversations(id).catch(() => null), listConversations().catch(() => [])]);
       const vaultCase = cases.find(item => item.id === id);
       if (!vaultCase) return setError('Este caso não existe mais ou você perdeu o acesso.');
-      setLoaded({ vaultCase, tasks, files: files.documents, total: files.total, documents });
+      setLoaded({ vaultCase, tasks, files: files.documents, total: files.total, documents, conversations: cited && caseConversationRows(cited, documents ?? [], live) });
     } catch (cause) {
       setError(failure(cause, 'Não foi possível abrir o caso.'));
     }
@@ -104,7 +108,8 @@ export default function CaseScreen() {
     );
   }
 
-  const { vaultCase, tasks, files, total, documents } = loaded;
+  const { vaultCase, tasks, files, total, documents, conversations } = loaded;
+  const newTask = (dated: boolean) => router.push({ pathname: '/caso-tarefa', params: dated ? { caso: id, prazo: '1' } : { caso: id } });
   const today = officeToday();
   const { deadlines, todo } = asideTasks(tasks);
   const taskRow = (task: CaseTask) => <TaskRow key={task.id} task={task} today={today} busy={saving === task.id} onToggle={item => void toggle(item)} />;
@@ -120,8 +125,8 @@ export default function CaseScreen() {
         </View>
       </View>
       {error ? <AlertText style={{ color: colors.destructive, fontSize: 14, paddingHorizontal: 16, paddingTop: 12 }}>{error}</AlertText> : null}
-      <CaseSection title="Prazos" empty="Nenhum prazo aberto.">{deadlines.map(taskRow)}</CaseSection>
-      <CaseSection title="Tarefas" empty={deadlines.length ? 'As tarefas com data estão em Prazos.' : 'Nenhuma tarefa neste caso ainda.'}>{todo.map(taskRow)}</CaseSection>
+      <CaseSection title="Prazos" empty="Nenhum prazo aberto." add={{ label: 'Novo prazo', onPress: () => newTask(true) }}>{deadlines.map(taskRow)}</CaseSection>
+      <CaseSection title="Tarefas" empty={deadlines.length ? 'As tarefas com data estão em Prazos.' : 'Nenhuma tarefa neste caso ainda.'} add={{ label: 'Nova tarefa', onPress: () => newTask(false) }}>{todo.map(taskRow)}</CaseSection>
       <CaseSection title={`Documentos · ${fileCount(total)}`} empty="Nenhum arquivo neste caso ainda.">
         {files.map(file => <FileRow key={file.id} file={file} />)}
       </CaseSection>
@@ -132,6 +137,10 @@ export default function CaseScreen() {
       {/* The Lume's documents are the person's own; when they cannot be read, the rest of the case still shows. */}
       <CaseSection title="Documentos do Lume" empty={documents ? 'Nenhum documento do Lume neste caso.' : 'Não foi possível carregar os documentos do Lume.'}>
         {(documents ?? []).map(item => <DocumentRow key={item.id} document={item} caseId={id} />)}
+      </CaseSection>
+      {/* The web's Conversas tab: only the person's own conversations, even on a shared case. */}
+      <CaseSection title="Conversas" empty={conversations ? 'As conversas que citarem este caso aparecem aqui.' : 'Não foi possível carregar as conversas.'}>
+        {(conversations ?? []).map(item => <ConversationRow key={item.id} conversation={item} />)}
       </CaseSection>
       <CaseHonorariosSection caseId={id} revision={revision} />
     </ScrollView>
