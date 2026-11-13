@@ -35,8 +35,11 @@ export default function CasePeopleScreen() {
   }, [caso]);
   useEffect(() => { void load(); }, [load]);
 
-  /** Runs one change and reads the case's people again; true when the change went through. */
-  async function change(person: CollaborationPerson, add: boolean, done: string) {
+  /**
+   * Runs one change; true when it went through. With `reload`, the list is read again before the notice shows, so a
+   * row never offers the change that was just made.
+   */
+  async function change(person: CollaborationPerson, add: boolean, done: string, reload = true) {
     setBusy(person.id);
     setError('');
     setNotice('');
@@ -47,6 +50,7 @@ export default function CasePeopleScreen() {
       setBusy(null);
       return false;
     }
+    if (reload) await load();
     setNotice(done);
     setBusy(null);
     return true;
@@ -55,7 +59,7 @@ export default function CasePeopleScreen() {
   function confirmRemoval(person: CasePersonRow) {
     Alert.alert(`Remover ${person.name} do caso?`, 'O acesso a este caso será revogado. As pastas privadas dessa pessoa no caso continuam guardadas e fora do alcance dos demais.', [
       { text: 'Cancelar', style: 'cancel' },
-      { text: 'Remover', style: 'destructive', onPress: () => void change(person, false, `${person.name} saiu do caso.`).then(changed => (changed ? load() : undefined)) },
+      { text: 'Remover', style: 'destructive', onPress: () => void change(person, false, `${person.name} saiu do caso.`) },
     ]);
   }
 
@@ -63,7 +67,7 @@ export default function CasePeopleScreen() {
     Alert.alert('Sair deste caso?', 'Você deixa de ver o caso. Para voltar, o responsável precisa incluir você de novo.', [
       { text: 'Cancelar', style: 'cancel' },
       // The case is no longer the person's to see, so the app goes back to the list of cases instead of reading it again.
-      { text: 'Sair do caso', style: 'destructive', onPress: () => void change(person, false, 'Você saiu do caso.').then(left => (left ? router.dismissTo('/casos') : undefined)) },
+      { text: 'Sair do caso', style: 'destructive', onPress: () => void change(person, false, 'Você saiu do caso.', false).then(left => (left ? router.dismissTo('/casos') : undefined)) },
     ]);
   }
 
@@ -107,7 +111,7 @@ export default function CasePeopleScreen() {
               {heading('Adicionar entre seus associados')}
               {candidates.length
                 ? candidates.map(item => person(item, '', <QuietButton bare label={busy === item.id ? 'Adicionando…' : 'Adicionar'} accessibilityLabel={`Adicionar ${item.name} ao caso`} disabled={busy !== null}
-                  onPress={() => void change(item, true, 'Participante incluído no caso.').then(changed => (changed ? load() : undefined))} />))
+                  onPress={() => void change(item, true, 'Participante incluído no caso.')} />))
                 : <Text style={{ color: colors.mutedForeground, fontSize: 15, paddingVertical: 8 }}>{noCandidates}</Text>}
             </View>
           ) : null}
