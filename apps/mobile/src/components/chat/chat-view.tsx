@@ -49,7 +49,7 @@ export function ChatView({ conversationId, initialMessages = [], firstMessage, o
       if (part.type === 'data-status' && part.data && typeof part.data === 'object' && 'label' in part.data) setWorking(String(part.data.label));
     },
   });
-  const { sendMessage, resumeStream, setMessages, status } = chat;
+  const { sendMessage, regenerate, resumeStream, setMessages, status } = chat;
   const running = status === 'submitted' || status === 'streaming';
   useEffect(() => { if (!running) setWorking(''); }, [running]);
   // The SDK can render once with no messages before it hands over the stored ones; that render must not
@@ -102,7 +102,8 @@ export function ChatView({ conversationId, initialMessages = [], firstMessage, o
         data={messages}
         keyExtractor={message => message.id}
         renderItem={({ item, index }) => (
-          <MessageBubble message={item} conversationId={conversationId} working={running && index === 0 && item.role === 'assistant' ? working : null} onApprovalDecided={approvalDecided} />
+          <MessageBubble message={item} conversationId={conversationId} working={running && index === 0 && item.role === 'assistant' ? working : null} onApprovalDecided={approvalDecided}
+            onRegenerate={index === 0 && !running && !resuming ? () => void regenerate({ messageId: item.id }) : undefined} />
         )}
         contentContainerStyle={{ padding: 16, gap: 16 }}
         keyboardShouldPersistTaps="handled"

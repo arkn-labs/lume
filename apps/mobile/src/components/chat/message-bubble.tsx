@@ -11,6 +11,7 @@ import { Markdown } from '@/components/markdown';
 import { useColors } from '@/lib/theme';
 import type { CitationItem } from '@k5/contracts/citations/types';
 import { citationMarkdown, webReference } from '@k5/contracts/citations/web-references';
+import { AnswerActions } from './answer-actions';
 import { ApprovalCard, type ApprovalData } from './approval-card';
 import { CitationsList, WebSources } from './citations';
 import { TurnSteps } from './turn-steps';
@@ -21,6 +22,8 @@ type Props = {
   /** The status line of the turn in progress ("Consultando o Cofre…"), only for the newest answer while it runs. */
   working?: string | null;
   onApprovalDecided: (approvalId: string, decision: ApprovalDecision) => void;
+  /** Asks the Lume for a new answer to the same question; given only to the newest answer, once it has ended. */
+  onRegenerate?: () => void;
 };
 
 function UserMessage({ message }: { message: UIMessage }) {
@@ -59,7 +62,7 @@ function UserMessage({ message }: { message: UIMessage }) {
 }
 
 /** The Lume's answer, as on the web: what the turn did above, then the text and the confirmations in order. */
-function AssistantMessage({ message, conversationId, working = null, onApprovalDecided }: Props) {
+function AssistantMessage({ message, conversationId, working = null, onApprovalDecided, onRegenerate }: Props) {
   const colors = useColors();
   const running = working !== null;
   const label = running ? working || THINKING : null;
@@ -73,6 +76,8 @@ function AssistantMessage({ message, conversationId, working = null, onApprovalD
     const parsed = webReference.array().safeParse(part.data && typeof part.data === 'object' && 'sources' in part.data ? part.data.sources : []);
     return parsed.success ? parsed.data : [];
   }), [parts]);
+  // What "Copiar resposta" copies: the answer as written, in Markdown, as the web's button.
+  const answer = useMemo(() => message.parts.flatMap(part => (part.type === 'text' && part.text ? [part.text] : [])).join('\n\n'), [message.parts]);
   return (
     <View style={{ gap: 12 }}>
       <TurnSteps plan={plan} running={running} />
@@ -87,6 +92,7 @@ function AssistantMessage({ message, conversationId, working = null, onApprovalD
       })}
       {sources.length > 0 && <WebSources sources={sources} />}
       {label && !stepRunning && <Text accessibilityLiveRegion="polite" style={{ color: colors.mutedForeground, fontSize: 14 }}>{label}</Text>}
+      {!running && answer ? <AnswerActions text={answer} onRegenerate={onRegenerate} /> : null}
     </View>
   );
 }
