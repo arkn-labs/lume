@@ -6,7 +6,8 @@ import { QuietButton } from '@/components/portal/portal-kit';
 import { documentHistory } from '@/lib/office';
 import { useColors } from '@/lib/theme';
 
-const when = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+/** The office's time, as the web's page and Atividade show it, whatever the phone's zone. */
+const when = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Sao_Paulo' });
 
 /**
  * The web's "Histórico deste documento": who opened, downloaded or changed the file, the newest first. It shows only
