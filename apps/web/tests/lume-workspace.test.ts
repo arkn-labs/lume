@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { CanvasResourceReadError, LumeWorkspaceController, MAX_PLACES, PLACES_PER_MODULE, canonicalCanvasHref, copyMessageScope, destinationMode, isDocumentHref, openPanelMode, restoreTabHrefs, resourceKey, tabStorageKey, withConversation, type CanvasResource } from '../src/lib/lume-workspace';
 import { availableModuleTabs } from '../src/components/shell/module-tabs';
@@ -14,6 +15,17 @@ test('legacy task and document destinations resolve to their canonical authoriza
   assert.equal(canonicalCanvasHref('/app/admin/traces'), '/app/admin/usage?secao=execucoes');
   assert.equal(canonicalCanvasHref('/app/admin/traces?status=failed'), '/app/admin/usage?secao=execucoes&status=failed');
   assert.equal(canonicalCanvasHref('/app/admin/traces/trace-1'), '/app/admin/traces/trace-1');
+});
+
+test('every office leaf has a canvas address, so opening its page directly never fails', () => {
+  // `officePage` refuses a path the canvas does not know ("Invalid office leaf."): a page that only
+  // redirects to a panel, as /app/notifications does, is a plain page instead.
+  const pages = readdirSync(new URL('../src/app/app/', import.meta.url), { recursive: true, encoding: 'utf8' }).filter(file => /(^|[\\/])page\.tsx$/.test(file));
+  const leaves = pages.flatMap(file => [...readFileSync(new URL(`../src/app/app/${file.replaceAll('\\', '/')}`, import.meta.url), 'utf8').matchAll(/officePage\('([^']+)'/g)].map(match => match[1]));
+  assert.ok(leaves.includes('/app/command-center'));
+  for (const leaf of leaves.filter(path => !path.startsWith('/app/['))) {
+    assert.ok(canonicalCanvasHref(leaf.replace(/\[[^\]]+\]/g, 'x')), `${leaf} has no canvas address`);
+  }
 });
 
 test('the Cofre list and the Biblioteca open the Drive; cases and files keep their addresses', () => {
