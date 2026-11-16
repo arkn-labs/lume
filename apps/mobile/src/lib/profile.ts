@@ -1,9 +1,11 @@
 import { requireOptionalNativeModule } from 'expo';
+import { Directory, File, Paths } from 'expo-file-system';
 import * as ImagePicker from 'expo-image-picker';
 import { avatarSize, type OpenSession, type ProfileCard, type ProfileInput } from '@k5/contracts/profile';
 import type { UsageMeter } from '@k5/contracts/usage-meter';
 import { apiJson } from './api';
-import { postFile } from './case-files';
+import { downloadWithSession, postFile } from './case-files';
+import { SERVER_URL } from './config';
 
 /** The person's own profile, as the web's Perfil reads it. */
 export const getProfile = async () => (await apiJson<{ profile: ProfileCard }>('/api/profile')).profile;
@@ -51,3 +53,15 @@ export async function sendPhoto(): Promise<ProfileCard | null> {
 
 /** Takes the person's photo away; the two letters show in its place. */
 export const removePhoto = async () => (await apiJson<{ profile: ProfileCard }>('/api/profile/avatar', { method: 'DELETE' })).profile;
+
+/**
+ * The office's data as the web's "Exportar dados" downloads it: one ZIP with the records and the original of each
+ * Cofre file, kept in the cache to hand to another app. The server writes the export in the office's activity.
+ */
+export function exportOfficeData() {
+  const folder = new Directory(Paths.cache, 'exportacao');
+  folder.create({ idempotent: true, intermediates: true });
+  const target = new File(folder, `lume-exportacao-${new Date().toISOString().slice(0, 10)}.zip`);
+  if (target.exists) target.delete();
+  return downloadWithSession(`${SERVER_URL}/api/office/export`, target);
+}

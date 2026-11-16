@@ -4,6 +4,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { PushDeviceSection } from '@/components/notifications/push-device-section';
 import { PrimaryButton } from '@/components/primary-button';
 import { AboutSection } from '@/components/profile/about-section';
+import { DataSection } from '@/components/profile/data-section';
 import { LumeSection } from '@/components/profile/lume-section';
 import { SessionsSection } from '@/components/profile/sessions-section';
 import { UsageSection } from '@/components/profile/usage-section';
@@ -60,6 +61,7 @@ export default function PerfilTab() {
       <PushDeviceSection />
       <SessionsSection />
       <LumeSection />
+      <DataSection />
       <PrimaryButton label="Sair" busyLabel="Saindo…" busy={busy} onPress={confirmSignOut} />
       <View style={{ gap: 4 }}>
         <Pressable accessibilityRole="link" accessibilityHint="Abre o site do Lume no navegador" onPress={openDeletionPage} style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
