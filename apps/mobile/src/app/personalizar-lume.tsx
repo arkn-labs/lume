@@ -1,0 +1,63 @@
+import { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, KeyboardAvoidingView, RefreshControl, ScrollView, Text, View } from 'react-native';
+import type { InstructionList } from '@k5/contracts/agent-instructions';
+import { AlertText } from '@/components/alert-text';
+import { PrimaryButton } from '@/components/primary-button';
+import { InstructionRules } from '@/components/profile/instruction-rules';
+import { ApiRequestError } from '@/lib/api';
+import { getInstructions } from '@/lib/instructions';
+import { useColors } from '@/lib/theme';
+
+/** What the screen loads up front, one entry per block, as the web's page does. */
+type Settings = { rules: InstructionList };
+
+const loadSettings = async (): Promise<Settings> => ({ rules: await getInstructions() });
+
+/** Perfil → Personalizar Lume: how the Lume writes and works for the person and the office. */
+export default function PersonalizeLumeScreen() {
+  const colors = useColors();
+  const [settings, setSettings] = useState<Settings | null>(null);
+  const [generation, setGeneration] = useState(0);
+  const [error, setError] = useState('');
+  const [refreshing, setRefreshing] = useState(false);
+
+  const load = useCallback(async () => {
+    try {
+      setSettings(await loadSettings());
+      setGeneration(current => current + 1);
+      setError('');
+    } catch (cause) {
+      setError(cause instanceof ApiRequestError ? cause.message : 'Não foi possível carregar as configurações do Lume.');
+    }
+  }, []);
+  useEffect(() => { void load(); }, [load]);
+
+  async function refresh() {
+    setRefreshing(true);
+    await load();
+    setRefreshing(false);
+  }
+
+  if (!settings && !error) return <ActivityIndicator accessibilityLabel="Carregando…" color={colors.brand} style={{ flex: 1, backgroundColor: colors.background }} />;
+  if (!settings) {
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 16, backgroundColor: colors.background }}>
+        <AlertText style={{ color: colors.foreground, fontSize: 16 }}>{error}</AlertText>
+        <PrimaryButton label="Tentar novamente" busyLabel="Carregando…" onPress={() => void load()} />
+      </View>
+    );
+  }
+
+  return (
+    <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: colors.background }}>
+    <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 32 }} keyboardShouldPersistTaps="handled"
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} />}>
+      <Text style={{ color: colors.mutedForeground, fontSize: 14, lineHeight: 20 }}>
+        Ensine o Lume a escrever e a trabalhar como o seu escritório: as regras de redação, os documentos que ele deve conhecer e o Word com o seu timbrado. O que você define aqui vale para as suas conversas e para os documentos que o Lume produz.
+      </Text>
+      {error ? <AlertText style={{ color: colors.destructive, fontSize: 14 }}>{error}</AlertText> : null}
+      <InstructionRules key={generation} initial={settings.rules} />
+    </ScrollView>
+    </KeyboardAvoidingView>
+  );
+}

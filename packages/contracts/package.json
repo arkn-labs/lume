@@ -28,6 +28,7 @@
     "./drive-labels": "./src/drive-labels.ts",
     "./usage-meter": "./src/usage-meter.ts",
     "./memory-entries": "./src/memory-entries.ts",
+    "./agent-instructions": "./src/agent-instructions.ts",
     "./agenda": "./src/agenda.ts",
     "./google": "./src/google.ts",
     "./crm-client": "./src/crm-client.ts",

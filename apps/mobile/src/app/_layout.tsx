@@ -40,6 +40,7 @@ export default function RootLayout() {
           <Stack.Screen name="(app)" />
           <Stack.Screen name="conversas" options={{ presentation: 'modal', headerShown: true, title: 'Conversas' }} />
           <Stack.Screen name="memoria" options={{ headerShown: true, title: 'Memória do Lume', headerBackTitle: 'Perfil' }} />
+          <Stack.Screen name="personalizar-lume" options={{ headerShown: true, title: 'Personalizar Lume', headerBackTitle: 'Perfil' }} />
           <Stack.Screen name="casos/[id]" options={{ headerShown: true, title: '', headerBackTitle: 'Cofre' }} />
           <Stack.Screen name="caso-form" options={{ headerShown: true, title: '', presentation: 'modal' }} />
           <Stack.Screen name="caso-tarefa" options={{ headerShown: true, title: '', presentation: 'modal' }} />

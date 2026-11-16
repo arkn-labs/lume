@@ -7,17 +7,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { EmptyState, InlineError, SettingsSection, UsageBar, errorMessage } from "@/components/agent-settings-parts";
-import type { AppliesTo, Instruction, InstructionScope } from "@/lib/agent-instructions";
+import { APPLIES_TO_LABEL as appliesLabel, activeInstructionChars as used, type AppliesTo, type Instruction, type InstructionList, type InstructionScope } from "@k5/contracts/agent-instructions";
 
-export type RulesState = { office: Instruction[]; personal: Instruction[]; budget: number };
+export type RulesState = InstructionList;
 
-const appliesLabel: Record<AppliesTo, string> = { all: "Conversas e documentos", chat: "Só conversas", documents: "Só documentos" };
 const placeholders = [
   "Endereçamento: use \"Excelentíssimo Senhor Doutor Juiz de Direito\" nas petições iniciais.",
   "Parágrafos de no máximo seis linhas. Evite latinismos quando houver termo equivalente em português.",
 ];
-
-const used = (rules: Instruction[]) => rules.reduce((sum, rule) => sum + (rule.enabled ? rule.content.trim().length : 0), 0);
 
 export function AgentRules({ initial }: { initial: RulesState }) {
   const [state, setState] = useState(initial);

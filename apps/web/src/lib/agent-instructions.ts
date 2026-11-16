@@ -8,12 +8,13 @@ import { z } from 'zod';
 import { database, type Transaction } from './database';
 import { CapabilityError } from './capabilities/errors';
 import { assertCapabilityAllowed, type WorkspaceContext } from './application/context';
+import {
+  INSTRUCTION_BUDGET, INSTRUCTION_CONTENT_MAX, INSTRUCTION_TITLE_MAX, MAX_INSTRUCTIONS, instructionBudgetProblem,
+  type Instruction, type InstructionInput, type InstructionScope, type InstructionTarget,
+} from '@k5/contracts/agent-instructions';
 
-export type InstructionScope = 'office' | 'personal';
-export type InstructionTarget = 'chat' | 'documents';
-export type AppliesTo = 'all' | InstructionTarget;
-export type Instruction = { id: string; title: string; content: string; appliesTo: AppliesTo; enabled: boolean; version: number; updatedAt: string };
-export type InstructionInput = { title: string; content: string; appliesTo: AppliesTo; enabled: boolean };
+export type { AppliesTo, Instruction, InstructionInput, InstructionScope, InstructionTarget } from '@k5/contracts/agent-instructions';
+export { INSTRUCTION_BUDGET, MAX_INSTRUCTIONS } from '@k5/contracts/agent-instructions';
 type Owner = Pick<WorkspaceContext, 'officeId' | 'userId'>;
 
 export const instructionBody = z.object({
@@ -23,9 +24,6 @@ export const instructionBody = z.object({
   appliesTo: z.enum(['all', 'chat', 'documents']),
   enabled: z.boolean(),
 });
-
-export const INSTRUCTION_BUDGET = 8000;
-export const MAX_INSTRUCTIONS = 20;
 
 const columns = `id, title, content, applies_to AS "appliesTo", enabled, version, updated_at AS "updatedAt", content_policy`;
 
@@ -52,12 +50,10 @@ export async function listInstructions(owner: Owner) {
   return mapContentResult({ office, personal }, ...office, ...personal);
 }
 
-const used = (rules: Array<Pick<Instruction, 'content' | 'enabled'>>) => rules.reduce((sum, rule) => sum + (rule.enabled ? rule.content.trim().length : 0), 0);
-
 function clean(input: InstructionInput): InstructionInput {
   const title = input.title.trim(), content = input.content.trim();
-  if (!title || title.length > 120) throw new CapabilityError('INVALID', 'Dê um título de até 120 caracteres.');
-  if (!content || content.length > 2000) throw new CapabilityError('INVALID', 'Escreva a regra em até 2 mil caracteres.');
+  if (!title || title.length > INSTRUCTION_TITLE_MAX) throw new CapabilityError('INVALID', `Dê um título de até ${INSTRUCTION_TITLE_MAX} caracteres.`);
+  if (!content || content.length > INSTRUCTION_CONTENT_MAX) throw new CapabilityError('INVALID', 'Escreva a regra em até 2 mil caracteres.');
   return { ...input, title, content };
 }
 
@@ -69,9 +65,8 @@ export async function saveInstruction(context: WorkspaceContext, scope: Instruct
   const rules = await scopeRows(context, scope, tx);
   const others = rules.filter(rule => rule.id !== existing?.id);
   if (!existing && rules.length >= MAX_INSTRUCTIONS) throw new CapabilityError('INVALID', `Use no máximo ${MAX_INSTRUCTIONS} regras. Junte ou exclua regras antigas.`);
-  if (used([...others, input]) > INSTRUCTION_BUDGET) {
-    throw new CapabilityError('INVALID', `As regras ativas passam de ${INSTRUCTION_BUDGET.toLocaleString('pt-BR')} caracteres. Encurte ou desative alguma.`);
-  }
+  const overBudget = instructionBudgetProblem(others, input, INSTRUCTION_BUDGET);
+  if (overBudget) throw new CapabilityError('INVALID', overBudget);
   const base = existing ? await tx.prepare('SELECT title,content,content_policy FROM agent_instruction WHERE id=? AND office_id=? AND user_id IS NOT DISTINCT FROM ?')
     .get<{ title: string; content: string; content_policy: unknown }>(existing.id, context.officeId, scope === 'office' ? null : context.userId) : undefined;
   const policy = await settingWritePolicy(context, input.title, input.content, base, tx);
