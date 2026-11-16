@@ -23,6 +23,8 @@ import { getAgentSettings } from './agent-settings-service';
 import { getThread } from '@/lib/personal-chat/service';
 import { approvalDecision, type ApprovalDecision } from '@k5/contracts/chat-approval-state';
 import { calendarHref, clientHref, officeHref } from '@k5/contracts/office-routes';
+import { caseTaskStatus } from '@k5/contracts/case-task';
+import { statusWords } from '@k5/contracts/agenda';
 
 export type AgentApprovalState = 'pending' | 'confirmed' | 'cancelled' | 'failed';
 export type AgentApprovalPart = { preparedContent?: boolean; approvalId: string; capability: string; summary: string; state: AgentApprovalState; result?: string; href?: string };
@@ -209,7 +211,12 @@ export async function describeAgentApproval(context: WorkspaceContext, capabilit
     case 'k5_drive_share_file': return `Compartilhar o arquivo do Drive com ${text(input.email)} (${({ reader: 'leitor', commenter: 'comentarista', writer: 'editor' } as Record<string, string>)[text(input.role)] ?? text(input.role)})`;
     case 'k5_drive_revoke_permission': return 'Remover um acesso ao arquivo do Drive';
     case 'k5_case_tasks_create':
-    case 'k5_case_tasks_update': return `Publicar a tarefa compartilhada ${text(input.title)}. ${text(input.notes)}. Estado ${text(input.status)}. Prazo ${text(input.dueOn)}. Responsável ${text(input.assigneeId) || 'sem responsável'}`;
+    case 'k5_case_tasks_update': return [
+      `Publicar a tarefa compartilhada ${text(input.title)}`, text(input.notes),
+      `Estado ${statusWords[caseTaskStatus.catch('pending').parse(input.status)]}`,
+      input.dueOn ? `Prazo ${text(input.dueOn)}` : 'Sem prazo',
+      `Responsável ${text(input.assigneeId) || 'sem responsável'}`,
+    ].filter(Boolean).join('. ');
     // Any other action the manual mode asks about: what the tool does, in its own first sentence.
     default: return (capabilities as Record<string, { description?: string }>)[capability]?.description?.split(/(?<=\.)\s/)[0] ?? 'Executar esta ação';
   }
