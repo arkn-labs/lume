@@ -7,6 +7,7 @@ import type { ChatCase, Outgoing } from '@/lib/chat-transport';
 import { AiNotice } from '@/components/chat/ai-notice';
 import { ChatView } from '@/components/chat/chat-view';
 import { Composer } from '@/components/chat/composer';
+import { Inicio } from '@/components/inicio/inicio';
 import { useAiNotice } from '@/lib/ai-notice';
 import { ApiRequestError } from '@/lib/api';
 import { uploadAttachment } from '@/lib/attachments';
@@ -49,6 +50,7 @@ function LumeConversation() {
   const [current, setCurrent] = useState<Current>({ state: 'new' });
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState('');
+  const [composing, setComposing] = useState(false);
 
   // The history opens a conversation through the `conversa` parameter.
   useEffect(() => {
@@ -130,8 +132,9 @@ function LumeConversation() {
     router.setParams({ novo: undefined });
   }, [novo]);
 
-  // The bar names the conversation on screen, as the web's: its title, "Nova conversa" until it has one, or "Lume".
-  const title = current.state === 'new' ? 'Lume' : (current.state === 'open' && current.title) || titulo || 'Nova conversa';
+  // The bar names the conversation on screen, as the web's: its title, "Nova conversa" until it has one; the new
+  // request is the web's Início, or "Lume" when it is about a case.
+  const title = current.state === 'new' ? (current.chatCase ? 'Lume' : 'Início') :(current.state === 'open' && current.title) || titulo || 'Nova conversa';
   useEffect(() => { navigation.setOptions({ title }); }, [navigation, title]);
 
   const firstMessageSent = useCallback(() => setCurrent(value => (value.state === 'open' ? { ...value, firstMessage: undefined } : value)), []);
@@ -144,10 +147,12 @@ function LumeConversation() {
       )}
       {current.state === 'new' && (
         <>
-          <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 8 }}>
-            <Text style={{ color: colors.foreground, fontSize: 20, fontWeight: '600' }}>Como posso ajudar?</Text>
-            <Text style={{ color: colors.mutedForeground, fontSize: 16 }}>Pergunte sobre um caso, peça uma peça ou uma pesquisa.</Text>
-          </View>
+          {current.chatCase ? (
+            <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 8 }}>
+              <Text style={{ color: colors.foreground, fontSize: 20, fontWeight: '600' }}>Como posso ajudar?</Text>
+              <Text style={{ color: colors.mutedForeground, fontSize: 16 }}>Pergunte sobre um caso, peça uma peça ou uma pesquisa.</Text>
+            </View>
+          ) : <Inicio composing={composing} />}
           {error ? <AlertText style={{ color: colors.destructive, fontSize: 14, paddingHorizontal: 16, paddingBottom: 8 }}>{error}</AlertText> : null}
           <Composer
             running={false}
@@ -156,6 +161,7 @@ function LumeConversation() {
             onStop={() => undefined}
             upload={async file => uploadAttachment(await draftConversation(), file)}
             context={current.chatCase ? `No caso: ${current.chatCase.name}` : undefined}
+            onComposingChange={setComposing}
           />
         </>
       )}

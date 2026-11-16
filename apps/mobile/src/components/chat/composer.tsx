@@ -24,12 +24,16 @@ type Props = {
   upload: (file: PickedFile) => Promise<ChatAttachment>;
   /** What the Lume reads along with the message, such as the case the conversation is about. */
   context?: string;
+  /** Whether the field holds text: the Início keeps only the greeting while the person writes. */
+  onComposingChange?: (composing: boolean) => void;
 };
 
 /** The message field and its attachments. While a turn runs, its button stops the turn instead of sending. */
-export function Composer({ running, disabled = false, onSend, onStop, upload, context }: Props) {
+export function Composer({ running, disabled = false, onSend, onStop, upload, context, onComposingChange }: Props) {
   const colors = useColors();
   const [text, setText] = useState('');
+  const composing = text.length > 0;
+  useEffect(() => { onComposingChange?.(composing); }, [composing, onComposingChange]);
   const [attachments, setAttachments] = useState<ChatAttachment[]>([]);
   const [uploading, setUploading] = useState(0);
   const [error, setError] = useState('');
