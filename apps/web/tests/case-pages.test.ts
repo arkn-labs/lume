@@ -7,7 +7,7 @@ import { ensureOfficeForUser } from '../src/lib/offices';
 import { invite, respond, changeAccess } from '../src/lib/collaboration/service';
 import { runCapability } from '../src/lib/agent-tools';
 import { approveProposal, getApprovalProposal } from '../src/lib/application/approvals-service';
-import { createPage, getPage, listPages, proposePageWrite, publishPage } from '../src/lib/case-pages/service';
+import { createPage, exportPage, getPage, listPages, proposePageWrite, publishPage, setPageExportOptions } from '../src/lib/case-pages/service';
 import { createPrivateDocument } from '../src/lib/documents/service';
 import { personPolicy, uncertainPolicy } from '../src/lib/content-policy';
 import type { SourceDependency } from '../src/lib/case-pages/contracts';
@@ -119,4 +119,15 @@ test('manual release of an uncertain artifact by a person, never by the agent', 
   assert.equal((await getPage(f.owner.context, { caseId: f.caseId, pageId: guardedPage.id })).page.title, 'Minuta com pasta privada');
   await assert.rejects(getPage(f.guest.context, { caseId: f.caseId, pageId: guardedPage.id }), { code: 'NOT_FOUND' });
   assert.ok(!(await caseArtifacts({ userId: f.guest.id, officeId: f.guest.context.officeId }, f.caseId)).some(item => item.id === guardedPage.id));
+});
+
+test('case pages start without office header and honor user export header choice', async () => {
+  const f = await fixture();
+  const created = await f.page();
+  assert.equal(created.includeOfficeHeader, false);
+  assert.match((await exportPage(f.owner.context, { caseId: f.caseId, pageId: created.id, version: 1, format: 'pdf' })).downloadUrl, /officeHeader=false/);
+  assert.match((await exportPage(f.owner.context, { caseId: f.caseId, pageId: created.id, version: 1, format: 'pdf', includeOfficeHeader: true })).downloadUrl, /officeHeader=true/);
+  const updated = (await setPageExportOptions(f.owner.context, { caseId: f.caseId, pageId: created.id, includeOfficeHeader: true })).page;
+  assert.equal(updated.includeOfficeHeader, true);
+  assert.match((await exportPage(f.owner.context, { caseId: f.caseId, pageId: created.id, version: 1, format: 'pdf' })).downloadUrl, /officeHeader=true/);
 });

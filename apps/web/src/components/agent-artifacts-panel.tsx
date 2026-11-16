@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { DownloadSimpleIcon, FileTextIcon, PaperclipIcon, WarningCircleIcon, XIcon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -46,15 +46,32 @@ function Copies({ copies }: { copies: VaultCopy[] }) {
  * Where a document or an attachment goes in the Vault. The cases and folders come from the
  * person's own access; the server checks the destination again before copying.
  */
-export function SaveForm({ conversationId, source, onSaved, onCancel, initialCaseId }: {
+export function SaveForm({
+  conversationId,
+  source,
+  onSaved,
+  onCancel,
+  initialCaseId,
+  initialIncludeOfficeHeader,
+  initialIncludeOfficeTemplate,
+  configuredTemplateName,
+}: {
   conversationId: string;
   source: Source;
   onSaved: (copy: { name: string; href: string; place: string }) => void;
   onCancel: () => void;
   initialCaseId?: string;
+  initialIncludeOfficeHeader?: boolean;
+  initialIncludeOfficeTemplate?: boolean;
+  configuredTemplateName?: string | null;
 }) {
   const id = useId();
   const [format, setFormat] = useState<"pdf" | "docx">("pdf");
+  const [includeOfficeHeader, setIncludeOfficeHeader] = useState(initialIncludeOfficeHeader ?? false);
+  const [includeOfficeTemplate, setIncludeOfficeTemplate] = useState(initialIncludeOfficeTemplate ?? true);
+  const [templateName, setTemplateName] = useState<string | null>(configuredTemplateName ?? null);
+  const touchedHeader = useRef(false);
+  const touchedTemplate = useRef(false);
   const [target, setTarget] = useState(initialCaseId ?? LIBRARY);
   const [folder, setFolder] = useState(CASE_ROOT);
   const casesQuery = useWorkspaceQuery<{ cases: Array<{ id: string; name: string }> }>(['vault-cases'], '/api/vault/cases');
@@ -66,6 +83,21 @@ export function SaveForm({ conversationId, source, onSaved, onCancel, initialCas
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
+  useEffect(() => {
+    if (source.kind !== "document" || (initialIncludeOfficeHeader !== undefined && configuredTemplateName !== undefined)) return;
+    const controller = new AbortController();
+    fetch(`/api/artifacts/${encodeURIComponent(source.id)}/format`, { signal: controller.signal, cache: "no-store" })
+      .then(async res => res.ok ? await res.json() as { configuredTemplateName?: string | null; includeOfficeHeader?: boolean; includeOfficeTemplate?: boolean } : null)
+      .then(body => {
+        if (!body || controller.signal.aborted) return;
+        if (body.configuredTemplateName !== undefined) setTemplateName(body.configuredTemplateName);
+        if (!touchedHeader.current && body.includeOfficeHeader !== undefined) setIncludeOfficeHeader(body.includeOfficeHeader);
+        if (!touchedTemplate.current && body.includeOfficeTemplate !== undefined) setIncludeOfficeTemplate(body.includeOfficeTemplate);
+      })
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, [source, initialIncludeOfficeHeader, configuredTemplateName]);
+
   function chooseTarget(value: string) {
     setTarget(value);
     setFolder(CASE_ROOT);
@@ -76,7 +108,9 @@ export function SaveForm({ conversationId, source, onSaved, onCancel, initialCas
     setError("");
     try {
       const destination = target === LIBRARY ? { scope: "library" } : { scope: "case", caseId: target, folderId: folder === CASE_ROOT ? null : folder };
-      const body = source.kind === "document" ? { source: "document", id: source.id, version: source.version, format, ...destination } : { source: "attachment", id: source.id, ...destination };
+      const body = source.kind === "document"
+        ? { source: "document", id: source.id, version: source.version, format, includeOfficeHeader, includeOfficeTemplate, ...destination }
+        : { source: "attachment", id: source.id, ...destination };
       const response = await fetch(`/api/conversations/${encodeURIComponent(conversationId)}/artifacts`, {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
       });
@@ -104,6 +138,18 @@ export function SaveForm({ conversationId, source, onSaved, onCancel, initialCas
               </label>
             ))}
           </div>
+          {format === "pdf" && (
+            <label className="flex min-h-11 items-center gap-2 text-[13px] text-muted-foreground md:min-h-8">
+              <input type="checkbox" checked={includeOfficeHeader} onChange={event => { touchedHeader.current = true; setIncludeOfficeHeader(event.target.checked); }} className="size-4 accent-foreground" />
+              Incluir nome do escritório no cabeçalho
+            </label>
+          )}
+          {format === "docx" && templateName && (
+            <label className="flex min-h-11 items-center gap-2 text-[13px] text-muted-foreground md:min-h-8">
+              <input type="checkbox" checked={includeOfficeTemplate} onChange={event => { touchedTemplate.current = true; setIncludeOfficeTemplate(event.target.checked); }} className="size-4 accent-foreground" />
+              Usar timbrado ({templateName})
+            </label>
+          )}
         </fieldset>
       )}
       <div className="grid min-w-0 gap-1.5">
@@ -141,9 +187,10 @@ export function SaveForm({ conversationId, source, onSaved, onCancel, initialCas
   );
 }
 
-function ArtifactRow({ icon, title, detail, copies, actions, saving, conversationId, source, onSaved, onOpenSave, onCloseSave }: {
+function ArtifactRow({ icon, title, detail, copies, actions, saving, conversationId, source, initialIncludeOfficeHeader, initialIncludeOfficeTemplate, onSaved, onOpenSave, onCloseSave }: {
   icon: React.ReactNode; title: React.ReactNode; detail: string; copies: VaultCopy[]; actions?: React.ReactNode;
   saving: boolean; conversationId: string; source: Source;
+  initialIncludeOfficeHeader?: boolean; initialIncludeOfficeTemplate?: boolean;
   onSaved: (copy: { name: string; href: string; place: string }) => void; onOpenSave: () => void; onCloseSave: () => void;
 }) {
   return (
@@ -160,7 +207,7 @@ function ArtifactRow({ icon, title, detail, copies, actions, saving, conversatio
           {!saving && <Button variant="outline" size="sm" onClick={onOpenSave}>Salvar no Cofre</Button>}
         </div>
       </div>
-      {saving && <SaveForm conversationId={conversationId} source={source} onSaved={onSaved} onCancel={onCloseSave} />}
+      {saving && <SaveForm conversationId={conversationId} source={source} initialIncludeOfficeHeader={initialIncludeOfficeHeader} initialIncludeOfficeTemplate={initialIncludeOfficeTemplate} onSaved={onSaved} onCancel={onCloseSave} />}
     </li>
   );
 }
@@ -248,6 +295,7 @@ export function AgentArtifactsPanel({ conversationId, context, onChange, onOpenD
                   title={<button type="button" className="max-w-full truncate text-left underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring" onClick={() => onOpenDocument(document.id)}>{document.title || "Documento sem título"}</button>}
                   detail={`Versão ${document.version}`} copies={document.copies}
                   saving={saving === document.id} conversationId={conversationId} source={{ kind: "document", id: document.id, version: document.version }}
+                  initialIncludeOfficeHeader={document.includeOfficeHeader} initialIncludeOfficeTemplate={document.includeOfficeTemplate}
                   onSaved={done} onOpenSave={() => { setSaved(null); setSaving(document.id); }} onCloseSave={() => setSaving(null)} />
               ))}
             </ul>

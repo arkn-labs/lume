@@ -6,6 +6,7 @@ const id = randomUUID();
 const calculation = { kind: 'correction', asOf: '2026-09-02', entries: [{ description: 'Parcela', dueOn: '2026-09-01', amountCents: 10000 }], payments: [], index: 'none', interest: { kind: 'none' }, penaltyPercent: '0' };
 export const workspaceCapabilityInputs: Partial<Record<CapabilityName, Record<string, unknown>>> = {
   k5_artifacts_delete: { artifactId: id, version: 1 },
+  k5_artifacts_set_export_options: { artifactId: id, includeOfficeHeader: false, includeOfficeTemplate: false },
   k5_agenda_delegate_task: { activityId: id, version: 1, idempotencyKey: id },
   k5_collaboration_case_activity: { caseId: id },
   k5_notifications_read_all: { cutoff: { createdAt: '2026-09-01T00:00:00Z', id } },
@@ -27,6 +28,7 @@ export const workspaceCapabilityInputs: Partial<Record<CapabilityName, Record<st
   k5_case_pages_versions: { caseId:id,pageId:id },
   k5_case_pages_restore: { caseId:id,pageId:id,version:1,restoreVersion:1 },
   k5_case_pages_publish: { caseId:id,artifactId:id,artifactVersion:1 },
+  k5_case_pages_set_export_options: { caseId:id,pageId:id,includeOfficeHeader:false },
   k5_case_pages_export: { caseId:id,pageId:id,version:1,format:'docx' },
   k5_calc_list: {}, k5_calc_get: { id }, k5_calc_preview: { input: calculation },
   k5_calc_save: { title: 'Cálculo de teste', expectedVersion: 0, input: calculation, idempotencyKey: id },

@@ -40,6 +40,7 @@ const routes: Record<CapabilityName, Route> = {
   k5_case_pages_publish: { method: 'POST', path: () => '/api/capabilities/k5_case_pages_publish', body: i => i },
   k5_case_pages_versions: { method: 'POST', path: () => '/api/capabilities/k5_case_pages_versions', body: i => i },
   k5_case_pages_restore: { method: 'POST', path: () => '/api/capabilities/k5_case_pages_restore', body: i => i },
+  k5_case_pages_set_export_options: { method: 'POST', path: () => '/api/capabilities/k5_case_pages_set_export_options', body: i => i },
   k5_case_pages_export: { method: 'POST', path: () => '/api/capabilities/k5_case_pages_export', body: i => i },
 
   k5_research_analyze_trademark_logo: { method: 'POST', path: () => '/api/capabilities/k5_research_analyze_trademark_logo', body: i => i },
@@ -211,7 +212,8 @@ const routes: Record<CapabilityName, Route> = {
   k5_artifacts_update: { method: 'PUT', path: (i) => `/api/artifacts/${id(i.artifactId)}`, body: (i) => i },
   k5_artifacts_list_versions: { method: 'GET', path: (i) => `/api/artifacts/${id(i.artifactId)}/versions` },
   k5_artifacts_restore_version: { method: 'POST', path: (i) => `/api/artifacts/${id(i.artifactId)}/restore`, body: (i) => i },
-  k5_artifacts_export_docx: { method: 'GET', path: (i) => `/api/artifacts/${id(i.artifactId)}/link` },
+  k5_artifacts_set_export_options: { method: 'POST', path: () => '/api/capabilities/k5_artifacts_set_export_options', body: i => i },
+  k5_artifacts_export_docx: { method: 'GET', path: (i) => `/api/artifacts/${id(i.artifactId)}/link${i.includeOfficeTemplate === false ? '?officeTemplate=false' : ''}` },
   k5_artifacts_export_pdf: { method: 'POST', path: () => '/api/capabilities/k5_artifacts_export_pdf', body: i => i },
   k5_conversations_list: { method: 'GET', path: i => i.limit ? `/api/conversations?limit=${id(i.limit)}` : '/api/conversations' },
   k5_conversations_get: { method: 'GET', path: (i) => `/api/conversations/${id(i.conversationId)}` },

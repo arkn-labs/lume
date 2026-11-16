@@ -379,12 +379,15 @@ export async function saveArtifactToVault(context: WorkspaceContext, input: Capa
     if (!folder || !folder.owned || folder.visibility !== 'private') throw new CapabilityError('FORBIDDEN', 'Este documento continua particular e não foi salvo no caso: a origem dele não é verificável, então ele não pode ir direto para uma pasta pública ou restrita do caso. Ele pode ficar na sua Biblioteca ou numa pasta particular sua. Para levá-lo ao caso, a pessoa pode abri-lo na aba Artefatos do caso e usar "Liberar para o caso"; ela também pode exportá-lo. Não tente salvar de novo nem crie pastas para contornar esta regra; avise a pessoa.');
   }
   const format = input.format ?? 'pdf';
-  const rendered = await artifactVaultFile(owner, artifact, format);
+  const rendered = await artifactVaultFile(owner, artifact, format, {
+    includeOfficeHeader: input.includeOfficeHeader,
+    includeOfficeTemplate: input.includeOfficeTemplate,
+  });
 
   const file = validatedFileName(`${artifact.title.replace(/[\\/]/g, '_').trim() || 'Documento'}.${format}`).file;
   const name = file.length > 200 ? `${file.slice(0, 195)}.${format}` : file;
   return copyIntoVault(context, input, {
-    identity: [owner.officeId, context.userId, 'artifact', artifact.id, artifact.version, format, rendered.template],
+    identity: [owner.officeId, context.userId, 'artifact', artifact.id, artifact.version, format, rendered.template, rendered.includeOfficeHeader],
     origin: { kind: format === 'pdf' ? 'artifact_pdf' : 'artifact_docx', id: artifact.id, version: artifact.version },
     name, mimeType: format === 'pdf' ? PDF_MIME : DOCX_FILE_MIME, extension: `.${format}`,
     policy: rendered.policy, bytes: async () => rendered.bytes,

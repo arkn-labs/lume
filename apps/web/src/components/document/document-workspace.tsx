@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Hint } from "@/components/ui/tooltip";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { SaveForm } from "@/components/agent-artifacts-panel";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { citationTone } from "@/lib/citations/labels";
@@ -45,6 +45,14 @@ type Artifact = {
 };
 type Tab = "edit" | "page";
 type Version = { version: number; title: string; createdAt: string };
+type FormatInfo = {
+  typography: Typography | null;
+  templateName: string | null;
+  configuredTemplateName?: string | null;
+  officeName?: string;
+  includeOfficeHeader?: boolean;
+  includeOfficeTemplate?: boolean;
+};
 
 const AUTOSAVE_MS = 1500;
 /** How often a document the Lume is still drafting is read again. */
@@ -116,6 +124,12 @@ function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; art
   const [tab, setTab] = useState<Tab>("edit");
   const [typography, setTypography] = useState<Typography | null>(null);
   const [templateName, setTemplateName] = useState<string | null>(null);
+  const [configuredTemplateName, setConfiguredTemplateName] = useState<string | null>(null);
+  const [officeName, setOfficeName] = useState("");
+  const [includeOfficeHeader, setIncludeOfficeHeader] = useState(false);
+  const [includeOfficeTemplate, setIncludeOfficeTemplate] = useState(true);
+  const [brandingBusy, setBrandingBusy] = useState(false);
+  const [previewRevision, setPreviewRevision] = useState(0);
   const [editorKey, setEditorKey] = useState(0);
   // What the editor starts from; replaced (with a new key) whenever the stored text is reloaded.
   const [editorSeed, setEditorSeed] = useState("");
@@ -172,14 +186,34 @@ function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; art
   }, [draft, resource, router, shared, workspace]);
 
   const apply = useCallback((next: Artifact, read: DocumentDraftRevision) => {
+    const previous = draft.getSnapshot();
     if (!draft.replace(next, read)) return;
     setArtifact(next);
-    setEditorSeed(next.content);
-    setEditorKey((key) => key + 1);
+    if (!previous || previous.content !== next.content || previous.title !== next.title) {
+      setEditorSeed(next.content);
+      setEditorKey((key) => key + 1);
+    }
     setLumeChanged(false);
     setError("");
     setPhase("ready");
   }, [draft]);
+
+  const applyFormat = useCallback((body: FormatInfo) => {
+    setTypography(body.typography);
+    setTemplateName(body.templateName);
+    if (body.configuredTemplateName !== undefined) setConfiguredTemplateName(body.configuredTemplateName);
+    if (body.officeName !== undefined) setOfficeName(body.officeName);
+    if (body.includeOfficeHeader !== undefined) setIncludeOfficeHeader(body.includeOfficeHeader);
+    if (body.includeOfficeTemplate !== undefined) setIncludeOfficeTemplate(body.includeOfficeTemplate);
+  }, []);
+
+  const fetchFormat = useCallback((signal?: AbortSignal) => {
+    const read = draft.captureRevision();
+    return request(`${api}/format`, { signal, cache: "no-store" })
+      .then(async (response) => response.ok ? await response.json() as FormatInfo : null)
+      .then((body) => { if (body && !signal?.aborted && draft.isValid(read)) applyFormat(body); })
+      .catch(() => undefined);
+  }, [api, applyFormat, draft, request]);
 
   const fetchArtifact = useCallback(async (signal?: AbortSignal) => {
     const read = draft.captureRevision();
@@ -218,12 +252,9 @@ function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; art
       if (previousContent !== current?.content) editorRef.current?.setMarkdown(current?.content ?? next.content);
       setPhase('ready');
     }, (cause) => { if (!controller.signal.aborted) fail(cause); });
-    request(`${api}/format`, { signal: controller.signal, cache: "no-store" })
-      .then(async (response) => response.ok ? await response.json() as { typography: Typography | null; templateName: string | null } : null)
-      .then((body) => { if (body && !controller.signal.aborted && draft.isValid(read)) { setTypography(body.typography); setTemplateName(body.templateName); } })
-      .catch(() => undefined);
+    void fetchFormat(controller.signal);
     return () => controller.abort();
-  }, [active, api, draft, fetchArtifact, fail, request]);
+  }, [active, draft, fetchArtifact, fetchFormat, fail]);
 
   // A document the Lume is still drafting is read again until its text arrives (or the drafting fails).
   const drafting = storedArtifact?.drafting === "running";
@@ -287,11 +318,12 @@ function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; art
     seenRevision.current = revision;
     const frame = requestAnimationFrame(() => {
       setAsked(false);
+      void fetchFormat().then(() => setPreviewRevision((value) => value + 1));
       if (draft.getSnapshot()?.state !== "saved") setLumeChanged(true);
       else void load(true);
     });
     return () => cancelAnimationFrame(frame);
-  }, [revision, draft, load]);
+  }, [revision, draft, fetchFormat, load]);
 
   async function keepMine() {
     // The Lume's version stays in the history; the person's text becomes the newest version.
@@ -335,6 +367,30 @@ function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; art
     setTab(next);
   }
 
+  async function updateBranding(patch: { includeOfficeHeader?: boolean; includeOfficeTemplate?: boolean }) {
+    if (brandingBusy) return;
+    setBrandingBusy(true);
+    setExportError("");
+    try {
+      const read = draft.captureRevision();
+      const response = await request(`${api}/format`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        cache: "no-store",
+        body: JSON.stringify(patch),
+      });
+      if (!response.ok) throw new Error(await errorMessage(response, "Não foi possível atualizar as opções de cabeçalho."));
+      const body = await response.json() as FormatInfo;
+      if (!draft.isValid(read)) return;
+      applyFormat(body);
+      setPreviewRevision((value) => value + 1);
+    } catch (cause) {
+      setExportError(cause instanceof Error ? cause.message : "Não foi possível atualizar as opções de cabeçalho.");
+    } finally {
+      setBrandingBusy(false);
+    }
+  }
+
   async function download(format: "pdf" | "docx") {
     if (exporting || !artifact) return;
     setExporting(format);
@@ -342,7 +398,13 @@ function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; art
     try {
       const read = draft.captureRevision();
       if (!await save(true)) return;
-      const response = await request(`${api}/export?format=${format}&version=${draft.getSnapshot()?.version}`, { cache: "no-store" });
+      const params = new URLSearchParams({
+        format,
+        version: String(draft.getSnapshot()?.version ?? artifact.version),
+        officeHeader: String(includeOfficeHeader),
+      });
+      if (!shared) params.set("officeTemplate", String(includeOfficeTemplate));
+      const response = await request(`${api}/export?${params.toString()}`, { cache: "no-store" });
       if (!response.ok) throw new Error(await errorMessage(response, "Não foi possível exportar o documento."));
       const blob = await response.blob();
       if (!draft.isValid(read)) return;
@@ -490,6 +552,18 @@ function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; art
                 <DropdownMenuItem className="sm:hidden" onSelect={() => void copyText()}><CopyIcon aria-hidden="true" />Copiar texto</DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => void download("pdf")}><FilePdfIcon aria-hidden="true" />Exportar PDF</DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => void download("docx")}><FileDocIcon aria-hidden="true" />Exportar DOCX</DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuCheckboxItem checked={includeOfficeHeader} disabled={brandingBusy}
+                  onCheckedChange={(checked) => void updateBranding({ includeOfficeHeader: Boolean(checked) })}>
+                  Nome do escritório no PDF
+                </DropdownMenuCheckboxItem>
+                {!shared && configuredTemplateName && (
+                  <DropdownMenuCheckboxItem checked={includeOfficeTemplate} disabled={brandingBusy}
+                    onCheckedChange={(checked) => void updateBranding({ includeOfficeTemplate: Boolean(checked) })}>
+                    Usar timbrado ({configuredTemplateName})
+                  </DropdownMenuCheckboxItem>
+                )}
+                <DropdownMenuSeparator />
                 {!shared && <DropdownMenuItem onSelect={() => openFollowUp("publish")}><ShareNetworkIcon aria-hidden="true" />Liberar para o caso</DropdownMenuItem>}
                 {!shared && artifact.conversationId && <DropdownMenuItem onSelect={() => openFollowUp("drive")}><HardDriveIcon aria-hidden="true" />Salvar cópia no Cofre</DropdownMenuItem>}
                 <DropdownMenuItem onSelect={() => openFollowUp("versions")}><ClockCounterClockwiseIcon aria-hidden="true" />Versões</DropdownMenuItem>
@@ -532,6 +606,8 @@ function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; art
               <DialogDescription>Uma cópia em PDF ou DOCX vai para a pasta escolhida. Este documento continua particular.</DialogDescription>
             </DialogHeader>
             <SaveForm conversationId={artifact.conversationId} source={{ kind: "document", id: artifact.id, version: artifact.version }}
+              initialIncludeOfficeHeader={includeOfficeHeader} initialIncludeOfficeTemplate={includeOfficeTemplate}
+              configuredTemplateName={configuredTemplateName}
               onCancel={() => setOpened(null)}
               onSaved={(copy) => { setOpened(null); setNotice(`${copy.name} foi salvo em ${copy.place}.`); requestAnimationFrame(() => menuTriggerRef.current?.focus()); }} />
           </DialogContent>
@@ -558,7 +634,26 @@ function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; art
             </button>
           ))}
         </div>
-        <span className="min-w-0 flex-1 truncate max-sm:invisible">{shared ? "Compartilhado com quem tem acesso à pasta e às fontes utilizadas." : "Só você vê."}{templateName ? ` Modelo: ${templateName}.` : ""}</span>
+        <div className="flex min-w-0 flex-1 items-center gap-2 max-sm:invisible">
+          <span className="truncate">{shared ? "Compartilhado com quem tem acesso à pasta e às fontes utilizadas." : "Só você vê."}</span>
+          {!shared && templateName && includeOfficeTemplate ? (
+            <Hint label="Clique para omitir o timbrado do escritório neste documento." side="bottom">
+              <button type="button" disabled={brandingBusy}
+                onClick={() => void updateBranding({ includeOfficeTemplate: false, includeOfficeHeader: false })}
+                className="shrink-0 truncate rounded-full underline decoration-border-strong underline-offset-4 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
+                Timbrado: {templateName}
+              </button>
+            </Hint>
+          ) : (
+            <Hint label={includeOfficeHeader ? "Clique para remover o nome do escritório do cabeçalho do PDF." : "Clique para incluir o nome do escritório no cabeçalho do PDF."} side="bottom">
+              <button type="button" aria-pressed={includeOfficeHeader} disabled={brandingBusy}
+                onClick={() => void updateBranding({ includeOfficeHeader: !includeOfficeHeader })}
+                className={cn("shrink-0 truncate rounded-full underline decoration-border-strong underline-offset-4 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring", includeOfficeHeader ? "font-medium text-foreground" : "text-muted-foreground")}>
+                {includeOfficeHeader ? `Cabeçalho: ${officeName || "Com escritório"}` : "Sem nome do escritório"}
+              </button>
+            </Hint>
+          )}
+        </div>
         {!shared && <button type="button" onClick={() => openFollowUp("publish")} className="inline-flex min-h-8 shrink-0 items-center rounded-full font-medium text-foreground underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring max-sm:hidden">Liberar para o caso</button>}
         {!shared && (tab === "edit" || !desktop) && (
           <Hint label={!desktop ? "Abre os comentários do documento." : commentsShown ? "Recolhe a coluna de comentários para ampliar o texto." : "Mostra a coluna de comentários ao lado do texto."} side="bottom" align="end">
@@ -609,6 +704,11 @@ function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; art
       <div id="document-edit" role="tabpanel" aria-labelledby="document-tab-edit" hidden={drafting || tab !== "edit"} className="flex min-h-0 flex-1 flex-col data-[hidden]:hidden" data-hidden={drafting || tab !== "edit" || undefined}>
         <RichEditor key={editorKey} ref={editorRef} initialMarkdown={editorSeed} onChange={changeContent} onSave={() => void save(true)}
           style={typographyStyle(typography)} label="Texto do documento" onAsk={ask} highlightAgainst={highlightAgainst}
+          before={includeOfficeHeader && !(!shared && templateName && includeOfficeTemplate) && officeName ? (
+            <div aria-label="Prévia do cabeçalho do PDF" className="border-b border-border pb-2 text-[12px] tracking-[0.01em] text-muted-foreground">
+              {officeName}
+            </div>
+          ) : undefined}
           onComment={shared ? undefined : ({ quote, body }) => comments.add(quote, body)}
           comments={shared ? undefined : anchors} checkedCitations={shared ? undefined : checkedCitations} activeComment={activeComment} onCommentClick={(key) => showComment(key, 'text')}
           aside={!shared && desktop ? <aside id="document-comments" aria-label="Comentários do documento" hidden={!commentsShown} className={cn("flex w-[340px] shrink-0 flex-col border-l", !commentsShown && "hidden")}>{commentPanel}</aside> : undefined} />
@@ -623,7 +723,9 @@ function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; art
       )}
       {tab === "page" && !drafting && (
         <div id="document-page" role="tabpanel" aria-labelledby="document-tab-page" className="flex min-h-0 flex-1 flex-col">
-          <PagePreview api={api} version={artifact.version} request={request} />
+          <PagePreview api={api} version={artifact.version} hasWordTemplate={Boolean(!shared && templateName && includeOfficeTemplate)}
+            includeOfficeHeader={includeOfficeHeader} includeOfficeTemplate={includeOfficeTemplate}
+            previewRevision={previewRevision} request={request} />
         </div>
       )}
     </div>

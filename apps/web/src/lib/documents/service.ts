@@ -45,7 +45,8 @@ export async function documentTransaction<T>(context: WorkspaceContext, action: 
 }
 
 export async function createPrivateDocument(context: WorkspaceContext, input: { title: string; content: string; id?: string; runId?: string; runLease?: string;
-  refs?: unknown[]; issues?: ReviewIssue[]; templateId?: string | null; kind?: 'document' | 'draft' | 'chronology' | 'page'; sources?: ContentPolicy[]; seedId?: string }) {
+  refs?: unknown[]; issues?: ReviewIssue[]; templateId?: string | null; kind?: 'document' | 'draft' | 'chronology' | 'page'; sources?: ContentPolicy[]; seedId?: string;
+  includeOfficeHeader?: boolean; includeOfficeTemplate?: boolean }) {
   return documentTransaction(context, async tx => {
     await assertCapabilityAllowed(context, 'k5_artifacts_create', tx);
     if (input.runId) {
@@ -69,8 +70,8 @@ export async function createPrivateDocument(context: WorkspaceContext, input: { 
     if (context.invocation || input.runId) await assertSourcesAdmitted(policy, tx);
     const conversation = context.conversationId && await tx.prepare('SELECT 1 FROM ai_conversation WHERE id=? AND office_id=? AND user_id=?')
       .get(context.conversationId, home(context), context.userId) ? context.conversationId : null;
-    await tx.prepare(`INSERT INTO ai_artifact(id,office_id,user_id,run_id,title,content,source_refs,validation_issues,status,kind,conversation_id,created_by_agent,template_id,content_policy)
-      VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?::jsonb)`).run(id, home(context), context.userId, input.runId ?? null, input.title, input.content, JSON.stringify(input.refs ?? []), JSON.stringify(input.issues ?? []), input.runId ? 'needs_review' : 'draft', input.kind ?? 'document', conversation, !!context.invocation || !!input.runId, input.templateId ?? null, JSON.stringify(policy));
+    await tx.prepare(`INSERT INTO ai_artifact(id,office_id,user_id,run_id,title,content,source_refs,validation_issues,status,kind,conversation_id,created_by_agent,template_id,include_office_header,include_office_template,content_policy)
+      VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?::jsonb)`).run(id, home(context), context.userId, input.runId ?? null, input.title, input.content, JSON.stringify(input.refs ?? []), JSON.stringify(input.issues ?? []), input.runId ? 'needs_review' : 'draft', input.kind ?? 'document', conversation, !!context.invocation || !!input.runId, input.templateId ?? null, Boolean(input.includeOfficeHeader), input.includeOfficeTemplate ?? true, JSON.stringify(policy));
     await tx.prepare('INSERT INTO ai_artifact_version(artifact_id,version,title,content,user_id,content_policy) VALUES(?,1,?,?,?,?::jsonb)')
       .run(id, input.title, input.content, context.userId, JSON.stringify(policy));
     await tx.prepare('INSERT INTO ai_artifact_policy(artifact_id,version,content_policy) VALUES(?,1,?::jsonb)').run(id, JSON.stringify(policy));
@@ -179,4 +180,28 @@ export async function deletePrivateDocument(context: WorkspaceContext, input: { 
   });
   if ('proposalId' in outcome) throw new CapabilityError('APPROVAL_REQUIRED', `Confirme a exclusão do documento e seu histórico. Proposta registrada [id: ${outcome.proposalId}].`);
   return outcome;
+}
+
+export async function updatePrivateDocumentExportOptions(
+  context: WorkspaceContext,
+  input: { artifactId: string; includeOfficeHeader?: boolean; includeOfficeTemplate?: boolean },
+): Promise<ArtifactRow> {
+  if (input.includeOfficeHeader === undefined && input.includeOfficeTemplate === undefined) {
+    throw new CapabilityError('INVALID', 'Informe ao menos uma preferência de exportação para atualizar.');
+  }
+  return documentTransaction(context, async tx => {
+    await assertCapabilityAllowed(context, 'k5_artifacts_set_export_options', tx);
+    const current = await tx.prepare('SELECT * FROM ai_artifact WHERE id=? AND office_id=? AND user_id=? FOR UPDATE')
+      .get<ArtifactRow>(input.artifactId, home(context), context.userId);
+    if (!current) throw new CapabilityError('NOT_FOUND', 'Documento não encontrado.');
+    const policy = await artifactPolicy(context, current.id, tx);
+    await assertPolicyAccess(context.userId, policy, tx);
+    if (context.invocation) await assertSourcesAdmitted(policy, tx);
+    if (current.kind === 'page') throw new CapabilityError('INVALID', 'Esta é uma página HTML; preferências de cabeçalho e timbrado valem para documentos de texto.');
+    const includeOfficeHeader = input.includeOfficeHeader ?? Boolean(current.include_office_header);
+    const includeOfficeTemplate = input.includeOfficeTemplate ?? (current.include_office_template ?? true);
+    await tx.prepare('UPDATE ai_artifact SET include_office_header=?,include_office_template=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND office_id=? AND user_id=?')
+      .run(includeOfficeHeader, includeOfficeTemplate, current.id, home(context), context.userId);
+    return { ...current, include_office_header: includeOfficeHeader, include_office_template: includeOfficeTemplate };
+  });
 }

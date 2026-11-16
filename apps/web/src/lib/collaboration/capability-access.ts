@@ -9,7 +9,7 @@ export const sharedCaseCapabilities = new Set<CapabilityName>([
   'k5_collaboration_case_activity', 'k5_agenda_delegate_task', 'k5_ui_plan',
   'k5_case_tasks_list', 'k5_case_tasks_get', 'k5_case_tasks_create', 'k5_case_tasks_update',
   'k5_case_pages_list', 'k5_case_pages_get', 'k5_case_pages_create', 'k5_case_pages_update',
-  'k5_case_pages_publish', 'k5_case_pages_versions', 'k5_case_pages_restore', 'k5_case_pages_export',
+  'k5_case_pages_publish', 'k5_case_pages_versions', 'k5_case_pages_restore', 'k5_case_pages_set_export_options', 'k5_case_pages_export',
   'k5_vault_update_case', 'k5_vault_list_folders', 'k5_vault_create_folder', 'k5_vault_update_folder_access', 'k5_vault_delete_folder',
   'k5_vault_list_documents', 'k5_vault_get_document', 'k5_vault_update_document', 'k5_vault_delete_document',
   'k5_vault_add_document_version', 'k5_vault_download_document', 'k5_vault_retry_ingestion', 'k5_vault_ingest_upload',

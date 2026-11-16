@@ -16,11 +16,12 @@ import { prepareSharedWriting } from '@/lib/documents/shared-writing';
 type PageRow = {
   id: string; office_id: string; case_id: string; folder_id: string | null;
   title: string; content: string; version: number; source_dependencies: unknown; content_policy: unknown; updated_at: string;
+  include_office_header?: boolean;
 };
 type WriteName = 'k5_case_pages_create' | 'k5_case_pages_update' | 'k5_case_pages_publish' | 'k5_case_pages_restore';
-type Mutation = { caseId: string; folderId: string | null; pageId?: string; version?: number; title: string; content: string; policy: ContentPolicy; sourceArtifactId?: string | null; releasedUncertain?: boolean };
+type Mutation = { caseId: string; folderId: string | null; pageId?: string; version?: number; title: string; content: string; policy: ContentPolicy; sourceArtifactId?: string | null; releasedUncertain?: boolean; includeOfficeHeader?: boolean };
 type PageApproval = { mutation: Mutation | null; content_policy: unknown; source_dependencies: unknown; conversation_id: string | null; result_page_id: string | null; result_version: number | null };
-const view = (row: PageRow): CasePage => ({ id: row.id, caseId: row.case_id, folderId: row.folder_id, title: row.title, content: row.content, version: row.version, updatedAt: String(row.updated_at) });
+const view = (row: PageRow): CasePage => ({ id: row.id, caseId: row.case_id, folderId: row.folder_id, title: row.title, content: row.content, version: row.version, updatedAt: String(row.updated_at), includeOfficeHeader: Boolean(row.include_office_header) });
 const conflict = () => new CapabilityError('CONFLICT', 'Esta nota mudou. Suas alterações estão salvas. Leia a versão atual antes de salvar.');
 
 async function destination(context: WorkspaceContext, caseId: string, folderId: string | null, db: Transaction = database) {
@@ -108,8 +109,8 @@ async function resolveMutation(context: WorkspaceContext, name: WriteName, input
   const caseId = String(input.caseId);
   let mutation: Mutation;
   if (name === 'k5_case_pages_publish') {
-    const artifact = await db.prepare('SELECT title,content,version FROM ai_artifact WHERE id=? AND office_id=? AND user_id=?')
-      .get<{ title: string; content: string; version: number }>(input.artifactId, context.caseScope?.homeOfficeId ?? context.officeId, context.userId);
+    const artifact = await db.prepare('SELECT title,content,version,include_office_header FROM ai_artifact WHERE id=? AND office_id=? AND user_id=?')
+      .get<{ title: string; content: string; version: number; include_office_header?: boolean }>(input.artifactId, context.caseScope?.homeOfficeId ?? context.officeId, context.userId);
     if (!artifact) throw unavailable();
     if (artifact.version !== input.artifactVersion) throw conflict();
     const policy = await artifactPolicy(context, String(input.artifactId), db);
@@ -117,9 +118,9 @@ async function resolveMutation(context: WorkspaceContext, name: WriteName, input
     // Agent and WebMCP invocations keep the share-eligibility requirement exactly as before.
     const releasedUncertain = !policy.eligible && !context.invocation;
     if (!releasedUncertain) requireShareEligible(policy);
-    mutation = { caseId, folderId: input.folderId as string | null ?? null, title: artifact.title, content: artifact.content, policy, sourceArtifactId: String(input.artifactId), releasedUncertain };
+    mutation = { caseId, folderId: input.folderId as string | null ?? null, title: artifact.title, content: artifact.content, policy, sourceArtifactId: String(input.artifactId), releasedUncertain, includeOfficeHeader: Boolean(artifact.include_office_header) };
   } else if (name === 'k5_case_pages_create') {
-    mutation = { caseId, folderId: input.folderId as string | null ?? null, title: String(input.title), content: String(input.content), policy: personPolicy(String(input.title), String(input.content)) };
+    mutation = { caseId, folderId: input.folderId as string | null ?? null, title: String(input.title), content: String(input.content), policy: personPolicy(String(input.title), String(input.content)), includeOfficeHeader: Boolean(input.includeOfficeHeader) };
   } else {
     const row = await requirePage(context, caseId, String(input.pageId), db);
     if (row.version !== input.version) throw conflict();
@@ -156,8 +157,8 @@ async function writePage(context: WorkspaceContext, name: WriteName, mutation: M
     if (!changed.changes) throw conflict();
   } else {
     await assertCapabilityAllowed(context, name, tx);
-    await tx.prepare('INSERT INTO case_page(id,office_id,case_id,folder_id,title,content,source_dependencies,content_policy,created_by,source_artifact_id) VALUES(?,?,?,?,?,?,?::jsonb,?::jsonb,?,?)')
-      .run(id, access.officeId, mutation.caseId, mutation.folderId, mutation.title, mutation.content, JSON.stringify(mutation.policy.guards), JSON.stringify(mutation.policy), context.userId, mutation.sourceArtifactId ?? null);
+    await tx.prepare('INSERT INTO case_page(id,office_id,case_id,folder_id,title,content,source_dependencies,content_policy,created_by,source_artifact_id,include_office_header) VALUES(?,?,?,?,?,?,?::jsonb,?::jsonb,?,?,?)')
+      .run(id, access.officeId, mutation.caseId, mutation.folderId, mutation.title, mutation.content, JSON.stringify(mutation.policy.guards), JSON.stringify(mutation.policy), context.userId, mutation.sourceArtifactId ?? null, Boolean(mutation.includeOfficeHeader));
   }
   const row = await requirePage(context, mutation.caseId, id, tx);
   await tx.prepare('INSERT INTO case_page_version(page_id,version,title,content,source_dependencies,content_policy,user_id) VALUES(?,?,?,?,?::jsonb,?::jsonb,?)')
@@ -271,8 +272,23 @@ export function createPage(context: WorkspaceContext, input: CapabilityInput<'k5
 export function updatePage(context: WorkspaceContext, input: CapabilityInput<'k5_case_pages_update'>) { return mutate(context, 'k5_case_pages_update', input); }
 export function publishPage(context: WorkspaceContext, input: CapabilityInput<'k5_case_pages_publish'>) { return mutate(context, 'k5_case_pages_publish', { ...input, folderId: input.folderId ?? null }); }
 export function restorePage(context: WorkspaceContext, input: CapabilityInput<'k5_case_pages_restore'>) { return mutate(context, 'k5_case_pages_restore', input); }
+export async function setPageExportOptions(context: WorkspaceContext, input: CapabilityInput<'k5_case_pages_set_export_options'>) {
+  return documentTransaction(context, async tx => {
+    await assertCapabilityAllowed(context, 'k5_case_pages_set_export_options', tx);
+    const row = await requirePage(context, input.caseId, input.pageId, tx, true);
+    await tx.prepare('UPDATE case_page SET include_office_header=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND case_id=?')
+      .run(input.includeOfficeHeader, row.id, row.case_id);
+    const policy = (await observePage(context.userId, row.id, row.case_id, tx, row.version)).policy;
+    return exposeContent({ page: view({ ...row, include_office_header: input.includeOfficeHeader }) }, [policy]);
+  });
+}
+
 export async function exportPage(context: WorkspaceContext, input: CapabilityInput<'k5_case_pages_export'>) {
   const { page } = await getPage(context, input);
   if (page.version !== input.version) throw conflict();
-  return { downloadUrl: `/api/cases/${encodeURIComponent(page.caseId)}/pages/${encodeURIComponent(page.id)}/export?format=${input.format}&version=${page.version}`, fileName: `${page.title}.${input.format}` };
+  const includeOfficeHeader = input.includeOfficeHeader ?? Boolean(page.includeOfficeHeader);
+  return {
+    downloadUrl: `/api/cases/${encodeURIComponent(page.caseId)}/pages/${encodeURIComponent(page.id)}/export?format=${input.format}&version=${page.version}${input.format === 'pdf' ? `&officeHeader=${includeOfficeHeader}` : ''}`,
+    fileName: `${page.title}.${input.format}`,
+  };
 }
