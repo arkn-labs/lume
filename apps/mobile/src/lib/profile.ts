@@ -1,11 +1,28 @@
 import { requireOptionalNativeModule } from 'expo';
 import { Directory, File, Paths } from 'expo-file-system';
 import * as ImagePicker from 'expo-image-picker';
+import type { AuthFailure } from '@k5/contracts/account-access';
 import { avatarSize, type OpenSession, type ProfileCard, type ProfileInput } from '@k5/contracts/profile';
 import type { UsageMeter } from '@k5/contracts/usage-meter';
 import { apiJson } from './api';
+import { authClient } from './auth';
 import { downloadWithSession, postFile } from './case-files';
 import { SERVER_URL } from './config';
+
+/**
+ * Better Auth's /change-email, as the web's Acesso calls it: the server's hook checks the current password first.
+ * Returns the server's refusal, or null when the request was taken.
+ */
+export async function changeEmail(newEmail: string, currentPassword: string): Promise<AuthFailure> {
+  const { error } = await authClient.$fetch('/change-email', { method: 'POST', body: { newEmail, currentPassword } });
+  return error ?? null;
+}
+
+/** Better Auth's /change-password. Ending the other sessions gives this phone a new one, which the session store keeps. */
+export async function changePassword(input: { currentPassword: string; newPassword: string; revokeOtherSessions: boolean }): Promise<AuthFailure> {
+  const { error } = await authClient.changePassword(input);
+  return error ?? null;
+}
 
 /** The person's own profile, as the web's Perfil reads it. */
 export const getProfile = async () => (await apiJson<{ profile: ProfileCard }>('/api/profile')).profile;

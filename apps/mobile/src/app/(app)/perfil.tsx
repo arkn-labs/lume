@@ -4,6 +4,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { PushDeviceSection } from '@/components/notifications/push-device-section';
 import { PrimaryButton } from '@/components/primary-button';
 import { AboutSection } from '@/components/profile/about-section';
+import { AccessSection } from '@/components/profile/access-section';
 import { DataSection } from '@/components/profile/data-section';
 import { LumeSection } from '@/components/profile/lume-section';
 import { SessionsSection } from '@/components/profile/sessions-section';
@@ -58,6 +59,7 @@ export default function PerfilTab() {
       </View>
       <AboutSection />
       <UsageSection />
+      <AccessSection />
       <PushDeviceSection />
       <SessionsSection />
       <LumeSection />

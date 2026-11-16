@@ -13,6 +13,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { authClient } from '@/lib/auth-client';
 import { lumeProfilePages } from '@/lib/navigation';
+import { accessErrorMessage, accessIntro, emailChangeOutcome, emailChangeProblem, normalizedEmail, passwordChangedMessage, passwordChangeProblem, type AuthFailure } from '@k5/contracts/account-access';
 import { avatarMaxBytes, avatarSize, profileInput, type ProfileCard, type ProfileInput } from '@/lib/profile-contract';
 import { Avatar } from './avatar';
 import { ProfileSummary } from './person-card';
@@ -70,14 +71,6 @@ function Field({ id, label, error, hint, children }: { id: string; label: string
   );
 }
 
-function authMessage(error: { status?: number; code?: string } | null | undefined, fallback: string) {
-  if (!error) return fallback;
-  if (error.status === 429) return 'Muitas tentativas seguidas. Aguarde um minuto.';
-  if (error.code === 'INVALID_PASSWORD') return 'Senha atual incorreta.';
-  if (error.code === 'PASSWORD_TOO_SHORT') return 'A nova senha precisa ter pelo menos 8 caracteres.';
-  if (error.code === 'PASSWORD_TOO_LONG') return 'A nova senha pode ter até 128 caracteres.';
-  return fallback;
-}
 
 /** `emailConfirmation`: a new address must open a link before it replaces the current one. */
 export function ProfilePage({ initial, deletion, meter, emailConfirmation = false }: { initial: ProfileCard; deletion: DeletionRequest | null; meter: Meter; emailConfirmation?: boolean }) {
@@ -222,7 +215,7 @@ export function ProfilePage({ initial, deletion, meter, emailConfirmation = fals
 function Access({ email, emailConfirmation, onEmailChanged }: { email: string; emailConfirmation: boolean; onEmailChanged: (email: string) => void }) {
   return (
     <section aria-labelledby="profile-access" className="grid gap-5 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-10">
-      <ProfileSectionHead id="profile-access" title="Acesso">O e-mail e a senha que você usa para entrar. As duas mudanças pedem a senha atual{emailConfirmation ? ', e um novo e-mail só vale depois de confirmado' : ''}.</ProfileSectionHead>
+      <ProfileSectionHead id="profile-access" title="Acesso">{accessIntro(emailConfirmation)}</ProfileSectionHead>
       <div className="grid gap-10 md:grid-cols-2">
         <EmailForm email={email} confirmation={emailConfirmation} onChanged={onEmailChanged} />
         <PasswordForm />
@@ -240,11 +233,10 @@ function EmailForm({ email, confirmation, onChanged }: { email: string; confirma
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    const next = newEmail.trim().toLowerCase();
+    const next = normalizedEmail(newEmail);
     setError(''); setDone('');
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(next)) { setError('Informe um e-mail válido.'); return; }
-    if (next === email.toLowerCase()) { setError('Este já é o seu e-mail.'); return; }
-    if (!password) { setError('Informe sua senha atual.'); return; }
+    const problem = emailChangeProblem({ newEmail, currentEmail: email, password });
+    if (problem) { setError(problem); return; }
     setBusy(true);
     try {
       // The body carries the current password for the server hook that guards the change.
@@ -252,17 +244,12 @@ function EmailForm({ email, confirmation, onChanged }: { email: string; confirma
       if (result.error) throw result.error;
       // An address that already has an account is answered like a success and left unchanged.
       const currentProfile = await send('/api/profile', { cache: 'no-store' });
-      if (currentProfile.email.toLowerCase() !== next) {
-        if (!confirmation) throw new Error('Este e-mail já está em uso por outra conta.');
-        // The new address confirms the change; whether it belongs to another account stays private.
-        setNewEmail(''); setPassword('');
-        setDone(`Se ${next} puder ser usado, enviamos um link para ele. O e-mail muda quando o link for aberto; até lá, continue entrando com ${email}.`);
-        return;
-      }
-      setNewEmail(''); setPassword(''); setDone(`Pronto. Agora você entra com ${next}.`);
-      onChanged(next);
+      const outcome = emailChangeOutcome({ requested: next, previous: email, now: currentProfile.email, confirmation });
+      if (outcome.state === 'taken') { setError(outcome.message); return; }
+      setNewEmail(''); setPassword(''); setDone(outcome.message);
+      if (outcome.state === 'changed') onChanged(next);
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : authMessage(failure as { status?: number; code?: string }, 'Não foi possível alterar o e-mail.'));
+      setError(failure instanceof Error ? failure.message : accessErrorMessage(failure as AuthFailure, 'Não foi possível alterar o e-mail.'));
     } finally { setBusy(false); }
   }
 
@@ -297,15 +284,14 @@ function PasswordForm() {
   async function submit(event: FormEvent) {
     event.preventDefault();
     setError(''); setDone('');
-    if (!current) { setError('Informe sua senha atual.'); return; }
-    if (next.length < 8) { setError('A nova senha precisa ter pelo menos 8 caracteres.'); return; }
-    if (next !== confirm) { setError('A confirmação não é igual à nova senha.'); return; }
+    const problem = passwordChangeProblem({ current, next, confirm });
+    if (problem) { setError(problem); return; }
     setBusy(true);
     try {
       const result = await authClient.changePassword({ currentPassword: current, newPassword: next, revokeOtherSessions: revokeOthers });
-      if (result.error) { setError(authMessage(result.error, 'Não foi possível alterar a senha.')); return; }
+      if (result.error) { setError(accessErrorMessage(result.error, 'Não foi possível alterar a senha.')); return; }
       setCurrent(''); setNext(''); setConfirm('');
-      setDone(revokeOthers ? 'Senha alterada. As outras sessões foram encerradas.' : 'Senha alterada.');
+      setDone(passwordChangedMessage(revokeOthers));
     } catch { setError('Não foi possível alterar a senha. Tente novamente.'); }
     finally { setBusy(false); }
   }

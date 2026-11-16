@@ -354,6 +354,30 @@ test("o app nativo entra pela origem lume:// no escritório, e não no portal", 
   assert.equal((await portalRequest("/sign-in/email", { email: "ana@example.test", password }, "", "lume://")).response.status, 403);
 });
 
+test("o app nativo troca e-mail e senha pelas rotas do site, com o cookie guardado e a origem do Expo", async (t) => {
+  const { db, auth, request, signup } = await fixture();
+  t.after(async () => (await db.close()));
+  await signup();
+  // As @better-auth/expo sends it: the stored cookie and expo-origin, with no Origin header.
+  const fromApp = async (path: string, body: object, cookie: string) => {
+    const response = await auth.handler(new Request(`${origin}/api/auth${path}`, {
+      method: "POST", headers: { "content-type": "application/json", "expo-origin": "lume://", cookie }, body: JSON.stringify(body) }));
+    return { response, cookie: response.headers.getSetCookie().map(value => value.split(";")[0]).at(-1) ?? cookie, data: await response.json() };
+  };
+  const app = await request("/sign-in/email", { email: "ana@example.test", password }, "", "lume://");
+
+  assert.equal((await fromApp("/change-password", { currentPassword: "Errada-2026!", newPassword: "Nova-senha-2026!" }, app.cookie)).data.code, "INVALID_PASSWORD");
+  assert.equal((await fromApp("/change-email", { newEmail: "ana.nova@example.test", currentPassword: "Errada-2026!" }, app.cookie)).data.code, "INVALID_PASSWORD");
+  const moved = await fromApp("/change-email", { newEmail: "ana.nova@example.test", currentPassword: password }, app.cookie);
+  assert.equal(moved.response.status, 200, JSON.stringify(moved.data));
+  assert.equal((await request("/get-session", undefined, app.cookie)).data.user.email, "ana.nova@example.test");
+
+  const changed = await fromApp("/change-password", { currentPassword: password, newPassword: "Nova-senha-2026!", revokeOtherSessions: true }, app.cookie);
+  assert.equal(changed.response.status, 200, JSON.stringify(changed.data));
+  assert.ok((await request("/get-session", undefined, changed.cookie)).data.user, "the phone keeps the session the response hands it");
+  assert.equal((await request("/get-session", undefined, app.cookie)).data, null);
+});
+
 test("limita tentativas repetidas de login", async (t) => {
   const { db, request } = await fixture();
   t.after(async () => (await db.close()));

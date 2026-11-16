@@ -57,6 +57,7 @@
     "./whatsapp": "./src/whatsapp.ts",
     "./whatsapp-display": "./src/whatsapp-display.ts",
     "./profile": "./src/profile.ts",
+    "./account-access": "./src/account-access.ts",
     "./mobile-version": "./src/mobile-version.ts",
     "./mobile-error-privacy": "./src/mobile-error-privacy.ts",
     "./first-message": "./src/first-message.ts"
