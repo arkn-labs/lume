@@ -42,11 +42,6 @@ test('a Lume document is saved to the Vault per version, format and destination 
   assert.doesNotMatch(defaultPdfText, /Artefatos do Lume/);
   assert.ok((await PDFDocument.load(pdf.buffer)).getPageCount() >= 1);
 
-  const withHeader = await saveArtifactToVault(scoped, { ...input, includeOfficeHeader: true });
-  assert.notEqual(withHeader.document.id, first.document.id);
-  const brandedPdf = await readVaultDocumentFile(context.officeId, withHeader.document.id, context.userId);
-  assert.match((await extractText(new Uint8Array(brandedPdf.buffer), { mergePages: true })).text, /Artefatos do Lume/);
-
   const docx = await saveArtifactToVault(scoped, { ...input, format: 'docx' });
   assert.notEqual(docx.document.id, first.document.id);
   assert.equal((await readVaultDocumentFile(context.officeId, docx.document.id, context.userId)).buffer.subarray(0, 2).toString(), 'PK');
@@ -122,12 +117,21 @@ test('export preferences default to clean PDF and allow toggling office header a
   assert.equal(created.artifact.includeOfficeTemplate, true);
   assert.match((await exportArtifactPdf(scoped, { artifactId: created.artifact.id, version: 1 })).downloadUrl, /officeHeader=false/);
 
+  const cleanPdf = await saveArtifactToVault(scoped, { artifactId: created.artifact.id, version: 1, format: 'pdf', scope: 'library' });
+  const cleanPdfFile = await readVaultDocumentFile(context.officeId, cleanPdf.document.id, context.userId);
+  assert.doesNotMatch((await extractText(new Uint8Array(cleanPdfFile.buffer), { mergePages: true })).text, /Artefatos do Lume/);
+
   const updated = await setArtifactExportOptions(scoped, { artifactId: created.artifact.id, includeOfficeHeader: true, includeOfficeTemplate: false });
   assert.equal(updated.artifact.includeOfficeHeader, true);
   assert.equal(updated.artifact.includeOfficeTemplate, false);
   assert.equal((await getArtifact(scoped, { artifactId: created.artifact.id })).artifact.includeOfficeHeader, true);
   assert.match((await exportArtifactPdf(scoped, { artifactId: created.artifact.id, version: 1 })).downloadUrl, /officeHeader=true/);
   assert.match((await exportArtifactDocx(scoped, { artifactId: created.artifact.id })).downloadUrl, /officeTemplate=false/);
+
+  const brandedPdf = await saveArtifactToVault(scoped, { artifactId: created.artifact.id, version: 1, format: 'pdf', scope: 'library' });
+  assert.notEqual(brandedPdf.document.id, cleanPdf.document.id);
+  const brandedPdfFile = await readVaultDocumentFile(context.officeId, brandedPdf.document.id, context.userId);
+  assert.match((await extractText(new Uint8Array(brandedPdfFile.buffer), { mergePages: true })).text, /Artefatos do Lume/);
 
   const cleanDocx = await saveArtifactToVault(scoped, { artifactId: created.artifact.id, version: 1, format: 'docx', scope: 'library' });
   const cleanFile = await readVaultDocumentFile(context.officeId, cleanDocx.document.id, context.userId);
