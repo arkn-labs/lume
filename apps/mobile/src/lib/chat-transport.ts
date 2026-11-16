@@ -1,4 +1,4 @@
-import { DefaultChatTransport, type UIMessage } from 'ai';
+import { DefaultChatTransport, generateId, type UIMessage } from 'ai';
 import { attachmentPart, type ChatAttachment } from '@k5/contracts/chat-attachment-contract';
 import { chatMentionSchema, mentionPart, type ChatMention } from '@k5/contracts/chat-mention-contract';
 import { fetch as expoFetch } from 'expo/fetch';
@@ -76,4 +76,14 @@ export function createChatTransport(conversationId: string, lastMessageId = '', 
     }) as typeof fetch,
   });
   return { transport, link };
+}
+
+/**
+ * Sends a first message no screen shows: the server stores it and runs the turn on its own, so the answer
+ * is not read here and waits in the conversation.
+ */
+export async function sendAway(conversationId: string, message: Outgoing, caseId?: string) {
+  const { transport } = createChatTransport(conversationId, '', caseId);
+  const answer = await transport.sendMessages({ trigger: 'submit-message', chatId: conversationId, messageId: undefined, messages: [{ id: generateId(), ...userMessage(message) }], abortSignal: undefined });
+  await answer.cancel();
 }

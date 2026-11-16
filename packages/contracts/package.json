@@ -58,7 +58,8 @@
     "./whatsapp-display": "./src/whatsapp-display.ts",
     "./profile": "./src/profile.ts",
     "./mobile-version": "./src/mobile-version.ts",
-    "./mobile-error-privacy": "./src/mobile-error-privacy.ts"
+    "./mobile-error-privacy": "./src/mobile-error-privacy.ts",
+    "./first-message": "./src/first-message.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"
