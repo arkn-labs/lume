@@ -11,15 +11,15 @@ Responda às mesmas perguntas confirmadas em todo um conjunto de documentos e to
 ## Limites do ambiente da Signum
 
 1. Use apenas o caso em contexto, o Cofre e os recursos disponibilizados nesta sessão. Leia apenas o que a tarefa exigir, preserve a procedência por linha e escreva em outro caso apenas quando a pessoa solicitar expressamente esse destino. Trate as fontes externas conectadas como somente leitura, salvo se a pessoa autorizar expressamente uma ação de escrita suportada.
-2. Não varra material sem relação com o pedido nem presuma que um VDR, CLM, drive ou planilha online esteja conectado. Grave os arquivos solicitados apenas em documento do Jud (k5_artifacts_draft para texto, k5_artifacts_page para conteúdo tabular ou visual) ou no Cofre, conforme as regras de acesso do Jud.
-3. Se nenhum local de saída for informado, mostre o esquema e a amostra no chat. Grave arquivos formais apenas em local escolhido pela pessoa ou em documento do Jud (k5_artifacts_draft para texto, k5_artifacts_page para conteúdo tabular ou visual) ou no Cofre.
-4. Use uma capacidade de WPS ou de planilha que conste do catálogo de skills do Jud, carregada com `k5_skills_load`, conforme as instruções dela. Sem ela, produza Markdown e CSV e não alegue ter criado `.xlsx`.
+2. Não varra material sem relação com o pedido nem presuma que um VDR, CLM, drive ou planilha online esteja conectado. Grave os arquivos solicitados apenas em documento do Sig (k5_artifacts_draft para texto, k5_artifacts_page para conteúdo tabular ou visual) ou no Cofre, conforme as regras de acesso do Sig.
+3. Se nenhum local de saída for informado, mostre o esquema e a amostra no chat. Grave arquivos formais apenas em local escolhido pela pessoa ou em documento do Sig (k5_artifacts_draft para texto, k5_artifacts_page para conteúdo tabular ou visual) ou no Cofre.
+4. Use uma capacidade de WPS ou de planilha que conste do catálogo de skills do Sig, carregada com `k5_skills_load`, conforme as instruções dela. Sem ela, produza Markdown e CSV e não alegue ter criado `.xlsx`.
 5. Processe documentos independentes em paralelo apenas quando houver capacidade real de agentes paralelos disponível; caso contrário, processe em sequência.
 
 ## Leia os anexos apenas quando necessário
 
 - Leia o "Anexo: esquema opcional de auditoria (due diligence) de contratos em M&A", no fim deste arquivo, apenas quando a pessoa selecionar ou precisar de um modelo de contratos de M&A. Ele é uma biblioteca opcional de campos, não o esquema padrão.
-- Leia o "Anexo: especificação da saída XLSX", no fim deste arquivo, ao produzir `.xlsx` por meio de uma capacidade de WPS ou de planilha que conste do catálogo de skills do Jud.
+- Leia o "Anexo: especificação da saída XLSX", no fim deste arquivo, ao produzir `.xlsx` por meio de uma capacidade de WPS ou de planilha que conste do catálogo de skills do Sig.
 - Leia o "Anexo: especificação da saída em planilha online", no fim deste arquivo, apenas quando a pessoa pedir uma planilha online e houver uma ferramenta real de planilha online com permissão de escrita.
 
 Não busque recursivamente material de referência adicional; os anexos ficam no fim deste arquivo.
@@ -118,7 +118,7 @@ Informe a contagem de documentos, as contagens de legíveis e ilegíveis, as con
 
 ## Anexo: especificação da saída XLSX
 
-Crie `.xlsx` apenas quando uma capacidade de WPS ou de planilha que conste do catálogo de skills do Jud puder criar ou editar uma pasta de trabalho de forma confiável. Siga as instruções dessa capacidade e depois aplique esta especificação. Não presuma um agente de desktop, pacote ou permissão de escrita não listados, e não instale nem modifique o ambiente de execução.
+Crie `.xlsx` apenas quando uma capacidade de WPS ou de planilha que conste do catálogo de skills do Sig puder criar ou editar uma pasta de trabalho de forma confiável. Siga as instruções dessa capacidade e depois aplique esta especificação. Não presuma um agente de desktop, pacote ou permissão de escrita não listados, e não instale nem modifique o ambiente de execução.
 
 Se a criação da pasta de trabalho não estiver disponível, entregue o CSV principal e o CSV de provas e informe por que o `.xlsx` não foi criado.
 

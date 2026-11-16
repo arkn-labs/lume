@@ -12,7 +12,7 @@ export function CaseStrip({ caseId }: { caseId: string }) {
   return (
     <div role="status" className="flex min-h-[42px] items-center gap-2.5 rounded-[10px] bg-brand-soft px-3 py-2">
       <LumeLogo className="h-[18px]" />
-      <span className="min-w-0 flex-1 text-[13.5px]">{attention ? "O Jud precisa de você para continuar neste caso." : "O Jud está trabalhando neste caso."}</span>
+      <span className="min-w-0 flex-1 text-[13.5px]">{attention ? "O Sig precisa de você para continuar neste caso." : "O Sig está trabalhando neste caso."}</span>
       {shell.panel === "collapsed" && (
         <button type="button" onClick={() => shell.setPanel("open")}
           className="h-7 shrink-0 rounded-full px-2.5 text-[13px] font-medium transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring max-md:h-11">

@@ -16,7 +16,7 @@ const viewHints: Readonly<Record<string, string>> = {
   tasks: 'Tarefas com prazo e responsável, em lista ou quadro. As concluídas saem da lista.',
   clients: 'O cadastro de clientes do escritório, com os casos, tarefas e reuniões de cada um.',
   associates: 'Advogados que trabalham com você e os convites enviados e recebidos. Ser associado não libera arquivos: você escolhe em quais casos cada um participa.',
-  activity: 'O registro do que acontece no escritório: acessos, documentos, compartilhamentos e ações do Jud.',
+  activity: 'O registro do que acontece no escritório: acessos, documentos, compartilhamentos e ações do Sig.',
 };
 
 /** The views of one module: Compromissos and Tarefas inside Agenda; Clientes, Associados and Atividade inside Escritório. */

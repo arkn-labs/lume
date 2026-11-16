@@ -47,7 +47,7 @@ function Kbd({ children }: { children: ReactNode }) {
   return <kbd className="rounded-sm bg-muted px-1.5 font-sans text-[11px] leading-[18px] text-muted-foreground">{children}</kbd>;
 }
 
-const DATA_NOTICE = 'Leia e aceite o aviso sobre os dados no painel do Jud para começar.';
+const DATA_NOTICE = 'Leia e aceite o aviso sobre os dados no painel do Sig para começar.';
 
 /**
  * Procurar (Ctrl K), after Claude's: one field over tabs (Todos, Casos, Documentos, Conversas, Pessoas,
@@ -271,7 +271,7 @@ export function SearchDialog({ open, onOpenChange, access }: { open: boolean; on
               <button type="button" disabled={!canAsk || asking} onClick={() => void ask()}
                 className="ml-auto inline-flex min-h-11 items-center gap-1.5 rounded-md px-2 outline-none transition-colors duration-150 ease-(--ease) enabled:hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 md:min-h-8">
                 <SparkleIcon className="size-3.5" aria-hidden="true" />
-                {asking ? 'Enviando ao Jud…' : 'Perguntar ao Jud'}
+                {asking ? 'Enviando ao Sig…' : 'Perguntar ao Sig'}
                 <span aria-hidden="true" className="hidden md:inline"><Kbd>Tab</Kbd></span>
               </button>
             )}

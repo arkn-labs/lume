@@ -150,7 +150,7 @@ function StartingThread({ text }: { text: string }) {
       </div>
       <div className="lume-composer-wrap sticky bottom-0 z-10 mt-auto shrink-0 px-5 pt-3 pb-3 max-md:px-4" aria-hidden="true">
         <div className="flex min-w-0 flex-col gap-1.5 rounded-xl border border-border-strong bg-card pt-3 pr-2.5 pb-2 pl-4 shadow-(--shadow-float) max-md:px-3">
-          <p className="min-h-[calc(2lh+4px)] py-0.5 text-[14.5px] leading-normal text-subtle-foreground max-md:min-h-[calc(1lh+4px)] max-md:text-base">Peça algo ao Jud</p>
+          <p className="min-h-[calc(2lh+4px)] py-0.5 text-[14.5px] leading-normal text-subtle-foreground max-md:min-h-[calc(1lh+4px)] max-md:text-base">Peça algo ao Sig</p>
           <div className="flex h-8 items-center justify-end max-md:h-11"><span className="size-8 rounded-full bg-primary/60 max-md:size-11" /></div>
         </div>
       </div>
@@ -309,7 +309,7 @@ function RuntimeThread({ conversationId, identityKey, messages, onFilesSent, onM
       setChatMessages(stored);
     };
     dropped.current = () => {
-      if (reconnects.current >= MAX_RECONNECTS) { onError('A conexão com o Jud caiu. Verifique a internet e abra a conversa de novo para ver a resposta.'); return; }
+      if (reconnects.current >= MAX_RECONNECTS) { onError('A conexão com o Sig caiu. Verifique a internet e abra a conversa de novo para ver a resposta.'); return; }
       reconnects.current += 1;
       const offline = document.visibilityState === 'hidden' || !navigator.onLine;
       if (!offline) { timer = setTimeout(() => void reconnect(), 500 * reconnects.current); return; }
@@ -414,7 +414,7 @@ function RuntimeThread({ conversationId, identityKey, messages, onFilesSent, onM
   const sendCurrent = useRef(sendMessage);
   useLayoutEffect(() => { sendCurrent.current = sendMessage; });
   useEffect(() => registerSender(text => {
-    if (reconnecting || chat.status === 'submitted' || chat.status === 'streaming') throw new Error('Aguarde a resposta atual do Jud.');
+    if (reconnecting || chat.status === 'submitted' || chat.status === 'streaming') throw new Error('Aguarde a resposta atual do Sig.');
     void sendCurrent.current({ text });
   }), [registerSender, chat.status, reconnecting]);
   // Início's request goes out as this conversation's first message, through the same send path,
@@ -448,7 +448,7 @@ function RuntimeThread({ conversationId, identityKey, messages, onFilesSent, onM
     setActivity?.({ state: activityState, caseId: storedMessageScope(chat.messages.findLast(message => message.role === 'user'))?.caseId, place: touched ? resourceKey(touched) : undefined });
   }, [activityState, activityHref, runHref, controller, setActivity, chat.messages]);
   useEffect(() => () => setActivity?.({ state: 'idle' }), [setActivity]);
-  const steeringStatus = !running ? null : steerNotes.some(note => !note.read) ? 'O Jud vai ler sua instrução no próximo passo.' : steerNotes.length ? 'O Jud já leu sua instrução.' : null;
+  const steeringStatus = !running ? null : steerNotes.some(note => !note.read) ? 'O Sig vai ler sua instrução no próximo passo.' : steerNotes.length ? 'O Sig já leu sua instrução.' : null;
   const currentTools = { ...tools, contextReady: tools.contextReady && !reconnecting, onSteer: steer, steeringStatus, runningTarget: running && (runHref !== controller.getSnapshot().resource?.href || runTarget !== tools.contextLabel) ? runTarget : null };
   return <ConversationIdContext.Provider value={conversationId}><WorkingContext.Provider value={chat.status === 'submitted' ? '' : working}>
     <SharedProposalContext.Provider value={{ selected: selectedProposal, select: selectProposal }}>

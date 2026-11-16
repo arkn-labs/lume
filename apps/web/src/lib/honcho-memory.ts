@@ -126,7 +126,7 @@ export async function queueMemoryChange(owner: Owner, conversationId: string, me
   const update = database.prepare('UPDATE honcho_memory SET synced_memory=?, updated_at=CURRENT_TIMESTAMP WHERE office_id=? AND user_id=? AND generation=? AND synced_memory=?')
     .bind(memory, owner.officeId, owner.userId, state.generation, state.synced);
   if (!added.length) { await database.batch([update]); return false; }
-  const content = `Atualização do que eu disse ao Jud sobre mim e sobre como trabalho:\n${added.join('\n')}`;
+  const content = `Atualização do que eu disse ao Sig sobre mim e sobre como trabalho:\n${added.join('\n')}`;
   const results = await database.batch([update,
     database.prepare(`INSERT INTO honcho_outbox(id,office_id,user_id,generation,conversation_id,content)
       SELECT ?,?,?,?,?,? WHERE EXISTS (SELECT 1 FROM honcho_memory WHERE office_id=? AND user_id=? AND generation=? AND synced_memory=?)`)

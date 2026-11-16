@@ -38,11 +38,11 @@ type Section = (typeof sections)[number][0];
 const traceFilters = [['', 'Todas'], ['failed', 'Com falha'], ['halted', 'Interrompidas'], ['running', 'Em andamento']] as const;
 
 const featureLabels: Record<UsageFeature, string> = {
-  lume: 'Conversas com o Jud', vault: 'Documentos enviados ao Cofre', research: 'Pesquisas de jurisprudência',
-  agenda: 'Tarefas e compromissos', artifacts: 'Peças e documentos do Jud', runs: 'Cronologias e minutas',
+  lume: 'Conversas com o Sig', vault: 'Documentos enviados ao Cofre', research: 'Pesquisas de jurisprudência',
+  agenda: 'Tarefas e compromissos', artifacts: 'Peças e documentos do Sig', runs: 'Cronologias e minutas',
   casePages: 'Notas de caso', calc: 'Cálculos jurídicos', feeQuotes: 'Propostas de honorários', signatures: 'Pedidos de assinatura',
 };
-const sourceLabels: Record<UsageErrorSource, string> = { ai: 'IA', lume: 'Jud', vault: 'Cofre', research: 'Pesquisa', run: 'Cronologia ou minuta' };
+const sourceLabels: Record<UsageErrorSource, string> = { ai: 'IA', lume: 'Sig', vault: 'Cofre', research: 'Pesquisa', run: 'Cronologia ou minuta' };
 const runKinds: Record<string, string> = { chronology: 'Cronologia', draft: 'Minuta' };
 const researchKinds: Record<string, string> = { topic: 'Busca por tema', identifier: 'Busca por número', document: 'Busca a partir de peça' };
 
@@ -176,11 +176,11 @@ async function PlatformUsagePage({ searchParams }: PageProps<'/app/admin/usage'>
         </AdminBlock>
 
         <AdminBlock half labelledBy="usage-tools">
-          <AdminBlockHead id="usage-tools" title="Ferramentas do Jud" sub="Quantas vezes o Jud chamou cada ferramenta." />
-          <BarList label="Ferramentas do Jud mais chamadas" empty="Nenhuma ferramenta chamada no período." rows={data.tools.slice(0, 10).map(row => ({
+          <AdminBlockHead id="usage-tools" title="Ferramentas do Sig" sub="Quantas vezes o Sig chamou cada ferramenta." />
+          <BarList label="Ferramentas do Sig mais chamadas" empty="Nenhuma ferramenta chamada no período." rows={data.tools.slice(0, 10).map(row => ({
             key: row.tool, label: row.tool, value: row.calls, display: countFormat.format(row.calls), sub: plural(row.people, 'pessoa', 'pessoas'),
           }))} />
-          {filters.days > 30 && <AdminFooter>As execuções do Jud são apagadas após 30 dias; períodos maiores mostram só os últimos 30.</AdminFooter>}
+          {filters.days > 30 && <AdminFooter>As execuções do Sig são apagadas após 30 dias; períodos maiores mostram só os últimos 30.</AdminFooter>}
         </AdminBlock>
       </>}
 
@@ -205,14 +205,14 @@ async function PlatformUsagePage({ searchParams }: PageProps<'/app/admin/usage'>
 
       {section === 'execucoes' && traces && (
         <AdminBlock labelledBy="usage-traces">
-          <AdminBlockHead id="usage-traces" title="Execuções do Jud" sub="As 100 conversas mais recentes do período. Abra uma para seguir o que o agente fez." />
+          <AdminBlockHead id="usage-traces" title="Execuções do Sig" sub="As 100 conversas mais recentes do período. Abra uma para seguir o que o agente fez." />
           <AdminNote>Estes registros guardam conteúdo de clientes. Abra só o necessário para investigar.</AdminNote>
           <AdminBar label="Filtrar execuções">
             {traceFilters.map(([value, label]) => (
               <AdminFilterChip key={value} pressed={traceStatus === value} href={href({ status: value || undefined })}>{label}</AdminFilterChip>
             ))}
           </AdminBar>
-          <DataTable label="Execuções do Jud" tall rows={traces} rowKey={trace => trace.id} rowHref={trace => `/app/admin/traces/${trace.id}`}
+          <DataTable label="Execuções do Sig" tall rows={traces} rowKey={trace => trace.id} rowHref={trace => `/app/admin/traces/${trace.id}`}
             empty={`Nenhuma execução no período${traceStatus ? ' com este filtro' : ''}.`} columns={[
               { header: 'Início', width: '96px', cell: trace => when(trace.startedAt) },
               { header: 'Escritório', width: 'minmax(0, 1fr)', strong: true, cell: trace => trace.officeName, sub: trace => trace.userEmail },
@@ -223,7 +223,7 @@ async function PlatformUsagePage({ searchParams }: PageProps<'/app/admin/usage'>
               { header: 'Ferramentas', width: '84px', align: 'end', phone: false, cell: trace => trace.toolCalls },
               { header: 'Duração', width: '64px', align: 'end', cell: trace => elapsed(trace.startedAt, trace.finishedAt) },
             ]} />
-          {filters.days > 30 && <AdminFooter>As execuções do Jud são apagadas após 30 dias.</AdminFooter>}
+          {filters.days > 30 && <AdminFooter>As execuções do Sig são apagadas após 30 dias.</AdminFooter>}
         </AdminBlock>
       )}
 
@@ -238,7 +238,7 @@ async function PlatformUsagePage({ searchParams }: PageProps<'/app/admin/usage'>
         </AdminBlock>
 
         <AdminBlock labelledBy="usage-errors">
-          <AdminBlockHead id="usage-errors" title="Falhas recentes" sub="As 50 mais recentes. Falhas do Jud abrem a execução." />
+          <AdminBlockHead id="usage-errors" title="Falhas recentes" sub="As 50 mais recentes. Falhas do Sig abrem a execução." />
           <AdminNote>Mensagens de erro podem citar conteúdo de clientes. Abra só o necessário para investigar.</AdminNote>
           <DataTable<UsageError> label="Falhas recentes" tall rows={data.errors} rowKey={row => `${row.source}:${row.id}`}
             empty="Nenhuma falha registrada no período." columns={[

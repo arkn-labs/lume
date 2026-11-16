@@ -1,6 +1,6 @@
 export const appNavigation = [
   { slug: "command-center", label: "Início", short: "Início" },
-  { slug: "agents", label: "Jud", short: "Jud" },
+  { slug: "agents", label: "Sig", short: "Sig" },
   // The module is the Cofre: its screen, cases and files live under /app/vault. `drive` stays its id
   // (and /app/drive an old address of it).
   { slug: "drive", label: "Cofre", short: "Cofre" },
@@ -65,8 +65,8 @@ export const adminNavigation = { href: "/app/admin", label: "Administração", s
 export const profileNavigation = { href: "/app/profile", label: "Perfil" } as const;
 /** The pages of Perfil → Lume: how the Lume works for the person, and what it remembers about them. */
 export const lumeProfilePages = {
-  settings: { href: "/app/profile/lume", label: "Personalizar Jud" },
-  memory: { href: "/app/profile/memory", label: "Memória do Jud" },
+  settings: { href: "/app/profile/lume", label: "Personalizar Sig" },
+  memory: { href: "/app/profile/memory", label: "Memória do Sig" },
 } as const;
 export const tutorialNavigation = { href: '/app/tutorial', label: 'Tutorial' } as const;
 

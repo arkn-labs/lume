@@ -44,7 +44,7 @@ export function PhoneBar({ access, person, unread, pending, onSearch, onNotifica
   const showsDocument = !chat && isDocumentHref(state.href);
   const beside = !chat && !showsDocument && state.mode === 'floating';
   const title = chat
-    ? (selectedId ? conversations.find((item) => item.id === selectedId)?.title || 'Nova conversa' : 'Jud')
+    ? (selectedId ? conversations.find((item) => item.id === selectedId)?.title || 'Nova conversa' : 'Sig')
     : state.resource?.title ?? '';
   const bellLabel = unread > 0 ? `Notificações, ${unread} não ${unread === 1 ? 'lida' : 'lidas'}` : 'Notificações';
 

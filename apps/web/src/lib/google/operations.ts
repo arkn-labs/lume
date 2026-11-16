@@ -71,7 +71,7 @@ const errorMessages: Record<string, string> = {
   not_found: 'O item não existe mais no Google.',
   conflict: 'O item mudou no Google. Atualize e tente novamente.',
   rate_limited: 'O Google limitou as solicitações. Tente novamente em instantes.',
-  unknown: 'Não foi possível confirmar se o Google concluiu a operação. O Jud vai verificar antes de permitir nova tentativa.',
+  unknown: 'Não foi possível confirmar se o Google concluiu a operação. O Sig vai verificar antes de permitir nova tentativa.',
 };
 
 function failureFrom(error: unknown): { status: 'failed' | 'unknown'; code: string; message: string; capability?: CapabilityError } {
@@ -134,7 +134,7 @@ async function reserveOperation(context: WorkspaceContext, spec: OperationSpec<u
       if (decision.kind === 'invalid') throw new CapabilityError('INVALID', decision.reason);
       // The agent acts alone unless the person chose the manual mode, which asks before every write.
       const manual = context.invocation === 'agent' && context.permissionMode === 'manual';
-      if (!confirmed && manual) return { kind: 'needs_approval', reason: 'O modo Manual pede sua confirmação antes de o Jud agir no Google.' };
+      if (!confirmed && manual) return { kind: 'needs_approval', reason: 'O modo Manual pede sua confirmação antes de o Sig agir no Google.' };
       if (decision.kind === 'needs_confirmation' && !confirmed && context.invocation !== 'agent') return { kind: 'needs_approval', reason: decision.reason };
       if (decision.kind === 'automatic' && !confirmed && context.invocation !== 'agent' && context.untrustedContent?.seen)
         return { kind: 'needs_approval', reason: 'Esta conversa leu conteúdo de terceiros; confirme antes de executar.' };

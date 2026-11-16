@@ -192,7 +192,7 @@ async function main() {
     await saveScreenshot('step6_agent_without_model_picker.png');
 
     // Type prompt into chat composer
-    const composerInput = page.locator('textarea[placeholder="Peça algo ao Jud"], textarea[aria-label="Peça algo ao Jud"]');
+    const composerInput = page.locator('textarea[placeholder="Peça algo ao Sig"], textarea[aria-label="Peça algo ao Sig"]');
     await composerInput.waitFor({ state: 'visible', timeout: 10000 });
     await composerInput.fill('Qual é a multa rescisória estipulada no contrato?');
     await sleep(1500);

@@ -19,7 +19,7 @@ export const playbookInput = z.object({ id: z.enum(ids) });
 export function playbookTool() {
   return createTool({
     id: PLAYBOOK_TOOL,
-    description: 'Carrega o roteiro completo de um playbook jurídico do Jud. Use antes de começar um trabalho que corresponda a um playbook do catálogo e siga o roteiro. Não executa ações nem consulta dados do escritório.',
+    description: 'Carrega o roteiro completo de um playbook jurídico do Sig. Use antes de começar um trabalho que corresponda a um playbook do catálogo e siga o roteiro. Não executa ações nem consulta dados do escritório.',
     inputSchema: playbookInput,
     outputSchema: z.object({ id: z.string(), label: z.string(), area: z.string(), content: z.string() }),
     execute: async ({ id }) => {
@@ -36,12 +36,12 @@ export function playbooksPrompt() {
     return items.length ? `${PLAYBOOK_AREAS[area]}:\n${items.map(item => `- ${item.id}: ${item.label} — ${item.description}`).join('\n')}` : '';
   }).filter(Boolean).join('\n');
   return `<playbooks_juridicos>
-Playbooks são roteiros de trabalho jurídico do Jud para o direito brasileiro. Quando o pedido corresponder a um deles, ou a pessoa escrever $id, chame ${PLAYBOOK_TOOL} com o id antes de começar e siga o roteiro carregado. Para os demais pedidos, trabalhe normalmente.
+Playbooks são roteiros de trabalho jurídico do Sig para o direito brasileiro. Quando o pedido corresponder a um deles, ou a pessoa escrever $id, chame ${PLAYBOOK_TOOL} com o id antes de começar e siga o roteiro carregado. Para os demais pedidos, trabalhe normalmente.
 ${catalog}
 
 Ao seguir um playbook:
 - O resultado é rascunho para revisão de advogado inscrito na OAB, não parecer. Nada é protocolado, assinado ou enviado a terceiros sem pedido expresso da pessoa.
-- Onde o roteiro fala em regras do escritório, use as regras e o conhecimento do Jud já descritos neste prompt e busque no Cofre com k5_knowledge_search. O que faltar para o trabalho, pergunte, no máximo três perguntas por vez.
+- Onde o roteiro fala em regras do escritório, use as regras e o conhecimento do Sig já descritos neste prompt e busque no Cofre com k5_knowledge_search. O que faltar para o trabalho, pergunte, no máximo três perguntas por vez.
 - Mantenha as marcas de cada citação: [conferido out/2026] foi lido na fonte oficial em outubro de 2026; [consolidado] é dispositivo estável ainda não conferido; [verificar] cobre resoluções, súmulas, teses, valores e datas; [verificar-dispositivo] cobre parágrafo, inciso ou alínea citados de memória. Citação nova que você trouxer leva uma dessas marcas.
 - Escreva cada artigo com a norma junto, mesmo que repetida: "art. 7º, IX, da LGPD", nunca só "art. 7º". É assim que a pessoa e a conferência de citações acham o texto legal.
 - Para entregáveis, crie documentos de texto com k5_artifacts_draft e conteúdo tabular, visual ou interativo com k5_artifacts_page; respostas curtas ficam no chat. Não ponha relatório, CSV/TSV ou planilha em bloco de código.

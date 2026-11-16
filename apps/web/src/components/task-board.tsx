@@ -77,9 +77,9 @@ function Card({ activity, today, names, saving, busy, delegate, restoreFocusRef 
     <p className="flex items-center gap-1.5 font-mono text-[12.5px]">{isUrgent(activity, today) && <span aria-hidden="true" className="size-1.5 rounded-full bg-brand" />}{dueLabel(activity, today)}{overdue && <span className="font-sans text-xs text-muted-foreground">atrasada</span>}</p>
     {saving && <p role="status" className="text-xs text-muted-foreground">Salvando…</p>}
     {activity.agentConversationId ? open
-      ? <button type="button" className={lumeAction} disabled={busy} onClick={() => delegate(activity)}><LumeLogo className="h-3" />Abrir sessão do Jud</button>
-      : <Link className={lumeAction} href={`/app/agents?conversationId=${encodeURIComponent(activity.agentConversationId)}${activity.caseId ? `&caseId=${encodeURIComponent(activity.caseId)}` : ''}`}><LumeLogo className="h-3" />Abrir sessão do Jud</Link>
-      : open && <button type="button" className={lumeAction} disabled={busy} onClick={() => delegate(activity)}><LumeLogo className="h-3" />Delegar ao Jud</button>}
+      ? <button type="button" className={lumeAction} disabled={busy} onClick={() => delegate(activity)}><LumeLogo className="h-3" />Abrir sessão do Sig</button>
+      : <Link className={lumeAction} href={`/app/agents?conversationId=${encodeURIComponent(activity.agentConversationId)}${activity.caseId ? `&caseId=${encodeURIComponent(activity.caseId)}` : ''}`}><LumeLogo className="h-3" />Abrir sessão do Sig</Link>
+      : open && <button type="button" className={lumeAction} disabled={busy} onClick={() => delegate(activity)}><LumeLogo className="h-3" />Delegar ao Sig</button>}
   </article>;
 }
 

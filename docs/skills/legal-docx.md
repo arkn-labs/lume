@@ -32,5 +32,5 @@ Em contratos, escreva no corpo o bloco de assinaturas completo, no idioma do doc
 
 - Escolha o formato de saída pelo produto de trabalho pedido, não pela extensão da fonte. Entradas em HTML, PDF, texto e DOCX usado apenas como fonte podem todas gerar um novo DOCX.
 - Não use esta via de criação para sobrescrever ou reconstruir um DOCX existente que precise manter a formatação ou o histórico de revisões; nesse caso, use `legal-docx-revisor`.
-- Use um nome descritivo em um documento do Jud (`k5_artifacts_draft` para texto, `k5_artifacts_page` para conteúdo tabular ou visual) ou no Cofre, e nunca sobrescreva a fonte.
+- Use um nome descritivo em um documento do Sig (`k5_artifacts_draft` para texto, `k5_artifacts_page` para conteúdo tabular ou visual) ou no Cofre, e nunca sobrescreva a fonte.
 - Não afirme que houve entrega, salvo se o arquivo existir e as conferências finais de conteúdo tiverem passado.

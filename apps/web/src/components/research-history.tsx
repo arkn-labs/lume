@@ -62,7 +62,7 @@ export function ResearchHistory({ judgments, trademarks }: { judgments: readonly
           ))}
         </div>
       ) : (
-        <p className="text-[13.5px] text-muted-foreground">Nenhuma pesquisa ainda. Peça ao Jud ou comece por Nova pesquisa.</p>
+        <p className="text-[13.5px] text-muted-foreground">Nenhuma pesquisa ainda. Peça ao Sig ou comece por Nova pesquisa.</p>
       )}
     </CanvasPage>
   );

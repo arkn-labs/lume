@@ -1,7 +1,7 @@
 {
   "incidente-seguranca": {
     "resumo": "Diz se você precisa comunicar a ANPD e os titulares, calcula os prazos e redige as comunicações.",
-    "passos": ["Você conta o que aconteceu", "O Jud avalia o risco e os prazos", "Você revisa e comunica"],
+    "passos": ["Você conta o que aconteceu", "O Sig avalia o risco e os prazos", "Você revisa e comunica"],
     "secoes": [
       { "tipo": "prazos", "titulo": "Prazos depois de saber do incidente", "itens": [
         { "quando": "Dia 0", "oque": "O controlador sabe que o incidente afetou dados pessoais." },
@@ -24,17 +24,17 @@
   },
   "requisicao-titular": {
     "resumo": "Classifica o pedido do titular, controla o prazo do art. 19 e redige a resposta.",
-    "passos": ["Você encaminha o pedido", "O Jud classifica e calcula o prazo", "Você revisa e responde"],
+    "passos": ["Você encaminha o pedido", "O Sig classifica e calcula o prazo", "Você revisa e responde"],
     "secoes": [
       { "tipo": "prazos", "titulo": "Prazos de resposta", "itens": [
         { "quando": "Imediato", "oque": "Confirmação ou acesso em formato simplificado (art. 19, I).", "tom": "danger" },
         { "quando": "15 dias", "oque": "Declaração clara e completa. Conta do requerimento (art. 19, II).", "tom": "warning" },
         { "quando": "Prazo interno", "oque": "Demais direitos, pelas regras do escritório, enquanto a ANPD não publicar o regulamento do art. 18, §5º." }
-      ], "nota": "Agente de pequeno porte pode ter prazo em dobro. O Jud confere esse ponto antes de concluir." },
-      { "tipo": "lista", "titulo": "Direitos que o Jud identifica", "intro": "Art. 18 da LGPD, além da oposição (§2º) e da revisão de decisão automatizada (art. 20).", "itens": [
+      ], "nota": "Agente de pequeno porte pode ter prazo em dobro. O Sig confere esse ponto antes de concluir." },
+      { "tipo": "lista", "titulo": "Direitos que o Sig identifica", "intro": "Art. 18 da LGPD, além da oposição (§2º) e da revisão de decisão automatizada (art. 20).", "itens": [
         "Confirmação do tratamento", "Acesso aos dados", "Correção", "Anonimização, bloqueio ou eliminação", "Portabilidade", "Eliminação de dados tratados com consentimento", "Com quem os dados foram compartilhados", "Possibilidade de não consentir", "Revogação do consentimento"
       ] },
-      { "tipo": "lista", "titulo": "Quando o Jud pede para escalar", "itens": [
+      { "tipo": "lista", "titulo": "Quando o Sig pede para escalar", "itens": [
         "Pedido de advogado, ou que cite processo, PROCON, ANPD ou Ministério Público", "Dado sensível, de criança ou de colaborador em litígio", "Pedido de dados de terceiro", "Indício de disputa, como demissão recente"
       ] }
     ],
@@ -46,7 +46,7 @@
   },
   "revisao-contrato-operador": {
     "resumo": "Revisa o contrato de tratamento do lado do controlador ou do operador e sugere a redação.",
-    "passos": ["Você anexa o contrato", "O Jud confere 13 temas", "Você revisa e negocia"],
+    "passos": ["Você anexa o contrato", "O Sig confere 13 temas", "Você revisa e negocia"],
     "secoes": [
       { "tipo": "cores", "titulo": "Como os achados são classificados", "linhas": [
         { "tom": "danger", "rotulo": "Crítico", "texto": "Fere um ponto inegociável das regras do escritório ou deixa a empresa sem cobertura legal." },
@@ -77,14 +77,14 @@
   },
   "triagem-tratamento": {
     "resumo": "Aponta a base legal do tratamento, a transferência internacional e se o caso pede RIPD.",
-    "passos": ["Você descreve o tratamento", "O Jud confere a base legal e os riscos", "Você revisa e decide"],
+    "passos": ["Você descreve o tratamento", "O Sig confere a base legal e os riscos", "Você revisa e decide"],
     "secoes": [
       { "tipo": "cores", "titulo": "O que cada cor significa", "linhas": [
         { "tom": "success", "rotulo": "Verde", "texto": "Base legal clara e coerente com a política. Pode seguir, com os registros indicados." },
         { "tom": "warning", "rotulo": "Amarelo", "texto": "Dá para seguir com ajustes, como atualizar a política ou registrar o teste de legítimo interesse." },
         { "tom": "danger", "rotulo": "Vermelho", "texto": "Não siga sem advogado: sem base defensável, transferência sem mecanismo ou finalidade incompatível." }
       ] },
-      { "tipo": "temas", "titulo": "O que o Jud confere", "itens": [
+      { "tipo": "temas", "titulo": "O que o Sig confere", "itens": [
         { "nome": "Papéis", "texto": "Controlador, operador ou controladoria conjunta, com a responsabilidade solidária (art. 42, §1º, II) [conferido out/2026]." },
         { "nome": "Base legal", "texto": "A hipótese mais adequada do art. 7º, ou do art. 11 para dado sensível, e por que as outras não servem [consolidado]." },
         { "nome": "Crianças e adolescentes", "texto": "Melhor interesse e consentimento de um dos pais ou responsável para crianças (art. 14) [conferido out/2026]." },
@@ -104,13 +104,13 @@
   },
   "classificacao-vinculo": {
     "resumo": "Confere os requisitos dos arts. 2º e 3º da CLT, a terceirização e o estado do Tema 1389 do STF.",
-    "passos": ["Você descreve a contratação", "O Jud confere os 5 requisitos", "Você revisa e ajusta"],
+    "passos": ["Você descreve a contratação", "O Sig confere os 5 requisitos", "Você revisa e ajusta"],
     "secoes": [
       { "tipo": "cores", "titulo": "O que cada cor significa", "linhas": [
         { "tom": "success", "rotulo": "Verde", "texto": "Prestação autônoma real, sem subordinação, por entrega e com outros clientes." },
         { "tom": "warning", "rotulo": "Amarelo", "texto": "Estrutura defensável com ajustes, como retirar o controle de jornada e faturar por entrega." },
         { "tom": "danger", "rotulo": "Vermelho", "texto": "Subordinação, mesma função de empregados ou ex-empregado convertido. Contrate pela CLT ou reestruture." }
-      ], "nota": "O tema está no STF (Tema 1389) e a conclusão pode mudar. O Jud confere o andamento antes de concluir." },
+      ], "nota": "O tema está no STF (Tema 1389) e a conclusão pode mudar. O Sig confere o andamento antes de concluir." },
       { "tipo": "pontos", "titulo": "Os 5 requisitos", "verde": "Sinais de autonomia", "vermelho": "Sinais de vínculo", "itens": [
         { "nome": "Pessoa física", "verde": "Empresa real, com estrutura e equipe", "vermelho": "Presta pessoalmente, PJ só de fachada" },
         { "nome": "Pessoalidade", "verde": "Substituição livre e efetiva", "vermelho": "Não pode ser substituído" },
@@ -130,9 +130,9 @@
   },
   "revisao-desligamento": {
     "resumo": "Confere estabilidades, justa causa, discriminação e dispensa coletiva antes de desligar.",
-    "passos": ["Você descreve o desligamento", "O Jud confere 5 pontos", "Você revisa e decide"],
+    "passos": ["Você descreve o desligamento", "O Sig confere 5 pontos", "Você revisa e decide"],
     "secoes": [
-      { "tipo": "temas", "titulo": "O que o Jud confere", "itens": [
+      { "tipo": "temas", "titulo": "O que o Sig confere", "itens": [
         { "nome": "Estabilidades", "texto": "Gestante, acidente de trabalho, CIPA, dirigente sindical, afastamento previdenciário e norma coletiva. Garantia presente é vermelho para dispensa sem justa causa." },
         { "nome": "Discriminação", "texto": "Doença que gere estigma (Súmula 443 TST) [verificar], Lei 9.029/95 (arts. 1º e 4º) [conferido out/2026] e proximidade com denúncia ou pedido de horas extras." },
         { "nome": "Justa causa", "texto": "Alínea do art. 482 [conferido out/2026], imediatidade, proporcionalidade, não dupla punição e prova. Prova fraca é vermelho." },
@@ -178,9 +178,9 @@
   },
   "prazos-renovacao": {
     "resumo": "Lista vencimentos, renovações automáticas, prazos de denúncia e reajustes dos contratos.",
-    "passos": ["Você aponta os contratos", "O Jud extrai as datas de cada um", "Você confere e decide"],
+    "passos": ["Você aponta os contratos", "O Sig extrai as datas de cada um", "Você confere e decide"],
     "secoes": [
-      { "tipo": "prazos", "titulo": "Como o Jud calcula as datas", "itens": [
+      { "tipo": "prazos", "titulo": "Como o Sig calcula as datas", "itens": [
         { "quando": "Alerta", "oque": "Último dia para denunciar menos a antecedência das regras do escritório. Sem regra, 30 dias." },
         { "quando": "Último dia para denunciar", "oque": "Fim do prazo atual menos o aviso de denúncia.", "tom": "danger" },
         { "quando": "Fim do prazo atual", "oque": "Início, mais o prazo inicial e as renovações já ocorridas.", "tom": "warning" }
@@ -191,7 +191,7 @@
         { "tom": "warning", "rotulo": "Reajustes", "texto": "Índice e data-base dentro da janela." },
         { "tom": "muted", "rotulo": "Sem dados", "texto": "O arquivo e o que não foi possível extrair." }
       ] },
-      { "tipo": "lista", "titulo": "O que o Jud procura em cada contrato", "itens": [
+      { "tipo": "lista", "titulo": "O que o Sig procura em cada contrato", "itens": [
         "Partes e objeto", "Data de início", "Prazo inicial", "Renovação automática", "Aviso de denúncia", "Rescisão imotivada", "Reajuste", "Carências, marcos e garantias", "Aditivos"
       ] }
     ],
@@ -203,7 +203,7 @@
   },
   "revisao-contrato": {
     "resumo": "Lista os ajustes de um contrato entre empresas por prioridade, pelo Código Civil e pelas regras do escritório.",
-    "passos": ["Você anexa o contrato", "O Jud confere 17 temas", "Você revisa e negocia"],
+    "passos": ["Você anexa o contrato", "O Sig confere 17 temas", "Você revisa e negocia"],
     "secoes": [
       { "tipo": "cores", "titulo": "Como os achados são classificados", "linhas": [
         { "tom": "danger", "rotulo": "Crítico", "texto": "Fere o ponto inegociável ou cria exposição sem teto." },
@@ -238,7 +238,7 @@
   },
   "revisao-nda": {
     "resumo": "Classifica o NDA em verde, amarelo ou vermelho e sugere a redação do que precisa mudar.",
-    "passos": ["Você anexa o NDA", "O Jud confere 13 pontos", "Você revisa e decide"],
+    "passos": ["Você anexa o NDA", "O Sig confere 13 pontos", "Você revisa e decide"],
     "secoes": [
       { "tipo": "cores", "titulo": "O que cada cor significa", "linhas": [
         { "tom": "success", "rotulo": "Verde", "texto": "Pode seguir para assinatura", "faixa": "ggggggggggggg", "faixaRotulo": "Todos os 13 pontos verdes" },
@@ -269,13 +269,13 @@
   },
   "triagem-citacao": {
     "resumo": "Aponta urgências, o prazo de defesa, os pedidos, as preliminares e o risco para provisão.",
-    "passos": ["Você anexa a citação e a inicial", "O Jud monta a ficha do processo", "Você confere o prazo e decide"],
+    "passos": ["Você anexa a citação e a inicial", "O Sig monta a ficha do processo", "Você confere o prazo e decide"],
     "secoes": [
       { "tipo": "prazos", "titulo": "O que pede atenção primeiro", "itens": [
         { "quando": "No mesmo dia", "oque": "Tutela deferida contra a empresa, ou audiência em menos de 15 dias. A ficha mostra isso no topo.", "tom": "danger" },
         { "quando": "15 dias úteis", "oque": "Contestação (CPC, art. 335), com o dia do começo pelo art. 231.", "tom": "warning" },
         { "quando": "20/12 a 20/01", "oque": "Os prazos ficam suspensos (art. 220)." }
-      ], "nota": "O Jud ainda não tem calculadora de prazos. Ele mostra a contagem dia a dia para o advogado conferir." },
+      ], "nota": "O Sig ainda não tem calculadora de prazos. Ele mostra a contagem dia a dia para o advogado conferir." },
       { "tipo": "cores", "titulo": "Risco para provisão", "intro": "Pelo critério das regras do escritório. Sem critério, o CPC 25 do Comitê de Pronunciamentos Contábeis.", "linhas": [
         { "tom": "danger", "rotulo": "Provável", "texto": "Perda mais provável que não. Provisiona e divulga em nota." },
         { "tom": "warning", "rotulo": "Possível", "texto": "Perda menos que provável, mas não remota. Divulga em nota." },
@@ -293,7 +293,7 @@
   },
   "revisao-lancamento": {
     "resumo": "Aponta cláusulas abusivas e padrões enganosos antes de lançar um produto ao consumidor.",
-    "passos": ["Você descreve o lançamento", "O Jud confere 9 pontos", "Você revisa e decide"],
+    "passos": ["Você descreve o lançamento", "O Sig confere 9 pontos", "Você revisa e decide"],
     "secoes": [
       { "tipo": "cores", "titulo": "O que cada cor significa", "linhas": [
         { "tom": "success", "rotulo": "Verde", "texto": "Sem achados relevantes. Siga com os ajustes menores." },
@@ -320,7 +320,7 @@
   },
   "revisao-publicidade": {
     "resumo": "Confere promessas, preço e promoções de uma campanha pelo CDC e pelo CONAR.",
-    "passos": ["Você anexa a peça", "O Jud mapeia as promessas", "Você revisa e publica"],
+    "passos": ["Você anexa a peça", "O Sig mapeia as promessas", "Você revisa e publica"],
     "secoes": [
       { "tipo": "cores", "titulo": "O que cada cor significa", "linhas": [
         { "tom": "success", "rotulo": "Pode publicar", "texto": "Promessas comprovadas ou subjetivas inofensivas, com as informações obrigatórias." },
@@ -340,7 +340,7 @@
         { "nome": "Promessas ambientais", "texto": "Comprovação específica. Termos vagos são risco de greenwashing (Código CONAR, art. 36 e Anexo U) [verificar]." },
         { "nome": "Promoção e sorteio", "texto": "Depende de autorização prévia (Lei 5.768/71, art. 1º) [conferido out/2026]." },
         { "nome": "Letras miúdas", "texto": "O que limita direito tem destaque e não contradiz a chamada (arts. 31 e 54, §4º) [conferido out/2026]." }
-      ], "nota": "Em produto regulado, como alimentos, cosméticos e medicamentos, o Jud acrescenta a checagem da ANVISA." }
+      ], "nota": "Em produto regulado, como alimentos, cosméticos e medicamentos, o Sig acrescenta a checagem da ANVISA." }
     ],
     "exemplos": [
       "Revise esta peça que diz \"nº 1 em vendas\" e \"reduz 50% das rugas\".",

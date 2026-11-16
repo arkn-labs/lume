@@ -24,7 +24,7 @@ import { forgetHoncho, forgetHonchoConversation, honchoCard } from './honcho-mem
 export const memoryResource = (owner: Owner) => `${owner.officeId}:${owner.userId}`;
 
 /** Starting outline for the memory; the model can reshape it as it learns. */
-const template = `# Memória do Jud
+const template = `# Memória do Sig
 ## Como a pessoa prefere trabalhar
 - Tom, tamanho e formato das respostas:
 - Convenções de redação (tratamento, citação, estrutura de peças):
@@ -171,7 +171,7 @@ export async function workingMemoryView(owner: Owner): Promise<WorkingMemoryView
  */
 async function changeWorkingMemory(owner: Owner, version: string, change: (memory: string) => string | null) {
   const row = await memoryRow(owner);
-  if (!row?.memory) throw new CapabilityError('NOT_FOUND', 'O Jud não tem anotações para alterar.');
+  if (!row?.memory) throw new CapabilityError('NOT_FOUND', 'O Sig não tem anotações para alterar.');
   if (versionOf(row.memory) !== version) throw new CapabilityError('CONFLICT', 'A memória mudou desde que você abriu a página. Atualize e tente de novo.');
   const next = change(row.memory);
   if (next === null) throw new CapabilityError('NOT_FOUND', 'Esta anotação não existe mais. Atualize a página.');

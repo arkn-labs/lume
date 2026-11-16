@@ -84,11 +84,11 @@ export function ItemCard({ title, meta, alert = false, icon: Icon, preview, lume
         <Preview title={title} preview={preview} />
         {read ? (
           <span className="absolute top-2 right-2 inline-flex h-6 items-center gap-1 rounded-full bg-card px-2 text-[11.5px] text-brand-ink shadow-(--shadow-float)">
-            <CheckIcon className="size-3" aria-hidden="true" />Lido pelo Jud
+            <CheckIcon className="size-3" aria-hidden="true" />Lido pelo Sig
           </span>
         ) : lume && (
           <span className="absolute top-2 right-2 inline-flex h-6 items-center gap-1 rounded-full bg-card px-2 text-[11.5px] text-brand-ink shadow-(--shadow-float)">
-            <LumeLogo className="h-3" />Jud
+            <LumeLogo className="h-3" />Sig
           </span>
         )}
       </span>
@@ -101,7 +101,7 @@ export function ItemCard({ title, meta, alert = false, icon: Icon, preview, lume
         <span className={cn("flex min-w-0 items-center gap-1.5 text-[12.5px] md:text-[11.5px]", alert ? "text-destructive" : "text-muted-foreground")}>
           {lume && <LumeLogo className="h-3 text-foreground md:hidden" />}
           <span className="truncate">{meta}</span>
-          {read && <span className="shrink-0 text-brand-ink md:sr-only">· Lido pelo Jud</span>}
+          {read && <span className="shrink-0 text-brand-ink md:sr-only">· Lido pelo Sig</span>}
         </span>
       </span>
       {menu && (

@@ -133,7 +133,7 @@ const moduleDetails: Record<string, { title: string; description: string }> = {
   },
   "Autos OCR": {
     title: "Leitura integral de autos e PDFs escaneados",
-    description: "O Jud extrai texto de PDFs digitalizados e documentos longos para responder perguntas com base nos autos reais do caso.",
+    description: "O Sig extrai texto de PDFs digitalizados e documentos longos para responder perguntas com base nos autos reais do caso.",
   },
   "Jurisprudência": {
     title: "Pesquisa de jurisprudência nos tribunais",
@@ -149,7 +149,7 @@ const moduleDetails: Record<string, { title: string; description: string }> = {
   },
   "Minutas DOCX": {
     title: "Minutas no modelo Word do escritório",
-    description: "O Jud redige peças aplicando a fonte, o tamanho, as margens e o espaçamento do modelo DOCX da sua banca.",
+    description: "O Sig redige peças aplicando a fonte, o tamanho, as margens e o espaçamento do modelo DOCX da sua banca.",
   },
   "Citações": {
     title: "Conferência de citações com a fonte",
@@ -181,11 +181,11 @@ const moduleDetails: Record<string, { title: string; description: string }> = {
   },
   "Auditoria": {
     title: "Trilha de auditoria imutável do escritório",
-    description: "Consulte entradas, dispositivos, downloads, compartilhamentos e ações do Jud, com exportação em CSV quando precisar.",
+    description: "Consulte entradas, dispositivos, downloads, compartilhamentos e ações do Sig, com exportação em CSV quando precisar.",
   },
   "+": {
     title: "Personalização e integrações do escritório",
-    description: "Adicione regras e base de conhecimento próprias ao Jud, conecte Google Drive e Docs, WhatsApp Business e mensagens.",
+    description: "Adicione regras e base de conhecimento próprias ao Sig, conecte Google Drive e Docs, WhatsApp Business e mensagens.",
   },
 };
 

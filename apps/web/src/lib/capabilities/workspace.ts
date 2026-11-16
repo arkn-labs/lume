@@ -18,7 +18,7 @@ export const workspaceCapabilities = {
     input: z.object({ change: collaborationAction, ...approval }),
     output: z.object({ success: z.boolean(), invitationId: z.string().optional(), path: z.string().optional(), deliveredInApp: z.boolean().optional() }) },
   k5_collaboration_case_activity: { module: 'collaboration', effect: 'read', untrustedResult: true,
-    description: 'Consulta até 100 registros recentes do histórico de um caso acessível: páginas, arquivos, tarefas, participantes e permissão do Jud. Só retorna itens autorizados para a pessoa.',
+    description: 'Consulta até 100 registros recentes do histórico de um caso acessível: páginas, arquivos, tarefas, participantes e permissão do Sig. Só retorna itens autorizados para a pessoa.',
     input: z.object({ caseId: id }), output: z.object({ activity: z.array(z.object({ id: z.string(), title: z.string(), detail: z.string(), at: z.string(), href: z.string(), actor: z.string().optional() })) }) },
   k5_messages_contacts: { module: 'messages', effect: 'read', description: 'Busca contatos entre associados e participantes dos casos para Mensagens.', input: messages.contactQuery, output: messages.contactPageDto },
   k5_messages_list: { untrustedResult: true, module: 'messages', effect: 'read', description: 'Lista conversas pessoais do módulo Mensagens. Inclui o destinatário e o canal, interno ou e-mail externo.', input: messages.pageQuery, output: messages.threadPageDto },

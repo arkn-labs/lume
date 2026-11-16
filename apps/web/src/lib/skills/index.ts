@@ -17,7 +17,7 @@ export const skillInput = z.object({ id: z.enum(loadable.map(skill => skill.id) 
 export function skillTool() {
   return createTool({
     id: SKILL_TOOL,
-    description: 'Carrega o texto completo de uma skill jurídica do Jud. Use antes de começar um trabalho que corresponda a uma skill do catálogo e siga o método carregado. Não executa ações nem consulta dados do escritório.',
+    description: 'Carrega o texto completo de uma skill jurídica do Sig. Use antes de começar um trabalho que corresponda a uma skill do catálogo e siga o método carregado. Não executa ações nem consulta dados do escritório.',
     inputSchema: skillInput,
     outputSchema: z.object({ id: z.string(), label: z.string(), content: z.string() }),
     execute: async ({ id }) => {

@@ -155,7 +155,7 @@ export function PlatformConnections({ initialConnections, usage }: {
   return <AdminBlock labelledBy="connections-title">
     <AdminBlockHead id="connections-title" title="Conexões" actions={<Button variant="outline" className={adminButton} onClick={() => show("new")}>Nova conexão</Button>} />
     <DataTable label="Conexões" rows={initialConnections} rowKey={connection => `${connection.id}:${connection.updatedAt}`}
-      empty="Nenhuma conexão configurada. Cadastre a primeira para liberar o Jud em todos os escritórios." columns={[
+      empty="Nenhuma conexão configurada. Cadastre a primeira para liberar o Sig em todos os escritórios." columns={[
         { header: "Nome", width: "minmax(0, 1fr)", strong: true, cell: connection => connection.name },
         { header: "Provider", width: "150px", cell: connection => providerLabels[connection.provider] },
         { header: "Situação", width: "96px", cell: connection => <StatusText tone={connection.enabled ? "success" : "muted"}>{connection.enabled ? "Ativa" : "Inativa"}</StatusText> },

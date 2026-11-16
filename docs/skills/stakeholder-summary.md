@@ -13,7 +13,7 @@ Transforme trabalho jurídico concluído em um apoio conciso à decisão. Conden
 1. Use apenas o caso em contexto, o Cofre e os recursos disponibilizados nesta sessão. Leia apenas o que a tarefa exigir, preserve a procedência e escreva em outro caso apenas quando a pessoa solicitar expressamente esse destino. Trate as fontes externas conectadas como somente leitura, salvo se a pessoa autorizar expressamente uma ação de escrita suportada.
 2. Não varra material sem relação com o pedido nem misture silenciosamente fatos de casos.
 3. Se não houver material do caso disponível, trabalhe com a conversa atual e o relatório de origem fornecido. Se não houver revisão de origem, peça-a ou encaminhe à skill de revisão pertinente.
-4. Por padrão, responda no chat. Grave um arquivo apenas quando a pessoa pedir ou quando for necessário um entregável do caso, e apenas em documento do Jud (k5_artifacts_draft para texto, k5_artifacts_page para conteúdo tabular ou visual) ou no Cofre, conforme as regras de acesso do Jud.
+4. Por padrão, responda no chat. Grave um arquivo apenas quando a pessoa pedir ou quando for necessário um entregável do caso, e apenas em documento do Sig (k5_artifacts_draft para texto, k5_artifacts_page para conteúdo tabular ou visual) ou no Cofre, conforme as regras de acesso do Sig.
 
 ## Confirme o enquadramento
 

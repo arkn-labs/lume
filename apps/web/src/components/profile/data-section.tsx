@@ -51,7 +51,7 @@ export function DataSection({ initial }: { initial: DeletionRequest | null }) {
         <div className="grid content-start gap-4">
           <div className="grid gap-1">
             <h3 className="text-[14.5px] font-medium">Exportar dados</h3>
-            <p className="text-[13px] leading-[1.45] text-muted-foreground">Baixe um ZIP com clientes, casos, agenda, honorários, conversas e documentos do Jud, além do original de cada documento do Cofre. Pode levar alguns minutos em um acervo grande.</p>
+            <p className="text-[13px] leading-[1.45] text-muted-foreground">Baixe um ZIP com clientes, casos, agenda, honorários, conversas e documentos do Sig, além do original de cada documento do Cofre. Pode levar alguns minutos em um acervo grande.</p>
           </div>
           <Button asChild variant="outline" className="justify-self-start">
             <a href="/api/office/export" download><DownloadSimpleIcon className="size-4" aria-hidden="true" />Exportar dados</a>

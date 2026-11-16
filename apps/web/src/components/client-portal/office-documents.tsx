@@ -81,7 +81,7 @@ export function DocumentsPanel({ clientId, data, work, reload }: { clientId: str
       <h3 className="text-[15px] font-medium">Enviar documento ao cliente</h3>
       <div className="grid gap-4 md:grid-cols-2">
         <Field label="De onde vem o documento">{id => <select id={id} className={controlClass} value={mode} disabled={send.pending} onChange={event => changeMode(event.target.value as Mode)}>
-          <option value="vault">Cofre (PDF)</option><option value="artifact">Documento do Jud</option><option value="file">PDF já publicado no portal</option></select>}</Field>
+          <option value="vault">Cofre (PDF)</option><option value="artifact">Documento do Sig</option><option value="file">PDF já publicado no portal</option></select>}</Field>
         <Field label="Documento">{id => <select id={id} className={controlClass} value={itemId} disabled={send.pending || !items.length} onChange={event => choose(event.target.value)}>
           <option value="">{items.length ? 'Escolha um documento' : empty}</option>{items.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select>}</Field>
       </div>

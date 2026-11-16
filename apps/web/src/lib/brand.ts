@@ -1,4 +1,4 @@
-/** The one public name: company and product are both Signum; the assistant stays Jud. */
+/** Company and product are Signum; the agent is Sig. */
 export const BRAND_NAME = "Signum";
 
 /** The canonical sentence, identical in every public surface (home, /sobre, schemas, llms.txt). */

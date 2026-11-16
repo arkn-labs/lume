@@ -2,4 +2,4 @@
 export const PLAN_NAME = 'Plano Signum';
 
 /** What the Plano Lume includes, in the landing's words. */
-export const PLAN_INCLUDES = ["O Jud, ao lado de todas as telas", "Cofre de casos e documentos", "Calendário, tarefas e prazos", "Clientes e Atividade do escritório", "E-mails e mensagens", "Integrações do escritório"] as const;
+export const PLAN_INCLUDES = ["O Sig, ao lado de todas as telas", "Cofre de casos e documentos", "Calendário, tarefas e prazos", "Clientes e Atividade do escritório", "E-mails e mensagens", "Integrações do escritório"] as const;

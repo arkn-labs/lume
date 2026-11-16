@@ -6,14 +6,14 @@ description: Identifica a estrutura de um pacote contratual, encaminha cada cont
 
 # Encaminhamento e integração da revisão de contratos
 
-Mapeie o pacote de documentos antes de revisá-lo, selecione as capacidades que realmente constam do catálogo de skills do Jud, carregadas com `k5_skills_load`, e devolva um único resultado integrado. Prefira skills especializadas de revisão quando disponíveis. Quando nenhuma estiver disponível, use a revisão de base desta skill e informe a limitação.
+Mapeie o pacote de documentos antes de revisá-lo, selecione as capacidades que realmente constam do catálogo de skills do Sig, carregadas com `k5_skills_load`, e devolva um único resultado integrado. Prefira skills especializadas de revisão quando disponíveis. Quando nenhuma estiver disponível, use a revisão de base desta skill e informe a limitação.
 
 ## Limites do ambiente da Signum
 
 1. Use apenas o caso em contexto, o Cofre e os recursos disponibilizados nesta sessão. Leia apenas o que a tarefa exigir, preserve a procedência e escreva em outro caso apenas quando a pessoa solicitar expressamente esse destino. Trate as fontes externas conectadas como somente leitura, salvo se a pessoa autorizar expressamente uma ação de escrita suportada.
-2. Não varra material sem relação com o pedido. Grave os relatórios ou redlines solicitados apenas em documento do Jud (k5_artifacts_draft para texto, k5_artifacts_page para conteúdo tabular ou visual) ou no Cofre, conforme as regras de acesso do Jud.
+2. Não varra material sem relação com o pedido. Grave os relatórios ou redlines solicitados apenas em documento do Sig (k5_artifacts_draft para texto, k5_artifacts_page para conteúdo tabular ou visual) ou no Cofre, conforme as regras de acesso do Sig.
 3. Use playbook do caso, guia de cláusulas, matriz de alçadas ou posição anterior apenas quando realmente existirem. Não invente padrões internos.
-4. Quando o pacote contratual fornecido contiver um DOCX, adote por padrão uma cópia de trabalho revisada em Word, com controle de alterações e comentários, por meio de `contract-review` e `legal-docx-revisor`. Use saída apenas no chat somente quando a pessoa pedir expressamente. Salve o entregável em Word apenas em documento do Jud (k5_artifacts_draft para texto, k5_artifacts_page para conteúdo tabular ou visual) ou no Cofre.
+4. Quando o pacote contratual fornecido contiver um DOCX, adote por padrão uma cópia de trabalho revisada em Word, com controle de alterações e comentários, por meio de `contract-review` e `legal-docx-revisor`. Use saída apenas no chat somente quando a pessoa pedir expressamente. Salve o entregável em Word apenas em documento do Sig (k5_artifacts_draft para texto, k5_artifacts_page para conteúdo tabular ou visual) ou no Cofre.
 5. Não dependa de namespaces de plugin, comandos de barra (slash commands) nem sistemas de gestão de contratos não conectados.
 
 ## Confirme o enquadramento
@@ -54,7 +54,7 @@ Se o título for genérico, leia texto operativo suficiente para identificar a t
 
 ### 3. Encaminhe às skills do catálogo
 
-Consulte o catálogo de skills do Jud, carregadas com `k5_skills_load`:
+Consulte o catálogo de skills do Sig, carregadas com `k5_skills_load`:
 
 - use `contract-review` como fluxo de trabalho substantivo principal, quando estiver no catálogo;
 - acrescente skills especializadas do catálogo em NDA, SaaS, dados, privacidade, propriedade intelectual, segurança, trabalhista ou outras apenas quando o pacote as exigir;

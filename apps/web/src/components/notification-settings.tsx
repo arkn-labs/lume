@@ -25,7 +25,7 @@ type PushConfig = { available: boolean; publicKey: string | null; keyId: string 
 
 const categoryLabels: Record<Exclude<NotificationCategory, "system">, string> = {
   honorarios: "Honorários",
-  agenda: "Escritório", vault: "Cofre", documents: "Jud e documentos", judicial: "Judicial",
+  agenda: "Escritório", vault: "Cofre", documents: "Sig e documentos", judicial: "Judicial",
 };
 
 function readError(response: Response, fallback: string) {

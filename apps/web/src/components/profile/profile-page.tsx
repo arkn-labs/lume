@@ -221,8 +221,8 @@ export function ProfilePage({ initial, deletion, meter, emailConfirmation = fals
               <Button asChild variant="outline" className="justify-self-start"><Link href="/app/billing">Ver plano</Link></Button>
             </div>
           </MoreRow>
-          <CanvasRow href={lumeProfilePages.settings.href} title={lumeProfilePages.settings.label} detail="Defina regras, conhecimentos e o modelo de Word do assistente." />
-          <CanvasRow href={lumeProfilePages.memory.href} title={lumeProfilePages.memory.label} detail="Veja o que o Jud guardou na memória sobre você." />
+          <CanvasRow href={lumeProfilePages.settings.href} title={lumeProfilePages.settings.label} detail="Defina regras, conhecimentos e o modelo de Word do agente." />
+          <CanvasRow href={lumeProfilePages.memory.href} title={lumeProfilePages.memory.label} detail="Veja o que o Sig guardou na memória sobre você." />
         </div>
       </section>
     </CanvasPage>

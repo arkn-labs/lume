@@ -10,10 +10,10 @@ Leia o contrato-base e os aditivos posteriores em ordem cronológica. Reconstrua
 
 ## Limites do ambiente da Signum
 
-1. O caso em contexto e o Cofre identificam o caso atual, e o destino padrão é um documento do Jud (`k5_artifacts_draft` para texto, `k5_artifacts_page` para conteúdo tabular ou visual) ou o Cofre. Para outros casos, siga as regras de acesso do Jud: leia apenas o que a tarefa exigir, preserve a procedência e escreva em outro caso somente quando a pessoa pedir expressamente esse destino. Pastas externas vinculadas continuam somente leitura.
-2. Não vasculhe material sem relação com a tarefa nem modifique, mova ou renomeie documentos de origem. Grave entregáveis apenas em documento do Jud ou no Cofre, conforme as regras de acesso do Jud.
+1. O caso em contexto e o Cofre identificam o caso atual, e o destino padrão é um documento do Sig (`k5_artifacts_draft` para texto, `k5_artifacts_page` para conteúdo tabular ou visual) ou o Cofre. Para outros casos, siga as regras de acesso do Sig: leia apenas o que a tarefa exigir, preserve a procedência e escreva em outro caso somente quando a pessoa pedir expressamente esse destino. Pastas externas vinculadas continuam somente leitura.
+2. Não vasculhe material sem relação com a tarefa nem modifique, mova ou renomeie documentos de origem. Grave entregáveis apenas em documento do Sig ou no Cofre, conforme as regras de acesso do Sig.
 3. Aceite arquivos enviados, texto colado e arquivos do caso em contexto. Não presuma que exista CLM, repositório ou conector de drive.
-4. Responda no chat por padrão. Salve apenas quando pedirem e apenas em documento do Jud ou no Cofre.
+4. Responda no chat por padrão. Salve apenas quando pedirem e apenas em documento do Sig ou no Cofre.
 5. Para `.docx`, use uma capacidade confiável de leitura de documentos disponível no momento. Informe se o controle de alterações estava acessível ao leitor.
 
 ## Modos

@@ -72,7 +72,7 @@ export function UsageEvaluationPanel() {
 
   const visible = examples?.filter(example => filter === 'all' || example.kind === filter);
   return <div className="space-y-4">
-    <p className="text-sm text-muted-foreground">Confira exemplos das suas conversas, documentos e pesquisas. Suas respostas formam um conjunto privado para avaliar o Jud neste escritório.</p>
+    <p className="text-sm text-muted-foreground">Confira exemplos das suas conversas, documentos e pesquisas. Suas respostas formam um conjunto privado para avaliar o Sig neste escritório.</p>
     <div className="flex flex-wrap items-end gap-2">
       <div className="min-w-0 flex-1 space-y-1"><Label htmlFor="evaluation-kind">Tipo de exemplo</Label>
         <select id="evaluation-kind" className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm" value={filter}

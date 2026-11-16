@@ -42,7 +42,7 @@ export function PermissionModeControl({ disabled = false }: { disabled?: boolean
   const Icon = current.icon;
   return (
     <DropdownMenu modal={false}>
-      <Hint label="Escolhe se o Jud pede confirmação antes de agir.">
+      <Hint label="Escolhe se o Sig pede confirmação antes de agir.">
         <DropdownMenuTrigger asChild>
           <button type="button" disabled={disabled} aria-label={`Modo de permissão: ${current.label}`}
             className="flex h-[30px] shrink-0 items-center gap-1 rounded-full px-2 text-[12.5px] text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:text-subtle-foreground max-md:h-11 max-md:px-3">

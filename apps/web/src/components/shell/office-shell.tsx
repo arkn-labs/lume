@@ -135,7 +135,7 @@ export function OfficeShell({ person, platformAdmin, whatsappEnabled, adsEnabled
           onExpand={() => { setSidebarCollapsed(false); requestAnimationFrame(() => collapse.current?.focus()); }} />
         <div ref={row} className="relative flex min-h-0 min-w-0 flex-1">
           <div ref={slot} className="lume-panel-slot relative z-[2] flex h-full w-full flex-none">
-            <aside ref={aside} id="lume-panel" aria-label="Jud" tabIndex={-1} inert={shell.panel === 'collapsed'}
+            <aside ref={aside} id="lume-panel" aria-label="Sig" tabIndex={-1} inert={shell.panel === 'collapsed'}
               className="lume-panel relative flex h-full w-full flex-none flex-col overflow-hidden bg-background outline-none">
               {lume}
             </aside>

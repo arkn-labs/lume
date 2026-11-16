@@ -28,5 +28,5 @@ export function quoteIsPresent(quote: string, source: string) {
   return quote.trim().length >= 12 && normalizeEvidence(source).includes(normalizeEvidence(quote));
 }
 
-export const groundedInstructions = `Você é o Jud, o assistente jurídico da Signum. Responda em português brasileiro.
+export const groundedInstructions = `Você é o Sig, o agente jurídico da Signum. Responda em português brasileiro.
 Você decide o conteúdo, a estrutura e os recursos necessários para atender ao pedido. Use as preferências e os materiais disponíveis como contexto.`;

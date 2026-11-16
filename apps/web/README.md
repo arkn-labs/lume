@@ -4,7 +4,7 @@ Next.js App Router com Better Auth, PostgreSQL, TypeScript e Tailwind CSS.
 
 Pesquisa tem as modalidades Marcas e Jurisprudência. Novas pesquisas de marcas usam a automação do WIPO Global Brand Database por nome ou logotipo, inclusive no Brasil. A busca Web continua disponível ao agente. O acervo importado do INPI foi removido, junto com as pesquisas feitas nele (migração 0063). A execução e os limites estão em [Pesquisa de marcas](../../docs/implementacao-pesquisa-marcas.md).
 
-O produto e a empresa se chamam **Signum**, e o assistente se chama **Jud**. Até novembro de 2026 o produto se chamava Lume. Identificadores técnicos existentes — como o pacote
+O produto e a empresa se chamam **Signum**, e o agente se chama **Sig**. Até novembro de 2026 o produto se chamava Lume. Identificadores técnicos existentes — como o pacote
 `@k5/web`, variáveis `K5_*`, capabilities `k5_*`, funções SQL `lume_*`, componentes `Lume*`, o domínio `lume.software` e nomes de recursos de infraestrutura —
 permanecem estáveis por compatibilidade e não aparecem como marca na interface.
 
@@ -69,9 +69,9 @@ O **Portal do cliente** (`/client`) tem sessão própria, separada da do escrit�
 
 O acesso de cada cliente ao portal é gerenciado só na página do cliente em Escritório (`/app/office/clients/[id]`, seção **Portal do cliente**; `src/components/client-portal/manager.tsx`), nunca por outra tela. As operações do escritório (`/api/client-portal/manage…`) usam `requireWorkspace()` via `apiWorkspace()`, checam a capacidade de editar o cliente (`staff()` em `src/lib/client-portal/service.ts`) e filtram por `office_id` e `client_id`. As do cliente (`/api/client-portal/[accessId]…`) autenticam só pela sessão do portal (`apiClientPortal()`): `clientAccess()` confere sessão viva do lado `portal` e a linha de `client_portal_access` da própria conta, sem revogação, e deriva o escritório e o cliente dessa linha. O `accessId`, o `requestId`, o `taskId` e o `fileId` da URL só escolhem o registro dentro do escritório e do cliente da sessão: um id alheio responde 404. As tabelas novas amarram o cliente também no banco, com chaves compostas `(office_id, client_id, …)`, de modo que uma assinatura, mensagem ou pendência nunca aponta para o arquivo ou o cliente de outro. O convite (`/client/invite/[token]`) vai por e-mail pelo transporte de [docs/mensagens.md](../../docs/mensagens.md), com um token de 256 bits guardado só como hash, uso único e validade de sete dias; o cliente escolhe a própria senha pelo Better Auth e nenhuma senha trafega por e-mail. **Desativar** o acesso (`revokePortal`) marca `revoked_at` e apaga na mesma transação as sessões `portal` da conta, então o efeito é imediato; reativar é um novo convite. O último acesso (`last_access_at`) é gravado ao abrir sessão no portal. Documentos para assinar (`portal_signature_request`, migração `0113`) usam um aceite eletrônico simples, não ICP-Brasil: nome completo digitado e "li e concordo", gravados com a data do banco, a conta e o e-mail do acesso, o IP vindo só do cabeçalho confiável (`K5_CLIENT_IP_HEADER` ou `cf-connecting-ip`), o navegador, a declaração aceita e o SHA-256 do arquivo conferido nos bytes guardados no momento de assinar. O cliente só assina depois de baixar o documento, e um registro assinado é final (gatilho; só a exclusão do escritório o remove). Mensagens (`portal_message`) e pendências (`portal_task`, com anexos em `client_portal_file.task_id`) são por cliente e escritório; o aviso ao escritório é uma notificação do tipo `portal.*` sem o conteúdo, e o aviso ao cliente é um e-mail que só diz que há algo esperando.
 
-**Clientes**, **Associados** (com os convites enviados e recebidos) e **Atividade** ficam em Escritório (`/app/office`); **Agenda** e **Tarefas** ficam em Calendário (`/app/calendar`). Os endereços antigos `/app/agenda…` continuam abrindo e redirecionam para a nova visão (`legacyAgendaHref` em `src/lib/office-routes.ts`). **Atividade** (`/app/office?view=activity`) junta as auditorias do escritório (processos, acessos a casos, Google, anúncios e buscas no Cofre), das mais recentes às mais antigas; a consulta fica em `src/lib/audit.ts` e lê cada tabela de origem, filtrada pelo escritório da sessão. O aceite cria associação mútua sem liberar arquivos. Só o dono inclui associados em **Participantes** de um caso. Todos colaboram na raiz; subpastas são públicas, privadas ou restritas. Só o criador muda seu acesso. Listas, busca, downloads, Jud e Pesquisa respeitam também as pastas acima. Encerrar a associação retira cada advogado dos casos do outro, preservando o conteúdo.
+**Clientes**, **Associados** (com os convites enviados e recebidos) e **Atividade** ficam em Escritório (`/app/office`); **Agenda** e **Tarefas** ficam em Calendário (`/app/calendar`). Os endereços antigos `/app/agenda…` continuam abrindo e redirecionam para a nova visão (`legacyAgendaHref` em `src/lib/office-routes.ts`). **Atividade** (`/app/office?view=activity`) junta as auditorias do escritório (processos, acessos a casos, Google, anúncios e buscas no Cofre), das mais recentes às mais antigas; a consulta fica em `src/lib/audit.ts` e lê cada tabela de origem, filtrada pelo escritório da sessão. O aceite cria associação mútua sem liberar arquivos. Só o dono inclui associados em **Participantes** de um caso. Todos colaboram na raiz; subpastas são públicas, privadas ou restritas. Só o criador muda seu acesso. Listas, busca, downloads, Sig e Pesquisa respeitam também as pastas acima. Encerrar a associação retira cada advogado dos casos do outro, preservando o conteúdo.
 
-**Meu Drive** é o espaço do próprio escritório (um advogado por escritório). As pastas fora de caso ficam em `drive_folder` (`0125_drive_folders.sql`), separadas de `vault_folder`: nenhuma função de acesso de caso as lê, então um participante de outro escritório nunca vê essas pastas nem o que está nelas. Uma pasta do Drive só organiza e não dá nem tira acesso: arquivos da Biblioteca (`vault_document.drive_folder_id`, só com `scope='library'`) continuam visíveis só ao escritório por `lume_vault_visible`, e documentos do Jud (`ai_artifact.drive_folder_id`) continuam particulares do autor pela `content_policy`; só **Liberar para o caso** leva um documento ao caso. As rotas `/api/drive…` (`src/lib/application/drive-service.ts`) usam `apiWorkspace()`, tiram o escritório e a pessoa da sessão, recusam o contexto de caso compartilhado e conferem o escritório da pasta, do item e do destino em cada escrita; mover um documento do Jud exige ser o autor e passar pela política dele. Chaves compostas `(office_id, drive_folder_id)` e gatilhos no banco impedem pasta de outro escritório, ciclo, mais de 8 níveis, item em pasta removida e remoção de pasta com conteúdo. Arquivo movido para um caso sai do Drive.
+**Meu Drive** é o espaço do próprio escritório (um advogado por escritório). As pastas fora de caso ficam em `drive_folder` (`0125_drive_folders.sql`), separadas de `vault_folder`: nenhuma função de acesso de caso as lê, então um participante de outro escritório nunca vê essas pastas nem o que está nelas. Uma pasta do Drive só organiza e não dá nem tira acesso: arquivos da Biblioteca (`vault_document.drive_folder_id`, só com `scope='library'`) continuam visíveis só ao escritório por `lume_vault_visible`, e documentos do Sig (`ai_artifact.drive_folder_id`) continuam particulares do autor pela `content_policy`; só **Liberar para o caso** leva um documento ao caso. As rotas `/api/drive…` (`src/lib/application/drive-service.ts`) usam `apiWorkspace()`, tiram o escritório e a pessoa da sessão, recusam o contexto de caso compartilhado e conferem o escritório da pasta, do item e do destino em cada escrita; mover um documento do Sig exige ser o autor e passar pela política dele. Chaves compostas `(office_id, drive_folder_id)` e gatilhos no banco impedem pasta de outro escritório, ciclo, mais de 8 níveis, item em pasta removida e remoção de pasta com conteúdo. Arquivo movido para um caso sai do Drive.
 
 `0059_associate_access.sql` substitui os papéis e convites antigos. Antes de aplicá-la em ambiente existente, execute `pnpm --filter @k5/web db:migrate --check-associates`. Vínculos incompatíveis impedem a migração sem remoção automática de dados. Veja [colaboração e convites](../../docs/colaboracao.md).
 
@@ -112,25 +112,25 @@ Tarefas usam datas civis opcionais; reuniões exigem início e fim com offset, p
 UTC e apresentados no fuso do navegador. Não há cálculo automático de prazos judiciais.
 
 As capacidades `k5_crm_*` e `k5_agenda_*` usam o mesmo executor da interface,
-Mastra e WebMCP. O Jud cria, altera, conclui e reagenda atividades direto, com o
+Mastra e WebMCP. O Sig cria, altera, conclui e reagenda atividades direto, com o
 acesso e o escritório da sessão; WebMCP continua preparando sugestões por `k5_agenda_interpret`.
 O agente executa suas ações diretamente, incluindo exclusões, envios, compartilhamentos e
 edição de documentos, sem confirmações obrigatórias no chat. As operações continuam verificando
 sessão, escritório, acesso ao recurso, versão e repetição de escritas. WebMCP conserva suas confirmações.
 
-Com modelos OpenAI, Anthropic ou CLIProxyAPI, o Jud tem a busca na web do próprio provedor. Com os demais
+Com modelos OpenAI, Anthropic ou CLIProxyAPI, o Sig tem a busca na web do próprio provedor. Com os demais
 (Gemini inclusive, que não combina Google Search com ferramentas), `web_search` usa o Exa quando
 `EXA_API_KEY` está configurada; só a consulta sai do escritório, e as páginas devolvidas entram na
 conferência de citações. Sem a chave, esses modelos ficam sem busca na web. Em pedidos de
 jurisprudência o modelo pesquisa com a própria `web_search` e envia os julgados encontrados a
 `k5_research_score_jurisprudence`: o Jev (modo **Pesquisa** em `/app/admin/ai`) mede a aderência de
 cada um ao caso (0 a 4) e se a página é decisão judicial, e o código confere se o link veio de uma
-busca da conversa. Nada é descartado: o Jud apresenta cada julgado com a confiabilidade (alta,
+busca da conversa. Nada é descartado: o Sig apresenta cada julgado com a confiabilidade (alta,
 média, baixa ou não avaliada) e o motivo.
 
 Cada turno do chat roda fora da requisição que o pediu (`src/lib/chat-turn.ts`). No Cloudflare, o
 Durable Object `LumeChatRun` (binding `CHAT_RUNS`, um por conversa) executa o agente até o fim e
-guarda a resposta; fechar a página não interrompe mais o Jud. Ao reabrir a conversa, o chat se
+guarda a resposta; fechar a página não interrompe mais o Sig. Ao reabrir a conversa, o chat se
 reconecta ao turno em andamento por `/api/chat/[id]/stream`, e **Parar** chama `/api/chat/[id]/stop`.
 Em Node (`pnpm dev`) e no preview, sem o binding, o próprio processo mantém o turno.
 
@@ -149,12 +149,12 @@ decide o modelo: sem atribuição, segue o provider do Agente (`gpt-4o-mini-tran
 OpenAI, o próprio áudio no Gemini, microfone desligado nos demais). Áudio anexado a uma mensagem
 também passa por essa tarefa antes do envio; o modelo da conversa nunca recebe o áudio, e com a
 transcrição desativada ou indisponível o envio é recusado. O áudio não é guardado.
-O Jud tem uma memória de trabalho por pessoa e escritório (Mastra Memory, tabelas `mastra_*` da
+O Sig tem uma memória de trabalho por pessoa e escritório (Mastra Memory, tabelas `mastra_*` da
 migração 0023, sem criar tabelas em tempo de execução). O modelo decide quais preferências, correções e aprendizados guardar e os considera nas conversas seguintes. `k5_memory_get` mostra e `k5_memory_clear`
 apaga a memória (`/api/agent/memory`). O histórico das conversas continua só em `ai_conversation`.
-Com `HONCHO_API_KEY`, o Jud também aprende com essa memória (`src/lib/honcho-memory.ts`, migração 0066).
+Com `HONCHO_API_KEY`, o Sig também aprende com essa memória (`src/lib/honcho-memory.ts`, migração 0066).
 Depois de cada turno, as linhas novas da memória de trabalho vão para o Honcho, por uma outbox com reconciliação por `event_id`; documentos, anexos, resultados de ferramentas e
-a conversa não são enviados. Antes da resposta, o Jud lê o que o Honcho concluiu (até 1,5 s; sem
+a conversa não são enviados. Antes da resposta, o Sig lê o que o Honcho concluiu (até 1,5 s; sem
 resposta, segue sem) e inclui os aprendizados no contexto do agente. `k5_memory_clear` também troca a geração da memória
 e pede a exclusão do workspace antigo; excluir uma conversa pede a exclusão da sessão dela. O cron e os turnos seguintes reenviam o que ficou pendente. Sem a chave, nada é enviado e vale só a memória de trabalho.
 O chat entrega os resultados das ferramentas ao modelo sem classificador de injeção, sem ocultação
@@ -163,7 +163,7 @@ da execução e os limites técnicos dos serviços continuam controlados pelo ru
 Rotas autenticadas ficam em `/api/agenda/[resource]/[operation]`;
 escritas verificam origem e acesso. Chaves de idempotência evitam criação duplicada em
 repetições, inclusive simultâneas. `k5_ui_open_resource` abre no canvas do escritório um caso, uma página do
-Jud, um arquivo do Cofre, um cliente, uma atividade ou um módulo pelo nome (`src/lib/canvas-protocol.ts`).
+Sig, um arquivo do Cofre, um cliente, uma atividade ou um módulo pelo nome (`src/lib/canvas-protocol.ts`).
 O botão **Atualizar** recarrega alterações realizadas pelo agente ou por outro integrante.
 
 Escopo e próximas etapas: [plano de Tarefas e Agenda](../../docs/plano-tarefas-agenda.md).
@@ -189,8 +189,8 @@ não estão habilitados no proxy, mesmo quando o administrador digita outro ID d
 Textos já extraídos do Cofre continuam disponíveis. Mantenha embeddings e transcrição
 em conexões compatíveis com essas funções.
 
-Cada pessoa pode manter até três respostas do Jud em execução, somando chat e
-**Delegar ao Jud**, qualquer que seja o provider. A quarta recebe HTTP 429 antes de
+Cada pessoa pode manter até três respostas do Sig em execução, somando chat e
+**Delegar ao Sig**, qualquer que seja o provider. A quarta recebe HTTP 429 antes de
 guardar uma pergunta ou alterar a tarefa. Outra mensagem na mesma conversa recebe 409.
 Concluir, parar ou falhar libera a vaga. Depois de uma queda do executor, a vaga expira
 em até cinco minutos. Uma execução antiga não pode substituir o histórico nem liberar
@@ -281,8 +281,8 @@ aplicativo continua exigindo salvar antes: rascunhos privados não são gravados
   `extraction.annex_plan` propõe os documentos e as páginas; o código ordena pela primeira citação na petição
   e deixa desmarcados os não citados. Depois da revisão, `pdf-lib` recorta os intervalos e salva
   cada anexo numa nova pasta do caso, numerado e sem acentos (`01_procuracao.pdf`). Nada é gerado
-  sem confirmação; o Jud usa as mesmas capacidades (`k5_vault_plan_annexes`, `k5_vault_generate_annexes`).
-- **Jud (`/app/agents`):** conversa com histórico por usuário. O botão **+** envia documentos
+  sem confirmação; o Sig usa as mesmas capacidades (`k5_vault_plan_annexes`, `k5_vault_generate_annexes`).
+- **Sig (`/app/agents`):** conversa com histórico por usuário. O botão **+** envia documentos
   e imagens privados para a conversa, com prévia, remoção antes do envio e acesso no histórico.
   Aceita até seis anexos por mensagem, escolhidos de uma vez, com documentos de até 25 MB e imagens de até 10 MB. Eles não criam documentos no Cofre.
   **Fontes** seleciona arquivos existentes do Cofre e referências do caso. Cronologia e minuta rodam como tarefas duráveis e abrem no
@@ -290,7 +290,7 @@ aplicativo continua exigindo salvar antes: rascunhos privados não são gravados
 - **Câmera:** **+ → Tirar foto** abre a câmera do dispositivo após a permissão do navegador,
   permite conferir ou repetir a foto e a anexa à mensagem. Exige HTTPS (ou localhost) e um
   modelo com visão. A alternativa **Escolher foto** permanece disponível quando a câmera
-  não pode ser aberta. Para listas fotografadas, o Jud prepara uma sugestão de Agenda por
+  não pode ser aberta. Para listas fotografadas, o Sig prepara uma sugestão de Agenda por
   item solicitado; a pessoa confere os campos e salva na Agenda.
 - **Worker:** processamento de documentos, cronologias e minutas roda fora da requisição.
   Em outro terminal, execute `pnpm worker` na raiz. Sem ele, os itens ficam na fila.
@@ -302,7 +302,7 @@ aplicativo continua exigindo salvar antes: rascunhos privados não são gravados
   verificação documental, sugestões da Agenda e triagem de feedback possuem modos independentes:
   desligado, avaliar sem aplicar e ativado. A triagem de feedback começa ativada; as demais, desligadas.
   A chave usa a mesma cifra/rotação das demais conexões; não existe chave global
-  de produção em variável de ambiente. Jev não é um modelo de conversa do Jud.
+  de produção em variável de ambiente. Jev não é um modelo de conversa do Sig.
   A verificação documental roda no worker e nunca aprova uma minuta automaticamente.
   Veja [operação e validação TypeSafe](../../docs/typesafe-implementacao.md).
 - **Feedback:** o ícone de inseto ao lado de Instalar abre um diálogo para qualquer papel do
@@ -408,7 +408,7 @@ mudanças de aparência do dispositivo. A preferência é aplicada antes da hidr
 
 Use **Instalar Signum** para instalar em navegadores compatíveis. No iPhone/iPad, use
 Safari → Compartilhar → Adicionar à Tela de Início. O manifesto define abertura em
-janela própria, ícones normais/maskable e atalhos para Jud, Cofre e Agenda.
+janela própria, ícones normais/maskable e atalhos para Sig, Cofre e Agenda.
 Instalação e service worker exigem HTTPS em produção (localhost funciona para testes).
 
 O service worker é registrado somente no build de produção. O build gera
@@ -624,7 +624,7 @@ O Início reúne tarefas pendentes até hoje, próximas reuniões, clientes ativ
 
 Em Calendário → Tarefas, alterne entre Lista e Kanban. O quadro reúne todas as tarefas dos filtros selecionados em A fazer, Em andamento, Concluídas e Canceladas. Cada cartão tem uma alça, "Arrastar <título>", para mover a tarefa de coluna: arraste com o mouse ou o dedo, ou, pelo teclado, foque a alça e use Espaço ou Enter para pegar, as setas para a esquerda e para a direita para escolher a coluna, Espaço ou Enter para soltar e Esc para cancelar. O cartão muda de coluna na hora e cada tarefa é salva sozinha; se o salvamento falha, o cartão volta e um aviso explica o motivo, sem recarregar o quadro. Mover só altera a situação: a ordem dentro da coluna segue o prazo. O título do cartão abre a página da tarefa. `?layout=kanban` abre o quadro diretamente.
 
-O advogado pode usar **Delegar ao Jud** em uma tarefa aberta. A ação cria uma conversa pessoal com título, observações, prazo e vínculos da tarefa, inicia o agente e coloca a tarefa em andamento. **Abrir sessão do Jud** retorna à mesma conversa. Cada usuário vê somente sua própria sessão. O agente deve entregar o resultado antes de concluir a tarefa; dúvidas e confirmações continuam na conversa.
+O advogado pode usar **Delegar ao Sig** em uma tarefa aberta. A ação cria uma conversa pessoal com título, observações, prazo e vínculos da tarefa, inicia o agente e coloca a tarefa em andamento. **Abrir sessão do Sig** retorna à mesma conversa. Cada usuário vê somente sua própria sessão. O agente deve entregar o resultado antes de concluir a tarefa; dúvidas e confirmações continuam na conversa.
 
 ## Cache das opções inteligentes de email
 

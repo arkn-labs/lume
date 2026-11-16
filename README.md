@@ -1,6 +1,6 @@
 # Signum
 
-A Signum é a empresa brasileira de software jurídico com IA que confere cada citação contra a fonte, para advogados autônomos e pequenos escritórios. O assistente do chat se chama Jud. Até novembro de 2026 o produto se chamava Lume, e os identificadores internos mantêm esse nome (veja [o plano do rebranding](docs/plano-rebranding-tensor-jud.md)).
+A Signum é a empresa brasileira de software jurídico com IA que confere cada citação contra a fonte, para advogados autônomos e pequenos escritórios. Seu agente se chama Sig. Até novembro de 2026 o produto se chamava Lume, e os identificadores internos mantêm esse nome (veja [o plano do rebranding](docs/plano-rebranding-tensor-jud.md)).
 
 Monorepo pnpm + Turborepo. Frontend em Next.js 16, TypeScript e Tailwind CSS.
 Autenticação com Better Auth e PostgreSQL. Workers Cloudflare acessam o banco pelo Hyperdrive.
@@ -88,7 +88,7 @@ Recursos, configuração privada e escopo estão em [docs/previews.md](docs/prev
 | `/sign-in`, `/sign-up` | Redirecionam para o acesso na página inicial |
 | `/app` | Redireciona para o Início |
 | `/app/command-center` | Início: resumo do escritório e ações rápidas |
-| `/app/agents` | Jud, assistente do escritório |
+| `/app/agents` | Sig, agente do escritório |
 | `/app/vault` | Cofre |
 | `/app/calendar` | Calendário: agenda e tarefas (`?view=tasks`; a tarefa abre em `/app/calendar/tasks/[id]`) |
 | `/app/office` | Escritório: clientes, associados (com os convites) e atividade (`?view=associates`, `?view=activity`) |
@@ -104,7 +104,7 @@ Recursos, configuração privada e escopo estão em [docs/previews.md](docs/prev
 | `/app/documents/[id]` | Editor de cronologias e minutas |
 | `/app/admin` | Administração da plataforma: feedback, conexões de IA por escritório e TypeSafe |
 
-As áreas de `/app` exigem sessão válida no servidor. Início, Jud, Cofre e Tarefas e Agenda estão implementados.
+As áreas de `/app` exigem sessão válida no servidor. Início, Sig, Cofre e Tarefas e Agenda estão implementados.
 `/app/admin` exige o papel de administrador da plataforma; os endereços antigos em `/platform` redirecionam para lá.
 Tarefas de documentos precisam do worker (`pnpm worker`) em execução; veja
 [`apps/web/README.md`](apps/web/README.md).
@@ -152,7 +152,7 @@ Criação e gestão de campanhas dependem da próxima etapa de implementação e
 
 O [tutorial e primeiros passos](docs/onboarding.md) apresenta o tour interativo e a biblioteca de vídeos em português, organizada por módulo.
 
-Consulte o [Manual da Signum](docs/manual-lume.md) para o funcionamento de cada módulo e os limites do assistente. A [operação do agente e da ajuda](docs/agente-modulos-e-ajuda.md) descreve ferramentas, confirmações e publicação da base de conhecimento na Cloudflare.
+Consulte o [Manual da Signum](docs/manual-lume.md) para o funcionamento de cada módulo e os limites do agente. A [operação do agente e da ajuda](docs/agente-modulos-e-ajuda.md) descreve ferramentas, confirmações e publicação da base de conhecimento na Cloudflare.
 
 Veja [o guia do frontend](apps/web/README.md) e [as variáveis de exemplo](apps/web/.env.example).
 O cadastro cria o escritório pessoal do advogado. Cada advogado tem um único escritório.

@@ -20,7 +20,7 @@ export type AuditOutcome = 'ok' | 'denied' | 'error';
 
 export const auditCategoryLabels: Record<AuditCategory, string> = {
   acesso: 'Acessos', conteudo: 'Documentos', compartilhamento: 'Compartilhamentos', exclusao: 'Exclusões',
-  lume: 'Jud', integracoes: 'Integrações', configuracoes: 'Configurações',
+  lume: 'Sig', integracoes: 'Integrações', configuracoes: 'Configurações',
 };
 
 const short = z.string().trim().max(120);
@@ -56,7 +56,7 @@ export const auditCatalog = {
   'vault.document_opened': entry('conteudo', 'normal', label => `abriu ${quoted(label, 'o documento')}`),
   'vault.document_downloaded': entry('conteudo', 'sensivel', label => `baixou ${quoted(label, 'o documento')}`),
   'vault.document_link': entry('conteudo', 'sensivel', label => `gerou um link de download para ${quoted(label, 'o documento')}`),
-  'artifact.exported': entry('conteudo', 'sensivel', (label, details) => `exportou ${quoted(label, 'um documento do Jud')}${details.format ? ` em ${String(details.format).toUpperCase()}` : ''}`, z.object({ format: z.enum(['pdf', 'docx']).optional() })),
+  'artifact.exported': entry('conteudo', 'sensivel', (label, details) => `exportou ${quoted(label, 'um documento do Sig')}${details.format ? ` em ${String(details.format).toUpperCase()}` : ''}`, z.object({ format: z.enum(['pdf', 'docx']).optional() })),
   'office.exported': entry('conteudo', 'sensivel', () => 'exportou todos os dados do escritório'),
   'audit.exported': entry('conteudo', 'sensivel', (_, details) => `exportou a atividade${typeof details.days === 'number' ? ` de ${details.days} dias` : ''} em CSV`, z.object({ days: z.number().int().min(1).max(90).optional(), rows: z.number().int().min(0).optional() })),
 
@@ -81,23 +81,23 @@ export const auditCatalog = {
   'vault.document_deleted': entry('exclusao', 'sensivel', label => `excluiu ${quoted(label, 'um documento')} do Cofre`),
   'vault.folder_deleted': entry('exclusao', 'sensivel', label => `excluiu a pasta${label ? ` “${label}”` : ''}`),
   'vault.case_deleted': entry('exclusao', 'sensivel', (label, details) => `excluiu o caso${label ? ` “${label}”` : ''}${details.movedDocuments ? ' e moveu os documentos para outro caso' : ''}`, z.object({ movedDocuments: z.boolean().optional() })),
-  'artifact.deleted': entry('exclusao', 'sensivel', label => `excluiu ${quoted(label, 'um documento do Jud')}`),
+  'artifact.deleted': entry('exclusao', 'sensivel', label => `excluiu ${quoted(label, 'um documento do Sig')}`),
   'conversation.deleted': entry('exclusao', 'normal', label => `excluiu a conversa${label ? ` “${label}”` : ''}`),
   'honorario.cancelled': entry('exclusao', 'sensivel', label => `cancelou o honorário${label ? ` “${label}”` : ''}`),
-  'memory.cleared': entry('exclusao', 'normal', () => 'apagou a memória do Jud'),
+  'memory.cleared': entry('exclusao', 'normal', () => 'apagou a memória do Sig'),
   'office.deletion_requested': entry('exclusao', 'sensivel', () => 'pediu a exclusão do escritório e da conta'),
   'office.deletion_cancelled': entry('exclusao', 'sensivel', () => 'cancelou a exclusão do escritório'),
 
   // O que o Lume fez, com a pessoa que conversava como responsável. Never the prompt or the reply.
   'agent.action': entry('lume', 'normal', (label, details) => `${agentActionLine(details.capability as string | undefined)}${label ? ` (${label})` : ''}`, z.object({ capability: z.string().regex(/^k5_[a-z_]+$/).max(80), approved: z.boolean().optional() })),
-  'agent.approval_granted': entry('lume', 'normal', (_, details) => `aprovou uma ação do Jud: ${agentActionLine(details.capability as string | undefined)}`, z.object({ capability: z.string().regex(/^k5_[a-z_]+$/).max(80) })),
-  'agent.approval_declined': entry('lume', 'normal', (_, details) => `recusou uma ação do Jud: ${agentActionLine(details.capability as string | undefined)}`, z.object({ capability: z.string().regex(/^k5_[a-z_]+$/).max(80) })),
+  'agent.approval_granted': entry('lume', 'normal', (_, details) => `aprovou uma ação do Sig: ${agentActionLine(details.capability as string | undefined)}`, z.object({ capability: z.string().regex(/^k5_[a-z_]+$/).max(80) })),
+  'agent.approval_declined': entry('lume', 'normal', (_, details) => `recusou uma ação do Sig: ${agentActionLine(details.capability as string | undefined)}`, z.object({ capability: z.string().regex(/^k5_[a-z_]+$/).max(80) })),
 
   // Integrações e configurações.
   'integration.connected': entry('integracoes', 'sensivel', (_, details) => `conectou ${providerLabels[details.provider as string] ?? 'uma integração'}`, integration),
   'integration.disconnected': entry('integracoes', 'normal', (_, details) => `desconectou ${providerLabels[details.provider as string] ?? 'uma integração'}`, integration),
-  'lume.settings_changed': entry('configuracoes', 'normal', (_, details) => settingsLines[details.change as string] ?? 'alterou as regras do Jud', z.object({ change: z.string().max(40).optional() })),
-  'google.policy_changed': entry('configuracoes', 'normal', () => 'alterou o que o Jud pode fazer no Google'),
+  'lume.settings_changed': entry('configuracoes', 'normal', (_, details) => settingsLines[details.change as string] ?? 'alterou as regras do Sig', z.object({ change: z.string().max(40).optional() })),
+  'google.policy_changed': entry('configuracoes', 'normal', () => 'alterou o que o Sig pode fazer no Google'),
   'notifications.preferences_changed': entry('configuracoes', 'normal', () => 'alterou as preferências de notificação'),
 
   // Alertas de segurança que a plataforma enviou (frente 6).
@@ -111,9 +111,9 @@ export const isAuditAction = (value: string): value is AuditAction => Object.has
 const visibilityLabels: Record<string, string> = { public: 'todos do caso', private: 'só quem criou', restricted: 'pessoas escolhidas' };
 const providerLabels: Record<string, string> = { google: 'a conta Google', asaas: 'o Asaas', whatsapp: 'o WhatsApp' };
 const settingsLines: Record<string, string> = {
-  create_instruction: 'criou uma regra do Jud', update_instruction: 'alterou uma regra do Jud', delete_instruction: 'removeu uma regra do Jud',
-  add_knowledge: 'deu um documento como conhecimento ao Jud', update_knowledge: 'alterou um conhecimento do Jud', remove_knowledge: 'removeu um conhecimento do Jud',
-  set_template: 'trocou o modelo de Word do Jud',
+  create_instruction: 'criou uma regra do Sig', update_instruction: 'alterou uma regra do Sig', delete_instruction: 'removeu uma regra do Sig',
+  add_knowledge: 'deu um documento como conhecimento ao Sig', update_knowledge: 'alterou um conhecimento do Sig', remove_knowledge: 'removeu um conhecimento do Sig',
+  set_template: 'trocou o modelo de Word do Sig',
 };
 const alertLines: Record<string, string> = {
   new_device: 'avisou sobre uma entrada de um novo dispositivo', sign_in_failures: 'avisou sobre várias senhas erradas seguidas',

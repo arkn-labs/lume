@@ -24,7 +24,7 @@ export async function POST(request: Request, context: Context) {
     if (!owned) throw new ApiError(404, 'Conversa não encontrada.');
     const parsed = steerSchema.safeParse(await limitedJson(request, 64_000));
     if (!parsed.success) throw new ApiError(400, 'Escreva uma instrução de até 20 mil caracteres.');
-    if (!await steerChatRun(id, parsed.data)) throw new ApiError(409, 'O Jud não está respondendo nesta conversa agora.');
+    if (!await steerChatRun(id, parsed.data)) throw new ApiError(409, 'O Sig não está respondendo nesta conversa agora.');
     return Response.json({ queued: true });
   } catch (e) { return apiError(e); }
 }

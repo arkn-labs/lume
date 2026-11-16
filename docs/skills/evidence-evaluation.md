@@ -11,7 +11,7 @@ Transforme um conjunto misto de material em um mapa de provas rastreável. Avali
 ## Limites do ambiente da Signum
 
 1. Use apenas o caso em contexto, o Cofre e os recursos expostos a esta sessão. Leia apenas o que a tarefa exigir, mantenha distinta a procedência de cada fonte e trate fontes externas conectadas como somente leitura, salvo se a pessoa autorizar expressamente uma ação de escrita compatível.
-2. Não altere a prova original. Grave índices, cronologias e relatórios apenas em documento do Jud (`k5_artifacts_draft` para texto, `k5_artifacts_page` para conteúdo tabular ou visual) ou no Cofre, conforme as regras de acesso do Jud.
+2. Não altere a prova original. Grave índices, cronologias e relatórios apenas em documento do Sig (`k5_artifacts_draft` para texto, `k5_artifacts_page` para conteúdo tabular ou visual) ou no Cofre, conforme as regras de acesso do Sig.
 3. Verifique admissibilidade, ônus, preservação ou procedimento específicos da jurisdição apenas pelas ferramentas de pesquisa autorizadas da jurisdição ativa (Brasil).
 
 ## Fluxo de trabalho

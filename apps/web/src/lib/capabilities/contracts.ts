@@ -146,7 +146,7 @@ export const judicialSourceDto = z.object({
     query: z.string(), cache: z.string(), documents: z.string(), redistribution: z.string(), ai: z.string(),
   }).describe('Condição de uso por dimensão: permitido, restrito, proibido ou nao_esclarecido.'),
   coverage: z.object({ from: z.string().nullable(), to: z.string().nullable() })
-    .describe('Cobertura documentada pela fonte, que não é a cobertura já coletada pelo Jud.'),
+    .describe('Cobertura documentada pela fonte, que não é a cobertura já coletada pelo Sig.'),
   hasConnector: z.boolean().describe('Falso quando ainda não existe adaptador implementado para este tipo de fonte.'),
 });
 
@@ -167,7 +167,7 @@ export const judicialPublicationDto = z.object({
   publishedOn: z.string().nullable().describe('Data de publicação; distinta da disponibilização.'),
   revisionKind: z.enum(['original', 'republication', 'errata']),
   supersedesId: z.string().nullable(),
-  collectedAt: z.string().describe('Quando o Jud consultou a fonte.'),
+  collectedAt: z.string().describe('Quando o Sig consultou a fonte.'),
   courtAcronym: z.string().nullable().describe('Tribunal, como a fonte o informa (TRT6, TJPE).'),
   organName: z.string().nullable().describe('Vara ou órgão que expediu a comunicação.'),
   className: z.string().nullable().describe('Classe processual, como a fonte a escreve.'),
@@ -207,7 +207,7 @@ export const capabilities = {
   ...casePageCapabilities,
   ...caseTaskCapabilities,
   k5_help_search: { exposure: 'none', module: 'help', effect: 'read',
-    description: 'Consulta o manual oficial da Signum por assunto. Use para dúvidas sobre a plataforma, o próprio assistente, módulos, fluxos, confirmações e limitações. Retorna trechos e links do manual; não consulta dados privados do escritório.',
+    description: 'Consulta o manual oficial da Signum por assunto. Use para dúvidas sobre a plataforma, o próprio agente, módulos, fluxos, confirmações e limitações. Retorna trechos e links do manual; não consulta dados privados do escritório.',
     input: helpSearchInput, output: helpSearchOutput },
   ...workspaceCapabilities,
   ...agentSettingsCapabilities,
@@ -329,7 +329,7 @@ export const capabilities = {
   },
   k5_vault_save_artifact: { exposure: 'document',
     module: 'vault', effect: 'write', publish: ['agent'],
-    description: 'Salva no Cofre a versão atual de um documento do Jud, em PDF (layout A4 da Signum, com cabeçalho do escritório, paginação e assinaturas) ou DOCX (com o modelo Word), na Biblioteca ou num caso e pasta. Isto cria um arquivo no Cofre; o documento do Jud continua editável e não é substituído. Use somente quando a pessoa pedir explicitamente um arquivo no Cofre ou em PDF/DOCX; se "guardar no caso" estiver ambíguo, pergunte antes. Repetir a mesma versão, formato e destino devolve a cópia existente; uma nova versão vira outro arquivo.',
+    description: 'Salva no Cofre a versão atual de um documento do Sig, em PDF (layout A4 da Signum, com cabeçalho do escritório, paginação e assinaturas) ou DOCX (com o modelo Word), na Biblioteca ou num caso e pasta. Isto cria um arquivo no Cofre; o documento do Sig continua editável e não é substituído. Use somente quando a pessoa pedir explicitamente um arquivo no Cofre ou em PDF/DOCX; se "guardar no caso" estiver ambíguo, pergunte antes. Repetir a mesma versão, formato e destino devolve a cópia existente; uma nova versão vira outro arquivo.',
     input: z.object({ artifactId: identifier, version: z.number().int().positive(), format: z.enum(['pdf', 'docx']).default('pdf'),
       scope: z.enum(['library', 'case']), caseId: identifier.optional(), folderId: identifier.nullish() }),
     output: z.object({ document: documentDto }),
@@ -451,7 +451,7 @@ export const capabilities = {
   k5_artifacts_draft: { exposure: 'artifact',
     module: 'artifacts', effect: 'write',
     publish: ['agent'],
-    description: 'Cria um documento do Jud nesta conversa (petição, contrato, notificação, parecer, e-mail formal): um texto editável que a pessoa abre ao lado do chat. Não é um arquivo do Cofre. O texto é redigido pelo modelo de redação jurídica do escritório, que não vê a conversa: em instructions, diga o que o documento deve conter (tipo de peça, partes, pedidos, estrutura, tom); em material, passe os fatos, trechos e referências que você consultou, cada um com sua fonte. Use por padrão quando pedirem um texto, inclusive para copiar uma peça que já existe: leia a peça e crie o documento novo com o texto dela. O documento é criado na hora e o redator o escreve em segundo plano, em alguns minutos: o resultado volta com drafting "running" e o texto ainda vazio. Não espere nem leia o documento nesta resposta; diga à pessoa que ele está sendo redigido e aparece no documento aberto quando ficar pronto.',
+    description: 'Cria um documento do Sig nesta conversa (petição, contrato, notificação, parecer, e-mail formal): um texto editável que a pessoa abre ao lado do chat. Não é um arquivo do Cofre. O texto é redigido pelo modelo de redação jurídica do escritório, que não vê a conversa: em instructions, diga o que o documento deve conter (tipo de peça, partes, pedidos, estrutura, tom); em material, passe os fatos, trechos e referências que você consultou, cada um com sua fonte. Use por padrão quando pedirem um texto, inclusive para copiar uma peça que já existe: leia a peça e crie o documento novo com o texto dela. O documento é criado na hora e o redator o escreve em segundo plano, em alguns minutos: o resultado volta com drafting "running" e o texto ainda vazio. Não espere nem leia o documento nesta resposta; diga à pessoa que ele está sendo redigido e aparece no documento aberto quando ficar pronto.',
     input: z.object({
       title: z.string().trim().min(1).max(200).describe('Nome do documento, como a pessoa o reconheceria.'),
       instructions: z.string().trim().min(1).max(20_000).describe('O que redigir: tipo de documento, partes, pedidos, estrutura e tom.'),
@@ -478,7 +478,7 @@ export const capabilities = {
   k5_artifacts_page: { exposure: 'artifact',
     module: 'artifacts', effect: 'write',
     publish: ['agent'],
-    description: 'Cria uma página do Jud nesta conversa: um documento HTML completo (HTML, CSS e JavaScript num arquivo só) que a pessoa abre ao lado do chat. Use para quadros, relatórios visuais, linhas do tempo, comparativos, simuladores e calculadoras interativas; para texto que vai ser editado, assinado ou exportado em Word, use k5_artifacts_draft. A página roda isolada e sem internet: ponha todo CSS e JavaScript inline, sem bibliotecas, fontes ou imagens externas (imagem só em data: URI), e não use fetch, formulários que enviam dados, cookies nem localStorage. Faça um layout que funcione de 360px à largura toda, com contraste legível em fundo claro. Para alterar depois, leia com k5_artifacts_get e use k5_artifacts_edit.',
+    description: 'Cria uma página do Sig nesta conversa: um documento HTML completo (HTML, CSS e JavaScript num arquivo só) que a pessoa abre ao lado do chat. Use para quadros, relatórios visuais, linhas do tempo, comparativos, simuladores e calculadoras interativas; para texto que vai ser editado, assinado ou exportado em Word, use k5_artifacts_draft. A página roda isolada e sem internet: ponha todo CSS e JavaScript inline, sem bibliotecas, fontes ou imagens externas (imagem só em data: URI), e não use fetch, formulários que enviam dados, cookies nem localStorage. Faça um layout que funcione de 360px à largura toda, com contraste legível em fundo claro. Para alterar depois, leia com k5_artifacts_get e use k5_artifacts_edit.',
     input: z.object({
       title: z.string().trim().min(1).max(200).describe('Nome da página, como a pessoa a reconheceria.'),
       html: z.string().trim().min(1).max(400_000).describe('Documento HTML completo, de <!doctype html> a </html>, com CSS e JavaScript inline.'),
@@ -520,7 +520,7 @@ export const capabilities = {
   k5_artifacts_list: { exposure: 'artifact',
     module: 'artifacts', effect: 'read',
     publish: ['agent'],
-    description: 'Lista documentos do Jud, sem o texto. Com um caso, fontes ou documento no contexto do pedido, lista só o documento aberto, os desta conversa e os ligados a esse contexto; outsideContext conta os demais. Sem contexto, inclui os mais recentes da pessoa. Use para achar o documento de que a pessoa fala.',
+    description: 'Lista documentos do Sig, sem o texto. Com um caso, fontes ou documento no contexto do pedido, lista só o documento aberto, os desta conversa e os ligados a esse contexto; outsideContext conta os demais. Sem contexto, inclui os mais recentes da pessoa. Use para achar o documento de que a pessoa fala.',
     input: z.object({
       limit: z.number().int().min(1).max(30).default(10),
       everywhere: z.boolean().optional().describe('Inclui os documentos recentes da pessoa fora do contexto do pedido.'),
@@ -531,7 +531,7 @@ export const capabilities = {
   },
   k5_artifacts_delete: {
     module: 'artifacts', effect: 'write', exposure: 'none', idempotency: 'domain',
-    description: 'Exclui definitivamente um documento pessoal do Jud (minuta, cronologia ou artefato) e seu histórico. Leia o documento com k5_artifacts_get e informe a versão atual. Cópias publicadas ou salvas no Cofre têm operações próprias.',
+    description: 'Exclui definitivamente um documento pessoal do Sig (minuta, cronologia ou artefato) e seu histórico. Leia o documento com k5_artifacts_get e informe a versão atual. Cópias publicadas ou salvas no Cofre têm operações próprias.',
     input: z.object({ artifactId: identifier, version: z.number().int().positive(), approvalId: uuid.optional() }),
     output: z.object({ success: z.boolean() }),
   },
@@ -610,14 +610,14 @@ export const capabilities = {
   },
   k5_memory_get: {
     module: 'memory', effect: 'read',
-    description: 'Mostra o que o Jud guardou na memória de trabalho sobre a pessoa neste escritório (preferências e pedidos para lembrar) e, em inferred, o que aprendeu sobre ela ao longo das conversas. inferred são inferências e podem estar erradas.',
+    description: 'Mostra o que o Sig guardou na memória de trabalho sobre a pessoa neste escritório (preferências e pedidos para lembrar) e, em inferred, o que aprendeu sobre ela ao longo das conversas. inferred são inferências e podem estar erradas.',
     input: z.object({}),
     output: z.object({ memory: z.string(), updatedAt: z.string().nullable(), inferred: z.array(z.string()) }),
     publish: ['agent'],
   },
   k5_memory_clear: {
     module: 'memory', effect: 'write',
-    description: 'Apaga a memória de trabalho do Jud sobre a pessoa neste escritório e o que ele aprendeu sobre ela ao longo das conversas. Use quando ela pedir para o Jud esquecer.',
+    description: 'Apaga a memória de trabalho do Sig sobre a pessoa neste escritório e o que ele aprendeu sobre ela ao longo das conversas. Use quando ela pedir para o Sig esquecer.',
     input: z.object({}),
     output: z.object({ cleared: z.boolean() }),
     publish: ['agent'],
@@ -746,7 +746,7 @@ export const capabilities = {
   },
   k5_judicial_list_alerts: {
     module: 'judicial', effect: 'read',
-    description: 'Lista os eventos observados pelo Jud: publicação nova, achado histórico de backfill, correção ou falha de atualização. Quando subjectKind é publication, subjectId é a publicação a abrir com k5_judicial_get_publication.',
+    description: 'Lista os eventos observados pelo Sig: publicação nova, achado histórico de backfill, correção ou falha de atualização. Quando subjectKind é publication, subjectId é a publicação a abrir com k5_judicial_get_publication.',
     input: z.object({
       caseId: identifier.optional(), installationId: identifier.optional(),
       unreadOnly: z.boolean().default(false), limit: z.number().int().min(1).max(50).default(20),

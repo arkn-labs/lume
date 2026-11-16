@@ -94,7 +94,7 @@ export function PublishDocument({ artifactId, beforePublish, fixedCaseId, open: 
           <Button disabled={!caseId || busy || !folders} onClick={() => void review()}>{busy ? 'Preparando…' : 'Revisar'}</Button>
         </div> : <div className="grid min-w-0 gap-4">
           <p className="text-sm">Destino: {preview.destination}</p><p className="text-sm text-muted-foreground">{preview.audience}</p>
-          {preview.releaseUncertain && <p className="text-sm text-brand-ink">Este documento foi gerado pelo Jud. Confira o conteúdo: ao liberar, quem participa do caso poderá ler esta cópia.</p>}
+          {preview.releaseUncertain && <p className="text-sm text-brand-ink">Este documento foi gerado pelo Sig. Confira o conteúdo: ao liberar, quem participa do caso poderá ler esta cópia.</p>}
           <p className="text-sm">Versão particular {preview.artifactVersion}</p><h3 className="text-xl leading-[1.3] tracking-[-0.015em]">{preview.title}</h3>
           <pre className="max-h-[40dvh] overflow-auto whitespace-pre-wrap break-words rounded-lg border p-4 font-serif text-sm">{preview.content}</pre>
           <div className="flex flex-wrap justify-end gap-2"><Button variant="outline" disabled={busy} onClick={() => setPreview(null)}>Voltar</Button><Button disabled={busy} onClick={() => void publish()}>{busy ? 'Liberando…' : 'Liberar'}</Button></div>

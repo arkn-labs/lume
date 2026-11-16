@@ -40,7 +40,7 @@ export const MODULE_LABELS: Record<ToolModule, string> = {
   memory: "Memória", citations: "Citações", ui: "Signum", session: "Sessão", platform: "Plataforma", judicial: "Processos",
   agenda: "Agenda", research: "Pesquisa", google: "Google", whatsapp: "WhatsApp", honorarios: "Honorários",
   calc: "Cálculos", collaboration: "Equipe", messages: "Mensagens", notifications: "Notificações",
-  agent_settings: "Preferências do Jud", help: "Ajuda", web: "Web",
+  agent_settings: "Preferências do Sig", help: "Ajuda", web: "Web",
   portal: "Portal do cliente",
 };
 

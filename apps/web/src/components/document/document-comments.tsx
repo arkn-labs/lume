@@ -132,10 +132,10 @@ export function DocumentComments({ comments, dirty, rechecking, onRecheck, activ
         <h3 className="font-heading text-[17px] leading-[1.3] font-normal tracking-[-0.01em]">Comentários</h3>
         {send.count > 0 && <Button type="button" size="sm" className="md:min-h-8" disabled={disabled} onClick={() => void comments.send()}>
           {busy === 'send' && <CircleNotchIcon className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}
-          Enviar {send.count} ao Jud
+          Enviar {send.count} ao Sig
         </Button>}
       </div>
-      {send.count > 0 && <p className="mt-1.5 text-[13px] text-muted-foreground">O Jud ajusta o documento em uma nova versão.</p>}
+      {send.count > 0 && <p className="mt-1.5 text-[13px] text-muted-foreground">O Sig ajusta o documento em uma nova versão.</p>}
       {send.count === 0 && sentAll && <p className="mt-1.5 text-[13px] text-muted-foreground">{send.reason}</p>}
       {dirty && <p role="status" className="mt-2.5 text-[13px] text-muted-foreground">Salvando o documento antes de responder…</p>}
       {!items && !error && <div role="status" aria-label="Carregando comentários" className="mt-2.5 flex flex-col gap-2.5">{[0, 1, 2].map(index => <div key={index} className="h-24 rounded-[18px] bg-canvas" />)}</div>}
@@ -157,7 +157,7 @@ export function DocumentComments({ comments, dirty, rechecking, onRecheck, activ
         <summary className={quietSummary}>Fontes e citações</summary>
         <div className="mt-2 space-y-3">
           <div className="flex flex-col items-start gap-1.5">
-            <p className="text-[13px] text-muted-foreground">O Jud confere as citações a cada versão que escreve. Confira de novo depois de editar o texto.</p>
+            <p className="text-[13px] text-muted-foreground">O Sig confere as citações a cada versão que escreve. Confira de novo depois de editar o texto.</p>
             <Hint label="Salva o documento e confere de novo se as fontes sustentam as citações. As que não sustentam viram comentários." side="bottom" align="start">
               <Button type="button" size="sm" variant="outline" className="md:min-h-8" disabled={disabled} onClick={onRecheck}>
                 {rechecking && <CircleNotchIcon className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}Conferir citações
@@ -210,7 +210,7 @@ function OwnCommentCard({ item, active, disabled, saving, onActivate, onDecide, 
     <Hint label="Mostrar no texto" side="left"><button type="button" onClick={onActivate} aria-pressed={active} className={headClass}>
       <span className="flex items-start gap-2">
         <span className="min-w-0 flex-1 text-[13px] font-medium">Seu comentário</span>
-        {sent && <span className="shrink-0 text-xs text-muted-foreground">Enviado ao Jud</span>}
+        {sent && <span className="shrink-0 text-xs text-muted-foreground">Enviado ao Sig</span>}
       </span>
       {item.quote && <span className={quoteClass}>{item.quote}</span>}
       {!editing && <span className="mt-1.5 block text-[13.5px] leading-[1.45] break-words whitespace-pre-wrap">{item.note}</span>}
@@ -249,7 +249,7 @@ function ReviewCommentCard({ item, active, disabled, saving, onActivate, onDecid
   const [editing, setEditing] = useState(false);
   const [note, setNote] = useState(item.note);
   const href = item.source?.url ? sourceHref(item.source.url) : null;
-  const status = item.decision === 'needs_adjustment' ? 'Enviado ao Jud' : isReplied(item) ? 'Respondido' : null;
+  const status = item.decision === 'needs_adjustment' ? 'Enviado ao Sig' : isReplied(item) ? 'Respondido' : null;
   const citation = item.origin === 'citation';
   async function reply() {
     if (await onDecide(note.trim() ? 'in_review' : 'pending', note.trim())) setEditing(false);
@@ -271,7 +271,7 @@ function ReviewCommentCard({ item, active, disabled, saving, onActivate, onDecid
       {item.note.trim() && !editing && <div className="mt-1.5 rounded-md bg-muted px-2.5 py-2 text-[13px]"><p className="break-words whitespace-pre-wrap">{item.note}</p></div>}
       {editing ? <form className="mt-2 flex flex-col gap-2" onSubmit={event => { event.preventDefault(); void reply(); }}>
         <label className="sr-only" htmlFor={`reply-${item.key}`}>Resposta ao comentário</label>
-        <textarea id={`reply-${item.key}`} autoFocus value={note} maxLength={2000} disabled={disabled} rows={2} placeholder="O que o Jud deve fazer aqui?"
+        <textarea id={`reply-${item.key}`} autoFocus value={note} maxLength={2000} disabled={disabled} rows={2} placeholder="O que o Sig deve fazer aqui?"
           onChange={event => setNote(event.target.value)}
           onKeyDown={event => {
             if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); void reply(); }

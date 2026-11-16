@@ -25,7 +25,7 @@ const points = [
   },
   {
     title: "O escritório num só lugar",
-    text: "Casos, documentos, prazos, tarefas, clientes e honorários ficam reunidos por caso, com o Jud ao lado de todas as telas para ler, redigir e pesquisar.",
+    text: "Casos, documentos, prazos, tarefas, clientes e honorários ficam reunidos por caso, com o Sig ao lado de todas as telas para ler, redigir e pesquisar.",
   },
   {
     title: "Confirmação antes de agir",

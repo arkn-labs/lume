@@ -84,7 +84,7 @@ function actorName(kind: string, name: string | null) {
   if (kind === 'system') return 'Signum';
   if (kind === 'user' || kind === 'worker') return auditActor(kind, name);
   const person = name ?? (kind === 'client' ? 'Cliente' : 'Pessoa removida');
-  return kind === 'agent' ? `${person}, pelo Jud,` : person;
+  return kind === 'agent' ? `${person}, pelo Sig,` : person;
 }
 
 function period(filters: ActivityFilters, column: string, params: unknown[]) {

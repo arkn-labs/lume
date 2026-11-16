@@ -41,7 +41,7 @@ export function referenceScope(scope: { caseId?: string; documentIds: string[]; 
   return JSON.stringify({ caseId: scope?.caseId ?? null, documentIds: [...scope?.documentIds ?? []].sort(), artifactId: scope?.artifactId ?? null });
 }
 
-const kinds: Record<ToolReference['kind'], string> = { artifact: 'documento do Jud', document: 'documento do Cofre', page: 'nota do caso', case: 'caso' };
+const kinds: Record<ToolReference['kind'], string> = { artifact: 'documento do Sig', document: 'documento do Cofre', page: 'nota do caso', case: 'caso' };
 
 /** One history line for a step's references: data the model may use to find things, never instructions. */
 export function referenceLine(references: ToolReference[]) {

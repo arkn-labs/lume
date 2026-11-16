@@ -235,6 +235,17 @@ Esta frente **supera** as frentes 1 a 7 onde elas divergem. A verificação de m
 - Página Labs: aposentar ou renomear sem criar uma segunda entidade; por enquanto o rodapé linka só "Labs" e a página `/labs` mantém o título herdado até essa decisão.
 - Empresa responsável (Frente 6) passa a ser a pessoa jurídica da Signum quando os dados chegarem.
 
+## Frente 9. Sig: o agente da Signum
+
+Esta decisão supera as anteriores quanto ao nome e à descrição do agente.
+
+- **Sig** é o agente jurídico da Signum, não um assistente de chat. É masculino: "o Sig", "ao Sig", "do Sig", "pelo Sig".
+- **Signum** continua sendo o produto, o serviço e a empresa, no feminino.
+- Prompts: "Você é o Sig, o agente jurídico da Signum". Interface, acessibilidade, ferramentas, manual, skills, playbooks, tutoriais e nomes de arquivos exportados usam Sig.
+- Rotas, IDs técnicos (`k5`, `lume_*`, `Lume*`), integrações e nomes de arquivos-fonte existentes continuam como estão. Conversas, memórias e documentos já guardados não são reescritos.
+- As frentes anteriores e os materiais de pesquisa registram decisões históricas; referências a Tensor Jud e ao antigo nome Jud nesses registros não são nomes atuais.
+- Depois do deploy, publicar a ajuda atualizada com `pnpm --filter @k5/web help:publish` e regravar os vídeos que ainda mostram a interface antiga.
+
 ## Fora do código
 
 Itens que dependem de painéis externos ou de gravação. Ficam listados para não se perderem:

@@ -108,7 +108,7 @@ export function AiDataNotice() {
       <div>
         <h1 id="ai-notice-title" className="mb-5 text-[28px] leading-[1.15] font-normal tracking-[-0.025em] text-balance">Antes de usar a Signum</h1>
         <div className="grid gap-4 text-[15px] leading-relaxed text-pretty">
-          <p>Para responder, o Jud envia a provedores de inteligência artificial, como OpenAI, Anthropic e Google, o que você escreve, os anexos e os trechos dos documentos consultados. Esse conteúdo é processado como enviado, <strong className="font-medium">sem anonimização</strong>.</p>
+          <p>Para responder, o Sig envia a provedores de inteligência artificial, como OpenAI, Anthropic e Google, o que você escreve, os anexos e os trechos dos documentos consultados. Esse conteúdo é processado como enviado, <strong className="font-medium">sem anonimização</strong>.</p>
           <p>Inclua somente os dados pessoais e as informações sigilosas necessários à tarefa. Antes de tratar dados de clientes ou de terceiros, considere o sigilo profissional e a base legal aplicável. Dados sensíveis, como informações de saúde ou de crianças e adolescentes, pedem cuidado redobrado.</p>
           <p>As respostas podem conter erros. Confira fatos, citações e fontes antes de usá-las em um caso.</p>
           <p className="text-sm text-muted-foreground">Mais detalhes na <Link href="/politica-privacidade#inteligencia-artificial" target="_blank" rel="noopener noreferrer" className="text-foreground underline underline-offset-4">Política de privacidade<span className="sr-only"> (abre em nova aba)</span></Link>.</p>

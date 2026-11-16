@@ -407,11 +407,11 @@ export function OfficeSidebar(props: OfficeSidebarProps) {
 function RailButtons({ unread, activity, open, onPanel, onCollapse, onNotifications, toggleRef, collapseRef }: RailProps & { open: boolean }) {
   const history = useHistoryButtons();
   const bellLabel = unread > 0 ? `Notificações, ${unread} não ${unread === 1 ? 'lida' : 'lidas'}` : 'Notificações';
-  const working = activity.state === 'working' ? ', o Jud está trabalhando' : activity.state === 'attention' ? ', precisa de você' : '';
+  const working = activity.state === 'working' ? ', o Sig está trabalhando' : activity.state === 'attention' ? ', precisa de você' : '';
   return (
     // Five 32px buttons share the row with the logo, so they sit edge to edge.
     <div className="flex shrink-0 items-center">
-      <Hint label={open ? 'Recolhe a conversa e mostra a tela por trás. Atalho: Ctrl J.' : 'Mostra a conversa com o Jud. Atalho: Ctrl J.'} side="bottom">
+      <Hint label={open ? 'Recolhe a conversa e mostra a tela por trás. Atalho: Ctrl J.' : 'Mostra a conversa com o Sig. Atalho: Ctrl J.'} side="bottom">
         <button ref={toggleRef} type="button" aria-label={open ? 'Recolher a conversa' : `Abrir a conversa${working}`} aria-keyshortcuts="Control+J" aria-expanded={open} aria-controls="lume-panel"
           onClick={() => onPanel(open ? 'collapsed' : 'open')} className={headerButton}>
           <ChatCircleIcon className="size-4" aria-hidden="true" />
@@ -448,7 +448,7 @@ function CollapsedRail(props: RailProps & { open: boolean; here: string; active:
   const { access, person, pending, unread, activity, open, here, active, go, newRequest, onPanel, onSearch, onFeedback, onLogout, onNotifications, onExpand, toggleRef, expandRef } = props;
   const searchKey = useShortcut('K');
   const bellLabel = unread > 0 ? `Notificações, ${unread} não ${unread === 1 ? 'lida' : 'lidas'}` : 'Notificações';
-  const working = activity.state === 'working' ? ', o Jud está trabalhando' : activity.state === 'attention' ? ', precisa de você' : '';
+  const working = activity.state === 'working' ? ', o Sig está trabalhando' : activity.state === 'attention' ? ', precisa de você' : '';
   return (
     <aside id={SIDEBAR_ID} aria-label="Barra lateral" className="lume-sidebar hidden h-full w-[60px] flex-none flex-col items-center border-r border-border bg-canvas md:flex">
       <div className="flex flex-none flex-col items-center gap-1 pt-2.5">
@@ -483,7 +483,7 @@ function CollapsedRail(props: RailProps & { open: boolean; here: string; active:
         <ExperimentalMenu access={access} here={here} sheet={false} compact onOpen={go} />
       </nav>
       <div className="flex flex-none flex-col items-center gap-1 pb-2.5">
-        <Hint label={open ? 'Recolhe a conversa. Atalho: Ctrl J.' : 'Mostra a conversa com o Jud. Atalho: Ctrl J.'} side="right">
+        <Hint label={open ? 'Recolhe a conversa. Atalho: Ctrl J.' : 'Mostra a conversa com o Sig. Atalho: Ctrl J.'} side="right">
           <button ref={toggleRef} type="button" aria-label={open ? 'Recolher a conversa' : `Abrir a conversa${working}`} aria-keyshortcuts="Control+J" aria-expanded={open} aria-controls="lume-panel"
             onClick={() => onPanel(open ? 'collapsed' : 'open')} className={railButton()}>
             <ChatCircleIcon className="size-[18px]" aria-hidden="true" />

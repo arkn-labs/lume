@@ -81,7 +81,7 @@ export async function ownedArtifact(db: Transaction, owner: Owner, id: string) {
 }
 /** A drafting job this old died with its process (a deploy, an evicted Durable Object): it reads as failed. */
 export const DRAFTING_STALE_MS = 10 * 60_000;
-export const DRAFTING_FAILED = 'Não foi possível redigir o documento. Peça ao Jud para tentar de novo.';
+export const DRAFTING_FAILED = 'Não foi possível redigir o documento. Peça ao Sig para tentar de novo.';
 
 /** Whether the drafting model is still writing the document, or failed to. Null once it is ready. */
 export function draftingState(row: Pick<ArtifactRow, 'drafting' | 'drafting_error' | 'drafting_started_at'>, now = Date.now()) {

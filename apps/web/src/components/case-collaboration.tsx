@@ -49,10 +49,10 @@ export function CaseLumePolicy({caseId}:{caseId:string}) {
     try{setData(await call(`/api/cases/${caseId}/policy`,{enabled},'PUT'));}
     catch(error){setFailure(message(error));}finally{setSaving(false);}
   }
-  return <section aria-label="Permissão do Jud" className="border-b py-5">
-    {loading && <p role="status" className="text-sm">Carregando permissão do Jud…</p>}
+  return <section aria-label="Permissão do Sig" className="border-b py-5">
+    {loading && <p role="status" className="text-sm">Carregando permissão do Sig…</p>}
     <Failure error={error} retry={()=>void load()} />
-    {data && <><label className="flex min-h-11 items-center gap-3 font-medium"><input type="checkbox" className="size-5 accent-foreground" checked={data.enabled} disabled={!data.canManage || saving} onChange={event=>void toggle(event.target.checked)} />O Jud pode trabalhar neste caso</label>
+    {data && <><label className="flex min-h-11 items-center gap-3 font-medium"><input type="checkbox" className="size-5 accent-foreground" checked={data.enabled} disabled={!data.canManage || saving} onChange={event=>void toggle(event.target.checked)} />O Sig pode trabalhar neste caso</label>
       <p className="mt-1 text-sm text-muted-foreground">Ele lê e edita com as permissões de quem pede. Envios para fora sempre pedem confirmação.</p>
       {!data.canManage && <p className="mt-2 text-sm text-muted-foreground">Só o dono do caso altera esta permissão.</p>}
       {saving && <p role="status" className="mt-2 text-sm">Salvando permissão…</p>}
@@ -108,7 +108,7 @@ export function CaseTaskDialog({caseId,task,members,dated=false,open,onOpenChang
   const isOpen=task && ['pending','in_progress'].includes(task.status);
   return <Dialog open={open} onOpenChange={onOpenChange}>
     <DialogContent className="sm:max-w-xl">
-      <DialogHeader><DialogTitle>{task ? 'Editar tarefa' : dated ? 'Novo prazo' : 'Nova tarefa'}</DialogTitle><DialogDescription>Todos do caso podem colaborar. Conversas com o Jud ficam particulares.</DialogDescription></DialogHeader>
+      <DialogHeader><DialogTitle>{task ? 'Editar tarefa' : dated ? 'Novo prazo' : 'Nova tarefa'}</DialogTitle><DialogDescription>Todos do caso podem colaborar. Conversas com o Sig ficam particulares.</DialogDescription></DialogHeader>
       <form aria-label={task ? 'Editar tarefa compartilhada' : 'Nova tarefa compartilhada'} onSubmit={save} className="grid gap-4">
         <div className="grid gap-1.5"><Label htmlFor="case-task-title">Título da tarefa</Label><Input id="case-task-title" autoFocus required minLength={2} maxLength={180} value={draft.title} onChange={event=>setDraft({...draft,title:event.target.value})} /></div>
         <div className="grid gap-1.5"><Label htmlFor="case-task-notes">Descrição da tarefa</Label><Textarea id="case-task-notes" maxLength={4000} value={draft.notes} onChange={event=>setDraft({...draft,notes:event.target.value})} /></div>
@@ -120,7 +120,7 @@ export function CaseTaskDialog({caseId,task,members,dated=false,open,onOpenChang
         {failure && <p role="alert" className="text-sm text-destructive">{failure}</p>}
         <DialogFooter className="flex-wrap">
           {task?.agentConversationId ? <Button type="button" variant="ghost" asChild><Link href={`/app/agents?conversationId=${encodeURIComponent(task.agentConversationId)}&caseId=${encodeURIComponent(caseId)}`}>Minha conversa</Link></Button>
-            : isOpen && <Button type="button" variant="ghost" disabled={busy} onClick={()=>void delegate()}>Pedir ao Jud</Button>}
+            : isOpen && <Button type="button" variant="ghost" disabled={busy} onClick={()=>void delegate()}>Pedir ao Sig</Button>}
           {failure && task && <Button type="button" variant="outline" disabled={busy} onClick={()=>void refreshVersion()}>Atualizar versão e manter rascunho</Button>}
           <Button type="submit" disabled={busy || draft.title.trim().length<2 || (dated && !task && !draft.dueOn)}>{busy ? 'Salvando…' : 'Salvar tarefa'}</Button>
         </DialogFooter>

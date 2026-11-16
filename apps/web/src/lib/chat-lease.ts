@@ -17,7 +17,7 @@ export class TurnRefused extends CapabilityError {
   constructor(readonly reason: 'busy' | 'limit') {
     super(reason === 'busy' ? 'CONFLICT' : 'RATE_LIMITED', reason === 'busy'
       ? 'Aguarde a resposta atual.'
-      : `Você já tem ${MAX_RUNNING_TURNS_PER_USER} respostas do Jud em andamento. Aguarde uma terminar ou use Parar em outra conversa.`);
+      : `Você já tem ${MAX_RUNNING_TURNS_PER_USER} respostas do Sig em andamento. Aguarde uma terminar ou use Parar em outra conversa.`);
   }
 }
 

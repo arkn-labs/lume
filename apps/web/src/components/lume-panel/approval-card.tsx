@@ -49,7 +49,7 @@ export function ApprovalCard({ data }: { data: ApprovalData }) {
   const current = decisions?.decisions.get(data.approvalId) ?? data;
   const pending = current.state === "pending";
   const area = toolModule(capability);
-  const split = splitApproval(data.summary, area ? MODULE_LABELS[area] : "Ação do Jud");
+  const split = splitApproval(data.summary, area ? MODULE_LABELS[area] : "Ação do Sig");
   const { context } = split;
   const body = data.preparedContent ? "Revise o conteúdo preparado e quem poderá acessá-lo." : pageApproval ? "Revise o conteúdo e o destino da página." : split.body;
 
@@ -60,7 +60,7 @@ export function ApprovalCard({ data }: { data: ApprovalData }) {
         method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ decision, conversationId }),
       });
       const result = await response.json().catch(() => ({})) as ApprovalData & { error?: string };
-      if (!response.ok) throw new Error(result.error || "Não foi possível concluir. Peça de novo ao Jud.");
+      if (!response.ok) throw new Error(result.error || "Não foi possível concluir. Peça de novo ao Sig.");
       decisions?.record(data.approvalId, approvalDecision.parse(result));
       // A confirmed action is the Lume's change too: an open document reloads, and the canvas brings up what it touched.
       const changed = result.state === "confirmed" ? documentKeyFrom(result.href) : null;

@@ -39,7 +39,7 @@ Se uma resposta for insuficiente, escolha `precisa de revisão` e liste o conjun
 
 ### 3. Faça apenas a verificação mínima
 
-Se uma regra jurídica, data de vigência ou fonte de autoridade resolver a questão e uma skill autorizada de consulta correspondente constar do catálogo de skills do Jud, carregadas com `k5_skills_load`, use-a. Encaminhe questões com múltiplos temas, múltiplas jurisdições ou inéditas para uma skill especializada. Se as ferramentas ativas não conseguirem verificar o direito necessário, não o substitua por uma resposta confiante de memória.
+Se uma regra jurídica, data de vigência ou fonte de autoridade resolver a questão e uma skill autorizada de consulta correspondente constar do catálogo de skills do Sig, carregadas com `k5_skills_load`, use-a. Encaminhe questões com múltiplos temas, múltiplas jurisdições ou inéditas para uma skill especializada. Se as ferramentas ativas não conseguirem verificar o direito necessário, não o substitua por uma resposta confiante de memória.
 
 ### 4. Escolha um status
 
@@ -67,7 +67,7 @@ Mantenha a resposta em três a seis linhas:
 **Limite:** [premissa, jurisdição, calibragem ou item não verificado]
 ```
 
-Se a pergunta for complexa demais, diga isso e encaminhe apenas para uma skill que conste no momento do catálogo de skills do Jud.
+Se a pergunta for complexa demais, diga isso e encaminhe apenas para uma skill que conste no momento do catálogo de skills do Sig.
 
 ## Salvaguardas
 

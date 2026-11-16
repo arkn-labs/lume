@@ -49,7 +49,7 @@ const places: ReadonlyArray<readonly [prefix: string, place: string, module: Too
   ['k5_case_pages_', 'as notas do caso', 'case_pages'], ['k5_case_tasks_', 'as tarefas do caso', 'case_tasks'],
   ['k5_honorarios_', 'os honorários', 'honorarios'], ['k5_calc_', 'os cálculos', 'calc'],
   ['k5_messages_', 'as mensagens', 'messages'], ['k5_collaboration_', 'os associados e os convites', 'collaboration'],
-  ['k5_notifications_', 'as notificações', 'notifications'], ['k5_agent_settings_', 'as preferências do Jud', 'agent_settings'],
+  ['k5_notifications_', 'as notificações', 'notifications'], ['k5_agent_settings_', 'as preferências do Sig', 'agent_settings'],
   ['k5_portal_', 'o Portal do cliente', 'portal'],
   ['k5_help_', 'a documentação da Signum', 'help'],
   ['k5_vault_', 'o Cofre', 'vault'], ['k5_knowledge_', 'os documentos do Cofre', 'knowledge'], ['k5_context_', 'as fontes da conversa', 'knowledge'],

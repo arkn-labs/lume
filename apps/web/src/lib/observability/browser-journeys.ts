@@ -239,7 +239,7 @@ export async function runBrowserJourneys(browser: Browser, credentials: {
           await currentPage.waitForFunction(() => document.querySelector('#terms-title') == null);
         }
         await currentPage.waitForFunction(() => {
-          return ['Tarefas até hoje', 'Próximas reuniões', 'Casos no Cofre', 'Clientes ativos', 'Conversas com Jud'].every(title => {
+          return ['Tarefas até hoje', 'Próximas reuniões', 'Casos no Cofre', 'Clientes ativos', 'Conversas com Sig'].every(title => {
             const section = document.querySelector(`section[aria-label="${title}"]`);
             return section && !section.querySelector('[role="status"], [role="alert"]');
           });

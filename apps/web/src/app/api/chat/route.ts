@@ -53,7 +53,7 @@ export async function POST(request: Request) {
     catch (error) { throw new ApiError(400, error instanceof Error ? error.message : 'Confira o contexto do pedido.'); }
     const scope = await authorizeMessageScope(context, requestedScope);
     const config = await planTaskModel('agent.chat');
-    if (config.status !== 'ready') throw new ApiError(503, 'O Jud está indisponível no momento. Peça ao administrador para conferir a configuração de IA.');
+    if (config.status !== 'ready') throw new ApiError(503, 'O Sig está indisponível no momento. Peça ao administrador para conferir a configuração de IA.');
     // Checked before the message is stored, so a refused turn leaves no unanswered message behind.
     await assertUsage(owner.officeId, owner.userId);
 
@@ -66,7 +66,7 @@ export async function POST(request: Request) {
       // when it could: transcription is its own task in Administração › IA.
       const spoken = (await Promise.all((original ? [] : body.attachments).filter(item => item.mediaType.startsWith('audio/')).map(item =>
           transcribeVoiceNote(owner, { mediaType: item.mediaType, bytes: Buffer.from(item.data, 'base64') }, request.signal).catch(error => {
-            if (error instanceof TranscriptionError && error.reason === 'unsupported') throw new ApiError(400, 'O Jud não aceita áudio nesta configuração.');
+            if (error instanceof TranscriptionError && error.reason === 'unsupported') throw new ApiError(400, 'O Sig não aceita áudio nesta configuração.');
             // A configuration problem: retrying cannot help and it is not an operational failure.
             if (error instanceof TranscriptionError && error.reason === 'unavailable') throw new ApiError(503, 'A transcrição está indisponível no momento. Escreva a mensagem ou tente mais tarde.');
             if (error instanceof ApiError) throw error;

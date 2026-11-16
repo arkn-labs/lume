@@ -38,7 +38,7 @@ test('a note sent while a tool runs enters the prompt of the next model call', a
     },
   });
   const agent = new Agent({
-    id: 'steering-test', name: 'Jud de teste', instructions: 'Responda em português.',
+    id: 'steering-test', name: 'Sig de teste', instructions: 'Responda em português.',
     model: model as never, tools: { look },
     inputProcessors: [createSteeringProcessor({ take: () => mailbox.take(), onDelivered: notes => delivered.push(...notes) })],
   });
