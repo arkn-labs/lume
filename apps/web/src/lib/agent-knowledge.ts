@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { database, type Transaction } from './database';
 import { CapabilityError } from './capabilities/errors';
 import { assertCapabilityAllowed, type WorkspaceContext } from './application/context';
+import { ALWAYS_BUDGET, type Knowledge, type KnowledgeCandidate, type KnowledgeMode, type KnowledgeScope, type KnowledgeSettings } from '@k5/contracts/agent-knowledge';
 
 /**
  * Reference documents for the Lume. 'always' puts the extracted text in the prompt (the raw mode),
@@ -14,16 +15,9 @@ import { assertCapabilityAllowed, type WorkspaceContext } from './application/co
  * k5_knowledge_search (the retrieval mode). Knowledge delimiters are escaped to preserve each block.
  */
 
-export type KnowledgeScope = 'office' | 'personal';
-export type KnowledgeMode = 'always' | 'search';
-export type Knowledge = {
-  id: string; documentId: string; name: string; status: string; characters: number;
-  mode: KnowledgeMode; note: string; version: number;
-};
+export type { Knowledge, KnowledgeCandidate, KnowledgeMode, KnowledgeScope, KnowledgeSettings } from '@k5/contracts/agent-knowledge';
+export { ALWAYS_BUDGET } from '@k5/contracts/agent-knowledge';
 type Owner = Pick<WorkspaceContext, 'officeId' | 'userId'>;
-
-/** Characters of always-read text in one chat prompt, office and personal together. */
-export const ALWAYS_BUDGET = 40_000;
 
 export const DRAFT_ALWAYS_BUDGET = 20_000;
 export const MAX_KNOWLEDGE = 30;
@@ -150,11 +144,15 @@ export async function knowledgePrompt(owner: Owner, options: { budget?: number; 
   return parts.join('\n');
 }
 
-export type KnowledgeCandidate = { id: string; name: string; status: string; characters: number; caseName: string | null };
-
 /** Cofre documents that can become knowledge, newest first. */
 export async function knowledgeCandidates(owner: Owner): Promise<KnowledgeCandidate[]> {
   return await database.prepare(`SELECT d.id, d.original_name AS name, d.status, d.extracted_characters AS characters, c.name AS "caseName"
     FROM vault_document d LEFT JOIN vault_case c ON c.id = d.case_id AND c.office_id = d.office_id
     WHERE d.office_id = ? AND d.deleted_at IS NULL AND lume_vault_visible(d.id, ?) ORDER BY d.created_at DESC LIMIT 200`).all(owner.officeId, owner.userId) as KnowledgeCandidate[];
+}
+
+/** What GET /api/agent/knowledge answers, so the native app loads the section in one call. */
+export async function knowledgeSettings(owner: Owner): Promise<KnowledgeSettings> {
+  const [knowledge, candidates] = await Promise.all([listKnowledge(owner), knowledgeCandidates(owner)]);
+  return { ...knowledge, budget: ALWAYS_BUDGET, candidates };
 }

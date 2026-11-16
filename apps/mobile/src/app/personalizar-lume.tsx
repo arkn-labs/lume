@@ -1,17 +1,23 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, RefreshControl, ScrollView, Text, View } from 'react-native';
 import type { InstructionList } from '@k5/contracts/agent-instructions';
+import type { KnowledgeSettings } from '@k5/contracts/agent-knowledge';
 import { AlertText } from '@/components/alert-text';
 import { PrimaryButton } from '@/components/primary-button';
 import { InstructionRules } from '@/components/profile/instruction-rules';
+import { KnowledgeSection } from '@/components/profile/knowledge-section';
 import { ApiRequestError } from '@/lib/api';
 import { getInstructions } from '@/lib/instructions';
+import { getKnowledge } from '@/lib/knowledge';
 import { useColors } from '@/lib/theme';
 
 /** What the screen loads up front, one entry per block, as the web's page does. */
-type Settings = { rules: InstructionList };
+type Settings = { rules: InstructionList; knowledge: KnowledgeSettings };
 
-const loadSettings = async (): Promise<Settings> => ({ rules: await getInstructions() });
+async function loadSettings(): Promise<Settings> {
+  const [rules, knowledge] = await Promise.all([getInstructions(), getKnowledge()]);
+  return { rules, knowledge };
+}
 
 /** Perfil → Personalizar Lume: how the Lume writes and works for the person and the office. */
 export default function PersonalizeLumeScreen() {
@@ -56,7 +62,8 @@ export default function PersonalizeLumeScreen() {
         Ensine o Lume a escrever e a trabalhar como o seu escritório: as regras de redação, os documentos que ele deve conhecer e o Word com o seu timbrado. O que você define aqui vale para as suas conversas e para os documentos que o Lume produz.
       </Text>
       {error ? <AlertText style={{ color: colors.destructive, fontSize: 14 }}>{error}</AlertText> : null}
-      <InstructionRules key={generation} initial={settings.rules} />
+      <InstructionRules key={`rules-${generation}`} initial={settings.rules} />
+      <KnowledgeSection key={`knowledge-${generation}`} initial={settings.knowledge} />
     </ScrollView>
     </KeyboardAvoidingView>
   );

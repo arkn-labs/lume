@@ -70,6 +70,3 @@ export function InlineError({ message, className }: { message: string; className
   if (!message) return null;
   return <p role="alert" className={cn("flex items-start gap-2 text-[13.5px] text-destructive", className)}><WarningCircleIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{message}</p>;
 }
-
-/** The size of a document's text for a row: "820 caracteres", "12 mil caracteres". */
-export const thousands = (value: number) => value >= 1000 ? `${Math.round(value / 1000).toLocaleString("pt-BR")} mil` : value.toLocaleString("pt-BR");

@@ -21,11 +21,12 @@ export function SettingsSection({ title, description, meter, children }: { title
   );
 }
 
-/** How much of a limit is taken: the figure and a thin bar. */
-export function UsageBar({ label, used, limit }: { label: string; used: number; limit: number }) {
+/** How much of a limit is taken: the figure and a thin bar. `caption` says what happens past the limit. */
+export function UsageBar({ label, used, limit, valueText = `${used.toLocaleString('pt-BR')} de ${limit.toLocaleString('pt-BR')}`, caption }: {
+  label: string; used: number; limit: number; valueText?: string; caption?: string;
+}) {
   const colors = useColors();
   const percent = limit > 0 ? Math.min(100, Math.round((used / limit) * 100)) : 0;
-  const valueText = `${used.toLocaleString('pt-BR')} de ${limit.toLocaleString('pt-BR')}`;
   return (
     <View style={{ gap: 6 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 12 }}>
@@ -36,6 +37,7 @@ export function UsageBar({ label, used, limit }: { label: string; used: number; 
         style={{ height: 6, borderRadius: 3, overflow: 'hidden', backgroundColor: colors.muted }}>
         <View style={{ height: '100%', width: `${percent}%`, borderRadius: 3, backgroundColor: percent >= NEAR_LIMIT_PERCENT ? colors.brand : colors.foreground }} />
       </View>
+      {caption ? <Text style={{ color: colors.mutedForeground, fontSize: 13 }}>{caption}</Text> : null}
     </View>
   );
 }

@@ -2,7 +2,8 @@ import { testDb } from './test-setup';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import test from 'node:test';
-import { addKnowledge, knowledgeCandidates, knowledgePrompt, listKnowledge, removeKnowledge, updateKnowledge } from '../src/lib/agent-knowledge';
+import { addKnowledge, knowledgeCandidates, knowledgePrompt, knowledgeSettings, listKnowledge, removeKnowledge, updateKnowledge, ALWAYS_BUDGET } from '../src/lib/agent-knowledge';
+import { alwaysReadChars, knowledgeEntries } from '@k5/contracts/agent-knowledge';
 import { createVaultFolder, updateVaultFolderAccess } from '../src/lib/vault';
 import type { WorkspaceContext } from '../src/lib/application/context';
 
@@ -94,4 +95,23 @@ test('agent knowledge: associate folder access applies to candidates, settings a
 
   await updateVaultFolderAccess(owner.officeId, parent.id, associate.admin.userId, { visibility: 'public' }, guest);
   assert.match(await knowledgePrompt(owner.admin), /conteúdo confidencial do associado/);
+});
+
+test('agent knowledge: the settings the app loads carry the budget, the candidates and one entry per document', async () => {
+  const a = await office();
+  const b = await office();
+  const manual = await a.document('manual.txt', ['redija com clareza']);
+  const contract = await a.document('contrato.txt', ['cláusula primeira']);
+  await b.document('alheio.txt', ['de outro escritório']);
+  await addKnowledge(a.admin, 'office', manual, 'always');
+  await addKnowledge(a.admin, 'personal', manual, 'search');
+  await addKnowledge(a.admin, 'personal', contract, 'search');
+
+  const settings = await knowledgeSettings(a.admin);
+  assert.equal(settings.budget, ALWAYS_BUDGET);
+  assert.deepEqual(new Set(settings.candidates.map(item => item.id)), new Set([manual, contract]));
+  const entries = knowledgeEntries(settings);
+  assert.deepEqual(entries.map(entry => [entry.item.documentId, entry.scope, entry.copies.length]), [[manual, 'office', 2], [contract, 'personal', 1]]);
+  assert.equal(alwaysReadChars(entries), 'redija com clareza'.length);
+  assert.deepEqual((await knowledgeSettings(b.admin)).office, []);
 });

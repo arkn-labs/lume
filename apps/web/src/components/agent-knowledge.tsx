@@ -3,34 +3,15 @@
 import { useId, useRef, useState } from "react";
 import { CircleNotchIcon, FileTextIcon, UploadSimpleIcon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
-import { EmptyState, InlineError, SettingsSection, UsageBar, errorMessage, thousands } from "@/components/agent-settings-parts";
+import { EmptyState, InlineError, SettingsSection, UsageBar, errorMessage } from "@/components/agent-settings-parts";
 import { DOCUMENT_ACCEPT } from "@/lib/ai-modalities";
-import type { Knowledge, KnowledgeCandidate, KnowledgeMode, KnowledgeScope } from "@/lib/agent-knowledge";
+import {
+  KNOWLEDGE_MODE_HELP as modeHelp, KNOWLEDGE_MODE_LABEL as modeLabel, KNOWLEDGE_OVER_BUDGET, alwaysReadChars, defaultKnowledgeMode as defaultMode,
+  knowledgeEntries, knowledgeMeta, knowledgeUsage,
+  type Knowledge, type KnowledgeCandidate, type KnowledgeEntry, type KnowledgeList, type KnowledgeMode, type KnowledgeScope,
+} from "@k5/contracts/agent-knowledge";
 
-export type KnowledgeState = { office: Knowledge[]; personal: Knowledge[]; budget: number };
-type KnowledgeEntry = { item: Knowledge; scope: KnowledgeScope; copies: { item: Knowledge; scope: KnowledgeScope }[] };
-
-const modeLabel: Record<KnowledgeMode, string> = { always: "Ler sempre", search: "Buscar quando precisar" };
-const modeHelp: Record<KnowledgeMode, string> = {
-  always: "O texto vai junto em toda conversa. Bom para documentos curtos que valem sempre, como um manual de redação.",
-  search: "O Lume procura no documento só quando o assunto pede. Bom para documentos longos, como contratos e modelos.",
-};
-const statusLabel: Record<string, string> = { queued: "Na fila", processing: "Processando", ready: "Pronto", failed: "Falhou no processamento" };
-// Short documents are cheap to read every time; longer ones default to search.
-const defaultMode = (characters: number): KnowledgeMode => characters > 0 && characters <= 10_000 ? "always" : "search";
-
-/** Mirrors the prompt: ready always-read documents, office first, each document once. */
-function knowledgeEntries(state: KnowledgeState) {
-  const byDocument = new Map<string, KnowledgeEntry>();
-  for (const scope of ["office", "personal"] as const) {
-    for (const item of state[scope]) {
-      const existing = byDocument.get(item.documentId);
-      if (existing) existing.copies.push({ item, scope });
-      else byDocument.set(item.documentId, { item, scope, copies: [{ item, scope }] });
-    }
-  }
-  return [...byDocument.values()];
-}
+export type KnowledgeState = KnowledgeList;
 
 export function AgentKnowledge({ initial, initialCandidates }: { initial: KnowledgeState; initialCandidates: KnowledgeCandidate[] }) {
   const [state, setState] = useState(initial);
@@ -38,15 +19,15 @@ export function AgentKnowledge({ initial, initialCandidates }: { initial: Knowle
   const [seed, setSeed] = useState(initial);
   if (seed !== initial) { setSeed(initial); setState(initial); setCandidates(initialCandidates); }
   const entries = knowledgeEntries(state);
-  const used = entries.filter(({ item }) => item.mode === "always" && item.status === "ready").reduce((sum, { item }) => sum + item.characters, 0);
+  const used = alwaysReadChars(entries);
   const update = (scope: KnowledgeScope, change: (items: Knowledge[]) => Knowledge[]) => setState((current) => ({ ...current, [scope]: change(current[scope]) }));
 
   return (
     <SettingsSection id="knowledge-heading" title="Conhecimento"
       description="Documentos do Cofre que o Lume consulta. Para cada um, escolha se ele é lido em toda conversa ou só consultado quando o assunto pede."
       meter={<UsageBar label="Leitura fixa" used={used} limit={state.budget}
-        valueText={`${thousands(used)} de ${thousands(state.budget)}`}
-        caption={used > state.budget ? "O que passar do limite será buscado quando precisar." : undefined} />}>
+        valueText={knowledgeUsage(used, state.budget)}
+        caption={used > state.budget ? KNOWLEDGE_OVER_BUDGET : undefined} />}>
       <KnowledgeGroup entries={entries} candidates={candidates}
         onChange={update} onUploaded={(item) => setCandidates((list) => [item, ...list])} />
     </SettingsSection>
@@ -188,7 +169,7 @@ function KnowledgeRow({ copies, item, editable, onSaved, onRemoved }: {
     }
   }
 
-  const meta = item.status === "ready" ? `${thousands(item.characters)} caracteres` : statusLabel[item.status] ?? item.status;
+  const meta = knowledgeMeta(item);
 
   return (
     <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4">

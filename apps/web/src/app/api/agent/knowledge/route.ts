@@ -1,14 +1,14 @@
 import { z } from 'zod';
 import { apiPersonalWorkspace, apiError, limitedJson } from '@/lib/workspace-api';
 import { workspaceContext } from '@/lib/application/context';
-import { addKnowledge, knowledgeBody, listKnowledge, ALWAYS_BUDGET } from '@/lib/agent-knowledge';
+import { addKnowledge, knowledgeBody, knowledgeSettings } from '@/lib/agent-knowledge';
 
 export const runtime = 'nodejs';
 
 export async function GET(request: Request) {
   try {
     const context = workspaceContext(await apiPersonalWorkspace(request));
-    return Response.json({ ...await listKnowledge(context), budget: ALWAYS_BUDGET });
+    return Response.json(await knowledgeSettings(context));
   } catch (error) { return apiError(error); }
 }
 
