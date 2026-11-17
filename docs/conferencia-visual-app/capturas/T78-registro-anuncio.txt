@@ -1,0 +1,49 @@
+T78 - registro do anuncio (logcat -s T78Probe, emulador lume, API 35, relogio do emulador ~3,4 s atras do host)
+--------- beginning of main
+11-17 16:16:15.078  5408  5408 I T78Probe: CONNECTED touchExploration=true
+11-17 16:16:31.245  5408  5408 I T78Probe: CLICK Enviar -> true
+11-17 16:16:47.417  5408  5408 I T78Probe: ANNOUNCEMENT pkg=software.lume.app text=[Resposta do Lume: O prazo para contestar é de 15 dias úteis, contados da juntada do mandado de citação. Confira a data no processo.]
+11-17 16:17:20.058  5408  5408 I T78Probe: DESTROYED
+11-17 16:17:29.860  5408  5408 I T78Probe: CONNECTED touchExploration=true
+11-17 16:17:45.354  5408  5408 I T78Probe: CLICK Enviar -> true
+11-17 16:18:05.691  5408  5408 I T78Probe: ANNOUNCEMENT pkg=software.lume.app text=[Resposta do Lume chegou. Começa assim: Inventário extrajudicial. O inventário pode ser feito em cartório quando todos os herdeiros são maiores e capazes e estão de acordo com a partilha. É preciso um advogado acompanhando o ato. A resposta completa está na conversa.]
+
+Substituto local de /api/chat (horario do host, UTC):
+2026-11-17T16:10:47.177Z POST /api/chat asked="qual o prazo" pieces=8 chars=113
+2026-11-17T16:10:48.714Z piece 1/8
+2026-11-17T16:10:50.233Z piece 2/8
+2026-11-17T16:10:51.744Z piece 3/8
+2026-11-17T16:10:53.266Z piece 4/8
+2026-11-17T16:10:54.774Z piece 5/8
+2026-11-17T16:10:56.309Z piece 6/8
+2026-11-17T16:10:57.823Z piece 7/8
+2026-11-17T16:10:59.333Z piece 8/8
+2026-11-17T16:11:00.891Z finish
+2026-11-17T16:16:37.117Z POST /api/chat asked="e o recurso" pieces=8 chars=113
+2026-11-17T16:16:38.631Z piece 1/8
+2026-11-17T16:16:40.142Z piece 2/8
+2026-11-17T16:16:41.654Z piece 3/8
+2026-11-17T16:16:43.168Z piece 4/8
+2026-11-17T16:16:44.669Z piece 5/8
+2026-11-17T16:16:46.181Z piece 6/8
+2026-11-17T16:16:47.693Z piece 7/8
+2026-11-17T16:16:49.193Z piece 8/8
+2026-11-17T16:16:50.707Z finish
+2026-11-17T16:17:49.099Z POST /api/chat asked="resposta longa" pieces=12 chars=665
+2026-11-17T16:17:50.607Z piece 1/12
+2026-11-17T16:17:52.123Z piece 2/12
+2026-11-17T16:17:53.624Z piece 3/12
+2026-11-17T16:17:55.142Z piece 4/12
+2026-11-17T16:17:56.643Z piece 5/12
+2026-11-17T16:17:58.157Z piece 6/12
+2026-11-17T16:17:59.657Z piece 7/12
+2026-11-17T16:18:01.169Z piece 8/12
+2026-11-17T16:18:02.695Z piece 9/12
+2026-11-17T16:18:04.210Z piece 10/12
+2026-11-17T16:18:05.732Z piece 11/12
+2026-11-17T16:18:07.238Z piece 12/12
+2026-11-17T16:18:08.744Z finish
+
+Leitor desligado (uiautomator events durante a resposta a 'qual o prazo'):
+{"TYPE_VIEW_TEXT_CHANGED":14,"TYPE_VIEW_TEXT_SELECTION_CHANGED":24,"TYPE_WINDOW_STATE_CHANGED":3,"TYPE_VIEW_FOCUSED":1,"TYPE_WINDOW_CONTENT_CHANGED":55}
+TYPE_ANNOUNCEMENT: 0
