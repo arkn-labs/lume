@@ -121,6 +121,7 @@ export function ChatView({ conversationId, initialMessages = [], firstMessage, o
         onSend={message => void sendMessage(userMessage(message))}
         onStop={() => void stop()}
         upload={file => uploadAttachment(conversationId, file)}
+        conversationId={() => Promise.resolve(conversationId)}
         context={chatCase ? `No caso: ${chatCase.name}` : undefined}
       />
     </View>

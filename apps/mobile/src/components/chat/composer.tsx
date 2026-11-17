@@ -9,9 +9,11 @@ import { sizeProblem, type PickedFile } from '@/lib/attachments';
 import type { Outgoing } from '@/lib/chat-transport';
 import { pendingPhotos, pickFiles } from '@/lib/pick-file';
 import { useMentionSearch } from '@/lib/use-mention-search';
+import { useVoiceRecorder } from '@/lib/voice-recording';
 import { useColors } from '@/lib/theme';
 import { MentionSuggestions } from './mention-suggestions';
 import { PermissionModeControl } from './permission-mode-control';
+import { VoiceMeter } from './voice-meter';
 import { NamedInput } from '@/components/named-input';
 import { Icon } from '@/components/icon';
 import { AlertText } from '@/components/alert-text';
@@ -23,6 +25,8 @@ type Props = {
   onStop: () => void;
   /** Sends one file to the conversation; a new conversation is created on the first file. */
   upload: (file: PickedFile) => Promise<ChatAttachment>;
+  /** The conversation a voice recording is transcribed for; a new conversation is created on the first recording. */
+  conversationId: () => Promise<string>;
   /** What the Lume reads along with the message, such as the case the conversation is about. */
   context?: string;
   /** Whether the field holds text: the Início keeps only the greeting while the person writes. */
@@ -31,9 +35,11 @@ type Props = {
 
 /**
  * The message field and its attachments, laid out as on the web: the text on top and one row below with "+", "@",
- * the case, the mode and the round send button. While a turn runs, that button stops the turn instead of sending.
+ * the case, the mode, the microphone and the round send button. While a turn runs, that button stops the turn instead
+ * of sending. While the person records, the case gives way to the time, the microphone to a discard button and the
+ * send button to one that finishes the recording; its transcript joins the text in the field.
  */
-export function Composer({ running, disabled = false, onSend, onStop, upload, context, onComposingChange }: Props) {
+export function Composer({ running, disabled = false, onSend, onStop, upload, conversationId, context, onComposingChange }: Props) {
   const colors = useColors();
   const [text, setText] = useState('');
   const composing = text.length > 0;
@@ -41,7 +47,16 @@ export function Composer({ running, disabled = false, onSend, onStop, upload, co
   const [attachments, setAttachments] = useState<ChatAttachment[]>([]);
   const [uploading, setUploading] = useState(0);
   const [error, setError] = useState('');
-  const canSend = !disabled && !running && !uploading && text.trim().length > 0;
+  const voice = useVoiceRecorder({
+    conversationId,
+    onError: setError,
+    onText: spoken => setText(current => (current.trim() ? `${current.trim()}
+
+${spoken}` : spoken)),
+  });
+  const voiceState = voice?.state ?? 'idle';
+  const recording = voiceState === 'recording';
+  const canSend = !disabled && !running && !uploading && voiceState === 'idle' && text.trim().length > 0;
 
   // "@" opens the suggestions; what was chosen stays registered and counts only while its "@Nome" is in the text.
   const [caret, setCaret] = useState(0);
@@ -111,12 +126,24 @@ export function Composer({ running, disabled = false, onSend, onStop, upload, co
     }
   }
 
-  const attachDisabled = disabled || attachments.length >= MAX_CHAT_ATTACHMENTS;
+  function record() {
+    setError('');
+    void voice?.start();
+  }
+
+  const attachDisabled = disabled || voiceState !== 'idle' || attachments.length >= MAX_CHAT_ATTACHMENTS;
+  const micDisabled = disabled || voiceState !== 'idle';
   const iconButton = { minWidth: 44, minHeight: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' } as const;
   return (
     <View style={{ gap: 8, padding: 12, borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.background }}>
       {mentioning && <MentionSuggestions items={search.items} loading={search.loading} error={search.error} onChoose={mention} />}
       {error ? <AlertText style={{ color: colors.destructive, fontSize: 13 }}>{error}</AlertText> : null}
+      {voiceState === 'transcribing' && (
+        <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <ActivityIndicator size="small" color={colors.brand} />
+          <Text style={{ color: colors.mutedForeground, fontSize: 13 }}>Transcrevendo áudio…</Text>
+        </View>
+      )}
       {(attachments.length > 0 || uploading > 0) && (
         <ScrollView horizontal keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8 }}>
           {attachments.map(attachment => (
@@ -163,7 +190,7 @@ export function Composer({ running, disabled = false, onSend, onStop, upload, co
           >
             <Icon name={{ ios: 'plus', android: 'add' }} color={attachDisabled ? colors.subtleForeground : colors.mutedForeground} size={20} />
           </Pressable>
-          <Pressable
+          {!recording && <Pressable
             accessibilityRole="button"
             accessibilityLabel="Mencionar no contexto"
             accessibilityState={{ disabled }}
@@ -172,12 +199,39 @@ export function Composer({ running, disabled = false, onSend, onStop, upload, co
             style={iconButton}
           >
             <Icon name={{ ios: 'at', android: 'alternate_email' }} color={disabled ? colors.subtleForeground : colors.mutedForeground} size={18} />
-          </Pressable>
-          <View style={{ flex: 1, minWidth: 0, alignItems: 'flex-start' }}>
-            {context ? <Text accessibilityLabel={context} numberOfLines={1} style={{ maxWidth: '100%', color: colors.mutedForeground, fontSize: 13, paddingHorizontal: 9, paddingVertical: 5, borderRadius: tokens.radii.md, backgroundColor: colors.muted }}>{context}</Text> : null}
-          </View>
-          <PermissionModeControl disabled={running} />
-          <Pressable
+          </Pressable>}
+          {recording && voice ? <VoiceMeter levels={voice.levels} seconds={voice.seconds} /> : (
+            <View style={{ flex: 1, minWidth: 0, alignItems: 'flex-start' }}>
+              {context ? <Text accessibilityLabel={context} numberOfLines={1} style={{ maxWidth: '100%', color: colors.mutedForeground, fontSize: 13, paddingHorizontal: 9, paddingVertical: 5, borderRadius: tokens.radii.md, backgroundColor: colors.muted }}>{context}</Text> : null}
+            </View>
+          )}
+          <PermissionModeControl disabled={running || voiceState !== 'idle'} />
+          {voice && (recording ? (
+            <Pressable accessibilityRole="button" accessibilityLabel="Descartar gravação" onPress={voice.cancel} style={iconButton}>
+              <Icon name={{ ios: 'trash', android: 'delete' }} color={colors.mutedForeground} size={18} />
+            </Pressable>
+          ) : (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Gravar áudio"
+              accessibilityHint="Grava a sua voz e põe o texto no campo de mensagem. A gravação não fica guardada."
+              accessibilityState={{ disabled: micDisabled }}
+              disabled={micDisabled}
+              onPress={record}
+              style={iconButton}
+            >
+              <Icon name={{ ios: 'mic', android: 'mic' }} color={micDisabled ? colors.subtleForeground : colors.mutedForeground} size={18} />
+            </Pressable>
+          ))}
+          {recording && voice ? (
+            <Pressable accessibilityRole="button" accessibilityLabel="Parar gravação e transcrever" onPress={voice.finish} style={{ ...iconButton, backgroundColor: colors.primary }}>
+              <Icon name={{ ios: 'stop.fill', android: 'stop' }} color={colors.primaryForeground} size={16} />
+            </Pressable>
+          ) : voiceState === 'transcribing' ? (
+            <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ ...iconButton, backgroundColor: colors.muted }}>
+              <ActivityIndicator size="small" color={colors.mutedForeground} />
+            </View>
+          ) : <Pressable
             accessibilityRole="button"
             accessibilityLabel={running ? 'Parar resposta' : 'Enviar'}
             accessibilityState={{ disabled: !running && !canSend }}
@@ -188,7 +242,7 @@ export function Composer({ running, disabled = false, onSend, onStop, upload, co
             {running
               ? <Icon name={{ ios: 'stop.fill', android: 'stop' }} color={colors.primaryForeground} size={16} />
               : <Icon name={{ ios: 'arrow.up', android: 'arrow_upward' }} color={canSend ? colors.primaryForeground : colors.subtleForeground} size={18} />}
-          </Pressable>
+          </Pressable>}
         </View>
       </View>
     </View>

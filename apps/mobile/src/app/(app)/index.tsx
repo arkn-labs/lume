@@ -96,13 +96,16 @@ function LumeConversation() {
     return true;
   }
 
-  async function uploadDrafted(file: PickedFile) {
+  function draftedId() {
     const pending = draftConversation();
-    const conversationId = await pending.catch(cause => {
+    return pending.catch(cause => {
       dropFailed(pending);
       throw cause;
     });
-    return uploadAttachment(conversationId, file);
+  }
+
+  async function uploadDrafted(file: PickedFile) {
+    return uploadAttachment(await draftedId(), file);
   }
 
   // The server titles a conversation with its first message's text; the bar shows it at once. The title
@@ -187,6 +190,7 @@ function LumeConversation() {
             onSend={message => void start(message)}
             onStop={() => undefined}
             upload={uploadDrafted}
+            conversationId={draftedId}
             context={current.chatCase ? `No caso: ${current.chatCase.name}` : undefined}
             onComposingChange={setComposing}
           />
