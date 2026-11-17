@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { InstructionList } from '@k5/contracts/agent-instructions';
 import type { KnowledgeSettings } from '@k5/contracts/agent-knowledge';
 import { AlertText } from '@/components/alert-text';
@@ -22,6 +23,7 @@ async function loadSettings(): Promise<Settings> {
 /** Perfil → Personalizar Lume: how the Lume writes and works for the person and the office. */
 export default function PersonalizeLumeScreen() {
   const colors = useColors();
+  const { bottom } = useSafeAreaInsets();
   const [settings, setSettings] = useState<Settings | null>(null);
   const [generation, setGeneration] = useState(0);
   const [error, setError] = useState('');
@@ -56,7 +58,7 @@ export default function PersonalizeLumeScreen() {
 
   return (
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: colors.background }}>
-    <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 32 }} keyboardShouldPersistTaps="handled"
+    <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: 32 + bottom, gap: 32 }} keyboardShouldPersistTaps="handled"
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} />}>
       <Text style={{ color: colors.mutedForeground, fontSize: 14, lineHeight: 20 }}>
         Ensine o Lume a escrever e a trabalhar como o seu escritório: as regras de redação, os documentos que ele deve conhecer e o Word com o seu timbrado. O que você define aqui vale para as suas conversas e para os documentos que o Lume produz.
