@@ -1,13 +1,25 @@
-import { Alert, Platform, Pressable, Text } from 'react-native';
-import { permissionModes } from '@k5/contracts/permission-mode';
+import type { ComponentProps } from 'react';
+import { Alert, Platform, Pressable, View } from 'react-native';
+import { permissionModes, type PermissionMode } from '@k5/contracts/permission-mode';
+import { Icon } from '@/components/icon';
 import { PERMISSION_MODE_OPTIONS, usePermissionMode, writePermissionMode } from '@/lib/permission-mode';
 import { useColors } from '@/lib/theme';
 
-/** "Modo de permissão", above the message field: Manual asks before each action, Completo acts alone. */
+/** The web's glyphs: a shield for Manual, a lightning bolt for Completo. */
+const MODE_GLYPHS: Record<PermissionMode, ComponentProps<typeof Icon>['name']> = {
+  manual: { ios: 'checkmark.shield', android: 'verified_user' },
+  complete: { ios: 'bolt', android: 'bolt' },
+};
+
+/**
+ * "Modo de permissão", in the message field's row beside the send button: Manual asks before each action,
+ * Completo acts alone. As on the web's phone layout, it shows only the mode's glyph; the name is in its label.
+ */
 export function PermissionModeControl({ disabled = false }: { disabled?: boolean }) {
   const colors = useColors();
   const mode = usePermissionMode();
   const current = PERMISSION_MODE_OPTIONS[mode];
+  const tint = disabled ? colors.subtleForeground : colors.mutedForeground;
 
   function choose() {
     const detail = permissionModes.map(value => `${PERMISSION_MODE_OPTIONS[value].label}: ${PERMISSION_MODE_OPTIONS[value].detail}`).join('\n\n');
@@ -27,9 +39,12 @@ export function PermissionModeControl({ disabled = false }: { disabled?: boolean
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={choose}
-      style={{ alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 }}
+      style={({ pressed }) => ({ minHeight: 44, minWidth: 44, borderRadius: 22, paddingHorizontal: 8, justifyContent: 'center', backgroundColor: pressed ? colors.accent : 'transparent' })}
     >
-      <Text style={{ color: disabled ? colors.subtleForeground : colors.mutedForeground, fontSize: 14 }}>Modo {current.label} ▾</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
+        <Icon name={MODE_GLYPHS[mode]} color={tint} size={16} />
+        <Icon name={{ ios: 'chevron.down', android: 'expand_more' }} color={tint} size={14} />
+      </View>
     </Pressable>
   );
 }

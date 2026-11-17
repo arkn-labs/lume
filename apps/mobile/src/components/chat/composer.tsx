@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, Text, View, type TextInput } from 'react-native';
 import { tokens } from '@k5/design-tokens';
 import { MAX_CHAT_ATTACHMENTS, type ChatAttachment } from '@k5/contracts/chat-attachment-contract';
 import { MAX_CHAT_MENTIONS, mentionKey, type ChatMention } from '@k5/contracts/chat-mention-contract';
@@ -13,6 +13,7 @@ import { useColors } from '@/lib/theme';
 import { MentionSuggestions } from './mention-suggestions';
 import { PermissionModeControl } from './permission-mode-control';
 import { NamedInput } from '@/components/named-input';
+import { Icon } from '@/components/icon';
 import { AlertText } from '@/components/alert-text';
 
 type Props = {
@@ -28,7 +29,10 @@ type Props = {
   onComposingChange?: (composing: boolean) => void;
 };
 
-/** The message field and its attachments. While a turn runs, its button stops the turn instead of sending. */
+/**
+ * The message field and its attachments, laid out as on the web: the text on top and one row below with "+", "@",
+ * the case, the mode and the round send button. While a turn runs, that button stops the turn instead of sending.
+ */
 export function Composer({ running, disabled = false, onSend, onStop, upload, context, onComposingChange }: Props) {
   const colors = useColors();
   const [text, setText] = useState('');
@@ -43,6 +47,7 @@ export function Composer({ running, disabled = false, onSend, onStop, upload, co
   const [caret, setCaret] = useState(0);
   const [placeCaret, setPlaceCaret] = useState<number | null>(null);
   const [chosen, setChosen] = useState<ChatMention[]>([]);
+  const input = useRef<ComponentRef<typeof TextInput>>(null);
   const trigger = detectComposerTrigger(text, caret);
   const mentioning = trigger?.kind === 'mention' ? trigger : null;
   const search = useMentionSearch(mentioning !== null, mentioning?.query ?? '');
@@ -55,6 +60,16 @@ export function Composer({ running, disabled = false, onSend, onStop, upload, co
     setCaret(next.caret);
     setPlaceCaret(next.caret);
     setChosen(current => (current.some(entry => mentionKey(entry) === mentionKey(item)) ? current : [...current, item]));
+  }
+
+  // The "@" button types an "@" at the caret, with a space before it after a word, as the web's button does.
+  function startMention() {
+    const before = text.slice(0, caret);
+    const prefix = before.endsWith('@') ? before : before.length > 0 && !/\s$/.test(before) ? `${before} @` : `${before}@`;
+    setText(`${prefix}${text.slice(caret)}`);
+    setCaret(prefix.length);
+    setPlaceCaret(prefix.length);
+    input.current?.focus();
   }
 
   function send() {
@@ -96,6 +111,7 @@ export function Composer({ running, disabled = false, onSend, onStop, upload, co
     }
   }
 
+  const attachDisabled = disabled || attachments.length >= MAX_CHAT_ATTACHMENTS;
   const iconButton = { minWidth: 44, minHeight: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' } as const;
   return (
     <View style={{ gap: 8, padding: 12, borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.background }}>
@@ -119,21 +135,10 @@ export function Composer({ running, disabled = false, onSend, onStop, upload, co
           )}
         </ScrollView>
       )}
-      {context ? <Text accessibilityLabel={context} numberOfLines={1} style={{ alignSelf: 'flex-start', maxWidth: '100%', color: colors.secondaryForeground, fontSize: 14, paddingHorizontal: 12, paddingVertical: 6, borderRadius: tokens.radii.md, backgroundColor: colors.secondary }}>{context}</Text> : null}
-      <PermissionModeControl disabled={running} />
-      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Anexar arquivo ou foto"
-          accessibilityState={{ disabled: disabled || attachments.length >= MAX_CHAT_ATTACHMENTS }}
-          disabled={disabled || attachments.length >= MAX_CHAT_ATTACHMENTS}
-          onPress={() => void attach()}
-          style={{ ...iconButton, borderWidth: 1, borderColor: colors.input }}
-        >
-          <Text style={{ color: colors.foreground, fontSize: 22, lineHeight: 24 }}>+</Text>
-        </Pressable>
+      <View style={{ gap: 4, paddingTop: 4, paddingBottom: 4, paddingHorizontal: 4, borderWidth: 1, borderColor: colors.input, borderRadius: tokens.radii.lg, backgroundColor: colors.card }}>
         <NamedInput
           name="Mensagem para o Lume"
+          inputRef={input}
           placeholder="Peça algo ao Lume"
           placeholderTextColor={colors.subtleForeground}
           value={text}
@@ -145,18 +150,46 @@ export function Composer({ running, disabled = false, onSend, onStop, upload, co
             if (placeCaret !== null) setPlaceCaret(null);
           }}
           multiline
-          style={{ flex: 1, minHeight: 44, maxHeight: 160, borderWidth: 1, borderColor: colors.input, borderRadius: tokens.radii.lg, paddingHorizontal: 14, paddingTop: 11, paddingBottom: 11, fontSize: 16, color: colors.foreground, backgroundColor: colors.card }}
+          style={{ minHeight: 40, maxHeight: 160, paddingHorizontal: 10, paddingTop: 8, paddingBottom: 4, fontSize: 16, color: colors.foreground }}
         />
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={running ? 'Parar resposta' : 'Enviar'}
-          accessibilityState={{ disabled: !running && !canSend }}
-          disabled={!running && !canSend}
-          onPress={running ? onStop : send}
-          style={{ ...iconButton, paddingHorizontal: 14, backgroundColor: running || canSend ? colors.primary : colors.muted }}
-        >
-          <Text style={{ color: running || canSend ? colors.primaryForeground : colors.subtleForeground, fontSize: 15, fontWeight: '600' }}>{running ? 'Parar' : 'Enviar'}</Text>
-        </Pressable>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Anexar arquivo ou foto"
+            accessibilityState={{ disabled: attachDisabled }}
+            disabled={attachDisabled}
+            onPress={() => void attach()}
+            style={iconButton}
+          >
+            <Icon name={{ ios: 'plus', android: 'add' }} color={attachDisabled ? colors.subtleForeground : colors.mutedForeground} size={20} />
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Mencionar no contexto"
+            accessibilityState={{ disabled }}
+            disabled={disabled}
+            onPress={startMention}
+            style={iconButton}
+          >
+            <Icon name={{ ios: 'at', android: 'alternate_email' }} color={disabled ? colors.subtleForeground : colors.mutedForeground} size={18} />
+          </Pressable>
+          <View style={{ flex: 1, minWidth: 0, alignItems: 'flex-start' }}>
+            {context ? <Text accessibilityLabel={context} numberOfLines={1} style={{ maxWidth: '100%', color: colors.mutedForeground, fontSize: 13, paddingHorizontal: 9, paddingVertical: 5, borderRadius: tokens.radii.md, backgroundColor: colors.muted }}>{context}</Text> : null}
+          </View>
+          <PermissionModeControl disabled={running} />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={running ? 'Parar resposta' : 'Enviar'}
+            accessibilityState={{ disabled: !running && !canSend }}
+            disabled={!running && !canSend}
+            onPress={running ? onStop : send}
+            style={{ ...iconButton, backgroundColor: running || canSend ? colors.primary : colors.muted }}
+          >
+            {running
+              ? <Icon name={{ ios: 'stop.fill', android: 'stop' }} color={colors.primaryForeground} size={16} />
+              : <Icon name={{ ios: 'arrow.up', android: 'arrow_upward' }} color={canSend ? colors.primaryForeground : colors.subtleForeground} size={18} />}
+          </Pressable>
+        </View>
       </View>
     </View>
   );
