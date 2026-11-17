@@ -7,19 +7,18 @@ import { Button } from "@/components/ui/button";
 import { CanvasTrail } from "@/components/canvas/canvas-controls";
 import { CanvasHeader, CanvasPage } from "@/components/canvas/canvas-page";
 import { CanvasMeta } from "@/components/shell/shell-context";
-import type { TemplateCandidate, TemplateView } from "@/lib/agent-profile";
+import {
+  currentTemplate, otherTemplateCandidates, templateCandidateLabel, templateStatus,
+  type DocumentTemplates, type TemplateCandidate, type TemplateView,
+} from "@k5/contracts/agent-templates";
 import { AgentRules, type RulesState } from "@/components/agent-rules";
 import { AgentKnowledge, type KnowledgeState } from "@/components/agent-knowledge";
 import { EmptyState, InlineError, SettingsSection, errorMessage } from "@/components/agent-settings-parts";
 import type { KnowledgeCandidate } from "@/lib/agent-knowledge";
 import { lumeProfilePages } from "@/lib/navigation";
 
-type Templates = { office: TemplateView | null; personal: TemplateView | null };
-
-const statusLabel: Record<string, string> = { queued: "Na fila", processing: "Processando", ready: "Pronto", failed: "Falhou no processamento" };
-
 export function AgentSettings({ initialTemplates, initialCandidates, initialRules, initialKnowledge, knowledgeCandidates }: {
-  initialTemplates: Templates; initialCandidates: TemplateCandidate[]; initialRules: RulesState;
+  initialTemplates: DocumentTemplates; initialCandidates: TemplateCandidate[]; initialRules: RulesState;
   initialKnowledge: KnowledgeState; knowledgeCandidates: KnowledgeCandidate[];
 }) {
   const [templates, setTemplates] = useState(initialTemplates);
@@ -46,8 +45,8 @@ export function AgentSettings({ initialTemplates, initialCandidates, initialRule
 
         <SettingsSection id="template-heading" title="Modelo de documento"
           description="O Word com o timbrado do escritório. Documentos e minutas do Lume saem nele ao exportar, quando nenhum outro modelo foi escolhido."
-          meter={<p className="text-[12.5px] text-muted-foreground">{(templates.personal ?? templates.office) ? "Timbrado em uso" : "Sem timbrado"}</p>}>
-          <TemplateBlock current={templates.personal ?? templates.office}
+          meter={<p className="text-[12.5px] text-muted-foreground">{currentTemplate(templates) ? "Timbrado em uso" : "Sem timbrado"}</p>}>
+          <TemplateBlock current={currentTemplate(templates)}
             candidates={candidates} onChange={setTemplates} onUploaded={(document) => setCandidates((list) => [document, ...list])} />
         </SettingsSection>
       </CanvasPage>
@@ -58,7 +57,7 @@ export function AgentSettings({ initialTemplates, initialCandidates, initialRule
 function TemplateBlock({ current, candidates, onChange, onUploaded }: {
   current: TemplateView | null;
   candidates: TemplateCandidate[];
-  onChange: (templates: Templates) => void;
+  onChange: (templates: DocumentTemplates) => void;
   onUploaded: (document: TemplateCandidate) => void;
 }) {
   const [busy, setBusy] = useState<"" | "save" | "upload">("");
@@ -75,7 +74,7 @@ function TemplateBlock({ current, candidates, onChange, onUploaded }: {
         body: JSON.stringify({ scope: "personal", documentId }),
       });
       if (!response.ok) throw new Error(await errorMessage(response, "Não foi possível salvar o modelo."));
-      onChange(await response.json() as Templates);
+      onChange(await response.json() as DocumentTemplates);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Não foi possível salvar o modelo.");
     } finally { setBusy(""); }
@@ -119,8 +118,8 @@ function TemplateBlock({ current, candidates, onChange, onUploaded }: {
         onChange={(event) => { if (event.target.value) void choose(event.target.value); }}
         className="h-11 min-w-0 max-w-full flex-1 bg-background text-[13.5px] md:h-[34px] md:max-w-72">
         <option value="">{candidates.length ? "Ou escolher do Cofre" : "Nenhum .docx no Cofre"}</option>
-        {candidates.filter((item) => item.id !== current?.documentId).map((item) => (
-          <option key={item.id} value={item.id}>{item.caseName ? `${item.name} · ${item.caseName}` : item.name}</option>
+        {otherTemplateCandidates(candidates, current).map((item) => (
+          <option key={item.id} value={item.id}>{templateCandidateLabel(item)}</option>
         ))}
       </select>
       {busy === "save" && <span role="status" className="text-[13px] text-muted-foreground">Salvando…</span>}
@@ -135,7 +134,7 @@ function TemplateBlock({ current, candidates, onChange, onUploaded }: {
             <FileTextIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             <div className="flex min-w-0 flex-1 flex-col md:flex-row md:items-baseline md:gap-2.5">
               <span className="truncate text-sm font-medium">{current.name}</span>
-              <span className="text-[12.5px] text-muted-foreground md:text-[13.5px]">{statusLabel[current.status] ?? current.status}</span>
+              <span className="text-[12.5px] text-muted-foreground md:text-[13.5px]">{templateStatus(current)}</span>
             </div>
             <Button type="button" variant="ghost" disabled={Boolean(busy)} onClick={() => void choose(null)}>Remover</Button>
           </div>

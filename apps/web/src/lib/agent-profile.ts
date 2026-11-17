@@ -5,6 +5,7 @@ import { observeVaultFile } from './content-policy';
 import { contentResult, mapContentResult } from './content-result';
 import { CapabilityError } from './capabilities/errors';
 import type { WorkspaceContext } from './application/context';
+import type { DocumentTemplates, TemplateCandidate, TemplateScope, TemplateSettings, TemplateView } from '@k5/contracts/agent-templates';
 
 /**
  * The Word template generated documents are exported with when they have none of their own: the
@@ -12,8 +13,7 @@ import type { WorkspaceContext } from './application/context';
  * settings, so a hidden legacy model cannot reappear. The Cofre document keeps owning the bytes.
  */
 
-export type TemplateScope = 'office' | 'personal';
-export type TemplateView = { documentId: string; name: string; status: string; updatedAt: string };
+export type { DocumentTemplates, TemplateCandidate, TemplateScope, TemplateSettings, TemplateView } from '@k5/contracts/agent-templates';
 type Owner = Pick<WorkspaceContext, 'officeId' | 'userId' | 'contentTransaction'>;
 
 const OFFICE = '';
@@ -34,7 +34,7 @@ async function rows(owner: Owner) {
 const view = (row: Row | undefined): TemplateView | null =>
   row ? { documentId: row.documentId, name: row.name, status: row.status, updatedAt: row.updatedAt } : null;
 
-export async function documentTemplates(owner: Owner) {
+export async function documentTemplates(owner: Owner): Promise<DocumentTemplates> {
   const found = await rows(owner);
   const selected = await Promise.all([OFFICE, owner.userId].map(async scope => {
     const row = found.find(row => row.scopeUser === scope);
@@ -70,12 +70,16 @@ export async function setDocumentTemplate(context: WorkspaceContext, scope: Temp
   });
 }
 
-export type TemplateCandidate = { id: string; name: string; status: string; caseName: string | null };
-
 /** Word files in the Cofre that can become a template, newest first. */
 export async function templateCandidates(owner: Owner): Promise<TemplateCandidate[]> {
   return await database.prepare(`SELECT d.id, d.original_name AS name, d.status, c.name AS "caseName"
     FROM vault_document d LEFT JOIN vault_case c ON c.id = d.case_id AND c.office_id = d.office_id
     WHERE d.office_id = ? AND d.deleted_at IS NULL AND lume_vault_visible(d.id, ?) AND (d.mime_type = ? OR lower(d.original_name) LIKE '%.docx')
     ORDER BY d.created_at DESC LIMIT 100`).all(owner.officeId, owner.userId, DOCX_MIME) as TemplateCandidate[];
+}
+
+/** What GET /api/agent/template answers, so the native app loads the section in one call. */
+export async function templateSettings(owner: Owner): Promise<TemplateSettings> {
+  const [templates, candidates] = await Promise.all([documentTemplates(owner), templateCandidates(owner)]);
+  return mapContentResult({ ...templates, candidates }, templates);
 }

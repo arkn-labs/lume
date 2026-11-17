@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { apiWorkspace, apiError, limitedJson } from '@/lib/workspace-api';
 import { workspaceContext } from '@/lib/application/context';
-import { documentTemplates, setDocumentTemplate } from '@/lib/agent-profile';
+import { setDocumentTemplate, templateSettings } from '@/lib/agent-profile';
 
 export const runtime = 'nodejs';
 
@@ -9,7 +9,7 @@ export async function GET(request: Request) {
   try {
     const workspace = await apiWorkspace(request);
     const context = workspaceContext(workspace);
-    return Response.json(await documentTemplates(context));
+    return Response.json(await templateSettings(context));
   } catch (error) { return apiError(error); }
 }
 

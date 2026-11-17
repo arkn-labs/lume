@@ -3,21 +3,24 @@ import { ActivityIndicator, KeyboardAvoidingView, RefreshControl, ScrollView, Te
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { InstructionList } from '@k5/contracts/agent-instructions';
 import type { KnowledgeSettings } from '@k5/contracts/agent-knowledge';
+import type { TemplateSettings } from '@k5/contracts/agent-templates';
 import { AlertText } from '@/components/alert-text';
 import { PrimaryButton } from '@/components/primary-button';
 import { InstructionRules } from '@/components/profile/instruction-rules';
 import { KnowledgeSection } from '@/components/profile/knowledge-section';
+import { TemplateSection } from '@/components/profile/template-section';
 import { ApiRequestError } from '@/lib/api';
 import { getInstructions } from '@/lib/instructions';
 import { getKnowledge } from '@/lib/knowledge';
+import { getTemplates } from '@/lib/templates';
 import { useColors } from '@/lib/theme';
 
 /** What the screen loads up front, one entry per block, as the web's page does. */
-type Settings = { rules: InstructionList; knowledge: KnowledgeSettings };
+type Settings = { rules: InstructionList; knowledge: KnowledgeSettings; templates: TemplateSettings };
 
 async function loadSettings(): Promise<Settings> {
-  const [rules, knowledge] = await Promise.all([getInstructions(), getKnowledge()]);
-  return { rules, knowledge };
+  const [rules, knowledge, templates] = await Promise.all([getInstructions(), getKnowledge(), getTemplates()]);
+  return { rules, knowledge, templates };
 }
 
 /** Perfil → Personalizar Lume: how the Lume writes and works for the person and the office. */
@@ -66,6 +69,7 @@ export default function PersonalizeLumeScreen() {
       {error ? <AlertText style={{ color: colors.destructive, fontSize: 14 }}>{error}</AlertText> : null}
       <InstructionRules key={`rules-${generation}`} initial={settings.rules} />
       <KnowledgeSection key={`knowledge-${generation}`} initial={settings.knowledge} />
+      <TemplateSection key={`templates-${generation}`} initial={settings.templates} />
     </ScrollView>
     </KeyboardAvoidingView>
   );

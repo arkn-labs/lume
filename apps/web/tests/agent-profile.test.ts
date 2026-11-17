@@ -2,7 +2,8 @@ import { testDb } from './test-setup';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import test from 'node:test';
-import { documentTemplates, resolveDocumentTemplateId, setDocumentTemplate, templateCandidates } from '../src/lib/agent-profile';
+import { documentTemplates, resolveDocumentTemplateId, setDocumentTemplate, templateCandidates, templateSettings } from '../src/lib/agent-profile';
+import { currentTemplate, otherTemplateCandidates } from '@k5/contracts/agent-templates';
 import { createVaultFolder, updateVaultFolderAccess } from '../src/lib/vault';
 import type { WorkspaceContext } from '../src/lib/application/context';
 
@@ -106,4 +107,22 @@ test('agent profile: private ancestor folders hide Word candidates and revoke sa
 
   await updateVaultFolderAccess(owner.officeId, parent.id, associate.admin.userId, { visibility: 'public' }, context);
   assert.equal(await resolveDocumentTemplateId(owner.admin), documentId);
+});
+
+test('agent profile: the settings the app loads carry the templates and the Word candidates of the office', async () => {
+  const a = await office();
+  const b = await office();
+  const letterhead = await a.document('timbrado.docx');
+  const other = await a.document('outro.docx');
+  await a.document('timbrado.pdf', 'application/pdf');
+  await b.document('alheio.docx');
+
+  assert.deepEqual(await templateSettings(a.admin), { office: null, personal: null, candidates: await templateCandidates(a.admin) });
+  await setDocumentTemplate(a.admin, 'personal', letterhead);
+
+  const settings = await templateSettings(a.admin);
+  assert.equal(currentTemplate(settings)?.documentId, letterhead);
+  assert.deepEqual(new Set(settings.candidates.map(item => item.id)), new Set([letterhead, other]));
+  assert.deepEqual(otherTemplateCandidates(settings.candidates, currentTemplate(settings)).map(item => item.id), [other]);
+  assert.deepEqual(JSON.parse(JSON.stringify(settings)), { ...await documentTemplates(a.admin), candidates: settings.candidates });
 });

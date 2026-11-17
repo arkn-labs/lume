@@ -31,6 +31,7 @@
     "./memory-entries": "./src/memory-entries.ts",
     "./agent-instructions": "./src/agent-instructions.ts",
     "./agent-knowledge": "./src/agent-knowledge.ts",
+    "./agent-templates": "./src/agent-templates.ts",
     "./agenda": "./src/agenda.ts",
     "./google": "./src/google.ts",
     "./crm-client": "./src/crm-client.ts",
