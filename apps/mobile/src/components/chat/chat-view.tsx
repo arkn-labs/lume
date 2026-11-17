@@ -9,6 +9,7 @@ import { createChatTransport, userMessage, type ChatCase, type Outgoing } from '
 import { stopTurn } from '@/lib/conversations';
 import { useColors } from '@/lib/theme';
 import { CONNECTION_LOST, isConnectionDrop, useStreamReconnect } from '@/lib/use-stream-reconnect';
+import { createReplyAnnouncer } from '@/lib/reply-announcement';
 import { Composer } from './composer';
 import { MessageBubble } from './message-bubble';
 import { AlertText } from '@/components/alert-text';
@@ -40,11 +41,14 @@ export function ChatView({ conversationId, initialMessages = [], firstMessage, o
   const [{ transport, link }] = useState(() => createChatTransport(conversationId, initialMessages.at(-1)?.id, chatCase?.id));
   const [working, setWorking] = useState('');
   const dropped = useRef<() => void>(() => undefined);
+  const [announce] = useState(createReplyAnnouncer);
   const chat = useChat({
     id: conversationId,
     messages: initialMessages,
     transport,
     onError: error => { if (isConnectionDrop(error)) dropped.current(); },
+    // A stopped, dropped or failed turn is not an answer that arrived; a resumed one finishes again.
+    onFinish: ({ message, isAbort, isDisconnect, isError }) => { if (!isAbort && !isDisconnect && !isError) void announce(message); },
     onData: part => {
       if (part.type === 'data-status' && part.data && typeof part.data === 'object' && 'label' in part.data) setWorking(String(part.data.label));
     },
