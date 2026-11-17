@@ -23,7 +23,16 @@
         {
           "photosPermission": "O Lume usa suas fotos para anexar imagens à conversa e trocar a foto do seu perfil.",
           "cameraPermission": "O Lume usa a câmera para fotografar documentos e anexá-los à conversa.",
-          "microphonePermission": false
+          "microphonePermission": "O Lume usa o microfone para gravar sua mensagem de voz e transformá-la em texto no campo de mensagem."
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "O Lume usa o microfone para gravar sua mensagem de voz e transformá-la em texto no campo de mensagem.",
+          "recordAudioAndroid": true,
+          "enableBackgroundRecording": false,
+          "enableBackgroundPlayback": false
         }
       ]
     ],

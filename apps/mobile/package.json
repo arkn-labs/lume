@@ -17,6 +17,7 @@
     "better-auth": "1.7.5",
     "expo": "~58.0.21",
     "expo-application": "~58.1.2",
+    "expo-audio": "~58.0.12",
     "expo-clipboard": "~58.0.4",
     "expo-constants": "~58.0.14",
     "expo-dev-client": "~58.0.17",
