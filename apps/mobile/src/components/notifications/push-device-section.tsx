@@ -1,42 +1,12 @@
-import { useFocusEffect } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
-import { Linking, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { AlertText } from '@/components/alert-text';
-import { activatePushDevice, deactivatePushDevice, readPushDevice, type PushDevice } from '@/lib/push-device';
+import { usePushDevice } from '@/components/notifications/use-push-device';
 import { useColors } from '@/lib/theme';
-
-const failure = (cause: unknown) => (cause instanceof Error && cause.message ? cause.message : 'Não foi possível concluir. Tente novamente.');
 
 /** Perfil's switch for push on this phone. Categories and quiet hours stay on the site, shared with the browser. */
 export function PushDeviceSection() {
   const colors = useColors();
-  const [device, setDevice] = useState<PushDevice | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  // A tap wins: a read that started before it is dropped, and none starts while it runs.
-  const generation = useRef(0);
-  const acting = useRef(false);
-
-  const run = useCallback(async (action: () => Promise<PushDevice>, tapped: boolean) => {
-    if (acting.current) return;
-    const current = ++generation.current;
-    acting.current = tapped;
-    if (tapped) setBusy(true);
-    setError('');
-    try {
-      const next = await action();
-      if (current === generation.current) setDevice(next);
-    } catch (cause) {
-      if (current === generation.current) setError(failure(cause));
-    } finally {
-      if (tapped) {
-        acting.current = false;
-        setBusy(false);
-      }
-    }
-  }, []);
-  // Coming back from the system's settings, or from another screen, shows the state as it is now.
-  useFocusEffect(useCallback(() => { void run(readPushDevice, false); }, [run]));
+  const { device, busy, error, retry, activate, deactivate, openSettings } = usePushDevice();
 
   if (!device && !error) return null;
   if (device?.status === 'unavailable') return null;
@@ -44,12 +14,12 @@ export function PushDeviceSection() {
   const on = device?.status === 'on';
   const blocked = device?.status === 'off' && !device.canAsk;
   const action = !device
-    ? { label: 'Tentar novamente', onPress: () => void run(readPushDevice, true) }
+    ? { label: 'Tentar novamente', onPress: () => void retry() }
     : device.status === 'on'
-      ? { label: 'Desativar', onPress: () => void run(() => deactivatePushDevice(device.subscriptionId), true) }
+      ? { label: 'Desativar', onPress: () => void deactivate(device.subscriptionId) }
       : blocked
-        ? { label: 'Abrir os ajustes', onPress: () => void Linking.openSettings().catch(() => setError('Não foi possível abrir os ajustes do aparelho.')) }
-        : { label: 'Ativar', onPress: () => void run(activatePushDevice, true) };
+        ? { label: 'Abrir os ajustes', onPress: openSettings }
+        : { label: 'Ativar', onPress: () => void activate() };
   const description = on
     ? 'Ativadas. A tela bloqueada mostra só o tipo do aviso.'
     : blocked
