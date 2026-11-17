@@ -2,11 +2,11 @@ import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { caseConversationRows, type CaseConversationRow } from '@k5/contracts/case-conversations';
-import { fileCount } from '@k5/contracts/case-labels';
+import { caseEntries } from '@k5/contracts/case-entries';
 import { asideTasks, officeToday, type CaseTask } from '@k5/contracts/case-task';
 import type { CaseArtifact } from '@k5/contracts/documents/artifacts';
 import type { VaultCase, VaultFile } from '@k5/contracts/vault-case';
-import { CaseSection, ConversationRow, DocumentRow, FileRow, NoteRow, PersonRow, TaskRow } from '@/components/cases/case-sections';
+import { CaseSection, ConversationRow, EntryRow, NoteRow, PersonRow, TaskRow } from '@/components/cases/case-sections';
 import { CaseHonorariosSection } from '@/components/honorarios/case-honorarios';
 import { PrimaryButton } from '@/components/primary-button';
 import { ApiRequestError } from '@/lib/api';
@@ -130,17 +130,16 @@ export default function CaseScreen() {
       {error ? <AlertText style={{ color: colors.destructive, fontSize: 14, paddingHorizontal: 16, paddingTop: 12 }}>{error}</AlertText> : null}
       <CaseSection title="Prazos" empty="Nenhum prazo aberto." add={{ label: 'Novo prazo', onPress: () => newTask(true) }}>{deadlines.map(taskRow)}</CaseSection>
       <CaseSection title="Tarefas" empty={deadlines.length ? 'As tarefas com data estão em Prazos.' : 'Nenhuma tarefa neste caso ainda.'} add={{ label: 'Nova tarefa', onPress: () => newTask(false) }}>{todo.map(taskRow)}</CaseSection>
-      <CaseSection title={`Documentos · ${fileCount(total)}`} empty="Nenhum arquivo neste caso ainda.">
-        {files.map(file => <FileRow key={file.id} file={file} />)}
+      {/* The web's Arquivos: the case's files and its Lume documents in one list, newest first. When the Lume's documents
+          cannot be read, the files still show, with a line that says so. */}
+      <CaseSection title="Arquivos" empty="Nenhum arquivo neste caso ainda.">
+        {caseEntries(files, documents ?? []).map(entry => <EntryRow key={entry.key} entry={entry} caseId={id} />)}
       </CaseSection>
+      {documents ? null : <AlertText style={{ color: colors.destructive, fontSize: 14, paddingHorizontal: 16, paddingTop: 4 }}>Não foi possível carregar os documentos do Lume.</AlertText>}
+      {total > files.length ? <Text style={{ color: colors.mutedForeground, fontSize: 13, paddingHorizontal: 16, paddingTop: 8 }}>Mostrando os {files.length} arquivos mais recentes.</Text> : null}
       <View style={{ paddingHorizontal: 16, paddingTop: 8 }}>
         <PrimaryButton label="Enviar arquivo" busyLabel="Enviando…" busy={sending} onPress={() => void sendFiles()} />
       </View>
-      {total > files.length ? <Text style={{ color: colors.mutedForeground, fontSize: 13, paddingHorizontal: 16, paddingTop: 8 }}>Mostrando os {files.length} mais recentes.</Text> : null}
-      {/* The Lume's documents are the person's own; when they cannot be read, the rest of the case still shows. */}
-      <CaseSection title="Documentos do Lume" empty={documents ? 'Nenhum documento do Lume neste caso.' : 'Não foi possível carregar os documentos do Lume.'}>
-        {(documents ?? []).map(item => <DocumentRow key={item.id} document={item} caseId={id} />)}
-      </CaseSection>
       {/* The web's Conversas tab: only the person's own conversations, even on a shared case. */}
       <CaseSection title="Conversas" empty={conversations ? 'As conversas que citarem este caso aparecem aqui.' : 'Não foi possível carregar as conversas.'}>
         {(conversations ?? []).map(item => <ConversationRow key={item.id} conversation={item} />)}

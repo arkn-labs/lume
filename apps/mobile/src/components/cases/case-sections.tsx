@@ -2,9 +2,9 @@ import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { caseConversationNote, type CaseConversationRow } from '@k5/contracts/case-conversations';
-import { documentMeta } from '@k5/contracts/case-labels';
+import { artifactPlace, type CaseEntry } from '@k5/contracts/case-entries';
+import { dayMonth, documentMeta, isImage } from '@k5/contracts/case-labels';
 import { deadlinePhrase, isUrgent, type CaseTask } from '@k5/contracts/case-task';
-import type { CaseArtifact } from '@k5/contracts/documents/artifacts';
 import type { VaultFile } from '@k5/contracts/vault-case';
 import { Icon } from '@/components/icon';
 import { PersonAvatar } from '@/components/person-avatar';
@@ -54,23 +54,48 @@ export function TaskRow({ task, today, busy, onToggle }: TaskProps) {
   );
 }
 
-/** A file of the case: its name, then what it is and its size, or how its processing goes. A ready one opens on a tap. */
-export function FileRow({ file }: { file: VaultFile }) {
+/** A row of the case's Arquivos as the web draws it: an icon, the name, what it is, and the date on the right. */
+function EntryLine({ icon, title, detail, at, alert, label, onPress }: { icon: IconName; title: string; detail: string; at: string; alert: boolean; label: string; onPress?: () => void }) {
   const colors = useColors();
-  const failed = file.status === 'failed';
-  const ready = file.status === 'ready';
   return (
-    <Pressable
-      accessibilityRole={ready ? 'button' : undefined}
-      accessibilityLabel={`${file.name}, ${documentMeta(file)}`}
-      disabled={!ready}
-      onPress={() => router.push({ pathname: '/arquivo/[id]', params: { id: file.id, name: file.name, mimeType: file.mimeType } })}
-      style={({ pressed }) => ({ minHeight: 48, justifyContent: 'center', paddingHorizontal: 16, paddingVertical: 8, gap: 2, backgroundColor: pressed ? colors.accent : 'transparent' })}
-    >
-      <Text numberOfLines={1} style={{ color: colors.foreground, fontSize: 16 }}>{file.name}</Text>
-      <Text style={{ color: failed ? colors.destructive : colors.mutedForeground, fontSize: 13 }}>{documentMeta(file)}</Text>
+    <Pressable accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={label} disabled={!onPress} onPress={onPress}
+      style={({ pressed }) => ({ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 8, backgroundColor: pressed ? colors.accent : 'transparent' })}>
+      <Icon name={icon} color={colors.mutedForeground} size={22} />
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text numberOfLines={1} style={{ color: colors.foreground, fontSize: 16 }}>{title}</Text>
+        <Text numberOfLines={1} style={{ color: alert ? colors.destructive : colors.mutedForeground, fontSize: 13 }}>{detail}</Text>
+      </View>
+      <Text style={{ color: colors.mutedForeground, fontSize: 13 }}>{dayMonth(at)}</Text>
     </Pressable>
   );
+}
+
+type IconName = Parameters<typeof Icon>[0]['name'];
+const fileIcon: IconName = { ios: 'doc', android: 'insert_drive_file' };
+const imageIcon: IconName = { ios: 'photo', android: 'image' };
+const lumeIcon: IconName = { ios: 'doc.text', android: 'description' };
+
+/**
+ * One entry of the case's single list of files, as the web's Arquivos tab: a Cofre file opens in the reader once it
+ * is ready; a Lume document opens in its own reader, the person's private one in the documents' and the copy published
+ * to the case in the case's. A copy saved in the Cofre opens only on the web.
+ */
+export function EntryRow({ entry, caseId }: { entry: CaseEntry<VaultFile>; caseId: string }) {
+  if (entry.kind === 'file') {
+    const file = entry.document;
+    const detail = documentMeta(file);
+    const open = () => router.push({ pathname: '/arquivo/[id]', params: { id: file.id, name: file.name, mimeType: file.mimeType } });
+    return <EntryLine icon={isImage(file) ? imageIcon : fileIcon} title={file.name} detail={detail} at={entry.at} alert={file.status === 'failed'}
+      label={`${file.name}, ${detail}, ${dayMonth(entry.at)}`} onPress={file.status === 'ready' ? open : undefined} />;
+  }
+  const document = entry.artifact;
+  const webOnly = document.place === 'vault';
+  const detail = ['Documento', artifactPlace(document), webOnly ? 'abre na web' : null].filter(Boolean).join(' · ');
+  const open = () => (document.place === 'case-page'
+    ? router.push({ pathname: '/pagina/[id]', params: { id: document.id, caso: caseId } })
+    : router.push({ pathname: '/documento/[id]', params: { id: document.id } }));
+  return <EntryLine icon={lumeIcon} title={document.title} detail={detail} at={entry.at} alert={false}
+    label={`${document.title}, ${detail}, ${dayMonth(entry.at)}`} onPress={webOnly ? undefined : open} />;
 }
 
 /** A conversation of the case, as the web's Conversas tab: its title, what ties it to the case, and when it last moved. It opens in the Lume. */
@@ -91,34 +116,6 @@ export function ConversationRow({ conversation }: { conversation: CaseConversati
         <Text style={{ color: colors.mutedForeground, fontSize: 13 }}>{note}</Text>
       </View>
       <Text style={{ color: colors.mutedForeground, fontSize: 13 }}>{day}</Text>
-    </Pressable>
-  );
-}
-
-const copyLabels: Record<CaseArtifact['place'], string | null> = { private: null, vault: 'Cópia no Cofre', 'case-page': 'Publicado no caso' };
-
-/**
- * A Lume document of the case: its title, then what it is and when it last changed. The person's private original
- * opens in the reader and the copy published to the case in its own, to read; a copy saved in the Cofre opens on the web.
- */
-export function DocumentRow({ document, caseId }: { document: CaseArtifact; caseId: string }) {
-  const colors = useColors();
-  const copy = copyLabels[document.place];
-  const webOnly = document.place === 'vault';
-  const meta = [copy ?? `Versão ${document.version}`, new Date(document.updatedAt).toLocaleDateString('pt-BR'), webOnly ? 'abre na web' : null].filter(Boolean).join(' · ');
-  const open = () => (document.place === 'case-page'
-    ? router.push({ pathname: '/pagina/[id]', params: { id: document.id, caso: caseId } })
-    : router.push({ pathname: '/documento/[id]', params: { id: document.id } }));
-  return (
-    <Pressable
-      accessibilityRole={webOnly ? undefined : 'button'}
-      accessibilityLabel={`${document.title}, ${meta}`}
-      disabled={webOnly}
-      onPress={open}
-      style={({ pressed }) => ({ minHeight: 48, justifyContent: 'center', paddingHorizontal: 16, paddingVertical: 8, gap: 2, backgroundColor: pressed ? colors.accent : 'transparent' })}
-    >
-      <Text numberOfLines={1} style={{ color: colors.foreground, fontSize: 16 }}>{document.title}</Text>
-      <Text style={{ color: colors.mutedForeground, fontSize: 13 }}>{meta}</Text>
     </Pressable>
   );
 }

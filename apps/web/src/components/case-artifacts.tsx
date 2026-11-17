@@ -9,12 +9,7 @@ import { DeleteArtifactDialog } from './document/delete-artifact-dialog';
 import { PublishDocument } from './document/publish-document';
 import { invalidateWorkspaceAreas, queryErrorMessage, useWorkspaceQuery } from '@/lib/query/workspace-query';
 
-/** Where a Lume document of the case lives, in the words of its second line. */
-export function artifactPlace(item: CaseArtifact) {
-  if (item.place === 'case-page') return 'no caso';
-  if (item.place === 'vault') return 'no Cofre';
-  return item.released ? 'só você · liberado no caso' : 'só você';
-}
+export { artifactPlace } from '@k5/contracts/case-entries';
 
 /** The Lume's documents for this case: the person's private ones, the copies released to the case and those saved in the Cofre. */
 export function useCaseArtifacts(caseId: string) {

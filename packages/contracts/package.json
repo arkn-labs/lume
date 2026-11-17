@@ -24,6 +24,7 @@
     "./case-labels": "./src/case-labels.ts",
     "./case-task": "./src/case-task.ts",
     "./case-conversations": "./src/case-conversations.ts",
+    "./case-entries": "./src/case-entries.ts",
     "./drive": "./src/drive.ts",
     "./drive-labels": "./src/drive-labels.ts",
     "./usage-meter": "./src/usage-meter.ts",

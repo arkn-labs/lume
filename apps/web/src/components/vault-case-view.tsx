@@ -33,6 +33,7 @@ import { DriveCard, DriveCardGrid, DriveRow, FileMenu } from "@/components/casos
 import { CaseAside } from "@/components/casos/case-aside";
 import { caseConversationRows, casePlace, sectionParam, type CasePanel, type CaseTab } from "@/components/casos/case-page-model";
 import { dayMonth, documentMeta, fileCount, isImage } from "@k5/contracts/case-labels";
+import { caseEntries, type CaseEntry } from "@k5/contracts/case-entries";
 import { fileKind } from "@/components/inicio/drive-recents";
 import { FolderAccessDialog, FolderAccessFields, visibilityNote, type FolderAccessValue } from './vault-folder-access';
 import type { VaultCase, VaultDocument, VaultFolder } from "@/lib/vault";
@@ -52,7 +53,7 @@ const panelTitles: Record<CasePanel, string> = { processes: 'Processos vinculado
 const matches = (needle: string, text: string) => !needle || text.toLocaleLowerCase('pt-BR').includes(needle);
 
 /** One entry of Arquivos: a Cofre file or a Lume document, sorted together by date. */
-type Entry = { key: string; at: string } & ({ kind: 'file'; document: VaultDocument } | { kind: 'artifact'; artifact: CaseArtifact });
+type Entry = CaseEntry<VaultDocument>;
 
 export function VaultCaseView({ vaultCase, folders, path, initialDocuments, initialTotal, folderId, external = false, initialSection, initialTask }: {
   vaultCase: VaultCase;
@@ -204,11 +205,8 @@ export function VaultCaseView({ vaultCase, folders, path, initialDocuments, init
   }
 
   const lumeDocuments = !folderId && pagination.offset === 0 ? artifacts.items ?? [] : [];
-  const entries: Entry[] = [
-    ...documents.map((document) => ({ key: `file:${document.id}`, at: document.createdAt, kind: 'file' as const, document })),
-    ...lumeDocuments.map((artifact) => ({ key: `${artifact.place}:${artifact.id}`, at: artifact.updatedAt, kind: 'artifact' as const, artifact })),
-  ].filter((entry) => matches(needle, entry.kind === 'file' ? entry.document.name : entry.artifact.title))
-    .sort((a, b) => b.at.localeCompare(a.at) || a.key.localeCompare(b.key));
+  const entries: Entry[] = caseEntries(documents, lumeDocuments)
+    .filter((entry) => matches(needle, entry.kind === 'file' ? entry.document.name : entry.artifact.title));
   const visibleFolders = shownFolders.filter((folder) => matches(needle, folder.name));
   const filesLoading = !folderId && artifacts.items === null && !artifacts.error && !documents.length && !shownFolders.length;
 
