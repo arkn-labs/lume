@@ -35,6 +35,7 @@ import { takeApproval, toolOutcome } from '@/lib/chat-tool-outcome';
 import { CHECKING_CITATIONS, THINKING, WRITING, toolStatus, type ChatStatus } from '@k5/contracts/chat-status';
 import { capabilities, type Capability } from '@/lib/capabilities/contracts';
 import { clockContext } from '@/lib/chat-clock';
+import { segmentJoiner } from '@/lib/answer-segments';
 import { moduleResource } from '@/lib/lume-workspace';
 import { canvasCommandFor, canvasPrompt, readTouches } from '@k5/contracts/canvas-protocol';
 import { instructionsPrompt } from '@/lib/agent-instructions';
@@ -245,6 +246,7 @@ export async function runChatTurn(turn: ChatTurn, writer: UIMessageStreamWriter,
       const messageId = randomUUID();
       const partId = randomUUID();
       let answer = '';
+      const segments = segmentJoiner();
       // Kept outside the stream so a turn that fails or is cancelled still records the steps it finished.
       const stepUsages: unknown[] = [];
       let webSearches = 0;
@@ -370,7 +372,8 @@ export async function runChatTurn(turn: ChatTurn, writer: UIMessageStreamWriter,
             continue;
           }
           if (chunk.type === 'reasoning-start') { announce(THINKING); continue; }
-          if (chunk.type === 'text-delta') { announce(WRITING); emit(chunk.payload.text); continue; }
+          if (chunk.type === 'text-start') { segments.open(); continue; }
+          if (chunk.type === 'text-delta') { announce(WRITING); emit(segments.delta(answer, chunk.payload.text)); continue; }
           if (chunk.type === 'source' && chunk.payload.url) {
             webPages.push({ kind: 'web', ref: chunk.payload.url, url: chunk.payload.url, title: chunk.payload.title ?? '', text: '' });
             for (const source of webStepSources({ sources: [chunk] })) webReferences.set(source.id, source);
