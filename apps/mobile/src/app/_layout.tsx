@@ -67,6 +67,8 @@ export default function RootLayout() {
           <Stack.Screen name="notificacao/[id]" options={{ headerShown: true, title: 'Notificação' }} />
           <Stack.Screen name="pesquisa-jurisprudencia" options={{ headerShown: true, title: 'Jurisprudência', headerBackTitle: 'Pesquisa' }} />
           <Stack.Screen name="julgado/[id]" options={{ headerShown: true, title: 'Julgado', headerBackTitle: 'Pesquisa' }} />
+          <Stack.Screen name="pesquisa-marcas" options={{ headerShown: true, title: 'Marcas', headerBackTitle: 'Pesquisa' }} />
+          <Stack.Screen name="marca/[id]" options={{ headerShown: true, title: 'Marca', headerBackTitle: 'Pesquisa' }} />
           <Stack.Screen name="pesquisa-vincular" options={{ headerShown: true, title: 'Adicionar ao caso', presentation: 'modal' }} />
         </Stack.Protected>
         <Stack.Protected guard={!session}>

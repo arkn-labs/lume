@@ -84,3 +84,32 @@ export function safeSourceUrl(value: string | null, base = 'https://branddb.wipo
     return url.protocol === 'https:' && !url.username && !url.password ? url.href : null;
   } catch { return null; }
 }
+
+const situationNames: Record<string, string> = { Registered: 'Registrada', Pending: 'Em análise', Ended: 'Encerrada', Expired: 'Expirada', Unknown: 'Situação não informada' };
+/** The WIPO situation in Portuguese ("Registered (2020)" → "Registrada (2020)"). */
+export const trademarkSituationLabel = (value: string | null) => value ? value.replace(/^(Registered|Pending|Ended|Expired|Unknown)\b/, status => situationNames[status]) : 'Situação não informada';
+
+const fieldNames: Record<string, string> = {
+  'Serial number': 'Número do pedido', 'Application number': 'Número do pedido', 'Registration number': 'Número do registro',
+  'Application date': 'Data do pedido', 'Registration date': 'Data do registro', 'Publication date': 'Data de publicação',
+  'Termination date': 'Data de encerramento', 'Expiry date': 'Data de expiração', 'Expiration date': 'Data de expiração',
+  'Nice classification': 'Classificação Nice', 'Goods and services': 'Produtos e serviços',
+  'Holder name': 'Titular', 'Holder address': 'Endereço do titular', 'Representative name': 'Representante', 'Representative address': 'Endereço do representante',
+  'Status': 'Situação', 'Mark name': 'Nome da marca', 'Mark type': 'Tipo da marca', 'Type': 'Tipo',
+  'Kind of mark': 'Natureza da marca', 'Type of mark': 'Apresentação da marca', 'Nice classification - NCL': 'Classificação Nice',
+  'Reproduction of the mark': 'Representação da marca', 'Official status': 'Status oficial', 'Status date': 'Data do status',
+  'Country of filing': 'País do pedido', 'Application language': 'Idioma do pedido', 'Name': 'Nome', 'Country': 'País', 'Address': 'Endereço',
+};
+/** A field of the WIPO record in Portuguese; the holder (730) and representative (740) sections keep their name. */
+export function trademarkFieldLabel(label: string) {
+  const [section, field] = label.split(' — ');
+  if (field && /^7[34]0\b/.test(section)) return `${section.startsWith('730') ? 'Titular' : 'Representante'} — ${fieldNames[field] ?? field}`;
+  return fieldNames[label] ?? label;
+}
+
+/** The record's one-line facts in a list of results: situation, office or territory, Nice classes. */
+export const trademarkFacts = (result: TrademarkSummary) =>
+  [trademarkSituationLabel(result.situation), result.office ?? result.territory, result.niceClasses.length ? `Nice ${result.niceClasses.join(', ')}` : null].filter(Boolean).join(' · ');
+
+/** The 5 MB the upload route takes for a logo. */
+export const MAX_TRADEMARK_LOGO_BYTES = 5 * 1024 * 1024;

@@ -10,12 +10,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { requestCapability } from '@/lib/capabilities/http-client';
 import { trademarkCountries, trademarkLabels, trademarkSearchView, trademarkUpload, activeTrademarkRun,
-  trademarkSituation, type TrademarkSearchView, type TrademarkSearchInput, type TrademarkSummary } from '@/lib/research/trademarks/contracts';
+  trademarkSituation, trademarkFacts, MAX_TRADEMARK_LOGO_BYTES, type TrademarkSearchView, type TrademarkSearchInput, type TrademarkSummary } from '@/lib/research/trademarks/contracts';
 
 const selectStyle = 'h-11 w-full rounded-md border bg-background text-[13.5px] outline-none focus-visible:ring-3 focus-visible:ring-ring/50 md:h-9';
-const MAX_LOGO_BYTES = 5 * 1024 * 1024;
-const situations: Record<string, string> = { Registered: 'Registrada', Pending: 'Em análise', Ended: 'Encerrada', Expired: 'Expirada', Unknown: 'Situação não informada' };
-export const trademarkSituationLabel = (value: string | null) => value ? value.replace(/^(Registered|Pending|Ended|Expired|Unknown)\b/, status => situations[status]) : 'Situação não informada';
 const searchOf = (data: unknown) => trademarkSearchView.parse(data && typeof data === 'object' && 'search' in data ? data.search : null);
 
 export function TrademarkWorkspace({ initialSearchId }: { initialSearchId: string | null }) {
@@ -140,7 +137,7 @@ export function TrademarkWorkspace({ initialSearchId }: { initialSearchId: strin
                   <Input ref={fileInput} id={`${id}-logo`} type="file" accept="image/png,image/jpeg,image/webp" className="h-auto py-2" onChange={event => {
                     const selected = event.target.files?.[0];
                     if (!selected) return;
-                    if (selected.size > MAX_LOGO_BYTES) { setError('O logotipo deve ter até 5 MB.'); event.target.value = ''; return; }
+                    if (selected.size > MAX_TRADEMARK_LOGO_BYTES) { setError('O logotipo deve ter até 5 MB.'); event.target.value = ''; return; }
                     setFile(selected); setUploadId(null); setPreview(URL.createObjectURL(selected)); setError('');
                   }} />
                   <p className="mt-2 text-xs text-muted-foreground">PNG, JPG ou WebP, até 5 MB. A WIPO compara o conteúdo visual por similaridade conceitual.</p>
@@ -197,7 +194,7 @@ export function TrademarkWorkspace({ initialSearchId }: { initialSearchId: strin
 
 /** A found trademark: its image, the name that opens it, situation and owner, the WIPO record above the row link. */
 function TrademarkRow({ result }: { result: TrademarkSummary }) {
-  const facts = [trademarkSituationLabel(result.situation), result.office ?? result.territory, result.niceClasses.length ? `Nice ${result.niceClasses.join(', ')}` : null].filter(Boolean).join(' · ');
+  const facts = trademarkFacts(result);
   return <article className="relative -mx-2 flex items-start gap-3 rounded-[10px] px-2 py-2.5 outline-offset-[-2px] outline-ring transition-colors duration-150 ease-(--ease) hover:bg-accent has-[[data-row-action]:focus-visible]:outline-2 md:-mx-3 md:rounded-md md:px-3">
     {result.representationUrl
       ? <Image src={result.representationUrl} alt={`Representação da marca ${result.name}`} width={40} height={40} unoptimized className="size-10 shrink-0 rounded-sm bg-card object-contain" />

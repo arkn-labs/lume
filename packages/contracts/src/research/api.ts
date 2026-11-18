@@ -2,12 +2,15 @@ import { z } from 'zod';
 import { profileView } from './case-profile';
 import { researchCaseAssessment, researchCaseReference } from './case-references';
 import { judgmentDetailSchema, researchHistorySchema, researchPageSchema, researchSearchViewSchema } from './jurisprudence';
-import { trademarkHistoryItem } from './trademarks';
+import { trademarkDetail, trademarkHistoryItem, trademarkSearchView, trademarkUpload } from './trademarks';
 
 /** The bodies of Pesquisa's HTTP answers, as the native app checks them. */
 export const researchApi = {
   history: z.object({ searches: z.array(researchHistorySchema) }),
   trademarkHistory: z.object({ searches: z.array(trademarkHistoryItem) }),
+  trademarkSearch: z.object({ search: trademarkSearchView }),
+  trademark: z.object({ trademark: trademarkDetail }),
+  trademarkUpload: z.object({ upload: trademarkUpload }),
   search: z.object({ search: researchSearchViewSchema }),
   page: z.object({ page: researchPageSchema }),
   judgment: z.object({ judgment: judgmentDetailSchema }),

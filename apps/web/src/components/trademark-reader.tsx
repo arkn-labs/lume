@@ -7,25 +7,8 @@ import { CanvasHeader, CanvasPage, CanvasSection } from '@/components/canvas/can
 import { CanvasMeta } from '@/components/shell/shell-context';
 import { Button } from '@/components/ui/button';
 import { requestCapability } from '@/lib/capabilities/http-client';
-import { trademarkDetail, type TrademarkDetail } from '@/lib/research/trademarks/contracts';
-import { trademarkSituationLabel } from './trademark-workspace';
+import { trademarkDetail, trademarkFieldLabel as fieldLabel, trademarkSituationLabel, type TrademarkDetail } from '@/lib/research/trademarks/contracts';
 
-const labels: Record<string, string> = {
-  'Serial number': 'Número do pedido', 'Application number': 'Número do pedido', 'Registration number': 'Número do registro',
-  'Application date': 'Data do pedido', 'Registration date': 'Data do registro', 'Publication date': 'Data de publicação',
-  'Termination date': 'Data de encerramento', 'Expiry date': 'Data de expiração', 'Expiration date': 'Data de expiração',
-  'Nice classification': 'Classificação Nice', 'Goods and services': 'Produtos e serviços',
-  'Holder name': 'Titular', 'Holder address': 'Endereço do titular', 'Representative name': 'Representante', 'Representative address': 'Endereço do representante',
-  'Status': 'Situação', 'Mark name': 'Nome da marca', 'Mark type': 'Tipo da marca', 'Type': 'Tipo',
-  'Kind of mark': 'Natureza da marca', 'Type of mark': 'Apresentação da marca', 'Nice classification - NCL': 'Classificação Nice',
-  'Reproduction of the mark': 'Representação da marca', 'Official status': 'Status oficial', 'Status date': 'Data do status',
-  'Country of filing': 'País do pedido', 'Application language': 'Idioma do pedido', 'Name': 'Nome', 'Country': 'País', 'Address': 'Endereço',
-};
-function fieldLabel(label: string) {
-  const [section, field] = label.split(' — ');
-  if (field && /^7[34]0\b/.test(section)) return `${section.startsWith('730') ? 'Titular' : 'Representante'} — ${labels[field] ?? field}`;
-  return labels[label] ?? label;
-}
 const timestamp = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
 
 export function TrademarkReader({ resultId }: { resultId: string }) {

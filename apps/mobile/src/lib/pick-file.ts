@@ -58,3 +58,37 @@ export async function pickPdf(): Promise<PickedFile | null> {
   const asset = result.canceled ? null : result.assets[0];
   return asset ? { uri: asset.uri, name: asset.name, mimeType: asset.mimeType ?? 'application/pdf', size: asset.size } : null;
 }
+
+const LOGO_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
+
+async function logoFrom(source: Source): Promise<PickedFile | null | string> {
+  if (source === 'files') {
+    const result = await DocumentPicker.getDocumentAsync({ type: LOGO_TYPES, copyToCacheDirectory: true });
+    const asset = result.canceled ? null : result.assets[0];
+    return asset ? { uri: asset.uri, name: asset.name, mimeType: asset.mimeType ?? 'image/png', size: asset.size } : null;
+  }
+  if (source === 'camera') {
+    const permission = await ImagePicker.requestCameraPermissionsAsync();
+    if (!permission.granted) return 'Para fotografar a marca, permita o acesso à câmera nos Ajustes do aparelho.';
+  }
+  const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.8 };
+  const result = source === 'camera' ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
+  const asset = result.canceled ? null : result.assets[0];
+  if (!asset) return null;
+  // The camera names its file with a random id, which the search would take as its title.
+  return source === 'camera' ? { ...fromImage(asset), name: `foto-da-camera-${new Date().toISOString().slice(0, 10)}.jpg` } : fromImage(asset);
+}
+
+/** The image for a search by logo, as the web's file field: from the camera, the photos or the files (PNG, JPG or WebP). */
+export function pickLogo(): Promise<PickedFile | null | string> {
+  return new Promise(resolve => {
+    const choose = (source: Source) => () => { logoFrom(source).then(resolve, () => resolve('Não foi possível abrir a imagem. Tente novamente.')); };
+    const buttons = [
+      { text: 'Câmera', onPress: choose('camera') },
+      { text: 'Fotos', onPress: choose('photos') },
+      { text: 'Arquivo', onPress: choose('files') },
+      ...(Platform.OS === 'ios' ? [{ text: 'Cancelar', style: 'cancel' as const, onPress: () => resolve(null) }] : []),
+    ];
+    Alert.alert('Imagem da marca', undefined, buttons, { cancelable: true, onDismiss: () => resolve(null) });
+  });
+}
