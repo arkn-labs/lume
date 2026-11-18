@@ -1,6 +1,6 @@
 import { z } from 'zod';
-export const decisionMode = z.enum(['off', 'shadow', 'enabled']);
-export type DecisionMode = z.infer<typeof decisionMode>;
+import { decisionAnswer, decisionMode, type DecisionMode } from '@k5/contracts/research/decision';
+export { decisionAnswer, decisionMode, type DecisionMode } from '@k5/contracts/research/decision';
 export type DecisionPurpose = 'rag' | 'documents' | 'agenda' | 'research' | 'feedback' | 'email';
 export const connectionSettings = z.object({
   apiKey: z.string().trim().min(12).max(4000).optional(),
@@ -14,12 +14,6 @@ export const connectionSettings = z.object({
 });
 export type ConnectionSettings = z.infer<typeof connectionSettings>;
 export type ConnectionView = Omit<ConnectionSettings, 'apiKey'> & { keyHint: string; hasKey: boolean };
-const probability = z.number().min(0).max(1);
-export const decisionAnswer = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('choice'), choice: z.string(), confidence: probability, probabilities: z.record(z.string(), probability) }),
-  z.object({ type: z.literal('score'), score: z.number(), confidence: probability, probabilities: z.record(z.string(), probability), legend: z.record(z.string(), z.unknown()).optional() }),
-  z.object({ type: z.literal('noul'), noul: probability }),
-]);
 export const decisionResponse = z.object({
   model: z.string(), answers: z.record(z.string(), decisionAnswer),
   usage: z.object({ input_tokens: z.number().int().nonnegative(), output_tokens: z.number().int().nonnegative() }),

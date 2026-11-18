@@ -8,6 +8,7 @@ import type { CaseArtifact } from '@k5/contracts/documents/artifacts';
 import type { VaultCase, VaultFile } from '@k5/contracts/vault-case';
 import { CaseSection, ConversationRow, EntryRow, NoteRow, PersonRow, TaskRow } from '@/components/cases/case-sections';
 import { CaseHonorariosSection } from '@/components/honorarios/case-honorarios';
+import { CaseReferencesSection } from '@/components/research/case-references';
 import { PrimaryButton } from '@/components/primary-button';
 import { ApiRequestError } from '@/lib/api';
 import { uploadCaseFile } from '@/lib/case-files';
@@ -23,7 +24,7 @@ type Loaded = { vaultCase: VaultCase; tasks: CaseTask[]; files: VaultFile[]; tot
 
 const failure = (cause: unknown, fallback: string) => (cause instanceof ApiRequestError ? cause.message : fallback);
 
-/** A case as the web's page shows it: who and what it is, its deadlines and tasks, its files, then its honorários. */
+/** A case as the web's page shows it: who and what it is, its deadlines and tasks, its files, its honorários and its references. */
 export default function CaseScreen() {
   const colors = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -153,6 +154,8 @@ export default function CaseScreen() {
         {(people ?? []).map(item => <PersonRow key={item.id} person={item} />)}
       </CaseSection>
       <CaseHonorariosSection caseId={id} revision={revision} />
+      {/* The judgments pinned from Pesquisa, only where the module is released. */}
+      <CaseReferencesSection caseId={id} revision={revision} />
     </ScrollView>
   );
 }

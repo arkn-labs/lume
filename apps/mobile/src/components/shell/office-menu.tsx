@@ -8,6 +8,7 @@ import { Icon } from '@/components/icon';
 import { authClient } from '@/lib/auth';
 import { applyConversationChange, useConversationChanges } from '@/lib/conversation-changes';
 import { listConversations, type Conversation } from '@/lib/conversations';
+import { useResearchRelease } from '@/lib/research';
 import { useColors } from '@/lib/theme';
 import { newRequest } from './phone-bar';
 
@@ -18,13 +19,17 @@ type IconName = { ios: string; android: string };
 
 /**
  * The office's places, as the web sidebar's `sidebarLinks` (Cofre, Agenda, Mensagens, Escritório). The web keeps
- * Processos and Honorários under "Experimental"; the app lists them after the four.
+ * Pesquisa, Processos and Honorários under "Experimental"; the app lists them after the four. Pesquisa shows only
+ * where the server has released it, as on the web.
  */
-const PLACES: { href: '/casos' | '/processos' | '/agenda' | '/escritorio' | '/honorarios' | '/mensagens'; label: string; icon: IconName }[] = [
+type Place = { href: '/casos' | '/pesquisas' | '/processos' | '/agenda' | '/escritorio' | '/honorarios' | '/mensagens'; label: string; icon: IconName };
+const RESEARCH: Place = { href: '/pesquisas', label: 'Pesquisa', icon: { ios: 'scalemass', android: 'balance' } };
+const PLACES: Place[] = [
   { href: '/casos', label: 'Cofre', icon: { ios: 'folder', android: 'folder' } },
   { href: '/agenda', label: 'Agenda', icon: { ios: 'calendar', android: 'calendar_today' } },
   { href: '/mensagens', label: 'Mensagens', icon: { ios: 'bubble.left.and.bubble.right', android: 'forum' } },
   { href: '/escritorio', label: 'Escritório', icon: { ios: 'briefcase', android: 'work' } },
+  RESEARCH,
   { href: '/processos', label: 'Processos', icon: { ios: 'envelope.open', android: 'drafts' } },
   { href: '/honorarios', label: 'Honorários', icon: { ios: 'wallet.pass', android: 'account_balance_wallet' } },
 ];
@@ -61,6 +66,8 @@ export function OfficeMenu({ navigation }: DrawerContentComponentProps) {
   const pathname = usePathname();
   const open = useDrawerStatus() === 'open';
   const { data: session } = authClient.useSession();
+  const researchReleased = useResearchRelease();
+  const places = researchReleased ? PLACES : PLACES.filter(place => place !== RESEARCH);
   const [recent, setRecent] = useState<Conversation[] | null>(null);
 
   // Read each time the menu opens, so a conversation started a moment ago is already there.
@@ -90,7 +97,7 @@ export function OfficeMenu({ navigation }: DrawerContentComponentProps) {
       <ScrollView contentContainerStyle={{ paddingHorizontal: 8, paddingBottom: 8, gap: 16 }}>
         <View style={{ gap: 1 }}>
           <Row label="Novo pedido" icon={{ ios: 'square.and.pencil', android: 'edit_square' }} onPress={() => go(newRequest)} />
-          {PLACES.map(place => (
+          {places.map(place => (
             <Row key={place.href} label={place.label} icon={place.icon} active={pathname.startsWith(place.href)} onPress={() => go(() => router.navigate(place.href))} />
           ))}
         </View>

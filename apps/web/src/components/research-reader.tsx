@@ -11,25 +11,8 @@ import type { JudgmentDetail, ResearchMaterial, ResearchMaterialStatus } from '@
 import { researchSourceMessage } from '@/lib/research/messages';
 import { ResearchCaseLinker } from './research-case-linker';
 import { copyResearchEmenta } from '@/lib/research/citation';
+import { judgmentDateLabel as dateLabel, materialStatusText as statusText } from '@k5/contracts/research/display';
 
-const formatDate = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
-function dateLabel(value: string | null) {
-  if (!value) return 'Data não informada';
-  const parsed = new Date(value.includes('T') ? value : value.includes(' ') ? `${value.replace(' ', 'T')}Z` : `${value}T12:00:00`);
-  return Number.isNaN(parsed.getTime()) ? value : formatDate.format(parsed);
-}
-function statusText(status: ResearchMaterialStatus, kind: 'ementa' | 'full_text') {
-  const name = kind === 'ementa' ? 'Ementa' : 'Inteiro teor';
-  switch (status) {
-    case 'ready': return `${name} disponível`;
-    case 'pending': return `${name} ainda não obtido`;
-    case 'fetching': return `${name} em obtenção`;
-    case 'processing': return `${name} em processamento`;
-    case 'unavailable': return `${name} não disponibilizado pela fonte`;
-    case 'failed': return `Não foi possível obter ${kind === 'ementa' ? 'a ementa' : 'o inteiro teor'}`;
-    case 'restricted': return `${name} com acesso restrito`;
-  }
-}
 function officialUrl(value: string | null) {
   try { const url = new URL(value ?? ''); return url.protocol === 'https:' ? url.toString() : null; }
   catch { return null; }

@@ -8,13 +8,13 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { requestCapability } from '@/lib/capabilities/http-client';
+import { researchReferencePurposeLabels as purposeLabels } from '@k5/contracts/research/case-references';
 import type { ResearchCaseAssessment, ResearchCaseReference } from '@/lib/application/research-case-service';
 import { AssessmentView } from './research-case-linker';
 import { ResearchDraftStarter } from './research-draft-starter';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { capabilityQuery, queryErrorMessage } from '@/lib/query/workspace-query';
 
-const purposeLabels = { foundation: 'Fundamentação', counterpoint: 'Contraponto', context: 'Contexto' } as const;
 const formatDate = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
 function dateLabel(value: string) {
   const date = new Date(value.includes('T') ? value : `${value.replace(' ', 'T')}Z`);

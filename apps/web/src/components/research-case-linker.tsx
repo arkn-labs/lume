@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { requestCapability } from '@/lib/capabilities/http-client';
+import { researchReferencePurposeLabels as purposeLabels, researchAssessmentStatusCopy as statusCopy, assessmentScoreLabels as scoreLabels, assessmentStanceLabels as stanceLabels, assessmentAdequacyLabels as adequacyLabels, assessmentConfidenceText as confidenceText } from '@k5/contracts/research/case-references';
 import type { ProfileView } from '@/lib/research/case-content-contract';
 import type { JudgmentDetail } from '@/lib/research/contracts';
 import type { ResearchCaseAssessment, ResearchCaseReference } from '@/lib/application/research-case-service';
@@ -30,16 +31,6 @@ function outcome<T>(result: Awaited<ReturnType<typeof requestCapability>>): T {
   if (!result.ok) throw new Error(result.error);
   return result.data as T;
 }
-const purposeLabels = { foundation: 'Fundamentação', counterpoint: 'Contraponto', context: 'Contexto' } as const;
-const scoreLabels = {
-  legal: ['Sem relação', 'Tema amplo', 'Questão parcialmente relacionada', 'Mesma questão com diferenças', 'Mesma questão diretamente examinada'],
-  factual: ['Fatos incompatíveis', 'Só características genéricas', 'Algumas circunstâncias comuns', 'Fatos decisivos em grande parte comuns', 'Fatos decisivos comparáveis'],
-  procedural: ['Objeto incompatível', 'Relação remota', 'Aplicação condicionada', 'Contexto bastante próximo', 'Pedido e questão comparáveis'],
-} as const;
-const stanceLabels: Record<string, string> = { supports: 'Apoia a tese', opposes: 'Contraria a tese', mixed: 'Relação mista', unrelated: 'Não enfrenta a tese', insufficient: 'Informação insuficiente' };
-const adequacyLabels: Record<string, string> = { adequate: 'Adequada', partial: 'Parcial', insufficient: 'Insuficiente' };
-
-const confidenceText = (value: number) => `Confiança do modelo ${Math.round(value * 100)}%${value < 0.6 ? ' · baixa' : ''}`;
 
 export function ResearchCaseLinker({ judgment }: { judgment: JudgmentDetail }) {
   const [open, setOpen] = useState(false);
@@ -267,12 +258,6 @@ function FactRows({ title, values, documents, onChange }: { title: string; value
 
 export function AssessmentView({ assessment, hasThesis }: { assessment: ResearchCaseAssessment; hasThesis: boolean }) {
   const { status, result } = assessment;
-  const statusCopy: Record<ResearchCaseAssessment['status'], string> = {
-    queued: 'Avaliação aguardando processamento.', running: 'Avaliação em curso.', evaluated: 'Avaliação concluída.',
-    incomplete: 'Comparação incompleta: faltam fatos ou trechos suficientes.',
-    disabled: 'A avaliação está desligada para este escritório.', unavailable: 'A avaliação está indisponível no momento.',
-    budget_exceeded: 'O orçamento de avaliações foi atingido.', stale: 'Esta avaliação está desatualizada. Avalie novamente.',
-  };
   return <div className="space-y-3 border-t pt-4 text-sm" aria-live="polite"><p>{statusCopy[status]}</p>{!assessment.current && status !== 'stale' && <p className="text-muted-foreground">Os dados do caso ou do material mudaram. Avalie novamente.</p>}
     {result && <><div className="grid gap-2">{(['legal', 'factual', 'procedural'] as const).map((key, index) => { const answer = result.answers[key]; return <div key={key} className="grid gap-1 border-b py-2 sm:grid-cols-[12rem_minmax(0,1fr)]"><span className="text-muted-foreground">{['Pertinência jurídica', 'Semelhança factual', 'Contexto processual'][index]}</span><span>{answer?.type === 'score' ? `${answer.score.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}/4 · Critério mais próximo: ${scoreLabels[key][Math.max(0, Math.min(4, Math.round(answer.score)))]} · ${confidenceText(answer.confidence)}` : 'Não avaliado'}</span></div>; })}</div>
       <p><span className="text-muted-foreground">Relação com a tese: </span>{hasThesis && result.answers.stance?.type === 'choice' ? `${stanceLabels[result.answers.stance.choice] ?? 'Informação insuficiente'} · ${confidenceText(result.answers.stance.confidence)}` : 'Não avaliado'}</p>

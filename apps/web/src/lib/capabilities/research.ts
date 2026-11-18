@@ -1,25 +1,10 @@
 import { z } from 'zod';
 import { foundDecision, MAX_DECISIONS, reliabilityLevels } from '@/lib/research/jurisprudence-score-contract';
 import { trademarkLogoAnalysis, trademarkSearchInput, trademarkSearchView, trademarkHistoryItem, trademarkDetail } from '@/lib/research/trademarks/contracts';
-import { searchFiltersSchema as filters,judgmentSummarySchema as judgment,researchPageSchema as page,researchHistorySchema as historyItem,researchSearchViewSchema as searchView,researchStartSchema,confirmResearchDocumentSchema,cancelResearchDocumentSchema,retryResearchDocumentSchema,researchCatalogSchema,documentSourceSchema } from '@/lib/research/contracts';
+import { searchFiltersSchema as filters,judgmentSummarySchema as judgment,researchPageSchema as page,researchHistorySchema as historyItem,researchSearchViewSchema as searchView,researchStartSchema,confirmResearchDocumentSchema,cancelResearchDocumentSchema,retryResearchDocumentSchema,researchCatalogSchema,documentSourceSchema,judgmentDetailSchema as detail,researchMaterialStatuses } from '@/lib/research/contracts';
 
 const identifier = z.string().min(1).max(128);
-const materialStatus = z.enum(['pending', 'fetching', 'processing', 'ready', 'unavailable', 'failed', 'restricted']);
-const detail = judgment.extend({
-  className: z.string().nullable(), rapporteur: z.string().nullable(), metadataRevision: z.number(),
-  sourceUpdatedAt: z.string().nullable(), collectedAt: z.string(),
-  materials: z.array(z.object({
-    id: z.string(), judgmentId: z.string(), kind: z.enum(['ementa', 'full_text']),
-    status: materialStatus, currentVersionId: z.string().nullable(), unavailableReason: z.string().nullable(),
-    version: z.object({
-      id: z.string(), materialId: z.string(), sha256: z.string(), mimeType: z.string(),
-      byteSize: z.number(), textContent: z.string().nullable(),
-      originalAvailable: z.boolean(),
-      parserVersion: z.string(), sourceUrl: z.string().nullable(), collectedAt: z.string(), publishedAt: z.string().nullable(),
-    }).nullable(),
-    chunks: z.array(z.object({ id: z.string(), materialVersionId: z.string(), ordinal: z.number(), textContent: z.string(), reference: z.string() })),
-  })),
-});
+const materialStatus = z.enum(researchMaterialStatuses);
 const idempotencyKey = z.string().trim().min(8).max(128).optional();
 
 const scoredDecision = foundDecision.extend({

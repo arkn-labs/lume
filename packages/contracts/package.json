@@ -64,7 +64,15 @@
     "./account-access": "./src/account-access.ts",
     "./mobile-version": "./src/mobile-version.ts",
     "./mobile-error-privacy": "./src/mobile-error-privacy.ts",
-    "./first-message": "./src/first-message.ts"
+    "./first-message": "./src/first-message.ts",
+    "./research/jurisprudence": "./src/research/jurisprudence.ts",
+    "./research/trademarks": "./src/research/trademarks.ts",
+    "./research/case-profile": "./src/research/case-profile.ts",
+    "./research/case-references": "./src/research/case-references.ts",
+    "./research/decision": "./src/research/decision.ts",
+    "./research/display": "./src/research/display.ts",
+    "./research/release": "./src/research/release.ts",
+    "./research/api": "./src/research/api.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"

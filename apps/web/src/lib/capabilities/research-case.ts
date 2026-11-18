@@ -1,33 +1,10 @@
 import { profileView, personProfileText, researchTextChange } from '@/lib/research/case-content-contract';
 import { z } from 'zod';
-import { decisionAnswer, decisionMode } from '@/lib/typesafe/contracts';
+import { researchCaseAssessment as assessment, researchCaseReference as reference, researchReferencePurpose as purpose } from '@k5/contracts/research/case-references';
 
 const uuid = z.uuid();
 const idempotencyKey = z.string().trim().min(8).max(128).optional();
-const purpose = z.enum(['foundation', 'counterpoint', 'context']);
 const profile = profileView;
-const assessment = z.object({
-  id: uuid, caseId: uuid, materialVersionId: uuid, profileVersion: z.number().nullable(),
-  status: z.enum(['queued', 'running', 'evaluated', 'incomplete', 'disabled', 'unavailable', 'budget_exceeded', 'stale']),
-  current: z.boolean(), mode: decisionMode, model: z.string().nullable(), reason: z.string().nullable(),
-  result: z.object({
-    answers: z.record(z.string(), decisionAnswer), composite: z.number().nullable(), compositionVersion: z.string(),
-    coverage: z.object({ caseChunksUsed: z.number(), materialChunksUsed: z.number(), materialChunksAvailable: z.number(), partial: z.boolean() }),
-    excerpts: z.array(z.object({ source: z.enum(['vault', 'research']), id: z.string(), reference: z.string(), excerpt: z.string() })),
-  }).nullable(), createdAt: z.string(), updatedAt: z.string(),
-});
-const reference = z.object({
-  id: uuid, caseId: uuid, materialVersionId: uuid, purpose, notes: z.string(), notesState: z.enum(['visible','withheld']), readToken: uuid.nullable(), assessmentId: uuid.nullable(),
-  assessment: assessment.nullable(), bypassEvaluation: z.boolean(), version: z.number(), createdAt: z.string(), updatedAt: z.string(),
-  material: z.object({
-    kind: z.enum(['ementa', 'full_text']),
-    materialStatus: z.enum(['pending', 'fetching', 'processing', 'ready', 'unavailable', 'failed', 'restricted']),
-    judgmentStatus: z.enum(['candidate', 'active', 'unavailable', 'restricted']),
-    title: z.string(), tribunal: z.string(), courtUnit: z.string().nullable(), caseNumber: z.string().nullable(),
-    decisionDate: z.string().nullable(), sourceUrl: z.string().nullable(), judgmentId: uuid, materialId: uuid,
-    currentVersionId: uuid.nullable(), localAllowed: z.boolean(),
-  }).nullable(),
-});
 
 export const researchCaseCapabilities = {
   k5_research_get_profile: {
