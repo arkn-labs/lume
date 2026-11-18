@@ -142,6 +142,9 @@ export async function listReadyCaseFiles(caseId: string) {
   return [...files.values()].filter(file => file.status === 'ready');
 }
 
+/** What k5_gmail_import_attachment answers: the copy the Cofre queued (the web's driveImportDto, the fields read here). */
+export type AttachmentImport = { import: { id: string; fileName: string; caseId: string | null; status: 'queued' | 'running' | 'completed' | 'failed'; errorMessage: string | null } };
+
 export type SendResult = { operation: GoogleOperationState };
 export type DraftSaveResult = { draft: Draft | null; operation: GoogleOperationState };
 
