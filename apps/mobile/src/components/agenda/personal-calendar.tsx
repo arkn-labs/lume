@@ -11,6 +11,8 @@ import {
 } from '@/lib/google';
 import { useColors } from '@/lib/theme';
 import { AlertText } from '@/components/alert-text';
+import { GoogleEventEditor, type EditorTarget } from './google-event-editor';
+import { writableCalendars } from '@/lib/google-event';
 
 type Section = 'mine' | 'shared';
 const sections: { value: Section; label: string }[] = [{ value: 'mine', label: 'Minha agenda' }, { value: 'shared', label: 'Compartilhados com o escritório' }];
@@ -55,7 +57,7 @@ function SharedRow({ event }: { event: SharedEvent }) {
   );
 }
 
-/** The event's fields as the web's dialog shows them, to read; changing them stays on the site. */
+/** A read-only calendar's event: its fields to read, as the web's dialog shows them without Salvar. */
 function EventSheet({ event, onClose }: { event: PersonalEvent | null; onClose: () => void }) {
   const colors = useColors();
   const { bottom } = useSafeAreaInsets();
@@ -69,7 +71,7 @@ function EventSheet({ event, onClose }: { event: PersonalEvent | null; onClose: 
       <Pressable accessibilityRole="button" accessibilityLabel="Fechar" importantForAccessibility="no" onPress={onClose} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' }} />
       <View style={{ maxHeight: '80%', backgroundColor: colors.background, borderTopLeftRadius: 16, borderTopRightRadius: 16, padding: 16, paddingBottom: bottom + 16, gap: 12 }}>
         <Text accessibilityRole="header" style={{ color: colors.foreground, fontSize: 18, fontWeight: '600' }}>{event?.title || 'Sem título'}</Text>
-        <Text style={{ color: colors.mutedForeground, fontSize: 14 }}>{event?.readOnly ? 'Este calendário permite somente leitura.' : 'Evento pessoal da sua conta Google. Para alterá-lo, use o site.'}</Text>
+        <Text style={{ color: colors.mutedForeground, fontSize: 14 }}>Este calendário permite somente leitura.</Text>
         <ScrollView style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 12 }}>
           {fields.map(item => (
             <View key={item.label} style={{ gap: 2 }}>
@@ -88,7 +90,8 @@ function EventSheet({ event, onClose }: { event: PersonalEvent | null; onClose: 
 
 /**
  * The Agenda's "Google pessoal", as the web's CalendarPanel: the person's own Google events of the chosen day, or the
- * ones colleagues shared with the office; Atualizar, Sincronizar, and which calendars the Lume reads.
+ * ones colleagues shared with the office; Atualizar, Sincronizar, which calendars the Lume reads, and Novo evento.
+ * An event of an editable calendar opens the editor; one of a read-only calendar opens to read.
  */
 export function PersonalCalendar({ day }: { day: string }) {
   const colors = useColors();
@@ -99,6 +102,7 @@ export function PersonalCalendar({ day }: { day: string }) {
   const [shared, setShared] = useState<SharedEvent[]>([]);
   const [section, setSection] = useState<Section>('mine');
   const [opened, setOpened] = useState<PersonalEvent | null>(null);
+  const [editing, setEditing] = useState<EditorTarget | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState('');
@@ -133,6 +137,10 @@ export function PersonalCalendar({ day }: { day: string }) {
     return () => { active = false; };
   }, [status, enabled, day]);
 
+  const canCreate = writableCalendars(calendars).length > 0;
+  const open = (event: PersonalEvent) => (event.readOnly ? setOpened(event) : setEditing({ kind: 'edit', event }));
+  const done = (text: string) => { setEditing(null); setFailure(''); setNotice(text); refresh(); };
+
   async function act(work: () => Promise<string>) {
     setBusy(true); setFailure(''); setNotice('');
     try {
@@ -162,7 +170,7 @@ export function PersonalCalendar({ day }: { day: string }) {
   if (section === 'mine' && !enabled) body = <ConnectionNotice status={status} module="calendar" />;
   else if (loading) body = <ActivityIndicator accessibilityLabel="Carregando eventos…" color={colors.brand} />;
   else if (section === 'shared') body = shared.length ? shared.map(item => <SharedRow key={item.id} event={item} />) : empty('Nenhum evento foi compartilhado com o escritório neste dia.');
-  else body = events.length ? events.map(item => <EventRow key={`${item.id}:${item.occurrenceStart ?? ''}`} event={item} onOpen={() => setOpened(item)} />) : empty('Nenhum evento pessoal para este dia.');
+  else body = events.length ? events.map(item => <EventRow key={`${item.id}:${item.occurrenceStart ?? ''}`} event={item} onOpen={() => open(item)} />) : empty('Nenhum evento pessoal para este dia.');
 
   return (
     <View style={{ gap: 12 }}>
@@ -172,6 +180,7 @@ export function PersonalCalendar({ day }: { day: string }) {
       <View style={{ flexDirection: 'row', gap: 16 }}>
         <QuietButton bare label="Atualizar" disabled={busy} onPress={refresh} />
         {section === 'mine' && enabled ? <QuietButton bare label="Sincronizar" disabled={busy} onPress={() => void sync()} /> : null}
+        {section === 'mine' && enabled && canCreate ? <QuietButton bare label="Novo evento" disabled={busy} onPress={() => setEditing({ kind: 'new', day })} /> : null}
       </View>
       <ActionResult error={failure} notice={notice} />
       {section === 'mine' && enabled ? (
@@ -196,6 +205,7 @@ export function PersonalCalendar({ day }: { day: string }) {
       ) : null}
       <View>{body}</View>
       <EventSheet event={opened} onClose={() => setOpened(null)} />
+      {editing ? <GoogleEventEditor target={editing} calendars={calendars} onClose={() => setEditing(null)} onDone={done} /> : null}
     </View>
   );
 }
