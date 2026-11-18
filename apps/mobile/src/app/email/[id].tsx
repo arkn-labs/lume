@@ -4,6 +4,7 @@ import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 import type { VaultCase } from '@k5/contracts/vault-case';
 import { QuietButton } from '@/components/portal/portal-kit';
 import { PrimaryButton } from '@/components/primary-button';
+import { canShowEmailHtml, EmailFrame } from '@/components/google/email-frame';
 import { MailImport } from '@/components/google/mail-import';
 import { ThreadInsightView } from '@/components/google/mail-smart';
 import { SmartOptions } from '@/components/smart-options';
@@ -30,7 +31,10 @@ const replyTo = (mail: MailMessage, own: string | null, quick?: { body: string; 
 /** The case every message's "Importar para o caso" shares, as the web's reader keeps one choice for the conversation. */
 type Importer = Omit<Parameters<typeof MailImport>[0], 'mail'>;
 
-/** One message as the web's reader: the sender, who it went to and when, the text, the attachments and "Responder". */
+/**
+ * One message as the web's reader: the sender, who it went to and when, the message in its own HTML (its text in a build
+ * without the WebView, or when it has no HTML), the attachments and "Responder".
+ */
 function Message({ mail, own, importer }: { mail: MailMessage; own: string | null; importer: Importer }) {
   const colors = useColors();
   const sentTo = [`Para: ${mail.to.join(', ')}`, mail.cc.length ? `Cc: ${mail.cc.join(', ')}` : '', fullDate(mail.date)].filter(Boolean).join(' · ');
@@ -40,7 +44,8 @@ function Message({ mail, own, importer }: { mail: MailMessage; own: string | nul
         <Text selectable style={{ color: colors.foreground, fontSize: 15, fontWeight: '600' }}>{mail.from}</Text>
         <Text selectable style={{ color: colors.mutedForeground, fontSize: 13 }}>{sentTo}</Text>
       </View>
-      <Text selectable style={{ color: colors.foreground, fontSize: 15, lineHeight: 22 }}>{mail.text || 'Esta mensagem não tem texto legível.'}</Text>
+      {mail.html && canShowEmailHtml() ? <EmailFrame html={mail.html} title={`Mensagem de ${mail.from}`} />
+        : <Text selectable style={{ color: colors.foreground, fontSize: 15, lineHeight: 22 }}>{mail.text || 'Esta mensagem não tem texto legível.'}</Text>}
       {mail.attachments.length ? <MailImport mail={mail} {...importer} /> : null}
       <QuietButton label="Responder" accessibilityLabel={`Responder a ${mail.from}`} onPress={() => replyTo(mail, own)} />
     </View>

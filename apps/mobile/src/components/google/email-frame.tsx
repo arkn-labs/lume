@@ -1,0 +1,53 @@
+import { useMemo, useState } from 'react';
+import { Linking, Text, TurboModuleRegistry, useWindowDimensions, View } from 'react-native';
+import { QuietButton } from '@/components/portal/portal-kit';
+import { emailDocument, linkDecision } from '@/lib/email-html';
+import { useColors } from '@/lib/theme';
+
+// A build made before react-native-webview has no RNCWebViewModule, and importing the package there throws, so it is
+// only loaded when the module is in the build. Without it the reader keeps showing the message's text.
+const webview = TurboModuleRegistry.get('RNCWebViewModule') ? (require('react-native-webview') as typeof import('react-native-webview')) : null;
+
+/** Whether this build can show a message's HTML; older builds show its text. */
+export const canShowEmailHtml = () => Boolean(webview);
+
+/** The frame's share of the screen: the page scrolls inside it, as one message among the conversation's. */
+const FRAME_SHARE = 0.6;
+const FRAME_MIN = 240;
+
+/** Taps inside the message: the page itself loads, http(s), mailto and tel open outside the app, the rest is refused. */
+function onRequest({ url }: { url: string }) {
+  const decision = linkDecision(url);
+  if (decision === 'open') Linking.openURL(url).catch(() => undefined);
+  return decision === 'load';
+}
+
+/**
+ * The message as its sender designed it, as the web's sandboxed frame: the markup is filtered, the page's policy blocks
+ * scripts and remote loads, the WebView runs with JavaScript, storage, cookies and file access off, and links open
+ * outside the app. Remote images stay blocked (they can report that the message was read) until the person asks.
+ */
+export function EmailFrame({ html, title }: { html: string; title: string }) {
+  const colors = useColors();
+  const { height } = useWindowDimensions();
+  const [showImages, setShowImages] = useState(false);
+  const { document, remote } = useMemo(() => emailDocument(html, showImages), [html, showImages]);
+  if (!webview) return null;
+  const { WebView } = webview;
+  return (
+    <View style={{ gap: 8 }}>
+      {remote && !showImages ? (
+        <View style={{ gap: 2 }}>
+          <Text style={{ color: colors.mutedForeground, fontSize: 13 }}>Imagens externas bloqueadas para proteger sua privacidade.</Text>
+          <QuietButton bare label="Mostrar imagens" onPress={() => setShowImages(true)} />
+        </View>
+      ) : null}
+      <WebView accessibilityLabel={title} source={{ html: document }} originWhitelist={['*']} onShouldStartLoadWithRequest={onRequest}
+        javaScriptEnabled={false} javaScriptCanOpenWindowsAutomatically={false} setSupportMultipleWindows={false} domStorageEnabled={false}
+        allowFileAccess={false} allowFileAccessFromFileURLs={false} allowUniversalAccessFromFileURLs={false} incognito cacheEnabled={false}
+        thirdPartyCookiesEnabled={false} sharedCookiesEnabled={false} mixedContentMode="never" geolocationEnabled={false}
+        allowsLinkPreview={false} dataDetectorTypes="none" mediaPlaybackRequiresUserAction nestedScrollEnabled
+        style={{ height: Math.max(FRAME_MIN, Math.round(height * FRAME_SHARE)), backgroundColor: '#fff' }} />
+    </View>
+  );
+}
