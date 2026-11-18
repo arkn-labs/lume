@@ -1,6 +1,7 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { MailAttachments } from '@/components/google/mail-attachments';
 import { GoogleCancelled, useGoogleAction } from '@/components/google/use-google-action';
 import { ActionResult, QuietButton } from '@/components/portal/portal-kit';
 import { PrimaryButton } from '@/components/primary-button';
@@ -18,12 +19,12 @@ const BODY_MAX = 200_000;
 const ADDRESS_PLACEHOLDER = 'nome@exemplo.com, outro@exemplo.com';
 
 const blank = (to = '', subject = '', replyToMessageId: string | null = null): Composition =>
-  ({ to, cc: '', bcc: '', subject, body: '', replyToMessageId, draftAttachments: [] });
+  ({ to, cc: '', bcc: '', subject, body: '', replyToMessageId, attachments: [] });
 
 const failedOperation = (operation: GoogleOperationState, fallback: string) => operation.errorMessage || fallback;
 
 /**
- * The web's e-mail editor: Para, Cc, Cco, Assunto and Mensagem, then Enviar, Salvar rascunho, Excluir rascunho and Fechar.
+ * The web's e-mail editor: Para, Cc, Cco, Assunto, Mensagem and Anexos (from the phone or the Cofre), then Enviar, Salvar rascunho, Excluir rascunho and Fechar.
  * A draft opens with its fields; a reply comes with the address, "Re:" and the message it answers. Sending, like each
  * write to Gmail, may stop for the office's confirmation first.
  */
@@ -35,6 +36,7 @@ export default function EmailComposeScreen() {
   const [busy, setBusy] = useState<'send' | 'draft' | 'delete' | null>(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [attaching, setAttaching] = useState(false);
   // A send or save whose answer was lost goes again with the same key, so Gmail gets it once; any change to the message makes new keys.
   const keys = useRef<Partial<Record<'send' | 'draft', string>>>({});
   const keyFor = (kind: 'send' | 'draft') => (keys.current[kind] ??= newGoogleKey());
@@ -102,21 +104,11 @@ export default function EmailComposeScreen() {
         <TextField label="Assunto" value={value.subject} onChangeText={change('subject')} maxLength={SUBJECT_MAX} editable={!working} />
         <TextField label="Mensagem" value={value.body} onChangeText={change('body')} maxLength={BODY_MAX} multiline textAlignVertical="top" editable={!working}
           style={{ minHeight: 208, paddingTop: 12 }} />
-        {value.draftAttachments.length ? (
-          <View style={{ gap: 4 }}>
-            <Text style={{ color: colors.foreground, fontSize: 14, fontWeight: '600' }}>Anexos</Text>
-            {value.draftAttachments.map(file => (
-              <View key={file.partId} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, borderBottomWidth: 1, borderBottomColor: colors.border }}>
-                <Text numberOfLines={1} style={{ flex: 1, color: colors.foreground, fontSize: 14 }}>{file.name}</Text>
-                <QuietButton bare label="Remover" accessibilityLabel={`Remover ${file.name}`} disabled={working}
-                  onPress={() => { keys.current = {}; setValue(current => current && { ...current, draftAttachments: current.draftAttachments.filter(item => item.partId !== file.partId) }); }} />
-              </View>
-            ))}
-          </View>
-        ) : null}
+        <MailAttachments attachments={value.attachments} disabled={working} onError={setError} onBusy={setAttaching}
+          onChange={attachments => { keys.current = {}; setValue(current => current && { ...current, attachments }); }} />
         <ActionResult error={error} notice={notice} />
-        <PrimaryButton label="Enviar" busyLabel="Enviando…" busy={busy === 'send'} disabled={working} onPress={() => void send()} />
-        <QuietButton label={busy === 'draft' ? 'Salvando…' : 'Salvar rascunho'} disabled={working} onPress={() => void saveDraft()} />
+        <PrimaryButton label="Enviar" busyLabel="Enviando…" busy={busy === 'send'} disabled={working || attaching} onPress={() => void send()} />
+        <QuietButton label={busy === 'draft' ? 'Salvando…' : 'Salvar rascunho'} disabled={working || attaching} onPress={() => void saveDraft()} />
         {value.draftId ? <QuietButton label={busy === 'delete' ? 'Excluindo…' : 'Excluir rascunho'} disabled={working} onPress={() => void deleteDraft()} /> : null}
         <QuietButton bare label="Fechar" disabled={working} onPress={() => router.back()} />
       </ScrollView>

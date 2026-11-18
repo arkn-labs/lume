@@ -1,6 +1,9 @@
 import { Linking } from 'react-native';
 import type { Calendar, Draft, GoogleModule, GoogleOperationState, GoogleStatus, MailMessage, PersonalEvent, SharedEvent, ThreadSummary } from '@k5/contracts/google';
+import type { VaultFile } from '@k5/contracts/vault-case';
 import { ApiRequestError, apiJson } from './api';
+import type { PickedFile } from './attachments';
+import { postFile } from './case-files';
 import { SERVER_URL } from './config';
 
 export type { Calendar, Draft, GoogleModule, GoogleOperationState, GoogleStatus, MailMessage, PersonalEvent, SharedEvent, ThreadSummary } from '@k5/contracts/google';
@@ -86,21 +89,58 @@ export const getThread = async (threadId: string) => (await googleCall<{ thread:
 
 export const getDraft = async (draftId: string) => (await googleCall<{ draft: Draft }>('draft', { draftId })).draft;
 
+/**
+ * A file the message carries, as the web's editor: a Cofre document, a file sent from the phone (held by the server
+ * under an upload id) or one already in the Gmail draft.
+ */
+export type MailAttachment =
+  | { kind: 'vault'; documentId: string; name: string }
+  | { kind: 'upload'; uploadId: string; name: string }
+  | { kind: 'draft'; partId: string; name: string };
+
 /** What a message being written sends, as the web's editor: addresses split on commas or semicolons. */
-export type Composition = { composeId?: string; draftId?: string; to: string; cc: string; bcc: string; subject: string; body: string; replyToMessageId: string | null; draftAttachments: { partId: string; name: string }[] };
+export type Composition = { composeId?: string; draftId?: string; to: string; cc: string; bcc: string; subject: string; body: string; replyToMessageId: string | null; attachments: MailAttachment[] };
 
 const addresses = (value: string) => value.split(/[;,]/).map(item => item.trim()).filter(Boolean);
+
+const attachmentPayload = (item: MailAttachment) => (item.kind === 'vault' ? { kind: 'vault', documentId: item.documentId }
+  : item.kind === 'upload' ? { kind: 'upload', uploadId: item.uploadId } : { kind: 'draft', partId: item.partId });
 
 export const compositionPayload = (value: Composition, idempotencyKey: string) => ({
   composeId: value.composeId, draftId: value.draftId, to: addresses(value.to), cc: addresses(value.cc), bcc: addresses(value.bcc),
   subject: value.subject, body: value.body, replyToMessageId: value.replyToMessageId,
-  attachments: value.draftAttachments.map(item => ({ kind: 'draft', partId: item.partId })), idempotencyKey,
+  attachments: value.attachments.map(attachmentPayload), idempotencyKey,
 });
 
 export const fromDraft = (draft: Draft): Composition => ({
   draftId: draft.id, composeId: draft.composeId, to: draft.to.join(', '), cc: draft.cc.join(', '), bcc: draft.bcc.join(', '),
-  subject: draft.subject, body: draft.body, replyToMessageId: draft.replyToMessageId, draftAttachments: draft.attachments.map(item => ({ partId: item.partId, name: item.filename })),
+  subject: draft.subject, body: draft.body, replyToMessageId: draft.replyToMessageId,
+  attachments: draft.attachments.map(item => ({ kind: 'draft', partId: item.partId, name: item.filename })),
 });
+
+/** Sends a file picked on the phone to the server, which keeps it for the message, as the web's "Anexar arquivo". */
+export async function uploadMailFile(file: PickedFile): Promise<MailAttachment> {
+  const body = await postFile<{ uploadId?: string; name?: string }>('/api/integrations/google/uploads', file, {});
+  if (!body?.uploadId) throw new ApiRequestError(0, 'Não foi possível anexar o arquivo.');
+  return { kind: 'upload', uploadId: body.uploadId, name: body.name ?? file.name };
+}
+
+/** Fifty a page, as the web's Cofre pickers read them. */
+const VAULT_PAGE = 50;
+
+/** Every ready file of the case, page by page, as the web's "Anexar do Cofre" lists them. */
+export async function listReadyCaseFiles(caseId: string) {
+  const files = new Map<string, VaultFile>();
+  for (let offset = 0; ; ) {
+    const page = await apiJson<{ documents: VaultFile[]; total: number }>(
+      `/api/vault/documents?scope=case&caseId=${encodeURIComponent(caseId)}&limit=${VAULT_PAGE}&offset=${offset}`);
+    if (!page.documents.length) break;
+    for (const file of page.documents) files.set(file.id, file);
+    offset += page.documents.length;
+    if (offset >= page.total) break;
+  }
+  return [...files.values()].filter(file => file.status === 'ready');
+}
 
 export type SendResult = { operation: GoogleOperationState };
 export type DraftSaveResult = { draft: Draft | null; operation: GoogleOperationState };
