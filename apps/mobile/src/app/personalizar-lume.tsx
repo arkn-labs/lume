@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useHeaderHeight } from 'expo-router/react-navigation';
 import type { InstructionList } from '@k5/contracts/agent-instructions';
 import type { KnowledgeSettings } from '@k5/contracts/agent-knowledge';
 import type { TemplateSettings } from '@k5/contracts/agent-templates';
@@ -27,6 +28,7 @@ async function loadSettings(): Promise<Settings> {
 export default function PersonalizeLumeScreen() {
   const colors = useColors();
   const { bottom } = useSafeAreaInsets();
+  const headerHeight = useHeaderHeight();
   const [settings, setSettings] = useState<Settings | null>(null);
   const [generation, setGeneration] = useState(0);
   const [error, setError] = useState('');
@@ -60,7 +62,9 @@ export default function PersonalizeLumeScreen() {
   }
 
   return (
-    <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: colors.background }}>
+    // The screen sits under the stack's header, so the keyboard's overlap is measured from below it: without the
+    // header's height as the offset, the keyboard covered Título and Regra of Nova regra and Editar on Android.
+    <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={headerHeight} style={{ flex: 1, backgroundColor: colors.background }}>
     <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: 32 + bottom, gap: 32 }} keyboardShouldPersistTaps="handled"
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} />}>
       <Text style={{ color: colors.mutedForeground, fontSize: 14, lineHeight: 20 }}>
