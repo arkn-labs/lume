@@ -13,6 +13,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { SmartOptions, type SmartOption } from '@/components/smart-options';
 import type { CapabilityOutput } from '@/lib/capabilities/contracts';
 import type { EmailTriageItem, EmailTriageResult } from '@/lib/google/gmail/triage-contracts';
+import { triageCategoryLabels, triagePriorityLabels, triagePriorityOrder } from '@k5/contracts/google-mail-smart';
 import type { DigestPeriod, EmailDigest, ThreadInsight } from '@/lib/google/gmail/insights-contracts';
 import { cn } from '@/lib/utils';
 import { ResizeHandle, useStoredLayout, useStoredWidth } from '@/components/ui/resize-handle';
@@ -34,12 +35,9 @@ const blank = (): Editor => ({ to: '', cc: '', bcc: '', subject: '', body: '', r
 const labels = { INBOX: 'Recebidos', STARRED: 'Com estrela', SENT: 'Enviados', DRAFT: 'Rascunhos', ALL: 'Todos' } as const;
 const folderIcons: Record<keyof typeof labels, AppIcon> = { INBOX: TrayIcon, STARRED: StarIcon, SENT: PaperPlaneRightIcon, DRAFT: FileIcon, ALL: EnvelopeSimpleIcon };
 type Folder = keyof typeof labels;
-const categoryLabels: Record<EmailTriageItem['category'], string> = {
-  clients: 'Clientes', proceedings: 'Processos', finance: 'Financeiro', scheduling: 'Agenda',
-  informational: 'Informativo', other: 'Outros',
-};
-const priorityLabels: Record<EmailTriageItem['priority'], string> = { high: 'Alta', normal: 'Normal', low: 'Baixa' };
-const priorityOrder = { high: 0, normal: 1, low: 2 };
+const categoryLabels = triageCategoryLabels;
+const priorityLabels = triagePriorityLabels;
+const priorityOrder = triagePriorityOrder;
 const message = (error: unknown) => error instanceof Error ? error.message : 'Não foi possível carregar os e-mails.';
 const splitAddresses = (value: string) => value.split(/[;,]/).map(x => x.trim()).filter(Boolean);
 const address = (value: string) => value.match(/<([^<>]+)>/)?.[1] ?? value.trim();

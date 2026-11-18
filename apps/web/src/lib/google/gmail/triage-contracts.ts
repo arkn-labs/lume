@@ -1,14 +1,1 @@
-import { z } from 'zod';
-
-export const emailTriageInput = z.object({ threadIds: z.array(z.string().regex(/^[a-zA-Z0-9_-]{1,128}$/)).min(1).max(20) }).strict();
-export const emailTriageItem = z.object({
-  threadId: z.string(),
-  category: z.enum(['clients', 'proceedings', 'finance', 'scheduling', 'informational', 'other']),
-  priority: z.enum(['low', 'normal', 'high']),
-  needsReply: z.boolean().nullable(),
-  uncertain: z.boolean(),
-  analyzedAt: z.string(),
-});
-export type EmailTriageItem = z.infer<typeof emailTriageItem>;
-export const emailTriageResult = z.object({ status: z.enum(['evaluated', 'partial', 'disabled', 'unavailable', 'budget_exceeded']), items: z.array(emailTriageItem) });
-export type EmailTriageResult = z.infer<typeof emailTriageResult>;
+export { emailTriageInput, emailTriageItem, emailTriageResult, type EmailTriageItem, type EmailTriageResult } from '@k5/contracts/google-mail-smart';

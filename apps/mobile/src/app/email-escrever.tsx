@@ -18,21 +18,22 @@ const SUBJECT_MAX = 998;
 const BODY_MAX = 200_000;
 const ADDRESS_PLACEHOLDER = 'nome@exemplo.com, outro@exemplo.com';
 
-const blank = (to = '', subject = '', replyToMessageId: string | null = null): Composition =>
-  ({ to, cc: '', bcc: '', subject, body: '', replyToMessageId, attachments: [] });
+/** A new message, or a reply; a quick reply of the Lume comes with its text and the seed the server bound to it, which names the composition too, as on the web. */
+const blank = (to = '', subject = '', replyToMessageId: string | null = null, body = '', seedId?: string): Composition =>
+  ({ to, cc: '', bcc: '', subject, body, replyToMessageId, attachments: [], ...(seedId ? { seedId, composeId: seedId } : {}) });
 
 const failedOperation = (operation: GoogleOperationState, fallback: string) => operation.errorMessage || fallback;
 
 /**
  * The web's e-mail editor: Para, Cc, Cco, Assunto, Mensagem and Anexos (from the phone or the Cofre), then Enviar, Salvar rascunho, Excluir rascunho and Fechar.
- * A draft opens with its fields; a reply comes with the address, "Re:" and the message it answers. Sending, like each
+ * A draft opens with its fields; a reply comes with the address, "Re:" and the message it answers, and a quick reply with its text. Sending, like each
  * write to Gmail, may stop for the office's confirmation first.
  */
 export default function EmailComposeScreen() {
   const colors = useColors();
-  const { rascunho, para, assunto, responder } = useLocalSearchParams<{ rascunho?: string; para?: string; assunto?: string; responder?: string }>();
+  const { rascunho, para, assunto, responder, corpo, semente } = useLocalSearchParams<{ rascunho?: string; para?: string; assunto?: string; responder?: string; corpo?: string; semente?: string }>();
   const { run, sheet } = useGoogleAction();
-  const [value, setValue] = useState<Composition | null>(rascunho ? null : blank(para, assunto, responder ?? null));
+  const [value, setValue] = useState<Composition | null>(rascunho ? null : blank(para, assunto, responder ?? null, corpo, semente));
   const [busy, setBusy] = useState<'send' | 'draft' | 'delete' | null>(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');

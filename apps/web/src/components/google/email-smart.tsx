@@ -4,12 +4,13 @@ import { ArrowCounterClockwiseIcon, ArrowRightIcon, XIcon } from '@/components/u
 import { Button } from '@/components/ui/button';
 import { ChoiceGroup } from '@/components/canvas/canvas-controls';
 import { SmartWorking } from '@/components/smart-options';
+import { digestPeriodNames, digestPeriodSpan } from '@k5/contracts/google-mail-smart';
 import type { DigestPeriod, DigestThread, EmailDigest, EmailInsightResult, ThreadInsight } from '@/lib/google/gmail/insights-contracts';
 
 export type Pending<T> = { status: 'loading' } | { status: 'ready'; value: T } | { status: 'failed'; error: string };
 
-export const periodNames: Record<DigestPeriod, string> = { day: 'Dia', week: 'Semana', month: 'Mês' };
-const periodSpan: Record<DigestPeriod, string> = { day: 'das últimas 24 horas', week: 'dos últimos 7 dias', month: 'dos últimos 30 dias' };
+export const periodNames = digestPeriodNames;
+const periodSpan = digestPeriodSpan;
 
 export async function requestInsight(body: { kind: 'digest'; period: DigestPeriod } | { kind: 'thread'; threadId: string }, signal?: AbortSignal): Promise<EmailInsightResult> {
   const response = await fetch('/api/integrations/google/mail-insights', {

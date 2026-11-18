@@ -4,12 +4,15 @@ import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, Tex
 import { tokens } from '@k5/design-tokens';
 import { Choices } from '@/components/choice-field';
 import { ConnectionNotice } from '@/components/google/connection-notice';
+import { TriageBar, triageLine, useMailTriage } from '@/components/google/mail-triage';
+import { SmartOptions, type SmartOption } from '@/components/smart-options';
 import { QuietButton } from '@/components/portal/portal-kit';
 import { PrimaryButton } from '@/components/primary-button';
 import {
   folders, getStatus, googleError, listDate, listDrafts, listThreads, moduleReady, senderName,
   type DraftSummary, type Folder, type GoogleStatus, type ThreadSummary,
 } from '@/lib/google';
+import type { EmailTriageItem } from '@/lib/mail-smart';
 import { useColors } from '@/lib/theme';
 import { NamedInput } from '@/components/named-input';
 import { AlertText } from '@/components/alert-text';
@@ -21,15 +24,19 @@ const QUERY_MAX = 500;
 const openThread = (thread: ThreadSummary) => router.push({ pathname: '/email/[id]', params: { id: thread.id, assunto: thread.subject } });
 const openDraft = (draft: DraftSummary) => router.push({ pathname: '/email-escrever', params: { rascunho: draft.id } });
 
-/** A conversation as the web's list: the sender, bold with a dot while unread, and the date; the subject; the snippet, and "Anexo". */
-function ThreadRow({ thread }: { thread: ThreadSummary }) {
+/**
+ * A conversation as the web's list: the sender, bold with a dot while unread, and the date; the subject; the snippet,
+ * and "Anexo"; once the page is classified, its subject and priority.
+ */
+function ThreadRow({ thread, triage }: { thread: ThreadSummary; triage?: EmailTriageItem }) {
   const colors = useColors();
   const from = senderName(thread.from);
   const subject = thread.subject || '(sem assunto)';
   const snippet = `${thread.snippet}${thread.hasAttachments ? ' · Anexo' : ''}`;
   const when = listDate(thread.date);
+  const sorted = triage ? triageLine(triage) : '';
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={[from, thread.unread ? 'não lida' : '', subject, snippet, when].filter(Boolean).join(', ')} onPress={() => openThread(thread)}
+    <Pressable accessibilityRole="button" accessibilityLabel={[from, thread.unread ? 'não lida' : '', subject, snippet, when, sorted].filter(Boolean).join(', ')} onPress={() => openThread(thread)}
       style={({ pressed }) => ({ paddingHorizontal: 16, paddingVertical: 12, gap: 2, backgroundColor: pressed ? colors.accent : 'transparent' })}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         {thread.unread ? <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: colors.foreground }} /> : null}
@@ -38,6 +45,7 @@ function ThreadRow({ thread }: { thread: ThreadSummary }) {
       </View>
       <Text numberOfLines={1} style={{ color: colors.foreground, fontSize: 15, fontWeight: '500' }}>{subject}</Text>
       <Text numberOfLines={1} style={{ color: colors.mutedForeground, fontSize: 13 }}>{snippet}</Text>
+      {sorted ? <Text style={{ color: colors.mutedForeground, fontSize: 12, marginTop: 2 }}>{sorted}</Text> : null}
     </Pressable>
   );
 }
@@ -58,6 +66,7 @@ function DraftRow({ draft }: { draft: DraftSummary }) {
 /**
  * E-mails, as the web's Gmail panel on a phone: "Escrever" at the top, the folders in a strip, the search, twenty
  * conversations a page with the previous and next pages at the foot. A conversation opens to read and answer; a draft opens to edit.
+ * The Lume's mark beside "Escrever" holds the web's smart options: "Resumo" of a chosen period, and "Classificar" for the page.
  */
 export default function EmailScreen() {
   const colors = useColors();
@@ -75,6 +84,7 @@ export default function EmailScreen() {
   // The connection is read once; a pull to refresh reads it again, so an account connected meanwhile shows up.
   const known = useRef<GoogleStatus | null>(null);
   const enabled = moduleReady(status, 'gmail');
+  const triage = useMailTriage(JSON.stringify([folder, search, pageToken ?? '']), page?.threads ?? []);
 
   // Each read takes a number; an answer for a folder, search or page left behind is dropped.
   const load = useCallback(async () => {
@@ -99,7 +109,7 @@ export default function EmailScreen() {
   useFocusEffect(useCallback(() => { known.current = null; void load(); }, [load]));
 
   // A new folder, search or page drops whatever answer is still on its way for the old one.
-  const toTop = () => { request.current += 1; list.current?.scrollToOffset({ offset: 0, animated: false }); };
+  const toTop = () => { request.current += 1; triage.invalidate(); list.current?.scrollToOffset({ offset: 0, animated: false }); };
   const chooseFolder = (next: Folder) => { toTop(); setFolder(next); setPageToken(undefined); setPrevious([]); setPage(null); };
   const runSearch = () => { toTop(); setSearch(query.trim()); setPageToken(undefined); setPrevious([]); setPage(null); };
   const nextPage = () => { if (!page?.nextToken) return; toTop(); setPrevious(items => [...items, pageToken]); setPageToken(page.nextToken); setPage(null); };
@@ -107,14 +117,27 @@ export default function EmailScreen() {
 
   async function refresh() {
     setRefreshing(true);
+    triage.invalidate();
     known.current = null;
     await load();
     setRefreshing(false);
   }
 
+  const mailboxOptions: SmartOption[] = [
+    { id: 'digest', label: 'Resumo', description: 'Escolha o período para resumir seus e-mails.' },
+    { id: 'triage', label: 'Classificar', disabled: folder === 'DRAFT' || triage.busy || !page?.threads.length,
+      description: 'Organize esta página por assunto e prioridade.' },
+  ];
+  const onMailboxOption = (id: string) => { if (id === 'triage') void triage.classify(); else router.push('/email-resumo'); };
+
   const header = (
     <View style={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: 8, gap: 12 }}>
-      {enabled ? <PrimaryButton label="Escrever" busyLabel="Escrever" onPress={() => router.push('/email-escrever')} /> : null}
+      {enabled ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <View style={{ flex: 1 }}><PrimaryButton label="Escrever" busyLabel="Escrever" onPress={() => router.push('/email-escrever')} /></View>
+          <SmartOptions options={mailboxOptions} onSelect={onMailboxOption} busy={triage.busy} />
+        </View>
+      ) : null}
       {status && !enabled ? <ConnectionNotice status={status} module="gmail" /> : null}
       {enabled ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled">
@@ -126,6 +149,7 @@ export default function EmailScreen() {
           onSubmitEditing={runSearch} returnKeyType="search" clearButtonMode="while-editing" autoCorrect={false} maxLength={QUERY_MAX}
           style={{ minHeight: 44, borderWidth: 1, borderColor: colors.input, borderRadius: tokens.radii.lg, paddingHorizontal: 14, fontSize: 16, color: colors.foreground, backgroundColor: colors.card }} />
       ) : null}
+      {enabled && folder !== 'DRAFT' ? <TriageBar triage={triage} /> : null}
       {error && page ? <AlertText style={{ color: colors.destructive, fontSize: 14 }}>{error}</AlertText> : null}
     </View>
   );
@@ -145,7 +169,8 @@ export default function EmailScreen() {
   }
 
   const drafts = folder === 'DRAFT';
-  const rows: (ThreadSummary | DraftSummary)[] = drafts ? page.drafts : page.threads;
+  const rows: (ThreadSummary | DraftSummary)[] = drafts ? page.drafts : triage.shown;
+  const empty = drafts ? 'Nenhum rascunho.' : page.threads.length ? 'Nenhum e-mail corresponde aos filtros desta página.' : 'Nenhuma conversa nesta pasta.';
   const pager = enabled && (previous.length > 0 || page.nextToken) ? (
     <View style={{ flexDirection: 'row', gap: 8, padding: 16 }}>
       <View style={{ flex: 1 }}><QuietButton label="Página anterior" disabled={!previous.length} onPress={previousPage} /></View>
@@ -164,9 +189,9 @@ export default function EmailScreen() {
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} />}
-      ListEmptyComponent={enabled ? <Text style={{ color: colors.mutedForeground, fontSize: 16, padding: 24, textAlign: 'center' }}>{drafts ? 'Nenhum rascunho.' : 'Nenhuma conversa nesta pasta.'}</Text> : undefined}
+      ListEmptyComponent={enabled ? <Text style={{ color: colors.mutedForeground, fontSize: 16, padding: 24, textAlign: 'center' }}>{empty}</Text> : undefined}
       ItemSeparatorComponent={() => <View style={{ height: 1, backgroundColor: colors.border, marginLeft: 16 }} />}
-      renderItem={({ item }) => (drafts ? <DraftRow draft={item as DraftSummary} /> : <ThreadRow thread={item as ThreadSummary} />)}
+      renderItem={({ item }) => (drafts ? <DraftRow draft={item as DraftSummary} /> : <ThreadRow thread={item as ThreadSummary} triage={triage.byId.get(item.id)} />)}
     />
   );
 }

@@ -60,6 +60,7 @@ export default function RootLayout() {
           <Stack.Screen name="mensagem-nova" options={{ headerShown: true, title: 'Nova mensagem', presentation: 'modal' }} />
           <Stack.Screen name="email/[id]" options={{ headerShown: true, title: '', headerBackTitle: 'E-mails' }} />
           <Stack.Screen name="email-escrever" options={{ headerShown: true, title: '', presentation: 'modal' }} />
+          <Stack.Screen name="email-resumo" options={{ headerShown: true, title: 'Resumo dos e-mails', headerBackTitle: 'E-mails' }} />
           <Stack.Screen name="whatsapp/[id]" options={{ headerShown: true, title: '', headerBackTitle: 'WhatsApp' }} />
           <Stack.Screen name="mensagem-compartilhar" options={{ headerShown: true, title: 'Compartilhar', presentation: 'modal' }} />
           <Stack.Screen name="agenda-descrever" options={{ headerShown: true, title: 'Descrever ao Lume', presentation: 'modal' }} />

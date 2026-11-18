@@ -34,6 +34,7 @@
     "./agent-templates": "./src/agent-templates.ts",
     "./agenda": "./src/agenda.ts",
     "./google": "./src/google.ts",
+    "./google-mail-smart": "./src/google-mail-smart.ts",
     "./crm-client": "./src/crm-client.ts",
     "./honorarios": "./src/honorarios.ts",
     "./honorarios-charges": "./src/honorarios-charges.ts",

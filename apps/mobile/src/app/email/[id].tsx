@@ -1,18 +1,31 @@
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 import type { VaultCase } from '@k5/contracts/vault-case';
 import { QuietButton } from '@/components/portal/portal-kit';
 import { PrimaryButton } from '@/components/primary-button';
 import { MailImport } from '@/components/google/mail-import';
+import { ThreadInsightView } from '@/components/google/mail-smart';
+import { SmartOptions } from '@/components/smart-options';
 import { GoogleCancelled, useGoogleAction } from '@/components/google/use-google-action';
 import { listCases } from '@/lib/cases';
 import { addressOf, fullDate, getStatus, getThread, googleError, newGoogleKey, type AttachmentImport, type MailMessage, type MailThread } from '@/lib/google';
+import { requestThreadInsight, type Pending, type ThreadInsight } from '@/lib/mail-smart';
 import { useColors } from '@/lib/theme';
 import { AlertText } from '@/components/alert-text';
 
 /** "Re: " once, as the web's reply. */
 const replySubject = (subject: string) => (/^re:/i.test(subject) ? subject : `Re: ${subject}`);
+
+/**
+ * The editor's fields for an answer to the message, as the web's reply: following up on one's own message goes back
+ * to the people it was sent to. A quick reply of the Lume brings its text and the seed the server prepared for it.
+ */
+const replyTo = (mail: MailMessage, own: string | null, quick?: { body: string; seedId?: string }) => router.push({ pathname: '/email-escrever', params: {
+  para: own && addressOf(mail.from).toLowerCase() === own ? mail.to.join(', ') : addressOf(mail.from),
+  assunto: replySubject(mail.subject), responder: mail.id,
+  ...(quick ? { corpo: quick.body, ...(quick.seedId ? { semente: quick.seedId } : {}) } : {}),
+} });
 
 /** The case every message's "Importar para o caso" shares, as the web's reader keeps one choice for the conversation. */
 type Importer = Omit<Parameters<typeof MailImport>[0], 'mail'>;
@@ -21,11 +34,6 @@ type Importer = Omit<Parameters<typeof MailImport>[0], 'mail'>;
 function Message({ mail, own, importer }: { mail: MailMessage; own: string | null; importer: Importer }) {
   const colors = useColors();
   const sentTo = [`Para: ${mail.to.join(', ')}`, mail.cc.length ? `Cc: ${mail.cc.join(', ')}` : '', fullDate(mail.date)].filter(Boolean).join(' · ');
-  // Following up on one's own message goes back to the people it was sent to.
-  const reply = () => router.push({ pathname: '/email-escrever', params: {
-    para: own && addressOf(mail.from).toLowerCase() === own ? mail.to.join(', ') : addressOf(mail.from),
-    assunto: replySubject(mail.subject), responder: mail.id,
-  } });
   return (
     <View style={{ paddingVertical: 20, gap: 12, borderBottomWidth: 1, borderBottomColor: colors.border }}>
       <View style={{ gap: 4 }}>
@@ -34,12 +42,16 @@ function Message({ mail, own, importer }: { mail: MailMessage; own: string | nul
       </View>
       <Text selectable style={{ color: colors.foreground, fontSize: 15, lineHeight: 22 }}>{mail.text || 'Esta mensagem não tem texto legível.'}</Text>
       {mail.attachments.length ? <MailImport mail={mail} {...importer} /> : null}
-      <QuietButton label="Responder" accessibilityLabel={`Responder a ${mail.from}`} onPress={reply} />
+      <QuietButton label="Responder" accessibilityLabel={`Responder a ${mail.from}`} onPress={() => replyTo(mail, own)} />
     </View>
   );
 }
 
-/** A Gmail conversation, its messages oldest first as the web's reader, each with "Responder" and its attachments' import. */
+/**
+ * A Gmail conversation, its messages oldest first as the web's reader, each with "Responder" and its attachments' import.
+ * The Lume's mark beside the subject holds "Resumo e respostas rápidas": the summary shows above the messages, and a
+ * quick reply opens the editor with its text to review, answering the latest message.
+ */
 export default function EmailThreadScreen() {
   const colors = useColors();
   const { id, assunto } = useLocalSearchParams<{ id: string; assunto?: string }>();
@@ -52,6 +64,23 @@ export default function EmailThreadScreen() {
   const [importing, setImporting] = useState(false);
   const [notice, setNotice] = useState('');
   const [failure, setFailure] = useState('');
+  const [insight, setInsight] = useState<Pending<ThreadInsight> | null>(null);
+  const [insightOpen, setInsightOpen] = useState(false);
+  const insightRequest = useRef<AbortController | null>(null);
+  useEffect(() => () => insightRequest.current?.abort(), []);
+
+  // The summary is asked once while the screen is open; "Tentar novamente" asks again after a failure.
+  function loadInsight(force = false) {
+    setInsightOpen(true);
+    if (!force && insight && insight.status !== 'failed') return;
+    insightRequest.current?.abort();
+    const controller = new AbortController();
+    insightRequest.current = controller;
+    setInsight({ status: 'loading' });
+    requestThreadInsight(id, controller.signal)
+      .then(value => setInsight({ status: 'ready', value }))
+      .catch(cause => { if (!controller.signal.aborted) setInsight({ status: 'failed', error: googleError(cause, 'Não foi possível resumir esta conversa. Tente novamente.') }); });
+  }
 
   const load = useCallback(async () => {
     setError('');
@@ -107,7 +136,15 @@ export default function EmailThreadScreen() {
     <ScrollView style={{ flex: 1, backgroundColor: colors.background }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 40 }}>
       {screen}
       {sheet}
-      <Text accessibilityRole="header" selectable style={{ color: colors.foreground, fontSize: 20, fontWeight: '600', paddingTop: 16 }}>{thread.subject || '(sem assunto)'}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: 16 }}>
+        <Text accessibilityRole="header" selectable style={{ flex: 1, color: colors.foreground, fontSize: 20, fontWeight: '600' }}>{thread.subject || '(sem assunto)'}</Text>
+        <SmartOptions busy={insight?.status === 'loading'} onSelect={() => loadInsight()}
+          options={[{ id: 'insight', label: 'Resumo e respostas rápidas', description: 'O essencial da conversa e respostas prontas para revisar.' }]} />
+      </View>
+      {insightOpen && insight ? (
+        <ThreadInsightView state={insight} onRetry={() => loadInsight(true)} onClose={() => setInsightOpen(false)}
+          onUseReply={(body, seedId) => { const latest = thread.messages.at(-1); if (latest) replyTo(latest, own, { body, seedId }); }} />
+      ) : null}
       {failure ? <AlertText style={{ color: colors.destructive, fontSize: 14, paddingTop: 12 }}>{failure}</AlertText> : null}
       {notice ? (
         <View style={{ gap: 4, paddingTop: 12 }}>

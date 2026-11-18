@@ -98,8 +98,11 @@ export type MailAttachment =
   | { kind: 'upload'; uploadId: string; name: string }
   | { kind: 'draft'; partId: string; name: string };
 
-/** What a message being written sends, as the web's editor: addresses split on commas or semicolons. */
-export type Composition = { composeId?: string; draftId?: string; to: string; cc: string; bcc: string; subject: string; body: string; replyToMessageId: string | null; attachments: MailAttachment[] };
+/**
+ * What a message being written sends, as the web's editor: addresses split on commas or semicolons. `seedId` names
+ * the quick reply of the Lume it started from, so the server holds it to the conversation it was prepared for.
+ */
+export type Composition = { composeId?: string; seedId?: string; draftId?: string; to: string; cc: string; bcc: string; subject: string; body: string; replyToMessageId: string | null; attachments: MailAttachment[] };
 
 const addresses = (value: string) => value.split(/[;,]/).map(item => item.trim()).filter(Boolean);
 
@@ -107,7 +110,7 @@ const attachmentPayload = (item: MailAttachment) => (item.kind === 'vault' ? { k
   : item.kind === 'upload' ? { kind: 'upload', uploadId: item.uploadId } : { kind: 'draft', partId: item.partId });
 
 export const compositionPayload = (value: Composition, idempotencyKey: string) => ({
-  composeId: value.composeId, draftId: value.draftId, to: addresses(value.to), cc: addresses(value.cc), bcc: addresses(value.bcc),
+  composeId: value.composeId, seedId: value.seedId, draftId: value.draftId, to: addresses(value.to), cc: addresses(value.cc), bcc: addresses(value.bcc),
   subject: value.subject, body: value.body, replyToMessageId: value.replyToMessageId,
   attachments: value.attachments.map(attachmentPayload), idempotencyKey,
 });
