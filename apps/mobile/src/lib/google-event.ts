@@ -1,4 +1,5 @@
 import { localDate } from '@k5/contracts/agenda';
+import { googleEventZone } from '@k5/contracts/google-event-zone';
 import type { Calendar, GoogleOperationState, PersonalEvent } from '@k5/contracts/google';
 import { civilDate, typedDate } from './dates';
 import { googleCall } from './google';
@@ -30,7 +31,11 @@ export type EventFields = {
 const DAY_MS = 86_400_000;
 const CHANGED_KEYS = ['title', 'description', 'location', 'allDay', 'startsAt', 'endsAt', 'startDate', 'endDate', 'timeZone', 'recurrence', 'attendees'] as const;
 
-export const phoneZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Sao_Paulo';
+const phoneZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+/** The web's zone for an event of `calendarId`: its own, the phone's when it names a region, the calendar's, or the default. */
+export const eventZone = (calendars: Calendar[], calendarId: string, own?: string | null) =>
+  googleEventZone({ event: own, device: phoneZone(), calendar: calendars.find(item => item.id === calendarId)?.timeZone });
 
 export function validZone(zone: string) {
   try {
@@ -78,17 +83,17 @@ const nextDay = (day: string) => {
   return localDate(new Date(year, month - 1, date + 1));
 };
 
-export function blankDraft(day: string, calendarId: string): EventDraft {
+export function blankDraft(day: string, calendarId: string, calendars: Calendar[]): EventDraft {
   const typed = typedDate(day);
   return {
     calendarId, title: '', description: '', location: '', allDay: false,
     startDay: typed, startTime: '09:00', endDay: typed, endTime: '10:00', startDate: typed, endDate: typedDate(nextDay(day)),
-    timeZone: phoneZone(), recurrence: '', attendees: '', addMeet: false, scope: 'series',
+    timeZone: eventZone(calendars, calendarId), recurrence: '', attendees: '', addMeet: false, scope: 'series',
   };
 }
 
-export function draftOf(event: PersonalEvent): EventDraft {
-  const zone = event.timeZone || phoneZone();
+export function draftOf(event: PersonalEvent, calendars: Calendar[]): EventDraft {
+  const zone = eventZone(calendars, event.calendarId, event.timeZone);
   const start = wallOf(event.startsAt, zone);
   const end = wallOf(event.endsAt, zone);
   // A timed event made all-day starts from its own day, as a person would expect; the web leaves those fields empty.
@@ -134,14 +139,14 @@ export function fieldsOf(draft: EventDraft): EventFields | string {
   return { ...base, startsAt, endsAt, startDate: null, endDate: null };
 }
 
-/** Only what changed, as the web: the same instant written another way and the phone's zone on a zoneless event are not changes. */
-export function changesOf(event: PersonalEvent, fields: EventFields) {
+/** Only what changed, as the web: the same instant written another way and the default zone on a zoneless event are not changes. */
+export function changesOf(event: PersonalEvent, fields: EventFields, calendars: Calendar[]) {
   const changes: Partial<EventFields> = {};
   for (const key of CHANGED_KEYS) {
     const before = key === 'attendees' ? guestsOf(event).map(item => ({ email: item.email, optional: item.optional })) : event[key];
     const after = fields[key];
     const sameInstant = (key === 'startsAt' || key === 'endsAt') && typeof before === 'string' && typeof after === 'string' && Date.parse(before) === Date.parse(after);
-    const sameZone = key === 'timeZone' && !event.timeZone && after === phoneZone();
+    const sameZone = key === 'timeZone' && !event.timeZone && after === eventZone(calendars, event.calendarId);
     if (!sameInstant && !sameZone && JSON.stringify(after) !== JSON.stringify(before)) Object.assign(changes, { [key]: after });
   }
   return changes;

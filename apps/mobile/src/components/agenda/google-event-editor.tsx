@@ -9,7 +9,7 @@ import { TextField } from '@/components/text-field';
 import { AlertText } from '@/components/alert-text';
 import { googleError, newGoogleKey, type Calendar, type PersonalEvent } from '@/lib/google';
 import {
-  blankDraft, changesOf, draftOf, fieldsOf, occurrenceOf, scopes, writableCalendars, writeNotice, type EventDraft, type EventScope, type EventWrite,
+  blankDraft, changesOf, draftOf, eventZone, fieldsOf, occurrenceOf, scopes, writableCalendars, writeNotice, type EventDraft, type EventScope, type EventWrite,
 } from '@/lib/google-event';
 import { useColors } from '@/lib/theme';
 
@@ -43,14 +43,19 @@ export function GoogleEventEditor({ target, calendars, onClose, onDone }: {
   const { run, sheet } = useGoogleAction();
   const writable = writableCalendars(calendars);
   const event = target.kind === 'edit' ? target.event : null;
-  const [draft, setDraft] = useState<EventDraft>(() => (event ? draftOf(event) : blankDraft(target.kind === 'new' ? target.day : '', writable[0]?.id ?? '')));
+  const [draft, setDraft] = useState<EventDraft>(() => (event ? draftOf(event, calendars) : blankDraft(target.kind === 'new' ? target.day : '', writable[0]?.id ?? '', calendars)));
   // A retry of the same fields reuses the key, so the server keeps one copy; any change makes a new one.
   const [key, setKey] = useState(newGoogleKey);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState('');
 
   function set<K extends keyof EventDraft>(field: K, value: EventDraft[K]) {
-    setDraft(current => ({ ...current, [field]: value, ...(field === 'startDay' && current.endDay === current.startDay ? { endDay: value as string } : {}) }));
+    setDraft(current => ({
+      ...current, [field]: value,
+      ...(field === 'startDay' && current.endDay === current.startDay ? { endDay: value as string } : {}),
+      // Another calendar brings its own zone, unless the person already typed one.
+      ...(field === 'calendarId' && current.timeZone === eventZone(calendars, current.calendarId) ? { timeZone: eventZone(calendars, value as string) } : {}),
+    }));
     setKey(newGoogleKey());
     setFailure('');
   }
@@ -74,7 +79,7 @@ export function GoogleEventEditor({ target, calendars, onClose, onDone }: {
       const saved = await run<EventWrite>('event-create', { ...fields, calendarId: draft.calendarId, addMeet: draft.addMeet, idempotencyKey: key });
       return writeNotice(saved, 'Evento criado no Google.');
     }
-    const changes = changesOf(event, fields);
+    const changes = changesOf(event, fields, calendars);
     if (!Object.keys(changes).length) { onClose(); return null; }
     const saved = await run<EventWrite>('event-update', { eventId: event.id, version: event.version, scope: draft.scope, ...occurrenceOf(event, draft.scope), changes, idempotencyKey: key });
     return writeNotice(saved, 'Evento atualizado no Google.');

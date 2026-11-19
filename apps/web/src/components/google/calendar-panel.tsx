@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Temporal } from '@js-temporal/polyfill';
+import { googleEventZone } from '@k5/contracts/google-event-zone';
 import type { CapabilityOutput } from '@/lib/capabilities/contracts';
 import { selectStyle } from '@/lib/agenda-client';
 import { Button } from '@/components/ui/button';
@@ -30,6 +31,9 @@ type Draft = {
 type Edit = { event: Event | null; draft: Draft };
 const errorText=(error:unknown)=>error instanceof Error?error.message:'Não foi possível concluir a ação.';
 const zoneNow=()=>Intl.DateTimeFormat().resolvedOptions().timeZone||'America/Sao_Paulo';
+/** An event's zone: its own, the browser's when it names a region, the calendar's, or the default (shared with the app). */
+const eventZone=(calendars:Calendar[],calendarId:string,own?:string|null)=>
+  googleEventZone({event:own,device:Intl.DateTimeFormat().resolvedOptions().timeZone,calendar:calendars.find(c=>c.id===calendarId)?.timeZone});
 const nextDay=(day:string)=>Temporal.PlainDate.from(day).add({days:1}).toString();
 function localInput(instant:string|null,zone:string) {
   if(!instant)return '';
@@ -47,8 +51,8 @@ function blank(day:string,zone:string,calendarId:string):Draft {
   return {calendarId,title:'',description:'',location:'',allDay:false,startsAt:`${day}T09:00`,endsAt:`${day}T10:00`,
     startDate:day,endDate:nextDay(day),timeZone:zone,recurrence:'',attendees:'',addMeet:false,scope:'series'};
 }
-function fromEvent(event:Event):Draft {
-  const zone=event.timeZone||zoneNow();
+function fromEvent(event:Event,calendars:Calendar[]):Draft {
+  const zone=eventZone(calendars,event.calendarId,event.timeZone);
   return {calendarId:event.calendarId,title:event.title,description:event.description,location:event.location,allDay:event.allDay,
     startsAt:localInput(event.startsAt,zone),endsAt:localInput(event.endsAt,zone),
     startDate:event.startDate||'',endDate:event.endDate||'',timeZone:zone,recurrence:event.recurrence.join('\n'),
@@ -122,7 +126,7 @@ export function CalendarPanel({day,initialEventId}:{day:string;initialEventId?:s
     if(!enabled||!initialEventId)return;
     let active=true;
     googleCall<CapabilityOutput<'k5_calendar_get_event'>>('event',{eventId:initialEventId})
-      .then(value=>{if(active)setEdit({event:value.event,draft:fromEvent(value.event)});})
+      .then(value=>{if(active)setEdit({event:value.event,draft:fromEvent(value.event,[])});})
       .catch(error=>{if(active)setFailure(errorText(error));});
     return()=>{active=false;};
   },[enabled,initialEventId]);
@@ -153,10 +157,16 @@ export function CalendarPanel({day,initialEventId}:{day:string;initialEventId?:s
   }
   function startNew() {
     const first=calendars.find(c=>c.selected&&!c.readOnly);
-    if(first)setEdit({event:null,draft:blank(day,zone,first.id)});
+    if(first)setEdit({event:null,draft:blank(day,eventZone(calendars,first.id),first.id)});
   }
   function changeDraft<K extends keyof Draft>(key:K,value:Draft[K]) {
-    setEdit(current=>current?{...current,draft:{...current.draft,[key]:value}}:null);
+    setEdit(current=>{
+      if(!current)return null;
+      const draft={...current.draft,[key]:value};
+      // Another calendar brings its own zone, unless the person already typed one.
+      if(key==='calendarId'&&current.draft.timeZone===eventZone(calendars,current.draft.calendarId))draft.timeZone=eventZone(calendars,value as string);
+      return {...current,draft};
+    });
   }
   async function save(event:FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -183,7 +193,7 @@ export function CalendarPanel({day,initialEventId}:{day:string;initialEventId?:s
         :original[key];
       const sameInstant=(key==='startsAt'||key==='endsAt')&&typeof before==='string'&&typeof fields[key]==='string'
         &&Date.parse(before)===Date.parse(fields[key] as string);
-      const sameZone=key==='timeZone'&&!original.timeZone&&fields.timeZone===zone;
+      const sameZone=key==='timeZone'&&!original.timeZone&&fields.timeZone===eventZone(calendars,original.calendarId);
       if(!sameInstant&&!sameZone&&JSON.stringify(fields[key])!==JSON.stringify(before))changes[key]=fields[key];
     }
     if(!Object.keys(changes).length){setEdit(null);return;}
@@ -257,7 +267,7 @@ export function CalendarPanel({day,initialEventId}:{day:string;initialEventId?:s
         :events.length===0?<p className="py-3 text-[13.5px] text-muted-foreground">Nenhum evento pessoal para este dia.</p>
           :<div className="flex flex-col gap-0.5">{events.map(event=><article key={event.id} className={row}>
             <CalendarBlankIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-muted-foreground"/>
-            <div className="min-w-0 flex-1"><button type="button" onClick={()=>setEdit({event,draft:fromEvent(event)})}
+            <div className="min-w-0 flex-1"><button type="button" onClick={()=>setEdit({event,draft:fromEvent(event,calendars)})}
               className="rounded-sm text-left text-sm font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring">{event.title||'Sem título'}</button>
               <p className="text-[12.5px] text-muted-foreground">{detail(event)} · {event.calendarName}{event.location?` · ${event.location}`:''}</p>
               {event.syncState!=='synced'&&<p className="text-[12.5px] text-destructive">{syncLabels[event.syncState]}{event.syncError?` · ${event.syncError}`:''}</p>}
