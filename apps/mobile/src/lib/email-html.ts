@@ -4,8 +4,8 @@
  * read as text, one tag at a time: elements that never render are skipped with their content, every
  * other tag is rebuilt from its parsed attributes, a `<` that opens no tag becomes text, and only
  * passive attributes and safe links survive. The page's own policy then blocks scripts and remote
- * loads again, and the WebView runs with JavaScript off. Pure, with no imports, so node's test runner
- * can load it.
+ * loads again; the only script that runs is the app's own MEASURE_SCRIPT, injected by the WebView.
+ * Pure, with no imports, so node's test runner can load it.
  */
 
 /** Elements skipped with everything inside them: they run code, embed other pages, take input or are not shown. */
@@ -132,7 +132,7 @@ export function emailDocument(html: string, showImages: boolean): { document: st
   return { remote: found.remote, document: '<!doctype html><html><head><meta charset="utf-8">'
     + `<meta http-equiv="Content-Security-Policy" content="${contentPolicy(showImages)}"><meta name="referrer" content="no-referrer">`
     + '<meta name="viewport" content="width=device-width, initial-scale=1">'
-    + '<style>html{background:#fff;color:#1C1B19;color-scheme:light}body{margin:0;padding:16px;font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-wrap:anywhere}img{max-width:100%;height:auto}table{max-width:100%}pre{white-space:pre-wrap}</style>'
+    + '<style>html{background:#fff;color:#1C1B19;color-scheme:light}html,body{height:auto!important;min-height:0!important}body{margin:0;padding:16px;font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-wrap:anywhere}img{max-width:100%;height:auto}table{max-width:100%}pre{white-space:pre-wrap}</style>'
     + `${css}</head><body>${markup}</body></html>` };
 }
 
@@ -140,4 +140,40 @@ export function emailDocument(html: string, showImages: boolean): { document: st
 export function linkDecision(url: string): 'load' | 'open' | 'refuse' {
   if (url === 'about:blank') return 'load';
   return SAFE_LINK.test(url.replace(URL_NOISE, '')) ? 'open' : 'refuse';
+}
+
+/** The tallest the frame grows; a message taller than this scrolls inside it. */
+export const FRAME_MAX = 20000;
+
+/**
+ * The app's own script that measures the page for the frame, run by the WebView's native side (injectedJavaScript:
+ * Android's evaluateJavascript, iOS's user script) after the page loads. It is a constant, never built from the message,
+ * and the page's policy (`script-src 'none'`) still refuses every script the message carries; the embedder's script is
+ * not the page's, so the policy does not apply to it. It reads the body's height through the prototypes' own getters,
+ * so a named element (`<img name="body">`) cannot stand in for the page's nodes, and posts only a number.
+ */
+export const MEASURE_SCRIPT = `(function () {
+  var bridge = window.ReactNativeWebView;
+  if (!bridge || typeof bridge.postMessage !== 'function') return;
+  var send = bridge.postMessage.bind(bridge);
+  var bodyOf = Object.getOwnPropertyDescriptor(Document.prototype, 'body').get;
+  var scrollHeightOf = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollHeight').get;
+  var rectOf = Element.prototype.getBoundingClientRect;
+  var body = bodyOf.call(document);
+  if (!body) return;
+  var last = 0;
+  function measure() {
+    var height = Math.ceil(Math.max(rectOf.call(body).height, scrollHeightOf.call(body)));
+    if (height !== last) { last = height; send(String(height)); }
+  }
+  measure();
+  if (typeof ResizeObserver === 'function') new ResizeObserver(measure).observe(body);
+  window.addEventListener('load', measure);
+})(); true;`;
+
+/** The frame's height from the measuring script's message, or null when the message is not a usable height. */
+export function frameHeight(data: unknown): number | null {
+  if (typeof data !== 'string' || !/^\d{1,7}$/.test(data)) return null;
+  const height = Number(data);
+  return height > 0 ? Math.min(height, FRAME_MAX) : null;
 }

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { contentPolicy, emailDocument, linkDecision } from '../src/lib/email-html.ts';
+import { runInNewContext } from 'node:vm';
+import { contentPolicy, emailDocument, FRAME_MAX, frameHeight, linkDecision, MEASURE_SCRIPT } from '../src/lib/email-html.ts';
 
 const bodyOf = (document: string) => document.slice(document.indexOf('<body>') + 6, document.lastIndexOf('</body>'));
 
@@ -73,4 +74,41 @@ test('taps: the page loads, safe links open outside, the rest is refused', () =>
   assert.equal(linkDecision('file:///data/data/software.lume.app/x'), 'refuse');
   assert.equal(linkDecision('data:text/html,<script>alert(1)</script>'), 'refuse');
   assert.equal(linkDecision('lume://perfil'), 'refuse');
+});
+
+test('the page sets its own height to its content, over a message that pins it to the screen', () => {
+  const { document } = emailDocument('<style>html,body{height:100%}</style><p>x</p>', false);
+  assert.ok(document.indexOf('html,body{height:auto!important;min-height:0!important}') < document.indexOf('<style>html,body{height:100%}'));
+});
+
+test('the frame takes only a whole, positive height from the page, up to its limit', () => {
+  assert.equal(frameHeight('812'), 812);
+  assert.equal(frameHeight(String(FRAME_MAX + 5)), FRAME_MAX);
+  for (const data of ['0', '-5', '12.5', ' 40', '1e3', 'abc', '', '99999999', undefined, 812]) assert.equal(frameHeight(data), null, String(data));
+});
+
+/** A page as the measuring script sees it, with `body` shadowed by a named element as `<img name="body">` would. */
+function measuredPage(height: number) {
+  const posted: unknown[] = [];
+  let observed: unknown = null;
+  class Element { height: number; constructor(height: number) { this.height = height; } get scrollHeight() { return this.height; } getBoundingClientRect() { return { height: this.height - 0.4 }; } }
+  const body = new Element(height);
+  class Document { get body() { return body; } }
+  const document = new Document();
+  Object.defineProperty(document, 'body', { value: new Element(7) });
+  const context = {
+    Document, Element, document, Object, Math, String,
+    ReactNativeWebView: { postMessage(data: unknown) { posted.push(data); } },
+    ResizeObserver: class { observe(target: unknown) { observed = target; } },
+    addEventListener() {},
+  };
+  return { context: Object.assign(context, { window: context }), posted, body, observed: () => observed };
+}
+
+test('the measuring script posts the body height through the real getters and watches the body', () => {
+  const page = measuredPage(1234);
+  runInNewContext(MEASURE_SCRIPT, page.context);
+  assert.deepEqual(page.posted, ['1234']);
+  assert.equal(page.observed(), page.body);
+  assert.doesNotMatch(MEASURE_SCRIPT, /\$\{/);
 });

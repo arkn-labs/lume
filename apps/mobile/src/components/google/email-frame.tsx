@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Linking, Text, TurboModuleRegistry, useWindowDimensions, View } from 'react-native';
 import { QuietButton } from '@/components/portal/portal-kit';
-import { emailDocument, linkDecision } from '@/lib/email-html';
+import { emailDocument, FRAME_MAX, frameHeight, linkDecision, MEASURE_SCRIPT } from '@/lib/email-html';
 import { useColors } from '@/lib/theme';
 
 // A build made before react-native-webview has no RNCWebViewModule, and importing the package there throws, so it is
@@ -11,7 +11,7 @@ const webview = TurboModuleRegistry.get('RNCWebViewModule') ? (require('react-na
 /** Whether this build can show a message's HTML; older builds show its text. */
 export const canShowEmailHtml = () => Boolean(webview);
 
-/** The frame's share of the screen: the page scrolls inside it, as one message among the conversation's. */
+/** The frame's share of the screen until the page reports its height; if it never does, the page scrolls inside it. */
 const FRAME_SHARE = 0.6;
 const FRAME_MIN = 240;
 /** An array, not the string 'none': Android hands the prop to Fabric as is, and a string there aborts the app. */
@@ -26,13 +26,18 @@ function onRequest({ url }: { url: string }) {
 
 /**
  * The message as its sender designed it, as the web's sandboxed frame: the markup is filtered, the page's policy blocks
- * scripts and remote loads, the WebView runs with JavaScript, storage, cookies and file access off, and links open
+ * every script it carries and remote loads, the WebView runs with storage, cookies and file access off, and links open
  * outside the app. Remote images stay blocked (they can report that the message was read) until the person asks.
+ * JavaScript is on only for the app's measuring script, so the frame grows to the message's height and the
+ * conversation scrolls as one, as on the web.
  */
 export function EmailFrame({ html, title }: { html: string; title: string }) {
   const colors = useColors();
   const { height } = useWindowDimensions();
   const [showImages, setShowImages] = useState(false);
+  // The page's height as the measuring script reports it; until then (or if it never does) the page scrolls inside.
+  const [measured, setMeasured] = useState<number | null>(null);
+  const scrollsInside = measured === null || measured >= FRAME_MAX;
   const { document, remote } = useMemo(() => emailDocument(html, showImages), [html, showImages]);
   if (!webview) return null;
   const { WebView } = webview;
@@ -45,11 +50,12 @@ export function EmailFrame({ html, title }: { html: string; title: string }) {
         </View>
       ) : null}
       <WebView accessibilityLabel={title} source={{ html: document }} originWhitelist={['*']} onShouldStartLoadWithRequest={onRequest}
-        javaScriptEnabled={false} javaScriptCanOpenWindowsAutomatically={false} setSupportMultipleWindows={false} domStorageEnabled={false}
+        javaScriptEnabled injectedJavaScript={MEASURE_SCRIPT} onMessage={event => { const next = frameHeight(event.nativeEvent.data); if (next) setMeasured(next); }}
+        javaScriptCanOpenWindowsAutomatically={false} setSupportMultipleWindows={false} domStorageEnabled={false}
         allowFileAccess={false} allowFileAccessFromFileURLs={false} allowUniversalAccessFromFileURLs={false} incognito cacheEnabled={false}
         thirdPartyCookiesEnabled={false} sharedCookiesEnabled={false} mixedContentMode="never" geolocationEnabled={false}
-        allowsLinkPreview={false} dataDetectorTypes={DATA_DETECTORS_OFF} mediaPlaybackRequiresUserAction nestedScrollEnabled
-        style={{ height: Math.max(FRAME_MIN, Math.round(height * FRAME_SHARE)), backgroundColor: '#fff' }} />
+        allowsLinkPreview={false} dataDetectorTypes={DATA_DETECTORS_OFF} mediaPlaybackRequiresUserAction
+        nestedScrollEnabled={scrollsInside} showsVerticalScrollIndicator={scrollsInside} style={{ height: measured ?? Math.max(FRAME_MIN, Math.round(height * FRAME_SHARE)), backgroundColor: '#fff' }} />
     </View>
   );
 }
