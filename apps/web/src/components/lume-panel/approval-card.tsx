@@ -5,7 +5,7 @@ import { CheckIcon, CircleNotchIcon, MinusCircleIcon, ShieldCheckIcon, WarningCi
 import { GoogleApprovalReview } from "@/components/google/client";
 import { PageApprovalReview } from "@/components/document/page-approval-review";
 import { Button } from "@/components/ui/button";
-import { approvalDecision, approvalOutcome } from "@k5/contracts/chat-approval-state";
+import { approvalDecision, approvalOutcome, approvalSummary, type ApprovalState } from "@k5/contracts/chat-approval-state";
 import { toolModule } from "@k5/contracts/chat-status";
 import { isCanvasHref } from "@k5/contracts/canvas-protocol";
 import { cn } from "@/lib/utils";
@@ -14,7 +14,7 @@ import { MODULE_ICONS } from "./icons";
 import { MODULE_LABELS } from "@k5/contracts/chat-plan";
 import { OpenStep } from "./plan-card";
 
-export type ApprovalData = { approvalId: string; capability?: string; summary: string; state: "pending" | "confirmed" | "cancelled" | "failed"; result?: string; href?: string; preparedContent?: boolean };
+export type ApprovalData = { approvalId: string; capability?: string; summary: string; state: ApprovalState; result?: string; href?: string; preparedContent?: boolean };
 
 const PROPOSALS = new Set(["k5_case_pages_create", "k5_case_pages_update"]);
 
@@ -50,7 +50,7 @@ export function ApprovalCard({ data }: { data: ApprovalData }) {
   const pending = current.state === "pending";
   const area = toolModule(capability);
   const Icon = area ? MODULE_ICONS[area] : ShieldCheckIcon;
-  const split = splitApproval(data.summary, area ? MODULE_LABELS[area] : "Ação do Lume");
+  const split = splitApproval(approvalSummary(data.summary), area ? MODULE_LABELS[area] : "Ação do Lume");
   const { context } = split;
   const body = data.preparedContent ? "Revise o conteúdo preparado e quem poderá acessá-lo." : pageApproval ? "Revise o conteúdo e o destino da página." : split.body;
 
@@ -81,7 +81,7 @@ export function ApprovalCard({ data }: { data: ApprovalData }) {
       {googleApproval && pending && <GoogleApprovalReview approvalId={data.approvalId} onReady={setReviewReady} />}
       {current.state === "pending" ? (
         <div className="flex flex-wrap items-center gap-2">
-          <span className="min-w-40 flex-1 text-[12.5px] text-muted-foreground max-md:basis-full">O Lume só faz isso com a sua confirmação.</span>
+          <span className="min-w-40 flex-1 text-[12.5px] text-muted-foreground max-md:basis-full">{approvalOutcome("pending", "O Lume só faz isso depois que você confirmar.")}</span>
           <Button type="button" variant="outline" className="max-md:flex-1" disabled={Boolean(busy)} onClick={() => void decide("cancel")}>
             {busy === "cancel" && <CircleNotchIcon className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}Cancelar
           </Button>

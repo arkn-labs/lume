@@ -259,7 +259,7 @@ The composer's "Modo de permissão" decides whether the Lume asks. In Completo (
 - A `rounded-lg` `card` with 16px padding, outlined in `brand` while it waits and in `border` after.
 - A 13px context line in `muted-foreground` with the module icon, naming who it goes to in `foreground` ("Mensagem para Felipe Antunes da Silva"), then the content itself at 14px.
 - Google actions show their review (`GoogleApprovalReview`) before Confirmar unlocks.
-- "O Lume só faz isso com a sua confirmação.", then Cancelar (outline) and Confirmar (primary). On a phone they split the row at 44px.
+- "Aguardando sua confirmação · O Lume só faz isso depois que você confirmar." (the state, from `APPROVAL_STATE_LABELS` in `@k5/contracts/chat-approval-state`), then Cancelar (outline) and Confirmar (primary). On a phone they split the row at 44px.
 - After the decision one status line replaces the buttons: "Confirmado", "Cancelado" or "Não concluído", the result and "Abrir".
 
 Confirmar runs on the server exactly the action the Lume proposed. While an approval waits, the plan says "precisa de você" in `brand-ink`, and the collapsed button, the case's tab and the case strip carry the brand dot and their words.

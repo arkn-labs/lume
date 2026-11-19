@@ -1,4 +1,5 @@
 import { statusModule, toolModule, type ToolModule } from "./chat-status";
+import { approvalSummary } from "./chat-approval-state";
 
 /**
  * The Lume's plan for one turn. When the work takes several steps the Lume declares them first
@@ -100,7 +101,7 @@ const APPROVAL_STEP: Record<ApprovalState, StepState> = { pending: "needs", conf
 
 /** The first line of what the Lume asks to do, without the colon that introduces its content. */
 export function approvalTitle(summary: string): string {
-  const line = summary.split("\n").find((value) => value.trim())?.trim() ?? "";
+  const line = approvalSummary(summary).split("\n").find((value) => value.trim())?.trim() ?? "";
   const title = line.replace(/:$/, "");
   return title.length > 90 ? `${title.slice(0, 87)}…` : title;
 }

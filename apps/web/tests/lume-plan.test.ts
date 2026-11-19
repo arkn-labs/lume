@@ -24,6 +24,10 @@ test('lume plan: summaries and approval titles', () => {
   assert.deepEqual(splitSummary('Criou a reunião: Revisar, quinta: 10:00'), { title: 'Criou a reunião', detail: 'Revisar, quinta: 10:00' });
   assert.equal(approvalTitle('\nExcluir o caso Silva:\n'), 'Excluir o caso Silva');
   assert.equal(approvalTitle('x'.repeat(120)).length, 88);
+  // A shared-task card stored before T72 names the task state in Portuguese in the plan too (T88).
+  const legacy = approvalTitle('Publicar a tarefa compartilhada Protocolar recurso. . Estado pending. Prazo . Responsável sem responsável');
+  assert.match(legacy, /^Publicar a tarefa compartilhada Protocolar recurso\. Estado A fazer\. Sem prazo\. /);
+  assert.doesNotMatch(legacy, /pending/);
 });
 
 test('lume plan: tool steps follow their approval, once per call', () => {

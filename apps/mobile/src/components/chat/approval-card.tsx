@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
 import { tokens } from '@k5/design-tokens';
-import { approvalDecision, approvalOutcome, type ApprovalDecision } from '@k5/contracts/chat-approval-state';
+import { approvalDecision, approvalOutcome, approvalSummary, type ApprovalDecision, type ApprovalState } from '@k5/contracts/chat-approval-state';
 import { MODULE_LABELS } from '@k5/contracts/chat-plan';
 import { toolModule } from '@k5/contracts/chat-status';
 import { linkTarget } from '@/components/markdown';
@@ -11,7 +11,7 @@ import { SERVER_URL } from '@/lib/config';
 import { useColors } from '@/lib/theme';
 import { AlertText } from '@/components/alert-text';
 
-export type ApprovalData = { approvalId: string; capability?: string; summary: string; state: 'pending' | 'confirmed' | 'cancelled' | 'failed'; result?: string; href?: string; preparedContent?: boolean };
+export type ApprovalData = { approvalId: string; capability?: string; summary: string; state: ApprovalState; result?: string; href?: string; preparedContent?: boolean };
 
 const GOOGLE_WITHOUT_REVIEW = new Set(['k5_calendar_discard_pending', 'k5_calendar_unshare_event']);
 
@@ -32,7 +32,7 @@ export function ApprovalCard({ data, conversationId, onDecided }: { data: Approv
   const [error, setError] = useState('');
   const capability = data.capability ?? '';
   const area = toolModule(capability);
-  const { context, body } = splitApproval(data.summary, area ? MODULE_LABELS[area] : 'Ação do Lume');
+  const { context, body } = splitApproval(approvalSummary(data.summary), area ? MODULE_LABELS[area] : 'Ação do Lume');
   const needsWebReview = Boolean(data.preparedContent) || capability.startsWith('k5_case_pages_') || (/^k5_(gmail|calendar|drive|docs)_/.test(capability) && !GOOGLE_WITHOUT_REVIEW.has(capability));
   const pending = data.state === 'pending';
   // What a confirmed action created or changed, under the same link rule as the answer's text.
@@ -70,7 +70,7 @@ export function ApprovalCard({ data, conversationId, onDecided }: { data: Approv
       <Text selectable style={{ color: colors.foreground, fontSize: 15, lineHeight: 22 }}>{body}</Text>
       {pending && (
         <>
-          <Text style={{ color: colors.mutedForeground, fontSize: 13 }}>{needsWebReview ? 'Para confirmar, revise esta ação no Lume pelo navegador.' : 'O Lume só faz isso com a sua confirmação.'}</Text>
+          <Text style={{ color: colors.mutedForeground, fontSize: 13 }}>{approvalOutcome('pending', needsWebReview ? 'Para confirmar, revise esta ação no Lume pelo navegador.' : 'O Lume só faz isso depois que você confirmar.')}</Text>
           {needsWebReview && (
             <Pressable accessibilityRole="link" onPress={() => void WebBrowser.openBrowserAsync(`${SERVER_URL}/app`)} style={{ minHeight: 44, justifyContent: 'center' }}>
               <Text style={{ color: colors.brandInk, fontSize: 15 }}>Abrir o Lume no navegador</Text>
