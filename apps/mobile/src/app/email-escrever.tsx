@@ -17,6 +17,7 @@ import { AlertText } from '@/components/alert-text';
 const SUBJECT_MAX = 998;
 const BODY_MAX = 200_000;
 const ADDRESS_PLACEHOLDER = 'nome@exemplo.com, outro@exemplo.com';
+const DRAFT_SAVED = 'Rascunho salvo no Gmail.';
 
 /** A new message, or a reply; a quick reply of the Lume comes with its text and the seed the server bound to it, which names the composition too, as on the web. */
 const blank = (to = '', subject = '', replyToMessageId: string | null = null, body = '', seedId?: string): Composition =>
@@ -51,7 +52,13 @@ export default function EmailComposeScreen() {
   }, [rascunho]);
 
   const title = value?.draftId ? 'Editar rascunho' : value?.replyToMessageId ? 'Responder' : 'Novo e-mail';
-  const change = (key: 'to' | 'cc' | 'bcc' | 'subject' | 'body') => (text: string) => { keys.current = {}; setValue(current => current && { ...current, [key]: text }); };
+  // An edit after a save makes the saved draft stale, so its notice goes, as on the web; a send or save still in verification keeps its warning.
+  const edit = (patch: Partial<Composition>) => {
+    keys.current = {};
+    setNotice(current => (current === DRAFT_SAVED ? '' : current));
+    setValue(current => current && { ...current, ...patch });
+  };
+  const change = (key: 'to' | 'cc' | 'bcc' | 'subject' | 'body') => (text: string) => edit({ [key]: text });
 
   async function act(kind: 'send' | 'draft' | 'delete', work: () => Promise<void>) {
     setBusy(kind); setError(''); setNotice('');
@@ -73,7 +80,7 @@ export default function EmailComposeScreen() {
 
   const saveDraft = () => act('draft', async () => {
     const { draft, operation } = await run<DraftSaveResult>('draft-save', compositionPayload(value!, keyFor('draft')));
-    if (draft) { keys.current = {}; setValue(fromDraft(draft)); setNotice('Rascunho salvo no Gmail.'); return; }
+    if (draft) { keys.current = {}; setValue(fromDraft(draft)); setNotice(DRAFT_SAVED); return; }
     if (operation.status === 'failed') { setError(failedOperation(operation, 'O Google não salvou o rascunho.')); return; }
     setNotice('O salvamento está em verificação no Google.');
   });
@@ -106,7 +113,7 @@ export default function EmailComposeScreen() {
         <TextField label="Mensagem" value={value.body} onChangeText={change('body')} maxLength={BODY_MAX} multiline textAlignVertical="top" editable={!working}
           style={{ minHeight: 208, paddingTop: 12 }} />
         <MailAttachments attachments={value.attachments} disabled={working} onError={setError} onBusy={setAttaching}
-          onChange={attachments => { keys.current = {}; setValue(current => current && { ...current, attachments }); }} />
+          onChange={attachments => edit({ attachments })} />
         <ActionResult error={error} notice={notice} />
         <PrimaryButton label="Enviar" busyLabel="Enviando…" busy={busy === 'send'} disabled={working || attaching} onPress={() => void send()} />
         <QuietButton label={busy === 'draft' ? 'Salvando…' : 'Salvar rascunho'} disabled={working || attaching} onPress={() => void saveDraft()} />
