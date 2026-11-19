@@ -68,6 +68,9 @@ function LumeConversation() {
         if (!live) return;
         setError(errorText(cause, 'Não foi possível abrir a conversa. Tente novamente.'));
         setCurrent({ state: 'new' });
+        // Left behind, the parameter would make the history's next tap on this same conversation do nothing, and a
+        // first message sent meanwhile would then open over that choice.
+        router.setParams({ conversa: undefined, titulo: undefined });
       });
     return () => { live = false; };
   }, [conversa]);
