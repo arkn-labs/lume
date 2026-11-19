@@ -14,6 +14,8 @@ export const canShowEmailHtml = () => Boolean(webview);
 /** The frame's share of the screen: the page scrolls inside it, as one message among the conversation's. */
 const FRAME_SHARE = 0.6;
 const FRAME_MIN = 240;
+/** An array, not the string 'none': Android hands the prop to Fabric as is, and a string there aborts the app. */
+const DATA_DETECTORS_OFF: ['none'] = ['none'];
 
 /** Taps inside the message: the page itself loads, http(s), mailto and tel open outside the app, the rest is refused. */
 function onRequest({ url }: { url: string }) {
@@ -46,7 +48,7 @@ export function EmailFrame({ html, title }: { html: string; title: string }) {
         javaScriptEnabled={false} javaScriptCanOpenWindowsAutomatically={false} setSupportMultipleWindows={false} domStorageEnabled={false}
         allowFileAccess={false} allowFileAccessFromFileURLs={false} allowUniversalAccessFromFileURLs={false} incognito cacheEnabled={false}
         thirdPartyCookiesEnabled={false} sharedCookiesEnabled={false} mixedContentMode="never" geolocationEnabled={false}
-        allowsLinkPreview={false} dataDetectorTypes="none" mediaPlaybackRequiresUserAction nestedScrollEnabled
+        allowsLinkPreview={false} dataDetectorTypes={DATA_DETECTORS_OFF} mediaPlaybackRequiresUserAction nestedScrollEnabled
         style={{ height: Math.max(FRAME_MIN, Math.round(height * FRAME_SHARE)), backgroundColor: '#fff' }} />
     </View>
   );
