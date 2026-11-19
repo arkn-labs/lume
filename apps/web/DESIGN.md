@@ -610,8 +610,6 @@ The app's icons (`scripts/generate-pwa-icons.ts`) are the whole logo in ink, sca
 - **E-mails** share one frame (`src/lib/email-frame.ts`): the paper ground, a white card with 24px corners under a 6px `day-sky` band, the ink logo (`lume-logo-escuro.png`, from the site) beside "Signum", the subject at 400, ink text, a fully rounded ink button, and a quiet foot. Geist where the reader has it, a system sans otherwise. Sign-up and e-mail confirmation, the e-mail change notice, password recovery and the portal's invitation and notices all use it.
 - **Offline** (`public/offline.html`) is the same daylight, standalone: the install icon the service worker keeps as the logo, the heading at 400 and the ink pill.
 
-**Lume Labs** (`/labs`, served at labs.lume.software by `src/lib/labs-host.ts`) is its own dark page in Lora, outside the light and dark themes, and the one exception to daylight. `Lume Labs` set bold and uppercase spans the viewport in one line over `<LabsSunset />` (`src/components/labs/labs-sunset.tsx`): a low grainy sun behind a grassy hill with a walker on the crest, drawn as vector and decorative (`aria-hidden`).
-
 ## What the demo shows
 
 `product-demo.tsx` is the target for the office, its look and its behavior: the product grows into what the demo shows (decision of 25/10/2026). These parts are not built yet, and each is planned in `docs/plano-app-na-landing-nova.md`:

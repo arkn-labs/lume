@@ -40,8 +40,8 @@ if (typeof window !== "undefined") gsap.registerPlugin(useGSAP);
 /** The e-mail first; then the password when the address has an account, or the sign-up when it does not. */
 type Step = "email" | "password" | "signup";
 
-/** The card's title: "Entrar" while the address is the office's, "Cadastrar" when it is not. */
-const titleOf = (step: Step) => (step === "signup" ? "Cadastrar" : "Entrar");
+/** The card's title: "Entrar" while the address is the office's, "Criar conta" when it is not. */
+const titleOf = (step: Step) => (step === "signup" ? "Criar conta" : "Entrar");
 
 export type AccessCardProps = {
   /** The id of the section that holds the card; links to `#anchor` with `data-access` bring the person back to the e-mail. */
@@ -170,7 +170,7 @@ export function AccessCard({ anchor, fieldPrefix = "", invite, messageClaim, sig
     if (isSignUp && values.password !== values.confirmPassword) return invalid({ confirmPassword: "As senhas precisam ser iguais." });
     if (isSignUp && values.acceptTerms !== "on") return invalid({ acceptTerms: "Para criar a conta, aceite os Termos de uso e a Política de privacidade." });
     if (challenge && !challengeToken) {
-      setError("Aguarde a verificação de segurança terminar e tente de novo.");
+      setError("Aguarde a verificação de segurança terminar e tente novamente.");
       return;
     }
     setPending(true);
@@ -216,7 +216,7 @@ export function AccessCard({ anchor, fieldPrefix = "", invite, messageClaim, sig
   if (signedIn) {
     return (
       <div className={frame}>
-        <p className="text-center text-[16px] leading-relaxed">Você já está conectado à Signum.</p>
+        <p className="text-center text-[16px] leading-relaxed">Sua sessão na Signum já está aberta.</p>
         <Button asChild className={cn("mt-4 h-11 w-full rounded-full text-[15px]", look.button)}><Link prefetch={false} href={destination}>Abrir a Signum</Link></Button>
       </div>
     );

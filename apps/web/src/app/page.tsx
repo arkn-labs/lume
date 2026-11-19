@@ -60,19 +60,19 @@ async function access(searchParams: SearchParams) {
 
 /** What the product already does, set under the access like figures on a statement. */
 const facts = [
-  { label: "Cada citação", value: "conferida com a fonte" },
-  { label: "Cada envio", value: "espera você confirmar" },
+  { label: "Cada citação", value: "conferida na fonte" },
+  { label: "Permissões do Sig", value: "você escolhe quando confirmar" },
   { label: "Cada escritório", value: "vê só os próprios casos" },
 ];
 
 const questions = [
-  { q: "Para quem é a Signum?", a: "Para advogados autônomos e pequenos escritórios que querem reunir documentos, prazos, tarefas e honorários de cada caso num só lugar e preparar minutas com IA." },
-  { q: "O Sig envia ou apaga algo sem a minha confirmação?", a: "Não. Antes de enviar uma mensagem, apagar um arquivo, sobrescrever um rascunho ou falar com um tribunal, o Sig mostra o que vai fazer e só segue depois que você confirma." },
-  { q: "Como o Sig trata as citações das minutas?", a: "O Sig compara cada citação com a fonte. As que não batem, ou que não puderam ser conferidas, aparecem numa lista para você revisar antes de usar a peça." },
-  { q: "Outros escritórios veem os meus casos?", a: "Não. Cada escritório acessa apenas os próprios casos e documentos." },
-  { q: "A minuta sai no formato do meu escritório?", a: "Sim. Envie o modelo do Word do escritório e a peça sai em DOCX com a fonte, as margens e o espaçamento dele." },
-  { q: "Meus clientes podem acompanhar o caso?", a: "Sim. Pelo Portal do cliente, você compartilha com o cliente o que escolher de cada caso." },
-  { q: "Funciona no celular?", a: "Sim. A Signum funciona no navegador do celular, pode ser instalado na tela inicial e avisa sobre prazos e tarefas." },
+  { q: "Para quem é a Signum?", a: "Para advogados autônomos e pequenos escritórios que querem reunir casos, documentos, prazos, clientes e playbooks num só lugar e trabalhar ao lado de um agente jurídico com conferência de fontes." },
+  { q: "O Sig age sozinho ou pede confirmação antes de alterar algo?", a: "Você escolhe no Modo de permissão, direto na conversa. No modo Manual, toda ação que cria, altera, apaga ou envia algo mostra antes o que vai fazer e só segue depois da sua confirmação. No modo Completo, o Sig executa diretamente usando apenas os seus acessos." },
+  { q: "Como o Sig trata as citações das minutas?", a: "O Sig compara cada citação com a fonte original e marca o resultado direto no texto — se confere, sustenta em parte, não tem fonte ou contradiz — junto aos comentários de revisão antes de você usar a peça." },
+  { q: "Outros escritórios veem os meus casos?", a: "Não. Cada escritório acessa apenas os próprios casos e documentos, e você só compartilha um caso ou arquivo quando decide liberar." },
+  { q: "A minuta sai no formato do meu escritório?", a: "Sim. Envie o modelo do Word do escritório nas configurações do Sig e a peça sai em DOCX ou PDF com a fonte, as margens e o espaçamento dele." },
+  { q: "Meus clientes podem acompanhar o caso?", a: "Sim. Pelo Portal do cliente, você envia um convite próprio e compartilha apenas os documentos, arquivos e cobranças que escolher de cada caso." },
+  { q: "Funciona no celular?", a: "Sim. A Signum funciona no navegador do celular, pode ser instalada na tela inicial e avisa sobre prazos e tarefas." },
 ];
 
 const website = { "@context": "https://schema.org", "@type": "WebSite", name: "Signum", url: siteUrl, inLanguage: "pt-BR" };
@@ -97,11 +97,22 @@ const faq = {
 
 const money = (cents: number) => (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
-/** The plan's price and the extra modules on sale, as Plano shows them: released ones only, and not Anúncios, which waits for a per-office rollout. */
+/** Short landing descriptions for each public extra module, keyed by slug. */
+const extraModuleDescriptions: Record<string, string> = {
+  publications: "Publicações do DJEN por OAB, consultas avulsas e vínculo ao caso.",
+  "petition-models": "Biblioteca de modelos-base e modelos próprios do escritório.",
+  honorarios: "Tabelas OAB, propostas versionadas, parcelas e recebimentos.",
+  calc: "16 calculadoras com índices oficiais e memória detalhada.",
+};
+
+/** Modules excluded from the public pricing card: Anúncios waits for rollout and Revisão de exemplos is internal. */
+const hiddenLandingExtras = new Set(["ads", "dataset-review"]);
+
+/** The plan's price and the extra modules on sale publicly: released commercial modules only. */
 async function pricing() {
   const released = new Set<string>(appNavigation.filter(navIsReleased).map(item => item.slug));
   const extras = await modulePrices().catch(() => []);
-  return { price: billingSettings().price, extras: extras.filter(item => released.has(item.module) && item.module !== "ads") };
+  return { price: billingSettings().price, extras: extras.filter(item => released.has(item.module) && !hiddenLandingExtras.has(item.module)) };
 }
 
 
@@ -148,10 +159,10 @@ export default async function Landing({ searchParams }: { searchParams: SearchPa
             <div className="flex max-w-[480px] flex-col gap-6 pt-8 lg:pt-12 xl:max-w-[540px]">
               <div className="grid gap-4">
                 <h1 id="hero-title" className="text-[28px] leading-[1.18] font-normal tracking-[-0.025em] text-balance sm:text-[36px] xl:text-[40px]">
-                  <strong className="font-semibold text-white">A Signum</strong> confere cada citação contra a fonte.
+                  <strong className="font-semibold text-white">A Signum</strong> confere cada citação na fonte.
                 </h1>
                 <p className="max-w-[480px] text-[16px] leading-relaxed text-white/85 sm:text-[17px]">
-                  Isso significa peças jurídicas rápidas com conferência de fontes, acompanhamento de casos e gestão de clientes que entendem a sua rotina.
+                  O escritório completo com o Sig, o agente jurídico que lê autos, segue playbooks, redige no seu modelo Word e trabalha ao lado de cada tela.
                 </p>
               </div>
               <AccessCard anchor="acesso" {...card} />
@@ -191,7 +202,7 @@ export default async function Landing({ searchParams }: { searchParams: SearchPa
         <section id="apresentacao" aria-labelledby="apresentacao-title" className="scroll-mt-24 px-3 sm:px-6">
           <div className="mx-auto max-w-[1240px] px-2">
             <h2 id="apresentacao-title" className="text-[40px] leading-[1.05] tracking-[-0.03em] text-balance sm:text-[52px] lg:text-[64px]">A Signum em 30 segundos</h2>
-            <p className="mt-5 max-w-[46ch] text-[17px] leading-relaxed text-pretty text-muted-foreground lg:text-[18px]">Do pedido à confirmação: prazos, minutas, citações e clientes num só lugar.</p>
+            <p className="mt-5 max-w-[46ch] text-[17px] leading-relaxed text-pretty text-muted-foreground lg:text-[18px]">Do pedido ao Sig até a peça revisada: prazos, minutas, citações e clientes no mesmo lugar.</p>
           </div>
           <div className="mx-auto mt-12 max-w-[1320px] overflow-hidden rounded-4xl bg-day-sky lg:mt-16">
             <Suspense fallback={null}><ShowreelVideo className="block aspect-video w-full" /></Suspense>
@@ -216,20 +227,20 @@ export default async function Landing({ searchParams }: { searchParams: SearchPa
           </div>
         </section>
 
-        {/* Plans: the Plano Lume on the muted card and the extra modules beside it on paper. The prices are
+        {/* Plans: the Plano Signum on the muted card and the extra modules beside it on paper. The prices are
             the ones offices pay today: the plan's from the billing settings, the modules' from Administração. */}
         <section id="planos" aria-labelledby="planos-title" className="scroll-mt-24 px-5 sm:px-8">
           <div className="mx-auto grid max-w-[1240px] gap-8 rounded-4xl bg-muted p-6 sm:p-12 lg:grid-cols-2 lg:gap-12">
             <div className="flex flex-col">
               <h2 id="planos-title" className="text-[36px] leading-[1.05] tracking-[-0.03em] text-balance sm:text-[44px] lg:text-[52px]">Um plano para o escritório, módulos quando precisar</h2>
-              <p className="mt-3 max-w-[50ch] text-[16px] leading-relaxed text-pretty text-muted-foreground">O Plano Signum traz o que o dia a dia pede. Os módulos extras entram por um mês, quando o trabalho pedir.</p>
+              <p className="mt-3 max-w-[50ch] text-[16px] leading-relaxed text-pretty text-muted-foreground">O Plano Signum cobre o dia a dia do escritório. Os módulos extras entram por um mês, sem fidelidade.</p>
               <div className="mt-8 border-t border-line pt-6">
                 <h3 className="text-[17px] tracking-[-0.01em]">{PLAN_NAME}</h3>
                 <p className="mt-3 flex items-baseline gap-2">
                   <span className="text-[40px] leading-none tracking-[-0.03em] tabular-nums">{money(plan.price)}</span>
-                  <span className="text-[14px] text-muted-foreground">por mês</span>
+                  <span className="text-[14px] text-muted-foreground">por mês, por escritório</span>
                 </p>
-                <p className="mt-2 text-[13.5px] text-muted-foreground">Pague um mês por vez ou assine a renovação mensal.</p>
+                <p className="mt-2 text-[13.5px] text-muted-foreground">Pague um mês por vez no PIX ou cartão, ou assine a renovação mensal.</p>
                 <ul className="mt-6 grid gap-x-6 border-t border-line sm:grid-cols-2">
                   {PLAN_INCLUDES.map(item => (
                     <li key={item} className="flex items-start gap-2.5 border-b border-line py-3 text-[15px] leading-snug">
@@ -242,15 +253,21 @@ export default async function Landing({ searchParams }: { searchParams: SearchPa
             </div>
             <div className="flex flex-col rounded-xl bg-card p-6 sm:p-8">
               <h3 className="text-[17px] tracking-[-0.01em]">Módulos extras</h3>
-              <p className="mt-2 max-w-[52ch] text-[15px] leading-relaxed text-muted-foreground">Cada pagamento libera um mês do módulo, sem assinatura nem renovação automática, enquanto o plano estiver em dia. Os dados ficam guardados quando o mês acaba.</p>
+              <p className="mt-2 max-w-[52ch] text-[15px] leading-relaxed text-muted-foreground">Cada pagamento libera um mês do módulo, sem assinatura nem renovação automática, enquanto o plano estiver em dia. Quando o mês termina, os dados continuam guardados.</p>
               {plan.extras.length ? (
                 <dl className="mt-6 border-t border-line">
-                  {plan.extras.map(({ module, label, priceCents }) => (
-                    <div key={module} className="flex items-baseline justify-between gap-4 border-b border-line py-3.5">
-                      <dt className="text-[15px]">{label}</dt>
-                      <dd className="text-[15px] tabular-nums">{money(priceCents)}<span className="ml-1 text-[13px] text-muted-foreground">por mês</span></dd>
-                    </div>
-                  ))}
+                  {plan.extras.map(({ module, label, priceCents }) => {
+                    const summary = extraModuleDescriptions[module];
+                    return (
+                      <div key={module} className="flex items-baseline justify-between gap-4 border-b border-line py-3.5">
+                        <dt className="min-w-0">
+                          <span className="block text-[15px] font-medium">{label}</span>
+                          {summary && <span className="mt-0.5 block text-[13.5px] leading-snug text-pretty text-muted-foreground">{summary}</span>}
+                        </dt>
+                        <dd className="shrink-0 text-[15px] tabular-nums">{money(priceCents)}<span className="ml-1 text-[13px] text-muted-foreground">por mês</span></dd>
+                      </div>
+                    );
+                  })}
                 </dl>
               ) : (
                 <p className="mt-6 text-[14px] text-muted-foreground">Os preços dos módulos extras não puderam ser carregados agora.</p>

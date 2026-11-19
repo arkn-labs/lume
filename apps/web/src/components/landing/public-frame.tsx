@@ -68,7 +68,6 @@ export function PublicFooter({ access = "route", className }: { access?: Access;
               <a {...accessLink(access, "entrar")} className={footerLink}>Entrar</a>
               <a {...accessLink(access, "criar")} className={footerLink}>Criar conta</a>
               <Link prefetch={false} href="/client" className={footerLink}>Portal do cliente</Link>
-              <Link prefetch={false} href="/labs" className={footerLink}>Labs</Link>
               <a href={access === "anchor" ? "#perguntas" : "/#perguntas"} className={footerLink}>Perguntas</a>
               <a href="mailto:contato@lume.software" className={footerLink}>contato@lume.software</a>
               <Link prefetch={false} href="/sobre" className={footerLink}>Sobre</Link>

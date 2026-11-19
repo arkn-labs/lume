@@ -24,7 +24,7 @@ export function authErrorMessage(code?: string) {
     TOO_MANY_REQUESTS: "Muitas tentativas. Aguarde um minuto e tente novamente.",
     INVALID_SIGN_UP: "Confira o nome, o escritório, o e-mail e a senha informados.",
     EMAIL_NOT_VERIFIED: "Confirme seu e-mail para entrar. Enviamos um novo link para sua caixa de entrada.",
-    CAPTCHA_FAILED: "Não foi possível confirmar a verificação. Tente de novo.",
+    CAPTCHA_FAILED: "Não foi possível confirmar a verificação. Tente novamente.",
     LEGAL_ACCEPTANCE_REQUIRED: "Para criar a conta, aceite a versão atual dos Termos de uso e da Política de privacidade.",
     PORTAL_ACCOUNT: "Este e-mail é de um acesso ao Portal do cliente. Entre pelo portal, em /client.",
     PORTAL_INVITATION_REQUIRED: "O acesso ao portal é criado pelo convite do escritório.",
