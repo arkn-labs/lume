@@ -4,6 +4,7 @@ import { database, type Transaction } from '@/lib/database';
 import { documentTransaction } from '@/lib/documents/service';
 import { assertCapabilityAllowed, assertLumeAdmission, type WorkspaceContext } from '@/lib/application/context';
 import { canonicalInput, createApprovalProposal, type ApprovalRow } from '@/lib/application/approvals-service';
+import { agentNeedsApproval } from '@/lib/application/agent-authority';
 import { caseAccess } from '@/lib/collaboration/access';
 import { CapabilityError } from '@/lib/capabilities/errors';
 import { documentHref } from '@/lib/document-ref';
@@ -229,13 +230,16 @@ async function mutate(context: WorkspaceContext, name: WriteName, raw: Record<st
   await assertCapabilityAllowed(context, name);
   const { approvalId: given, ...input } = raw;
   const approvalId = given ?? context.manualApprovalId;
-  // The agent writes notes directly, unless the person chose the manual mode: then it proposes, like WebMCP.
-  const proposes = context.invocation === 'agent' ? context.permissionMode === 'manual' : Boolean(context.invocation) || name === 'k5_case_pages_publish';
-  if (!approvalId && proposes) {
+  const noteEdit = name === 'k5_case_pages_create' || name === 'k5_case_pages_update';
+  const proposes = context.invocation === 'agent'
+    ? context.permissionMode === 'manual' || (agentNeedsApproval(context, name, input) && !noteEdit)
+    : Boolean(context.invocation) || name === 'k5_case_pages_publish';
+  const propose = async () => {
     const proposal = await proposePageWrite(context, name, input);
     throw new CapabilityError('APPROVAL_REQUIRED', `Confira o conteúdo e o destino antes de compartilhar. Proposta registrada [id: ${proposal.approvalId}].`);
-  }
-  return documentTransaction(context, async tx => {
+  };
+  if (!approvalId && proposes) return propose();
+  const outcome = await documentTransaction(context, async tx => {
     let approval: ApprovalRow | undefined;
     let record: PageApproval | undefined;
     if (approvalId) {
@@ -257,6 +261,11 @@ async function mutate(context: WorkspaceContext, name: WriteName, raw: Record<st
       if (approval.expires_at < Date.now()) throw new CapabilityError('CONFLICT', 'A confirmação expirou. Revise novamente.');
     }
     const mutation = approval && record ? await reviewedMutation(context, approval, record, tx) : await resolveMutation(context, name, input, tx);
+    // Check confirmed case membership under the same ACL lock as the write. An
+    // ordinary note in a case with no other participants remains a routine action.
+    if (!approval && noteEdit && agentNeedsApproval(context, name, input)
+        && (context.caseScope || await tx.prepare('SELECT 1 FROM case_participant WHERE case_id=? AND revoked_at IS NULL AND user_id<>?')
+          .get(mutation.caseId, context.userId))) return null;
     context.signal?.throwIfAborted();
     const result = await writePage(context, name, mutation, tx);
     if (approval) {
@@ -266,6 +275,7 @@ async function mutate(context: WorkspaceContext, name: WriteName, raw: Record<st
     }
     return result;
   });
+  return outcome ?? propose();
 }
 
 export function createPage(context: WorkspaceContext, input: CapabilityInput<'k5_case_pages_create'>) { return mutate(context, 'k5_case_pages_create', { ...input, folderId: input.folderId ?? null }); }

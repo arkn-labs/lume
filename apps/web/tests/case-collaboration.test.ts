@@ -45,6 +45,23 @@ async function fixture() {
   const revoke=()=>changeAccess(owner.context,{action:'participant',caseId,userId:guest.id,add:false});
   return {owner,guest,outsider,caseId,task,revoke};
 }
+
+test('Sig stages a shared task; another case participant only sees it after Confirmar', async () => {
+  const { owner, guest, caseId } = await fixture();
+  let approvalId: string | null = null;
+  await assert.rejects(runCapability({ ...owner.context, invocation: 'agent' }, 'k5_case_tasks_create', {
+    caseId, title: 'Conferir o contrato', assigneeId: guest.id, idempotencyKey: randomUUID(),
+  }), (error: Error) => {
+    approvalId = approvalIdFromMessage(error.message);
+    return 'code' in error && error.code === 'APPROVAL_REQUIRED' && approvalId !== null;
+  });
+  assert.ok(approvalId);
+  const visible = async () => (await runCapability(guest.context, 'k5_case_tasks_list', { caseId }) as { tasks: CaseTask[] }).tasks;
+  assert.deepEqual(await visible(), []);
+  const result = await decideAgentApproval(owner.context, approvalId, 'confirm');
+  assert.equal(result.state, 'confirmed', result.result);
+  assert.deepEqual((await visible()).map(task => [task.title, task.assigneeId]), [['Conferir o contrato', guest.id]]);
+});
 const update=(task:CaseTask,extra:Record<string,unknown>={})=>({...caseTaskFields.parse(task),caseId:task.caseId,activityId:task.id,version:task.version,...extra});
 
 test('home projects current shared work without personal agenda, private drafts or revoked case access', async () => {

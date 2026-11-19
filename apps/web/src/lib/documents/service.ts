@@ -4,6 +4,7 @@ import { withTransaction, type Transaction } from '@/lib/database';
 import type { ArtifactRow } from '@/lib/ai-store';
 import { assertCapabilityAllowed, assertSourcesAdmitted, assertWorkspaceSession, type WorkspaceContext } from '@/lib/application/context';
 import { canonicalInput, createApprovalProposal, type ApprovalRow } from '@/lib/application/approvals-service';
+import { agentNeedsApproval } from '@/lib/application/agent-authority';
 import { artifactPolicy, assertPolicyAccess, combinePolicy, parsePolicy, privateGenerationPolicy, type ContentPolicy } from '@/lib/content-policy';
 import { CapabilityError } from '@/lib/capabilities/errors';
 import { chronologyChanges } from '@/lib/usage-evaluation/chronology';
@@ -166,7 +167,7 @@ export async function deletePrivateDocument(context: WorkspaceContext, input: { 
     await assertPolicyAccess(context.userId, policy, tx);
     if (context.invocation) await assertSourcesAdmitted(policy, tx);
     if (current.version !== input.version) throw new CapabilityError('CONFLICT', 'O documento mudou. Leia a versão atual antes de excluir.');
-    if (context.invocation === 'webmcp' && !approval) {
+    if (!approval && (context.invocation === 'webmcp' || agentNeedsApproval(context, 'k5_artifacts_delete', input))) {
       const proposal = await createApprovalProposal(context, 'k5_artifacts_delete', proposalInput, current.id, current.version, 600_000, tx);
       return { proposalId: proposal.id };
     }

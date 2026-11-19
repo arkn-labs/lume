@@ -18,6 +18,7 @@ import { CapabilityError } from '@/lib/capabilities/errors';
 import type { CapabilityInput, CapabilityOutput } from '@/lib/capabilities/contracts';
 import { assertCapabilityAllowed, type WorkspaceContext } from './context';
 import { requireAgentApproval, requireAndConsumeApproval } from './approvals-service';
+import { agentNeedsApproval } from './agent-authority';
 import { consumeUploadRef, releaseUploadRef, validatedFileName } from './uploads-service';
 import { ownedArtifact } from '@/lib/ai-store';
 import { artifactVaultFile, DOCX_FILE_MIME, PDF_MIME } from '@/lib/artifact-file';
@@ -103,7 +104,8 @@ export async function deleteCase(context: WorkspaceContext, input: CapabilityInp
     throw new CapabilityError('CONFLICT', 'Este caso contém páginas compartilhadas. A transferência ainda não está disponível.');
   await requireAndConsumeApproval(context, 'k5_vault_delete_case', input.approvalId,
     { caseId: input.caseId, targetCaseId: input.targetCaseId }, input.caseId, null,
-    'Exclusão de caso no Cofre requer aprovação explícita.', { allowConsumedRetry: true });
+    'Exclusão de caso no Cofre requer aprovação explícita.',
+    { allowConsumedRetry: true, force: agentNeedsApproval(context, 'k5_vault_delete_case', input) });
   const removed = await aclTransaction(async tx => {
     await assertCapabilityAllowed(context, 'k5_vault_delete_case', tx);
     const access = await caseAccess(context.userId, input.caseId, tx);
@@ -208,7 +210,8 @@ export async function updateDocument(context: WorkspaceContext, input: Capabilit
 
 export async function deleteDocument(context: WorkspaceContext, input: CapabilityInput<'k5_vault_delete_document'>): Promise<CapabilityOutput<'k5_vault_delete_document'>> {
   await requireAndConsumeApproval(context, 'k5_vault_delete_document', input.approvalId,
-    { documentId: input.documentId }, input.documentId, null, 'Remoção de documento no Cofre exige aprovação explícita.');
+    { documentId: input.documentId }, input.documentId, null, 'Remoção de documento no Cofre exige aprovação explícita.',
+    { force: agentNeedsApproval(context, 'k5_vault_delete_document', input) });
   const keys = await aclTransaction(async tx => {
     await assertCapabilityAllowed(context, 'k5_vault_delete_document', tx);
     const current = await requireDocument(context, input.documentId, tx);

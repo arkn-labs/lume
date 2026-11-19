@@ -4,13 +4,14 @@ import { isWhatsAppEnabled } from '@/lib/whatsapp/rollout';
 import { lockedModules } from '@/lib/billing/modules';
 import { randomUUID } from 'node:crypto';
 import type { UIMessage, UIMessageStreamWriter } from 'ai';
-import type { z } from 'zod';
+import { z } from 'zod';
+import { createTool } from '@mastra/core/tools';
 import type { chatRequestSchema } from '@/lib/chat-contract';
 import { captureOperationalError, traceAgentTurn } from '@/lib/observability/report';
 import { AgentTrace, type TraceStatus } from '@/lib/observability/agent-trace';
 import { database } from '@/lib/database';
 import { conversation, ownedArtifact } from '@/lib/ai-store';
-import { releaseTurn, TURN_ABORT_MARGIN_MS, type TurnLease } from '@/lib/chat-lease';
+import { releaseTurn, writeTurnHistory, TURN_ABORT_MARGIN_MS, type TurnLease } from '@/lib/chat-lease';
 import { documentFocusPrompt } from '@/lib/artifact-edits';
 import { reviewCitations, type CitationItem } from '@/lib/citations/review';
 import { conversationSources, recordSources, type RecordedSource } from '@/lib/citations/sources';
@@ -27,7 +28,9 @@ import { documentAccess } from '@/lib/collaboration/access';
 import { scopeCapability } from '@/lib/collaboration/capability-access';
 import { authorizeMessageScope } from '@/lib/chat-scope-server';
 import { resolveMentionedTurnContext } from '@/lib/chat-mentions';
-import { assertCapabilityAllowed, assertSourcesAdmitted } from '@/lib/application/context';
+import { assertCapabilityAllowed, assertSourcesAdmitted, assertWorkspaceSession } from '@/lib/application/context';
+import { claimDelegation, delegationPermission, delegationTaskAtLease, recoverableDelegationError } from '@/lib/application/task-delegation-run';
+import { CapabilityError } from '@/lib/capabilities/errors';
 import { modelModalities, modelReadsPdf } from '@/lib/ai-modalities';
 import { chatPromptMessages } from '@/lib/chat-prompt';
 import { takeApproval, toolOutcome } from '@/lib/chat-tool-outcome';
@@ -65,6 +68,8 @@ export type ChatTurn = {
   conversationId: string;
   /** The answer is stored, and the conversation freed, only while this lease is the turn's (chat-lease.ts). */
   lease: TurnLease;
+  /** Only the initial turn started by the server-side delegation service can continue automatically. */
+  delegated?: true;
   request: Pick<z.output<typeof chatRequestSchema>, 'documentIds' | 'caseId' | 'researchReferenceIds' | 'attachments' | 'timeZone' | 'document' | 'selection' | 'canvasHref' | 'canvas' | 'mentions' | 'permissionMode'>;
 };
 
@@ -72,6 +77,7 @@ type CitationPart = { status: string; items: CitationItem[] };
 
 // The turn lease bounds execution time; the model chooses how many steps the task needs.
 const MAX_STEPS = 1000;
+const MAX_DELEGATION_STEPS = 24;
 /**
  * Output tokens of one step, reasoning included. The material of a document goes whole into the
  * arguments of k5_artifacts_draft, and at 6000 a petition was cut mid-call: the tool never ran.
@@ -84,6 +90,7 @@ const uncompressedPdfPageEstimate = (bytes: Buffer) => bytes.toString('latin1').
 
 const toolInstructions = `Você é o Sig, o agente jurídico da Signum. Responda em português brasileiro.
 Você decide como responder, quais ferramentas usar e quais ações executar para atender ao pedido.
+Antes de devolver uma lacuna à pessoa, consulte as fontes autorizadas pertinentes e entregue a parte que não depende dela. Registre suposições como tais e separe datas internas de conferência de prazos jurídicos confirmados. Agrupe dúvidas e só peça a decisão ou o dado indispensável que muda uma providência material; apresente sua recomendação. Não interrompa a cada etapa, sem deixar de respeitar confirmações obrigatórias. Diferencie o que preparou, o que efetivamente executou com resultado comprovado e o que ficou pendente; nunca anuncie trabalho não realizado.
 Quando o pedido pedir três ou mais etapas (ler material, redigir, conferir, agendar, avisar alguém), chame k5_ui_plan antes da primeira, com os passos previstos e o módulo de cada um; a pessoa acompanha o plano enquanto você trabalha. Se o plano mudar, chame de novo. Para perguntas e pedidos de um ou dois passos, não declare plano.
 k5_tools_select_modules disponibiliza as ferramentas dos módulos que você escolher. google inclui Gmail, Jev, calendário, Drive e Docs. artifacts reúne os documentos do Sig; vault reúne casos e arquivos. k5_ui_open_resource abre recursos no canvas.
 No Gmail, você pode consultar, classificar com o Jev, resumir com k5_gmail_summarize, arquivar, marcar, mover para a lixeira e restaurar conversas. Para panoramas e resumos de e-mail, use k5_gmail_summarize em vez de resumir as mensagens você mesmo.
@@ -96,18 +103,58 @@ Antes de usar um artigo de norma federal como fundamento jurídico, leia-o com k
 /** What the person's "Modo de permissão" means for this turn's actions. */
 function permissionInstructions(mode: ChatTurn['request']['permissionMode']) {
   return mode === 'manual'
-    ? 'Modo de permissão: Manual. Toda ação que altera algo espera a pessoa pressionar Confirmar no chat antes de rodar; consultas rodam direto. Proponha uma ação por vez, diga o que ela fará e não repita a chamada enquanto a confirmação estiver pendente.'
-    : 'Modo de permissão: Completo. As ações executam diretamente com os acessos da pessoa, sem pedir confirmação.';
+    ? 'Modo de permissão: Manual. Consultas e registros simples de leitura rodam direto. Alterações rotineiras também podem exigir confirmação. Proponha uma ação por vez, diga o que ela fará e não repita a chamada enquanto a confirmação estiver pendente.'
+    : 'Modo de permissão: Por alçada. Consulte as fontes autorizadas e faça rotinas internas reversíveis, como preparar uma minuta privada ou uma tarefa interna, sem pedir autorização a cada passo. Para enviar mensagens ou convites, compartilhar conteúdo, mudar acessos, excluir de forma irreversível ou efetivar uma alteração financeira relevante, prepare o que puder e apresente a ação exata à confirmação no chat. Não presuma autorização para enviar, não contorne bloqueios com outra ferramenta e não repita uma ação pendente. Registre uma data de conferência como tarefa interna, não como prazo definitivo quando faltarem dados. Resuma apenas o que foi concluído e indique o que ainda depende de decisão.';
 }
 
+type Delegation = NonNullable<Awaited<ReturnType<typeof claimDelegation>>>;
+type DelegationResult = 'answered' | 'delivered' | 'task_closed' | 'waiting' | 'cancelled' | 'uncertain' | 'timeout' | 'failed' | 'incomplete';
+const WAIT_FOR_PERSON = 'k5_delegation_wait_for_person';
+
 export async function runChatTurn(turn: ChatTurn, writer: UIMessageStreamWriter, stop: AbortSignal, takeSteering: () => SteeringNote[] = () => []) {
+  const { workspace, conversationId: id, lease } = turn;
+  const deadline = lease.expiresAt - TURN_ABORT_MARGIN_MS;
+  try {
+    let delegation: Delegation | undefined;
+    if (turn.delegated) {
+      await assertWorkspaceSession({ ...workspace, signal: stop });
+      delegation = await claimDelegation(workspace, id, lease, turn.request.caseId);
+      if (!delegation) return;
+    }
+    const permissionMode = delegation?.permission_mode === 'manual' ? 'manual'
+      : await delegationPermission(workspace, id, delegation?.permission_mode ?? turn.request.permissionMode);
+    const effective = { ...turn, request: { ...turn.request, permissionMode } };
+    const messageId = randomUUID();
+    // No new session, lease or background job. Reserve half the existing budget
+    // for a single safe continuation, only when the original session is live.
+    const recover = Boolean(delegation && workspace.sessionId);
+    const firstDeadline = recover ? Math.floor((Date.now() + deadline) / 2) : deadline;
+    const checkpoint = await runChatAttempt(effective, writer, stop, takeSteering, { messageId, deadline: firstDeadline, delegation, recover });
+    if (checkpoint && delegation) {
+      await runChatAttempt(effective, writer, stop, takeSteering, { messageId, deadline, delegation, checkpoint });
+    }
+    writer.write({ type: 'finish' });
+  } finally {
+    await releaseTurn(workspace, id, lease).catch(error => captureOperationalError(error, 'chat.release'));
+  }
+}
+
+async function runChatAttempt(turn: ChatTurn, writer: UIMessageStreamWriter, stop: AbortSignal, takeSteering: () => SteeringNote[], attempt: {
+  messageId: string; deadline: number; delegation?: Delegation; recover?: boolean; checkpoint?: UIMessage;
+}) {
   const { workspace, conversationId: id, request: body, lease } = turn;
+  const { messageId, delegation, checkpoint } = attempt;
   const owner = { officeId: workspace.officeId, userId: workspace.userId };
-  const timeoutSignal = AbortSignal.timeout(Math.max(0, lease.expiresAt - TURN_ABORT_MARGIN_MS - Date.now()));
-  const signal = AbortSignal.any([stop, timeoutSignal]);
-  let released = false;
+  const timeoutSignal = AbortSignal.timeout(Math.max(0, attempt.deadline - Date.now()));
+  const attemptDone = new AbortController();
+  const signal = AbortSignal.any([stop, timeoutSignal, attemptDone.signal]);
   let memoryBefore = '';
   try {
+    if (checkpoint) {
+      await assertWorkspaceSession({ ...workspace, signal });
+      const task = await delegationTaskAtLease(owner, id, lease);
+      if (!task || task.version !== delegation?.version || task.status !== 'in_progress') return;
+    }
     const consultedLinks = new Set<string>();
     const context: WorkspaceContext = { ...workspace, invocation: 'agent', contentSources: [], signal, conversationId: id, consultedLinks,
       allowedResearchCaseId: body.caseId, allowedResearchReferenceIds: body.researchReferenceIds, permissionMode: body.permissionMode };
@@ -148,7 +195,35 @@ export async function runChatTurn(turn: ChatTurn, writer: UIMessageStreamWriter,
       : 'Nenhuma referência jurídica foi selecionada para esta conversa.';
 
     const approvals: ApprovalRequest[] = [];
-    const officeTools = agentTools(context, request => approvals.push(request), { whatsappEnabled: await isWhatsAppEnabled(context.officeId), lockedModules: await lockedModules(context.officeId) });
+    const writes = new Set<string>();
+    let untrackedWrite = false;
+    let taskCompletionReceipt = false;
+    let deliveryReceipt = false;
+    let waitingForApproval = false;
+    let question = '';
+    const officeTools = agentTools(context, request => {
+      waitingForApproval = true;
+      approvals.push(request);
+    }, {
+      whatsappEnabled: await isWhatsAppEnabled(context.officeId), lockedModules: await lockedModules(context.officeId),
+      readOnly: Boolean(checkpoint),
+      beforeWrite: delegation ? async callId => {
+        if (waitingForApproval || question || untrackedWrite || writes.size) {
+          throw new CapabilityError('CONFLICT', 'Confira o resultado da ação anterior ou aguarde a decisão. Não repita a ação.');
+        }
+        // Reserve the slot before I/O so parallel calls cannot both act before
+        // either one returns a receipt. The domain executor still owns the write.
+        if (callId) writes.add(callId); else untrackedWrite = true;
+        try {
+          const task = await delegationTaskAtLease(owner, id, lease);
+          signal.throwIfAborted();
+          if (task?.status !== 'in_progress') throw new CapabilityError('CONFLICT', 'Esta tarefa não está mais em andamento.');
+        } catch (error) {
+          if (callId) writes.delete(callId); else untrackedWrite = false;
+          throw error;
+        }
+      } : undefined,
+    });
     const chatModel = await resolveTaskModel('agent.chat');
     const provider = chatModel.provider;
     const [writingRules, knowledge, learned] = await Promise.all([instructionsPrompt(owner, 'chat', context.contentSources), knowledgePrompt(owner, { policies: context.contentSources }), honchoContext(owner)]);
@@ -191,8 +266,15 @@ export async function runChatTurn(turn: ChatTurn, writer: UIMessageStreamWriter,
       steered.push(...notes);
       for (const note of notes) writer.write({ type: 'data-steering', id: note.id, data: { id: note.id }, transient: true });
     } });
-    const availableTools = { ...officeTools, ...webSearchFor(provider), [PLAYBOOK_TOOL]: playbookTool(), [SKILL_TOOL]: skillTool(), [LEGISLATION_TOOL]: legislationTool(), [LEGISLATION_READ_TOOL]: legislationReadTool() };
-    const selection = moduleToolSelection(new Set(Object.keys(availableTools)));
+    const waitTool = delegation && createTool({
+      id: WAIT_FOR_PERSON,
+      description: 'Registre uma única pergunta indispensável à pessoa quando a tarefa delegada não puder avançar. Use só depois de consultar as fontes autorizadas e entregar a parte independente; explique também a recomendação na resposta.',
+      inputSchema: z.object({ question: z.string().trim().min(1).max(1200) }),
+      execute: async (input) => { signal.throwIfAborted(); question ||= input.question; return { waiting: true }; },
+    });
+    const availableTools = { ...officeTools, ...webSearchFor(provider), [PLAYBOOK_TOOL]: playbookTool(), [SKILL_TOOL]: skillTool(), [LEGISLATION_TOOL]: legislationTool(), [LEGISLATION_READ_TOOL]: legislationReadTool(),
+      ...(waitTool ? { [WAIT_FOR_PERSON]: waitTool } : {}) };
+    const selection = moduleToolSelection(new Set(Object.keys(availableTools)), delegation ? [WAIT_FOR_PERSON] : undefined);
     const tools = { ...availableTools, k5_tools_select_modules: selection.tool };
     // Changing `tools` between steps voids the thinking these models signed in earlier steps (400
     // "Invalid signature in thinking block"): they keep one tool list and see the modules change.
@@ -233,6 +315,8 @@ export async function runChatTurn(turn: ChatTurn, writer: UIMessageStreamWriter,
       chatModel,
       [
         toolInstructions, permissionInstructions(body.permissionMode), skillsPrompt(), playbooksPrompt(), ...[writingRules, knowledge].filter(Boolean), memoryInstructions, ...(learned ? [learned] : []), clockContext(new Date(), body.timeZone ?? 'America/Sao_Paulo'),
+        ...(delegation ? ['Na tarefa delegada, depois de entregar a parte independente, use k5_delegation_wait_for_person só para uma decisão material que realmente dependa da pessoa. Nunca repita uma ação com efeito incerto: indique como conferir no destino.'] : []),
+        ...(checkpoint ? ['Esta é a única retomada automática, somente de consulta. O último trecho e os resultados no histórico são o checkpoint, não uma nova tarefa. Continue dali: não repita atos ou propostas, confira os resultados autorizados que precisar e diga o que ficou pendente. Não declare como salvo ou enviado o que não puder comprovar.'] : []),
         selectedFileManifest, ...(canvasDescription ? [canvasDescription] : []),
         `Contexto visível quando a pessoa enviou este pedido: ${JSON.stringify(visibleContext)}.`,
         researchScope,
@@ -240,11 +324,11 @@ export async function runChatTurn(turn: ChatTurn, writer: UIMessageStreamWriter,
         ...(documentFocus ? [documentFocus] : []),
       ].join('\n\n'),
       tools,
-      { memory: await agentMemory(async () => { await recordProvenance(context, 'conversation', id, { complete: false, dependencies: [] }); }),
+      { memory: delegation ? undefined : await agentMemory(async () => { await recordProvenance(context, 'conversation', id, { complete: false, dependencies: [] }); }),
         inputProcessors: [...(toolChanges ? [toolChangesProcessor(selection)] : []), steeringProcessor] },
     );
 
-    await traceAgentTurn({ task: 'chat', provider: config.provider, modelId: config.modelId }, async span => {
+    const next = await traceAgentTurn({ task: 'chat', provider: config.provider, modelId: config.modelId }, async span => {
       const trace = new AgentTrace(owner, { conversationId: id, task: 'chat', provider: config.provider, modelId: config.modelId });
       await trace.open();
       span.setAttribute('lume.reasoning_effort', config.effort ?? 'provider_default');
@@ -252,7 +336,6 @@ export async function runChatTurn(turn: ChatTurn, writer: UIMessageStreamWriter,
       let failure: unknown;
       let usage: { inputTokens?: number; outputTokens?: number } | undefined;
       const started = performance.now();
-      const messageId = randomUUID();
       const partId = randomUUID();
       let answer = '';
       // Kept outside the stream so a turn that fails or is cancelled still records the steps it finished.
@@ -278,7 +361,7 @@ export async function runChatTurn(turn: ChatTurn, writer: UIMessageStreamWriter,
         working = label;
         writer.write({ type: 'data-status', data: { label } satisfies ChatStatus, transient: true });
       };
-      writer.write({ type: 'start', messageId });
+      if (!checkpoint) writer.write({ type: 'start', messageId });
       writer.write({ type: 'data-scope', data: { label: turnScope.label, canvasHref: turnScope.canvasHref }, transient: true });
       writer.write({ type: 'text-start', id: partId });
       announce(THINKING);
@@ -334,19 +417,21 @@ export async function runChatTurn(turn: ChatTurn, writer: UIMessageStreamWriter,
         const promptMessages = currentMessageFiles.length && lastUser?.role === 'user'
           ? [...history.slice(0, -1), { role: 'user' as const, content: [...(typeof lastUser.content==='string'?[{ type: 'text' as const, text: lastUser.content }]:lastUser.content), ...currentMessageFiles] }]
           : history;
+        if (checkpoint && promptNotices.sourceRemoved) throw new Error('A fonte do checkpoint não está mais disponível.');
         const promptWithNotices = promptNotices.sourceRemoved
           ? [{ role: 'user' as const, content: '[Nota: uma fonte usada antes nesta conversa foi removida. Parte do conteúdo anterior pode ter sido omitida ou ficar sem a fonte; continue a conversa sem tentar recuperar essa fonte.]' }, { role: 'assistant' as const, content: 'Entendido.' }, ...promptMessages]
           : promptMessages;
 
         for (const policy of context.contentSources ?? []) await assertSourcesAdmitted(policy);
+        if (delegation) await assertWorkspaceSession(context);
         const response = await agent.stream(promptWithNotices as Parameters<typeof agent.stream>[0], {
           // Every step resends the same system prompt, tools and history: Anthropic caches them between steps.
           requestContext: requestContextFor({ ...config, session: conversationSession(owner, historyRevoked ? `${id}:${lease.token}` : id) }, { promptCache: true }),
-          maxSteps: MAX_STEPS,
+          maxSteps: delegation ? MAX_DELEGATION_STEPS : MAX_STEPS,
           ...(toolChanges ? {} : { prepareStep: () => ({ activeTools: selection.activeTools() }) }),
           modelSettings: { maxOutputTokens: MAX_STEP_OUTPUT_TOKENS },
           abortSignal: signal,
-          memory: { thread: id, resource: memoryResource(owner) },
+          ...(delegation ? {} : { memory: { thread: id, resource: memoryResource(owner) } }),
 
           onStepFinish: async step => {
             for (const link of webSearchLinks(step)) consultedLinks.add(link);
@@ -394,6 +479,25 @@ export async function runChatTurn(turn: ChatTurn, writer: UIMessageStreamWriter,
             const { callId, name, result, failed } = outcome;
             trace.toolResult(callId, name, result, failed);
             const request = takeApproval(approvals, outcome);
+            const receipt = result as { success?: unknown; status?: string; operation?: { status?: string };
+              artifact?: { id?: string; drafting?: string }; messageId?: string | null } | null;
+            const operation = receipt?.operation?.status;
+            const unconfirmed = Boolean(delegation && (['unknown', 'dispatching', 'uncertain'].includes(receipt?.status ?? '')
+              || ['unknown', 'pending', 'running'].includes(operation ?? '')));
+            const refused = Boolean(delegation && (receipt?.status === 'failed' || operation === 'failed' || receipt?.success === false));
+            if ((!failed && !unconfirmed) || request) writes.delete(callId);
+            if (delegation && !failed && !unconfirmed && !refused) {
+              // A pending draft or the task's own status field isn't evidence that a deliverable exists.
+              const write = (capabilities as Partial<Record<string, Capability>>)[name]?.effect === 'write';
+              deliveryReceipt ||= Boolean(write && ((receipt?.artifact?.id && !['running', 'failed'].includes(receipt.artifact.drafting ?? ''))
+                || (name === 'k5_whatsapp_send' && receipt?.status === 'accepted')
+                || (name === 'k5_gmail_send' && operation === 'succeeded' && receipt?.messageId)));
+            }
+            if (!failed && delegation && (name === 'k5_case_tasks_update' || name === 'k5_agenda_update_activity')) {
+              const dto = result as { task?: { id: string; status: string }; activity?: { id: string; status: string } };
+              const task = dto?.task ?? dto?.activity;
+              taskCompletionReceipt ||= task?.id === delegation.activity_id && task.status === 'completed';
+            }
             if (request) {
               const step = { callId, name, approvalId: request.approvalId, summary: 'Aguardando sua revisão. A ação ainda não foi executada.', state: 'awaiting_approval' as const };
               const index = steps.findIndex(item => item.callId === callId);
@@ -408,7 +512,8 @@ export async function runChatTurn(turn: ChatTurn, writer: UIMessageStreamWriter,
               const href = failed ? undefined : resourceHref(name, result);
               // What it found stays with the step, for a later turn of this same context (chat-references.ts).
               const refs = failed ? [] : toolReferences(result);
-              const step = { callId, name, summary: toolSummary(name, result, failed), state: failed ? 'failed' as const : 'completed' as const, ...(href ? { href } : {}),
+              const step = { callId, name, summary: toolSummary(name, result, failed || refused || unconfirmed),
+                state: failed || refused || unconfirmed ? 'failed' as const : 'completed' as const, ...(href ? { href } : {}),
                 ...(refs.length ? { refs, scope: referenceScope(context.listingScope) } : {}) };
               const index = steps.findIndex(item => item.callId === callId);
               if (index < 0) steps.push(step); else steps[index] = step;
@@ -416,7 +521,7 @@ export async function runChatTurn(turn: ChatTurn, writer: UIMessageStreamWriter,
               if (command) Object.assign(step, { canvasAction: command.action });
               writer.write({ type: 'data-tool', id: callId, data: step });
               if (command) writer.write({ type: 'data-canvas', data: command, transient: true });
-              if (!failed) for (const touch of readTouches(name, result)) writer.write({ type: 'data-canvas', data: touch, transient: true });
+              if (step.state === 'completed') for (const touch of readTouches(name, result)) writer.write({ type: 'data-canvas', data: touch, transient: true });
               // The declared plan stays with the message, so the plan card lists the steps still to come.
               if (name === 'k5_ui_plan' && !failed) {
                 const declared = (result as { steps?: unknown }).steps;
@@ -439,9 +544,10 @@ export async function runChatTurn(turn: ChatTurn, writer: UIMessageStreamWriter,
           }
         }
         signal.throwIfAborted();
+        if (lastStepReason === 'error') throw new Error('O provedor não concluiu a resposta.');
         // The step ran out of output tokens: whatever it was writing, a tool call included, never ran.
-        if (lastStepReason === 'length') {
-          emit(TRUNCATED); status = 'halted';
+        if (lastStepReason === 'length' || (delegation && lastStepReason === 'tool-calls')) {
+          emit(delegation ? '\n[A etapa atingiu seu limite sem concluir a tarefa.]' : TRUNCATED); status = 'halted';
           trace.event('halt', null, { reason: 'output_limit', maxOutputTokens: MAX_STEP_OUTPUT_TOKENS });
         }
         usage = await response.usage;
@@ -471,51 +577,75 @@ export async function runChatTurn(turn: ChatTurn, writer: UIMessageStreamWriter,
         else if (!aborted) captureOperationalError(error, 'chat.stream', { stage: 'stream', provider: config.provider, model: config.modelId, error_class: errorClass(error), step: String(trace.steps + 1) });
         status = timedOut ? 'timeout' : aborted ? 'cancelled' : 'failed';
         failure = aborted && !timedOut ? undefined : error;
-        const message = timedOut ? '\n[A resposta demorou demais e foi interrompida. Tente de novo ou divida o pedido.]' : aborted ? '\n[Resposta interrompida.]' : '\n[Não foi possível concluir a resposta. Tente novamente.]';
+        const message = timedOut
+          ? (delegation ? '\n[O tempo desta etapa se esgotou.]' : '\n[A resposta demorou demais e foi interrompida. Tente de novo ou divida o pedido.]')
+          : aborted ? '\n[Resposta interrompida.]' : (delegation ? '\n[Não foi possível concluir esta etapa.]' : '\n[Não foi possível concluir a resposta. Tente novamente.]');
         if (!answer.endsWith(message)) { answer += message; writer.write({ type: 'text-delta', id: partId, delta: message }); }
         span.setAttribute('lume.outcome', status);
         if (stepUsages.length) usage = totalUsage(stepUsages.map(callUsage));
         await recordUsage(owner.officeId, owner.userId, config, config.task, timedOut ? 'failed' : status, undefined,
-          { billingOrigin: context.billingOrigin, durationMs: performance.now() - started, errorClass: timedOut ? 'timeout' : aborted ? 'aborted' : errorClass(error), calls: stepUsages, webSearchCalls: webSearches });
+          { billingOrigin: context.billingOrigin, durationMs: performance.now() - started, errorClass: timedOut ? 'timeout' : aborted ? 'aborted' : errorClass(error), calls: stepUsages, webSearchCalls: webSearches })
+          .catch(error => captureOperationalError(error, 'chat.usage'));
       } finally {
+        // No late tool from this attempt can start while we save or continue.
+        if (delegation) attemptDone.abort();
         for (const step of steps) if (step.state === 'running') {
           step.state = 'interrupted'; step.summary = 'A chamada terminou sem resultado confirmado.';
           writer.write({ type: 'data-tool', id: step.callId, data: step });
         }
-        const parts: UIMessage['parts'] = [
-          ...steps.map(step => ({ type: 'data-tool' as const, id: step.callId, data: step })),
-          { type: 'text' as const, text: citationMarkdown(answer, [...webReferences.values()]) },
-          ...(webReferences.size ? [{ type: 'data-web-sources' as const, id: `${messageId}-web-sources`, data: { sources: [...webReferences.values()] } }] : []),
-          ...confirmations.map(item => ({ type: 'data-approval' as const, id: item.approvalId, data: item })),
-          ...(citations ? [{ type: 'data-citations' as const, id: `${messageId}-citations`, data: citations }] : []),
-          ...(plan ? [{ type: 'data-plan' as const, id: `${messageId}-plan`, data: plan }] : []),
-        ];
-        // Read steering joins the history as the person's own messages, under the scope of the
-        // request it steered; what the turn never read stays out, and the page sends it anew.
-        const originMetadata = messages.findLast(message => message.role === 'user')?.metadata;
-        const steeredMessages: UIMessage[] = steered.map(note => ({ id: note.id, role: 'user',
-          metadata: { ...(originMetadata && typeof originMetadata === 'object' && 'lumeScope' in originMetadata ? { lumeScope: (originMetadata as { lumeScope: unknown }).lumeScope } : {}), steering: true },
-          parts: [{ type: 'text', text: note.text }] }));
-        const saved = await releaseTurn(owner, id, lease, [...messages, ...steeredMessages, { id: messageId, role: 'assistant', metadata: { contentPolicy: await privateGenerationPolicy(context) }, parts }]);
-        if (!saved) trace.event('fenced', null, {});
-        released = true;
-        const userMessage = messages.findLast(message => message.role === 'user');
-        if (saved && userMessage && failure === undefined && !signal.aborted) {
-          try { await recordMemoryExample(context, { conversationId: id, messageId: userMessage.id,
-            text: userMessage.parts.flatMap(part => part.type === 'text' ? [part.text] : []).join('\n').trim(),
-            changed: memoryBefore !== (await readMemory(owner)).memory, requestedModel: config.modelId }); }
-          catch (error) { captureOperationalError(error, 'usage-evaluation.memory'); }
-        }
-        await trace.close(status, usage, failure, failure === undefined ? undefined : errorClass(failure));
       }
+      const task = delegation && await delegationTaskAtLease(owner, id, lease);
+      const unknownEffect = untrackedWrite || writes.size > 0;
+      const waiting = Boolean(question || waitingForApproval);
+      const cancelled = stop.aborted || task?.status === 'cancelled';
+      const result: DelegationResult = cancelled ? 'cancelled' : unknownEffect ? 'uncertain'
+        : taskCompletionReceipt && deliveryReceipt && task?.status === 'completed' ? 'delivered' : task?.status === 'completed' ? 'task_closed'
+        : waiting ? 'waiting' : status === 'timeout' ? 'timeout' : status === 'failed' ? 'failed'
+        : status === 'halted' ? 'incomplete' : 'answered';
+      const resume = attempt.recover && task?.version === delegation?.version && task?.status === 'in_progress'
+        && (result === 'timeout' || (result === 'failed' && recoverableDelegationError(failure)));
+      if (delegation) {
+        if (unknownEffect) emit('\n[Há uma ação sem resultado comprovado. Confira no destino antes de repetir.]');
+        if (question && !answer.includes(question)) emit(`\n\n**Decisão necessária:** ${question}`);
+        if (resume) emit('\n[A parte obtida ficou registrada. A retomada, se o acesso continuar ativo, será apenas para consultas.]');
+      }
+      const parts: UIMessage['parts'] = [
+        ...(checkpoint?.parts ?? []),
+        ...steps.map(step => ({ type: 'data-tool' as const, id: step.callId, data: step })),
+        { type: 'text' as const, text: citationMarkdown(answer, [...webReferences.values()]) },
+        ...(webReferences.size ? [{ type: 'data-web-sources' as const, id: `${partId}-web-sources`, data: { sources: [...webReferences.values()] } }] : []),
+        ...confirmations.map(item => ({ type: 'data-approval' as const, id: item.approvalId, data: item })),
+        ...(citations ? [{ type: 'data-citations' as const, id: `${partId}-citations`, data: citations }] : []),
+        ...(plan ? [{ type: 'data-plan' as const, id: `${partId}-plan`, data: plan }] : []),
+      ];
+      // Read steering joins the history as the person's own messages, under the scope of the
+      // request it steered; what the turn never read stays out, and the page sends it anew.
+      const originMetadata = messages.findLast(message => message.role === 'user')?.metadata;
+      const steeredMessages: UIMessage[] = steered.map(note => ({ id: note.id, role: 'user',
+        metadata: { ...(originMetadata && typeof originMetadata === 'object' && 'lumeScope' in originMetadata ? { lumeScope: (originMetadata as { lumeScope: unknown }).lumeScope } : {}), steering: true },
+        parts: [{ type: 'text', text: note.text }] }));
+      const finalMessage: UIMessage = { id: messageId, role: 'assistant', metadata: { contentPolicy: await privateGenerationPolicy(context),
+        ...(delegation ? { delegation: { result, attempt: checkpoint ? 2 : 1 } } : {}) }, parts };
+      const history = [...messages.filter(message => message.id !== checkpoint?.id), ...steeredMessages, finalMessage];
+      const saved = await (resume ? writeTurnHistory : releaseTurn)(owner, id, lease, history);
+      if (!saved) trace.event('fenced', null, {});
+      const userMessage = messages.findLast(message => message.role === 'user');
+      if (saved && !delegation && userMessage && failure === undefined && !signal.aborted) {
+        try { await recordMemoryExample(context, { conversationId: id, messageId: userMessage.id,
+          text: userMessage.parts.flatMap(part => part.type === 'text' ? [part.text] : []).join('\n').trim(),
+          changed: memoryBefore !== (await readMemory(owner)).memory, requestedModel: config.modelId }); }
+        catch (error) { captureOperationalError(error, 'usage-evaluation.memory'); }
+      }
+      await trace.close(status, usage, failure, failure === undefined ? undefined : errorClass(failure));
       writer.write({ type: 'text-end', id: partId });
-      writer.write({ type: 'finish' });
+      return resume && saved ? finalMessage : undefined;
     }, { root: true });
+    if (next || delegation) return next;
     try {
       await queueMemoryChange(owner, id, (await readMemory(owner)).memory);
       await drainHonchoOutbox({ owner, limit: 5 });
     } catch (error) { captureOperationalError(error, 'honcho.queue'); }
   } finally {
-    if (!released) await releaseTurn(owner, id, lease).catch(error => captureOperationalError(error, 'chat.release'));
+    attemptDone.abort();
   }
 }

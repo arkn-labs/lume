@@ -17,7 +17,9 @@ export type ApprovalData = { approvalId: string; capability?: string; summary: s
 
 const PROPOSALS = new Set(["k5_case_pages_create", "k5_case_pages_update"]);
 
-const GOOGLE_WITHOUT_REVIEW = new Set(["k5_calendar_discard_pending", "k5_calendar_unshare_event"]);
+const GOOGLE_WITHOUT_REVIEW = new Set([
+  "k5_calendar_discard_pending", "k5_calendar_unshare_event", "k5_drive_import_file", "k5_gmail_import_attachment",
+]);
 const OUTCOME = { confirmed: "Confirmado", cancelled: "Cancelado", failed: "Não concluído" } as const;
 
 /** "Enviar para Felipe no WhatsApp:\nOlá…" → the line that says what it is, and the content itself. */

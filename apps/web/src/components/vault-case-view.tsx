@@ -35,6 +35,7 @@ import { viewTitle } from "@/components/canvas/canvas-page";
 import { CaseAside } from "@/components/casos/case-aside";
 import { CaseDeadlines } from "@/components/casos/case-deadlines";
 import { caseConversationRows, casePlace, sectionParam, type CasePanel, type CaseTab } from "@/components/casos/case-page-model";
+import { CasePublicationTriage, PublicationTriageUnavailable } from "@/components/casos/publication-triage";
 import { dayMonth, documentMeta, fileCount, isImage } from "@/components/casos/labels";
 import { fileKind } from "@/components/inicio/drive-recents";
 import { FolderAccessDialog, FolderAccessFields, visibilityNote, type FolderAccessValue } from './vault-folder-access';
@@ -44,11 +45,12 @@ import type { JudicialLink } from "@/components/judicial-common";
 
 export type { CaseSection } from "@/components/casos/case-page-model";
 
-const tabLabels: [CaseTab, string][] = [['files', 'Arquivos'], ['conversations', 'Conversas'], ['notes', 'Notas']];
+const tabLabels: [CaseTab, string][] = [['files', 'Arquivos'], ['conversations', 'Conversas'], ['notes', 'Notas'], ['triage', 'Triagem']];
 const tabHints: Record<CaseTab, string> = {
   files: 'As pastas e os arquivos do caso, com os documentos do Sig ligados a ele.',
   conversations: 'Suas conversas com o Sig que citaram este caso ou produziram documentos para ele.',
   notes: 'Minutas, pareceres e outros textos do caso.',
+  triage: 'Suas análises privadas das publicações do caso.',
 };
 const panelTitles: Record<CasePanel, string> = { processes: 'Processos vinculados', honorarios: 'Honorários' };
 
@@ -298,11 +300,11 @@ export function VaultCaseView({ vaultCase, folders, path, initialDocuments, init
 
         <div className="flex items-center gap-1 shadow-[inset_0_-1px_0_var(--border)] max-sm:flex-col-reverse max-sm:items-stretch">
           <div role="group" aria-label="Seção do caso" className={cn(sectionTabRow, "min-w-0 flex-1 shadow-none max-sm:shadow-[inset_0_-1px_0_var(--border)]")}>
-            {tabLabels.map(([value, label]) => <Hint key={value} label={tabHints[value]} side="bottom" align="start">
+            {tabLabels.filter(([value]) => value !== 'triage' || processesOpen || tab === 'triage').map(([value, label]) => <Hint key={value} label={tabHints[value]} side="bottom" align="start">
               <button type="button" className={sectionTab(tab === value && !panel)} aria-pressed={tab === value && !panel} onClick={() => show(value)}>{label}</button>
             </Hint>)}
           </div>
-          {!panel && <div className="flex shrink-0 items-center justify-end gap-0.5 pb-1 max-sm:pb-2">
+          {!panel && tab !== 'triage' && <div className="flex shrink-0 items-center justify-end gap-0.5 pb-1 max-sm:pb-2">
             {iconAction(searching ? 'Fechar a busca' : searchLabel, <MagnifyingGlassIcon aria-hidden="true" />, toggleSearch, searching)}
             {tab === 'files' && <UploadControl iconOnly scope="case" caseId={vaultCase.id} folderId={folderId} onError={setFailure} onUploaded={() => void firstPage()} />}
             {tab === 'files' && iconAction('Nova pasta', <FolderPlusIcon aria-hidden="true" />, toggleFolderForm, creatingFolder)}
@@ -312,7 +314,7 @@ export function VaultCaseView({ vaultCase, folders, path, initialDocuments, init
           </div>}
         </div>
 
-        {searching && !panel && <div className="pt-4">
+        {searching && !panel && tab !== 'triage' && <div className="pt-4">
           <Input autoFocus type="search" aria-label={searchLabel} placeholder={searchLabel} value={filter} className="max-w-md"
             onChange={(event) => setFilter(event.target.value)} onKeyDown={(event) => { if (event.key === 'Escape') { setSearching(false); setFilter(''); } }} />
         </div>}
@@ -330,6 +332,10 @@ export function VaultCaseView({ vaultCase, folders, path, initialDocuments, init
           </section>
             : tab === 'files' ? filesTab
             : tab === 'notes' ? <CasePages caseId={vaultCase.id} folderId={folderId} view={noteView} filter={filter} />
+            : tab === 'triage' ? (
+              !processesOpen ? <PublicationTriageUnavailable external={external} />
+                : caseActive && !policyOpen && <CasePublicationTriage key={vaultCase.id} caseId={vaultCase.id} />
+            )
             : <CaseConversations caseId={vaultCase.id} artifacts={artifacts.items} error={artifacts.error} filter={needle} />}
         </div>
       </div>

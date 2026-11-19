@@ -19,6 +19,8 @@ export async function dueProcessors(db: Database, now: number, maintenance: bool
     (EXISTS(SELECT 1 FROM judicial_subscription WHERE status='active' AND next_run_at<=?) OR
       EXISTS(SELECT 1 FROM judicial_sync_job WHERE
         (status='queued' AND run_after<=?) OR (status='running' AND lease_until<?)) OR
+      EXISTS(SELECT 1 FROM judicial_triage_job WHERE
+        (state='queued' AND available_at<=CURRENT_TIMESTAMP) OR (state='running' AND lease_until<=CURRENT_TIMESTAMP)) OR
       EXISTS(SELECT 1 FROM research_job WHERE kind<>'extract_material' AND
         ((status='queued' AND run_after<=?) OR (status='running' AND lease_until<?)))
     ) AS judicial`).get<{ documents: boolean; judicial: boolean }>(maintenance, now, now, now, now, now, now, now, now, now, now, now);

@@ -85,9 +85,9 @@ export async function chatPromptMessages(owner:Owner,conversationId:string,messa
       }
       if(part.type==='data-tool') {
         // The message passed its policy check above, so whoever wrote it may still see what it found.
-        const data=part.data as {summary?:string;refs?:ToolReference[];scope?:string};
+        const data=part.data as {summary?:string;refs?:ToolReference[];scope?:string;href?:string;state?:string};
         if(!data?.summary) return [];
-        return [`[ferramenta] ${data.summary}`,...(data.refs?.length&&referenceScope!==undefined&&data.scope===referenceScope?[referenceLine(data.refs)]:[])];
+        return [`[ferramenta] ${data.summary}${data.state==='completed' && data.href ? ` (${data.href})` : ''}`,...(data.refs?.length&&referenceScope!==undefined&&data.scope===referenceScope?[referenceLine(data.refs)]:[])];
       }
       if(part.type==='data-jurisprudence') {
         // The list lives outside the text; the model gets titles and links to discuss follow-ups.

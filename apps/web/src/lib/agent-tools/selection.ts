@@ -21,7 +21,7 @@ const entrypoints = [
 export type ModuleToolSelection = ReturnType<typeof moduleToolSelection>;
 
 /** Keep every authorized module reachable without sending 150 schemas to each model step. */
-export function moduleToolSelection(available: ReadonlySet<string>) {
+export function moduleToolSelection(available: ReadonlySet<string>, alwaysActive: readonly string[] = ['updateWorkingMemory']) {
   let selected: string[] = [];
   const published = capabilityNames.filter(name => available.has(name));
   const availableModules = [...new Set(published.map(name => capabilities[name].module))];
@@ -29,7 +29,7 @@ export function moduleToolSelection(available: ReadonlySet<string>) {
   const activeFor = (chosen: readonly string[]) => [...new Set([
     ...entrypoints.filter(name => available.has(name)),
     ...published.filter(name => chosen.some(module => module === capabilities[name].module)),
-    SELECT_MODULES, 'updateWorkingMemory', ...(available.has('web_search') ? ['web_search'] : []),
+    SELECT_MODULES, ...alwaysActive, ...(available.has('web_search') ? ['web_search'] : []),
     ...[PLAYBOOK_TOOL, SKILL_TOOL, LEGISLATION_TOOL, LEGISLATION_READ_TOOL].filter(name => available.has(name)),
   ])];
   return {

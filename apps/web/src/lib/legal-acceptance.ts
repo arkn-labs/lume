@@ -13,13 +13,13 @@ export function currentLegalVersion(document: LegalDocumentKind) {
   return document === 'terms' ? LEGAL_VERSION : AI_NOTICE_VERSION;
 }
 
-export async function hasAcceptedCurrent(db: Database, userId: string, document: LegalDocumentKind) {
+export async function hasAcceptedCurrent(db: Pick<Database, 'prepare'>, userId: string, document: LegalDocumentKind) {
   return Boolean(await db.prepare('SELECT 1 FROM legal_acceptance WHERE user_id=? AND document=? AND version=?')
     .get(userId, document, currentLegalVersion(document)));
 }
 
 /** The API side of the terms gate: until the current terms are accepted, a signed-in person gets 403 instead of data. */
-export async function assertTermsAccepted(db: Database, userId: string) {
+export async function assertTermsAccepted(db: Pick<Database, 'prepare'>, userId: string) {
   if (!await hasAcceptedCurrent(db, userId, 'terms')) throw new ApiError(403, 'Para continuar, aceite os Termos de uso e a Política de privacidade.');
 }
 

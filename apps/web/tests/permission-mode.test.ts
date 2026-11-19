@@ -59,10 +59,35 @@ test('modo Manual: reads run directly, and Cancelar leaves everything as it was'
   assert.equal(await caseNamed(person.officeId, name), undefined);
 });
 
-test('modo Completo: the agent writes without a proposal', async () => {
-  const { person, complete } = await office();
+test('Por alçada: a routine write runs without a proposal, even when the mode is omitted', async () => {
+  const { person } = await office();
   const name = `Alimentos ${randomUUID().slice(0, 8)}`;
-  await runCapability(complete, 'k5_vault_create_case', { name });
+  await runCapability({ ...person, invocation: 'agent' }, 'k5_vault_create_case', { name });
   assert.ok(await caseNamed(person.officeId, name));
   assert.equal((await testDb.prepare('SELECT count(*)::int AS count FROM capability_approval WHERE office_id=?').get<{ count: number }>(person.officeId))?.count, 0);
+});
+
+test('Por alçada: a private folder is routine, but opening access requires confirmation', async () => {
+  const { person, complete, caseId } = await office();
+  const { folder } = await runCapability(complete, 'k5_vault_create_folder', {
+    caseId, name: 'Minutas', visibility: 'private',
+  }) as { folder: { id: string } };
+  const visibility = async () => {
+    const result = await runCapability(person, 'k5_vault_list_folders', { caseId }) as { folders: { id: string; visibility: string }[] };
+    return result.folders.find(item => item.id === folder.id)?.visibility;
+  };
+  const id = await proposal(runCapability(complete, 'k5_vault_update_folder_access', { folderId: folder.id, visibility: 'public' }));
+  assert.equal(await visibility(), 'private');
+  const confirmed = await decideAgentApproval(person, id, 'confirm');
+  assert.equal(confirmed.state, 'confirmed', confirmed.result);
+  assert.equal(await visibility(), 'public');
+});
+
+test('Por alçada: permanent deletion has no effect before confirmation', async () => {
+  const { person, complete, caseId } = await office();
+  const id = await proposal(runCapability(complete, 'k5_vault_delete_case', { caseId }));
+  assert.equal((await runCapability(person, 'k5_vault_list_cases', {}) as { cases: unknown[] }).cases.length, 1);
+  const confirmed = await decideAgentApproval(person, id, 'confirm');
+  assert.equal(confirmed.state, 'confirmed', confirmed.result);
+  assert.equal((await runCapability(person, 'k5_vault_list_cases', {}) as { cases: unknown[] }).cases.length, 0);
 });

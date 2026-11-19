@@ -21,6 +21,8 @@ import { createSecretRef } from "../src/lib/application/secrets-service";
 import { runCapability } from "../src/lib/agent-tools";
 import { createConversation } from "../src/lib/ai-store";
 import { recordProvenance } from "../src/lib/case-pages/provenance";
+import { decideAgentApproval } from "../src/lib/application/agent-approvals";
+import { fixtureSession } from "./session-fixture";
 
 async function seedFixture() {
   const userLawyer = randomUUID();
@@ -87,7 +89,7 @@ test("vault deletion can resume after approval consumption", async () => {
 
 test("a committed deletion returns success without re-authorizing the removed resource", async () => {
   const { userLawyer, officeA } = await seedFixture();
-  const owner = { officeId: officeA, userId: userLawyer };
+  const owner = { officeId: officeA, userId: userLawyer, sessionId: await fixtureSession(userLawyer) };
   const conversation = await createConversation(testDb, owner);
   const context: WorkspaceContext = { ...owner, invocation: "agent", conversationId: conversation.id };
   const ingested = await vaultService.ingestUpload(owner, {
@@ -95,9 +97,19 @@ test("a committed deletion returns success without re-authorizing the removed re
   });
   // The conversation provenance still points at the document the deletion just removed.
   await recordProvenance(context, "conversation", conversation.id, { complete: false, dependencies: [{ kind: "document", id: ingested.document.id }] });
-  const result = await runCapability(context, "k5_vault_delete_document", { documentId: ingested.document.id, idempotencyKey: randomUUID() });
-  assert.deepEqual(result, { success: true });
+  let approvalId: string | null = null;
+  await assert.rejects(runCapability(context, "k5_vault_delete_document", { documentId: ingested.document.id, idempotencyKey: randomUUID() }),
+    (error: CapabilityError) => {
+      approvalId = approvalsService.approvalIdFromMessage(error.message);
+      return error.code === "APPROVAL_REQUIRED" && approvalId !== null;
+    });
+  assert.ok(approvalId);
+  assert.ok(await testDb.prepare("SELECT id FROM vault_document WHERE id=? AND deleted_at IS NULL").get(ingested.document.id));
+  const result = await decideAgentApproval(owner, approvalId, "confirm");
+  assert.equal(result.state, "confirmed", result.result);
   assert.equal((await testDb.prepare("SELECT id FROM vault_document WHERE id=? AND deleted_at IS NULL").get(ingested.document.id)), undefined);
+  // The first and replayed decisions have the same JSON response, without an optional href.
+  assert.deepEqual(await decideAgentApproval(owner, approvalId, "confirm"), JSON.parse(JSON.stringify(result)));
 });
 
 test("vault document service: versions, tombstone and office isolation", async () => {

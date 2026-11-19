@@ -35,10 +35,12 @@ Quando falta um dado necessário ou há registros parecidos, o Sig pergunta. Nã
 O Sig decide como responder e quais ações executar para atender ao pedido. Ao lado do microfone,
 no campo de mensagem, o **Modo de permissão** define se ele pede confirmação antes de agir:
 
-- **Completo**, o padrão: o Sig cria, edita, exclui, envia e compartilha diretamente, com os acessos
-  da pessoa.
-- **Manual**: toda ação que altera algo espera a pessoa pressionar Confirmar no chat. Consultas e
-  leituras rodam direto. Envios pelo Google mostram a revisão antes de liberar o Confirmar.
+- **Por alçada**, o padrão: o Sig consulta fontes autorizadas, prepara rascunhos privados e registra
+  tarefas internas sem interromper você. Enviar mensagens ou convites, compartilhar conteúdo,
+  alterar acessos, excluir sem volta ou efetivar valores e recebimentos exige confirmação.
+  Salvar um rascunho não autoriza enviá-lo.
+- **Manual**: pede confirmação também para alterações rotineiras. Consultas e registros simples
+  de leitura continuam diretos. Operações críticas do Google mostram os dados para revisão.
 
 A escolha fica guardada no navegador e vale para as mensagens seguintes. Em qualquer modo, sessão,
 escritório, permissões, versões e bloqueios de acesso continuam sendo conferidos pelo aplicativo.

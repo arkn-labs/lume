@@ -31,11 +31,11 @@ function subscribe(listener: () => void) {
 }
 
 const options: Record<PermissionMode, { label: string; detail: string; icon: typeof LightningIcon }> = {
-  manual: { label: "Manual", detail: "Pede sua confirmação antes de cada ação que altera algo.", icon: ShieldCheckIcon },
-  complete: { label: "Completo", detail: "Age direto, com todos os seus acessos, sem pedir confirmação.", icon: LightningIcon },
+  manual: { label: "Manual", detail: "Pede confirmação também para alterações rotineiras.", icon: ShieldCheckIcon },
+  complete: { label: "Por alçada", detail: "Resolve rotinas e pede confirmação para ações críticas.", icon: LightningIcon },
 };
 
-/** "Modo de permissão", beside the microphone: Manual asks before each action, Completo acts alone. */
+/** "Modo de permissão", beside the microphone. */
 export function PermissionModeControl({ disabled = false }: { disabled?: boolean }) {
   const mode = useSyncExternalStore(subscribe, readPermissionMode, () => DEFAULT_PERMISSION_MODE);
   const current = options[mode];

@@ -30,6 +30,12 @@ test('the address names the tab or panel on screen, and Arquivos is the bare cas
   for (const tab of ['files', 'notes', 'conversations'] as const) assert.equal(casePlace(sectionParam(tab, null), all).tab, tab);
 });
 
+test('a triage link opens its own tab in the case, even when it must explain that access is unavailable', () => {
+  assert.equal(sectionParam('triage', null), 'triage');
+  assert.equal(casePlace('triage', all).tab, 'triage');
+  assert.equal(casePlace('triage', { processes: false, honorarios: false }).tab, 'triage');
+});
+
 test('deadlines read in words and are urgent within three days or late', () => {
   const today = '2026-10-28';
   assert.equal(deadlinePhrase('2026-10-28', today), 'hoje');

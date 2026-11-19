@@ -1,7 +1,7 @@
 import type { CaseTask } from '@/lib/case-tasks/contracts';
 
-/** The tabs of a case: its Drive folder, the conversations about it and its notes. */
-export type CaseTab = 'files' | 'conversations' | 'notes';
+/** The tabs of a case, including personal publication triage. */
+export type CaseTab = 'files' | 'conversations' | 'notes' | 'triage';
 /** What the "⋯" menu opens in place of the tab's content. */
 export type CasePanel = 'processes' | 'honorarios';
 /** A section the address can name: the tabs, the menu's panels, and the older section names. */
@@ -16,7 +16,7 @@ export type CasePlace = {
   sharing: boolean;
 };
 
-const tabs: Record<string, CaseTab> = { files: 'files', artifacts: 'files', all: 'files', overview: 'files', references: 'files', pages: 'notes', notes: 'notes', conversations: 'conversations' };
+const tabs: Record<string, CaseTab> = { files: 'files', artifacts: 'files', all: 'files', overview: 'files', references: 'files', pages: 'notes', notes: 'notes', conversations: 'conversations', triage: 'triage' };
 
 /**
  * Where an address's `section` lands now that a case is tabs and an aside. Older links keep working:
@@ -27,7 +27,7 @@ const tabs: Record<string, CaseTab> = { files: 'files', artifacts: 'files', all:
 export function casePlace(section: string | null | undefined, allowed: { processes: boolean; honorarios: boolean }): CasePlace {
   const place: CasePlace = { tab: 'files', panel: null, tasks: false, sharing: false };
   if (!section) return place;
-  if (section in tabs) return { ...place, tab: tabs[section] };
+  if (Object.hasOwn(tabs, section)) return { ...place, tab: tabs[section] };
   if (section === 'tasks') return { ...place, tasks: true };
   if (section === 'participants') return { ...place, sharing: true };
   if (section === 'processes' && allowed.processes) return { ...place, panel: 'processes' };

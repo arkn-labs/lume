@@ -26,7 +26,7 @@ async function accept(document: LegalDocumentKind) {
   if (!response.ok) throw new Error();
 }
 
-function useAcceptance(document: LegalDocumentKind) {
+function useAcceptance(document: LegalDocumentKind, onAccepted?: () => void) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [refreshing, startRefresh] = useTransition();
@@ -36,6 +36,7 @@ function useAcceptance(document: LegalDocumentKind) {
     setError("");
     try {
       await accept(document);
+      onAccepted?.();
       startRefresh(() => router.refresh());
     } catch {
       setError("Não foi possível registrar. Confira sua conexão e tente novamente.");
@@ -102,23 +103,32 @@ export function TermsGate({ updatedLabel, firstTime, signInHref = SIGN_IN_PATH, 
 
 /** Shown in place of the chat until the person reads, once, how their content reaches the AI providers. */
 export function AiDataNotice() {
-  const { pending, error, submit } = useAcceptance("ai_notice");
   return (
     <section aria-labelledby="ai-notice-title" className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-5 py-10 md:px-8">
       <div>
         <h1 id="ai-notice-title" className="mb-5 text-[28px] leading-[1.15] font-normal tracking-[-0.025em] text-balance">Antes de usar a Signum</h1>
-        <div className="grid gap-4 text-[15px] leading-relaxed text-pretty">
-          <p>Para responder, o Sig envia a provedores de inteligência artificial, como OpenAI, Anthropic e Google, o que você escreve, os anexos e os trechos dos documentos consultados. Esse conteúdo é processado como enviado, <strong className="font-medium">sem anonimização</strong>.</p>
-          <p>Inclua somente os dados pessoais e as informações sigilosas necessários à tarefa. Antes de tratar dados de clientes ou de terceiros, considere o sigilo profissional e a base legal aplicável. Dados sensíveis, como informações de saúde ou de crianças e adolescentes, pedem cuidado redobrado.</p>
-          <p>As respostas podem conter erros. Confira fatos, citações e fontes antes de usá-las em um caso.</p>
-          <p className="text-sm text-muted-foreground">Mais detalhes na <Link href="/politica-privacidade#inteligencia-artificial" target="_blank" rel="noopener noreferrer" className="text-foreground underline underline-offset-4">Política de privacidade<span className="sr-only"> (abre em nova aba)</span></Link>.</p>
-          {failure(error)}
-          <Button size="lg" className="mt-2 w-fit min-w-48 justify-between" disabled={pending} onClick={() => void submit()}>
-            {pending ? "Registrando…" : "Entendi"}
-            {pending ? <CircleNotchIcon className="size-4 animate-spin" aria-hidden="true" /> : <ArrowRightIcon className="size-4" aria-hidden="true" />}
-          </Button>
-        </div>
+        <AiDataNoticeContent />
       </div>
     </section>
+  );
+}
+
+export function AiDataNoticeContent({ triage = false, onAccepted }: { triage?: boolean; onAccepted?: () => void }) {
+  const { pending, error, submit } = useAcceptance("ai_notice", onAccepted);
+  return (
+    <div className="grid min-w-0 gap-4 text-[15px] leading-relaxed text-pretty">
+      <p>{triage
+        ? "Quando a triagem usa inteligência artificial, o Sig pode enviar trechos autorizados das publicações ao provedor de IA."
+        : "Para responder, o Sig envia a provedores de inteligência artificial, como OpenAI, Anthropic e Google, o que você escreve, os anexos e os trechos dos documentos consultados."}
+        {" Esse conteúdo é processado como enviado, "}<strong className="font-medium">sem anonimização</strong>.</p>
+      <p>Inclua somente os dados pessoais e as informações sigilosas necessários à tarefa. Antes de tratar dados de clientes ou de terceiros, considere o sigilo profissional e a base legal aplicável. Dados sensíveis, como informações de saúde ou de crianças e adolescentes, pedem cuidado redobrado.</p>
+      <p>As respostas podem conter erros. Confira fatos, citações e fontes antes de usá-las em um caso.</p>
+      <p className="text-sm text-muted-foreground">Mais detalhes na <Link href="/politica-privacidade#inteligencia-artificial" target="_blank" rel="noopener noreferrer" className="text-foreground underline underline-offset-4">Política de privacidade<span className="sr-only"> (abre em nova aba)</span></Link>.</p>
+      {failure(error)}
+      <Button type="button" size="lg" className="mt-2 w-fit min-w-48 justify-between" disabled={pending} onClick={() => void submit()}>
+        {pending ? "Registrando…" : "Entendi"}
+        {pending ? <CircleNotchIcon className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <ArrowRightIcon className="size-4" aria-hidden="true" />}
+      </Button>
+    </div>
   );
 }

@@ -8,6 +8,7 @@ import { CapabilityError } from '@/lib/capabilities/errors';
 import type { CapabilityInput as Input } from '@/lib/capabilities/contracts';
 import { assertCapabilityAllowed, type WorkspaceContext } from '@/lib/application/context';
 import { createApprovalProposal, canonicalInput, type ApprovalRow } from '@/lib/application/approvals-service';
+import { agentNeedsApproval } from '@/lib/application/agent-authority';
 import { googleJson, googleRequest, requireConnection, type ConnectionRow } from '../connections';
 import { checkpointOperation, markOperationEffect, runGoogleOperation, type Reconciler, type RunningOperation } from '../operations';
 import { GoogleApiError } from '../transport';
@@ -554,7 +555,7 @@ export async function shareEvent(context:WorkspaceContext,input:Input<'k5_calend
       .get(event.id, context.officeId, context.userId, event.version);
     if (!liveConnection || !liveEvent) throw new CapabilityError('CONFLICT', 'O evento ou a conexão mudou. Prepare uma nova proposta.');
     await assertCapabilityAllowed(context, 'k5_calendar_share_event', tx);
-    if (context.invocation === 'webmcp') {
+    if (context.invocation === 'webmcp' || agentNeedsApproval(context, 'k5_calendar_share_event', originalInput)) {
       const proposal = await createApprovalProposal(context, 'k5_calendar_share_event', originalInput, event.id, event.version, 600_000, tx);
       await tx.prepare('UPDATE capability_approval SET content_policy=?::jsonb,calendar_share_payload=?::jsonb WHERE id=?')
         .run(JSON.stringify(writing.policy), JSON.stringify(payload), proposal.id);

@@ -58,7 +58,7 @@ import * as portal from '@/lib/application/portal-agent-service';
 import { delegateAgentTask } from '@/lib/application/task-delegation';
 import { getAgentSettings, changeAgentSettings } from '@/lib/application/agent-settings-service';
 import { searchPlatformHelp } from '@/lib/platform-help/service';
-import { centrallyConfirmed, manualGate, requireAgentApproval, requireManualApproval } from '@/lib/application/approvals-service';
+import { centrallyConfirmed, executorApprovalGate, requireAgentApproval, requireExecutorApproval } from '@/lib/application/approvals-service';
 
 type Executor = (context: WorkspaceContext, input: never) => unknown;
 
@@ -344,9 +344,8 @@ async function runAuditedCapability<N extends CapabilityName>(
 
   const execute = async () => {
     ran = true;
-    // "Manual": the action waits for Confirmar in the chat; its confirmed run comes back here with the proposal.
-    const running = manualGate(authorized, name, capability.effect)
-      ? await requireManualApproval(authorized, name, input, capability.description) : authorized;
+    const running = executorApprovalGate(authorized, name, capability.effect, input)
+      ? await requireExecutorApproval(authorized, name, input, capability.description) : authorized;
     if (centrallyConfirmed(name) && !(capability.preparation === 'research-content' && input.change)) {
       const { approvalId, ...proposal } = input;
       await requireAgentApproval(running, name, typeof approvalId === 'string' ? approvalId : undefined, proposal, null, capability.description);
@@ -382,14 +381,18 @@ async function runAuditedCapability<N extends CapabilityName>(
 
 export type ApprovalRequest = { preparedContent?: boolean; toolCallId?: string; capability: CapabilityName; approvalId: string; input: Record<string, unknown> };
 
-export function agentTools(context: WorkspaceContext, onApproval?: (request: ApprovalRequest) => void, options: { whatsappEnabled?: boolean; lockedModules?: readonly ExtraModule[] } = {}) {
+type AgentToolOptions = { whatsappEnabled?: boolean; lockedModules?: readonly ExtraModule[];
+  readOnly?: boolean; beforeWrite?: (callId?: string) => void | Promise<void> };
+
+export function agentTools(context: WorkspaceContext, onApproval?: (request: ApprovalRequest) => void, options: AgentToolOptions = {}) {
   return Object.fromEntries(publishedCapabilities('agent')
+    .filter(name => !options.readOnly || capabilities[name].effect === 'read')
     .filter(name => capabilities[name].module !== 'whatsapp' || options.whatsappEnabled)
     .filter(name => !options.lockedModules?.includes(capabilityModules[capabilities[name].module]!))
-    .map((name) => [name, toolFor(name, context, onApproval)]));
+    .map((name) => [name, toolFor(name, context, onApproval, options.beforeWrite)]));
 }
 
-function toolFor(name: CapabilityName, context: WorkspaceContext, onApproval?: (request: ApprovalRequest) => void) {
+function toolFor(name: CapabilityName, context: WorkspaceContext, onApproval?: (request: ApprovalRequest) => void, beforeWrite?: AgentToolOptions['beforeWrite']) {
   const capability: Capability = capabilities[name];
   return createTool({
     id: name,
@@ -398,6 +401,8 @@ function toolFor(name: CapabilityName, context: WorkspaceContext, onApproval?: (
     outputSchema: capability.output,
     execute: async (input: unknown, execution?: { agent?: { toolCallId?: string } }) => {
       try {
+        context.signal?.throwIfAborted();
+        if (beforeWrite && capability.effect === 'write') await beforeWrite(execution?.agent?.toolCallId);
         const result = await traceToolCall(name, () => runCapability({ ...context, invocation: 'agent' }, name, input));
         if (context.conversationId) {
           await recordSources(context, context.conversationId, sourcesFromTool(name, result))

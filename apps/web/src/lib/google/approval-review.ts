@@ -8,7 +8,12 @@ export function googleApprovalReview(row: ApprovalRow): Array<{ label: string; v
     const payload = row.calendar_share_payload;
     return [{ label: 'Título', value: payload.title }, { label: 'Descrição', value: payload.notes }, { label: 'Local', value: payload.location }];
   }
-  const input = JSON.parse(row.normalized_input) as { __bound?: { review?: unknown } };
+  const input = JSON.parse(row.normalized_input) as { __bound?: { review?: unknown }; action?: string; threadId?: string };
+  if (row.capability_name === 'k5_gmail_modify_thread' && input.threadId && input.action) {
+    const labels: Record<string, string> = { archive: 'Arquivar', read: 'Marcar como lida', unread: 'Marcar como não lida',
+      star: 'Marcar com estrela', unstar: 'Remover estrela', inbox: 'Mover para a caixa de entrada', trash: 'Mover para a lixeira', restore: 'Restaurar' };
+    return [{ label: 'Ação', value: labels[input.action] ?? input.action }, { label: 'Conversa do Gmail', value: input.threadId }];
+  }
   const values = input.__bound?.review;
   if (!Array.isArray(values)) return [];
   return values.filter((value): value is { label: string; value: string } =>

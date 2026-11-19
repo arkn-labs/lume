@@ -15,6 +15,7 @@ import { admitTurn, releaseTurn, TurnRefused, type TurnLease } from '@/lib/chat-
 import { agendaEventStatement } from '@/lib/notifications/events';
 import { requireAgentApproval } from './approvals-service';
 import type { CapabilityInput } from '@/lib/capabilities/contracts';
+import type { PermissionMode } from '@/lib/permission-mode';
 
 export const taskDelegationInput = z.object({ activityId: z.string().min(1).max(64), timeZone: z.string().max(80).optional() }).strict();
 
@@ -27,7 +28,7 @@ export async function delegateAgentTask(context: WorkspaceContext, input: Capabi
     : (await getActivity(personal, { activityId: input.activityId })).activity;
   if (activity.version !== input.version) throw new CapabilityError('CONFLICT', 'A tarefa mudou. Consulte a versão atual antes de delegar.');
   const { approvalId, ...proposal } = input;
-  await requireAgentApproval(context, 'k5_agenda_delegate_task', approvalId, proposal, input.activityId, 'Confirme antes de iniciar outra conversa para executar esta tarefa.');
+  await requireAgentApproval(context, 'k5_agenda_delegate_task', approvalId, proposal, input.activityId, 'Confirme o início da tarefa. Isto não confirma nenhuma ação da conversa delegada.');
   return delegateTask(context, { activityId: input.activityId, timeZone: input.timeZone }, { expectedVersion: input.version });
 }
 
@@ -39,13 +40,16 @@ export async function delegateTask(context: WorkspaceContext, raw: unknown, opti
     .get<{ visibility: string; case_id: string | null; office_id: string }>(input.activityId);
   const shared = identity?.visibility === 'case';
   const authorized = { ...context, officeId: context.caseScope?.homeOfficeId ?? context.officeId, caseScope: undefined };
+  // A click in Agenda authorizes starting, not acting with full access.
+  const permissionMode: PermissionMode = context.invocation === 'agent' && context.permissionMode === 'complete' ? 'complete' : 'manual';
   if (shared) await taskAccess(authorized, identity.case_id!);
   else await assertCapabilityAllowed(authorized, 'k5_agenda_update_activity');
   const activity = shared ? { ...(await getCaseTask(authorized,{caseId:identity.case_id!,activityId:input.activityId})).task, kind:'task', clientId:null }
     : (await getActivity(authorized,input)).activity;
   if (activity.kind !== 'task') throw new CapabilityError('INVALID', 'Somente tarefas podem ser delegadas ao Sig.');
   const taskOfficeId = shared ? identity!.office_id : authorized.officeId;
-  await scopeCapability({ ...authorized, invocation:'agent' }, 'k5_knowledge_search', { caseId: activity.caseId ?? undefined, documentIds: [] });
+  const lookup = await scopeCapability({ ...authorized, invocation:'agent' }, 'k5_knowledge_search', { caseId: activity.caseId ?? undefined, documentIds: [] });
+  await assertCapabilityAllowed(lookup, 'k5_knowledge_search');
   const ready = options.ready ?? (async () => (await planTaskModel('agent.chat')).status === 'ready');
   const available = await ready();
   const requireReady = () => { if (!available) throw new CapabilityError('NOT_READY', 'O Sig está indisponível. Confira a configuração de IA com o administrador.'); };
@@ -59,14 +63,20 @@ export async function delegateTask(context: WorkspaceContext, raw: unknown, opti
     if (!current) throw new CapabilityError('NOT_FOUND', 'Tarefa não encontrada.');
     if (options.expectedVersion !== undefined && current.version !== options.expectedVersion)
       throw new CapabilityError('CONFLICT', 'A tarefa mudou. Consulte a versão atual antes de delegar.');
-    const existing = await tx.prepare(`SELECT c.id,c.messages FROM agenda_delegation d JOIN ai_conversation c ON c.id=d.conversation_id
+    const existing = await tx.prepare(`SELECT c.id,d.initial_turn,(jsonb_array_length(c.messages::jsonb)=1) AS untouched
+      FROM agenda_delegation d JOIN ai_conversation c ON c.id=d.conversation_id
       WHERE d.activity_id=? AND d.office_id=? AND d.user_id=? AND c.office_id=? AND c.user_id=?`)
-      .get<{ id: string; messages: string }>(activity.id, authorized.officeId, authorized.userId, authorized.officeId, authorized.userId);
+      .get<{ id: string; initial_turn: string; untouched: boolean }>(activity.id, authorized.officeId, authorized.userId, authorized.officeId, authorized.userId);
     if (existing) {
-      const messages = z.array(z.object({ role: z.string() })).parse(JSON.parse(existing.messages));
-      if (current.status === 'completed' || current.status === 'cancelled' || messages.some(message => message.role === 'assistant')) return { id: existing.id, lease: null };
+      // Only a start that never claimed its receipt can be attempted again here.
+      if (current.status === 'completed' || current.status === 'cancelled' || existing.initial_turn !== 'ready' || !existing.untouched) return { id: existing.id, lease: null };
       requireReady();
-      try { return { id: existing.id, lease: await admitTurn(tx, authorized, existing.id) }; } catch (error) {
+      try {
+        const lease = await admitTurn(tx, authorized, existing.id);
+        if (permissionMode === 'manual') await tx.prepare("UPDATE agenda_delegation SET permission_mode='manual' WHERE conversation_id=? AND office_id=? AND user_id=? AND initial_turn='ready'")
+          .run(existing.id, authorized.officeId, authorized.userId);
+        return { id: existing.id, lease };
+      } catch (error) {
         if (error instanceof TurnRefused && error.reason === 'busy') return { id: existing.id, lease: null };
         throw error;
       }
@@ -75,7 +85,7 @@ export async function delegateTask(context: WorkspaceContext, raw: unknown, opti
     if (current.version !== activity.version) throw new CapabilityError('CONFLICT', 'A tarefa mudou. Atualize a página e tente novamente.');
     requireReady();
     const id = randomUUID();
-    const text = `Execute esta tarefa${shared ? ' compartilhada do caso' : ' do escritório'}: ${activity.title}\n\nConsulte ${shared ? 'a tarefa compartilhada com k5_case_tasks_get' : 'a atividade'} ${activity.id} para conferir os dados atuais e use o caso e o cliente vinculados quando necessário. Mantenha a tarefa em andamento enquanto houver trabalho pendente. Conclua somente após entregar o resultado solicitado. Se faltar informação, pergunte nesta conversa.\n\nDados da tarefa:\n${JSON.stringify({ title: activity.title, notes: activity.notes, dueOn: activity.dueOn, caseId: activity.caseId, clientId: activity.clientId })}`;
+    const text = `Execute esta tarefa${shared ? ' compartilhada do caso' : ' do escritório'}: ${activity.title}\n\nConsulte ${shared ? 'a tarefa compartilhada com k5_case_tasks_get' : 'a atividade com k5_agenda_get_activity'} ${activity.id} para conferir os dados atuais. Consulte as fontes autorizadas do caso e do cliente antes de escalar uma lacuna; entregue o que não depender dela e sinalize as premissas. Não trate a data da Agenda como prazo jurídico confirmado. Peça só a decisão ou o dado indispensável para mudar uma providência material, com recomendação. Mantenha a tarefa em andamento enquanto houver trabalho pendente; só proponha concluí-la depois de entregar o resultado. Confirmar a delegação não confirma outros atos. Cite resultados efetivamente obtidos e não declare escrita, envio ou conclusão sem o retorno que os comprove.\n\nDados da tarefa:\n${JSON.stringify({ title: activity.title, notes: activity.notes, dueOn: activity.dueOn, caseId: activity.caseId, clientId: activity.clientId })}`;
     const messageId=randomUUID(),submissionId=randomUUID();
     const scope={version:2,label:'Caso compartilhado',caseId:activity.caseId!,documentIds:[],researchReferenceIds:[]};
     const policy=sharedRow ? combinePolicy('',text,[taskPolicy(sharedRow)],'person',submissionId) : undefined;
@@ -90,8 +100,8 @@ export async function delegateTask(context: WorkspaceContext, raw: unknown, opti
       await tx.prepare(`INSERT INTO ai_source_provenance(office_id,user_id,resource_kind,resource_id,complete,dependencies)
         VALUES(?,?,'conversation',?,?,?::jsonb)`).run(authorized.officeId,authorized.userId,id,policy.eligible,JSON.stringify(policy.guards));
     }
-    await tx.prepare('INSERT INTO agenda_delegation(activity_id,office_id,user_id,conversation_id) VALUES(?,?,?,?)')
-      .run(activity.id, authorized.officeId, authorized.userId, id);
+    await tx.prepare("INSERT INTO agenda_delegation(activity_id,office_id,user_id,conversation_id,permission_mode,initial_turn) VALUES(?,?,?,?,?,'ready')")
+      .run(activity.id, authorized.officeId, authorized.userId, id, permissionMode);
     if (current.status === 'pending') {
       const token = randomUUID();
       await tx.prepare("UPDATE agenda_activity SET status='in_progress',version=version+1,updated_at=CURRENT_TIMESTAMP,mutation_token=? WHERE id=? AND office_id=?")
@@ -106,7 +116,8 @@ export async function delegateTask(context: WorkspaceContext, raw: unknown, opti
   });
   if (result.lease) {
     try {
-      await (options.start ?? startChatRun)({ workspace: authorized, conversationId: result.id, lease: result.lease,
+      await (options.start ?? startChatRun)({ workspace: { userId: authorized.userId, officeId: authorized.officeId, sessionId: authorized.sessionId },
+        conversationId: result.id, lease: result.lease, delegated: true,
         request: { caseId: activity.caseId ?? undefined, documentIds: [], researchReferenceIds: [], attachments: [], timeZone: input.timeZone } });
     } catch (error) {
       await releaseTurn(authorized, result.id, result.lease);
