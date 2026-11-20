@@ -1,9 +1,13 @@
 import { z } from 'zod';
 const id = z.string().uuid();
+export const portalCaseId = z.string().trim().min(1).max(64);
+export const optionalPortalCaseId = portalCaseId.nullish();
+const optionalFormId = (schema: z.ZodString) => z.union([schema, z.literal('').transform(() => null), z.null()]);
 // CRM client ids are UUIDs, or a sha256 hex when created with an idempotencyKey (lib/capabilities/agenda.ts).
 export const clientId = z.string().min(1).max(64);
 export const portalFileDto = z.object({ id, name: z.string(), kind: z.enum(['published','upload','proof']), mimeType: z.string(), byteSize: z.number().int(),
-  createdAt: z.iso.datetime({ offset: true }), installmentId: z.string().nullable(), taskId: z.string().nullable().default(null), createdByName: z.string(), url: z.string() });
+  createdAt: z.iso.datetime({ offset: true }), installmentId: z.string().nullable(), taskId: z.string().nullable().default(null),
+  itemId: id.nullable(), caseId: portalCaseId.nullable(), createdByName: z.string(), url: z.string() });
 export const portalAccessDto = z.object({ id, email: z.email(), state: z.enum(['invited','active','expired','revoked']), version: z.number().int(),
   expiresAt: z.iso.datetime({ offset: true }).nullable(), acceptedAt: z.iso.datetime({ offset: true }).nullable(),
   lastAccessAt: z.iso.datetime({ offset: true }).nullable().default(null), inviteSentAt: z.iso.datetime({ offset: true }).nullable().default(null),
@@ -17,8 +21,12 @@ export const invitePortalInput = z.object({ clientId, email: z.string().trim().t
 export const revokePortalInput = z.object({ clientId, version: z.number().int().positive() });
 export const resendPortalInput = revokePortalInput;
 export const publishChargeInput = z.object({ clientId, installmentId: z.string().min(1).max(64), version: z.number().int().positive() });
-export const publishVaultInput = z.object({ clientId, documentId: z.string().min(1).max(64), idempotencyKey: id });
-export const publishArtifactInput = z.object({ clientId, artifactId: z.string().min(1).max(64), version: z.number().int().positive(), idempotencyKey: id });
+export const publishVaultInput = z.object({ clientId, documentId: z.string().min(1).max(64), idempotencyKey: id, caseId: optionalPortalCaseId });
+export const publishArtifactInput = z.object({ clientId, artifactId: z.string().min(1).max(64), version: z.number().int().positive(), idempotencyKey: id, caseId: optionalPortalCaseId });
+export const saveToVaultInput = z.object({ clientId, fileId: id, caseId: portalCaseId, folderId: portalCaseId.nullish() });
+export const publishPortalFileForm = z.object({ idempotencyKey: id, caseId: optionalFormId(portalCaseId) });
+export const uploadClientFileForm = z.object({ idempotencyKey: id, installmentId: optionalFormId(z.string().min(1).max(64)),
+  taskId: optionalFormId(id), itemId: optionalFormId(id) });
 export type PortalInvitationDelivery = 'sent' | 'failed' | 'not_configured';
 export type PortalView = z.output<typeof portalViewDto>;
 export type PortalManage = z.output<typeof portalManageDto>;

@@ -50,9 +50,9 @@ Relatórios de origem (19/11/2026): auditoria do motor SignuDoc, revisão do por
 
 **Situação anterior.** `portal_task.wants_file` cobre pedido avulso: o cliente envia o arquivo e depois precisa clicar "Marcar como feita" (se esquecer, o escritório não é avisado). Sem checklist por item, sem devolver com motivo, sem câmera nem vários arquivos de uma vez, sem "Salvar no Cofre", sem vínculo com caso. Uploads avulsos e comprovantes não notificam o escritório.
 
-**Feito.** —
+**Feito.** Servidor (20/11/2026, GPT 6.2 Sol): pedido com checklist de até 20 itens (`portal_task_item`, migração `0133`); cada item recebe seus arquivos e o último envio conclui o pedido; sem checklist o fluxo continua o de antes. O advogado aceita ou devolve o pedido inteiro ou um item, com motivo de até 300 caracteres que o cliente lê no portal e recebe por e-mail; o envio antigo deixa de valer para o que foi devolvido; aceite e devolução vão para a auditoria. `case_id` opcional em pendência, arquivo e assinatura, validado contra o vínculo cliente–caso (`crm_client_case`) e o acesso ao caso; o envio do cliente herda o caso do pedido; apagar o caso limpa só o vínculo, também numa assinatura registrada. "Salvar no Cofre" (`save-to-vault`) copia um arquivo recebido para o caso, com nome, tipo e SHA-256, uma vez só, respeitando a política de conteúdo. O upload do cliente gera o aviso `portal.file.uploaded`. Revogar o acesso de um escritório não tira a pessoa do portal de outro; a última revogação encerra a sessão. Testes (escritos pelo orquestrador) em `tests/client-portal-requests.test.ts`; 64 testes do portal, auth, exportação e uso passam.
 
-**Pendente.** Servidor: itens por pedido; enviar conclui o item; estados `enviado` → `aceito` / `devolvido` (com motivo e aviso ao cliente); notificação de upload avulso e comprovante; "Salvar no Cofre" preservando SHA-256; migração com `case_id` opcional em `portal_task`, `client_portal_file` e `portal_signature_request`. Telas: envio em um passo, `multiple` e câmera no celular, revisão do advogado.
+**Pendente.** Telas da revisão (aceitar, devolver com motivo), checklist ao criar o pedido, "Salvar no Cofre" e seleção do caso; "pede arquivo" marcado ao abrir por "Pedir documento". Lembretes de prazo.
 
 **Decisões.** —
 
@@ -64,7 +64,7 @@ Relatórios de origem (19/11/2026): auditoria do motor SignuDoc, revisão do por
 
 Telas (20/11/2026): seção "Com clientes" no Início, depois de "Precisa de você", só quando há algo: "Em aberto" (mensagens, pendências atrasadas, assinaturas esperando) e "Nos últimos 7 dias" (assinou, enviou arquivo ou comprovante, concluiu pendência), com o status em texto colorido e há quanto tempo; some quando vazia ou sem permissão, e uma linha discreta com "Tentar novamente" no erro. Lista de clientes com o status mais urgente do portal em cor. Na ficha do cliente o portal sobe para debaixo dos contatos, com uma linha de estado ("Portal ativo, último acesso ontem") e "Pedir assinatura" e "Pedir documento", que abrem a aba certa com o foco no formulário. O aviso `portal.file.uploaded` aparece nas notificações como os demais.
 
-**Pendente.** Chamar `notifyOffice(... 'portal.file.uploaded' ...)` em `uploadClientFile` (A4). "Pedir documento" ainda abre o formulário com "pede arquivo" desmarcado. Com o `case_id` de A4: grupo "Com o cliente" na coluna do caso e "Enviar ao portal" e "Pedir assinatura" no "⋯" de um PDF do caso e do Cofre. Conferir no navegador: troca de aba vinda do Início, foco depois do carregamento, celular e tema escuro.
+**Pendente.** "Pedir documento" ainda abre o formulário com "pede arquivo" desmarcado. Com o `case_id` de A4: grupo "Com o cliente" na coluna do caso e "Enviar ao portal" e "Pedir assinatura" no "⋯" de um PDF do caso e do Cofre. Conferir no navegador: troca de aba vinda do Início, foco depois do carregamento, celular e tema escuro.
 
 **Decisões.** —
 
@@ -84,7 +84,7 @@ Telas (20/11/2026): seção "Com clientes" no Início, depois de "Precisa de voc
 
 **Feito.** (19/11/2026) A rota `manage` grava `office_audit_event` ao publicar e retirar arquivo e cobrança, publicar do Cofre ou do editor, remover arquivo, cancelar e reabrir pendência e enviar mensagem (novas entradas no catálogo, sem o texto da mensagem); pedidos de assinatura e pendências criadas seguem auditados no serviço, sem registro duplo com o Sig. Upload direto de PDF pelo escritório também é auditado. A exportação do escritório inclui acessos, arquivos, cobranças, assinaturas, mensagens e pendências do portal, sem token, chave de armazenamento nem política interna, e copia os arquivos ativos em `portal/<cliente>/`. `platform-usage.ts` conta as assinaturas atuais (`portal_signature_request`) e ganha a linha "Portal do cliente". A rota `manage` também leva os links diretos dos avisos (A1). `credential-rotation.ts` conferido: `signature_connection` e `signature_request` ainda existem no esquema; nada mudou.
 
-**Pendente.** Revogação restrita ao acesso: `revokePortal` ainda apaga todas as sessões do portal da pessoa, o que a tira do portal de outros escritórios. Vai com A4, que mexe em `service.ts`.
+**Pendente.** — (a revogação restrita ao acesso entrou com A4).
 
 **Decisões.** O subagente rodou os testes com PostgreSQL embutido de novo, sem autorização (29 de 29 passaram, segundo ele); nada ficou no disco nem em processo.
 

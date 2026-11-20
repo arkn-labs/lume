@@ -6,7 +6,7 @@
  */
 import { emailFrame } from '../email-frame';
 
-export type PortalNoticeKind = 'message' | 'signature' | 'task' | 'file' | 'charge';
+export type PortalNoticeKind = 'message' | 'signature' | 'task' | 'task-returned' | 'file' | 'charge';
 
 export const INVITATION_DAYS = 7;
 export const PORTAL_OTP_MINUTES = 10;
@@ -16,7 +16,7 @@ export const PORTAL_OTP_MINUTES = 10;
  * `components/client-portal/client.ts` reads it): `assinatura:<id>`, `pedido:<id>`, `cobranca:<id>`,
  * or `mensagens`. A file has no screen of its own, so its link opens the list.
  */
-const itemPrefix: Partial<Record<PortalNoticeKind, string>> = { signature: 'assinatura', task: 'pedido', charge: 'cobranca' };
+const itemPrefix: Partial<Record<PortalNoticeKind, string>> = { signature: 'assinatura', task: 'pedido', 'task-returned': 'pedido', charge: 'cobranca' };
 const linkId = /^[A-Za-z0-9-]{1,64}$/;
 
 /** The portal link of a notice: the client's access and, when there is one, the item it is about. */
@@ -77,6 +77,7 @@ const notices: Record<PortalNoticeKind, { subject: (office: string) => string; l
   message: { subject: office => `Nova mensagem de ${office}`, line: 'O escritório enviou uma mensagem para você no portal do cliente.' },
   signature: { subject: office => `${office} enviou um documento para assinar`, line: 'Há um documento esperando a sua assinatura no portal do cliente.' },
   task: { subject: office => `${office} pediu uma providência`, line: 'O escritório registrou uma pendência para você no portal do cliente.' },
+  'task-returned': { subject: office => `${office} devolveu uma pendência`, line: 'Confira o motivo e veja o que precisa ajustar no portal do cliente.' },
   file: { subject: office => `${office} compartilhou um documento`, line: 'Há um novo documento disponível para você no portal do cliente.' },
   charge: { subject: office => `${office} enviou uma cobrança`, line: 'Há uma cobrança disponível para consulta no portal do cliente.' },
 };

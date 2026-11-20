@@ -312,6 +312,8 @@ async function requireDestination(context: WorkspaceContext, input: VaultDestina
 export async function copyIntoVault(context: WorkspaceContext, input: VaultDestination, source: {
   identity: unknown[]; origin?: { kind: VaultOriginKind; id: string; version?: number };
   name: string; mimeType: string; extension: string; bytes: () => Promise<Uint8Array>; policy: ContentPolicy;
+  authorize?: (tx: Transaction) => Promise<void>;
+  onCreate?: (tx: Transaction, documentId: string) => Promise<void>;
 }) {
   await requireDestination(context, input);
   const identity = JSON.stringify([...source.identity, context.officeId, input.scope, input.caseId ?? null, input.folderId ?? null]);
@@ -319,6 +321,7 @@ export async function copyIntoVault(context: WorkspaceContext, input: VaultDesti
   const documentId = `${digest.slice(0,8)}-${digest.slice(8,12)}-5${digest.slice(13,16)}-a${digest.slice(17,20)}-${digest.slice(20,32)}`;
   const reuse = async () => documentTransaction(context, async tx => {
     await assertCapabilityAllowed(context, 'k5_vault_ingest_upload', tx);
+    await source.authorize?.(tx);
     await assertPolicyAccess(context.userId, source.policy, tx);
     const existing = await findVaultDocumentIncludingDeleted(context.officeId, documentId, tx);
     if (!existing) throw new CapabilityError('NOT_FOUND', 'Cópia indisponível.');
@@ -341,7 +344,10 @@ export async function copyIntoVault(context: WorkspaceContext, input: VaultDesti
     await createVaultDocument(context, {
       id: documentId, storageKey: key, originalName: source.name, mimeType: source.mimeType,
       byteSize: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex'),
-    }, { ...input, documentId, origin: source.origin, policy: source.policy });
+    }, { ...input, documentId, origin: source.origin, policy: source.policy, onCreate: async (tx, id) => {
+      await source.authorize?.(tx);
+      await source.onCreate?.(tx, id);
+    } });
   } catch (error) {
 
     const committed = await findVaultDocumentIncludingDeleted(context.officeId, documentId);

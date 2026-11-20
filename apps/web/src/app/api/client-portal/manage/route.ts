@@ -7,7 +7,9 @@ import * as portal from '@/lib/client-portal/service';
 import * as contract from '@/lib/client-portal/contracts';
 import { deliverInvitation, noticeClient } from '@/lib/client-portal/notify';
 import { sendForSignature, cancelSignature } from '@/lib/client-portal/signatures';
-import { createTask, cancelTask, reopenTask } from '@/lib/client-portal/tasks';
+import { createTask, cancelTask, reopenTask, reviewTask } from '@/lib/client-portal/tasks';
+import { reviewTaskInput } from '@/lib/client-portal/work-contracts';
+import { savePortalFileToVault } from '@/lib/client-portal/vault';
 import { markOfficeRead, sendOfficeMessage } from '@/lib/client-portal/messages';
 import { recordAuditLater } from '@/lib/office-audit/record';
 import { withAuditHeaders } from '@/lib/office-audit/request';
@@ -16,7 +18,7 @@ import { DocumentPdfError } from '@/lib/document-pdf-contract';
 import { ApiError } from '@/lib/workspace-api';
 
 const operations = ['invite', 'resend', 'revoke', 'publish-charge', 'publish-artifact', 'publish-vault', 'remove-file', 'withdraw-charge',
-  'send-for-signature', 'cancel-signature', 'create-task', 'cancel-task', 'reopen-task', 'send-message', 'mark-read'] as const;
+  'send-for-signature', 'cancel-signature', 'create-task', 'cancel-task', 'reopen-task', 'review-task', 'save-to-vault', 'send-message', 'mark-read'] as const;
 
 export async function GET(request: Request) {
   try { return Response.json(await portal.managePortal(workspaceContext(await apiWorkspace(request)), contract.clientId.parse(new URL(request.url).searchParams.get('clientId'))), { headers: { 'Cache-Control': 'private, no-store' } }); }
@@ -89,6 +91,13 @@ export async function POST(request: Request) {
         case 'send-for-signature': { const result = await sendForSignature(context, input.data); after(() => noticeClient(context.officeId, clientId(), 'signature', { itemId: result.id })); return Response.json(result, { status: 201 }); }
         case 'cancel-signature': return Response.json(await cancelSignature(context, input.data));
         case 'create-task': { const result = await createTask(context, input.data); after(() => noticeClient(context.officeId, clientId(), 'task', { itemId: result.id })); return Response.json(result, { status: 201 }); }
+        case 'review-task': {
+          const data = reviewTaskInput.parse(input.data);
+          const result = await reviewTask(context, data);
+          if (data.decision === 'return') after(() => noticeClient(context.officeId, data.clientId, 'task-returned', { itemId: data.taskId }));
+          return Response.json(result);
+        }
+        case 'save-to-vault': return Response.json(await savePortalFileToVault(context, input.data));
         case 'cancel-task': {
           const id = clientId();
           const before = await readTaskBefore(context.officeId, id, input.data.taskId);

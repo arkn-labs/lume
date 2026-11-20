@@ -53,7 +53,7 @@ export async function publishAttachment(context: WorkspaceContext, input: Capabi
   await confirm(context, 'k5_portal_publish_attachment', input);
   const bytes = await (await objectStorage()).get(attachment.storage_key);
   return portal.publishPortalFile(context, input.clientId, new File([new Uint8Array(bytes)], attachment.name, { type: 'application/pdf' }),
-    input.idempotencyKey, `attachment:${attachment.id}`, personPolicy(attachment.name, attachment.extracted_text));
+    input.idempotencyKey, { sourceRef: `attachment:${attachment.id}`, policy: personPolicy(attachment.name, attachment.extracted_text) });
 }
 export async function publishCharge(context: WorkspaceContext, input: CapabilityInput<'k5_portal_publish_charge'>) {
   await confirm(context, 'k5_portal_publish_charge', input);
