@@ -1,0 +1,124 @@
+# Plano: Portal do cliente completo e assinatura eletrônica (Signum Sign)
+
+Iniciado em 19/11/2026. Objetivo: transformar o Portal do cliente na camada de comunicação entre advogado e cliente, com o cliente assinando documentos (motor portado do SignuDoc, fork em `dgstack/signum-sign`) e enviando documentos pedidos pelo advogado, integrado ao Espaço do Advogado e em evidência na landing.
+
+Relatórios de origem (19/11/2026): auditoria do motor SignuDoc, revisão do portal e proposta de design. O resumo deles está nas seções "Situação anterior" abaixo.
+
+## Decisões gerais
+
+- **Ordem:** portal primeiro (Fase A, com os dados de hoje), depois o motor de assinatura (Fase B), depois PKI de produção e extras (Fase C).
+- **Arquitetura do motor:** código em `apps/web/src/lib/sign/engine/*`, puro e com os mesmos nomes de arquivo do upstream (`signum-sign/src/lib/services/*`), para acompanhar correções do SignuDoc. Worker: envelopes, `/sign/[token]`, código por e-mail, campos. Container `LumeProcessor` (Node 26): finalização (campos no PDF, certificado de conclusão, selo PAdES, carimbo do tempo, LTV) e verificação criptográfica. Nada de serviço separado na Vercel: o cliente teria dois logins.
+- **Aceite simples atual (`0113`, `portal_signature_request`):** fica somente leitura para o histórico. Pedidos novos usam o motor quando a Fase B estiver no ar.
+- **Selo em produção:** certificado ICP-Brasil e-CNPJ A1 da Signum + TSA RFC 3161. Staging e desenvolvimento usam selo autoassinado.
+- **Entrada do cliente:** código de 6 dígitos por e-mail como padrão, senha opcional, sem verificação dupla de e-mail, sessão do portal de 30 dias, revogável na hora.
+- **Planos:** assinatura inclusa em todos os planos, sem limite por ora; o uso é registrado em `platform-usage.ts` para decidir depois.
+- **Quem faz:** código não-UI e testes automatizados: Gemini 4 Neon high. Telas e front-end: Opus 5.5 medium. Verificação prática em instância local (`verify-lume`, navegador): GPT 6.2 Sol high, só com autorização. Revisão, validação e commits: Claude (orquestrador). Um commit por frente.
+
+## Fase A: portal visível e fácil
+
+### A1. Entrada do cliente (servidor)
+
+**Situação anterior.** Primeiro acesso exige senha de 8+ caracteres e, com e-mail configurado, uma segunda confirmação do e-mail que o convite já provou (`requireEmailVerification` vale para os dois realms, `src/lib/auth-core.ts:83`; o hook de criação consome o convite e notifica o escritório antes de haver sessão). Sessão de 8h ociosa igual ao escritório. Avisos por e-mail sempre apontam para `/client`, sem link para o item. `createTask` não confere se há acesso ativo.
+
+**Feito.** —
+
+**Pendente.** Plugin `emailOTP` do Better Auth no realm `portal`, só para e-mails com acesso convidado/ativo; convite aceito marca o e-mail como verificado; senha opcional; sessão do portal de 30 dias deslizantes (escritório continua 8h); links diretos nos avisos (`/client?acesso=…&item=…`); guarda de acesso em `createTask`; testes em `tests/auth.test.ts` (realm, revogação imediata, logout global, código expirado/tentativas).
+
+**Decisões.** —
+
+### A2. Entrada do cliente (telas)
+
+**Situação anterior.** Convite → cadastro com senha → segundo e-mail → login → procurar a aba. Conta logada com outro e-mail recebe aviso sem botão "Sair". Convite só pode ser copiado; não há envio pelo WhatsApp.
+
+**Feito.** —
+
+**Pendente.** Convite e entrada com código de 6 dígitos; senha como opção; "Sair e entrar com outro e-mail"; botões "Enviar pelo WhatsApp" (`wa.me` com `crm_client.phone` e mensagem pronta) no convite, no pedido de assinatura e no pedido de documento.
+
+**Decisões.** —
+
+### A3. Home do portal e assinatura na mesma página
+
+**Situação anterior.** Abas com cartões de números; o PDF abre em nova aba e o formulário só libera ao voltar (`visibilitychange`), frágil no navegador do WhatsApp e no iOS. Seletor de escritório sem identidade visual.
+
+**Feito.** —
+
+**Pendente.** Lista "Para você" por prazo (assinar, enviar documento, pagar, responder), depois "Do escritório" e "Assinados"; leitura do PDF e assinatura na mesma tela; tela final "Documento assinado" com download; link direto abre o item; estados de carregamento, vazio e erro; teclado e celular.
+
+**Decisões.** —
+
+### A4. Pedido de documento completo
+
+**Situação anterior.** `portal_task.wants_file` cobre pedido avulso: o cliente envia o arquivo e depois precisa clicar "Marcar como feita" (se esquecer, o escritório não é avisado). Sem checklist por item, sem devolver com motivo, sem câmera nem vários arquivos de uma vez, sem "Salvar no Cofre", sem vínculo com caso. Uploads avulsos e comprovantes não notificam o escritório.
+
+**Feito.** —
+
+**Pendente.** Servidor: itens por pedido; enviar conclui o item; estados `enviado` → `aceito` / `devolvido` (com motivo e aviso ao cliente); notificação de upload avulso e comprovante; "Salvar no Cofre" preservando SHA-256; migração com `case_id` opcional em `portal_task`, `client_portal_file` e `portal_signature_request`. Telas: envio em um passo, `multiple` e câmera no celular, revisão do advogado.
+
+**Decisões.** —
+
+### A5. Portal no Espaço do Advogado
+
+**Situação anterior.** O portal só aparece no rodapé da ficha do cliente (`client-detail.tsx:129`). Início, lista de clientes, Cofre e mensagens não mostram assinaturas pendentes, documentos recebidos, mensagens sem resposta nem pendências atrasadas; o caso mostra só um resumo com link.
+
+**Feito.** —
+
+**Pendente.** Consulta agregada por `office_id`; seção "Com clientes" no Início (só quando há algo); status em texto colorido na lista de clientes; portal no topo da ficha do cliente com "Pedir assinatura" e "Pedir documento"; grupo "Com o cliente" no caso; "Enviar ao portal" e "Pedir assinatura" em um PDF do Cofre.
+
+**Decisões.** —
+
+### A6. Landing e documentação
+
+**Situação anterior.** O portal aparece como uma pílula, uma resposta de FAQ e um item de plano, sem imagem. A pílula diz "orientação para assinatura pelo gov.br" (`landing-sections.tsx:124`), o que não corresponde ao produto. `apps/web/docs/portal-cliente.md` chama o produto de Lume e não descreve mensagens, pendências, assinaturas nem e-mails.
+
+**Feito.** Landing (19/11/2026): seção `#cliente` "O cliente assina pelo celular" (`client-scene.tsx`) entre as etapas e o filme, com três quadros (escritório envia, celular do cliente assina, PDF assinado de volta ao caso) e marcas Enviado, Aberto e Assinado em texto colorido; fixada no computador, empilhada no celular, estática com movimento reduzido. Textos da pílula, FAQ, quarto fato do hero, item de plano e JSON-LD saem de `client-copy.ts`; a afirmação "assinatura pelo gov.br" saiu. O texto descreve o fim da Fase A (código por e-mail, link por e-mail ou WhatsApp, aceite eletrônico, documentos pela câmera, boleto e comprovante); `CLIENT_COPY_PHASE_B` fica pronto para a Fase B. `DESIGN.md` descreve a seção.
+
+**Pendente.** Conferir a seção no navegador (computador, celular, movimento reduzido) na verificação da Fase A. Atualizar `portal-cliente.md` e `platform-help/content.json` depois de A1 a A5. Trocar para `CLIENT_COPY_PHASE_B` quando a Fase B estiver no ar.
+
+**Decisões.** A landing não diz que o cliente paga pelo portal: ele baixa o boleto e envia o comprovante. Pagamento pelo portal não existe hoje.
+
+### A7. Higiene
+
+**Situação anterior.** Publicar e retirar pela tela não grava `office_audit_event` (só pelo Sig). `office-export.ts` omite assinaturas, mensagens e pendências do portal. `platform-usage.ts:101` conta a tabela morta `signature_request`. `revokePortal` apaga todas as sessões do portal da pessoa, derrubando o acesso a outros escritórios.
+
+**Feito.** —
+
+**Pendente.** Auditoria das ações da tela; exportação completa; contagem de uso pelas tabelas atuais; revogação restrita ao acesso.
+
+**Decisões.** —
+
+## Fase B: motor de assinatura
+
+### B1. Motor portado
+
+**Situação anterior.** SignuDoc v0.3.0 (`1df503d`) traz finalização, selo PAdES, LTV, revisões incrementais, CMS e auditoria encadeada, escritos para ESIGN/UETA/eIDAS e em inglês. `isQualifiedSignatureCertificate()` só reconhece OIDs eIDAS.
+
+**Pendente.** `src/lib/sign/engine/*` com `UPSTREAM.md` (commit-base e arquivos espelhados); certificado de conclusão e consentimento em pt-BR (MP 2.200-2/2001, Lei 14.063/2020, CPC art. 784 §4º, a conferir com jurídico); horário de Brasília; políticas ICP-Brasil (`2.16.76.1.2.*`) e CPF/CNPJ do certificado; chave do selo cifrada com `platform-crypto.ts` e rotação em `credential-rotation.ts`; testes unitários do motor.
+
+### B2. Finalização no `LumeProcessor`
+
+**Pendente.** RPCs `signFinalize`, `signVerifyPdf`, `signSealIdentity`, `signThumbnail` com execução direta em Node local (como `convertPdf`); instância nomeada `signing` e `max_instances` (decisão de custo pendente); fontes de assinatura no `Dockerfile.processors`.
+
+### B3. Dados, serviços e rotas
+
+**Pendente.** Migração `sign_*` (envelope, signatário, cópia, campo, auditoria append-only, modelo, token de download, código, identidade do selo, provedor, rate limit) com FKs compostas por `office_id`; serviços e APIs autenticadas e públicas com Turnstile; expiração e lembretes no `scheduled()`; limpeza no `office:purge`; testes de isolamento entre escritórios e de finalização concorrente.
+
+### B4. Telas de preparo, assinatura e verificação
+
+**Pendente.** Preparo com campos sobre o PDF, signatários com papéis (cliente, cônjuge, testemunha), `/sign/[token]` com código por e-mail, `/verify`, tudo no design system do Signum e em pt-BR.
+
+### B5. Integração
+
+**Pendente.** Envelope a partir do Cofre, do caso e do editor; PDF assinado e certificado arquivados no Cofre; envelope aparece no portal do cliente; troca do texto da landing para a assinatura com selo.
+
+## Fase C: produção e extras
+
+- e-CNPJ A1 da Signum e TSA configurados como secrets (compra pela Signum).
+- Assinatura qualificada ICP-Brasil em nuvem via CSC v2 (provedor a escolher e testar).
+- Sig com acesso à fila do portal (mensagens, pendências, assinaturas) e criação de pedidos com aprovação.
+- Lembretes automáticos ao cliente e ao advogado; WhatsApp pelo piloto Zernio quando houver janela aberta.
+
+## Decisões pendentes
+
+- PR por fase (A, B) em vez de um único PR: a Fase B sozinha deve passar de 150 arquivos, limite em que o CodeRabbit deixa de revisar.
+- `max_instances` do `LumeProcessor` e instância dedicada `signing` (custo).
+- Autorização para rodar os testes com PostgreSQL temporário e a verificação em `verify-lume`.
