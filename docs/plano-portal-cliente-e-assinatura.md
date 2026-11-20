@@ -9,10 +9,12 @@ Relatórios de origem (19/11/2026): auditoria do motor SignuDoc, revisão do por
 - **Ordem:** portal primeiro (Fase A, com os dados de hoje), depois o motor de assinatura (Fase B), depois PKI de produção e extras (Fase C).
 - **Arquitetura do motor:** código em `apps/web/src/lib/sign/engine/*`, puro e com os mesmos nomes de arquivo do upstream (`signum-sign/src/lib/services/*`), para acompanhar correções do SignuDoc. Worker: envelopes, `/sign/[token]`, código por e-mail, campos. Container `LumeProcessor` (Node 26): finalização (campos no PDF, certificado de conclusão, selo PAdES, carimbo do tempo, LTV) e verificação criptográfica. Nada de serviço separado na Vercel: o cliente teria dois logins.
 - **Aceite simples atual (`0113`, `portal_signature_request`):** fica somente leitura para o histórico. Pedidos novos usam o motor quando a Fase B estiver no ar.
-- **Selo em produção:** certificado ICP-Brasil e-CNPJ A1 da Signum + TSA RFC 3161. Staging e desenvolvimento usam selo autoassinado.
+- **Selo:** lançamento com selo autoassinado da Signum (decisão de 20/11/2026, revendo a de 19/11): o PDF sai selado em PAdES e qualquer alteração aparece; o Acrobat e o ITI Validar mostram a identidade como não confiável, e `/verify` confirma o arquivo. Carimbo do tempo opcional (TSA configurável, sem TSA o nível é PAdES-B-B). O selo é configurável: o e-CNPJ A1 da Signum e uma TSA RFC 3161 entram depois, só com configuração.
+- **Container:** a finalização usa o `LumeProcessor` que já existe, em fila assíncrona; sem instância `signing` nem aumento de `max_instances` por ora.
+- **PR:** Fases A e B vão juntas num único PR, uma frente por commit (decisão de 20/11/2026).
 - **Entrada do cliente:** código de 6 dígitos por e-mail como padrão, senha opcional, sem verificação dupla de e-mail, sessão do portal de 30 dias, revogável na hora.
 - **Planos:** assinatura inclusa em todos os planos, sem limite por ora; o uso é registrado em `platform-usage.ts` para decidir depois.
-- **Quem faz:** código não-UI e testes automatizados: Gemini 4 Neon high. Telas e front-end: Opus 5.5 medium. Verificação prática em instância local (`verify-lume`, navegador): GPT 6.2 Sol high, só com autorização. Revisão, validação e commits: Claude (orquestrador). Um commit por frente.
+- **Quem faz:** código não-UI: Gemini 4 Neon high; com o Antigravity fora (20/11/2026), GPT 6.2 Sol high, que não escreve testes (o orquestrador escreve). Telas e front-end: Opus 5.5 medium. Verificação prática em instância local (`verify-lume`, navegador): GPT 6.2 Sol high, só com autorização. Revisão, validação e commits: Claude (orquestrador). Um commit por frente.
 
 ## Fase A: portal visível e fácil
 
@@ -133,6 +135,5 @@ Documentação (20/11/2026): `apps/web/docs/portal-cliente.md` reescrito (Signum
 
 ## Decisões pendentes
 
-- PR por fase (A, B) em vez de um único PR: a Fase B sozinha deve passar de 150 arquivos, limite em que o CodeRabbit deixa de revisar.
-- `max_instances` do `LumeProcessor` e instância dedicada `signing` (custo).
-- Autorização para rodar os testes com PostgreSQL temporário e a verificação em `verify-lume`.
+- Autorizados em 20/11/2026: testes com PostgreSQL embutido e verificação em `verify-lume`.
+- O PR único deve passar de 150 arquivos, limite em que o CodeRabbit deixa de revisar.
