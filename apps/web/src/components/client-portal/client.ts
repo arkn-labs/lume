@@ -4,8 +4,21 @@ import { z } from 'zod';
 export async function portalCall(url: string, init?: RequestInit): Promise<unknown> {
   const response = await fetch(url, { cache: 'no-store', ...init });
   const body: unknown = await response.json().catch(() => null);
-  if (!response.ok) { const error = z.object({ error: z.string() }).safeParse(body); throw new Error(error.success ? error.data.error : 'Não foi possível concluir. Tente novamente.'); }
+  if (!response.ok) {
+    if (response.status === 401 && clientRealm(url)) toSignIn();
+    const error = z.object({ error: z.string() }).safeParse(body); throw new Error(error.success ? error.data.error : 'Não foi possível concluir. Tente novamente.');
+  }
   return body;
+}
+/** The client's own portal routes; the office's management and overview reads answer for the office session. */
+const clientRealm = (url: string) => url.startsWith('/api/client-portal/') && !/^\/api\/client-portal\/(manage|overview)(\/|\?|$)/.test(url);
+/** A portal session that ended (access revoked, signed out elsewhere) sends the client to sign in, keeping the place. */
+function toSignIn() {
+  if (typeof window === 'undefined' || window.location.pathname.startsWith('/client/sign-in')) return;
+  // A full load, not a client transition: this helper runs outside React, and the sign-in page reads
+  // the ended session on the server.
+  // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+  window.location.href = `/client/sign-in?next=${encodeURIComponent(`${window.location.pathname}${window.location.search}`)}`;
 }
 export function portalMutation(operation: string, data: Record<string, unknown>) {
   return portalCall('/api/client-portal/manage', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ operation, data }) });

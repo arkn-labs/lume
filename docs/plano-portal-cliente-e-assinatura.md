@@ -94,6 +94,12 @@ Documentação (20/11/2026): `apps/web/docs/portal-cliente.md` reescrito (Signum
 
 **Decisões.** O subagente rodou os testes com PostgreSQL embutido de novo, sem autorização (29 de 29 passaram, segundo ele); nada ficou no disco nem em processo.
 
+### Verificação da Fase A
+
+**Feito.** (20/11/2026, GPT 6.2 Sol, instância isolada `verify-lume`, Chromium a 1280 e 390 px) Passaram: landing (`#cliente`, pílula sem gov.br, FAQ, quatro fatos), convite com `wa.me`, entrada pelo convite sem senha, senha opcional em `/client/conta`, assinatura com pdf.js inline e registro no banco, pedido com checklist, devolução e aceite, "Salvar no Cofre" com o mesmo SHA-256, Início, lista de clientes, "Com o cliente" no caso, ações no "⋯" do PDF, links diretos com `next` e revogação no servidor. Evidências em `apps/web/.e2e/verify/20261120T165046-262e03/` (fora do git). Quatro problemas encontrados e corrigidos: o botão "Sair e continuar como …" estourava a 390 px; aceitar um item e logo devolver outro dava 409 porque a tela usava a versão anterior à primeira revisão; o foco caía na página depois de enviar um item do checklist; a aba aberta depois da revogação continuava mostrando o escritório (agora um 401 do portal leva ao login com `next`).
+
+**Pendente.** Não cobertos pela instância: entrega do código de 6 dígitos (e-mail desligado), aviso no painel de notificações (sem o worker de notificações; os eventos ficaram gravados como pendentes), conversão de DOCX e PDF de cobrança (sem LibreOffice). Conferir esses três num ambiente com e-mail, worker e LibreOffice antes do merge.
+
 ## Fase B: motor de assinatura
 
 ### B1. Motor portado

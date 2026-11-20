@@ -236,8 +236,8 @@ function Invite({ token, email, officeName, clientName, signedInEmail }: Extract
   return <AuthShell title={<>Seu portal com <span className="break-words">{officeName}</span></>} subtitle={subtitle} footer={footer}>
     {mismatch ? <div className="grid gap-5">
       <p className="text-[15px] leading-relaxed break-words">Este convite é para <strong className="font-medium">{email}</strong>. Você está no portal como {signedInEmail}.</p>
-      <Button type="button" size="lg" className="w-full text-[15px]" disabled={pending} onClick={() => void switchAccount()}>
-        {pending ? 'Saindo…' : <span className="min-w-0 truncate">Sair e continuar como {email}</span>}
+      <Button type="button" size="lg" className="h-auto min-h-11 w-full py-2.5 text-[15px] whitespace-normal" disabled={pending} onClick={() => void switchAccount()}>
+        {pending ? 'Saindo…' : <span className="min-w-0 break-all">Sair e continuar como {email}</span>}
       </Button>
     </div> : <form onSubmit={accept} className="grid gap-5" noValidate>
       <fieldset disabled={pending} className="grid min-w-0 gap-4">

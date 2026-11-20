@@ -142,14 +142,22 @@ function TaskReview({ clientId, task, cases, caseName, link, contact, reload }: 
   const reviewing = task.state === 'done' && task.reviewState !== 'accepted';
   const when = task.state === 'done' && task.doneAt ? `enviado ${whenLabel(task.doneAt)}` : task.dueOn ? `até ${dayLabel(task.dueOn)}` : `pedido ${whenLabel(task.createdAt)}`;
 
+  // Each review bumps the version; the reload that brings it back may still be on its way when the
+  // lawyer reviews the next item, so the answer's version is kept and used for the next call.
+  const version = useRef(task.version);
+  useEffect(() => { version.current = Math.max(version.current, task.version); }, [task.version]);
   const review = (decision: 'accept' | 'return', itemId?: string, reason?: string) => action.run(async () => {
-    try { await portalMutation('review-task', { clientId, taskId: task.id, version: task.version, ...(itemId ? { itemId } : {}), decision, ...(reason ? { reason } : {}) }); }
+    try {
+      const result = await portalMutation('review-task', { clientId, taskId: task.id, version: version.current, ...(itemId ? { itemId } : {}), decision, ...(reason ? { reason } : {}) });
+      const next = (result as { version?: unknown } | null)?.version;
+      if (typeof next === 'number') version.current = next;
+    }
     catch (error) { staleAware(error, reload); }
     reload();
     return decision === 'accept' ? (itemId ? 'Item aceito.' : 'Pedido aceito.') : 'Devolvido ao cliente com o motivo.';
   }).then(ok => { if (ok) statusRef.current?.focus(); return ok; });
   const move = (operation: 'cancel-task' | 'reopen-task', done: string) => void action.run(async () => {
-    try { await portalMutation(operation, { clientId, taskId: task.id, version: task.version }); }
+    try { await portalMutation(operation, { clientId, taskId: task.id, version: version.current }); }
     catch (error) { staleAware(error, reload); }
     reload(); return done;
   });

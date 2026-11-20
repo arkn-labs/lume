@@ -118,6 +118,18 @@ export function TaskView({ base, task, reload, headingRef }: { base: string; tas
   const [wasOpen, setWasOpen] = useState(open);
   if (wasOpen !== open) { setWasOpen(open); if (wasOpen && task.state === 'done') setJustDone(true); }
   useEffect(() => { if (justDone) doneRef.current?.focus(); }, [justDone]);
+  // An item's uploader goes away once the item counts as sent; focus moves to that item's state, so the
+  // keyboard does not fall back to the page. The request's own "done" line takes it when it was the last.
+  const sentItem = useRef<string | null>(null);
+  useEffect(() => {
+    const id = sentItem.current;
+    if (!id || justDone) return;
+    const item = task.items.find(row => row.id === id);
+    if (item && item.state !== 'pending' && item.state !== 'returned') {
+      document.getElementById(`task-item-state-${id}`)?.focus();
+      sentItem.current = null;
+    }
+  }, [task.items, justDone]);
 
   const complete = () => portalPost(`${base}/tasks/${encodeURIComponent(task.id)}`, {});
   async function afterUpload() {
@@ -148,13 +160,13 @@ export function TaskView({ base, task, reload, headingRef }: { base: string; tas
               className={cn('mt-1 size-5 shrink-0', item.state === 'returned' ? 'text-destructive' : item.state === 'pending' ? 'text-muted-foreground' : 'text-success-ink')} />
             <div className="grid min-w-0 gap-0.5">
               <h3 className="break-words text-[17px] font-normal">{item.title}</h3>
-              <p className={cn('break-words text-[13.5px]', toneClass[state.tone])}>{state.text}</p>
+              <p id={`task-item-state-${item.id}`} tabIndex={-1} className={cn('break-words text-[13.5px] outline-none', toneClass[state.tone])}>{state.text}</p>
             </div>
           </div>
           {item.files.some(file => file.currentSubmission) && <ul className="grid gap-1 pl-8" aria-label={`Arquivos de ${item.title}`}>
             {item.files.filter(file => file.currentSubmission).map(file => <li key={file.id}><a href={file.url} className="inline-flex min-h-11 items-center gap-2 break-all text-[15px] underline-offset-4 hover:underline"><FileIcon className="size-4 shrink-0 text-muted-foreground" />{file.name}</a></li>)}
           </ul>}
-          {sendable && <div className="pl-8"><Uploader base={base} taskId={task.id} itemId={item.id} target={item.title} onSent={() => { reload(); return 'Enviado.'; }} /></div>}
+          {sendable && <div className="pl-8"><Uploader base={base} taskId={task.id} itemId={item.id} target={item.title} onSent={() => { sentItem.current = item.id; reload(); return 'Enviado.'; }} /></div>}
         </li>;
       })}
     </ol>
