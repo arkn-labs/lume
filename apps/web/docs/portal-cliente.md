@@ -1,15 +1,43 @@
 # Portal do cliente
 
-Em Escritório → Clientes → cliente, o Portal permite gerar um convite para um e-mail. Copie o link e envie ao cliente pelo seu canal habitual. O link é secreto, de uso único e válido por sete dias. Gerar um novo convite invalida o anterior e suspende o acesso aceito até novo aceite. Revogar o acesso bloqueia consultas, anexos e downloads imediatamente.
+O portal é onde o cliente recebe o que o escritório libera, assina documentos, envia os documentos pedidos e conversa com o escritório. O advogado gerencia tudo na página do cliente (Escritório → Clientes → cliente), seção **Portal do cliente**, com as abas Acesso, Documentos, Mensagens e Pendências. O plano e as decisões estão em `docs/plano-portal-cliente-e-assinatura.md`.
 
-O cliente cria sua senha pelo convite ou entra com uma conta existente do mesmo e-mail. Better Auth controla senhas e sessões. A conta de cliente não cria um escritório e não recebe papéis da equipe. Uma pessoa pode ter acessos explícitos a vários clientes/escritórios, escolhidos no portal em `/client`.
+## Acesso
 
-Publique um PDF do computador ou uma versão salva de um documento do Lume. A publicação copia os bytes para armazenamento privado; uma edição posterior da minuta não altera o PDF entregue. Documentos internos, fontes, observações e casos do Cofre não aparecem automaticamente. Retirar um arquivo do portal bloqueia novos downloads, preservando seu registro interno.
+O advogado informa o e-mail e libera o acesso. Com o envio de e-mail configurado, o convite sai por e-mail; o link também fica disponível para copiar ou mandar pelo WhatsApp (`wa.me`, com o telefone do cliente). O convite é secreto, de uso único e vale sete dias. Um novo convite invalida o anterior e suspende o acesso aceito até novo aceite. Revogar o acesso bloqueia consultas, envios e downloads daquele escritório na hora, sem tirar a pessoa do portal de outro escritório; a última revogação encerra a sessão do portal.
 
-Na cobrança de uma parcela, **Publicar cobrança no portal** libera seus dados de pagamento, saldo atual, PDF e boleto anexado. **Retirar cobrança do portal** remove essa publicação. Somente quem cadastrou o honorário pode publicá-lo. O comprovante do cliente fica disponível para conferência em seu cadastro; o advogado registra o recebimento manualmente em Honorários. Um comprovante não dá baixa automática.
+O cliente entra com um código de 6 dígitos enviado ao e-mail (`emailOTP` do Better Auth no realm `portal`: 10 minutos, 5 tentativas, código guardado como hash). Só e-mails com acesso convidado ou ativo recebem código; os demais recebem a mesma resposta e nenhum e-mail. Pelo convite, o cliente entra em um passo, só com nome e aceite dos Termos; o convite já prova o e-mail, sem segunda confirmação. A senha é opcional (`/client/conta`). A primeira entrada por código também exige o aceite dos Termos.
 
-Arquivos do cliente: PDF, DOCX, PNG e JPG, até 20 MB. Publicações do escritório: PDF, até 20 MB. O portal mostra os cem arquivos e cobranças mais recentes por cliente. O conteúdo de arquivos não é executado nem inserido nas conversas do Lume automaticamente.
+O portal usa uma instância própria do Better Auth (`/api/portal-auth`, cookie `lume-portal`, `session.realm = 'portal'`), separada da do escritório. A conta de cliente não cria escritório nem recebe papéis da equipe. A sessão do portal dura 30 dias deslizantes e é conferida no banco a cada pedido (`disableCookieCache`), então revogação e saída de todos os aparelhos valem na hora. Uma pessoa pode ter acesso a vários clientes ou escritórios e escolhe qual abrir em `/client`.
 
-A recuperação de senha usa tokens de uso único do Better Auth e encerra sessões anteriores. O envio precisa das configurações já utilizadas pelo serviço de e-mail: `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_EMAIL_API_TOKEN` e `TISES_MESSAGES_FROM`. Sem remetente configurado, o formulário informa a indisponibilidade. Convites são compartilhados manualmente e não dependem desse remetente.
+## O que o cliente vê
 
-Downloads usam armazenamento privado, conferem o SHA-256 do arquivo e revalidam a sessão e o acesso depois de ler os bytes. O hash verifica integridade; não constitui uma assinatura eletrônica.
+`/client` abre em **Para você**: mensagens não lidas, documentos para assinar, pedidos abertos e cobranças sem comprovante, por prazo. Depois vêm o que o escritório publicou, o que foi assinado e o que o cliente enviou. Avisos por e-mail levam direto ao item: `/client?acesso=<accessId>&item=assinatura:<id>` (também `pedido:<id>`, `cobranca:<id>`, `mensagens`, `enviar`). O formato é gerado por `portalDeepLink` (`src/lib/client-portal/emails.ts`) e lido só por `parsePortalLink` (`src/components/client-portal/client.ts`); o item sobrevive ao login (`next`, validado por `safe-next.ts`). Avisos de mensagem e de pendência esperam 15 minutos entre um e outro para o mesmo cliente.
+
+## Documentos e assinatura
+
+O advogado publica um PDF do computador, do Cofre ou uma versão salva de um documento do Sig. A publicação copia os bytes para armazenamento privado; uma edição posterior não altera o PDF entregue. Documentos internos, fontes, observações e casos não aparecem sozinhos. Retirar um arquivo bloqueia novos downloads e preserva o registro interno.
+
+O pedido de assinatura é hoje um **aceite eletrônico simples** (`portal_signature_request`, migração `0113`): o cliente lê o PDF na própria página (pdf.js), digita o nome completo e marca "Li e concordo". Ficam registrados data e hora, IP, navegador e SHA-256 do arquivo, e o registro assinado não muda. Não é assinatura com certificado ICP-Brasil nem PDF selado; o motor com campos no PDF, selo PAdES, certificado de conclusão e verificação pública é a Fase B do plano.
+
+## Pedidos de documento
+
+Um pedido (`portal_task`) pode pedir um arquivo ou trazer um checklist de até 20 itens (`portal_task_item`, migração `0133`), cada um com seus arquivos; o último envio conclui o pedido. O cliente fotografa com o celular ou escolhe vários arquivos. O advogado aceita ou devolve o pedido ou um item, com um motivo que o cliente lê no portal e recebe por e-mail. **Salvar no Cofre** copia um arquivo recebido para um caso do cliente, com o mesmo nome, tipo e SHA-256, uma vez só.
+
+Pendências, arquivos e assinaturas podem ficar ligados a um caso (`case_id`), sempre um caso vinculado àquele cliente; o envio do cliente herda o caso do pedido.
+
+## Cobranças
+
+Em uma parcela, **Publicar cobrança no portal** libera os dados de pagamento, o saldo, o PDF e o boleto anexado; **Retirar cobrança do portal** desfaz. Só quem cadastrou o honorário publica. O cliente baixa o boleto e envia o comprovante, que o escritório confere no cadastro; o comprovante não dá baixa automática.
+
+## No Espaço do Advogado
+
+O Início mostra "Com clientes" quando há algo pendente (mensagens, pedidos atrasados, assinaturas esperando) ou recente; a lista de clientes mostra o estado do portal de cada um; a ficha do cliente traz o portal no topo, com "Pedir assinatura" e "Pedir documento". A leitura vem de `GET /api/client-portal/overview` e `GET /api/client-portal/overview/clients`. Envios do cliente geram o aviso `portal.file.uploaded`.
+
+As ações feitas pela tela vão para a auditoria do escritório, e a exportação do escritório inclui as tabelas do portal e os arquivos ativos em `portal/<cliente>/`.
+
+## Limites e segurança
+
+Arquivos do cliente: PDF, DOCX, PNG e JPG, até 20 MB. Publicações do escritório: PDF, até 20 MB. O portal mostra os cem arquivos e cobranças mais recentes por cliente. O conteúdo dos arquivos não é executado nem levado às conversas do Sig. Downloads usam armazenamento privado, conferem o SHA-256 e revalidam a sessão e o acesso depois de ler os bytes.
+
+O envio de e-mail usa o mesmo transporte das outras mensagens: `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_EMAIL_API_TOKEN` e `TISES_MESSAGES_FROM`. Sem remetente, o código por e-mail fica indisponível e a tela de entrada diz isso; o convite continua podendo ser copiado ou mandado pelo WhatsApp, e quem criou senha entra com ela.

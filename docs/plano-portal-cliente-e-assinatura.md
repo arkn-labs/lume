@@ -78,7 +78,9 @@ Caso e Cofre (20/11/2026): grupo "Com o cliente" na coluna do caso, depois de Pe
 
 **Feito.** Landing (19/11/2026): seção `#cliente` "O cliente assina pelo celular" (`client-scene.tsx`) entre as etapas e o filme, com três quadros (escritório envia, celular do cliente assina, PDF assinado de volta ao caso) e marcas Enviado, Aberto e Assinado em texto colorido; fixada no computador, empilhada no celular, estática com movimento reduzido. Textos da pílula, FAQ, quarto fato do hero, item de plano e JSON-LD saem de `client-copy.ts`; a afirmação "assinatura pelo gov.br" saiu. O texto descreve o fim da Fase A (código por e-mail, link por e-mail ou WhatsApp, aceite eletrônico, documentos pela câmera, boleto e comprovante); `CLIENT_COPY_PHASE_B` fica pronto para a Fase B. `DESIGN.md` descreve a seção.
 
-**Pendente.** Conferir a seção no navegador (computador, celular, movimento reduzido) na verificação da Fase A. Atualizar `portal-cliente.md` e `platform-help/content.json` depois de A1 a A5. Trocar para `CLIENT_COPY_PHASE_B` quando a Fase B estiver no ar.
+Documentação (20/11/2026): `apps/web/docs/portal-cliente.md` reescrito (Signum, código por e-mail, realm do portal, link direto, aceite simples, pedidos com checklist, caso, Cofre, Espaço do Advogado); seções "Portal do cliente" e "Assinaturas de documentos" do manual (`docs/manual-lume.md`, fonte da ajuda) atualizadas e `pnpm help:generate` rodado.
+
+**Pendente.** Conferir a seção da landing no navegador (computador, celular, movimento reduzido) na verificação da Fase A. Publicar o índice da ajuda (`pnpm help:publish`) no deploy. Trocar para `CLIENT_COPY_PHASE_B` quando a Fase B estiver no ar.
 
 **Decisões.** A landing não diz que o cliente paga pelo portal: ele baixa o boleto e envia o comprovante. Pagamento pelo portal não existe hoje.
 
