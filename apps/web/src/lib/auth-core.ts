@@ -127,7 +127,7 @@ export function createAuth(store: AuthStore, db: Database, settings: { secret: s
           name: ctx.body.name,
           officeName: "Portal do cliente",
           emailVerified: true,
-        });
+        }, ctx);
         const session = await ctx.context.internalAdapter.createSession(user.id);
         await setSessionCookie(ctx, { session, user });
         ctx.context.newSession = { session, user };
