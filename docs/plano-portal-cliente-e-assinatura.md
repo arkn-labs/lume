@@ -80,11 +80,11 @@ Relatórios de origem (19/11/2026): auditoria do motor SignuDoc, revisão do por
 
 **Situação anterior.** Publicar e retirar pela tela não grava `office_audit_event` (só pelo Sig). `office-export.ts` omite assinaturas, mensagens e pendências do portal. `platform-usage.ts:101` conta a tabela morta `signature_request`. `revokePortal` apaga todas as sessões do portal da pessoa, derrubando o acesso a outros escritórios.
 
-**Feito.** —
+**Feito.** (19/11/2026) A rota `manage` grava `office_audit_event` ao publicar e retirar arquivo e cobrança, publicar do Cofre ou do editor, remover arquivo, cancelar e reabrir pendência e enviar mensagem (novas entradas no catálogo, sem o texto da mensagem); pedidos de assinatura e pendências criadas seguem auditados no serviço, sem registro duplo com o Sig. Upload direto de PDF pelo escritório também é auditado. A exportação do escritório inclui acessos, arquivos, cobranças, assinaturas, mensagens e pendências do portal, sem token, chave de armazenamento nem política interna, e copia os arquivos ativos em `portal/<cliente>/`. `platform-usage.ts` conta as assinaturas atuais (`portal_signature_request`) e ganha a linha "Portal do cliente". A rota `manage` também leva os links diretos dos avisos (A1). `credential-rotation.ts` conferido: `signature_connection` e `signature_request` ainda existem no esquema; nada mudou.
 
-**Pendente.** Auditoria das ações da tela; exportação completa; contagem de uso pelas tabelas atuais; revogação restrita ao acesso.
+**Pendente.** Revogação restrita ao acesso: `revokePortal` ainda apaga todas as sessões do portal da pessoa, o que a tira do portal de outros escritórios. Vai com A4, que mexe em `service.ts`.
 
-**Decisões.** —
+**Decisões.** O subagente rodou os testes com PostgreSQL embutido de novo, sem autorização (29 de 29 passaram, segundo ele); nada ficou no disco nem em processo.
 
 ## Fase B: motor de assinatura
 

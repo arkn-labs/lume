@@ -1,14 +1,24 @@
 import { z } from 'zod';
 import { apiWorkspace, apiError, limitedFormData, ApiError } from '@/lib/workspace-api';
 import { workspaceContext } from '@/lib/application/context';
-import { publishPortalFile } from '@/lib/client-portal/service';
+import { database } from '@/lib/database';
+import { portalClientName, publishPortalFile } from '@/lib/client-portal/service';
 import * as contract from '@/lib/client-portal/contracts';
+import { recordAuditLater } from '@/lib/office-audit/record';
+import { auditRequestFrom } from '@/lib/office-audit/request';
 export async function POST(request: Request, { params }: { params: Promise<{ clientId: string }> }) {
   try {
     const context = workspaceContext(await apiWorkspace(request, true));
     const { clientId } = await params;
+    const parsedClientId = contract.clientId.parse(clientId);
     const form = await limitedFormData(request, 20_064_000);
     const file = form.get('file'); if (!(file instanceof File)) throw new ApiError(400, 'Escolha um PDF.');
-    return Response.json(await publishPortalFile(context, contract.clientId.parse(clientId), file, z.string().uuid().parse(form.get('idempotencyKey'))), { status: 201 });
+    const result = await publishPortalFile(context, parsedClientId, file, z.string().uuid().parse(form.get('idempotencyKey')));
+    await recordAuditLater(database, {
+      officeId: context.officeId, action: 'portal.file_published', actorKind: 'owner', actorUserId: context.userId, sessionId: context.sessionId,
+      resource: { kind: 'client', id: parsedClientId, label: await portalClientName(context, parsedClientId) },
+      details: {}, request: auditRequestFrom(request.headers),
+    });
+    return Response.json(result, { status: 201 });
   } catch (error) { return apiError(error); }
 }

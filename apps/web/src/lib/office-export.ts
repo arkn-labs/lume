@@ -47,8 +47,12 @@ const EXPORTS: Export[] = [
   { file: 'publicacoes', table: 'judicial_publication', columns: ['id', 'link_id', 'cnj_number', 'edition', 'page', 'body', 'made_available_on', 'published_on', 'created_at'] },
   { file: 'whatsapp-conversas', table: 'whatsapp_thread', columns: ['id', 'participant_name', 'last_message_at'] },
   { file: 'whatsapp-mensagens', table: 'whatsapp_message', columns: ['id', 'thread_id', 'direction', 'text', 'status', 'created_at'] },
-  { file: 'portal-cliente-acessos', table: 'client_portal_access', columns: ['id', 'client_id', 'email', 'accepted_at', 'revoked_at', 'created_at'] },
-  { file: 'portal-cliente-arquivos', table: 'client_portal_file', columns: ['id', 'client_id', 'kind', 'name', 'mime_type', 'byte_size', 'created_at', 'revoked_at'] },
+  { file: 'portal-cliente-acessos', table: 'client_portal_access', columns: ['id', 'client_id', 'email', 'accepted_at', 'revoked_at', 'last_access_at', 'invite_sent_at', 'invite_delivery', 'created_at', 'updated_at'] },
+  { file: 'portal-cliente-arquivos', table: 'client_portal_file', columns: ['id', 'client_id', 'kind', 'installment_id', 'task_id', 'name', 'mime_type', 'byte_size', 'sha256', 'created_at', 'revoked_at'] },
+  { file: 'portal-cliente-cobrancas', table: 'client_portal_charge', columns: ['client_id', 'installment_id', 'published_at'], byId: false },
+  { file: 'portal-cliente-assinaturas', table: 'portal_signature_request', columns: ['id', 'client_id', 'file_id', 'title', 'message', 'state', 'document_sha256', 'requested_at', 'first_viewed_at', 'signed_at', 'signer_access_id', 'signer_name', 'signer_email', 'acceptance_text', 'signed_sha256', 'signer_ip', 'signer_user_agent', 'cancelled_at'] },
+  { file: 'portal-cliente-mensagens', table: 'portal_message', columns: ['id', 'client_id', 'sender_kind', 'sender_user_id', 'body', 'created_at', 'read_at'] },
+  { file: 'portal-cliente-pendencias', table: 'portal_task', columns: ['id', 'client_id', 'title', 'description', 'due_on', 'wants_file', 'state', 'created_at', 'updated_at', 'done_at', 'cancelled_at'] },
   { file: 'creditos', table: 'credit_entry', columns: ['id', 'kind', 'amount', 'balance_after', 'description', 'created_at'] },
   // The office's own audit trail, with full addresses: it is the person's own record (frente 7).
   { file: 'auditoria', table: 'office_audit_event', columns: ['id', 'occurred_at', 'actor_kind', 'actor_user_id', 'action', 'category', 'sensitivity', 'resource_kind', 'resource_id', 'resource_label', 'case_id', 'outcome', 'ip_address', 'region', 'user_agent', 'device_id', 'details'] },
@@ -91,12 +95,16 @@ const README = (officeName: string, exportedAt: string) => `Exportação da Sign
 Gerada em ${exportedAt}.
 
 dados/   Um arquivo JSON Lines por tipo de registro (um registro por linha), com os
-         identificadores que ligam clientes, casos, pastas, documentos e honorários.
+         identificadores que ligam clientes, casos, pastas, documentos, portal do
+         cliente e honorários.
 cofre/   O arquivo original atual de cada documento do Cofre, por caso. A Biblioteca
          fica em cofre/Biblioteca. Versões anteriores estão listadas em
          dados/documentos-versoes.jsonl. A trilha de auditoria do escritório (acessos,
          downloads, compartilhamentos, exclusões e ações do Sig) está em
          dados/auditoria.jsonl, com os endereços IP completos.
+portal/  Os arquivos ativos do Portal do cliente (publicados pelo escritório e enviados
+         pelo cliente), por cliente. Arquivos retirados constam com revoked_at em
+         dados/portal-cliente-arquivos.jsonl e não têm cópia em portal/.
 memoria-sig.md   A memória de trabalho do Sig sobre você, quando existir.
 
 Não fazem parte da exportação: senhas, tokens e credenciais de integrações, índices de
@@ -139,5 +147,29 @@ export async function* officeExportEntries(owner: { officeId: string; userId: st
     }
     if (documents.length < PAGE) break;
     after = documents.at(-1)!.id;
+  }
+
+  const clients = new Map((await database.prepare('SELECT id, name FROM crm_client WHERE office_id=?')
+    .all<{ id: string; name: string }>(owner.officeId)).map(row => [row.id, safeSegment(row.name, row.id)]));
+  let portalAfter = '';
+  while (true) {
+    const files = await database.prepare(`SELECT id, client_id AS "clientId", name, storage_key AS "storageKey", created_at AS "createdAt"
+      FROM client_portal_file WHERE office_id=? AND revoked_at IS NULL AND id > ? ORDER BY id LIMIT ?`)
+      .all<{ id: string; clientId: string; name: string; storageKey: string; createdAt: string | Date }>(owner.officeId, portalAfter, PAGE);
+    for (const file of files) {
+      const folder = clients.get(file.clientId) ?? file.clientId;
+      let path = `portal/${folder}/${safeSegment(file.name, file.id)}`;
+      if (used.has(path.toLowerCase())) path = `portal/${folder}/${file.id.slice(0, 8)}-${safeSegment(file.name, file.id)}`;
+      used.add(path.toLowerCase());
+      try {
+        const input = storage.getStream ? await storage.getStream(file.storageKey) : new Blob([new Uint8Array(await storage.get(file.storageKey))]).stream();
+        yield { name: path, input, lastModified: new Date(file.createdAt) };
+      } catch (error) {
+        if (!(error instanceof StorageError)) throw error;
+        yield { name: `${path}.indisponivel.txt`, input: `O arquivo "${file.name}" (${file.id}) do Portal do cliente não pôde ser lido nesta exportação. Tente exportar de novo ou baixe pelo portal.\n` };
+      }
+    }
+    if (files.length < PAGE) break;
+    portalAfter = files.at(-1)!.id;
   }
 }

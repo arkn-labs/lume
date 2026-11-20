@@ -79,3 +79,53 @@ test('usage analytics sums tokens per person, ranks features and lists failures 
   assert.ok(everyone.people.some(row => row.officeId === other.officeId), 'without an office filter every office is counted');
   assert.ok(everyone.offices.some(row => row.officeId === other.officeId && row.calls === 1));
 });
+
+test('platform usage counts portal activity and portal signatures scoped by office and period', async () => {
+  const officeA = await office();
+  const officeB = await office();
+  const clientUserA = randomUUID();
+  const clientA = randomUUID(), clientA2 = randomUUID(), clientB = randomUUID();
+  await testDb.prepare('INSERT INTO "user" (id, email, name, "accountKind") VALUES (?, ?, ?, ?)').run(clientUserA, `${clientUserA}@client.test`, 'Cliente A', 'client');
+  await testDb.prepare("INSERT INTO crm_client (id, office_id, name, stage, created_at, updated_at) VALUES (?, ?, 'Cliente A', 'active', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)").run(clientA, officeA.officeId);
+  await testDb.prepare("INSERT INTO crm_client (id, office_id, name, stage, created_at, updated_at) VALUES (?, ?, 'Cliente Revogado', 'active', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)").run(clientA2, officeA.officeId);
+  await testDb.prepare("INSERT INTO crm_client (id, office_id, name, stage, created_at, updated_at) VALUES (?, ?, 'Cliente B', 'active', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)").run(clientB, officeB.officeId);
+
+  const accessActive = randomUUID(), accessRevoked = randomUUID(), accessOther = randomUUID();
+  await testDb.prepare(`INSERT INTO client_portal_access (id, office_id, client_id, email, user_id, invited_by, accepted_at, last_access_at)
+    VALUES (?, ?, ?, 'a@client.test', ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`).run(accessActive, officeA.officeId, clientA, clientUserA, officeA.userId);
+  // Revoked access must not be counted as active portal usage.
+  await testDb.prepare(`INSERT INTO client_portal_access (id, office_id, client_id, email, invited_by, revoked_at)
+    VALUES (?, ?, ?, 'rev@client.test', ?, CURRENT_TIMESTAMP)`).run(accessRevoked, officeA.officeId, clientA2, officeA.userId);
+  await testDb.prepare(`INSERT INTO client_portal_access (id, office_id, client_id, email, invited_by)
+    VALUES (?, ?, ?, 'b@client.test', ?)`).run(accessOther, officeB.officeId, clientB, officeB.userId);
+
+  const fileA = randomUUID(), fileOldA = randomUUID(), fileRevokedA = randomUUID();
+  const sha = 'a'.repeat(64);
+  await testDb.prepare(`INSERT INTO client_portal_file (id, office_id, client_id, kind, name, mime_type, byte_size, storage_key, sha256, created_by, idempotency_key)
+    VALUES (?, ?, ?, 'published', 'procuracao.pdf', 'application/pdf', 120, ?, ?, ?, ?)`).run(fileA, officeA.officeId, clientA, `portal/${fileA}.pdf`, sha, officeA.userId, randomUUID());
+  await testDb.prepare(`INSERT INTO client_portal_file (id, office_id, client_id, kind, name, mime_type, byte_size, storage_key, sha256, created_by, idempotency_key, created_at)
+    VALUES (?, ?, ?, 'published', 'antigo.pdf', 'application/pdf', 120, ?, ?, ?, ?, CURRENT_TIMESTAMP - interval '60 days')`).run(fileOldA, officeA.officeId, clientA, `portal/${fileOldA}.pdf`, sha, officeA.userId, randomUUID());
+  await testDb.prepare(`INSERT INTO client_portal_file (id, office_id, client_id, kind, name, mime_type, byte_size, storage_key, sha256, created_by, idempotency_key, revoked_at)
+    VALUES (?, ?, ?, 'published', 'retirado.pdf', 'application/pdf', 120, ?, ?, ?, ?, CURRENT_TIMESTAMP)`).run(fileRevokedA, officeA.officeId, clientA, `portal/${fileRevokedA}.pdf`, sha, officeA.userId, randomUUID());
+
+  await testDb.prepare(`INSERT INTO portal_signature_request (id, office_id, client_id, file_id, title, document_sha256, requested_by, idempotency_key)
+    VALUES (?, ?, ?, ?, 'Assinar procuracao', ?, ?, ?)`).run(randomUUID(), officeA.officeId, clientA, fileA, sha, officeA.userId, randomUUID());
+  await testDb.prepare(`INSERT INTO portal_message (id, office_id, client_id, sender_kind, sender_user_id, body, idempotency_key)
+    VALUES (?, ?, ?, 'client', ?, 'Recebido!', ?)`).run(randomUUID(), officeA.officeId, clientA, clientUserA, randomUUID());
+  await testDb.prepare(`INSERT INTO portal_task (id, office_id, client_id, title, created_by, idempotency_key)
+    VALUES (?, ?, ?, 'Enviar RG', ?, ?)`).run(randomUUID(), officeA.officeId, clientA, officeA.userId, randomUUID());
+
+  const usage30 = await platformUsage(testDb, { days: 30, officeId: officeA.officeId });
+  const features30 = new Map(usage30.features.map(row => [row.feature, row]));
+  assert.deepEqual(features30.get('signatures'), { feature: 'signatures', uses: 1, people: 1 });
+  // Active access (1) + active file (1) + signature (1) + message (1) + task (1) = 5; lawyer + client = 2 distinct people.
+  assert.deepEqual(features30.get('portal'), { feature: 'portal', uses: 5, people: 2 });
+
+  const usage90 = await platformUsage(testDb, { days: 90, officeId: officeA.officeId });
+  const features90 = new Map(usage90.features.map(row => [row.feature, row]));
+  assert.equal(features90.get('portal')?.uses, 6, 'the 90-day period reaches the older portal file');
+
+  const usageOther = await platformUsage(testDb, { days: 30, officeId: officeB.officeId });
+  const featuresOther = new Map(usageOther.features.map(row => [row.feature, row]));
+  assert.deepEqual(featuresOther.get('portal'), { feature: 'portal', uses: 1, people: 1 }, 'office filter isolates portal counts');
+});
