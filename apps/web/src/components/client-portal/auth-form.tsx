@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils';
 import { portalCall } from './client';
 import { LEGAL_VERSION } from '@/lib/legal-version';
 
-type Props = { mode: 'sign-in'; invite?: string; email?: string } | { mode: 'invite'; token: string; email: string; officeName: string; clientName: string; signedInEmail?: string };
+type Props = { mode: 'sign-in'; invite?: string; email?: string; next?: string } | { mode: 'invite'; token: string; email: string; officeName: string; clientName: string; signedInEmail?: string };
 export function PortalAuthForm(props: Props) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
@@ -29,9 +29,10 @@ export function PortalAuthForm(props: Props) {
     setPending(true); setError('');
     try {
       if (props.mode === 'sign-in') {
-        const result = await portalAuthClient.signIn.email({ email: String(data.get('email')).trim().toLowerCase(), password, callbackURL: '/client' });
+        const destination = props.invite ? `/client/invite/${encodeURIComponent(props.invite)}` : (props.next ?? '/client');
+        const result = await portalAuthClient.signIn.email({ email: String(data.get('email')).trim().toLowerCase(), password, callbackURL: destination });
         if (result.error) throw new Error(authErrorMessage(result.error.code));
-        router.replace(props.invite ? `/client/invite/${encodeURIComponent(props.invite)}` : '/client'); router.refresh();
+        router.replace(destination); router.refresh();
       } else if (props.mode === 'invite') {
         const result = await portalCall(`/api/client-portal/invitations/${encodeURIComponent(props.token)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: data.get('name'), password, acceptedLegalVersion: LEGAL_VERSION }) });
         // A new account waits for the e-mail confirmation where it is required: no session yet.

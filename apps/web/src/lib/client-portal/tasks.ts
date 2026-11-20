@@ -45,6 +45,8 @@ export async function createTask(context: WorkspaceContext, raw: unknown) {
   context = await requirePortalStaff(context, input.clientId, true);
   return aclTransaction(async tx => {
     await requirePortalStaff(context, input.clientId, true, tx);
+    if (!await tx.prepare('SELECT 1 FROM client_portal_access WHERE office_id=? AND client_id=? AND revoked_at IS NULL').get(context.officeId, input.clientId))
+      throw new CapabilityError('CONFLICT', 'Libere o acesso do cliente ao portal antes de criar uma pendência.');
     const id = randomUUID();
     const inserted = await tx.prepare(`INSERT INTO portal_task(id,office_id,client_id,title,description,due_on,wants_file,created_by,idempotency_key)
       VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(office_id,created_by,idempotency_key) DO NOTHING`)

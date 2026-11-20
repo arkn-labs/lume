@@ -20,11 +20,11 @@ Relatórios de origem (19/11/2026): auditoria do motor SignuDoc, revisão do por
 
 **Situação anterior.** Primeiro acesso exige senha de 8+ caracteres e, com e-mail configurado, uma segunda confirmação do e-mail que o convite já provou (`requireEmailVerification` vale para os dois realms, `src/lib/auth-core.ts:83`; o hook de criação consome o convite e notifica o escritório antes de haver sessão). Sessão de 8h ociosa igual ao escritório. Avisos por e-mail sempre apontam para `/client`, sem link para o item. `createTask` não confere se há acesso ativo.
 
-**Feito.** —
+**Feito.** Servidor (19/11/2026): entrada por código de 6 dígitos no realm `portal` (`emailOTP` do Better Auth, 10 min, 5 tentativas, código guardado como hash), só para e-mails com acesso convidado ou ativo; para os demais a resposta é a mesma e nenhum código sai. A primeira entrada por código cria a conta e exige o aceite dos Termos, como o cadastro. Convite aceito em um passo, com ou sem senha (`/api/portal-auth/portal/accept-invite`), e-mail já verificado; o escritório só é avisado quando há sessão. Senha opcional (`/api/client-portal/password`). Sessão do portal de 30 dias deslizantes, conferida no banco a cada pedido; o escritório segue com 8h. Avisos com link direto e espera de 15 min entre avisos de mensagem ou pendência (migração `0132`). `next` validado no login (`safe-next.ts`). `createTask` recusa cliente sem acesso. Testes em `tests/client-portal-auth.test.ts` e `client-portal-emails.test.ts`.
 
-**Pendente.** Plugin `emailOTP` do Better Auth no realm `portal`, só para e-mails com acesso convidado/ativo; convite aceito marca o e-mail como verificado; senha opcional; sessão do portal de 30 dias deslizantes (escritório continua 8h); links diretos nos avisos (`/client?acesso=…&item=…`); guarda de acesso em `createTask`; testes em `tests/auth.test.ts` (realm, revogação imediata, logout global, código expirado/tentativas).
+**Pendente.** Alinhar o formato do link direto (`portalDeepLink`) com a leitura da home do portal (A3). O link nos avisos entra com a rota `manage` no commit de A7.
 
-**Decisões.** —
+**Decisões.** O link nos avisos não leva segredo: só abre a seção e o item, e o login continua exigido. Um subagente rodou os testes com PostgreSQL embutido sem autorização (19/11); o script apagou o banco e a pasta temporária, e não sobrou processo.
 
 ### A2. Entrada do cliente (telas)
 

@@ -17,6 +17,8 @@ export type EmailContent = {
   subject: string;
   /** Plain sentences before the button, escaped here. */
   paragraphs: string[];
+  /** Optional short verification/access code highlighted in a monospace block. */
+  code?: string;
   /** The button: what it does and where it leads. Without one, the e-mail is a notice. */
   action?: { label: string; url: string };
   /** Plain sentences after the button, such as how long the link lasts. */
@@ -34,6 +36,7 @@ export function emailFrame(input: EmailContent) {
   const text = [
     'Signum',
     ...input.paragraphs,
+    ...(input.code ? [input.code] : []),
     ...(input.action ? [`${input.action.label}:\n${input.action.url}`] : []),
     ...(input.after ?? []),
     input.footer,
@@ -50,6 +53,7 @@ export function emailFrame(input: EmailContent) {
 <p style="margin:0 0 28px"><img src="${origin}/brand/lume-logo-escuro.png" width="40" height="30" alt="" style="vertical-align:middle;border:0"><span style="vertical-align:middle;margin-left:10px;font-size:20px;font-weight:500;letter-spacing:-0.01em;color:${INK}">Signum</span></p>
 <h1 style="margin:0 0 20px;font-size:24px;line-height:1.25;font-weight:400;letter-spacing:-0.02em;color:${INK}">${escapeHtml(input.subject)}</h1>
 ${input.paragraphs.map(paragraph).join('\n')}
+${input.code ? `<p style="margin:24px 0;padding:18px 20px;background:${PAPER};border:1px solid ${LINE};border-radius:16px;font-size:28px;line-height:1.2;font-weight:600;letter-spacing:0.2em;text-align:center;color:${INK};font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace">${escapeHtml(input.code)}</p>` : ''}
 ${input.action ? `<p style="margin:28px 0"><a href="${url}" style="display:inline-block;padding:13px 22px;background:${INK};color:#F9FBFD;text-decoration:none;border-radius:999px;font-size:15px;font-weight:500">${escapeHtml(input.action.label)}</a></p>` : ''}
 ${(input.after ?? []).map(paragraph).join('\n')}
 ${input.action ? `<p style="margin:0 0 16px;font-size:13px;line-height:1.6;color:${MUTED}">Se o botão não abrir, copie o endereço abaixo para o navegador:<br><a href="${url}" style="color:${INK};word-break:break-all">${url}</a></p>` : ''}
