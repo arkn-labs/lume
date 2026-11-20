@@ -1,14 +1,17 @@
 'use client';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { portalManageDto, type PortalManage } from '@/lib/client-portal/contracts';
 import { portalThreadDto, portalWorkDto, type PortalWork } from '@/lib/client-portal/work-contracts';
 import { Button } from '@/components/ui/button';
+import { StatusText } from '@/components/canvas/canvas-controls';
+import { localDate } from '@/lib/calendar-days';
 import { CanvasSection } from '@/components/canvas/canvas-page';
 import { RowsLoading } from '@/components/agenda-rows';
 import { useSearchParams } from '@/components/lume/canvas-navigation';
 import { sectionTab, sectionTabRow } from '@/components/section-tabs';
 import { portalGet, portalPost } from './client';
 import { AccessPanel } from './office-access';
+import { portalCountLines, portalStateLine } from './office-status';
 import { DocumentsPanel } from './office-documents';
 import { TasksPanel } from './office-tasks';
 import { Thread } from './thread';
@@ -16,15 +19,22 @@ import type { PortalContact } from './whatsapp';
 
 const tabs = [['acesso', 'Acesso'], ['documentos', 'Documentos'], ['mensagens', 'Mensagens'], ['pendencias', 'Pendências']] as const;
 type Tab = typeof tabs[number][0];
+const asTab = (value: string | null): Tab | null => tabs.some(([id]) => id === value) ? value as Tab : null;
+// The first field of the tab's form; the checkboxes and the file field are never where a request starts.
+const firstField = 'form :is(input:not([type=hidden]):not([type=checkbox]):not([type=file]), select, textarea):not(:disabled)';
 
 /**
- * The one place where a client's portal is managed, on the client's page in Escritório: the
- * access (turn on, resend, turn off), the documents to sign, the conversation and the tasks.
- * `?portal=mensagens` opens a tab, which is where a notification of the portal leads.
+ * The one place where a client's portal is managed, at the top of the client's page in Escritório:
+ * one line with the portal's state, "Pedir assinatura" and "Pedir documento", then the access (turn
+ * on, resend, turn off), the documents to sign, the conversation and the tasks. `?portal=mensagens`
+ * opens a tab, which is where a notification of the portal and Início's "Com clientes" lead; the
+ * address can change while the page is open, and the tab follows it.
  */
 export function PortalManager({ clientId, clientName, clientPhone = '', initialEmail }: { clientId: string; clientName: string; clientPhone?: string; initialEmail: string }) {
-  const requested = useSearchParams().get('portal');
-  const [tab, setTab] = useState<Tab>(tabs.some(([id]) => id === requested) ? requested as Tab : 'acesso');
+  const requested = asTab(useSearchParams().get('portal'));
+  const [chosen, setChosen] = useState<Tab | null>(requested);
+  const [followed, setFollowed] = useState(requested);
+  if (requested !== followed) { setFollowed(requested); if (requested) setChosen(requested); }
   const [data, setData] = useState<PortalManage | null>(null);
   // The office's name comes with the portal's data; until it loads the messages speak in the lawyer's voice.
   const contact: PortalContact = { clientName, phone: clientPhone, officeName: data?.officeName };
@@ -45,6 +55,27 @@ export function PortalManager({ clientId, clientName, clientPhone = '', initialE
   const pendingSignatures = work?.signatures.filter(item => item.state === 'pending').length ?? 0;
   const openTasks = work?.tasks.filter(item => item.state === 'open').length ?? 0;
   const unread = work?.messages.unread ?? 0;
+  const today = localDate(new Date());
+  const overdueTasks = work?.tasks.filter(item => item.state === 'open' && item.dueOn && item.dueOn < today).length ?? 0;
+  // With no tab asked for, the portal opens where there is something: new messages, the documents of
+  // an active portal, or the access while there is none.
+  const tab: Tab | null = chosen ?? (!data || !work ? null : unread ? 'mensagens' : data.access?.state === 'active' ? 'documentos' : 'acesso');
+  const state = data ? portalStateLine(data.access?.state ?? 'none', data.access?.lastAccessAt ?? null, { long: true }) : null;
+  const lines = work ? portalCountLines({ overdueTasks, unreadMessages: unread, pendingSignatures }) : [];
+  const noAccess = data !== null && (!data.access || data.access.state === 'revoked');
+
+  // "Pedir assinatura" and "Pedir documento" open their tab and put the cursor in its form, once it is there.
+  const panel = useRef<HTMLDivElement>(null);
+  const focusing = useRef<Tab | null>(null);
+  const request = (next: Tab) => { focusing.current = next; setChosen(next); };
+  useEffect(() => {
+    if (!focusing.current || focusing.current !== tab || !data || !work) return;
+    const field = panel.current?.querySelector<HTMLElement>(firstField);
+    if (!field) return;
+    focusing.current = null;
+    field.focus({ preventScroll: true });
+    field.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }, [tab, data, work]);
   const counts: Record<Tab, string | null> = { acesso: null, documentos: pendingSignatures ? `${pendingSignatures} para assinar` : null, mensagens: unread ? `${unread} ${unread === 1 ? 'nova' : 'novas'}` : null, pendencias: openTasks ? `${openTasks} ${openTasks === 1 ? 'aberta' : 'abertas'}` : null };
 
   const loadThread = useCallback((signal: AbortSignal) => portalGet(`${base}/messages`, portalThreadDto, signal), [base]);
@@ -53,15 +84,29 @@ export function PortalManager({ clientId, clientName, clientPhone = '', initialE
   const clearUnread = useCallback(() => setWork(current => current && current.messages.unread ? { ...current, messages: { ...current.messages, unread: 0 } } : current), []);
 
   return <CanvasSection title="Portal do cliente" label="Portal do cliente" action={<Button variant="ghost" onClick={reload}>Atualizar portal</Button>}>
+    <div className="-mt-2 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+      <p aria-live="polite" className="flex min-h-6 min-w-0 flex-wrap items-center gap-x-4 gap-y-1 text-[13.5px]">
+        {!data && !error ? <span aria-hidden="true" className="h-4 w-52 rounded bg-muted/60" />
+          : <>
+            {state && <StatusText tone={state.tone}>{state.text}</StatusText>}
+            {lines.map(line => <StatusText key={line.text} tone={line.tone}>{line.text}</StatusText>)}
+            {noAccess && <button type="button" className="rounded-sm font-medium text-brand-ink outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring max-md:min-h-11" onClick={() => request('acesso')}>Liberar portal</button>}
+          </>}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <Button onClick={() => request('documentos')}>Pedir assinatura</Button>
+        <Button variant="outline" onClick={() => request('pendencias')}>Pedir documento</Button>
+      </div>
+    </div>
     <div role="tablist" aria-label="Seções do portal do cliente" className={sectionTabRow}>
-      {tabs.map(([id, label]) => <button key={id} type="button" role="tab" id={`portal-tab-${id}`} aria-selected={tab === id} aria-controls={`portal-panel-${id}`} className={sectionTab(tab === id)} onClick={() => setTab(id)}>
+      {tabs.map(([id, label]) => <button key={id} type="button" role="tab" id={`portal-tab-${id}`} aria-selected={tab === id} aria-controls={`portal-panel-${id}`} className={sectionTab(tab === id)} onClick={() => setChosen(id)}>
         {label}{counts[id] && <span className="ml-2 font-mono text-[12px] text-muted-foreground">{counts[id]}</span>}
         {id === 'mensagens' && unread > 0 && <span aria-hidden="true" className="ml-1.5 size-1.5 rounded-full bg-brand" />}
       </button>)}
     </div>
-    <div role="tabpanel" id={`portal-panel-${tab}`} aria-labelledby={`portal-tab-${tab}`} className="pt-4">
+    <div ref={panel} role="tabpanel" id={tab ? `portal-panel-${tab}` : undefined} aria-labelledby={tab ? `portal-tab-${tab}` : undefined} className="pt-4">
       {error ? <div className="flex flex-wrap items-center gap-3"><p role="alert" className="text-[13.5px] text-destructive">{error}</p><Button variant="outline" onClick={reload}>Tentar novamente</Button></div>
-        : !data || !work ? <RowsLoading label="Carregando o portal" rows={2} />
+        : !data || !work || !tab ? <RowsLoading label="Carregando o portal" rows={2} />
         : tab === 'acesso' ? <AccessPanel clientId={clientId} initialEmail={initialEmail} contact={contact} data={data} onData={next => { setData(next); reload(); }} />
         : tab === 'documentos' ? <DocumentsPanel clientId={clientId} contact={contact} data={data} work={work} reload={reload} />
         : tab === 'pendencias' ? <TasksPanel clientId={clientId} accessId={data.access && data.access.state !== 'revoked' ? data.access.id : null} contact={contact} tasks={work.tasks} reload={reload} />

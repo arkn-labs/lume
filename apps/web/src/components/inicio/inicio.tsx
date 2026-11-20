@@ -32,6 +32,7 @@ import { newRequestSerial, serverNewRequestSerial, subscribeNewRequest } from '.
 import { dayOf, type Day } from './today';
 import { useNow } from './use-minute';
 import { weekEnd, weekStrip, type WeekMark } from './week';
+import { WithClients } from './with-clients';
 
 const LIST_LIMIT = 50;
 const NO_CASE = '__none';
@@ -177,7 +178,7 @@ function WeekSummary({ day }: { day: Day | null }) {
 
 /**
  * Início: a greeting, the composer that starts a new conversation in the panel, what needs the person
- * today and the week's deadlines. The day's figures, lists and calendar live in Agenda. Writing
+ * today, what waits with clients in the portal and the week's deadlines. The day's figures, lists and calendar live in Agenda. Writing
  * clears the page down to the greeting and the composer.
  */
 export function Inicio({ name, serverGreeting, modalities }: { name: string; serverGreeting: string; modalities: Modalities }) {
@@ -262,6 +263,8 @@ export function Inicio({ name, serverGreeting, modalities }: { name: string; ser
         </div>
         <div data-inicio-below hidden={composing}><NeedsYou day={day} caseNames={caseNames} /></div>
       </div>
+      {/* Com clientes renders its own wrapper, and none at all when the portal has nothing. */}
+      <WithClients hidden={composing} />
       <div data-inicio-below hidden={composing} className="mx-auto w-full max-w-[720px]"><WeekSummary day={day} /></div>
       {/* Primeiros passos stays on Início until the person finishes or dismisses it. */}
       <div data-inicio-below hidden={composing} className="mx-auto w-full max-w-[720px]"><FirstSteps /></div>
