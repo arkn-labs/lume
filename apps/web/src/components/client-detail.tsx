@@ -126,7 +126,7 @@ export function ClientDetail({ clientId }: { clientId: string }) {
       {client.notes ? <p className="max-w-[68ch] text-[14.5px] leading-relaxed break-words whitespace-pre-wrap text-muted-foreground">{client.notes}</p>
         : <Button variant="ghost" className="-ml-3 self-start text-muted-foreground" onClick={() => setEditing(true)}>Adicionar observação</Button>}
     </CanvasSection>
-    <PortalManager clientId={clientId} clientName={client.name} initialEmail={client.email ?? ''} />
+    <PortalManager clientId={clientId} clientName={client.name} clientPhone={client.phone ?? ''} initialEmail={client.email ?? ''} />
     {editing && <AgendaEditor mode="client" client={client} cases={cases} clients={[client]} members={[]} day={today} clientId={clientId} caseId="" timeZone={Intl.DateTimeFormat().resolvedOptions().timeZone}
       close={() => setEditing(false)} saved={() => setEditing(false)} />}
   </CanvasPage>;

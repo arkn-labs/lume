@@ -12,5 +12,5 @@ export default async function ClientSignIn({ searchParams }: { searchParams: Pro
   if (await getPortalSession()) redirect(token ? `/client/invite/${token}` : (safeNext ?? '/client'));
   // An invitation that is still good tells which address it is for; the person can sign in directly.
   const invitation = token ? await portalInvitation(database, token).catch(() => null) : null;
-  return <PortalAuthForm mode="sign-in" invite={token} email={invitation?.email} next={safeNext} />;
+  return <PortalAuthForm mode="sign-in" invite={token} email={invitation?.email} officeName={invitation?.officeName} next={safeNext} />;
 }

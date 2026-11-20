@@ -184,10 +184,13 @@ export function ClientPortal({ accesses, link = '' }: { accesses: Access[]; link
           <Link href="/client" className="-ml-2 inline-flex min-h-11 items-center gap-2 rounded-full px-2 text-[15px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-white">
             <LumeLogo className="h-5" />Signum
           </Link>
-          <PortalSignOut className="text-white hover:bg-white/10 hover:text-white" />
+          <div className="flex items-center gap-1">
+            <Link href="/client/conta" className="inline-flex min-h-11 items-center rounded-full px-3 text-sm outline-none hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white">Sua conta</Link>
+            <PortalSignOut className="text-white hover:bg-white/10 hover:text-white" />
+          </div>
         </div>
         {officeName && <div className="mt-6 flex min-w-0 items-center gap-4 md:mt-8">
-          <span aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-full bg-white text-[17px] font-medium tracking-[-0.01em] text-[#0063B8]">{initials(officeName)}</span>
+          <span aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-full bg-white text-[17px] font-medium tracking-[-0.01em] text-day-sky">{initials(officeName)}</span>
           <div className="grid min-w-0 gap-0.5">
             {accesses.length > 1 ? <label className="relative inline-flex min-h-11 w-fit max-w-full min-w-0 items-center gap-2 rounded-lg focus-within:ring-2 focus-within:ring-white">
               <span className="sr-only">Trocar de escritório</span>

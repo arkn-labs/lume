@@ -67,7 +67,9 @@ export async function managePortal(context: WorkspaceContext, clientId: string) 
     try { await assertExternalDelivery(context.userId, await artifactPolicy(context, String(candidate.id))); artifacts.push(candidate); }
     catch (error) { if (!(error instanceof CapabilityError)) throw error; }
   }
-  return contract.portalManageDto.parse({ access: access ?? null, files: files(await visiblePortalFiles(rows), `/api/client-portal/manage/${encodeURIComponent(clientId)}/files`), artifacts });
+  // The lawyer's WhatsApp messages name the office (whatsapp.tsx).
+  const office = await database.prepare('SELECT name FROM office WHERE id=?').get<{ name: string }>(context.officeId);
+  return contract.portalManageDto.parse({ officeName: office?.name, access: access ?? null, files: files(await visiblePortalFiles(rows), `/api/client-portal/manage/${encodeURIComponent(clientId)}/files`), artifacts });
 }
 export async function invitePortal(context: WorkspaceContext, raw: unknown) {
   const input = contract.invitePortalInput.parse(raw); context = await staff(context, input.clientId, true);

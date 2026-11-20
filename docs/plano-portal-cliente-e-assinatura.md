@@ -30,9 +30,9 @@ Relatórios de origem (19/11/2026): auditoria do motor SignuDoc, revisão do por
 
 **Situação anterior.** Convite → cadastro com senha → segundo e-mail → login → procurar a aba. Conta logada com outro e-mail recebe aviso sem botão "Sair". Convite só pode ser copiado; não há envio pelo WhatsApp.
 
-**Feito.** —
+**Feito.** (19/11/2026) Entrada em três passos na mesma tela: e-mail, código (campo numérico com `one-time-code`, envia ao 6º dígito, reenvio após 1 minuto) e senha como caminho secundário; os Termos aparecem só quando o servidor pede, sem gastar o código. Convite pede só nome e Termos e entra sem senha ("Prefiro criar uma senha" é opcional); sumiu a tela "Confira seu e-mail". Conta logada com outro e-mail ganha "Sair e continuar como …". `/client/conta` cria ou troca a senha e sai do portal; link "Sua conta" na faixa do portal. "Enviar pelo WhatsApp" (`whatsapp.tsx`, `wa.me` com o telefone do cliente, com 55 para número brasileiro, ou sem número para o advogado escolher) no convite, nas assinaturas pendentes e nos pedidos abertos, com o link direto do item e o nome do escritório (que passa a vir em `GET /api/client-portal/manage`).
 
-**Pendente.** Convite e entrada com código de 6 dígitos; senha como opção; "Sair e entrar com outro e-mail"; botões "Enviar pelo WhatsApp" (`wa.me` com `crm_client.phone` e mensagem pronta) no convite, no pedido de assinatura e no pedido de documento.
+**Pendente.** Conferir no navegador: preenchimento automático do código, colar código, contagem com leitor de tela, foco, 390px, `wa.me` no celular e no computador, códigos de erro reais do Better Auth (`OTP_EXPIRED`, `TOO_MANY_ATTEMPTS`, 429).
 
 **Decisões.** —
 

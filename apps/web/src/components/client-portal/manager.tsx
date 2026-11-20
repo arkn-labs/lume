@@ -12,6 +12,7 @@ import { AccessPanel } from './office-access';
 import { DocumentsPanel } from './office-documents';
 import { TasksPanel } from './office-tasks';
 import { Thread } from './thread';
+import type { PortalContact } from './whatsapp';
 
 const tabs = [['acesso', 'Acesso'], ['documentos', 'Documentos'], ['mensagens', 'Mensagens'], ['pendencias', 'Pendências']] as const;
 type Tab = typeof tabs[number][0];
@@ -21,10 +22,12 @@ type Tab = typeof tabs[number][0];
  * access (turn on, resend, turn off), the documents to sign, the conversation and the tasks.
  * `?portal=mensagens` opens a tab, which is where a notification of the portal leads.
  */
-export function PortalManager({ clientId, clientName, initialEmail }: { clientId: string; clientName: string; initialEmail: string }) {
+export function PortalManager({ clientId, clientName, clientPhone = '', initialEmail }: { clientId: string; clientName: string; clientPhone?: string; initialEmail: string }) {
   const requested = useSearchParams().get('portal');
   const [tab, setTab] = useState<Tab>(tabs.some(([id]) => id === requested) ? requested as Tab : 'acesso');
   const [data, setData] = useState<PortalManage | null>(null);
+  // The office's name comes with the portal's data; until it loads the messages speak in the lawyer's voice.
+  const contact: PortalContact = { clientName, phone: clientPhone, officeName: data?.officeName };
   const [work, setWork] = useState<PortalWork | null>(null);
   const [error, setError] = useState('');
   const [revision, setRevision] = useState(0);
@@ -59,9 +62,9 @@ export function PortalManager({ clientId, clientName, initialEmail }: { clientId
     <div role="tabpanel" id={`portal-panel-${tab}`} aria-labelledby={`portal-tab-${tab}`} className="pt-4">
       {error ? <div className="flex flex-wrap items-center gap-3"><p role="alert" className="text-[13.5px] text-destructive">{error}</p><Button variant="outline" onClick={reload}>Tentar novamente</Button></div>
         : !data || !work ? <RowsLoading label="Carregando o portal" rows={2} />
-        : tab === 'acesso' ? <AccessPanel clientId={clientId} initialEmail={initialEmail} data={data} onData={next => { setData(next); reload(); }} />
-        : tab === 'documentos' ? <DocumentsPanel clientId={clientId} data={data} work={work} reload={reload} />
-        : tab === 'pendencias' ? <TasksPanel clientId={clientId} tasks={work.tasks} reload={reload} />
+        : tab === 'acesso' ? <AccessPanel clientId={clientId} initialEmail={initialEmail} contact={contact} data={data} onData={next => { setData(next); reload(); }} />
+        : tab === 'documentos' ? <DocumentsPanel clientId={clientId} contact={contact} data={data} work={work} reload={reload} />
+        : tab === 'pendencias' ? <TasksPanel clientId={clientId} accessId={data.access && data.access.state !== 'revoked' ? data.access.id : null} contact={contact} tasks={work.tasks} reload={reload} />
         : <Thread mine="office" otherName={clientName} load={loadThread} send={send} markRead={markRead} onUnread={clearUnread} />}
     </div>
   </CanvasSection>;

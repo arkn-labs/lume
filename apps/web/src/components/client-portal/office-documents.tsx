@@ -9,7 +9,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { CanvasRow } from '@/components/canvas/canvas-page';
 import { EmptyRows } from '@/components/agenda-rows';
 import { controlClass, Failure, Field } from '@/components/honorarios/fields';
-import { dateTime, portalCall, portalMutation, useAction } from './client';
+import { dateTime, portalCall, portalLink, portalMutation, useAction } from './client';
+import { WhatsAppButton, whatsappText, type PortalContact } from './whatsapp';
 
 type Mode = 'vault' | 'artifact' | 'file';
 const shortHash = (hash: string) => `${hash.slice(0, 12)}…${hash.slice(-6)}`;
@@ -26,7 +27,8 @@ function signatureStatus(signature: OfficeSignature) {
  * signature status of each. The signature is a simple electronic acceptance; the record shows
  * who, when, from where and the hash of the file that was signed.
  */
-export function DocumentsPanel({ clientId, data, work, reload }: { clientId: string; data: PortalManage; work: PortalWork; reload: () => void }) {
+export function DocumentsPanel({ clientId, contact, data, work, reload }: { clientId: string; contact: PortalContact; data: PortalManage; work: PortalWork; reload: () => void }) {
+  const accessId = data.access && data.access.state !== 'revoked' ? data.access.id : null;
   const [mode, setMode] = useState<Mode>('vault');
   const [itemId, setItemId] = useState('');
   const [title, setTitle] = useState('');
@@ -100,7 +102,7 @@ export function DocumentsPanel({ clientId, data, work, reload }: { clientId: str
 
     <section aria-label="Assinaturas" className="flex min-w-0 flex-col gap-2">
       <h3 className="text-[15px] font-medium">Assinaturas</h3>
-      {work.signatures.length ? <div className="flex flex-col gap-0.5">{work.signatures.map(signature => <SignatureRow key={signature.id} clientId={clientId} signature={signature} reload={reload} />)}</div>
+      {work.signatures.length ? <div className="flex flex-col gap-0.5">{work.signatures.map(signature => <SignatureRow key={signature.id} clientId={clientId} accessId={accessId} contact={contact} signature={signature} reload={reload} />)}</div>
         : <EmptyRows>Nenhum documento enviado para assinatura.</EmptyRows>}
     </section>
 
@@ -122,18 +124,25 @@ export function DocumentsPanel({ clientId, data, work, reload }: { clientId: str
   </div>;
 }
 
-function SignatureRow({ clientId, signature, reload }: { clientId: string; signature: OfficeSignature; reload: () => void }) {
+function SignatureRow({ clientId, accessId, contact, signature, reload }: { clientId: string; accessId: string | null; contact: PortalContact; signature: OfficeSignature; reload: () => void }) {
   const [open, setOpen] = useState(false);
   const action = useAction();
+  // The request's own link: the portal opens on it, after the code when the client is signed out.
+  const link = accessId && signature.state === 'pending' && typeof window !== 'undefined'
+    ? `${window.location.origin}/client${portalLink(accessId, { kind: 'signature', id: signature.id })}` : null;
   return <div className="flex min-w-0 flex-col">
     <CanvasRow stacked title={signature.title} detail={signatureStatus(signature)} meta={dateTime(signature.requestedAt)} urgent={signature.state === 'pending'}
       status={signature.state === 'signed' ? 'Assinado' : signature.state === 'cancelled' ? 'Cancelado' : 'Pendente'} />
     <div className="flex flex-wrap items-center gap-1 pb-2">
       <Button asChild variant="ghost" size="sm"><a href={signature.documentUrl}>Baixar documento</a></Button>
       {signature.state === 'signed' && <Button variant="ghost" size="sm" aria-expanded={open} onClick={() => setOpen(value => !value)}>{open ? 'Ocultar registro' : 'Ver registro da assinatura'}</Button>}
+      {link && <WhatsAppButton variant="ghost" size="sm" contact={contact} text={whatsappText.signature(contact, signature.title, link)} />}
+      {link && <Button variant="ghost" size="sm" disabled={action.pending}
+        onClick={() => void action.run(async () => { await navigator.clipboard.writeText(link); return 'Link copiado.'; })}>Copiar link</Button>}
       {signature.state === 'pending' && <Button variant="ghost" size="sm" disabled={action.pending}
         onClick={() => void action.run(async () => { await portalMutation('cancel-signature', { clientId, requestId: signature.id }); reload(); })}>Cancelar pedido</Button>}
     </div>
+    {action.notice && <p role="status" className="pb-2 text-[13px]">{action.notice}</p>}
     {open && signature.state === 'signed' && <dl className="mb-3 grid min-w-0 gap-x-6 gap-y-2 rounded-xl bg-muted px-4 py-3 text-[13px] sm:grid-cols-[auto_minmax(0,1fr)]">
       <dt className="text-muted-foreground">Assinou</dt><dd className="break-words">{signature.signerName} ({signature.signerEmail})</dd>
       <dt className="text-muted-foreground">Quando</dt><dd>{dateTime(signature.signedAt!)}</dd>

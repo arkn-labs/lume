@@ -7,12 +7,13 @@ import { Textarea } from '@/components/ui/textarea';
 import { CanvasRow } from '@/components/canvas/canvas-page';
 import { EmptyRows } from '@/components/agenda-rows';
 import { Failure, Field } from '@/components/honorarios/fields';
-import { dateTime, dayLabel, portalMutation, useAction } from './client';
+import { dateTime, dayLabel, portalLink, portalMutation, useAction } from './client';
+import { WhatsAppButton, whatsappText, type PortalContact } from './whatsapp';
 
 const stateWords = { open: 'Aberta', done: 'Feita pelo cliente', cancelled: 'Cancelada' } as const;
 
 /** Tasks ("pendências") the lawyer asks of the client, with their state and the files the client attached. */
-export function TasksPanel({ clientId, tasks, reload }: { clientId: string; tasks: PortalTask[]; reload: () => void }) {
+export function TasksPanel({ clientId, accessId, contact, tasks, reload }: { clientId: string; accessId: string | null; contact: PortalContact; tasks: PortalTask[]; reload: () => void }) {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [dueOn, setDueOn] = useState('');
@@ -30,6 +31,10 @@ export function TasksPanel({ clientId, tasks, reload }: { clientId: string; task
       return 'Pendência enviada ao cliente.';
     });
   }
+  // A task's own link: the portal opens on it, after the code when the client is signed out.
+  const taskLink = (task: PortalTask) => accessId && task.state === 'open' && typeof window !== 'undefined'
+    ? `${window.location.origin}/client${portalLink(accessId, { kind: 'task', id: task.id })}` : null;
+  const copy = (link: string) => void change.run(async () => { await navigator.clipboard.writeText(link); return 'Link copiado.'; });
   const move = (operation: 'cancel-task' | 'reopen-task', task: PortalTask, done: string) =>
     void change.run(async () => { await portalMutation(operation, { clientId, taskId: task.id, version: task.version }); reload(); return done; });
 
@@ -57,6 +62,7 @@ export function TasksPanel({ clientId, tasks, reload }: { clientId: string; task
           status={task.state === 'open' && task.overdue ? 'Atrasada' : task.state === 'done' && task.doneAt ? `${stateWords.done} em ${dateTime(task.doneAt)}` : stateWords[task.state]} />
         {task.files.length > 0 && <p className="flex flex-wrap gap-x-4 pb-1 text-[13px]">{task.files.map(file => <a key={file.id} href={file.url} className="inline-flex min-h-11 items-center break-all underline decoration-border-strong underline-offset-4 md:min-h-7">{file.name}</a>)}</p>}
         <div className="flex flex-wrap gap-1 pb-2">
+          <TaskShare link={taskLink(task)} contact={contact} title={task.title} disabled={change.pending} onCopy={copy} />
           {task.state === 'open' && <Button variant="ghost" size="sm" disabled={change.pending} onClick={() => move('cancel-task', task, 'Pendência cancelada.')}>Cancelar pendência</Button>}
           {task.state === 'done' && <Button variant="ghost" size="sm" disabled={change.pending} onClick={() => move('reopen-task', task, 'Pendência reaberta.')}>Reabrir</Button>}
           {task.state === 'cancelled' && <Button variant="ghost" size="sm" disabled={change.pending} onClick={() => move('reopen-task', task, 'Pendência reaberta.')}>Pedir de novo</Button>}
@@ -65,4 +71,12 @@ export function TasksPanel({ clientId, tasks, reload }: { clientId: string; task
       <Failure message={change.error} />{change.notice && <p role="status" className="text-[13.5px]">{change.notice}</p>}
     </section>
   </div>;
+}
+
+function TaskShare({ link, contact, title, disabled, onCopy }: { link: string | null; contact: PortalContact; title: string; disabled: boolean; onCopy: (link: string) => void }) {
+  if (!link) return null;
+  return <>
+    <WhatsAppButton variant="ghost" size="sm" contact={contact} text={whatsappText.task(contact, title, link)} />
+    <Button variant="ghost" size="sm" disabled={disabled} onClick={() => onCopy(link)}>Copiar link</Button>
+  </>;
 }

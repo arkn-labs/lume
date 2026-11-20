@@ -12,7 +12,7 @@ export const portalChargeDto = z.object({ id: z.string(), title: z.string(), num
   status: z.enum(['pending','partial','received','cancelled']), message: z.string(), pdfUrl: z.string().nullable(), boletoUrl: z.string().nullable() });
 export const portalViewDto = z.object({ accessId: id, officeName: z.string(), clientName: z.string(), files: z.array(portalFileDto), charges: z.array(portalChargeDto) });
 export const portalChoicesDto = z.object({ accesses: z.array(z.object({ id, officeName: z.string(), clientName: z.string() })) });
-export const portalManageDto = z.object({ access: portalAccessDto.nullable(), files: z.array(portalFileDto), artifacts: z.array(z.object({ id: z.string(), title: z.string(), version: z.number().int() })) });
+export const portalManageDto = z.object({ officeName: z.string().optional(), access: portalAccessDto.nullable(), files: z.array(portalFileDto), artifacts: z.array(z.object({ id: z.string(), title: z.string(), version: z.number().int() })) });
 export const invitePortalInput = z.object({ clientId, email: z.string().trim().toLowerCase().max(254).pipe(z.email()), version: z.number().int().nonnegative() });
 export const revokePortalInput = z.object({ clientId, version: z.number().int().positive() });
 export const resendPortalInput = revokePortalInput;
