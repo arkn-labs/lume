@@ -32,12 +32,12 @@ export function AgentRules({ initial }: { initial: RulesState }) {
 
   return (
     <SettingsSection id="rules-heading" title="Regras de escrita"
-      description="Como o Lume escreve: tom, forma, vocabulário. As regras não mudam o cuidado com fontes e citações jurídicas."
+      description="Como o Sig escreve: tom, forma, vocabulário. As regras não mudam o cuidado com fontes e citações jurídicas."
       meter={<UsageBar label="Regras ativas" used={characters} limit={state.budget}
         valueText={`${characters.toLocaleString("pt-BR")} de ${state.budget.toLocaleString("pt-BR")}`} />}>
       {entries.length === 0 && editing !== "new" && (
         <EmptyState title="Nenhuma regra ainda" actions={newButton(true)}>
-          Escreva uma vez como o escritório redige, como o tratamento ao juiz ou o tamanho dos parágrafos, e o Lume segue em toda conversa e em todo documento.
+          Escreva uma vez como o escritório redige, como o tratamento ao juiz ou o tamanho dos parágrafos, e o Sig segue em toda conversa e em todo documento.
         </EmptyState>
       )}
       {(entries.length > 0 || editing === "new") && (

@@ -8,7 +8,7 @@ import type { UsageAdminOverview } from '@/lib/billing/usage';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel } from './ui/alert-dialog';
-import { DataTable, Field, Pill } from './canvas/canvas-controls';
+import { DataTable, Field, StatusText, type StatusTone } from './canvas/canvas-controls';
 import {
   AdminBlock, AdminBlockHead, AdminDetailHead, AdminFact, AdminFacts, AdminFields, AdminGrid, AdminNote, AdminPages,
   adminButton, adminInput, adminQuietAction, adminSelect,
@@ -19,6 +19,7 @@ import { PlatformClientUsage } from './platform-client-usage';
 
 type Confirmation = { action: 'refund' | 'cancel'; targetId: string; amount: number; sandbox: boolean; extraUsage?: boolean; module?: boolean; subscription?: boolean };
 const subscriptionStatuses: Record<string,string> = { PENDING: 'Aguardando adesão', ACTIVE: 'Ativa', CANCELLED: 'Cancelada', EXPIRED: 'Expirada' };
+const subscriptionTones: Record<string,StatusTone> = { PENDING: 'warning', ACTIVE: 'success', CANCELLED: 'muted', EXPIRED: 'muted' };
 const actionStatuses: Record<string,string> = { REQUESTED: 'Solicitada', SUCCEEDED: 'Confirmada', FAILED: 'Recusada', UNCERTAIN: 'Aguardando confirmação' };
 
 /** The blocks an operation reports to; the confirmation dialog reports its own failures. */
@@ -77,17 +78,17 @@ export function PlatformClientBilling({ data, usage }: { data: ClientBilling; us
 
   return <>
     <AdminDetailHead back={{ href: '/app/admin/clients', label: 'Voltar para clientes' }} title={data.office.name}
-      sub={`Cliente desde ${formatDate(data.office.createdAt)} · ${people} ${people === 1 ? 'pessoa' : 'pessoas'}`} />
+      sub={`Cliente desde ${formatDate(data.office.createdAt)}, ${people} ${people === 1 ? 'pessoa' : 'pessoas'}`} />
     <AdminGrid>
       <PlatformClientWhatsApp key={data.office.id} officeId={data.office.id} />
 
-      <AdminBlock half card labelledBy="client-plan">
-        <AdminBlockHead id="client-plan" level={3} title="Plano Lume" actions={
+      <AdminBlock half labelledBy="client-plan">
+        <AdminBlockHead id="client-plan" level={3} title="Plano Signum" actions={
           <Button variant="outline" disabled={busy || !data.overview.configured} className={adminButton} onClick={()=>void command({ action: 'refresh' }, 'plan')}>{busy ? 'Aguarde…' : 'Atualizar pagamentos'}</Button>
         } />
         <AdminFacts>
           {data.overview.paidUntil
-            ? <AdminFact label={data.overview.active ? 'Pago até' : 'Venceu em'} mono>{formatDate(data.overview.paidUntil)}</AdminFact>
+            ? <AdminFact label={data.overview.active ? 'Pago até' : 'Venceu em'}><StatusText tone={data.overview.active ? 'success' : 'danger'}>{formatDate(data.overview.paidUntil)}</StatusText></AdminFact>
             : <AdminFact label="Situação">Sem período pago</AdminFact>}
         </AdminFacts>
         {unconfigured}
@@ -96,7 +97,7 @@ export function PlatformClientBilling({ data, usage }: { data: ClientBilling; us
 
       <PlatformClientUsage officeId={data.office.id} usage={usage} />
 
-      <AdminBlock half card labelledBy="new-payment">
+      <AdminBlock half labelledBy="new-payment">
         <AdminBlockHead id="new-payment" level={3} title="Gerar cobrança" sub={recurring
           ? `${formatMoney(data.overview.price)} por mês no cartão, até o cancelamento.`
           : `${formatMoney(data.overview.price)} por PIX ou cartão. Adiciona um mês ao prazo, sem renovação.`} />
@@ -116,21 +117,22 @@ export function PlatformClientBilling({ data, usage }: { data: ClientBilling; us
         <NoticeLine notice={notice} place="charge" />
       </AdminBlock>
 
-      <AdminBlock half card labelledBy="subscriptions">
+      <AdminBlock half labelledBy="subscriptions">
         <AdminBlockHead id="subscriptions" level={3} title="Assinaturas" actions={renewing &&
           <Button variant="outline" disabled={busy} className={adminButton} onClick={()=>setConfirmation({ action: 'cancel',targetId: renewing.providerId!,amount: renewing.amount,sandbox: renewing.devMode })}>Cancelar renovação</Button>
         } />
         {failing && <AdminNote icon={WarningCircleIcon}>A última cobrança da assinatura não foi paga e continua em aberto no Asaas.</AdminNote>}
         <DataTable label="Assinaturas do cliente" tall rows={data.subscriptions} rowKey={subscription => subscription.id} empty="Nenhuma assinatura criada para este cliente." columns={[
-          { header: 'Assinatura', width: 'minmax(0, 1fr)', cell: subscription => `Assinatura mensal${subscription.devMode ? ' · Teste' : ''}`,
+          { header: 'Assinatura', width: 'minmax(0, 1fr)', cell: subscription => `Assinatura mensal${subscription.devMode ? ', teste' : ''}`,
             sub: subscription => `${formatMoney(subscription.amount)} por mês` },
-          { header: 'Situação', width: '132px', align: 'end', cell: subscription =>
-            <Pill tone={subscription.status === 'ACTIVE' && subscription.paymentFailed ? 'accent' : 'muted'}>{subscriptionStatuses[subscription.status] ?? subscription.status}</Pill> },
+          { header: 'Situação', width: '150px', align: 'end', cell: subscription => subscription.status === 'ACTIVE' && subscription.paymentFailed
+            ? <StatusText tone="danger">Pagamento pendente</StatusText>
+            : <StatusText tone={subscriptionTones[subscription.status] ?? 'muted'}>{subscriptionStatuses[subscription.status] ?? subscription.status}</StatusText> },
         ]} />
         <NoticeLine notice={notice} place="subscriptions" />
       </AdminBlock>
 
-      <AdminBlock card labelledBy="payments">
+      <AdminBlock labelledBy="payments">
         <AdminBlockHead id="payments" level={3} title="Pagamentos" />
         <PlatformPayments payments={data.payments} actions={actions} />
         {linkField('payments')}
@@ -139,20 +141,20 @@ export function PlatformClientBilling({ data, usage }: { data: ClientBilling; us
           summary={`${data.total} ${data.total === 1 ? 'cobrança' : 'cobranças'}`} href={page => `/app/admin/clients/${data.office.id}${page > 1 ? `?page=${page}` : ''}`} />}
       </AdminBlock>
 
-      <AdminBlock card labelledBy="activity">
+      <AdminBlock labelledBy="activity">
         <AdminBlockHead id="activity" level={3} title="Últimas ações" />
         {data.actions.length === 0 ? <AdminNote icon={ClockCounterClockwiseIcon}>Nenhum reembolso ou cancelamento.</AdminNote> : (
           <DataTable label="Últimas ações de cobrança" rows={data.actions} rowKey={action => action.id} columns={[
-            { header: 'Ação', width: 'minmax(0, 1fr)', cell: action => `${action.action === 'refund' ? 'Reembolso' : 'Cancelamento'} · ${actionStatuses[action.status] ?? action.status}` },
+            { header: 'Ação', width: 'minmax(0, 1fr)', cell: action => `${action.action === 'refund' ? 'Reembolso' : 'Cancelamento'}: ${actionStatuses[action.status] ?? action.status}` },
             { header: 'Quem', width: '190px', cell: action => action.actorName ?? 'Administrador removido' },
-            { header: 'Quando', width: '96px', align: 'end', mono: true, cell: action => formatDate(action.createdAt) },
+            { header: 'Quando', width: '96px', align: 'end', cell: action => formatDate(action.createdAt) },
           ]} />
         )}
       </AdminBlock>
     </AdminGrid>
 
     <AlertDialog open={Boolean(confirmation)} onOpenChange={open=>{ if (!open && !busy) { setConfirmation(null); setNotice(null); } }}><AlertDialogContent>
-      <AlertDialogHeader><AlertDialogTitle>{confirmation?.action === 'refund' ? 'Confirmar reembolso integral' : 'Cancelar renovação mensal'}</AlertDialogTitle><AlertDialogDescription>{data.office.name} · {formatMoney(confirmation?.amount ?? 0)}{confirmation?.sandbox ? ' · Pagamento de teste' : ''}. {confirmation?.action === 'refund' ? (confirmation.extraUsage ? 'O valor integral será devolvido e o uso extra será retirado do limite, mesmo que já tenha sido usado. Esta ação não pode ser desfeita.' : confirmation.module ? 'O valor integral será devolvido e o mês do módulo será encerrado na hora; meses comprados depois dele são antecipados. Esta ação não pode ser desfeita.' : confirmation.subscription ? 'O valor integral deste mês será devolvido, e o mês correspondente deixa de contar como mês do plano, com seu limite de uso. A assinatura não será cancelada e as próximas cobranças continuam. Esta ação não pode ser desfeita.' : 'O valor integral será devolvido, e o mês correspondente deixa de contar como mês do plano, com seu limite de uso. Esta ação não pode ser desfeita.') : 'Nenhuma nova cobrança será feita nesta assinatura. O período já pago será preservado. Para voltar, o cliente precisará concluir uma nova adesão.'}</AlertDialogDescription></AlertDialogHeader>
+      <AlertDialogHeader><AlertDialogTitle>{confirmation?.action === 'refund' ? 'Confirmar reembolso integral' : 'Cancelar renovação mensal'}</AlertDialogTitle><AlertDialogDescription>{data.office.name}, {formatMoney(confirmation?.amount ?? 0)}{confirmation?.sandbox ? ', pagamento de teste' : ''}. {confirmation?.action === 'refund' ? (confirmation.extraUsage ? 'O valor integral será devolvido e o uso extra será retirado do limite, mesmo que já tenha sido usado. Esta ação não pode ser desfeita.' : confirmation.module ? 'O valor integral será devolvido e o mês do módulo será encerrado na hora; meses comprados depois dele são antecipados. Esta ação não pode ser desfeita.' : confirmation.subscription ? 'O valor integral deste mês será devolvido, e o mês correspondente deixa de contar como mês do plano, com seu limite de uso. A assinatura não será cancelada e as próximas cobranças continuam. Esta ação não pode ser desfeita.' : 'O valor integral será devolvido, e o mês correspondente deixa de contar como mês do plano, com seu limite de uso. Esta ação não pode ser desfeita.') : 'Nenhuma nova cobrança será feita nesta assinatura. O período já pago será preservado. Para voltar, o cliente precisará concluir uma nova adesão.'}</AlertDialogDescription></AlertDialogHeader>
       <NoticeLine notice={notice} place="dialog" />
       <AlertDialogFooter><AlertDialogCancel disabled={busy}>Voltar</AlertDialogCancel><Button disabled={busy} onClick={()=>confirmation && void command({ action: confirmation.action,targetId: confirmation.targetId }, confirmation.action === 'refund' ? 'payments' : 'subscriptions', 'dialog')}>{busy ? 'Aguarde…' : confirmation?.action === 'refund' ? 'Confirmar reembolso' : 'Confirmar cancelamento'}</Button></AlertDialogFooter>
     </AlertDialogContent></AlertDialog>

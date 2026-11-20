@@ -13,6 +13,8 @@ export const artifactDto = z.object({
   draftingError: z.string().nullable().optional(),
   /** 'page' is a whole HTML document shown in an isolated frame; edit it with k5_artifacts_edit. */
   kind: z.enum(artifactKinds).optional(),
+  includeOfficeHeader: z.boolean().optional(),
+  includeOfficeTemplate: z.boolean().optional(),
 });
 export type ArtifactDto = z.infer<typeof artifactDto>;
 

@@ -9,7 +9,7 @@ export type AuditCategory = typeof auditCategories[number];
 
 export const auditCategoryLabels: Record<AuditCategory, string> = {
   acesso: 'Acessos', conteudo: 'Documentos', compartilhamento: 'Compartilhamentos', exclusao: 'Exclusões',
-  lume: 'Lume', integracoes: 'Integrações', configuracoes: 'Configurações',
+  lume: 'Sig', integracoes: 'Integrações', configuracoes: 'Configurações',
 };
 
 export type OfficeAuditSource = 'judicial' | 'collaboration' | 'google' | 'ads' | 'knowledge';

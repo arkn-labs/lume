@@ -30,7 +30,7 @@ export const APPROVAL_STATE_LABELS = {
 export function approvalOutcome(state: ApprovalState, result?: string): string {
   const label = APPROVAL_STATE_LABELS[state];
   if (!result) return label;
-  return result.startsWith(label) ? result : `${label} · ${result}`;
+  return result.startsWith(label) ? result : `${label}. ${result}`;
 }
 
 const LEGACY_TASK_CARD = /^Publicar a tarefa compartilhada [\s\S]*\bEstado (pending|in_progress|completed|cancelled)\b/;

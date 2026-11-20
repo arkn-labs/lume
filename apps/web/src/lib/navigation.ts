@@ -1,6 +1,6 @@
 export const appNavigation = [
   { slug: "command-center", label: "Início", short: "Início" },
-  { slug: "agents", label: "Lume", short: "Lume" },
+  { slug: "agents", label: "Sig", short: "Sig" },
   // The module is the Cofre: its screen, cases and files live under /app/vault. `drive` stays its id
   // (and /app/drive an old address of it).
   { slug: "drive", label: "Cofre", short: "Cofre" },
@@ -9,8 +9,9 @@ export const appNavigation = [
   { slug: "publications", label: "Processos", short: "Processos", beta: true, extra: true },
   { slug: "petition-models", label: "Modelos de petição", short: "Modelos", beta: true, extra: true },
   { slug: "dataset-review", label: "Revisão de exemplos", short: "Revisão", beta: true, extra: true },
-  { slug: "calendar", label: "Calendário", short: "Calendário" },
+  { slug: "calendar", label: "Agenda", short: "Agenda" },
   { slug: "office", label: "Escritório", short: "Escritório" },
+  { slug: "playbooks", label: "Playbooks", short: "Playbooks" },
   { slug: "honorarios", label: "Honorários", short: "Honorários", beta: true, extra: true },
   { slug: "calc", label: "Cálculos jurídicos", short: "Calc", beta: true, extra: true },
   { slug: "email", label: "E-mails", short: "E-mails" },
@@ -58,8 +59,8 @@ export const adminNavigation = { href: "/app/admin", label: "Administração", s
 export const profileNavigation = { href: "/app/profile", label: "Perfil" } as const;
 /** The pages of Perfil → Lume: how the Lume works for the person, and what it remembers about them. */
 export const lumeProfilePages = {
-  settings: { href: "/app/profile/lume", label: "Personalizar Lume" },
-  memory: { href: "/app/profile/memory", label: "Memória do Lume" },
+  settings: { href: "/app/profile/lume", label: "Personalizar Sig" },
+  memory: { href: "/app/profile/memory", label: "Memória do Sig" },
 } as const;
 export const tutorialNavigation = { href: '/app/tutorial', label: 'Tutorial' } as const;
 

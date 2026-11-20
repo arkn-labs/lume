@@ -3,6 +3,8 @@ id: revisao-desligamento
 area: trabalhista
 label: Revisão de desligamento
 description: Estabilidades, justa causa, discriminação e dispensa coletiva antes de desligar
+linha: Confere estabilidades e justa causa antes de desligar.
+forma: checklist
 ---
 
 ## Fatos mínimos
@@ -69,7 +71,5 @@ Responda em markdown, sem bloco de código, com esta estrutura:
 
 #### Documentos a reunir
 - [ ] ...
-
-> **Nota ao revisor:** fontes e marcas, premissas, o que conferir.
 
 Não use o nome do empregado em títulos ou nomes de arquivo.

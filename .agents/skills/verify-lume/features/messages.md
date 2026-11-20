@@ -4,7 +4,7 @@ Receita derivada do código para validação futura. Nenhum cenário desta revis
 
 ## Sub-features
 
-- `messages-01`: Nova conversa com pessoa do Lume persiste mensagem e leitura entre as duas contas.
+- `messages-01`: Nova conversa com pessoa da Signum persiste mensagem e leitura entre as duas contas.
 - `messages-02`: Compartilhar documento entrega a versão escolhida com download autorizado.
 - `messages-03`: Remover acesso revoga links antigos sem apagar o histórico da conversa.
 - `messages-04`: Destinatário externo recebe e-mail e reivindica endereço pela conta correta.

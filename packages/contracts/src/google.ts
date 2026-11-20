@@ -5,7 +5,7 @@ export const googleModuleEnum = z.enum(['gmail', 'calendar', 'drive', 'docs']);
 export const googleActionEnum = z.enum(['gmail.draft', 'gmail.modify', 'gmail.send', 'gmail.send_attachments', 'calendar.create', 'calendar.update', 'calendar.cancel', 'calendar.respond', 'docs.edit', 'drive.rename', 'drive.replace', 'drive.share']);
 export const operationStatusEnum = z.enum(['pending', 'running', 'succeeded', 'failed', 'unknown']);
 export const operationDto = z.object({
-  id: z.string(), action: googleActionEnum, status: operationStatusEnum.describe('succeeded: concluída; failed: não aconteceu; unknown: o Lume ainda confere no Google se aconteceu; pending/running: em andamento.'),
+  id: z.string(), action: googleActionEnum, status: operationStatusEnum.describe('succeeded: concluída; failed: não aconteceu; unknown: o Sig ainda confere no Google se aconteceu; pending/running: em andamento.'),
   createdAt: z.string(), finishedAt: z.string().nullable(), errorMessage: z.string().nullable(), externalRef: z.string().nullable(),
 });
 export const googleStatusDto = z.object({
@@ -27,7 +27,7 @@ export const attendeeDto = z.object({
   optional: z.boolean(), organizer: z.boolean(), self: z.boolean(),
 });
 export const personalEventDto = z.object({
-  id: z.string().describe('Referência do evento no Lume.'),
+  id: z.string().describe('Referência do evento na Signum.'),
   occurrenceStart: z.string().nullable().describe('Identifica uma ocorrência de evento recorrente; informe ao editar só esta ocorrência.'),
   calendarId: z.string(), calendarName: z.string(), readOnly: z.boolean(),
   title: z.string(), description: z.string(), location: z.string(),

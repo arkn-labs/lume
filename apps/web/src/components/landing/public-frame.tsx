@@ -31,12 +31,16 @@ export function PublicHeader() {
   );
 }
 
-/** The contents of the landing's header pill. */
-export function PublicHeaderLinks({ access }: { access: Access }) {
+/**
+ * The contents of a public header pill. The landing's pill only appears after the hero, which already
+ * shows the name, so it passes `wordmark={false}` and shows the logo alone.
+ */
+export function PublicHeaderLinks({ access, wordmark = true }: { access: Access; wordmark?: boolean }) {
   return (
     <>
-      <Link prefetch={false} href="/" aria-label="Lume, início" className={cn("inline-flex min-h-11 items-center gap-2 rounded-full px-2 text-[17px] font-medium tracking-[-0.01em] md:min-h-9", focusRing)}>
-        <LumeLogo className="h-7" /><span className="max-sm:sr-only">Lume</span>
+      <Link prefetch={false} href="/" aria-label="Signum, início" className={cn("inline-flex min-h-11 items-center gap-2 rounded-full px-2 text-[17px] font-medium tracking-[-0.01em] md:min-h-9", focusRing)}>
+        <LumeLogo className="h-7" />
+        {wordmark && <span className="max-sm:sr-only">Signum</span>}
       </Link>
       <nav aria-label="Acesso" className="ml-2 flex items-center gap-1">
         <a {...accessLink(access, "entrar")} className={quietLink}>Entrar</a>
@@ -55,22 +59,22 @@ export function PublicFooter({ access = "route", className }: { access?: Access;
         <div className="mx-auto max-w-[1320px] px-3 sm:px-6">
           <div className="grid border-x border-line lg:grid-cols-5">
             <div className="flex flex-col items-center justify-center border-b border-line p-10 lg:border-r lg:border-b-0">
-              <Link prefetch={false} href="/" aria-label="Lume, início" className={cn("flex flex-col items-center gap-3 rounded-xl p-3 text-foreground", focusRing)}>
+              <Link prefetch={false} href="/" aria-label="Signum, início" className={cn("flex flex-col items-center gap-3 rounded-xl p-3 text-foreground", focusRing)}>
                 <LumeLogo className="h-16" />
-                <span className="text-[28px] leading-none font-medium tracking-[-0.03em] text-foreground">Lume</span>
+                <span className="text-[28px] leading-none font-medium tracking-[-0.03em] text-foreground">Signum</span>
               </Link>
             </div>
             <nav aria-label="Rodapé" className="flex flex-wrap content-center items-center justify-center gap-x-1 gap-y-1 p-6 sm:p-10 lg:col-span-4 lg:justify-start">
               <a {...accessLink(access, "entrar")} className={footerLink}>Entrar</a>
               <a {...accessLink(access, "criar")} className={footerLink}>Criar conta</a>
               <Link prefetch={false} href="/client" className={footerLink}>Portal do cliente</Link>
-              <Link prefetch={false} href="/labs" className={footerLink}>Lume Labs</Link>
               <a href={access === "anchor" ? "#perguntas" : "/#perguntas"} className={footerLink}>Perguntas</a>
               <a href="mailto:contato@lume.software" className={footerLink}>contato@lume.software</a>
+              <Link prefetch={false} href="/sobre" className={footerLink}>Sobre</Link>
               <Link prefetch={false} href="/politica-privacidade" className={footerLink}>Privacidade</Link>
               <Link prefetch={false} href="/termos-de-uso" className={footerLink}>Termos de uso</Link>
-              <InstallApp label="Instalar o Lume" className="rounded-full text-[14px]" />
-              <span className="px-2.5 text-[13.5px] text-subtle-foreground">© 2026 Lume</span>
+              <InstallApp label="Instalar a Signum" className="rounded-full text-[14px]" />
+              <span className="px-2.5 text-[13.5px] text-subtle-foreground">© 2026 Signum</span>
             </nav>
           </div>
         </div>

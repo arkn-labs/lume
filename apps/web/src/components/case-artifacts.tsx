@@ -15,7 +15,7 @@ export { artifactPlace } from '@k5/contracts/case-entries';
 export function useCaseArtifacts(caseId: string) {
   const artifacts = useWorkspaceQuery<{ artifacts: CaseArtifact[] }>(['case-artifacts', caseId], `/api/vault/cases/${encodeURIComponent(caseId)}/artifacts`, { keepPrevious: false });
   const items = artifacts.data?.artifacts ?? null;
-  const error = !items && artifacts.error ? queryErrorMessage(artifacts.error, 'Não foi possível carregar os documentos do Lume deste caso.') : '';
+  const error = !items && artifacts.error ? queryErrorMessage(artifacts.error, 'Não foi possível carregar os documentos do Sig deste caso.') : '';
   return { items, error };
 }
 

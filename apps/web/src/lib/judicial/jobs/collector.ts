@@ -270,6 +270,7 @@ async function runJob(job: SyncJob, leaseOwner: string): Promise<CollectOutcome>
     jobId: job.id,
     result,
     historical: job.kind === 'backfill',
+    fromCaseMonitoring: job.kind === 'refresh' && Boolean(job.subscriptionId),
   });
 
   await retainLease();

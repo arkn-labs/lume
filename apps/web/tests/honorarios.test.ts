@@ -25,7 +25,7 @@ async function fixture() {
   return { context: { officeId, userId } as WorkspaceContext, caseId, clientId };
 }
 type Fixture = Awaited<ReturnType<typeof fixture>>;
-test('agent can find the second installment and register its receipt without editing the client', async () => {
+test('Sig finds the second installment immediately but only changes its balance after confirmation', async () => {
   const f = await fixture();
   const created = dto.honorarioDetailDto.parse(await runCapability(f.context, 'k5_honorarios_create', {
     ...creation(f), installments: [{ amountCents: 5000, dueOn: '2024-01-10' }, { amountCents: 5000, dueOn: '2024-02-10' }],
@@ -36,11 +36,20 @@ test('agent can find the second installment and register its receipt without edi
   assert.ok(second);
   assert.ok(agentTools(f.context).k5_honorarios_receive);
   const input = { installmentId: second.id, amountCents: second.pendingCents, receivedOn: '2024-03-01', method: 'other', idempotencyKey: randomUUID() };
-  const paid = dto.honorarioDetailDto.parse(await runCapability(context, 'k5_honorarios_receive', input));
+  let approvalId: string | null = null;
+  await assert.rejects(runCapability(context, 'k5_honorarios_receive', input), (error: CapabilityError) => {
+    approvalId = approvalIdFromMessage(error.message);
+    return error.code === 'APPROVAL_REQUIRED' && approvalId !== null;
+  });
+  assert.ok(approvalId);
+  assert.equal((await service.getHonorario(f.context, { agreementId: created.agreement.id })).agreement.receivedCents, 0);
+  const decided = await decideAgentApproval(f.context, approvalId, 'confirm');
+  assert.equal(decided.state, 'confirmed', decided.result);
+  const paid = await service.getHonorario(f.context, { agreementId: created.agreement.id });
   assert.equal(paid.installments[1].status, 'received');
   assert.equal(paid.installments[0].status, 'pending');
-  assert.deepEqual(await runCapability(context, 'k5_honorarios_receive', input), paid);
-  assert.equal(paid.agreement.id, created.agreement.id);
+  assert.deepEqual(await decideAgentApproval(f.context, approvalId, 'confirm'), decided);
+  assert.equal((await service.getHonorario(f.context, { agreementId: created.agreement.id })).receipts.length, 1);
 });
 
 test('WebMCP reversals and cancellation wait for confirmation of the exact financial record', async () => {

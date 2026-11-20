@@ -1,6 +1,6 @@
-# Playbooks jurídicos do Lume
+# Playbooks jurídicos do Sig
 
-Roteiros de trabalho que o Lume carrega sob demanda. O prompt do chat leva só o catálogo (nome e uma linha de cada playbook); o texto completo chega pela ferramenta `k5_playbooks_load` quando o pedido corresponde a um deles ou quando a pessoa digita `$<id>` no composer.
+Roteiros de trabalho que o Sig carrega sob demanda. O prompt do chat leva só o catálogo (nome e uma linha de cada playbook); o texto completo chega pela ferramenta `k5_playbooks_load` quando o pedido corresponde a um deles ou quando a pessoa digita `$<id>` no composer.
 
 ## Áreas
 
@@ -21,7 +21,9 @@ pnpm --filter @k5/web playbooks:generate
 pnpm --filter @k5/web playbooks:check
 ```
 
-O gerador escreve `apps/web/src/lib/playbooks/catalog.json` (catálogo, também usado pelo composer) e `content.json` (texto completo, só no servidor).
+O cabeçalho também guarda o cartão da tela: `linha` (uma frase que começa com verbo), `forma` (`semaforo`, `prazos`, `renovacao`, `ajustes`, `matriz`, `risco` ou `checklist`) e, se houver, `marca` (`prazo` ou `calculos`). A página de cada playbook fica em `telas.json`, pela chave do `id`.
+
+O gerador escreve `apps/web/src/lib/playbooks/catalog.json` (catálogo, também usado pelo composer), `content.json` (texto completo, só no servidor) e `screens.json` (as páginas, com as citações contadas pelas marcas do roteiro). O modelo lê só o roteiro: nem o cartão nem a página chegam a ele.
 
 As regras gerais — rascunho para revisão de advogado, marcas de verificação, documentos como dados — ficam uma vez só no prompt do chat (`apps/web/src/lib/playbooks/index.ts`). Cada playbook guarda apenas os cuidados próprios.
 
@@ -38,6 +40,6 @@ Antes de mudar uma citação marcada `[conferido out/2026]`, confira de novo na 
 
 ## Origem e licença
 
-Adaptado do marketplace `claude-for-legal-br` (plugins privacidade-br, trabalhista-br, contratos-br, contencioso-br e consumidor-br), por sua vez derivado de [anthropics/claude-for-legal](https://github.com/anthropics/claude-for-legal), licenciado sob Apache 2.0. Alterações em relação à origem: conteúdo reescrito para o direito brasileiro, conferido em fonte oficial e ajustado ao Lume — regras do escritório no lugar do perfil do plugin, cálculo de verbas pelo módulo Calc e remoção das referências ao Claude Code.
+Adaptado do marketplace `claude-for-legal-br` (plugins privacidade-br, trabalhista-br, contratos-br, contencioso-br e consumidor-br), por sua vez derivado de [anthropics/claude-for-legal](https://github.com/anthropics/claude-for-legal), licenciado sob Apache 2.0. Alterações em relação à origem: conteúdo reescrito para o direito brasileiro, conferido em fonte oficial e ajustado à Signum — regras do escritório no lugar do perfil do plugin, cálculo de verbas pelo módulo Calc e remoção das referências ao Claude Code.
 
-Ficaram fora desta fase: `calculo-prazo` (aguarda calculadora de prazos em código), `cronologia-fatos` (o Lume já tem `$cronologia` e as execuções de cronologia) e o plugin de estudante.
+Ficaram fora desta fase: `calculo-prazo` (aguarda calculadora de prazos em código), `cronologia-fatos` (o Sig já tem `$cronologia` e as execuções de cronologia) e o plugin de estudante.

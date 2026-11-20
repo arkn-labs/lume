@@ -17,7 +17,7 @@ test('Processos and Tarefas join the fixed tabs only while they have hits', () =
 
 test('each tab holds its kinds: Pessoas holds clients and associates, pages show under Todos only', () => {
   const rows: SearchRow[] = [hit('client', 'Ana'), hit('associate', 'Bruno'), hit('case', 'Caso'), proc('0000001-05.2025.8.26.0100'), doc('file', 'Contrato'), hit('task', 'Tarefa'),
-    { type: 'module', href: '/app/calendar', label: 'Calendário' }, { type: 'conversation', id: 'c', label: 'Conversa', updatedAt: '2026-01-01T00:00:00Z' }];
+    { type: 'module', href: '/app/calendar', label: 'Agenda' }, { type: 'conversation', id: 'c', label: 'Conversa', updatedAt: '2026-01-01T00:00:00Z' }];
   assert.deepEqual(labels(rowsForTab(rows, 'people', 'a')), ['Ana', 'Bruno']);
   assert.deepEqual(labels(rowsForTab(rows, 'cases', 'a')), ['Caso']);
   assert.deepEqual(labels(rowsForTab(rows, 'processes', 'a')), ['0000001-05.2025.8.26.0100']);

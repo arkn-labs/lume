@@ -40,8 +40,8 @@ if (typeof window !== "undefined") gsap.registerPlugin(useGSAP);
 /** The e-mail first; then the password when the address has an account, or the sign-up when it does not. */
 type Step = "email" | "password" | "signup";
 
-/** The card's title: "Entrar" while the address is the office's, "Cadastrar" when it is not. */
-const titleOf = (step: Step) => (step === "signup" ? "Cadastrar" : "Entrar");
+/** The card's title: "Entrar" while the address is the office's, "Criar conta" when it is not. */
+const titleOf = (step: Step) => (step === "signup" ? "Criar conta" : "Entrar");
 
 export type AccessCardProps = {
   /** The id of the section that holds the card; links to `#anchor` with `data-access` bring the person back to the e-mail. */
@@ -177,7 +177,7 @@ export function AccessCard({ anchor, fieldPrefix = "", invite, messageClaim, ret
     if (isSignUp && values.password !== values.confirmPassword) return invalid({ confirmPassword: "As senhas precisam ser iguais." });
     if (isSignUp && values.acceptTerms !== "on") return invalid({ acceptTerms: "Para criar a conta, aceite os Termos de uso e a Política de privacidade." });
     if (challenge && !challengeToken) {
-      setError("Aguarde a verificação de segurança terminar e tente de novo.");
+      setError("Aguarde a verificação de segurança terminar e tente novamente.");
       return;
     }
     setPending(true);
@@ -224,8 +224,8 @@ export function AccessCard({ anchor, fieldPrefix = "", invite, messageClaim, ret
   if (signedIn) {
     return (
       <div className={frame}>
-        <p className="text-center text-[16px] leading-relaxed">Você já está conectado ao Lume.</p>
-        <Button asChild className={cn("mt-4 h-11 w-full rounded-full text-[15px]", look.button)}><Link prefetch={false} href={destination}>Abrir o Lume</Link></Button>
+        <p className="text-center text-[16px] leading-relaxed">Sua sessão na Signum já está aberta.</p>
+        <Button asChild className={cn("mt-4 h-11 w-full rounded-full text-[15px]", look.button)}><Link prefetch={false} href={destination}>Abrir a Signum</Link></Button>
       </div>
     );
   }
@@ -234,7 +234,7 @@ export function AccessCard({ anchor, fieldPrefix = "", invite, messageClaim, ret
     return (
       <div className={cn(frame, "grid gap-4 text-[15px] leading-relaxed")} role="status">
         <p className="text-[19px] leading-snug tracking-[-0.015em]">Confira seu e-mail</p>
-        <p>Enviamos um link de confirmação para <strong className="break-all font-medium">{sentTo}</strong>. Abra o link em até 24 horas para entrar no Lume.</p>
+        <p>Enviamos um link de confirmação para <strong className="break-all font-medium">{sentTo}</strong>. Abra o link em até 24 horas para entrar na Signum.</p>
         <p className={cn("text-sm", look.muted)}>Se a mensagem não chegar em alguns minutos, confira a caixa de spam. Se você tentar entrar antes de confirmar, enviamos um novo link.</p>
         <Button type="button" className={cn("mt-1 h-11 w-full rounded-full text-[15px]", look.button)} onClick={() => { setSentTo(null); setStep("password"); }}>Entrar</Button>
       </div>
@@ -246,7 +246,7 @@ export function AccessCard({ anchor, fieldPrefix = "", invite, messageClaim, ret
       {context && <p className={cn("mb-4 text-center text-[14.5px]", look.muted)}>{context}</p>}
       {/* The step still speaks to screen readers; the heading beside the card already says what the form is. */}
       <p aria-live="polite" className="sr-only">{title}</p>
-      <form ref={form} id={id("access-form")} aria-label="Acesso ao Lume" onSubmit={submit} noValidate aria-busy={pending}>
+      <form ref={form} id={id("access-form")} aria-label="Acesso à Signum" onSubmit={submit} noValidate aria-busy={pending}>
         <fieldset disabled={pending || !hydrated} className={cn("flex min-w-0 flex-col gap-3.5", step === "signup" && "sm:grid sm:grid-cols-2 sm:gap-x-3")}>
           {step === "email" ? (
             <div className="grid gap-1.5">

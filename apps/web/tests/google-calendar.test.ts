@@ -11,7 +11,8 @@ import type { GoogleJob } from '../src/lib/google/jobs';
 import { recordingWriter, personRequestContext } from './shared-writing-fixture';
 import { runCapability } from '../src/lib/agent-tools';
 import { decideAgentApproval } from '../src/lib/application/agent-approvals';
-import { getApprovalProposal } from '../src/lib/application/approvals-service';
+import { approvalIdFromMessage, getApprovalProposal } from '../src/lib/application/approvals-service';
+import { CapabilityError } from '../src/lib/capabilities/errors';
 
 afterEach(() => setGoogleTransport(undefined));
 async function fixture() {
@@ -217,6 +218,26 @@ test('approval reviews show complete creation details and readable update change
   assert.equal(fields['Dia inteiro'],'Não');
   assert.equal(fields['Convidados'],'Nenhum');
   assert.equal(fake.count('PATCH',/\/calendar\/v3\/calendars\/primary\/events\/review-event$/),0);
+});
+test('changing only the time of a Google event still needs confirmation when there are existing guests', async () => {
+  const owner = await fixture();
+  await setRule(owner.officeId, 'calendar.update', { mode: 'automatic' });
+  const eventId = await event(owner, { googleId: 'existing-guests' });
+  const fake = installFakeGoogle();
+  const path = /\/calendar\/v3\/calendars\/primary\/events\/existing-guests$/;
+  fake.on('GET', path, () => respond(200, remote('existing-guests')));
+  fake.on('PATCH', path, () => respond(200, remote('existing-guests', 'Original', '"2"')));
+  let approvalId: string | null = null;
+  const input = { eventId, version: 1, changes: { startsAt: '2026-09-23T10:10:00-03:00', endsAt: '2026-09-23T11:10:00-03:00' } };
+  await assert.rejects(runCapability({ ...owner.context, invocation: 'agent' }, 'k5_calendar_update_event', input), (error: CapabilityError) => {
+    approvalId = approvalIdFromMessage(error.message);
+    return error.code === 'APPROVAL_REQUIRED' && approvalId !== null;
+  });
+  assert.ok(approvalId);
+  assert.equal(fake.count('PATCH', path), 0);
+  const result = await decideAgentApproval(owner.context, approvalId, 'confirm');
+  assert.equal(result.state, 'confirmed', result.result);
+  assert.equal(fake.count('PATCH', path), 1);
 });
 test('following split preserves COUNT and a future exception with a durable checkpoint',async()=>{
   const owner=await fixture();

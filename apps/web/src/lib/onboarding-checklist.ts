@@ -18,9 +18,9 @@ export type OnboardingState = { tourStep: string | null; checklist: OnboardingCh
 
 export const checklistCopy: Record<ChecklistStepId, { title: string; detail: string; action: string }> = {
   client: { title: 'Cadastre seu primeiro cliente', detail: 'Nome e contato bastam para começar.', action: 'Novo cliente' },
-  case: { title: 'Crie um caso e envie um documento', detail: 'No Cofre, abra um caso e envie a petição, o contrato ou outro arquivo.', action: 'Abrir o Cofre' },
-  lume: { title: 'Peça ao Lume algo sobre o caso', detail: 'Com o caso aberto, peça um resumo ou os prazos do documento no painel do Lume.', action: 'Abrir o caso' },
-  task: { title: 'Crie uma tarefa com prazo', detail: 'Defina o que fazer e até quando. Ela aparece em Para hoje no dia do prazo.', action: 'Nova tarefa' },
+  case: { title: 'Crie um caso e envie um documento', detail: 'Abra um caso no Cofre e envie um arquivo.', action: 'Abrir o Cofre' },
+  lume: { title: 'Peça ao Sig algo sobre o caso', detail: 'Com o caso aberto, peça um resumo ao Sig.', action: 'Abrir o caso' },
+  task: { title: 'Crie uma tarefa com prazo', detail: 'Ela aparece na Agenda no dia do prazo.', action: 'Nova tarefa' },
 };
 
 /** Where each step's work is done. The Lume step opens the case it reads, or the Cofre without one. */

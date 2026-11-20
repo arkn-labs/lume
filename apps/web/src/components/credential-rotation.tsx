@@ -15,11 +15,11 @@ async function loadStatus(signal?: AbortSignal): Promise<Status> {
   return body;
 }
 
-/** "9 credenciais armazenadas · nenhuma pendente de atualização" */
+/** "9 credenciais armazenadas, nenhuma pendente de atualização" */
 function summary(status: Status) {
   const stored = `${status.total} ${status.total === 1 ? 'credencial armazenada' : 'credenciais armazenadas'}`;
   const pending = status.pending === 0 ? 'nenhuma pendente de atualização' : `${status.pending} ${status.pending === 1 ? 'pendente' : 'pendentes'} de atualização`;
-  return `${stored} · ${pending}`;
+  return `${stored}, ${pending}`;
 }
 
 /** The stored credentials' protection: how many there are, and the manual rotation to a new key. */
@@ -63,7 +63,7 @@ export function CredentialRotation() {
         <Button variant="outline" className={adminButton} disabled={busy} onClick={() => void run(false)}>{busy ? 'Conferindo…' : 'Conferir novamente'}</Button>
         <Button variant="outline" className={adminButton} disabled={busy || !canRotate} onClick={() => void run(true)}>Atualizar proteção das credenciais</Button>
       </>} />
-      <AdminNote>As chaves ficam cifradas. Trocar a proteção é sempre manual e fica fora do Lume.</AdminNote>
+      <AdminNote>As chaves ficam cifradas. Trocar a proteção é sempre manual e fica fora da Signum.</AdminNote>
       {error && <p role="alert" className="flex items-start gap-2 text-[13.5px] text-destructive"><WarningCircleIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />{error}</p>}
       {message && <p role="status" className="text-[12.5px] text-muted-foreground">{message}</p>}
       {status && <>

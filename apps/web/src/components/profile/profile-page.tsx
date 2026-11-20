@@ -4,8 +4,8 @@ import Link from "next/link";
 
 import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useRouter } from '@/components/lume/canvas-navigation';
-import { WarningCircleIcon } from '@/components/ui/icons';
-import { CanvasHeader, CanvasPage } from '@/components/canvas/canvas-page';
+import { CaretDownIcon, WarningCircleIcon } from '@/components/ui/icons';
+import { CanvasHeader, CanvasPage, CanvasRow } from '@/components/canvas/canvas-page';
 import { CanvasMeta } from '@/components/shell/shell-context';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -13,7 +13,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { authClient } from '@/lib/auth-client';
 import { lumeProfilePages } from '@/lib/navigation';
-import { accessErrorMessage, accessIntro, emailChangeOutcome, emailChangeProblem, normalizedEmail, passwordChangedMessage, passwordChangeProblem, type AuthFailure } from '@k5/contracts/account-access';
+import { accessErrorMessage, emailChangeOutcome, emailChangeProblem, normalizedEmail, passwordChangedMessage, passwordChangeProblem, type AuthFailure } from '@k5/contracts/account-access';
 import { avatarMaxBytes, avatarSize, profileInput, type ProfileCard, type ProfileInput } from '@/lib/profile-contract';
 import { Avatar } from './avatar';
 import { ProfileSummary } from './person-card';
@@ -134,93 +134,121 @@ export function ProfilePage({ initial, deletion, meter, emailConfirmation = fals
   const preview: ProfileCard = { ...profile, ...Object.fromEntries(Object.entries(fields).map(([key, value]) => [key, value.trim()])) as Fields };
 
   return (
-    <CanvasPage width="wide" className="md:gap-14 [&_[data-slot=button]]:min-h-11 md:[&_[data-slot=button]]:min-h-[34px] [&_[data-slot=input]]:min-h-11 md:[&_[data-slot=input]]:min-h-9">
+    <CanvasPage className="[&_[data-slot=button]]:min-h-11 md:[&_[data-slot=button]]:min-h-[34px] [&_[data-slot=input]]:min-h-11 md:[&_[data-slot=input]]:min-h-9">
       <CanvasMeta title="Perfil" subject={{ kind: 'module', slug: 'profile', title: 'Perfil' }} />
-      <CanvasHeader eyebrow={profile.email} title="Perfil" />
-
-      <section aria-labelledby="profile-about" className="grid gap-5 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-10">
-        <div className="grid content-start gap-4">
-          <ProfileSectionHead id="profile-about" title="Sobre você" />
-          <Avatar name={fields.name || profile.name} src={profile.avatarUrl} className="size-24 text-2xl" />
-          <div className="flex flex-wrap gap-2">
-            <input ref={photoInput} type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" tabIndex={-1} aria-hidden="true" onChange={event => void changePhoto(event.target.files?.[0])} />
-            <Button type="button" variant="outline" disabled={photoBusy} onClick={() => photoInput.current?.click()}>
-              {photoBusy ? 'Enviando…' : profile.avatarUrl ? 'Trocar foto' : 'Adicionar foto'}
-            </Button>
-            {profile.avatarUrl && <Button type="button" variant="ghost" disabled={photoBusy} onClick={() => void removePhoto()}>Remover</Button>}
+      <div className="flex flex-col gap-5">
+        <CanvasHeader title="Perfil" />
+        <div className="flex min-w-0 items-center gap-4">
+          <Avatar name={profile.name} src={profile.avatarUrl} className="size-14 text-lg font-normal" />
+          <div className="min-w-0">
+            <p className="truncate text-base leading-[1.3] font-medium">{profile.name}</p>
+            <p className="truncate text-[13.5px] text-muted-foreground">{profile.email}</p>
           </div>
-          <FormError message={photoError} />
-          <p className="text-xs text-muted-foreground">PNG, JPEG ou WebP. A foto é recortada em quadrado.</p>
         </div>
+      </div>
 
-        <form onSubmit={save} noValidate className="grid content-start gap-4 sm:grid-cols-2">
-          <Field id="profile-name" label="Nome" error={fieldErrors.name}>
-            <Input id="profile-name" autoComplete="name" maxLength={120} value={fields.name} onChange={set('name')} {...invalid('name')} />
-          </Field>
-          <Field id="profile-headline" label="Atuação" error={fieldErrors.headline}>
-            <Input id="profile-headline" maxLength={120} placeholder="Advocacia trabalhista" value={fields.headline} onChange={set('headline')} {...invalid('headline')} />
-          </Field>
-          <Field id="profile-oab" label="OAB" error={fieldErrors.oab}>
-            <Input id="profile-oab" maxLength={40} placeholder="SP 123.456" value={fields.oab} onChange={set('oab')} {...invalid('oab')} />
-          </Field>
-          <Field id="profile-location" label="Cidade" error={fieldErrors.location}>
-            <Input id="profile-location" autoComplete="address-level2" maxLength={120} placeholder="São Paulo, SP" value={fields.location} onChange={set('location')} {...invalid('location')} />
-          </Field>
-          <div className="sm:col-span-2">
-            <Field id="profile-bio" label="Sobre" error={fieldErrors.bio} hint={`${fields.bio.length} de 600 caracteres`}>
-              <Textarea id="profile-bio" rows={4} maxLength={600} placeholder="Áreas, experiência, como prefere trabalhar em parceria." value={fields.bio} onChange={set('bio')} {...invalid('bio')} />
-            </Field>
-          </div>
-          <div className="grid gap-3 sm:col-span-2">
-            <FormError message={saveError} />
-            <Done message={saved} />
-            <div className="flex flex-wrap items-center gap-2">
-              <Button type="submit" disabled={saving || !dirty}>{saving ? 'Salvando…' : 'Salvar perfil'}</Button>
-              {dirty && !saving && <Button type="button" variant="ghost" onClick={() => { setFields(fieldsOf(profile)); setFieldErrors({}); }}>Descartar alterações</Button>}
-            </div>
-          </div>
-        </form>
-      </section>
-
-      <section aria-labelledby="profile-card" className="grid gap-5 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-10">
-        <ProfileSectionHead id="profile-card" title="Como os outros veem">Quem pesquisa seu e-mail para convidar você a um caso ou como associado vê este resumo.</ProfileSectionHead>
-        <div className="max-w-sm rounded-lg border border-border bg-card p-4"><ProfileSummary profile={preview} /></div>
-      </section>
-
-      <section aria-labelledby="profile-usage" className="grid gap-5 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-10">
-        <ProfileSectionHead id="profile-usage" title="Uso">Quanto do seu limite de uso da IA do Lume já foi usado.</ProfileSectionHead>
-        <div className="grid max-w-xl content-start gap-4">
-          <UsageMeter meter={meter} />
-          <Button asChild variant="outline" className="justify-self-start"><Link href="/app/billing">Ver plano</Link></Button>
-        </div>
-      </section>
-
-      <Access email={profile.email} emailConfirmation={emailConfirmation} onEmailChanged={email => { setProfile(current => ({ ...current, email })); router.refresh(); }} />
       <SessionsSection />
-      <section aria-labelledby="profile-lume" className="grid gap-6 border-y border-line py-8 lg:grid-cols-[16rem_1fr]">
-        <div className="grid content-start gap-3">
-          <ProfileSectionHead title="Lume" id="profile-lume" />
-          <p className="text-sm text-muted-foreground">Suas regras, conhecimentos e modelo de Word para o assistente, e o que ele guardou na memória sobre você.</p>
-        </div>
-        <div className="flex flex-wrap content-start gap-2">
-          <Button asChild variant="outline"><Link href={lumeProfilePages.settings.href}>{lumeProfilePages.settings.label}</Link></Button>
-          <Button asChild variant="outline"><Link href={lumeProfilePages.memory.href}>{lumeProfilePages.memory.label}</Link></Button>
+      <DataSection initial={deletion} />
+
+      <section aria-labelledby="profile-more" className="grid gap-[18px]">
+        <ProfileSectionHead id="profile-more" title="Mais ajustes" />
+        <div className="flex flex-col gap-0.5">
+          <MoreRow title="Sobre você" detail="Edite foto, nome, atuação, OAB, cidade e o resumo que os outros veem.">
+            <div className="grid gap-8">
+              <div className="grid gap-5 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-10">
+                <div className="grid content-start gap-4">
+                  <Avatar name={fields.name || profile.name} src={profile.avatarUrl} className="size-24 text-2xl" />
+                  <div className="flex flex-wrap gap-2">
+                    <input ref={photoInput} type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" tabIndex={-1} aria-hidden="true" onChange={event => void changePhoto(event.target.files?.[0])} />
+                    <Button type="button" variant="outline" disabled={photoBusy} onClick={() => photoInput.current?.click()}>
+                      {photoBusy ? 'Enviando…' : profile.avatarUrl ? 'Trocar foto' : 'Adicionar foto'}
+                    </Button>
+                    {profile.avatarUrl && <Button type="button" variant="ghost" disabled={photoBusy} onClick={() => void removePhoto()}>Remover</Button>}
+                  </div>
+                  <FormError message={photoError} />
+                  <p className="text-xs text-muted-foreground">PNG, JPEG ou WebP. A foto é recortada em quadrado.</p>
+                </div>
+
+                <form onSubmit={save} noValidate className="grid content-start gap-4 sm:grid-cols-2">
+                  <Field id="profile-name" label="Nome" error={fieldErrors.name}>
+                    <Input id="profile-name" autoComplete="name" maxLength={120} value={fields.name} onChange={set('name')} {...invalid('name')} />
+                  </Field>
+                  <Field id="profile-headline" label="Atuação" error={fieldErrors.headline}>
+                    <Input id="profile-headline" maxLength={120} placeholder="Advocacia trabalhista" value={fields.headline} onChange={set('headline')} {...invalid('headline')} />
+                  </Field>
+                  <Field id="profile-oab" label="OAB" error={fieldErrors.oab}>
+                    <Input id="profile-oab" maxLength={40} placeholder="SP 123.456" value={fields.oab} onChange={set('oab')} {...invalid('oab')} />
+                  </Field>
+                  <Field id="profile-location" label="Cidade" error={fieldErrors.location}>
+                    <Input id="profile-location" autoComplete="address-level2" maxLength={120} placeholder="São Paulo, SP" value={fields.location} onChange={set('location')} {...invalid('location')} />
+                  </Field>
+                  <div className="sm:col-span-2">
+                    <Field id="profile-bio" label="Sobre" error={fieldErrors.bio} hint={`${fields.bio.length} de 600 caracteres`}>
+                      <Textarea id="profile-bio" rows={4} maxLength={600} placeholder="Áreas, experiência, como prefere trabalhar em parceria." value={fields.bio} onChange={set('bio')} {...invalid('bio')} />
+                    </Field>
+                  </div>
+                  <div className="grid gap-3 sm:col-span-2">
+                    <FormError message={saveError} />
+                    <Done message={saved} />
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button type="submit" disabled={saving || !dirty}>{saving ? 'Salvando…' : 'Salvar perfil'}</Button>
+                      {dirty && !saving && <Button type="button" variant="ghost" onClick={() => { setFields(fieldsOf(profile)); setFieldErrors({}); }}>Descartar alterações</Button>}
+                    </div>
+                  </div>
+                </form>
+              </div>
+
+              <div className="grid gap-3">
+                <div className="grid gap-1">
+                  <h3 className="font-heading text-[17px] tracking-[-0.015em]">Como os outros veem</h3>
+                  <p className="max-w-[56ch] text-[13.5px] text-muted-foreground">Quem pesquisa seu e-mail para convidar você a um caso ou como associado vê este resumo.</p>
+                </div>
+                <div className="max-w-sm rounded-[18px] bg-canvas p-4"><ProfileSummary profile={preview} /></div>
+              </div>
+            </div>
+          </MoreRow>
+          <MoreRow title="Acesso" detail="Troque o e-mail e a senha que você usa para entrar.">
+            <Access email={profile.email} emailConfirmation={emailConfirmation} onEmailChanged={email => { setProfile(current => ({ ...current, email })); router.refresh(); }} />
+          </MoreRow>
+          <MoreRow title="Uso" detail="Veja quanto do seu limite de uso da IA da Signum já foi usado.">
+            <div className="grid max-w-xl content-start gap-4">
+              <UsageMeter meter={meter} />
+              <Button asChild variant="outline" className="justify-self-start"><Link href="/app/billing">Ver plano</Link></Button>
+            </div>
+          </MoreRow>
+          <CanvasRow href={lumeProfilePages.settings.href} title={lumeProfilePages.settings.label} detail="Defina regras, conhecimentos e o modelo de Word do agente." />
+          <CanvasRow href={lumeProfilePages.memory.href} title={lumeProfilePages.memory.label} detail="Veja o que o Sig guardou na memória sobre você." />
         </div>
       </section>
-      <DataSection initial={deletion} />
     </CanvasPage>
+  );
+}
+
+/** A setting the mockup keeps out of the way: one row that opens in place, so what is typed stays while it closes. */
+function MoreRow({ title, detail, children }: { title: string; detail: string; children: ReactNode }) {
+  return (
+    <details className="group/more">
+      <summary className="-mx-2 flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-[10px] px-2 py-2 outline-offset-[-2px] outline-ring transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:outline-2 md:-mx-3 md:rounded-md md:px-3 [&::-webkit-details-marker]:hidden">
+        <span className="flex min-w-0 flex-1 flex-col gap-px">
+          <span className="truncate text-[14.5px] font-medium">{title}</span>
+          <span className="text-[13px] text-muted-foreground">{detail}</span>
+        </span>
+        <CaretDownIcon aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground group-open/more:rotate-180" />
+      </summary>
+      <div className="pt-4 pb-8">{children}</div>
+    </details>
   );
 }
 
 function Access({ email, emailConfirmation, onEmailChanged }: { email: string; emailConfirmation: boolean; onEmailChanged: (email: string) => void }) {
   return (
-    <section aria-labelledby="profile-access" className="grid gap-5 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-10">
-      <ProfileSectionHead id="profile-access" title="Acesso">{accessIntro(emailConfirmation)}</ProfileSectionHead>
+    <div className="grid gap-5">
+      <p className="max-w-[56ch] text-[13.5px] text-muted-foreground">Confirme com a senha atual para mudar qualquer um dos dois{emailConfirmation ? '. Um novo e-mail só vale depois de confirmado' : ''}.</p>
       <div className="grid gap-10 md:grid-cols-2">
         <EmailForm email={email} confirmation={emailConfirmation} onChanged={onEmailChanged} />
         <PasswordForm />
       </div>
-    </section>
+    </div>
   );
 }
 
@@ -257,7 +285,7 @@ function EmailForm({ email, confirmation, onChanged }: { email: string; confirma
     <form onSubmit={submit} noValidate className="grid content-start gap-4" aria-labelledby="email-form-title">
       <div className="grid gap-1">
         <h3 id="email-form-title" className="text-sm font-medium">E-mail</h3>
-        <p className="break-all font-mono text-[12.5px] text-muted-foreground">{email}</p>
+        <p className="break-all text-[13px] text-muted-foreground">{email}</p>
       </div>
       <Field id="new-email" label="Novo e-mail">
         <Input id="new-email" type="email" autoComplete="email" maxLength={254} value={newEmail} onChange={event => setNewEmail(event.target.value)} />

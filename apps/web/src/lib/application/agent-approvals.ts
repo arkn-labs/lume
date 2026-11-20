@@ -14,6 +14,7 @@ import { assertCapabilityAllowed, assertSourcesAdmitted, type WorkspaceContext }
 import { assertPolicyAccess, parsePolicy } from '@/lib/content-policy';
 import { scopeCapability } from '@/lib/collaboration/capability-access';
 import { agentConfirmedCapabilities, approveProposal, getApprovalProposal, rejectProposal } from './approvals-service';
+import { agentNeedsApproval } from './agent-authority';
 import { collaborationAction, collaborationOverviewDto } from '@/lib/collaboration/contracts';
 import { collaborationOverview } from '@/lib/collaboration/service';
 import { caseAccess } from '@/lib/collaboration/access';
@@ -31,6 +32,8 @@ export type AgentApprovalPart = { preparedContent?: boolean; approvalId: string;
 
 type Confirmed = (typeof agentConfirmedCapabilities)[number];
 const isConfirmed = (name: string): name is Confirmed => (agentConfirmedCapabilities as readonly string[]).includes(name);
+const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+const folderVisibility: Record<string, string> = { public: 'todos os participantes', private: 'somente você', restricted: 'participantes escolhidos' };
 
 /** What the person is about to confirm, in their words: the name of the thing, not an id. */
 export async function describeAgentApproval(context: WorkspaceContext, capability: string, input: Record<string, unknown>, approvalId?: string): Promise<string> {
@@ -136,7 +139,7 @@ export async function describeAgentApproval(context: WorkspaceContext, capabilit
     case 'k5_agenda_delegate_task': {
       const row = await database.prepare("SELECT title FROM agenda_activity WHERE id=? AND ((office_id=? AND visibility<>'case') OR lume_activity_visible(id,?))")
         .get<{ title: string }>(input.activityId, context.caseScope?.homeOfficeId ?? context.officeId, context.userId);
-      return `Iniciar uma conversa do Lume para executar a tarefa${quoted(row?.title)}`;
+      return `Iniciar uma conversa do Sig para executar a tarefa${quoted(row?.title)}`;
     }
     case 'k5_portal_invite':
     case 'k5_portal_revoke':
@@ -183,7 +186,36 @@ export async function describeAgentApproval(context: WorkspaceContext, capabilit
       const thread = await database.prepare('SELECT participant_id,participant_name FROM whatsapp_thread WHERE id=? AND office_id=?')
         .get<{ participant_id: string; participant_name: string }>(text(input.threadId), context.officeId);
       if (!thread) return 'Conversa WhatsApp indisponível';
-      return `Enviar pelo WhatsApp para ${thread.participant_name || thread.participant_id} (${thread.participant_id})\n\n${text(input.text)}`;
+      const attachment = input.attachment as { filename?: string; byteLength?: number } | undefined;
+      return `Enviar pelo WhatsApp para ${thread.participant_name || thread.participant_id} (${thread.participant_id})\n\n${text(input.text)}`
+        + (attachment ? `\n\nAnexo: ${attachment.filename} (${attachment.byteLength} bytes).` : '');
+    }
+    case 'k5_honorarios_create': {
+      const client = await database.prepare('SELECT name FROM crm_client WHERE office_id=? AND id=?')
+        .get<{ name: string }>(context.officeId, input.clientId);
+      const installments = input.installments as { amountCents: number; dueOn: string }[];
+      return `Cadastrar honorários${quoted(text(input.title))} para ${client?.name ?? 'o cliente selecionado'}:\n`
+        + installments.map(i => `${brl.format(i.amountCents / 100)} em ${i.dueOn}`).join('\n');
+    }
+    case 'k5_honorarios_receive': {
+      const row = await database.prepare(`SELECT a.title,c.name,i.number FROM honorario_installment i
+        JOIN honorario_agreement a ON a.office_id=i.office_id AND a.id=i.agreement_id
+        JOIN crm_client c ON c.office_id=a.office_id AND c.id=a.client_id
+        WHERE i.id=? AND a.office_id=? AND a.created_by=?`)
+        .get<{ title: string; name: string; number: number }>(input.installmentId, context.officeId, context.userId);
+      if (!row) throw new CapabilityError('NOT_FOUND', 'Parcela indisponível.');
+      return `Registrar ${brl.format(Number(input.amountCents) / 100)} na parcela ${row.number} de ${row.name}${quoted(row.title)} em ${text(input.receivedOn)} (${text(input.method)}).`;
+    }
+    case 'k5_vault_update_folder_access':
+    case 'k5_vault_create_folder': {
+      const folder = input.folderId ? await findVaultFolder(context.officeId, text(input.folderId), context.userId) : null;
+      const name = folder?.name ?? text(input.name);
+      const visibility = folderVisibility[text(input.visibility)] ?? text(input.visibility);
+      const members = Array.isArray(input.memberIds) ? input.memberIds.filter((id): id is string => typeof id === 'string') : [];
+      const selected = members.length ? collaborationOverviewDto.parse(await collaborationOverview(context, folder?.caseId ?? text(input.caseId)))
+        .participants.filter(user => members.includes(user.id)) : [];
+      return `${folder ? 'Alterar o acesso à pasta' : 'Criar a pasta'}${quoted(name)}: ${visibility}`
+        + (selected.length ? ` — ${selected.map(user => `${user.name} (${user.email})`).join(', ')}` : '');
     }
     case 'k5_gmail_send':
     case 'k5_gmail_save_draft': {
@@ -243,7 +275,7 @@ export function resourceHref(name: string, result: unknown): string | undefined 
   if (name.startsWith('k5_vault_') && document && typeof document === 'object' && document.caseId) return `/app/vault/cases/${encodeURIComponent(document.caseId)}`;
   if (name.startsWith('k5_artifacts_') && id('artifact')) return `/app/documents/${encodeURIComponent(id('artifact')!)}`;
   if ((name === 'k5_artifacts_export_pdf' || name === 'k5_artifacts_export_docx') && typeof value.downloadUrl === 'string') return value.downloadUrl;
-  if ((name === 'k5_vault_import_chat_attachment' || name === 'k5_vault_save_artifact') && document && typeof document === 'object') return '/app/vault/library';
+  if ((name === 'k5_vault_import_chat_attachment' || name === 'k5_vault_save_artifact' || name.startsWith('k5_docx_')) && document && typeof document === 'object') return '/app/vault/library';
   if (name.startsWith('k5_calendar_') && id('event')) return calendarHref('calendar', { personalEventId: id('event')! });
   if (name.startsWith('k5_whatsapp_') && typeof value.threadId === 'string') return `/app/whatsapp?thread=${encodeURIComponent(value.threadId)}`;
   if (name.startsWith('k5_gmail_') && typeof value.threadId === 'string') return `/app/email?thread=${encodeURIComponent(value.threadId)}`;
@@ -262,11 +294,16 @@ export function resourceHref(name: string, result: unknown): string | undefined 
  */
 export async function decideAgentApproval(context: WorkspaceContext, approvalId: string, decision: 'confirm' | 'cancel') {
   const row = await getApprovalProposal(context, approvalId);
-  // A proposal of the manual mode may be any of the agent's writes; the others keep the fixed list.
-  if (!isConfirmed(row.capability_name) && row.origin_context?.permissionMode !== 'manual') throw new CapabilityError('FORBIDDEN', 'Esta confirmação não pode ser feita pelo chat.');
+  const name = row.capability_name as CapabilityName;
+  const storedInput = JSON.parse(row.normalized_input) as Record<string, unknown>;
+  const origin = { ...context, ...row.origin_context };
+  if (!Object.hasOwn(capabilities, name) || (!isConfirmed(name) && origin.permissionMode !== 'manual'
+    && !agentNeedsApproval(origin, name, storedInput))) {
+    throw new CapabilityError('FORBIDDEN', 'Esta confirmação não pode ser feita pelo chat.');
+  }
   if(decision==='confirm') {
     const execution={...context,invocation:'agent' as const,...row.origin_context,userId:context.userId,sessionId:context.sessionId};
-    const checkedInput=JSON.parse(row.normalized_input) as Record<string,unknown>;
+    const checkedInput = { ...storedInput };
     if(row.status==='consumed' && ['k5_vault_delete_folder','k5_vault_delete_document'].includes(row.capability_name)) {
       const folder=row.capability_name==='k5_vault_delete_folder';
       const id=checkedInput[folder ? 'folderId' : 'documentId'];
@@ -295,9 +332,14 @@ export async function decideAgentApproval(context: WorkspaceContext, approvalId:
     part = { state: 'cancelled', result: 'Cancelado. Nada foi alterado.' };
   } else {
     if (!row.capability_name.startsWith('k5_case_pages_') || row.status === 'pending') await approveProposal(context, approvalId);
-    const input = { ...(JSON.parse(row.normalized_input) as Record<string, unknown>), approvalId };
+    const attachment = name === 'k5_whatsapp_send' ? storedInput.attachment as { id?: string } | undefined : undefined;
+    // WhatsApp stores the attachment digest and metadata; the executor reloads them by ID.
+    const args = { ...storedInput, ...(attachment?.id ? { attachmentId: attachment.id } : {}) };
+    const withApproval = { ...args, approvalId };
+    // Some generic writes have a strict input schema and carry the ID only in the server context.
+    const input = origin.invocation === 'agent' && !capabilities[name].input.safeParse(withApproval).success ? args : withApproval;
     try {
-      const result = await runCapability({ ...context, invocation: 'agent', ...row.origin_context, userId: context.userId, sessionId: context.sessionId, manualApprovalId: approvalId }, row.capability_name as CapabilityName, input);
+      const result = await runCapability({ ...context, invocation: 'agent', ...row.origin_context, userId: context.userId, sessionId: context.sessionId, manualApprovalId: approvalId }, name, input);
       part = { state: 'confirmed', result: toolSummary(row.capability_name, result, false), href: resourceHref(row.capability_name, result) };
     } catch (error) {
       part = { state: 'failed', result: error instanceof CapabilityError ? error.message : 'Não foi possível concluir a ação.' };

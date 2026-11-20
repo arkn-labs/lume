@@ -2,16 +2,19 @@ import type { AgendaActivity } from '@/lib/capabilities/agenda';
 import { formatCnj, groupByProcess, processTitle } from '@/lib/judicial/publication-display';
 import { taskHref } from '@k5/contracts/office-routes';
 import type { CaseTask, Day, JudicialPublication } from './today';
+import { isSendCapability } from '@k5/contracts/chat-status';
 
 /** A pending confirmation, as `/api/approvals` lists it, with the module that would act. */
 export type PendingApproval = { id: string; capabilityName: string; conversationId: string | null; expiresAt: string; createdAt: string; module: string | null };
 
 /**
- * One card of "Precisa de você": a short label in brand ink, a title, and one muted line. A card
- * opens a place in the canvas (`href`) or a conversation in the panel (`conversationId`).
+ * One card of "Precisa de você": a short label in the color of its state, a title, and one muted
+ * line. A card opens a place in the canvas (`href`) or a conversation in the panel (`conversationId`).
  */
 export type NeedCard = {
   key: string;
+  /** What the card is about, for its icon and the color of its label. */
+  kind: 'late' | 'deadline' | 'send' | 'action' | 'publications';
   label: string;
   title: string;
   detail: string | null;
@@ -34,27 +37,28 @@ export const NEED_CARDS = 3;
 
 const shortDate = (date: string) => `${date.slice(8, 10)}/${date.slice(5, 7)}`;
 const clock = (value: string) => new Date(value).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-// Sending reaches someone outside the office; everything else the Lume asks before is an action.
-const SENDS = /_(send|reply|forward|share)|^k5_(gmail|whatsapp|messages|email)_/;
 
 type Deadline = { key: string; title: string; dueOn: string; caseName: string | null; href: string };
 
 function deadlineCard(item: Deadline, day: Day): NeedCard {
-  const label = item.dueOn < day.today ? 'Prazo vencido' : item.dueOn === day.today ? 'Prazo hoje' : 'Prazo amanhã';
+  const late = item.dueOn < day.today;
+  const label = late ? 'Prazo vencido' : item.dueOn === day.today ? 'Prazo hoje' : 'Prazo amanhã';
   return {
-    key: item.key, label, title: item.title,
-    detail: item.dueOn < day.today ? [item.caseName, `venceu em ${shortDate(item.dueOn)}`].filter(Boolean).join(' · ') : item.caseName,
+    key: item.key, kind: late ? 'late' : 'deadline', label, title: item.title,
+    detail: late ? [`Venceu em ${shortDate(item.dueOn)}`, item.caseName].filter(Boolean).join(', ') : item.caseName,
     mono: false, open: { href: item.href },
   };
 }
 
 function approvalCard(approval: PendingApproval, conversations: Record<string, string>): NeedCard {
-  const title = (approval.conversationId && conversations[approval.conversationId]) || 'Pedido do Lume aguardando você';
+  const title = (approval.conversationId && conversations[approval.conversationId]) || 'O Sig aguarda sua confirmação';
+  const sends = isSendCapability(approval.capabilityName);
   return {
     key: `approval:${approval.id}`,
-    label: SENDS.test(approval.capabilityName) ? 'Confirmar envio' : 'Confirmar ação',
+    kind: sends ? 'send' : 'action',
+    label: sends ? 'Confirmar envio' : 'Confirmar ação',
     title,
-    detail: [approval.module, `expira às ${clock(approval.expiresAt)}`].filter(Boolean).join(' · '),
+    detail: `Expira às ${clock(approval.expiresAt)}`,
     mono: false, open: { conversationId: approval.conversationId },
   };
 }
@@ -67,11 +71,14 @@ function publicationsCard(publications: JudicialPublication[]): NeedCard | null 
   const caseId = first.publications.find((item) => item.caseId)?.caseId;
   const numbers = groups.flatMap((group) => { const number = formatCnj(group.cnjNumber); return number ? [number] : []; });
   const count = publications.length;
+  const named = processTitle({ ...first.publications[0], caseName });
+  const others = groups.length - 1;
   return {
     key: 'publications',
-    label: count === 1 ? '1 publicação' : `${count} publicações`,
-    title: groups.length === 1 ? processTitle({ ...first.publications[0], caseName }) : `${groups.length} processos com publicação hoje`,
-    detail: numbers.length ? numbers.slice(0, 2).join(' · ') + (numbers.length > 2 ? ` · +${numbers.length - 2}` : '') : null,
+    kind: 'publications',
+    label: count === 1 ? '1 publicação hoje' : `${count} publicações hoje`,
+    title: others ? `${named} e mais ${others} ${others === 1 ? 'processo' : 'processos'}` : named,
+    detail: numbers[0] ?? null,
     mono: numbers.length > 0,
     open: { href: groups.length === 1 && caseId ? `/app/vault/cases/${encodeURIComponent(caseId)}`
       : groups.length === 1 && first.cnjNumber ? `/app/publications?processo=${encodeURIComponent(first.cnjNumber)}` : '/app/publications' },

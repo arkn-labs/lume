@@ -3,6 +3,8 @@ id: revisao-publicidade
 area: consumidor
 label: Revisão de publicidade (CDC e CONAR)
 description: Comprovação de claims, publicidade enganosa ou abusiva, preço e promoções
+linha: Confere promessas, preço e promoções.
+forma: checklist
 ---
 
 ## Passo 1 — Mapa de claims
@@ -50,7 +52,5 @@ Responda em markdown, sem bloco de código, com esta estrutura:
 
 - **Informações obrigatórias faltando:** ...
 - **Documentos de comprovação a arquivar:** ...
-
-> **Nota ao revisor:** fontes e marcas, premissas, o que conferir.
 
 Sugira redação alternativa que preserve a intenção comercial — o objetivo é publicar com segurança, não apagar a campanha.

@@ -92,17 +92,17 @@ test('"tente novamente" finds what the failed turn listed, only while the person
   const messages: UIMessage[] = [
     { id: 'u1', role: 'user', parts: [{ type: 'text', text: 'revisa ela pra mim' }] },
     { id: 'r1', role: 'assistant', parts: [
-      { type: 'data-tool', id: 'c1', data: { callId: 'c1', name: 'k5_artifacts_list', summary: 'Listou documentos do Lume: 1 documento(s) no contexto', state: 'completed', refs, scope } },
+      { type: 'data-tool', id: 'c1', data: { callId: 'c1', name: 'k5_artifacts_list', summary: 'Listou documentos do Sig: 1 documento(s) no contexto', state: 'completed', refs, scope } },
       { type: 'text', text: '[Não foi possível concluir a resposta. Tente novamente.]' },
     ] },
     { id: 'u2', role: 'user', parts: [{ type: 'text', text: 'tente novamente' }] },
   ];
   const text = async (current?: string) => JSON.stringify(await chatPromptMessages(owner, conversation.id, messages, false, undefined, current));
   // The same case and selection, in another order: the id and version come back as data.
-  assert.match(await text(referenceScope({ caseId: 'case-1', documentIds: ['d1', 'd2'] })), /documento do Lume a1 \\"Minuta – Instrumento de Ingresso\\" versão 2/);
+  assert.match(await text(referenceScope({ caseId: 'case-1', documentIds: ['d1', 'd2'] })), /documento do Sig a1 \\"Minuta – Instrumento de Ingresso\\" versão 2/);
   for (const other of [referenceScope({ caseId: 'case-2', documentIds: ['d1', 'd2'] }), referenceScope(undefined), undefined]) {
     const prompt = await text(other);
-    assert.ok(!prompt.includes('documento do Lume a1'), 'another context gets only the summary');
-    assert.ok(prompt.includes('[ferramenta] Listou documentos do Lume'));
+    assert.ok(!prompt.includes('documento do Sig a1'), 'another context gets only the summary');
+    assert.ok(prompt.includes('[ferramenta] Listou documentos do Sig'));
   }
 });

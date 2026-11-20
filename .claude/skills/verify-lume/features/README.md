@@ -1,4 +1,4 @@
-# Mapa de verificação do Lume
+# Mapa de verificação da Signum
 
 > A suíte e2e foi removida do repositório. Nas receitas, "How to get to it (user POV)" é o roteiro a seguir no navegador; as seções "Driving it with e2e" e as linhas `Test:` apontam para arquivos que não existem mais e ficam só como registro do que a suíte cobria.
 
@@ -53,14 +53,14 @@ Cada arquivo tem H1, introdução e quatro H2: Sub-features; How to get to it (u
 - [Biblioteca, documentos e versões](./vault-library.md) — `vault-library`; 5 itens; roteiro manual, sem e2e dedicado mapeado.
 - [Separação de anexos de PDF](./vault-annexes.md) — `vault-annexes`; 4 itens; roteiro manual, sem e2e dedicado mapeado.
 
-### Lume e documentos
+### Jud e documentos
 
-- [Abas e controles do Lume](./workspace-tabs.md) - `workspace-tabs`; persistent navigation and centered desktop/mobile dialogs.
+- [Abas e controles da Signum](./workspace-tabs.md) - `workspace-tabs`; persistent navigation and centered desktop/mobile dialogs.
 
 - [Artefatos e cópias no Cofre](./conversation-artifacts.md) — `conversation-artifacts`; 9 itens; testes existentes, cobertura parcial a conferir.
 - [Provedor de IA e chat real](./cliproxyapi.md) — `cliproxyapi`; 5 itens; testes existentes, cobertura parcial a conferir.
 - [Conversas, anexos e voz](./agent-chat.md) — `agent-chat`; 5 itens; testes existentes, cobertura parcial a conferir.
-- [Personalizar Lume](./agent-settings.md) — `agent-settings`; 4 itens; testes existentes, cobertura parcial a conferir.
+- [Personalizar Jud](./agent-settings.md) — `agent-settings`; 4 itens; testes existentes, cobertura parcial a conferir.
 - [Confirmações de ações do agente](./agent-approvals.md) — `agent-approvals`; 4 itens; testes existentes, cobertura parcial a conferir.
 - [Citações e confirmações no chat](./chat-feedback.md) — `chat-feedback`; 4 itens; testes existentes, cobertura parcial a conferir.
 - [Editor, salvamento e versões](./document-saving.md) — `document-saving`; 6 itens; testes existentes, cobertura parcial a conferir.

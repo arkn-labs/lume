@@ -13,7 +13,7 @@ export async function withInsightCache<T extends z.ZodType, R>(connectionId: str
   await database.prepare(`INSERT INTO google_email_insight_cache(connection_id,cache_key) VALUES(?,?) ON CONFLICT DO NOTHING`).run(connectionId, key);
   const row = await database.prepare(`UPDATE google_email_insight_cache SET lease_token=?,lease_until=?
     WHERE connection_id=? AND cache_key=? AND lease_until<? RETURNING payload`).get<{ payload: unknown }>(token, Date.now() + 360_000, connectionId, key, Date.now());
-  if (!row) throw new CapabilityError('CONFLICT', 'O Lume já está preparando este resumo. Aguarde e tente novamente.');
+  if (!row) throw new CapabilityError('CONFLICT', 'O Sig já está preparando este resumo. Aguarde e tente novamente.');
   const parsed = schema.safeParse(row.payload);
   try {
     return await run(parsed.success ? parsed.data : null, async value => {

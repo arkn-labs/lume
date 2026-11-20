@@ -12,7 +12,7 @@ type Choice = { id: string; name: string };
 
 async function read(response: Response) {
   const body = await response.json();
-  if (!response.ok) throw new Error(body.error ?? 'Não foi possível publicar o documento.');
+  if (!response.ok) throw new Error(body.error ?? 'Não foi possível liberar o documento.');
   return body;
 }
 
@@ -54,7 +54,7 @@ export function PublishDocument({ artifactId, beforePublish, fixedCaseId, open: 
   async function review() {
     setBusy(true); setError('');
     try {
-      if (beforePublish && !await beforePublish()) throw new Error('Salve as alterações antes de publicar.');
+      if (beforePublish && !await beforePublish()) throw new Error('Salve as alterações antes de liberar.');
       const { artifact } = await read(await fetch(`/api/artifacts/${encodeURIComponent(artifactId)}`, { cache: 'no-store' }));
       setPreview(await read(await fetch(`/api/cases/${encodeURIComponent(caseId)}/pages/publication`, {
         method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ artifactId, artifactVersion: artifact.version, folderId }),
@@ -73,14 +73,14 @@ export function PublishDocument({ artifactId, beforePublish, fixedCaseId, open: 
       setOpen(false);
       if (onPublished) onPublished();
       else await navigate(documentHref({ kind: 'case-page', caseId, id: page.id }));
-    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Não foi possível publicar.'); }
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Não foi possível liberar.'); }
     finally { setBusy(false); }
   }
   return <>
-    {showTrigger && <Button variant="ghost" size="icon-lg" aria-label="Publicar no caso" onClick={() => { setPreview(null); setError(''); setOpen(true); }}><ShareNetworkIcon /></Button>}
+    {showTrigger && <Button variant="ghost" size="icon-lg" aria-label="Liberar para o caso" onClick={() => { setPreview(null); setError(''); setOpen(true); }}><ShareNetworkIcon /></Button>}
     <Dialog open={open} onOpenChange={value => { if (!busy) setOpen(value); }}>
       <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-2xl">
-        <DialogHeader><DialogTitle>Publicar no caso</DialogTitle><DialogDescription>Uma cópia será compartilhada. O documento original e a conversa continuam particulares.</DialogDescription></DialogHeader>
+        <DialogHeader><DialogTitle>Liberar para o caso</DialogTitle><DialogDescription>O caso recebe uma cópia. O original e a conversa continuam só seus.</DialogDescription></DialogHeader>
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         {!preview ? <div className="grid gap-4">
           {!fixedCaseId && <label className="grid gap-2 text-sm">Caso<select className="min-h-11 w-full rounded-md border bg-background px-3" value={caseId} onChange={event => { setCaseId(event.target.value); setPath([]); setFolders(null); }}><option value="">Escolha o caso</option>{cases?.map(item => <option value={item.id} key={item.id}>{item.name}</option>)}</select></label>}
@@ -91,13 +91,13 @@ export function PublishDocument({ artifactId, beforePublish, fixedCaseId, open: 
             {folders?.map(folder => <Button key={folder.id} variant="outline" className="justify-start" onClick={() => { setPath([...path, folder]); setFolders(null); }}>{folder.name}</Button>)}
             {folders?.length === 0 && <p className="text-sm text-muted-foreground">Nenhuma subpasta neste destino.</p>}
           </div>}
-          <Button disabled={!caseId || busy || !folders} onClick={() => void review()}>{busy ? 'Preparando…' : 'Revisar publicação'}</Button>
+          <Button disabled={!caseId || busy || !folders} onClick={() => void review()}>{busy ? 'Preparando…' : 'Revisar'}</Button>
         </div> : <div className="grid min-w-0 gap-4">
           <p className="text-sm">Destino: {preview.destination}</p><p className="text-sm text-muted-foreground">{preview.audience}</p>
-          {preview.releaseUncertain && <p className="text-sm text-brand-ink">Este documento foi gerado pelo Lume. Confira o conteúdo: ao liberar, quem participa do caso poderá ler esta cópia.</p>}
+          {preview.releaseUncertain && <p className="text-sm text-brand-ink">Este documento foi gerado pelo Sig. Confira o conteúdo: ao liberar, quem participa do caso poderá ler esta cópia.</p>}
           <p className="text-sm">Versão particular {preview.artifactVersion}</p><h3 className="text-xl leading-[1.3] tracking-[-0.015em]">{preview.title}</h3>
           <pre className="max-h-[40dvh] overflow-auto whitespace-pre-wrap break-words rounded-lg border p-4 font-serif text-sm">{preview.content}</pre>
-          <div className="flex flex-wrap justify-end gap-2"><Button variant="outline" disabled={busy} onClick={() => setPreview(null)}>Voltar</Button><Button disabled={busy} onClick={() => void publish()}>{busy ? 'Publicando…' : 'Confirmar publicação'}</Button></div>
+          <div className="flex flex-wrap justify-end gap-2"><Button variant="outline" disabled={busy} onClick={() => setPreview(null)}>Voltar</Button><Button disabled={busy} onClick={() => void publish()}>{busy ? 'Liberando…' : 'Liberar'}</Button></div>
         </div>}
       </DialogContent>
     </Dialog>

@@ -3,6 +3,9 @@ id: requisicao-titular
 area: privacidade
 label: Requisição de titular (LGPD)
 description: Conduz pedido de titular do art. 18, controla o prazo do art. 19 e redige as respostas
+linha: Controla o prazo do art. 19 e redige a resposta.
+forma: prazos
+marca: prazo
 ---
 
 ## Premissa de jurisdição
@@ -52,7 +55,7 @@ Use o método de verificação das regras do escritório; sem método definido, 
 
 ## Passo 5 — Percorrer os sistemas
 
-Para cada sistema onde a empresa guarda dados pessoais (pergunte quais são, se não estiverem no conhecimento do Lume), monte a tabela:
+Para cada sistema onde a empresa guarda dados pessoais (pergunte quais são, se não estiverem no conhecimento do Sig), monte a tabela:
 
 | Sistema | Tem dados do titular? | Categorias | Base legal | Compartilhado com | Ação |
 |---|---|---|---|---|---|
@@ -73,7 +76,3 @@ Produza:
 1. **Confirmação de recebimento**, com prazo e, se for o caso, pedido de informação para verificar identidade.
 2. **Resposta substantiva**, em linguagem simples: o que tratamos, para quê, com qual base legal, com quem compartilhamos, por quanto tempo guardamos, o que foi feito com o pedido e o que não foi (com o motivo). Inclua o canal do encarregado e a menção ao direito de peticionar à ANPD (art. 18, §1º `[conferido out/2026]`).
 3. **Registro interno**: data de recebimento, direitos invocados, sistemas consultados, exceções aplicadas, quem aprovou, data de envio.
-
-## Nota ao revisor
-
-Feche com um bloco curto: fontes usadas e suas marcas, premissas (jurisdição, prazo), lacunas (sistemas não consultados) e o que conferir antes de enviar.

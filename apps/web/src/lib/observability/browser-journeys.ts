@@ -5,8 +5,8 @@ import { calendarHref } from '@k5/contracts/office-routes';
 
 export const BROWSER_JOURNEY_TIMEOUT_MS = 330_000;
 const ACTION_TIMEOUT_MS = 30_000;
-const TASK_TITLE = 'Verificação automática do Lume';
-const TASK_NOTE = 'Monitor sintético do Lume. Não contém dados de clientes.';
+const TASK_TITLE = 'Verificação automática da Signum';
+const TASK_NOTE = 'Monitor sintético da Signum. Não contém dados de clientes.';
 const FILE_PREFIX = 'lume-monitor-';
 
 export type BrowserJourneyStage =
@@ -239,7 +239,7 @@ export async function runBrowserJourneys(browser: Browser, credentials: {
           await currentPage.waitForFunction(() => document.querySelector('#terms-title') == null);
         }
         await currentPage.waitForFunction(() => {
-          return ['Tarefas até hoje', 'Próximas reuniões', 'Casos no Cofre', 'Clientes ativos', 'Conversas com Lume'].every(title => {
+          return ['Tarefas até hoje', 'Próximas reuniões', 'Casos no Cofre', 'Clientes ativos', 'Conversas com Sig'].every(title => {
             const section = document.querySelector(`section[aria-label="${title}"]`);
             return section && !section.querySelector('[role="status"], [role="alert"]');
           });
@@ -304,7 +304,7 @@ export async function runBrowserJourneys(browser: Browser, credentials: {
           currentPage.$eval('input[type="file"]', (input, name) => {
             if (!(input instanceof HTMLInputElement)) throw new Error('synthetic_upload_control_missing');
             const transfer = new DataTransfer();
-            transfer.items.add(new File(['Documento sintético do monitor Lume. Verifica envio, extração e leitura. Sem dados de clientes.'], name, { type: 'text/plain' }));
+            transfer.items.add(new File(['Documento sintético do monitor Signum. Verifica envio, extração e leitura. Sem dados de clientes.'], name, { type: 'text/plain' }));
             input.files = transfer.files;
             input.dispatchEvent(new Event('change', { bubbles: true }));
           }, fileName),

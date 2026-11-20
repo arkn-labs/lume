@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { ArrowDownIcon, ArrowUpIcon, ChatCircleIcon, CircleNotchIcon, PaperclipIcon, WarningCircleIcon, XIcon } from '@/components/ui/icons';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { CanvasTrail } from '@/components/canvas/canvas-controls';
+import { CanvasTrail, StatusText } from '@/components/canvas/canvas-controls';
 import { CanvasHeader, CanvasPage, CanvasRow } from '@/components/canvas/canvas-page';
 import { MessageAttachment } from '@/components/message-attachment';
 import { messageWhen } from '@/components/messaging/client';
@@ -18,7 +18,7 @@ import {
   connectionStatusDto, historyPageDto, sendReceiptDto, syncReceiptDto, threadPageDto, uploadReceiptDto,
   type ConnectionStatus, type HistoryPage, type Thread, type ThreadPage, type UploadedAttachment,
 } from '@/lib/whatsapp/domain';
-import { requestMessage, useVisiblePoll, whatsappRequest, WhatsAppRequestError } from './client';
+import { replyWindowLabel, requestMessage, useVisiblePoll, whatsappRequest, WhatsAppRequestError } from './client';
 
 type Remote<T> = { kind: 'loading' } | { kind: 'error'; error: string } | { kind: 'ready'; data: T; error: string | null };
 const dateFormat = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
@@ -291,7 +291,7 @@ function Conversation({ thread, connected, draft, attempt, revision, attachment,
       <div className={cn(column, 'flex flex-col gap-5 pt-6 pb-4 md:pt-10')}>
         <header className="flex flex-col gap-1">
           <h1 ref={title} tabIndex={-1} id="whatsapp-conversation-title" className="truncate font-heading text-[22px] tracking-[-0.02em] outline-none md:text-2xl">{name}</h1>
-          <p className="text-[13px] text-muted-foreground">{windowOpen && loadedThread.windowClosesAt ? `Respostas pelo Lume até ${dateLabel(loadedThread.windowClosesAt)}` : 'Prazo de resposta encerrado'}</p>
+          <StatusText tone={windowOpen ? 'warning' : 'muted'} className="text-[13px]">{replyWindowLabel(loadedThread.windowClosesAt, now)}</StatusText>
         </header>
         {history.kind === 'loading' && <p role="status" className="text-[13.5px] text-muted-foreground">Carregando mensagens…</p>}
         {history.kind !== 'loading' && history.error && <div className="flex flex-wrap items-center gap-3"><p role="alert" className="text-[13.5px] text-destructive">{history.error}</p><Button variant="outline" onClick={() => setRefresh(value => value + 1)}>Tentar novamente</Button></div>}
@@ -312,7 +312,7 @@ function Conversation({ thread, connected, draft, attempt, revision, attachment,
                   {!message.text && message.attachments.length === 0 && <p className="text-[14.5px] text-muted-foreground">Mensagem sem conteúdo disponível.</p>}
                 </>}
               </div>
-              <p className="px-1 text-xs text-muted-foreground">{own ? author : name} · <time dateTime={message.createdAt}>{dateLabel(message.createdAt)}</time>{own && ` · ${messageStatusLabels[message.status]}`}{message.edited ? ' · Editada' : ''}</p>
+              <p className="px-1 text-xs text-muted-foreground">{own ? author : name}, <time dateTime={message.createdAt}>{dateLabel(message.createdAt)}</time>{own && <>. <StatusText tone={message.status === 'failed' ? 'danger' : message.status === 'unknown' ? 'warning' : 'muted'}>{messageStatusLabels[message.status]}</StatusText></>}{message.edited ? '. Editada' : ''}</p>
             </article>;
           })}
         </>}

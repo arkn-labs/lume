@@ -22,6 +22,7 @@ import type { ExtraModule } from '@/lib/navigation';
 import { assertCapabilityAllowed, assertSourcesAdmitted, assertWorkspaceSession, type WorkspaceContext } from '@/lib/application/context';
 import { approvalIdFromMessage } from '@/lib/application/approvals-service';
 import * as vault from '@/lib/application/vault-service';
+import * as docxRevision from '@/lib/application/docx-revision-service';
 import * as runs from '@/lib/application/runs-service';
 import * as artifacts from '@/lib/application/artifacts-service';
 import * as conversations from '@/lib/application/conversations-service';
@@ -57,7 +58,7 @@ import * as portal from '@/lib/application/portal-agent-service';
 import { delegateAgentTask } from '@/lib/application/task-delegation';
 import { getAgentSettings, changeAgentSettings } from '@/lib/application/agent-settings-service';
 import { searchPlatformHelp } from '@/lib/platform-help/service';
-import { centrallyConfirmed, manualGate, requireAgentApproval, requireManualApproval } from '@/lib/application/approvals-service';
+import { centrallyConfirmed, executorApprovalGate, requireAgentApproval, requireExecutorApproval } from '@/lib/application/approvals-service';
 
 type Executor = (context: WorkspaceContext, input: never) => unknown;
 
@@ -73,6 +74,7 @@ const executors: { [N in CapabilityName]: Executor } = {
   k5_case_pages_publish: pages.publishPage,
   k5_case_pages_versions: pages.listVersions,
   k5_case_pages_restore: pages.restorePage,
+  k5_case_pages_set_export_options: pages.setPageExportOptions,
   k5_case_pages_export: pages.exportPage,
   k5_calc_preview: calc.calculatePreview,
   k5_calc_save: calc.saveCalculation,
@@ -195,6 +197,12 @@ const executors: { [N in CapabilityName]: Executor } = {
   k5_vault_ingest_upload: vault.ingestUpload,
   k5_vault_import_chat_attachment: vault.importChatAttachment,
   k5_vault_save_artifact: vault.saveArtifactToVault,
+  k5_docx_read: docxRevision.readDocx,
+  k5_docx_inspect: docxRevision.inspectDocx,
+  k5_docx_validate: docxRevision.validateDocx,
+  k5_docx_save: docxRevision.saveDocx,
+  k5_docx_transform: docxRevision.transformDocx,
+  k5_docx_ensure_part: docxRevision.ensureDocxPart,
   k5_knowledge_search: knowledge.searchKnowledge,
   k5_knowledge_get_source: knowledge.getKnowledgeSource,
   k5_knowledge_get_index_status: knowledge.getKnowledgeIndexStatus,
@@ -217,6 +225,7 @@ const executors: { [N in CapabilityName]: Executor } = {
   k5_artifacts_update: artifacts.saveArtifact,
   k5_artifacts_list_versions: artifacts.listArtifactVersions,
   k5_artifacts_restore_version: artifacts.restoreArtifactVersion,
+  k5_artifacts_set_export_options: artifacts.setArtifactExportOptions,
   k5_artifacts_export_docx: artifacts.exportArtifactDocx,
   k5_artifacts_export_pdf: artifacts.exportArtifactPdf,
   k5_conversations_list: conversations.listConversations,
@@ -335,9 +344,8 @@ async function runAuditedCapability<N extends CapabilityName>(
 
   const execute = async () => {
     ran = true;
-    // "Manual": the action waits for Confirmar in the chat; its confirmed run comes back here with the proposal.
-    const running = manualGate(authorized, name, capability.effect)
-      ? await requireManualApproval(authorized, name, input, capability.description) : authorized;
+    const running = executorApprovalGate(authorized, name, capability.effect, input)
+      ? await requireExecutorApproval(authorized, name, input, capability.description) : authorized;
     if (centrallyConfirmed(name) && !(capability.preparation === 'research-content' && input.change)) {
       const { approvalId, ...proposal } = input;
       await requireAgentApproval(running, name, typeof approvalId === 'string' ? approvalId : undefined, proposal, null, capability.description);
@@ -373,14 +381,18 @@ async function runAuditedCapability<N extends CapabilityName>(
 
 export type ApprovalRequest = { preparedContent?: boolean; toolCallId?: string; capability: CapabilityName; approvalId: string; input: Record<string, unknown> };
 
-export function agentTools(context: WorkspaceContext, onApproval?: (request: ApprovalRequest) => void, options: { whatsappEnabled?: boolean; lockedModules?: readonly ExtraModule[] } = {}) {
+type AgentToolOptions = { whatsappEnabled?: boolean; lockedModules?: readonly ExtraModule[];
+  readOnly?: boolean; beforeWrite?: (callId?: string) => void | Promise<void> };
+
+export function agentTools(context: WorkspaceContext, onApproval?: (request: ApprovalRequest) => void, options: AgentToolOptions = {}) {
   return Object.fromEntries(publishedCapabilities('agent')
+    .filter(name => !options.readOnly || capabilities[name].effect === 'read')
     .filter(name => capabilities[name].module !== 'whatsapp' || options.whatsappEnabled)
     .filter(name => !options.lockedModules?.includes(capabilityModules[capabilities[name].module]!))
-    .map((name) => [name, toolFor(name, context, onApproval)]));
+    .map((name) => [name, toolFor(name, context, onApproval, options.beforeWrite)]));
 }
 
-function toolFor(name: CapabilityName, context: WorkspaceContext, onApproval?: (request: ApprovalRequest) => void) {
+function toolFor(name: CapabilityName, context: WorkspaceContext, onApproval?: (request: ApprovalRequest) => void, beforeWrite?: AgentToolOptions['beforeWrite']) {
   const capability: Capability = capabilities[name];
   return createTool({
     id: name,
@@ -389,6 +401,8 @@ function toolFor(name: CapabilityName, context: WorkspaceContext, onApproval?: (
     outputSchema: capability.output,
     execute: async (input: unknown, execution?: { agent?: { toolCallId?: string } }) => {
       try {
+        context.signal?.throwIfAborted();
+        if (beforeWrite && capability.effect === 'write') await beforeWrite(execution?.agent?.toolCallId);
         const result = await traceToolCall(name, () => runCapability({ ...context, invocation: 'agent' }, name, input));
         if (context.conversationId) {
           await recordSources(context, context.conversationId, sourcesFromTool(name, result))
@@ -462,9 +476,12 @@ export function toolSummary(name: string, result: unknown, failed: boolean): str
   const labels: Record<string, string> = {
     k5_tools_select_modules: 'Selecionou as ferramentas necessárias',
     k5_playbooks_load: 'Abriu um playbook jurídico',
-    k5_help_search: 'Consultou o manual do Lume',
-    k5_agent_settings_get: 'Consultou as preferências do Lume',
-    k5_agent_settings_change: 'Atualizou as preferências do Lume',
+    k5_skills_load: 'Abriu uma skill jurídica',
+    k5_legislation_lookup: 'Consultou a legislação no LexML',
+    k5_legislation_read: 'Leu o texto da legislação no Normas.leg.br',
+    k5_help_search: 'Consultou o manual da Signum',
+    k5_agent_settings_get: 'Consultou as preferências do Sig',
+    k5_agent_settings_change: 'Atualizou as preferências do Sig',
     k5_collaboration_get: 'Consultou associados, participantes e convites',
     k5_collaboration_case_activity: 'Consultou o histórico do caso',
     k5_portal_get: 'Consultou o Portal do cliente',
@@ -527,7 +544,7 @@ export function toolSummary(name: string, result: unknown, failed: boolean): str
     k5_agenda_get_activity: 'Consultou uma atividade',
     k5_agenda_create_activity: 'Criou uma atividade',
     k5_agenda_update_activity: 'Atualizou uma atividade',
-    k5_agenda_delegate_task: 'Delegou a tarefa ao Lume',
+    k5_agenda_delegate_task: 'Delegou a tarefa ao Sig',
     k5_vault_list_cases: 'Consultou os casos do Cofre',
     k5_vault_create_case: 'Criou um caso no Cofre',
     k5_vault_update_case: 'Atualizou um caso no Cofre',
@@ -548,6 +565,12 @@ export function toolSummary(name: string, result: unknown, failed: boolean): str
     k5_vault_ingest_upload: 'Enviou upload para ingestão',
     k5_vault_import_chat_attachment: 'Salvou o anexo no Cofre',
     k5_vault_save_artifact: 'Salvou o documento no Cofre',
+    k5_docx_read: 'Leu o Word para revisão',
+    k5_docx_inspect: 'Conferiu as alterações do Word',
+    k5_docx_validate: 'Conferiu as alterações propostas',
+    k5_docx_save: 'Salvou o Word revisado no Cofre',
+    k5_docx_transform: 'Aceitou ou rejeitou alterações do Word',
+    k5_docx_ensure_part: 'Criou cabeçalho ou rodapé no Word',
     k5_knowledge_search: 'Buscou trechos nos documentos',
     k5_knowledge_get_source: 'Consultou trecho de evidência',
     k5_knowledge_get_index_status: 'Consultou estado de indexação',
@@ -570,14 +593,16 @@ export function toolSummary(name: string, result: unknown, failed: boolean): str
     k5_case_pages_publish: 'Publicou a cópia no caso',
     k5_case_pages_versions: 'Consultou as versões da nota',
     k5_case_pages_restore: 'Restaurou a nota do caso',
+    k5_case_pages_set_export_options: 'Atualizou o cabeçalho da nota do caso',
     k5_case_pages_export: 'Preparou a exportação da nota',
     k5_artifacts_edit: 'Alterou o documento',
-    k5_artifacts_list: 'Listou documentos do Lume',
+    k5_artifacts_list: 'Listou documentos do Sig',
     k5_artifacts_get: 'Leu o documento',
-    k5_artifacts_delete: 'Excluiu o documento do Lume e seu histórico',
+    k5_artifacts_delete: 'Excluiu o documento do Sig e seu histórico',
     k5_artifacts_update: 'Salvou uma nova versão do documento',
     k5_artifacts_list_versions: 'Consultou histórico de versões',
     k5_artifacts_restore_version: 'Restaurou versão de documento',
+    k5_artifacts_set_export_options: 'Atualizou as preferências de exportação do documento',
     k5_artifacts_export_docx: 'Exportou documento DOCX',
     k5_artifacts_export_pdf: 'Preparou a exportação PDF',
     k5_conversations_list: 'Consultou histórico de conversas',

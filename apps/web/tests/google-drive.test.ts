@@ -14,7 +14,9 @@ import { resetObjectStorageForTests } from '../src/lib/storage';
 import { createVaultDocument } from '../src/lib/vault';
 import { createUploadRef } from '../src/lib/application/uploads-service';
 import { personPolicy, vaultPolicy } from '../src/lib/content-policy';
-import { approveProposal } from '../src/lib/application/approvals-service';
+import { approveProposal, approvalIdFromMessage } from '../src/lib/application/approvals-service';
+import { decideAgentApproval } from '../src/lib/application/agent-approvals';
+import { CapabilityError } from '../src/lib/capabilities/errors';
 
 afterEach(() => { setGoogleTransport(undefined); resetObjectStorageForTests(); });
 const fileId = 'drive-file-123456789';
@@ -39,6 +41,30 @@ function fakeDrive(mimeType = 'application/pdf', content = new TextEncoder().enc
   setGoogleTransport(fake);
   return { fake, version: (value: string) => { version = value; } };
 }
+
+test('Por alçada waits for a grant of Drive access even with notification turned off', async () => {
+  const owner = await googleFixture();
+  await setRule(owner.officeId, 'drive.share', { mode: 'automatic' });
+  const { fake } = fakeDrive();
+  const file = (await registerFiles(owner.context, { googleFileIds: [fileId] })).files[0];
+  const path = /\/drive\/v3\/files\/drive-file-123456789\/permissions$/;
+  fake.on('POST', path, request => {
+    assert.equal(request.query.get('sendNotificationEmail'), 'false');
+    assert.deepEqual(request.json(), { type: 'user', role: 'reader', emailAddress: 'pessoa@example.com' });
+    return respond(200, { id: 'new-permission', type: 'user', role: 'reader', emailAddress: 'pessoa@example.com' });
+  });
+  let approvalId: string | null = null;
+  const input = { fileId: file.id, email: 'pessoa@example.com', role: 'reader' as const, notify: false };
+  await assert.rejects(shareFile({ ...owner.context, invocation: 'agent' }, input), (error: CapabilityError) => {
+    approvalId = approvalIdFromMessage(error.message);
+    return error.code === 'APPROVAL_REQUIRED' && approvalId !== null;
+  });
+  assert.ok(approvalId);
+  assert.equal(fake.count('POST', path), 0);
+  const result = await decideAgentApproval(owner.context, approvalId, 'confirm');
+  assert.equal(result.state, 'confirmed', result.result);
+  assert.equal(fake.count('POST', path), 1);
+});
 
 test('a proven independent upload retains exact Drive replacement confirmation; a changed version is rejected', async () => {
   const f = await googleFixture();

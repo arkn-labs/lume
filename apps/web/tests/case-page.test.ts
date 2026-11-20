@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { CaseTask } from '../src/lib/case-tasks/contracts';
-import { asideTasks, caseConversationRows, casePlace, deadlinePhrase, isUrgent, sectionParam } from '../src/components/casos/case-page-model';
+import { asideTasks, caseConversationRows, casePlace, deadlinePhrase, deadlineTimeline, deadlineTone, sectionParam } from '../src/components/casos/case-page-model';
 
 const all = { processes: true, honorarios: true };
 
@@ -30,6 +30,12 @@ test('the address names the tab or panel on screen, and Arquivos is the bare cas
   for (const tab of ['files', 'notes', 'conversations'] as const) assert.equal(casePlace(sectionParam(tab, null), all).tab, tab);
 });
 
+test('a triage link opens its own tab in the case, even when it must explain that access is unavailable', () => {
+  assert.equal(sectionParam('triage', null), 'triage');
+  assert.equal(casePlace('triage', all).tab, 'triage');
+  assert.equal(casePlace('triage', { processes: false, honorarios: false }).tab, 'triage');
+});
+
 test('deadlines read in words and are urgent within three days or late', () => {
   const today = '2026-10-28';
   assert.equal(deadlinePhrase('2026-10-28', today), 'hoje');
@@ -38,9 +44,10 @@ test('deadlines read in words and are urgent within three days or late', () => {
   assert.equal(deadlinePhrase('2026-11-20', today), '20/11');
   assert.equal(deadlinePhrase('2026-10-27', today), 'venceu ontem');
   assert.equal(deadlinePhrase('2026-10-24', today), 'venceu há 4 dias');
-  assert.equal(isUrgent('2026-10-31', today), true);
-  assert.equal(isUrgent('2026-11-01', today), false);
-  assert.equal(isUrgent('2026-10-01', today), true);
+  assert.equal(deadlineTone('2026-10-27', today), 'danger');
+  assert.equal(deadlineTone('2026-10-28', today), 'warning');
+  assert.equal(deadlineTone('2026-10-29', today), 'warning');
+  assert.equal(deadlineTone('2026-10-30', today), 'muted');
   assert.equal(deadlinePhrase('2026-11-02', '2026-10-30'), 'em 3 dias', 'across a month end');
 });
 
@@ -90,4 +97,15 @@ test('the live list renames and dates the rows of Conversas', () => {
     ['c1', 'Novo nome', '2026-10-08T10:00:00Z'],
     ['c2', 'Minuta', '2026-10-03T10:00:00Z'],
   ]);
+});
+
+test('the line of Prazos runs late, today, ahead, and shows today only when no deadline falls on it', () => {
+  const today = '2026-11-03';
+  const shape = (dates: string[]) => deadlineTimeline(asideTasks(dates.map((due, index) => task(`t${index}`, 'pending', due))).deadlines, today)
+    .map(mark => mark.kind === 'today' ? 'hoje' : `${mark.phrase}:${mark.tone}`);
+  assert.deepEqual(shape(['2026-11-02', '2026-11-04', '2026-11-18']), ['venceu ontem:danger', 'hoje', 'amanhã:warning', '18/11:muted']);
+  assert.deepEqual(shape(['2026-11-03', '2026-11-18']), ['hoje:warning', '18/11:muted']);
+  assert.deepEqual(shape(['2026-10-30']), ['venceu há 4 dias:danger', 'hoje']);
+  assert.deepEqual(shape([]), []);
+  assert.equal(shape(['2026-11-04', '2026-11-05', '2026-11-06', '2026-11-07', '2026-11-08']).filter(mark => mark !== 'hoje').length, 4);
 });

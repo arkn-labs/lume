@@ -18,6 +18,7 @@ import { CapabilityError } from '@/lib/capabilities/errors';
 import type { CapabilityInput, CapabilityOutput } from '@/lib/capabilities/contracts';
 import { assertCapabilityAllowed, type WorkspaceContext } from './context';
 import { requireAgentApproval, requireAndConsumeApproval } from './approvals-service';
+import { agentNeedsApproval } from './agent-authority';
 import { consumeUploadRef, releaseUploadRef, validatedFileName } from './uploads-service';
 import { ownedArtifact } from '@/lib/ai-store';
 import { artifactVaultFile, DOCX_FILE_MIME, PDF_MIME } from '@/lib/artifact-file';
@@ -35,7 +36,7 @@ export function asCapabilityError(error: unknown): unknown {
   return new CapabilityError('INVALID', error.message);
 }
 
-async function requireDocument(context: WorkspaceContext, documentId: string, db: Transaction = database) {
+export async function requireDocument(context: WorkspaceContext, documentId: string, db: Transaction = database) {
   const document = await findVaultDocument(context.officeId, documentId, context.userId, db);
   if (!document || (context.caseScope && document.caseId !== context.caseScope.caseId)) throw new CapabilityError('NOT_FOUND', 'Documento não encontrado no Cofre deste escritório.');
   return document;
@@ -103,7 +104,8 @@ export async function deleteCase(context: WorkspaceContext, input: CapabilityInp
     throw new CapabilityError('CONFLICT', 'Este caso contém páginas compartilhadas. A transferência ainda não está disponível.');
   await requireAndConsumeApproval(context, 'k5_vault_delete_case', input.approvalId,
     { caseId: input.caseId, targetCaseId: input.targetCaseId }, input.caseId, null,
-    'Exclusão de caso no Cofre requer aprovação explícita.', { allowConsumedRetry: true });
+    'Exclusão de caso no Cofre requer aprovação explícita.',
+    { allowConsumedRetry: true, force: agentNeedsApproval(context, 'k5_vault_delete_case', input) });
   const removed = await aclTransaction(async tx => {
     await assertCapabilityAllowed(context, 'k5_vault_delete_case', tx);
     const access = await caseAccess(context.userId, input.caseId, tx);
@@ -208,7 +210,8 @@ export async function updateDocument(context: WorkspaceContext, input: Capabilit
 
 export async function deleteDocument(context: WorkspaceContext, input: CapabilityInput<'k5_vault_delete_document'>): Promise<CapabilityOutput<'k5_vault_delete_document'>> {
   await requireAndConsumeApproval(context, 'k5_vault_delete_document', input.approvalId,
-    { documentId: input.documentId }, input.documentId, null, 'Remoção de documento no Cofre exige aprovação explícita.');
+    { documentId: input.documentId }, input.documentId, null, 'Remoção de documento no Cofre exige aprovação explícita.',
+    { force: agentNeedsApproval(context, 'k5_vault_delete_document', input) });
   const keys = await aclTransaction(async tx => {
     await assertCapabilityAllowed(context, 'k5_vault_delete_document', tx);
     const current = await requireDocument(context, input.documentId, tx);
@@ -306,8 +309,8 @@ async function requireDestination(context: WorkspaceContext, input: VaultDestina
   }
 }
 
-async function copyIntoVault(context: WorkspaceContext, input: VaultDestination, source: {
-  identity: unknown[]; origin: { kind: VaultOriginKind; id: string; version?: number };
+export async function copyIntoVault(context: WorkspaceContext, input: VaultDestination, source: {
+  identity: unknown[]; origin?: { kind: VaultOriginKind; id: string; version?: number };
   name: string; mimeType: string; extension: string; bytes: () => Promise<Uint8Array>; policy: ContentPolicy;
 }) {
   await requireDestination(context, input);
@@ -379,12 +382,15 @@ export async function saveArtifactToVault(context: WorkspaceContext, input: Capa
     if (!folder || !folder.owned || folder.visibility !== 'private') throw new CapabilityError('FORBIDDEN', 'Este documento continua particular e não foi salvo no caso: a origem dele não é verificável, então ele não pode ir direto para uma pasta pública ou restrita do caso. Ele pode ficar na sua Biblioteca ou numa pasta particular sua. Para levá-lo ao caso, a pessoa pode abri-lo na aba Artefatos do caso e usar "Liberar para o caso"; ela também pode exportá-lo. Não tente salvar de novo nem crie pastas para contornar esta regra; avise a pessoa.');
   }
   const format = input.format ?? 'pdf';
-  const rendered = await artifactVaultFile(owner, artifact, format);
+  const rendered = await artifactVaultFile(owner, artifact, format, {
+    includeOfficeHeader: input.includeOfficeHeader,
+    includeOfficeTemplate: input.includeOfficeTemplate,
+  });
 
   const file = validatedFileName(`${artifact.title.replace(/[\\/]/g, '_').trim() || 'Documento'}.${format}`).file;
   const name = file.length > 200 ? `${file.slice(0, 195)}.${format}` : file;
   return copyIntoVault(context, input, {
-    identity: [owner.officeId, context.userId, 'artifact', artifact.id, artifact.version, format, rendered.template],
+    identity: [owner.officeId, context.userId, 'artifact', artifact.id, artifact.version, format, rendered.template, rendered.includeOfficeHeader],
     origin: { kind: format === 'pdf' ? 'artifact_pdf' : 'artifact_docx', id: artifact.id, version: artifact.version },
     name, mimeType: format === 'pdf' ? PDF_MIME : DOCX_FILE_MIME, extension: `.${format}`,
     policy: rendered.policy, bytes: async () => rendered.bytes,

@@ -5,6 +5,9 @@ import { randomUUID } from 'node:crypto';
 import { googleFixture, installFakeGoogle, respond, setRule } from './google-fixture';
 import { setGoogleTransport } from '../src/lib/google/transport';
 import { sendMail } from '../src/lib/google/gmail/service';
+import { decideAgentApproval } from '../src/lib/application/agent-approvals';
+import { approvalIdFromMessage } from '../src/lib/application/approvals-service';
+import type { CapabilityError } from '../src/lib/capabilities/errors';
 import { recordingWriter, personRequestContext } from './shared-writing-fixture';
 import { createPrivateDocument } from '../src/lib/documents/service';
 import { saveArtifactToVault } from '../src/lib/application/vault-service';
@@ -24,20 +27,33 @@ test('Gmail dispatch preserves the agent text while private attachments retain t
   const f = await googleFixture();
   await setRule(f.officeId, 'gmail.send', { mode: 'automatic' });
   const fake = installFakeGoogle();
+  const input = { ...compose, subject: 'PRIVATE_PLAN_SUBJECT', body: 'PRIVATE_PLAN_BODY', idempotencyKey: randomUUID() };
   fake.on('POST', /\/users\/me\/messages\/send$/, request => {
     const mime = Buffer.from((request.json() as { raw: string }).raw, 'base64url').toString();
-    assert.match(mime, new RegExp(Buffer.from('PRIVATE_PLAN_BODY').toString('base64')));
+    const [header, body] = mime.split('\r\n\r\n', 2);
+    assert.equal(Buffer.from(/^Subject: =\?UTF-8\?B\?([^?]+)\?=$/m.exec(header)?.[1] ?? '', 'base64').toString(), input.subject);
+    assert.equal(Buffer.from(body, 'base64').toString(), input.body);
     return respond(200, { id: 'sent', threadId: 'thread' });
   });
   const wire = await recordingWriter(t, f.userId, [{ title: 'Assunto autorizado', content: 'ADMITTED_EXTERNAL_BODY' }]);
   const context = await personRequestContext({ ...f.context, invocation: 'agent' }, 'Escreva uma mensagem curta confirmando o recebimento.');
-  const sent = await sendMail(context, { ...compose, subject: 'PRIVATE_PLAN_SUBJECT', body: 'PRIVATE_PLAN_BODY', idempotencyKey: randomUUID() });
-  assert.equal(sent.operation.status, 'succeeded');
+  const endpoint = /\/messages\/send$/;
+  let approvalId: string | null = null;
+  await assert.rejects(sendMail(context, input), (error: CapabilityError) => {
+    approvalId = approvalIdFromMessage(error.message);
+    return error.code === 'APPROVAL_REQUIRED' && approvalId !== null;
+  });
+  assert.ok(approvalId);
+  assert.equal(fake.count('POST', endpoint), 0);
+  const sent = await decideAgentApproval(f.context, approvalId, 'confirm');
+  assert.equal(sent.state, 'confirmed', sent.result);
+  assert.equal((await db.prepare("SELECT status FROM google_operation WHERE office_id=? AND capability_name='k5_gmail_send'")
+    .get<{ status: string }>(f.officeId))?.status, 'succeeded');
   assert.equal(wire.length, 0, 'no second writer replaces the agent content');
   const privateDraft = await createPrivateDocument({ ...f.context, invocation: 'agent' }, { title: 'Particular', content: 'PRIVATE_FILE_CONTENT' });
   const copy = await saveArtifactToVault(f.context, { artifactId: privateDraft.id, version: 1, format: 'docx', scope: 'library' });
   await assert.rejects(sendMail(f.context, { ...compose, attachments: [{ kind: 'vault', documentId: copy.document.id }], idempotencyKey: randomUUID() }), { code: 'FORBIDDEN' });
-  assert.equal(fake.count('POST', /\/messages\/send$/), 1);
+  assert.equal(fake.count('POST', endpoint), 1);
   const clientId = randomUUID();
   await db.prepare("INSERT INTO crm_client(id,office_id,name,stage,created_at,updated_at) VALUES(?,?,'Cliente','active',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)").run(clientId, f.officeId);
   await assert.rejects(publishPortalArtifact(f.context, { clientId, artifactId: privateDraft.id, version: 1, idempotencyKey: randomUUID() }), { code: 'FORBIDDEN' });

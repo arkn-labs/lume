@@ -12,17 +12,18 @@ import { PublishDocument } from "./publish-document";
 import { DeleteArtifactDialog } from "./delete-artifact-dialog";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
-import { ArrowLeftIcon, ArrowsInIcon, ArrowsOutIcon, CaretDownIcon, CaretRightIcon, ChatCircleIcon, ChatIcon, CheckIcon, CircleNotchIcon, ClockCounterClockwiseIcon, CopyIcon, FileDocIcon, FilePdfIcon, HardDriveIcon, ShareNetworkIcon, SidebarSimpleIcon, TrashIcon, WarningCircleIcon, XIcon } from "@/components/ui/icons";
+import { ArrowLeftIcon, ArrowsInIcon, ArrowsOutIcon, CaretDownIcon, CaretRightIcon, ChatCircleIcon, CheckIcon, CircleNotchIcon, ClockCounterClockwiseIcon, CopyIcon, FileDocIcon, FilePdfIcon, HardDriveIcon, ShareNetworkIcon, SidebarSimpleIcon, TrashIcon, WarningCircleIcon, XIcon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
 import { Hint } from "@/components/ui/tooltip";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { SaveForm } from "@/components/agent-artifacts-panel";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { citationTone } from "@k5/contracts/citations/labels";
 import { useStoredLayout } from "@/components/ui/resize-handle";
 import { cn } from "@/lib/utils";
-import { CheckedCitations } from "./checked-citations";
+import { CheckedCitations, useCheckedCitations } from "./checked-citations";
 import type { Typography } from "@/lib/document-export";
 import type { RichEditorHandle } from "./rich-editor";
 import { DocumentComments, useReviewComments, type ArtifactReference, type ValidationIssue } from "./document-comments";
@@ -45,6 +46,14 @@ type Artifact = {
 };
 type Tab = "edit" | "page";
 type Version = { version: number; title: string; createdAt: string };
+type FormatInfo = {
+  typography: Typography | null;
+  templateName: string | null;
+  configuredTemplateName?: string | null;
+  officeName?: string;
+  includeOfficeHeader?: boolean;
+  includeOfficeTemplate?: boolean;
+};
 
 const AUTOSAVE_MS = 1500;
 /** How often a document the Lume is still drafting is read again. */
@@ -116,6 +125,12 @@ function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; art
   const [tab, setTab] = useState<Tab>("edit");
   const [typography, setTypography] = useState<Typography | null>(null);
   const [templateName, setTemplateName] = useState<string | null>(null);
+  const [configuredTemplateName, setConfiguredTemplateName] = useState<string | null>(null);
+  const [officeName, setOfficeName] = useState("");
+  const [includeOfficeHeader, setIncludeOfficeHeader] = useState(false);
+  const [includeOfficeTemplate, setIncludeOfficeTemplate] = useState(true);
+  const [brandingBusy, setBrandingBusy] = useState(false);
+  const [previewRevision, setPreviewRevision] = useState(0);
   const [editorKey, setEditorKey] = useState(0);
   // What the editor starts from; replaced (with a new key) whenever the stored text is reloaded.
   const [editorSeed, setEditorSeed] = useState("");
@@ -166,20 +181,40 @@ function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; art
     }
     if (response.status === 409) {
       draft.conflict();
-      throw new DocumentConflictError('Este documento mudou em outro lugar. Suas alterações foram preservadas. Escolha qual versão manter.');
+      throw new DocumentConflictError('Este documento mudou em outro lugar. Suas alterações estão salvas. Escolha qual versão manter.');
     }
     return response;
   }, [draft, resource, router, shared, workspace]);
 
   const apply = useCallback((next: Artifact, read: DocumentDraftRevision) => {
+    const previous = draft.getSnapshot();
     if (!draft.replace(next, read)) return;
     setArtifact(next);
-    setEditorSeed(next.content);
-    setEditorKey((key) => key + 1);
+    if (!previous || previous.content !== next.content || previous.title !== next.title) {
+      setEditorSeed(next.content);
+      setEditorKey((key) => key + 1);
+    }
     setLumeChanged(false);
     setError("");
     setPhase("ready");
   }, [draft]);
+
+  const applyFormat = useCallback((body: FormatInfo) => {
+    setTypography(body.typography);
+    setTemplateName(body.templateName);
+    if (body.configuredTemplateName !== undefined) setConfiguredTemplateName(body.configuredTemplateName);
+    if (body.officeName !== undefined) setOfficeName(body.officeName);
+    if (body.includeOfficeHeader !== undefined) setIncludeOfficeHeader(body.includeOfficeHeader);
+    if (body.includeOfficeTemplate !== undefined) setIncludeOfficeTemplate(body.includeOfficeTemplate);
+  }, []);
+
+  const fetchFormat = useCallback((signal?: AbortSignal) => {
+    const read = draft.captureRevision();
+    return request(`${api}/format`, { signal, cache: "no-store" })
+      .then(async (response) => response.ok ? await response.json() as FormatInfo : null)
+      .then((body) => { if (body && !signal?.aborted && draft.isValid(read)) applyFormat(body); })
+      .catch(() => undefined);
+  }, [api, applyFormat, draft, request]);
 
   const fetchArtifact = useCallback(async (signal?: AbortSignal) => {
     const read = draft.captureRevision();
@@ -218,12 +253,9 @@ function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; art
       if (previousContent !== current?.content) editorRef.current?.setMarkdown(current?.content ?? next.content);
       setPhase('ready');
     }, (cause) => { if (!controller.signal.aborted) fail(cause); });
-    request(`${api}/format`, { signal: controller.signal, cache: "no-store" })
-      .then(async (response) => response.ok ? await response.json() as { typography: Typography | null; templateName: string | null } : null)
-      .then((body) => { if (body && !controller.signal.aborted && draft.isValid(read)) { setTypography(body.typography); setTemplateName(body.templateName); } })
-      .catch(() => undefined);
+    void fetchFormat(controller.signal);
     return () => controller.abort();
-  }, [active, api, draft, fetchArtifact, fail, request]);
+  }, [active, draft, fetchArtifact, fetchFormat, fail]);
 
   // A document the Lume is still drafting is read again until its text arrives (or the drafting fails).
   const drafting = storedArtifact?.drafting === "running";
@@ -287,11 +319,12 @@ function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; art
     seenRevision.current = revision;
     const frame = requestAnimationFrame(() => {
       setAsked(false);
+      void fetchFormat().then(() => setPreviewRevision((value) => value + 1));
       if (draft.getSnapshot()?.state !== "saved") setLumeChanged(true);
       else void load(true);
     });
     return () => cancelAnimationFrame(frame);
-  }, [revision, draft, load]);
+  }, [revision, draft, fetchFormat, load]);
 
   async function keepMine() {
     // The Lume's version stays in the history; the person's text becomes the newest version.
@@ -306,7 +339,7 @@ function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; art
 
   // The Lume reads the stored text, so what is on screen is saved as a version first.
   async function ask(request: { excerpt: string; instruction: string }) {
-    if (!await save(true)) throw new Error("Salve o documento antes de pedir ao Lume.");
+    if (!await save(true)) throw new Error("Salve o documento antes de pedir ao Sig.");
     await workspace.ask({ document: resource, title: draft.getSnapshot()?.title.trim() || "Documento sem título", ...request });
     setAsked(true);
   }
@@ -335,6 +368,30 @@ function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; art
     setTab(next);
   }
 
+  async function updateBranding(patch: { includeOfficeHeader?: boolean; includeOfficeTemplate?: boolean }) {
+    if (brandingBusy) return;
+    setBrandingBusy(true);
+    setExportError("");
+    try {
+      const read = draft.captureRevision();
+      const response = await request(`${api}/format`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        cache: "no-store",
+        body: JSON.stringify(patch),
+      });
+      if (!response.ok) throw new Error(await errorMessage(response, "Não foi possível atualizar as opções de cabeçalho."));
+      const body = await response.json() as FormatInfo;
+      if (!draft.isValid(read)) return;
+      applyFormat(body);
+      setPreviewRevision((value) => value + 1);
+    } catch (cause) {
+      setExportError(cause instanceof Error ? cause.message : "Não foi possível atualizar as opções de cabeçalho.");
+    } finally {
+      setBrandingBusy(false);
+    }
+  }
+
   async function download(format: "pdf" | "docx") {
     if (exporting || !artifact) return;
     setExporting(format);
@@ -342,7 +399,13 @@ function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; art
     try {
       const read = draft.captureRevision();
       if (!await save(true)) return;
-      const response = await request(`${api}/export?format=${format}&version=${draft.getSnapshot()?.version}`, { cache: "no-store" });
+      const params = new URLSearchParams({
+        format,
+        version: String(draft.getSnapshot()?.version ?? artifact.version),
+        officeHeader: String(includeOfficeHeader),
+      });
+      if (!shared) params.set("officeTemplate", String(includeOfficeTemplate));
+      const response = await request(`${api}/export?${params.toString()}`, { cache: "no-store" });
       if (!response.ok) throw new Error(await errorMessage(response, "Não foi possível exportar o documento."));
       const blob = await response.blob();
       if (!draft.isValid(read)) return;
@@ -362,12 +425,19 @@ function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; art
     artifactId: artifact?.id ?? '', version: artifact?.version ?? 0, enabled: active && !shared && !!artifact, refresh: rechecking,
     onSend: async (message) => { await ask({ excerpt: '', instruction: message }); },
   });
-  const anchors = useMemo(() => comments.open.flatMap(item => item.quote ? [{ key: item.key, quote: item.quote }] : []), [comments.open]);
+  const anchors = useMemo(() => comments.open.flatMap(item => {
+    if (!item.quote) return [];
+    const tone = item.citationStatus ? citationTone[item.citationStatus] : null;
+    return [{ key: item.key, quote: item.quote, tone: tone === 'warning' || tone === 'danger' ? tone : undefined }];
+  }), [comments.open]);
+  const stored = useCheckedCitations(shared || !artifact ? null : api, artifact?.version ?? 0, citationRun);
+  const checkedCitations = useMemo(() => stored?.review?.artifactVersion === artifact?.version ? stored?.review?.items.filter(item => item.status === 'verified').map(item => item.text) ?? [] : [], [stored, artifact?.version]);
   const desktop = useSyncExternalStore(subscribeDesktop, () => window.matchMedia(DESKTOP).matches, () => true);
   // A comment chosen in the list shows its text; one chosen in the text shows its card.
   const showComment = useCallback((key: string, from: 'list' | 'text') => {
     setActiveComment(key);
-    if (from === 'list') { setCommentsOpen(false); requestAnimationFrame(() => editorRef.current?.revealComment(key)); }
+    // A phone reaches the comments from Ver as well, and the text it marks is in Editar.
+    if (from === 'list') { setTab('edit'); setCommentsOpen(false); requestAnimationFrame(() => editorRef.current?.revealComment(key)); }
     else if (!window.matchMedia(DESKTOP).matches) setCommentsOpen(true);
     else setPeeking(true);
   }, []);
@@ -380,7 +450,7 @@ function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; art
       <div className="grid flex-1 place-items-center px-6 text-center">
         <div>
           <p className="text-sm text-destructive">{error || "Documento não encontrado."}</p>
-          <Button asChild variant="outline" className="mt-4"><Link href="/app/agents">Voltar ao Lume</Link></Button>
+          <Button asChild variant="outline" className="mt-4"><Link href="/app/agents">Voltar à conversa</Link></Button>
         </div>
       </div>
     );
@@ -395,7 +465,7 @@ function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; art
   }
   const commentPanel = <DocumentComments comments={comments} dirty={saveState !== "saved"} rechecking={rechecking} onRecheck={() => void recheckCitations()}
     active={activeComment} onActivate={(key) => showComment(key, 'list')} references={artifact.references ?? []}
-    citations={shared ? null : <CheckedCitations api={api} version={artifact.version} refresh={citationRun} />} />;
+    citations={shared ? null : <CheckedCitations stored={stored} version={artifact.version} />} />;
   const status = saveState === "saving" ? "Salvando…" : saveState === "dirty" ? "Alterações não salvas" : saveState === "conflict" ? "Conflito de versão"
     : saveState === "error" ? "Não salvo" : "Salvo";
   const caseHref = artifactCase ? `/app/vault/cases/${encodeURIComponent(artifactCase.caseId)}` : null;
@@ -456,7 +526,7 @@ function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; art
             <input ref={titleRef} value={title} onChange={(event) => changeTitle(event.target.value)} maxLength={200} placeholder={shared ? "Título da nota" : "Título do documento"}
               className="w-full truncate bg-transparent text-[15px] leading-tight font-medium outline-none placeholder:text-subtle-foreground focus-visible:underline focus-visible:decoration-brand focus-visible:underline-offset-4" />
           </label>
-          <span className={cn("truncate text-xs", saveState === "conflict" || saveState === "error" ? "text-destructive" : "text-muted-foreground")} aria-live="polite">
+          <span className={cn("truncate text-[12.5px]", exporting || saveState === "saving" ? "text-muted-foreground" : saveState === "conflict" || saveState === "error" ? "font-medium text-destructive" : saveState === "dirty" ? "font-medium text-warning-ink" : "font-medium text-success-ink")} aria-live="polite">
             {exporting ? `Exportando ${exporting.toUpperCase()}…` : status}
           </span>
         </div>
@@ -465,23 +535,36 @@ function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; art
           return await save(true) && draft.isValid(read) ? { version: draft.getSnapshot()?.version ?? artifact.version, read } : null;
         }} onRestored={(read) => void load(true, read)}>
           {/* Copiar, and beside it the caret with the rest of what can be done with the document. */}
-          <div className="flex shrink-0 items-center rounded-full border border-input">
+          <div className="flex shrink-0 items-center rounded-full sm:border sm:border-input">
             <Hint label="Copia o texto do documento, em Markdown." side="bottom">
-              <Button type="button" variant="ghost" size="sm" className="rounded-r-none rounded-l-full pl-3 md:min-h-8" onClick={() => void copyText()}>
+              <Button type="button" variant="ghost" size="sm" className="rounded-r-none rounded-l-full pl-3 max-sm:hidden md:min-h-8" onClick={() => void copyText()}>
                 {copied ? <CheckIcon aria-hidden="true" /> : <CopyIcon aria-hidden="true" />}<span>{copied ? "Copiado" : "Copiar"}</span>
               </Button>
             </Hint>
-            <span aria-hidden="true" className="h-4 w-px bg-input" />
+            <span aria-hidden="true" className="h-4 w-px bg-input max-sm:hidden" />
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button ref={menuTriggerRef} type="button" variant="ghost" size="icon-sm" className="rounded-l-none rounded-r-full md:w-8" aria-label="Mais ações do documento" disabled={exporting !== null}>
+                <Button ref={menuTriggerRef} type="button" variant="ghost" size="icon-sm" className="rounded-l-none rounded-r-full max-sm:size-11 max-sm:rounded-full md:w-8" aria-label="Mais ações do documento" disabled={exporting !== null}>
                   {exporting ? <CircleNotchIcon className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <CaretDownIcon aria-hidden="true" />}
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" sideOffset={6} className="w-60"
                 onCloseAutoFocus={(event) => { if (followUp.current) { event.preventDefault(); followUp.current = false; } }}>
+                <DropdownMenuItem className="sm:hidden" onSelect={() => void copyText()}><CopyIcon aria-hidden="true" />Copiar texto</DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => void download("pdf")}><FilePdfIcon aria-hidden="true" />Exportar PDF</DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => void download("docx")}><FileDocIcon aria-hidden="true" />Exportar DOCX</DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuCheckboxItem checked={includeOfficeHeader} disabled={brandingBusy}
+                  onCheckedChange={(checked) => void updateBranding({ includeOfficeHeader: Boolean(checked) })}>
+                  Nome do escritório no PDF
+                </DropdownMenuCheckboxItem>
+                {!shared && configuredTemplateName && (
+                  <DropdownMenuCheckboxItem checked={includeOfficeTemplate} disabled={brandingBusy}
+                    onCheckedChange={(checked) => void updateBranding({ includeOfficeTemplate: Boolean(checked) })}>
+                    Usar timbrado ({configuredTemplateName})
+                  </DropdownMenuCheckboxItem>
+                )}
+                <DropdownMenuSeparator />
                 {!shared && <DropdownMenuItem onSelect={() => openFollowUp("publish")}><ShareNetworkIcon aria-hidden="true" />Liberar para o caso</DropdownMenuItem>}
                 {!shared && artifact.conversationId && <DropdownMenuItem onSelect={() => openFollowUp("drive")}><HardDriveIcon aria-hidden="true" />Salvar cópia no Cofre</DropdownMenuItem>}
                 <DropdownMenuItem onSelect={() => openFollowUp("versions")}><ClockCounterClockwiseIcon aria-hidden="true" />Versões</DropdownMenuItem>
@@ -503,7 +586,7 @@ function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; art
               <Button type="button" variant="ghost" size="icon" aria-label="Restaurar painel" onClick={() => workspace.maximizeCanvas(false)}><ArrowsInIcon /></Button>
             </Hint>
           ) : (
-            <Hint label="Abre a conversa com o Lume ao lado do documento." side="bottom">
+            <Hint label="Abre a conversa com o Sig ao lado do documento." side="bottom">
               <Button type="button" variant="ghost" size="icon" aria-label="Mostrar a conversa ao lado" onClick={() => workspace.maximizeCanvas(false)}><ChatCircleIcon /></Button>
             </Hint>
           )}
@@ -524,6 +607,8 @@ function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; art
               <DialogDescription>Uma cópia em PDF ou DOCX vai para a pasta escolhida. Este documento continua particular.</DialogDescription>
             </DialogHeader>
             <SaveForm conversationId={artifact.conversationId} source={{ kind: "document", id: artifact.id, version: artifact.version }}
+              initialIncludeOfficeHeader={includeOfficeHeader} initialIncludeOfficeTemplate={includeOfficeTemplate}
+              configuredTemplateName={configuredTemplateName}
               onCancel={() => setOpened(null)}
               onSaved={(copy) => { setOpened(null); setNotice(`${copy.name} foi salvo em ${copy.place}.`); requestAnimationFrame(() => menuTriggerRef.current?.focus()); }} />
           </DialogContent>
@@ -539,7 +624,7 @@ function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; art
       {notice && <p role="status" className="border-b px-4 py-2 text-[13px] text-muted-foreground">{notice}</p>}
       {exportError && <p role="alert" className="border-b px-4 py-3 text-sm text-destructive">{exportError}</p>}
 
-      <div className="flex min-h-10 shrink-0 items-center gap-2 border-b px-4 text-xs text-muted-foreground">
+      <div className="flex min-h-[42px] shrink-0 items-center gap-2.5 border-b px-4 text-[13px] text-muted-foreground max-sm:min-h-[52px]">
         {/* Below `sm` the header has no room for Ver/Editar; they sit on this line. */}
         <div role="tablist" aria-label="Modo do documento" className="flex shrink-0 items-center rounded-full bg-muted p-0.5 sm:hidden">
           {([["page", "Ver"], ["edit", "Editar"]] as const).map(([value, label]) => (
@@ -550,13 +635,33 @@ function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; art
             </button>
           ))}
         </div>
-        <span className="min-w-0 flex-1 truncate">{shared ? "Compartilhado com quem tem acesso à pasta e às fontes utilizadas." : "Particular. Só você pode acessar este documento."}{templateName ? ` Modelo: ${templateName}.` : ""}</span>
-        {!shared && tab === "edit" && (
+        <div className="flex min-w-0 flex-1 items-center gap-2 max-sm:invisible">
+          <span className="truncate">{shared ? "Compartilhado com quem tem acesso à pasta e às fontes utilizadas." : "Só você vê."}</span>
+          {!shared && templateName && includeOfficeTemplate ? (
+            <Hint label="Clique para omitir o timbrado do escritório neste documento." side="bottom">
+              <button type="button" disabled={brandingBusy}
+                onClick={() => void updateBranding({ includeOfficeTemplate: false, includeOfficeHeader: false })}
+                className="shrink-0 truncate rounded-full underline decoration-border-strong underline-offset-4 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
+                Timbrado: {templateName}
+              </button>
+            </Hint>
+          ) : (
+            <Hint label={includeOfficeHeader ? "Clique para remover o nome do escritório do cabeçalho do PDF." : "Clique para incluir o nome do escritório no cabeçalho do PDF."} side="bottom">
+              <button type="button" aria-pressed={includeOfficeHeader} disabled={brandingBusy}
+                onClick={() => void updateBranding({ includeOfficeHeader: !includeOfficeHeader })}
+                className={cn("shrink-0 truncate rounded-full underline decoration-border-strong underline-offset-4 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring", includeOfficeHeader ? "font-medium text-foreground" : "text-muted-foreground")}>
+                {includeOfficeHeader ? `Cabeçalho: ${officeName || "Com escritório"}` : "Sem nome do escritório"}
+              </button>
+            </Hint>
+          )}
+        </div>
+        {!shared && <button type="button" onClick={() => openFollowUp("publish")} className="inline-flex min-h-8 shrink-0 items-center rounded-full font-medium text-foreground underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring max-sm:hidden">Liberar para o caso</button>}
+        {!shared && (tab === "edit" || !desktop) && (
           <Hint label={!desktop ? "Abre os comentários do documento." : commentsShown ? "Recolhe a coluna de comentários para ampliar o texto." : "Mostra a coluna de comentários ao lado do texto."} side="bottom" align="end">
-            <Button type="button" variant="ghost" size="sm" className="shrink-0 md:min-h-8" onClick={toggleComments}
+            <Button type="button" variant="ghost" size={desktop && commentsShown ? "icon-sm" : "sm"} aria-label={desktop && commentsShown ? "Recolher comentários" : undefined} className="shrink-0 font-medium text-foreground md:min-h-8" onClick={toggleComments}
               {...(desktop ? { "aria-expanded": commentsShown, "aria-controls": "document-comments" } : { "aria-haspopup": "dialog" as const, "aria-expanded": commentsOpen })}>
-              {desktop ? <SidebarSimpleIcon className="-scale-x-100" aria-hidden="true" /> : <ChatIcon aria-hidden="true" />}
-              Comentários{commentCount > 0 && <span className="font-mono text-xs text-muted-foreground">{commentCount}</span>}
+              {desktop && <SidebarSimpleIcon className="-scale-x-100" aria-hidden="true" />}
+              {!(desktop && commentsShown) && <>Comentários{commentCount > 0 && ` (${commentCount})`}</>}
             </Button>
           </Hint>
         )}
@@ -565,14 +670,14 @@ function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; art
       {asked && !lumeChanged && (
         <div className="flex flex-wrap items-center gap-2 px-4 py-2 text-[13px] text-brand-ink" role="status">
           <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-brand" />
-          <span className="min-w-0 flex-1">Pedido enviado ao Lume. A resposta segue no painel, e o que ele mudar aparece aqui.</span>
+          <span className="min-w-0 flex-1">Pedido enviado ao Sig. A resposta segue no painel, e o que ele mudar aparece aqui.</span>
         </div>
       )}
       {(lumeChanged || saveState === 'conflict') && (
         <div className="flex flex-wrap items-center gap-2 px-4 py-2 text-[13px] text-brand-ink" role="status">
           <WarningCircleIcon aria-hidden="true" className="size-4 shrink-0" />
-          <span className="min-w-0 flex-1">{lumeChanged ? 'O Lume alterou este documento enquanto você editava.' : 'Este documento mudou em outro lugar. Suas alterações foram preservadas.'}</span>
-          <Button size="sm" variant="outline" className="md:min-h-8" onClick={() => void load(true)}>{lumeChanged ? 'Ver versão do Lume' : 'Ver versão salva'}</Button>
+          <span className="min-w-0 flex-1">{lumeChanged ? 'O Sig alterou este documento enquanto você editava.' : 'Este documento mudou em outro lugar. Suas alterações estão salvas.'}</span>
+          <Button size="sm" variant="outline" className="md:min-h-8" onClick={() => void load(true)}>{lumeChanged ? 'Ver versão do Sig' : 'Ver versão salva'}</Button>
           <Button size="sm" variant="ghost" className="md:min-h-8" onClick={() => void keepMine()}>Manter a minha</Button>
         </div>
       )}
@@ -592,7 +697,7 @@ function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; art
         <div className="grid flex-1 place-items-center px-6 text-center" role="status" aria-live="polite">
           <div className="flex max-w-sm flex-col items-center gap-2">
             <CircleNotchIcon className="size-5 animate-spin text-brand-ink motion-reduce:animate-none" aria-hidden="true" />
-            <p className="text-[15px] text-foreground">O Lume está redigindo este documento.</p>
+            <p className="text-[15px] text-foreground">O Sig está redigindo este documento.</p>
             <p className="text-sm text-muted-foreground">O texto aparece aqui quando ficar pronto, em alguns minutos. Você pode continuar a conversa enquanto isso.</p>
           </div>
         </div>
@@ -600,21 +705,28 @@ function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; art
       <div id="document-edit" role="tabpanel" aria-labelledby="document-tab-edit" hidden={drafting || tab !== "edit"} className="flex min-h-0 flex-1 flex-col data-[hidden]:hidden" data-hidden={drafting || tab !== "edit" || undefined}>
         <RichEditor key={editorKey} ref={editorRef} initialMarkdown={editorSeed} onChange={changeContent} onSave={() => void save(true)}
           style={typographyStyle(typography)} label="Texto do documento" onAsk={ask} highlightAgainst={highlightAgainst}
+          before={includeOfficeHeader && !(!shared && templateName && includeOfficeTemplate) && officeName ? (
+            <div aria-label="Prévia do cabeçalho do PDF" className="border-b border-border pb-2 text-[12px] tracking-[0.01em] text-muted-foreground">
+              {officeName}
+            </div>
+          ) : undefined}
           onComment={shared ? undefined : ({ quote, body }) => comments.add(quote, body)}
-          comments={shared ? undefined : anchors} activeComment={activeComment} onCommentClick={(key) => showComment(key, 'text')}
-          aside={!shared && desktop ? <aside id="document-comments" aria-label="Comentários do documento" hidden={!commentsShown} className={cn("flex w-[320px] shrink-0 flex-col border-l", !commentsShown && "hidden")}>{commentPanel}</aside> : undefined} />
+          comments={shared ? undefined : anchors} checkedCitations={shared ? undefined : checkedCitations} activeComment={activeComment} onCommentClick={(key) => showComment(key, 'text')}
+          aside={!shared && desktop ? <aside id="document-comments" aria-label="Comentários do documento" hidden={!commentsShown} className={cn("flex w-[340px] shrink-0 flex-col border-l", !commentsShown && "hidden")}>{commentPanel}</aside> : undefined} />
       </div>
       {!shared && !desktop && (
         <Sheet open={commentsOpen} onOpenChange={setCommentsOpen}>
           <SheetContent side="bottom" className="flex max-h-[min(88dvh,900px)] flex-col gap-0 p-0">
-            <SheetTitle className="sr-only">Comentários do documento</SheetTitle>
+            <SheetTitle className="px-4 pt-4 pr-14 font-heading text-[20px] font-normal">Comentários</SheetTitle>
             {commentPanel}
           </SheetContent>
         </Sheet>
       )}
       {tab === "page" && !drafting && (
         <div id="document-page" role="tabpanel" aria-labelledby="document-tab-page" className="flex min-h-0 flex-1 flex-col">
-          <PagePreview api={api} version={artifact.version} request={request} />
+          <PagePreview api={api} version={artifact.version} hasWordTemplate={Boolean(!shared && templateName && includeOfficeTemplate)}
+            includeOfficeHeader={includeOfficeHeader} includeOfficeTemplate={includeOfficeTemplate}
+            previewRevision={previewRevision} request={request} />
         </div>
       )}
     </div>

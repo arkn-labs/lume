@@ -18,7 +18,7 @@ export function AdminTabs({ newTickets = 0 }: { newTickets?: number }) {
           <Link key={section.slug} href={href} aria-current={active ? "page" : undefined} className={sectionTab(active)}>
             {section.label}
             {section.slug === "feedback" && newTickets > 0 && (
-              <span className="ml-1.5 font-mono text-[12.5px] text-muted-foreground">
+              <span className="ml-1.5 text-[12.5px] tabular-nums text-muted-foreground">
                 {newTickets}<span className="sr-only"> {newTickets === 1 ? "novo" : "novos"}</span>
               </span>
             )}

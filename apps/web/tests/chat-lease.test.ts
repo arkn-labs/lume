@@ -241,8 +241,14 @@ test('a lease timeout saves a timeout trace and message, with an IDs-only error 
   const errors: unknown[][] = [];
   t.mock.method(console, 'error', (...args: unknown[]) => { errors.push(args); });
   const run = new ChatRun(lease.token);
+  // Trigger the deadline after the real provider call enters; time spent
+  // initializing the agent must not determine which path this test exercises.
+  const timeout = new AbortController();
+  const nativeTimeout = AbortSignal.timeout;
+  t.mock.method(AbortSignal, 'timeout', (ms: number) => ms <= 1000 ? timeout.signal : nativeTimeout(ms));
   const execution = executeChatRun(run, turnFor(owner, id, { ...lease, expiresAt: Date.now() + TURN_ABORT_MARGIN_MS + 1000 }));
-  await entered.promise;
+  await Promise.race([entered.promise, execution.then(() => assert.fail('O provedor não iniciou'))]);
+  timeout.abort(new DOMException('Deadline', 'TimeoutError'));
   await execution;
   const stored = await conversation(testDb, owner, id);
   assert.match(JSON.stringify(stored?.messages.at(-1)), /A resposta demorou demais e foi interrompida\. Tente de novo ou divida o pedido\./);

@@ -2,30 +2,24 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { CaretDownIcon, CaretUpIcon } from '@/components/ui/icons';
+import { StatusText } from '@/components/canvas/canvas-controls';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { Hint } from '@/components/ui/tooltip';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { cn } from '@/lib/utils';
 import {
   issueTagLabels, issueTagValues, saveResponseSchema, scoreFields, verdictLabels,
   type DatasetExample, type SavedReview, type SaveReviewInput,
 } from '@/lib/dataset-review/contracts';
 import {
-  approveVerdict, editStats, exampleTitle, initialReviewForm, shortcutFor, splitThink, taskLabels,
+  approveVerdict, editStats, exampleTitle, initialReviewForm, shortcutFor, splitThink,
 } from '@/lib/dataset-review/queue';
 import { isTypingTarget, json, message, request } from './api';
-import { StatusMark } from './review-queue';
+import { verdictTones } from './review-queue';
 
 type Mode = 'view' | 'edit' | 'reject';
 export type Draft = { form: SaveReviewInput; mode: Mode; detailsOpen: boolean };
-
-/** Uma tecla de atalho, só no computador. */
-function Key({ children, onPrimary = false }: { children: ReactNode; onPrimary?: boolean }) {
-  return <kbd aria-hidden="true" className={cn('ml-1 hidden rounded-sm px-1.5 py-px font-mono text-[11px] font-normal md:inline',
-    onPrimary ? 'bg-primary-foreground/15 text-primary-foreground' : 'bg-muted text-muted-foreground')}>{children}</kbd>;
-}
 
 function Block({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
   return <section className="grid gap-2">
@@ -35,11 +29,14 @@ function Block({ title, action, children }: { title: string; action?: ReactNode;
   </section>;
 }
 
+const readingText = 'text-[14.5px] leading-[1.55] whitespace-pre-wrap';
 const quietButton = 'inline-flex min-h-8 items-center gap-1 rounded-full px-2.5 text-[13px] text-muted-foreground transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring max-md:min-h-11';
 
-export function ReviewPanel({ example, existing, drafts, focusOnMount, onSaved }: {
+export function ReviewPanel({ example, existing, nav, drafts, focusOnMount, onSaved }: {
   example: DatasetExample;
   existing?: SavedReview;
+  /** A fila e os vizinhos, na mesma linha do nome do exemplo. */
+  nav: ReactNode;
   /** Rascunhos não salvos por exemplo: sobrevivem a trocar de exemplo e voltar. */
   drafts: Map<string, Draft>;
   focusOnMount: boolean;
@@ -50,6 +47,7 @@ export function ReviewPanel({ example, existing, drafts, focusOnMount, onSaved }
   const [mode, setMode] = useState<Mode>(() => draft?.mode ?? 'view');
   const [detailsOpen, setDetailsOpen] = useState(() => draft?.detailsOpen ?? false);
   const [promptOpen, setPromptOpen] = useState(false);
+  const [thinkOpen, setThinkOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
   const heading = useRef<HTMLHeadingElement>(null);
@@ -59,7 +57,6 @@ export function ReviewPanel({ example, existing, drafts, focusOnMount, onSaved }
 
   const { think } = splitThink(example.assistant);
   const edited = editStats(example.assistant, form.correctedAssistant);
-  const promptLong = example.user.length > 360 || example.user.split('\n').length > 5;
   const title = exampleTitle(example);
 
   useEffect(() => { latest.current = { form, mode, detailsOpen }; });
@@ -124,27 +121,24 @@ export function ReviewPanel({ example, existing, drafts, focusOnMount, onSaved }
     return () => { document.removeEventListener('keydown', onKey); };
   }, []);
 
-  const status = existing ? verdictLabels[existing.verdict] : 'Pendente';
-  const originalCard = <div className="max-h-[70dvh] overflow-auto rounded-lg bg-muted/50 p-4 font-serif text-[15px] leading-[1.75] whitespace-pre-wrap">{example.assistant}</div>;
+  const originalCard = <div className={`max-h-[70dvh] overflow-auto rounded-[18px] bg-muted/50 px-4 py-3.5 ${readingText}`}>{example.assistant}</div>;
+  const caret = (open: boolean) => open ? <CaretUpIcon aria-hidden="true" className="size-3.5" /> : <CaretDownIcon aria-hidden="true" className="size-3.5" />;
 
-  return <div className="grid min-w-0 gap-5">
-    <header className="grid gap-1">
-      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <h2 ref={heading} tabIndex={-1} className="min-w-0 text-[22px] leading-tight tracking-[-0.015em] outline-none">{title}</h2>
-        <span className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
-          <StatusMark verdict={existing?.verdict} /><span aria-hidden="true">{status}</span>
-        </span>
-      </div>
-      <p className="text-[13px] text-muted-foreground">{taskLabels[example.task]} · <span className="font-mono text-[12px]">{example.id}</span></p>
+  return <div className="grid min-w-0 gap-[18px]">
+    <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+      <h2 ref={heading} tabIndex={-1} className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-[13px] font-normal text-muted-foreground outline-none">
+        <span className="min-w-0">{title}</span>
+        {existing && <StatusText tone={verdictTones[existing.verdict]}>{verdictLabels[existing.verdict]}</StatusText>}
+      </h2>
+      {nav}
     </header>
 
-    <Block title="Pedido ao modelo" action={promptLong && <button type="button" className={quietButton} aria-expanded={promptOpen}
-      onClick={() => setPromptOpen(open => !open)}>
-      {promptOpen ? <>Recolher<CaretUpIcon aria-hidden="true" className="size-3.5" /></> : <>Ver completo<CaretDownIcon aria-hidden="true" className="size-3.5" /></>}
-    </button>}>
-      <div className={cn('rounded-lg bg-muted/50 px-4 py-3 text-[13.5px] leading-relaxed whitespace-pre-wrap text-muted-foreground',
-        promptLong && !promptOpen && 'line-clamp-4')}>{example.user}</div>
-    </Block>
+    {promptOpen && <Block title="Pedido ao modelo">
+      <div className="rounded-[18px] bg-muted/50 px-4 py-3 text-[13.5px] leading-relaxed whitespace-pre-wrap text-muted-foreground">{example.user}</div>
+    </Block>}
+    {think && thinkOpen && mode !== 'edit' && <Block title="Planejamento do modelo">
+      <p className="text-sm leading-relaxed whitespace-pre-wrap text-muted-foreground">{think}</p>
+    </Block>}
 
     {mode === 'edit' ? <Block title="Corrija a resposta"
       action={edited.changed && <button type="button" className={quietButton} onClick={() => set({ correctedAssistant: example.assistant })}>Restaurar original</button>}>
@@ -156,7 +150,7 @@ export function ReviewPanel({ example, existing, drafts, focusOnMount, onSaved }
         <div className="hidden min-w-0 gap-1.5 lg:grid"><p className="text-xs text-muted-foreground">Original do modelo</p>{originalCard}</div>
         <div className="grid min-w-0 content-start gap-1.5">
           <Label htmlFor="dr-corrected" className="text-xs text-muted-foreground">Sua versão</Label>
-          <Textarea id="dr-corrected" rows={18} value={form.correctedAssistant} className="min-h-[24rem] font-serif text-[15px] leading-[1.75] md:text-[15px]"
+          <Textarea id="dr-corrected" rows={18} value={form.correctedAssistant} className="min-h-[24rem] text-[14.5px] leading-[1.55] md:text-[14.5px]"
             onChange={event => set({ correctedAssistant: event.target.value })} />
           <p role="status" className="text-xs text-muted-foreground">
             {edited.changed ? `Alterado: cerca de ${edited.changedChars} caracteres.` : 'Nenhuma alteração ainda.'}
@@ -164,100 +158,91 @@ export function ReviewPanel({ example, existing, drafts, focusOnMount, onSaved }
           </p>
         </div>
       </div>
-    </Block> : <>
-      {think && <details>
-        <summary className="min-h-11 cursor-pointer py-3 text-[13px] text-muted-foreground">Planejamento do modelo</summary>
-        <p className="pb-2 text-sm leading-relaxed whitespace-pre-wrap text-muted-foreground">{think}</p>
+    </Block> : <div className="grid gap-1">
+      {edited.changed && <p className="text-[13px] text-muted-foreground">Sua versão corrigida</p>}
+      <div aria-label={edited.changed ? 'Sua versão corrigida' : 'Resposta do modelo'} role="group" className={`rounded-[18px] border border-border px-4 py-3.5 ${readingText}`}>
+        {splitThink(form.correctedAssistant).body}</div>
+      {edited.changed && <details>
+        <summary className="min-h-11 cursor-pointer py-3 text-[13px] text-muted-foreground">Ver resposta original do modelo</summary>
+        {originalCard}
       </details>}
-      <Block title={edited.changed ? 'Sua versão corrigida' : 'Resposta do modelo'}>
-        <div className="rounded-lg border border-border bg-card p-4 font-serif text-[15px] leading-[1.75] whitespace-pre-wrap md:p-5">
-          {splitThink(form.correctedAssistant).body}</div>
-        {edited.changed && <details>
-          <summary className="min-h-11 cursor-pointer py-3 text-[13px] text-muted-foreground">Ver resposta original do modelo</summary>
-          {originalCard}
-        </details>}
-      </Block>
-    </>}
+    </div>}
 
-    <section className="grid gap-3">
-      <button type="button" className={cn(quietButton, 'justify-self-start')} aria-expanded={detailsOpen}
-        onClick={() => setDetailsOpen(open => !open)}>
-        {mode === 'reject' ? 'Motivo da reprovação' : 'Detalhes da avaliação (opcional)'}
-        {detailsOpen ? <CaretUpIcon aria-hidden="true" className="size-3.5" /> : <CaretDownIcon aria-hidden="true" className="size-3.5" />}
-        <Key>D</Key>
-      </button>
-      {detailsOpen && <div className="grid gap-5 border-t border-border pt-4">
-        <fieldset className="grid gap-2">
-          <legend className="text-[13px] font-medium">O que estava errado?</legend>
-          <div className="grid gap-1 sm:grid-cols-2">
-            {issueTagValues.map(tag => <label key={tag} className="flex min-h-9 items-center gap-2 text-sm max-md:min-h-11">
-              <input type="checkbox" className="size-4 accent-foreground" checked={form.issueTags.includes(tag)}
-                onChange={event => set({ issueTags: event.target.checked
-                  ? [...form.issueTags, tag] : form.issueTags.filter(item => item !== tag) })} />
-              {issueTagLabels[tag]}</label>)}
-          </div>
-        </fieldset>
-        <div className="grid gap-1.5">
-          <Label htmlFor="dr-comments" className="text-xs text-muted-foreground">Comentário: o que mudou e por quê</Label>
-          <Textarea id="dr-comments" rows={3} value={form.comments} placeholder="Ex.: faltou pedido de tutela; artigo citado não consta do enunciado…"
-            onChange={event => set({ comments: event.target.value })} />
+    {detailsOpen && <div id="dr-details" className="grid gap-5">
+      <fieldset className="grid gap-2">
+        <legend className="text-[13px] font-medium">O que estava errado?</legend>
+        <div className="grid gap-1 sm:grid-cols-2">
+          {issueTagValues.map(tag => <label key={tag} className="flex min-h-9 items-center gap-2 text-sm max-md:min-h-11">
+            <input type="checkbox" className="size-4 accent-foreground" checked={form.issueTags.includes(tag)}
+              onChange={event => set({ issueTags: event.target.checked
+                ? [...form.issueTags, tag] : form.issueTags.filter(item => item !== tag) })} />
+            {issueTagLabels[tag]}</label>)}
         </div>
-        <fieldset className="grid gap-3">
-          <legend className="text-[13px] font-medium">Notas de 1 a 5</legend>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {scoreFields.map(field => <div key={field.key} className="grid gap-1.5">
-              <Label htmlFor={`dr-score-${field.key}`} className="text-xs text-muted-foreground">{field.label}: {form.scores[field.key]}/5</Label>
-              <input id={`dr-score-${field.key}`} type="range" min={1} max={5} step={1} className="h-6 w-full accent-foreground"
-                value={form.scores[field.key]}
-                onChange={event => set({ scores: { ...form.scores, [field.key]: Number(event.target.value) } })} />
-            </div>)}
-          </div>
-        </fieldset>
-        <div className="grid gap-3 sm:grid-cols-2">
-          {think && <div className="grid gap-1.5"><Label htmlFor="dr-think" className="text-xs text-muted-foreground">O planejamento do modelo está adequado?</Label>
-            <Select value={form.thinkRating} onValueChange={value => set({ thinkRating: value as SaveReviewInput['thinkRating'] })}>
-              <SelectTrigger id="dr-think" className="w-full"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="adequate">Adequado</SelectItem>
-                <SelectItem value="inadequate">Inadequado</SelectItem>
-                <SelectItem value="not_applicable">Não se aplica</SelectItem>
-              </SelectContent></Select></div>}
-          <div className="grid gap-1.5"><Label htmlFor="dr-confidence" className="text-xs text-muted-foreground">Sua confiança nesta avaliação</Label>
-            <Select value={form.confidence} onValueChange={value => set({ confidence: value as SaveReviewInput['confidence'] })}>
-              <SelectTrigger id="dr-confidence" className="w-full"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="high">Alta</SelectItem>
-                <SelectItem value="medium">Média</SelectItem>
-                <SelectItem value="low">Baixa</SelectItem>
-              </SelectContent></Select></div>
-        </div>
-      </div>}
-    </section>
-
-    <div role="group" aria-label="Decisão" className="sticky bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-10 grid gap-2 border-t border-border bg-background py-2.5 md:bottom-0">
-      {saveError && <p role="alert" className="px-1.5 text-[13px] text-destructive">{saveError}</p>}
-      <div className="flex items-center gap-3">
-        <p className="hidden min-w-0 flex-1 truncate px-1.5 text-[12.5px] text-muted-foreground md:block">
-          {mode === 'edit' ? (edited.changed ? `Correção: cerca de ${edited.changedChars} caracteres alterados.` : 'Edite a resposta ao lado e aprove.')
-            : mode === 'reject' ? 'Marque o que estava errado e comente, se quiser.'
-            : 'J e K trocam de exemplo. Cada decisão salva e abre o próximo pendente.'}
-        </p>
-        <div className="flex flex-1 gap-2 md:flex-none">
-          {mode === 'reject' ? <>
-            <Button type="button" variant="outline" disabled={saving} className="max-md:flex-1" onClick={cancelMode}>Voltar<Key>Esc</Key></Button>
-            <Button type="button" variant="destructive" disabled={saving} className="max-md:flex-[2]" onClick={confirmReject}>
-              {saving ? 'Salvando…' : 'Confirmar reprovação'}</Button>
-          </> : <>
-            <Button type="button" variant="destructive" disabled={saving} className="max-md:flex-1" onClick={startReject}>Reprovar<Key>R</Key></Button>
-            <Hint label={mode === 'edit' ? 'Volta à resposta do modelo, sem perder o que você escreveu.' : 'Edite a resposta até virar a versão que você assinaria.'}>
-              <Button type="button" variant="outline" disabled={saving} aria-pressed={mode === 'edit'} className="max-md:flex-1" onClick={toggleEdit}>
-                {mode === 'edit' ? 'Ver texto' : 'Corrigir'}<Key>C</Key></Button>
-            </Hint>
-            <Button type="button" disabled={saving} className="max-md:flex-[1.5]" onClick={approve}>
-              {saving ? 'Salvando…' : edited.changed ? 'Aprovar com correções' : 'Aprovar'}<Key onPrimary>A</Key></Button>
-          </>}
-        </div>
+      </fieldset>
+      <div className="grid gap-1.5">
+        <Label htmlFor="dr-comments" className="text-xs text-muted-foreground">Observação: o que mudou e por quê</Label>
+        <Textarea id="dr-comments" rows={3} value={form.comments} placeholder="Ex.: faltou pedido de tutela; artigo citado não consta do enunciado…"
+          onChange={event => set({ comments: event.target.value })} />
       </div>
+      <fieldset className="grid gap-3">
+        <legend className="text-[13px] font-medium">Notas de 1 a 5</legend>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {scoreFields.map(field => <div key={field.key} className="grid gap-1.5">
+            <Label htmlFor={`dr-score-${field.key}`} className="text-xs text-muted-foreground">{field.label}: {form.scores[field.key]}/5</Label>
+            <input id={`dr-score-${field.key}`} type="range" min={1} max={5} step={1} className="h-6 w-full accent-foreground"
+              value={form.scores[field.key]}
+              onChange={event => set({ scores: { ...form.scores, [field.key]: Number(event.target.value) } })} />
+          </div>)}
+        </div>
+      </fieldset>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {think && <div className="grid gap-1.5"><Label htmlFor="dr-think" className="text-xs text-muted-foreground">O planejamento do modelo está adequado?</Label>
+          <Select value={form.thinkRating} onValueChange={value => set({ thinkRating: value as SaveReviewInput['thinkRating'] })}>
+            <SelectTrigger id="dr-think" className="w-full"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="adequate">Adequado</SelectItem>
+              <SelectItem value="inadequate">Inadequado</SelectItem>
+              <SelectItem value="not_applicable">Não se aplica</SelectItem>
+            </SelectContent></Select></div>}
+        <div className="grid gap-1.5"><Label htmlFor="dr-confidence" className="text-xs text-muted-foreground">Sua confiança nesta avaliação</Label>
+          <Select value={form.confidence} onValueChange={value => set({ confidence: value as SaveReviewInput['confidence'] })}>
+            <SelectTrigger id="dr-confidence" className="w-full"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="high">Alta</SelectItem>
+              <SelectItem value="medium">Média</SelectItem>
+              <SelectItem value="low">Baixa</SelectItem>
+            </SelectContent></Select></div>
+      </div>
+    </div>}
+
+    <div role="group" aria-label="Decisão" className="sticky bottom-[env(safe-area-inset-bottom)] z-10 grid gap-2 bg-background py-2 md:bottom-0 md:py-0">
+      {saveError && <p role="alert" className="text-[13px] text-destructive">{saveError}</p>}
+      {mode !== 'view' && <p className="text-[12.5px] text-muted-foreground">
+        {mode === 'edit' ? (edited.changed ? `Correção: cerca de ${edited.changedChars} caracteres alterados.` : 'Edite a resposta e aprove.')
+          : 'Marque o que estava errado e comente, se quiser.'}
+      </p>}
+      <div className="flex flex-wrap gap-2">
+        {mode === 'reject' ? <>
+          <Button type="button" variant="destructive" disabled={saving} className="max-md:flex-[2]" onClick={confirmReject}>
+            {saving ? 'Salvando…' : 'Confirmar reprovação'}</Button>
+          <Hint label="Voltar (Esc)"><Button type="button" variant="outline" disabled={saving} aria-keyshortcuts="Escape" className="max-md:flex-1" onClick={cancelMode}>Voltar</Button></Hint>
+        </> : <>
+          <Hint label="Salvar como aprovado (A)"><Button type="button" disabled={saving} aria-keyshortcuts="A" className="max-md:flex-[1.5]" onClick={approve}>
+            {saving ? 'Salvando…' : edited.changed ? 'Aprovar com correções' : 'Aprovar'}</Button></Hint>
+          <Hint label={mode === 'edit' ? 'Volta à resposta do modelo, sem perder o que você escreveu (C).' : 'Edite a resposta antes de aprovar (C).'}>
+            <Button type="button" variant="outline" disabled={saving} aria-pressed={mode === 'edit'} aria-keyshortcuts="C" className="max-md:flex-1" onClick={toggleEdit}>
+              {mode === 'edit' ? 'Ver texto' : 'Corrigir'}</Button>
+          </Hint>
+          <Hint label="Reprovar este exemplo (R)"><Button type="button" variant="outline" disabled={saving} aria-keyshortcuts="R" className="max-md:flex-1" onClick={startReject}>Reprovar</Button></Hint>
+        </>}
+      </div>
+    </div>
+
+    <div className="-ml-2.5 flex flex-wrap items-center gap-1">
+      <Hint label="Atalho: P"><button type="button" className={quietButton} aria-expanded={promptOpen} aria-keyshortcuts="P" onClick={() => setPromptOpen(open => !open)}>Pedido ao modelo{caret(promptOpen)}</button></Hint>
+      {think && mode !== 'edit' && <button type="button" className={quietButton} aria-expanded={thinkOpen} onClick={() => setThinkOpen(open => !open)}>Planejamento do modelo{caret(thinkOpen)}</button>}
+      <Hint label="Atalho: D"><button type="button" className={quietButton} aria-expanded={detailsOpen} aria-controls="dr-details" aria-keyshortcuts="D" onClick={() => setDetailsOpen(open => !open)}>
+        {mode === 'reject' ? 'Motivo da reprovação' : 'Adicionar observação'}{caret(detailsOpen)}</button></Hint>
     </div>
   </div>;
 }

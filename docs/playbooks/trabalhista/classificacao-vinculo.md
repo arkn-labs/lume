@@ -3,6 +3,8 @@ id: classificacao-vinculo
 area: trabalhista
 label: Risco de vínculo em contratação PJ
 description: Requisitos dos arts. 2º e 3º da CLT, terceirização e estado do Tema 1389 do STF
+linha: Confere os requisitos dos arts. 2º e 3º da CLT.
+forma: risco
 ---
 
 ## Cuidados deste playbook
@@ -64,5 +66,3 @@ Responda em markdown, sem bloco de código, com esta estrutura:
 
 #### Ajustes recomendados
 - [ ] ...
-
-> **Nota ao revisor:** fontes e marcas, premissas, o que conferir.

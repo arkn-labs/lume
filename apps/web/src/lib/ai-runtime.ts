@@ -37,7 +37,7 @@ type EffortCredential = ModelCredential & { effort?: ReasoningEffort | null };
 function agentFor(config: EffortCredential, instructions: string, tools?: Record<string, unknown>, features: AgentFeatures = {}, protectedFetch?: typeof fetch, dispatchOnce=false) {
   const agent = new Agent({
     id: 'k5',
-    name: 'Lume',
+    name: 'Sig',
     ...(protectedFetch ? { maxRetries: dispatchOnce ? 0 : 2 } : {}),
     instructions,
     defaultOptions: ({ requestContext }) => {

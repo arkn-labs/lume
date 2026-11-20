@@ -2,16 +2,18 @@
 import Link from 'next/link';
 import { useSearchParams } from '@/components/lume/canvas-navigation';
 import { useCanvasActive } from './lume/canvas-host';
-import { Hint } from '@/components/ui/tooltip';
 import { queryErrorMessage, useWorkspaceQuery } from '@/lib/query/workspace-query';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { useRouter } from '@/components/lume/canvas-navigation';
 import { Button } from '@/components/ui/button';
-import { viewTitle } from '@/components/canvas/canvas-page';
+import { InitialsAvatar, StatusText } from '@/components/canvas/canvas-controls';
+import { CanvasPage, viewTitle } from '@/components/canvas/canvas-page';
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
+import { UserPlusIcon, UsersIcon } from '@/components/ui/icons';
 import { AuthShell } from '@/components/auth-shell';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { OfficeNavigation } from './office-navigation';
+import { NewMenu, OfficeNavigation } from './office-navigation';
 import { Avatar } from './profile/avatar';
 import { lookupProfile, PersonHoverCard } from './profile/person-card';
 import { avatarUrl, type ProfileCard } from '@/lib/profile-contract';
@@ -43,11 +45,11 @@ function InviteeHint({ email }: { email: string }) {
   }, [settled, valid]);
   if (!valid || result?.email !== settled || email.trim().toLowerCase() !== settled) return null;
   if ('error' in result) return null;
-  if (!result.profile) return <p className="text-[13px] text-muted-foreground" aria-live="polite">Ainda não tem conta no Lume. O convite gera um link para você enviar.</p>;
+  if (!result.profile) return <p className="text-[13px] text-muted-foreground" aria-live="polite">Ainda não tem conta na Signum. O convite gera um link para você enviar.</p>;
   const profile = result.profile;
   return <div className="flex min-w-0 items-center gap-2.5 text-[13px]" aria-live="polite">
     <Avatar name={profile.name} src={profile.avatarUrl} className="size-7 text-[10px]" />
-    <p className="min-w-0 text-muted-foreground"><PersonHoverCard email={profile.email} className="font-medium text-foreground">{profile.name}</PersonHoverCard> já usa o Lume{profile.headline ? ` · ${profile.headline}` : ''}. O convite chega na conta da pessoa.</p>
+    <p className="min-w-0 text-muted-foreground"><PersonHoverCard email={profile.email} className="font-medium text-foreground">{profile.name}</PersonHoverCard> já usa a Signum{profile.headline ? ` · ${profile.headline}` : ''}. O convite chega na conta da pessoa.</p>
   </div>;
 }
 
@@ -63,7 +65,7 @@ function PersonRow({ person, viewerId, note, children }: { person: Person; viewe
   const active = useCanvasActive();
   const row = useRef<HTMLDivElement>(null);
   useEffect(() => { if (selected && active) { row.current?.focus({preventScroll:true}); row.current?.scrollIntoView({block:'nearest'}); } }, [selected, active]);
-  return <div ref={row} id={`associate-${person.id}`} tabIndex={selected ? 0 : -1} aria-label={selected ? `Associado selecionado: ${person.name}` : undefined} className={`flex flex-wrap items-center gap-3 border-b py-4 ${selected ? 'bg-brand-soft outline-2 outline-ring' : ''}`}>
+  return <div ref={row} id={`associate-${person.id}`} tabIndex={selected ? 0 : -1} aria-label={selected ? `Associado selecionado: ${person.name}` : undefined} className={`flex flex-wrap items-center gap-3 py-2.5 ${selected ? 'bg-brand-soft outline-2 outline-ring' : ''}`}>
     <div className="flex min-w-0 basis-full items-start gap-3 sm:basis-auto sm:flex-1"><Avatar name={person.name} src={avatarUrl(person.id, person.avatarVersion ?? null)} /><div className="min-w-0">
       <p className="break-words text-sm font-medium">{person.name}{person.id === viewerId && <span className="font-normal text-muted-foreground"> · você</span>}</p>
       <PersonHoverCard email={person.email} className="text-[13px] text-muted-foreground" />
@@ -90,7 +92,8 @@ export function CollaborationPanel({ caseId }: { caseId?: string }) {
   const error = actionError || (!data && overview.error ? queryErrorMessage(overview.error, 'Não foi possível carregar.') : '');
   const setError = setActionError;
   const [busy, setBusy] = useState(false);
-  const [formOpen, setFormOpen] = useState(false);
+  const invited = useSearchParams().get('invite') === '1';
+  const [formOpen, setFormOpen] = useState(invited);
   const [email, setEmail] = useState('');
   const [chosen, setChosen] = useState('');
   const [link, setLink] = useState('');
@@ -107,7 +110,7 @@ export function CollaborationPanel({ caseId }: { caseId?: string }) {
     const result = await act({ action: 'invite', invitation: { email: email.trim() } });
     if (result?.path) {
       setLink(`${window.location.origin}${result.path}`); setEmail(''); setFormOpen(false);
-      setNotice(result.deliveredInApp ? 'Convite disponível na conta da pessoa. Você também pode compartilhar o link.' : 'Convite criado. Copie o link e envie para a pessoa. Não enviamos um e-mail.');
+      setNotice(result.deliveredInApp ? 'Convite disponível na conta da pessoa. Você também pode compartilhar o link.' : 'Convite criado. Copie o link e envie à pessoa. A Signum não envia e-mail.');
     }
   }
   async function addParticipant(event: FormEvent) {
@@ -156,12 +159,15 @@ export function CollaborationPanel({ caseId }: { caseId?: string }) {
     </div>;
   }
 
-  return <div className={`flex min-w-0 flex-1 flex-col px-5 py-6 md:px-10 md:py-10 ${buttonSize}`}>
-    <h1 className={`${viewTitle} border-b pb-5 max-md:sr-only`}>Escritório</h1><OfficeNavigation module="office" view="associates" />
-    <div className="flex flex-wrap items-center justify-between gap-3 border-b py-5">
-      <p className="max-w-2xl text-sm text-muted-foreground">Advogados que trabalham com você. Cada um pode incluir o outro como participante nos próprios casos.</p>
-      <Hint label="O convite vale 7 dias e não é enviado por e-mail: você compartilha o link, ou a pessoa o vê na conta dela se já usa o Lume."><Button disabled={busy} onClick={() => setFormOpen(value => !value)} aria-expanded={formOpen}>{formOpen ? 'Fechar convite' : 'Convidar associado'}</Button></Hint>
-    </div>
+  return <CanvasPage className={`gap-5 md:gap-5 ${buttonSize}`}>
+    <header className="flex items-center gap-3">
+      <h1 className={`${viewTitle} min-w-0 flex-1`}>Escritório</h1>
+      <NewMenu>
+        <DropdownMenuItem asChild><Link href={officeHref('clients', { action: 'new' })}><UsersIcon aria-hidden="true" />Novo cliente</Link></DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => setFormOpen(true)}><UserPlusIcon aria-hidden="true" />Convidar associado</DropdownMenuItem>
+      </NewMenu>
+    </header>
+    <OfficeNavigation module="office" view="associates" />
     {feedback}
     {link && <div className="flex flex-wrap gap-2 border-b pb-4"><Input aria-label="Link do convite" value={link} readOnly className="min-w-0 flex-1" /><Button variant="outline" onClick={async () => { try { await navigator.clipboard.writeText(link); setNotice('Link copiado.'); } catch { setNotice('Selecione e copie o link acima.'); } }}>Copiar link</Button></div>}
     {formOpen && <form onSubmit={submit} className="grid gap-4 border-b py-5 sm:grid-cols-2">
@@ -173,17 +179,20 @@ export function CollaborationPanel({ caseId }: { caseId?: string }) {
     </form>}
     {loading && !data && <p role="status" className="py-8 text-sm text-muted-foreground">Carregando associados e convites…</p>}
     {data && <>
-      {data.incoming.length > 0 && <section aria-label="Convites recebidos" className="mt-2"><h2 className="pt-5 text-lg">Convites recebidos</h2>{data.incoming.map(item => <div key={item.id} className="flex flex-wrap items-center gap-4 border-b py-5"><div className="min-w-0 basis-full sm:basis-auto sm:flex-1"><p className="text-sm font-medium">{item.inviterName}</p><p className="mt-1 text-sm text-muted-foreground">Convidou você para ser associado</p><p className="mt-1 text-[13px] text-muted-foreground">Expira em {new Date(item.expiresAt).toLocaleDateString('pt-BR')}</p></div><Button variant="ghost" disabled={busy} onClick={() => void act({ action: 'respond', id: item.id, accept: false })}>Recusar</Button><Button disabled={busy} onClick={async () => { if (await act({ action: 'respond', id: item.id, accept: true })) setNotice('Convite aceito. Vocês agora são associados.'); }}>Aceitar convite</Button></div>)}</section>}
-      {data.associates.length === 0 && <p className="py-8 text-sm text-subtle-foreground">Nenhum associado ainda. Convide um advogado pelo e-mail.</p>}
+      {data.incoming.length > 0 && <section aria-label="Convites recebidos" className="flex flex-col gap-1 pt-4"><h2 className="font-heading text-[17px] tracking-[-0.01em]">Convites recebidos</h2>{data.incoming.map(item => <div key={item.id} className="flex flex-wrap items-center gap-3 py-2.5"><InitialsAvatar name={item.inviterName} /><div className="min-w-0 flex-1 basis-40"><p className="truncate text-[14.5px] font-medium">{item.inviterName}</p><p className="text-[13px] text-muted-foreground">Convidou você para ser associado, expira em {new Date(item.expiresAt).toLocaleDateString('pt-BR')}</p></div><Button variant="ghost" disabled={busy} onClick={() => void act({ action: 'respond', id: item.id, accept: false })}>Recusar</Button><Button disabled={busy} onClick={async () => { if (await act({ action: 'respond', id: item.id, accept: true })) setNotice('Convite aceito. Vocês agora são associados.'); }}>Aceitar</Button></div>)}</section>}
+      <section aria-label="Seus associados" className="flex flex-col gap-1 pt-4">
+      <h2 className="font-heading text-[17px] tracking-[-0.01em]">Seus associados</h2>
+      {data.associates.length === 0 && data.outgoing.length === 0 && <p className="py-3 text-[13.5px] text-muted-foreground">Nenhum associado ainda. Convide um advogado pelo e-mail em Novo.</p>}
       {data.associates.map(person => <PersonRow key={person.id} person={person} viewerId={data.viewerId}>
         <ConfirmRemoval busy={busy} action="Remover" title={`Remover ${person.name} dos associados?`}
           description="Vocês deixam de ser associados e cada um sai dos casos do outro. Arquivos e alterações já feitos permanecem."
           onConfirm={() => void act({ action: 'associate', userId: person.id })} />
       </PersonRow>)}
-      {data.outgoing.length > 0 && <section className="mt-8"><h2 className="text-lg">Convites pendentes</h2>{data.outgoing.map(item => <div key={item.id} className="flex flex-wrap items-center gap-3 border-b py-4"><div className="min-w-0 basis-full sm:basis-auto sm:flex-1"><PersonHoverCard email={item.email} className="text-sm" /><p className="mt-1 text-[13px] text-muted-foreground">Expira em {new Date(item.expiresAt).toLocaleDateString('pt-BR')}</p></div><Button variant="ghost" disabled={busy} onClick={() => void act({ action: 'cancel', id: item.id })}>Cancelar convite</Button></div>)}</section>}
+      {data.outgoing.map(item => <div key={item.id} className="flex flex-wrap items-center gap-3 py-2.5"><InitialsAvatar name={item.email} /><div className="min-w-0 flex-1 basis-40"><PersonHoverCard email={item.email} className="text-[14.5px] font-medium" /><StatusText tone="warning" className="block text-[13px]">Aguarda aceite</StatusText></div><Button variant="ghost" disabled={busy} className="text-muted-foreground" onClick={() => void act({ action: 'cancel', id: item.id })}>Cancelar convite</Button></div>)}
+      </section>
       {history}
     </>}
-      </div>;
+  </CanvasPage>;
 }
 
 export function InvitationAcceptance({ token }: { token: string }) {
@@ -197,7 +206,7 @@ export function InvitationAcceptance({ token }: { token: string }) {
   return <AuthShell title="Convite para colaborar"><div className="text-[15px] leading-relaxed">
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     {!invitation && !error && <p role="status">Carregando convite…</p>}
-    {done ? <p role="status">Resposta registrada.</p> : invitation && <div className="grid gap-4"><p>{invitation.inviterName} convidou você para ser associado no Lume.</p><p className="text-sm text-muted-foreground">A associação não libera arquivos: cada um escolhe em quais dos próprios casos o outro participa.</p>
+    {done ? <p role="status">Resposta registrada.</p> : invitation && <div className="grid gap-4"><p>{invitation.inviterName} convidou você para ser associado na Signum.</p><p className="text-sm text-muted-foreground">A associação não libera arquivos: cada um escolhe em quais dos próprios casos o outro participa.</p>
       {invitation.status !== 'pending' || Date.parse(invitation.expiresAt) <= openedAt ? <p>Este convite já foi respondido, cancelado ou expirou.</p> : <div className="flex gap-3">{[true, false].map(accept => <Button key={String(accept)} variant={accept ? 'default' : 'ghost'} disabled={busy} onClick={async () => {
         setBusy(true); setError(''); try { await call({ action: 'respond', id: invitation.id, accept, token }); if (accept) { router.push(officeHref('associates')); router.refresh(); } else setDone(true); }
         catch (e) { setError(e instanceof Error ? e.message : 'Não foi possível responder.'); } finally { setBusy(false); }

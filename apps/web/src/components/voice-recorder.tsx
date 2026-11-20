@@ -43,7 +43,7 @@ export function useVoiceRecorder({ onText, onError, conversationId }: { conversa
   const start = useCallback(async () => {
     if (session.current) return;
     const capturedConversationId = conversationId;
-    if (!capturedConversationId) { callbacks.current.onError("Selecione uma conversa antes de gravar."); return; }
+    // No conversation yet (Início): the transcription bills the office, with no origin.
     let stream: MediaStream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -68,7 +68,7 @@ export function useVoiceRecorder({ onText, onError, conversationId }: { conversa
       if (!blob.size) { setState("idle"); callbacks.current.onError("A gravação ficou vazia. Tente de novo."); return; }
       setState("transcribing");
       try {
-        const response = await fetch("/api/chat/transcribe", { method: "POST", headers: { "content-type": mediaType, "x-lume-conversation-id": capturedConversationId }, body: blob });
+        const response = await fetch("/api/chat/transcribe", { method: "POST", headers: { "content-type": mediaType, ...(capturedConversationId ? { "x-lume-conversation-id": capturedConversationId } : {}) }, body: blob });
         const data = await response.json().catch(() => ({})) as { text?: string; error?: string };
         if (!response.ok) throw new Error(data.error || "Não foi possível transcrever o áudio. Tente de novo ou escreva a mensagem.");
         const text = data.text?.trim() ?? "";

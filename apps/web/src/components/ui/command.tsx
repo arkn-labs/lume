@@ -30,7 +30,7 @@ function Command({
 }
 
 function CommandDialog({
-  title = "Buscar no Lume",
+  title = "Buscar na Signum",
   description = "Digite para buscar…",
   children,
   className,

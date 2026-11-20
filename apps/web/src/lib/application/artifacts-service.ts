@@ -1,6 +1,6 @@
 import 'server-only';
 import { artifactPolicy, assertPolicyAccess, exposeContent, type ContentPolicy } from '@/lib/content-policy';
-import { consumedArtifactResult, createPrivateDocument, updatePrivateDocument, deletePrivateDocument } from '@/lib/documents/service';
+import { consumedArtifactResult, createPrivateDocument, updatePrivateDocument, updatePrivateDocumentExportOptions, deletePrivateDocument } from '@/lib/documents/service';
 import { database } from '@/lib/database';
 import { applyEdits, editFailureMessage } from '@/lib/artifact-edits';
 import { reviewArtifactCitations } from '@/lib/citations/artifact-review';
@@ -37,7 +37,8 @@ function view(row: ArtifactRow): CapabilityOutput<'k5_artifacts_get'>['artifact'
   const artifact = publicArtifact(row);
   const issues = z.array(reviewIssue).parse(artifact.validationIssues);
   return { id: artifact.id, title: artifact.title, content: artifact.content, version: artifact.version, status: artifact.status, validationIssues: issues,
-    drafting: artifact.drafting, draftingError: artifact.draftingError, kind: row.kind };
+    drafting: artifact.drafting, draftingError: artifact.draftingError, kind: row.kind,
+    includeOfficeHeader: artifact.includeOfficeHeader, includeOfficeTemplate: artifact.includeOfficeTemplate };
 }
 
 export async function getArtifact(context: WorkspaceContext, input: CapabilityInput<'k5_artifacts_get'>): Promise<CapabilityOutput<'k5_artifacts_get'>> {
@@ -87,7 +88,10 @@ export async function createPage(context: WorkspaceContext, input: CapabilityInp
  * marked as drafting, and the drafting model fills it outside the turn as its next version.
  */
 export async function draftArtifact(context: WorkspaceContext, input: CapabilityInput<'k5_artifacts_draft'>): Promise<CapabilityOutput<'k5_artifacts_draft'>> {
-  const created = await createPrivateDocument(context, { title: input.title, content: '', issues: input.validationIssues });
+  const created = await createPrivateDocument(context, {
+    title: input.title, content: '', issues: input.validationIssues,
+    includeOfficeHeader: input.includeOfficeHeader, includeOfficeTemplate: input.includeOfficeTemplate,
+  });
   await database.prepare("UPDATE ai_artifact SET drafting='running', drafting_error=NULL, drafting_started_at=CURRENT_TIMESTAMP WHERE id=? AND office_id=? AND user_id=?")
     .run(created.id, created.office_id, context.userId);
   // The turn's signal and transaction end with the turn; the drafting outlives both.
@@ -104,7 +108,7 @@ async function fillDraft(context: WorkspaceContext, created: ArtifactRow, input:
     const updated = await updatePrivateDocument(context, { id: created.id, title: input.title, content: draft.content, version: created.version,
       issues: [...input.validationIssues ?? [], ...draft.issues] });
     // Someone changed or deleted the empty document meanwhile; their version stays.
-    if (!updated) { await settle('failed', 'O documento mudou enquanto era redigido. Peça ao Lume para redigir de novo.'); return; }
+    if (!updated) { await settle('failed', 'O documento mudou enquanto era redigido. Peça ao Sig para redigir de novo.'); return; }
     await settle(null);
     await checkAgentWrite(context, updated).catch(error => captureOperationalError(error, 'artifacts.draft.citations'));
   } catch (error) {
@@ -227,10 +231,20 @@ export async function restoreArtifactVersion(context: WorkspaceContext, input: C
   return { artifact: view(updated) };
 }
 
+export async function setArtifactExportOptions(context: WorkspaceContext, input: CapabilityInput<'k5_artifacts_set_export_options'>): Promise<CapabilityOutput<'k5_artifacts_set_export_options'>> {
+  const updated = await updatePrivateDocumentExportOptions(context, {
+    artifactId: input.artifactId,
+    includeOfficeHeader: input.includeOfficeHeader,
+    includeOfficeTemplate: input.includeOfficeTemplate,
+  });
+  return { artifact: view(updated) };
+}
+
 export async function exportArtifactDocx(context: WorkspaceContext, input: CapabilityInput<'k5_artifacts_export_docx'>): Promise<CapabilityOutput<'k5_artifacts_export_docx'>> {
   const artifact = requireText(await requireArtifact(context, input.artifactId), 'exportar em Word');
+  const includeOfficeTemplate = input.includeOfficeTemplate ?? (artifact.include_office_template ?? true);
   return {
-    downloadUrl: `/api/artifacts/${encodeURIComponent(artifact.id)}/export`,
+    downloadUrl: `/api/artifacts/${encodeURIComponent(artifact.id)}/export${includeOfficeTemplate ? '' : '?officeTemplate=false'}`,
     fileName: `${artifact.title || 'documento'}.docx`,
   };
 }
@@ -238,5 +252,10 @@ export async function exportArtifactDocx(context: WorkspaceContext, input: Capab
 export async function exportArtifactPdf(context: WorkspaceContext, input: CapabilityInput<'k5_artifacts_export_pdf'>): Promise<CapabilityOutput<'k5_artifacts_export_pdf'>> {
   const artifact = requireText(await requireArtifact(context, input.artifactId), 'exportar em PDF');
   if (artifact.version !== input.version) throw new CapabilityError('CONFLICT', 'O documento mudou. Leia a versão atual antes de exportar.');
-  return { downloadUrl: `/api/artifacts/${encodeURIComponent(artifact.id)}/export?format=pdf&engine=pdfcn&version=${artifact.version}`, fileName: `${artifact.title || 'documento'}.pdf`, version: artifact.version };
+  const includeOfficeHeader = input.includeOfficeHeader ?? Boolean(artifact.include_office_header);
+  return {
+    downloadUrl: `/api/artifacts/${encodeURIComponent(artifact.id)}/export?format=pdf&engine=pdfcn&version=${artifact.version}&officeHeader=${includeOfficeHeader}`,
+    fileName: `${artifact.title || 'documento'}.pdf`,
+    version: artifact.version,
+  };
 }

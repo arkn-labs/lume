@@ -72,7 +72,7 @@ export function UsageEvaluationPanel() {
 
   const visible = examples?.filter(example => filter === 'all' || example.kind === filter);
   return <div className="space-y-4">
-    <p className="text-sm text-muted-foreground">Confira exemplos das suas conversas, documentos e pesquisas. Suas respostas formam um conjunto privado para avaliar o Lume neste escritório.</p>
+    <p className="text-sm text-muted-foreground">Confira exemplos das suas conversas, documentos e pesquisas. Suas respostas formam um conjunto privado para avaliar o Sig neste escritório.</p>
     <div className="flex flex-wrap items-end gap-2">
       <div className="min-w-0 flex-1 space-y-1"><Label htmlFor="evaluation-kind">Tipo de exemplo</Label>
         <select id="evaluation-kind" className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm" value={filter}
@@ -84,7 +84,7 @@ export function UsageEvaluationPanel() {
     </div>
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     {examples === null ? <p role="status" className="text-sm text-muted-foreground">Carregando seus exemplos…</p>
-      : visible?.length === 0 ? <p className="text-sm text-muted-foreground">Seus exemplos aparecerão conforme você usar o Lume.</p>
+      : visible?.length === 0 ? <p className="text-sm text-muted-foreground">Seus exemplos aparecerão conforme você usar a Signum.</p>
         : <div className="divide-y border-y border-line">{visible?.map(example => <article key={example.id} data-evaluation-id={example.id} className="space-y-3 py-4">
           <div><p className="text-xs text-muted-foreground">{kindLabels[example.kind]} · {example.review.kind === 'pending' ? 'Para conferir' : example.review.label === 'skip' ? 'Sem conferência' : 'Conferido'}</p>
             <h3 className="mt-1 break-words text-sm font-medium">{example.title}</h3></div>

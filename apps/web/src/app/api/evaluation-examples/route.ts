@@ -7,7 +7,7 @@ export async function GET(request: Request) {
   try {
     const context = workspaceContext(await apiWorkspace(request));
     if (new URL(request.url).searchParams.get('export') === '1') return Response.json(await exportUsageDataset(context),
-      { headers: { ...headers, 'Content-Disposition': 'attachment; filename="lume-avaliacao.json"' } });
+      { headers: { ...headers, 'Content-Disposition': 'attachment; filename="signum-avaliacao.json"' } });
     return Response.json({ examples: await listUsageExamples(context) }, { headers });
   } catch (error) { return apiError(error); }
 }

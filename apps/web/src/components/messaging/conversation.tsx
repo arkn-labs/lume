@@ -5,11 +5,11 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEve
 import { ArrowDownIcon, ArrowUpIcon, ChatIcon, CircleNotchIcon, EnvelopeIcon, PaperclipIcon } from '@/components/ui/icons';
 import { z } from 'zod';
 import { markReadOutput, messagePageDto, type PersonalMessage as Message, type PersonalThread as Thread } from '@/lib/personal-chat/domain';
-import { CanvasTrail } from '@/components/canvas/canvas-controls';
+import { CanvasTrail, StatusText } from '@/components/canvas/canvas-controls';
 import { MessageAttachment } from '@/components/message-attachment';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { caseInvitationLabels as invitationLabels, documentShareLabels as shareLabels, emailDeliveryLabels as emailLabels } from '@k5/contracts/messages/display';
+import { caseInvitationLabels as invitationLabels, caseInvitationTones as invitationTones, documentShareLabels as shareLabels, documentShareTones as shareTones, emailDeliveryLabels as emailLabels } from '@k5/contracts/messages/display';
 import { jsonPost, messageDate, messageError, messageRequest, revokeDocumentShare, useMessagePoll } from './client';
 
 export type SendAttempt = { clientMessageId: string; text: string; phase: 'sending' | 'unknown' | 'failed'; error: string };
@@ -160,20 +160,20 @@ function MessageEntry({ message, onChanged }: { message: Message; onChanged: () 
   const own = message.direction === 'outgoing';
   const quiet = 'h-11 px-2.5 text-[13px] md:h-[30px]';
   return <article aria-label={`${own ? 'Você' : message.sender.name}, ${messageDate(message.createdAt)}`} className={cn('flex min-w-0 flex-col gap-1', own ? 'items-end' : 'items-start')}>
-    <div className={cn('flex min-w-0 max-w-[86%] flex-col gap-2', own ? 'rounded-[14px] bg-muted px-3.5 py-2.5' : 'py-0.5')}>
+    <div className={cn('flex min-w-0 max-w-[86%] flex-col gap-2', own ? 'rounded-[20px] bg-muted px-4 py-2.5' : 'py-0.5')}>
       {body.kind === 'text' && <p className="whitespace-pre-wrap break-words text-[14.5px] leading-[1.55] [overflow-wrap:anywhere]">{body.text}</p>}
       {body.kind === 'document_share' && <>
         {!revoked && body.state === 'active' && body.contentUrl ? <MessageAttachment filename={body.name} mimeType={body.mimeType} url={body.contentUrl} downloadUrl={`${body.contentUrl}${body.contentUrl.includes('?') ? '&' : '?'}download=1`} /> : <p className="break-words text-sm font-medium">{body.name}</p>}
-        <p className="text-xs text-muted-foreground">Versão {body.version} · {shareLabels[revoked ? 'revoked' : body.state]}</p>
+        <p className="text-[12.5px] text-muted-foreground">Versão {body.version}. <StatusText tone={shareTones[revoked ? 'revoked' : body.state]}>{shareLabels[revoked ? 'revoked' : body.state]}</StatusText></p>
         {!revoked && body.canRevoke && (body.state === 'active' || body.state === 'pending_claim') && (confirmRevoke ? <div className="flex flex-col gap-2"><p className="text-[13.5px]">Remover o acesso a este documento?</p><div className="flex flex-wrap gap-2"><Button type="button" variant="destructive" disabled={revoking} onClick={() => void revoke()} className={quiet}>{revoking ? 'Removendo…' : 'Remover acesso'}</Button><Button type="button" variant="ghost" disabled={revoking} onClick={() => setConfirmRevoke(false)} className={quiet}>Cancelar</Button></div></div>
           : <Button type="button" variant="ghost" onClick={() => setConfirmRevoke(true)} className={cn(quiet, 'self-start text-muted-foreground')}>Remover acesso</Button>)}
       </>}
-      {body.kind === 'case_invitation' && <div className="flex flex-col gap-1.5"><p className="break-words text-sm font-medium">{body.caseName}</p><p className="text-xs text-muted-foreground">{invitationLabels[body.state]}</p>{actionPath && <Button variant="outline" className="self-start" asChild><Link href={actionPath}>{actionPath.startsWith('/app/vault/cases/') ? 'Abrir caso' : 'Ver convite'}</Link></Button>}</div>}
+      {body.kind === 'case_invitation' && <div className="flex flex-col gap-1.5"><p className="break-words text-sm font-medium">{body.caseName}</p><StatusText tone={invitationTones[body.state]} className="text-[12.5px]">{invitationLabels[body.state]}</StatusText>{actionPath && <Button variant="outline" className="self-start" asChild><Link href={actionPath}>{actionPath.startsWith('/app/vault/cases/') ? 'Abrir caso' : 'Ver convite'}</Link></Button>}</div>}
       {error && <p role="alert" className="text-[13.5px] text-destructive">{error}</p>}
     </div>
     <p className="px-1 text-xs text-muted-foreground">
-      {!own && <>{message.sender.name} · </>}<time dateTime={message.createdAt}>{messageDate(message.createdAt)}</time>
-      {own && <> · {message.delivery.kind === 'in_app' ? message.delivery.state === 'read' ? 'Lida' : 'Enviada' : emailLabels[message.delivery.state]}{message.delivery.kind === 'email' && message.delivery.errorLabel ? `. ${message.delivery.errorLabel}` : ''}</>}
+      {!own && <>{message.sender.name}, </>}<time dateTime={message.createdAt}>{messageDate(message.createdAt)}</time>
+      {own && <>. {message.delivery.kind === 'in_app' ? message.delivery.state === 'read' ? 'Lida' : 'Enviada' : emailLabels[message.delivery.state]}{message.delivery.kind === 'email' && message.delivery.errorLabel ? `. ${message.delivery.errorLabel}` : ''}</>}
     </p>
   </article>;
 }

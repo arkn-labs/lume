@@ -44,7 +44,7 @@ test('an office reads every log of its own, newest first, and nothing from anoth
   assert.equal(next, null);
   assert.deepEqual(entries.map(entry => entry.source), ['google', 'knowledge', 'ads', 'collaboration', 'judicial']);
   assert.deepEqual(entries.map(entry => `${auditActor(entry.actorKind, entry.actorName)} ${officeAuditLine(entry)}`), [
-    'Ana, pelo Lume, enviou um e-mail',
+    'Ana, pelo Sig, enviou um e-mail',
     'Ana buscou no Cofre e usou 3 fontes',
     'Ana conectou a conta de anúncios act_123',
     'Ana incluiu Rafael no caso Silva contra Souza',

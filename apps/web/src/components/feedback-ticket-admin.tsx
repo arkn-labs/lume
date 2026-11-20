@@ -23,8 +23,8 @@ function eventDetail(kind: string, details: Record<string, unknown>) {
   if (kind === 'reclassified') return Object.entries(details).map(([field, change]) => {
     const { from, to } = change as { from: string | null; to: string };
     const labels = (field === 'kind' ? kindLabels : field === 'module' ? moduleLabels : priorityLabels) as Record<string, string>;
-    return `${field === 'kind' ? 'Tipo' : field === 'module' ? 'Módulo' : 'Prioridade'}: ${from ? labels[from] ?? from : '—'} → ${labels[to] ?? to}`;
-  }).join(' · ');
+    return `${field === 'kind' ? 'Tipo' : field === 'module' ? 'Módulo' : 'Prioridade'}: ${from ? labels[from] ?? from : 'nenhum'} → ${labels[to] ?? to}`;
+  }).join(', ');
   return '';
 }
 
@@ -79,9 +79,9 @@ export function FeedbackTicketAdmin({ initial }: { initial: PlatformTicket }) {
 
   return <>
     <AdminDetailHead back={{ href: '/app/admin/feedback', label: 'Voltar para feedback' }} title={`Ticket #${ticket.number}`}
-      sub={[ticket.officeName, ticket.userName ?? 'Usuário removido', ticket.userEmail, dateFormat.format(new Date(ticket.createdAt))].filter(Boolean).join(' · ')} />
+      sub={[ticket.officeName, ticket.userName ?? 'Usuário removido', ticket.userEmail, dateFormat.format(new Date(ticket.createdAt))].filter(Boolean).join(', ')} />
     <AdminGrid>
-      <AdminBlock half card labelledBy="ticket-message">
+      <AdminBlock half labelledBy="ticket-message">
         <AdminBlockHead id="ticket-message" level={3} title="Relato" />
         {(ticket.securityFlag || ticket.personalDataFlag) && <p className="flex items-start gap-2 text-[13.5px] text-destructive"><WarningCircleIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
           {[ticket.securityFlag && 'Possível incidente de segurança: verifique antes dos demais.', ticket.personalDataFlag && 'O texto pode conter dados pessoais de clientes; não copie para fora da plataforma.'].filter(Boolean).join(' ')}</p>}
@@ -92,13 +92,13 @@ export function FeedbackTicketAdmin({ initial }: { initial: PlatformTicket }) {
           <img src={`/api/platform/feedback/tickets/${encodeURIComponent(ticket.id)}/attachment`} alt="Print enviado com o relato" className="max-h-96 rounded-md border border-border" />
         </a>}
         <AdminFacts>
-          <AdminFact label="Informado pela pessoa">{[ticket.reportedKind && reportKindLabels[ticket.reportedKind], ticket.reportedModule && moduleLabels[ticket.reportedModule]].filter(Boolean).join(' · ') || 'Não informado'}</AdminFact>
+          <AdminFact label="Informado pela pessoa">{[ticket.reportedKind && reportKindLabels[ticket.reportedKind], ticket.reportedModule && moduleLabels[ticket.reportedModule]].filter(Boolean).join(', ') || 'Não informado'}</AdminFact>
           <AdminFact label="Tela de origem" mono>{ticket.pagePath || 'Não informada'}</AdminFact>
           <AdminFact label="Navegador">{ticket.userAgent || 'Não informado'}</AdminFact>
         </AdminFacts>
       </AdminBlock>
 
-      <AdminBlock half card labelledBy="ticket-actions">
+      <AdminBlock half labelledBy="ticket-actions">
         <form onSubmit={submit} aria-labelledby="ticket-actions" className="flex flex-col gap-3.5">
           <AdminBlockHead id="ticket-actions" level={3} title="Triagem" />
           <div className="grid gap-x-2.5 gap-y-3.5 sm:grid-cols-2">
@@ -118,24 +118,24 @@ export function FeedbackTicketAdmin({ initial }: { initial: PlatformTicket }) {
         </form>
       </AdminBlock>
 
-      <AdminBlock half card labelledBy="ticket-triage">
+      <AdminBlock half labelledBy="ticket-triage">
         <AdminBlockHead id="ticket-triage" level={3} title="Classificação automática"
-          sub={`${triageLabels[ticket.classificationStatus] ?? ticket.classificationStatus}${ticket.classifiedBy === 'admin' ? ' · corrigida manualmente' : ''}${ticket.needsReview ? ' · confiança baixa, revise' : ''}`} />
+          sub={`${triageLabels[ticket.classificationStatus] ?? ticket.classificationStatus}${ticket.classifiedBy === 'admin' ? ', corrigida manualmente' : ''}${ticket.needsReview ? ', confiança baixa, revise' : ''}`} />
         {ticket.classification?.status === 'evaluated' && <AdminFacts>
-          <AdminFact label="Tipo sugerido">{answers.kind?.choice ? kindLabels[answers.kind.choice as keyof typeof kindLabels] : '—'}{percent(answers.kind?.confidence)}</AdminFact>
-          <AdminFact label="Módulo sugerido">{answers.module?.choice ? moduleLabels[answers.module.choice as keyof typeof moduleLabels] : '—'}{percent(answers.module?.confidence)}</AdminFact>
-          <AdminFact label="Gravidade, se for problema (0 a 3)" mono>{answers.severity?.score?.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) ?? '—'}</AdminFact>
-          <AdminFact label="Relevância, se for melhoria (0 a 3)" mono>{answers.value?.score?.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) ?? '—'}</AdminFact>
-          <AdminFact label="Sinais">Segurança{percent(answers.security?.noul)} · Dados pessoais{percent(answers.personal_data?.noul)}</AdminFact>
+          <AdminFact label="Tipo sugerido">{answers.kind?.choice ? kindLabels[answers.kind.choice as keyof typeof kindLabels] : 'Sem sugestão'}{percent(answers.kind?.confidence)}</AdminFact>
+          <AdminFact label="Módulo sugerido">{answers.module?.choice ? moduleLabels[answers.module.choice as keyof typeof moduleLabels] : 'Sem sugestão'}{percent(answers.module?.confidence)}</AdminFact>
+          <AdminFact label="Gravidade, se for problema (0 a 3)">{answers.severity?.score?.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) ?? 'Não avaliado'}</AdminFact>
+          <AdminFact label="Relevância, se for melhoria (0 a 3)">{answers.value?.score?.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) ?? 'Não avaliado'}</AdminFact>
+          <AdminFact label="Sinais">Segurança{percent(answers.security?.noul)}, dados pessoais{percent(answers.personal_data?.noul)}</AdminFact>
         </AdminFacts>}
       </AdminBlock>
 
-      <AdminBlock half card labelledBy="ticket-history">
+      <AdminBlock half labelledBy="ticket-history">
         <AdminBlockHead id="ticket-history" level={3} title="Histórico" />
         <ol className="flex flex-col">
           {ticket.events.map((event, index) => (
             <li key={index} className="flex flex-col gap-0.5 py-2.5 first:pt-0">
-              <p className="text-xs text-muted-foreground"><span className="font-mono">{dateFormat.format(new Date(event.createdAt))}</span> · {eventLabels[event.kind] ?? event.kind}{event.actorName ? ` · ${event.actorName}` : ''}</p>
+              <p className="text-xs text-muted-foreground">{dateFormat.format(new Date(event.createdAt))}, {eventLabels[event.kind] ?? event.kind}{event.actorName ? `, ${event.actorName}` : ''}</p>
               {eventDetail(event.kind, event.details) && <p className="text-[13.5px] break-words whitespace-pre-wrap">{eventDetail(event.kind, event.details)}</p>}
             </li>
           ))}

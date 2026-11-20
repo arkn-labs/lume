@@ -4,6 +4,7 @@ import { database, type Transaction } from '@/lib/database';
 import { CapabilityError } from '@/lib/capabilities/errors';
 import { recordAuditLater } from '@/lib/office-audit/record';
 import type { WorkspaceContext } from './context';
+import { agentNeedsApproval, executorApprovedEffects } from './agent-authority';
 
 export type ApprovalRow = {
   id: string;
@@ -186,7 +187,7 @@ export async function requireAndConsumeApproval(
 
 /**
  * Operations that retain the explicit approval protocol for WebMCP and existing proposals.
- * Agent calls without a proposal execute directly.
+ * The Sig applies its own authority policy in addition to this protocol.
  */
 export const centralApprovalCapabilities = [
   'k5_calendar_discard_pending', 'k5_calendar_unshare_event',
@@ -212,7 +213,7 @@ export const agentConfirmedCapabilities = [
   'k5_artifacts_edit',
 
   'k5_calendar_create_event', 'k5_calendar_update_event', 'k5_calendar_cancel_event', 'k5_calendar_respond',
-  'k5_gmail_save_draft', 'k5_gmail_delete_draft', 'k5_gmail_send', 'k5_docs_edit', 'k5_drive_rename_file', 'k5_drive_upload_version',
+  'k5_gmail_modify_thread', 'k5_gmail_save_draft', 'k5_gmail_delete_draft', 'k5_gmail_send', 'k5_docs_edit', 'k5_drive_rename_file', 'k5_drive_upload_version',
   'k5_drive_share_file', 'k5_drive_revoke_permission',
 ] as const;
 
@@ -234,13 +235,18 @@ const manualExempt: ReadonlySet<string> = new Set([
  * since the model needs their answer to continue; Google writes, shared notes and case tasks are asked by
  * their own services, which record what the confirmed run checks.
  */
-export function manualGate(context: WorkspaceContext, name: string, effect: 'read' | 'write') {
-  return context.invocation === 'agent' && context.permissionMode === 'manual' && effect === 'write'
-    && !manualExempt.has(name) && !googleOperationCapabilities.has(name) && !name.startsWith('k5_case_pages_') && !name.startsWith('k5_case_tasks_');
+export function executorApprovalGate(context: WorkspaceContext, name: string, effect: 'read' | 'write', input: Record<string, unknown>) {
+  if (context.invocation !== 'agent') return false;
+  if (executorApprovedEffects.has(name) && agentNeedsApproval(context, name, input)) return true;
+  // Case tasks propose in their own service, which records the policy a confirmed task needs.
+  return context.permissionMode === 'manual' && effect === 'write'
+    && !manualExempt.has(name) && !googleOperationCapabilities.has(name)
+    && !name.startsWith('k5_case_pages_') && !name.startsWith('k5_case_tasks_')
+    && !['k5_artifacts_delete', 'k5_calendar_share_event', 'k5_agent_settings_change', 'k5_whatsapp_send'].includes(name);
 }
 
 /** The manual mode's question before an agent write runs, or its confirmed run. Returns the context the call continues with. */
-export async function requireManualApproval(context: WorkspaceContext, name: string, input: Record<string, unknown>, description: string): Promise<WorkspaceContext> {
+export async function requireExecutorApproval(context: WorkspaceContext, name: string, input: Record<string, unknown>, description: string): Promise<WorkspaceContext> {
   const { approvalId: given, ...proposal } = input;
   const approvalId = typeof given === 'string' ? given : context.manualApprovalId;
   await requireAndConsumeApproval(context, name, approvalId, proposal, null, null, description, { force: true });
@@ -256,7 +262,8 @@ export async function requireAgentApproval(
   description: string,
 ) {
   if (!context.invocation) return;
-  await requireAndConsumeApproval(context, capabilityName, approvalId, input, targetResourceId, null, description, { allowConsumedRetry: true });
+  await requireAndConsumeApproval(context, capabilityName, approvalId, input, targetResourceId, null, description,
+    { allowConsumedRetry: true, force: agentNeedsApproval(context, capabilityName, input) });
 }
 
 /** The id the gate put in its refusal, so the chat can offer the confirmation. */

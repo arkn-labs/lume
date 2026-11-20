@@ -30,8 +30,8 @@ test('Hoje puts the urgent items first, then follows the day', () => {
     fees: [fee({}), fee({ id: 'later', dueOn: '2026-10-20' })],
   }, day, { k: 'Execução fiscal' });
   assert.deepEqual(items.map((item) => [item.key, item.when, item.urgent]), [
-    ['task:late', '02/10', 'Atrasada'],
-    ['case-task:shared', '05/10', 'Atrasada'],
+    ['task:late', '02/10', 'Vencida'],
+    ['case-task:shared', '05/10', 'Vencida'],
     ['meeting:meet', '15:00', null],
     ['task:today', 'hoje', null],
     ['fee:f', '07/10', null],

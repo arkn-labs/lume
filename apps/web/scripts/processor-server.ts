@@ -49,11 +49,13 @@ async function documentPass() {
 async function judicialPass() {
   const { scheduleDueSubscriptions } = await import('../src/lib/judicial/jobs/scheduler');
   const { processNextJudicialJob } = await import('../src/lib/judicial/jobs/collector');
+  const { processNextPublicationTriage } = await import('../src/lib/judicial/jobs/triage-worker');
   const { processNextResearchExternalJob } = await import('../src/lib/research/worker');
   await scheduleDueSubscriptions();
   const judicial = await observeWorkerTask('judicial.collect', processNextJudicialJob);
   const research = await observeWorkerTask('research.collect', processNextResearchExternalJob);
-  return Boolean(judicial || research);
+  const triage = await observeWorkerTask('judicial.triage', processNextPublicationTriage);
+  return Boolean(judicial || research || triage);
 }
 
 const server = createServer(async (request, response) => {

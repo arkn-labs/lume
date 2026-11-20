@@ -46,7 +46,7 @@ export async function GET(request: Request) {
     // The BOM makes spreadsheet apps read the accents as UTF-8.
     return new Response(`﻿${rows.join('\r\n')}\r\n`, { headers: {
       'Content-Type': 'text/csv; charset=utf-8',
-      'Content-Disposition': `attachment; filename="lume-atividade-${day}.csv"`,
+      'Content-Disposition': `attachment; filename="signum-atividade-${day}.csv"`,
       'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff',
     } });
   } catch (error) { return apiError(error); }

@@ -22,7 +22,7 @@ export const ALWAYS_BUDGET = 40_000;
 export const KNOWLEDGE_MODE_LABEL: Record<KnowledgeMode, string> = { always: 'Ler sempre', search: 'Buscar quando precisar' };
 export const KNOWLEDGE_MODE_HELP: Record<KnowledgeMode, string> = {
   always: 'O texto vai junto em toda conversa. Bom para documentos curtos que valem sempre, como um manual de redação.',
-  search: 'O Lume procura no documento só quando o assunto pede. Bom para documentos longos, como contratos e modelos.',
+  search: 'O Sig procura no documento só quando o assunto pede. Bom para documentos longos, como contratos e modelos.',
 };
 export const KNOWLEDGE_STATUS_LABEL: Record<string, string> = { queued: 'Na fila', processing: 'Processando', ready: 'Pronto', failed: 'Falhou no processamento' };
 

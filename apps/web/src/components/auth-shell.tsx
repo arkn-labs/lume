@@ -20,8 +20,8 @@ export function AuthShell({ title, subtitle, children, footer }: { title: React.
         <div className="absolute inset-0 bg-linear-to-r from-day-sky/90 via-day-sky/50 via-40% to-transparent to-60%" />
       </div>
       <div className="mx-auto flex w-full max-w-[1320px] flex-1 flex-col px-6 pt-[calc(1.75rem+env(safe-area-inset-top))] pb-[calc(2rem+env(safe-area-inset-bottom))] sm:px-10 lg:pt-10">
-        <Link href="/" aria-label="Lume, início" className="-ml-2 inline-flex min-h-11 items-center gap-2.5 self-start rounded-full px-2 text-[22px] font-medium tracking-[-0.02em] outline-none focus-visible:ring-2 focus-visible:ring-white">
-          <LumeLogo className="h-9" />Lume
+        <Link href="/" aria-label="Signum, início" className="-ml-2 inline-flex min-h-11 items-center gap-2.5 self-start rounded-full px-2 text-[22px] font-medium tracking-[-0.02em] outline-none focus-visible:ring-2 focus-visible:ring-white">
+          <LumeLogo className="h-9" />Signum
         </Link>
         <main className="flex flex-1 flex-col justify-center py-10">
           <section aria-labelledby="auth-title" className="flex w-full max-w-[440px] flex-col">

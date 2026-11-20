@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 const row = "flex h-10 min-w-0 flex-1 items-center gap-2.5 rounded-md px-2.5 text-left text-[13.5px] outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring max-md:h-11";
 const more = "grid size-7 shrink-0 place-items-center rounded-full text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-md:size-11";
 
-type SaveSource = { kind: "document"; id: string; version: number; title: string } | { kind: "attachment"; id: string; title: string };
+type SaveSource = { kind: "document"; id: string; version: number; title: string; includeOfficeHeader: boolean; includeOfficeTemplate: boolean } | { kind: "attachment"; id: string; title: string };
 
 function size(bytes: number) {
   return bytes >= 1_048_576 ? `${(bytes / 1_048_576).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
@@ -83,7 +83,7 @@ export function ConversationFiles({ conversationId, revision, references, open, 
 
   return <>
     <Popover open={open} onOpenChange={onOpenChange}>
-      <Hint label="O que o Lume criou, os arquivos enviados e o que a conversa citou.">
+      <Hint label="O que o Sig criou, os arquivos enviados e o que a conversa citou.">
         <PopoverTrigger asChild>
           <button type="button" aria-label={label}
             className="inline-flex h-[30px] min-w-[30px] shrink-0 items-center justify-center gap-1 rounded-full px-1.5 text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-selected aria-expanded:text-foreground">
@@ -99,18 +99,18 @@ export function ConversationFiles({ conversationId, revision, references, open, 
         ) : files.error && !files.data ? (
           <p role="alert" className="flex flex-wrap items-center gap-2 px-2.5 py-2 text-[13px] text-destructive">
             <WarningCircleIcon className="size-4 shrink-0" aria-hidden="true" />{queryErrorMessage(files.error, "Não foi possível carregar os arquivos.")}
-            <button type="button" onClick={() => void files.refetch()} className="text-foreground underline underline-offset-2">Tentar de novo</button>
+            <button type="button" onClick={() => void files.refetch()} className="text-foreground underline underline-offset-2">Tentar novamente</button>
           </p>
         ) : !count ? (
           <p className="px-2.5 py-2 text-[13px] text-muted-foreground">Nada criado, enviado ou citado nesta conversa ainda.</p>
         ) : null}
         {documents.length > 0 && (
-          <Section title="Criados pelo Lume">
+          <Section title="Criados pelo Sig">
             {documents.map((item) => {
               const title = item.title || "Documento sem título";
               return <Row key={item.id} icon={item.kind === "page" ? <BrowserIcon /> : <FileTextIcon />} label={title} meta={`v${item.version}`}
                 onOpen={() => open_(`/app/documents/${encodeURIComponent(item.id)}`)}
-                menu={item.kind === "page" ? undefined : saveMenu({ kind: "document", id: item.id, version: item.version, title })} />;
+                menu={item.kind === "page" ? undefined : saveMenu({ kind: "document", id: item.id, version: item.version, title, includeOfficeHeader: item.includeOfficeHeader, includeOfficeTemplate: item.includeOfficeTemplate })} />;
             })}
           </Section>
         )}
@@ -136,6 +136,8 @@ export function ConversationFiles({ conversationId, revision, references, open, 
         </DialogHeader>
         {saving && <SaveForm conversationId={conversationId}
           source={saving.kind === "document" ? { kind: "document", id: saving.id, version: saving.version } : { kind: "attachment", id: saving.id }}
+          initialIncludeOfficeHeader={saving.kind === "document" ? saving.includeOfficeHeader : undefined}
+          initialIncludeOfficeTemplate={saving.kind === "document" ? saving.includeOfficeTemplate : undefined}
           onSaved={(copy) => { setSaving(null); setSaved(copy); void files.refetch(); onOpenChange(true); }} onCancel={() => setSaving(null)} />}
       </DialogContent>
     </Dialog>

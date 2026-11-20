@@ -2,9 +2,9 @@ import type { CaseArtifact } from './documents/artifacts';
 
 /** Where a Lume document of the case lives, in the words of its second line. */
 export function artifactPlace(item: Pick<CaseArtifact, 'place' | 'released'>) {
-  if (item.place === 'case-page') return 'no caso';
-  if (item.place === 'vault') return 'no Cofre';
-  return item.released ? 'só você · liberado no caso' : 'só você';
+  if (item.place === 'case-page') return 'No caso';
+  if (item.place === 'vault') return 'No Cofre';
+  return item.released ? 'Liberado no caso' : 'Só você vê';
 }
 
 /** The fields of a Cofre file the case's list sorts by. */

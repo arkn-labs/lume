@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Hint } from "@/components/ui/tooltip";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { DataTable, Pill } from "@/components/canvas/canvas-controls";
+import { DataTable, StatusText } from "@/components/canvas/canvas-controls";
 import { AdminBlock, AdminBlockHead, adminButton, adminQuietAction } from "@/components/admin/admin-blocks";
 import type { AssignmentOverview, AssignmentView, Origin, TaskModelPlan } from "@/lib/ai-assignments-core";
 import type { AiProvider } from "@/lib/ai-connections-core";
@@ -45,14 +45,14 @@ function PlanSummary({ plan, level, root }: { plan: TaskModelPlan; level: Level;
   if (plan.status === "unconfigured") return <p className="text-sm text-subtle-foreground">{plan.message}</p>;
   if (plan.status === "disabled") return <p className="text-sm text-muted-foreground">{plan.reason === "unsupported" ? "Whisper do Cloudflare: o modelo do Agente não ouve áudio e não há conexão OpenAI ou Google ativa, então a gravação é transcrita pelo Workers AI. Escolha um modelo de transcrição para usar outro." : "Desativada."}</p>;
   const from = (origin: Origin) => sameLevel(origin, level) ? "definido aqui"
-    : origin.scope === "default" ? (root === "transcription" ? "padrão do Lume: o provider do Agente ou, se ele não ouve áudio, uma conexão OpenAI ou Google" : "padrão do Lume: primeira conexão ativa")
+    : origin.scope === "default" ? (root === "transcription" ? "padrão da Signum: o provider do Agente ou, se ele não ouve áudio, uma conexão OpenAI ou Google" : "padrão da Signum: primeira conexão ativa")
     : `herdado de ${labelOf(origin)}`;
   const effort = plan.effort ? `esforço ${reasoningEffortLabels[plan.effort].toLowerCase()}` : "esforço padrão do provider";
   const effortWhy = plan.effortNote === "unsupported" ? "o modelo não recebe esforço"
     : plan.effortNote === "other_provider" ? `o esforço de ${labelOf(plan.effortOrigin as Level)} foi escolhido para outro provider`
     : from(plan.effortOrigin);
   return <div className="grid gap-0.5 text-sm">
-    <p className="break-words">{plan.connectionName} · <span className="font-mono text-[13px]">{plan.modelId}</span>{root === "transcription" ? "" : ` · ${effort}`}</p>
+    <p className="break-words">{plan.connectionName}, <span className="font-mono text-[13px]">{plan.modelId}</span>{root === "transcription" ? "" : `, ${effort}`}</p>
     <p className="text-subtle-foreground text-xs">Modelo {from(plan.modelOrigin)}{root === "transcription" ? "" : `; esforço ${effortWhy}`}.</p>
   </div>;
 }
@@ -125,7 +125,7 @@ function Editor({ level, item, overview, catalogs, assignments, onSaved, onCance
   const provider = draft.model === "explicit" ? connection?.provider : parentPlan?.status === "ready" ? parentPlan.provider : undefined;
   const modelId = draft.model === "explicit" ? draft.modelId.trim() || undefined : parentPlan?.status === "ready" ? parentPlan.modelId : undefined;
   const effortAccepted = provider === undefined || supportsReasoningEffort(provider, modelId);
-  const inheritLabel = parent ? `Herdar de ${labelOf(parent)}` : group.key === "transcription" ? "Seguir o Agente (ou uma conexão OpenAI ou Google)" : "Padrão do Lume (primeira conexão ativa)";
+  const inheritLabel = parent ? `Herdar de ${labelOf(parent)}` : group.key === "transcription" ? "Seguir o Agente (ou uma conexão OpenAI ou Google)" : "Padrão da Signum (primeira conexão ativa)";
 
   async function save(event: React.FormEvent) {
     event.preventDefault(); setBusy(true); setError("");
@@ -214,13 +214,13 @@ function Editor({ level, item, overview, catalogs, assignments, onSaved, onCance
 function modelCell(plan: TaskModelPlan) {
   if (plan.status === "ready") return plan.modelId;
   if (plan.status === "disabled") return "Desativada";
-  if (plan.status === "unavailable") return <Pill tone="accent">Indisponível</Pill>;
+  if (plan.status === "unavailable") return <StatusText tone="warning" className="font-sans">Indisponível</StatusText>;
   return "Sem conexão";
 }
 
 function effortCell(plan: TaskModelPlan, transcription: boolean) {
   if (transcription) return "";
-  if (plan.status !== "ready") return "—";
+  if (plan.status !== "ready") return "Não se aplica";
   return plan.effort ? reasoningEffortLabels[plan.effort] : "Padrão";
 }
 
@@ -265,9 +265,8 @@ export function AiTaskModels({ initial, catalogs }: { initial: AssignmentOvervie
       { header: "Modelo", width: "140px", mono: true, cell: task => modelCell(task.plan), sub: task => task.plan.status === "ready" ? task.plan.connectionName : undefined },
       { header: "Esforço", width: "72px", phone: false, cell: task => effortCell(task.plan, task.group === "transcription") },
       { header: "", width: "104px", align: "end", cell: task => (
-        <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+        <span className="inline-flex items-center gap-3 text-muted-foreground">
           <button type="button" className={adminQuietAction} aria-label={`Editar ${task.label}`} onClick={() => setEditing({ scope: "task", target: task.key })}>Editar</button>
-          <span aria-hidden="true">·</span>
           <Hint label="Envia uma requisição mínima ao modelo desta tarefa, sem dados de clientes. Pode gerar uma pequena cobrança." side="left">
             <button type="button" className={adminQuietAction} aria-label={`Testar ${task.label}`} disabled={Boolean(testing) || task.plan.status !== "ready"}
               onClick={() => void test(task)}>{testing === task.key ? "Testando…" : "Testar"}</button>

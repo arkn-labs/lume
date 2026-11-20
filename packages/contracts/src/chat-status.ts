@@ -11,6 +11,10 @@ export type CapabilityModule = 'case_pages' | 'case_tasks' | 'vault' | 'knowledg
 /** The product area a tool works in: its capability's module, or the provider's own web search. */
 export type ToolModule = CapabilityModule | 'web';
 
+// Sending reaches someone outside the office; everything else the Lume asks before is an action.
+const SENDS = /_(send|reply|forward|share)|^k5_(gmail|whatsapp|messages|email)_/;
+export const isSendCapability = (capability: string) => SENDS.test(capability);
+
 export const THINKING = 'Pensando…';
 export const WRITING = 'Escrevendo…';
 export const CHECKING_CITATIONS = 'Conferindo as citações…';
@@ -31,6 +35,11 @@ const actions: Record<string, string> = {
   k5_ui_open_resource: 'Abrindo…',
   k5_ui_plan: 'Planejando os passos…',
   k5_playbooks_load: 'Abrindo o playbook…',
+  k5_skills_load: 'Abrindo a skill…',
+  k5_docx_read: 'Lendo o Word…',
+  k5_docx_save: 'Salvando o Word revisado…',
+  k5_legislation_lookup: 'Consultando a legislação…',
+  k5_legislation_read: 'Lendo o texto da lei…',
 };
 
 /**
@@ -42,9 +51,9 @@ const places: ReadonlyArray<readonly [prefix: string, place: string, module: Too
   ['k5_case_pages_', 'as notas do caso', 'case_pages'], ['k5_case_tasks_', 'as tarefas do caso', 'case_tasks'],
   ['k5_honorarios_', 'os honorários', 'honorarios'], ['k5_calc_', 'os cálculos', 'calc'],
   ['k5_messages_', 'as mensagens', 'messages'], ['k5_collaboration_', 'os associados e os convites', 'collaboration'],
-  ['k5_notifications_', 'as notificações', 'notifications'], ['k5_agent_settings_', 'as preferências do Lume', 'agent_settings'],
+  ['k5_notifications_', 'as notificações', 'notifications'], ['k5_agent_settings_', 'as preferências do Sig', 'agent_settings'],
   ['k5_portal_', 'o Portal do cliente', 'portal'],
-  ['k5_help_', 'a documentação do Lume', 'help'],
+  ['k5_help_', 'a documentação da Signum', 'help'],
   ['k5_vault_', 'o Cofre', 'vault'], ['k5_knowledge_', 'os documentos do Cofre', 'knowledge'], ['k5_context_', 'as fontes da conversa', 'knowledge'],
   ['k5_agenda_', 'a Agenda', 'agenda'], ['k5_crm_', 'os clientes', 'agenda'], ['k5_artifacts_', 'os documentos', 'artifacts'],
   ['k5_runs_', 'as tarefas de documentos', 'runs'], ['k5_documents_', 'as tarefas de documentos', 'runs'],

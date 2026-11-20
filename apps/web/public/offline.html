@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#FCFDFE">
   <meta name="color-scheme" content="light">
   <meta name="robots" content="noindex">
-  <title>Sem conexão | Lume</title>
+  <title>Sem conexão | Signum</title>
   <style>
     /* The landing's daylight, standalone: the service worker serves this page with no network, so it
        loads nothing but the logo, which the worker keeps with the install icons. */
@@ -18,16 +18,16 @@
     .brand img { width: 44px; height: 44px; }
     h1 { font-size: 36px; font-weight: 400; line-height: 1.1; letter-spacing: -.03em; margin: 0 0 16px; text-wrap: balance; }
     p { color: var(--muted); margin: 0 0 32px; text-wrap: pretty; }
-    button { min-height: 44px; padding: 0 22px; border: 0; border-radius: 999px; background: var(--ink); color: #F9FBFD; font-family: inherit; font-size: 15px; font-weight: 500; line-height: 1; cursor: pointer; transition: background-color 150ms cubic-bezier(.16, 1, .3, 1); }
-    button:hover { background: rgb(18 26 38 / .85); }
+    button { min-height: 44px; padding: 0 22px; border: 0; border-radius: 999px; background: #000; color: #F9FBFD; font-family: inherit; font-size: 15px; font-weight: 500; line-height: 1; cursor: pointer; transition: background-color 150ms cubic-bezier(.16, 1, .3, 1); }
+    button:hover { background: rgb(0 0 0 / .85); }
     button:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
   </style>
 </head>
 <body>
   <main>
-    <p class="brand"><img src="/icons/icon-192.png" alt="">Lume</p>
+    <p class="brand"><img src="/icons/icon-192.png" alt="">Signum</p>
     <h1>Você está sem conexão</h1>
-    <p>Conecte-se à internet para acessar seu escritório. Seus documentos e conversas precisam de uma conexão segura com o Lume.</p>
+    <p>Conecte-se à internet para acessar seu escritório. Seus documentos e conversas precisam de uma conexão segura com a Signum.</p>
     <button type="button" onclick="location.reload()">Tentar novamente</button>
   </main>
 </body>

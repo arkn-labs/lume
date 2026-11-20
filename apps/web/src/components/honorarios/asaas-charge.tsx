@@ -50,7 +50,7 @@ export function AsaasChargeSection({ installmentId, busy, changed }: { installme
     running.current = true; setPending(true); setError(''); setNotice('');
     try { setNotice(await action()); changed(); }
     catch (cause) {
-      setError(cause instanceof Error && !(cause instanceof TypeError) ? cause.message : 'Não foi possível falar com o Lume. Tente novamente.');
+      setError(cause instanceof Error && !(cause instanceof TypeError) ? cause.message : 'Não foi possível falar com a Signum. Tente novamente.');
       setRevision(value => value + 1);
     } finally { running.current = false; setPending(false); }
   }
@@ -106,7 +106,7 @@ export function AsaasChargeSection({ installmentId, busy, changed }: { installme
             <p className="text-[13.5px] text-muted-foreground">O Asaas gera um link em que o cliente paga {money(charge.pendingCents)} com PIX, boleto ou cartão. As tarifas seguem o plano da sua conta no Asaas.</p>
             <Field label="Vencimento">{id => <Input id={id} type="date" className="max-md:h-11" min={charge.today} required value={dueOn} onChange={event => setDueOn(event.target.value)} />}</Field>
             {charge.needsDocument && <Field label="CPF ou CNPJ do cliente">{id => <Input id={id} className="max-md:h-11" inputMode="numeric" autoComplete="off" maxLength={18} required value={taxId} onChange={event => setTaxId(event.target.value)} />}</Field>}
-            {charge.needsDocument && <p className="-mt-2 text-xs text-muted-foreground">Usado só para cadastrar o cliente no Asaas. O Lume não guarda o número.</p>}
+            {charge.needsDocument && <p className="-mt-2 text-xs text-muted-foreground">Usado só para cadastrar o cliente no Asaas. A Signum não guarda o número.</p>}
             <Button type="submit" className="justify-self-start">{pending ? 'Emitindo…' : 'Emitir cobrança no Asaas'}</Button>
           </fieldset>
         </form> : <p className="text-[13.5px] text-muted-foreground">Esta parcela foi quitada ou cancelada.</p>}

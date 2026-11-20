@@ -9,7 +9,10 @@ export type VaultCopy = {
   documentId: string; name: string; scope: 'library' | 'case'; caseId: string | null; caseName: string | null;
   folderId: string | null; status: string; format: 'pdf' | 'docx' | null; version: number | null; href: string;
 };
-export type ConversationDocument = { id: string; title: string; version: number; updatedAt: string; createdByAgent: boolean; kind: 'document' | 'page'; copies: VaultCopy[] };
+export type ConversationDocument = {
+  id: string; title: string; version: number; updatedAt: string; createdByAgent: boolean; kind: 'document' | 'page';
+  includeOfficeHeader: boolean; includeOfficeTemplate: boolean; copies: VaultCopy[];
+};
 export type ConversationAttachment = { id: string; name: string; mediaType: string; byteSize: number; createdAt: string; url: string; copies: VaultCopy[] };
 export type ConversationArtifacts = { documents: ConversationDocument[]; attachments: ConversationAttachment[] };
 
@@ -24,9 +27,10 @@ export async function conversationArtifacts(owner: Owner, conversationId: string
   const found = await database.prepare('SELECT 1 FROM ai_conversation WHERE id=? AND office_id=? AND user_id=?').get(conversationId, owner.officeId, owner.userId);
   if (!found) return null;
   const [documents, attachments] = await Promise.all([
-    database.prepare(`SELECT id,title,version,kind,updated_at AS "updatedAt",created_by_agent AS "createdByAgent" FROM ai_artifact
+    database.prepare(`SELECT id,title,version,kind,updated_at AS "updatedAt",created_by_agent AS "createdByAgent",
+        include_office_header AS "includeOfficeHeader", include_office_template AS "includeOfficeTemplate" FROM ai_artifact
       WHERE conversation_id=? AND office_id=? AND user_id=? AND kind IN ('document','page') ORDER BY created_at, id`)
-      .all<{ id: string; title: string; version: number; kind: 'document' | 'page'; updatedAt: string; createdByAgent: boolean }>(conversationId, owner.officeId, owner.userId),
+      .all<{ id: string; title: string; version: number; kind: 'document' | 'page'; updatedAt: string; createdByAgent: boolean; includeOfficeHeader: boolean; includeOfficeTemplate: boolean }>(conversationId, owner.officeId, owner.userId),
     database.prepare(`SELECT id,name,media_type AS "mediaType",byte_size AS "byteSize",created_at AS "createdAt" FROM ai_chat_attachment
       WHERE conversation_id=? AND office_id=? AND user_id=? AND message_id IS NOT NULL ORDER BY created_at, id`)
       .all<{ id: string; name: string; mediaType: string; byteSize: number; createdAt: string }>(conversationId, owner.officeId, owner.userId),
@@ -61,7 +65,7 @@ export async function conversationArtifacts(owner: Owner, conversationId: string
     }
   }
   return {
-    documents: visible.map(row => ({ ...row, updatedAt: iso(row.updatedAt), createdByAgent: Boolean(row.createdByAgent), copies: copies.get(row.id) ?? [] })),
+    documents: visible.map(row => ({ ...row, updatedAt: iso(row.updatedAt), createdByAgent: Boolean(row.createdByAgent), includeOfficeHeader: Boolean(row.includeOfficeHeader), includeOfficeTemplate: row.includeOfficeTemplate ?? true, copies: copies.get(row.id) ?? [] })),
     attachments: attachments.map(row => ({ ...row, byteSize: Number(row.byteSize), createdAt: iso(row.createdAt), url: `/api/chat/attachments/${row.id}`, copies: copies.get(row.id) ?? [] })),
   };
 }

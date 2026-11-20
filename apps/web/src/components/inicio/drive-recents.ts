@@ -1,26 +1,7 @@
 import { localDate } from '@/lib/calendar-days';
 import { dayOf } from './today';
 
-/** A Lume document of the person, as `/api/artifacts` lists it (always theirs alone). */
-export type RecentArtifact = { id: string; title: string; kind: 'draft' | 'chronology' | 'document' | 'page'; updatedAt: string };
-/** A Cofre file the person can see, as `/api/vault/documents` lists it. */
-export type RecentFile = { id: string; name: string; caseName: string | null; createdAt: string };
-
 export type FileKind = 'pdf' | 'doc' | 'sheet' | 'image' | 'file';
-
-/** One card of "Recentes no Cofre": a Lume document drawn as a sheet, or a file with its type's glyph. */
-export type DriveItem = {
-  key: string;
-  title: string;
-  href: string;
-  at: string;
-  /** `lume` draws the paper sheet; the rest draw their type's glyph. */
-  kind: 'lume' | FileKind;
-  /** A Lume document is the person's alone until they publish it. */
-  private: boolean;
-};
-
-export const DRIVE_CARDS = 6;
 
 const EXTENSIONS: Record<string, FileKind> = {
   pdf: 'pdf', doc: 'doc', docx: 'doc', odt: 'doc', rtf: 'doc', txt: 'doc', md: 'doc',
@@ -31,15 +12,6 @@ const EXTENSIONS: Record<string, FileKind> = {
 export function fileKind(name: string): FileKind {
   const extension = /\.([a-z0-9]+)$/i.exec(name.trim())?.[1]?.toLowerCase() ?? '';
   return EXTENSIONS[extension] ?? 'file';
-}
-
-/** The person's newest Lume documents and Cofre files together, newest first. */
-export function driveRecents(artifacts: readonly RecentArtifact[], files: readonly RecentFile[], max = DRIVE_CARDS): DriveItem[] {
-  const items: DriveItem[] = [
-    ...artifacts.map((item) => ({ key: `artifact:${item.id}`, title: item.title || 'Documento sem título', href: `/app/documents/${encodeURIComponent(item.id)}`, at: item.updatedAt, kind: 'lume' as const, private: true })),
-    ...files.map((item) => ({ key: `file:${item.id}`, title: item.name, href: `/app/vault/files/${encodeURIComponent(item.id)}`, at: item.createdAt, kind: fileKind(item.name), private: false })),
-  ];
-  return items.sort((a, b) => Date.parse(b.at) - Date.parse(a.at) || a.key.localeCompare(b.key)).slice(0, max);
 }
 
 /** When it changed, short: "agora", "há 5 min", "há 2 h", "ontem", "07/10". */

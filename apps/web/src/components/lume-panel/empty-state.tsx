@@ -49,7 +49,6 @@ function greeting(hour: number) {
 }
 
 
-const ASK = "Por onde começamos?";
 const DAY_KEY = "lume:day";
 
 /** The last sentence this tab read, so a new conversation or a reload paints it at once. */
@@ -95,8 +94,7 @@ function useDaySentence() {
     }).catch(() => undefined);
     return () => { cancelled = true; };
   }, []);
-  // Until the agenda answers, the question stands alone; the day joins it in front.
-  return day ? `${day} ${ASK}` : ASK;
+  return day;
 }
 
 /** The empty conversation, on the panel's plain glass: the logo, a greeting by name and hour, the day in one line, and what to ask. */
@@ -112,12 +110,12 @@ export function EmptyState({ userName, subject }: { userName: string; subject: C
         <h2 suppressHydrationWarning className="font-heading text-[22px] leading-[1.25] font-normal tracking-[-0.015em]">
           {greeting(new Date().getHours())}{firstName ? `, ${firstName}` : ""}.
         </h2>
-        <p className="text-[14.5px] leading-[1.6] text-pretty text-muted-foreground">{sentence}</p>
+        <p className="min-h-[1.6em] text-[14.5px] leading-[1.6] text-pretty text-muted-foreground">{sentence}</p>
       </div>
       <ul aria-label="Sugestões" className="flex flex-col gap-0.5">
         {suggestions.map(({ icon: Icon, text }) => (
           <li key={text}>
-            <button type="button" onClick={() => { const composer = aui.composer(); const draft = composer.getState().text; composer.setText(draft.trim() ? `${draft}\n${text}` : text); document.querySelector<HTMLTextAreaElement>('textarea[aria-label="Peça algo ao Lume"]')?.focus(); }}
+            <button type="button" onClick={() => { const composer = aui.composer(); const draft = composer.getState().text; composer.setText(draft.trim() ? `${draft}\n${text}` : text); document.querySelector<HTMLTextAreaElement>('textarea[aria-label="Peça algo ao Sig"]')?.focus(); }}
               className="-mx-2.5 flex min-h-9 w-[calc(100%+20px)] items-center gap-2.5 rounded-full px-2.5 py-1.5 text-left text-[13.5px] outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring max-md:min-h-11 max-md:text-[15px]">
               <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />{text}
             </button>

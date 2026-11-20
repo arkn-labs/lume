@@ -56,7 +56,7 @@ export function SmartOptions({ options, onSelect, busy = false, label = "Opçõe
         onClick={event => { if (event.detail === 0) return; window.clearTimeout(timer.current); setOpen(value => hoverable.current ? true : !value); }}>
         <LumeLogo className="size-5" />
         {busy && <span aria-hidden="true" className="absolute top-1 right-1 size-2 rounded-full bg-brand" />}
-        {busy && <span className="sr-only">O Lume está trabalhando…</span>}
+        {busy && <span className="sr-only">O Sig está trabalhando…</span>}
       </button>
     </PopoverAnchor>
     <PopoverContent align={align} sideOffset={6} className="w-72 gap-0 rounded-xl p-1"
@@ -65,7 +65,7 @@ export function SmartOptions({ options, onSelect, busy = false, label = "Opçõe
       onInteractOutside={event => { if (button.current?.contains(event.target as Node)) event.preventDefault(); }}
       onCloseAutoFocus={event => { event.preventDefault(); if (!document.activeElement || document.activeElement === document.body) button.current?.focus(); }}
       onOpenAutoFocus={event => { event.preventDefault(); if (viaKeyboard.current) requestAnimationFrame(() => items()[0]?.focus()); viaKeyboard.current = false; }}>
-      <p className="px-3 pt-2 pb-1.5 text-[13px] text-muted-foreground">Lume</p>
+      <p className="px-3 pt-2 pb-1.5 text-[13px] text-muted-foreground">Sig</p>
       <div ref={list} role="menu" aria-label={label} onKeyDown={onMenuKey}>
         {options.map(option => <button key={option.id} type="button" role="menuitem" disabled={option.disabled}
           onClick={() => { setOpen(false); onSelect(option.id); }}

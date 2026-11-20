@@ -20,7 +20,7 @@ import { MICRO, microForUsd, usageCostUsd, type CallUsage, type ModelPrice, type
 export type UsageEntryKind = 'initial' | 'plan' | 'purchase' | 'admin_grant' | 'usage' | 'ocr' | 'refund';
 
 export class UsageLimitError extends ApiError {
-  constructor(message = 'Você atingiu o limite de uso. Abra Plano para continuar usando a IA do Lume.') { super(402, message); this.name = 'UsageLimitError'; }
+  constructor(message = 'Você atingiu o limite de uso. Abra Plano para continuar usando a IA da Signum.') { super(402, message); this.name = 'UsageLimitError'; }
 }
 
 export async function usageSettings(db: Transaction = database): Promise<UsageSettings> {
@@ -111,7 +111,7 @@ const shortDate = (iso: string) => new Date(iso).toLocaleDateString('pt-BR', { d
 function limitReached(window: UsageWindow) {
   return new UsageLimitError(window.kind === 'plan'
     ? `Você atingiu o limite de uso deste mês do plano. Ele renova em ${shortDate(window.end)}; para continuar antes, adicione uso extra em Plano.`
-    : 'Você usou todo o uso inicial do Lume. Assine o plano em Plano para continuar usando a IA.');
+    : 'Você usou todo o uso inicial da Signum. Assine o plano em Plano para continuar usando a IA.');
 }
 
 /**

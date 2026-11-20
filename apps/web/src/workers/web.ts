@@ -1,6 +1,5 @@
 import { withSentry } from '@sentry/cloudflare';
 import handler from 'vinext/server/fetch-handler';
-import { routeLabsHost } from '../lib/labs-host';
 import { serverOptions } from '../lib/observability/options';
 import { database, withPostgres } from '../lib/database';
 import { withWhatsAppEnvironment, type WhatsAppEnvironment } from '../lib/whatsapp/environment';
@@ -43,14 +42,11 @@ export default withSentry<WebEnv>(env => serverOptions('web', env), {
         try { await env.PROCESSORS.getByName(role).run(role); }
         catch (error) { captureOperationalError(error, 'processors.dispatch', { processor: role }); throw error; }
       }));
-      if (results.some(result => result.status === 'rejected')) throw new Error('Lume processor dispatch did not complete.');
+      if (results.some(result => result.status === 'rejected')) throw new Error('Signum processor dispatch did not complete.');
     } finally { await pool.end(); }
     });
   },
   async fetch(request: Request, env: CloudflareEnv & WhatsAppEnvironment & PersonalChatEnvironment & { HYPERDRIVE: { connectionString:string } }, ctx: { waitUntil(promise:Promise<unknown>):void }) {
-    const labs = routeLabsHost(request);
-    if (labs instanceof Response) return withSecurityHeaders(labs);
-    if (labs) request = labs;
     if (/^\/(?:tutorial\/videos\/[a-z0-9-]+\/video|media\/[a-z0-9-]+)\.mp4$/.test(new URL(request.url).pathname)) return withSecurityHeaders(await tutorialVideoResponse(request, env.ASSETS));
     const pool = createPostgresPool(env.HYPERDRIVE.connectionString, { max:5, idleTimeoutMillis:0 });
     return withPostgres(pool, () => withTrademarkEnvironment(env, () => withAdsEnvironment(env, () => withWhatsAppEnvironment(env, () => withPersonalChatEnvironment(env, async () => {

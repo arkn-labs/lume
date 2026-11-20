@@ -108,14 +108,16 @@ async function caseEntries(tx: Transaction, context: WorkspaceContext, shared: b
         AND a.status IN ('pending','in_progress') AND lume_activity_visible(a.id,?)) AS "openTasks",
       (SELECT count(*) FROM agenda_activity a WHERE a.case_id=c.id AND a.office_id=c.office_id AND a.kind='task' AND a.due_on IS NOT NULL
         AND a.status IN ('pending','in_progress') AND lume_activity_visible(a.id,?)) AS "openDeadlines",
+      (SELECT min(a.due_on)::text FROM agenda_activity a WHERE a.case_id=c.id AND a.office_id=c.office_id AND a.kind='task' AND a.due_on IS NOT NULL
+        AND a.status IN ('pending','in_progress') AND lume_activity_visible(a.id,?)) AS "nextDueOn",
       (SELECT count(*) FROM case_participant p WHERE p.case_id=c.id AND p.office_id=c.office_id AND p.revoked_at IS NULL) AS participants
     FROM vault_case c JOIN office o ON o.id=c.office_id
     WHERE c.deleted_at IS NULL AND ${scope}
     ORDER BY c.updated_at DESC,c.id LIMIT ?`)
-    .all<{ id: string; name: string; updatedAt: string; officeName: string; openTasks: number | string; openDeadlines: number | string; participants: number | string }>(
-      context.userId, context.userId, context.officeId, context.userId, MAX_CASES);
+    .all<{ id: string; name: string; updatedAt: string; officeName: string; openTasks: number | string; openDeadlines: number | string; nextDueOn: string | null; participants: number | string }>(
+      context.userId, context.userId, context.userId, context.officeId, context.userId, MAX_CASES);
   return rows.map(row => ({ id: row.id, kind: 'case', name: row.name, updatedAt: String(row.updatedAt), href: caseHref(row.id),
-    meta: { openTasks: Number(row.openTasks), openDeadlines: Number(row.openDeadlines), participants: Number(row.participants),
+    meta: { openTasks: Number(row.openTasks), openDeadlines: Number(row.openDeadlines), nextDueOn: row.nextDueOn ?? null, participants: Number(row.participants),
       ...(shared ? { ownerOfficeName: row.officeName } : {}) } }));
 }
 

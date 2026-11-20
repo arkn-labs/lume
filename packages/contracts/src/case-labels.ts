@@ -79,6 +79,6 @@ export function fileKind(document: Pick<LabeledDocument, "mimeType" | "name">) {
 export function documentMeta(document: LabeledDocument) {
   if (document.status === "queued") return "Na fila";
   if (document.status === "processing") return `Processando ${document.progress}%`;
-  if (document.status === "failed") return document.errorMessage ? `Falhou: ${document.errorMessage}` : "Falhou";
-  return `${fileKind(document)} · ${fileSize(document.byteSize)}`;
+  if (document.status === "failed") return document.errorMessage ? `Não foi possível processar: ${document.errorMessage}` : "Não foi possível processar";
+  return fileSize(document.byteSize);
 }

@@ -8,7 +8,13 @@ import { testDatabase as db } from './test-setup';
 import { createConversation, ownedArtifact } from '../src/lib/ai-store';
 import { createChatAttachment, claimChatAttachments, resolveChatAttachments } from '../src/lib/chat-attachments';
 import { importChatAttachment, saveArtifactToVault } from '../src/lib/application/vault-service';
-import { createArtifact, createPage } from '../src/lib/application/artifacts-service';
+import { createArtifact, createPage, exportArtifactDocx, exportArtifactPdf, getArtifact, setArtifactExportOptions } from '../src/lib/application/artifacts-service';
+import { setDocumentTemplate } from '../src/lib/agent-profile';
+import { createVaultDocument } from '../src/lib/vault';
+import { createUploadRef } from '../src/lib/application/uploads-service';
+import { personPolicy } from '../src/lib/content-policy';
+import PizZip from 'pizzip';
+import { Document, Header, Packer, Paragraph } from 'docx';
 import { conversationArtifacts } from '../src/lib/conversation-artifacts';
 import { readVaultDocumentFile } from '../src/lib/vault';
 
@@ -31,7 +37,9 @@ test('a Lume document is saved to the Vault per version, format and destination 
   assert.equal(first.document.id, second.document.id);
   assert.equal(first.document.name, 'Parecer_ sócio_ingresso.pdf');
   const pdf = await readVaultDocumentFile(context.officeId, first.document.id, context.userId);
-  assert.match((await extractText(new Uint8Array(pdf.buffer), { mergePages: true })).text, /José/);
+  const defaultPdfText = (await extractText(new Uint8Array(pdf.buffer), { mergePages: true })).text;
+  assert.match(defaultPdfText, /José/);
+  assert.doesNotMatch(defaultPdfText, /Artefatos do Lume/);
   assert.ok((await PDFDocument.load(pdf.buffer)).getPageCount() >= 1);
 
   const docx = await saveArtifactToVault(scoped, { ...input, format: 'docx' });
@@ -91,4 +99,43 @@ test('the Artefatos list holds the conversation documents, sent files and their 
   assert.equal(await conversationArtifacts({ ...context, officeId: randomUUID() }, conversation.id), null);
   await db.prepare('UPDATE vault_document SET deleted_at=CURRENT_TIMESTAMP WHERE id IN (SELECT document_id FROM vault_agent_origin WHERE source_id=?)').run(file.id);
   assert.deepEqual((await conversationArtifacts(context, conversation.id))?.attachments[0].copies, []);
+});
+
+test('export preferences default to clean PDF and allow toggling office header and Word timbrado', async () => {
+  const context = await owner();
+  const conversation = await createConversation(db, context);
+  const scoped = { ...context, conversationId: conversation.id, invocation: 'agent' as const };
+  const templateBuffer = await Packer.toBuffer(new Document({
+    sections: [{ headers: { default: new Header({ children: [new Paragraph('TIMBRADO_SECRETO')] }) }, children: [new Paragraph('Corpo')] }],
+  }));
+  const upload = await createUploadRef(context, new File([new Uint8Array(templateBuffer)], 'timbrado.docx', { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }));
+  const templateDoc = await createVaultDocument(context, upload, { scope: 'library', policy: personPolicy('', ''), independentUpload: true });
+  await setDocumentTemplate(context, 'personal', templateDoc.id);
+
+  const created = await createArtifact(scoped, { title: 'Opção de Quotas', content: '# Contrato\n\nOutorga de opção.' });
+  assert.equal(created.artifact.includeOfficeHeader, false);
+  assert.equal(created.artifact.includeOfficeTemplate, true);
+  assert.match((await exportArtifactPdf(scoped, { artifactId: created.artifact.id, version: 1 })).downloadUrl, /officeHeader=false/);
+
+  const cleanPdf = await saveArtifactToVault(scoped, { artifactId: created.artifact.id, version: 1, format: 'pdf', scope: 'library' });
+  const cleanPdfFile = await readVaultDocumentFile(context.officeId, cleanPdf.document.id, context.userId);
+  assert.doesNotMatch((await extractText(new Uint8Array(cleanPdfFile.buffer), { mergePages: true })).text, /Artefatos do Lume/);
+
+  const updated = await setArtifactExportOptions(scoped, { artifactId: created.artifact.id, includeOfficeHeader: true, includeOfficeTemplate: false });
+  assert.equal(updated.artifact.includeOfficeHeader, true);
+  assert.equal(updated.artifact.includeOfficeTemplate, false);
+  assert.equal((await getArtifact(scoped, { artifactId: created.artifact.id })).artifact.includeOfficeHeader, true);
+  assert.match((await exportArtifactPdf(scoped, { artifactId: created.artifact.id, version: 1 })).downloadUrl, /officeHeader=true/);
+  assert.match((await exportArtifactDocx(scoped, { artifactId: created.artifact.id })).downloadUrl, /officeTemplate=false/);
+
+  const brandedPdf = await saveArtifactToVault(scoped, { artifactId: created.artifact.id, version: 1, format: 'pdf', scope: 'library' });
+  assert.notEqual(brandedPdf.document.id, cleanPdf.document.id);
+  const brandedPdfFile = await readVaultDocumentFile(context.officeId, brandedPdf.document.id, context.userId);
+  assert.match((await extractText(new Uint8Array(brandedPdfFile.buffer), { mergePages: true })).text, /Artefatos do Lume/);
+
+  const cleanDocx = await saveArtifactToVault(scoped, { artifactId: created.artifact.id, version: 1, format: 'docx', scope: 'library' });
+  const cleanFile = await readVaultDocumentFile(context.officeId, cleanDocx.document.id, context.userId);
+  const cleanZip = new PizZip(cleanFile.buffer);
+  assert.equal(cleanZip.file('word/header1.xml'), null);
+  assert.doesNotMatch(cleanZip.file('word/document.xml')?.asText() ?? '', /TIMBRADO_SECRETO/);
 });

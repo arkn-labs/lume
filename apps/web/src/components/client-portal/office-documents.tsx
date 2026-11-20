@@ -72,7 +72,7 @@ export function DocumentsPanel({ clientId, data, work, reload }: { clientId: str
       <h3 className="text-[15px] font-medium">Enviar documento ao cliente</h3>
       <div className="grid gap-4 md:grid-cols-2">
         <Field label="De onde vem o documento">{id => <select id={id} className={controlClass} value={mode} disabled={send.pending} onChange={event => changeMode(event.target.value as Mode)}>
-          <option value="vault">Cofre (PDF)</option><option value="artifact">Documento do Lume</option><option value="file">PDF já publicado no portal</option></select>}</Field>
+          <option value="vault">Cofre (PDF)</option><option value="artifact">Documento do Sig</option><option value="file">PDF já publicado no portal</option></select>}</Field>
         <Field label="Documento">{id => <select id={id} className={controlClass} value={itemId} disabled={send.pending || !items.length} onChange={event => choose(event.target.value)}>
           <option value="">{items.length ? 'Escolha um documento' : empty}</option>{items.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select>}</Field>
       </div>
@@ -85,7 +85,7 @@ export function DocumentsPanel({ clientId, data, work, reload }: { clientId: str
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" disabled={send.pending || !chosen || (mode === 'file' && !asking)}>{send.pending ? 'Enviando…' : asking ? 'Enviar para assinatura' : 'Publicar para o cliente'}</Button>
       </div>
-      <p className="max-w-[68ch] text-[12.5px] leading-relaxed text-muted-foreground">A assinatura é um aceite eletrônico simples: o cliente digita o nome completo e marca “li e concordo”. O Lume guarda a data e a hora, o endereço de IP, o navegador e o hash do documento. Não é assinatura com certificado ICP-Brasil.</p>
+      <p className="max-w-[68ch] text-[12.5px] leading-relaxed text-muted-foreground">A assinatura é um aceite eletrônico simples: o cliente digita o nome completo e marca “li e concordo”. A Signum guarda a data e a hora, o endereço de IP, o navegador e o hash do documento. Não é assinatura com certificado ICP-Brasil.</p>
       <Failure message={send.error} />{send.notice && <p role="status" className="text-[13.5px]">{send.notice}</p>}
     </form>
 

@@ -20,10 +20,10 @@ test('each card state reads in Portuguese', () => {
 });
 
 test('the state comes before what the server said, and is not said twice', () => {
-  assert.equal(approvalOutcome('pending', 'O Lume só faz isso depois que você confirmar.'), 'Aguardando sua confirmação · O Lume só faz isso depois que você confirmar.');
-  assert.equal(approvalOutcome('confirmed', 'Tarefa publicada.'), 'Confirmado · Tarefa publicada.');
+  assert.equal(approvalOutcome('pending', 'O Lume só faz isso depois que você confirmar.'), 'Aguardando sua confirmação. O Lume só faz isso depois que você confirmar.');
+  assert.equal(approvalOutcome('confirmed', 'Tarefa publicada.'), 'Confirmado. Tarefa publicada.');
   assert.equal(approvalOutcome('cancelled', 'Cancelado. Nada foi alterado.'), 'Cancelado. Nada foi alterado.');
-  assert.equal(approvalOutcome('failed', 'Esta autorização expirou. Solicite uma nova ao Lume.'), 'Não concluído · Esta autorização expirou. Solicite uma nova ao Lume.');
+  assert.equal(approvalOutcome('failed', 'Esta autorização expirou. Solicite uma nova ao Lume.'), 'Não concluído. Esta autorização expirou. Solicite uma nova ao Lume.');
 });
 
 test('a shared-task card stored with the raw task state reads as the server writes it now', () => {

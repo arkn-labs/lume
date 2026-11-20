@@ -331,12 +331,12 @@ export type OfficeSidebarProps = RailProps | SheetProps;
 export function useNewRequest() {
   const shell = useShell();
   const { href } = useLumeState();
-  return () => {
-    if (sectionOf(href) !== 'command-center') { requestNewRequest(); shell?.open(HOME, 'Início'); return; }
-    if (!shell || shell.panel === 'collapsed') { requestNewRequest(); return; }
+  return (draft = '') => {
+    if (sectionOf(href) !== 'command-center') { requestNewRequest(draft); shell?.open(HOME, 'Início'); return; }
+    if (!shell || shell.panel === 'collapsed') { requestNewRequest(draft); return; }
     shell.setPanel('collapsed');
     // After the fold has focused the canvas, so the composer takes the focus last.
-    requestAnimationFrame(requestNewRequest);
+    requestAnimationFrame(() => requestNewRequest(draft));
   };
 }
 
@@ -366,11 +366,11 @@ export function OfficeSidebar(props: OfficeSidebarProps) {
     <aside id={sheet ? undefined : SIDEBAR_ID} aria-label="Barra lateral"
       className={cn('lume-sidebar h-full flex-col bg-canvas', sheet ? 'flex w-full min-w-0' : 'hidden w-[272px] flex-none border-r border-border md:flex')}>
       <div className={cn('flex flex-none items-center gap-1 pr-1.5 pl-2', sheet ? 'h-14' : 'h-[52px]')}>
-        <a href={HOME} aria-label="Lume, Início" aria-current={here === 'command-center' ? 'page' : undefined}
+        <a href={HOME} aria-label="Signum, Início" aria-current={here === 'command-center' ? 'page' : undefined}
           onClick={(event: MouseEvent) => { if (!opensInCanvas(event)) return; event.preventDefault(); go(HOME, 'Início'); }}
-          className={cn('flex min-w-0 shrink items-center gap-2 rounded-full pr-2.5 pl-1.5 text-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring', sheet ? 'h-11' : 'h-8')}>
+          className={cn('flex shrink-0 items-center gap-1.5 rounded-full pr-1.5 pl-1 text-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring', sheet ? 'h-11' : 'h-8')}>
           <LumeLogo className="h-[20px]" />
-          <span className="truncate text-[15px] font-medium">Lume</span>
+          <span className="text-[15px] font-medium">Signum</span>
         </a>
         <span className="flex-1" />
         {props.variant !== 'sheet' && <RailButtons {...props} open={open} />}
@@ -407,11 +407,11 @@ export function OfficeSidebar(props: OfficeSidebarProps) {
 function RailButtons({ unread, activity, open, onPanel, onCollapse, onNotifications, toggleRef, collapseRef }: RailProps & { open: boolean }) {
   const history = useHistoryButtons();
   const bellLabel = unread > 0 ? `Notificações, ${unread} não ${unread === 1 ? 'lida' : 'lidas'}` : 'Notificações';
-  const working = activity.state === 'working' ? ', o Lume está trabalhando' : activity.state === 'attention' ? ', precisa de você' : '';
+  const working = activity.state === 'working' ? ', o Sig está trabalhando' : activity.state === 'attention' ? ', precisa de você' : '';
   return (
     // Five 32px buttons share the row with the logo, so they sit edge to edge.
     <div className="flex shrink-0 items-center">
-      <Hint label={open ? 'Recolhe a conversa e mostra a tela por trás. Atalho: Ctrl J.' : 'Mostra a conversa com o Lume. Atalho: Ctrl J.'} side="bottom">
+      <Hint label={open ? 'Recolhe a conversa e mostra a tela por trás. Atalho: Ctrl J.' : 'Mostra a conversa com o Sig. Atalho: Ctrl J.'} side="bottom">
         <button ref={toggleRef} type="button" aria-label={open ? 'Recolher a conversa' : `Abrir a conversa${working}`} aria-keyshortcuts="Control+J" aria-expanded={open} aria-controls="lume-panel"
           onClick={() => onPanel(open ? 'collapsed' : 'open')} className={headerButton}>
           <ChatCircleIcon className="size-4" aria-hidden="true" />
@@ -448,12 +448,12 @@ function CollapsedRail(props: RailProps & { open: boolean; here: string; active:
   const { access, person, pending, unread, activity, open, here, active, go, newRequest, onPanel, onSearch, onFeedback, onLogout, onNotifications, onExpand, toggleRef, expandRef } = props;
   const searchKey = useShortcut('K');
   const bellLabel = unread > 0 ? `Notificações, ${unread} não ${unread === 1 ? 'lida' : 'lidas'}` : 'Notificações';
-  const working = activity.state === 'working' ? ', o Lume está trabalhando' : activity.state === 'attention' ? ', precisa de você' : '';
+  const working = activity.state === 'working' ? ', o Sig está trabalhando' : activity.state === 'attention' ? ', precisa de você' : '';
   return (
     <aside id={SIDEBAR_ID} aria-label="Barra lateral" className="lume-sidebar hidden h-full w-[60px] flex-none flex-col items-center border-r border-border bg-canvas md:flex">
       <div className="flex flex-none flex-col items-center gap-1 pt-2.5">
         <Hint label="Início" side="right">
-          <a href={HOME} aria-label="Lume, Início" aria-current={here === 'command-center' ? 'page' : undefined}
+          <a href={HOME} aria-label="Signum, Início" aria-current={here === 'command-center' ? 'page' : undefined}
             onClick={(event: MouseEvent) => { if (!opensInCanvas(event)) return; event.preventDefault(); go(HOME, 'Início'); }}
             className="grid size-10 place-items-center rounded-lg text-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring">
             <LumeLogo className="h-[22px]" />
@@ -483,7 +483,7 @@ function CollapsedRail(props: RailProps & { open: boolean; here: string; active:
         <ExperimentalMenu access={access} here={here} sheet={false} compact onOpen={go} />
       </nav>
       <div className="flex flex-none flex-col items-center gap-1 pb-2.5">
-        <Hint label={open ? 'Recolhe a conversa. Atalho: Ctrl J.' : 'Mostra a conversa com o Lume. Atalho: Ctrl J.'} side="right">
+        <Hint label={open ? 'Recolhe a conversa. Atalho: Ctrl J.' : 'Mostra a conversa com o Sig. Atalho: Ctrl J.'} side="right">
           <button ref={toggleRef} type="button" aria-label={open ? 'Recolher a conversa' : `Abrir a conversa${working}`} aria-keyshortcuts="Control+J" aria-expanded={open} aria-controls="lume-panel"
             onClick={() => onPanel(open ? 'collapsed' : 'open')} className={railButton()}>
             <ChatCircleIcon className="size-[18px]" aria-hidden="true" />

@@ -1,83 +1,114 @@
 {
-  "version": "f7b54c052956d182ee24",
+  "version": "30f46a5e8c2b4c795e4a",
   "playbooks": [
     {
       "id": "incidente-seguranca",
       "area": "privacidade",
       "label": "Incidente de segurança com dados",
-      "description": "Avalia se comunica à ANPD e aos titulares, calcula prazos e redige as comunicações"
+      "description": "Avalia se comunica à ANPD e aos titulares, calcula prazos e redige as comunicações",
+      "linha": "Diz se você precisa comunicar a ANPD e os titulares.",
+      "forma": "prazos",
+      "marca": "prazo"
     },
     {
       "id": "requisicao-titular",
       "area": "privacidade",
       "label": "Requisição de titular (LGPD)",
-      "description": "Conduz pedido de titular do art. 18, controla o prazo do art. 19 e redige as respostas"
+      "description": "Conduz pedido de titular do art. 18, controla o prazo do art. 19 e redige as respostas",
+      "linha": "Controla o prazo do art. 19 e redige a resposta.",
+      "forma": "prazos",
+      "marca": "prazo"
     },
     {
       "id": "revisao-contrato-operador",
       "area": "privacidade",
       "label": "Revisão de contrato de tratamento (DPA)",
-      "description": "Revisa DPA ou cláusulas LGPD do lado controlador ou operador, com redação sugerida"
+      "description": "Revisa DPA ou cláusulas LGPD do lado controlador ou operador, com redação sugerida",
+      "linha": "Revisa as cláusulas e sugere a redação.",
+      "forma": "ajustes"
     },
     {
       "id": "triagem-tratamento",
       "area": "privacidade",
       "label": "Triagem de tratamento de dados (LGPD)",
-      "description": "Base legal, dados sensíveis, transferência internacional e necessidade de RIPD, com semáforo"
+      "description": "Base legal, dados sensíveis, transferência internacional e necessidade de RIPD, com semáforo",
+      "linha": "Aponta a base legal e se o caso pede RIPD.",
+      "forma": "semaforo"
     },
     {
       "id": "classificacao-vinculo",
       "area": "trabalhista",
       "label": "Risco de vínculo em contratação PJ",
-      "description": "Requisitos dos arts. 2º e 3º da CLT, terceirização e estado do Tema 1389 do STF"
+      "description": "Requisitos dos arts. 2º e 3º da CLT, terceirização e estado do Tema 1389 do STF",
+      "linha": "Confere os requisitos dos arts. 2º e 3º da CLT.",
+      "forma": "risco"
     },
     {
       "id": "revisao-desligamento",
       "area": "trabalhista",
       "label": "Revisão de desligamento",
-      "description": "Estabilidades, justa causa, discriminação e dispensa coletiva antes de desligar"
+      "description": "Estabilidades, justa causa, discriminação e dispensa coletiva antes de desligar",
+      "linha": "Confere estabilidades e justa causa antes de desligar.",
+      "forma": "checklist"
     },
     {
       "id": "verbas-rescisorias",
       "area": "trabalhista",
       "label": "Verbas rescisórias",
-      "description": "Verbas por modalidade de rescisão, com os valores apurados no módulo de cálculos"
+      "description": "Verbas por modalidade de rescisão, com os valores apurados no módulo de cálculos",
+      "linha": "Lista as verbas de cada modalidade de rescisão.",
+      "forma": "matriz",
+      "marca": "calculos"
     },
     {
       "id": "prazos-renovacao",
       "area": "contratos",
       "label": "Prazos de renovação e denúncia",
-      "description": "Vencimentos, renovações automáticas, prazos de denúncia e reajustes dos contratos"
+      "description": "Vencimentos, renovações automáticas, prazos de denúncia e reajustes dos contratos",
+      "linha": "Lista vencimentos, renovações e prazos de denúncia.",
+      "forma": "renovacao",
+      "marca": "prazo"
     },
     {
       "id": "revisao-contrato",
       "area": "contratos",
       "label": "Revisão de contrato empresarial",
-      "description": "Quadro de ajustes pelo Código Civil e pelas regras do escritório, com prioridades"
+      "description": "Quadro de ajustes pelo Código Civil e pelas regras do escritório, com prioridades",
+      "linha": "Lista os ajustes por prioridade.",
+      "forma": "ajustes"
     },
     {
       "id": "revisao-nda",
       "area": "contratos",
       "label": "Triagem de NDA",
-      "description": "Acordo de confidencialidade em verde, amarelo ou vermelho, com redação sugerida"
+      "description": "Acordo de confidencialidade em verde, amarelo ou vermelho, com redação sugerida",
+      "linha": "Classifica o NDA em verde, amarelo ou vermelho.",
+      "forma": "semaforo"
     },
     {
       "id": "triagem-citacao",
       "area": "contencioso",
       "label": "Triagem de citação",
-      "description": "Urgências, prazo de defesa, pedidos, preliminares e risco para provisão"
+      "description": "Urgências, prazo de defesa, pedidos, preliminares e risco para provisão",
+      "linha": "Aponta urgências e o prazo de defesa.",
+      "forma": "prazos",
+      "marca": "prazo"
     },
     {
       "id": "revisao-lancamento",
       "area": "consumidor",
       "label": "Revisão de lançamento ao consumidor",
-      "description": "Arrependimento, e-commerce, assinaturas, cláusulas abusivas e padrões enganosos"
+      "description": "Arrependimento, e-commerce, assinaturas, cláusulas abusivas e padrões enganosos",
+      "linha": "Aponta cláusulas abusivas e padrões enganosos.",
+      "forma": "checklist"
     },
     {
       "id": "revisao-publicidade",
       "area": "consumidor",
       "label": "Revisão de publicidade (CDC e CONAR)",
-      "description": "Comprovação de claims, publicidade enganosa ou abusiva, preço e promoções"
+      "description": "Comprovação de claims, publicidade enganosa ou abusiva, preço e promoções",
+      "linha": "Confere promessas, preço e promoções.",
+      "forma": "checklist"
     }
   ]
 }

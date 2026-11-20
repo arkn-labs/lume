@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { fixtureSession } from './session-fixture';
 import { runCapability } from '../src/lib/agent-tools';
+import { decideAgentApproval } from '../src/lib/application/agent-approvals';
+import { approvalIdFromMessage } from '../src/lib/application/approvals-service';
 import { capabilities } from '../src/lib/capabilities/contracts';
 import { createPrivateDocument } from '../src/lib/documents/service';
 import { ownedArtifact } from '../src/lib/ai-store';
@@ -17,7 +19,7 @@ async function owner() {
   return { officeId, userId, sessionId: await fixtureSession(userId), invocation: 'agent' as const };
 }
 
-test('o agente edita e exclui documentos sem confirmação, preservando versão e acesso', async () => {
+test('Por alçada edita a minuta privada diretamente, mas só exclui a versão aprovada pela pessoa', async () => {
   const context = await owner();
   const document = await createPrivateDocument(context, { title: 'Contrato', content: 'Texto original.' });
   assert.deepEqual((await humanChecklist(context, document)).items, []);
@@ -31,7 +33,17 @@ test('o agente edita e exclui documentos sem confirmação, preservando versão 
   assert.ok(checklist.items.some(item => item.label === 'Conferir aporte' && item.automaticStatus === input.validationIssues[0].reason && item.excerpt === input.validationIssues[0].details));
   assert.equal((await testDb.prepare('SELECT count(*)::int AS count FROM capability_approval WHERE office_id=?').get<{ count: number }>(context.officeId))?.count, 0);
   await assert.rejects(runCapability(context, 'k5_artifacts_update', input), { code: 'CONFLICT' });
-  await assert.rejects(runCapability(await owner(), 'k5_artifacts_delete', { artifactId: current.id, version: current.version }), { code: 'NOT_FOUND' });
-  await runCapability(context, 'k5_artifacts_delete', { artifactId: current.id, version: current.version });
+  const removal = { artifactId: current.id, version: current.version };
+  await assert.rejects(runCapability(await owner(), 'k5_artifacts_delete', removal), { code: 'NOT_FOUND' });
+  let approvalId: string | null = null;
+  await assert.rejects(runCapability(context, 'k5_artifacts_delete', removal), (error: Error & { code?: string }) => {
+    assert.equal(error.code, 'APPROVAL_REQUIRED');
+    approvalId = approvalIdFromMessage(error.message);
+    return Boolean(approvalId);
+  });
+  assert.ok(approvalId);
+  assert.equal((await ownedArtifact(testDb, context, document.id))?.version, current.version);
+  const { officeId, userId, sessionId } = context;
+  assert.equal((await decideAgentApproval({ officeId, userId, sessionId }, approvalId, 'confirm')).state, 'confirmed');
   assert.equal(await ownedArtifact(testDb, context, document.id), undefined);
 });

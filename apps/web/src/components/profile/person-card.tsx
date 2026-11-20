@@ -28,7 +28,7 @@ const since = (value: string) => new Date(value).toLocaleDateString('pt-BR', { m
 
 /** The summary another person sees: photo, name, practice, OAB and city, a few lines about them. */
 export function ProfileSummary({ profile }: { profile: ProfileCard }) {
-  const details = [profile.oab && `OAB ${profile.oab}`, profile.location].filter(Boolean).join(' · ');
+  const details = [profile.oab && `OAB ${profile.oab}`, profile.location].filter(Boolean).join(', ');
   return (
     <div className="grid gap-3">
       <div className="flex items-center gap-3">
@@ -40,7 +40,7 @@ export function ProfileSummary({ profile }: { profile: ProfileCard }) {
       </div>
       {details && <p className="text-[13px] text-muted-foreground">{details}</p>}
       {profile.bio && <p className="line-clamp-3 text-[13px] whitespace-pre-line">{profile.bio}</p>}
-      <p className="text-xs text-muted-foreground">No Lume desde {since(profile.memberSince)}</p>
+      <p className="text-xs text-muted-foreground">Na Signum desde {since(profile.memberSince)}</p>
     </div>
   );
 }
@@ -57,7 +57,7 @@ function CardBody({ email }: { email: string }) {
   }, [email]);
   if (state.status === 'loading') return <p role="status" className="text-[13px] text-subtle-foreground">Carregando perfil…</p>;
   if (state.status === 'error') return <p role="alert" className="text-[13px] text-destructive">{state.message}</p>;
-  if (!state.profile) return <p className="text-[13px] text-muted-foreground">Este e-mail ainda não tem conta no Lume.</p>;
+  if (!state.profile) return <p className="text-[13px] text-muted-foreground">Este e-mail ainda não tem conta na Signum.</p>;
   return <ProfileSummary profile={state.profile} />;
 }
 

@@ -40,6 +40,7 @@ const routes: Record<CapabilityName, Route> = {
   k5_case_pages_publish: { method: 'POST', path: () => '/api/capabilities/k5_case_pages_publish', body: i => i },
   k5_case_pages_versions: { method: 'POST', path: () => '/api/capabilities/k5_case_pages_versions', body: i => i },
   k5_case_pages_restore: { method: 'POST', path: () => '/api/capabilities/k5_case_pages_restore', body: i => i },
+  k5_case_pages_set_export_options: { method: 'POST', path: () => '/api/capabilities/k5_case_pages_set_export_options', body: i => i },
   k5_case_pages_export: { method: 'POST', path: () => '/api/capabilities/k5_case_pages_export', body: i => i },
 
   k5_research_analyze_trademark_logo: { method: 'POST', path: () => '/api/capabilities/k5_research_analyze_trademark_logo', body: i => i },
@@ -172,6 +173,12 @@ const routes: Record<CapabilityName, Route> = {
   k5_vault_ingest_upload: { method: 'POST', path: () => '/api/vault/documents/ingest', body: (i) => i },
   k5_vault_import_chat_attachment: { method: 'POST', path: () => '/api/capabilities/k5_vault_import_chat_attachment', body: i => i },
   k5_vault_save_artifact: { method: 'POST', path: () => '/api/capabilities/k5_vault_save_artifact', body: i => i },
+  k5_docx_read: { method: 'POST', path: () => '/api/capabilities/k5_docx_read', body: i => i },
+  k5_docx_inspect: { method: 'POST', path: () => '/api/capabilities/k5_docx_inspect', body: i => i },
+  k5_docx_validate: { method: 'POST', path: () => '/api/capabilities/k5_docx_validate', body: i => i },
+  k5_docx_save: { method: 'POST', path: () => '/api/capabilities/k5_docx_save', body: i => i },
+  k5_docx_transform: { method: 'POST', path: () => '/api/capabilities/k5_docx_transform', body: i => i },
+  k5_docx_ensure_part: { method: 'POST', path: () => '/api/capabilities/k5_docx_ensure_part', body: i => i },
   k5_knowledge_search: { method: 'POST', path: () => '/api/knowledge/search', body: (i) => i },
   k5_knowledge_get_source: { method: 'POST', path: () => '/api/knowledge/source', body: (i) => i },
   k5_knowledge_get_index_status: { method: 'GET', path: (i) => `/api/knowledge/status?documentId=${id(i.documentId)}` },
@@ -205,7 +212,8 @@ const routes: Record<CapabilityName, Route> = {
   k5_artifacts_update: { method: 'PUT', path: (i) => `/api/artifacts/${id(i.artifactId)}`, body: (i) => i },
   k5_artifacts_list_versions: { method: 'GET', path: (i) => `/api/artifacts/${id(i.artifactId)}/versions` },
   k5_artifacts_restore_version: { method: 'POST', path: (i) => `/api/artifacts/${id(i.artifactId)}/restore`, body: (i) => i },
-  k5_artifacts_export_docx: { method: 'GET', path: (i) => `/api/artifacts/${id(i.artifactId)}/link` },
+  k5_artifacts_set_export_options: { method: 'POST', path: () => '/api/capabilities/k5_artifacts_set_export_options', body: i => i },
+  k5_artifacts_export_docx: { method: 'GET', path: (i) => `/api/artifacts/${id(i.artifactId)}/link${i.includeOfficeTemplate === false ? '?officeTemplate=false' : ''}` },
   k5_artifacts_export_pdf: { method: 'POST', path: () => '/api/capabilities/k5_artifacts_export_pdf', body: i => i },
   k5_conversations_list: { method: 'GET', path: i => i.limit ? `/api/conversations?limit=${id(i.limit)}` : '/api/conversations' },
   k5_conversations_get: { method: 'GET', path: (i) => `/api/conversations/${id(i.conversationId)}` },
@@ -312,7 +320,7 @@ export async function requestCapability(
 
     if (!response.ok) {
       const body = payload as { error?: string; code?: string } | null;
-      if (response.status === 401) return { ok: false, code: 'UNAUTHENTICATED', error: 'Sua sessão expirou. Entre novamente no Lume para continuar.' };
+      if (response.status === 401) return { ok: false, code: 'UNAUTHENTICATED', error: 'Sua sessão expirou. Entre novamente na Signum para continuar.' };
       return { ok: false, code: body?.code ?? String(response.status), error: body?.error ?? 'Não foi possível concluir a operação.' };
     }
     capabilityCompleted(name);
@@ -320,6 +328,6 @@ export async function requestCapability(
   } catch (error) {
     if (signal?.aborted) return { ok: false, code: 'CANCELLED', error: 'Operação cancelada.' };
     captureOperationalError(error, 'client.capability.network', { capability: name });
-    return { ok: false, code: 'NETWORK', error: 'Não foi possível falar com o Lume.' };
+    return { ok: false, code: 'NETWORK', error: 'Não foi possível falar com a Signum.' };
   }
 }

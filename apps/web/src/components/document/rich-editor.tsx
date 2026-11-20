@@ -50,11 +50,13 @@ export const RichEditor = forwardRef<RichEditorHandle, {
   before?: ReactNode;
   /** The open review comments, marked on the text they sit on. */
   comments?: readonly CommentAnchor[];
+  /** The citations that checked out, underlined in green. */
+  checkedCitations?: readonly string[];
   activeComment?: string | null;
   onCommentClick?: (key: string) => void;
   /** What sits beside the text from `lg`: the comments. */
   aside?: ReactNode;
-}>(function RichEditor({ initialMarkdown, onChange, onSave, style, label, onAsk, onComment, highlightAgainst, before, comments, activeComment = null, onCommentClick, aside }, ref) {
+}>(function RichEditor({ initialMarkdown, onChange, onSave, style, label, onAsk, onComment, highlightAgainst, before, comments, checkedCitations, activeComment = null, onCommentClick, aside }, ref) {
   const canvasActive = useCanvasActive();
   // The editor keeps the callbacks it was created with; these refs hand it the current ones.
   const onChangeRef = useRef(onChange);
@@ -100,8 +102,8 @@ export const RichEditor = forwardRef<RichEditorHandle, {
   // The comments' marks follow the text as it is edited, and are drawn again when the comments change.
   useEffect(() => {
     if (!editor || editor.isDestroyed) return;
-    editor.view.dispatch(editor.state.tr.setMeta(commentMarksKey, commentDecorations(editor.state.doc, comments ?? [], activeComment)));
-  }, [editor, comments, activeComment]);
+    editor.view.dispatch(editor.state.tr.setMeta(commentMarksKey, commentDecorations(editor.state.doc, comments ?? [], activeComment, checkedCitations)));
+  }, [editor, comments, activeComment, checkedCitations]);
 
   // Mark what changed, bring the first change into view, then let the marks go.
   useEffect(() => {
@@ -240,16 +242,16 @@ function SelectionMenu({ editor, onAsk, onComment }: {
       {open === null ? (
         <div className="flex items-center gap-0.5 p-0.5">
           {onComment && (
-            <Hint label="Anota o trecho para você. Só você vê; o comentário vai ao Lume quando você usa “Enviar ao Lume”." side="top">
+            <Hint label="Anota o trecho para você. Só você vê; o comentário vai ao Sig quando você usa “Enviar ao Sig”." side="top">
               <Button type="button" variant="ghost" size="sm" className="md:min-h-8" onMouseDown={(event) => event.preventDefault()} onClick={() => start("comment")}>
                 <ChatTextIcon className="size-4" aria-hidden="true" />Comentar
               </Button>
             </Hint>
           )}
           {onAsk && (
-            <Hint label="Manda o trecho ao Lume, no painel, com o seu pedido: mudar, revisar ou explicar." side="top">
+            <Hint label="Manda o trecho ao Sig, no painel, com o seu pedido: mudar, revisar ou explicar." side="top">
               <Button type="button" variant="ghost" size="sm" className="md:min-h-8" onMouseDown={(event) => event.preventDefault()} onClick={() => start("ask")}>
-                <LumeLogo className="h-3.5" />Pedir ao Lume
+                <LumeLogo className="h-3.5" />Pedir ao Sig
               </Button>
             </Hint>
           )}
@@ -261,7 +263,7 @@ function SelectionMenu({ editor, onAsk, onComment }: {
             <input id="document-selection" autoFocus value={value} onChange={(event) => setValue(event.target.value)} maxLength={2000} disabled={busy}
               onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); reset(); editor.commands.focus(); } }}
               placeholder={comment ? "Comente este trecho" : "O que pedir sobre este trecho?"} className="h-11 min-w-0 flex-1 rounded-md border bg-background px-3 text-sm outline-none placeholder:text-subtle-foreground focus-visible:ring-2 focus-visible:ring-ring md:h-9" />
-            <Button type="submit" size="icon-lg" disabled={busy || !value.trim()} aria-label={comment ? "Salvar comentário" : "Enviar ao Lume"}>
+            <Button type="submit" size="icon-lg" disabled={busy || !value.trim()} aria-label={comment ? "Salvar comentário" : "Enviar ao Sig"}>
               {busy ? <CircleNotchIcon className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <ArrowUpIcon aria-hidden="true" />}
             </Button>
           </div>

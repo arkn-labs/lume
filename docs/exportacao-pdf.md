@@ -2,7 +2,7 @@
 
 No editor, **Exportar → Exportar PDF** salva a edição atual e baixa o PDF. **Exportar DOCX** continua disponível no mesmo menu. Um conflito de edição impede a exportação até a pessoa resolver a versão atual. O endpoint aceita `format=pdf|docx` e uma versão esperada; o padrão permanece DOCX para os consumidores existentes.
 
-O servidor monta o DOCX com o modelo escolhido para o documento, pessoal ou do escritório, nessa ordem. LibreOffice Writer converte esse arquivo para preservar timbrado, tabelas, margens, cabeçalhos e rodapés. Fontes ausentes no servidor usam as substituições do LibreOffice; instale as fontes licenciadas do escritório se for necessária correspondência exata. A prévia do navegador usa docx-preview e pode apresentar diferenças de paginação.
+O servidor monta o DOCX com o modelo escolhido para o documento, pessoal ou do escritório, nessa ordem (a menos que a pessoa opte por omitir o timbrado/dados do escritório neste documento). LibreOffice Writer converte esse arquivo para preservar timbrado, tabelas, margens, cabeçalhos e rodapés. Fontes ausentes no servidor usam as substituições do LibreOffice; instale as fontes licenciadas do escritório se for necessária correspondência exata. A aba **Ver** mostra o PDF real quando o documento exporta com PDFcn (ou quando a pessoa seleciona PDF), e usa docx-preview para o layout Word.
 
 Em Windows, a instalação padrão é `C:/Program Files/LibreOffice/program/soffice.exe`. Em Linux, o padrão é `soffice` no PATH. `LIBREOFFICE_PATH` permite configurar outro executável. As imagens Docker web e processadores incluem Writer e fontes Liberation/DejaVu. Não é necessário um serviço externo de conversão.
 
@@ -18,7 +18,7 @@ O PDF que o agente entrega (`k5_artifacts_export_pdf`, `k5_vault_save_artifact` 
 
 O layout inclui:
 
-- **Cabeçalho** fixo com o nome do escritório, tomado do escritório da sessão autenticada (nunca do texto do documento). Sem nome, o cabeçalho é omitido.
+- **Cabeçalho** opcional com o nome do escritório, tomado do escritório da sessão autenticada (nunca do texto do documento). Começa desativado por padrão (documento limpo) e é controlado pela pessoa no editor/preview, na exportação/salvamento ou pelas ferramentas do Sig (`k5_artifacts_set_export_options`, `k5_artifacts_export_pdf`, `k5_vault_save_artifact`, `k5_case_pages_set_export_options`, `k5_case_pages_export`). Quando desativado ou sem nome, o cabeçalho é omitido.
 - **Rodapé** fixo com o título do documento e "Página X de Y".
 - **Títulos junto do texto**: um título fica na mesma página do parágrafo curto (até 700 caracteres) ou da tabela pequena (até 8 linhas) que o segue. Linhas de tabela nunca se partem.
 - **Quadro de dados**: lista de itens `- **Rótulo:** valor` (dois ou mais itens, todos nesse formato) vira rótulo à esquerda e valor à direita. Qualquer outra lista continua lista.

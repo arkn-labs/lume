@@ -3,6 +3,8 @@ id: revisao-lancamento
 area: consumidor
 label: Revisão de lançamento ao consumidor
 description: Arrependimento, e-commerce, assinaturas, cláusulas abusivas e padrões enganosos
+linha: Aponta cláusulas abusivas e padrões enganosos.
+forma: checklist
 ---
 
 ## Cuidados deste playbook
@@ -73,5 +75,3 @@ Responda em markdown, sem bloco de código, com esta estrutura:
 - **Ajustes obrigatórios antes de lançar:** ...
 - **Ajustes recomendados:** ...
 - **Outras revisões sugeridas:** [privacidade / publicidade / setorial]
-
-> **Nota ao revisor:** fontes e marcas, premissas, o que conferir.

@@ -73,7 +73,7 @@ export function createAuth(store: AuthStore, db: Database, settings: { secret: s
   // A reset link carries only its token; the person is read before Better Auth spends it.
   const resetting = new Map<string, string>();
   const instance = betterAuth({
-    appName: "Lume",
+    appName: "Signum",
     // The landing's e-mail lookup and the native app belong to the office's access; the portal stays web-only.
     plugins: realm === "office" ? [accessLookup, expo()] : [],
     database: store,

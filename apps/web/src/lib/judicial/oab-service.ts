@@ -8,6 +8,7 @@ import { ConnectorError, permits, type ConnectorResult, type InstallationRef, ty
 import { listInstallations, findInstallation } from './repositories/installations';
 import { enqueueJob, findJob, type SyncJob } from './jobs/queue';
 import { ingestPublications, type IngestOutcome } from './repositories/evidence';
+import { enqueuePublicationTriage } from './repositories/triage';
 import { publicationFingerprint, alertDedupeKey } from './normalization/fingerprint';
 import { overlappingWindow } from './normalization/dates';
 import { oabAlertSummary } from './publication-display';
@@ -215,6 +216,8 @@ export async function commitOabCollection(job: SyncJob, leaseOwner:string, reque
       await db.prepare('INSERT INTO judicial_oab_match(office_id,job_id,publication_id,watch_id) VALUES(?,?,?,?) ON CONFLICT DO NOTHING')
         .run(job.officeId,job.id,row.id,request.kind==='oab_watch'?request.watchId:null);
       if (request.kind==='oab_watch'&&!seen&&job.kind!=='backfill') {
+        // The watch recipient and the case's opt-in must agree. No push/read dependency.
+        await enqueuePublicationTriage(db,job.officeId,row.id,recipient);
         const dedupe=alertDedupeKey('oab-publication',request.watchId,row.id);
         const alert=await db.prepare(`INSERT INTO judicial_alert(id,office_id,event_kind,subject_kind,subject_id,summary,dedupe_key)
           VALUES(?,? ,?,'publication',?,?,?) ON CONFLICT(office_id,dedupe_key) DO NOTHING RETURNING id`)

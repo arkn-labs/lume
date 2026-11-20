@@ -8,6 +8,8 @@
     "help:publish": "pnpm help:check && tsx scripts/publish-platform-help.ts",
     "playbooks:generate": "tsx scripts/generate-playbooks.ts",
     "playbooks:check": "tsx scripts/generate-playbooks.ts --check",
+    "skills:generate": "tsx scripts/generate-skills.ts",
+    "skills:check": "tsx scripts/generate-skills.ts --check",
     "dev": "pnpm db:setup && next dev",
     "build": "tsx scripts/generate-service-worker.ts && next build",
     "start": "next start",

@@ -20,7 +20,10 @@ export async function GET(request: Request, context: Context) {
 
 const destination = { scope: z.enum(['library', 'case']), caseId: z.string().min(1).max(200).optional(), folderId: z.string().min(1).max(200).nullish() };
 const saveRequest = z.discriminatedUnion('source', [
-  z.object({ source: z.literal('document'), id: z.string().min(1).max(200), version: z.number().int().positive(), format: z.enum(['pdf', 'docx']), ...destination }),
+  z.object({
+    source: z.literal('document'), id: z.string().min(1).max(200), version: z.number().int().positive(), format: z.enum(['pdf', 'docx']),
+    includeOfficeHeader: z.boolean().optional(), includeOfficeTemplate: z.boolean().optional(), ...destination,
+  }),
   z.object({ source: z.literal('attachment'), id: z.string().min(1).max(200), ...destination }),
 ]);
 
@@ -43,7 +46,12 @@ export async function POST(request: Request, context: Context) {
     if (body.source === 'document') {
       if (!await database.prepare('SELECT 1 FROM ai_artifact WHERE id=? AND office_id=? AND user_id=? AND conversation_id=?').get(body.id, owner.officeId, owner.userId, conversationId))
         throw new ApiError(404, 'Documento não encontrado nesta conversa.');
-      return Response.json(await runCapability(scoped, 'k5_vault_save_artifact', { artifactId: body.id, version: body.version, format: body.format, ...target }), { headers: noStore });
+      return Response.json(await runCapability(scoped, 'k5_vault_save_artifact', {
+        artifactId: body.id, version: body.version, format: body.format,
+        ...(body.includeOfficeHeader !== undefined ? { includeOfficeHeader: body.includeOfficeHeader } : {}),
+        ...(body.includeOfficeTemplate !== undefined ? { includeOfficeTemplate: body.includeOfficeTemplate } : {}),
+        ...target,
+      }), { headers: noStore });
     }
     return Response.json(await runCapability(scoped, 'k5_vault_import_chat_attachment', { attachmentId: body.id, ...target }), { headers: noStore });
   } catch (error) {

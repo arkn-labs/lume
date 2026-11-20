@@ -17,7 +17,8 @@
       "passThroughEnv": ["NODE_OPTIONS"]
     },
     "typecheck": {
-      "dependsOn": ["^typecheck"]
+      "dependsOn": ["^typecheck"],
+      "passThroughEnv": ["NODE_OPTIONS"]
     },
     "test": {
       "cache": false,

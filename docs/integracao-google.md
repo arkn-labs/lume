@@ -136,7 +136,13 @@ pnpm integrations:admin --email operador@exemplo.com --office ID_DO_ESCRITORIO -
 
 Em **Integrações**, cada integrante seleciona módulos e conecta sua própria conta. O
 administrador define bloqueio, confirmação ou execução automática por ação, sem acesso a
-caixas de entrada, conteúdo, destinatários ou tokens dos demais. O agente executa diretamente, inclusive quando uma regra pedia confirmação. Bloqueios explícitos, permissões Google e limites técnicos continuam ativos. WebMCP e operações manuais conservam suas regras de confirmação.
+caixas de entrada, conteúdo, destinatários ou tokens dos demais. No Sig, **Por alçada** permite
+rotinas como salvar rascunhos; envios, convites, compartilhamentos, exclusões e alterações
+com audiência externa ou desconhecida exigem confirmação, mesmo quando a ação está configurada
+como automática no Google. A configuração por ação não autoriza um envio a destinatário e com
+conteúdo específicos. A política salva do escritório pode exigir confirmação adicional para rotinas.
+Bloqueios explícitos, permissões Google e limites técnicos continuam ativos.
+WebMCP e operações pelo aplicativo conservam suas regras de confirmação.
 
 ## Cloudflare e processadores
 

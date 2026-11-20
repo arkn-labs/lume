@@ -32,7 +32,7 @@ async function PlatformFeedbackHistoryPage() {
   return <>
     <AdminMeta title="Histórico A/B" />
     <AdminDetailHead back={{ href: '/app/admin/feedback', label: 'Voltar para feedback' }} title="Histórico A/B"
-      sub={`${data.title} · ${data.votes.length} ${data.votes.length === 1 ? 'avaliação' : 'avaliações'} · Um voto por usuário, antes da revelação dos modelos.`} />
+      sub={`${data.title}, ${data.votes.length} ${data.votes.length === 1 ? 'avaliação' : 'avaliações'}. Um voto por usuário, antes da revelação dos modelos.`} />
     <AdminGrid>
       <AdminBlock label="Exportar">
         <AdminBar actions={exports.map(item => (
@@ -45,25 +45,25 @@ async function PlatformFeedbackHistoryPage() {
         {data.votes.length === 0 ? <p className="text-[13.5px] text-muted-foreground">Nenhuma avaliação recebida.</p> : <>
           <DataTable label="Preferências e médias por modelo" tall rows={data.models} rowKey={model => model.key} columns={[
             { header: 'Modelo', width: 'minmax(0, 1fr)', strong: true, cell: model => model.name },
-            { header: 'Comparações', width: '96px', align: 'end', mono: true, phone: false, cell: model => data.votes.filter(vote => vote.assessments.some(assessment => assessment.model === model.key)).length },
-            { header: 'Preferências', width: '96px', align: 'end', mono: true, phone: false, cell: model => data.votes.filter(vote => vote.preferredModel === model.key).length },
+            { header: 'Comparações', width: '96px', align: 'end', phone: false, cell: model => data.votes.filter(vote => vote.assessments.some(assessment => assessment.model === model.key)).length },
+            { header: 'Preferências', width: '96px', align: 'end', phone: false, cell: model => data.votes.filter(vote => vote.preferredModel === model.key).length },
             ...ratingCriteria.map(criterion => ({
-              header: criterion.label, width: '104px', align: 'end' as const, mono: true,
+              header: criterion.label, width: '104px', align: 'end' as const,
               cell: (model: { key: string }) => average(scores(model.key, criterion.key)),
               sub: (model: { key: string }) => { const total = scores(model.key, criterion.key).length; return `${total} ${total === 1 ? 'nota' : 'notas'}`; },
             })),
           ]} />
-          <AdminFooter>{(['tie', 'neither', 'unsure'] as const).map(key => `${preferenceLabels[key]}: ${data.votes.filter(vote => vote.preference === key).length}`).join(' · ')}</AdminFooter>
+          <AdminFooter>{(['tie', 'neither', 'unsure'] as const).map(key => `${preferenceLabels[key]}: ${data.votes.filter(vote => vote.preference === key).length}`).join(', ')}</AdminFooter>
         </>}
       </AdminBlock>
-      {data.votes.length > 0 && <AdminBlock card labelledBy="ab-votes">
+      {data.votes.length > 0 && <AdminBlock labelledBy="ab-votes">
         <AdminBlockHead id="ab-votes" title="Comentários e notas individuais" />
         <div className="flex flex-col">
           {data.votes.map(vote => (
             <article key={vote.id} className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h3 className="text-sm font-medium">{vote.userName} · {vote.officeName}</h3>
-                <span className="font-mono text-[12.5px] text-muted-foreground">{vote.createdAt} UTC</span>
+                <h3 className="text-sm font-medium">{vote.userName}, {vote.officeName}</h3>
+                <span className="text-[12.5px] text-muted-foreground">{vote.createdAt} UTC</span>
               </div>
               <p className="text-[13.5px]">Preferência: {vote.preferredModel ? name(vote.preferredModel) : preferenceLabels[vote.preference]}</p>
               {vote.comment && <p className="text-[13.5px] break-words whitespace-pre-wrap">{vote.comment}</p>}
@@ -71,7 +71,7 @@ async function PlatformFeedbackHistoryPage() {
                 {vote.assessments.map(assessment => (
                   <div key={assessment.side} className="flex min-w-0 flex-col gap-2.5 rounded-md bg-muted p-3">
                     <h4 className="text-[13.5px] font-medium">{name(assessment.model)} <span className="font-normal text-muted-foreground">(Resposta {assessment.side.toUpperCase()})</span></h4>
-                    <AdminFacts>{ratingCriteria.map(criterion => <AdminFact key={criterion.key} label={criterion.label} mono>{assessment[criterion.key] ?? 'Não avaliei'}</AdminFact>)}</AdminFacts>
+                    <AdminFacts>{ratingCriteria.map(criterion => <AdminFact key={criterion.key} label={criterion.label}>{assessment[criterion.key] ?? 'Não avaliei'}</AdminFact>)}</AdminFacts>
                     <p className="text-[13.5px] break-words whitespace-pre-wrap">{assessment.comment || 'Sem comentário sobre esta resposta.'}</p>
                   </div>
                 ))}

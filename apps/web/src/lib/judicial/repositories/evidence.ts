@@ -1,6 +1,6 @@
 import 'server-only';
 import { randomUUID } from 'node:crypto';
-import { database, type Transaction, type BoundStatement, type RunResult } from '@/lib/database';
+import { database, withTransaction, type Transaction, type BoundStatement, type RunResult } from '@/lib/database';
 import {
   ConnectorError,
   type ConnectorOperation,
@@ -10,6 +10,7 @@ import {
 } from '../contracts';
 import { alertDedupeKey, payloadHash, publicationFingerprint } from '../normalization/fingerprint';
 import { nowIso } from '../normalization/dates';
+import { enqueuePublicationTriage } from './triage';
 
 /**
  * Persistence of collected evidence. The whole point of this module is that one collection run
@@ -42,6 +43,8 @@ export type IngestPublicationsInput = {
    */
   historical: boolean;
   silent?: boolean;
+  /** A recurring case collection, as opposed to a manual refresh or OAB search. */
+  fromCaseMonitoring?: boolean;
 };
 
 async function executeWrites(db: Transaction, writes: BoundStatement[]): Promise<RunResult[]> {
@@ -167,9 +170,10 @@ async function upsertSourceRecord(input: IngestPublicationsInput, publication: N
 /**
  * Stores originals before publications and deduplicates alerts independently of publications.
  * Passing a transaction also commits the collection with its caller's authorization and cursor.
- * Legacy callers retain ordered, idempotent writes that an overlapping sweep can finish.
+ * A standalone collector also commits the publication and its private triage event together.
  */
 export async function ingestPublications(input: IngestPublicationsInput, db: Transaction = database): Promise<IngestOutcome> {
+  if (db === database) return withTransaction(tx => ingestPublications(input, tx));
   const outcome: IngestOutcome = { snapshotIds: [], inserted: 0, duplicates: 0, revisions: 0, alerts: 0 };
 
   outcome.snapshotIds = await insertSnapshots(input, db);
@@ -179,7 +183,9 @@ export async function ingestPublications(input: IngestPublicationsInput, db: Tra
   }
 
   const followersByLink = new Map<string | null, { caseId: string | null; followers: { user_id: string }[] }>();
-  for (const publication of input.result.items) {
+  // A provider page can list a correction before its original.
+  const items = [...input.result.items].sort((a, b) => Number(a.revisionKind !== 'original') - Number(b.revisionKind !== 'original'));
+  for (const publication of items) {
     const snapshotId = (publication.rawPayloadIndex !== undefined && outcome.snapshotIds[publication.rawPayloadIndex])
       ? outcome.snapshotIds[publication.rawPayloadIndex]
       : (outcome.snapshotIds[0] ?? null);
@@ -194,13 +200,21 @@ export async function ingestPublications(input: IngestPublicationsInput, db: Tra
     const sourceId = publication.sourcePublicationId ?? fingerprint.value;
     const recordId = await upsertSourceRecord(input, publication, sourceId, resolvedLinkId, db);
 
-    // The earlier version of a corrected entry, matched on the proceeding and the edition.
-    const supersedes = publication.revisionKind === 'original' ? null : (await db.prepare(
+    // Don't hide another act of the same proceeding when an errata is ambiguous. Prefer
+    // the source's identity; otherwise require a unique match on the edition/page.
+    const original = publication.revisionKind === 'original' || !publication.cnjNumber ? undefined : await db.prepare(
       `SELECT id FROM judicial_publication
-       WHERE office_id = ? AND installation_id = ? AND COALESCE(cnj_number,'') = ?
-         AND COALESCE(edition,'') = ? AND revision_kind = 'original'
-       ORDER BY created_at DESC LIMIT 1`,
-    ).get(input.officeId, input.installation.id, publication.cnjNumber ?? '', publication.edition ?? '') as { id: string } | undefined)?.id ?? null;
+       WHERE office_id=? AND installation_id=? AND cnj_number=? AND revision_kind='original'
+         AND source_publication_id=?`,
+    ).get<{ id: string }>(input.officeId, input.installation.id, publication.cnjNumber, publication.sourcePublicationId);
+    const candidates = !original && publication.revisionKind !== 'original' && publication.cnjNumber && publication.edition
+      ? await db.prepare(`SELECT id FROM judicial_publication
+          WHERE office_id=? AND installation_id=? AND cnj_number=? AND revision_kind='original'
+            AND edition=? AND (?::text IS NULL OR page=?) LIMIT 2`)
+          .all<{ id: string }>(input.officeId, input.installation.id, publication.cnjNumber,
+            publication.edition, publication.page, publication.page)
+      : [];
+    const supersedes = original?.id ?? (candidates.length === 1 ? candidates[0].id : null);
 
     const id = randomUUID();
     const alertId = randomUUID();
@@ -228,8 +242,8 @@ export async function ingestPublications(input: IngestPublicationsInput, db: Tra
         cnj_number, edition, page, official_hash, body,
         made_available_on, published_on, source_updated_at,
         version, supersedes_id, revision_kind, fingerprint,
-        court_acronym, organ_name, class_name, communication_kind, document_kind
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        court_acronym, organ_name, class_name, communication_kind, document_kind, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, clock_timestamp())
       ON CONFLICT(office_id, installation_id, fingerprint) DO NOTHING
     `).bind(
       id, input.officeId, input.installation.id, recordId, resolvedLinkId, snapshotId,
@@ -265,6 +279,9 @@ export async function ingestPublications(input: IngestPublicationsInput, db: Tra
     if (!results[0].changes) { outcome.duplicates += 1; continue; }
     outcome.inserted += 1;
     if (publication.revisionKind !== 'original') outcome.revisions += 1;
+    if (input.fromCaseMonitoring && !input.silent && !input.historical && caseId) {
+      await enqueuePublicationTriage(db, input.officeId, id);
+    }
   }
   return outcome;
 }

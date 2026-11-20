@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { findCitationSpans } from '../src/lib/citations/detect';
-import { citationGroups, citationLabel } from '@k5/contracts/citations/labels';
+import { citationCounts, citationGroups, citationLabel, citationName, citationRows, savedCitationLabel } from '@k5/contracts/citations/labels';
 import { lawForCitation, lawHref } from '@k5/contracts/citations/laws';
 import type { CitationItem } from '@k5/contracts/citations/types';
 
@@ -49,5 +49,51 @@ test('a lista agrupa por lei, mostra cada citação uma vez com o pior estado e 
   assert.match(seventh.href!, /#art7$/);
   assert.equal(citationLabel(seventh), 'Não conferida; leia o artigo no texto oficial');
   assert.equal(groups[1]!.items[0]!.href, null);
-  assert.equal(citationLabel(groups[1]!.items[0]!), 'Fonte correspondente não identificada');
+  assert.equal(citationLabel(groups[1]!.items[0]!), 'Fonte não encontrada');
+  // The reworded label must not change the key that saved replies hang on.
+  assert.equal(savedCitationLabel(groups[1]!.items[0]!), 'Fonte correspondente não identificada');
+  assert.equal(savedCitationLabel(seventh), 'Não conferida; leia o artigo no texto oficial');
+});
+
+test('as citações se contam uma vez, na ordem da barra, e a pior vem primeiro na lista', () => {
+  const item = (id: string, text: string, status: CitationItem['status']): CitationItem => ({ id, text, paragraph: '', kind: 'statute', status, confidence: null, source: null, law: null });
+  const items = [item('a', 'art. 350 do CPC', 'verified'), item('b', 'art. 427 do CC', 'verified'), item('c', 'REsp 1', 'contradicted'), item('d', 'Tema 123', 'weak'), item('e', 'tema 123', 'weak'), item('f', 'Súmula 54', 'no_source')];
+  assert.deepEqual(citationCounts(items).map(row => [row.label, row.tone]), [['2 conferem', 'success'], ['1 em parte', 'warning'], ['1 sem fonte', 'warning'], ['1 contradiz', 'danger']]);
+  assert.deepEqual(citationRows(items).map(row => row.text), ['REsp 1', 'Súmula 54', 'Tema 123', 'art. 350 do CPC', 'art. 427 do CC']);
+  const law = { id: 'lgpd', label: 'LGPD', url: 'https://x' };
+  assert.equal(citationName({ text: 'art. 7º', law }), 'art. 7º, LGPD');
+  assert.equal(citationName({ text: 'art. 7º da LGPD', law }), 'art. 7º da LGPD');
+});
+
+test('a norma nomeada pela citação não herda o Código Civil mencionado antes', () => {
+  const text = 'O Código Civil rege os contratos. A opção de compra tem previsão no Art. 5º da LC 182/2021.';
+  const span = findCitationSpans(text).find(item => item.text.startsWith('Art. 5º'))!;
+  assert.deepEqual(span.law, {
+    id: 'lc-182-2021',
+    label: 'LC 182/2021',
+    url: 'https://normas.leg.br/?urn=urn:lex:br:federal:lei.complementar:2021;182',
+  });
+  assert.equal(lawHref(span.law!, span.text), 'https://normas.leg.br/?urn=urn:lex:br:federal:lei.complementar:2021;182!art5');
+});
+
+test('normas fora da lista ganham URN própria, inclusive ano com dois dígitos e MP com sufixo', () => {
+  const decreeCitation = 'art. 1º do Decreto-Lei 4.657/42';
+  const decree = lawForCitation(decreeCitation, decreeCitation, 0)!;
+  assert.equal(decree.id, 'decreto-lei-4657-1942');
+  assert.equal(decree.label, 'Decreto-Lei 4.657/1942');
+  assert.equal(decree.url, 'https://normas.leg.br/?urn=urn:lex:br:federal:decreto.lei:1942;4657');
+
+  const mpCitation = 'art. 2º da Medida Provisória 2.200-2/2001';
+  const mp = lawForCitation(mpCitation, mpCitation, 0)!;
+  assert.equal(mp.id, 'mp-2200-2-2001');
+  assert.equal(mp.url, 'https://normas.leg.br/?urn=urn:lex:br:federal:medida.provisoria:2001;2200-2');
+  assert.equal(lawHref(mp, mpCitation), `${mp.url}!art2`);
+  assert.equal(lawHref(decree, 'Art. 980-A do Decreto-Lei 4.657/42'), `${decree.url}!art980-1`);
+});
+
+test('uma norma catalogada e nomeada pelo número mantém o endereço curado do Planalto', () => {
+  const citation = 'art. 7º da Lei nº 13.709/2018';
+  const law = lawForCitation(citation, citation, 0)!;
+  assert.equal(law.id, 'lgpd');
+  assert.equal(lawHref(law, citation), 'https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709compilado.htm#art7');
 });

@@ -47,7 +47,7 @@ export async function caseHonorarios(context: WorkspaceContext, caseId: string, 
 }
 export type CaseActivity = { id: string; title: string; detail: string; at: string; href: string; actor?: string };
 const auditCopy: Record<string,string> = { 'participant.added':'incluiu um participante', 'participant.removed':'removeu um participante',
-  'lume.enabled':'permitiu que o Lume trabalhe no caso', 'lume.disabled':'desligou o Lume neste caso' };
+  'lume.enabled':'permitiu que o Sig trabalhe no caso', 'lume.disabled':'desligou o Sig neste caso' };
 export async function caseActivity(context: WorkspaceContext, caseId: string) {
   return documentTransaction(context, async tx => {
     await assertCapabilityAllowed(context,'k5_case_tasks_get',tx);

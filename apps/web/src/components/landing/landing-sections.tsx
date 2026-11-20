@@ -65,7 +65,7 @@ export function ShowreelVideo({ className }: { className?: string }) {
   }, []);
   return (
     <video ref={film} src="/media/lume-showreel.mp4" poster="/media/lume-showreel.jpg" muted loop playsInline controls preload="metadata"
-      aria-label="Apresentação do Lume, 30 segundos, sem som" className={className} />
+      aria-label="Apresentação da Signum, 30 segundos, sem som" className={className} />
   );
 }
 
@@ -75,7 +75,7 @@ export function LandingAnnouncement() {
   if (dismissed) return null;
   return (
     <div role="region" aria-label="Novidade" className="relative flex min-h-10 items-center justify-center bg-primary px-11 py-2 text-center text-[13.5px] text-primary-foreground">
-      <p className="text-balance"><span className="text-primary-foreground/75">Lançamento oficial · </span><span className="font-medium">Lume v0.1.0 em beta aberto</span></p>
+      <p className="text-balance"><span className="text-primary-foreground/75">Beta aberto — </span><span className="font-medium">Signum v0.1.0 disponível para escritórios</span></p>
       <button type="button" onClick={() => setDismissed(true)} aria-label="Fechar aviso"
         className="absolute right-1 inline-flex size-11 items-center justify-center rounded-full text-primary-foreground/70 transition-colors duration-150 ease-(--ease) outline-none hover:text-primary-foreground focus-visible:ring-2 focus-visible:ring-white md:right-2 md:size-8">
         <XIcon className="size-4" aria-hidden="true" />
@@ -107,85 +107,97 @@ export function LandingHeader({ watch, children }: { watch: string; children: Re
 }
 
 const stages = [
-  { title: "Triagem e atendimento", text: "Receba o cliente, reúna os primeiros documentos e abra o caso.", tags: ["Clientes", "Portal do Cliente", "Propostas OAB", "Cofre"] },
-  { title: "Pesquisa e estratégia", text: "Leia os autos completos, busque precedentes e monte os cálculos.", tags: ["Autos OCR", "Jurisprudência", "Marcas WIPO", "Cálculos"] },
-  { title: "Redação e protocolo", text: "Escreva no modelo do escritório, confira as citações e separe os anexos para o PJe.", tags: ["Minutas DOCX", "Citações", "Revisão", "Anexos PJe"] },
-  { title: "Acompanhamento e gestão", text: "Controle prazos, publicações, honorários e quem viu o quê.", tags: ["Prazos", "Publicações", "Honorários", "E-mails", "Auditoria", "+"] },
+  { title: "Triagem e atendimento", text: "Receba o cliente, organize o caso no Cofre e conduza a análise inicial com playbooks e propostas.", tags: ["Clientes", "Portal do cliente", "Cofre", "Propostas OAB", "Playbooks"] },
+  { title: "Pesquisa e estratégia", text: "Leia autos longos por texto ou voz, pesquise julgados com o Sig e monte cálculos com memória detalhada.", tags: ["Sig", "Autos OCR", "Jurisprudência", "Marcas WIPO", "Cálculos jurídicos"] },
+  { title: "Redação e protocolo", text: "Redija no modelo Word do escritório, revise citações e comentários no texto e separe os anexos para o PJe.", tags: ["Minutas DOCX", "Modelos de petição", "Citações", "Revisão", "Anexos PJe"] },
+  { title: "Acompanhamento e gestão", text: "Controle prazos, publicações do DJEN, honorários, e-mails e toda a auditoria do escritório.", tags: ["Agenda e prazos", "Processos", "Honorários", "E-mails e mensagens", "Auditoria", "Integrações"] },
 ];
 
 /** What a module of a stage includes, opened under it. */
 const moduleDetails: Record<string, { title: string; description: string }> = {
   "Clientes": {
-    title: "Cadastro e histórico de clientes",
+    title: "Cadastro, casos e histórico de clientes",
     description: "Reúna dados de contato, áreas de atuação, observações, casos vinculados no Cofre e todas as tarefas e reuniões de cada cliente.",
   },
-  "Portal do Cliente": {
-    title: "Portal do Cliente com convite próprio",
-    description: "Compartilhe somente os PDFs, arquivos e cobranças que escolher publicar, com orientação para assinatura pelo gov.br.",
+  "Portal do cliente": {
+    title: "Portal do cliente com convite próprio",
+    description: "Compartilhe somente os PDFs, documentos e cobranças que escolher liberar de cada caso, com orientação para assinatura pelo gov.br.",
+  },
+  "Cofre": {
+    title: "Cofre de casos, arquivos e notas",
+    description: "Organize cada caso com pastas públicas ou restritas, notas, prazos, tarefas, importação do Google Drive e compartilhamento entre escritórios.",
   },
   "Propostas OAB": {
     title: "Propostas e tabelas de honorários OAB",
-    description: "Monte cenários de contratação, êxito estimado e total, mantendo versões organizadas antes de fechar com o cliente.",
+    description: "Consulte tabelas da OAB e monte propostas versionadas com contratação, êxito estimado e total antes de fechar com o cliente. Módulo extra Honorários.",
   },
-  "Cofre": {
-    title: "Cofre de casos e documentos",
-    description: "Cada caso é um espaço com páginas, arquivos, pastas públicas ou restritas, participantes e histórico completo.",
+  "Playbooks": {
+    title: "Roteiros jurídicos prontos para o Sig",
+    description: "Acione 13 playbooks de LGPD, Trabalhista, Contratos, Contencioso e Consumidor com critérios objetivos, semáforo de risco e prazos conferidos.",
+  },
+  "Sig": {
+    title: "O agente jurídico ao lado de todas as telas",
+    description: "Peça por texto, áudio ou anexo sem repetir contexto: o Sig vê o caso ou documento aberto, lê referências com @ e segue as regras e a memória do escritório.",
   },
   "Autos OCR": {
-    title: "Leitura integral de autos e PDFs escaneados",
-    description: "O Lume extrai texto de PDFs digitalizados e documentos longos para responder perguntas com base nos autos reais do caso.",
+    title: "Leitura integral de autos e PDFs digitalizados",
+    description: "O Sig extrai texto de PDFs escaneados, arquivos Word com imagens e documentos longos para analisar o caso com base nos autos reais.",
   },
   "Jurisprudência": {
-    title: "Pesquisa de jurisprudência nos tribunais",
-    description: "Busque decisões com ementa, inteiro teor, relevância e link direto para a fonte oficial antes de citar.",
+    title: "Busca de julgados na conversa com o Sig",
+    description: "Pesquise precedentes com ementa, inteiro teor, pertinência ao caso e link para a fonte oficial antes de levar à minuta.",
   },
   "Marcas WIPO": {
-    title: "Busca de marcas na base WIPO",
-    description: "Consulte registros e pedidos de marca no Global Brand Database com histórico privado por advogado.",
+    title: "Consulta de marcas na base WIPO",
+    description: "Peça ao Sig buscas de marcas nominativas ou figurativas no Global Brand Database para apoiar a análise inicial do caso.",
   },
-  "Cálculos": {
-    title: "Cálculos jurídicos com memória detalhada",
-    description: "Elabore cálculos e guarde cada versão, com a tabela completa da memória de cálculo pronta para conferência.",
+  "Cálculos jurídicos": {
+    title: "16 calculadoras com memória de cálculo",
+    description: "Monte cenários versionados de correção monetária, trabalhista, revisional bancário, família, tributário, previdenciário e penal, com índices oficiais e exportação. Módulo extra.",
   },
   "Minutas DOCX": {
     title: "Minutas no modelo Word do escritório",
-    description: "O Lume redige peças aplicando a fonte, o tamanho, as margens e o espaçamento do modelo DOCX da sua banca.",
+    description: "O Sig redige e edita peças no editor integrado e exporta em DOCX ou PDF preservando a fonte, as margens e o espaçamento do seu modelo.",
+  },
+  "Modelos de petição": {
+    title: "Biblioteca de modelos-base e próprios",
+    description: "Parta de modelos jurídicos estruturados ou organize os modelos do próprio escritório por área e tipo de peça. Módulo extra.",
   },
   "Citações": {
-    title: "Conferência de citações com a fonte",
-    description: "Cada citação da minuta é comparada com a fonte original; o que precisar de atenção aparece destacado para revisão.",
+    title: "Conferência de cada citação na fonte",
+    description: "Cada citação aparece marcada no texto conforme o resultado da checagem — confere, em parte, sem fonte ou contradiz — com link direto para conferência.",
   },
   "Revisão": {
-    title: "Quadro de revisão humana",
-    description: "Acompanhe itens para revisão, em revisão e revisados, conferindo fontes, trechos alterados e checklist da peça.",
+    title: "Revisão por comentários ao lado do texto",
+    description: "Revise pontos apontados pelo Sig, adicione seus comentários em qualquer trecho e envie os ajustes direto para a próxima versão da peça.",
   },
   "Anexos PJe": {
-    title: "Divisão e preparo de anexos para o PJe",
-    description: "Separe PDFs escaneados em arquivos nomeados e prontos para protocolo a partir dos documentos citados na petição.",
+    title: "Separação automática de anexos para o PJe",
+    description: "Recorte PDFs digitalizados na ordem citada na petição e salve os arquivos já nomeados e numerados no padrão do PJe.",
   },
-  "Prazos": {
-    title: "Tarefas, agenda e prazos do caso",
-    description: "Controle prazos processuais, tarefas pessoais ou de casos compartilhados e reuniões sincronizadas com o calendário.",
+  "Agenda e prazos": {
+    title: "Prazos, tarefas e agenda sincronizada",
+    description: "Acompanhe prazos vencidos, do dia e da semana no Início e na Agenda, com tarefas compartilhadas nos casos e sincronização com o Google Agenda.",
   },
-  "Publicações": {
-    title: "Acompanhamento de movimentações e publicações",
-    description: "Vincule o número do processo ao caso para acompanhar novas publicações judiciais diretamente no escritório.",
+  "Processos": {
+    title: "Publicações do DJEN por OAB",
+    description: "Acompanhe publicações das OABs do escritório, faça consultas avulsas de até 31 dias e vincule cada processo ao caso correspondente. Módulo extra.",
   },
   "Honorários": {
-    title: "Parcelas, baixas e saldos do escritório",
-    description: "Divida honorários em parcelas, acompanhe vencimentos do mês e registre recebimentos com histórico auditável.",
+    title: "Parcelas, recebimentos e saldos do escritório",
+    description: "Transforme propostas em parcelas, acompanhe vencimentos em aberto ou vencidos e registre baixas com histórico completo. Módulo extra.",
   },
-  "E-mails": {
-    title: "Caixa de entrada integrada ao caso",
-    description: "Conecte o Gmail para ler mensagens, gerar resumos por período e preparar respostas que só saem após sua confirmação.",
+  "E-mails e mensagens": {
+    title: "Gmail integrado e mensagens entre escritórios",
+    description: "Leia o Gmail dentro da Signum, gere resumos por período, identifique prioridades, prepare rascunhos de resposta e troque mensagens e documentos com outros escritórios.",
   },
   "Auditoria": {
-    title: "Trilha de auditoria imutável do escritório",
-    description: "Consulte entradas, dispositivos, downloads, compartilhamentos e ações do Lume, com exportação em CSV quando precisar.",
+    title: "Trilha de atividade e segurança do escritório",
+    description: "Consulte entradas, dispositivos, downloads, compartilhamentos e ações do Sig por pessoa e período, com exportação em CSV.",
   },
-  "+": {
-    title: "Personalização e integrações do escritório",
-    description: "Adicione regras e base de conhecimento próprias ao Lume, conecte Google Drive e Docs, WhatsApp Business e mensagens.",
+  "Integrações": {
+    title: "Personalização do Sig e conta Google",
+    description: "Defina regras, base de conhecimento e modelo Word para o Sig, gerencie permissões e conecte Gmail, Google Agenda e Google Drive.",
   },
 };
 
@@ -245,7 +257,7 @@ export function LandingStages() {
                     {tags.map(tag => {
                       const selected = open?.stage === stage && open.tag === tag;
                       return (
-                        <button key={tag} type="button" aria-pressed={selected} aria-label={tag === "+" ? "Mais recursos" : undefined}
+                        <button key={tag} type="button" aria-pressed={selected}
                           onClick={() => setOpen(selected ? null : { stage, tag })}
                           className={cn("inline-flex min-h-11 items-center rounded-full px-4 text-[14px] transition-colors duration-150 ease-(--ease) md:min-h-9", focusRing,
                             selected ? "bg-primary text-primary-foreground" : "bg-secondary text-foreground hover:bg-selected")}>

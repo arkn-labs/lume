@@ -35,6 +35,10 @@ export type ComposerToolsProps = {
   contextReady: boolean;
   contextLabel: string;
   runningTarget: string | null;
+  /** Sends an instruction to the turn already running; absent outside a live conversation. */
+  onSteer?: (text: string) => void;
+  /** Where the last steering stands: waiting for the next step, or already read by Sig. */
+  steeringStatus?: string | null;
 };
 
 export type ComposerChip = { label: string; icon: AppIcon };
@@ -59,9 +63,9 @@ function HintedControl({ hint, bare, children }: { hint?: string; bare?: boolean
 }
 
 const ATTACH_HINT = "Anexa documentos ou fotos só a esta conversa, até 6 por mensagem. Ctrl + V cola uma imagem copiada. Eles não vão para o Cofre.";
-const MENTION_HINT = "Digite @ para mencionar, / para ações e $ para fluxos.";
+const MENTION_HINT = "Use @ para citar algo, / para ações e $ para roteiros.";
 const MIC_HINT = "Grava a sua voz, transcreve e envia como mensagem. A gravação não fica guardada.";
-const CONTEXT_HINT = "O Lume lê o que está aberto no canvas. Abra outro caso ou módulo para mudar o assunto.";
+const CONTEXT_HINT = "O Sig lê o que está aberto no canvas. Abra outro caso ou módulo para mudar o assunto.";
 
 const COMMAND_ICONS: Record<string, React.ReactNode> = {
   nova: <ChatTextIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />,
@@ -89,7 +93,7 @@ function AttachMenu({ modalities, uploading, onPickFiles, voice, attachPickRef }
   const [accept, setAccept] = useState(DOCUMENT_ACCEPT);
   const [menuOpen, setMenuOpen] = useState(false);
   const [cameraOpen, setCameraOpen] = useState(false);
-  const imageHint = modalities.image ? undefined : "O Lume não lê imagens nesta configuração.";
+  const imageHint = modalities.image ? undefined : "O Sig não lê imagens nesta configuração.";
 
   function pick(kind: "document" | "image") {
     setAccept(kind === "image" ? IMAGE_ACCEPT : DOCUMENT_ACCEPT);
@@ -129,7 +133,7 @@ function AttachMenu({ modalities, uploading, onPickFiles, voice, attachPickRef }
 
 const PASTED_EXTENSIONS: Record<string, string> = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" };
 
-function pastedImages(data: DataTransfer): File[] {
+export function pastedImages(data: DataTransfer): File[] {
   if (data.getData("text/plain").trim()) return [];
   const images = [...data.files].filter((file) => file.type.startsWith("image/"));
   const time = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }).replace(":", "h");
@@ -145,9 +149,9 @@ function ContextChip({ chip, hint }: { chip: ComposerChip; hint: React.ReactNode
   const Icon = chip.icon;
   return (
     <Hint label={hint}>
-      <span tabIndex={0} className="inline-flex h-[26px] max-w-full min-w-0 items-center gap-1.5 rounded-sm bg-muted px-[9px] text-[12.5px] text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring max-md:h-7 max-md:rounded-md">
+      <span tabIndex={0} className="inline-flex h-[26px] max-w-full min-w-0 items-center gap-[5px] rounded-sm text-[12.5px] text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring max-md:h-7">
         <Icon className="size-3.5 shrink-0" aria-hidden="true" />
-        <span className="truncate"><span className="sr-only">O Lume vê: </span>{chip.label}</span>
+        <span className="truncate max-md:sr-only">{chip.label}</span>
       </span>
     </Hint>
   );
@@ -156,6 +160,7 @@ function ContextChip({ chip, hint }: { chip: ComposerChip; hint: React.ReactNode
 export function Composer({ tools, chip }: { tools: ComposerToolsProps; chip?: ComposerChip | null }) {
   const aui = useAui();
   const composerText = useAuiState((state) => state.composer.text);
+  const isRunning = useAuiState((state) => state.thread.isRunning);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
   const attachPickRef = useRef<AttachPick | null>(null);
   const selectLockRef = useRef(false);
@@ -170,8 +175,11 @@ export function Composer({ tools, chip }: { tools: ComposerToolsProps; chip?: Co
     onText: (spoken) => {
       const composer = aui.composer();
       const typed = composer.getState().text.trim();
-      composer.setText(typed ? `${typed}\n\n${spoken}` : spoken);
-      if (!aui.thread().getState().isRunning && !tools.uploading && tools.contextReady) composer.send();
+      const text = typed ? `${typed}\n\n${spoken}` : spoken;
+      composer.setText(text);
+      if (aui.thread().getState().isRunning) {
+        if (tools.onSteer) { tools.onSteer(text); composer.setText(""); }
+      } else if (!tools.uploading && tools.contextReady) composer.send();
     },
   });
 
@@ -239,6 +247,15 @@ export function Composer({ tools, chip }: { tools: ComposerToolsProps; chip?: Co
     aui.composer().setText(next.text);
     setCaretPos(next.caret);
     return next;
+  }
+
+  /** Hands the typed words to the turn in flight and clears the composer for the next ones. */
+  function steerNow() {
+    const text = aui.composer().getState().text;
+    if (!text.trim() || !tools.onSteer) return;
+    tools.onSteer(text);
+    aui.composer().setText("");
+    setCaretPos(0);
   }
 
   function runCommand(id: string) {
@@ -313,7 +330,7 @@ export function Composer({ tools, chip }: { tools: ComposerToolsProps; chip?: Co
     });
   }
 
-  const audioHint = tools.modalities.audio ? undefined : "O Lume não aceita áudio nesta configuração.";
+  const audioHint = tools.modalities.audio ? undefined : "O Sig não aceita áudio nesta configuração.";
   const phone = useSyncExternalStore(subscribePhone, () => window.matchMedia(PHONE).matches, () => false);
   return (
     <ComposerPrimitive.Root className="relative flex min-w-0 flex-col gap-1.5 rounded-xl border border-border-strong bg-card pt-3 pr-2.5 pb-2 pl-4 shadow-(--shadow-float) transition-colors duration-150 ease-(--ease) focus-within:border-ring max-md:px-3">
@@ -341,13 +358,14 @@ export function Composer({ tools, chip }: { tools: ComposerToolsProps; chip?: Co
       {tools.pendingFiles.length > 0 && <div className="flex flex-wrap gap-2 pt-1" aria-label="Anexos da próxima mensagem">{tools.pendingFiles.map((file) => <ChatAttachmentView key={file.id} data={file} onRemove={() => tools.onRemoveFile(file.id)} />)}</div>}
       {tools.uploading > 0 && <p role="status" className="text-xs text-muted-foreground">{tools.uploading === 1 ? "Preparando anexo…" : `Preparando ${tools.uploading} anexos…`}</p>}
       {voice.state === "transcribing" && <p role="status" className="flex items-center gap-2 text-xs text-muted-foreground"><CircleNotchIcon className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" />Transcrevendo áudio…</p>}
-      {tools.runningTarget && <p role="status" className="text-xs text-muted-foreground">Pedido em andamento · {tools.runningTarget}</p>}
+      {tools.runningTarget && <p role="status" className="text-xs text-muted-foreground">Pedido em andamento em {tools.runningTarget}</p>}
+      {tools.steeringStatus && <p role="status" className="text-xs text-brand-ink">{tools.steeringStatus}</p>}
       <ComposerPrimitive.Input
         ref={inputRef}
         minRows={phone ? 1 : 2}
         maxRows={10}
-        placeholder="Peça algo ao Lume"
-        aria-label="Peça algo ao Lume"
+        placeholder="Peça algo ao Sig"
+        aria-label="Peça algo ao Sig"
         aria-expanded={Boolean(activeTrigger)}
         aria-controls={activeTrigger ? menuId : undefined}
         aria-activedescendant={activeTrigger && effectiveHighlightedId ? composerOptionId(menuId, effectiveHighlightedId) : undefined}
@@ -358,7 +376,7 @@ export function Composer({ tools, chip }: { tools: ComposerToolsProps; chip?: Co
           const images = pastedImages(event.clipboardData);
           if (!images.length) return;
           event.preventDefault();
-          if (!tools.modalities.image) { tools.onError("O Lume não lê imagens nesta configuração."); return; }
+          if (!tools.modalities.image) { tools.onError("O Sig não lê imagens nesta configuração."); return; }
           if (voice.state === "idle") tools.onPickFiles(images);
         }}
         // No onChange here: a state update in it runs before the primitive saves the text, so React
@@ -389,6 +407,11 @@ export function Composer({ tools, chip }: { tools: ComposerToolsProps; chip?: Co
             } else if (event.key === "Enter" && !event.shiftKey) {
               event.preventDefault(); event.stopPropagation(); return;
             }
+          }
+          if (event.key === "Enter" && !event.shiftKey && isRunning && tools.onSteer && composerText.trim()) {
+            event.preventDefault(); event.stopPropagation();
+            steerNow();
+            return;
           }
           if (event.key === "Enter" && !event.shiftKey && !tools.contextReady) {
             event.preventDefault(); event.stopPropagation();
@@ -424,12 +447,18 @@ export function Composer({ tools, chip }: { tools: ComposerToolsProps; chip?: Co
         ) : voice.state === "transcribing" ? (
           <span className={cn(round, "bg-primary/85")} aria-hidden="true"><CircleNotchIcon className="size-4 animate-spin motion-reduce:animate-none" /></span>
         ) : <>
-          <AuiIf condition={(state) => state.thread.isRunning}>
-            <Hint label="Interrompe a resposta do Lume."><ComposerPrimitive.Cancel className={round} aria-label="Parar resposta"><SquareIcon weight="fill" className="size-3.5" /></ComposerPrimitive.Cancel></Hint>
+          {isRunning && composerText.trim() && tools.onSteer ? (
+            <span className="flex items-center gap-1">
+              <Hint label="Interrompe a resposta do Sig."><ComposerPrimitive.Cancel className={control} aria-label="Parar resposta"><SquareIcon weight="fill" className="size-3.5" /></ComposerPrimitive.Cancel></Hint>
+              <Hint label="O Sig lê no próximo passo, sem parar o que está fazendo."><button type="button" onClick={steerNow} className={round} aria-label="Enviar instrução agora"><ArrowUpIcon className="size-4" /></button></Hint>
+            </span>
+          ) : <><AuiIf condition={(state) => state.thread.isRunning}>
+            <Hint label="Interrompe a resposta do Sig."><ComposerPrimitive.Cancel className={round} aria-label="Parar resposta"><SquareIcon weight="fill" className="size-3.5" /></ComposerPrimitive.Cancel></Hint>
           </AuiIf>
           <AuiIf condition={(state) => !state.thread.isRunning}>
             <Hint label="Enter envia a mensagem; Shift + Enter quebra a linha."><ComposerPrimitive.Send disabled={tools.uploading > 0 || !tools.contextReady} className={cn(round, "disabled:cursor-default disabled:bg-primary/85", (tools.uploading > 0 || !tools.contextReady) && "bg-primary/85")} aria-label="Enviar mensagem"><ArrowUpIcon className="size-4" /></ComposerPrimitive.Send></Hint>
           </AuiIf>
+          </>}
         </>}
         </span>
       </div>

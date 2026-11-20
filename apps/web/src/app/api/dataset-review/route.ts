@@ -9,7 +9,7 @@ export async function GET(request: Request) {
     const context = workspaceContext(await apiWorkspace(request));
     if (new URL(request.url).searchParams.get('export') === '1') {
       return Response.json(await exportDatasetReview(context), {
-        headers: { ...headers, 'Content-Disposition': 'attachment; filename="lume-dataset-corrigido.json"' },
+        headers: { ...headers, 'Content-Disposition': 'attachment; filename="signum-dataset-corrigido.json"' },
       });
     }
     return Response.json(await listDatasetReview(context), { headers });

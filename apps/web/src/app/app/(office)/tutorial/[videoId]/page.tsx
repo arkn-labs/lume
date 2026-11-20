@@ -4,14 +4,14 @@ import { PlayIcon, QuestionIcon } from '@/components/ui/icons';
 import { requireWorkspace } from '@/lib/session';
 import { database } from '@/lib/database';
 import { isPlatformAdmin } from '@/lib/platform-core';
-import { CanvasTrail, Pill } from '@/components/canvas/canvas-controls';
+import { CanvasTrail, StatusText } from '@/components/canvas/canvas-controls';
 import { CanvasHeader, CanvasPage, CanvasRow, CanvasSection, CanvasSectionLink } from '@/components/canvas/canvas-page';
 import { CanvasMeta } from '@/components/shell/shell-context';
 import { tutorialLibrary, tutorialDuration } from '@/lib/tutorial-library';
 import { tutorialNavigation } from '@/lib/navigation';
 import { TutorialPlayer } from '@/components/tutorial-player';
 
-export const metadata = { title: 'Vídeo tutorial do Lume' };
+export const metadata = { title: 'Vídeo tutorial da Signum' };
 
 async function TutorialVideoPage({ params }: { params: Promise<{ videoId: string }> }) {
   const { user } = await requireWorkspace();
@@ -32,7 +32,7 @@ async function TutorialVideoPage({ params }: { params: Promise<{ videoId: string
       </div>
       <div className="flex flex-col gap-3">
         <TutorialPlayer key={`${video.id}:${video.revision}`} title={video.title} media={video.media} revision={video.revision} />
-        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground"><Pill>Demonstração com dados fictícios</Pill>As telas e a disponibilidade dos recursos podem variar conforme sua conta e a versão do Lume.</p>
+        <p className="text-xs text-muted-foreground"><StatusText>Demonstração com dados fictícios.</StatusText> As telas e a disponibilidade dos recursos podem variar conforme sua conta e a versão da Signum.</p>
       </div>
       <CanvasSection title={`Outros tutoriais de ${tutorialModule.title}`} label={`Outros tutoriais de ${tutorialModule.title}`}
         action={<CanvasSectionLink href={tutorialNavigation.href}>Ver todos os módulos</CanvasSectionLink>}>

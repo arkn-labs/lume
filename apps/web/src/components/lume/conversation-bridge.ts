@@ -9,7 +9,7 @@ export type ConversationSummary = { id: string; title: string; updatedAt: string
 export type ConversationListState = { conversations: readonly ConversationSummary[]; selectedId: string | null; loading: boolean };
 
 /** A request typed outside the panel (Início): its text and the mentions picked in it. */
-export type NewRequest = { text: string; mentions: readonly ChatMention[] };
+export type NewRequest = { text: string; mentions: readonly ChatMention[]; files?: readonly File[] };
 
 /** What the mounted conversation does when the sidebar or Início asks. */
 export type ConversationHandlers = { select(id: string): void; showFiles(id: string): void; create(): void; showHistory(): void; remove(id: string): void; rename(id: string, title: string): void; start(request: NewRequest): Promise<void> };

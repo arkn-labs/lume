@@ -3,7 +3,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { database, withTransaction } from './database';
 import { ownedArtifact, type ArtifactRow, type Owner } from './ai-store';
 import { storedCitationReview } from './citations/artifact-review';
-import { citationLabel } from '@k5/contracts/citations/labels';
+import { citationLabel, savedCitationLabel } from '@k5/contracts/citations/labels';
 import { CapabilityError } from './capabilities/errors';
 import { humanReviewItem, type humanReviewInput, type HumanReviewItem } from './document-human-review-contract';
 import { z } from 'zod';
@@ -18,21 +18,22 @@ async function checklist(artifact: ArtifactRow, owner: Owner): Promise<HumanRevi
   const review = await storedCitationReview(owner, artifact.id);
   const citations = review?.artifactVersion === artifact.version ? review.items.filter(item => item.status !== 'verified' && item.status !== 'unchecked') : [];
   // The key hashes what the item said before comments had quotes, so saved replies keep their item.
-  const items = [...citations.map(item => ({ said: { label: item.text, excerpt: item.paragraph, automaticStatus: citationLabel(item), evidence: JSON.stringify(item.source) }, quote: item.text, source: item.source, origin: 'citation' as const })),
+  const items = [...citations.map(item => ({ said: { label: item.text, excerpt: item.paragraph, automaticStatus: savedCitationLabel(item), evidence: JSON.stringify(item.source) }, shown: citationLabel(item), citationStatus: item.status, quote: item.text, source: item.source, origin: 'citation' as const })),
     ...issues.map(issue => {
       if (issue && typeof issue === 'object' && 'title' in issue && typeof issue.title === 'string' && 'reason' in issue && typeof issue.reason === 'string')
         return { said: { label: issue.title, excerpt: 'details' in issue && typeof issue.details === 'string' ? issue.details : '', automaticStatus: issue.reason },
           quote: 'quote' in issue && typeof issue.quote === 'string' && issue.quote.trim() ? issue.quote.trim() : null, source: null, origin: 'lume' as const };
       return { said: { label: typeof issue === 'string' ? issue : issue && typeof issue === 'object' && 'message' in issue && typeof issue.message === 'string' ? issue.message : JSON.stringify(issue) ?? 'Pendência de conteúdo', excerpt: '', automaticStatus: 'Pendência registrada pelo agente' }, quote: null, source: null, origin: 'lume' as const };
     })];
-  const reviewed = [...new Map(items.map(({ said, quote, source, origin }) => {
+  const reviewed = [...new Map(items.map((item) => {
+    const { said, quote, source, origin } = item;
     const key = createHash('sha256').update(JSON.stringify(said)).digest('hex');
-    return [key, { key, label: said.label, excerpt: said.excerpt, automaticStatus: said.automaticStatus, decision: 'pending' as const, note: '', revision: 0, updatedAt: null,
+    return [key, { key, label: said.label, excerpt: said.excerpt, automaticStatus: 'shown' in item ? item.shown : said.automaticStatus, citationStatus: 'citationStatus' in item ? item.citationStatus : null, decision: 'pending' as const, note: '', revision: 0, updatedAt: null,
       source: source ? { title: source.title, url: source.url ?? null } : null, quote, origin, commentId: null }];
   })).values()];
   const own = await database.prepare('SELECT id,quote,body FROM artifact_comment WHERE artifact_id=? AND office_id=? AND user_id=? ORDER BY created_at, id')
     .all<{ id: string; quote: string; body: string }>(artifact.id, owner.officeId, owner.userId);
-  return [...reviewed, ...own.map(comment => ({ key: commentKey(comment.id), label: 'Seu comentário', excerpt: '', automaticStatus: comment.body, decision: 'pending' as const,
+  return [...reviewed, ...own.map(comment => ({ key: commentKey(comment.id), label: 'Seu comentário', excerpt: '', automaticStatus: comment.body, citationStatus: null, decision: 'pending' as const,
     note: comment.body, revision: 0, updatedAt: null, source: null, quote: comment.quote, origin: 'person' as const, commentId: comment.id }))];
 }
 

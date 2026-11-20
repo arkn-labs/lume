@@ -31,6 +31,30 @@ export function isUrgent(dueOn: string, today: string) {
   return daysUntil(dueOn, today) <= URGENT_DAYS;
 }
 
+/** How a deadline reads in color: late in red, today or tomorrow in amber, later neutral. */
+export type DeadlineTone = 'danger' | 'warning' | 'muted';
+export function deadlineTone(dueOn: string, today: string): DeadlineTone {
+  const days = daysUntil(dueOn, today);
+  return days < 0 ? 'danger' : days <= 1 ? 'warning' : 'muted';
+}
+
+/** How many deadlines the line of a case's Prazos draws before the rest fold into a list. */
+export const TIMELINE_SHOWN = 4;
+
+export type TimelineMark = { kind: 'today' } | { kind: 'deadline'; task: CaseTask; phrase: string; tone: DeadlineTone };
+
+/**
+ * The line of a case's Prazos, from deadlines already sorted nearest first: late ones, then today,
+ * then what is ahead. Today has its own mark unless a deadline falling on it already says "hoje".
+ */
+export function deadlineTimeline(deadlines: readonly CaseTask[], today: string, shown = TIMELINE_SHOWN): TimelineMark[] {
+  const marks: TimelineMark[] = deadlines.slice(0, shown).map((task) => ({ kind: 'deadline', task, phrase: deadlinePhrase(task.dueOn!, today), tone: deadlineTone(task.dueOn!, today) }));
+  if (!marks.length || deadlines.some((task) => task.dueOn === today)) return marks;
+  const firstAhead = deadlines.slice(0, shown).findIndex((task) => task.dueOn! > today);
+  marks.splice(firstAhead === -1 ? marks.length : firstAhead, 0, { kind: 'today' });
+  return marks;
+}
+
 /** The deadline in words: "hoje", "amanhã", "em 3 dias", "venceu ontem", "venceu há 4 dias", or "09/11". */
 export function deadlinePhrase(dueOn: string, today: string) {
   const days = daysUntil(dueOn, today);

@@ -47,7 +47,7 @@ test('listings stay inside the turn\'s case, selection or open document unless t
   assert.ok(inCase.artifacts.every(item => item.relation === 'case'));
   assert.equal(inCase.context, 'context');
   assert.equal(inCase.outsideContext, 4);
-  assert.equal(toolSummary('k5_artifacts_list', inCase, false), 'Listou documentos do Lume: 2 documento(s) no contexto · 4 fora dele');
+  assert.equal(toolSummary('k5_artifacts_list', inCase, false), 'Listou documentos do Sig: 2 documento(s) no contexto · 4 fora dele');
 
   const everywhere = await listArtifacts(agent({ caseId: f.caseId, documentIds: [] }), { limit: 10, everywhere: true });
   assert.equal(everywhere.artifacts.length, 6);

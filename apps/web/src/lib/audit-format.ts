@@ -82,7 +82,7 @@ export function officeAuditLine(entry: { source: OfficeAuditSource; action: stri
 export function auditActor(kind: AuditActorKind, name: string | null): string {
   if (kind === 'worker') return 'Rotina automática';
   const person = name ?? 'Pessoa removida';
-  return kind === 'agent' ? `${person}, pelo Lume,` : person;
+  return kind === 'agent' ? `${person}, pelo Sig,` : person;
 }
 
 export type PlatformAuditGroup = 'credits' | 'billing' | 'ai' | 'credentials' | 'whatsapp' | 'typesafe';

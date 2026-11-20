@@ -19,6 +19,7 @@ import {
   AtIcon as PhAt,
   BellIcon as PhBell,
   BookOpenIcon as PhBookOpen,
+  BookOpenTextIcon as PhBookOpenText,
   BooksIcon as PhBooks,
   BriefcaseIcon as PhBriefcase,
   BrowserIcon as PhBrowser,
@@ -98,9 +99,11 @@ import {
   MinusCircleIcon as PhMinusCircle,
   MonitorIcon as PhMonitor,
   MoonIcon as PhMoon,
+  NewspaperIcon as PhNewspaper,
   NotePencilIcon as PhNotePencil,
   NotebookIcon as PhNotebook,
   PaperPlaneRightIcon as PhPaperPlaneRight,
+  PaperPlaneTiltIcon as PhPaperPlaneTilt,
   PaperclipIcon as PhPaperclip,
   PencilLineIcon as PhPencilLine,
   PencilSimpleIcon as PhPencilSimple,
@@ -134,6 +137,7 @@ import {
   TrayIcon as PhTray,
   TreeStructureIcon as PhTreeStructure,
   UploadSimpleIcon as PhUploadSimple,
+  UserCheckIcon as PhUserCheck,
   UserCircleIcon as PhUserCircle,
   UserIcon as PhUser,
   UserPlusIcon as PhUserPlus,
@@ -186,6 +190,7 @@ export const ArrowsOutIcon = /* @__PURE__ */ officeIcon(PhArrowsOut, "ArrowsOutI
 export const AtIcon = /* @__PURE__ */ officeIcon(PhAt, "AtIcon");
 export const BellIcon = /* @__PURE__ */ officeIcon(PhBell, "BellIcon");
 export const BookOpenIcon = /* @__PURE__ */ officeIcon(PhBookOpen, "BookOpenIcon");
+export const BookOpenTextIcon = /* @__PURE__ */ officeIcon(PhBookOpenText, "BookOpenTextIcon");
 export const BooksIcon = /* @__PURE__ */ officeIcon(PhBooks, "BooksIcon");
 export const BriefcaseIcon = /* @__PURE__ */ officeIcon(PhBriefcase, "BriefcaseIcon");
 export const BrowserIcon = /* @__PURE__ */ officeIcon(PhBrowser, "BrowserIcon");
@@ -265,9 +270,11 @@ export const MicrophoneIcon = /* @__PURE__ */ officeIcon(PhMicrophone, "Micropho
 export const MinusCircleIcon = /* @__PURE__ */ officeIcon(PhMinusCircle, "MinusCircleIcon");
 export const MonitorIcon = /* @__PURE__ */ officeIcon(PhMonitor, "MonitorIcon");
 export const MoonIcon = /* @__PURE__ */ officeIcon(PhMoon, "MoonIcon");
+export const NewspaperIcon = /* @__PURE__ */ officeIcon(PhNewspaper, "NewspaperIcon");
 export const NotePencilIcon = /* @__PURE__ */ officeIcon(PhNotePencil, "NotePencilIcon");
 export const NotebookIcon = /* @__PURE__ */ officeIcon(PhNotebook, "NotebookIcon");
 export const PaperPlaneRightIcon = /* @__PURE__ */ officeIcon(PhPaperPlaneRight, "PaperPlaneRightIcon");
+export const PaperPlaneTiltIcon = /* @__PURE__ */ officeIcon(PhPaperPlaneTilt, "PaperPlaneTiltIcon");
 export const PaperclipIcon = /* @__PURE__ */ officeIcon(PhPaperclip, "PaperclipIcon");
 export const PencilLineIcon = /* @__PURE__ */ officeIcon(PhPencilLine, "PencilLineIcon");
 export const PencilSimpleIcon = /* @__PURE__ */ officeIcon(PhPencilSimple, "PencilSimpleIcon");
@@ -301,6 +308,7 @@ export const TrashIcon = /* @__PURE__ */ officeIcon(PhTrash, "TrashIcon");
 export const TrayIcon = /* @__PURE__ */ officeIcon(PhTray, "TrayIcon");
 export const TreeStructureIcon = /* @__PURE__ */ officeIcon(PhTreeStructure, "TreeStructureIcon");
 export const UploadSimpleIcon = /* @__PURE__ */ officeIcon(PhUploadSimple, "UploadSimpleIcon");
+export const UserCheckIcon = /* @__PURE__ */ officeIcon(PhUserCheck, "UserCheckIcon");
 export const UserCircleIcon = /* @__PURE__ */ officeIcon(PhUserCircle, "UserCircleIcon");
 export const UserIcon = /* @__PURE__ */ officeIcon(PhUser, "UserIcon");
 export const UserPlusIcon = /* @__PURE__ */ officeIcon(PhUserPlus, "UserPlusIcon");

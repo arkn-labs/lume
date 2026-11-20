@@ -94,7 +94,7 @@ export function VaultContextSection({ context, onChange, lockedCase = false }: {
         <h3 id="vault-context-title" className="text-sm font-medium">Do Cofre no próximo pedido</h3>
         {attached.length === 0 && context.researchReferenceIds.length === 0 && (
           <p className="py-3 text-sm text-subtle-foreground">
-            {context.caseId ? 'O Lume pode consultar os arquivos deste caso. Escolha arquivos ou referências para limitar o contexto do próximo pedido.' : 'Nenhum arquivo do Cofre selecionado. O Lume ainda pode procurar no Cofre; escolha arquivos ou referências para o próximo pedido.'}
+            {context.caseId ? 'O Sig pode consultar os arquivos deste caso. Escolha arquivos ou referências para limitar o contexto do próximo pedido.' : 'Nenhum arquivo do Cofre selecionado. O Sig ainda pode procurar no Cofre; escolha arquivos ou referências para o próximo pedido.'}
           </p>
         )}
         {attached.map((document) => (

@@ -3,8 +3,8 @@ import type { ConnectionStatus, InboxMessage, SendReceipt, Thread } from './what
 /** What the WhatsApp inbox says, on the web and in the app. */
 
 export const messageStatusLabels = {
-  received: 'Recebida', pending: 'Aguardando envio', dispatching: 'Enviando', accepted: 'Envio aceito',
-  sent: 'Enviada', delivered: 'Entregue', read: 'Lida', failed: 'Falha no envio', unknown: 'Envio não confirmado',
+  received: 'Recebida', pending: 'Aguardando envio', dispatching: 'Enviando', accepted: 'Enviando',
+  sent: 'Enviada', delivered: 'Entregue', read: 'Lida', failed: 'Não foi possível enviar', unknown: 'Envio não confirmado',
 } satisfies Record<InboxMessage['status'], string>;
 
 /** WhatsApp's own limits: a text, a caption under a file, and no caption under an audio. */
@@ -72,7 +72,7 @@ export function connectionNotice(status: ConnectionStatus | null) {
 export function composeBlock({ connected, loaded, windowOpen, canSend }: { connected: boolean; loaded: boolean; windowOpen: boolean; canSend: boolean }) {
   if (!connected) return 'Reconecte a conta em Integrações para enviar mensagens.';
   if (!loaded) return 'Aguarde o carregamento da conversa.';
-  if (!windowOpen) return 'O prazo de 24 horas terminou. Aguarde uma nova mensagem do cliente para responder pelo Lume.';
+  if (!windowOpen) return 'O prazo de 24 horas terminou. Responda quando o cliente escrever de novo.';
   if (!canSend) return 'O envio não está disponível para esta conversa.';
   return '';
 }

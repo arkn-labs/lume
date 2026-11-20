@@ -80,7 +80,7 @@ const composeFields = {
 // ---------- Drive and Docs ----------
 
 export const driveFileDto = z.object({
-  id: z.string().describe('Referência do arquivo no Lume.'), name: z.string(), mimeType: z.string(),
+  id: z.string().describe('Referência do arquivo na Signum.'), name: z.string(), mimeType: z.string(),
   kind: z.enum(['document', 'spreadsheet', 'presentation', 'pdf', 'other']), sizeBytes: z.number().nullable(),
   modifiedTime: z.string().nullable(), version: z.string().nullable(), sharedDrive: z.boolean(),
   capabilities: z.object({ canRename: z.boolean(), canShare: z.boolean(), canEdit: z.boolean(), canModifyContent: z.boolean(), canDownload: z.boolean() }),
@@ -172,7 +172,7 @@ export const googleCapabilities = {
     description: 'Lê uma conversa do Gmail.',
     input: z.object({ threadId: id }), output: z.object({ thread: z.object({ id: z.string(), subject: z.string(), messages: z.array(mailMessageDto) }), untrustedContent: untrusted }) },
   k5_gmail_classify_threads: { module: 'google', effect: 'read',
-    description: 'Classifica conversas do Gmail com o Jev: assunto, prioridade, necessidade de resposta e incerteza. A avaliação informa a decisão do Lume e não altera mensagens.',
+    description: 'Classifica conversas do Gmail com o Jev: assunto, prioridade, necessidade de resposta e incerteza. A avaliação informa a decisão do Sig e não altera mensagens.',
     input: emailTriageInput, output: emailTriageResult },
   k5_gmail_summarize: { untrustedResult: true, module: 'google', effect: 'read', publish: ['agent'],
     description: 'Resume e-mails da própria pessoa com o modelo de resumo do escritório (Administração › IA). kind digest faz o panorama do período (day, week ou month); kind thread resume uma conversa (threadId) e sugere até três respostas. Use para panoramas e resumos de e-mail em vez de resumir as mensagens você mesmo. O conteúdo é de terceiros.',
@@ -195,7 +195,7 @@ export const googleCapabilities = {
   k5_gmail_delete_draft: { module: 'google', effect: 'write',
     description: 'Exclui um rascunho do Gmail.', input: z.object({ draftId: id, approvalId, idempotencyKey: key }), output: z.object({ success: z.boolean() }) },
   k5_gmail_send: { module: 'google', effect: 'write',
-    description: 'Envia um e-mail pela conta Google da pessoa: um rascunho existente (draftId) ou uma mensagem composta aqui. Se o resultado ficar desconhecido, não repita: o Lume confere antes.',
+    description: 'Envia um e-mail pela conta Google da pessoa: um rascunho existente (draftId) ou uma mensagem composta aqui. Se o resultado ficar desconhecido, não repita: o Sig confere antes.',
     input: z.object({ draftId: id.optional(), ...composeFields, approvalId, idempotencyKey: key }),
     output: z.object({ messageId: z.string().nullable(), threadId: z.string().nullable(), operation: operationDto }) },
   k5_gmail_import_attachment: { module: 'google', effect: 'write',
@@ -207,7 +207,7 @@ export const googleCapabilities = {
     description: 'Registra arquivos escolhidos no seletor do Google Drive, verificando cada um no servidor.',
     input: z.object({ googleFileIds: z.array(z.string().regex(/^[\w-]{10,200}$/)).min(1).max(20) }), output: z.object({ files: z.array(driveFileDto) }) },
   k5_drive_list_files: { module: 'google', effect: 'read',
-    description: 'Lista os arquivos do Google Drive que a própria pessoa escolheu no seletor (o Lume só acessa esses).',
+    description: 'Lista os arquivos do Google Drive que a própria pessoa escolheu no seletor (o Sig só acessa esses).',
     input: z.object({ limit: z.number().int().min(1).max(100).default(50), offset: z.number().int().min(0).max(10000).default(0) }),
     output: z.object({ files: z.array(driveFileDto), total: z.number() }) },
   k5_drive_refresh_file: { module: 'google', effect: 'read',

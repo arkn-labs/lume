@@ -25,7 +25,7 @@ const TIP_AT = `min(calc(var(--w) * ${(1 - STAR.x).toFixed(4)}), calc(50% - var(
 /** The tip and the star share a height; the band holds both drawings from the star's top to the offering arm's foot. */
 const RATIO = 1195 / 1600;
 const BAND = { top: 0.1506, height: 0.773 };
-const SENTENCE = "No Lume, construímos o software jurídico que trabalha ao lado do advogado, e não no lugar dele.";
+const SENTENCE = "Na Signum, construímos o software jurídico que trabalha ao lado do advogado, e não no lugar dele.";
 
 /**
  * The manifesto between two hands on the page itself: the person's, reaching in from the left edge,

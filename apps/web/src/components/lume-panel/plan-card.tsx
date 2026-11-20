@@ -2,12 +2,12 @@
 
 import { useContext, useId, type ReactNode } from "react";
 import Link from "next/link";
-import { ArrowUpRightIcon, CaretDownIcon, CheckCircleIcon, CircleIcon, CircleNotchIcon, MinusCircleIcon, WarningCircleIcon } from "@/components/ui/icons";
-import { InfoHint } from "@/components/ui/info-hint";
+import { CaretDownIcon, CheckCircleIcon, CircleIcon, CircleNotchIcon, MinusCircleIcon, WarningCircleIcon } from "@/components/ui/icons";
+import { SegmentedBar, StatusText, type StatusTone } from "@/components/canvas/canvas-controls";
 import { cn } from "@/lib/utils";
 import { DocumentLinksContext, documentIdFrom } from "./chat-context";
 import { MODULE_ICONS } from "./icons";
-import { MODULE_LABELS, planSummary, type Plan, type PlanStep, type StepState } from "@k5/contracts/chat-plan";
+import { planProgress, type Plan, type PlanStep, type StepState } from "@k5/contracts/chat-plan";
 
 const STATE_ICON: Record<StepState, typeof CheckCircleIcon> = {
   done: CheckCircleIcon, running: CircleNotchIcon, needs: WarningCircleIcon, failed: WarningCircleIcon, cancelled: MinusCircleIcon, pending: CircleIcon,
@@ -16,18 +16,21 @@ const STATE_LABEL: Record<StepState, string> = {
   done: "Concluída", running: "Em andamento", needs: "Precisa de você", failed: "Não concluída", cancelled: "Cancelada", pending: "Pendente",
 };
 const STATE_TONE: Record<StepState, string> = {
-  done: "text-foreground", running: "text-brand-ink", needs: "text-brand-ink", failed: "text-destructive", cancelled: "text-subtle-foreground", pending: "text-border-strong",
+  done: "text-success", running: "text-brand-ink", needs: "text-warning", failed: "text-destructive", cancelled: "text-subtle-foreground", pending: "text-border-strong",
 };
+const STATE_TITLE: Record<StepState, string> = {
+  done: "text-muted-foreground", running: "text-foreground", needs: "font-medium text-foreground", failed: "text-foreground", cancelled: "text-muted-foreground", pending: "text-muted-foreground",
+};
+const STATE_BAR: Record<StepState, StatusTone> = { done: "success", running: "lume", needs: "warning", failed: "danger", cancelled: "muted", pending: "muted" };
 
 /** "Abrir": a document opens in the canvas (or beside the chat), a download downloads, a page navigates. */
 export function OpenStep({ href, title, className }: { href: string; title: string; className?: string }) {
   const documents = useContext(DocumentLinksContext);
   const documentId = documentIdFrom(href);
-  const look = cn("inline-flex h-7 shrink-0 items-center gap-1 rounded-full px-2.5 text-[12.5px] text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-md:h-11", className);
-  const icon = <ArrowUpRightIcon className="size-3.5" aria-hidden="true" />;
-  if (href.startsWith("/api/")) return <a href={href} download className={look} aria-label={`Baixar: ${title}`}>Baixar{icon}</a>;
-  if (documentId && documents) return <button type="button" className={look} aria-label={`Abrir: ${title}`} onClick={() => documents.open(documentId, title)}>Abrir{icon}</button>;
-  return <Link href={href} className={look} aria-label={`Abrir: ${title}`}>Abrir{icon}</Link>;
+  const look = cn("-mr-2.5 inline-flex h-7 shrink-0 items-center gap-1 rounded-full px-2.5 text-[13px] text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-md:h-11", className);
+  if (href.startsWith("/api/")) return <a href={href} download className={look} aria-label={`Baixar: ${title}`}>Baixar</a>;
+  if (documentId && documents) return <button type="button" className={look} aria-label={`Abrir: ${title}`} onClick={() => documents.open(documentId, title)}>Abrir</button>;
+  return <Link href={href} className={look} aria-label={`Abrir: ${title}`}>Abrir</Link>;
 }
 
 function StepIcon({ state, className }: { state: StepState; className?: string }) {
@@ -38,31 +41,37 @@ function StepIcon({ state, className }: { state: StepState; className?: string }
   </span>;
 }
 
+/** The way down to the confirmation card a step waits on. */
+function ConfirmStep({ approvalId, title }: { approvalId: string; title: string }) {
+  function reveal() {
+    const card = document.getElementById(`approval-${approvalId}`);
+    card?.scrollIntoView({ block: "center" });
+    card?.focus({ preventScroll: true });
+  }
+  return <button type="button" onClick={reveal} aria-label={`Confirmar: ${title}`} className="-mr-2.5 inline-flex h-7 shrink-0 items-center rounded-full px-2.5 text-[13px] font-medium text-warning-ink outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring max-md:h-11">Confirmar</button>;
+}
+
 function StepRow({ step }: { step: PlanStep }) {
-  const ModuleIcon = step.module ? MODULE_ICONS[step.module] : null;
-  const reached = step.state !== "cancelled" && step.state !== "pending";
   return (
-    <li className="flex items-start gap-2.5 rounded-md p-2">
+    <li className="flex min-h-9 items-center gap-[11px] py-1">
       <StepIcon state={step.state} />
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        {step.module && ModuleIcon && <span className="flex items-center gap-[5px] text-xs font-medium text-muted-foreground max-md:hidden">
-          <ModuleIcon className="size-3" aria-hidden="true" />{MODULE_LABELS[step.module]}
-        </span>}
-        <span className={cn("text-[13.5px] leading-[1.4] break-words max-md:text-sm", reached ? "text-foreground" : "text-muted-foreground")}>{step.title}</span>
-        {/* A phone reads the module and the detail on one line under the title. */}
-        {(step.detail || step.module) && <span className={cn("line-clamp-2 text-[12.5px] leading-[1.45] break-words text-muted-foreground", !step.detail && "md:hidden")}>
-          {step.module && <span className="font-medium md:hidden">{MODULE_LABELS[step.module]}{step.detail && " · "}</span>}{step.detail}
-        </span>}
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className={cn("text-[14px] leading-[1.35] break-words", STATE_TITLE[step.state])}>{step.title}</span>
+        {/* A finished step is its title; only what is under way or went wrong has more to say. */}
+        {step.detail && (step.state === "running" || step.state === "failed") && <span className="line-clamp-1 text-[13px] leading-[1.4] break-words text-muted-foreground">{step.detail}</span>}
       </span>
-      {step.href && <OpenStep href={step.href} title={step.title} />}
+      {step.approvalId && step.state === "needs" ? <ConfirmStep approvalId={step.approvalId} title={step.title} /> : step.href && <OpenStep href={step.href} title={step.title} />}
     </li>
   );
 }
 
 /** The declared plan's steps as one list, without the card around them. */
 export function PlanStepList({ plan }: { plan: Plan }) {
-  return <ol className="flex flex-col p-1.5 max-md:p-1">{plan.steps.map((step) => <StepRow key={step.id} step={step} />)}</ol>;
+  return <ol className="flex flex-col">{plan.steps.map((step) => <StepRow key={step.id} step={step} />)}</ol>;
 }
+
+/** The card's ground, shared with the steps a collapsed row shows. */
+export const planSurface = "rounded-[18px] bg-canvas px-[18px] py-4";
 
 /**
  * One row that hides or shows the turn's steps. The person's choice is kept by the caller, so it
@@ -81,15 +90,20 @@ export function PlanDisclosure({ summary, expanded, onToggle, children }: { summ
   );
 }
 
-/** The turn's steps in one card, updated in place: done, running, waiting for the person. */
+/** The turn's steps in one card, updated in place: a bar of what happened, then done, running and waiting for the person. */
 export function PlanCard({ plan, running = false }: { plan: Plan; running?: boolean }) {
+  const progress = planProgress(plan);
   return (
-    <section aria-label="Plano do Lume" className="overflow-hidden rounded-lg border border-border bg-card">
-      <header className="flex flex-wrap items-center gap-x-2 border-b border-border px-3.5 py-2.5 text-[13px]">
-        <h3 className="text-[15px]">Plano do Lume</h3>
-        <InfoHint about="o plano do Lume" side="bottom" align="start" className="max-md:hidden">Os passos deste pedido. Num trabalho de várias etapas o Lume lista os passos previstos no começo e marca cada um quando acontece. Um passo marcado como “Precisa de você” espera a sua resposta.</InfoHint>
-        <span className="text-muted-foreground" aria-live={running ? "polite" : undefined}>{planSummary(plan)}</span>
+    <section aria-label="Plano do Sig" className={planSurface}>
+      <header className="flex flex-wrap items-baseline justify-between gap-x-3">
+        <h3 className="font-heading text-[17px] leading-[1.3] font-normal tracking-[-0.01em]">Plano do Sig</h3>
+        <p className="flex flex-wrap gap-x-3 text-[13px]">
+          {plan.needs > 0 && <StatusText tone="warning">{plan.needs === 1 ? "1 precisa de você" : `${plan.needs} precisam de você`}</StatusText>}
+          {plan.failed > 0 && <StatusText tone="danger">{plan.failed === 1 ? "1 com falha" : `${plan.failed} com falha`}</StatusText>}
+        </p>
       </header>
+      <SegmentedBar className="mt-2.5 mb-2 h-1.5" label={progress} parts={plan.steps.map((step) => ({ value: 1, tone: STATE_BAR[step.state] }))} />
+      {running && <p className="sr-only" aria-live="polite">{progress}</p>}
       <PlanStepList plan={plan} />
     </section>
   );

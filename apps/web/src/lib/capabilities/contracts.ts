@@ -10,6 +10,7 @@ import { agendaCapabilities } from './agenda';
 import { honorariosCapabilities } from './honorarios';
 import { calcCapabilities } from './calc';
 import { annexCapabilities } from './annexes';
+import { docxRevisionCapabilities } from './docx-revision';
 import { researchCapabilities } from './research';
 import { researchCaseCapabilities } from './research-case';
 import { verificationCapabilities } from './verification';
@@ -118,7 +119,7 @@ export const judicialSourceDto = z.object({
     query: z.string(), cache: z.string(), documents: z.string(), redistribution: z.string(), ai: z.string(),
   }).describe('Condição de uso por dimensão: permitido, restrito, proibido ou nao_esclarecido.'),
   coverage: z.object({ from: z.string().nullable(), to: z.string().nullable() })
-    .describe('Cobertura documentada pela fonte, que não é a cobertura já coletada pelo Lume.'),
+    .describe('Cobertura documentada pela fonte, que não é a cobertura já coletada pelo Sig.'),
   hasConnector: z.boolean().describe('Falso quando ainda não existe adaptador implementado para este tipo de fonte.'),
 });
 
@@ -139,7 +140,7 @@ export const judicialPublicationDto = z.object({
   publishedOn: z.string().nullable().describe('Data de publicação; distinta da disponibilização.'),
   revisionKind: z.enum(['original', 'republication', 'errata']),
   supersedesId: z.string().nullable(),
-  collectedAt: z.string().describe('Quando o Lume consultou a fonte.'),
+  collectedAt: z.string().describe('Quando o Sig consultou a fonte.'),
   courtAcronym: z.string().nullable().describe('Tribunal, como a fonte o informa (TRT6, TJPE).'),
   organName: z.string().nullable().describe('Vara ou órgão que expediu a comunicação.'),
   className: z.string().nullable().describe('Classe processual, como a fonte a escreve.'),
@@ -179,7 +180,7 @@ export const capabilities = {
   ...casePageCapabilities,
   ...caseTaskCapabilities,
   k5_help_search: { exposure: 'none', module: 'help', effect: 'read',
-    description: 'Consulta o manual oficial do Lume por assunto. Use para dúvidas sobre a plataforma, o próprio assistente, módulos, fluxos, confirmações e limitações. Retorna trechos e links do manual; não consulta dados privados do escritório.',
+    description: 'Consulta o manual oficial da Signum por assunto. Use para dúvidas sobre a plataforma, o próprio agente, módulos, fluxos, confirmações e limitações. Retorna trechos e links do manual; não consulta dados privados do escritório.',
     input: helpSearchInput, output: helpSearchOutput },
   ...workspaceCapabilities,
   ...agentSettingsCapabilities,
@@ -188,6 +189,7 @@ export const capabilities = {
   ...honorariosCapabilities,
   ...calcCapabilities,
   ...annexCapabilities,
+  ...docxRevisionCapabilities,
   ...researchCapabilities,
   ...researchCaseCapabilities,
   ...verificationCapabilities,
@@ -300,9 +302,11 @@ export const capabilities = {
   },
   k5_vault_save_artifact: { exposure: 'document',
     module: 'vault', effect: 'write', publish: ['agent'],
-    description: 'Salva no Cofre a versão atual de um documento do Lume, em PDF (layout A4 do Lume, com cabeçalho do escritório, paginação e assinaturas) ou DOCX (com o modelo Word), na Biblioteca ou num caso e pasta. Isto cria um arquivo no Cofre; o documento do Lume continua editável e não é substituído. Use somente quando a pessoa pedir explicitamente um arquivo no Cofre ou em PDF/DOCX; se "guardar no caso" estiver ambíguo, pergunte antes. Repetir a mesma versão, formato e destino devolve a cópia existente; uma nova versão vira outro arquivo.',
+    description: 'Salva no Cofre a versão atual de um documento do Sig, em PDF (layout A4 limpo por padrão; includeOfficeHeader=true inclui o nome do escritório no cabeçalho) ou DOCX (com o modelo Word timbrado, se houver, a menos que includeOfficeTemplate=false), na Biblioteca ou num caso e pasta. Isto cria um arquivo no Cofre; o documento do Sig continua editável e não é substituído. Use somente quando a pessoa pedir explicitamente um arquivo no Cofre ou em PDF/DOCX; se "guardar no caso" estiver ambíguo, pergunte antes. Repetir a mesma versão, formato, opções e destino devolve a cópia existente; uma nova versão vira outro arquivo.',
     input: z.object({ artifactId: identifier, version: z.number().int().positive(), format: z.enum(['pdf', 'docx']).default('pdf'),
-      scope: z.enum(['library', 'case']), caseId: identifier.optional(), folderId: identifier.nullish() }),
+      scope: z.enum(['library', 'case']), caseId: identifier.optional(), folderId: identifier.nullish(),
+      includeOfficeHeader: z.boolean().optional().describe('Para PDF: incluir o nome do escritório no cabeçalho (padrão: preferência do documento, falsa em novos documentos).'),
+      includeOfficeTemplate: z.boolean().optional().describe('Para DOCX: aplicar o modelo Word timbrado configurado; false gera um DOCX limpo sem timbrado.') }),
     output: z.object({ document: documentDto }),
   },
   k5_vault_list_folders: {
@@ -422,12 +426,14 @@ export const capabilities = {
   k5_artifacts_draft: { exposure: 'artifact',
     module: 'artifacts', effect: 'write',
     publish: ['agent'],
-    description: 'Cria um documento do Lume nesta conversa (petição, contrato, notificação, parecer, e-mail formal): um texto editável que a pessoa abre ao lado do chat. Não é um arquivo do Cofre. O texto é redigido pelo modelo de redação jurídica do escritório, que não vê a conversa: em instructions, diga o que o documento deve conter (tipo de peça, partes, pedidos, estrutura, tom); em material, passe os fatos, trechos e referências que você consultou, cada um com sua fonte. Use por padrão quando pedirem um texto, inclusive para copiar uma peça que já existe: leia a peça e crie o documento novo com o texto dela. O documento é criado na hora e o redator o escreve em segundo plano, em alguns minutos: o resultado volta com drafting "running" e o texto ainda vazio. Não espere nem leia o documento nesta resposta; diga à pessoa que ele está sendo redigido e aparece no documento aberto quando ficar pronto.',
+    description: 'Cria um documento do Sig nesta conversa (petição, contrato, notificação, parecer, e-mail formal): um texto editável que a pessoa abre ao lado do chat. Não é um arquivo do Cofre. O texto é redigido pelo modelo de redação jurídica do escritório, que não vê a conversa: em instructions, diga o que o documento deve conter (tipo de peça, partes, pedidos, estrutura, tom); em material, passe os fatos, trechos e referências que você consultou, cada um com sua fonte. Use por padrão quando pedirem um texto, inclusive para copiar uma peça que já existe: leia a peça e crie o documento novo com o texto dela. Novos documentos começam limpos, sem o nome do escritório no cabeçalho do PDF (includeOfficeHeader=false); passe includeOfficeHeader=true se pedirem o nome do escritório, e includeOfficeTemplate=false se pedirem explicitamente sem timbrado Word. O documento é criado na hora e o redator o escreve em segundo plano, em alguns minutos: o resultado volta com drafting "running" e o texto ainda vazio. Não espere nem leia o documento nesta resposta; diga à pessoa que ele está sendo redigido e aparece no documento aberto quando ficar pronto.',
     input: z.object({
       title: z.string().trim().min(1).max(200).describe('Nome do documento, como a pessoa o reconheceria.'),
       instructions: z.string().trim().min(1).max(20_000).describe('O que redigir: tipo de documento, partes, pedidos, estrutura e tom.'),
       material: z.string().max(150_000).optional().describe('Fatos, trechos e referências que o documento deve usar, cada um com sua fonte. Inclua tudo de que o redator precisa: ele não vê a conversa nem os anexos.'),
       validationIssues: z.array(reviewIssue).max(100).optional().describe('Pontos para revisão que você já identificou. Cada um vira um comentário no documento: informe title, reason com o motivo concreto da conferência e quote com o trecho exato a que se refere.'),
+      includeOfficeHeader: z.boolean().optional().describe('Se true, inclui o nome do escritório no cabeçalho do PDF. Padrão: false.'),
+      includeOfficeTemplate: z.boolean().optional().describe('Se false, omite também qualquer modelo Word timbrado (.docx) na prévia e exportação deste documento.'),
       idempotencyKey,
     }),
     output: z.object({ artifact: artifactDto, citations: citationSummaryDto.optional() }),
@@ -449,7 +455,7 @@ export const capabilities = {
   k5_artifacts_page: { exposure: 'artifact',
     module: 'artifacts', effect: 'write',
     publish: ['agent'],
-    description: 'Cria uma página do Lume nesta conversa: um documento HTML completo (HTML, CSS e JavaScript num arquivo só) que a pessoa abre ao lado do chat. Use para quadros, relatórios visuais, linhas do tempo, comparativos, simuladores e calculadoras interativas; para texto que vai ser editado, assinado ou exportado em Word, use k5_artifacts_draft. A página roda isolada e sem internet: ponha todo CSS e JavaScript inline, sem bibliotecas, fontes ou imagens externas (imagem só em data: URI), e não use fetch, formulários que enviam dados, cookies nem localStorage. Faça um layout que funcione de 360px à largura toda, com contraste legível em fundo claro. Para alterar depois, leia com k5_artifacts_get e use k5_artifacts_edit.',
+    description: 'Cria uma página do Sig nesta conversa: um documento HTML completo (HTML, CSS e JavaScript num arquivo só) que a pessoa abre ao lado do chat. Use para quadros, relatórios visuais, linhas do tempo, comparativos, simuladores e calculadoras interativas; para texto que vai ser editado, assinado ou exportado em Word, use k5_artifacts_draft. A página roda isolada e sem internet: ponha todo CSS e JavaScript inline, sem bibliotecas, fontes ou imagens externas (imagem só em data: URI), e não use fetch, formulários que enviam dados, cookies nem localStorage. Faça um layout que funcione de 360px à largura toda, com contraste legível em fundo claro. Para alterar depois, leia com k5_artifacts_get e use k5_artifacts_edit.',
     input: z.object({
       title: z.string().trim().min(1).max(200).describe('Nome da página, como a pessoa a reconheceria.'),
       html: z.string().trim().min(1).max(400_000).describe('Documento HTML completo, de <!doctype html> a </html>, com CSS e JavaScript inline.'),
@@ -461,11 +467,13 @@ export const capabilities = {
     module: 'artifacts', effect: 'write',
     // The person's own text. The agent drafts through k5_artifacts_draft, on the drafting model.
     publish: [],
-    description: 'Cria um documento nesta conversa (petição, contrato, notificação, parecer, e-mail formal) em Markdown: títulos com #, negrito, itálico, listas, citações com > e tabelas no formato | coluna | coluna |. Para o PDF: dados das partes e prazos como lista de itens `- **Rótulo:** valor` viram um quadro de dados; uma linha só de underscores (`______________________`) seguida do nome e, na linha de baixo, do cargo ou OAB marca uma assinatura (duas seguidas ficam lado a lado, e `CONTRATANTE: Nome` põe o papel acima da linha). A pessoa o abre ao lado do chat, edita e exporta em Word com o timbrado do escritório. Use quando pedirem um texto para usar fora da conversa.',
+    description: 'Cria um documento nesta conversa (petição, contrato, notificação, parecer, e-mail formal) em Markdown: títulos com #, negrito, itálico, listas, citações com > e tabelas no formato | coluna | coluna |. Para o PDF: dados das partes e prazos como lista de itens `- **Rótulo:** valor` viram um quadro de dados; uma linha só de underscores (`______________________`) seguida do nome e, na linha de baixo, do cargo ou OAB marca uma assinatura (duas seguidas ficam lado a lado, e `CONTRATANTE: Nome` põe o papel acima da linha). A pessoa o abre ao lado do chat, edita e exporta em PDF ou Word. Use quando pedirem um texto para usar fora da conversa.',
     input: z.object({
       title: z.string().trim().min(1).max(200).describe('Nome do documento, como a pessoa o reconheceria.'),
       content: z.string().trim().min(1).max(200_000).describe('Texto completo em Markdown.'),
       validationIssues: z.array(reviewIssue).max(100).optional().describe('Pontos para revisão. Cada um vira um comentário no documento: informe title, reason com o motivo concreto da conferência, quote com o trecho exato a que se refere e, se preciso, details. Você decide quais registrar.'),
+      includeOfficeHeader: z.boolean().optional(),
+      includeOfficeTemplate: z.boolean().optional(),
       idempotencyKey,
     }),
     output: z.object({ artifact: artifactDto, citations: citationSummaryDto.optional() }),
@@ -491,7 +499,7 @@ export const capabilities = {
   k5_artifacts_list: { exposure: 'artifact',
     module: 'artifacts', effect: 'read',
     publish: ['agent'],
-    description: 'Lista documentos do Lume, sem o texto. Com um caso, fontes ou documento no contexto do pedido, lista só o documento aberto, os desta conversa e os ligados a esse contexto; outsideContext conta os demais. Sem contexto, inclui os mais recentes da pessoa. Use para achar o documento de que a pessoa fala.',
+    description: 'Lista documentos do Sig, sem o texto. Com um caso, fontes ou documento no contexto do pedido, lista só o documento aberto, os desta conversa e os ligados a esse contexto; outsideContext conta os demais. Sem contexto, inclui os mais recentes da pessoa. Use para achar o documento de que a pessoa fala.',
     input: z.object({
       limit: z.number().int().min(1).max(30).default(10),
       everywhere: z.boolean().optional().describe('Inclui os documentos recentes da pessoa fora do contexto do pedido.'),
@@ -502,7 +510,7 @@ export const capabilities = {
   },
   k5_artifacts_delete: {
     module: 'artifacts', effect: 'write', exposure: 'none', idempotency: 'domain',
-    description: 'Exclui definitivamente um documento pessoal do Lume (minuta, cronologia ou artefato) e seu histórico. Leia o documento com k5_artifacts_get e informe a versão atual. Cópias publicadas ou salvas no Cofre têm operações próprias.',
+    description: 'Exclui definitivamente um documento pessoal do Sig (minuta, cronologia ou artefato) e seu histórico. Leia o documento com k5_artifacts_get e informe a versão atual. Cópias publicadas ou salvas no Cofre têm operações próprias.',
     input: z.object({ artifactId: identifier, version: z.number().int().positive(), approvalId: uuid.optional() }),
     output: z.object({ success: z.boolean() }),
   },
@@ -535,16 +543,34 @@ export const capabilities = {
     input: z.object({ artifactId: identifier, version: z.number().int().positive(), idempotencyKey }),
     output: z.object({ artifact: artifactDto }),
   },
+  k5_artifacts_set_export_options: { exposure: 'artifact',
+    module: 'artifacts', effect: 'write',
+    description: 'Define as preferências de identificação do escritório para pré-visualização e exportação de um documento do Sig: includeOfficeHeader controla o nome do escritório no cabeçalho do PDF (padrão: false) e includeOfficeTemplate controla se um modelo Word timbrado (.docx) configurado é aplicado (padrão: true). Use quando a pessoa pedir para remover ou incluir o nome do escritório ou timbrado do documento.',
+    input: z.object({
+      artifactId: identifier,
+      includeOfficeHeader: z.boolean().optional().describe('true para incluir o nome do escritório no cabeçalho do PDF; false para omitir.'),
+      includeOfficeTemplate: z.boolean().optional().describe('false para ignorar qualquer modelo Word timbrado (.docx) na prévia e exportação; true para aplicar o modelo configurado.'),
+      idempotencyKey,
+    }),
+    output: z.object({ artifact: artifactDto }),
+  },
   k5_artifacts_export_docx: { exposure: 'artifact',
     module: 'artifacts', effect: 'read',
-    description: 'Obtém link autenticado de exportação DOCX para um documento gerado. Use somente quando a pessoa pedir o arquivo em Word/DOCX.',
-    input: z.object({ artifactId: identifier }),
+    description: 'Obtém link autenticado de exportação DOCX para um documento gerado. Use somente quando a pessoa pedir o arquivo em Word/DOCX. Passe includeOfficeTemplate=false para exportar sem timbrado do escritório.',
+    input: z.object({
+      artifactId: identifier,
+      includeOfficeTemplate: z.boolean().optional().describe('false omite o modelo Word timbrado (.docx) configurado para gerar um DOCX limpo; quando omitido, segue a preferência do documento.'),
+    }),
     output: z.object({ downloadUrl: z.string(), fileName: z.string() }),
   },
   k5_artifacts_export_pdf: { exposure: 'artifact',
     module: 'artifacts', effect: 'read',
-    description: 'Obtém o link autenticado para gerar PDF com PDFcn a partir da versão salva do documento. Use somente quando a pessoa pedir o arquivo em PDF. Usa layout A4 do Lume, sem aplicar o modelo Word, com o nome do escritório no cabeçalho, título e "Página X de Y" no rodapé, quadros de dados e linhas de assinatura (veja a convenção de Markdown ao criar o documento). O conteúdo é dado; não executa código produzido pelo modelo.',
-    input: z.object({ artifactId: identifier, version: z.number().int().positive() }),
+    description: 'Obtém o link autenticado para gerar PDF com PDFcn a partir da versão salva do documento. Use somente quando a pessoa pedir o arquivo em PDF. Usa layout A4 limpo da Signum, sem aplicar o modelo Word, com título e "Página X de Y" no rodapé, quadros de dados e linhas de assinatura. O nome do escritório NÃO entra no cabeçalho por padrão; informe includeOfficeHeader=true apenas quando a pessoa quiser o nome do escritório no cabeçalho (ou omita para seguir a preferência do documento). O conteúdo é dado; não executa código produzido pelo modelo.',
+    input: z.object({
+      artifactId: identifier,
+      version: z.number().int().positive(),
+      includeOfficeHeader: z.boolean().optional().describe('true inclui o nome do escritório no cabeçalho fixo; false gera PDF limpo sem nome do escritório. Quando omitido, usa a preferência do documento (padrão: false).'),
+    }),
     output: z.object({ downloadUrl: z.string(), fileName: z.string(), version: z.number().int().positive() }),
   },
   k5_conversations_list: {
@@ -581,14 +607,14 @@ export const capabilities = {
   },
   k5_memory_get: {
     module: 'memory', effect: 'read',
-    description: 'Mostra o que o Lume guardou na memória de trabalho sobre a pessoa neste escritório (preferências e pedidos para lembrar) e, em inferred, o que aprendeu sobre ela ao longo das conversas. inferred são inferências e podem estar erradas.',
+    description: 'Mostra o que o Sig guardou na memória de trabalho sobre a pessoa neste escritório (preferências e pedidos para lembrar) e, em inferred, o que aprendeu sobre ela ao longo das conversas. inferred são inferências e podem estar erradas.',
     input: z.object({}),
     output: z.object({ memory: z.string(), updatedAt: z.string().nullable(), inferred: z.array(z.string()) }),
     publish: ['agent'],
   },
   k5_memory_clear: {
     module: 'memory', effect: 'write',
-    description: 'Apaga a memória de trabalho do Lume sobre a pessoa neste escritório e o que ele aprendeu sobre ela ao longo das conversas. Use quando ela pedir para o Lume esquecer.',
+    description: 'Apaga a memória de trabalho do Sig sobre a pessoa neste escritório e o que ele aprendeu sobre ela ao longo das conversas. Use quando ela pedir para o Sig esquecer.',
     input: z.object({}),
     output: z.object({ cleared: z.boolean() }),
     publish: ['agent'],
@@ -717,7 +743,7 @@ export const capabilities = {
   },
   k5_judicial_list_alerts: {
     module: 'judicial', effect: 'read',
-    description: 'Lista os eventos observados pelo Lume: publicação nova, achado histórico de backfill, correção ou falha de atualização. Quando subjectKind é publication, subjectId é a publicação a abrir com k5_judicial_get_publication.',
+    description: 'Lista os eventos observados pelo Sig: publicação nova, achado histórico de backfill, correção ou falha de atualização. Quando subjectKind é publication, subjectId é a publicação a abrir com k5_judicial_get_publication.',
     input: z.object({
       caseId: identifier.optional(), installationId: identifier.optional(),
       unreadOnly: z.boolean().default(false), limit: z.number().int().min(1).max(50).default(20),

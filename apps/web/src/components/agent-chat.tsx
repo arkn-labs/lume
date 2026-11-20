@@ -19,7 +19,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Hint, TooltipProvider } from "@/components/ui/tooltip";
 import { type Modalities } from "@/lib/ai-modalities";
-import { attachmentPart, MAX_CHAT_ATTACHMENTS, MAX_CHAT_FILE_BYTES, MAX_CHAT_IMAGE_BYTES, type ChatAttachment } from '@k5/contracts/chat-attachment-contract';
+import { attachmentPart, type ChatAttachment } from '@k5/contracts/chat-attachment-contract';
+import { selectAttachableFiles } from '@/lib/chat-attachment-selection';
 import { chatMentionSchema, MAX_CHAT_MENTIONS, mentionKey, mentionPart, type ChatMention } from '@k5/contracts/chat-mention-contract';
 import { mentionsInText } from '@k5/contracts/composer-trigger';
 import { THINKING, type ChatStatus } from "@k5/contracts/chat-status";
@@ -41,7 +42,7 @@ import { canvasCommandSchema, isCanvasHref } from '@k5/contracts/canvas-protocol
 import { resourceKey } from '@/lib/lume-workspace';
 import { useConversationBridge, type ConversationSummary } from '@/components/lume/conversation-bridge';
 
-const DOCUMENT_WRITES = new Set(["k5_artifacts_draft", "k5_artifacts_revise", "k5_artifacts_create", "k5_artifacts_page", "k5_artifacts_edit", "k5_artifacts_update", "k5_artifacts_restore_version"]);
+const DOCUMENT_WRITES = new Set(["k5_artifacts_draft", "k5_artifacts_revise", "k5_artifacts_create", "k5_artifacts_page", "k5_artifacts_edit", "k5_artifacts_update", "k5_artifacts_restore_version", "k5_artifacts_set_export_options"]);
 type Conversation = ConversationSummary;
 
 function unwrapConversations(value: unknown): Conversation[] {
@@ -149,7 +150,7 @@ function StartingThread({ text }: { text: string }) {
       </div>
       <div className="lume-composer-wrap sticky bottom-0 z-10 mt-auto shrink-0 px-5 pt-3 pb-3 max-md:px-4" aria-hidden="true">
         <div className="flex min-w-0 flex-col gap-1.5 rounded-xl border border-border-strong bg-card pt-3 pr-2.5 pb-2 pl-4 shadow-(--shadow-float) max-md:px-3">
-          <p className="min-h-[calc(2lh+4px)] py-0.5 text-[14.5px] leading-normal text-subtle-foreground max-md:min-h-[calc(1lh+4px)] max-md:text-base">Peça algo ao Lume</p>
+          <p className="min-h-[calc(2lh+4px)] py-0.5 text-[14.5px] leading-normal text-subtle-foreground max-md:min-h-[calc(1lh+4px)] max-md:text-base">Peça algo ao Sig</p>
           <div className="flex h-8 items-center justify-end max-md:h-11"><span className="size-8 rounded-full bg-primary/60 max-md:size-11" /></div>
         </div>
       </div>
@@ -237,6 +238,12 @@ function RuntimeThread({ conversationId, identityKey, messages, onFilesSent, onM
     }) };
   });
   const [working, setWorking] = useState('');
+  // Steering sent during this turn: shown at once, marked read when a model call takes it in.
+  const [steerNotes, setSteerNotes] = useState<Array<{ id: string; text: string; read: boolean }>>([]);
+  const steerNotesRef = useRef(steerNotes);
+  useEffect(() => { steerNotesRef.current = steerNotes; }, [steerNotes]);
+  const steerSent = useRef(new Set<string>());
+  const steerDeferred = useRef(new Set<string>());
   const [runTarget, setRunTarget] = useState<string | null>(() => storedMessageScope(messages.findLast(message => message.role === 'user'))?.label ?? null);
   const [runHref, setRunHref] = useState<string | undefined>(() => storedMessageScope(messages.findLast(message => message.role === 'user'))?.canvasHref);
   const [activityHref, setActivityHref] = useState<string>();
@@ -254,6 +261,11 @@ function RuntimeThread({ conversationId, identityKey, messages, onFilesSent, onM
         else if (parsed.success) setActivityHref(parsed.data.href);
       }
       if (part.type === 'data-status') setWorking((part.data as ChatStatus).label);
+      if (part.type === 'data-steering' && part.data && typeof part.data === 'object' && 'id' in part.data) {
+        const noteId = String((part.data as { id: unknown }).id);
+        steerDeferred.current.delete(noteId);
+        setSteerNotes(current => current.map(note => note.id === noteId ? { ...note, read: true } : note));
+      }
       if (part.type === 'data-scope' && part.data && typeof part.data === 'object' && 'label' in part.data) {
         setRunTarget(String(part.data.label));
         setRunHref('canvasHref' in part.data && typeof part.data.canvasHref === 'string' ? part.data.canvasHref : undefined);
@@ -297,7 +309,7 @@ function RuntimeThread({ conversationId, identityKey, messages, onFilesSent, onM
       setChatMessages(stored);
     };
     dropped.current = () => {
-      if (reconnects.current >= MAX_RECONNECTS) { onError('A conexão com o Lume caiu. Verifique a internet e abra a conversa de novo para ver a resposta.'); return; }
+      if (reconnects.current >= MAX_RECONNECTS) { onError('A conexão com o Sig caiu. Verifique a internet e abra a conversa de novo para ver a resposta.'); return; }
       reconnects.current += 1;
       const offline = document.visibilityState === 'hidden' || !navigator.onLine;
       if (!offline) { timer = setTimeout(() => void reconnect(), 500 * reconnects.current); return; }
@@ -356,6 +368,8 @@ function RuntimeThread({ conversationId, identityKey, messages, onFilesSent, onM
     }
     return chat.sendMessage(message, requestOptions);
   };
+  const steerSend = useRef(sendMessage);
+  useLayoutEffect(() => { steerSend.current = sendMessage; });
   const regenerate: typeof chat.regenerate = options => {
     onSend(controller.getSnapshot().navigation);
     const index = options?.messageId ? chat.messages.findIndex(message => message.id === options.messageId) : chat.messages.length - 1;
@@ -370,11 +384,37 @@ function RuntimeThread({ conversationId, identityKey, messages, onFilesSent, onM
     await chat.stop();
     await fetch(`/api/chat/${encodeURIComponent(conversationId)}/stop`, { method: 'POST' }).catch(() => undefined);
   };
+  // A steering note the turn ended without reading goes out as the next message, in its own turn.
+  const sendSteerAsMessage = useCallback((note: { id: string; text: string }) => {
+    if (steerSent.current.has(note.id)) return;
+    steerSent.current.add(note.id);
+    steerDeferred.current.delete(note.id);
+    setSteerNotes(current => current.filter(item => item.id !== note.id));
+    setChatMessages(current => current.filter(message => message.id !== note.id));
+    void steerSend.current({ text: note.text });
+  }, [setChatMessages]);
+  const steer = useCallback(async (raw: string) => {
+    const text = raw.trim();
+    if (!text) return;
+    const note = { id: crypto.randomUUID(), text, read: false };
+    setSteerNotes(current => [...current, note]);
+    setChatMessages(current => [...current, { id: note.id, role: 'user' as const, metadata: { steering: 'queued' }, parts: [{ type: 'text' as const, text }] }]);
+    try {
+      const response = await fetch(`/api/chat/${encodeURIComponent(conversationId)}/steer`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: note.id, text }) });
+      if (response.status === 401) { onAccessLost(); return; }
+      if (response.ok) return;
+      throw new Error('steer refused');
+    } catch {
+      // No turn took it (it may have just ended): send it as a normal message once the page is ready.
+      steerDeferred.current.add(note.id);
+      if (chat.status === 'ready') sendSteerAsMessage(note);
+    }
+  }, [conversationId, onAccessLost, setChatMessages, chat.status, sendSteerAsMessage]);
   const runtime = useAISDKRuntime({ ...chat, sendMessage, regenerate, stop: stopTurn });
   const sendCurrent = useRef(sendMessage);
   useLayoutEffect(() => { sendCurrent.current = sendMessage; });
   useEffect(() => registerSender(text => {
-    if (reconnecting || chat.status === 'submitted' || chat.status === 'streaming') throw new Error('Aguarde a resposta atual do Lume.');
+    if (reconnecting || chat.status === 'submitted' || chat.status === 'streaming') throw new Error('Aguarde a resposta atual do Sig.');
     void sendCurrent.current({ text });
   }), [registerSender, chat.status, reconnecting]);
   // Início's request goes out as this conversation's first message, through the same send path,
@@ -387,6 +427,17 @@ function RuntimeThread({ conversationId, identityKey, messages, onFilesSent, onM
     void sendCurrent.current({ text: firstMessage });
   }, [firstMessage, onFirstMessageSent, reconnecting, chat.status]);
   const running = chat.status === 'submitted' || chat.status === 'streaming';
+  // When a turn ends, the first steering note it never read goes out as the next message; notes it
+  // read are part of its answer and leave the list. One per turn, so each gets its own answer.
+  const steerTurnWasRunning = useRef(false);
+  useEffect(() => {
+    if (running) { steerTurnWasRunning.current = true; return; }
+    if (chat.status !== 'ready' || reconnecting || !steerTurnWasRunning.current) return;
+    steerTurnWasRunning.current = false;
+    const unread = steerNotesRef.current.find(note => !note.read);
+    if (!unread) { setSteerNotes([]); return; }
+    sendSteerAsMessage(unread);
+  }, [running, chat.status, reconnecting, sendSteerAsMessage]);
   const latest = chat.messages.findLast(message => message.role === 'assistant');
   const plan = buildPlan(latest?.parts.flatMap(part => part.type.startsWith('data-') && 'data' in part ? [{ name: part.type.slice(5), data: part.data }] : []) ?? [], { running: running ? working || THINKING : null, decisions });
   const activityState = running ? 'working' : plan.needs ? 'attention' : 'idle';
@@ -397,7 +448,8 @@ function RuntimeThread({ conversationId, identityKey, messages, onFilesSent, onM
     setActivity?.({ state: activityState, caseId: storedMessageScope(chat.messages.findLast(message => message.role === 'user'))?.caseId, place: touched ? resourceKey(touched) : undefined });
   }, [activityState, activityHref, runHref, controller, setActivity, chat.messages]);
   useEffect(() => () => setActivity?.({ state: 'idle' }), [setActivity]);
-  const currentTools = { ...tools, contextReady: tools.contextReady && !reconnecting, runningTarget: running && (runHref !== controller.getSnapshot().resource?.href || runTarget !== tools.contextLabel) ? runTarget : null };
+  const steeringStatus = !running ? null : steerNotes.some(note => !note.read) ? 'O Sig vai ler sua instrução no próximo passo.' : steerNotes.length ? 'O Sig já leu sua instrução.' : null;
+  const currentTools = { ...tools, contextReady: tools.contextReady && !reconnecting, onSteer: steer, steeringStatus, runningTarget: running && (runHref !== controller.getSnapshot().resource?.href || runTarget !== tools.contextLabel) ? runTarget : null };
   return <ConversationIdContext.Provider value={conversationId}><WorkingContext.Provider value={chat.status === 'submitted' ? '' : working}>
     <SharedProposalContext.Provider value={{ selected: selectedProposal, select: selectProposal }}>
     <ApprovalDecisionsContext.Provider value={approvalDecisions}>
@@ -453,17 +505,11 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
   }, [identityKey, setDraftFiles, setDraftMentions]);
   const handledCalls = useRef(new Set<string>());
 
-  const attachFiles = useCallback(async (files: File[]) => {
-    if(!selectedId) return;
+  /** Uploads files into a conversation's next message, reporting each one that stays out. */
+  const storeFiles = useCallback(async (conversationId: string, files: File[], existing: number) => {
+    // The conversation's staged files count against the six of its next message.
     setError("");
-    const room=MAX_CHAT_ATTACHMENTS-(draftFiles[selectedId]?.length??0)-uploading;
-    const problems:string[]=[];
-    if(files.length>room) problems.push(room>0?`Anexe até seis arquivos por mensagem; ${files.length-room} ficaram de fora.`:'Anexe até seis arquivos por mensagem.');
-    const accepted=files.slice(0,Math.max(0,room)).filter(file=>{
-      const image=file.type.startsWith('image/');
-      if(file.size>(image?MAX_CHAT_IMAGE_BYTES:MAX_CHAT_FILE_BYTES)) {problems.push(`${file.name}: ${image?'a imagem excede 10 MB':'o arquivo excede 25 MB'}.`);return false;}
-      return true;
-    });
+    const { accepted, problems } = selectAttachableFiles(files, existing, uploading);
     const report=()=>{ if(problems.length) setError(problems.join(' ')); };
     if(!accepted.length) {report();return;}
     setUploading(count=>count+accepted.length);
@@ -471,11 +517,11 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
       try {
         const body = new FormData();
         body.set("file", file);
-        body.set('conversationId',selectedId);
+        body.set('conversationId',conversationId);
         const response = await fetch('/api/chat/attachments', { method: 'POST', body });
         const result = await response.json().catch(()=>({})) as {error?:string;attachment?:ChatAttachment};
         if(!response.ok||!result.attachment) throw new Error(result.error??'Não foi possível enviar o arquivo.');
-        setDraftFiles(current=>({...current,[selectedId]:[...(current[selectedId]??[]),result.attachment!]}));
+        setDraftFiles(current=>({...current,[conversationId]:[...(current[conversationId]??[]),result.attachment!]}));
       } catch (cause) {
         const reason=cause instanceof Error ? cause.message : "Não foi possível enviar o arquivo.";
         problems.push(accepted.length>1?`${file.name}: ${reason}`:reason);
@@ -484,7 +530,12 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
       }
     }));
     report();
-  }, [selectedId,draftFiles,uploading,setDraftFiles]);
+  }, [uploading, setDraftFiles]);
+
+  const attachFiles = useCallback(async (files: File[]) => {
+    if (!selectedId) return;
+    await storeFiles(selectedId, files, draftFiles[selectedId]?.length ?? 0);
+  }, [selectedId, draftFiles, storeFiles]);
 
   async function removeDraftFile(id:string) {
     const response=await fetch(`/api/chat/attachments/${encodeURIComponent(id)}`,{method:'DELETE'});
@@ -686,7 +737,7 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
       if (isWriteCapability(step.name)) { handledCalls.current.add(step.callId); capabilityCompleted(step.name); }
       if (!step.href) return;
       handledCalls.current.add(step.callId);
-      const id = (DOCUMENT_WRITES.has(step.name) || /^k5_case_pages_(create|update|publish|restore)$/.test(step.name)) ? documentKeyFrom(step.href) : null;
+      const id = (DOCUMENT_WRITES.has(step.name) || /^k5_case_pages_(create|update|publish|restore|set_export_options)$/.test(step.name)) ? documentKeyFrom(step.href) : null;
       if (id) controller.dispatch({ type: 'changed', key: id });
       if (step.canvasAction !== 'touch' && canonicalCanvasHref(step.href)) void openResource(step.href, sendNavigation.current?.conversationId === selectedId ? sendNavigation.current.navigation : -1, true);
     },
@@ -710,7 +761,7 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
     showHistory() { writeListOpen(true); },
     remove(id) { setDeleting(id); },
     rename(id, title) { void renameConversation(id, title); },
-    async start({ text, mentions }) {
+    async start({ text, mentions, files = [] }) {
       pendingFirst.current = true;
       setError('');
       writeListOpen(false);
@@ -718,6 +769,9 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
       try {
         const conversation = await createConversation();
         if (mentions.length) setDraftMentions(current => ({ ...current, [conversation.id]: mentions.slice(0, MAX_CHAT_MENTIONS) }));
+        // Files picked on Início upload into the conversation just created, before its first
+        // message goes out, so they ride with it like files picked in the panel.
+        if (files.length) await storeFiles(conversation.id, [...files], 0);
         setFirstMessage({ conversationId: conversation.id, text });
       } catch (cause) {
         pendingFirst.current = false;
@@ -725,7 +779,7 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
         throw cause;
       } finally { setStarting(null); }
     },
-  }), [bridge, createConversation, renameConversation]);
+  }), [bridge, createConversation, renameConversation, storeFiles]);
 
   return (
     <UserNameContext value={displayName}><TooltipProvider>

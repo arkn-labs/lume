@@ -2,14 +2,15 @@
 
 import { useRef, useState } from 'react';
 import { CheckCircleIcon, CircleDashedIcon, CircleIcon, CircleNotchIcon } from '@/components/ui/icons';
+import { SegmentedBar, StatusText } from '@/components/canvas/canvas-controls';
 import { CanvasRow, CanvasSection } from '@/components/canvas/canvas-page';
 import { caseHref } from '@/components/shell/modules';
 import { Button } from '@/components/ui/button';
 import { checklistCopy, checklistHref, type ChecklistStep, type OnboardingState, type OnboardingUpdate } from '@/lib/onboarding-checklist';
 import { useWorkspaceQuery } from '@/lib/query/workspace-query';
 
-const icons = { pending: <CircleIcon />, processing: <CircleNotchIcon />, done: <CheckCircleIcon />, skipped: <CircleDashedIcon /> };
-const statuses = { pending: undefined, processing: 'Processando o documento…', done: 'Concluído', skipped: 'Pulado' };
+const icons = { pending: <CircleIcon />, processing: <CircleNotchIcon />, done: <CheckCircleIcon className="text-success" />, skipped: <CircleDashedIcon /> };
+const statuses = { pending: undefined, processing: 'Processando o documento…', done: undefined, skipped: 'Pulado' };
 
 /**
  * Primeiros passos: the office's most common path as a short list on Início. Each step ticks itself
@@ -50,15 +51,18 @@ export function FirstSteps() {
     <CanvasSection title="Primeiros passos" label="Primeiros passos"
       action={<Button variant="ghost" size="sm" aria-busy={busy === 'dismiss'} disabled={busy !== null}
         onClick={() => void update({ dismiss: true }, 'Primeiros passos dispensados.')}>Dispensar</Button>}>
-      <p className="-mt-1 text-[13.5px] text-muted-foreground">
-        {completed} de {checklist.steps.length} concluídos. Cada passo se marca sozinho quando você faz o que ele pede.
-      </p>
+      <div className="flex flex-col gap-1.5">
+        <SegmentedBar units label={`${completed} de ${checklist.steps.length} passos concluídos`}
+          parts={[{ value: completed, tone: 'success' }, { value: checklist.steps.length - completed, tone: 'muted' }]} />
+        <StatusText tone="success" className="text-[13px]">{completed} de {checklist.steps.length} concluídos</StatusText>
+      </div>
       <ol ref={list} tabIndex={-1} aria-label="Passos" className="flex flex-col gap-0.5 outline-none">
         {checklist.steps.map(step => {
           const copy = checklistCopy[step.id];
+          const done = step.state === 'done';
           return (
             <li key={step.id} className="flex min-w-0 items-center gap-2">
-              <CanvasRow className="min-w-0 flex-1" stacked icon={icons[step.state]} title={copy.title} detail={copy.detail}
+              <CanvasRow className="min-w-0 flex-1" stacked={!done} icon={icons[step.state]} title={done ? <span className="font-normal text-muted-foreground">{copy.title}</span> : copy.title} detail={done ? undefined : copy.detail}
                 status={statuses[step.state]} href={step.state === 'done' ? undefined : href(step)}
                 label={step.state === 'done' ? undefined : `${copy.action}: ${copy.title}`} />
               {step.state === 'pending' && <Button variant="ghost" size="sm" className="shrink-0 text-muted-foreground"

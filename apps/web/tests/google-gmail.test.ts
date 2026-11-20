@@ -6,6 +6,9 @@ import { googleFixture, installFakeGoogle, respond, setRule } from './google-fix
 import { setGoogleTransport } from '../src/lib/google/transport';
 import { createMailUpload, deleteDraft, getThread, importAttachment, listThreads, modifyThread, saveDraft, sendMail } from '../src/lib/google/gmail/service';
 import { runCapability } from '../src/lib/agent-tools';
+import { decideAgentApproval } from '../src/lib/application/agent-approvals';
+import { approvalIdFromMessage } from '../src/lib/application/approvals-service';
+import { CapabilityError } from '../src/lib/capabilities/errors';
 import { reconcileOperationById } from '../src/lib/google/operations';
 import { gmailReconcilers } from '../src/lib/google/gmail/service';
 import { decodeHeaderWords, gmailHeader, htmlAsText, messageText, mimeMessage } from '../src/lib/google/gmail/mime';
@@ -17,7 +20,7 @@ const headers = (...rows: [string, string][]) => rows.map(([name, value]) => ({ 
 
 test('o agente organiza e exclui conversas diretamente, com auditoria e replay sem duplicar', async () => {
   const owner = await googleFixture();
-  await setRule(owner.officeId, 'gmail.modify', { mode: 'confirmation' });
+  await setRule(owner.officeId, 'gmail.modify', { mode: 'automatic' });
   const fake = installFakeGoogle();
   fake.on('POST', /\/threads\/newsletter\/trash$/, () => respond(200, { id: 'newsletter' }));
   fake.on('POST', /\/threads\/newsletter\/untrash$/, () => respond(200, { id: 'newsletter' }));
@@ -36,6 +39,9 @@ test('o agente organiza e exclui conversas diretamente, com auditoria e replay s
   assert.equal((await modifyThread(context, { threadId: 'newsletter', action: 'restore' })).operation.status, 'succeeded');
   assert.equal((await modifyThread(context, { threadId: 'newsletter', action: 'archive' })).operation.status, 'succeeded');
   await assert.rejects(modifyThread({ ...context, userId: randomUUID() }, input), { code: 'FORBIDDEN' });
+  await setRule(owner.officeId, 'gmail.modify', { mode: 'confirmation' });
+  await assert.rejects(modifyThread(context, { threadId: 'newsletter', action: 'archive' }), { code: 'APPROVAL_REQUIRED' });
+  assert.equal(fake.count('POST', /\/threads\/newsletter\/modify$/), 1);
   await setRule(owner.officeId, 'gmail.modify', { mode: 'blocked' });
   await assert.rejects(modifyThread(context, { ...input, idempotencyKey: randomUUID() }), { code: 'FORBIDDEN' });
 });
@@ -222,6 +228,36 @@ test('confirmação de envio inclui corpo e anexos exatos; rascunho é persistid
   const saved = await saveDraft(owner.context, input);
   assert.equal(saved.draft?.id, 'draft1');
   assert.equal(saved.operation.status, 'succeeded');
+});
+
+test('Por alçada saves a draft but waits for Confirmar before sending even under automatic Gmail rules', async () => {
+  const owner = await googleFixture();
+  const context = { ...owner.context, invocation: 'agent' as const };
+  await setRule(owner.officeId, 'gmail.draft', { mode: 'automatic' });
+  await setRule(owner.officeId, 'gmail.send', { mode: 'automatic' });
+  const fake = installFakeGoogle();
+  const input = { ...empty, to: ['destino@example.com'], subject: 'Documento', body: 'Envie a certidão.' };
+  fake.on('POST', /\/users\/me\/drafts$/, () => respond(200, { id: 'draft1', message: { id: 'msgdraft' } }));
+  fake.on('GET', /\/users\/me\/drafts\/draft1$/, () => respond(200, { id: 'draft1', message: {
+    id: 'msgdraft', payload: { headers: headers(['To', input.to[0]], ['Subject', input.subject]),
+      parts: [{ mimeType: 'text/plain', body: { data: encoded(input.body) } }] } } }));
+  fake.on('POST', /\/messages\/send$/, request => {
+    const raw = Buffer.from((request.json() as { raw: string }).raw, 'base64url').toString();
+    assert.match(raw, /To: destino@example\.com/);
+    return respond(200, { id: 'sent1', threadId: 'thread1' });
+  });
+  assert.equal((await saveDraft(context, input)).draft?.id, 'draft1');
+  let approvalId: string | null = null;
+  await assert.rejects(runCapability(context, 'k5_gmail_send', input), (error: CapabilityError) => {
+    approvalId = approvalIdFromMessage(error.message);
+    return error.code === 'APPROVAL_REQUIRED' && approvalId !== null;
+  });
+  assert.ok(approvalId);
+  assert.equal(fake.count('POST', /\/messages\/send$/), 0);
+  const result = await decideAgentApproval(owner.context, approvalId, 'confirm');
+  assert.equal(result.state, 'confirmed', result.result);
+  assert.deepEqual(await decideAgentApproval(owner.context, approvalId, 'confirm'), result);
+  assert.equal(fake.count('POST', /\/messages\/send$/), 1);
 });
 
 test('anexo importado exige parte existente na mensagem e caso explícito', async () => {

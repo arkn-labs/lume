@@ -2,7 +2,7 @@ import { driveTabs, type DriveItem, type DriveListing, type DriveTab } from '@/l
 import { fileKind, relativeWhen, type FileKind } from '@/components/inicio/drive-recents';
 import { itemNote, itemPlace, showsItemPlace } from '@k5/contracts/drive-labels';
 
-export { driveTabLabels, folderMeta, itemNote, itemPlace, showsItemPlace } from '@k5/contracts/drive-labels';
+export { casesByName, casesByUrgency, driveTabLabels, folderMeta, folderStatus, itemNote, itemPlace, itemTone, showsItemPlace } from '@k5/contracts/drive-labels';
 
 /**
  * The Drive screen's rules, kept free of React so they can be tested on their own: which tab an
@@ -75,22 +75,22 @@ export function driveItemKind(item: DriveItem): 'lume' | FileKind {
 const kindLabels: Record<'lume' | FileKind, string> = { lume: 'Documento', pdf: 'PDF', doc: 'Texto', sheet: 'Planilha', image: 'Imagem', file: 'Arquivo' };
 
 /**
- * A card's line: when it changed, then who reads it ("há 2 h · só você"). Where items mix, the place
- * leads, so a narrow card cuts the time rather than the case ("Caso · Silva · há 2 h").
+ * A card's one line: who reads it when that is worth saying ("Só você vê"), otherwise when it changed.
+ * Where items mix, the place leads, so a narrow card cuts the time rather than the case ("Caso Silva, há 2 h").
  */
 export function itemCardMeta(item: DriveItem, now: Date | null, tab?: DriveTab): string {
-  const place = tab && showsItemPlace(tab) ? itemPlace(item, tab) : '';
-  return [place, now ? relativeWhen(item.updatedAt, now) : '', itemNote(item)].filter(Boolean).join(' · ');
+  const when = now ? relativeWhen(item.updatedAt, now) : '';
+  if (tab && showsItemPlace(tab)) return [itemPlace(item, tab), when].filter(Boolean).join(', ');
+  return itemNote(item) ?? when;
 }
 
 /**
- * A row's line, its date sitting at the row's end: what it is, then who reads it ("Documento · só
- * você"). Where items mix, the place takes the type's spot, which the row's icon already shows
- * ("Caso · Silva · nota do caso", "Meu Drive · só você").
+ * A row's one line, its date sitting at the row's end: who reads it when that is worth saying,
+ * otherwise what it is ("PDF"). Where items mix, the place takes that spot ("Caso Silva").
  */
 export function itemRowDetail(item: DriveItem, tab?: DriveTab): string {
-  const lead = tab && showsItemPlace(tab) ? itemPlace(item, tab) : kindLabels[driveItemKind(item)];
-  return [lead, itemNote(item)].filter(Boolean).join(' · ');
+  if (tab && showsItemPlace(tab)) return itemPlace(item, tab);
+  return itemNote(item) ?? kindLabels[driveItemKind(item)];
 }
 
 /**
@@ -115,7 +115,7 @@ export function filterListing(listing: Pick<DriveListing, 'folders' | 'items'>, 
 
 /** The one quiet sentence of an empty tab. */
 export function emptyMessage(tab: DriveTab, folderId: string | null): string {
-  if (tab === 'meu-drive') return folderId ? 'Esta pasta está vazia.' : 'Seu Drive está vazio. Crie uma pasta ou envie arquivos.';
+  if (tab === 'meu-drive') return folderId ? 'Esta pasta está vazia.' : 'Crie uma pasta ou envie um arquivo para começar.';
   if (tab === 'casos') return 'Nenhum caso ainda. Crie o primeiro em Novo.';
   if (tab === 'compartilhados') return 'Nada foi compartilhado com você ainda.';
   return 'Nenhum arquivo recente.';

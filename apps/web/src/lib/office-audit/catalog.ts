@@ -53,7 +53,7 @@ export const auditCatalog = {
   'vault.document_opened': entry('conteudo', 'normal', label => `abriu ${quoted(label, 'o documento')}`),
   'vault.document_downloaded': entry('conteudo', 'sensivel', label => `baixou ${quoted(label, 'o documento')}`),
   'vault.document_link': entry('conteudo', 'sensivel', label => `gerou um link de download para ${quoted(label, 'o documento')}`),
-  'artifact.exported': entry('conteudo', 'sensivel', (label, details) => `exportou ${quoted(label, 'um documento do Lume')}${details.format ? ` em ${String(details.format).toUpperCase()}` : ''}`, z.object({ format: z.enum(['pdf', 'docx']).optional() })),
+  'artifact.exported': entry('conteudo', 'sensivel', (label, details) => `exportou ${quoted(label, 'um documento do Sig')}${details.format ? ` em ${String(details.format).toUpperCase()}` : ''}`, z.object({ format: z.enum(['pdf', 'docx']).optional() })),
   'office.exported': entry('conteudo', 'sensivel', () => 'exportou todos os dados do escritório'),
   'audit.exported': entry('conteudo', 'sensivel', (_, details) => `exportou a atividade${typeof details.days === 'number' ? ` de ${details.days} dias` : ''} em CSV`, z.object({ days: z.number().int().min(1).max(90).optional(), rows: z.number().int().min(0).optional() })),
 
@@ -78,23 +78,23 @@ export const auditCatalog = {
   'vault.document_deleted': entry('exclusao', 'sensivel', label => `excluiu ${quoted(label, 'um documento')} do Cofre`),
   'vault.folder_deleted': entry('exclusao', 'sensivel', label => `excluiu a pasta${label ? ` “${label}”` : ''}`),
   'vault.case_deleted': entry('exclusao', 'sensivel', (label, details) => `excluiu o caso${label ? ` “${label}”` : ''}${details.movedDocuments ? ' e moveu os documentos para outro caso' : ''}`, z.object({ movedDocuments: z.boolean().optional() })),
-  'artifact.deleted': entry('exclusao', 'sensivel', label => `excluiu ${quoted(label, 'um documento do Lume')}`),
+  'artifact.deleted': entry('exclusao', 'sensivel', label => `excluiu ${quoted(label, 'um documento do Sig')}`),
   'conversation.deleted': entry('exclusao', 'normal', label => `excluiu a conversa${label ? ` “${label}”` : ''}`),
   'honorario.cancelled': entry('exclusao', 'sensivel', label => `cancelou o honorário${label ? ` “${label}”` : ''}`),
-  'memory.cleared': entry('exclusao', 'normal', () => 'apagou a memória do Lume'),
+  'memory.cleared': entry('exclusao', 'normal', () => 'apagou a memória do Sig'),
   'office.deletion_requested': entry('exclusao', 'sensivel', () => 'pediu a exclusão do escritório e da conta'),
   'office.deletion_cancelled': entry('exclusao', 'sensivel', () => 'cancelou a exclusão do escritório'),
 
   // O que o Lume fez, com a pessoa que conversava como responsável. Never the prompt or the reply.
   'agent.action': entry('lume', 'normal', (label, details) => `${agentActionLine(details.capability as string | undefined)}${label ? ` (${label})` : ''}`, z.object({ capability: z.string().regex(/^k5_[a-z_]+$/).max(80), approved: z.boolean().optional() })),
-  'agent.approval_granted': entry('lume', 'normal', (_, details) => `aprovou uma ação do Lume: ${agentActionLine(details.capability as string | undefined)}`, z.object({ capability: z.string().regex(/^k5_[a-z_]+$/).max(80) })),
-  'agent.approval_declined': entry('lume', 'normal', (_, details) => `recusou uma ação do Lume: ${agentActionLine(details.capability as string | undefined)}`, z.object({ capability: z.string().regex(/^k5_[a-z_]+$/).max(80) })),
+  'agent.approval_granted': entry('lume', 'normal', (_, details) => `aprovou uma ação do Sig: ${agentActionLine(details.capability as string | undefined)}`, z.object({ capability: z.string().regex(/^k5_[a-z_]+$/).max(80) })),
+  'agent.approval_declined': entry('lume', 'normal', (_, details) => `recusou uma ação do Sig: ${agentActionLine(details.capability as string | undefined)}`, z.object({ capability: z.string().regex(/^k5_[a-z_]+$/).max(80) })),
 
   // Integrações e configurações.
   'integration.connected': entry('integracoes', 'sensivel', (_, details) => `conectou ${providerLabels[details.provider as string] ?? 'uma integração'}`, integration),
   'integration.disconnected': entry('integracoes', 'normal', (_, details) => `desconectou ${providerLabels[details.provider as string] ?? 'uma integração'}`, integration),
-  'lume.settings_changed': entry('configuracoes', 'normal', (_, details) => settingsLines[details.change as string] ?? 'alterou as regras do Lume', z.object({ change: z.string().max(40).optional() })),
-  'google.policy_changed': entry('configuracoes', 'normal', () => 'alterou o que o Lume pode fazer no Google'),
+  'lume.settings_changed': entry('configuracoes', 'normal', (_, details) => settingsLines[details.change as string] ?? 'alterou as regras do Sig', z.object({ change: z.string().max(40).optional() })),
+  'google.policy_changed': entry('configuracoes', 'normal', () => 'alterou o que o Sig pode fazer no Google'),
   'notifications.preferences_changed': entry('configuracoes', 'normal', () => 'alterou as preferências de notificação'),
 
   // Alertas de segurança que a plataforma enviou (frente 6).
@@ -108,9 +108,9 @@ export const isAuditAction = (value: string): value is AuditAction => Object.has
 const visibilityLabels: Record<string, string> = { public: 'todos do caso', private: 'só quem criou', restricted: 'pessoas escolhidas' };
 const providerLabels: Record<string, string> = { google: 'a conta Google', asaas: 'o Asaas', whatsapp: 'o WhatsApp' };
 const settingsLines: Record<string, string> = {
-  create_instruction: 'criou uma regra do Lume', update_instruction: 'alterou uma regra do Lume', delete_instruction: 'removeu uma regra do Lume',
-  add_knowledge: 'deu um documento como conhecimento ao Lume', update_knowledge: 'alterou um conhecimento do Lume', remove_knowledge: 'removeu um conhecimento do Lume',
-  set_template: 'trocou o modelo de Word do Lume',
+  create_instruction: 'criou uma regra do Sig', update_instruction: 'alterou uma regra do Sig', delete_instruction: 'removeu uma regra do Sig',
+  add_knowledge: 'deu um documento como conhecimento ao Sig', update_knowledge: 'alterou um conhecimento do Sig', remove_knowledge: 'removeu um conhecimento do Sig',
+  set_template: 'trocou o modelo de Word do Sig',
 };
 const alertLines: Record<string, string> = {
   new_device: 'avisou sobre uma entrada de um novo dispositivo', sign_in_failures: 'avisou sobre várias senhas erradas seguidas',
@@ -139,6 +139,7 @@ const agentActions: Record<string, string> = {
   k5_vault_create_case: 'criou um caso', k5_vault_update_case: 'alterou um caso', k5_vault_delete_case: 'excluiu um caso',
   k5_vault_create_folder: 'criou uma pasta', k5_vault_delete_folder: 'excluiu uma pasta', k5_vault_delete_document: 'excluiu um documento do Cofre',
   k5_vault_update_document: 'renomeou ou moveu um documento', k5_vault_save_artifact: 'salvou um documento no Cofre',
+  k5_docx_save: 'salvou um Word revisado no Cofre', k5_docx_transform: 'aceitou ou rejeitou alterações de um Word', k5_docx_ensure_part: 'criou cabeçalho ou rodapé em um Word',
   k5_vault_import_chat_attachment: 'guardou um anexo no Cofre', k5_vault_ingest_upload: 'guardou um arquivo no Cofre',
   k5_whatsapp_send: 'enviou uma mensagem no WhatsApp', k5_messages_send: 'enviou uma mensagem',
   k5_memory_clear: 'apagou a própria memória', k5_agent_settings_change: 'alterou as próprias regras',

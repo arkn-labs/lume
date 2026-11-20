@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { tokens } from '@k5/design-tokens';
-import { collapsedPlanSummary, latestPlanStep, planDefaultExpanded, planSummary, type Plan, type PlanStep, type StepState } from '@k5/contracts/chat-plan';
+import { collapsedPlanSummary, latestPlanStep, planDefaultExpanded, planProgress, type Plan, type PlanStep, type StepState } from '@k5/contracts/chat-plan';
 import { useColors } from '@/lib/theme';
 
 type Colors = ReturnType<typeof useColors>;
@@ -40,7 +40,7 @@ export function TurnSteps({ plan, running }: { plan: Plan; running: boolean }) {
   if (running && plan.declared) {
     return (
       <View accessibilityLabel="Plano do Lume" style={{ gap: 12, padding: 12, borderWidth: 1, borderColor: colors.border, borderRadius: tokens.radii.md, backgroundColor: colors.card }}>
-        <Text style={{ color: colors.mutedForeground, fontSize: 13 }}>Plano do Lume · {planSummary(plan)}</Text>
+        <Text style={{ color: colors.mutedForeground, fontSize: 13 }}>Plano do Lume · {planProgress(plan)}</Text>
         <StepList plan={plan} colors={colors} />
       </View>
     );

@@ -7,6 +7,7 @@ import { caseAccess } from '@/lib/collaboration/access';
 import { CapabilityError } from '@/lib/capabilities/errors';
 import { agendaEventStatement } from '@/lib/notifications/events';
 import { canonicalInput, createApprovalProposal, type ApprovalRow } from '@/lib/application/approvals-service';
+import { agentNeedsApproval } from '@/lib/application/agent-authority';
 import { exposeContent, personPolicy, parsePolicy, combinePolicy, assertPolicyAccess, type ContentPolicy } from '@/lib/content-policy';
 import { prepareSharedWriting } from '@/lib/documents/shared-writing';
 import { caseTaskCreate, caseTaskDto, caseTaskUpdate, type CaseTask } from './contracts';
@@ -75,10 +76,11 @@ async function assignee(context: WorkspaceContext, caseId: string, userId: strin
 type WriteName = 'k5_case_tasks_create' | 'k5_case_tasks_update';
 async function prepare(context: WorkspaceContext,name:WriteName,raw:unknown) {
   let values=z.record(z.string(),z.unknown()).parse(raw);
-  // WebMCP always proposes, with the text it prepared. The chat agent proposes only in the manual mode, with the
-  // task as written: the generic manual gate cannot, since a confirmed task needs the policy recorded here.
+  // WebMCP always proposes, with the text it prepared. The chat agent proposes in the manual mode, with the task
+  // as written, and for an effect above its authority: the generic manual gate cannot, since a confirmed task
+  // needs the policy recorded here.
   const webmcp=context.invocation === 'webmcp';
-  const proposes=webmcp || (context.invocation === 'agent' && context.permissionMode === 'manual');
+  const proposes=webmcp || (context.invocation === 'agent' && context.permissionMode === 'manual') || agentNeedsApproval(context, name, values);
   if(!proposes || values.approvalId) return values;
   const caseId=z.string().parse(values.caseId);
   await taskAccess(context,caseId);
@@ -110,10 +112,14 @@ async function approval(context:WorkspaceContext,name:WriteName,id:string|undefi
   if(context.invocation !== 'webmcp' && !id)return;
   const row=await tx.prepare('SELECT * FROM capability_approval WHERE id=? AND office_id=? AND user_id=? FOR UPDATE')
     .get<ApprovalRow>(id,context.caseScope?.homeOfficeId ?? context.officeId,context.userId);
-  if(!row || row.capability_name!==name || row.normalized_input!==canonicalInput(input) || !row.content_policy)
+  if(!row || row.capability_name!==name || row.normalized_input!==canonicalInput(input))
     throw new CapabilityError('FORBIDDEN','Esta confirmação não corresponde à tarefa.');
   if(row.expires_at<Date.now() || !['approved','consumed'].includes(row.status))throw conflict();
-  const policy=parsePolicy(row.content_policy);
+  // Old chat proposals stored the fully parsed task, but did not store a separate content policy.
+  const policy = row.content_policy ? parsePolicy(row.content_policy)
+    : row.origin_context?.permissionMode === 'manual'
+      ? personPolicy(String(input.title), String(input.notes)) : null;
+  if (!policy) throw new CapabilityError('FORBIDDEN','O conteúdo autorizado da tarefa não está disponível.');
   await assertPolicyAccess(context.userId,policy,tx);await assertSourcesAdmitted(policy,tx);
   return {id:row.id,policy,result:row.content_result as {activityId:string}|null};
 }

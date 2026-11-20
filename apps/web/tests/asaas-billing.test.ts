@@ -71,7 +71,7 @@ test('platform checkouts send reais, callbacks and monthly recurrence and cannot
     assert.equal(request.subscription.cycle, 'MONTHLY'); assert.match(request.subscription.nextDueDate, /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/);
     assert.equal(remote.state.checkouts[1].subscription?.cycle, 'MONTHLY');
     const missing = await remote.handler(`https://api-sandbox.asaas.com/v3/checkouts/${remote.state.checkouts[1].id}`, {
-      method: 'GET', redirect: 'manual', headers: { access_token: key, 'User-Agent': 'Lume/test' },
+      method: 'GET', redirect: 'manual', headers: { access_token: key, 'User-Agent': 'Signum/test' },
     });
     assert.equal(missing.status, 404);
     assert.equal(billing.toCents(10.555), 1056);
@@ -153,7 +153,7 @@ test('billing webhook registration creates once then updates without exposing it
     const created = await syncBillingWebhook();
     assert.equal(created.action, 'created'); assert.equal(remote.state.webhooks.length, 1);
     const hook = remote.state.webhooks[0];
-    assert.equal(hook.name, 'Lume — Plano'); assert.equal(hook.url, 'https://lume.test/api/billing/webhook');
+    assert.equal(hook.name, 'Signum — Plano'); assert.equal(hook.url, 'https://lume.test/api/billing/webhook');
     assert.equal(hook.authToken, token); assert.equal(hook.apiVersion, 3); assert.equal(hook.sendType, 'SEQUENTIALLY');
     assert.ok(hook.events.includes('CHECKOUT_PAID')); assert.ok(hook.events.includes('SUBSCRIPTION_DELETED'));
     assert.equal(JSON.stringify(created).includes(token), false);

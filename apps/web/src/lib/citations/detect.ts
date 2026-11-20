@@ -12,23 +12,24 @@ export type CitationSource = {
 };
 
 const NUMBER = String.raw`(?:n[º°o.]*\s*)?\d[\d.]*(?:\s*[ºª°])?`;
+const LAW_NUMBER = String.raw`(?:n[º°o.]*\s*)?\d[\d.]*(?:-\d+)?(?:\s*[ºª°])?`;
 const COURT = String.raw`(?:STF|STJ|TST|TSE|STM|TNU|CJF|FONAJE|TJ[A-Z]{2}|TJDFT|TRF\s?-?\s?\d|TRT\s?-?\s?\d{1,2})`;
 const LAW = String.raw`(?:Lei(?:\s+Complementar)?|LC|Decreto(?:-Lei)?|Medida\s+Provis[oó]ria|MP|Resolu[çc][ãa]o|Instru[çc][ãa]o\s+Normativa|Emenda\s+Constitucional|EC)`;
 const CODE = String.raw`(?:LGPD|Marco\s+Civil(?:\s+da\s+Internet)?|Constitui[çc][ãa]o(?:\s+Federal)?|CF(?:\/88)?|CRFB(?:\/88)?|CPC|CPP|CLT|CDC|CTN|ECA|LINDB|C[oó]digo\s+(?:Civil|Penal|de\s+Processo\s+Civil|de\s+Processo\s+Penal|de\s+Defesa\s+do\s+Consumidor|Tribut[aá]rio\s+Nacional)|CC(?:\/02)?)`;
 
-const ARTICLE = String.raw`\d+(?:\.\d+)*(?:\s*[ºª°])?`;
+const ARTICLE = String.raw`\d+(?:\.\d+)*(?:-[A-Za-z])?(?:\s*[ºª°])?`;
 // "1.238 a 1.244", "23 e 24"
 const ARTICLES = String.raw`${ARTICLE}(?:\s+(?:e|a|ao|até|ou)\s+${ARTICLE})*`;
 // Between the article and its code no sentence ends, but "1.244", "inc.", "al." and "par." are not sentence ends.
 const FILLER = String.raw`(?:[^.;:\n()]|(?<=\d)\.(?=\d)|(?<=\b(?:incs?|als?|pars?|ss|n|p|ú))\.){0,90}?`;
-const TAIL = String.raw`(?:${FILLER}\b(?:${CODE}|${LAW}\s*${NUMBER}(?:\/\d{2,4})?))?`;
+const TAIL = String.raw`(?:${FILLER}\b(?:${CODE}|${LAW}\s*${LAW_NUMBER}(?:\/\d{2,4})?))?`;
 
 const patterns: Array<[CitationAnchor, RegExp]> = [
   // "art. 319, IV, do CPC", "arts. 1.238 a 1.244 do Código Civil", "artigo 5º, inciso X, da Constituição"
   ['article', new RegExp(String.raw`\barts?\.?\s*${ARTICLES}${TAIL}`, 'gi')],
   ['article', new RegExp(String.raw`\bartigos?\s+${ARTICLES}${TAIL}`, 'gi')],
   // "Lei 8.078/1990", "Lei Complementar nº 123/2006", "Decreto-Lei 5.452/43"
-  ['norm', new RegExp(String.raw`\b${LAW}\s*${NUMBER}(?:\/\d{2,4})?`, 'gi')],
+  ['norm', new RegExp(String.raw`\b${LAW}\s*${LAW_NUMBER}(?:\/\d{2,4})?`, 'gi')],
   // "Súmula 54 do STJ", "Súmula Vinculante 13", "Tema 1.046 do STF", "Enunciado 12 do FONAJE", "OJ 394 da SDI-1"
   ['precedent', new RegExp(String.raw`\b(?:S[úu]mulas?(?:\s+Vinculantes?)?|Temas?(?:\s+Repetitivos?)?|Enunciados?|OJ|Orienta[çc][ãa]o\s+Jurisprudencial|Informativo)\s*${NUMBER}(?:\s*(?:,\s*)?(?:do|da)\s*(?:${COURT}|SDI-?\d|SBDI-?\d))?`, 'gi')],
   // "REsp 1.234.567/SP", "AgInt no AREsp 2.000.000", "HC 123.456", "ADI 4.277", "RE 574.706"

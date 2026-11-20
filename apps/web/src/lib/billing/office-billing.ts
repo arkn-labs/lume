@@ -53,11 +53,11 @@ type Payer = { officeId: string; userId: string; email: string; name: string };
 type CheckoutKind = 'ONE_TIME' | 'SUBSCRIPTION' | 'CREDITS' | 'MODULE';
 type ProductSpec = { externalId: string; name: string; price: number; description: string };
 function productFor(price: number, kind: CheckoutKind, extra: { micro: number; percent: ExtraUsagePercent } | null, module: ExtraModule | null): ProductSpec {
-  if (kind === 'MODULE') return { externalId: `lume-modulo-${module}-${price}`, name: `Módulo ${moduleLabel(module!)} do Lume`, price, description: `Um mês do módulo extra ${moduleLabel(module!)} para o escritório.` };
-  if (kind === 'CREDITS') return { externalId: `lume-uso-extra-${extra!.micro}-${price}`, name: 'Uso extra do Lume', price, description: `Mais ${extra!.percent}% do limite de uso do mês.` };
+  if (kind === 'MODULE') return { externalId: `lume-modulo-${module}-${price}`, name: `Módulo ${moduleLabel(module!)} da Signum`, price, description: `Um mês do módulo extra ${moduleLabel(module!)} para o escritório.` };
+  if (kind === 'CREDITS') return { externalId: `lume-uso-extra-${extra!.micro}-${price}`, name: 'Uso extra da Signum', price, description: `Mais ${extra!.percent}% do limite de uso do mês.` };
   const recurring = kind === 'SUBSCRIPTION';
   return { externalId: `lume-${recurring ? 'assinatura' : 'plano'}-mensal-${price}`, name: PLAN_NAME, price,
-    description: recurring ? 'Assinatura mensal do Lume.' : 'Um mês do Lume para o escritório.' };
+    description: recurring ? 'Assinatura mensal da Signum.' : 'Um mês da Signum para o escritório.' };
 }
 
 type CheckoutReservation = { id: string; officeId: string; userId: string | null; actorUserId: string | null; kind: CheckoutKind; amount: number; productId: string | null; state: string; extraUsageMicro: number | null; module: ExtraModule | null };
@@ -90,7 +90,7 @@ export async function startModuleCheckout(payer: Payer, module: string) {
   const item = appNavigation.find(entry => entry.slug === module);
   if (!item || !isExtraModule(module) || !navIsReleased(item)) throw new BillingError(400, 'Escolha um dos módulos extras.');
   const plan = await defaultDatabase.prepare('SELECT paid_until > CURRENT_TIMESTAMP AS active FROM office_billing WHERE office_id = ?').get<{ active: boolean | null }>(payer.officeId);
-  if (!plan?.active) throw new BillingError(409, 'Os módulos extras funcionam com o Plano Lume em dia. Pague um mês do plano antes de contratar um módulo.');
+  if (!plan?.active) throw new BillingError(409, `Os módulos extras funcionam com o ${PLAN_NAME} em dia. Pague um mês do plano antes de contratar um módulo.`);
   return startPlanCheckout(payer, { module });
 }
 

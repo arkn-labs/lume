@@ -3,6 +3,8 @@ id: revisao-contrato-operador
 area: privacidade
 label: Revisão de contrato de tratamento (DPA)
 description: Revisa DPA ou cláusulas LGPD do lado controlador ou operador, com redação sugerida
+linha: Revisa as cláusulas e sugere a redação.
+forma: ajustes
 ---
 
 ## Temas a verificar
@@ -31,6 +33,8 @@ description: Revisa DPA ou cláusulas LGPD do lado controlador ou operador, com 
 
 ## Saída
 
+Se a pessoa enviou o contrato em DOCX, carregue a skill `legal-docx-revisor` e entregue também uma cópia em Word no Cofre, com controle de alterações e comentários. O quadro continua sendo o resumo no chat.
+
 Responda em markdown, sem bloco de código, com esta estrutura:
 
 ### Revisão de contrato de tratamento — [contraparte]
@@ -44,7 +48,5 @@ Responda em markdown, sem bloco de código, com esta estrutura:
 
 #### Pontos para a negociação (em ordem de prioridade)
 1. ...
-
-> **Nota ao revisor:** fontes e marcas, premissas, o que conferir.
 
 Redação sugerida sempre em português, pronta para colar, com o mínimo de alteração necessário. Quando o playbook trouxer redação padrão, use-a.

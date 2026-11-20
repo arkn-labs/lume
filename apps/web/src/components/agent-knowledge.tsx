@@ -24,7 +24,7 @@ export function AgentKnowledge({ initial, initialCandidates }: { initial: Knowle
 
   return (
     <SettingsSection id="knowledge-heading" title="Conhecimento"
-      description="Documentos do Cofre que o Lume consulta. Para cada um, escolha se ele é lido em toda conversa ou só consultado quando o assunto pede."
+      description="Documentos do Cofre que o Sig consulta. Para cada um, escolha se ele é lido em toda conversa ou só consultado quando o assunto pede."
       meter={<UsageBar label="Leitura fixa" used={used} limit={state.budget}
         valueText={knowledgeUsage(used, state.budget)}
         caption={used > state.budget ? KNOWLEDGE_OVER_BUDGET : undefined} />}>
@@ -107,7 +107,7 @@ function KnowledgeGroup({ entries, candidates, onChange, onUploaded }: {
     <div className="flex flex-col gap-3">
       {entries.length === 0 ? (
         <EmptyState title="Nenhum documento ainda" actions={controls}>
-          Adicione manuais de redação, modelos ou contratos do escritório. O Lume passa a consultá-los para responder e redigir no seu padrão, sem que você precise anexar de novo a cada conversa.
+          Adicione manuais de redação, modelos ou contratos do escritório. O Sig passa a consultá-los para responder e redigir no seu padrão, sem que você precise anexar de novo a cada conversa.
         </EmptyState>
       ) : (
         <>
@@ -186,7 +186,7 @@ function KnowledgeRow({ copies, item, editable, onSaved, onRemoved }: {
         <>
           <div className="flex flex-col gap-1.5">
             <fieldset disabled={busy} className="min-w-0">
-              <legend className="sr-only">Como o Lume usa {item.name}</legend>
+              <legend className="sr-only">Como o Sig usa {item.name}</legend>
               <div className="inline-flex max-w-full rounded-full bg-muted p-0.5 max-md:flex">
                 {(Object.keys(modeLabel) as KnowledgeMode[]).map((mode) => (
                   <label key={mode} className="relative flex min-h-10 min-w-0 flex-1 cursor-pointer items-center justify-center rounded-full px-3.5 text-center text-[13px] leading-tight text-muted-foreground transition-colors duration-150 ease-(--ease) has-[:checked]:bg-background has-[:checked]:font-medium has-[:checked]:text-foreground has-[:checked]:shadow-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60 md:min-h-8">

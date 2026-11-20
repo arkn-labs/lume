@@ -5,6 +5,7 @@ import { database, type Database, type Transaction } from '@/lib/database';
 import { CapabilityError } from '@/lib/capabilities/errors';
 import { decryptCredential, encryptCredential, parseCredentialKeyring } from '@/lib/platform-crypto';
 import { requireAndConsumeApproval } from '@/lib/application/approvals-service';
+import { agentNeedsApproval } from '@/lib/application/agent-authority';
 import type { WorkspaceContext } from '@/lib/application/context';
 import { usageDay, type GoogleModule } from './config';
 import { requireConnection, type ConnectionRow } from './connections';
@@ -71,7 +72,7 @@ const errorMessages: Record<string, string> = {
   not_found: 'O item não existe mais no Google.',
   conflict: 'O item mudou no Google. Atualize e tente novamente.',
   rate_limited: 'O Google limitou as solicitações. Tente novamente em instantes.',
-  unknown: 'Não foi possível confirmar se o Google concluiu a operação. O Lume vai verificar antes de permitir nova tentativa.',
+  unknown: 'Não foi possível confirmar se o Google concluiu a operação. O Sig vai verificar antes de permitir nova tentativa.',
 };
 
 function failureFrom(error: unknown): { status: 'failed' | 'unknown'; code: string; message: string; capability?: CapabilityError } {
@@ -132,10 +133,14 @@ async function reserveOperation(context: WorkspaceContext, spec: OperationSpec<u
       const decision = gate(policy.rules, spec, used);
       if (decision.kind === 'blocked') throw new CapabilityError('FORBIDDEN', decision.reason);
       if (decision.kind === 'invalid') throw new CapabilityError('INVALID', decision.reason);
-      // The agent acts alone unless the person chose the manual mode, which asks before every write.
       const manual = context.invocation === 'agent' && context.permissionMode === 'manual';
-      if (!confirmed && manual) return { kind: 'needs_approval', reason: 'O modo Manual pede sua confirmação antes de o Lume agir no Google.' };
-      if (decision.kind === 'needs_confirmation' && !confirmed && context.invocation !== 'agent') return { kind: 'needs_approval', reason: decision.reason };
+      if (!confirmed && manual) return { kind: 'needs_approval', reason: 'O modo Manual pede sua confirmação antes de o Sig agir no Google.' };
+      if (!confirmed && agentNeedsApproval(context, spec.capabilityName, spec.input))
+        return { kind: 'needs_approval', reason: 'Esta operação está fora da alçada automática do Sig.' };
+      // Built-in Google confirmation defaults belong to UI/WebMCP. A saved office
+      // policy can additionally restrict the Sig, but never expand its authority.
+      if (decision.kind === 'needs_confirmation' && !confirmed && (context.invocation !== 'agent' || policy.version > 0))
+        return { kind: 'needs_approval', reason: decision.reason };
       if (decision.kind === 'automatic' && !confirmed && context.invocation !== 'agent' && context.untrustedContent?.seen)
         return { kind: 'needs_approval', reason: 'Esta conversa leu conteúdo de terceiros; confirme antes de executar.' };
       const mode = !confirmed && (context.invocation === 'agent' || decision.kind === 'automatic') ? 'automatic' : 'confirmation';
@@ -361,7 +366,15 @@ async function replay<T>(context: WorkspaceContext, row: OperationRecord, reques
   }
   const admission = await reserveOperation(context, spec as OperationSpec<unknown>, connection, row.idempotency_key, requestHash, args,
     Boolean(row.approval_id), row.approval_id, row);
-  if (admission.kind === 'needs_approval') throw new CapabilityError('APPROVAL_REQUIRED', `${admission.reason} Peça a confirmação novamente.`);
+  if (admission.kind === 'needs_approval') {
+    // A formerly automatic attempt failed without effect; a retry now requires the same
+    // bound proposal as a new operation, not an instruction to keep retrying the old key.
+    const policy = await readPolicy(context.officeId);
+    await requireAndConsumeApproval(context, spec.capabilityName, undefined,
+      { ...args, __bound: spec.bound ?? {}, __connectionId: connection.id, __policyVersion: policy.version },
+      spec.targetResourceId ?? null, null, `${spec.describe}. ${admission.reason}`, { force: true });
+    throw new CapabilityError('APPROVAL_REQUIRED', admission.reason);
+  }
   if (admission.kind === 'existing') return replay(context, admission.row, requestHash, connection, spec, args);
   const outcome = await execute(context, admission.row, connection, spec, operationArgs(admission.row));
   return { operation: operationDto(outcome.row), result: outcome.result };

@@ -6,7 +6,7 @@ const url = 'https://lume.software/api/auth/verify-email?token=example&callbackU
 
 test('email changes explain that the old address remains valid until confirmation', () => {
   const message = verificationEmail({ url, changeEmail: true });
-  assert.equal(message.subject, 'Confirme seu novo e-mail no Lume');
+  assert.equal(message.subject, 'Confirme seu novo e-mail na Signum');
   assert.ok(message.text.includes('o e-mail anterior continua válido'));
   assert.ok(message.html.includes('Confirmar novo e-mail'));
 });
