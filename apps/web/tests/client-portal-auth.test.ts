@@ -403,32 +403,32 @@ test('createTask enforces active portal access and noticeClient sends deep links
       // First message sends with deep link
       await noticeClient(f.officeContext.officeId, c.clientId, 'message', { itemId: 'msg_1' });
       assert.equal(sentPayloads.length, 1);
-      assert.ok(sentPayloads[0].text.includes('https://portal.signum.test/client?section=messages&item=msg_1'));
+      assert.ok(sentPayloads[0].text.includes(`https://portal.signum.test/client?acesso=${c.accessId}&item=mensagens`));
 
       // Rapid second message within 15 minutes is debounced
       await noticeClient(f.officeContext.officeId, c.clientId, 'message', { itemId: 'msg_2' });
       assert.equal(sentPayloads.length, 1);
 
       // Task debounce is independent of message debounce
-      await noticeClient(f.officeContext.officeId, c.clientId, 'task', { itemId: 'task_1' });
+      await noticeClient(f.officeContext.officeId, c.clientId, 'task', { itemId: 'task-1' });
       assert.equal(sentPayloads.length, 2);
-      assert.ok(sentPayloads[1].text.includes('https://portal.signum.test/client?section=tasks&item=task_1'));
-      await noticeClient(f.officeContext.officeId, c.clientId, 'task', { itemId: 'task_2' });
+      assert.ok(sentPayloads[1].text.includes(`https://portal.signum.test/client?acesso=${c.accessId}&item=pedido%3Atask-1`));
+      await noticeClient(f.officeContext.officeId, c.clientId, 'task', { itemId: 'task-2' });
       assert.equal(sentPayloads.length, 2);
 
       // Signatures are NOT debounced — both send immediately with deep links
-      await noticeClient(f.officeContext.officeId, c.clientId, 'signature', { itemId: 'sig_1' });
-      await noticeClient(f.officeContext.officeId, c.clientId, 'signature', { itemId: 'sig_2' });
+      await noticeClient(f.officeContext.officeId, c.clientId, 'signature', { itemId: 'sig-1' });
+      await noticeClient(f.officeContext.officeId, c.clientId, 'signature', { itemId: 'sig-2' });
       assert.equal(sentPayloads.length, 4);
-      assert.ok(sentPayloads[2].text.includes('https://portal.signum.test/client?section=signatures&item=sig_1'));
-      assert.ok(sentPayloads[3].text.includes('https://portal.signum.test/client?section=signatures&item=sig_2'));
+      assert.ok(sentPayloads[2].text.includes(`https://portal.signum.test/client?acesso=${c.accessId}&item=assinatura%3Asig-1`));
+      assert.ok(sentPayloads[3].text.includes(`https://portal.signum.test/client?acesso=${c.accessId}&item=assinatura%3Asig-2`));
 
       // Once debounce window expires (>15 min), the next message sends again
       await testDb.prepare(`UPDATE client_portal_access SET last_message_notice_at = clock_timestamp() - make_interval(mins => ?) WHERE id=?`)
         .run(PORTAL_NOTICE_DEBOUNCE_MINUTES + 1, c.accessId);
       await noticeClient(f.officeContext.officeId, c.clientId, 'message', { itemId: 'msg_3' });
       assert.equal(sentPayloads.length, 5);
-      assert.ok(sentPayloads[4].text.includes('https://portal.signum.test/client?section=messages&item=msg_3'));
+      assert.ok(sentPayloads[4].text.includes(`https://portal.signum.test/client?acesso=${c.accessId}&item=mensagens`));
     });
   } finally {
     for (const [k, v] of Object.entries(prevEnv)) {

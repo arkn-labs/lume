@@ -365,7 +365,8 @@ test('per-client status reports none/invited/expired/active/revoked and exact pe
 test('overview caps items at 50 by default and respects smaller limits while keeping exact totals', async () => {
   const w = await world();
   const o = await w.office();
-  const clientId = (await agenda.createClient(o.context, { name: 'Cliente com Muitas Pendências', stage: 'active' })).client.id;
+  // A request needs a client with portal access (createTask refuses one without it).
+  const { clientId } = await w.enroll(o, 'Cliente com Muitas Pendências');
 
   for (let i = 0; i < 55; i++) {
     await tasks.createTask(o.context, {
@@ -421,7 +422,9 @@ test('API routes enforce auth, Cache-Control: private, no-store, zod validation,
 
   const cookie = signUp.headers.getSetCookie().map(value => value.split(';')[0]).join('; ');
   const context: WorkspaceContext = { userId: user.id, officeId: member.office_id, sessionId: session.id };
-  const { client: { id: clientId } } = await agenda.createClient(context, { name: 'Cliente Rota', stage: 'active' });
+  const clientEmail = `${randomUUID()}@client.test`;
+  const { client: { id: clientId } } = await agenda.createClient(context, { name: 'Cliente Rota', email: clientEmail, stage: 'active' });
+  await portal.invitePortal(context, { clientId, email: clientEmail, version: 0 });
   await tasks.createTask(context, { clientId, title: 'Pendência de rota', dueOn: '2020-02-02', idempotencyKey: randomUUID() });
 
   const authHeaders = new Headers({ origin, cookie });
@@ -445,7 +448,7 @@ test('API routes enforce auth, Cache-Control: private, no-store, zod validation,
   assert.equal(clientsRes.headers.get('cache-control'), 'private, no-store');
   const clientsJson = await clientsRes.json() as { clients: Array<{ clientId: string; portalState: string; overdueTasks: number }> };
   assert.equal(clientsJson.clients.length, 1);
-  assert.equal(clientsJson.clients[0].portalState, 'none');
+  assert.equal(clientsJson.clients[0].portalState, 'invited');
   assert.equal(clientsJson.clients[0].overdueTasks, 1);
 
   const badIdsRes = await withPostgres(pool, () => requestHeaders.run(authHeaders, () =>
