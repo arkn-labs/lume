@@ -60,9 +60,9 @@ Relatórios de origem (19/11/2026): auditoria do motor SignuDoc, revisão do por
 
 **Situação anterior.** O portal só aparece no rodapé da ficha do cliente (`client-detail.tsx:129`). Início, lista de clientes, Cofre e mensagens não mostram assinaturas pendentes, documentos recebidos, mensagens sem resposta nem pendências atrasadas; o caso mostra só um resumo com link.
 
-**Feito.** —
+**Feito.** Servidor (19/11/2026): `GET /api/client-portal/overview` devolve, para o escritório, assinaturas pendentes (há quanto tempo, se o cliente abriu), assinadas recentes, pendências atrasadas e concluídas, arquivos e comprovantes enviados pelo cliente e mensagens sem resposta, com link para a aba da ficha do cliente, totais por tipo e limite de 50 (`office-overview.ts`, padrão de 7 dias). `GET /api/client-portal/overview/clients` devolve estado do portal e contagens por cliente numa consulta só. Leitura restrita a quem pode listar clientes e recusada a quem só vê casos compartilhados. Novo aviso `portal.file.uploaded` (documento ou comprovante enviado pelo cliente) no catálogo de notificações. Testes em `tests/client-portal-overview.test.ts`.
 
-**Pendente.** Consulta agregada por `office_id`; seção "Com clientes" no Início (só quando há algo); status em texto colorido na lista de clientes; portal no topo da ficha do cliente com "Pedir assinatura" e "Pedir documento"; grupo "Com o cliente" no caso; "Enviar ao portal" e "Pedir assinatura" em um PDF do Cofre.
+**Pendente.** Chamar `notifyOffice(... 'portal.file.uploaded' ...)` em `uploadClientFile` (`service.ts`) depois de A4. Telas: consulta agregada por `office_id`; seção "Com clientes" no Início (só quando há algo); status em texto colorido na lista de clientes; portal no topo da ficha do cliente com "Pedir assinatura" e "Pedir documento"; grupo "Com o cliente" no caso; "Enviar ao portal" e "Pedir assinatura" em um PDF do Cofre.
 
 **Decisões.** —
 

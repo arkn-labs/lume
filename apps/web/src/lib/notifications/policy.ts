@@ -118,6 +118,10 @@ export function eventCopy(type: NotificationEventType, data: Record<string, unkn
       return { title: 'Pendência concluída pelo cliente', summary: `${typeof data.clientName === 'string' ? data.clientName : 'Um cliente'} marcou uma pendência como feita no portal.` };
     case 'portal.access.activated':
       return { title: 'Cliente ativou o acesso', summary: `${typeof data.clientName === 'string' ? data.clientName : 'Um cliente'} criou a senha e entrou no portal do cliente.` };
+    case 'portal.file.uploaded':
+      return data.fileKind === 'proof'
+        ? { title: 'Comprovante enviado pelo cliente', summary: `${typeof data.clientName === 'string' ? data.clientName : 'Um cliente'} enviou um comprovante no portal do cliente.` }
+        : { title: 'Documento enviado pelo cliente', summary: `${typeof data.clientName === 'string' ? data.clientName : 'Um cliente'} enviou um arquivo no portal do cliente.` };
     case 'system.push.test':
       return { title: 'Notificação de teste', summary: 'Este dispositivo está pronto para receber avisos da Signum.' };
     case 'system.security.new_device':

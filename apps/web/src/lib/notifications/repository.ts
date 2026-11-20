@@ -311,7 +311,7 @@ export async function resolveNotificationDestination(context: WorkspaceContext, 
     // The client's page, on the tab of what happened. The client is read back in this office before the link is given.
     const clientId = parseData(row.data_json).clientId;
     if (typeof clientId === 'string' && await db.prepare('SELECT 1 FROM crm_client WHERE office_id=? AND id=?').get(context.officeId, clientId)) {
-      const tab = row.event_type === 'portal.message.received' ? 'mensagens' : row.event_type === 'portal.document.signed' ? 'documentos' : row.event_type === 'portal.task.completed' ? 'pendencias' : 'acesso';
+      const tab = row.event_type === 'portal.message.received' ? 'mensagens' : row.event_type === 'portal.document.signed' || row.event_type === 'portal.file.uploaded' ? 'documentos' : row.event_type === 'portal.task.completed' ? 'pendencias' : 'acesso';
       return `${clientHref(clientId)}?portal=${tab}`;
     }
   }
