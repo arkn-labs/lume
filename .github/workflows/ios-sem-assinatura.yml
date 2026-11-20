@@ -1,0 +1,72 @@
+# Builds the native app's iPhone file (.ipa) without Apple signing, for AltStore or SideStore:
+# each person's free Apple ID signs it on install. No Apple Developer account is needed here.
+# Run it by pushing a tag: git tag ios-ipa-<n> && git push <remote> ios-ipa-<n>
+name: iOS sem assinatura
+
+on:
+  push:
+    tags: ['ios-ipa-*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-sem-assinatura-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ipa:
+    runs-on: macos-26
+    timeout-minutes: 75
+    env:
+      CI: '1'
+      EXPO_PUBLIC_LUME_URL: https://lume.software
+      SENTRY_DISABLE_AUTO_UPLOAD: 'true'
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Newest stable Xcode
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_*.app | grep -viE 'beta|rc' | sort -V | tail -1)
+          sudo xcode-select -s "$XCODE/Contents/Developer"
+          xcodebuild -version
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+
+      - name: Install dependencies
+        run: npx -y pnpm@12.4.2 install --frozen-lockfile
+
+      - name: Generate the iOS project
+        working-directory: apps/mobile
+        run: npx expo prebuild --platform ios --clean
+
+      - name: Build without signing
+        working-directory: apps/mobile
+        run: |
+          set -o pipefail
+          WORKSPACE=$(ls -d ios/*.xcworkspace | head -1)
+          SCHEME=$(basename "$WORKSPACE" .xcworkspace)
+          xcodebuild -quiet \
+            -workspace "$WORKSPACE" -scheme "$SCHEME" \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/Lume.xcarchive" archive \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
+
+      - name: Package the .ipa
+        run: |
+          APP=$(find "$RUNNER_TEMP/Lume.xcarchive/Products/Applications" -maxdepth 1 -name '*.app' | head -1)
+          test -n "$APP"
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          cp -R "$APP" "$RUNNER_TEMP/ipa/Payload/"
+          cd "$RUNNER_TEMP/ipa" && zip -qry Lume-sem-assinatura.ipa Payload
+          ls -lh Lume-sem-assinatura.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Lume-ios-sem-assinatura-${{ github.ref_name }}
+          path: ${{ runner.temp }}/ipa/Lume-sem-assinatura.ipa
+          retention-days: 14
+          if-no-files-found: error
