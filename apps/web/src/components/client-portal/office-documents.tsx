@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { type PortalManage } from '@/lib/client-portal/contracts';
 import { type OfficeSignature, type PortalWork } from '@/lib/client-portal/work-contracts';
 import { Button } from '@/components/ui/button';
@@ -10,7 +10,11 @@ import { CanvasRow } from '@/components/canvas/canvas-page';
 import { EmptyRows } from '@/components/agenda-rows';
 import { controlClass, Failure, Field } from '@/components/honorarios/fields';
 import { dateTime, portalCall, portalLink, portalMutation, useAction } from './client';
+import { CaseSelect, knownCase, SaveToVault, type PortalCase } from './office-vault';
 import { WhatsAppButton, whatsappText, type PortalContact } from './whatsapp';
+
+/** A Cofre PDF opened from a case or the Cofre (`?documento=…&caso=…`): the form starts on it. `key` changes per request. */
+export type DocumentPreset = { key: number; documentId: string | null; name: string | null; caseId: string | null; asking: boolean };
 
 type Mode = 'vault' | 'artifact' | 'file';
 const shortHash = (hash: string) => `${hash.slice(0, 12)}…${hash.slice(-6)}`;
@@ -27,20 +31,36 @@ function signatureStatus(signature: OfficeSignature) {
  * signature status of each. The signature is a simple electronic acceptance; the record shows
  * who, when, from where and the hash of the file that was signed.
  */
-export function DocumentsPanel({ clientId, contact, data, work, reload }: { clientId: string; contact: PortalContact; data: PortalManage; work: PortalWork; reload: () => void }) {
+export function DocumentsPanel({ clientId, contact, data, work, cases, preset, reload }: {
+  clientId: string; contact: PortalContact; data: PortalManage; work: PortalWork; cases: PortalCase[]; preset: DocumentPreset | null; reload: () => void;
+}) {
   const accessId = data.access && data.access.state !== 'revoked' ? data.access.id : null;
   const [mode, setMode] = useState<Mode>('vault');
-  const [itemId, setItemId] = useState('');
-  const [title, setTitle] = useState('');
+  const [itemId, setItemId] = useState(preset?.documentId ?? '');
+  const [title, setTitle] = useState(preset?.documentId ? presetTitle(preset, work) : '');
   const [message, setMessage] = useState('');
-  const [asking, setAsking] = useState(true);
+  const [asking, setAsking] = useState(preset?.asking ?? true);
+  const [caseId, setCaseId] = useState(knownCase(cases, preset?.caseId));
+  const [followed, setFollowed] = useState(preset?.key);
+  if (preset && preset.key !== followed) {
+    setFollowed(preset.key);
+    if (preset.documentId) { setMode('vault'); setItemId(preset.documentId); setTitle(presetTitle(preset, work)); }
+    setAsking(preset.asking);
+    if (preset.caseId) setCaseId(knownCase(cases, preset.caseId));
+  }
+  const titleField = useRef<HTMLInputElement>(null);
+  // A document chosen elsewhere lands with the cursor on its title, the one field left to check.
+  useEffect(() => { if (preset?.documentId) titleField.current?.focus(); }, [preset?.key, preset?.documentId]);
   const [file, setFile] = useState<File | null>(null);
   const attempt = useRef(crypto.randomUUID());
   const upload = useRef(crypto.randomUUID());
   const send = useAction();
   const files = useAction();
   const unsigned = data.files.filter(row => row.kind === 'published' && !work.signatures.some(signature => signature.fileId === row.id && signature.state !== 'cancelled'));
-  const items = mode === 'vault' ? work.vaultDocuments.map(item => ({ id: item.id, label: item.name, title: item.name.replace(/\.pdf$/i, '') }))
+  // The Cofre list holds the 50 latest PDFs; a document picked in an older case still appears, by the name it came with.
+  const vaultItems = preset?.documentId && !work.vaultDocuments.some(item => item.id === preset.documentId)
+    ? [{ id: preset.documentId, name: preset.name ?? 'PDF escolhido no Cofre' }, ...work.vaultDocuments] : work.vaultDocuments;
+  const items = mode === 'vault' ? vaultItems.map(item => ({ id: item.id, label: item.name, title: item.name.replace(/\.pdf$/i, '') }))
     : mode === 'artifact' ? data.artifacts.map(item => ({ id: item.id, label: `${item.title} · versão ${item.version}`, title: item.title }))
     : unsigned.map(row => ({ id: row.id, label: row.name, title: row.name.replace(/\.pdf$/i, '') }));
   const chosen = items.find(item => item.id === itemId) ?? null;
@@ -60,9 +80,10 @@ export function DocumentsPanel({ clientId, contact, data, work, reload }: { clie
       const artifact = mode === 'artifact' ? data.artifacts.find(row => row.id === chosen.id) : undefined;
       if (mode === 'artifact' && !artifact) throw new Error('Escolha um documento.');
       const documentSource = mode === 'file' ? { kind: 'file', fileId: chosen.id } : mode === 'vault' ? { kind: 'vault', documentId: chosen.id } : { kind: 'artifact', artifactId: chosen.id, version: artifact!.version };
-      if (asking) await portalMutation('send-for-signature', { clientId, title: title.trim() || chosen.title, message, idempotencyKey: attempt.current, source: documentSource });
-      else if (mode === 'vault') await portalMutation('publish-vault', { clientId, documentId: chosen.id, idempotencyKey: attempt.current });
-      else if (mode === 'artifact') await portalMutation('publish-artifact', { clientId, artifactId: chosen.id, version: artifact!.version, idempotencyKey: attempt.current });
+      const linked = caseId ? { caseId } : {};
+      if (asking) await portalMutation('send-for-signature', { clientId, title: title.trim() || chosen.title, message, idempotencyKey: attempt.current, source: documentSource, ...linked });
+      else if (mode === 'vault') await portalMutation('publish-vault', { clientId, documentId: chosen.id, idempotencyKey: attempt.current, ...linked });
+      else if (mode === 'artifact') await portalMutation('publish-artifact', { clientId, artifactId: chosen.id, version: artifact!.version, idempotencyKey: attempt.current, ...linked });
       else throw new Error('Este PDF já está publicado. Marque o pedido de assinatura para enviá-lo.');
       setItemId(''); setTitle(''); setMessage(''); attempt.current = crypto.randomUUID(); reload();
       return asking ? 'Documento enviado para assinatura. O cliente vê o pedido no portal.' : 'Documento publicado para o cliente.';
@@ -72,6 +93,7 @@ export function DocumentsPanel({ clientId, contact, data, work, reload }: { clie
     if (!file) return;
     await files.run(async () => {
       const form = new FormData(); form.set('file', file); form.set('idempotencyKey', upload.current);
+      if (caseId) form.set('caseId', caseId);
       await portalCall(`/api/client-portal/manage/${encodeURIComponent(clientId)}/files`, { method: 'POST', body: form });
       setFile(null); upload.current = crypto.randomUUID(); reload();
       return 'PDF publicado para o cliente. Escolha “PDF já publicado” abaixo para pedir a assinatura.';
@@ -87,7 +109,10 @@ export function DocumentsPanel({ clientId, contact, data, work, reload }: { clie
         <Field label="Documento">{id => <select id={id} className={controlClass} value={itemId} disabled={send.pending || !items.length} onChange={event => choose(event.target.value)}>
           <option value="">{items.length ? 'Escolha um documento' : empty}</option>{items.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select>}</Field>
       </div>
-      <Field label="Título que o cliente vê">{id => <Input id={id} className="max-md:h-11" maxLength={200} value={title} disabled={send.pending} onChange={event => setTitle(event.target.value)} />}</Field>
+      <div className="grid gap-4 md:grid-cols-2">
+        <Field label="Título que o cliente vê">{id => <Input ref={titleField} id={id} className="max-md:h-11" maxLength={200} value={title} disabled={send.pending} onChange={event => setTitle(event.target.value)} />}</Field>
+        {cases.length > 0 && <Field label="Caso (opcional)">{id => <CaseSelect id={id} cases={cases} value={caseId} disabled={send.pending} onChange={setCaseId} />}</Field>}
+      </div>
       <label className="flex min-h-11 cursor-pointer items-start gap-3 text-[14.5px] leading-relaxed md:min-h-0 md:text-sm">
         <input type="checkbox" className="mt-1 size-4 shrink-0 accent-foreground" checked={asking} disabled={send.pending} onChange={event => setAsking(event.target.checked)} />
         <span>Pedir a assinatura do cliente neste documento</span>
@@ -108,11 +133,13 @@ export function DocumentsPanel({ clientId, contact, data, work, reload }: { clie
 
     <section aria-label="Arquivos do portal" className="flex min-w-0 flex-col gap-2">
       <h3 className="text-[15px] font-medium">Arquivos trocados</h3>
-      {data.files.length ? <div className="flex flex-col gap-0.5">{data.files.map(row => <CanvasRow key={row.id} title={<a href={row.url} className="underline decoration-border-strong underline-offset-4 after:absolute after:inset-0">{row.name}</a>} stacked className="relative"
+      {data.files.length ? <div className="flex flex-col gap-0.5">{data.files.map(row => <div key={row.id} className="flex min-w-0 flex-col"><CanvasRow title={<a href={row.url} className="underline decoration-border-strong underline-offset-4 after:absolute after:inset-0">{row.name}</a>} stacked className="relative"
         detail={`${row.kind === 'published' ? 'Publicado pelo escritório' : row.kind === 'proof' ? 'Comprovante para conferência' : row.taskId ? 'Anexo de uma pendência' : 'Enviado pelo cliente'} · ${dateTime(row.createdAt)}`}
         status={row.kind === 'proof' ? <Link className="relative z-[1] underline" href={`/app/honorarios?clientId=${encodeURIComponent(clientId)}`}>Conferir nos honorários</Link> : undefined}
         control={<Button variant="ghost" size="sm" disabled={files.pending} aria-label={`Retirar ${row.name} do portal`}
-          onClick={() => void files.run(async () => { await portalMutation('remove-file', { clientId, fileId: row.id }); reload(); return 'Arquivo retirado do portal.'; })}>Retirar</Button>} />)}</div>
+          onClick={() => void files.run(async () => { await portalMutation('remove-file', { clientId, fileId: row.id }); reload(); return 'Arquivo retirado do portal.'; })}>Retirar</Button>} />
+        {row.kind !== 'published' && <div className="pb-2 pl-1"><SaveToVault clientId={clientId} fileId={row.id} fileName={row.name} cases={cases} defaultCaseId={row.caseId} /></div>}
+      </div>)}</div>
         : <EmptyRows>Nenhum arquivo publicado ou enviado.</EmptyRows>}
       <form className="mt-2 flex max-w-xl flex-col gap-3 border-t pt-4" onSubmit={event => { event.preventDefault(); void publishFile(); }}>
         <Field label="Publicar PDF do computador (até 20 MB)">{id => <Input id={id} className="max-md:h-11" type="file" accept=".pdf,application/pdf" disabled={files.pending} onChange={event => { setFile(event.target.files?.[0] ?? null); upload.current = crypto.randomUUID(); }} />}</Field>
@@ -122,6 +149,11 @@ export function DocumentsPanel({ clientId, contact, data, work, reload }: { clie
       <Failure message={files.error} />{files.notice && <p role="status" className="text-[13.5px]">{files.notice}</p>}
     </section>
   </div>;
+}
+
+function presetTitle(preset: DocumentPreset, work: PortalWork) {
+  const name = work.vaultDocuments.find(item => item.id === preset.documentId)?.name ?? preset.name ?? '';
+  return name.replace(/\.pdf$/i, '');
 }
 
 function SignatureRow({ clientId, accessId, contact, signature, reload }: { clientId: string; accessId: string | null; contact: PortalContact; signature: OfficeSignature; reload: () => void }) {

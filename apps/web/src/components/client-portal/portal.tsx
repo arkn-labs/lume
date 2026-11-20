@@ -37,7 +37,8 @@ function todoRows(data: PortalView, work: ClientWork): Row[] {
   for (const task of work.tasks) if (task.state === 'open') {
     const due = task.dueOn ? dueLabel(task.dueOn) : null;
     rows.push({ key: `task:${task.id}`, open: { kind: 'task', id: task.id }, icon: task.wantsFile ? UploadSimpleIcon : CheckCircleIcon, title: task.title, label: task.title,
-      detail: due ? { text: due.text, tone: task.overdue ? 'late' : due.tone } : { text: task.wantsFile ? 'Falta enviar' : 'Falta fazer', tone: 'pending' }, date: task.dueOn, at: task.createdAt });
+      detail: task.reviewState === 'returned' ? { text: 'O escritório pediu de novo', tone: 'late' }
+        : due ? { text: due.text, tone: task.overdue ? 'late' : due.tone } : { text: task.wantsFile ? 'Falta enviar' : 'Falta fazer', tone: 'pending' }, date: task.dueOn, at: task.createdAt });
   }
   for (const charge of data.charges) if (chargeOpen(charge) && !proofOf(data, charge)) {
     const due = dueLabel(charge.dueOn, 'Vence');

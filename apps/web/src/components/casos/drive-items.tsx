@@ -10,6 +10,7 @@ import { useReadByLume } from "@/components/lume/lume-reads";
 import type { FileKind } from "@/components/inicio/drive-recents";
 import { cn } from "@/lib/utils";
 import type { VaultDocument } from "@/lib/vault";
+import { portalReady, usePortalSend } from "@/components/client-portal/case-portal";
 import { FileThumbnail } from "./file-thumbnail";
 import { ItemMenu } from "./item-card";
 import { dayMonth } from "./labels";
@@ -73,17 +74,23 @@ export function DriveCardGrid({ label, children }: { label: string; children: Re
   return <div role="list" aria-label={label} className="grid grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-[repeat(auto-fill,minmax(132px,1fr))]">{children}</div>;
 }
 
-/** A Cofre file's "•••": Baixar, Reenviar while it has not been read, and Excluir after a confirmation. */
+/** A Cofre file's "•••": Baixar, the portal for a case PDF, Reenviar while it has not been read, and Excluir after a confirmation. */
 export function FileMenu({ document, onRetry, onDelete }: { document: VaultDocument; onRetry: () => void; onDelete: () => void }) {
   const [confirming, setConfirming] = useState(false);
+  const portal = usePortalSend();
   const retryable = document.status === "failed" || document.status === "queued";
   return (
     <>
       <ItemMenu label={`Mais opções de ${document.name}`}>
         <DropdownMenuItem asChild><a href={`/api/vault/documents/${document.id}/download`}>Baixar</a></DropdownMenuItem>
+        {portalReady(document) && <>
+          <DropdownMenuItem onSelect={() => void portal.start(document, false)}>Enviar ao portal</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => void portal.start(document, true)}>Pedir assinatura</DropdownMenuItem>
+        </>}
         {retryable && <DropdownMenuItem onSelect={onRetry}>Reenviar</DropdownMenuItem>}
         <DropdownMenuItem variant="destructive" onSelect={() => setConfirming(true)}>Excluir</DropdownMenuItem>
       </ItemMenu>
+      {portal.dialog}
       <AlertDialog open={confirming} onOpenChange={setConfirming}>
         <AlertDialogContent>
           <AlertDialogHeader>

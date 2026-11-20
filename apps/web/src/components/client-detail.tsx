@@ -99,7 +99,8 @@ export function ClientDetail({ clientId }: { clientId: string }) {
       </button>}
     </p>
     {/* The portal comes first: what waits with the client is what the lawyer opens the page for. */}
-    <PortalManager clientId={clientId} clientName={client.name} clientPhone={client.phone ?? ''} initialEmail={client.email ?? ''} />
+    <PortalManager clientId={clientId} clientName={client.name} clientPhone={client.phone ?? ''} initialEmail={client.email ?? ''}
+      cases={client.caseIds.map(id => ({ id, name: driveCases.data?.folders.find(item => item.id === id)?.name ?? cases.find(item => item.id === id)?.name ?? 'Caso sem nome' }))} />
     <CanvasSection title="Casos">
       {client.caseIds.length ? <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">{client.caseIds.map(id => {
         const folder = driveCases.data?.folders.find(item => item.id === id);

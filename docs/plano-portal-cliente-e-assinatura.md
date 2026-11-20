@@ -52,7 +52,9 @@ Relatórios de origem (19/11/2026): auditoria do motor SignuDoc, revisão do por
 
 **Feito.** Servidor (20/11/2026, GPT 6.2 Sol): pedido com checklist de até 20 itens (`portal_task_item`, migração `0133`); cada item recebe seus arquivos e o último envio conclui o pedido; sem checklist o fluxo continua o de antes. O advogado aceita ou devolve o pedido inteiro ou um item, com motivo de até 300 caracteres que o cliente lê no portal e recebe por e-mail; o envio antigo deixa de valer para o que foi devolvido; aceite e devolução vão para a auditoria. `case_id` opcional em pendência, arquivo e assinatura, validado contra o vínculo cliente–caso (`crm_client_case`) e o acesso ao caso; o envio do cliente herda o caso do pedido; apagar o caso limpa só o vínculo, também numa assinatura registrada. "Salvar no Cofre" (`save-to-vault`) copia um arquivo recebido para o caso, com nome, tipo e SHA-256, uma vez só, respeitando a política de conteúdo. O upload do cliente gera o aviso `portal.file.uploaded`. Revogar o acesso de um escritório não tira a pessoa do portal de outro; a última revogação encerra a sessão. Testes (escritos pelo orquestrador) em `tests/client-portal-requests.test.ts`; 64 testes do portal, auth, exportação e uso passam.
 
-**Pendente.** Telas da revisão (aceitar, devolver com motivo), checklist ao criar o pedido, "Salvar no Cofre" e seleção do caso; "pede arquivo" marcado ao abrir por "Pedir documento". Lembretes de prazo.
+Telas (20/11/2026): o advogado monta o pedido com checklist (até 20 itens, reordenáveis) e caso opcional entre os casos do cliente; "Pedir documento" abre com "Pede arquivo" marcado e o caso preenchido quando há um só. Revisão por item e do pedido inteiro ("Enviado para revisão" em âmbar, "Aceito" em verde, "Devolvido" em vermelho com o motivo); envios anteriores à devolução ficam em cinza. "Salvar no Cofre" nos arquivos recebidos, pedindo o caso quando há mais de um. No portal, cada item tem seu próprio envio e o motivo da devolução aparece em vermelho no topo do pedido. A aba "Pendências" passa a se chamar "Pedidos".
+
+**Pendente.** Escolher pasta no "Salvar no Cofre" (vai para a raiz do caso). "Salvo no Cofre" só aparece na sessão em que se clicou; mostrar sempre pede um `vaultDocumentId` nos dados do arquivo. Lembretes de prazo. Conferir no navegador: foco depois de enviar um item, câmera por item, 390px, tema escuro.
 
 **Decisões.** —
 
@@ -64,7 +66,9 @@ Relatórios de origem (19/11/2026): auditoria do motor SignuDoc, revisão do por
 
 Telas (20/11/2026): seção "Com clientes" no Início, depois de "Precisa de você", só quando há algo: "Em aberto" (mensagens, pendências atrasadas, assinaturas esperando) e "Nos últimos 7 dias" (assinou, enviou arquivo ou comprovante, concluiu pendência), com o status em texto colorido e há quanto tempo; some quando vazia ou sem permissão, e uma linha discreta com "Tentar novamente" no erro. Lista de clientes com o status mais urgente do portal em cor. Na ficha do cliente o portal sobe para debaixo dos contatos, com uma linha de estado ("Portal ativo, último acesso ontem") e "Pedir assinatura" e "Pedir documento", que abrem a aba certa com o foco no formulário. O aviso `portal.file.uploaded` aparece nas notificações como os demais.
 
-**Pendente.** "Pedir documento" ainda abre o formulário com "pede arquivo" desmarcado. Com o `case_id` de A4: grupo "Com o cliente" na coluna do caso e "Enviar ao portal" e "Pedir assinatura" no "⋯" de um PDF do caso e do Cofre. Conferir no navegador: troca de aba vinda do Início, foco depois do carregamento, celular e tema escuro.
+Caso e Cofre (20/11/2026): grupo "Com o cliente" na coluna do caso, depois de Pessoas, com pedidos, assinaturas e arquivos ligados ao caso (o que espera o advogado primeiro) e "+" para pedir documento; "Enviar ao portal" e "Pedir assinatura" no "⋯" de um PDF do caso e da lista do Cofre, que abrem a ficha do cliente com o documento e o caso preenchidos (e perguntam qual cliente quando o caso tem mais de um).
+
+**Pendente.** O grupo do caso faz duas leituras por cliente ligado; trocar por uma leitura por caso no servidor. Conferir no navegador: troca de aba vinda do Início, foco depois do carregamento, celular e tema escuro.
 
 **Decisões.** —
 

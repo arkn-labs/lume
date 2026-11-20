@@ -12,12 +12,13 @@ import { sectionTab, sectionTabRow } from '@/components/section-tabs';
 import { portalGet, portalPost } from './client';
 import { AccessPanel } from './office-access';
 import { portalCountLines, portalStateLine } from './office-status';
-import { DocumentsPanel } from './office-documents';
-import { TasksPanel } from './office-tasks';
+import { DocumentsPanel, type DocumentPreset } from './office-documents';
+import { TasksPanel, type TaskHint } from './office-tasks';
+import type { PortalCase } from './office-vault';
 import { Thread } from './thread';
 import type { PortalContact } from './whatsapp';
 
-const tabs = [['acesso', 'Acesso'], ['documentos', 'Documentos'], ['mensagens', 'Mensagens'], ['pendencias', 'Pendências']] as const;
+const tabs = [['acesso', 'Acesso'], ['documentos', 'Documentos'], ['mensagens', 'Mensagens'], ['pendencias', 'Pedidos']] as const;
 type Tab = typeof tabs[number][0];
 const asTab = (value: string | null): Tab | null => tabs.some(([id]) => id === value) ? value as Tab : null;
 // The first field of the tab's form; the checkboxes and the file field are never where a request starts.
@@ -28,13 +29,32 @@ const firstField = 'form :is(input:not([type=hidden]):not([type=checkbox]):not([
  * one line with the portal's state, "Pedir assinatura" and "Pedir documento", then the access (turn
  * on, resend, turn off), the documents to sign, the conversation and the tasks. `?portal=mensagens`
  * opens a tab, which is where a notification of the portal and Início's "Com clientes" lead; the
- * address can change while the page is open, and the tab follows it.
+ * address can change while the page is open, and the tab follows it. A case or the Cofre adds
+ * `caso=<id>`, `documento=<id>&nome=<arquivo>&assinar=nao` (Documentos) or `arquivo=1`
+ * (Pendências), and the tab's form starts on them. `cases` are the client's own cases.
  */
-export function PortalManager({ clientId, clientName, clientPhone = '', initialEmail }: { clientId: string; clientName: string; clientPhone?: string; initialEmail: string }) {
-  const requested = asTab(useSearchParams().get('portal'));
+export function PortalManager({ clientId, clientName, clientPhone = '', initialEmail, cases = [] }: { clientId: string; clientName: string; clientPhone?: string; initialEmail: string; cases?: PortalCase[] }) {
+  const params = useSearchParams();
+  const requested = asTab(params.get('portal'));
   const [chosen, setChosen] = useState<Tab | null>(requested);
   const [followed, setFollowed] = useState(requested);
   if (requested !== followed) { setFollowed(requested); if (requested) setChosen(requested); }
+  // What the address asks the forms to start on; each new address is a new request.
+  const address = params.toString();
+  const [read, setRead] = useState<string | null>(null);
+  const [requests, setRequests] = useState(0);
+  const [documentPreset, setDocumentPreset] = useState<DocumentPreset | null>(null);
+  const [taskHint, setTaskHint] = useState<TaskHint | null>(null);
+  if (address !== read) {
+    setRead(address);
+    const key = requests + 1; setRequests(key);
+    const caseId = params.get('caso');
+    if (requested === 'documentos' && (params.get('documento') || caseId))
+      setDocumentPreset({ key, documentId: params.get('documento'), name: params.get('nome'), caseId, asking: params.get('assinar') !== 'nao' });
+    if (requested === 'pendencias' && (caseId || params.get('arquivo')))
+      setTaskHint({ key, wantsFile: params.get('arquivo') === '1', caseId });
+  }
+  const onlyCase = cases.length === 1 ? cases[0].id : null;
   const [data, setData] = useState<PortalManage | null>(null);
   // The office's name comes with the portal's data; until it loads the messages speak in the lawyer's voice.
   const contact: PortalContact = { clientName, phone: clientPhone, officeName: data?.officeName };
@@ -67,7 +87,13 @@ export function PortalManager({ clientId, clientName, clientPhone = '', initialE
   // "Pedir assinatura" and "Pedir documento" open their tab and put the cursor in its form, once it is there.
   const panel = useRef<HTMLDivElement>(null);
   const focusing = useRef<Tab | null>(null);
-  const request = (next: Tab) => { focusing.current = next; setChosen(next); };
+  const request = (next: Tab) => {
+    focusing.current = next; setChosen(next);
+    // "Pedir documento" asks for a file; with one case, both forms start on it.
+    const key = requests + 1; setRequests(key);
+    if (next === 'pendencias') setTaskHint({ key, wantsFile: true, caseId: onlyCase });
+    if (next === 'documentos') setDocumentPreset(current => ({ key, documentId: null, name: null, caseId: current?.caseId ?? onlyCase, asking: true }));
+  };
   useEffect(() => {
     if (!focusing.current || focusing.current !== tab || !data || !work) return;
     const field = panel.current?.querySelector<HTMLElement>(firstField);
@@ -76,7 +102,7 @@ export function PortalManager({ clientId, clientName, clientPhone = '', initialE
     field.focus({ preventScroll: true });
     field.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }, [tab, data, work]);
-  const counts: Record<Tab, string | null> = { acesso: null, documentos: pendingSignatures ? `${pendingSignatures} para assinar` : null, mensagens: unread ? `${unread} ${unread === 1 ? 'nova' : 'novas'}` : null, pendencias: openTasks ? `${openTasks} ${openTasks === 1 ? 'aberta' : 'abertas'}` : null };
+  const counts: Record<Tab, string | null> = { acesso: null, documentos: pendingSignatures ? `${pendingSignatures} para assinar` : null, mensagens: unread ? `${unread} ${unread === 1 ? 'nova' : 'novas'}` : null, pendencias: openTasks ? `${openTasks} ${openTasks === 1 ? 'aberto' : 'abertos'}` : null };
 
   const loadThread = useCallback((signal: AbortSignal) => portalGet(`${base}/messages`, portalThreadDto, signal), [base]);
   const send = useCallback((body: string, idempotencyKey: string) => portalPost('/api/client-portal/manage', { operation: 'send-message', data: { clientId, body, idempotencyKey } }), [clientId]);
@@ -108,8 +134,8 @@ export function PortalManager({ clientId, clientName, clientPhone = '', initialE
       {error ? <div className="flex flex-wrap items-center gap-3"><p role="alert" className="text-[13.5px] text-destructive">{error}</p><Button variant="outline" onClick={reload}>Tentar novamente</Button></div>
         : !data || !work || !tab ? <RowsLoading label="Carregando o portal" rows={2} />
         : tab === 'acesso' ? <AccessPanel clientId={clientId} initialEmail={initialEmail} contact={contact} data={data} onData={next => { setData(next); reload(); }} />
-        : tab === 'documentos' ? <DocumentsPanel clientId={clientId} contact={contact} data={data} work={work} reload={reload} />
-        : tab === 'pendencias' ? <TasksPanel clientId={clientId} accessId={data.access && data.access.state !== 'revoked' ? data.access.id : null} contact={contact} tasks={work.tasks} reload={reload} />
+        : tab === 'documentos' ? <DocumentsPanel clientId={clientId} contact={contact} data={data} work={work} cases={cases} preset={documentPreset} reload={reload} />
+        : tab === 'pendencias' ? <TasksPanel clientId={clientId} accessId={data.access && data.access.state !== 'revoked' ? data.access.id : null} contact={contact} tasks={work.tasks} cases={cases} hint={taskHint} reload={reload} />
         : <Thread mine="office" otherName={clientName} load={loadThread} send={send} markRead={markRead} onUnread={clearUnread} />}
     </div>
   </CanvasSection>;
