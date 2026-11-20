@@ -3,7 +3,6 @@ import { database } from '@/lib/database';
 import { captureOperationalError } from '@/lib/observability/report';
 import { personalEmailSettings, sendPersonalEmail } from '@/lib/personal-chat/email-transport';
 import {
-  noticeSection,
   portalDeepLink,
   portalInviteEmail,
   portalNoticeEmail,
@@ -22,9 +21,9 @@ const DEBOUNCE_COLUMNS = {
 /** The public origin of the links in the e-mails; the same one the other messages use (docs/mensagens.md). */
 const origin = () => (process.env.BETTER_AUTH_URL || 'http://localhost:3000').replace(/\/+$/, '');
 
-type Target = { email: string; officeName: string; clientName: string };
+type Target = { accessId: string; email: string; officeName: string; clientName: string };
 async function target(officeId: string, clientId: string, active: boolean): Promise<Target | undefined> {
-  return database.prepare(`SELECT p.email,o.name AS officeName,c.name AS clientName FROM client_portal_access p
+  return database.prepare(`SELECT p.id AS accessId,p.email,o.name AS officeName,c.name AS clientName FROM client_portal_access p
     JOIN office o ON o.id=p.office_id JOIN crm_client c ON c.office_id=p.office_id AND c.id=p.client_id
     WHERE p.office_id=? AND p.client_id=? AND p.revoked_at IS NULL AND ${active ? 'p.accepted_at IS NOT NULL' : 'p.accepted_at IS NULL'}`)
     .get<Target>(officeId, clientId);
@@ -84,7 +83,7 @@ export async function noticeClient(
       if (!claimed) return;
       claimedAt = claimed.claimedAt;
     }
-    const url = portalDeepLink(origin(), noticeSection[kind], options?.itemId);
+    const url = portalDeepLink(origin(), kind, { accessId: access.accessId, itemId: options?.itemId });
     const result = await sendPersonalEmail({
       to: access.email,
       ...portalNoticeEmail({ kind, officeName: access.officeName, clientName: access.clientName, url }),

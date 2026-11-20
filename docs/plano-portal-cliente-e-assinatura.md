@@ -22,7 +22,7 @@ Relatórios de origem (19/11/2026): auditoria do motor SignuDoc, revisão do por
 
 **Feito.** Servidor (19/11/2026): entrada por código de 6 dígitos no realm `portal` (`emailOTP` do Better Auth, 10 min, 5 tentativas, código guardado como hash), só para e-mails com acesso convidado ou ativo; para os demais a resposta é a mesma e nenhum código sai. A primeira entrada por código cria a conta e exige o aceite dos Termos, como o cadastro. Convite aceito em um passo, com ou sem senha (`/api/portal-auth/portal/accept-invite`), e-mail já verificado; o escritório só é avisado quando há sessão. Senha opcional (`/api/client-portal/password`). Sessão do portal de 30 dias deslizantes, conferida no banco a cada pedido; o escritório segue com 8h. Avisos com link direto e espera de 15 min entre avisos de mensagem ou pendência (migração `0132`). `next` validado no login (`safe-next.ts`). `createTask` recusa cliente sem acesso. Testes em `tests/client-portal-auth.test.ts` e `client-portal-emails.test.ts`.
 
-**Pendente.** Alinhar o formato do link direto (`portalDeepLink`) com a leitura da home do portal (A3). O link nos avisos entra com a rota `manage` no commit de A7.
+**Pendente.** O link nos avisos entra com a rota `manage` no commit de A7.
 
 **Decisões.** O link nos avisos não leva segredo: só abre a seção e o item, e o login continua exigido. Um subagente rodou os testes com PostgreSQL embutido sem autorização (19/11); o script apagou o banco e a pasta temporária, e não sobrou processo.
 
@@ -40,9 +40,9 @@ Relatórios de origem (19/11/2026): auditoria do motor SignuDoc, revisão do por
 
 **Situação anterior.** Abas com cartões de números; o PDF abre em nova aba e o formulário só libera ao voltar (`visibilitychange`), frágil no navegador do WhatsApp e no iOS. Seletor de escritório sem identidade visual.
 
-**Feito.** —
+**Feito.** (19/11/2026) "Para você" abre o portal: mensagens não lidas, documentos para assinar, pedidos abertos e cobranças sem comprovante, por prazo (atrasados primeiro); depois "Do escritório", "Assinados" e "Enviados por você". Saíram os cartões de números e as abas com contagem. O PDF é desenhado na página com pdf.js (`pdfjs-dist`, já dependência), com `<iframe>` de reserva e "Abrir em tela cheia"; abrir o PDF marca `first_viewed_at` pela mesma rota de antes e libera o aceite, sem `visibilitychange`. Tela "Documento assinado" com quem, quando, IP, navegador, SHA-256 e download. Pedido de documento: "Tirar foto" (câmera) e vários arquivos de uma vez; o envio conclui o pedido. Link direto `?acesso=<id>&item=assinatura:<id>|pedido:<id>|cobranca:<id>|mensagens|enviar`, lido só por `parsePortalLink` (`client.ts`) e gerado no servidor por `portalDeepLink` (`emails.ts`); o item sobrevive ao login (`next`). Estados de carregamento, vazio e erro; link "Ir para o conteúdo"; foco no título do item e de volta à linha.
 
-**Pendente.** Lista "Para você" por prazo (assinar, enviar documento, pagar, responder), depois "Do escritório" e "Assinados"; leitura do PDF e assinatura na mesma tela; tela final "Documento assinado" com download; link direto abre o item; estados de carregamento, vazio e erro; teclado e celular.
+**Pendente.** Conferir no navegador: o worker do pdf.js no build (vinext) e no navegador do WhatsApp, PDFs longos no iOS, câmera, botão voltar, 390px e teclado. Atualizar a lista ao voltar para a aba. Link "Próximo" na tela de assinado. Link para `/client/conta` (A2).
 
 **Decisões.** —
 

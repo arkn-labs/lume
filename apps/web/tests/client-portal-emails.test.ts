@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  noticeSection,
   portalDeepLink,
   portalInviteEmail,
   portalNoticeEmail,
@@ -9,17 +8,25 @@ import {
 } from '../src/lib/client-portal/emails';
 import { safePortalNext } from '../src/lib/client-portal/safe-next';
 
-test('portal notices say that something waits, never what it is, and carry deep links', () => {
+test('portal notices say that something waits, never what it is, and link to the item', () => {
+  const access = '6f1c2d3e-0000-4000-8000-000000000001';
+  const item = '6f1c2d3e-0000-4000-8000-000000000002';
+  const expected = {
+    message: `?acesso=${access}&item=mensagens`,
+    signature: `?acesso=${access}&item=assinatura%3A${item}`,
+    task: `?acesso=${access}&item=pedido%3A${item}`,
+    charge: `?acesso=${access}&item=cobranca%3A${item}`,
+    file: `?acesso=${access}`,
+  } as const;
   for (const kind of ['message', 'signature', 'task', 'file', 'charge'] as const) {
-    const url = portalDeepLink('https://lume.example', noticeSection[kind], 'item_123');
+    const url = portalDeepLink('https://lume.example', kind, { accessId: access, itemId: item });
     const mail = portalNoticeEmail({ kind, officeName: 'Silva Advogados', clientName: 'Maria', url });
-    assert.equal(url, `https://lume.example/client?section=${noticeSection[kind]}&item=item_123`);
+    assert.equal(url, `https://lume.example/client${expected[kind]}`);
     assert.ok(mail.text.includes(url));
-    assert.ok(mail.html.includes(`section=${noticeSection[kind]}`));
     assert.match(mail.subject, /Silva Advogados/);
     assert.match(mail.text, /Não responda a este e-mail/);
   }
-  assert.equal(portalDeepLink('https://lume.example', 'tasks', '../bad'), 'https://lume.example/client?section=tasks');
+  assert.equal(portalDeepLink('https://lume.example', 'task', { accessId: '../x', itemId: '../bad' }), 'https://lume.example/client');
 });
 
 test('portal OTP and invite e-mails render 6-digit code and passwordless-first guidance', () => {

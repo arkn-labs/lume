@@ -7,29 +7,30 @@
 import { emailFrame } from '../email-frame';
 
 export type PortalNoticeKind = 'message' | 'signature' | 'task' | 'file' | 'charge';
-export type PortalSection = 'messages' | 'signatures' | 'tasks' | 'files' | 'charges';
 
 export const INVITATION_DAYS = 7;
 export const PORTAL_OTP_MINUTES = 10;
 
-export const noticeSection: Record<PortalNoticeKind, PortalSection> = {
-  message: 'messages',
-  signature: 'signatures',
-  task: 'tasks',
-  file: 'files',
-  charge: 'charges',
-};
+/**
+ * How a notice names its item in the portal's link (`parsePortalLink` in
+ * `components/client-portal/client.ts` reads it): `assinatura:<id>`, `pedido:<id>`, `cobranca:<id>`,
+ * or `mensagens`. A file has no screen of its own, so its link opens the list.
+ */
+const itemPrefix: Partial<Record<PortalNoticeKind, string>> = { signature: 'assinatura', task: 'pedido', charge: 'cobranca' };
+const linkId = /^[A-Za-z0-9-]{1,64}$/;
+
+/** The portal link of a notice: the client's access and, when there is one, the item it is about. */
+export function portalDeepLink(origin: string, kind: PortalNoticeKind, link?: { accessId?: string | null; itemId?: string | null }) {
+  const url = new URL('/client', origin);
+  if (link?.accessId && linkId.test(link.accessId)) url.searchParams.set('acesso', link.accessId);
+  const prefix = itemPrefix[kind];
+  if (kind === 'message') url.searchParams.set('item', 'mensagens');
+  else if (prefix && link?.itemId && linkId.test(link.itemId)) url.searchParams.set('item', `${prefix}:${link.itemId}`);
+  return url.toString();
+}
 
 /** One line: a name with a line break cannot forge a header or a paragraph. */
 const oneLine = (value: string) => value.replace(/\s+/g, ' ').trim().slice(0, 120);
-
-/** Deep link into a specific section (and optional item) of the client portal. */
-export function portalDeepLink(origin: string, section: PortalSection, itemId?: string | null) {
-  const url = new URL('/client', origin);
-  url.searchParams.set('section', section);
-  if (itemId && /^[A-Za-z0-9_-]{1,128}$/.test(itemId)) url.searchParams.set('item', itemId);
-  return url.toString();
-}
 
 function frame(input: { subject: string; paragraphs: string[]; action: string; url: string; footer: string }) {
   return emailFrame({ subject: input.subject, paragraphs: input.paragraphs, action: { label: input.action, url: input.url }, footer: input.footer, origin: new URL(input.url).origin });
