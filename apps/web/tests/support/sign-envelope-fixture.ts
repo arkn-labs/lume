@@ -26,10 +26,11 @@ export { sourcePdfBytes, pngBytes, sha256 } from './sign-processor-fixture';
 const origin = 'http://localhost:3000', password = 'Senha-segura-2026!';
 
 export type Office = WorkspaceContext & { sessionId: string };
-export type PortalClient = { clientId: string; email: string; accessId: string; client: portal.ClientContext; userId: string };
+export type PortalClient = { clientId: string; email: string; accessId: string; client: portal.ClientContext; userId: string; cookie: string };
 
-export async function signWorld() {
-  const settings = { secret: randomBytes(48).toString('base64url'), baseURL: origin, idleSeconds: 3600, ipHeaders: ['x-forwarded-for'] };
+/** With `secret` set to the app's BETTER_AUTH_SECRET, the route handlers' own auth accepts the returned cookies. */
+export async function signWorld({ secret = randomBytes(48).toString('base64url') }: { secret?: string } = {}) {
+  const settings = { secret, baseURL: origin, idleSeconds: 3600, ipHeaders: ['x-forwarded-for'] };
   const store = await authStore();
   const realms = {
     office: { auth: createAuth(store, testDb, settings), base: '/api/auth' },
@@ -47,7 +48,7 @@ export async function signWorld() {
     const cookie = response.headers.getSetCookie().map(value => value.split(';')[0]).join(';');
     const session = await (await auth.handler(new Request(`${origin}${base}/get-session`, { headers: { cookie, 'x-forwarded-for': ip } })))
       .json() as { session: { id: string } };
-    return { user, context: { userId: user.id, sessionId: session.session.id } satisfies portal.ClientContext };
+    return { user, cookie, context: { userId: user.id, sessionId: session.session.id } satisfies portal.ClientContext };
   }
   async function office(): Promise<Office> {
     const attorney = await signup(`${randomUUID()}@office.test`);
@@ -66,7 +67,7 @@ export async function signWorld() {
     const token = invited.invitationPath.split('/').at(-1)!;
     const person = await withClientRegistration(token, () => signup(email, 'portal'));
     assert.ok(invited.access);
-    return { clientId, email, accessId: invited.access.id, client: person.context, userId: person.user.id };
+    return { clientId, email, accessId: invited.access.id, client: person.context, userId: person.user.id, cookie: person.cookie };
   }
   /** Invites the same access again with another address and lets that person accept it. */
   async function reinvite(context: Office, clientId: string, email = `${randomUUID()}@client.test`) {
@@ -75,7 +76,7 @@ export async function signWorld() {
     const invited = await portal.invitePortal(context, { clientId, email, version: current.access.version });
     const token = invited.invitationPath.split('/').at(-1)!;
     const person = await withClientRegistration(token, () => signup(email, 'portal'));
-    return { email, client: person.context, accessId: invited.access!.id };
+    return { email, client: person.context, accessId: invited.access!.id, cookie: person.cookie };
   }
   async function linkedCase(context: Office, clientId: string, name = 'Caso Maria') {
     const caseId = (await vaultService.createCase(context, { name })).case.id;
