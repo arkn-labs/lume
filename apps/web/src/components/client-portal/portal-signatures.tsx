@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Failure, Field } from '@/components/honorarios/fields';
 import { ArrowSquareOutIcon, CheckCircleIcon, DownloadSimpleIcon } from '@/components/ui/icons';
 import { cn } from '@/lib/utils';
+import { loadPdfjs } from '@/components/sign/pdfjs';
 import { dateTime, portalBytes, portalPost, toneClass, useAction, whenLabel } from './client';
 
 /*
@@ -17,16 +18,6 @@ import { dateTime, portalBytes, portalPost, toneClass, useAction, whenLabel } fr
  * browser and iOS Safari all show; if pdf.js cannot start, the same bytes go to the browser's own
  * viewer in a frame, with a link to open them whole.
  */
-
-let pdfjsLoader: Promise<typeof import('pdfjs-dist/legacy/build/pdf.mjs')> | null = null;
-function loadPdfjs() {
-  pdfjsLoader ??= import('pdfjs-dist/legacy/build/pdf.mjs').then(pdfjs => {
-    if (!pdfjs.GlobalWorkerOptions.workerSrc) pdfjs.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/legacy/build/pdf.worker.min.mjs', import.meta.url).toString();
-    return pdfjs;
-  });
-  pdfjsLoader.catch(() => { pdfjsLoader = null; });
-  return pdfjsLoader;
-}
 
 type Viewer = { state: 'loading' } | { state: 'error'; message: string } | { state: 'pages'; doc: PDFDocumentProxy; blob: string } | { state: 'frame'; blob: string };
 

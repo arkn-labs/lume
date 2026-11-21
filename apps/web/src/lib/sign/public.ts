@@ -71,6 +71,8 @@ export async function getPublicSignEnvelope(token: SignOpaqueToken, headers: Hea
     const fields = (await readFields(tx, access)).filter(field => field.signer_id === signer.id).map(field => signerFieldView(field, verified));
     return {
       status, signerStatus: signer.status, canSign, verified, title: envelope.title, officeName: office.name,
+      // The name fills the typed signature; like the answers, it waits for the code.
+      ...(verified ? { signerName: signer.name } : {}),
       expiresAt: envelope.expires_at, consent: legalBr.consent, fields,
     };
   });

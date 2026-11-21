@@ -12,10 +12,12 @@ import { cn } from '@/lib/utils';
 import { dueLabel, parsePortalLink, portalGet, portalLink, portalPost, toneClass, whenLabel, type PortalItem, type Tone } from './client';
 import { PortalSignOut } from './auth-form';
 import { SignatureView } from './portal-signatures';
+import { EnvelopeView } from './portal-envelope';
 import { TaskView, Uploader } from './portal-tasks';
 import { Thread } from './thread';
 
 type Access = { id: string; officeName: string; clientName: string };
+type Envelope = NonNullable<ClientWork['envelopes']>[number];
 type Charge = PortalView['charges'][number];
 type Row = { key: string; open: PortalItem | { href: string }; icon: AppIcon; title: string; label: string; detail: { text: string; tone: Tone }; end?: string; date: string | null; at: string };
 
@@ -27,6 +29,19 @@ const sectionTitle = 'text-[20px] font-normal tracking-[-0.015em] outline-none';
 const proofOf = (data: PortalView, charge: Charge) => data.files.find(file => file.kind === 'proof' && file.installmentId === charge.id);
 const chargeOpen = (charge: Charge) => charge.status === 'pending' || charge.status === 'partial';
 
+/** Envelopes use `assinatura:env-<uuid>`, the same link kind as the simple acceptance. */
+const isEnvelopeId = (id: string) => id.startsWith('env-');
+const envelopeOpen = (envelope: Envelope) => (envelope.status === 'sent' || envelope.status === 'in_progress')
+  && (envelope.signerStatus === 'pending' || envelope.signerStatus === 'notified');
+const envelopeSigned = (envelope: Envelope) => envelope.signerStatus === 'signed' || envelope.status === 'finalizing' || envelope.status === 'completed';
+const localDate = (instant: string) => { const date = new Date(instant); return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`; };
+
+function envelopeSignedDetail(envelope: Envelope): Row['detail'] {
+  if (envelope.status === 'completed') return { text: `Assinado e selado ${envelope.completedAt ? whenLabel(envelope.completedAt) : ''}`.trim(), tone: 'done' };
+  if (envelope.status === 'finalizing') return { text: 'Assinado, selando', tone: 'pending' };
+  return { text: 'Assinado, falta outra pessoa', tone: 'pending' };
+}
+
 /** What the client has to do, by due date (late first); undated requests after, oldest first. */
 function todoRows(data: PortalView, work: ClientWork): Row[] {
   const rows: Row[] = [];
@@ -34,6 +49,12 @@ function todoRows(data: PortalView, work: ClientWork): Row[] {
     label: 'Ler e responder', detail: { text: 'Responder', tone: 'pending' }, date: null, at: '' });
   for (const item of work.signatures) if (item.state === 'pending') rows.push({ key: `signature:${item.id}`, open: { kind: 'signature', id: item.id }, icon: PencilLineIcon, title: `Assinar ${item.title}`,
     label: `Assinar ${item.title}`, detail: { text: item.firstViewedAt ? 'Aberto, falta assinar' : 'Falta assinar', tone: 'pending' }, date: null, at: item.requestedAt });
+  for (const envelope of work.envelopes ?? []) if (envelopeOpen(envelope)) {
+    const day = envelope.expiresAt ? localDate(envelope.expiresAt) : null;
+    const due = day ? dueLabel(day) : null;
+    rows.push({ key: `signature:${envelope.id}`, open: { kind: 'signature', id: envelope.id }, icon: PencilLineIcon, title: `Assinar ${envelope.title}`,
+      label: `Assinar ${envelope.title}`, detail: due ? { text: due.text, tone: due.tone } : { text: 'Falta assinar', tone: 'pending' }, date: day, at: envelope.sentAt });
+  }
   for (const task of work.tasks) if (task.state === 'open') {
     const due = task.dueOn ? dueLabel(task.dueOn) : null;
     rows.push({ key: `task:${task.id}`, open: { kind: 'task', id: task.id }, icon: task.wantsFile ? UploadSimpleIcon : CheckCircleIcon, title: task.title, label: task.title,
@@ -54,6 +75,12 @@ function officeRows(data: PortalView, work: ClientWork): Row[] {
   const rows: Row[] = data.files.filter(file => file.kind === 'published' && !signing.has(file.id)).map(file => ({
     key: `file:${file.id}`, open: { href: file.url }, icon: file.mimeType === 'application/pdf' ? FilePdfIcon : FileIcon, title: file.name, label: `Baixar ${file.name}`,
     detail: { text: whenLabel(file.createdAt), tone: 'quiet' }, date: null, at: file.createdAt }));
+  // Envelopes that closed without this client's signature stay findable here.
+  for (const envelope of work.envelopes ?? []) if (!envelopeOpen(envelope) && !envelopeSigned(envelope)) {
+    const detail: Row['detail'] = envelope.status === 'declined' ? { text: 'Recusado', tone: 'late' } : envelope.status === 'expired' ? { text: 'Prazo encerrado', tone: 'late' }
+      : envelope.status === 'voided' ? { text: 'Cancelado pelo escritório', tone: 'quiet' } : { text: 'Aguardando outra pessoa', tone: 'pending' };
+    rows.push({ key: `signature:${envelope.id}`, open: { kind: 'signature', id: envelope.id }, icon: PencilLineIcon, title: envelope.title, label: envelope.title, detail, date: null, at: envelope.sentAt });
+  }
   for (const charge of data.charges) {
     const proof = proofOf(data, charge);
     if (chargeOpen(charge) && !proof) continue;
@@ -103,6 +130,18 @@ export function ClientPortal({ accesses, link = '' }: { accesses: Access[]; link
     return () => controller.abort();
   }, [accessId, revision]);
 
+  // Coming back to the tab shows what changed meanwhile (a signature sealed, a new request), at most every 10 s.
+  useEffect(() => {
+    let last = Date.now();
+    const onReturn = () => {
+      if (document.visibilityState !== 'visible' || Date.now() - last < 10_000) return;
+      last = Date.now(); setRevision(value => value + 1);
+    };
+    window.addEventListener('focus', onReturn);
+    document.addEventListener('visibilitychange', onReturn);
+    return () => { window.removeEventListener('focus', onReturn); document.removeEventListener('visibilitychange', onReturn); };
+  }, []);
+
   // The browser's back button closes an item: the URL is the item (`?item=`), so a link opens it too.
   useEffect(() => {
     const restore = () => { const parsed = parsePortalLink(window.location.search); pushed.current = false; setItem(parsed.item); };
@@ -130,7 +169,7 @@ export function ClientPortal({ accesses, link = '' }: { accesses: Access[]; link
   const ready = data && work && data.accessId === accessId;
   // An item the link names but this access does not hold opens the list instead, and the URL says so.
   const found = !ready || !item ? null
-    : item.kind === 'signature' ? work.signatures.find(row => row.id === item.id) ?? null
+    : item.kind === 'signature' ? (isEnvelopeId(item.id) ? work.envelopes?.find(row => row.id === item.id) : work.signatures.find(row => row.id === item.id)) ?? null
     : item.kind === 'task' ? work.tasks.find(row => row.id === item.id && row.state !== 'cancelled') ?? null
     : item.kind === 'charge' ? data.charges.find(row => row.id === item.id) ?? null
     : true;
@@ -153,8 +192,12 @@ export function ClientPortal({ accesses, link = '' }: { accesses: Access[]; link
   const clientName = data?.clientName ?? access?.clientName ?? '';
   const todo = ready ? todoRows(data, work) : [];
   const office = ready ? officeRows(data, work) : [];
-  const signed: Row[] = ready ? work.signatures.filter(row => row.state === 'signed').map(row => ({ key: `signature:${row.id}`, open: { kind: 'signature', id: row.id }, icon: FilePdfIcon, title: row.title,
-    label: row.title, detail: { text: `Assinado ${row.signedAt ? whenLabel(row.signedAt) : ''}`.trim(), tone: 'done' }, date: null, at: row.signedAt ?? '' })) : [];
+  const signed: Row[] = ready ? [
+    ...(work.envelopes ?? []).filter(envelopeSigned).map((row): Row => ({ key: `signature:${row.id}`, open: { kind: 'signature', id: row.id }, icon: FilePdfIcon, title: row.title,
+      label: row.title, detail: envelopeSignedDetail(row), date: null, at: row.completedAt ?? row.sentAt })),
+    ...work.signatures.filter(row => row.state === 'signed').map((row): Row => ({ key: `signature:${row.id}`, open: { kind: 'signature', id: row.id }, icon: FilePdfIcon, title: row.title,
+      label: row.title, detail: { text: `Assinado ${row.signedAt ? whenLabel(row.signedAt) : ''}`.trim(), tone: 'done' }, date: null, at: row.signedAt ?? '' })),
+  ].sort((a, b) => b.at.localeCompare(a.at)) : [];
   const mine: Row[] = ready ? data.files.filter(file => file.kind !== 'published').map(file => ({ key: `file:${file.id}`, open: { href: file.url }, icon: file.mimeType === 'application/pdf' ? FilePdfIcon : FileIcon,
     title: file.name, label: `Baixar ${file.name}`, detail: { text: `${file.kind === 'proof' ? 'Comprovante' : 'Enviado'} ${whenLabel(file.createdAt)}`, tone: 'quiet' }, date: null, at: file.createdAt })) : [];
 
@@ -223,7 +266,9 @@ export function ClientPortal({ accesses, link = '' }: { accesses: Access[]; link
         : !ready ? <Loading />
         : view ? <div className="grid min-w-0 gap-6">
           <Button variant="ghost" className="-ml-3 min-h-11 w-fit rounded-full text-muted-foreground" onClick={close}><ArrowLeftIcon className="size-4" />Para você</Button>
-          {view.kind === 'signature' && <SignatureView key={view.id} base={base} item={found as ClientWork['signatures'][number]} reload={reload} headingRef={heading} />}
+          {view.kind === 'signature' && (isEnvelopeId(view.id)
+            ? <EnvelopeView key={view.id} base={base} item={found as Envelope} reload={reload} headingRef={heading} />
+            : <SignatureView key={view.id} base={base} item={found as ClientWork['signatures'][number]} reload={reload} headingRef={heading} />)}
           {view.kind === 'task' && <TaskView key={view.id} base={base} task={found as ClientWork['tasks'][number]} reload={reload} headingRef={heading} />}
           {view.kind === 'charge' && <ChargeView key={view.id} base={base} data={data} charge={found as Charge} reload={reload} headingRef={heading} />}
           {view.kind === 'messages' && <section aria-labelledby="portal-messages" className="grid gap-5">

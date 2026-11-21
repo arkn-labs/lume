@@ -13,7 +13,7 @@ export async function portalCall(url: string, init?: RequestInit): Promise<unkno
 /** The client's own portal routes; the office's management and overview reads answer for the office session. */
 const clientRealm = (url: string) => url.startsWith('/api/client-portal/') && !/^\/api\/client-portal\/(manage|overview)(\/|\?|$)/.test(url);
 /** A portal session that ended (access revoked, signed out elsewhere) sends the client to sign in, keeping the place. */
-function toSignIn() {
+export function toSignIn() {
   if (typeof window === 'undefined' || window.location.pathname.startsWith('/client/sign-in')) return;
   // A full load, not a client transition: this helper runs outside React, and the sign-in page reads
   // the ended session on the server.

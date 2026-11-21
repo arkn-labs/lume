@@ -55,6 +55,7 @@ export function signDownloadEmail(token: string, officeName: string, title: stri
     paragraphs: [`O documento “${title}”, de ${officeName}, está assinado.`],
     action: { label: 'Baixar PDF assinado', url: `${base}/signed?${query}` },
     secondaryAction: { label: 'Baixar certificado de conclusão', url: `${base}/recipient-certificate?${query}` },
+    after: [`Para conferir o PDF, envie o arquivo em ${origin}/verify.`],
     footer: `Os links de download valem por ${SIGN_DOWNLOAD_DAYS} dias. Guarde uma cópia dos arquivos.`,
   });
 }
