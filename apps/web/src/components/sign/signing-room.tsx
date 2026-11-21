@@ -98,7 +98,8 @@ function FieldBox({ field, answer, index, total, current, onOpen }: { field: Sig
   </button>;
 }
 
-function Page({ doc, number, total, width, ratio, children }: { doc: PDFDocumentProxy; number: number; total: number; width: number; ratio: number; children: React.ReactNode }) {
+/** One PDF page drawn at the column's width once it nears the screen; `children` sit over it in page-relative coordinates. Shared with the office's envelope editor. */
+export function Page({ doc, number, total, width, ratio, children }: { doc: PDFDocumentProxy; number: number; total: number; width: number; ratio: number; children: React.ReactNode }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const holder = useRef<HTMLDivElement>(null);
   const [near, setNear] = useState(number <= 2);

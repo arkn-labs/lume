@@ -59,6 +59,13 @@
   --brand-soft: rgb(23 100 210 / .09);
   /* Chart marks: the brand hue stepped into the chart lightness band, validated against the surface. */
   --chart-mark: #245E96;
+  /* Who a field of a signature envelope belongs to: one hue per signer, never a state (3:1 on the paper). */
+  --signer-1: #245E96;
+  --signer-2: #7A44B0;
+  --signer-3: #0E7A7E;
+  --signer-4: #B03A78;
+  --signer-5: #8A5A12;
+  --signer-6: #556274;
   --primary: #000000;
   --primary-foreground: #F9FBFD;
   --secondary: #EDF1F6;
@@ -132,6 +139,12 @@
   --brand-ink: #8EBDF4;
   --brand-soft: rgb(106 168 240 / .16);
   --chart-mark: #4F8FDB;
+  --signer-1: #6FA6E6;
+  --signer-2: #B48BE8;
+  --signer-3: #4CC0C4;
+  --signer-4: #EC86BD;
+  --signer-5: #D7A659;
+  --signer-6: #9CA9BB;
   --primary: #F2F2F2;
   --primary-foreground: #161616;
   --secondary: #262626;
@@ -233,6 +246,12 @@ html[data-agent-list-open="1"] .agent-chat-content { display: none; }
   --color-brand-ink: var(--brand-ink);
   --color-brand-soft: var(--brand-soft);
   --color-chart-mark: var(--chart-mark);
+  --color-signer-1: var(--signer-1);
+  --color-signer-2: var(--signer-2);
+  --color-signer-3: var(--signer-3);
+  --color-signer-4: var(--signer-4);
+  --color-signer-5: var(--signer-5);
+  --color-signer-6: var(--signer-6);
   --color-overlay: var(--overlay);
   --color-canvas: var(--canvas);
   --color-pane: var(--pane);

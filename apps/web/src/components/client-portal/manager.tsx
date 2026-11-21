@@ -7,7 +7,10 @@ import { StatusText } from '@/components/canvas/canvas-controls';
 import { localDate } from '@/lib/calendar-days';
 import { CanvasSection } from '@/components/canvas/canvas-page';
 import { RowsLoading } from '@/components/agenda-rows';
-import { useSearchParams } from '@/components/lume/canvas-navigation';
+import { useRouter, useSearchParams } from '@/components/lume/canvas-navigation';
+import { envelopeNeedsSomeone } from '@/components/sign/envelope-list';
+import { listEnvelopes, type EnvelopeSummary } from '@/components/sign/office-envelope';
+import { newEnvelopeHref } from '@/lib/office-routes';
 import { sectionTab, sectionTabRow } from '@/components/section-tabs';
 import { portalGet, portalPost } from './client';
 import { AccessPanel } from './office-access';
@@ -27,14 +30,17 @@ const firstField = 'form :is(input:not([type=hidden]):not([type=checkbox]):not([
 /**
  * The one place where a client's portal is managed, at the top of the client's page in Escritório:
  * one line with the portal's state, "Pedir assinatura" and "Pedir documento", then the access (turn
- * on, resend, turn off), the documents to sign, the conversation and the tasks. `?portal=mensagens`
+ * on, resend, turn off), the signature envelopes and documents, the conversation and the tasks.
+ * "Pedir assinatura" opens the envelope page (`newEnvelopeHref`). `?portal=mensagens`
  * opens a tab, which is where a notification of the portal and Início's "Com clientes" lead; the
  * address can change while the page is open, and the tab follows it. A case or the Cofre adds
- * `caso=<id>`, `documento=<id>&nome=<arquivo>&assinar=nao` (Documentos) or `arquivo=1`
- * (Pendências), and the tab's form starts on them. `cases` are the client's own cases.
+ * `caso=<id>`, `documento=<id>&nome=<arquivo>&assinar=nao` (Documentos, to publish) or `arquivo=1`
+ * (Pendências), and the tab's form starts on them; an older address that asks to sign a document
+ * (without `assinar=nao`) moves to the new envelope on it. `cases` are the client's own cases.
  */
 export function PortalManager({ clientId, clientName, clientPhone = '', initialEmail, cases = [] }: { clientId: string; clientName: string; clientPhone?: string; initialEmail: string; cases?: PortalCase[] }) {
   const params = useSearchParams();
+  const router = useRouter();
   const requested = asTab(params.get('portal'));
   const [chosen, setChosen] = useState<Tab | null>(requested);
   const [followed, setFollowed] = useState(requested);
@@ -50,15 +56,20 @@ export function PortalManager({ clientId, clientName, clientPhone = '', initialE
     const key = requests + 1; setRequests(key);
     const caseId = params.get('caso');
     if (requested === 'documentos' && (params.get('documento') || caseId))
-      setDocumentPreset({ key, documentId: params.get('documento'), name: params.get('nome'), caseId, asking: params.get('assinar') !== 'nao' });
+      setDocumentPreset({ key, documentId: params.get('documento'), name: params.get('nome'), caseId });
     if (requested === 'pendencias' && (caseId || params.get('arquivo')))
       setTaskHint({ key, wantsFile: params.get('arquivo') === '1', caseId });
   }
   const onlyCase = cases.length === 1 ? cases[0].id : null;
+  // Asking to sign a Cofre PDF (old links, saved addresses) now prepares an envelope on it.
+  const signing = requested === 'documentos' && params.get('documento') && params.get('assinar') !== 'nao'
+    ? newEnvelopeHref(clientId, { documento: params.get('documento') ?? '', nome: params.get('nome') ?? '', caso: params.get('caso') ?? '' }) : null;
+  useEffect(() => { if (signing) router.push(signing); }, [signing, router]);
   const [data, setData] = useState<PortalManage | null>(null);
   // The office's name comes with the portal's data; until it loads the messages speak in the lawyer's voice.
   const contact: PortalContact = { clientName, phone: clientPhone, officeName: data?.officeName };
   const [work, setWork] = useState<PortalWork | null>(null);
+  const [envelopes, setEnvelopes] = useState<{ items: EnvelopeSummary[] | null; error: string }>({ items: null, error: '' });
   const [error, setError] = useState('');
   const [revision, setRevision] = useState(0);
   const reload = useCallback(() => setRevision(value => value + 1), []);
@@ -69,10 +80,14 @@ export function PortalManager({ clientId, clientName, clientPhone = '', initialE
     void Promise.all([portalGet(`/api/client-portal/manage?clientId=${encodeURIComponent(clientId)}`, portalManageDto, controller.signal), portalGet(`${base}/work`, portalWorkDto, controller.signal)])
       .then(([manage, extra]) => { setData(manage); setWork(extra); setError(''); })
       .catch(cause => { if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : 'Não foi possível carregar o portal.'); });
+    // The envelopes load on their own: a refusal there leaves the rest of the portal working.
+    void listEnvelopes(clientId, controller.signal)
+      .then(list => setEnvelopes({ items: list.items, error: '' }))
+      .catch(cause => { if (!controller.signal.aborted) setEnvelopes({ items: [], error: cause instanceof Error ? cause.message : 'Não foi possível carregar os envelopes.' }); });
     return () => controller.abort();
   }, [clientId, base, revision]);
 
-  const pendingSignatures = work?.signatures.filter(item => item.state === 'pending').length ?? 0;
+  const pendingSignatures = (work?.signatures.filter(item => item.state === 'pending').length ?? 0) + (envelopes.items?.filter(envelopeNeedsSomeone).length ?? 0);
   const openTasks = work?.tasks.filter(item => item.state === 'open').length ?? 0;
   const unread = work?.messages.unread ?? 0;
   const today = localDate(new Date());
@@ -92,7 +107,6 @@ export function PortalManager({ clientId, clientName, clientPhone = '', initialE
     // "Pedir documento" asks for a file; with one case, both forms start on it.
     const key = requests + 1; setRequests(key);
     if (next === 'pendencias') setTaskHint({ key, wantsFile: true, caseId: onlyCase });
-    if (next === 'documentos') setDocumentPreset(current => ({ key, documentId: null, name: null, caseId: current?.caseId ?? onlyCase, asking: true }));
   };
   useEffect(() => {
     if (!focusing.current || focusing.current !== tab || !data || !work) return;
@@ -120,7 +134,7 @@ export function PortalManager({ clientId, clientName, clientPhone = '', initialE
           </>}
       </p>
       <div className="flex flex-wrap gap-2">
-        <Button onClick={() => request('documentos')}>Pedir assinatura</Button>
+        <Button onClick={() => router.push(newEnvelopeHref(clientId, onlyCase ? { caso: onlyCase } : {}))}>Pedir assinatura</Button>
         <Button variant="outline" onClick={() => request('pendencias')}>Pedir documento</Button>
       </div>
     </div>
@@ -134,7 +148,7 @@ export function PortalManager({ clientId, clientName, clientPhone = '', initialE
       {error ? <div className="flex flex-wrap items-center gap-3"><p role="alert" className="text-[13.5px] text-destructive">{error}</p><Button variant="outline" onClick={reload}>Tentar novamente</Button></div>
         : !data || !work || !tab ? <RowsLoading label="Carregando o portal" rows={2} />
         : tab === 'acesso' ? <AccessPanel clientId={clientId} initialEmail={initialEmail} contact={contact} data={data} onData={next => { setData(next); reload(); }} />
-        : tab === 'documentos' ? <DocumentsPanel clientId={clientId} contact={contact} data={data} work={work} cases={cases} preset={documentPreset} reload={reload} />
+        : tab === 'documentos' ? <DocumentsPanel clientId={clientId} contact={contact} data={data} work={work} cases={cases} preset={documentPreset} envelopes={envelopes} reload={reload} />
         : tab === 'pendencias' ? <TasksPanel clientId={clientId} accessId={data.access && data.access.state !== 'revoked' ? data.access.id : null} contact={contact} tasks={work.tasks} cases={cases} hint={taskHint} reload={reload} />
         : <Thread mine="office" otherName={clientName} load={loadThread} send={send} markRead={markRead} onUnread={clearUnread} />}
     </div>

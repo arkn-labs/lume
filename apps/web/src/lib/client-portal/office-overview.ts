@@ -2,7 +2,7 @@ import 'server-only';
 import { database } from '@/lib/database';
 import { assertCapabilityAllowed, type WorkspaceContext } from '@/lib/application/context';
 import { CapabilityError } from '@/lib/capabilities/errors';
-import { clientHref } from '@/lib/office-routes';
+import { clientHref, envelopeHref } from '@/lib/office-routes';
 import {
   PORTAL_OVERVIEW_DEFAULT_DAYS,
   PORTAL_OVERVIEW_MAX_LIMIT,
@@ -18,6 +18,29 @@ import {
 } from './overview-contracts';
 
 type PortalTab = 'acesso' | 'documentos' | 'mensagens' | 'pendencias';
+
+type PendingEnvelopeRow = {
+  id: string;
+  client_id: string;
+  client_name: string;
+  title: string;
+  sent_at: string;
+  expires_at: string | null;
+  signer_count: number;
+  signed_count: number;
+  waiting_days: number;
+  total_count: number;
+};
+
+type CompletedEnvelopeRow = {
+  id: string;
+  client_id: string;
+  client_name: string;
+  title: string;
+  completed_at: string;
+  signer_count: number;
+  total_count: number;
+};
 
 type PendingSignatureRow = {
   id: string;
@@ -133,7 +156,7 @@ export async function officePortalOverview(context: WorkspaceContext, rawOptions
   const limit = input.limit ?? PORTAL_OVERVIEW_MAX_LIMIT;
   const officeId = context.officeId;
 
-  const [pendingSignatures, signedSignatures, overdueTasks, completedTasks, uploadedFiles, unreadMessages] = await Promise.all([
+  const [pendingSignatures, signedSignatures, overdueTasks, completedTasks, uploadedFiles, unreadMessages, pendingEnvelopes, completedEnvelopes] = await Promise.all([
     database.prepare(`SELECT
         r.id,
         r.client_id,
@@ -255,6 +278,38 @@ export async function officePortalOverview(context: WorkspaceContext, rawOptions
       FROM unread
       ORDER BY latest_message_at DESC, client_id ASC
       LIMIT ?`).all<UnreadMessageRow>(officeId, limit),
+
+    // Signature envelopes (B3) waiting on their signers, the oldest first, and those completed lately.
+    database.prepare(`SELECT
+        e.id,
+        e.client_id,
+        c.name AS client_name,
+        e.title,
+        e.sent_at,
+        e.expires_at,
+        (SELECT count(*)::int FROM sign_signer s WHERE s.office_id = e.office_id AND s.envelope_id = e.id) AS signer_count,
+        (SELECT count(*)::int FROM sign_signer s WHERE s.office_id = e.office_id AND s.envelope_id = e.id AND s.status = 'signed') AS signed_count,
+        GREATEST(0, floor(extract(epoch FROM (clock_timestamp() - e.sent_at)) / 86400))::int AS waiting_days,
+        count(*) OVER ()::int AS total_count
+      FROM sign_envelope e
+      JOIN crm_client c ON c.office_id = e.office_id AND c.id = e.client_id
+      WHERE e.office_id = ? AND e.deleted_at IS NULL AND e.status IN ('sent', 'in_progress') AND e.sent_at IS NOT NULL
+      ORDER BY e.sent_at ASC, e.id ASC
+      LIMIT ?`).all<PendingEnvelopeRow>(officeId, limit),
+
+    database.prepare(`SELECT
+        e.id,
+        e.client_id,
+        c.name AS client_name,
+        e.title,
+        e.completed_at,
+        (SELECT count(*)::int FROM sign_signer s WHERE s.office_id = e.office_id AND s.envelope_id = e.id) AS signer_count,
+        count(*) OVER ()::int AS total_count
+      FROM sign_envelope e
+      JOIN crm_client c ON c.office_id = e.office_id AND c.id = e.client_id
+      WHERE e.office_id = ? AND e.deleted_at IS NULL AND e.status = 'completed' AND e.completed_at >= ?::timestamptz
+      ORDER BY e.completed_at DESC, e.id DESC
+      LIMIT ?`).all<CompletedEnvelopeRow>(officeId, since, limit),
   ]);
 
   const unreadItems: PortalOverviewItem[] = unreadMessages.map(row => ({
@@ -301,6 +356,21 @@ export async function officePortalOverview(context: WorkspaceContext, rawOptions
     href: portalTabHref(row.client_id, 'documentos'),
   }));
 
+  const pendingEnvelopeItems: PortalOverviewItem[] = pendingEnvelopes.map(row => ({
+    id: row.id,
+    kind: 'envelope_pending',
+    clientId: row.client_id,
+    clientName: row.client_name,
+    title: row.title,
+    occurredAt: row.sent_at,
+    sentAt: row.sent_at,
+    expiresAt: row.expires_at,
+    signerCount: row.signer_count,
+    signedCount: row.signed_count,
+    waitingDays: row.waiting_days,
+    href: envelopeHref(row.client_id, row.id),
+  }));
+
   const recentActivity: PortalOverviewItem[] = [
     ...uploadedFiles.map(row => ({
       id: row.id,
@@ -343,14 +413,25 @@ export async function officePortalOverview(context: WorkspaceContext, rawOptions
       signerName: row.signer_name,
       href: portalTabHref(row.client_id, 'documentos'),
     })),
+    ...completedEnvelopes.map(row => ({
+      id: row.id,
+      kind: 'envelope_completed' as const,
+      clientId: row.client_id,
+      clientName: row.client_name,
+      title: row.title,
+      occurredAt: row.completed_at,
+      completedAt: row.completed_at,
+      signerCount: row.signer_count,
+      href: envelopeHref(row.client_id, row.id),
+    })),
   ].sort((a, b) => b.occurredAt.localeCompare(a.occurredAt) || a.kind.localeCompare(b.kind) || a.id.localeCompare(b.id));
 
   // Unread client messages, overdue tasks and pending signatures always come before recent activity.
-  const items = [...unreadItems, ...overdueItems, ...pendingSignatureItems, ...recentActivity].slice(0, limit);
+  const items = [...unreadItems, ...overdueItems, ...pendingSignatureItems, ...pendingEnvelopeItems, ...recentActivity].slice(0, limit);
 
   const totals = {
-    pendingSignatures: pendingSignatures[0]?.total_count ?? 0,
-    signedSignatures: signedSignatures[0]?.total_count ?? 0,
+    pendingSignatures: (pendingSignatures[0]?.total_count ?? 0) + (pendingEnvelopes[0]?.total_count ?? 0),
+    signedSignatures: (signedSignatures[0]?.total_count ?? 0) + (completedEnvelopes[0]?.total_count ?? 0),
     overdueTasks: overdueTasks[0]?.total_count ?? 0,
     completedTasks: completedTasks[0]?.total_count ?? 0,
     uploadedFiles: uploadedFiles[0]?.total_count ?? 0,
@@ -358,7 +439,9 @@ export async function officePortalOverview(context: WorkspaceContext, rawOptions
     unreadMessageClients: unreadMessages[0]?.total_clients ?? 0,
     totalItems:
       (pendingSignatures[0]?.total_count ?? 0) +
+      (pendingEnvelopes[0]?.total_count ?? 0) +
       (signedSignatures[0]?.total_count ?? 0) +
+      (completedEnvelopes[0]?.total_count ?? 0) +
       (overdueTasks[0]?.total_count ?? 0) +
       (completedTasks[0]?.total_count ?? 0) +
       (uploadedFiles[0]?.total_count ?? 0) +
@@ -394,8 +477,8 @@ export async function officePortalClientStatuses(
   const officeId = context.officeId;
   const filterByIds = clientIds !== undefined;
   const params: unknown[] = filterByIds
-    ? [officeId, clientIds, officeId, officeId, officeId, officeId]
-    : [officeId, officeId, officeId, officeId, officeId];
+    ? [officeId, clientIds, officeId, officeId, officeId, officeId, officeId]
+    : [officeId, officeId, officeId, officeId, officeId, officeId];
 
   const rows = await database.prepare(`WITH target AS (
       SELECT c.id AS client_id
@@ -403,12 +486,19 @@ export async function officePortalClientStatuses(
       WHERE c.office_id = ?${filterByIds ? ' AND c.id = ANY(?::text[])' : ''}
     ),
     sig AS (
-      SELECT r.client_id, count(*)::int AS n
-      FROM portal_signature_request r
-      JOIN target t ON t.client_id = r.client_id
-      JOIN client_portal_file f ON f.office_id = r.office_id AND f.id = r.file_id
-      WHERE r.office_id = ? AND r.state = 'pending' AND f.revoked_at IS NULL
-      GROUP BY r.client_id
+      SELECT client_id, count(*)::int AS n FROM (
+        SELECT r.client_id
+        FROM portal_signature_request r
+        JOIN target t ON t.client_id = r.client_id
+        JOIN client_portal_file f ON f.office_id = r.office_id AND f.id = r.file_id
+        WHERE r.office_id = ? AND r.state = 'pending' AND f.revoked_at IS NULL
+        UNION ALL
+        SELECT e.client_id
+        FROM sign_envelope e
+        JOIN target t ON t.client_id = e.client_id
+        WHERE e.office_id = ? AND e.deleted_at IS NULL AND e.status IN ('sent', 'in_progress')
+      ) waiting
+      GROUP BY client_id
     ),
     task AS (
       SELECT pt.client_id, count(*)::int AS n

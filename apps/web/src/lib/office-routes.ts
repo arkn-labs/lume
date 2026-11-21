@@ -33,6 +33,10 @@ export function officeHref(view: OfficeView = defaultOfficeView, params: Params 
 
 export const taskHref = (id: string, from?: 'kanban') => withQuery(`${CALENDAR_PATH}/tasks/${encodeURIComponent(id)}`, { from });
 export const clientHref = (id: string) => `${OFFICE_PATH}/clients/${encodeURIComponent(id)}`;
+/** A signature envelope of a client: its editor while a draft, then where it is followed. */
+export const envelopeHref = (clientId: string, envelopeId: string) => `${clientHref(clientId)}/assinaturas/${encodeURIComponent(envelopeId)}`;
+/** A new envelope for a client; `documento`, `nome` and `caso` start it on a Cofre PDF and its case. */
+export const newEnvelopeHref = (clientId: string, params: Params = {}) => withQuery(`${clientHref(clientId)}/assinaturas/nova`, params);
 
 /**
  * Where an address of the old Escritório module (`/app/agenda…`) lives now, or null for any other

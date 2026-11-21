@@ -58,8 +58,14 @@ export function overviewLine(item: PortalOverviewItem, now = Date.now()): Portal
     case 'signature_signed': return { text: 'Assinou', tone: 'success', when: since(item.signedAt, now) };
     case 'file_uploaded': return { text: item.fileKind === 'proof' ? 'Enviou comprovante' : 'Enviou arquivo', tone: 'success', when: since(item.uploadedAt, now) };
     case 'task_completed': return { text: 'Concluiu pendência', tone: 'success', when: since(item.doneAt, now) };
+    case 'envelope_pending': return {
+      text: item.signedCount ? `${item.signedCount} de ${item.signerCount} assinaram` : 'Assinatura pendente', tone: 'warning',
+      // Close to the deadline the row says when it ends; otherwise how long it has waited.
+      when: item.expiresAt && Date.parse(item.expiresAt) - now < 48 * 3_600_000 ? `vence ${shortDay.format(new Date(item.expiresAt))}` : since(item.sentAt, now),
+    };
+    case 'envelope_completed': return { text: item.signerCount > 1 ? 'Todos assinaram' : 'Assinou', tone: 'success', when: since(item.completedAt, now) };
   }
 }
 
 /** Items that wait for someone, as opposed to what already arrived. */
-export const openKinds = new Set<PortalOverviewItem['kind']>(['message_unread', 'task_overdue', 'signature_pending']);
+export const openKinds = new Set<PortalOverviewItem['kind']>(['message_unread', 'task_overdue', 'signature_pending', 'envelope_pending']);

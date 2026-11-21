@@ -28,6 +28,8 @@ export const portalOverviewItemKinds = [
   'task_completed',
   'file_uploaded',
   'message_unread',
+  'envelope_pending',
+  'envelope_completed',
 ] as const;
 
 export const portalOverviewItemKindDto = z.enum(portalOverviewItemKinds);
@@ -99,7 +101,27 @@ export const portalOverviewMessageUnreadItemDto = z.object({
   oldestUnreadAt: instant,
 });
 
+/** A signature envelope (B3) still with its signers: sent, or signed by some of them. */
+export const portalOverviewEnvelopePendingItemDto = z.object({
+  ...overviewItemBase,
+  kind: z.literal('envelope_pending'),
+  sentAt: instant,
+  expiresAt: instant.nullable(),
+  signerCount: z.number().int().nonnegative(),
+  signedCount: z.number().int().nonnegative(),
+  waitingDays: z.number().int().nonnegative(),
+});
+
+export const portalOverviewEnvelopeCompletedItemDto = z.object({
+  ...overviewItemBase,
+  kind: z.literal('envelope_completed'),
+  completedAt: instant,
+  signerCount: z.number().int().nonnegative(),
+});
+
 export const portalOverviewItemDto = z.discriminatedUnion('kind', [
+  portalOverviewEnvelopePendingItemDto,
+  portalOverviewEnvelopeCompletedItemDto,
   portalOverviewSignaturePendingItemDto,
   portalOverviewSignatureSignedItemDto,
   portalOverviewTaskOverdueItemDto,

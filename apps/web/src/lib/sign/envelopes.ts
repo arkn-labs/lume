@@ -123,7 +123,26 @@ export async function listSignEnvelopes(context: WorkspaceContext, raw: unknown 
     ORDER BY created_at DESC,id DESC LIMIT ?`)
     .all<Envelope>(context.officeId, input.clientId ?? null, input.clientId ?? null, input.status ?? null, input.status ?? null,
       input.before ?? null, context.officeId, input.before ?? null, input.limit + 1);
-  const items = rows.slice(0, input.limit).map(view);
+  const page = rows.slice(0, input.limit);
+  // The office's list shows how far each envelope got: signers who signed or declined, and a failed seal.
+  const progress = page.length ? await database.prepare(`SELECT e.id,
+      (SELECT count(*)::int FROM sign_signer s WHERE s.office_id=e.office_id AND s.envelope_id=e.id) AS signers,
+      (SELECT count(*)::int FROM sign_signer s WHERE s.office_id=e.office_id AND s.envelope_id=e.id AND s.status='signed') AS signed,
+      (SELECT count(*)::int FROM sign_signer s WHERE s.office_id=e.office_id AND s.envelope_id=e.id AND s.status='declined') AS declined,
+      j.status AS job_status, j.last_error_code AS job_error
+    FROM sign_envelope e LEFT JOIN sign_finalization_job j ON j.office_id=e.office_id AND j.envelope_id=e.id
+    WHERE e.office_id=? AND e.id=ANY(?::text[])`)
+    .all<{ id: string; signers: number; signed: number; declined: number; job_status: string | null; job_error: string | null }>(
+      context.officeId, page.map(row => row.id)) : [];
+  const byId = new Map(progress.map(row => [row.id, row]));
+  const items = page.map(row => {
+    const facts = byId.get(row.id);
+    return {
+      ...view(row),
+      progress: { signers: facts?.signers ?? 0, signed: facts?.signed ?? 0, declined: facts?.declined ?? 0 },
+      finalization: facts?.job_status ? { status: facts.job_status, lastErrorCode: facts.job_error } : null,
+    };
+  });
   return { items, next: rows.length > input.limit ? items.at(-1)?.id ?? null : null };
 }
 
