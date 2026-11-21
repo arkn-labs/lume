@@ -11,6 +11,7 @@ async function main() {
   const { drainSignFinalizations, expireSignEnvelopes } = await import('../src/lib/sign/finalization');
   const { deliverSignNotices } = await import('../src/lib/sign/delivery');
   const { sweepSignRateLimits } = await import('../src/lib/sign/rate-limit');
+  const { drainSignVaultArchives } = await import('../src/lib/sign/vault-archive');
   const { processNextIndexJob, processNextDeletion } = await import('../src/lib/knowledge/indexing');
   const { sweepExpiredUploadRefs } = await import('../src/lib/application/uploads-service');
   const { sweepExpiredSecretRefs } = await import('../src/lib/application/secrets-service');
@@ -47,6 +48,7 @@ async function main() {
     maintain: async () => {
       const deleted = await processNextDeletion();
       const notified = await observeWorkerTask('sign.notices', deliverSignNotices);
+      const archived = await observeWorkerTask('sign.vault-archive', drainSignVaultArchives);
 
       // Expired references are swept on a slow cadence; they are cleanup, not queue work.
       if (Date.now() > sweepAt) {
@@ -63,7 +65,7 @@ async function main() {
         await sweepAgentTraces();
         researchSweepAt = Date.now() + 60 * 60_000;
       }
-      return deleted || notified;
+      return deleted || notified || archived;
     },
     onError: error => {
       captureOperationalError(error, 'documents.worker');

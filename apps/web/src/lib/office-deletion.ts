@@ -138,7 +138,10 @@ export async function purgeOffice(requestId: string, options: { dryRun: boolean 
       const trail = await tx.prepare("DELETE FROM office_audit_event WHERE office_id=? AND retention <> 'acesso'").run(officeId);
       await tx.prepare("SELECT set_config('k5.audit_retention', 'off', true)").get();
       if (trail.changes) deleted.office_audit_event = trail.changes;
-      for (const key of objects) await tx.prepare("INSERT INTO vault_deletion_queue(id,office_id,target_kind,target_ref) VALUES(?,?,'object',?)").run(randomUUID(), officeId, key);
+      for (const key of objects) await tx.prepare(`INSERT INTO vault_deletion_queue(id,office_id,target_kind,target_ref)
+        SELECT ?,?,'object',? WHERE NOT EXISTS (SELECT 1 FROM vault_deletion_queue
+          WHERE office_id=? AND target_kind='object' AND target_ref=? AND completed_at IS NULL)`)
+        .run(randomUUID(), officeId, key, officeId, key);
       for (const id of vectors) await tx.prepare("INSERT INTO vault_deletion_queue(id,office_id,target_kind,target_ref) VALUES(?,?,'vector_document',?)").run(randomUUID(), officeId, id);
       await tx.prepare("UPDATE office SET name='Escritório excluído' WHERE id=?").run(officeId);
       for (const userId of members) {

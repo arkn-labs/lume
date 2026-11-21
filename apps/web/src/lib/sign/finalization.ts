@@ -10,6 +10,7 @@ import { enqueueSignDownloads } from './delivery';
 import { signFinalize, SignProcessorError, type SignFinalizeInput, type SignFinalizeResult, type SignProcessorCode } from './processor';
 import { readCopyRecipients, readEnvelope, readFields, readSigners, unixSeconds, type EnvelopeKey } from './records';
 import { pinSignSeal, readPinnedSignSeal, signSealConfiguration } from './seal';
+import { processNextSignVaultArchive } from './vault-archive';
 
 const LEASE_SECONDS = 180;
 const RETRY_SECONDS = [60, 300, 900, 1_800];
@@ -110,6 +111,7 @@ async function completeSignJob(tx: Transaction, key: EnvelopeKey, job: Job, resu
   await appendSignAudit(tx, key, { event: 'completed', actorType: 'system', metadata: {
     signedPdfSha256: signedPdf.sha256, certificateSha256: certificate.sha256, recipientCertificateSha256: recipientCertificate.sha256,
   } }, completed.completed_at);
+  return true;
 }
 
 async function failSignJob(tx: Transaction, key: EnvelopeKey, job: Job, code: SignProcessorCode) {
@@ -128,7 +130,7 @@ export async function processNextSignFinalization(scope?: EnvelopeKey): Promise<
   const job = await claimSignJob(scope);
   if (!job) return false;
   const key = { officeId: job.office_id, envelopeId: job.envelope_id };
-  await withTransaction(async tx => {
+  const completed = await withTransaction(async tx => {
     await tx.prepare("SELECT pg_advisory_xact_lock_shared(hashtextextended('lume:sign-finalization:' || current_schema() || ':' || ?,0))").get(key.officeId);
     if (!await tx.prepare(`SELECT 1 FROM sign_finalization_job WHERE office_id=? AND id=? AND status='running'
       AND lease_token=? AND lease_until>clock_timestamp()`).get(key.officeId, job.id, job.lease_token)) return;
@@ -144,8 +146,9 @@ export async function processNextSignFinalization(scope?: EnvelopeKey): Promise<
       await failSignJob(tx, key, job, error.code);
       return;
     }
-    await completeSignJob(tx, key, job, result);
+    return completeSignJob(tx, key, job, result);
   });
+  if (completed) await processNextSignVaultArchive(key);
   return true;
 }
 

@@ -150,7 +150,11 @@ Cola no servidor: `GET /api/sign/public` devolve `signerName` depois do código,
 
 ### B5. Integração
 
-**Pendente.** Envelope a partir do Cofre, do caso e do editor; PDF assinado e certificado arquivados no Cofre; envelope aparece no portal do cliente; troca do texto da landing para a assinatura com selo.
+**Feito (B5a).** O PDF assinado e o certificado interno vão para a raiz do caso após o commit da conclusão. O runner confere o SHA-256 dos artefatos e usa o serviço do Cofre para copiá-los com chaves próprias. A migração `0136` registra os IDs, a data de arquivamento e o prazo da próxima tentativa. O runner retoma as cópias que faltam, e as duas auditorias registram os IDs quando termina. O detalhe do envelope devolve `vaultArchive` com o estado e os IDs visíveis ao escritório. A exportação registra os vínculos, e o purge usa a fila de exclusão do Cofre.
+
+**Pendente.** Entradas para criar envelopes a partir do Cofre, do caso e do editor. Ações “Abrir no Cofre” e “Salvar no Cofre” no detalhe do envelope. Acompanhamento do envelope no portal e troca do texto da landing para a assinatura com selo. Testar a gravação concorrente, a retomada parcial, a integridade dos PDFs, a privacidade do certificado e o purge e a exportação das cópias.
+
+**Decisões.** A Biblioteca pertence ao escritório. Um envelope sem caso válido fica pendente para o escritório escolher onde salvar, inclusive quando o caso foi excluído ou desvinculado do cliente. O PDF assinado usa a fila normal de extração e indexação do Cofre, e a política do certificado interno restringe a leitura ao titular do escritório.
 
 ## Fase C: produção e extras
 

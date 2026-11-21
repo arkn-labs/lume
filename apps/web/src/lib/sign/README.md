@@ -198,6 +198,40 @@ O Sentry descarta query e fragmento das URLs. Logs e traces dos Workers
 continuam ativos, com redação da query em produção e preview. O Next local
 omite a rota de download dos logs de acesso.
 
+## Arquivamento no Cofre
+
+A migração [0136](../../../db/postgres/0136_sign_vault_archive.sql) guarda os
+IDs das duas cópias no envelope. Após o commit da conclusão, o runner tenta
+gravar `Título — assinado.pdf` e `Título — certificado de assinatura.pdf` na
+raiz do caso vinculado ao cliente. O certificado interno usa a política de
+conteúdo do Cofre para limitar a leitura ao titular do escritório.
+
+Cada cópia confere o tamanho e SHA-256 do PDF contra o resultado do job.
+O serviço de gravação do Cofre cria uma chave de armazenamento própria e
+um ID determinístico para cada artefato. O ID fica no envelope na mesma
+transação que cria o documento. O PDF assinado segue a fila normal de
+extração e indexação do Cofre. A última cópia grava `vault_archived_at`,
+`archived_to_vault` na trilha e `sign.envelope_archived_to_vault` na auditoria
+do escritório.
+
+O agendamento da Cloudflare e o worker Node retomam cópias pendentes a
+partir de um minuto após a última tentativa, inclusive para envelopes
+concluídos antes da migração. Uma falha registra somente um código e o
+envelope permanece concluído. A retentativa continua pelas cópias que faltam.
+
+`getSignEnvelope` devolve `vaultArchive` com `status`, `archivedAt`,
+`signedDocumentId` e `certificateDocumentId` para o escritório. `queued`
+é o arquivamento automático em aberto. `pending` indica que o envelope
+concluído precisa de um destino escolhido na interface, pois o Cofre tem
+uma Biblioteca do escritório e casos, sem uma pasta padrão por cliente.
+Um caso excluído ou desvinculado também deixa o arquivamento pendente.
+`archived` indica que as duas cópias foram gravadas. A leitura só oferece
+IDs de documentos ainda acessíveis ao usuário.
+
+A exportação registra os vínculos no envelope e inclui as cópias pelos
+caminhos do Cofre. O purge encontra as chaves separadas pelas linhas dos
+documentos, versões e jobs, e enfileira cada chave uma vez.
+
 ## Entradas e saídas
 
 ```ts

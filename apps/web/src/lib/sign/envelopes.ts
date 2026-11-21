@@ -19,6 +19,7 @@ import {
   readCopyRecipients, readEnvelope, readFields, readSigners, requireSignOffice, sha256, staleEnvelope,
 } from './records';
 import { prepareSourcePdf, sourcePdfPages } from './sources';
+import { readSignVaultArchive } from './vault-archive';
 
 function view(row: Envelope) {
   return {
@@ -146,7 +147,8 @@ export async function getSignEnvelope(context: WorkspaceContext, envelopeId: str
     const finalization = await tx.prepare(`SELECT status, attempts, last_error_code AS "lastErrorCode",
       signed_pdf_sha256 AS "signedPdfSha256", certificate_sha256 AS "certificateSha256"
       FROM sign_finalization_job WHERE office_id=? AND envelope_id=?`).get(key.officeId, envelopeId);
-    return { ...view(row), signers, fields, copyRecipients, audit, finalization: finalization ?? null };
+    const vaultArchive = await readSignVaultArchive(tx, key, context.userId);
+    return { ...view(row), signers, fields, copyRecipients, audit, finalization: finalization ?? null, vaultArchive };
   });
 }
 

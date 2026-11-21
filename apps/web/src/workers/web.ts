@@ -18,6 +18,7 @@ import { withSignBackgroundRunner } from '../lib/sign/background';
 import { deliverSignNotices } from '../lib/sign/delivery';
 import { drainSignFinalizations, expireSignEnvelopes } from '../lib/sign/finalization';
 import { sweepSignRateLimits } from '../lib/sign/rate-limit';
+import { drainSignVaultArchives } from '../lib/sign/vault-archive';
 
 export { LumeProcessor, ContainerProxy } from './processors';
 export { LumeChatRun } from './chat-runs';
@@ -47,6 +48,7 @@ export default withSentry<WebEnv>(env => serverOptions('web', env), {
         : { documents: false, judicial: false };
       const roles = (['documents', 'judicial'] as const).filter(role => due[role]);
       const results = await Promise.allSettled([
+        withPostgres(pool, drainSignVaultArchives),
         withPostgres(pool, () => withPersonalChatEnvironment(env, () => deliverSignNotices())).catch(() => {
           captureOperationalError(new Error('Falha na fila de avisos de assinatura.'), 'sign.notice.runner');
         }),
