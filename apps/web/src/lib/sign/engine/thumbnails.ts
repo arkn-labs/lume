@@ -1,5 +1,6 @@
-import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
+
+import { resolveSignPackage } from "./app-root";
 
 // JPEG validation and caching helpers mirrored from SignuDoc.
 
@@ -160,8 +161,7 @@ export function assertThumbnailImage(bytes: Uint8Array): JpegDimensions {
 export async function renderPdfThumbnail(source: Uint8Array): Promise<Buffer> {
   const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
   const { createCanvas } = await import("@napi-rs/canvas");
-  const require = createRequire(import.meta.url);
-  const pdfjsRoot = dirname(require.resolve("pdfjs-dist/package.json"));
+  const pdfjsRoot = dirname(resolveSignPackage("pdfjs-dist/package.json"));
   // PDF.js 6 checks for a literal slash, then its Node factory reads the path with fs.
   const assetPath = (name: string) => join(pdfjsRoot, name) + "/";
   const task = pdfjs.getDocument({

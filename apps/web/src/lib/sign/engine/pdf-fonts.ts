@@ -1,8 +1,10 @@
 import fs from "node:fs/promises";
-import { createRequire } from "node:module";
+import { join } from "node:path";
 
 import fontkit from "@pdf-lib/fontkit";
 import type { Color, PDFDocument, PDFFont, PDFPage } from "pdf-lib";
+
+import { resolveSignPackage, signAppRoot } from "./app-root";
 
 // Fonts for the text SignuDoc draws into finished PDFs: field values on the
 // signed document, and every line of the audit certificate.
@@ -22,15 +24,15 @@ import type { Color, PDFDocument, PDFFont, PDFPage } from "pdf-lib";
 // Not handled: right-to-left scripts (Arabic, Hebrew) and scripts that need
 // glyph shaping (Thai, the Indic scripts). Those draw as "\uFFFD".
 
-// Resolve from the module, since the container and local calls can have different working directories.
-const assetDirectory = new URL("../../../../assets/sign-fonts/", import.meta.url);
+// Paths come from apps/web, never from import.meta.url (see app-root.ts).
+const assetDirectory = join(signAppRoot(), "assets", "sign-fonts");
 const FONT_PATHS = {
-  bold: new URL("NotoSans-Bold.ttf", assetDirectory),
-  regular: new URL("NotoSans-Regular.ttf", assetDirectory),
-  signature: new URL("GreatVibes-Regular.ttf", assetDirectory),
+  bold: join(assetDirectory, "NotoSans-Bold.ttf"),
+  regular: join(assetDirectory, "NotoSans-Regular.ttf"),
+  signature: join(assetDirectory, "GreatVibes-Regular.ttf"),
 } as const;
 
-const resolvePackage = createRequire(import.meta.url).resolve;
+const resolvePackage = resolveSignPackage;
 
 type FontName = keyof typeof FONT_PATHS;
 
