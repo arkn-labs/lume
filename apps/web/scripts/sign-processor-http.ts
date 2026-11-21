@@ -10,6 +10,8 @@ let busy = false;
 const THREAD_ENV = [
   'NODE_ENV', 'K5_CONTAINER_BINDINGS', 'K5_CREDENTIALS_KEY', 'K5_CREDENTIALS_NEXT_KEY', 'K5_CREDENTIALS_PREVIOUS_KEYS',
   'SIGN_SEAL_P12_BASE64', 'SIGN_SEAL_P12_PASSWORD', 'SIGN_SEAL_TIMESTAMP_URL',
+  // Without these, os.tmpdir() on Windows resolves to `undefined\temp` under the working directory.
+  'TMPDIR', 'TEMP', 'TMP', 'SystemRoot',
 ];
 
 function readJson(request: IncomingMessage): Promise<unknown> {

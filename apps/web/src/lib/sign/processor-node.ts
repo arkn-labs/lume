@@ -148,12 +148,20 @@ function execution(deadline: number) {
     }
   }
 
-  async function reserveOutput(key: string, fingerprint: string, limit: number) {
+  // Reads at most one chunk: any byte at the destination means it is taken.
+  async function exists(key: string) {
+    try { return await readObject(key, 0) !== null; } catch (error) {
+      if (error instanceof SignProcessorError && error.code === 'SIGN_INPUT_TOO_LARGE') return true;
+      throw error;
+    }
+  }
+
+  async function reserveOutput(key: string, fingerprint: string) {
     const receipt = signOutputReceiptKey(key);
     let owner = await readObject(receipt, 64);
     if (!owner) {
       // A fresh destination must be empty. A concurrent signing writer creates its receipt first.
-      if (await readObject(key, limit)) owner = await readObject(receipt, 64);
+      if (await exists(key)) owner = await readObject(receipt, 64);
       else if (await writeOnce(receipt, Buffer.from(fingerprint))) return;
       else owner = await readObject(receipt, 64);
     }
@@ -202,7 +210,7 @@ export function createNodeSignProcessor(deadline = Date.now() + SIGN_EXECUTION_M
         const fingerprint = sha256(canonicalJson({
           operation: 'sign-finalize-v1', ...input, sealIdentity: config.identity.certificateChainPem, timestampUrl: config.timestampUrl,
         }));
-        for (const key of Object.values(outputs)) await reserveOutput(key, fingerprint, MAX_PDF_BYTES);
+        for (const key of Object.values(outputs)) await reserveOutput(key, fingerprint);
 
         return finalizeEnvelopeWithArtifacts({ ...records, sourcePdf, images: imageBytes, signedRevision: revision }, config,
           (name, generate) => publish(outputs[name], MAX_PDF_BYTES, generate));
@@ -231,7 +239,7 @@ export function createNodeSignProcessor(deadline = Date.now() + SIGN_EXECUTION_M
         const input = parseSignInput(signThumbnailInput, request);
         const pdf = checkPdf(await readInput(input.source.key, MAX_PDF_BYTES, input.source.sha256));
         const fingerprint = sha256(canonicalJson({ operation: 'sign-thumbnail-v1', ...input }));
-        await reserveOutput(input.outputKey, fingerprint, THUMBNAIL_MAX_BYTES);
+        await reserveOutput(input.outputKey, fingerprint);
         return publish(input.outputKey, THUMBNAIL_MAX_BYTES, () => renderPdfThumbnail(pdf));
       });
     },
