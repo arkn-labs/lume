@@ -95,7 +95,7 @@ export async function downloadPublicSignSource(token: SignOpaqueToken, headers: 
 
 async function codeAudit(tx: Transaction, access: PublicSigner, event: 'code_sent' | 'code_verified' | 'code_failed', email: string) {
   const { ipAddress, userAgent } = await currentAuditRequest();
-  await appendSignAudit(tx, access, { event, actorType: 'signer', actorEmail: email, ipAddress, userAgent, metadata: { signerId: access.signerId } });
+  await appendSignAudit(tx, { officeId: access.officeId, envelopeId: access.envelopeId }, { event, actorType: 'signer', actorEmail: email, ipAddress, userAgent, metadata: { signerId: access.signerId } });
 }
 
 export async function requestSignerCode(token: SignOpaqueToken) {

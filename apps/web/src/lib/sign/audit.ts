@@ -25,8 +25,10 @@ export function readSignAudit(tx: Transaction, { officeId, envelopeId }: Envelop
     .all<AuditRow>(officeId, envelopeId);
 }
 
-export function hashSignAuditEvent(key: EnvelopeKey, event: Omit<AuditRow, 'hash'>) {
-  return sha256(canonicalJson({ ...key, ...event }));
+// Only the envelope's identity enters the hash: callers may pass a wider key (a public signer
+// carries signerId and tokenHash), and every reader checks the chain with these two fields.
+export function hashSignAuditEvent({ officeId, envelopeId }: EnvelopeKey, event: Omit<AuditRow, 'hash'>) {
+  return sha256(canonicalJson({ officeId, envelopeId, ...event }));
 }
 
 export function isSignAuditIntact(key: EnvelopeKey, trail: readonly AuditRow[]) {
