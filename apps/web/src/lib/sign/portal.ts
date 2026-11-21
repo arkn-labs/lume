@@ -1,13 +1,16 @@
 
 import 'server-only';
+import { z } from 'zod';
 import { aclReadTransaction } from '@/lib/acl-transaction';
 import { requireClientPortalAccess, type ClientContext, type PortalAccess } from '@/lib/client-portal/service';
 import type { Transaction } from '@/lib/database';
 import { envelopeId as envelopeIdSchema } from './contracts';
 import { readSignEnvelopeFile } from './downloads';
 import { legalBr } from './engine/legal-br';
-import { missingEnvelope, readEnvelope, readFields, readSigners } from './records';
-import { recordSignerAction, signerMayAct } from './signing';
+import { missingEnvelope, readEnvelope, readFields, readSigners, signerFieldView } from './records';
+import { recordSignerAction, signerMayAct, type AfterSignerSignature } from './signing';
+
+export const portalSignDownload = z.enum(['source', 'signed', 'recipient-certificate']);
 
 async function readPortalEnvelope(tx: Transaction, access: PortalAccess, envelopeId: string) {
   const key = { officeId: access.office_id, envelopeId };
@@ -25,10 +28,8 @@ export async function getPortalSignEnvelope(context: ClientContext, accessId: st
     const { key, row } = await readPortalEnvelope(tx, access, envelopeId);
     const signers = await readSigners(tx, key);
     const signer = signers.find(signer => signer.portal_access_id === access.id && signer.email === access.email.toLowerCase());
-    const fields = signer ? (await readFields(tx, key)).filter(field => field.signer_id === signer.id).map(field => ({
-      id: field.id, type: field.type, page: field.page, x: field.x, y: field.y, width: field.width, height: field.height,
-      required: field.required, value: field.value, checked: field.checked, inputMethod: field.input_method,
-    })) : [];
+    const fields = signer ? (await readFields(tx, key)).filter(field => field.signer_id === signer.id)
+      .map(field => signerFieldView(field)) : [];
     return {
       id: row.id, title: row.title, status: row.status, expiresAt: row.expires_at, completedAt: row.completed_at,
       source: { filename: row.source_pdf_filename, sha256: row.source_pdf_sha256, pages: row.source_pdf_pages },
@@ -38,7 +39,7 @@ export async function getPortalSignEnvelope(context: ClientContext, accessId: st
   });
 }
 
-export async function actOnPortalSignEnvelope(context: ClientContext, accessId: string, rawId: string, raw: unknown) {
+export async function actOnPortalSignEnvelope(context: ClientContext, accessId: string, rawId: string, raw: unknown, afterSignature?: AfterSignerSignature) {
   const envelopeId = envelopeIdSchema.parse(rawId);
   return recordSignerAction(async tx => {
     const access = await requireClientPortalAccess(context, accessId, tx, true);
@@ -47,11 +48,11 @@ export async function actOnPortalSignEnvelope(context: ClientContext, accessId: 
       .get<{ id: string }>(access.office_id, envelopeId, access.id, access.email);
     if (!signer) throw missingEnvelope();
     return { ...key, signerId: signer.id, method: 'account', userId: context.userId, sessionId: context.sessionId, clientName: access.client_name };
-  }, raw);
+  }, raw, afterSignature);
 }
 
 export async function downloadPortalSignEnvelope(context: ClientContext, accessId: string, rawId: string,
-  kind: 'source' | 'signed' | 'recipient-certificate') {
+  kind: z.infer<typeof portalSignDownload>) {
   const envelopeId = envelopeIdSchema.parse(rawId);
   return aclReadTransaction(async tx => {
     const access = await requireClientPortalAccess(context, accessId, tx, true);

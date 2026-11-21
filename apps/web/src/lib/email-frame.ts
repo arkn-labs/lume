@@ -21,6 +21,7 @@ export type EmailContent = {
   code?: string;
   /** The button: what it does and where it leads. Without one, the e-mail is a notice. */
   action?: { label: string; url: string };
+  secondaryAction?: { label: string; url: string };
   /** Plain sentences after the button, such as how long the link lasts. */
   after?: string[];
   /** The quiet note at the foot: why the person got this, what to do if it was not them. */
@@ -38,6 +39,7 @@ export function emailFrame(input: EmailContent) {
     ...input.paragraphs,
     ...(input.code ? [input.code] : []),
     ...(input.action ? [`${input.action.label}:\n${input.action.url}`] : []),
+    ...(input.secondaryAction ? [`${input.secondaryAction.label}:\n${input.secondaryAction.url}`] : []),
     ...(input.after ?? []),
     input.footer,
     input.origin,
@@ -55,6 +57,7 @@ export function emailFrame(input: EmailContent) {
 ${input.paragraphs.map(paragraph).join('\n')}
 ${input.code ? `<p style="margin:24px 0;padding:18px 20px;background:${PAPER};border:1px solid ${LINE};border-radius:16px;font-size:28px;line-height:1.2;font-weight:600;letter-spacing:0.2em;text-align:center;color:${INK};font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace">${escapeHtml(input.code)}</p>` : ''}
 ${input.action ? `<p style="margin:28px 0"><a href="${url}" style="display:inline-block;padding:13px 22px;background:${INK};color:#F9FBFD;text-decoration:none;border-radius:999px;font-size:15px;font-weight:500">${escapeHtml(input.action.label)}</a></p>` : ''}
+${input.secondaryAction ? `<p style="margin:0 0 16px"><a href="${escapeHtml(input.secondaryAction.url)}" style="color:${INK}">${escapeHtml(input.secondaryAction.label)}</a></p>` : ''}
 ${(input.after ?? []).map(paragraph).join('\n')}
 ${input.action ? `<p style="margin:0 0 16px;font-size:13px;line-height:1.6;color:${MUTED}">Se o botão não abrir, copie o endereço abaixo para o navegador:<br><a href="${url}" style="color:${INK};word-break:break-all">${url}</a></p>` : ''}
 <hr style="border:0;border-top:1px solid ${LINE};margin:24px 0">

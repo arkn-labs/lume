@@ -1,6 +1,7 @@
 import 'server-only';
 import { database } from '@/lib/database';
 import { captureOperationalError } from '@/lib/observability/report';
+import { personalChatEnvironment } from '@/lib/personal-chat/environment';
 import { personalEmailSettings, sendPersonalEmail } from '@/lib/personal-chat/email-transport';
 import {
   portalDeepLink,
@@ -19,7 +20,7 @@ const DEBOUNCE_COLUMNS = {
 } as const;
 
 /** The public origin of the links in the e-mails; the same one the other messages use (docs/mensagens.md). */
-const origin = () => (process.env.BETTER_AUTH_URL || 'http://localhost:3000').replace(/\/+$/, '');
+const origin = () => (personalChatEnvironment().BETTER_AUTH_URL || process.env.BETTER_AUTH_URL || 'http://localhost:3000').replace(/\/+$/, '');
 
 type Target = { accessId: string; email: string; officeName: string; clientName: string };
 async function target(officeId: string, clientId: string, active: boolean): Promise<Target | undefined> {
@@ -59,7 +60,7 @@ export async function noticeClient(
   officeId: string,
   clientId: string,
   kind: PortalNoticeKind,
-  options?: { itemId?: string | null; accessId?: string; email?: string },
+  options?: { itemId?: string | null; accessId?: string; email?: string; deadline?: string },
 ) {
   const column = kind === 'message' || kind === 'task' ? DEBOUNCE_COLUMNS[kind] : null;
   let claimedAt: string | null = null;
@@ -87,14 +88,15 @@ export async function noticeClient(
     const url = portalDeepLink(origin(), kind, { accessId: access.accessId, itemId: options?.itemId });
     const result = await sendPersonalEmail({
       to: access.email,
-      ...portalNoticeEmail({ kind, officeName: access.officeName, clientName: access.clientName, url }),
+      ...portalNoticeEmail({ kind, officeName: access.officeName, clientName: access.clientName, url, deadline: options?.deadline }),
     });
     if (result.state !== 'accepted') {
       await releaseClaim();
       captureOperationalError(new Error('Portal notice email was not accepted.'), 'client-portal.notice-email', { code: result.code, kind });
     }
-  } catch (error) {
+    return result;
+  } catch {
     await releaseClaim();
-    captureOperationalError(error, 'client-portal.notice-email', { kind });
+    captureOperationalError(new Error('Portal notice email failed.'), 'client-portal.notice-email', { kind });
   }
 }

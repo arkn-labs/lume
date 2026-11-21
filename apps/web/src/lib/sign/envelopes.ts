@@ -12,6 +12,7 @@ import { captureOperationalError } from '@/lib/observability/report';
 import { objectStorage, storageKey } from '@/lib/storage';
 import { appendSignAudit, readSignAudit } from './audit';
 import { createEnvelopeInput, editEnvelopeInput, listEnvelopeInput, versionInput, voidEnvelopeInput } from './contracts';
+import { mintSignerLinks } from './delivery';
 import { SignProcessorError, signOutputReceiptKey, signThumbnail } from './processor';
 import {
   type Envelope, type EnvelopeKey, envelopeColumns, invalidEnvelopeState, invalidSignInput, missingEnvelope,
@@ -229,12 +230,32 @@ export async function sendSignEnvelope(context: WorkspaceContext, envelopeId: st
     }
     const portalSigner = signers.find(signer => signer.portal_access_id);
     if (portalSigner && portalSigner.email !== access?.email.toLowerCase()) throw invalidSignInput('O e-mail do acesso ao portal mudou.');
+    await mintSignerLinks(tx, key, signers);
     await tx.prepare(`UPDATE sign_envelope SET status='sent', sent_at=clock_timestamp(), updated_at=clock_timestamp(), version=version+1
       WHERE office_id=? AND id=?`).run(context.officeId, envelopeId);
     const updated = await readEnvelope(tx, key);
     await appendSignAudit(tx, key, { event: 'sent', actorType: 'sender', metadata: { documentSha256: row.source_pdf_sha256 } });
     await auditOffice(tx, context, updated, 'sign.envelope_sent');
-    return { envelope: view(updated), notice: access && portalSigner ? { accessId: access.id, email: portalSigner.email } : null };
+    return view(updated);
+  });
+}
+
+export async function retrySignEnvelope(context: WorkspaceContext, envelopeId: string, raw: unknown) {
+  const { version } = versionInput.parse(raw);
+  const key = { officeId: context.officeId, envelopeId };
+  return aclReadTransaction(async tx => {
+    const row = await lockOfficeEnvelope(tx, context, envelopeId, version);
+    if (row.status !== 'finalizing') throw invalidEnvelopeState();
+    const reset = await tx.prepare(`UPDATE sign_finalization_job SET status='queued',attempts=0,
+      run_after=clock_timestamp(),finished_at=NULL,last_error_code=NULL,lease_token=NULL,lease_until=NULL
+      WHERE office_id=? AND envelope_id=? AND status='failed' RETURNING id`).get<{ id: string }>(key.officeId, envelopeId);
+    if (!reset) throw invalidEnvelopeState();
+    await tx.prepare('UPDATE sign_envelope SET version=version+1,updated_at=clock_timestamp() WHERE office_id=? AND id=?')
+      .run(key.officeId, envelopeId);
+    await appendSignAudit(tx, key, { event: 'finalization_retried', actorType: 'sender', metadata: { jobId: reset.id } });
+    const updated = await readEnvelope(tx, key);
+    await auditOffice(tx, context, updated, 'sign.envelope_finalization_retried');
+    return view(updated);
   });
 }
 

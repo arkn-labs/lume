@@ -52,6 +52,7 @@ export const listEnvelopeInput = z.strictObject({
 export const MAX_SIGN_IMAGE_BYTES = 1024 * 1024;
 export const MAX_SIGN_IMAGES_BYTES = 8 * MAX_SIGN_IMAGE_BYTES;
 export const MAX_SIGN_IMAGES = 100;
+export const SIGN_ACTION_BODY_LIMIT = 13 * 1024 * 1024;
 const submissions = z.array(z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('text'), fieldId: uuid, value: z.string().trim().min(1).max(2_048)
     .refine(value => Buffer.byteLength(JSON.stringify(value)) <= 2_048) }),

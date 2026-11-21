@@ -21,6 +21,8 @@ import {
 type SignerAccess = EnvelopeKey & { signerId: string } & (
   { method: 'account'; userId: string; sessionId: string; clientName: string } | { method: 'email_code' }
 );
+type SignedStatus = 'in_progress' | 'finalizing';
+export type AfterSignerSignature = (key: EnvelopeKey, status: SignedStatus) => void;
 
 export function signerMayAct(envelope: Envelope, signer: Signer, signers: Signer[], at: string) {
   return (envelope.status === 'sent' || envelope.status === 'in_progress') &&
@@ -108,19 +110,19 @@ function hasAnswer(field: Field) {
 }
 
 /** The realm supplies authorization inside the transaction. Raw input never chooses the office or signer. */
-export async function recordSignerAction(authorize: (tx: Transaction) => Promise<SignerAccess>, raw: unknown) {
+export async function recordSignerAction(authorize: (tx: Transaction) => Promise<SignerAccess>, raw: unknown, afterSignature?: AfterSignerSignature) {
   const action = signerActionInput.parse(raw);
   const request = await currentAuditRequest();
   const newKeys: string[] = [];
-  try {
-    return await aclReadTransaction(async tx => {
+  const result = await aclReadTransaction(async tx => {
       const access = await authorize(tx);
       const key = { officeId: access.officeId, envelopeId: access.envelopeId };
       const envelope = await readEnvelope(tx, key, true);
       const signers = await readSigners(tx, key);
       const signer = signers.find(row => row.id === access.signerId);
       if (!signer) throw missingEnvelope();
-      const reply = (status: Envelope['status'], signerStatus: Signer['status']) => ({ id: key.envelopeId, status, signerStatus });
+      const reply = (status: Envelope['status'], signerStatus: Signer['status']) =>
+        ({ response: { id: key.envelopeId, status, signerStatus }, signed: null });
       if ((action.action === 'sign' && signer.status === 'signed') || (action.action === 'decline' && signer.status === 'declined')) {
         return reply(envelope.status, signer.status);
       }
@@ -182,14 +184,16 @@ export async function recordSignerAction(authorize: (tx: Transaction) => Promise
           actorUserId: access.userId, sessionId: access.sessionId, request,
           resource: { kind: 'sign_envelope', id: key.envelopeId, label: envelope.title, caseId: envelope.case_id } });
       }
-      return reply(status, 'signed');
-    });
-  } catch (error) {
+      const signed: { key: EnvelopeKey; status: SignedStatus } = { key, status };
+      return { response: reply(status, 'signed').response, signed };
+  }).catch(async error => {
     for (const objectKey of newKeys) {
       const retained = await database.prepare('SELECT 1 FROM sign_field WHERE office_id=? AND image_key=?')
         .get(objectKey.split('/')[0], objectKey).catch(() => true);
       if (!retained) await objectStorage().then(storage => storage.delete(objectKey)).catch(() => undefined);
     }
     throw error;
-  }
+  });
+  if (result.signed) afterSignature?.(result.signed.key, result.signed.status);
+  return result.response;
 }

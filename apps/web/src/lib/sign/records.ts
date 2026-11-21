@@ -42,6 +42,14 @@ export const signerColumns = `id, name, email, sign_order, role, status, portal_
 export const fieldColumns = `id, signer_id, page, type, x, y, width, height, required, value, checked,
   input_method, image_key, image_sha256, image_size, submitted_at`;
 
+export function signerFieldView(field: Field, includeAnswers = true) {
+  return {
+    id: field.id, type: field.type, page: field.page, x: field.x, y: field.y, width: field.width, height: field.height,
+    required: field.required, value: includeAnswers ? field.value : null, checked: includeAnswers ? field.checked : null,
+    inputMethod: includeAnswers ? field.input_method : null,
+  };
+}
+
 export class EnvelopeError extends Error {
   constructor(readonly code: string, readonly status: number, message: string) {
     super(message);

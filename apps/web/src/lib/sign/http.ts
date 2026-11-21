@@ -5,12 +5,16 @@ import { workspaceContext, type WorkspaceContext } from '@/lib/application/conte
 import { CapabilityError, statusForCapabilityError } from '@/lib/capabilities/errors';
 import { DocumentPdfError } from '@/lib/document-pdf-contract';
 import { captureOperationalError } from '@/lib/observability/report';
-import { withAuditHeaders } from '@/lib/office-audit/request';
+import { auditRequestFrom, withAuditHeaders } from '@/lib/office-audit/request';
 import { StorageError } from '@/lib/storage';
 import { VaultHttpError } from '@/lib/vault';
 import { ApiError, apiWorkspace } from '@/lib/workspace-api';
+import { isTrustedOrigin } from '@/lib/trusted-origins';
+import { turnstileEnabled, verifyTurnstile } from '@/lib/turnstile';
+import { enforceSignRateLimit } from './rate-limit';
 import { EnvelopeError } from './records';
 import { SignProcessorError, signErrorStatus, type SignProcessorCode } from './processor-contract';
+import { requireSignToken, type SignOpaqueToken } from './tokens';
 
 const processorMessages: Record<SignProcessorCode, string> = {
   SIGN_INPUT_INVALID: 'Confira os dados ou o arquivo enviado.',
@@ -25,7 +29,7 @@ const processorMessages: Record<SignProcessorCode, string> = {
   SIGN_PROCESSING_FAILED: 'Não foi possível processar a assinatura.',
 };
 
-const headers = { 'Cache-Control': 'private, no-store' };
+const headers = { 'Cache-Control': 'private, no-store', 'Referrer-Policy': 'no-referrer' };
 export function signJson(value: unknown, status = 200) {
   return Response.json(value, { status, headers });
 }
@@ -53,4 +57,70 @@ export function officeSignRoute(request: Request, write: boolean, run: (context:
     try { return await run(workspaceContext(await apiWorkspace(request, write))); }
     catch (error) { return signApiError(error); }
   });
+}
+
+export function signPdfResponse(file: { bytes: Uint8Array; mimeType: string; name: string }, inline = false) {
+  let offset = 0;
+  const stream = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      const end = Math.min(offset + 64 * 1024, file.bytes.byteLength);
+      controller.enqueue(file.bytes.subarray(offset, end));
+      offset = end;
+      if (offset === file.bytes.byteLength) controller.close();
+    },
+  });
+  return new Response(stream, { headers: {
+    ...headers, 'Content-Type': file.mimeType, 'Content-Length': String(file.bytes.byteLength),
+    'Content-Disposition': `${inline ? 'inline' : 'attachment'}; filename="documento.pdf"; filename*=UTF-8''${encodeURIComponent(file.name)}`,
+    'X-Content-Type-Options': 'nosniff',
+  } });
+}
+
+export function portalSignRoute(request: Request, run: () => Promise<Response>) {
+  return withAuditHeaders(request.headers, async () => {
+    try { return await run(); }
+    catch (error) { return signApiError(error); }
+  });
+}
+
+const publicSignLimits = {
+  read: { max: 60, seconds: 60 },
+  source: { max: 15, seconds: 60 },
+  'code-send': { max: 10, seconds: 600 },
+  'code-verify': { max: 30, seconds: 600 },
+  action: { max: 30, seconds: 60 },
+  download: { max: 30, seconds: 60 },
+  verify: { max: 10, seconds: 600 },
+};
+
+export function publicSignRoute(request: Request, operation: keyof typeof publicSignLimits, run: (ip: string | null) => Promise<Response>) {
+  return portalSignRoute(request, async () => {
+    const origin = request.headers.get('origin');
+    if (request.method === 'POST' && origin && !isTrustedOrigin(origin)) {
+      throw new EnvelopeError('SIGN_FORBIDDEN', 403, 'Origem não autorizada.');
+    }
+    const { ipAddress } = auditRequestFrom(request.headers);
+    const { max, seconds } = publicSignLimits[operation];
+    await enforceSignRateLimit(`${operation}-ip`, ipAddress ?? 'sem-ip', max, seconds);
+    return run(ipAddress);
+  });
+}
+
+export function publicSignerRoute(
+  request: Request,
+  operation: Exclude<keyof typeof publicSignLimits, 'download' | 'verify'>,
+  run: (token: SignOpaqueToken, ip: string | null) => Promise<Response>,
+) {
+  try {
+    const token = requireSignToken(request.headers.get('X-Signum-Sign-Token'));
+    return publicSignRoute(request, operation, ip => run(token, ip));
+  } catch (error) {
+    return signApiError(error);
+  }
+}
+
+export async function requireSignTurnstile(token: string | undefined, ip: string | null, action: 'sign-code' | 'sign-verify') {
+  if (turnstileEnabled() && !await verifyTurnstile(token ?? '', ip, action)) {
+    throw new EnvelopeError('SIGN_TURNSTILE_REQUIRED', 403, 'Confirme que você é uma pessoa e tente novamente.');
+  }
 }

@@ -12,11 +12,13 @@ import { sha256 } from './records';
 
 export async function lookupSignedPdfHash(raw: unknown) {
   const digest = sha256Schema.parse(raw);
-  const row = await database.prepare(`SELECT EXISTS (
-    SELECT 1 FROM sign_finalization_job j JOIN sign_envelope e ON e.office_id=j.office_id AND e.id=j.envelope_id
+  const row = await database.prepare(`SELECT e.title,e.completed_at AS "completedAt",j.seal_identity_id IS NOT NULL AS "selfSigned"
+    FROM sign_finalization_job j JOIN sign_envelope e ON e.office_id=j.office_id AND e.id=j.envelope_id
     WHERE j.status='completed' AND e.status='completed' AND j.signed_pdf_sha256=?
-  ) AS registered`).get<{ registered: boolean }>(digest);
-  return { sha256: digest, registered: row?.registered ?? false };
+    ORDER BY e.completed_at,e.id LIMIT 1`).get<{ title: string; completedAt: string; selfSigned: boolean }>(digest);
+  if (!row) return { sha256: digest, registered: false } as const;
+  return { sha256: digest, registered: true, title: row.title, completedAt: row.completedAt,
+    seal: { kind: row.selfSigned ? 'self_signed' : 'configured' } } as const;
 }
 
 async function checkUploadedPdf(bytes: Uint8Array): Promise<PdfVerification> {
@@ -40,4 +42,13 @@ export async function verifyUploadedSignPdf(bytes: Uint8Array) {
   const verification = await checkUploadedPdf(bytes);
   if (verification.sha256 !== sha256(bytes)) throw new SignProcessorError('SIGN_INPUT_INVALID');
   return { verification, ...await lookupSignedPdfHash(verification.sha256) };
+}
+
+export function publicVerification(lookup: Awaited<ReturnType<typeof lookupSignedPdfHash>>, verification?: PdfVerification) {
+  return {
+    ...lookup,
+    intact: verification?.intact ?? (lookup.registered ? true : null),
+    signatures: verification?.signatures.map(signature => signature.valid ? signature : { valid: false }) ?? null,
+    unsignedTailBytes: verification?.unsignedTailBytes ?? null,
+  };
 }

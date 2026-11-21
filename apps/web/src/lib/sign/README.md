@@ -76,10 +76,8 @@ remoção dos objetos e recibos. A exportação inclui os PDFs concluídos e a t
 
 O portal usa `assinatura:env-<uuid>`. A sessão precisa corresponder ao acesso
 e ao e-mail registrados no envelope. Cada cliente vê os próprios campos.
-O certificado interno é exclusivo do escritório. Use hashes de tokens de alta
-entropia e HMAC para códigos curtos quando B3b ligar esses fluxos. O serviço de verificação
-retorna o resultado criptográfico do PDF enviado e se o SHA-256 é registrado
-como um artefato concluído. A consulta por hash só retorna esse registro booleano.
+O certificado interno é exclusivo do escritório. A lista do portal devolve
+`item` no formato aceito por `parsePortalLink`.
 
 A última assinatura muda o envelope para `finalizing` e cria um job na mesma
 transação. O job fixa o horário, as três chaves de destino e o ID da identidade
@@ -96,6 +94,109 @@ job com código consultável pelo escritório. O envelope permanece em
 `finalizing` e o escritório pode cancelá-lo. Mantenha o P12 e a TSA fixos
 até concluir os jobs que dependem deles. O worker também expira envelopes
 enviados ou em andamento cujo prazo passou.
+
+Depois do commit da última assinatura, a rota tenta processar o job do
+envelope. No Worker, `after` usa `waitUntil` e a tarefa tem um pool próprio
+de PostgreSQL. Em Node, o runner continua em segundo plano. O agendamento
+tenta até seis jobs e começa cada tentativa dentro de uma janela de 45 s.
+O RPC iniciado pode levar até 105 s.
+`POST /api/sign/envelopes/<id>/retry` recebe a `version` atual e recoloca um
+job com falha definitiva na fila com zero tentativas. O horário, o selo e os
+destinos ficam fixos. A trilha e a auditoria do escritório registram a ação.
+Os recibos do processador usam a trilha até a assinatura, sem os eventos
+de falha e reprocessamento da fila.
+
+## Signatários por link
+
+Ao enviar o envelope, o serviço cria um token de 256 bits por signatário
+externo. O token é a HMAC de um UUID aleatório por signatário e do escopo do
+envelope, com `K5_CREDENTIALS_KEY`. O banco guarda o UUID independente e o
+SHA-256 do token. Isso permite reenviar o mesmo link sem guardar o token
+original. Mantenha a chave anterior no keyring durante uma rotação enquanto
+houver avisos pendentes para links que dependem dela.
+
+O serviço só libera a vez de um signatário quando todos os signatários de
+ordem menor tiverem assinado. Signatários com a mesma ordem podem agir em
+paralelo. Os clientes vinculados ao portal usam a sessão do portal. Os
+demais recebem `/sign#<token>` no envio inicial, na liberação da vez, nos
+lembretes e no aviso de vencimento. Os e-mails incluem o escritório, o título
+e o prazo. O documento fica no armazenamento da Signum.
+
+A página `/sign` lê `location.hash` no navegador e envia o token apenas no
+cabeçalho `X-Signum-Sign-Token` das chamadas a `/api/sign/public` e suas
+subrotas. Um cabeçalho ausente ou malformado recebe HTTP 404 com
+`{"code":"SIGN_ENVELOPE_NOT_FOUND","error":"Envelope não encontrado."}`.
+
+O código de seis dígitos vale por 10 minutos, permite até cinco tentativas
+e só pode ser usado uma vez. Um novo pedido invalida os códigos anteriores.
+O banco guarda a HMAC do código com o UUID do registro. O envio e a
+verificação registram `code_sent`, `code_verified` ou `code_failed` com o
+IP confiável e o agente do navegador.
+
+Ao validar o código, o servidor emite um cookie de 30 minutos protegido por
+HMAC e vinculado ao escritório, envelope, signatário e hash do token. O
+cookie é `HttpOnly`, `Secure`, `SameSite=Strict` e usa `Path=/api/sign/public`.
+Validar outro link no mesmo navegador substitui o cookie anterior. Essa
+sessão dispensa uma consulta a uma tabela de sessões. Em cada
+operação, o servidor confere o cookie e a autorização no estado atual do
+envelope. Vencimento, cancelamento, recusa e conclusão bloqueiam a sessão
+e o link. A consulta passa a retornar apenas o estado de encerramento.
+
+| Método e caminho | Contrato |
+| --- | --- |
+| `GET /api/sign/public` | Estado, título, escritório, prazo, consentimento e os campos do próprio signatário quando for sua vez. As respostas aos campos exigem o cookie. |
+| `POST /api/sign/public/code` | JSON com `turnstileToken` da ação `sign-code`, exigido com Turnstile configurado. |
+| `POST /api/sign/public/code/verify` | JSON com `code`, uma string de seis dígitos. A resposta bem-sucedida inclui o cookie. |
+| `GET /api/sign/public/source` | PDF original, com cookie e verificação de SHA-256 antes da resposta. A página lê o corpo como `Blob`. O cabeçalho `X-Sign-Source-SHA256` fornece o digest exigido pela ação de assinatura. |
+| `POST /api/sign/public/actions` | Com cookie. Recebe `signerActionInput` com `action` igual a `submit`, `sign` ou `decline`. |
+| `GET, POST /api/client-portal/<acesso>/envelopes/<id>` | Sessão do portal para consultar ou enviar as mesmas ações. |
+| `GET /api/client-portal/<acesso>/envelopes/<id>/downloads/<kind>` | Sessão do portal. Aceita `source`, `signed` ou `recipient-certificate`. `?inline=1` abre o original no navegador. |
+| `GET /api/sign/download/<kind>?token=<token>` | Aceita `signed` e `recipient-certificate` com um token de download válido. |
+| `POST /api/sign/verify` | JSON com `sha256` ou multipart com `pdf` de até 10 MiB. Usa `turnstileToken` da ação `sign-verify` se configurado. |
+
+Em `/api/sign/verify`, um PDF retorna integridade criptográfica,
+assinaturas e os bytes finais fora da área assinada. Para consulta só por
+hash, `intact` é `true` se o hash coincide com um PDF assinado registrado
+e `null` se não há registro. Quando há registro, a resposta inclui o título,
+a data da conclusão e o tipo de selo. A resposta de um hash sem registro
+omite esses dados.
+
+Os limites reutilizam o armazenamento do Better Auth. Por IP, a leitura
+do envelope admite 60 por minuto, o original 15 por minuto, e ações e
+downloads 30 por minuto cada. O envio de código e a verificação pública
+admitem 10 por 10 minutos cada, e a validação do código 30 por 10 minutos.
+Por signatário, o envio permite um código por minuto e cinco por hora.
+A conferência permite 10 tentativas por 10 minutos no signatário e cinco
+em cada código. Sem IP confiável, as requisições usam um limite compartilhado.
+
+## Entrega e lembretes
+
+A migração [0135](../../../db/postgres/0135_sign_public_delivery.sql) guarda
+os marcadores de aviso. Para cada pendência apta a assinar, o worker envia
+até três lembretes, com três dias entre avisos regulares, e um aviso nas
+24 horas anteriores ao vencimento. Os clientes do portal recebem
+`assinatura:env-<uuid>` no e-mail.
+
+A transação de conclusão cria uma linha de download por signatário externo
+e destinatário de cópia. O link vale por 30 dias a partir da conclusão
+e o banco registra apenas o SHA-256 do token. O mesmo token abre o PDF
+assinado e o certificado do destinatário. O cliente vinculado ao portal
+recebe um aviso de conclusão com o link do envelope.
+
+O runner registra a tentativa antes de chamar o transporte, fora da
+transação. Concorrentes pulam o aviso já reservado. Se o provedor confirma
+que limitou o envio, o runner libera a tentativa para um minuto depois.
+Se o resultado é incerto, o runner conserva o marcador para evitar
+duplicatas. Uma interrupção após a reserva pode deixar um aviso sem entrega.
+O cron retoma os avisos que ainda não foram reservados.
+
+Os caminhos de assinatura e download ficam livres de credenciais. O link
+da página usa o fragmento, a API do signatário usa o cabeçalho e apenas os
+links de download da conclusão usam a query. A página e as respostas da API
+usam `Cache-Control: private, no-store` e `Referrer-Policy: no-referrer`.
+O Sentry descarta query e fragmento das URLs. Logs e traces dos Workers
+continuam ativos, com redação da query em produção e preview. O Next local
+omite a rota de download dos logs de acesso.
 
 ## Entradas e saídas
 

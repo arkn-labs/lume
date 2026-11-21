@@ -63,7 +63,7 @@ export function buildPreviewConfig(profile: PreviewProfile, appDirectory: string
     r2_buckets: [{ binding: 'VAULT', bucket_name: profile.bucket }],
     vectorize: [{ binding: 'KNOWLEDGE', index_name: profile.vectorIndex }],
     version_metadata: { binding: 'CF_VERSION_METADATA' },
-    observability: { enabled: true, logs: { enabled: true, persist: true }, traces: { enabled: true, persist: true } },
+    observability: { enabled: true, redact_query_string: true, logs: { enabled: true, persist: true }, traces: { enabled: true, persist: true } },
   };
   return {
     name: profile.workerName, account_id: profile.accountId,

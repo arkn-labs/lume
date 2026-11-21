@@ -19,6 +19,14 @@ export const SECURITY_HEADERS: Readonly<Record<string, string>> = {
 
 const FRAME_ANCESTORS = "frame-ancestors 'self'";
 
+export function withSignPagePrivacy(pathname: string, response: Response): Response {
+  if ((pathname !== '/sign' && pathname !== '/sign/') || response.status === 101) return response;
+  const privateResponse = new Response(response.body, response);
+  privateResponse.headers.set('Cache-Control', 'private, no-store');
+  privateResponse.headers.set('Referrer-Policy', 'no-referrer');
+  return privateResponse;
+}
+
 export function withSecurityHeaders(response: Response): Response {
   // An upgrade cannot be rebuilt, and its headers are not a document's.
   if (response.status === 101) return response;

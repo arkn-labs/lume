@@ -6,6 +6,7 @@ import { database, withTransaction, type Transaction } from '@/lib/database';
 import { captureOperationalError } from '@/lib/observability/report';
 import { storageKey } from '@/lib/storage';
 import { appendSignAudit, isSignAuditIntact, readSignAudit } from './audit';
+import { enqueueSignDownloads } from './delivery';
 import { signFinalize, SignProcessorError, type SignFinalizeInput, type SignFinalizeResult, type SignProcessorCode } from './processor';
 import { readCopyRecipients, readEnvelope, readFields, readSigners, unixSeconds, type EnvelopeKey } from './records';
 import { pinSignSeal, readPinnedSignSeal, signSealConfiguration } from './seal';
@@ -36,10 +37,11 @@ export async function lockSignFinalizationForPurge(tx: Transaction, officeId: st
   await tx.prepare("SELECT pg_advisory_xact_lock(hashtextextended('lume:sign-finalization:' || current_schema() || ':' || ?,0))").get(officeId);
 }
 
-async function claimSignJob() {
+async function claimSignJob(scope?: EnvelopeKey) {
   return database.prepare(`WITH candidate AS (
     SELECT office_id,id,attempts FROM sign_finalization_job
-    WHERE (status='queued' AND run_after<=CURRENT_TIMESTAMP) OR (status='running' AND lease_until<=CURRENT_TIMESTAMP)
+    WHERE ((status='queued' AND run_after<=CURRENT_TIMESTAMP) OR (status='running' AND lease_until<=CURRENT_TIMESTAMP))
+    ${scope ? 'AND office_id=? AND envelope_id=?' : ''}
     ORDER BY run_after,id LIMIT 1 FOR UPDATE SKIP LOCKED
   )
   UPDATE sign_finalization_job j SET status='running', lease_token=?, lease_until=clock_timestamp()+make_interval(secs=>?),
@@ -47,7 +49,7 @@ async function claimSignJob() {
   FROM candidate c WHERE j.office_id=c.office_id AND j.id=c.id
   RETURNING j.office_id,j.envelope_id,j.id,j.attempts,j.lease_token,j.signing_time,j.seal_identity_id,
     j.seal_configuration_hash,j.signed_pdf_key,j.certificate_key,j.recipient_certificate_key,c.attempts>=?::integer AS exhausted`)
-    .get<Job>(randomUUID(), LEASE_SECONDS, MAX_ATTEMPTS, MAX_ATTEMPTS);
+    .get<Job>(...(scope ? [scope.officeId, scope.envelopeId] : []), randomUUID(), LEASE_SECONDS, MAX_ATTEMPTS, MAX_ATTEMPTS);
 }
 
 async function processorInput(tx: Transaction, key: EnvelopeKey, job: Job): Promise<SignFinalizeInput> {
@@ -78,7 +80,9 @@ async function processorInput(tx: Transaction, key: EnvelopeKey, job: Job): Prom
       inputMethod: field.input_method, imageKey: field.image_key, submittedAt: field.submitted_at ? unixSeconds(field.submitted_at) : null,
     })),
     images: fields.flatMap(field => field.image_key && field.image_sha256 ? [{ key: field.image_key, sha256: field.image_sha256 }] : []),
-    auditEvents: audit.map(({ id, event, actorType, actorEmail, ipAddress, userAgent, createdAt, metadata }) =>
+    // Eventos da fila entram na trilha, mas não mudam a entrada dos recibos já gravados.
+    auditEvents: audit.filter(({ event }) => event !== 'finalization_failed' && event !== 'finalization_retried')
+      .map(({ id, event, actorType, actorEmail, ipAddress, userAgent, createdAt, metadata }) =>
       ({ id, event, actorType, actorEmail, ipAddress, userAgent, createdAt: unixSeconds(createdAt), metadata })),
     copyRecipients: copyRecipients.map(({ name, email }) => ({ name, email })),
     includeAuditTrail: true,
@@ -102,6 +106,7 @@ async function completeSignJob(tx: Transaction, key: EnvelopeKey, job: Job, resu
     updated_at=clock_timestamp(), version=version+1 WHERE office_id=? AND id=? AND status='finalizing'
     RETURNING completed_at`).get<{ completed_at: string }>(key.officeId, key.envelopeId);
   if (!completed) throw new SignProcessorError('SIGN_INPUT_INVALID');
+  await enqueueSignDownloads(tx, key, completed.completed_at);
   await appendSignAudit(tx, key, { event: 'completed', actorType: 'system', metadata: {
     signedPdfSha256: signedPdf.sha256, certificateSha256: certificate.sha256, recipientCertificateSha256: recipientCertificate.sha256,
   } }, completed.completed_at);
@@ -119,8 +124,8 @@ async function failSignJob(tx: Transaction, key: EnvelopeKey, job: Job, code: Si
   }
 }
 
-export async function processNextSignFinalization(): Promise<boolean> {
-  const job = await claimSignJob();
+export async function processNextSignFinalization(scope?: EnvelopeKey): Promise<boolean> {
+  const job = await claimSignJob(scope);
   if (!job) return false;
   const key = { officeId: job.office_id, envelopeId: job.envelope_id };
   await withTransaction(async tx => {
@@ -142,6 +147,16 @@ export async function processNextSignFinalization(): Promise<boolean> {
     await completeSignJob(tx, key, job, result);
   });
   return true;
+}
+
+export async function drainSignFinalizations() {
+  const deadline = Date.now() + 45_000;
+  let processed = false;
+  for (let i = 0; i < 6 && Date.now() < deadline; i++) {
+    if (!await processNextSignFinalization()) break;
+    processed = true;
+  }
+  return processed;
 }
 
 export async function expireSignEnvelopes(limit = 50) {
