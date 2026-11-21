@@ -15,7 +15,7 @@ configuração TypeScript do K5.
 | `src/lib/services/pdf-ltv.ts` | `pdf-ltv.ts` | Mantém OCSP, CRL, AIA e guarda de rede com DNS fixado à conexão. Lê políticas, extensões de cadeia e CPF/CNPJ nos `otherName` ICP-Brasil. Rejeita URLs com credenciais. |
 | `src/lib/services/pdf-incremental.ts` | `pdf-incremental.ts` | Preserva revisões incrementais e DSS. Localiza o nome do carimbo de arquivo e valida limites básicos ao localizar intervalos. |
 | `src/lib/services/pdf-revision.ts` | `pdf-revision.ts` | Usa o mapa de imagens e os tipos locais. Identifica campos e erros de página em pt-BR. |
-| `src/lib/services/pdf-fonts.ts` | `pdf-fonts.ts` | Resolve fontes a partir do módulo e o WASM via resolução de pacotes Node. Mantém HarfBuzz para recortar fontes com subconjuntos compatíveis com os leitores e mantém o fallback CJK carregado quando necessário. A cobertura é latino, grego, cirílico e CJK. Escritas sem suporte usam o caractere de substituição. |
+| `src/lib/services/pdf-fonts.ts` | `pdf-fonts.ts` | Resolve fontes a partir do módulo e o WASM via resolução de pacotes Node. Mantém HarfBuzz para recortar fontes com subconjuntos compatíveis com os leitores. Sem o fallback CJK do upstream (decisão de 21/11/2026): a cobertura é latino, grego e cirílico, e chinês, japonês, coreano e outras escritas sem suporte usam o caractere de substituição. |
 | `src/lib/services/signer-cms.ts` | `signer-cms.ts` | Distingue assinatura válida de cadeia confiável. Reconhece políticas ICP-Brasil e mantém QcStatements. Valida o CMS de carimbo e devolve também CPF/CNPJ quando presentes no certificado. |
 | `src/lib/services/der.ts` | `der.ts` | Espelho sem alteração. |
 | `src/lib/services/seal-identity.ts` | `seal-identity.ts` | Usa o formato cifrado do K5, devolve a identidade ao chamador e lê P12 e TSA da configuração. Removidos cache global, integração de storage e gestão de banco da SignuDoc. |
@@ -32,9 +32,9 @@ das consultas de validação está em `pdf-ltv.ts` no commit-base. `types.ts` e
 ## Fontes
 
 Os arquivos de `src/assets/fonts/` foram copiados para
-[apps/web/assets/sign-fonts](../../../assets/sign-fonts/). O Noto Sans CJK JP
-ocupa 13.870.100 bytes na imagem do container e entra nos PDFs somente em
-subconjuntos. As licenças OFL 1.1 e a origem de cada fonte estão nos
+[apps/web/assets/sign-fonts](../../../assets/sign-fonts/), exceto o Noto Sans
+CJK JP (13.870.100 bytes), retirado em 21/11/2026 para não pesar no
+repositório e na imagem do container. As licenças OFL 1.1 e a origem de cada fonte estão nos
 [avisos de terceiros](THIRD_PARTY_NOTICES.md).
 
 ## Atualizações

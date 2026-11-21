@@ -32,10 +32,10 @@ import { extractPdfText } from './support/sign-pdf-text';
 // Names and values outside Windows-1252 used to fail the whole signing with
 // "WinAnsi cannot encode". These tests run the two renderers on such text.
 
-const TITLE = 'Umowa o dzieło – Łódź / 業務委託契約書';
+const TITLE = 'Umowa o dzieło – Łódź / Σύμβαση έργου';
 const SIGNER_NAME = 'Łukasz Żółć';
-const SECOND_SIGNER_NAME = '山田 太郎';
-const TEXT_VALUE = 'Санкт-Петербург, 東京都';
+const SECOND_SIGNER_NAME = 'Ζωή Παπαδοπούλου';
+const TEXT_VALUE = 'Санкт-Петербург, Αθήνα';
 const NOW = 1_800_000_000;
 
 const extractText = async (pdfBytes: Uint8Array) => (await extractPdfText(pdfBytes)).replace(/\s+/g, ' ');
@@ -58,7 +58,7 @@ async function makeFixture() {
   };
   const signers: SignerRecord[] = [
     { email: 'lukasz@example.com', id: 'signer-1', name: SIGNER_NAME, signedAt: NOW - 100, signOrder: 1, status: 'signed' },
-    { email: 'yamada@example.com', id: 'signer-2', name: SECOND_SIGNER_NAME, signedAt: NOW, signOrder: 2, status: 'signed' },
+    { email: 'zoi@example.com', id: 'signer-2', name: SECOND_SIGNER_NAME, signedAt: NOW, signOrder: 2, status: 'signed' },
   ];
   const baseField = { height: 0.05, page: 1, submittedAt: NOW - 100, width: 0.4, x: 0.1 };
   const fields: FieldRecord[] = [
@@ -76,7 +76,7 @@ async function makeFixture() {
       id: 'event-1',
       ipAddress: '203.0.113.7',
       metadata: { signerEmail: 'lukasz@example.com', signerId: 'signer-1', signerName: SIGNER_NAME },
-      userAgent: 'Mozilla/5.0 (テスト)',
+      userAgent: 'Mozilla/5.0 (Тест)',
     },
   ];
 
@@ -130,15 +130,15 @@ test('the certificate prints names, titles and browser strings as they are', asy
   const text = await extractText(pdfBytes);
 
   assert.ok(text.includes('Łódź'));
-  assert.ok(text.includes('業務委託契約書'));
+  assert.ok(text.includes('Σύμβαση έργου'));
   assert.ok(text.includes(SIGNER_NAME));
   assert.ok(text.includes(SECOND_SIGNER_NAME));
-  assert.ok(text.includes('テスト'));
+  assert.ok(text.includes('Тест'));
   assert.ok(pdfBytes.byteLength < 200_000, `certificate is ${String(pdfBytes.byteLength)} bytes`);
 
   const reloaded = await PDFDocument.load(pdfBytes);
 
-  assert.ok(reloaded.getTitle()?.includes('業務委託契約書'));
+  assert.ok(reloaded.getTitle()?.includes('Σύμβαση έργου'));
   assert.ok(reloaded.getTitle()?.startsWith('Certificado de conclusão da Signum'));
 });
 
@@ -234,7 +234,7 @@ test('recipient certificates omit emails, IP addresses, browsers and personal ce
   const full = await render(false);
   const redacted = await render(true);
 
-  for (const shown of ['lukasz@example.com', '203.0.113.7', 'テスト', 'CPF no certificado: 12345678909', 'CN=LUKASZ ZOLC']) {
+  for (const shown of ['lukasz@example.com', '203.0.113.7', 'Тест', 'CPF no certificado: 12345678909', 'CN=LUKASZ ZOLC']) {
     assert.ok(full.includes(shown), shown);
     assert.ok(!redacted.includes(shown), shown);
   }

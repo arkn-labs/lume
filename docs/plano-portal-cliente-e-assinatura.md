@@ -112,7 +112,7 @@ Documentação (20/11/2026): `apps/web/docs/portal-cliente.md` reescrito (Signum
 
 **Testes.** (20/11/2026, Opus 5.5) `apps/web/tests/sign-*.test.ts`, sem banco: os sete do upstream (seal, ltv, revision, providers, fonts, thumbnails, finalize) e dois da Signum (seal-identity, verify), 104 casos passando, com uma AC de teste local (`tests/support/sign-pki.ts`: OCSP, CRL e TSA com tokens assinados de verdade). Cobrem políticas ICP-Brasil e CPF/CNPJ do certificado, qualificado só com AC configurada, B-B quando a TSA falha e identidade do selo com chave errada, rotacionada ou adulterada. Com `signedRevision`, `finalizeEnvelope` acrescenta uma atualização de validação não assinada e a verificação do próprio motor diz "não íntegro"; o teste fixa esse comportamento até a decisão abaixo. O fluxo com selo da Signum não usa `signedRevision`. `finalizeEnvelope` não aceita `fetch` injetado, então a finalização com TSA não tem teste. `pdfsig` não está instalado e os testes dele se pulam.
 
-**Pendente.** Escolher a AC e a TSA de produção. Decidir como a verificação mostra uma revisão assinada seguida de uma atualização DSS não assinada. TSA, OCSP e CRL reais não testados. Avaliar tirar a fonte CJK (13 MiB no repositório e na imagem).
+**Pendente.** Escolher a AC e a TSA de produção. Decidir como a verificação mostra uma revisão assinada seguida de uma atualização DSS não assinada. TSA, OCSP e CRL reais não testados. **Decisão (21/11/2026):** a fonte Noto Sans CJK JP (13,2 MiB) saiu do repositório e da imagem do container; nomes e textos em chinês, japonês ou coreano aparecem no PDF como o caractere de substituição (latino, grego e cirílico continuam cobertos).
 
 ### B2. Finalização no `LumeProcessor`
 

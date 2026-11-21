@@ -9,9 +9,11 @@ import type { Color, PDFDocument, PDFFont, PDFPage } from "pdf-lib";
 //
 // The standard PDF fonts can only draw Windows-1252, and pdf-lib throws on
 // anything else, so a name such as "Łukasz" or "山田" used to fail the whole
-// signing. Text is now drawn with Noto Sans (Latin, Greek, Cyrillic) and
-// falls back to Noto Sans CJK for Chinese, Japanese and Korean. A character
-// neither font has is drawn as "\uFFFD". Drawing never throws.
+// signing. Text is now drawn with Noto Sans (Latin, Greek, Cyrillic). A
+// character the font lacks is drawn as "\uFFFD". Drawing never throws.
+// Signum ships without the upstream Noto Sans CJK fallback (13 MB in the
+// repository and the processor image), so Chinese, Japanese and Korean
+// characters also draw as "\uFFFD".
 //
 // Each PDF embeds only the glyphs it uses. pdf-lib's own subsetting writes
 // fonts that some readers cannot open, so the subset is cut with HarfBuzz
@@ -24,7 +26,6 @@ import type { Color, PDFDocument, PDFFont, PDFPage } from "pdf-lib";
 const assetDirectory = new URL("../../../../assets/sign-fonts/", import.meta.url);
 const FONT_PATHS = {
   bold: new URL("NotoSans-Bold.ttf", assetDirectory),
-  cjk: new URL("NotoSansCJKjp-Regular.ttf", assetDirectory),
   regular: new URL("NotoSans-Regular.ttf", assetDirectory),
   signature: new URL("GreatVibes-Regular.ttf", assetDirectory),
 } as const;
@@ -421,10 +422,6 @@ export async function embedTextFaces(
     options.bold ? loadFont("bold") : null,
     options.signature ? loadFont("signature") : null,
   ]);
-  const needsCjk = [...codePoints].some(
-    (codePoint) => !regular.characters.has(codePoint),
-  );
-  const cjk = needsCjk ? await loadFont("cjk") : null;
   let subset = options.subset ?? null;
 
   if (!subset) {
@@ -434,7 +431,7 @@ export async function embedTextFaces(
       subset = (fontBytes, wanted) => subsetFont(subsetter, fontBytes, wanted);
     } catch {
       console.error(
-        "The font subsetter could not be loaded. PDFs will embed whole fonts and leave out the CJK fallback.",
+        "The font subsetter could not be loaded. PDFs will embed whole fonts.",
       );
     }
   }
@@ -466,15 +463,12 @@ export async function embedTextFaces(
     }
   };
 
-  // Without a subsetter the Latin fonts are small enough to embed whole. The
-  // CJK font is not: at 14 MB it would dwarf the document.
+  // Without a subsetter the Latin fonts are small enough to embed whole.
   const regularFont =
     (await embed(regular)) ?? (await embed(regular, { whole: true }))!;
   const boldFont = bold
     ? ((await embed(bold)) ?? (await embed(bold, { whole: true }))!)
     : regularFont;
-  const cjkFont = cjk && subset ? await embed(cjk) : null;
-  const fallbacks = cjkFont ? [cjkFont] : [];
   // The script font is embedded whole, as it always was: a typed signature
   // should look the same in every document.
   const signatureFont = signature
@@ -482,12 +476,11 @@ export async function embedTextFaces(
     : null;
 
   return {
-    bold: new TextFace([boldFont, regularFont, ...fallbacks]),
-    regular: new TextFace([regularFont, ...fallbacks]),
+    bold: new TextFace([boldFont, regularFont]),
+    regular: new TextFace([regularFont]),
     signature: new TextFace([
       ...(signatureFont ? [signatureFont] : []),
       regularFont,
-      ...fallbacks,
     ]),
   };
 }
