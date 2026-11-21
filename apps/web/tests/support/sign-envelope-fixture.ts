@@ -50,11 +50,15 @@ export async function signWorld({ secret = randomBytes(48).toString('base64url')
       .json() as { session: { id: string } };
     return { user, cookie, context: { userId: user.id, sessionId: session.session.id } satisfies portal.ClientContext };
   }
-  async function office(): Promise<Office> {
+  /** An office with its session cookie, for the office route handlers when `secret` is the app's. */
+  async function officeWithCookie(): Promise<{ office: Office; cookie: string }> {
     const attorney = await signup(`${randomUUID()}@office.test`);
     const found = await findOfficeForUser(testDb, attorney.user.id);
     assert.ok(found);
-    return { ...attorney.context, officeId: found.officeId };
+    return { office: { ...attorney.context, officeId: found.officeId }, cookie: attorney.cookie };
+  }
+  async function office(): Promise<Office> {
+    return (await officeWithCookie()).office;
   }
   async function client(context: Office, name = 'Cliente Maria') {
     const { client: { id } } = await agenda.createClient(context, { name, email: `${randomUUID()}@client.test`, stage: 'active' });
@@ -83,7 +87,7 @@ export async function signWorld({ secret = randomBytes(48).toString('base64url')
     await testDb.prepare('INSERT INTO crm_client_case(office_id,client_id,case_id) VALUES(?,?,?)').run(context.officeId, clientId, caseId);
     return caseId;
   }
-  return { office, client, enroll, reinvite, linkedCase };
+  return { office, officeWithCookie, client, enroll, reinvite, linkedCase };
 }
 
 export async function pdfFile(name = 'contrato.pdf', text = `Contrato ${randomUUID()}`) {
