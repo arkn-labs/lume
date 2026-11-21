@@ -1,27 +1,30 @@
 'use client';
+import Link from 'next/link';
 import { useEffect, useId, useState } from 'react';
+import { z } from 'zod';
 import { InitialsAvatar, SegmentedBar, StatusText, type StatusTone } from '@/components/canvas/canvas-controls';
 import { viewTitle } from '@/components/canvas/canvas-page';
 import { BackLink } from '@/components/agenda-detail';
 import { portalLink } from '@/components/client-portal/client';
+import { CaseSelect, type PortalCase } from '@/components/client-portal/office-vault';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
 import {
-  ArrowClockwiseIcon, ArrowSquareOutIcon, CircleNotchIcon, CopyIcon, DownloadSimpleIcon, FilePdfIcon, ShieldCheckIcon, WarningCircleIcon,
+  ArrowClockwiseIcon, ArrowSquareOutIcon, CheckCircleIcon, CircleNotchIcon, CopyIcon, DownloadSimpleIcon, FilePdfIcon, FolderLockIcon, ShieldCheckIcon, WarningCircleIcon,
 } from '@/components/ui/icons';
 import { clientHref } from '@/lib/office-routes';
 import { cn } from '@/lib/utils';
 import {
   auditLine, dateTime, deadlineWords, envelopeCall, envelopeDetailDto, EnvelopeRequestError, envelopeState, envelopeSummaryDto, envelopeUrl,
-  failureWords, json, roleLabel, signerHue, signerNames, stateWords, type DetailSigner, type EnvelopeDetail,
+  failureWords, json, roleLabel, signerHue, signerNames, stateWords, vaultArchiveDto, type DetailSigner, type EnvelopeDetail, type VaultArchive,
 } from './office-envelope';
 
 /*
  * An envelope after it was sent: where it stands, who signed and when, the trail in plain words,
  * the files and what the office can still do (cancel with a reason, seal again after a failure,
- * open /verify). While the PDF is being sealed the page reads again every 15 s, and whenever the tab
- * comes back into view.
+ * open /verify) and where the signed copies stand in the Cofre. While the PDF is being sealed or copied
+ * to the Cofre the page reads again every 15 s, and whenever the tab comes back into view.
  */
 
 const POLL_MS = 15_000;
@@ -36,11 +39,13 @@ function signerLine(signer: DetailSigner, envelope: EnvelopeDetail, turn: number
   return { text: 'Espera a vez', tone: 'muted' };
 }
 
-export function EnvelopeFollow({ initial, client, notice, caseName }: {
+export function EnvelopeFollow({ initial, client, notice, caseName, cases }: {
   initial: EnvelopeDetail;
   client: { id: string; name: string };
   notice?: string;
   caseName: string | null;
+  /** The client's cases, where a pending archive can be filed. */
+  cases: PortalCase[];
 }) {
   const id = useId();
   const [envelope, setEnvelope] = useState(initial);
@@ -54,8 +59,10 @@ export function EnvelopeFollow({ initial, client, notice, caseName }: {
   const [copied, setCopied] = useState('');
   const state = envelopeState(envelope.status, envelope.finalization);
   const sealing = state === 'finalizing';
+  const archiving = envelope.status === 'completed' && envelope.vaultArchive?.status === 'queued';
+  const watching = sealing || archiving;
 
-  // Read again: on demand, when the tab comes back, and every 15 s while sealing (40 times at most).
+  // Read again: on demand, when the tab comes back, and every 15 s while sealing or copying to the Cofre (40 times at most).
   useEffect(() => {
     if (!refresh) return;
     const controller = new AbortController();
@@ -65,16 +72,16 @@ export function EnvelopeFollow({ initial, client, notice, caseName }: {
     return () => controller.abort();
   }, [refresh, envelope.id]);
   useEffect(() => {
-    if (!sealing && !open(envelope.status)) return;
+    if (!watching && !open(envelope.status)) return;
     const visible = () => { if (document.visibilityState === 'visible') setRefresh(value => value + 1); };
     document.addEventListener('visibilitychange', visible);
     return () => document.removeEventListener('visibilitychange', visible);
-  }, [sealing, envelope.status]);
+  }, [watching, envelope.status]);
   useEffect(() => {
-    if (!sealing || polls >= POLL_TIMES) return;
+    if (!watching || polls >= POLL_TIMES) return;
     const timer = window.setTimeout(() => { setPolls(value => value + 1); setRefresh(value => value + 1); }, POLL_MS);
     return () => window.clearTimeout(timer);
-  }, [sealing, polls, envelope.updatedAt]);
+  }, [watching, polls, envelope.updatedAt, envelope.vaultArchive?.status]);
 
   async function act(kind: 'void' | 'retry') {
     setBusy(kind); setActionError('');
@@ -185,6 +192,9 @@ export function EnvelopeFollow({ initial, client, notice, caseName }: {
         {completed ? 'O certificado interno traz e-mails, IPs e navegadores de quem assinou. Quem assinou recebe uma versão sem esses dados.'
           : 'O PDF assinado e o certificado aparecem aqui quando todos assinarem e o selo terminar.'}
       </p>
+      {completed && envelope.vaultArchive && <VaultPanel envelopeId={envelope.id} archive={envelope.vaultArchive} clientId={client.id} cases={cases}
+        stalled={archiving && polls >= POLL_TIMES}
+        onArchive={archive => { setEnvelope(current => ({ ...current, vaultArchive: archive })); setPolls(0); setRefresh(value => value + 1); }} />}
     </section>
 
     <section aria-labelledby={`${id}-trail`} className="flex flex-col gap-[18px]">
@@ -234,4 +244,70 @@ export function EnvelopeFollow({ initial, client, notice, caseName }: {
       </DialogContent>
     </Dialog>
   </div>;
+}
+
+/**
+ * Where the signed PDF and the internal certificate stand in the Cofre. Archived: links to both copies.
+ * Queued: the automatic copy is running and the page reads again. Pending: no valid case of the client
+ * holds the envelope, so the office picks one and both copies go there (`POST …/vault`).
+ */
+function VaultPanel({ envelopeId, archive, clientId, cases, stalled, onArchive }: {
+  envelopeId: string; archive: VaultArchive; clientId: string; cases: PortalCase[]; stalled: boolean; onArchive: (archive: VaultArchive) => void;
+}) {
+  const id = useId();
+  const [caseId, setCaseId] = useState(cases.length === 1 ? cases[0].id : '');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const fileHref = (documentId: string) => `/app/vault/files/${encodeURIComponent(documentId)}`;
+
+  async function save(event: React.FormEvent) {
+    event.preventDefault();
+    if (!caseId || busy) return;
+    setBusy(true); setError('');
+    try {
+      const { vaultArchive } = await envelopeCall(envelopeUrl(envelopeId, '/vault'), z.object({ vaultArchive: vaultArchiveDto.nullable() }), json('POST', { caseId }));
+      if (vaultArchive) onArchive(vaultArchive);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Não foi possível salvar no Cofre.');
+    } finally { setBusy(false); }
+  }
+
+  const mark = archive.status === 'archived' ? 'bg-success/12 text-success-ink' : archive.status === 'queued' ? 'bg-brand/12 text-brand-ink' : 'bg-warning/15 text-warning-ink';
+  const below = 'col-span-2 md:col-span-1 md:col-start-2';
+  return <section aria-labelledby={`${id}-vault`} className="grid grid-cols-[40px_minmax(0,1fr)] gap-x-3.5 gap-y-3 rounded-3xl border border-border px-4 py-4 md:px-5">
+    <span aria-hidden="true" className={cn('grid size-10 place-items-center rounded-full', mark)}>
+      {archive.status === 'queued' ? <CircleNotchIcon className="size-[18px] animate-spin motion-reduce:animate-none" />
+        : archive.status === 'archived' ? <CheckCircleIcon className="size-[18px]" /> : <FolderLockIcon className="size-[18px]" />}
+    </span>
+    <div className="flex min-w-0 flex-col gap-1">
+      <h3 id={`${id}-vault`} className="text-[14.5px] font-medium">No Cofre</h3>
+      {archive.status === 'archived' && <StatusText tone="success" className="text-[13.5px]">Salvo no caso{archive.archivedAt ? ` em ${dateTime(archive.archivedAt)}` : ''}</StatusText>}
+      {archive.status === 'queued' && <p role="status" className="text-[13.5px]"><StatusText tone="lume">Salvando no Cofre…</StatusText>
+        <span className="text-muted-foreground"> O PDF assinado e o certificado vão para o caso.</span></p>}
+      {archive.status === 'pending' && <p className="text-[13.5px]"><StatusText tone="warning">Ainda não está no Cofre</StatusText>
+        <span className="text-muted-foreground"> O envelope não tem um caso do cliente. Escolha onde guardar as duas cópias.</span></p>}
+      {stalled && <p className="text-[13px] text-muted-foreground">Está demorando. A Signum tenta de novo a cada minuto.</p>}
+    </div>
+
+    {archive.status === 'archived' && (archive.signedDocumentId || archive.certificateDocumentId) && <div role="group" aria-label="Abrir no Cofre" className={cn(below, 'flex flex-wrap items-center gap-2')}>
+      <span aria-hidden="true" className="text-[13px] text-muted-foreground">Abrir no Cofre:</span>
+      {archive.signedDocumentId && <Button asChild variant="outline" size="sm" className="max-md:h-11 [&_svg]:size-3.5"><Link href={fileHref(archive.signedDocumentId)}><FilePdfIcon aria-hidden="true" />PDF assinado</Link></Button>}
+      {archive.certificateDocumentId && <Button asChild variant="outline" size="sm" className="max-md:h-11 [&_svg]:size-3.5"><Link href={fileHref(archive.certificateDocumentId)}><ShieldCheckIcon aria-hidden="true" />Certificado</Link></Button>}
+    </div>}
+
+    {archive.status === 'pending' && (cases.length
+      ? <form noValidate onSubmit={event => void save(event)} className={cn(below, 'flex flex-col gap-1.5')}>
+        <label htmlFor={`${id}-case`} className="text-xs text-muted-foreground">Caso do cliente</label>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <div className="min-w-0 sm:max-w-[320px] sm:flex-1">
+            <CaseSelect id={`${id}-case`} cases={cases} value={caseId} disabled={busy} onChange={setCaseId} empty={cases.length > 1 ? 'Escolha o caso' : ''} />
+          </div>
+          <Button type="submit" disabled={busy || !caseId} className="self-start max-md:h-11 [&_svg]:size-4">
+            {busy ? <CircleNotchIcon aria-hidden="true" className="animate-spin motion-reduce:animate-none" /> : <FolderLockIcon aria-hidden="true" />}{busy ? 'Salvando…' : 'Salvar no Cofre'}
+          </Button>
+        </div>
+        {error && <p role="alert" className="flex items-start gap-2 text-[13px] text-destructive"><WarningCircleIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />{error}</p>}
+      </form>
+      : <p className={cn(below, 'text-[13.5px] text-muted-foreground')}>O cliente não tem caso ligado. <Link href={clientHref(clientId)} className="underline underline-offset-4">Ligue um caso na ficha do cliente</Link> e volte aqui.</p>)}
+  </section>;
 }

@@ -5,12 +5,11 @@
  * A plain module, not a client one: the page (a server component) reads these strings, and a value
  * exported from a "use client" file reaches a server component as a client reference, not as text.
  *
- * `CLIENT_COPY` describes what ships at the end of Phase A of `docs/plano-portal-cliente-e-assinatura.md`:
- * the code by e-mail, the link by e-mail or WhatsApp, the list of what is pending, the simple electronic
- * acceptance, the documents the office asks for and the charges. `CLIENT_COPY_PHASE_B` is the copy for
- * the day the new signature (fields on the PDF, the sealed PDF, the audit certificate, `/verificar`) is in
- * production; it is not used until then. To switch, point `CLIENT_COPY` at it and draw the Phase B scene
- * noted in `client-scene.tsx`.
+ * It describes what Phase B of `docs/plano-portal-cliente-e-assinatura.md` ships: fields placed on the
+ * PDF, the client signing in the portal (a code by e-mail) and other signers by an e-mail link confirmed
+ * with a code, the PDF sealed in PAdES by the Signum's self-signed seal with a completion certificate,
+ * `/verify`, and both copies filed in the case's Cofre. It claims no ICP-Brasil or qualified signature:
+ * that waits for Phase C.
  */
 
 type ClientCopy = {
@@ -29,59 +28,30 @@ type ClientCopy = {
   jsonLd: string;
 };
 
-const marks = [
-  { label: "Enviado", caption: "No escritório" },
-  { label: "Aberto", caption: "No celular do cliente" },
-  { label: "Assinado", caption: "De volta ao caso" },
-] as const;
-
-const hero = { label: "Seu cliente", value: "assina pelo celular" };
-
-/** Phase A: the portal with the simple electronic acceptance. Live. */
-const PHASE_A: ClientCopy = {
+/** The copy the landing shows. */
+export const CLIENT_COPY: ClientCopy = {
   title: "O cliente assina pelo celular",
-  paragraph: "Você envia o PDF pelo caso e o cliente recebe o link por e-mail ou WhatsApp. Ele vê numa lista o que falta e assina na mesma tela. O que ele assina ou envia aparece no caso e no seu Início.",
-  marks,
-  facts: [
-    { label: "Entrada", value: "Um código de 6 dígitos no e-mail. O cliente não precisa criar senha." },
-    { label: "Assinatura", value: "O aceite eletrônico registra o nome, a data e a hora, o IP e o SHA-256 do PDF." },
-    { label: "Documentos", value: "Peça o RG ou um comprovante. O cliente fotografa com o celular e o arquivo chega ao caso." },
-    { label: "Cobranças", value: "O cliente baixa o boleto das cobranças que você liberar e envia o comprovante." },
+  paragraph: "Você marca no PDF onde cada pessoa assina e envia pelo caso. O cliente assina na tela, e o PDF selado volta ao Cofre do caso com o certificado.",
+  marks: [
+    { label: "Enviado", caption: "No escritório" },
+    { label: "Assinado", caption: "No celular do cliente" },
+    { label: "Selado", caption: "De volta ao Cofre do caso" },
   ],
+  facts: [
+    { label: "Entrada", value: "O cliente entra no portal com um código no e-mail. Outras pessoas recebem um link e confirmam com um código." },
+    { label: "Assinatura", value: "Digitada ou desenhada nos campos que você marcou, na ordem que você definir." },
+    { label: "Selo", value: "O PDF sai com o selo PAdES da Signum e um certificado com data, hora, IP e SHA-256." },
+    { label: "Cofre", value: "O PDF assinado e o certificado vão sozinhos para o caso. Qualquer alteração aparece em /verify." },
+  ],
+  link: { label: "Conferir um PDF assinado", href: "/verify" },
   pill: {
     title: "Portal do cliente",
-    description: "Envie documentos para o cliente assinar, peça arquivos e libere cobranças de cada caso. O cliente entra com um código no e-mail, e o que ele assina ou envia volta para o caso.",
+    description: "Envie documentos para o cliente assinar, peça arquivos e libere cobranças de cada caso. O PDF assinado volta selado ao Cofre, com o certificado.",
   },
   faq: {
     q: "Como o meu cliente assina um documento?",
-    a: "Você envia o PDF pelo caso e o cliente recebe o link por e-mail ou WhatsApp. Ele entra com um código de 6 dígitos enviado ao e-mail, lê o documento e assina com um aceite eletrônico, que registra o nome, a data e a hora, o IP e o SHA-256 do arquivo. Pelo mesmo portal ele envia os documentos que você pedir e os comprovantes das cobranças, e vê só o que você liberar de cada caso.",
+    a: "Você escolhe o PDF no caso, marca onde cada pessoa assina e envia. O cliente entra no portal com um código de 6 dígitos enviado ao e-mail; quem não é cliente recebe um link e confirma com um código. Cada pessoa assina na tela, digitando ou desenhando. No fim, a Signum sela o PDF no padrão PAdES, gera um certificado com data, hora, IP e SHA-256 de cada assinatura e salva os dois no caso. Qualquer pessoa confere o arquivo na página /verify. É uma assinatura eletrônica com o selo da Signum, sem certificado ICP-Brasil. Pelo mesmo portal o cliente envia os documentos que você pedir e os comprovantes das cobranças.",
   },
-  hero,
-  jsonLd: "Software jurídico com IA que confere cada citação contra a fonte, organiza prazos e documentos e tem portal do cliente com assinatura pelo celular.",
+  hero: { label: "Seu cliente", value: "assina pelo celular" },
+  jsonLd: "Software jurídico com IA que confere cada citação contra a fonte, organiza prazos e documentos e tem portal do cliente com assinatura eletrônica e PDF selado.",
 };
-
-/** Phase B: fields on the PDF, the sealed PDF and the certificate. Not used until it ships. */
-export const CLIENT_COPY_PHASE_B: ClientCopy = {
-  title: "O cliente assina pelo celular",
-  paragraph: "Você envia o documento do caso. O cliente abre o link, assina na tela e o PDF assinado volta para o caso.",
-  marks,
-  facts: [
-    { label: "Entrada", value: "Um código no e-mail. O cliente não cria senha." },
-    { label: "Pedidos", value: "Peça RG, comprovante ou procuração e receba o arquivo no caso." },
-    { label: "Registro", value: "Cada assinatura gera um certificado com data, hora, IP e hash do PDF." },
-  ],
-  link: { label: "Ver como o cliente confere uma assinatura", href: "/verificar" },
-  pill: {
-    title: "Portal do cliente",
-    description: "Envie documentos para o cliente assinar, peça arquivos e libere cobranças de cada caso. O PDF assinado e o certificado voltam para o caso.",
-  },
-  faq: {
-    q: "Como o meu cliente assina um documento?",
-    a: "Você envia o PDF pelo caso. O cliente recebe um e-mail, entra com um código e assina na tela do celular ou do computador. O PDF assinado e o certificado ficam no caso.",
-  },
-  hero,
-  jsonLd: "Software jurídico com IA que confere cada citação contra a fonte, organiza prazos e documentos e envia documentos para o cliente assinar pelo portal.",
-};
-
-/** The copy the landing shows today. */
-export const CLIENT_COPY: ClientCopy = PHASE_A;

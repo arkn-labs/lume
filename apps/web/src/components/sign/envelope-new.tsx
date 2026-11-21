@@ -28,7 +28,8 @@ import { envelopeCall, envelopeSummaryDto, fromLocalInput, json, toLocalInput } 
 
 type Kind = 'vault' | 'artifact' | 'portal';
 const kinds: [Kind, string][] = [['vault', 'Cofre'], ['artifact', 'Documento do Sig'], ['portal', 'PDF do portal']];
-export type NewEnvelopePreset = { documentId?: string; name?: string; caseId?: string };
+/** Where the page starts: a Cofre PDF (`documentId`, `name`) or a saved Sig version (`artifact`), and a case. */
+export type NewEnvelopePreset = { documentId?: string; name?: string; caseId?: string; artifact?: { id: string; version: number } };
 
 const stripPdf = (name: string) => name.replace(/\.pdf$/i, '');
 
@@ -75,15 +76,22 @@ function NewEnvelopeForm({ clientId, clientName, clientEmail, portal, cases, pre
   // A Cofre PDF chosen elsewhere may be older than the 50 the list holds: it shows by the name it came with.
   const vaultItems = preset.documentId && !work.vaultDocuments.some(item => item.id === preset.documentId)
     ? [{ id: preset.documentId, name: preset.name ?? 'PDF escolhido no Cofre' }, ...work.vaultDocuments] : work.vaultDocuments;
+  // A Sig version chosen in the editor: the version asked for, which may be older than the document's last one.
+  const chosenArtifact = preset.artifact ? {
+    id: preset.artifact.id, version: preset.artifact.version,
+    title: manage.artifacts.find(item => item.id === preset.artifact!.id)?.title ?? preset.name ?? 'Documento do Sig',
+  } : null;
+  const artifacts = chosenArtifact ? [chosenArtifact, ...manage.artifacts.filter(item => item.id !== chosenArtifact.id)] : manage.artifacts;
   const published = manage.files.filter(file => file.kind === 'published' && file.mimeType === 'application/pdf');
   const lists: Record<Kind, { id: string; label: string; title: string }[]> = {
     vault: vaultItems.map(item => ({ id: item.id, label: item.name, title: stripPdf(item.name) })),
-    artifact: manage.artifacts.map(item => ({ id: item.id, label: `${item.title}, versão ${item.version}`, title: item.title })),
+    artifact: artifacts.map(item => ({ id: item.id, label: `${item.title}, versão ${item.version}`, title: item.title })),
     portal: published.map(file => ({ id: file.id, label: file.name, title: stripPdf(file.name) })),
   };
-  const [kind, setKind] = useState<Kind>('vault');
-  const [itemId, setItemId] = useState(preset.documentId ?? '');
-  const [title, setTitle] = useState(() => preset.documentId ? stripPdf(vaultItems.find(item => item.id === preset.documentId)?.name ?? preset.name ?? '') : '');
+  const [kind, setKind] = useState<Kind>(chosenArtifact ? 'artifact' : 'vault');
+  const [itemId, setItemId] = useState(chosenArtifact?.id ?? preset.documentId ?? '');
+  const [title, setTitle] = useState(() => chosenArtifact ? chosenArtifact.title
+    : preset.documentId ? stripPdf(vaultItems.find(item => item.id === preset.documentId)?.name ?? preset.name ?? '') : '');
   const [caseId, setCaseId] = useState(knownCase(cases, preset.caseId) || (cases.length === 1 ? cases[0].id : ''));
   const [deadline, setDeadline] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -91,7 +99,7 @@ function NewEnvelopeForm({ clientId, clientName, clientEmail, portal, cases, pre
   const titleField = useRef<HTMLInputElement>(null);
   // When the form opened: the deadline's floor, an hour ahead, and what counts as past.
   const [openedAt] = useState(() => Date.now());
-  useEffect(() => { if (preset.documentId) titleField.current?.focus(); }, [preset.documentId]);
+  useEffect(() => { if (preset.documentId || preset.artifact) titleField.current?.focus(); }, [preset.documentId, preset.artifact]);
 
   const items = lists[kind];
   const chosen = items.find(item => item.id === itemId) ?? null;
@@ -110,7 +118,7 @@ function NewEnvelopeForm({ clientId, clientName, clientEmail, portal, cases, pre
     event.preventDefault();
     if (!chosen || !title.trim() || pastDeadline || pending) return;
     setPending(true); setError('');
-    const artifact = kind === 'artifact' ? manage.artifacts.find(item => item.id === chosen.id) : undefined;
+    const artifact = kind === 'artifact' ? artifacts.find(item => item.id === chosen.id) : undefined;
     const source = kind === 'vault' ? { kind, documentId: chosen.id }
       : kind === 'portal' ? { kind, fileId: chosen.id }
       : { kind, artifactId: chosen.id, version: artifact?.version ?? 1 };

@@ -12,7 +12,7 @@ import { useCanvasActive } from "@/components/lume/canvas-host";
 import { clearReads } from "@/components/lume/lume-reads";
 import { useConversationBridge, useConversationList } from "@/components/lume/conversation-bridge";
 import { useShell } from "@/components/shell/shell-context";
-import { ArrowSquareInIcon, CaretRightIcon, ChatCircleIcon, CircleNotchIcon, DotsThreeIcon, FileIcon, FileTextIcon, FolderLockIcon, FolderPlusIcon, FolderSimpleIcon, GavelIcon, ImageIcon, MagnifyingGlassIcon, PencilSimpleIcon, ShareNetworkIcon, SparkleIcon, TrashIcon, UsersThreeIcon, WalletIcon, WarningCircleIcon, XIcon } from "@/components/ui/icons";
+import { ArrowSquareInIcon, CaretRightIcon, ChatCircleIcon, CircleNotchIcon, DotsThreeIcon, FileIcon, FileTextIcon, FolderLockIcon, FolderPlusIcon, FolderSimpleIcon, GavelIcon, ImageIcon, MagnifyingGlassIcon, PencilLineIcon, PencilSimpleIcon, ShareNetworkIcon, SparkleIcon, TrashIcon, UsersThreeIcon, WalletIcon, WarningCircleIcon, XIcon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -33,6 +33,7 @@ import { DriveCard, DriveCardGrid, DriveRow, FileMenu } from "@/components/casos
 import { StatusText } from "@/components/canvas/canvas-controls";
 import { viewTitle } from "@/components/canvas/canvas-page";
 import { CaseAside } from "@/components/casos/case-aside";
+import { useAskSignature } from "@/components/sign/ask-signature";
 import { CaseDeadlines } from "@/components/casos/case-deadlines";
 import { caseConversationRows, casePlace, sectionParam, type CasePanel, type CaseTab } from "@/components/casos/case-page-model";
 import { CasePublicationTriage, PublicationTriageUnavailable } from "@/components/casos/publication-triage";
@@ -88,6 +89,8 @@ export function VaultCaseView({ vaultCase, folders, path, initialDocuments, init
   const [tab, setTab] = useState<CaseTab>(firstPlace.tab);
   const [panel, setPanel] = useState<CasePanel | null>(firstPlace.panel);
   const [sharing, setSharing] = useState(firstPlace.sharing);
+  // "Pedir assinatura" in the header: the new envelope with this case chosen, asking which client when there are several.
+  const askSignature = useAskSignature();
   const [sectionSource, setSectionSource] = useState({ section: initialSection, task: initialTask });
   if (sectionSource.section !== initialSection || sectionSource.task !== initialTask) {
     // A new link to this same case (search, a notification) moves the page to what it names.
@@ -282,6 +285,7 @@ export function VaultCaseView({ vaultCase, folders, path, initialDocuments, init
               <Hint label="Mais ações do caso" side="bottom"><DropdownMenuTrigger asChild><Button ref={moreActions} variant="ghost" size="icon" className="mt-0.5 shrink-0 text-muted-foreground md:mt-1.5" aria-label="Mais ações do caso"><DotsThreeIcon aria-hidden="true" /></Button></DropdownMenuTrigger></Hint>
               <DropdownMenuContent align="start" onCloseAutoFocus={event => { if (deleting) event.preventDefault(); }}>
                 <DropdownMenuItem onSelect={() => setSharing(true)}><ShareNetworkIcon aria-hidden="true" />Compartilhar</DropdownMenuItem>
+                {!external && <DropdownMenuItem onSelect={() => void askSignature.start({ caseId: vaultCase.id, subject: vaultCase.name })}><PencilLineIcon aria-hidden="true" />Pedir assinatura</DropdownMenuItem>}
                 <DropdownMenuItem onSelect={() => setEditing(value => !value)}><PencilSimpleIcon aria-hidden="true" />{editing ? 'Fechar edição' : 'Editar caso'}</DropdownMenuItem>
                 {processesOpen && <DropdownMenuItem onSelect={() => show(tab, 'processes')}><GavelIcon aria-hidden="true" />Processos vinculados</DropdownMenuItem>}
                 {honorariosOpen && <DropdownMenuItem onSelect={() => show(tab, 'honorarios')}><WalletIcon aria-hidden="true" />Honorários</DropdownMenuItem>}
@@ -346,6 +350,7 @@ export function VaultCaseView({ vaultCase, folders, path, initialDocuments, init
     </div>
 
     <CaseShareDialog caseId={vaultCase.id} name={vaultCase.name} open={sharing} onOpenChange={setSharing} />
+    {askSignature.dialog}
     <Dialog open={policyOpen} onOpenChange={setPolicyOpen}>
       <DialogContent>
         <DialogHeader><DialogTitle>Permissão do Sig</DialogTitle><DialogDescription>{vaultCase.name}</DialogDescription></DialogHeader>

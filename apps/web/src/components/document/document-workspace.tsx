@@ -8,10 +8,11 @@ import { useRouter } from "@/components/lume/canvas-navigation";
 import { documentApi, documentHref, documentKey, type DocumentRef } from "@/lib/document-ref";
 import { CanvasResourceReadError } from "@/lib/lume-workspace";
 import { PublishDocument } from "./publish-document";
+import { useAskSignature } from "@/components/sign/ask-signature";
 import { DeleteArtifactDialog } from "./delete-artifact-dialog";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
-import { ArrowLeftIcon, ArrowsInIcon, ArrowsOutIcon, CaretDownIcon, CaretRightIcon, ChatCircleIcon, CheckIcon, CircleNotchIcon, ClockCounterClockwiseIcon, CopyIcon, FileDocIcon, FilePdfIcon, HardDriveIcon, ShareNetworkIcon, SidebarSimpleIcon, TrashIcon, WarningCircleIcon, XIcon } from "@/components/ui/icons";
+import { ArrowLeftIcon, ArrowsInIcon, ArrowsOutIcon, CaretDownIcon, CaretRightIcon, ChatCircleIcon, CheckIcon, CircleNotchIcon, ClockCounterClockwiseIcon, CopyIcon, FileDocIcon, FilePdfIcon, HardDriveIcon, PencilLineIcon, ShareNetworkIcon, SidebarSimpleIcon, TrashIcon, WarningCircleIcon, XIcon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
 import { Hint } from "@/components/ui/tooltip";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
@@ -391,6 +392,26 @@ function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; art
     }
   }
 
+  // "Pedir assinatura": the version on screen is saved as a version of its own, and the new envelope
+  // starts on it, under the case's client (or one the person picks when there is no case or client).
+  const askSignature = useAskSignature();
+  const [asking, setAsking] = useState(false);
+  async function requestSignature() {
+    if (shared || !artifact || asking) return;
+    setAsking(true);
+    setExportError("");
+    try {
+      const read = draft.captureRevision();
+      if (!await save(true) || !draft.isValid(read)) return;
+      const saved = draft.getSnapshot();
+      const version = saved?.version ?? artifact.version;
+      const name = saved?.title.trim() || artifact.title;
+      await askSignature.start({ caseId: artifactCase?.caseId ?? null, subject: `${name}, versão ${version}`, anyClient: true,
+        params: { sig: artifact.id, versao: String(version), nome: name } });
+    } catch (cause) { setExportError(cause instanceof Error ? cause.message : "Não foi possível preparar o pedido de assinatura."); }
+    finally { setAsking(false); }
+  }
+
   async function download(format: "pdf" | "docx") {
     if (exporting || !artifact) return;
     setExporting(format);
@@ -565,6 +586,9 @@ function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; art
                 )}
                 <DropdownMenuSeparator />
                 {!shared && <DropdownMenuItem onSelect={() => openFollowUp("publish")}><ShareNetworkIcon aria-hidden="true" />Liberar para o caso</DropdownMenuItem>}
+                {!shared && <DropdownMenuItem disabled={asking || artifact.drafting === "running" || !(draftState?.content ?? artifact.content).trim()} onSelect={() => { followUp.current = true; void requestSignature(); }}>
+                  <PencilLineIcon aria-hidden="true" />Pedir assinatura
+                </DropdownMenuItem>}
                 {!shared && artifact.conversationId && <DropdownMenuItem onSelect={() => openFollowUp("drive")}><HardDriveIcon aria-hidden="true" />Salvar cópia no Cofre</DropdownMenuItem>}
                 <DropdownMenuItem onSelect={() => openFollowUp("versions")}><ClockCounterClockwiseIcon aria-hidden="true" />Versões</DropdownMenuItem>
                 {!shared && <>
@@ -594,6 +618,7 @@ function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; art
           </Hint>
         </span>
       </header>
+      {!shared && askSignature.dialog}
       {!shared && <DeleteArtifactDialog artifactId={artifact.id} version={artifact.version} open={confirmingDelete}
         onOpenChange={setConfirmingDelete} onDeleted={handleDeleted} returnFocusTo={menuTriggerRef} />}
       {!shared && <PublishDocument artifactId={artifact.id} beforePublish={() => save(true)} showTrigger={false}

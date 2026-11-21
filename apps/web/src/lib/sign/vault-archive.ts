@@ -1,4 +1,7 @@
 import 'server-only';
+import { z } from 'zod';
+import { aclReadTransaction } from '@/lib/acl-transaction';
+import type { WorkspaceContext } from '@/lib/application/context';
 import { copyIntoVault } from '@/lib/application/vault-service';
 import { PDF_MIME } from '@/lib/artifact-file';
 import { requirePortalCase } from '@/lib/client-portal/cases';
@@ -9,7 +12,9 @@ import { recordAudit } from '@/lib/office-audit/record';
 import { auditRequestFrom } from '@/lib/office-audit/request';
 import { appendSignAudit } from './audit';
 import { SignProcessorError } from './processor-contract';
-import { EnvelopeError, readEnvelope, readVerifiedSignObject, type EnvelopeKey } from './records';
+import {
+  EnvelopeError, invalidEnvelopeState, readEnvelope, readVerifiedSignObject, requireSignOffice, type EnvelopeKey,
+} from './records';
 
 const hasArchiveCase = `EXISTS (SELECT 1 FROM vault_case c
   JOIN crm_client_case cc ON cc.office_id=c.office_id AND cc.case_id=c.id
@@ -125,4 +130,32 @@ export async function drainSignVaultArchives() {
     processed = true;
   }
   return processed;
+}
+
+const vaultCaseInput = z.strictObject({ caseId: z.string().trim().min(1).max(64) });
+
+/**
+ * "Salvar no Cofre" on a completed envelope whose archive is pending (no case, or one deleted or unlinked
+ * from the client): files both copies in a case of the client chosen by the office, then archives now.
+ * Idempotent: an envelope already archived, or already bound to a valid case, keeps its case and only
+ * gets another archive attempt. Returns the archive as the envelope detail shows it.
+ */
+export async function fileSignEnvelopeInVault(context: WorkspaceContext, envelopeId: string, raw: unknown) {
+  const { caseId } = vaultCaseInput.parse(raw);
+  const key = { officeId: context.officeId, envelopeId };
+  await aclReadTransaction(async tx => {
+    await requireSignOffice(context, tx);
+    const row = await readEnvelope(tx, key, true);
+    if (row.status !== 'completed') throw invalidEnvelopeState();
+    if ((await readSignVaultArchive(tx, key, context.userId))?.status !== 'pending') return;
+    await requirePortalCase(context, row.client_id, caseId, tx);
+    await tx.prepare(`UPDATE sign_envelope SET case_id=?,vault_archive_retry_at=NULL,version=version+1,updated_at=clock_timestamp()
+      WHERE office_id=? AND id=?`).run(caseId, key.officeId, envelopeId);
+    await recordAudit(tx, {
+      officeId: key.officeId, action: 'sign.envelope_vault_case_chosen', actorKind: 'owner', actorUserId: context.userId,
+      sessionId: context.sessionId, resource: { kind: 'sign_envelope', id: envelopeId, label: row.title, caseId },
+    });
+  });
+  await processNextSignVaultArchive(key);
+  return aclReadTransaction(tx => readSignVaultArchive(tx, key, context.userId));
 }

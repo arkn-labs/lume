@@ -46,12 +46,23 @@ const auditDto = z.object({
   id: z.string(), sequence: z.number().int(), event: z.string(), actorType: z.string(), actorEmail: z.string().nullable(),
   metadata: z.record(z.string(), z.unknown()).nullable().catch(null), createdAt: instant,
 });
+/**
+ * Where a completed envelope's signed PDF and certificate stand in the Cofre (`readSignVaultArchive`):
+ * `queued` while the automatic copy runs, `pending` while no valid case of the client holds it, `archived`
+ * when both copies are in. A document id is null when the person cannot open that copy.
+ */
+export const vaultArchiveDto = z.object({
+  status: z.enum(['queued', 'pending', 'archived']), archivedAt: instant.nullable(),
+  signedDocumentId: z.string().nullable(), certificateDocumentId: z.string().nullable(),
+});
+export type VaultArchive = z.infer<typeof vaultArchiveDto>;
 export const envelopeDetailDto = z.object({
   ...envelopeView,
   signers: z.array(signerDto), fields: z.array(fieldDto),
   copyRecipients: z.array(z.object({ id: z.string(), name: z.string(), email: z.string() })),
   audit: z.array(auditDto),
   finalization: z.object({ status: z.string(), attempts: z.number().int(), lastErrorCode: z.string().nullable() }).nullable(),
+  vaultArchive: vaultArchiveDto.nullable().optional(),
 });
 export type EnvelopeDetail = z.infer<typeof envelopeDetailDto>;
 export type DetailSigner = EnvelopeDetail['signers'][number];
@@ -262,6 +273,7 @@ export function auditLine(event: AuditEvent, names: Names): { text: string; tone
     case 'finalization_retried': return { text: 'Selo pedido de novo pelo escritório', tone: 'muted' };
     case 'completed': return { text: 'PDF assinado e selado', tone: 'success' };
     case 'deleted': return { text: 'Rascunho excluído', tone: 'muted' };
+    case 'archived_to_vault': return { text: 'PDF assinado e certificado salvos no Cofre', tone: 'success' };
     default: return { text: 'Registro na trilha de auditoria', tone: 'muted' };
   }
 }

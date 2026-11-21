@@ -50,6 +50,7 @@ export function EnvelopeScreen({ clientId, envelopeId }: { clientId: string; env
   const data = client.data?.client ?? null;
   const failure = error || ((!data && client.error) ? queryErrorMessage(client.error, 'Não foi possível carregar o cliente.') : '');
   const caseName = envelope?.caseId ? vault.data?.cases.find(item => item.id === envelope.caseId)?.name ?? null : null;
+  const cases = (data?.caseIds ?? []).map(id => ({ id, name: vault.data?.cases.find(item => item.id === id)?.name ?? 'Caso sem nome' }));
 
   if (failure || !envelope || !data || portal === undefined) return <div className="mx-auto flex w-full max-w-[880px] flex-col gap-6 px-4 pt-[18px] pb-16 md:px-12 md:pt-10">
     <BackLink href={`${clientHref(clientId)}?portal=documentos`}>{data?.name ?? 'Cliente'}</BackLink>
@@ -64,6 +65,6 @@ export function EnvelopeScreen({ clientId, envelopeId }: { clientId: string; env
     <CanvasMeta title={envelope.title} subject={{ kind: 'module', slug: 'office', title: envelope.title }} />
     {envelope.status === 'draft'
       ? <EnvelopeEditor key={`draft:${envelope.id}`} envelope={envelope} client={{ id: clientId, name: data.name, email: data.email ?? '' }} portal={portal} caseName={caseName} onLeft={left} />
-      : <EnvelopeFollow key={`sent:${envelope.id}`} initial={envelope} client={{ id: clientId, name: data.name }} notice={notice} caseName={caseName} />}
+      : <EnvelopeFollow key={`sent:${envelope.id}`} initial={envelope} client={{ id: clientId, name: data.name }} notice={notice} caseName={caseName} cases={cases} />}
   </>;
 }

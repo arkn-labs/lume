@@ -78,6 +78,7 @@ export const auditCatalog = {
   'sign.envelope_finalization_retried': entry('conteudo', 'normal', label => `solicitou nova finalização de ${quoted(label, 'um envelope de assinatura')}`),
   'sign.envelope_archived_to_vault': entry('conteudo', 'normal', label => `arquivou ${quoted(label, 'um envelope de assinatura')} no Cofre`,
     z.object({ signedDocumentId: z.uuid(), certificateDocumentId: z.uuid() })),
+  'sign.envelope_vault_case_chosen': entry('conteudo', 'normal', label => `escolheu o caso onde arquivar ${quoted(label, 'um envelope de assinatura')} no Cofre`),
   'portal.signature_requested': entry('compartilhamento', 'normal', label => label ? `pediu a assinatura de ${quoted(label, 'um documento')} no Portal do cliente` : 'pediu a assinatura de um documento no Portal do cliente'),
   'portal.signature_cancelled': entry('compartilhamento', 'normal', label => label ? `cancelou o pedido de assinatura de ${quoted(label, 'um documento')}` : 'cancelou um pedido de assinatura no Portal do cliente'),
   'portal.document_signed': entry('compartilhamento', 'sensivel', label => label ? `assinou ${quoted(label, 'um documento')} no Portal do cliente` : 'assinou um documento no Portal do cliente'),

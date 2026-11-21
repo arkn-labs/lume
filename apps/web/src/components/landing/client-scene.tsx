@@ -4,9 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
-import { ArrowLeftIcon, BellIcon, CheckCircleIcon, CheckSquareIcon, FilePdfIcon, FolderIcon, HouseIcon, SquareIcon, SquaresFourIcon } from "@/components/ui/icons";
+import { ArrowLeftIcon, BellIcon, CheckCircleIcon, CheckSquareIcon, FilePdfIcon, FolderIcon, HouseIcon, ShieldCheckIcon, SquareIcon, SquaresFourIcon } from "@/components/ui/icons";
 import { CLIENT_COPY } from "@/components/landing/client-copy";
 import { appMono } from "@/components/landing/fonts";
+import { script } from "@/components/sign/fonts";
 import { FitScale, Tab } from "@/components/landing/product-demo";
 import { LumeLogo } from "@/components/lume-logo";
 import { cn } from "@/lib/utils";
@@ -16,16 +17,15 @@ if (typeof window !== "undefined") gsap.registerPlugin(useGSAP, ScrollTrigger);
 /*
  * "O cliente assina pelo celular": the round trip of a document between the office and its client, in
  * three frames drawn from the pieces of product-demo.tsx (the office sky, the bar and its tabs, the glass
- * canvas, the document in Lora). The office sends the PDF, the client signs it on the phone, the case
- * shows it signed. The data is a demonstration, said as much under the scene, from the same Silva case
- * as the office's demo. The frames are decorative (aria-hidden); the marks under them and the facts
- * say in words what they show.
+ * canvas, the document in Lora). The office sends the PDF with a signature field placed on it, the client
+ * signs it on the phone, and the case shows the sealed PDF and its certificate, filed in the Cofre. The
+ * data is a demonstration, said as much under the scene, from the same Silva case as the office's demo.
+ * The frames are decorative (aria-hidden); the marks under them and the facts say in words what they show.
  *
- * Phase A draws what ships with the portal's simple electronic acceptance: the name typed and confirmed,
- * the record kept. Phase B (CLIENT_COPY_PHASE_B) changes the phone and the case once the new signature is
- * live: on the phone, a dashed `brand` field "Assine aqui" on the PDF page and the name adopted in a
- * cursive hand; back in the case, "Contrato de honorários · assinado.pdf" and a row
- * "Certificado de auditoria.pdf" under it.
+ * It draws the envelope as it ships (Phase B): on the phone, the dashed `brand` field "Assine aqui" on the
+ * PDF page fills with the client's name in Great Vibes, the face the seal draws into the PDF; back in the
+ * case, "Contrato de honorários — assinado.pdf" and "— certificado de assinatura.pdf", the names the
+ * Cofre archive gives them.
  */
 
 /** Where `t` (0 to 1, the scene's scroll) is between `a` and `b`, from 0 to 1. */
@@ -39,6 +39,8 @@ const CASE = "Silva vs. Construtora Horizonte";
 const OFFICE = "Escritório Montenegro";
 const CLIENT = "Felipe Antunes da Silva";
 const DOCUMENT = "Contrato de honorários.pdf";
+const SIGNED = "Contrato de honorários — assinado.pdf";
+const CERTIFICATE = "Contrato de honorários — certificado de assinatura.pdf";
 
 /** The office's ground, as DemoWindow draws it: the office sky, Lora, Geist Mono back for the figures. */
 const officeGround = { background: "var(--office-sky)", ["--font-geist-mono" as string]: appMono.style.fontFamily };
@@ -73,19 +75,20 @@ function OfficeFrame({ signed }: { signed: boolean }) {
         <h4 className="text-[24px] leading-tight tracking-[-0.02em]">{CASE}</h4>
         <div className="flex flex-col gap-1">
           <p className="px-3 text-[13px] text-muted-foreground">Arquivos</p>
-          {signed ? (
-            <FileRow name={DOCUMENT} detail={`Assinado por ${CLIENT}, hoje às 14:32`} tone="success" selected />
-          ) : (
-            <FileRow name={DOCUMENT} detail="Com o cliente para assinar" tone="brand" selected />
-          )}
-          <FileRow name="Procuração.pdf" detail="Liberado no portal do cliente" />
-          {!signed && <FileRow name="Laudo técnico de vistoria.pdf" detail="PDF · 4,8 MB" />}
+          {signed ? <>
+            <FileRow name={SIGNED} detail={`Selado, assinado por ${CLIENT} hoje às 14:32`} tone="success" selected />
+            <FileRow name={CERTIFICATE} detail="Certificado de assinatura" />
+          </> : <>
+            <FileRow name={DOCUMENT} detail="Com o cliente, 0 de 1 assinou" tone="brand" selected />
+            <FileRow name="Procuração.pdf" detail="Liberado no portal do cliente" />
+            <FileRow name="Laudo técnico de vistoria.pdf" detail="PDF · 4,8 MB" />
+          </>}
         </div>
         {signed ? (
           /* Início's "Com clientes": what came back and needs the person, with the dot of something new. */
           <div className="flex flex-col gap-2 border-t border-border pt-4">
             <p className="text-[15px]">Com clientes</p>
-            <p className="flex items-center gap-2.5 text-[13.5px]"><span className="size-1.5 shrink-0 rounded-full bg-brand" />Felipe assinou o Contrato de honorários<span className="flex-1" /><span className="text-[12.5px] text-muted-foreground">agora</span></p>
+            <p className="flex items-center gap-2.5 text-[13.5px]"><span className="size-1.5 shrink-0 rounded-full bg-success" />Contrato de honorários assinado e selado<span className="flex-1" /><span className="text-[12.5px] text-muted-foreground">agora</span></p>
             <p className="flex items-center gap-2.5 text-[13.5px]"><span className="size-1.5 shrink-0 rounded-full bg-brand" />Felipe enviou RG e CPF.jpg<span className="flex-1" /><span className="text-[12.5px] text-muted-foreground">ontem</span></p>
           </div>
         ) : (
@@ -93,8 +96,9 @@ function OfficeFrame({ signed }: { signed: boolean }) {
           <div className="absolute right-5 bottom-5 flex w-[280px] flex-col gap-3 rounded-xl border border-border bg-card p-4 shadow-(--shadow-float)">
             <p className="text-[15px]">Pedir assinatura</p>
             <dl className="flex flex-col gap-1.5 text-[13px]">
-              <div className="flex gap-2"><dt className="w-[72px] shrink-0 text-muted-foreground">Para</dt><dd className="truncate">{CLIENT}</dd></div>
-              <div className="flex gap-2"><dt className="w-[72px] shrink-0 text-muted-foreground">Enviar por</dt><dd>E-mail e WhatsApp</dd></div>
+              <div className="flex gap-2"><dt className="w-[72px] shrink-0 text-muted-foreground">Assina</dt><dd className="truncate">{CLIENT}</dd></div>
+              <div className="flex gap-2"><dt className="w-[72px] shrink-0 text-muted-foreground">Onde</dt><dd>No portal do cliente</dd></div>
+              <div className="flex gap-2"><dt className="w-[72px] shrink-0 text-muted-foreground">Campos</dt><dd className="flex items-center gap-1.5"><span className="h-2.5 w-4 rounded-[3px] border border-dashed border-brand bg-brand/10" />Assinatura, página 1</dd></div>
             </dl>
             <span className="inline-flex h-8 items-center self-end rounded-full bg-primary px-4 text-[13.5px] text-primary-foreground">Enviar</span>
           </div>
@@ -104,7 +108,7 @@ function OfficeFrame({ signed }: { signed: boolean }) {
   );
 }
 
-/** The client's phone: the portal under its strip of sky, the PDF and the acceptance on the same screen. */
+/** The client's phone: the portal under its strip of sky, the PDF with the client's field, and "Assinar". */
 function PhoneFrame({ t }: { t: number }) {
   const typed = seg(t, T.type[0], T.type[1]);
   const checked = t >= T.check;
@@ -122,25 +126,32 @@ function PhoneFrame({ t }: { t: number }) {
         {/* The contract's first page, in the document's face. */}
         <div className="mx-5 flex min-h-0 flex-1 flex-col gap-2 overflow-hidden rounded-md border border-border bg-card px-4 pt-4 font-serif mask-[linear-gradient(to_bottom,#000_70%,transparent)]">
           <p className="text-[10px] leading-snug tracking-[0.06em] text-muted-foreground uppercase">Contrato de prestação de serviços advocatícios</p>
-          {[100, 92, 97, 64, 100, 88, 95, 72, 100, 90, 58].map((width, index) => (
+          {[100, 92, 97, 64, 100, 88, 95, 72].map((width, index) => (
             <span key={index} className="h-[3px] shrink-0 rounded-full bg-border-strong/70" style={{ width: `${width}%` }} />
           ))}
+          {/* The client's signature field, placed by the office: dashed brand until it is filled. */}
+          <div className={cn("mt-3 flex h-12 shrink-0 items-center justify-center rounded-[5px] border px-2 font-sans transition-colors duration-300 ease-(--ease)",
+            typed > 0 ? "border-solid border-brand/50 bg-brand/5" : "border-dashed border-brand bg-brand/10")}>
+            {typed > 0
+              ? <span className={cn(script.className, "truncate text-[24px] leading-none text-foreground")} style={{ clipPath: `inset(0 ${100 - typed * 100}% 0 0)` }}>{CLIENT}</span>
+              : <span className="text-[11px] font-medium text-brand-ink">Assine aqui</span>}
+          </div>
+          <span className="h-px w-1/2 shrink-0 bg-border-strong" />
+          <span className="text-[8.5px] text-muted-foreground">{CLIENT}</span>
         </div>
         <div className="flex shrink-0 flex-col gap-2.5 border-t border-border px-5 pt-3.5 pb-6">
-          <p className="text-[12px] text-muted-foreground">Nome completo</p>
-          <div className="flex h-10 items-center rounded-full border border-input bg-card px-3.5 text-[13.5px]">
-            {typed > 0
-              ? <span className="truncate" style={{ clipPath: `inset(0 ${100 - typed * 100}% 0 0)` }}>{CLIENT}</span>
-              : <span className="text-subtle-foreground">Seu nome completo</span>}
+          <div className="flex items-center gap-2 text-[12px]">
+            <span className={cn("h-1.5 flex-1 rounded-full", typed >= 1 ? "bg-success" : "bg-border-strong/60")} />
+            <span className="shrink-0 tabular-nums text-muted-foreground">{typed >= 1 ? "1" : "0"} de 1 campo</span>
           </div>
           <p className="flex items-center gap-2 text-[12.5px]">
             {checked ? <CheckSquareIcon className="size-4 shrink-0" /> : <SquareIcon className="size-4 shrink-0 text-muted-foreground" />}
-            Li o contrato e concordo com ele.
+            Aceito assinar eletronicamente.
           </p>
           {signed ? (
-            <p className="flex h-10 items-center gap-2 text-[13.5px] font-medium text-success-ink"><CheckCircleIcon className="size-4" />Assinado hoje às 14:32</p>
+            <p className="flex h-10 items-center gap-2 text-[13.5px] font-medium text-success-ink"><CheckCircleIcon className="size-4" />Assinado hoje às 14:32<ShieldCheckIcon className="ml-auto size-4 text-muted-foreground" /></p>
           ) : (
-            <span className="inline-flex h-10 items-center justify-center rounded-full bg-primary text-[13.5px] text-primary-foreground">Assinar documento</span>
+            <span className="inline-flex h-10 items-center justify-center rounded-full bg-primary text-[13.5px] text-primary-foreground">Assinar</span>
           )}
         </div>
       </div>
