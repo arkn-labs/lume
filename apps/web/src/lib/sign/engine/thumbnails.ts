@@ -171,6 +171,7 @@ export async function renderPdfThumbnail(source: Uint8Array): Promise<Buffer> {
     standardFontDataUrl: assetPath("standard_fonts"),
     wasmUrl: assetPath("wasm"),
     useWorkerFetch: false,
+    verbosity: pdfjs.VerbosityLevel.ERRORS,
   });
 
   try {
@@ -194,6 +195,11 @@ export async function renderPdfThumbnail(source: Uint8Array): Promise<Buffer> {
       return jpeg;
     }
     throw new ThumbnailValidationError("A miniatura excede o tamanho permitido.");
+  } catch (error) {
+    if (error instanceof pdfjs.InvalidPDFException || error instanceof pdfjs.PasswordException) {
+      throw new ThumbnailValidationError("Não foi possível abrir o PDF para gerar a miniatura.");
+    }
+    throw error;
   } finally {
     await task.destroy();
   }

@@ -1242,6 +1242,18 @@ export async function finalizeEnvelope(
   input: FinalizeEnvelopeInput,
   config: SealConfiguration,
 ): Promise<FinalizedEnvelopeArtifacts> {
+  return finalizeEnvelopeWithArtifacts(input, config, async (_name, generate) => {
+    const body = await generate();
+    return { body, sha256: sha256Hex(body) };
+  });
+}
+
+/** Use the hash of the published PDF when resuming certificate generation after a retry. */
+export async function finalizeEnvelopeWithArtifacts<Artifact extends { sha256: string }>(
+  input: FinalizeEnvelopeInput,
+  config: SealConfiguration,
+  publish: (name: "signedPdf" | "certificate" | "recipientCertificate", generate: () => Promise<Uint8Array>) => Promise<Artifact>,
+) {
   if (input.envelope.status === "declined" || input.envelope.status === "voided" || input.envelope.status === "expired") {
     throw new PdfFinalizeError("A situação do envelope impede a finalização.");
   }
@@ -1259,17 +1271,14 @@ export async function finalizeEnvelope(
   const seal: PdfSealer = (document, purpose) =>
     saveInstallSealedPdf(document, purpose, { ...config, signingTime });
 
-  let bytes: Uint8Array;
-  if (input.signedRevision) {
+  const signedPdf = await publish("signedPdf", async () => {
+    if (!input.signedRevision) return renderFinalizedEnvelopePdf({ ...input, envelope }, { seal });
     const verification = await verifyPdfSignatures(input.signedRevision);
     if (!verification.intact) {
       throw new PdfFinalizeError("A revisão final do signatário não tem cobertura criptográfica válida.");
     }
-    bytes = (await finishSignerSignedPdf(input.signedRevision, config)).bytes;
-  } else {
-    bytes = await renderFinalizedEnvelopePdf({ ...input, envelope }, { seal });
-  }
-  const signedPdf = { body: bytes, sha256: sha256Hex(bytes) };
+    return (await finishSignerSignedPdf(input.signedRevision, config)).bytes;
+  });
   const certificateInput: CertificateInput = {
     auditEvents: input.auditEvents,
     copyRecipients: input.copyRecipients,
@@ -1277,15 +1286,13 @@ export async function finalizeEnvelope(
     signedPdfSha256: signedPdf.sha256,
     signers: input.signers,
   };
-  const internal = await renderEnvelopeCertificatePdf(certificateInput, { seal });
-  const recipient = await renderEnvelopeCertificatePdf(
-    { ...certificateInput, redactForRecipients: true },
-    { seal },
-  );
+  const certificate = await publish("certificate", () => renderEnvelopeCertificatePdf(certificateInput, { seal }));
+  const recipientCertificate = await publish("recipientCertificate", () =>
+    renderEnvelopeCertificatePdf({ ...certificateInput, redactForRecipients: true }, { seal }));
   return {
-    certificate: { body: internal, sha256: sha256Hex(internal) },
+    certificate,
     generatedAt,
-    recipientCertificate: { body: recipient, sha256: sha256Hex(recipient) },
+    recipientCertificate,
     signedPdf,
   };
 }

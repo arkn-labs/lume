@@ -432,10 +432,9 @@ export async function embedTextFaces(
       const subsetter = await loadSubsetter();
 
       subset = (fontBytes, wanted) => subsetFont(subsetter, fontBytes, wanted);
-    } catch (error) {
+    } catch {
       console.error(
-        "The font subsetter could not be loaded. PDFs will embed whole fonts and leave out the CJK fallback:",
-        error,
+        "The font subsetter could not be loaded. PDFs will embed whole fonts and leave out the CJK fallback.",
       );
     }
   }
@@ -460,8 +459,8 @@ export async function embedTextFaces(
         characters: new Set(wanted),
         font: await pdfDocument.embedFont(subset(loaded.bytes, wanted)),
       };
-    } catch (error) {
-      console.error("A font could not be subset for a PDF:", error);
+    } catch {
+      console.error("A font could not be subset for a PDF.");
 
       return null;
     }
