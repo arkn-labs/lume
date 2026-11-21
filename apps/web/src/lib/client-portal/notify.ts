@@ -59,7 +59,7 @@ export async function noticeClient(
   officeId: string,
   clientId: string,
   kind: PortalNoticeKind,
-  options?: { itemId?: string | null },
+  options?: { itemId?: string | null; accessId?: string; email?: string },
 ) {
   const column = kind === 'message' || kind === 'task' ? DEBOUNCE_COLUMNS[kind] : null;
   let claimedAt: string | null = null;
@@ -71,7 +71,8 @@ export async function noticeClient(
   try {
     if (!personalEmailSettings()) return;
     const access = await target(officeId, clientId, true);
-    if (!access) return;
+    if (!access || (options?.accessId && access.accessId !== options.accessId)
+      || (options?.email && access.email.toLowerCase() !== options.email)) return;
     if (column) {
       const claimed = await database.prepare(
         `UPDATE client_portal_access

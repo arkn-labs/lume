@@ -2,6 +2,8 @@ import 'server-only';
 import { database } from './database';
 import { objectStorage, StorageError } from './storage';
 import { readMemory } from './agent-memory';
+import { readSignEnvelopeFile } from './sign/downloads';
+import { envelopeColumns, type Envelope } from './sign/records';
 
 /**
  * The office's own data as a ZIP the person can keep: one JSON Lines file per kind of record and
@@ -11,7 +13,7 @@ import { readMemory } from './agent-memory';
  * participant keeps private in this office's cases: `visible` is the app's own visibility rule, bound
  * to the person exporting, so the ZIP holds exactly what they see in the Cofre.
  */
-type Export = { file: string; table: string; columns: string[]; where?: string; visible?: string; byId?: boolean };
+type Export = { file: string; table: string; columns: string[]; where?: string; visible?: string; byId?: boolean; byEnvelope?: boolean };
 
 const EXPORTS: Export[] = [
   { file: 'clientes', table: 'crm_client', columns: ['id', 'name', 'email', 'phone', 'notes', 'stage', 'created_at', 'updated_at'] },
@@ -51,6 +53,12 @@ const EXPORTS: Export[] = [
   { file: 'portal-cliente-arquivos', table: 'client_portal_file', columns: ['id', 'client_id', 'kind', 'installment_id', 'task_id', 'name', 'mime_type', 'byte_size', 'sha256', 'created_at', 'revoked_at'] },
   { file: 'portal-cliente-cobrancas', table: 'client_portal_charge', columns: ['client_id', 'installment_id', 'published_at'], byId: false },
   { file: 'portal-cliente-assinaturas', table: 'portal_signature_request', columns: ['id', 'client_id', 'file_id', 'title', 'message', 'state', 'document_sha256', 'requested_at', 'first_viewed_at', 'signed_at', 'signer_access_id', 'signer_name', 'signer_email', 'acceptance_text', 'signed_sha256', 'signer_ip', 'signer_user_agent', 'cancelled_at'] },
+  { file: 'assinaturas-envelopes', table: 'sign_envelope', columns: ['id', 'client_id', 'case_id', 'portal_access_id', 'title', 'source_pdf_filename', 'source_pdf_sha256', 'source_pdf_pages', 'source_pdf_size', 'status', 'version', 'created_by', 'created_at', 'updated_at', 'expires_at', 'sent_at', 'completed_at', 'declined_at', 'voided_at', 'void_reason', 'expired_at', 'deleted_at'] },
+  { file: 'assinaturas-signatarios', table: 'sign_signer', byEnvelope: true, columns: ['id', 'envelope_id', 'name', 'email', 'role', 'sign_order', 'status', 'portal_access_id', 'signed_at', 'declined_at', 'decline_reason', 'signer_ip', 'signer_user_agent'] },
+  { file: 'assinaturas-campos', table: 'sign_field', byEnvelope: true, columns: ['id', 'envelope_id', 'signer_id', 'page', 'type', 'x', 'y', 'width', 'height', 'required', 'value', 'checked', 'input_method', 'image_sha256', 'image_size', 'submitted_at'] },
+  { file: 'assinaturas-copias', table: 'sign_copy_recipient', byEnvelope: true, columns: ['id', 'envelope_id', 'name', 'email'] },
+  { file: 'assinaturas-auditoria', table: 'sign_audit_event', byEnvelope: true, columns: ['id', 'office_id', 'envelope_id', 'sequence', 'event', 'actor_type', 'actor_email', 'ip_address', 'user_agent', 'metadata', 'created_at', 'prev_hash', 'hash'] },
+  { file: 'assinaturas-finalizacao', table: 'sign_finalization_job', columns: ['id', 'envelope_id', 'status', 'signing_time', 'finished_at', 'signed_pdf_sha256', 'signed_pdf_size', 'certificate_sha256', 'certificate_size', 'recipient_certificate_sha256', 'recipient_certificate_size'] },
   { file: 'portal-cliente-mensagens', table: 'portal_message', columns: ['id', 'client_id', 'sender_kind', 'sender_user_id', 'body', 'created_at', 'read_at'] },
   { file: 'portal-cliente-pendencias', table: 'portal_task', columns: ['id', 'client_id', 'title', 'description', 'due_on', 'wants_file', 'state', 'created_at', 'updated_at', 'done_at', 'cancelled_at'] },
   { file: 'creditos', table: 'credit_entry', columns: ['id', 'kind', 'amount', 'balance_after', 'description', 'created_at'] },
@@ -68,18 +76,23 @@ function jsonLines(owner: { officeId: string; userId: string }, spec: Export): R
   const columns = spec.columns.map(column => `"${column}"`).join(',');
   const where = ['office_id = ?', spec.where, spec.visible].filter(Boolean).join(' AND ');
   const scope = spec.visible ? [owner.officeId, owner.userId] : [owner.officeId];
-  let after: string | null = null;
+  const order = spec.byEnvelope ? 'envelope_id,id' : 'id';
+  const cursor = spec.byEnvelope ? '(envelope_id,id) > (?,?)' : 'id > ?';
+  let after: string[] = [];
   let done = false;
   return new ReadableStream({
     async pull(controller) {
       if (done) { controller.close(); return; }
       const rows = spec.byId === false
         ? await database.prepare(`SELECT ${columns} FROM ${spec.table} WHERE ${where} LIMIT ${UNPAGED_LIMIT}`).all<Record<string, unknown>>(...scope)
-        : await database.prepare(`SELECT ${columns} FROM ${spec.table} WHERE ${where}${after === null ? '' : ' AND id > ?'} ORDER BY id LIMIT ${PAGE}`)
-          .all<Record<string, unknown>>(...(after === null ? scope : [...scope, after]));
+        : await database.prepare(`SELECT ${columns} FROM ${spec.table} WHERE ${where}${after.length ? ` AND ${cursor}` : ''} ORDER BY ${order} LIMIT ${PAGE}`)
+          .all<Record<string, unknown>>(...scope, ...after);
       if (rows.length) controller.enqueue(encoder.encode(rows.map(row => JSON.stringify(row)).join('\n') + '\n'));
       if (spec.byId === false || rows.length < PAGE) done = true;
-      else after = String(rows.at(-1)!.id);
+      else {
+        const last = rows[rows.length - 1];
+        after = spec.byEnvelope ? [String(last.envelope_id), String(last.id)] : [String(last.id)];
+      }
       if (done) controller.close();
     },
   });
@@ -105,6 +118,7 @@ cofre/   O arquivo original atual de cada documento do Cofre, por caso. A Biblio
 portal/  Os arquivos ativos do Portal do cliente (publicados pelo escritório e enviados
          pelo cliente), por cliente. Arquivos retirados constam com revoked_at em
          dados/portal-cliente-arquivos.jsonl e não têm cópia em portal/.
+assinaturas/  O PDF assinado e os certificados de cada envelope concluído.
 memoria-sig.md   A memória de trabalho do Sig sobre você, quando existir.
 
 Não fazem parte da exportação: senhas, tokens e credenciais de integrações, índices de
@@ -171,5 +185,28 @@ export async function* officeExportEntries(owner: { officeId: string; userId: st
     }
     if (files.length < PAGE) break;
     portalAfter = files.at(-1)!.id;
+  }
+
+  let envelopeAfter = '';
+  while (true) {
+    const envelopes = await database.prepare(`SELECT ${envelopeColumns} FROM sign_envelope
+      WHERE office_id=? AND status='completed' AND id>? ORDER BY id LIMIT ?`).all<Envelope>(owner.officeId, envelopeAfter, PAGE);
+    for (const envelope of envelopes) {
+      const folder = `assinaturas/${envelope.id}`;
+      for (const [kind, filename] of [
+        ['signed', 'documento-assinado.pdf'], ['certificate', 'certificado-interno.pdf'], ['recipient-certificate', 'certificado.pdf'],
+      ] as const) {
+        try {
+          const file = await readSignEnvelopeFile(database, envelope, kind);
+          yield { name: `${folder}/${filename}`, input: new Blob([new Uint8Array(file.bytes)]).stream(),
+            lastModified: new Date(envelope.completed_at ?? envelope.updated_at) };
+        } catch (error) {
+          if (!(error instanceof StorageError) && !(error instanceof Error && 'code' in error && typeof error.code === 'string' && error.code.startsWith('SIGN_'))) throw error;
+          yield { name: `${folder}/${filename}.indisponivel.txt`, input: `Não foi possível conferir ou ler o arquivo ${filename} nesta exportação.\n` };
+        }
+      }
+      envelopeAfter = envelope.id;
+    }
+    if (envelopes.length < PAGE) break;
   }
 }

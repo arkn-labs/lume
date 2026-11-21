@@ -98,7 +98,9 @@ const featureSources = {
   casePages: { table: 'case_page', person: 'created_by', at: 'created_at' },
   calc: { table: 'legal_calculation', person: 'created_by', at: 'updated_at' },
   feeQuotes: { table: 'fee_quote', person: 'created_by', at: 'created_at' },
-  signatures: { table: 'portal_signature_request', person: 'requested_by', at: 'requested_at' },
+  signatures: { table: `(SELECT office_id, requested_by, requested_at FROM portal_signature_request
+    UNION ALL SELECT office_id, created_by, sent_at FROM sign_envelope WHERE sent_at IS NOT NULL)`,
+    person: 'requested_by', at: 'requested_at' },
 } as const;
 export type UsageFeature = keyof typeof featureSources | 'portal';
 
@@ -111,6 +113,7 @@ export async function usageByFeature(db: Database, filters: UsageFilters): Promi
       AND (CAST(? AS TEXT) IS NULL OR a.office_id = ?)`,
     `SELECT f.created_by AS person FROM client_portal_file f WHERE f.revoked_at IS NULL AND ${s.where('f', 'created_at')}`,
     `SELECT sr.requested_by AS person FROM portal_signature_request sr WHERE ${s.where('sr', 'requested_at')}`,
+    `SELECT e.created_by AS person FROM sign_envelope e WHERE e.portal_access_id IS NOT NULL AND ${s.where('e', 'sent_at')}`,
     `SELECT m.sender_user_id AS person FROM portal_message m WHERE ${s.where('m', 'created_at')}`,
     `SELECT t.created_by AS person FROM portal_task t WHERE ${s.where('t', 'created_at')}`,
   ];

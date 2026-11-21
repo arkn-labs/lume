@@ -64,6 +64,39 @@ indica um problema com o P12, a URL de TSA configurada ou a identidade persistid
 operacional usa a operação e o código, sem entradas, chaves ou mensagens do
 parser no Sentry.
 
+## Envelopes e finalização
+
+A migração [0134](../../../db/postgres/0134_sign_envelopes.sql) registra envelopes,
+signatários, campos, destinatários de cópia, eventos e jobs por escritório.
+O rascunho tem uma cópia do PDF e um SHA-256 próprios. Edições, envio e
+cancelamento exigem a versão atual. A miniatura é gerada após a criação.
+A trilha usa SHA-256 sobre JSON canônico, com o hash anterior e a sequência
+por envelope. A exclusão do escritório pode remover a trilha e enfileira a
+remoção dos objetos e recibos. A exportação inclui os PDFs concluídos e a trilha.
+
+O portal usa `assinatura:env-<uuid>`. A sessão precisa corresponder ao acesso
+e ao e-mail registrados no envelope. Cada cliente vê os próprios campos.
+O certificado interno é exclusivo do escritório. Use hashes de tokens de alta
+entropia e HMAC para códigos curtos quando B3b ligar esses fluxos. O serviço de verificação
+retorna o resultado criptográfico do PDF enviado e se o SHA-256 é registrado
+como um artefato concluído. A consulta por hash só retorna esse registro booleano.
+
+A última assinatura muda o envelope para `finalizing` e cria um job na mesma
+transação. O job fixa o horário, as três chaves de destino e o ID da identidade
+global ou a configuração externa. O Worker agendado e o runner local disputam
+jobs com `SKIP LOCKED` e leases de três minutos. Só a lease vigente publica o
+resultado. Os três hashes e tamanhos, o estado `completed` e o evento de
+conclusão são gravados juntos.
+
+`SIGN_BUSY`, `SIGN_TIMEOUT`, `SIGN_PROCESSOR_UNAVAILABLE` e
+`SIGN_STORAGE_UNAVAILABLE` reentram na fila após 1, 5, 15 e 30 minutos. São
+até cinco tentativas. Uma lease vencida pode ser assumida por outro runner.
+Falhas de entrada, de configuração e esgotamento de tentativas encerram o
+job com código consultável pelo escritório. O envelope permanece em
+`finalizing` e o escritório pode cancelá-lo. Mantenha o P12 e a TSA fixos
+até concluir os jobs que dependem deles. O worker também expira envelopes
+enviados ou em andamento cujo prazo passou.
+
 ## Entradas e saídas
 
 ```ts
@@ -117,9 +150,9 @@ consentimento fica em [legal-br.ts](engine/legal-br.ts).
   com `encryptCredential` e `decryptCredential` do K5. O chamador pode montar o
   keyring com `K5_CREDENTIALS_KEY`, `K5_CREDENTIALS_NEXT_KEY` e
   `K5_CREDENTIALS_PREVIOUS_KEYS`. O `LumeProcessor` injeta esse keyring a partir
-  dos secrets existentes do Worker. B3 passa a identidade persistida em
-  `sealIdentity`. O RPC de criação gera uma nova identidade a cada chamada.
-  A criação concorrente e a rotação do registro ficam com B3.
+  dos secrets existentes do Worker. O job passa a identidade persistida em
+  `sealIdentity`. O RPC gera uma nova identidade a cada chamada. A restrição de
+  selo ativo define qual delas é persistida quando há chamadas concorrentes.
 - `SIGN_SEAL_P12_BASE64` e `SIGN_SEAL_P12_PASSWORD` selecionam um PKCS#12 RSA
   externo, com o certificado e a cadeia disponível no arquivo. Sem P12,
   `loadSealConfiguration` abre a identidade autoassinada persistida.

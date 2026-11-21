@@ -15,6 +15,7 @@ import { exportDocument } from '@/lib/document-export';
 import { exportPdf } from '@/lib/document-pdf';
 import { getCharge } from '@/lib/honorarios/charges';
 import type { AuditRequest } from '@/lib/office-audit/request';
+import { listPortalSignEnvelopes } from '@/lib/sign/portal-read';
 import { requirePortalCase } from './cases';
 import { invitationHash } from './invitations';
 import { notifyOffice } from './office-events';
@@ -158,8 +159,10 @@ export async function clientPortal(context: ClientContext, accessId: string) {
     } catch (error) { if (!(error instanceof CapabilityError && ['NOT_FOUND','FORBIDDEN'].includes(error.code))) throw error; }
   }
   const visible = await visiblePortalFiles(rows);
-  await clientAccess(context, accessId);
-  return contract.portalViewDto.parse({ accessId, officeName: access.office_name, clientName: access.client_name, files: files(visible, `/api/client-portal/${accessId}/files`), charges });
+  const currentAccess = await clientAccess(context, accessId);
+  const envelopes = await listPortalSignEnvelopes(currentAccess);
+  return contract.portalViewDto.parse({ accessId, officeName: access.office_name, clientName: access.client_name,
+    files: files(visible, `/api/client-portal/${accessId}/files`), charges, envelopes });
 }
 export async function publishPortalCharge(context: WorkspaceContext, raw: unknown) {
   const input = contract.publishChargeInput.parse(raw); context = await staff(context, input.clientId, true);

@@ -8,6 +8,7 @@ async function main() {
   const { processNextResearchDocumentRun } = await import('../src/lib/application/research-document-service');
   const { processNextFeedbackClassification } = await import('../src/lib/feedback-triage');
   const { processNextResearchExtraction } = await import('../src/lib/research/pdf');
+  const { expireSignEnvelopes, processNextSignFinalization } = await import('../src/lib/sign/finalization');
   const { processNextIndexJob, processNextDeletion } = await import('../src/lib/knowledge/indexing');
   const { sweepExpiredUploadRefs } = await import('../src/lib/application/uploads-service');
   const { sweepExpiredSecretRefs } = await import('../src/lib/application/secrets-service');
@@ -31,7 +32,8 @@ async function main() {
       const indexed = await observeWorkerTask('knowledge.index', processNextIndexJob);
       const processed = await observeWorkerTask('documents.run', processNextRun);
       const extracted = await observeWorkerTask('research.extract', processNextResearchExtraction);
-      return ingested || indexed || processed || extracted;
+      const finalized = await observeWorkerTask('sign.finalization', processNextSignFinalization);
+      return ingested || indexed || processed || extracted || finalized;
     },
     verifyDocuments: async () => {
       const verified = await observeWorkerTask('documents.verify', processNextVerification);
@@ -47,6 +49,7 @@ async function main() {
       if (Date.now() > sweepAt) {
         await sweepExpiredUploadRefs();
         await sweepExpiredSecretRefs();
+        await expireSignEnvelopes();
         sweepAt = Date.now() + 60_000;
       }
       if (Date.now() > researchSweepAt) {

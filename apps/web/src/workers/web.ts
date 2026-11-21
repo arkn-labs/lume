@@ -14,6 +14,7 @@ import { tutorialVideoResponse } from '../lib/tutorial-video-response';
 import { withTrademarkEnvironment } from '../lib/research/trademarks/environment';
 import { pendingTrademarkTasks } from '../lib/research/trademarks/worker';
 import { drainHonchoOutbox } from '../lib/honcho-memory';
+import { expireSignEnvelopes, processNextSignFinalization } from '../lib/sign/finalization';
 
 export { LumeProcessor, ContainerProxy } from './processors';
 export { LumeChatRun } from './chat-runs';
@@ -35,13 +36,20 @@ export default withSentry<WebEnv>(env => serverOptions('web', env), {
       await withPostgres(pool, () => drainHonchoOutbox({ limit: 50 })).catch(error => captureOperationalError(error, 'honcho.drain'));
       const searches = await withPostgres(pool, () => pendingTrademarkTasks());
       await Promise.allSettled(searches.map(id => env.TRADEMARK_RUNS.getByName(id).start(id)));
+      await withPostgres(pool, () => expireSignEnvelopes()).catch(error => captureOperationalError(error, 'sign.expire'));
       if (env.PROCESSORS_ENABLED !== 'true') return;
       const due = await withPostgres(pool, () => dueProcessors(database, event.scheduledTime, Math.floor(event.scheduledTime / 60_000) % 5 === 0));
       const roles = (['documents', 'judicial'] as const).filter(role => due[role]);
-      const results = await Promise.allSettled(roles.map(async role => {
-        try { await env.PROCESSORS.getByName(role).run(role); }
-        catch (error) { captureOperationalError(error, 'processors.dispatch', { processor: role }); throw error; }
-      }));
+      const results = await Promise.allSettled([
+        withPostgres(pool, () => processNextSignFinalization()).catch(error => {
+          captureOperationalError(error, 'sign.finalization.runner');
+          throw error;
+        }),
+        ...roles.map(async role => {
+          try { await env.PROCESSORS.getByName(role).run(role); }
+          catch (error) { captureOperationalError(error, 'processors.dispatch', { processor: role }); throw error; }
+        }),
+      ]);
       if (results.some(result => result.status === 'rejected')) throw new Error('Signum processor dispatch did not complete.');
     } finally { await pool.end(); }
     });

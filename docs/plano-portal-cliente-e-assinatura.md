@@ -122,7 +122,11 @@ Documentação (20/11/2026): `apps/web/docs/portal-cliente.md` reescrito (Signum
 
 ### B3. Dados, serviços e rotas
 
-**Pendente.** Migração `sign_*` (envelope, signatário, cópia, campo, auditoria append-only, modelo, token de download, código, identidade do selo, provedor, rate limit) com FKs compostas por `office_id`; serviços e APIs autenticadas e públicas com Turnstile; expiração e lembretes no `scheduled()`; limpeza no `office:purge`; testes de isolamento entre escritórios e de finalização concorrente.
+**Feito (B3a).** A migração `0134` inclui envelopes, signatários, campos, cópias, trilha encadeada, selo, fila de finalização e tabelas para hashes de tokens e códigos. A API do escritório cria rascunhos a partir de PDF do Cofre, versão do Sig ou PDF publicado no portal. Ela também edita por versão, envia, cancela, lista e baixa artefatos com verificação de SHA-256. O envio conta no uso da plataforma. O portal lista envelopes vinculados ao acesso e pode registrar a ação do signatário autenticado. A última assinatura enfileira a finalização. O worker conclui com uma lease, e a exportação e o purge cobrem os dados e artefatos de assinatura.
+
+**Pendente (B3b).** API pública do signatário, uso dos tokens de download, verificação por código de e-mail e Turnstile. Testes de B3a (isolamento entre escritórios, concorrência na edição e na última assinatura, cadeia da trilha após leitura do banco, retentativas, purge e exportação), sem GPT Sol. A migração já roda nos testes com PostgreSQL embutido. Revisão (21/11/2026): o cron de cada minuto finaliza um envelope por vez e a transação fica aberta durante o RPC (até 105 s, para o purge esperar); disparar a finalização logo após a última assinatura (`waitUntil`) e processar mais de um job por minuto antes do lançamento. Reprocessar um job com falha definitiva e desligar as rotas de escrita do aceite simples continuam em aberto.
+
+**Decisões.** O selo autoassinado é global e sobrevive à exclusão de um escritório. O job fixa o horário, a identidade e as chaves de destino. Os envelopes usam `assinatura:env-<uuid>` no portal. Modelos e tabelas de provedores foram para a Fase C.
 
 ### B4. Telas de preparo, assinatura e verificação
 
@@ -135,7 +139,7 @@ Documentação (20/11/2026): `apps/web/docs/portal-cliente.md` reescrito (Signum
 ## Fase C: produção e extras
 
 - e-CNPJ A1 da Signum e TSA configurados como secrets (compra pela Signum).
-- Assinatura qualificada ICP-Brasil em nuvem via CSC v2 (provedor a escolher e testar).
+- Modelos de envelope e persistência de provedores. Assinatura qualificada ICP-Brasil em nuvem via CSC v2, com provedor a escolher e testar.
 - Sig com acesso à fila do portal (mensagens, pendências, assinaturas) e criação de pedidos com aprovação.
 - Lembretes automáticos ao cliente e ao advogado; WhatsApp pelo piloto Zernio quando houver janela aberta.
 
