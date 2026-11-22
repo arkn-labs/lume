@@ -90,8 +90,12 @@ export function CasePublicationTriage({ caseId }: { caseId: string }) {
   }, [url]);
 
   useEffect(() => {
-    void run();
+    let active = true;
+    void Promise.resolve().then(() => {
+      if (active) void run();
+    });
     return () => {
+      active = false;
       request.current?.abort();
       request.current = null;
     };
