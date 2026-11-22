@@ -7,6 +7,7 @@ import { captureOperationalError } from '@/lib/observability/report';
 import { storageKey } from '@/lib/storage';
 import { appendSignAudit, isSignAuditIntact, readSignAudit } from './audit';
 import { enqueueSignDownloads } from './delivery';
+import { signEmailOrigin } from './emails';
 import { signFinalize, SignProcessorError, type SignFinalizeInput, type SignFinalizeResult, type SignProcessorCode } from './processor';
 import { readCopyRecipients, readEnvelope, readFields, readSigners, unixSeconds, type EnvelopeKey } from './records';
 import { pinSignSeal, readPinnedSignSeal, signSealConfiguration } from './seal';
@@ -73,7 +74,7 @@ async function processorInput(tx: Transaction, key: EnvelopeKey, job: Job): Prom
     envelope: { id: envelope.id, title: envelope.title, status: 'finalizing',
       sourcePdfFilename: envelope.source_pdf_filename, sourcePdfHash: envelope.source_pdf_sha256 },
     sourcePdfKey: envelope.source_pdf_key,
-    signers: signers.map(signer => ({ id: signer.id, name: signer.name, email: signer.email, signOrder: signer.sign_order,
+    signers: signers.map(signer => ({ id: signer.id, name: signer.name, email: signer.email, signOrder: signer.sign_order + 1,
       status: signer.status, signedAt: signer.signed_at ? unixSeconds(signer.signed_at) : null })),
     fields: fields.map(field => ({
       id: field.id, signerId: field.signer_id, page: field.page, type: field.type,
@@ -87,6 +88,7 @@ async function processorInput(tx: Transaction, key: EnvelopeKey, job: Job): Prom
       ({ id, event, actorType, actorEmail, ipAddress, userAgent, createdAt: unixSeconds(createdAt), metadata })),
     copyRecipients: copyRecipients.map(({ name, email }) => ({ name, email })),
     includeAuditTrail: true,
+    verifyUrl: `${signEmailOrigin()}/verify`,
     sealIdentity,
     signingTime: unixSeconds(job.signing_time),
     outputs: { signedPdf: job.signed_pdf_key, certificate: job.certificate_key, recipientCertificate: job.recipient_certificate_key },

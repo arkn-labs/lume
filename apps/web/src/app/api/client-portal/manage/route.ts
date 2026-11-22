@@ -6,7 +6,7 @@ import { database } from '@/lib/database';
 import * as portal from '@/lib/client-portal/service';
 import * as contract from '@/lib/client-portal/contracts';
 import { deliverInvitation, noticeClient } from '@/lib/client-portal/notify';
-import { sendForSignature, cancelSignature } from '@/lib/client-portal/signatures';
+import { cancelSignature } from '@/lib/client-portal/signatures';
 import { createTask, cancelTask, reopenTask, reviewTask } from '@/lib/client-portal/tasks';
 import { reviewTaskInput } from '@/lib/client-portal/work-contracts';
 import { savePortalFileToVault } from '@/lib/client-portal/vault';
@@ -88,7 +88,7 @@ export async function POST(request: Request) {
           await auditPortal(context, 'portal.charge_withdrawn', clientId());
           return Response.json(result);
         }
-        case 'send-for-signature': { const result = await sendForSignature(context, input.data); after(() => noticeClient(context.officeId, clientId(), 'signature', { itemId: result.id })); return Response.json(result, { status: 201 }); }
+        case 'send-for-signature': throw new ApiError(410, 'Novos pedidos de assinatura agora usam envelopes.');
         case 'cancel-signature': return Response.json(await cancelSignature(context, input.data));
         case 'create-task': { const result = await createTask(context, input.data); after(() => noticeClient(context.officeId, clientId(), 'task', { itemId: result.id })); return Response.json(result, { status: 201 }); }
         case 'review-task': {

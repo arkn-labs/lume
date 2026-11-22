@@ -33,6 +33,7 @@ test('office portal management routes audit every UI action without duplicating 
   const { auth } = await import('../src/lib/auth');
   const manageRoute = await import('../src/app/api/client-portal/manage/route');
   const filesRoute = await import('../src/app/api/client-portal/manage/[clientId]/files/route');
+  const { sendForSignature } = await import('../src/lib/client-portal/signatures');
   const { runCapability } = await import('../src/lib/agent-tools/index');
 
   const signUp = await withPostgres(pool, () => auth.handler(new Request(`${origin}/api/auth/sign-up/email`, {
@@ -92,10 +93,20 @@ test('office portal management routes audit every UI action without duplicating 
   await postManage('withdraw-charge', { clientId, installmentId, version: charge.version });
   assert.equal(await countAction('portal.charge_withdrawn'), 1);
 
-  // 4. Send and cancel signature (audited inside signatures.ts — must NOT double-record)
-  const signature = await postManage('send-for-signature', {
+  // 4. Legacy simple-acceptance creation is retired (410); cancelling an existing legacy request still works and is audited once
+  const retiredHeaders = new Headers({ origin, cookie, 'content-type': 'application/json', 'x-forwarded-for': '203.0.113.42' });
+  const retired = await withPostgres(pool, () => requestHeaders.run(retiredHeaders, () => manageRoute.POST(new Request(`${origin}/api/client-portal/manage`, {
+    method: 'POST', headers: retiredHeaders, body: JSON.stringify({
+      operation: 'send-for-signature',
+      data: { clientId, source: { kind: 'file', fileId: uploaded.id }, title: 'Procuracao', idempotencyKey: randomUUID() },
+    }),
+  }))));
+  assert.equal(retired.status, 410);
+  assert.equal(await countAction('portal.signature_requested'), 0);
+
+  const signature = await withPostgres(pool, () => requestHeaders.run(retiredHeaders, () => sendForSignature(context, {
     clientId, source: { kind: 'file', fileId: uploaded.id }, title: 'Procuracao', idempotencyKey: randomUUID(),
-  }) as { id: string };
+  })));
   assert.equal(await countAction('portal.signature_requested'), 1);
   await postManage('cancel-signature', { clientId, requestId: signature.id });
   assert.equal(await countAction('portal.signature_cancelled'), 1);

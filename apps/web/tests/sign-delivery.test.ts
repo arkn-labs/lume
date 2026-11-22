@@ -112,6 +112,7 @@ test('a throttled link is requeued after a minute; an uncertain send keeps its c
   assert.equal(mailsOf(ana.email, subjects.initial).length, 1, 'one attempt reached the provider');
   secrets.add(signLinkOf(ana.email));
   const paused = await signer(ana.id);
+  assert.equal(paused.status, 'pending', 'throttled initial notice reverts status until delivered');
   assert.equal(paused.notified_at, null, 'the notice is due again');
   assert.ok(paused.notice_retry_in! > 55 && paused.notice_retry_in! <= 60, `after a minute, got ${paused.notice_retry_in}`);
   await deliverSignNotices(sent.key);
@@ -119,7 +120,9 @@ test('a throttled link is requeued after a minute; an uncertain send keeps its c
   await testDb.prepare('UPDATE sign_signer SET notice_retry_at=clock_timestamp() WHERE id=?').run(ana.id);
   await deliverSignNotices(sent.key);
   assert.equal(mailsOf(ana.email, subjects.initial).length, 2, 'the retry goes out');
-  assert.ok((await signer(ana.id)).notified_at);
+  const delivered = await signer(ana.id);
+  assert.equal(delivered.status, 'notified');
+  assert.ok(delivered.notified_at);
 
   const unsure = await sentEnvelope(office, clientId, [{ name: 'Bruno Lima' }]);
   const [bruno] = unsure.plan.signers;

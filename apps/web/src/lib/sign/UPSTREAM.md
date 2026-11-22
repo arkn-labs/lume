@@ -10,7 +10,7 @@ configuração TypeScript do K5.
 
 | Origem na SignuDoc | Arquivo em `engine/` | Alterações da Signum |
 | --- | --- | --- |
-| `src/lib/services/pdf-finalize.ts` | `pdf-finalize.ts` | Recebe bytes, imagens e registros simples. Devolve artefatos e hashes em memória. Certificados e manifestações em pt-BR, horários em UTC e Brasília, trilha a partir de eventos fornecidos e dados pessoais do certificado apenas na versão interna. Retirada da lógica Part 11, configuração do selo por argumento e verificação da revisão final recebida. |
+| `src/lib/services/pdf-finalize.ts` | `pdf-finalize.ts` | Recebe bytes, imagens e registros simples. Devolve artefatos e hashes em memória. Certificados e manifestações em pt-BR, horários em UTC e Brasília, trilha a partir de eventos fornecidos, URL opcional de conferência (`/verify`) e dados pessoais do certificado apenas na versão interna. Retirada da lógica Part 11, configuração do selo por argumento e verificação da revisão final recebida. |
 | `src/lib/services/pdf-seal.ts` | `pdf-seal.ts` | Metadados de selo em pt-BR com codificação Unicode. Valida correspondência da chave RSA, usa o fetch protegido para TSA e confere assinatura, vínculo do certificado, nonce e digest do token. |
 | `src/lib/services/pdf-ltv.ts` | `pdf-ltv.ts` | Mantém OCSP, CRL, AIA e guarda de rede com DNS fixado à conexão. Lê políticas, extensões de cadeia e CPF/CNPJ nos `otherName` ICP-Brasil. Rejeita URLs com credenciais. |
 | `src/lib/services/pdf-incremental.ts` | `pdf-incremental.ts` | Preserva revisões incrementais e DSS. Localiza o nome do carimbo de arquivo e valida limites básicos ao localizar intervalos. |

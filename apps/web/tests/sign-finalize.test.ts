@@ -144,7 +144,8 @@ test('the certificate prints names, titles and browser strings as they are', asy
 
 test('the certificate gives each time in UTC and in Brasília, and the versioned legal text', async () => {
   const fixture = await makeFixture();
-  const text = await extractText(await renderEnvelopeCertificatePdf(fixture, { seal: saveUnsealed }));
+  const verifyUrl = 'https://signum.example/verify';
+  const text = await extractText(await renderEnvelopeCertificatePdf({ ...fixture, verifyUrl }, { seal: saveUnsealed }));
 
   // 1_800_000_000 is 08:00 UTC, 05:00 in Brasília (UTC-3).
   assert.match(formatAuditTimestamp(NOW), /^15\/01\/2027,? 08:00:00 UTC \/ 15\/01\/2027,? 05:00:00 \(Brasília\)$/);
@@ -156,6 +157,7 @@ test('the certificate gives each time in UTC and in Brasília, and the versioned
   assert.ok(text.includes('MP nº 2.200-2/2001'));
   assert.ok(text.includes('Lei nº 14.063/2020'));
   assert.ok(text.includes(`SHA-256 do documento original: ${fixture.envelope.sourcePdfHash}`));
+  assert.ok(text.includes(verifyUrl), text);
 });
 
 test('the certificate names the people who were sent a copy', async () => {

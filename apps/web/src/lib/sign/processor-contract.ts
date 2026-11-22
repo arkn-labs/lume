@@ -112,6 +112,7 @@ export const signFinalizeInput = z.strictObject({
   auditEvents: z.array(auditEvent).max(1_000),
   copyRecipients: z.array(z.strictObject({ name, email })).max(100).optional(),
   includeAuditTrail: z.boolean().optional(),
+  verifyUrl: z.url().max(512).refine((value) => /^https?:\/\//i.test(value)).optional(),
   sourcePdfKey: key, signedRevision: object.optional(), images: z.array(object).max(100).optional(),
   sealIdentity: signSealIdentityResult.optional(), signingTime: unixSeconds,
   outputs: z.strictObject({ signedPdf: key, certificate: key, recipientCertificate: key }),

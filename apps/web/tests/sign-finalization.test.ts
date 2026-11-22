@@ -14,6 +14,7 @@ import { recordSignerAction } from '../src/lib/sign/signing';
 import {
   type Office, fieldOf, pngBytes, sentEnvelope, sha256, signAsExternal, signWorld, sourcePdfBytes, trail, until, replaceObject, sharedRecordingStorage,
 } from './support/sign-envelope-fixture';
+import { extractPdfText } from './support/sign-pdf-text';
 
 /*
  * Front B3a: the finalization queue on the local Node path. The real engine signs into the test's
@@ -111,7 +112,12 @@ test('a finalization completes the envelope with hashes and sizes that match the
 
   const signed = await downloadSignEnvelope(office, key.envelopeId, 'signed');
   assert.equal(sha256(signed.bytes), done.signed_pdf_sha256);
-  assert.equal(sha256((await downloadSignEnvelope(office, key.envelopeId, 'certificate')).bytes), done.certificate_sha256);
+  const certificate = await downloadSignEnvelope(office, key.envelopeId, 'certificate');
+  assert.equal(sha256(certificate.bytes), done.certificate_sha256);
+  const certText = (await extractPdfText(certificate.bytes)).replace(/\s+/g, ' ');
+  assert.ok(certText.includes('1. Ana Souza'), `expected 1-based first signer: ${certText}`);
+  assert.ok(certText.includes('2. Bruno Lima'), `expected 1-based second signer: ${certText}`);
+  assert.ok(certText.includes('/verify'), `expected /verify URL in certificate: ${certText}`);
   const lookup = await lookupSignedPdfHash(done.signed_pdf_sha256);
   assert.equal(lookup.registered, true);
   assert.equal(await processNextSignFinalization(key), false, 'a completed job is not claimed again');

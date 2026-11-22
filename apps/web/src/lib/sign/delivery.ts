@@ -111,12 +111,13 @@ async function processSigningNotice(scope?: EnvelopeKey) {
   const result = await deliverSigningNotice(row);
   if (result?.state === 'retry') {
     await database.prepare(`UPDATE sign_signer SET
+      status=CASE WHEN ?='initial' AND status='notified' THEN 'pending' ELSE status END,
       notified_at=CASE WHEN ?='initial' THEN NULL ELSE notified_at END,
       expiry_notice_at=CASE WHEN ?='deadline' THEN NULL ELSE expiry_notice_at END,
       last_reminded_at=CASE WHEN ?='reminder' THEN ?::timestamptz ELSE last_reminded_at END,
       reminder_count=reminder_count-CASE WHEN ?='reminder' THEN 1 ELSE 0 END
       WHERE office_id=? AND envelope_id=? AND id=? AND notice_retry_at>clock_timestamp()`)
-      .run(row.kind, row.kind, row.kind, row.previousReminder, row.kind, row.officeId, row.envelopeId, row.signerId);
+      .run(row.kind, row.kind, row.kind, row.kind, row.previousReminder, row.kind, row.officeId, row.envelopeId, row.signerId);
   }
   reportDelivery(result, 'signature');
   return true;

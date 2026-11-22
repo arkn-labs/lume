@@ -509,6 +509,7 @@ function buildAuditLines(input: {
   redactForRecipients?: boolean;
   signedPdfSha256?: string | null;
   signers: SignerRecord[];
+  verifyUrl?: string | null;
 }) {
   const titleFontSize = 18;
   const sectionFontSize = 11;
@@ -680,8 +681,11 @@ function buildAuditLines(input: {
     gapAfter: 4,
     gapBefore: 10,
   });
+  const verifyPrefix = input.verifyUrl
+    ? `Envie o PDF assinado ou cole o SHA-256 em ${input.verifyUrl} para conferir a integridade e o registro na Signum. `
+    : "";
   pushParagraph(
-    "Compare os valores SHA-256 deste registro com os arquivos recebidos. Um leitor de PDF pode verificar a integridade dos bytes cobertos pela assinatura e informar se confia no certificado.",
+    `${verifyPrefix}Compare os valores SHA-256 deste registro com os arquivos recebidos. Um leitor de PDF pode verificar a integridade dos bytes cobertos pela assinatura e informar se confia no certificado.`,
     input.fonts.regular,
     bodyFontSize,
   );
@@ -1017,6 +1021,7 @@ function appendAuditTrailPages(input: {
   redactForRecipients?: boolean;
   signedPdfSha256?: string | null;
   signers: SignerRecord[];
+  verifyUrl?: string | null;
 }) {
   const templatePage = input.pdfDocument.getPageCount()
     ? input.pdfDocument.getPage(0)
@@ -1040,6 +1045,7 @@ function appendAuditTrailPages(input: {
     redactForRecipients: input.redactForRecipients,
     signedPdfSha256: input.signedPdfSha256,
     signers: input.signers,
+    verifyUrl: input.verifyUrl,
   });
 
   let page = input.pdfDocument.addPage([pageSize.width, pageSize.height]);
@@ -1077,6 +1083,7 @@ export type CertificateInput = {
   redactForRecipients?: boolean;
   signedPdfSha256?: string | null;
   signers: SignerRecord[];
+  verifyUrl?: string | null;
 };
 
 type SealOption = { seal: PdfSealer };
@@ -1097,6 +1104,7 @@ export async function renderEnvelopeCertificatePdf(
       input.signers,
       input.auditEvents,
       input.copyRecipients ?? [],
+      input.verifyUrl ?? "",
     ],
     { bold: true, certificate: true },
   );
@@ -1113,6 +1121,7 @@ export async function renderEnvelopeCertificatePdf(
     redactForRecipients: input.redactForRecipients,
     signedPdfSha256: input.signedPdfSha256,
     signers: input.signers,
+    verifyUrl: input.verifyUrl,
   });
   pdfDocument.setTitle(`${getCertificateTitle(input.envelope)}: ${input.envelope.title}`);
   pdfDocument.setProducer("Signum");
@@ -1171,6 +1180,7 @@ export async function renderFinalizedEnvelopePdf(
             input.signers,
             input.auditEvents,
             input.copyRecipients ?? [],
+            input.verifyUrl ?? "",
           ]
         : [],
     ],
@@ -1226,6 +1236,7 @@ export async function renderFinalizedEnvelopePdf(
       fonts: faces,
       pdfDocument,
       signers: input.signers,
+      verifyUrl: input.verifyUrl,
     });
   }
 
@@ -1285,6 +1296,7 @@ export async function finalizeEnvelopeWithArtifacts<Artifact extends { sha256: s
     envelope,
     signedPdfSha256: signedPdf.sha256,
     signers: input.signers,
+    verifyUrl: input.verifyUrl,
   };
   const certificate = await publish("certificate", () => renderEnvelopeCertificatePdf(certificateInput, { seal }));
   const recipientCertificate = await publish("recipientCertificate", () =>

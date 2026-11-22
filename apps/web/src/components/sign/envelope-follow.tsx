@@ -110,7 +110,9 @@ export function EnvelopeFollow({ initial, client, notice, caseName, cases }: {
   const canVoid = open(envelope.status) || state === 'failed';
   const completed = envelope.status === 'completed';
   const download = (kind: string) => envelopeUrl(envelope.id, `/downloads/${kind}`);
-  const portalSigner = signers.find(signer => signer.portalAccessId && signer.status !== 'signed' && signer.status !== 'declined');
+  const portalSigner = open(envelope.status)
+    ? signers.find(signer => signer.portalAccessId && signer.status !== 'signed' && signer.status !== 'declined')
+    : undefined;
   const failureCode = envelope.finalization?.lastErrorCode ?? '';
 
   async function copyPortalLink(accessId: string) {
@@ -190,7 +192,9 @@ export function EnvelopeFollow({ initial, client, notice, caseName, cases }: {
       </div>
       <p className="max-w-[56ch] text-[13.5px] leading-relaxed text-muted-foreground">
         {completed ? 'O certificado interno traz e-mails, IPs e navegadores de quem assinou. Quem assinou recebe uma versão sem esses dados.'
-          : 'O PDF assinado e o certificado aparecem aqui quando todos assinarem e o selo terminar.'}
+          : open(envelope.status) || envelope.status === 'finalizing'
+            ? 'O PDF assinado e o certificado aparecem aqui quando todos assinarem e o selo terminar.'
+            : 'Este envelope foi encerrado sem selo. Só o PDF original fica disponível.'}
       </p>
       {completed && envelope.vaultArchive && <VaultPanel envelopeId={envelope.id} archive={envelope.vaultArchive} clientId={client.id} cases={cases}
         stalled={archiving && polls >= POLL_TIMES}
