@@ -5,6 +5,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
 import { XIcon } from "@/components/ui/icons";
+import { CLIENT_COPY } from "@/components/landing/client-copy";
 import { PaperSky } from "@/components/landing/paper-sky";
 import { cn } from "@/lib/utils";
 
@@ -119,10 +120,7 @@ const moduleDetails: Record<string, { title: string; description: string }> = {
     title: "Cadastro, casos e histórico de clientes",
     description: "Reúna dados de contato, áreas de atuação, observações, casos vinculados no Cofre e todas as tarefas e reuniões de cada cliente.",
   },
-  "Portal do cliente": {
-    title: "Portal do cliente com convite próprio",
-    description: "Compartilhe somente os PDFs, documentos e cobranças que escolher liberar de cada caso, com orientação para assinatura pelo gov.br.",
-  },
+  "Portal do cliente": CLIENT_COPY.pill,
   "Cofre": {
     title: "Cofre de casos, arquivos e notas",
     description: "Organize cada caso com pastas públicas ou restritas, notas, prazos, tarefas, importação do Google Drive e compartilhamento entre escritórios.",

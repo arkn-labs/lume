@@ -485,7 +485,8 @@ export async function findVaultDocumentIncludingDeleted(officeId: string, docume
 export async function createVaultDocument(
   context: WorkspaceContext,
   upload: UploadRef,
-  options: { scope: string; caseId?: string | null; folderId?: string | null; documentId?: string; origin?: { kind: VaultOriginKind; id: string; version?: number }; independentUpload?: boolean; policy: ContentPolicy },
+  options: { scope: string; caseId?: string | null; folderId?: string | null; documentId?: string; origin?: { kind: VaultOriginKind; id: string; version?: number };
+    independentUpload?: boolean; policy: ContentPolicy; onCreate?: (tx: Transaction, documentId: string) => Promise<void> },
 ) {
   const { officeId, userId } = context;
   const scope: VaultScope = options.scope === "case" ? "case" : options.scope === "library" ? "library" : (() => { throw new VaultHttpError(400, "Escolha o destino do documento."); })();
@@ -518,6 +519,7 @@ export async function createVaultDocument(
       .run(randomUUID(), officeId, id, upload.originalName, upload.storageKey, upload.mimeType, upload.byteSize, upload.sha256, userId, JSON.stringify(policy), options.independentUpload && !options.origin && !context.invocation ? userId : null);
     if (options.origin) await tx.prepare('INSERT INTO vault_agent_origin(document_id,source_kind,source_id,source_version,user_id) VALUES(?,?,?,?,?)')
       .run(id, options.origin.kind, options.origin.id, options.origin.version ?? null, userId);
+    await options.onCreate?.(tx, id);
   });
   return (await findVaultDocument(officeId, id, userId))!;
 }

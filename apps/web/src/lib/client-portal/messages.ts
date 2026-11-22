@@ -71,9 +71,11 @@ export const clientThread = async (context: ClientContext, accessId: string) => 
 
 /** Opening the thread: the office's messages count as read by the client. */
 export async function markClientRead(context: ClientContext, accessId: string) {
-  const access = await requireClientPortalAccess(context, accessId);
-  await database.prepare("UPDATE portal_message SET read_at=clock_timestamp() WHERE office_id=? AND client_id=? AND sender_kind='office' AND read_at IS NULL").run(access.office_id, access.client_id);
-  return { read: true };
+  return aclTransaction(async tx => {
+    const access = await requireClientPortalAccess(context, accessId, tx, true);
+    await tx.prepare("UPDATE portal_message SET read_at=clock_timestamp() WHERE office_id=? AND client_id=? AND sender_kind='office' AND read_at IS NULL").run(access.office_id, access.client_id);
+    return { read: true };
+  });
 }
 
 export async function sendClientMessage(context: ClientContext, accessId: string, raw: unknown) {

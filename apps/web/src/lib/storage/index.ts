@@ -1,8 +1,11 @@
 import 'server-only';
 import { randomUUID } from 'node:crypto';
-import { mkdir, readFile, unlink, writeFile } from 'node:fs/promises';
+import { link, mkdir, readFile, unlink, writeFile } from 'node:fs/promises';
+import { createReadStream } from 'node:fs';
 import { basename, relative, resolve, sep } from 'node:path';
-import { containerBindingFetch } from '../container-bindings';
+import { Readable } from 'node:stream';
+import { ContainerBindingError, containerBindingFetch } from '../container-bindings';
+import { OBJECT_STORAGE_KEY } from './key-contract';
 
 /**
  * Object storage for Vault originals. Keys are minted here and never accepted from a request:
@@ -11,9 +14,11 @@ import { containerBindingFetch } from '../container-bindings';
  */
 export interface ObjectStorage {
   put(key: string, data: Buffer, options?: { signal?: AbortSignal }): Promise<void>;
+  putIfAbsent?(key: string, data: Buffer, options?: { signal?: AbortSignal }): Promise<boolean>;
   putFile?(key: string, file: File): Promise<void>;
   get(key: string, options?: { signal?: AbortSignal }): Promise<Buffer>;
   getStream?(key: string): Promise<ReadableStream<Uint8Array>>;
+  openRead?(key: string, options?: { signal?: AbortSignal }): Promise<ReadableStream<Uint8Array>>;
   delete(key: string, options?: { signal?: AbortSignal }): Promise<void>;
   /** Backends that predate the key format implement this; the rest reject and the caller stops. */
   deleteLegacy?(key: string): Promise<void>;
@@ -21,7 +26,7 @@ export interface ObjectStorage {
 
 /** The narrow subset of an R2 bucket binding used by the Vault storage adapter. */
 export interface R2BucketBinding {
-  put(key: string, value: ArrayBufferView | Blob): Promise<unknown>;
+  put(key: string, value: ArrayBufferView | Blob, options?: { onlyIf: Headers }): Promise<unknown>;
   get(key: string): Promise<{ body?: ReadableStream<Uint8Array>; arrayBuffer(): Promise<ArrayBuffer> } | null>;
   delete(key: string): Promise<unknown>;
 }
@@ -29,9 +34,6 @@ export interface R2BucketBinding {
 export class StorageError extends Error {
   constructor(public readonly code: 'invalid_key' | 'not_found' | 'backend', message: string) { super(message); }
 }
-
-/** office/uuid/uuid.ext — no user input, no separators beyond the ones this function writes. */
-const KEY_PATTERN = /^[0-9a-f-]{36}\/[0-9a-f-]{36}\/[0-9a-f-]{36}(\.[a-z0-9]{1,8})?$/;
 
 export function storageKey(officeId: string, documentId: string, extension = ''): string {
   if (!/^[0-9a-f-]{36}$/i.test(officeId) || !/^[0-9a-f-]{36}$/i.test(documentId)) {
@@ -43,7 +45,7 @@ export function storageKey(officeId: string, documentId: string, extension = '')
 }
 
 export function assertStorageKey(key: string): string {
-  if (!KEY_PATTERN.test(key)) throw new StorageError('invalid_key', 'Referência de armazenamento inválida.');
+  if (!OBJECT_STORAGE_KEY.test(key)) throw new StorageError('invalid_key', 'Referência de armazenamento inválida.');
   return key;
 }
 
@@ -64,6 +66,30 @@ class LocalObjectStorage implements ObjectStorage {
     const full = this.path(key);
     await mkdir(resolve(full, '..'), { recursive: true });
     await writeFile(full, data, { flag: 'wx', mode: 0o600, signal: options?.signal });
+  }
+
+  async putIfAbsent(key: string, data: Buffer, options?: { signal?: AbortSignal }) {
+    const full = this.path(key);
+    const temporary = `${full}.${randomUUID()}.tmp`;
+    await mkdir(resolve(full, '..'), { recursive: true });
+    try {
+      await writeFile(temporary, data, { flag: 'wx', mode: 0o600, signal: options?.signal });
+      options?.signal?.throwIfAborted();
+      await link(temporary, full);
+      return true;
+    } catch (error) {
+      if (error instanceof Error && 'code' in error && error.code === 'EEXIST') return false;
+      throw error;
+    } finally {
+      await unlink(temporary).catch((error: NodeJS.ErrnoException) => {
+        if (error.code !== 'ENOENT') throw error;
+      });
+    }
+  }
+
+  async openRead(key: string, options?: { signal?: AbortSignal }) {
+    const stream = createReadStream(this.path(key), { signal: options?.signal });
+    return Readable.toWeb(stream) as ReadableStream<Uint8Array>;
   }
 
   async get(key: string, options?: { signal?: AbortSignal }) {
@@ -127,6 +153,31 @@ class R2ObjectStorage implements ObjectStorage {
     await client.send(new PutObjectCommand({ Bucket: this.config.bucket, Key: this.validateKey(key), Body: data }), { abortSignal: options?.signal });
   }
 
+  async putIfAbsent(key: string, data: Buffer, options?: { signal?: AbortSignal }) {
+    const { PutObjectCommand, S3ServiceException } = await import('@aws-sdk/client-s3');
+    const client = await this.client();
+    try {
+      await client.send(new PutObjectCommand({ Bucket: this.config.bucket, Key: this.validateKey(key), Body: data, IfNoneMatch: '*' }), { abortSignal: options?.signal });
+      return true;
+    } catch (error) {
+      if (error instanceof S3ServiceException && error.$metadata.httpStatusCode === 412) return false;
+      throw error;
+    }
+  }
+
+  async openRead(key: string, options?: { signal?: AbortSignal }) {
+    const { GetObjectCommand } = await import('@aws-sdk/client-s3');
+    const client = await this.client();
+    try {
+      const response = await client.send(new GetObjectCommand({ Bucket: this.config.bucket, Key: this.validateKey(key) }), { abortSignal: options?.signal });
+      if (!response.Body) throw new StorageError('not_found', 'Arquivo original não encontrado.');
+      return response.Body.transformToWebStream();
+    } catch (error) {
+      if (error instanceof Error && error.name === 'NoSuchKey') throw new StorageError('not_found', 'Arquivo original não encontrado.');
+      throw error;
+    }
+  }
+
   async get(key: string, options?: { signal?: AbortSignal }) {
     const { GetObjectCommand } = await import('@aws-sdk/client-s3');
     const client = await this.client();
@@ -182,6 +233,12 @@ class BoundR2ObjectStorage implements ObjectStorage {
     }
   }
 
+  async putIfAbsent(key: string, data: Buffer, options?: { signal?: AbortSignal }) {
+    options?.signal?.throwIfAborted();
+    const result = await this.binding.put(this.validateKey(key), data, { onlyIf: new Headers({ 'If-None-Match': '*' }) });
+    return result !== null;
+  }
+
   async get(key: string) {
     try {
       const object = await this.binding.get(this.validateKey(key));
@@ -221,7 +278,21 @@ export async function remoteObjectStorage(validateKey: (key:string)=>string = as
     const path = (key: string) => `/objects/${encodeURIComponent(validateKey(key))}`;
     return {
       async put(key, data, options) { await containerBindingFetch(path(key), { method: 'PUT', body: new Uint8Array(data), signal: options?.signal }); },
+      async putIfAbsent(key, data, options) {
+        try {
+          await containerBindingFetch(path(key), { method: 'PUT', headers: { 'If-None-Match': '*' }, body: new Uint8Array(data), signal: options?.signal });
+          return true;
+        } catch (error) {
+          if (error instanceof ContainerBindingError && error.status === 412) return false;
+          throw error;
+        }
+      },
       async get(key, options) { return Buffer.from(await (await containerBindingFetch(path(key), { signal: options?.signal })).arrayBuffer()); },
+      async openRead(key, options) {
+        const response = await containerBindingFetch(path(key), { signal: options?.signal });
+        if (!response.body) throw new StorageError('backend', 'Armazenamento de documentos indisponível.');
+        return response.body;
+      },
       async delete(key, options) { await containerBindingFetch(path(key), { method: 'DELETE', signal: options?.signal }); },
     };
   }

@@ -6,6 +6,7 @@ const nextConfig: NextConfig = {
   // Keep isolated QA and verification servers from sharing Next's output and dev lock with the main app.
   distDir: ['.next-research-qa', '.next-verify', '.next-agent-verify'].find(dir => dir === process.env.K5_NEXT_DIST_DIR) ?? '.next',
   devIndicators: false,
+  logging: { incomingRequests: { ignore: [/^\/api\/sign\/download(?:\/|\?|$)/i] } },
   transpilePackages: ['@k5/tutorial-library'],
   // Reopening a page seen in the last 30s comes from the router cache instead of a new render.
   // Mutations call router.refresh(), which clears that cache, so an edit is never hidden.
@@ -27,6 +28,12 @@ const nextConfig: NextConfig = {
         { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
         { key: "Service-Worker-Allowed", value: "/" },
         { key: "Content-Security-Policy", value: "default-src 'self'; script-src 'self'" },
+      ],
+    }, {
+      source: '/sign',
+      headers: [
+        { key: 'Cache-Control', value: 'private, no-store' },
+        { key: 'Referrer-Policy', value: 'no-referrer' },
       ],
     }];
   },

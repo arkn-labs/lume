@@ -6,7 +6,7 @@ export const PLAN_INCLUDES = [
   "O Sig, agente jurídico em todas as telas",
   "Playbooks jurídicos prontos",
   "Cofre de casos, arquivos e notas",
-  "Portal do cliente e compartilhamento",
+  "Portal do cliente com assinatura",
   "Agenda, tarefas e prazos",
   "Clientes, associados e auditoria",
   "E-mails no Gmail e mensagens",

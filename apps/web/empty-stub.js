@@ -27,5 +27,6 @@ export const DOMMatrix = unavailable;
 export const getDocument = unavailable;
 // tesseract.js
 export const createWorker = unavailable;
+export const createNodeSignProcessor = unavailable;
 const canvas = new Proxy({}, { get: unavailable, apply: unavailable });
 export default canvas;

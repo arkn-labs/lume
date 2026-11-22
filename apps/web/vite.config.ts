@@ -4,6 +4,7 @@ import { sentryBuildOptions } from './scripts/sentry-build';
 import { phosphorWeights } from './scripts/phosphor-weights';
 import vinext from "vinext";
 import { cloudflare } from "@cloudflare/vite-plugin";
+import { fileURLToPath } from 'node:url';
 // import.meta.dirname rather than __dirname: this package is ESM ("type": "module").
 const localDatabase = loadEnv('development',process.cwd(),'DATABASE_URL').DATABASE_URL;
 if (localDatabase) process.env.CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE ??= localDatabase;
@@ -44,6 +45,8 @@ export default defineConfig(({ mode }) => ({
     // worker. Stubbing beats externalising because an external import would resolve at build time
     // and then fail at runtime, in production, on a document a person just uploaded.
     alias: [
+      // Signing parses and renders PDFs in Node. Exclude the local adapter even if its branch is retained.
+      { find: /^\.\/processor-node$/, replacement: fileURLToPath(new URL('./empty-stub.js', import.meta.url)) },
       { find: /^@napi-rs\/canvas(\/.*)?$/, replacement: new URL("./empty-stub.js", import.meta.url).pathname },
       { find: /^pdfjs-dist(\/.*)?$/, replacement: new URL("./empty-stub.js", import.meta.url).pathname },
       { find: /^tesseract\.js(\/.*)?$/, replacement: new URL("./empty-stub.js", import.meta.url).pathname },

@@ -7,6 +7,9 @@ import { personalEmailSettings, sendPersonalEmail } from './personal-chat/email-
 import { captureOperationalError } from './observability/report';
 import { turnstileEnabled, verifyTurnstile } from './turnstile';
 import { emailChangeNotice, passwordResetEmail, verificationEmail } from './auth-email';
+import { portalOtpEmail } from './client-portal/emails';
+import { APIError } from 'better-auth/api';
+import { authErrorMessage } from './auth-validation';
 
 const secret = process.env.BETTER_AUTH_SECRET;
 if (!secret || secret.length < 32) throw new Error('Configure BETTER_AUTH_SECRET com pelo menos 32 caracteres. Em dev, execute pnpm db:setup.');
@@ -31,6 +34,17 @@ const settings = {
       if (result.state !== 'accepted') captureOperationalError(new Error('Password reset email was not accepted.'), 'auth.password-reset.delivery');
     });
   } },
+  portalOtp: {
+    enabled: () => Boolean(personalEmailSettings()),
+    send: async ({ email, otp, minutes }: { email: string; otp: string; minutes: number }) => {
+      const origin = process.env.BETTER_AUTH_URL ?? 'http://localhost:3000';
+      const result = await sendPersonalEmail({ to: email, ...portalOtpEmail({ otp, minutes, origin }) });
+      if (result.state !== 'accepted') {
+        captureOperationalError(new Error('Portal OTP email was not accepted.'), 'client-portal.otp-email', { code: result.code });
+        throw new APIError('SERVICE_UNAVAILABLE', { code: 'EMAIL_DELIVERY_FAILED', message: authErrorMessage('EMAIL_DELIVERY_FAILED') });
+      }
+    },
+  },
   signUpChallenge: { enabled: turnstileEnabled, verify: verifyTurnstile },
   secret, baseURL: process.env.BETTER_AUTH_URL ?? 'http://localhost:3000', idleSeconds,
   extraOrigins: process.env.BETTER_AUTH_TRUSTED_ORIGINS?.split(',').map(origin=>origin.trim()).filter(Boolean),

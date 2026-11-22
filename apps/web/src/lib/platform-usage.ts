@@ -98,16 +98,32 @@ const featureSources = {
   casePages: { table: 'case_page', person: 'created_by', at: 'created_at' },
   calc: { table: 'legal_calculation', person: 'created_by', at: 'updated_at' },
   feeQuotes: { table: 'fee_quote', person: 'created_by', at: 'created_at' },
-  signatures: { table: 'signature_request', person: 'requested_by', at: 'created_at' },
+  signatures: { table: `(SELECT office_id, requested_by, requested_at FROM portal_signature_request
+    UNION ALL SELECT office_id, created_by, sent_at FROM sign_envelope WHERE sent_at IS NOT NULL)`,
+    person: 'requested_by', at: 'requested_at' },
 } as const;
-export type UsageFeature = keyof typeof featureSources;
+export type UsageFeature = keyof typeof featureSources | 'portal';
 
 export async function usageByFeature(db: Database, filters: UsageFilters): Promise<FeatureUsage[]> {
   const s = scope(filters);
-  const entries = Object.entries(featureSources) as [UsageFeature, (typeof featureSources)[UsageFeature]][];
-  const rows = await db.prepare(entries.map(([feature, source]) => `SELECT '${feature}' AS feature, count(*)::int AS uses,
-      count(DISTINCT f.${source.person})::int AS people FROM ${source.table} f WHERE ${s.where('f', source.at)}`).join(' UNION ALL '))
-    .all<FeatureUsage>(...entries.flatMap(() => s.params()));
+  const entries = Object.entries(featureSources) as [keyof typeof featureSources, (typeof featureSources)[keyof typeof featureSources]][];
+  const portalSources = [
+    `SELECT COALESCE(a.user_id, a.invited_by) AS person FROM client_portal_access a WHERE a.revoked_at IS NULL
+      AND COALESCE(a.last_access_at, a.accepted_at, a.created_at) >= CURRENT_TIMESTAMP - make_interval(days => ?)
+      AND (CAST(? AS TEXT) IS NULL OR a.office_id = ?)`,
+    `SELECT f.created_by AS person FROM client_portal_file f WHERE f.revoked_at IS NULL AND ${s.where('f', 'created_at')}`,
+    `SELECT sr.requested_by AS person FROM portal_signature_request sr WHERE ${s.where('sr', 'requested_at')}`,
+    `SELECT e.created_by AS person FROM sign_envelope e WHERE e.portal_access_id IS NOT NULL AND ${s.where('e', 'sent_at')}`,
+    `SELECT m.sender_user_id AS person FROM portal_message m WHERE ${s.where('m', 'created_at')}`,
+    `SELECT t.created_by AS person FROM portal_task t WHERE ${s.where('t', 'created_at')}`,
+  ];
+  const queries = [
+    ...entries.map(([feature, source]) => `SELECT '${feature}' AS feature, count(*)::int AS uses,
+      count(DISTINCT f.${source.person})::int AS people FROM ${source.table} f WHERE ${s.where('f', source.at)}`),
+    `SELECT 'portal' AS feature, count(*)::int AS uses, count(DISTINCT p.person)::int AS people FROM (${portalSources.join(' UNION ALL ')}) p`,
+  ];
+  const rows = await db.prepare(queries.join(' UNION ALL '))
+    .all<FeatureUsage>(...Array.from({ length: entries.length + portalSources.length }, () => s.params()).flat());
   return rows.sort((a, b) => b.uses - a.uses);
 }
 

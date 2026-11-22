@@ -16,7 +16,9 @@ import { calendarDays, localDate, monthMarks } from '@/lib/calendar-days';
 import { legalAreaLabels, legalAreas, type AgendaActivity, type CrmClient } from '@/lib/capabilities/agenda';
 import { useDebouncedValue } from '@/lib/use-debounced-value';
 import { changeListItem, writeOptimistically } from '@/lib/query/optimistic';
-import { capabilityQuery, invalidateWorkspaceData, queryErrorMessage, readCapability, useCapabilityQuery, WORKSPACE_KEY } from '@/lib/query/workspace-query';
+import { capabilityQuery, invalidateWorkspaceData, queryErrorMessage, readCapability, useCapabilityQuery, useWorkspaceQuery, WORKSPACE_KEY } from '@/lib/query/workspace-query';
+import { portalClientStatusesDto, type PortalClientStatus } from '@/lib/client-portal/overview-contracts';
+import { portalHidden } from './client-portal/office-status';
 import { MonthCard } from './agenda-calendar';
 import { FilterMenu, SearchField } from './agenda-filters';
 import { ChoiceGroup, SegmentedBar, StatusText } from '@/components/canvas/canvas-controls';
@@ -184,6 +186,14 @@ export function AgendaWorkspace({ initialCaseId, initialClientId, initialActivit
   const refreshing = listQuery.isFetching && !loading;
   const listFailure = listQuery.error && !listQuery.data ? queryErrorMessage(listQuery.error, 'Não foi possível carregar.') : '';
   const moves = useTaskMoves(activities);
+  // The portal's state for the clients on screen, in one read; people who only see shared cases get nothing.
+  const portalIds = view === 'clients' ? clientRows.map(client => client.id).join(',') : '';
+  const portalQuery = useWorkspaceQuery<unknown>(['client-portal-statuses', portalIds], portalIds ? `/api/client-portal/overview/clients?ids=${encodeURIComponent(portalIds)}` : null);
+  const portalStatuses = useMemo(() => {
+    const parsed = portalQuery.data === undefined ? null : portalClientStatusesDto.safeParse(portalQuery.data);
+    return new Map<string, PortalClientStatus>(parsed?.success ? parsed.data.clients.map(status => [status.clientId, status]) : []);
+  }, [portalQuery.data]);
+  const portalFailure = Boolean(portalIds) && Boolean(portalQuery.error) && !portalHidden(portalQuery.error) && !portalStatuses.size;
 
   // Labels for the rows: clients beyond the first page of the CRM are read one by one, through the cache.
   useEffect(() => {
@@ -237,7 +247,7 @@ export function AgendaWorkspace({ initialCaseId, initialClientId, initialActivit
   const onDay = (activity: AgendaActivity) => activityDate(activity) === today;
   const problem = failure || listFailure || activityFailure || optionsFailure;
   const empty = view === 'tasks' && situation !== 'open' ? `Nenhuma tarefa ${situation === 'completed' ? 'concluída' : 'cancelada'}.` : head.empty;
-  const rows = view === 'clients' ? clientRows.map(client => <ClientRow key={client.id} client={client} />)
+  const rows = view === 'clients' ? clientRows.map(client => <ClientRow key={client.id} client={client} portal={portalStatuses.get(client.id)} />)
     : view === 'tasks' ? activities.map(activity => <TaskRow key={activity.id} activity={activity} today={today} names={names} busy={busy || toggling.has(activity.id)} onToggle={activity => void toggle(activity)} />)
     : activities.filter(activity => day !== today || !onDay(activity)).map(activity => <AgendaRow key={activity.id} activity={activity} today={today} names={names} onOpen={activity => setEditor({ mode: 'activity', activity })} />);
 
@@ -256,6 +266,10 @@ export function AgendaWorkspace({ initialCaseId, initialClientId, initialActivit
         <div className="flex flex-col gap-0.5">{group.tasks.map(taskRow)}</div>
       </section>)}</div>
       : <div className="flex flex-col gap-0.5">{rows}</div>}
+    {view === 'clients' && portalFailure && <div className="flex flex-wrap items-center gap-2 text-[13.5px] text-muted-foreground">
+      Não foi possível carregar o portal dos clientes.
+      <Button variant="outline" size="sm" onClick={() => void portalQuery.refetch()}>Tentar novamente</Button>
+    </div>}
     {!loading && !listFailure && !board && total > PAGE && <div className="flex items-center justify-between gap-3 pt-2">
       <span className="text-[13px] text-muted-foreground tabular-nums">{offset + 1}–{Math.min(offset + PAGE, total)} de {total}</span>
       <div className="flex gap-1"><Button variant="ghost" disabled={offset === 0} onClick={() => setOffset(offset - PAGE)}>Anterior</Button><Button variant="ghost" disabled={offset + PAGE >= total} onClick={() => setOffset(offset + PAGE)}>Próxima</Button></div>

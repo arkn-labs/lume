@@ -1,60 +1,200 @@
 'use client';
-import { useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { type PortalTask } from '@/lib/client-portal/work-contracts';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Failure, Field } from '@/components/honorarios/fields';
-import { dateTime, dayLabel, portalCall, portalPost, useAction } from './client';
+import { Failure } from '@/components/honorarios/fields';
+import { CameraIcon, CheckCircleIcon, CircleIcon, CircleNotchIcon, FileIcon, UploadSimpleIcon } from '@/components/ui/icons';
+import { cn } from '@/lib/utils';
+import { MAX_UPLOAD_BYTES, UPLOAD_ACCEPT, dueLabel, portalCall, portalPost, toneClass, useAction, whenLabel } from './client';
 
-/** What the office asked of the client. The client marks a task as done and may attach files to it. */
-export function PortalTasks({ accessId, tasks, reload, className }: { accessId: string; tasks: PortalTask[]; reload: () => void; className: string }) {
-  const open = tasks.filter(task => task.state === 'open');
-  const done = tasks.filter(task => task.state === 'done');
-  return <section aria-labelledby="portal-tasks" className={className}>
-    <h2 id="portal-tasks" className="border-b pb-4 text-[19px] tracking-[-0.015em]">Pendências</h2>
-    {open.length ? <div className="divide-y">{open.map(task => <TaskItem key={task.id} accessId={accessId} task={task} reload={reload} />)}</div>
-      : <p className="py-6 text-sm text-muted-foreground">Nenhuma pendência no momento. Quando o escritório pedir algo, aparece aqui.</p>}
-    {done.length > 0 && <div className="border-t pt-4">
-      <h3 className="pb-1 text-[15px] font-medium">Concluídas</h3>
-      <div className="divide-y">{done.map(task => <div key={task.id} className="min-w-0 py-3"><p className="break-words text-[15px]">{task.title}</p>
-        <p className="text-xs text-muted-foreground">Marcada como feita em {task.doneAt ? dateTime(task.doneAt) : ''}{task.files.length ? ` · ${task.files.length} ${task.files.length === 1 ? 'arquivo' : 'arquivos'}` : ''}</p></div>)}</div>
-    </div>}
-  </section>;
+const extensions: Record<string, string> = { 'image/jpeg': '.jpg', 'image/png': '.png', 'application/pdf': '.pdf' };
+/** A camera photo may come without an extension; the server reads the type from the name. */
+function named(file: File) {
+  if (/\.[a-z0-9]{2,5}$/i.test(file.name) || !extensions[file.type]) return file;
+  return new File([file], `${file.name || 'foto'}${extensions[file.type]}`, { type: file.type });
 }
 
-function TaskItem({ accessId, task, reload }: { accessId: string; task: PortalTask; reload: () => void }) {
-  const [file, setFile] = useState<File | null>(null);
-  const attempt = useRef(crypto.randomUUID());
-  const input = useRef<HTMLInputElement>(null);
+/**
+ * Sends files to the office in one step: "Tirar foto" opens the phone's camera, "Escolher arquivo"
+ * the files. Each file keeps its own idempotency key until it is accepted, so a retry after a
+ * failure sends only what is missing and never twice. `onSent` runs once everything arrived.
+ */
+export function Uploader({ base, taskId, itemId, installmentId, multiple = true, disabled, onSent, label = 'Escolher arquivo', target }: {
+  base: string; taskId?: string; itemId?: string; installmentId?: string; multiple?: boolean; disabled?: boolean;
+  onSent: (count: number) => Promise<string | void> | string | void; label?: string;
+  /** What the files are for, in the buttons' accessible names when there are several uploaders ("RG"). */
+  target?: string;
+}) {
+  const [queue, setQueue] = useState<{ file: File; key: string; sent: boolean }[]>([]);
+  const [progress, setProgress] = useState('');
   const action = useAction();
-  const base = `/api/client-portal/${encodeURIComponent(accessId)}`;
-  async function attach(event: React.FormEvent) {
-    event.preventDefault();
-    if (!file) return;
+  const camera = useRef<HTMLInputElement>(null);
+  const picker = useRef<HTMLInputElement>(null);
+  const hint = useId();
+
+  async function send(items: { file: File; key: string; sent: boolean }[]) {
+    const tooBig = items.find(item => item.file.size > MAX_UPLOAD_BYTES);
+    if (tooBig) { action.setError(`${tooBig.file.name} passa de 20 MB. Escolha outro.`); return; }
+    setQueue(items);
     await action.run(async () => {
-      const form = new FormData(); form.set('file', file); form.set('idempotencyKey', attempt.current); form.set('taskId', task.id);
-      await portalCall(`${base}/files`, { method: 'POST', body: form });
-      setFile(null); if (input.current) input.current.value = ''; attempt.current = crypto.randomUUID(); reload();
-      return 'Arquivo enviado ao escritório.';
-    });
+      const total = items.length;
+      for (const [index, item] of items.entries()) {
+        if (item.sent) continue;
+        setProgress(total > 1 ? `Enviando ${index + 1} de ${total}…` : 'Enviando…');
+        const form = new FormData();
+        form.set('file', item.file); form.set('idempotencyKey', item.key);
+        if (taskId) form.set('taskId', taskId);
+        if (itemId) form.set('itemId', itemId);
+        if (installmentId) form.set('installmentId', installmentId);
+        await portalCall(`${base}/files`, { method: 'POST', body: form });
+        item.sent = true;
+      }
+      const done = await onSent(total);
+      setQueue([]);
+      return done;
+    }).finally(() => setProgress(''));
   }
-  return <div className="grid min-w-0 gap-3 py-5">
-    <div className="min-w-0">
-      <h3 className="break-words text-[15px] font-medium">{task.title}</h3>
-      <p className={task.overdue ? 'text-xs font-medium' : 'text-xs text-muted-foreground'}>{task.dueOn ? `${task.overdue ? 'Venceu em' : 'Prazo:'} ${dayLabel(task.dueOn)}` : 'Sem prazo'}{task.wantsFile ? ' · pede um arquivo anexado' : ''}</p>
-      {task.description && <p className="mt-2 break-words whitespace-pre-wrap text-sm text-muted-foreground">{task.description}</p>}
+
+  function choose(list: FileList | null, input: HTMLInputElement | null) {
+    const files = Array.from(list ?? []).map(named);
+    if (input) input.value = '';
+    if (files.length) void send(files.map(file => ({ file, key: crypto.randomUUID(), sent: false })));
+  }
+
+  const busy = disabled || action.pending;
+  const left = queue.filter(item => !item.sent);
+  return <div className="grid min-w-0 gap-3">
+    <div className="flex flex-wrap gap-3">
+      {/* `capture` opens the rear camera on a phone; a computer shows its file dialog. JPEG keeps iOS from sending HEIC. */}
+      <input ref={camera} type="file" accept="image/jpeg,image/png" capture="environment" className="sr-only" tabIndex={-1} aria-hidden="true" onChange={event => choose(event.target.files, event.target)} />
+      <input ref={picker} type="file" accept={UPLOAD_ACCEPT} multiple={multiple} className="sr-only" tabIndex={-1} aria-hidden="true" onChange={event => choose(event.target.files, event.target)} />
+      <Button type="button" className="min-h-11 rounded-full sm:hidden" disabled={busy} aria-describedby={hint} aria-label={target ? `Tirar foto: ${target}` : undefined} onClick={() => camera.current?.click()}>
+        <CameraIcon className="size-4" />Tirar foto
+      </Button>
+      <Button type="button" variant="outline" className="min-h-11 rounded-full max-sm:flex-1 sm:bg-primary sm:text-primary-foreground sm:hover:bg-primary/90" disabled={busy} aria-describedby={hint} aria-label={target ? `${label}: ${target}` : undefined} onClick={() => picker.current?.click()}>
+        <UploadSimpleIcon className="size-4" />{label}
+      </Button>
     </div>
-    {task.files.length > 0 && <p className="flex flex-wrap gap-x-4 text-sm">{task.files.map(item => <a key={item.id} href={item.url} className="inline-flex min-h-11 items-center break-all underline underline-offset-4">{item.name}</a>)}</p>}
-    <form onSubmit={event => void attach(event)} className="grid min-w-0 gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
-      <Field label="Anexar arquivo (PDF, DOCX, PNG ou JPG, até 20 MB)">{id => <Input id={id} ref={input} className="min-h-11" type="file" accept=".pdf,.docx,.png,.jpg,.jpeg" disabled={action.pending}
-        onChange={event => { setFile(event.target.files?.[0] ?? null); attempt.current = crypto.randomUUID(); }} />}</Field>
-      <Button type="submit" variant="outline" className="rounded-full" disabled={action.pending || !file}>{action.pending ? 'Enviando…' : 'Enviar arquivo'}</Button>
-    </form>
-    <div>
-      <Button className="rounded-full" disabled={action.pending || (task.wantsFile && !task.files.length)}
-        onClick={() => void action.run(async () => { await portalPost(`${base}/tasks/${encodeURIComponent(task.id)}`, {}); reload(); return 'Pendência marcada como feita.'; })}>Marcar como feita</Button>
-      {task.wantsFile && !task.files.length && <p className="mt-2 text-xs text-muted-foreground">Anexe o arquivo pedido para poder marcar como feita.</p>}
-    </div>
-    <Failure message={action.error} />{action.notice && <p role="status" className="text-sm">{action.notice}</p>}
+    <p id={hint} className="text-[13px] text-muted-foreground">PDF, DOCX, PNG ou JPG, até 20 MB{multiple ? '. Pode escolher vários.' : '.'}</p>
+    {progress && <p role="status" className="flex items-center gap-2 text-[14px]"><CircleNotchIcon className="size-4 animate-spin motion-reduce:animate-none" />{progress}</p>}
+    <Failure message={action.error} />
+    {action.error && left.length > 0 && <div className="flex flex-wrap items-center gap-3">
+      <Button type="button" variant="outline" className="min-h-11 rounded-full" disabled={busy} onClick={() => void send(queue)}>Tentar de novo</Button>
+      <span className="text-[13px] text-muted-foreground">{left.length === queue.length ? 'Nada foi enviado ainda.' : `Falta enviar ${left.length} de ${queue.length}.`}</span>
+    </div>}
+    {action.notice && <p role="status" className="flex items-center gap-2 text-[14px] text-success-ink"><CheckCircleIcon className="size-4" />{action.notice}</p>}
   </div>;
+}
+
+type Item = PortalTask['items'][number];
+
+/** An item as the client reads it, in its color. */
+function itemState(item: Item, open: boolean): { text: string; tone: keyof typeof toneClass } {
+  if (item.state === 'accepted') return { text: 'Conferido', tone: 'done' };
+  if (item.state === 'submitted') return { text: 'Enviado', tone: 'done' };
+  if (item.state === 'returned') return { text: item.returnReason ? `O escritório pediu de novo: ${item.returnReason}` : 'O escritório pediu de novo', tone: 'late' };
+  return { text: open ? 'Falta enviar' : 'Não enviado', tone: open ? 'pending' : 'quiet' };
+}
+
+/**
+ * One request of the office. A checklist sends a file per item, and the last item sent completes
+ * the request on the server. Without one, sending the files completes it when it asks for a file,
+ * and "Já fiz" otherwise. A request the office returned says why at the top, in red.
+ */
+export function TaskView({ base, task, reload, headingRef }: { base: string; task: PortalTask; reload: () => void; headingRef: React.Ref<HTMLHeadingElement> }) {
+  const [justDone, setJustDone] = useState(false);
+  const action = useAction();
+  const doneRef = useRef<HTMLParagraphElement>(null);
+  const due = task.dueOn ? dueLabel(task.dueOn) : null;
+  const done = justDone || task.state === 'done';
+  const open = task.state === 'open';
+  const current = task.files.filter(file => file.currentSubmission);
+  const returnedItems = task.items.filter(item => item.state === 'returned').length;
+  const returned = open && task.reviewState === 'returned'
+    ? task.returnReason ? `O escritório pediu de novo: ${task.returnReason}`
+      : returnedItems ? `O escritório pediu de novo ${returnedItems === 1 ? '1 item' : `${returnedItems} itens`}.` : 'O escritório pediu de novo.'
+    : null;
+  // The last item's upload completes the request on the server: the view turns done after the reload.
+  const [wasOpen, setWasOpen] = useState(open);
+  if (wasOpen !== open) { setWasOpen(open); if (wasOpen && task.state === 'done') setJustDone(true); }
+  useEffect(() => { if (justDone) doneRef.current?.focus(); }, [justDone]);
+  // An item's uploader goes away once the item counts as sent; focus moves to that item's state, so the
+  // keyboard does not fall back to the page. The request's own "done" line takes it when it was the last.
+  const sentItem = useRef<string | null>(null);
+  useEffect(() => {
+    const id = sentItem.current;
+    if (!id || justDone) return;
+    const item = task.items.find(row => row.id === id);
+    if (item && item.state !== 'pending' && item.state !== 'returned') {
+      document.getElementById(`task-item-state-${id}`)?.focus();
+      sentItem.current = null;
+    }
+  }, [task.items, justDone]);
+
+  const complete = () => portalPost(`${base}/tasks/${encodeURIComponent(task.id)}`, {});
+  async function afterUpload() {
+    reload();
+    if (!task.wantsFile) return 'Enviado ao escritório.';
+    await complete();
+    setJustDone(true); reload();
+  }
+
+  return <article className="grid min-w-0 gap-6" aria-labelledby={`task-${task.id}`}>
+    <header className="grid gap-2">
+      <h2 id={`task-${task.id}`} ref={headingRef} tabIndex={-1} className="break-words text-[26px] leading-tight font-normal tracking-[-0.02em] outline-none md:text-[30px]">{task.title}</h2>
+      {returned ? <p className={cn('max-w-[60ch] break-words text-[15px]', toneClass.late)}>{returned}</p>
+        : done ? <p className={cn('text-[13.5px]', toneClass.done)}>{task.reviewState === 'accepted' ? 'Conferido pelo escritório' : `Feito${task.doneAt ? ` ${whenLabel(task.doneAt)}` : ''}`}</p>
+        : due ? <p className={cn('text-[13.5px]', toneClass[due.tone])}>{due.text}</p> : null}
+      {returned && due && <p className={cn('text-[13.5px]', toneClass[due.tone])}>{due.text}</p>}
+    </header>
+    {task.description && <p className="max-w-[60ch] break-words whitespace-pre-wrap text-[16px] leading-relaxed">{task.description}</p>}
+
+    {task.items.length > 0 ? <ol className="grid gap-7" aria-label="Itens do pedido">
+      {task.items.map(item => {
+        const state = itemState(item, open);
+        const sendable = open && (item.state === 'pending' || item.state === 'returned');
+        const Mark = item.state === 'submitted' || item.state === 'accepted' ? CheckCircleIcon : CircleIcon;
+        return <li key={item.id} className="grid min-w-0 gap-3">
+          <div className="flex min-w-0 items-start gap-3">
+            <Mark aria-hidden="true" weight={item.state === 'submitted' || item.state === 'accepted' ? 'fill' : 'regular'}
+              className={cn('mt-1 size-5 shrink-0', item.state === 'returned' ? 'text-destructive' : item.state === 'pending' ? 'text-muted-foreground' : 'text-success-ink')} />
+            <div className="grid min-w-0 gap-0.5">
+              <h3 className="break-words text-[17px] font-normal">{item.title}</h3>
+              <p id={`task-item-state-${item.id}`} tabIndex={-1} className={cn('break-words text-[13.5px] outline-none', toneClass[state.tone])}>{state.text}</p>
+            </div>
+          </div>
+          {item.files.some(file => file.currentSubmission) && <ul className="grid gap-1 pl-8" aria-label={`Arquivos de ${item.title}`}>
+            {item.files.filter(file => file.currentSubmission).map(file => <li key={file.id}><a href={file.url} className="inline-flex min-h-11 items-center gap-2 break-all text-[15px] underline-offset-4 hover:underline"><FileIcon className="size-4 shrink-0 text-muted-foreground" />{file.name}</a></li>)}
+          </ul>}
+          {sendable && <div className="pl-8"><Uploader base={base} taskId={task.id} itemId={item.id} target={item.title} onSent={() => { sentItem.current = item.id; reload(); return 'Enviado.'; }} /></div>}
+        </li>;
+      })}
+    </ol>
+    : current.length > 0 && <ul className="grid gap-1" aria-label="Arquivos enviados">
+      {current.map(file => <li key={file.id}><a href={file.url} className="inline-flex min-h-11 items-center gap-2 break-all text-[15px] underline-offset-4 hover:underline"><FileIcon className="size-4 shrink-0 text-muted-foreground" />{file.name}</a></li>)}
+    </ul>}
+
+    {done ? <p ref={doneRef} tabIndex={-1} role="status" className="flex items-center gap-2 text-[17px] text-success-ink outline-none"><CheckCircleIcon className="size-5" weight="fill" />{task.reviewState === 'accepted' ? 'O escritório conferiu.' : 'Enviado. O escritório vai conferir.'}</p>
+      : task.items.length > 0 ? null
+      : task.wantsFile ? <div className="grid gap-5">
+        <Uploader base={base} taskId={task.id} onSent={afterUpload} />
+        {/* Files sent before (or a completion that failed): one button finishes the request. */}
+        {current.length > 0 && <div className="grid gap-3">
+          <Button variant="outline" className="min-h-11 w-fit rounded-full" disabled={action.pending}
+            onClick={() => void action.run(async () => { await complete(); setJustDone(true); reload(); })}>{action.pending ? 'Concluindo…' : 'Concluir com estes arquivos'}</Button>
+          <Failure message={action.error} />
+        </div>}
+      </div>
+      : <div className="grid gap-5">
+        <div className="flex flex-wrap items-center gap-3">
+          <Button className="min-h-11 rounded-full" disabled={action.pending}
+            onClick={() => void action.run(async () => { await complete(); setJustDone(true); reload(); })}>{action.pending ? 'Salvando…' : 'Já fiz'}</Button>
+        </div>
+        <Failure message={action.error} />
+        <details className="group text-[14px]">
+          <summary className="inline-flex min-h-11 cursor-pointer items-center text-muted-foreground underline-offset-4 hover:underline">Anexar um arquivo</summary>
+          <div className="pt-3"><Uploader base={base} taskId={task.id} onSent={afterUpload} /></div>
+        </details>
+      </div>}
+  </article>;
 }

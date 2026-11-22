@@ -3,6 +3,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { ArrowDownIcon, CheckIcon } from "@/components/ui/icons";
 import { AccessCard } from "@/components/landing/access-card";
+import { CLIENT_COPY } from "@/components/landing/client-copy";
+import { LandingClient } from "@/components/landing/client-scene";
 import { sans } from "@/components/landing/fonts";
 import { HeroVideo, LandingAnnouncement, LandingHeader, LandingStages, ShowreelVideo } from "@/components/landing/landing-sections";
 import { LumeLogo } from "@/components/lume-logo";
@@ -63,6 +65,7 @@ const facts = [
   { label: "Cada citação", value: "conferida na fonte" },
   { label: "Permissões do Sig", value: "você escolhe quando confirmar" },
   { label: "Cada escritório", value: "vê só os próprios casos" },
+  CLIENT_COPY.hero,
 ];
 
 const questions = [
@@ -71,7 +74,7 @@ const questions = [
   { q: "Como o Sig trata as citações das minutas?", a: "O Sig compara cada citação com a fonte original e marca o resultado direto no texto — se confere, sustenta em parte, não tem fonte ou contradiz — junto aos comentários de revisão antes de você usar a peça." },
   { q: "Outros escritórios veem os meus casos?", a: "Não. Cada escritório acessa apenas os próprios casos e documentos, e você só compartilha um caso ou arquivo quando decide liberar." },
   { q: "A minuta sai no formato do meu escritório?", a: "Sim. Envie o modelo do Word do escritório nas configurações do Sig e a peça sai em DOCX ou PDF com a fonte, as margens e o espaçamento dele." },
-  { q: "Meus clientes podem acompanhar o caso?", a: "Sim. Pelo Portal do cliente, você envia um convite próprio e compartilha apenas os documentos, arquivos e cobranças que escolher de cada caso." },
+  CLIENT_COPY.faq,
   { q: "Funciona no celular?", a: "Sim. A Signum funciona no navegador do celular, pode ser instalada na tela inicial e avisa sobre prazos e tarefas." },
 ];
 
@@ -127,7 +130,7 @@ export default async function Landing({ searchParams }: { searchParams: SearchPa
     applicationSubCategory: "Software jurídico",
     operatingSystem: "Web",
     inLanguage: "pt-BR",
-    description: "Software jurídico com IA que confere cada citação contra a fonte, organiza prazos e documentos e compartilha casos via portal do cliente.",
+    description: CLIENT_COPY.jsonLd,
     offers: { "@type": "Offer", price: (plan.price / 100).toFixed(2), priceCurrency: "BRL", availability: "https://schema.org/InStock", url: `${siteUrl}#planos` },
     publisher: { "@id": `${siteUrl}#org` },
   };
@@ -167,7 +170,7 @@ export default async function Landing({ searchParams }: { searchParams: SearchPa
               </div>
               <AccessCard anchor="acesso" {...card} />
             </div>
-            <dl className="mt-12 grid lg:mt-20 gap-x-6 gap-y-4 self-start border-t border-white/25 pt-5 pb-4 sm:max-w-[560px] sm:grid-cols-3 sm:pb-10 lg:max-w-none lg:grid-cols-[repeat(3,max-content)] lg:gap-x-10 lg:pb-12">
+            <dl className="mt-12 grid lg:mt-20 gap-x-6 gap-y-4 self-start border-t border-white/25 pt-5 pb-4 sm:max-w-[560px] sm:grid-cols-2 sm:pb-10 lg:max-w-none lg:grid-cols-[repeat(2,max-content)] lg:gap-x-10 lg:pb-12 xl:grid-cols-[repeat(4,max-content)]">
               {facts.map(({ label, value }) => (
                 <div key={label}>
                   <dt className="text-[13px] text-white/70">{label}</dt>
@@ -197,6 +200,9 @@ export default async function Landing({ searchParams }: { searchParams: SearchPa
             and React hydrates one boundary at a time, yielding between them, instead of the whole page in
             one long task. None suspends, so the fallback never shows. */}
         <Suspense fallback={null}><LandingStages /></Suspense>
+
+        {/* The client's side: the office sends a document, the client signs it on the phone, the case has it back. */}
+        <Suspense fallback={null}><LandingClient /></Suspense>
 
         {/* The presentation: the fifteen-second film, played at half speed in a wide frame under its heading. */}
         <section id="apresentacao" aria-labelledby="apresentacao-title" className="scroll-mt-24 px-3 sm:px-6">

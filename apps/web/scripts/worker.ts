@@ -8,6 +8,10 @@ async function main() {
   const { processNextResearchDocumentRun } = await import('../src/lib/application/research-document-service');
   const { processNextFeedbackClassification } = await import('../src/lib/feedback-triage');
   const { processNextResearchExtraction } = await import('../src/lib/research/pdf');
+  const { drainSignFinalizations, expireSignEnvelopes } = await import('../src/lib/sign/finalization');
+  const { deliverSignNotices } = await import('../src/lib/sign/delivery');
+  const { sweepSignRateLimits } = await import('../src/lib/sign/rate-limit');
+  const { drainSignVaultArchives } = await import('../src/lib/sign/vault-archive');
   const { processNextIndexJob, processNextDeletion } = await import('../src/lib/knowledge/indexing');
   const { sweepExpiredUploadRefs } = await import('../src/lib/application/uploads-service');
   const { sweepExpiredSecretRefs } = await import('../src/lib/application/secrets-service');
@@ -31,7 +35,8 @@ async function main() {
       const indexed = await observeWorkerTask('knowledge.index', processNextIndexJob);
       const processed = await observeWorkerTask('documents.run', processNextRun);
       const extracted = await observeWorkerTask('research.extract', processNextResearchExtraction);
-      return ingested || indexed || processed || extracted;
+      const finalized = await observeWorkerTask('sign.finalization', drainSignFinalizations);
+      return ingested || indexed || processed || extracted || finalized;
     },
     verifyDocuments: async () => {
       const verified = await observeWorkerTask('documents.verify', processNextVerification);
@@ -42,11 +47,15 @@ async function main() {
     },
     maintain: async () => {
       const deleted = await processNextDeletion();
+      const notified = await observeWorkerTask('sign.notices', deliverSignNotices);
+      const archived = await observeWorkerTask('sign.vault-archive', drainSignVaultArchives);
 
       // Expired references are swept on a slow cadence; they are cleanup, not queue work.
       if (Date.now() > sweepAt) {
         await sweepExpiredUploadRefs();
         await sweepExpiredSecretRefs();
+        await expireSignEnvelopes();
+        await sweepSignRateLimits();
         sweepAt = Date.now() + 60_000;
       }
       if (Date.now() > researchSweepAt) {
@@ -56,7 +65,7 @@ async function main() {
         await sweepAgentTraces();
         researchSweepAt = Date.now() + 60 * 60_000;
       }
-      return deleted;
+      return deleted || notified || archived;
     },
     onError: error => {
       captureOperationalError(error, 'documents.worker');

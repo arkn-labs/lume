@@ -6,6 +6,7 @@ import { CapabilityError } from '@/lib/capabilities/errors';
 import type { WorkspaceContext } from '@/lib/application/context';
 import { recordAudit } from '@/lib/office-audit/record';
 import { clean, type AuditRequest } from '@/lib/office-audit/request';
+import { requirePortalCase } from './cases';
 import { notifyOffice } from './office-events';
 import { publishPortalArtifact, publishPortalVaultDocument, readPortalFile, requireClientPortalAccess, requirePortalStaff, type ClientContext } from './service';
 import * as work from './work-contracts';
@@ -19,7 +20,7 @@ import * as work from './work-contracts';
  * signed record is final (trigger in migration 0113).
  */
 const missing = () => new CapabilityError('NOT_FOUND', 'Documento não encontrado.');
-const columns = `r.id,r.file_id AS fileId,f.name AS fileName,r.title,r.message,r.state,r.document_sha256 AS documentSha256,r.requested_at AS requestedAt,
+const columns = `r.id,r.file_id AS fileId,f.name AS fileName,r.title,r.message,r.state,r.case_id AS caseId,r.document_sha256 AS documentSha256,r.requested_at AS requestedAt,
   r.first_viewed_at AS firstViewedAt,r.signed_at AS signedAt,r.signer_name AS signerName,r.cancelled_at AS cancelledAt`;
 const officeColumns = `${columns},r.signer_email AS signerEmail,r.signer_ip AS signerIp,r.signer_user_agent AS signerUserAgent,r.acceptance_text AS acceptanceText`;
 
@@ -28,20 +29,23 @@ export async function requestSignature(context: WorkspaceContext, raw: unknown) 
   context = await requirePortalStaff(context, input.clientId, true);
   const requestId = await aclTransaction(async tx => {
     await requirePortalStaff(context, input.clientId, true, tx);
+    const caseId = input.caseId ?? null;
+    if (caseId) await requirePortalCase(context, input.clientId, caseId, tx);
     const file = await tx.prepare(`SELECT id,sha256 FROM client_portal_file WHERE office_id=? AND client_id=? AND id=? AND kind='published' AND revoked_at IS NULL FOR SHARE`)
       .get<{ id: string; sha256: string }>(context.officeId, input.clientId, input.fileId);
     if (!file) throw missing();
     if (!await tx.prepare('SELECT 1 FROM client_portal_access WHERE office_id=? AND client_id=? AND revoked_at IS NULL').get(context.officeId, input.clientId))
       throw new CapabilityError('CONFLICT', 'Libere o acesso do cliente ao portal antes de pedir uma assinatura.');
     const id = randomUUID();
-    const inserted = await tx.prepare(`INSERT INTO portal_signature_request(id,office_id,client_id,file_id,title,message,document_sha256,requested_by,idempotency_key)
-      VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(office_id,requested_by,idempotency_key) DO NOTHING`)
-      .run(id, context.officeId, input.clientId, file.id, input.title, input.message || null, file.sha256, context.userId, input.idempotencyKey);
-    const row = await tx.prepare('SELECT id,file_id,client_id FROM portal_signature_request WHERE office_id=? AND requested_by=? AND idempotency_key=?')
-      .get<{ id: string; file_id: string; client_id: string }>(context.officeId, context.userId, input.idempotencyKey);
-    if (!row || row.file_id !== file.id || row.client_id !== input.clientId) throw new CapabilityError('CONFLICT', 'Esta chave de envio já foi usada para outro documento.');
+    const inserted = await tx.prepare(`INSERT INTO portal_signature_request(id,office_id,client_id,file_id,title,message,document_sha256,requested_by,idempotency_key,case_id)
+      VALUES(?,?,?,?,?,?,?,?,?,?) ON CONFLICT(office_id,requested_by,idempotency_key) DO NOTHING`)
+      .run(id, context.officeId, input.clientId, file.id, input.title, input.message || null, file.sha256, context.userId, input.idempotencyKey, caseId);
+    const row = await tx.prepare('SELECT id,file_id,client_id,case_id FROM portal_signature_request WHERE office_id=? AND requested_by=? AND idempotency_key=?')
+      .get<{ id: string; file_id: string; client_id: string; case_id: string | null }>(context.officeId, context.userId, input.idempotencyKey);
+    if (!row || row.file_id !== file.id || row.client_id !== input.clientId || row.case_id !== caseId)
+      throw new CapabilityError('CONFLICT', 'Esta chave de envio já foi usada para outro documento.');
     if (inserted.changes) await recordAudit(tx, { officeId: context.officeId, action: 'portal.signature_requested', actorKind: 'owner', actorUserId: context.userId, sessionId: context.sessionId,
-      resource: { kind: 'client', id: input.clientId, label: input.title } });
+      resource: { kind: 'client', id: input.clientId, label: input.title, caseId } });
     return row.id;
   }).catch(error => {
     // A second open request for the same file hits the partial unique index.
@@ -58,11 +62,11 @@ export async function requestSignature(context: WorkspaceContext, raw: unknown) 
  */
 export async function sendForSignature(context: WorkspaceContext, raw: unknown) {
   const input = work.sendForSignatureInput.parse(raw);
-  const { source } = input;
+  const { source, clientId, idempotencyKey, caseId } = input;
   const file = source.kind === 'file' ? { id: source.fileId }
-    : source.kind === 'vault' ? await publishPortalVaultDocument(context, { clientId: input.clientId, documentId: source.documentId, idempotencyKey: input.idempotencyKey })
-    : await publishPortalArtifact(context, { clientId: input.clientId, artifactId: source.artifactId, version: source.version, idempotencyKey: input.idempotencyKey });
-  return { ...await requestSignature(context, { clientId: input.clientId, fileId: file.id, title: input.title, message: input.message, idempotencyKey: input.idempotencyKey }), fileId: file.id };
+    : source.kind === 'vault' ? await publishPortalVaultDocument(context, { clientId, documentId: source.documentId, idempotencyKey, caseId })
+    : await publishPortalArtifact(context, { clientId, artifactId: source.artifactId, version: source.version, idempotencyKey, caseId });
+  return { ...await requestSignature(context, { clientId, fileId: file.id, title: input.title, message: input.message, idempotencyKey, caseId }), fileId: file.id };
 }
 
 export async function cancelSignature(context: WorkspaceContext, raw: unknown) {

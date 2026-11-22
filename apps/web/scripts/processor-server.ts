@@ -2,6 +2,8 @@ import { createServer } from 'node:http';
 import * as Sentry from '@sentry/node';
 import { serverOptions } from '../src/lib/observability/options';
 import { captureOperationalError, observeWorkerTask } from './sentry-worker';
+import { isSignPath } from '../src/lib/sign/processor-contract';
+import { handleSignProcessorRequest } from './sign-processor-http';
 
 Sentry.init(serverOptions('processor', process.env));
 let busy = false;
@@ -60,6 +62,10 @@ async function judicialPass() {
 
 const server = createServer(async (request, response) => {
   if (request.method === 'GET' && request.url === '/health') { response.writeHead(200).end('ok'); return; }
+  if (request.method === 'POST' && isSignPath(request.url)) {
+    await handleSignProcessorRequest(request.url, request, response);
+    return;
+  }
   if (request.method === 'POST' && request.url === '/convert/pdf') {
     try {
       const { MAX_DOCX_BYTES, DocumentPdfError } = await import('../src/lib/document-pdf-contract');
