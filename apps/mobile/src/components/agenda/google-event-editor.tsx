@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Linking, Modal, ScrollView, Switch, Text, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Linking, Modal, ScrollView, Switch, View } from 'react-native';
+import { Text } from '@/components/text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ChoiceField } from '@/components/choice-field';
 import { GoogleCancelled, useGoogleAction } from '@/components/google/use-google-action';

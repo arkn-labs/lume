@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Alert, Text, View } from 'react-native';
+import { Alert, View } from 'react-native';
+import { Text } from '@/components/text';
 import { tokens } from '@k5/design-tokens';
 import { MEMORY_ENTRY_MAX, memoryEntryProblem, type MemoryEntry, type WorkingMemoryView } from '@k5/contracts/memory-entries';
 import { AlertText } from '@/components/alert-text';

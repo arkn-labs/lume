@@ -1,7 +1,8 @@
 import type { File } from 'expo-file-system';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, Image, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, Image, ScrollView, View } from 'react-native';
+import { Text } from '@/components/text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fileKind } from '@k5/contracts/case-labels';
 import { FileHistory } from '@/components/cases/file-history';

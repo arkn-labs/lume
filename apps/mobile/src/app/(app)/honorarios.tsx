@@ -1,6 +1,7 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { Text } from '@/components/text';
 import { tokens } from '@k5/design-tokens';
 import { honorariosViewLabels, honorariosViews, money, type HonorarioInstallment, type HonorariosList, type HonorariosOptions, type HonorariosView } from '@k5/contracts/honorarios';
 import { Row } from '@/components/agenda/agenda-rows';

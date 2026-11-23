@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '@/components/text';
 import { amountInput, money, parseAmount, paymentMethod, paymentMethodLabels, receiveHonorarioInput, type HonorarioDetailView, type HonorarioInstallment, type HonorarioReceipt, type PaymentMethod } from '@k5/contracts/honorarios';
 import { ChoiceField } from '@/components/choice-field';
 import { ActionResult, QuietButton, useAction } from '@/components/portal/portal-kit';

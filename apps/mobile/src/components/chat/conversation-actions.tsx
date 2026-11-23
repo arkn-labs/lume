@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Modal, Pressable, Text, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Modal, Pressable, View } from 'react-native';
+import { Text } from '@/components/text';
 import { AlertText } from '@/components/alert-text';
 import { Icon } from '@/components/icon';
 import { QuietButton } from '@/components/portal/portal-kit';

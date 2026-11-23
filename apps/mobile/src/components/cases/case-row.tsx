@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
-import { Pressable, Text } from 'react-native';
+import { Pressable } from 'react-native';
+import { Text } from '@/components/text';
 import { ago, fileCount } from '@k5/contracts/case-labels';
 import type { VaultCase } from '@k5/contracts/vault-case';
 import { useColors } from '@/lib/theme';

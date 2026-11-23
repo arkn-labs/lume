@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Image, Text, View } from 'react-native';
+import { Image, View } from 'react-native';
+import { Text } from '@/components/text';
 import { initials, type ProfileCard } from '@k5/contracts/profile';
 import { tokens } from '@k5/design-tokens';
 import { sessionHeaders } from '@/lib/api';

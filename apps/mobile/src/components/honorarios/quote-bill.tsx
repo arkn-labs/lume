@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '@/components/text';
 import { parseAmount } from '@k5/contracts/honorarios';
 import { billFeeQuoteInput, type FeeQuote } from '@k5/contracts/honorarios-quotes';
 import { ActionResult, QuietButton, useAction } from '@/components/portal/portal-kit';

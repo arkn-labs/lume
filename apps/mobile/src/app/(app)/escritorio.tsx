@@ -1,6 +1,7 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { Text } from '@/components/text';
 import { tokens } from '@k5/design-tokens';
 import { legalAreaLabels, legalAreas, stageLabels, type ClientStage, type CrmClient, type LegalArea } from '@k5/contracts/crm-client';
 import { officeSections, type OfficeView } from '@k5/contracts/office-routes';

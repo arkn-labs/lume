@@ -1,6 +1,7 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, KeyboardAvoidingView, RefreshControl, ScrollView, SectionList, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, KeyboardAvoidingView, RefreshControl, ScrollView, SectionList, View } from 'react-native';
+import { Text } from '@/components/text';
 import { tokens } from '@k5/design-tokens';
 import { activityDate, addDays, calendarDays, localDate, longDate, timeZoneLabel, type AgendaActivity, type AgendaProposal } from '@k5/contracts/agenda';
 import { AgendaRow, TaskRow } from '@/components/agenda/agenda-rows';

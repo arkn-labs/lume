@@ -1,11 +1,13 @@
 import { Fragment, memo, useMemo, useState, type ReactNode } from 'react';
-import { Platform, ScrollView, Text, View } from 'react-native';
+import { Platform, ScrollView, View } from 'react-native';
+import { Text } from '@/components/text';
 import * as WebBrowser from 'expo-web-browser';
 import type { Token, Tokens } from 'marked';
 import { tokens as designTokens } from '@k5/design-tokens';
 import { blockKey, lexMarkdown, lexMarkdownIncremental, trimStreamingMarkers, type MarkdownLexCache } from '@k5/contracts/markdown-blocks';
 import { SERVER_URL } from '@/lib/config';
 import { useColors } from '@/lib/theme';
+import { SANS } from '@/lib/typography';
 
 /**
  * The model answers in Markdown. As on the web, tokens become components, never HTML: a streamed answer is
@@ -114,7 +116,8 @@ function renderBlock(token: Token, colors: Colors, tight = false): ReactNode {
     case 'heading': {
       const value = token as Tokens.Heading;
       const size = HEADING_SIZES[Math.min(Math.max(value.depth, 1), 6) - 1];
-      return <Text accessibilityRole="header" selectable style={{ fontSize: size, lineHeight: size + 6, fontWeight: '600', color: colors.foreground, marginTop: 4 }}>{renderInline(value.tokens, colors)}</Text>;
+      // The site sets the chat in DM Sans, headings included; only page titles are in Lora.
+      return <Text accessibilityRole="header" selectable style={{ fontSize: size, lineHeight: size + 6, fontFamily: SANS['600'], color: colors.foreground, marginTop: 4 }}>{renderInline(value.tokens, colors)}</Text>;
     }
     case 'paragraph':
       return <Paragraph colors={colors}>{renderInline((token as Tokens.Paragraph).tokens, colors)}</Paragraph>;

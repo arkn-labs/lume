@@ -1,4 +1,5 @@
-import { Pressable, Text } from 'react-native';
+import { Pressable } from 'react-native';
+import { Text } from '@/components/text';
 import { useColors } from '@/lib/theme';
 
 /** The outlined "+ …" button of the web's page headers: "+ Nova reunião", "+ Nova mensagem". */

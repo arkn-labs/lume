@@ -1,4 +1,5 @@
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text } from '@/components/text';
 import type { NotificationView } from '@k5/contracts/notifications/contracts';
 import { useColors } from '@/lib/theme';
 

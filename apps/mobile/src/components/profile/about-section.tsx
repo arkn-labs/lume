@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, View } from 'react-native';
+import { Text } from '@/components/text';
 import { profileInput, type ProfileCard, type ProfileInput } from '@k5/contracts/profile';
 import { AlertText } from '@/components/alert-text';
 import { QuietButton } from '@/components/portal/portal-kit';

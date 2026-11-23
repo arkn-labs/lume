@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, View } from 'react-native';
+import { Text } from '@/components/text';
 import { referenceAssessmentLine, researchReferencePurposeLabels, type ResearchReferencePurpose } from '@k5/contracts/research/case-references';
 import { AlertText } from '@/components/alert-text';
 import { ChoiceField } from '@/components/choice-field';

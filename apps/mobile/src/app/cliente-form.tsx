@@ -1,6 +1,7 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, ScrollView, View } from 'react-native';
+import { Text } from '@/components/text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { brazilianStates, clientData, legalAreaLabels, legalAreas, stageLabels, type ClientStage, type CrmClient } from '@k5/contracts/crm-client';
 import type { VaultCase } from '@k5/contracts/vault-case';

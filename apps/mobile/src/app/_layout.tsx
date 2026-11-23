@@ -5,6 +5,8 @@ import { useEffect } from 'react';
 import { UpdateRequired } from '@/components/update-required';
 import { authClient } from '@/lib/auth';
 import { startErrorReporting } from '@/lib/error-reporting';
+import { useAppFonts } from '@/lib/fonts';
+import { SANS } from '@/lib/typography';
 import { usePushDeviceSync } from '@/lib/push-device';
 import { usePushTaps } from '@/lib/push-taps';
 import { useVersionGate } from '@/lib/version-gate';
@@ -18,7 +20,8 @@ export default function RootLayout() {
   const signedIn = Boolean(session) && versionGate.state === 'supported';
   usePushTaps(signedIn);
   usePushDeviceSync(signedIn);
-  const ready = !isPending && versionGate.state !== 'checking';
+  const fontsReady = useAppFonts();
+  const ready = !isPending && versionGate.state !== 'checking' && fontsReady;
   useEffect(() => {
     if (ready) SplashScreen.hideAsync();
   }, [ready]);
@@ -35,7 +38,7 @@ export default function RootLayout() {
   }
   return (
     <>
-      <Stack screenOptions={{ headerShown: false }}>
+      <Stack screenOptions={{ headerShown: false, headerTitleStyle: { fontFamily: SANS['600'] }, headerBackTitleStyle: { fontFamily: SANS['400'] } }}>
         <Stack.Protected guard={Boolean(session)}>
           <Stack.Screen name="(app)" />
           <Stack.Screen name="conversas" options={{ presentation: 'modal', headerShown: true, title: 'Conversas' }} />

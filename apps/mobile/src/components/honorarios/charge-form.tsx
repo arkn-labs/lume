@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Share, Switch, Text, View } from 'react-native';
+import { ActivityIndicator, Share, Switch, View } from 'react-native';
+import { Text } from '@/components/text';
 import { money } from '@k5/contracts/honorarios';
 import type { ChargeChannel, HonorarioCharge } from '@k5/contracts/honorarios-charges';
 import { Choices } from '@/components/choice-field';

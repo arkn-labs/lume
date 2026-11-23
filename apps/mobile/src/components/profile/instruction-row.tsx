@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Switch, Text, View } from 'react-native';
+import { Switch, View } from 'react-native';
+import { Text } from '@/components/text';
 import { tokens } from '@k5/design-tokens';
 import { APPLIES_TO_LABEL, instructionBudgetProblem, type Instruction, type InstructionScope } from '@k5/contracts/agent-instructions';
 import { AlertText } from '@/components/alert-text';

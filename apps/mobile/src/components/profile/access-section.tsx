@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Switch, Text, View } from 'react-native';
+import { Switch, View } from 'react-native';
+import { Text } from '@/components/text';
 import {
   EMAIL_MAX, PASSWORD_MAX, PASSWORD_MIN, accessErrorMessage, accessIntro, emailChangeOutcome, emailChangeProblem, normalizedEmail,
   passwordChangedMessage, passwordChangeProblem,

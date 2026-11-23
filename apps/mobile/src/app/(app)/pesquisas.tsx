@@ -1,6 +1,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, FlatList, RefreshControl, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, RefreshControl, View } from 'react-native';
+import { Text } from '@/components/text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { researchDayMonth, researchHistoryEntries, researchWhen, type ResearchHistoryEntry } from '@k5/contracts/research/display';
 import { Row } from '@/components/agenda/agenda-rows';

@@ -1,4 +1,5 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '@/components/text';
 import { useColors } from '@/lib/theme';
 
 /** Where Pesquisa is not released the web answers "not found"; a link that still reaches the app says so instead. */

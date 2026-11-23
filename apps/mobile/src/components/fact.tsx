@@ -1,4 +1,5 @@
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text } from '@/components/text';
 import { useColors } from '@/lib/theme';
 
 /** A label over its value, as the web's facts; with `onPress` the value is a link (an e-mail, a phone). */

@@ -1,4 +1,5 @@
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text } from '@/components/text';
 import { AlertText } from '@/components/alert-text';
 import { usePushDevice } from '@/components/notifications/use-push-device';
 import { useColors } from '@/lib/theme';

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Text, View } from 'react-native';
+import { Alert, View } from 'react-native';
+import { Text } from '@/components/text';
 import type { ArtifactVersion, LumeDocument } from '@k5/contracts/documents/artifacts';
 import { dateTime, QuietButton, useAction } from '@/components/portal/portal-kit';
 import { ApiRequestError } from '@/lib/api';

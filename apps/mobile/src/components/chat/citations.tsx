@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text } from '@/components/text';
 import * as WebBrowser from 'expo-web-browser';
 import { tokens } from '@k5/design-tokens';
 import { citationGroups, citationLabel, toReview } from '@k5/contracts/citations/labels';

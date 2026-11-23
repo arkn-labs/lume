@@ -1,6 +1,7 @@
 import { Stack, usePreventRemove } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { Alert, AppState, Text, View } from 'react-native';
+import { Alert, AppState, View } from 'react-native';
+import { Text } from '@/components/text';
 import { tokens } from '@k5/design-tokens';
 import { DOCUMENT_TITLE_MAX, type LumeDocument } from '@k5/contracts/documents/artifacts';
 import { DocumentDraft, type DocumentSaveState } from '@k5/contracts/documents/drafts';

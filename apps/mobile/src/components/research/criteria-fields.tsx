@@ -1,4 +1,5 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '@/components/text';
 import { decisionTypeLabels } from '@k5/contracts/research/display';
 import type { ResearchCriteria } from '@k5/contracts/research/jurisprudence';
 import { ChoiceField, MultiChoiceField } from '@/components/choice-field';

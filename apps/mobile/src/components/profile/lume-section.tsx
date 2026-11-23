@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '@/components/text';
 import { QuietButton } from '@/components/portal/portal-kit';
 import { useColors } from '@/lib/theme';
 

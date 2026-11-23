@@ -1,4 +1,5 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '@/components/text';
 import { feeComponentKind, feeComponentKindLabels, feeDueLabels } from '@k5/contracts/honorarios-quotes';
 import { ChoiceField } from '@/components/choice-field';
 import { QuietButton } from '@/components/portal/portal-kit';

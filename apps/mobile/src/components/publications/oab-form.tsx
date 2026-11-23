@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '@/components/text';
 import { localDate } from '@k5/contracts/agenda';
 import { oabIdentitySchema, oabSearchInputSchema, ufSchema, type OabJob, type OabWatch } from '@k5/contracts/judicial/oab-publications';
 import { ChoiceField } from '@/components/choice-field';

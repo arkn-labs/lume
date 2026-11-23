@@ -1,4 +1,5 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '@/components/text';
 import { useColors } from '@/lib/theme';
 import { clock } from '@/lib/voice-recording';
 

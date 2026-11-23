@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Pressable, ScrollView, View } from 'react-native';
+import { Text } from '@/components/text';
 import * as WebBrowser from 'expo-web-browser';
 import { PushDeviceSection } from '@/components/notifications/push-device-section';
 import { PrimaryButton } from '@/components/primary-button';

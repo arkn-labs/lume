@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, KeyboardAvoidingView, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, KeyboardAvoidingView, Pressable, View } from 'react-native';
+import { Text } from '@/components/text';
 import { exactEmail, type Contact } from '@k5/contracts/messages/personal-chat';
 import { contactSourceLabels } from '@k5/contracts/messages/display';
 import { PrimaryButton } from '@/components/primary-button';

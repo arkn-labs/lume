@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text } from '@/components/text';
 import type { PersonalMessage } from '@k5/contracts/messages/personal-chat';
 import { caseInvitationLabels, documentShareLabels, emailDeliveryLabels, messageDate } from '@k5/contracts/messages/display';
 import { messageError, openSharedDocument, revokeShare } from '@/lib/messages';

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, View, type TextInput } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, View, type TextInput } from 'react-native';
+import { Text } from '@/components/text';
 import { tokens } from '@k5/design-tokens';
 import { MAX_CHAT_ATTACHMENTS, type ChatAttachment } from '@k5/contracts/chat-attachment-contract';
 import { MAX_CHAT_MENTIONS, mentionKey, type ChatMention } from '@k5/contracts/chat-mention-contract';

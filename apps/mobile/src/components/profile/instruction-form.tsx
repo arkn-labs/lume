@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Alert, Text, View } from 'react-native';
+import { Alert, View } from 'react-native';
+import { Text } from '@/components/text';
 import { tokens } from '@k5/design-tokens';
 import {
   APPLIES_TO_LABEL, INSTRUCTION_CONTENT_MAX, INSTRUCTION_TITLE_MAX, instructionBudgetProblem,

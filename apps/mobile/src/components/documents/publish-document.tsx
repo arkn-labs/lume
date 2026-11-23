@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
+import { Text } from '@/components/text';
 import type { LumeDocument, PublicationPreview } from '@k5/contracts/documents/artifacts';
 import type { VaultCase } from '@k5/contracts/vault-case';
 import { ActionResult, QuietButton, useAction } from '@/components/portal/portal-kit';

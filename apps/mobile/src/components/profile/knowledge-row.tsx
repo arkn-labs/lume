@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '@/components/text';
 import { tokens } from '@k5/design-tokens';
 import {
   KNOWLEDGE_MODE_HELP, KNOWLEDGE_MODE_LABEL, knowledgeMeta,

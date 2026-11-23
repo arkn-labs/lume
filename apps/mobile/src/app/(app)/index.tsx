@@ -1,7 +1,8 @@
 import type { UIMessage } from 'ai';
 import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Text, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, View } from 'react-native';
+import { Text } from '@/components/text';
 import { storedMessageScope } from '@k5/contracts/chat-scope';
 import { settleFirstMessage, type DraftConversation } from '@k5/contracts/first-message';
 import { sendAway, type ChatCase, type Outgoing } from '@/lib/chat-transport';

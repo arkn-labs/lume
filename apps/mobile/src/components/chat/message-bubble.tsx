@@ -1,6 +1,7 @@
 import type { UIMessage } from 'ai';
 import { useMemo } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '@/components/text';
 import { tokens } from '@k5/design-tokens';
 import type { ApprovalDecision } from '@k5/contracts/chat-approval-state';
 import { buildPlan, type PlanPart } from '@k5/contracts/chat-plan';

@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
-import { Pressable, Switch, Text, View } from 'react-native';
+import { Pressable, Switch, View } from 'react-native';
+import { Text } from '@/components/text';
 import { portalFileOrigin, type PortalManage } from '@k5/contracts/client-portal/contracts';
 import { browserName, shortHash, signatureStateWords, signatureStatus, type OfficeSignature, type PortalWork } from '@k5/contracts/client-portal/work-contracts';
 import { ChoiceField } from '@/components/choice-field';

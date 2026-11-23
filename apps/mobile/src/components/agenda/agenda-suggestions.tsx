@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text } from '@/components/text';
 import { clockTime, dayMonth, type AgendaActivity, type AgendaProposal } from '@k5/contracts/agenda';
 import { Icon } from '@/components/icon';
 import { useColors } from '@/lib/theme';

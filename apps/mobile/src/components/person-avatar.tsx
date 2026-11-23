@@ -1,4 +1,5 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '@/components/text';
 import { initials } from '@k5/contracts/profile';
 import { useColors } from '@/lib/theme';
 

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Linking, Platform, Text, View } from 'react-native';
+import { Linking, Platform, View } from 'react-native';
+import { Text } from '@/components/text';
 import { PrimaryButton } from '@/components/primary-button';
 import { useColors } from '@/lib/theme';
 import { APP_VERSION } from '@/lib/version-gate';

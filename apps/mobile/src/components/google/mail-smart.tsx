@@ -1,4 +1,5 @@
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text } from '@/components/text';
 import { Icon } from '@/components/icon';
 import { QuietButton } from '@/components/portal/portal-kit';
 import { SmartWorking } from '@/components/smart-options';

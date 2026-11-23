@@ -1,6 +1,7 @@
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { Text } from '@/components/text';
 import { caseConversationRows, type CaseConversationRow } from '@k5/contracts/case-conversations';
 import { caseEntries } from '@k5/contracts/case-entries';
 import { asideTasks, officeToday, type CaseTask } from '@k5/contracts/case-task';

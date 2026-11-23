@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '@/components/text';
 import { messageDate } from '@k5/contracts/messages/display';
 import type { InboxMessage, WhatsAppAttachment } from '@k5/contracts/whatsapp';
 import { messageAuthor, messageStatusLabels } from '@k5/contracts/whatsapp-display';

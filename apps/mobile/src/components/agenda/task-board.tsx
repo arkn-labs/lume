@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { Text } from '@/components/text';
 import { dayMonth, isOpenActivity, isUrgent, type AgendaActivity } from '@k5/contracts/agenda';
 import { contextOf } from '@/components/agenda/agenda-rows';
 import { useAiNoticeGate } from '@/components/chat/ai-notice';

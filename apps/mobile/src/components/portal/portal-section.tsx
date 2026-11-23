@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
+import { Text } from '@/components/text';
 import type { PortalManage } from '@k5/contracts/client-portal/contracts';
 import type { PortalWork } from '@k5/contracts/client-portal/work-contracts';
 import { PrimaryButton } from '@/components/primary-button';

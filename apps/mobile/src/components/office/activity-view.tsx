@@ -1,6 +1,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useRef, useState, type ComponentProps, type ReactNode } from 'react';
-import { ActivityIndicator, Modal, Pressable, RefreshControl, ScrollView, SectionList, Text, View } from 'react-native';
+import { ActivityIndicator, Modal, Pressable, RefreshControl, ScrollView, SectionList, View } from 'react-native';
+import { Text } from '@/components/text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { tokens } from '@k5/design-tokens';
 import { auditCategories, auditCategoryLabels, auditOutcomeLabels, type ActivityEntry, type ActivityPage, type AuditCategory, type AuditOutcome } from '@k5/contracts/office/display';

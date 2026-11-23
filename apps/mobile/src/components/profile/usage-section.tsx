@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
+import { Text } from '@/components/text';
 import { usageMeterView, type UsageMeter } from '@k5/contracts/usage-meter';
 import { AlertText } from '@/components/alert-text';
 import { QuietButton } from '@/components/portal/portal-kit';

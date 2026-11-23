@@ -11,6 +11,8 @@
   "dependencies": {
     "@ai-sdk/react": "4.0.105",
     "@better-auth/expo": "1.7.5",
+    "@expo-google-fonts/dm-sans": "^0.4.2",
+    "@expo-google-fonts/lora": "^0.4.2",
     "@k5/contracts": "workspace:*",
     "@k5/design-tokens": "workspace:*",
     "@sentry/react-native": "~8.28.0",
@@ -24,6 +26,7 @@
     "expo-dev-client": "~58.0.17",
     "expo-document-picker": "~58.0.4",
     "expo-file-system": "~58.0.13",
+    "expo-font": "~58.0.11",
     "expo-image-manipulator": "~58.0.16",
     "expo-image-picker": "~58.0.10",
     "expo-linking": "~58.0.15",

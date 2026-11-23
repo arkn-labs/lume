@@ -1,7 +1,8 @@
 import { router, usePathname } from 'expo-router';
 import { useDrawerStatus, type DrawerContentComponentProps } from 'expo-router/drawer';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
+import { Text } from '@/components/text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ConversationRowActions, useConversationActions } from '@/components/chat/conversation-actions';
 import { Icon } from '@/components/icon';

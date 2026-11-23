@@ -1,6 +1,7 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, Share, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, Share, View } from 'react-native';
+import { Text } from '@/components/text';
 import { collaborationLine, type CollaborationInvitation, type CollaborationOverview, type CollaborationPerson } from '@k5/contracts/office/display';
 import { PersonAvatar } from '@/components/person-avatar';
 import { PrimaryButton } from '@/components/primary-button';

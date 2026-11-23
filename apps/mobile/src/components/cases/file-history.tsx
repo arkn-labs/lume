@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '@/components/text';
 import type { ActivityEntry } from '@k5/contracts/office/display';
 import { QuietButton } from '@/components/portal/portal-kit';
 import { documentHistory } from '@/lib/office';

@@ -1,6 +1,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Pressable, RefreshControl, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Pressable, RefreshControl, View } from 'react-native';
+import { Text } from '@/components/text';
 import type { NotificationView } from '@k5/contracts/notifications/contracts';
 import { NotificationRow } from '@/components/notifications/notification-row';
 import { PushInvite } from '@/components/notifications/push-invite';

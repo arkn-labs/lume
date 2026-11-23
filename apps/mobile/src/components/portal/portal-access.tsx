@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Alert, Share, Text, View } from 'react-native';
+import { Alert, Share, View } from 'react-native';
+import { Text } from '@/components/text';
 import { portalAccessStateWords, portalDeliveryNotice, type PortalManage } from '@k5/contracts/client-portal/contracts';
 import { Fact } from '@/components/fact';
 import { PrimaryButton } from '@/components/primary-button';

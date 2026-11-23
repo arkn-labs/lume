@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
+import { Text } from '@/components/text';
 import * as WebBrowser from 'expo-web-browser';
 import { tokens } from '@k5/design-tokens';
 import { approvalDecision, approvalOutcome, approvalSummary, type ApprovalDecision, type ApprovalState } from '@k5/contracts/chat-approval-state';

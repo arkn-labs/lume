@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, RefreshControl, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, RefreshControl, View } from 'react-native';
+import { Text } from '@/components/text';
 import { messageWhen } from '@k5/contracts/messages/display';
 import type { ConnectionStatus, Thread, ThreadPage } from '@k5/contracts/whatsapp';
 import { connectionNotice, contactName, isConnected, mergeThreads } from '@k5/contracts/whatsapp-display';

@@ -1,7 +1,9 @@
 import { useId } from 'react';
-import { Platform, Text, TextInput, View, type TextInputProps } from 'react-native';
+import { Platform, TextInput, View, type TextInputProps } from 'react-native';
+import { Text } from '@/components/text';
 import { tokens } from '@k5/design-tokens';
 import { useColors } from '@/lib/theme';
+import { SANS } from '@/lib/typography';
 
 /** A labelled input; a style passed in adds to the field's own instead of replacing its border. */
 export function TextField({ label, style, ...input }: TextInputProps & { label: string }) {
@@ -26,6 +28,7 @@ export function TextField({ label, style, ...input }: TextInputProps & { label: 
           borderRadius: tokens.radii.md,
           paddingHorizontal: 14,
           fontSize: 16,
+          fontFamily: SANS['400'],
           color: colors.foreground,
           backgroundColor: colors.card,
         }, style]}

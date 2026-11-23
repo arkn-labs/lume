@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
-import { Pressable, Switch, Text, View } from 'react-native';
+import { Pressable, Switch, View } from 'react-native';
+import { Text } from '@/components/text';
 import { portalTaskStateWords, type PortalTask } from '@k5/contracts/client-portal/work-contracts';
 import { PrimaryButton } from '@/components/primary-button';
 import { TextField } from '@/components/text-field';

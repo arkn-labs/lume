@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
+import { Text } from '@/components/text';
 import { dateLabel, money, type CaseHonorarios, type HonorariosView } from '@k5/contracts/honorarios';
 import { Row } from '@/components/agenda/agenda-rows';
 import { Choices } from '@/components/choice-field';

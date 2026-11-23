@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from 'react';
-import { AccessibilityInfo, Platform, Text, type TextProps } from 'react-native';
+import { AccessibilityInfo, Platform, type TextProps } from 'react-native';
+import { Text } from '@/components/text';
 
 function spokenText(node: ReactNode): string {
   if (typeof node === 'string' || typeof node === 'number') return String(node);

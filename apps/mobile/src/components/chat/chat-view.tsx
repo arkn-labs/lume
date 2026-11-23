@@ -1,7 +1,8 @@
 import { useChat } from '@ai-sdk/react';
 import type { UIMessage } from 'ai';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, Text, View } from 'react-native';
+import { FlatList, View } from 'react-native';
+import { Text } from '@/components/text';
 import { applyApprovalDecisions, type ApprovalDecision } from '@k5/contracts/chat-approval-state';
 import { THINKING } from '@k5/contracts/chat-status';
 import { uploadAttachment } from '@/lib/attachments';

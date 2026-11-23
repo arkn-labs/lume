@@ -1,4 +1,5 @@
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
+import { Text } from '@/components/text';
 import { tokens } from '@k5/design-tokens';
 import { CHAT_MENTION_KIND_LABELS, mentionKey, type ChatMention } from '@k5/contracts/chat-mention-contract';
 import { useColors } from '@/lib/theme';

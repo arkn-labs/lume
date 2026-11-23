@@ -1,4 +1,5 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '@/components/text';
 import { QuietButton } from '@/components/portal/portal-kit';
 import { connectionMessage, openIntegrations, type GoogleModule, type GoogleStatus } from '@/lib/google';
 import { useColors } from '@/lib/theme';

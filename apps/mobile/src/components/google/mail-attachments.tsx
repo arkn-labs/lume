@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
+import { Text } from '@/components/text';
 import type { VaultCase, VaultFile } from '@k5/contracts/vault-case';
 import { ChoiceField } from '@/components/choice-field';
 import { QuietButton } from '@/components/portal/portal-kit';

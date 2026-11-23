@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text } from '@/components/text';
 import { localDate } from '@k5/contracts/agenda';
 import type { OabJob, OabPublication, OabWatch } from '@k5/contracts/judicial/oab-publications';
 import { actLabel, courtLine, formatCnj, processTitle, type ProcessGroup } from '@k5/contracts/judicial/publication-display';

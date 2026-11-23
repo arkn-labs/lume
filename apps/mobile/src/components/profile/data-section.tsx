@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '@/components/text';
 import { AlertText } from '@/components/alert-text';
 import { QuietButton } from '@/components/portal/portal-kit';
 import { ApiRequestError } from '@/lib/api';

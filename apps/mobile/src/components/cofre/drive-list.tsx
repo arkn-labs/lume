@@ -1,6 +1,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { Text } from '@/components/text';
 import { ago } from '@k5/contracts/case-labels';
 import type { DriveFolderEntry, DriveItem, DriveListing, DriveTab } from '@k5/contracts/drive';
 import { folderMeta, itemNote, itemPlace, showsItemPlace } from '@k5/contracts/drive-labels';

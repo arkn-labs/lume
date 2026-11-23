@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text } from '@/components/text';
 import { activityDate, clockTime, dayMonth, dayWord, isOpenActivity, isUrgent, statusWords, type AgendaActivity } from '@k5/contracts/agenda';
 import { Icon } from '@/components/icon';
 import type { AgendaChoices, Choice } from '@/lib/agenda';

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Linking, Text, TurboModuleRegistry, useWindowDimensions, View } from 'react-native';
+import { Linking, TurboModuleRegistry, useWindowDimensions, View } from 'react-native';
+import { Text } from '@/components/text';
 import { QuietButton } from '@/components/portal/portal-kit';
 import { emailDocument, FRAME_MAX, frameHeight, linkDecision, MEASURE_SCRIPT } from '@/lib/email-html';
 import { useColors } from '@/lib/theme';

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
+import { Text } from '@/components/text';
 import { tokens } from '@k5/design-tokens';
 import { collapsedPlanSummary, latestPlanStep, planDefaultExpanded, planProgress, type Plan, type PlanStep, type StepState } from '@k5/contracts/chat-plan';
 import { useColors } from '@/lib/theme';

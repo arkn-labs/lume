@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, View } from 'react-native';
+import { Text } from '@/components/text';
 import { ConversationRowActions, useConversationActions } from '@/components/chat/conversation-actions';
 import { PrimaryButton } from '@/components/primary-button';
 import { applyConversationChange, useConversationChanges } from '@/lib/conversation-changes';

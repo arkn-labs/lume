@@ -1,6 +1,7 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, ScrollView, View } from 'react-native';
+import { Text } from '@/components/text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { clockTime, dayMonth, localDate, statusWords, timeZoneLabel, type ActivityKind, type ActivityStatus, type AgendaActivity, type AgendaProposal } from '@k5/contracts/agenda';
 import { operationOf, seedOf, type ReviewOperation } from '@/components/agenda/agenda-suggestions';

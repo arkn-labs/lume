@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
-import { ActivityIndicator, AppState, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, AppState, ScrollView, View } from 'react-native';
+import { Text } from '@/components/text';
 import type { PortalThread as Thread } from '@k5/contracts/client-portal/work-contracts';
 import { PrimaryButton } from '@/components/primary-button';
 import { TextField } from '@/components/text-field';

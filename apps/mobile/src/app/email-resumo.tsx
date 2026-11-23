@@ -1,6 +1,7 @@
 import { router, Stack } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ScrollView, Text } from 'react-native';
+import { ScrollView } from 'react-native';
+import { Text } from '@/components/text';
 import { Choices } from '@/components/choice-field';
 import { DigestBody, SmartFailure } from '@/components/google/mail-smart';
 import { SmartWorking } from '@/components/smart-options';

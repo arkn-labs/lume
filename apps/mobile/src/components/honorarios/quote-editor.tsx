@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, View } from 'react-native';
+import { Text } from '@/components/text';
 import { localDate } from '@k5/contracts/agenda';
 import { money, type HonorariosOptions } from '@k5/contracts/honorarios';
 import { oabCatalog } from '@k5/contracts/honorarios-catalog';

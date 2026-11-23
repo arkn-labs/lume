@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
+import { Text } from '@/components/text';
 import type { OpenSession } from '@k5/contracts/profile';
 import { AlertText } from '@/components/alert-text';
 import { QuietButton } from '@/components/portal/portal-kit';

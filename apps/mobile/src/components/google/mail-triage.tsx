@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '@/components/text';
 import { FilterChip } from '@/components/choice-field';
 import type { ThreadSummary } from '@/lib/google';
 import { triageCategoryLabels, triageNotice, triagePage, triagePriorityLabels, triagePriorityOrder, type EmailTriageItem } from '@/lib/mail-smart';
