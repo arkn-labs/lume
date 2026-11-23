@@ -42,6 +42,9 @@ export default function RootLayout() {
         <Stack.Protected guard={Boolean(session)}>
           <Stack.Screen name="(app)" />
           <Stack.Screen name="conversas" options={{ presentation: 'modal', headerShown: true, title: 'Conversas' }} />
+          <Stack.Screen name="perfil-sobre" options={{ headerShown: true, title: 'Sobre você', headerBackTitle: 'Perfil' }} />
+          <Stack.Screen name="perfil-acesso" options={{ headerShown: true, title: 'Acesso', headerBackTitle: 'Perfil' }} />
+          <Stack.Screen name="perfil-uso" options={{ headerShown: true, title: 'Uso', headerBackTitle: 'Perfil' }} />
           <Stack.Screen name="memoria" options={{ headerShown: true, title: 'Memória do Lume', headerBackTitle: 'Perfil' }} />
           <Stack.Screen name="personalizar-lume" options={{ headerShown: true, title: 'Personalizar Lume', headerBackTitle: 'Perfil' }} />
           <Stack.Screen name="casos/[id]" options={{ headerShown: true, title: '', headerBackTitle: 'Cofre' }} />

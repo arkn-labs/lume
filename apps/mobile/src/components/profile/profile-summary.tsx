@@ -14,7 +14,7 @@ const since = new Intl.DateTimeFormat('pt-BR', { month: 'short', year: 'numeric'
  * The person's photo, or the two letters when there is none. Photos are for signed-in people only, so the image is
  * asked for with the session; until the session is read, and when the photo fails to load, the letters show.
  */
-export function ProfilePhoto({ name, avatarUrl }: { name: string; avatarUrl: string | null }) {
+export function ProfilePhoto({ name, avatarUrl, size = PHOTO_SIZE }: { name: string; avatarUrl: string | null; size?: number }) {
   const colors = useColors();
   const [headers, setHeaders] = useState<Record<string, string> | null>(null);
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
@@ -24,13 +24,13 @@ export function ProfilePhoto({ name, avatarUrl }: { name: string; avatarUrl: str
     return () => { live = false; };
   }, []);
 
-  const round = { width: PHOTO_SIZE, height: PHOTO_SIZE, borderRadius: PHOTO_SIZE / 2 };
+  const round = { width: size, height: size, borderRadius: size / 2 };
   if (avatarUrl && headers && failedUrl !== avatarUrl) {
     return <Image accessibilityLabel={`Foto de ${name}`} source={{ uri: `${SERVER_URL}${avatarUrl}`, headers }} onError={() => setFailedUrl(avatarUrl)} style={{ ...round, backgroundColor: colors.muted }} />;
   }
   return (
     <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ ...round, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.muted }}>
-      <Text style={{ color: colors.foreground, fontSize: 16, fontWeight: '500' }}>{initials(name)}</Text>
+      <Text style={{ color: colors.foreground, fontSize: Math.round(size / 3), fontWeight: size > PHOTO_SIZE ? '400' : '500' }}>{initials(name)}</Text>
     </View>
   );
 }

@@ -36,10 +36,7 @@ export function UsageSection() {
   const view = meter && usageMeterView(meter);
   return (
     <View style={{ gap: 12 }}>
-      <View style={{ gap: 4 }}>
-        <Text accessibilityRole="header" style={{ color: colors.foreground, fontSize: 17, fontWeight: '600' }}>Uso</Text>
-        <Text style={{ color: colors.mutedForeground, fontSize: 14, lineHeight: 20 }}>Quanto do seu limite de uso da IA do Lume já foi usado.</Text>
-      </View>
+      <Text style={{ color: colors.mutedForeground, fontSize: 14, lineHeight: 20 }}>Quanto do seu limite de uso da IA do Lume já foi usado.</Text>
       {!view && !error ? <ActivityIndicator accessibilityLabel="Carregando o uso…" color={colors.brand} style={{ alignSelf: 'flex-start' }} /> : null}
       {view ? (
         <View style={{ gap: 8 }}>

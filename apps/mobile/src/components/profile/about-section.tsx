@@ -43,11 +43,9 @@ export function AboutSection() {
   }
   useEffect(load, []);
 
-  const heading = <Text accessibilityRole="header" style={{ color: colors.foreground, fontSize: 17, fontWeight: '600' }}>Sobre você</Text>;
   if (!profile || !fields) {
     return (
       <View style={{ gap: 12 }}>
-        {heading}
         {loadFailure ? <>
           <AlertText style={{ color: colors.destructive, fontSize: 14 }}>{loadFailure}</AlertText>
           <QuietButton label="Tentar novamente" onPress={load} />
@@ -125,7 +123,6 @@ export function AboutSection() {
   );
   return (
     <View style={{ gap: 14 }}>
-      {heading}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <ProfilePhoto name={profile.name} avatarUrl={profile.avatarUrl} />
         <View style={{ flex: 1, gap: 2 }}>

@@ -45,10 +45,7 @@ export function AccessSection() {
   const confirmation = session.user.emailVerified === true;
   return (
     <View style={{ gap: 20 }}>
-      <View style={{ gap: 4 }}>
-        <Text accessibilityRole="header" style={{ color: colors.foreground, fontSize: 17, fontWeight: '600' }}>Acesso</Text>
-        <Text style={{ color: colors.mutedForeground, fontSize: 14, lineHeight: 20 }}>{accessIntro(confirmation)}</Text>
-      </View>
+      <Text style={{ color: colors.mutedForeground, fontSize: 14, lineHeight: 20 }}>{accessIntro(confirmation)}</Text>
       <EmailForm email={session.user.email} confirmation={confirmation} />
       <PasswordForm />
     </View>
