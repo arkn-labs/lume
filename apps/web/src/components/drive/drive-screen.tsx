@@ -13,6 +13,7 @@ import { CanvasPage, viewTitle } from "@/components/canvas/canvas-page";
 import { ViewToggle, useViewPreference } from "@/components/ui/view-toggle";
 import { sectionTab, sectionTabRow } from "@/components/section-tabs";
 import { useRouter } from "@/components/lume/canvas-navigation";
+import { useAskSig } from "@/components/lume/conversation-bridge";
 import { CaseDialog, CaseDialogFooter } from "@/components/casos/case-dialog";
 import { CaseFormDialog } from "@/components/casos/case-form-dialog";
 import { DriveCard, DriveRow } from "@/components/casos/drive-items";
@@ -73,6 +74,7 @@ function driveLinkTarget(event: globalThis.MouseEvent) {
 
 export function DriveScreen({ tab: routeTab, folderId: routeFolderId, initialImport = false }: { tab: DriveTab; folderId: string | null; initialImport?: boolean }) {
   const router = useRouter();
+  const askSig = useAskSig();
   // A tab or folder shows as soon as it is clicked: its listing comes from the cache or loads right
   // away, while the canvas navigation brings the address and the server's page along behind it.
   const [location, setLocation] = useState({ tab: routeTab, folderId: routeFolderId });
@@ -228,7 +230,34 @@ export function DriveScreen({ tab: routeTab, folderId: routeFolderId, initialImp
   } else if (!data) {
     content = <DriveLoading view={view} />;
   } else if (!data.folders.length && !data.items.length) {
-    content = <p className="py-6 text-[13.5px] text-muted-foreground">{emptyMessage(tab, folderId)}</p>;
+    const cohesiveEmpty = (tab === "meu-drive" && !folderId) || tab === "casos";
+    content = cohesiveEmpty ? (
+      <div className="flex flex-col gap-6">
+        <section aria-label="Começar no Cofre" className="rounded-2xl border border-dashed border-border-strong bg-pane/70 px-6 py-8 text-center">
+          <UploadSimpleIcon aria-hidden="true" className="mx-auto size-6 text-muted-foreground" />
+          <p className="mt-3 text-[15px] font-medium text-foreground">Comece trazendo um processo ou arquivo</p>
+          <p className="mx-auto mt-1 max-w-[46ch] text-[13.5px] text-muted-foreground">Crie um caso ou envie arquivos para o Cofre. O Sig lê o que estiver aqui quando você pedir.</p>
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+            <Button type="button" onClick={() => { setFailure(""); setCreatingCase(true); }}>Novo caso</Button>
+            <Button type="button" variant="outline" disabled={upload.busy} onClick={() => upload.open()}>Enviar arquivos</Button>
+          </div>
+        </section>
+        <div className="border-t border-border">
+          {[
+            { label: "Importar do Google Drive", icon: ArrowSquareInIcon, onClick: () => setImporting(true) },
+            { label: "Criar pasta", icon: FolderPlusIcon, onClick: () => { setFailure(""); setCreatingFolder(true); } },
+            { label: "Pedir ao Sig para ler um PDF", icon: FileTextIcon, onClick: () => { void askSig("Leia um PDF do Cofre e me conte o que importa."); } },
+          ].map((row) => (
+            <button key={row.label} type="button" onClick={row.onClick}
+              className="flex min-h-11 w-full items-center gap-3 border-b border-border px-2 py-2 text-left text-[13.5px] transition-colors duration-150 ease-(--ease) hover:bg-pane focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring">
+              <row.icon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+              <span className="min-w-0 flex-1 truncate">{row.label}</span>
+              <CaretRightIcon aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
+            </button>
+          ))}
+        </div>
+      </div>
+    ) : <p className="py-6 text-[13.5px] text-muted-foreground">{emptyMessage(tab, folderId)}</p>;
   } else if (!shown.folders.length && !shown.items.length) {
     content = (
       <p className="py-6 text-[13.5px] text-muted-foreground">
@@ -260,7 +289,14 @@ export function DriveScreen({ tab: routeTab, folderId: routeFolderId, initialImp
     content = (
       <div className="flex flex-col gap-10">
         {cases.length > 0 && tiles(cases, "Casos", "@xl:grid-cols-2")}
-        {folders.length > 0 && tiles(folders, "Pastas", "@xl:grid-cols-2 @3xl:grid-cols-3")}
+        {folders.length > 0 && (
+          <section aria-label="Pastas" className={section}>
+            <h2 className={heading}>Pastas</h2>
+            <div role="list" aria-label="Pastas" className="border-t border-border">
+              {folders.map((folder) => <FolderRow key={`${folder.kind}:${folder.id}`} folder={folder} today={today} menu={folderMenu(folder)} />)}
+            </div>
+          </section>
+        )}
         {shown.items.length > 0 && <section aria-label="Arquivos" className={section}>
           <h2 className={heading}>Arquivos</h2>
           <div role="list" aria-label="Arquivos" className="grid grid-cols-2 gap-x-3.5 gap-y-6 @xl:grid-cols-3 @2xl:grid-cols-4 @4xl:grid-cols-6">
@@ -356,17 +392,37 @@ export function DriveScreen({ tab: routeTab, folderId: routeFolderId, initialImp
   );
 }
 
-/** A Drive folder or a case at the top of the listing: a compact tile on `muted`, its icon, name and one line. */
-function FolderTile({ folder, icon: Icon, today, menu }: { folder: DriveFolderEntry; icon: typeof FolderSimpleIcon; today: string | null; menu?: ReactNode }) {
+/** The initials shown in a case's square monogram badge. */
+function caseMonogram(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  return words.slice(0, 2).map((word) => word[0]).join("").toLocaleUpperCase("pt-BR") || "?";
+}
+
+/** A case at the top of the listing: a calm daylight card, its monogram, name and one pure status line. */
+function FolderTile({ folder, today, menu }: { folder: DriveFolderEntry; icon: typeof FolderSimpleIcon; today: string | null; menu?: ReactNode }) {
   const status = folderStatus(folder, today);
   return (
-    <div role="listitem" className="group/tile relative flex min-h-[68px] min-w-0 items-center gap-3 rounded-lg bg-canvas px-4 py-3 transition-colors duration-150 ease-(--ease) hover:bg-selected has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-ring">
-      <Icon aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
+    <div role="listitem" className="group/tile relative flex min-h-[68px] min-w-0 items-center gap-3 rounded-2xl bg-pane border border-border hover:border-border-strong transition-colors duration-150 ease-(--ease) px-4 py-3 has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-ring">
+      <span aria-hidden="true" className="size-7 rounded-lg bg-muted text-foreground text-xs font-medium flex shrink-0 items-center justify-center">{caseMonogram(folder.name)}</span>
       <span className="flex min-w-0 flex-1 flex-col gap-px">
         <Link href={folder.href} className="min-w-0 truncate text-[15px] font-medium outline-none after:absolute after:inset-0">{folder.name}</Link>
         <StatusText tone={status.tone} className="truncate text-[13px]">{status.text}</StatusText>
       </span>
       {menu && <span className="relative z-10 -mr-1.5 shrink-0 md:opacity-0 md:group-focus-within/tile:opacity-100 md:group-hover/tile:opacity-100 md:has-[[data-state=open]]:opacity-100 [@media(hover:none)]:opacity-100">{menu}</span>}
+    </div>
+  );
+}
+
+/** A Cofre folder in card view: one clean hairline row, its name, muted count and the way in. */
+function FolderRow({ folder, today, menu }: { folder: DriveFolderEntry; today: string | null; menu?: ReactNode }) {
+  const status = folderStatus(folder, today);
+  return (
+    <div role="listitem" className="group/folder relative flex min-h-12 min-w-0 items-center gap-3 border-b border-border hover:bg-pane px-2 py-2 transition-colors duration-150 ease-(--ease) has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-[-2px] has-[a:focus-visible]:outline-ring">
+      <FolderSimpleIcon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+      <Link href={folder.href} className="min-w-0 flex-1 truncate text-sm font-medium outline-none after:absolute after:inset-0">{folder.name}</Link>
+      <StatusText tone={status.tone} className="shrink-0 truncate text-[13px] max-sm:hidden">{status.text}</StatusText>
+      {menu && <span className="relative z-10 shrink-0 md:opacity-0 md:group-focus-within/folder:opacity-100 md:group-hover/folder:opacity-100 md:has-[[data-state=open]]:opacity-100 [@media(hover:none)]:opacity-100">{menu}</span>}
+      <CaretRightIcon aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
     </div>
   );
 }

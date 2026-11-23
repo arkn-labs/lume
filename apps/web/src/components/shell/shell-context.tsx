@@ -2,7 +2,10 @@
 
 import { createContext, useContext, useEffect } from "react";
 import type { CanvasSubject } from "@/lib/canvas-protocol";
+import type { PanelMode } from "@/lib/lume-workspace";
 import { useCanvasActive, useCanvasLocation } from '../lume/canvas-host';
+
+export type { PanelMode };
 
 export type { CanvasSubject };
 
@@ -31,6 +34,8 @@ export type Shell = {
   describe(href: string, title: string, subject: CanvasSubject): void;
   panel: PanelState;
   setPanel(state: PanelState): void;
+  panelMode: PanelMode;
+  setPanelMode(mode: PanelMode): void;
   activity: LumeActivity;
   setActivity(activity: LumeActivity): void;
 };

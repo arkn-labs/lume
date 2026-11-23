@@ -108,7 +108,7 @@ test('panel modes and mobile switching retain sources and do not invalidate the 
   workspace.dispatch({ type: 'authorized', resource: caseA });
   workspace.dispatch({ type: 'sources', sources: { caseId: 'case-a', documentIds: ['file-a'], researchReferenceIds: [] } });
   const started = workspace.getSnapshot().navigation;
-  for (const mode of ['focused', 'collapsed', 'floating'] as const) workspace.dispatch({ type: 'mode', mode });
+  for (const mode of ['focused', 'collapsed', 'floating', 'split'] as const) workspace.dispatch({ type: 'mode', mode });
   workspace.dispatch({ type: 'mobile', mobile: 'chat' });
   workspace.dispatch({ type: 'mobile', mobile: 'canvas' });
   assert.equal(workspace.canPresentResult(started), true);
@@ -142,6 +142,36 @@ test('layout: the conversation sits beside any place but Início, and a place op
   assert.equal(destinationMode('collapsed', '/app/calendar', { conversation: true }), 'floating');
   assert.equal(destinationMode('collapsed', '/app/documents/draft-a', { conversation: true }), 'floating');
   assert.equal(new LumeWorkspaceController('/app/command-center', 'canvas', 'collapsed').getSnapshot().mode, 'collapsed');
+});
+
+test('layout: split keeps documents beside the conversation and releases modules and Início', () => {
+  // A document or case page under review stays in split.
+  assert.equal(destinationMode('split', '/app/documents/draft-a'), 'split');
+  assert.equal(destinationMode('split', '/app/vault/cases/case-a/pages/page-1'), 'split');
+  assert.equal(destinationMode('split', '/app/documents/draft-a', { beside: true }), 'split');
+  // A module place leaves the 50/50 review for the floating panel.
+  assert.equal(destinationMode('split', '/app/calendar'), 'floating');
+  assert.equal(destinationMode('split', '/app/vault'), 'floating');
+  assert.equal(destinationMode('split', '/app/vault/cases/case-a'), 'floating');
+  assert.equal(destinationMode('split', '/app/honorarios'), 'floating');
+  // Início takes the window, unless the address names the conversation.
+  assert.equal(destinationMode('split', '/app/command-center'), 'collapsed');
+  assert.equal(destinationMode('split', '/app/command-center', { conversation: true }), 'focused');
+  assert.equal(destinationMode('split', '/app/documents/draft-a', { conversation: true }), 'floating');
+  assert.equal(destinationMode('split', '/app/calendar', { conversation: true }), 'floating');
+  assert.equal(new LumeWorkspaceController('/app/documents/draft-a', 'canvas', 'split').getSnapshot().mode, 'split');
+});
+
+test('split mode dispatch retains sources and does not invalidate the current run target', () => {
+  const workspace = new LumeWorkspaceController(caseA.href, 'canvas');
+  workspace.dispatch({ type: 'authorized', resource: caseA });
+  workspace.dispatch({ type: 'sources', sources: { caseId: 'case-a', documentIds: ['file-a'], researchReferenceIds: [] } });
+  const started = workspace.getSnapshot().navigation;
+  workspace.dispatch({ type: 'mode', mode: 'split' });
+  assert.equal(workspace.getSnapshot().mode, 'split');
+  assert.equal(workspace.getSnapshot().mobile, 'chat');
+  assert.equal(workspace.canPresentResult(started), true);
+  assert.deepEqual(workspace.takeScope().documentIds, ['file-a']);
 });
 
 test('the conversation address names the conversation without changing the place', () => {

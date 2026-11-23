@@ -2,7 +2,7 @@
 
 import { useId, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode, type Ref } from 'react';
 import {
-  BellIcon, BugIcon, CaretDownIcon, ChatCircleIcon, CaretLeftIcon, CaretRightIcon, CaretUpDownIcon, CreditCardIcon, DownloadSimpleIcon,
+  BellIcon, BugIcon, CaretDownIcon, ChatCircleIcon, CaretRightIcon, CaretUpDownIcon, CreditCardIcon, DownloadSimpleIcon,
   FilesIcon, FileTextIcon, FlaskIcon, LightbulbIcon, LockIcon, MagnifyingGlassIcon, MoonIcon, NotePencilIcon, PencilSimpleIcon, PlugIcon,
   QuestionIcon, ShieldIcon, SidebarSimpleIcon, SignOutIcon, SlidersHorizontalIcon, SunIcon, TrashIcon, UserCircleIcon,
 } from '@/components/ui/icons';
@@ -43,29 +43,6 @@ const noSubscription = () => () => {};
 function useShortcut(key: string) {
   return useSyncExternalStore(noSubscription, () => `${isMac() ? '⌘' : 'Ctrl'} ${key}`, () => `Ctrl ${key}`);
 }
-
-type NavigationApi = { canGoBack: boolean; canGoForward: boolean; addEventListener(type: string, listener: () => void): void; removeEventListener(type: string, listener: () => void): void };
-const navigationApi = () => (typeof window === 'undefined' ? undefined : (window as unknown as { navigation?: NavigationApi }).navigation);
-function subscribeHistory(listener: () => void) {
-  const api = navigationApi();
-  api?.addEventListener('currententrychange', listener);
-  window.addEventListener('popstate', listener);
-  return () => { api?.removeEventListener('currententrychange', listener); window.removeEventListener('popstate', listener); };
-}
-/**
- * Whether the browser can go back or forward. The Navigation API knows; a browser without it leaves
- * both buttons on, and a press with nowhere to go does nothing.
- */
-function useHistoryButtons() {
-  const state = useSyncExternalStore(subscribeHistory, () => {
-    const api = navigationApi();
-    return api ? `${api.canGoBack ? 1 : 0}${api.canGoForward ? 1 : 0}` : '11';
-  }, () => '11');
-  return { back: state[0] === '1', forward: state[1] === '1' };
-}
-
-/** The 32px icon buttons of the header row. */
-const headerButton = 'relative grid size-8 shrink-0 place-items-center rounded-full text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40';
 
 /** A 36px row: a 16px icon and the label in 13.5px (44px and 15px in the phone's sheet). The place on screen takes the muted fill. */
 const rowClass = (active = false) => cn(
@@ -364,16 +341,15 @@ export function OfficeSidebar(props: OfficeSidebarProps) {
 
   return (
     <aside id={sheet ? undefined : SIDEBAR_ID} aria-label="Barra lateral"
-      className={cn('lume-sidebar h-full flex-col bg-canvas', sheet ? 'flex w-full min-w-0' : 'hidden w-[272px] flex-none border-r border-border md:flex')}>
+      className={cn('lume-sidebar h-full flex-col', sheet ? 'flex w-full min-w-0 bg-canvas' : 'hidden w-[232px] flex-none md:flex')}>
       <div className={cn('flex flex-none items-center gap-1 pr-1.5 pl-2', sheet ? 'h-14' : 'h-[52px]')}>
         <a href={HOME} aria-label="Signum, Início" aria-current={here === 'command-center' ? 'page' : undefined}
           onClick={(event: MouseEvent) => { if (!opensInCanvas(event)) return; event.preventDefault(); go(HOME, 'Início'); }}
           className={cn('flex shrink-0 items-center gap-1.5 rounded-full pr-1.5 pl-1 text-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring', sheet ? 'h-11' : 'h-8')}>
-          <LumeLogo className="h-[20px]" />
-          <span className="text-[15px] font-medium">Signum</span>
+          <LumeLogo className="h-6" />
+          <span className="text-[15px] font-medium tracking-[-0.02em]">Signum</span>
         </a>
         <span className="flex-1" />
-        {props.variant !== 'sheet' && <RailButtons {...props} open={open} />}
       </div>
       <nav aria-label="Navegação" data-tutorial="navigation" className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-2 pt-1 pb-2 [scrollbar-width:thin]">
         <ul className="flex flex-col gap-px">
@@ -403,42 +379,6 @@ export function OfficeSidebar(props: OfficeSidebarProps) {
   );
 }
 
-/** The rail's header buttons: the panel, hiding the sidebar, back and forward, and the bell. */
-function RailButtons({ unread, activity, open, onPanel, onCollapse, onNotifications, toggleRef, collapseRef }: RailProps & { open: boolean }) {
-  const history = useHistoryButtons();
-  const bellLabel = unread > 0 ? `Notificações, ${unread} não ${unread === 1 ? 'lida' : 'lidas'}` : 'Notificações';
-  const working = activity.state === 'working' ? ', o Sig está trabalhando' : activity.state === 'attention' ? ', precisa de você' : '';
-  return (
-    // Five 32px buttons share the row with the logo, so they sit edge to edge.
-    <div className="flex shrink-0 items-center">
-      <Hint label={open ? 'Recolhe a conversa e mostra a tela por trás. Atalho: Ctrl J.' : 'Mostra a conversa com o Sig. Atalho: Ctrl J.'} side="bottom">
-        <button ref={toggleRef} type="button" aria-label={open ? 'Recolher a conversa' : `Abrir a conversa${working}`} aria-keyshortcuts="Control+J" aria-expanded={open} aria-controls="lume-panel"
-          onClick={() => onPanel(open ? 'collapsed' : 'open')} className={headerButton}>
-          <ChatCircleIcon className="size-4" aria-hidden="true" />
-          {!open && activity.state !== 'idle' && <span aria-hidden="true" className="absolute top-[7px] right-2 size-1.5 rounded-full bg-brand" />}
-        </button>
-      </Hint>
-      <Hint label="Esconde a barra lateral." side="bottom">
-        <button ref={collapseRef} type="button" aria-label="Recolher a barra lateral" aria-expanded="true" aria-controls={SIDEBAR_ID} onClick={onCollapse} className={headerButton}>
-          <SidebarSimpleIcon className="size-4" aria-hidden="true" />
-        </button>
-      </Hint>
-      <button type="button" aria-label="Voltar" disabled={!history.back} onClick={() => window.history.back()} className={headerButton}>
-        <CaretLeftIcon className="size-4" aria-hidden="true" />
-      </button>
-      <button type="button" aria-label="Avançar" disabled={!history.forward} onClick={() => window.history.forward()} className={headerButton}>
-        <CaretRightIcon className="size-4" aria-hidden="true" />
-      </button>
-      <Hint label="Notificações: atribuições, lembretes e alertas do escritório." side="bottom" align="end">
-        <button type="button" aria-label={bellLabel} onClick={(event) => onNotifications(event.currentTarget)} className={headerButton}>
-          <BellIcon className="size-4" aria-hidden="true" />
-          {unread > 0 && <span aria-hidden="true" className="absolute top-[7px] right-2 size-1.5 rounded-full bg-brand" />}
-        </button>
-      </Hint>
-    </div>
-  );
-}
-
 /**
  * The sidebar hidden by the person: a 60px rail that keeps the logo (Início) and every place as an icon
  * with its name on hover, the way to bring the full sidebar back, and at the foot the conversation, the
@@ -450,7 +390,7 @@ function CollapsedRail(props: RailProps & { open: boolean; here: string; active:
   const bellLabel = unread > 0 ? `Notificações, ${unread} não ${unread === 1 ? 'lida' : 'lidas'}` : 'Notificações';
   const working = activity.state === 'working' ? ', o Sig está trabalhando' : activity.state === 'attention' ? ', precisa de você' : '';
   return (
-    <aside id={SIDEBAR_ID} aria-label="Barra lateral" className="lume-sidebar hidden h-full w-[60px] flex-none flex-col items-center border-r border-border bg-canvas md:flex">
+    <aside id={SIDEBAR_ID} aria-label="Barra lateral" className="lume-sidebar hidden h-full w-[58px] flex-none flex-col items-center md:flex">
       <div className="flex flex-none flex-col items-center gap-1 pt-2.5">
         <Hint label="Início" side="right">
           <a href={HOME} aria-label="Signum, Início" aria-current={here === 'command-center' ? 'page' : undefined}
