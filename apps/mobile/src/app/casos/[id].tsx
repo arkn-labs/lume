@@ -7,7 +7,8 @@ import { caseEntries } from '@k5/contracts/case-entries';
 import { asideTasks, officeToday, type CaseTask } from '@k5/contracts/case-task';
 import type { CaseArtifact } from '@k5/contracts/documents/artifacts';
 import type { VaultCase, VaultFile } from '@k5/contracts/vault-case';
-import { CaseSection, ConversationRow, EntryRow, NoteRow, PersonRow, TaskRow } from '@/components/cases/case-sections';
+import { CaseSection, ConversationRow, EntryCard, EntryRow, NoteRow, PersonRow, TaskRow } from '@/components/cases/case-sections';
+import { CardGrid, ViewToggle } from '@/components/cofre/drive-cards';
 import { CaseHonorariosSection } from '@/components/honorarios/case-honorarios';
 import { CaseReferencesSection } from '@/components/research/case-references';
 import { PrimaryButton } from '@/components/primary-button';
@@ -19,6 +20,7 @@ import { casePeople, listCaseConversations, listCaseFiles, listCaseNotes, listCa
 import { listConversations } from '@/lib/conversations';
 import { pickFiles } from '@/lib/pick-file';
 import { useColors } from '@/lib/theme';
+import { useViewPreference } from '@/lib/view-preference';
 import { AlertText } from '@/components/alert-text';
 
 type Loaded = { vaultCase: VaultCase; tasks: CaseTask[]; files: VaultFile[]; total: number; documents: CaseArtifact[] | null; conversations: CaseConversationRow[] | null; notes: CaseNote[] | null; people: CasePersonRow[] | null };
@@ -35,6 +37,8 @@ export default function CaseScreen() {
   const [saving, setSaving] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [revision, setRevision] = useState(0);
+  // The web's grid or list of Arquivos, kept on the phone under the web's name for it.
+  const [fileView, setFileView] = useViewPreference('case-files', 'grid');
 
   const load = useCallback(async () => {
     setError('');
@@ -116,6 +120,7 @@ export default function CaseScreen() {
   const { vaultCase, tasks, files, total, documents, conversations, notes, people } = loaded;
   const newTask = (dated: boolean) => router.push({ pathname: '/caso-tarefa', params: dated ? { caso: id, prazo: '1' } : { caso: id } });
   const today = officeToday();
+  const entries = caseEntries(files, documents ?? []);
   const { deadlines, todo } = asideTasks(tasks);
   const taskRow = (task: CaseTask) => <TaskRow key={task.id} task={task} today={today} busy={saving === task.id} onToggle={item => void toggle(item)} />;
   return (
@@ -134,8 +139,10 @@ export default function CaseScreen() {
       <CaseSection title="Tarefas" empty={deadlines.length ? 'As tarefas com data estão em Prazos.' : 'Nenhuma tarefa neste caso ainda.'} add={{ label: 'Nova tarefa', onPress: () => newTask(false) }}>{todo.map(taskRow)}</CaseSection>
       {/* The web's Arquivos: the case's files and its Lume documents in one list, newest first. When the Lume's documents
           cannot be read, the files still show, with a line that says so. */}
-      <CaseSection title="Arquivos" empty="Nenhum arquivo neste caso ainda.">
-        {caseEntries(files, documents ?? []).map(entry => <EntryRow key={entry.key} entry={entry} caseId={id} />)}
+      <CaseSection title="Arquivos" empty="Nenhum arquivo neste caso ainda." tools={<ViewToggle view={fileView} onChange={setFileView} />}>
+        {fileView === 'list' || !entries.length
+          ? entries.map(entry => <EntryRow key={entry.key} entry={entry} caseId={id} />)
+          : [<View key="grid" style={{ paddingHorizontal: 16, paddingTop: 4, paddingBottom: 8 }}><CardGrid rowGap={16}>{entries.map(entry => <EntryCard key={entry.key} entry={entry} caseId={id} />)}</CardGrid></View>]}
       </CaseSection>
       {documents ? null : <AlertText style={{ color: colors.destructive, fontSize: 14, paddingHorizontal: 16, paddingTop: 4 }}>Não foi possível carregar os documentos do Lume.</AlertText>}
       {total > files.length ? <Text style={{ color: colors.mutedForeground, fontSize: 13, paddingHorizontal: 16, paddingTop: 8 }}>Mostrando os {files.length} arquivos mais recentes.</Text> : null}

@@ -66,13 +66,15 @@ export function UnderlineTabs<T extends string>({ label, value, options, onChang
 /**
  * The header of an office view, as the web's on a phone (canvas-page viewTitle, OfficeNavigation): the title in Lora
  * with the round "+" on the right, then the search with its `tools` beside it, then the underlined tabs.
- * `create` is the "+": a NewMenu or a NewButton. `children` follow the tabs.
+ * `create` is the "+": a NewMenu or a NewButton. `tools` sit before the search and `aside` after it (the grid and list
+ * switch). `children` follow the tabs.
  */
-export function PageHeader<T extends string>({ title, create, search, tools, tabs, children }: {
+export function PageHeader<T extends string>({ title, create, search, tools, aside, tabs, children }: {
   title: string;
   create?: ReactNode;
   search?: PageSearch;
   tools?: ReactNode;
+  aside?: ReactNode;
   tabs?: PageTabs<T>;
   children?: ReactNode;
 }) {
@@ -83,12 +85,13 @@ export function PageHeader<T extends string>({ title, create, search, tools, tab
         <Text accessibilityRole="header" style={{ flex: 1, color: colors.foreground, fontSize: TITLE_SIZE, lineHeight: Math.round(TITLE_SIZE * 1.1) + 2, letterSpacing: -0.7 }}>{title}</Text>
         {create}
       </View>
-      {search || tools || tabs ? (
+      {search || tools || aside || tabs ? (
         <View style={{ gap: 8 }}>
-          {search || tools ? (
+          {search || tools || aside ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               {tools}
               {search ? <PageSearchField {...search} /> : null}
+              {aside}
             </View>
           ) : null}
           {tabs ? <UnderlineTabs {...tabs} /> : null}

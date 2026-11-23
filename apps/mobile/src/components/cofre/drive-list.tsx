@@ -2,17 +2,21 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { Text } from '@/components/text';
-import { ago } from '@k5/contracts/case-labels';
+import { ago, dayMonth } from '@k5/contracts/case-labels';
+import { officeToday } from '@k5/contracts/case-task';
 import type { DriveFolderEntry, DriveItem, DriveListing, DriveTab } from '@k5/contracts/drive';
-import { folderMeta, itemNote, itemPlace, showsItemPlace } from '@k5/contracts/drive-labels';
+import { casesByUrgency, folderStatus, itemNote, itemPlace, itemTone, showsItemPlace } from '@k5/contracts/drive-labels';
 import { AlertText } from '@/components/alert-text';
+import { CardGrid, FileCard, FolderTile, type StatusTone } from '@/components/cofre/drive-cards';
 import { Icon } from '@/components/icon';
 import { QuietButton } from '@/components/portal/portal-kit';
 import { PrimaryButton } from '@/components/primary-button';
 import { ApiRequestError } from '@/lib/api';
 import { listDrive } from '@/lib/drive';
 import { filterListing } from '@/lib/drive-search';
+import { fileKind } from '@/lib/file-kind';
 import { useColors } from '@/lib/theme';
+import type { ItemView } from '@/lib/view-preference';
 
 /** The tabs this list draws; Casos keeps its own list with a search. */
 export type DriveListTab = Exclude<DriveTab, 'casos'>;
@@ -41,15 +45,16 @@ function withPage(listing: DriveListing, page: DriveListing): DriveListing {
 
 type IconName = Parameters<typeof Icon>[0]['name'];
 
-function Row({ icon, title, detail, when, label, onPress }: { icon: IconName; title: string; detail: string; when?: string; label: string; onPress?: () => void }) {
+function Row({ icon, title, detail, tone = 'muted', when, label, onPress }: { icon: IconName; title: string; detail: string; tone?: StatusTone; when?: string; label: string; onPress?: () => void }) {
   const colors = useColors();
+  const detailColor = tone === 'danger' ? colors.destructive : tone === 'warning' ? colors.warningInk : tone === 'success' ? colors.successInk : colors.mutedForeground;
   return (
     <Pressable accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={label} disabled={!onPress} onPress={onPress}
       style={({ pressed }) => ({ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 8, backgroundColor: pressed ? colors.accent : 'transparent' })}>
       <Icon name={icon} color={colors.mutedForeground} size={22} />
       <View style={{ flex: 1, gap: 2 }}>
         <Text numberOfLines={1} style={{ color: colors.foreground, fontSize: 16 }}>{title}</Text>
-        <Text numberOfLines={1} style={{ color: colors.mutedForeground, fontSize: 13 }}>{detail}</Text>
+        <Text numberOfLines={1} style={{ color: detailColor, fontSize: 13, fontWeight: tone === 'muted' ? '400' : '500' }}>{detail}</Text>
       </View>
       {when ? <Text style={{ color: colors.mutedForeground, fontSize: 13 }}>{when}</Text> : null}
     </Pressable>
@@ -64,9 +69,10 @@ const textIcon: IconName = { ios: 'doc.text', android: 'description' };
 /**
  * One tab of the Cofre as `GET /api/drive` lists it: the cases and folders, then the files, the Lume documents and
  * the notes, newest first. Only the Cofre tab opens folders; the trail above the list leads back. `query` is the page's
- * "Procurar aqui", which narrows what is loaded by name, as on the web.
+ * "Procurar aqui", which narrows what is loaded by name, as on the web. `view` is the web's grid or list: gray tiles for
+ * the cases and folders and thumbnail cards for the items, or rows.
  */
-export function DriveList({ tab, query }: { tab: DriveListTab; query: string }) {
+export function DriveList({ tab, query, view }: { tab: DriveListTab; query: string; view: ItemView }) {
   const colors = useColors();
   const [folderId, setFolderId] = useState<string | null>(null);
   const [listing, setListing] = useState<DriveListing | null>(null);
@@ -124,12 +130,26 @@ export function DriveList({ tab, query }: { tab: DriveListTab; query: string }) 
     );
   }
 
+  const today = officeToday();
+  const openFolder = (entry: DriveFolderEntry) => (entry.kind === 'case' ? router.push({ pathname: '/casos/[id]', params: { id: entry.id } }) : enter(entry.id));
+  const folderLabel = (entry: DriveFolderEntry, status: string) => `${entry.kind === 'case' ? 'Caso' : 'Pasta'} ${entry.name}, ${status}`;
   const heading = (text: string) => <Text accessibilityRole="header" style={{ color: colors.mutedForeground, fontSize: 13, fontWeight: '600', paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4 }}>{text}</Text>;
   const folderRow = (entry: DriveFolderEntry) => {
-    const isCase = entry.kind === 'case';
-    return <Row key={`${entry.kind}:${entry.id}`} icon={isCase ? caseIcon : folderIcon} title={entry.name} detail={folderMeta(entry)}
-      label={`${isCase ? 'Caso' : 'Pasta'} ${entry.name}, ${folderMeta(entry)}`}
-      onPress={() => (isCase ? router.push({ pathname: '/casos/[id]', params: { id: entry.id } }) : enter(entry.id))} />;
+    const status = folderStatus(entry, today);
+    return <Row key={`${entry.kind}:${entry.id}`} icon={entry.kind === 'case' ? caseIcon : folderIcon} title={entry.name} detail={status.text} tone={status.tone}
+      label={folderLabel(entry, status.text)} onPress={() => openFolder(entry)} />;
+  };
+  const folderTile = (entry: DriveFolderEntry) => {
+    const status = folderStatus(entry, today);
+    return <FolderTile key={`${entry.kind}:${entry.id}`} isCase={entry.kind === 'case'} name={entry.name} status={status.text} tone={status.tone}
+      label={folderLabel(entry, status.text)} onPress={() => openFolder(entry)} />;
+  };
+  // The web's card line: where it lives in Recentes and Compartilhados, otherwise who reads it or the day it changed.
+  const itemCard = (item: DriveItem) => {
+    const detail = showsItemPlace(tab) ? [itemPlace(item, tab), dayMonth(item.updatedAt)].join(', ') : itemNote(item) ?? dayMonth(item.updatedAt);
+    const opens = item.kind !== 'case-page' || Boolean(item.caseId);
+    return <FileCard key={itemKey(item)} kind={item.kind === 'file' ? fileKind(item.title, item.mediaType) : 'lume'} title={item.title} detail={detail}
+      tone={itemTone(item)} label={`${item.title}, ${detail}`} onPress={opens ? () => openItem(item) : undefined} />;
   };
   const itemRow = (item: DriveItem) => {
     const detail = [showsItemPlace(tab) ? itemPlace(item, tab) : kindLabels[item.kind], itemNote(item)].filter(Boolean).join(' · ');
@@ -143,6 +163,16 @@ export function DriveList({ tab, query }: { tab: DriveListTab; query: string }) 
   const nothing = !listing.folders.length && !listing.items.length;
   const shown = filterListing(listing, query);
   const unmatched = !nothing && !shown.folders.length && !shown.items.length;
+  const cases = shown.folders.filter(entry => entry.kind === 'case');
+  const folders = shown.folders.filter(entry => entry.kind !== 'case');
+  const gridHeading = (text: string) => <Text accessibilityRole="header" style={{ color: colors.foreground, fontSize: 20, letterSpacing: -0.3 }}>{text}</Text>;
+  const grid = (
+    <View style={{ paddingHorizontal: 16, paddingTop: 16, gap: 40 }}>
+      {cases.length ? <View style={{ gap: 16 }}>{gridHeading('Casos')}<View style={{ gap: 12 }}>{(tab === 'meu-drive' ? casesByUrgency(cases) : cases).map(folderTile)}</View></View> : null}
+      {folders.length ? <View style={{ gap: 16 }}>{gridHeading('Pastas')}<View style={{ gap: 12 }}>{folders.map(folderTile)}</View></View> : null}
+      {shown.items.length ? <View style={{ gap: 16 }}>{gridHeading('Arquivos')}<CardGrid>{shown.items.map(itemCard)}</CardGrid></View> : null}
+    </View>
+  );
 
   return (
     <ScrollView contentContainerStyle={{ paddingBottom: 32 }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} />}>
@@ -169,8 +199,12 @@ export function DriveList({ tab, query }: { tab: DriveListTab; query: string }) 
       {error ? <AlertText style={{ color: colors.destructive, fontSize: 14, paddingHorizontal: 16, paddingTop: 8 }}>{error}</AlertText> : null}
       {nothing ? <Text style={{ color: colors.mutedForeground, fontSize: 16, padding: 24, textAlign: 'center' }}>{listing.path.length ? 'Esta pasta está vazia.' : emptyLines[tab]}</Text> : null}
       {unmatched ? <Text style={{ color: colors.mutedForeground, fontSize: 16, padding: 24, textAlign: 'center' }}>{listing.nextCursor ? 'Nada com esse nome entre os arquivos carregados.' : 'Nada com esse nome aqui.'}</Text> : null}
-      {shown.folders.length ? <>{heading('Pastas')}{shown.folders.map(folderRow)}</> : null}
-      {shown.items.length ? <>{heading('Arquivos')}{shown.items.map(itemRow)}</> : null}
+      {view === 'grid' ? grid : (
+        <>
+          {shown.folders.length ? <>{heading('Pastas')}{shown.folders.map(folderRow)}</> : null}
+          {shown.items.length ? <>{heading('Arquivos')}{shown.items.map(itemRow)}</> : null}
+        </>
+      )}
       {listing.nextCursor ? (
         <View style={{ paddingHorizontal: 16, paddingTop: 12 }}>
           <QuietButton label={loadingMore ? 'Carregando…' : 'Carregar mais'} disabled={loadingMore} onPress={() => void more()} />

@@ -10,12 +10,13 @@ import { ApiRequestError } from '@/lib/api';
 import { listCases } from '@/lib/cases';
 import { useColors } from '@/lib/theme';
 import { AlertText } from '@/components/alert-text';
+import type { ItemView } from '@/lib/view-preference';
 
 /**
  * The Cofre's Casos tab: the office's cases. `query` is the page's "Procurar aqui", which ignores accents and case and
- * looks at the name, the client and the description.
+ * looks at the name, the client and the description. `view` draws them as the web's gray cards or as rows.
  */
-export function CasesList({ query }: { query: string }) {
+export function CasesList({ query, view }: { query: string; view: ItemView }) {
   const colors = useColors();
   const [cases, setCases] = useState<VaultCase[] | null>(null);
   const [error, setError] = useState('');
@@ -68,8 +69,9 @@ export function CasesList({ query }: { query: string }) {
         keyboardDismissMode="on-drag"
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} />}
         ListEmptyComponent={<Text style={{ color: colors.mutedForeground, fontSize: 16, padding: 24, textAlign: 'center' }}>{empty}</Text>}
-        ItemSeparatorComponent={() => <View style={{ height: 1, backgroundColor: colors.border, marginLeft: 16 }} />}
-        renderItem={({ item }) => <CaseRow item={item} />}
+        contentContainerStyle={view === 'grid' ? { paddingTop: 16, paddingBottom: 32 } : undefined}
+        ItemSeparatorComponent={() => (view === 'grid' ? <View style={{ height: 12 }} /> : <View style={{ height: 1, backgroundColor: colors.border, marginLeft: 16 }} />)}
+        renderItem={({ item }) => <CaseRow item={item} tile={view === 'grid'} />}
       />
     </View>
   );

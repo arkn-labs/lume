@@ -7,19 +7,26 @@ import { artifactPlace, type CaseEntry } from '@k5/contracts/case-entries';
 import { dayMonth, documentMeta, isImage } from '@k5/contracts/case-labels';
 import { deadlinePhrase, isUrgent, type CaseTask } from '@k5/contracts/case-task';
 import type { VaultFile } from '@k5/contracts/vault-case';
+import { FileCard } from '@/components/cofre/drive-cards';
 import { Icon } from '@/components/icon';
 import { PersonAvatar } from '@/components/person-avatar';
 import type { CasePersonRow } from '@/lib/case-people';
 import type { CaseNote } from '@/lib/cases';
+import { fileKind } from '@/lib/file-kind';
 import { useColors } from '@/lib/theme';
 
-/** A titled part of the case screen, with the line shown when it has nothing; `add` is the web's "+" beside the title. */
-export function CaseSection({ title, empty, add, children }: { title: string; empty: string; add?: { label: string; onPress: () => void }; children: ReactNode[] }) {
+/**
+ * A titled part of the case screen, with the line shown when it has nothing; `add` is the web's "+" beside the title and
+ * `tools` sit at the title's end (the grid and list switch of Arquivos).
+ */
+export function CaseSection({ title, empty, add, tools, children }: { title: string; empty: string; add?: { label: string; onPress: () => void }; tools?: ReactNode; children: ReactNode[] }) {
   const colors = useColors();
+  const raised = Boolean(add || tools);
   return (
     <View style={{ gap: 4 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', paddingLeft: 16, paddingRight: 8, paddingTop: add ? 4 : 16 }}>
-        <Text accessibilityRole="header" style={{ color: colors.mutedForeground, fontSize: 13, fontWeight: '600', paddingBottom: add ? 8 : 0 }}>{title}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', paddingLeft: 16, paddingRight: tools ? 16 : 8, paddingTop: raised ? 4 : 16 }}>
+        <Text accessibilityRole="header" style={{ color: colors.mutedForeground, fontSize: 13, fontWeight: '600', paddingBottom: raised ? 8 : 0 }}>{title}</Text>
+        {tools}
         {add ? (
           <Pressable accessibilityRole="button" accessibilityLabel={add.label} onPress={add.onPress}
             style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? colors.accent : 'transparent' })}>
@@ -99,6 +106,26 @@ export function EntryRow({ entry, caseId }: { entry: CaseEntry<VaultFile>; caseI
     : router.push({ pathname: '/documento/[id]', params: { id: document.id } }));
   return <EntryLine icon={lumeIcon} title={document.title} detail={detail} at={entry.at} alert={false}
     label={`${document.title}, ${detail}, ${dayMonth(entry.at)}`} onPress={webOnly ? undefined : open} />;
+}
+
+/** The same entry as the web's card in the grid of Arquivos: the thumbnail, the name, and its size or where it is read. */
+export function EntryCard({ entry, caseId }: { entry: CaseEntry<VaultFile>; caseId: string }) {
+  if (entry.kind === 'file') {
+    const file = entry.document;
+    const detail = documentMeta(file);
+    const open = () => router.push({ pathname: '/arquivo/[id]', params: { id: file.id, name: file.name, mimeType: file.mimeType } });
+    return <FileCard kind={fileKind(file.name, file.mimeType)} title={file.name} detail={detail} tone={file.status === 'failed' ? 'danger' : 'muted'}
+      label={`${file.name}, ${detail}, ${dayMonth(entry.at)}`} onPress={file.status === 'ready' ? open : undefined} />;
+  }
+  const document = entry.artifact;
+  const webOnly = document.place === 'vault';
+  const place = artifactPlace(document);
+  const detail = [place, webOnly ? 'abre na web' : null].filter(Boolean).join(' · ');
+  const open = () => (document.place === 'case-page'
+    ? router.push({ pathname: '/pagina/[id]', params: { id: document.id, caso: caseId } })
+    : router.push({ pathname: '/documento/[id]', params: { id: document.id } }));
+  return <FileCard kind="lume" title={document.title} detail={detail} tone={place === 'Liberado no caso' ? 'success' : 'muted'}
+    label={`${document.title}, Documento, ${detail}, ${dayMonth(entry.at)}`} onPress={webOnly ? undefined : open} />;
 }
 
 /** A conversation of the case, as the web's Conversas tab: its title, what ties it to the case, and when it last moved. It opens in the Lume. */
