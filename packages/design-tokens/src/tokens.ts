@@ -15,7 +15,7 @@ export const tokens = {
       "brandForeground": "#FFFFFF",
       "brandInk": "#1452AE",
       "brandSoft": "rgba(23, 100, 210, 0.09)",
-      "primary": "#121A26",
+      "primary": "#000000",
       "primaryForeground": "#F9FBFD",
       "secondary": "#EDF1F6",
       "secondaryForeground": "#121A26",
