@@ -11,6 +11,7 @@ import { applyConversationChange, useConversationChanges } from '@/lib/conversat
 import { listConversations, type Conversation } from '@/lib/conversations';
 import { useResearchRelease } from '@/lib/research';
 import { useColors } from '@/lib/theme';
+import { BetaLabel, ExperimentalGroup, RecentsSection } from './menu-groups';
 import { newRequest } from './phone-bar';
 
 /** How many conversations "Recentes" lists before "Ver todas", as on the web. */
@@ -18,24 +19,28 @@ const RECENT_CONVERSATIONS = 8;
 
 type IconName = { ios: string; android: string };
 
-/**
- * The office's places, as the web sidebar's `sidebarLinks` (Cofre, Agenda, Mensagens, Escritório). The web keeps
- * Pesquisa, Processos and Honorários under "Experimental"; the app lists them after the four. Pesquisa shows only
- * where the server has released it, as on the web.
- */
-type Place = { href: '/casos' | '/pesquisas' | '/processos' | '/agenda' | '/escritorio' | '/honorarios' | '/mensagens'; label: string; icon: IconName };
-const RESEARCH: Place = { href: '/pesquisas', label: 'Pesquisa', icon: { ios: 'scalemass', android: 'balance' } };
+/** The office's places, as the web sidebar's `sidebarLinks` (Cofre, Agenda, Mensagens, Escritório). */
+type Href = '/casos' | '/pesquisas' | '/processos' | '/agenda' | '/escritorio' | '/honorarios' | '/mensagens';
+type Place = { href: Href; label: string; icon: IconName };
 const PLACES: Place[] = [
   { href: '/casos', label: 'Cofre', icon: { ios: 'folder', android: 'folder' } },
   { href: '/agenda', label: 'Agenda', icon: { ios: 'calendar', android: 'calendar_today' } },
   { href: '/mensagens', label: 'Mensagens', icon: { ios: 'bubble.left.and.bubble.right', android: 'forum' } },
   { href: '/escritorio', label: 'Escritório', icon: { ios: 'briefcase', android: 'work' } },
+];
+
+/**
+ * The modules in test, in the web navigation's order, under "Experimental". Pesquisa shows only where the server has
+ * released it, as on the web.
+ */
+const RESEARCH: Place = { href: '/pesquisas', label: 'Pesquisa', icon: { ios: 'scalemass', android: 'balance' } };
+const EXPERIMENTAL: Place[] = [
   RESEARCH,
   { href: '/processos', label: 'Processos', icon: { ios: 'envelope.open', android: 'drafts' } },
   { href: '/honorarios', label: 'Honorários', icon: { ios: 'wallet.pass', android: 'account_balance_wallet' } },
 ];
 
-function Row({ label, icon, active, onPress }: { label: string; icon?: IconName; active?: boolean; onPress: () => void }) {
+function Row({ label, icon, active, onPress, children }: { label: string; icon?: IconName; active?: boolean; onPress: () => void; children?: ReactNode }) {
   const colors = useColors();
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ selected: active }} onPress={onPress}
@@ -43,23 +48,14 @@ function Row({ label, icon, active, onPress }: { label: string; icon?: IconName;
         backgroundColor: active || pressed ? colors.accent : 'transparent' })}>
       {icon ? <Icon name={icon as never} color={colors.mutedForeground} /> : null}
       <Text numberOfLines={1} style={{ flex: 1, color: colors.foreground, fontSize: 15 }}>{label}</Text>
-    </Pressable>
-  );
-}
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  const colors = useColors();
-  return (
-    <View style={{ gap: 1 }}>
-      <Text accessibilityRole="header" style={{ color: colors.mutedForeground, fontSize: 13, fontWeight: '500', paddingHorizontal: 10, paddingBottom: 4 }}>{title}</Text>
       {children}
-    </View>
+    </Pressable>
   );
 }
 
 /**
  * The side menu, as the web's phone sheet: the Lume, which leads to the start; "Novo pedido"; the office's
- * places; the recent conversations; and the person at the foot, who opens Perfil.
+ * places and the modules under "Experimental"; the recent conversations, which fold; and the person at the foot, who opens Perfil.
  */
 export function OfficeMenu({ navigation }: DrawerContentComponentProps) {
   const colors = useColors();
@@ -68,7 +64,7 @@ export function OfficeMenu({ navigation }: DrawerContentComponentProps) {
   const open = useDrawerStatus() === 'open';
   const { data: session } = authClient.useSession();
   const researchReleased = useResearchRelease();
-  const places = researchReleased ? PLACES : PLACES.filter(place => place !== RESEARCH);
+  const experimental = researchReleased ? EXPERIMENTAL : EXPERIMENTAL.filter(place => place !== RESEARCH);
   const [recent, setRecent] = useState<Conversation[] | null>(null);
 
   // Read each time the menu opens, so a conversation started a moment ago is already there.
@@ -98,11 +94,18 @@ export function OfficeMenu({ navigation }: DrawerContentComponentProps) {
       <ScrollView contentContainerStyle={{ paddingHorizontal: 8, paddingBottom: 8, gap: 16 }}>
         <View style={{ gap: 1 }}>
           <Row label="Novo pedido" icon={{ ios: 'square.and.pencil', android: 'edit_square' }} onPress={() => go(newRequest)} />
-          {places.map(place => (
+          {PLACES.map(place => (
             <Row key={place.href} label={place.label} icon={place.icon} active={pathname.startsWith(place.href)} onPress={() => go(() => router.navigate(place.href))} />
           ))}
+          <ExperimentalGroup active={experimental.some(place => pathname.startsWith(place.href))}>
+            {experimental.map(place => (
+              <Row key={place.href} label={place.label} icon={place.icon} active={pathname.startsWith(place.href)} onPress={() => go(() => router.navigate(place.href))}>
+                <BetaLabel />
+              </Row>
+            ))}
+          </ExperimentalGroup>
         </View>
-        <Section title="Recentes">
+        <RecentsSection>
           {recent === null ? null : recent.length === 0
             ? <Text style={{ color: colors.mutedForeground, fontSize: 14, paddingHorizontal: 10 }}>Nenhuma conversa ainda.</Text>
             : recent.map(conversation => (
@@ -115,7 +118,7 @@ export function OfficeMenu({ navigation }: DrawerContentComponentProps) {
               </View>
             ))}
           <Row label="Ver todas" onPress={() => go(() => router.push('/conversas'))} />
-        </Section>
+        </RecentsSection>
       </ScrollView>
       <View style={{ paddingHorizontal: 8, paddingTop: 8, borderTopWidth: 1, borderTopColor: colors.border }}>
         <Pressable accessibilityRole="button" accessibilityLabel={`Perfil de ${session?.user.name ?? 'você'}`} onPress={() => go(() => router.navigate('/perfil'))}
