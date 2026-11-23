@@ -35,14 +35,21 @@ function Quiet({ children, alert }: { children: string; alert?: boolean }) {
     : <Text style={{ color: colors.mutedForeground, fontSize: 14 }}>{children}</Text>;
 }
 
-/** A card of "Precisa de você", as the web's: the reason in brand ink, the title, one muted line. */
+const HOURGLASS = { ios: 'hourglass', android: 'hourglass_empty' } as const;
+
+/** A card of "Precisa de você", as the web's: the reason in brand ink (a late deadline in red, with the hourglass), the title, one muted line. */
 function Card({ card }: { card: NeedCard }) {
   const colors = useColors();
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={[card.label, card.title, card.detail].filter(Boolean).join(', ')} onPress={() => open(card.target)}
       style={({ pressed }) => ({ gap: 4, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: tokens.radii.lg,
         backgroundColor: pressed ? colors.accent : colors.card, paddingHorizontal: 16, paddingVertical: 14 })}>
-      <Text style={{ color: colors.brandInk, fontSize: 13, fontWeight: '500' }}>{card.label}</Text>
+      {card.late ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <Icon name={HOURGLASS} color={colors.destructive} size={16} />
+          <Text style={{ color: colors.destructive, fontSize: 13, fontWeight: '500' }}>{card.label}</Text>
+        </View>
+      ) : <Text style={{ color: colors.brandInk, fontSize: 13, fontWeight: '500' }}>{card.label}</Text>}
       <Text numberOfLines={2} style={{ color: colors.foreground, fontSize: 15, fontWeight: '500' }}>{card.title}</Text>
       {card.detail ? <Text numberOfLines={1} style={{ color: colors.mutedForeground, fontSize: 13 }}>{card.detail}</Text> : null}
     </Pressable>

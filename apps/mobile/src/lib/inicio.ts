@@ -23,8 +23,8 @@ export type NeedTarget =
   | { kind: 'publications' }
   | { kind: 'conversation'; conversationId: string | null };
 
-/** One card of "Precisa de você", as the web's NeedCard: a short label, a title and one muted line. */
-export type NeedCard = { key: string; label: string; title: string; detail: string | null; target: NeedTarget };
+/** One card of "Precisa de você", as the web's NeedCard: a short label, a title and one muted line; `late` is a deadline gone by. */
+export type NeedCard = { key: string; label: string; title: string; detail: string | null; late: boolean; target: NeedTarget };
 
 /** What "Precisa de você" reads; `publications` is null when Processos is not open to the office. */
 export type NeedSources = {
@@ -43,8 +43,8 @@ type Deadline = { key: string; title: string; dueOn: string; caseName: string | 
 function deadlineCard(item: Deadline, day: Day): NeedCard {
   const late = item.dueOn < day.today;
   const label = late ? 'Prazo vencido' : item.dueOn === day.today ? 'Prazo hoje' : 'Prazo amanhã';
-  const detail = late ? [item.caseName, `venceu em ${shortDate(item.dueOn)}`].filter(Boolean).join(' · ') : item.caseName;
-  return { key: item.key, label, title: item.title, detail, target: item.target };
+  const detail = late ? [`Venceu em ${shortDate(item.dueOn)}`, item.caseName].filter(Boolean).join(', ') : item.caseName;
+  return { key: item.key, label, title: item.title, detail, late, target: item.target };
 }
 
 function approvalCard(approval: PendingApproval, conversations: Record<string, string>): NeedCard {
@@ -54,6 +54,7 @@ function approvalCard(approval: PendingApproval, conversations: Record<string, s
     label: SENDS.test(approval.capabilityName) ? 'Confirmar envio' : 'Confirmar ação',
     title: (approval.conversationId && conversations[approval.conversationId]) || 'Pedido do Lume aguardando você',
     detail: [owner ? MODULE_LABELS[owner] : null, `expira às ${clock(approval.expiresAt)}`].filter(Boolean).join(' · '),
+    late: false,
     target: { kind: 'conversation', conversationId: approval.conversationId },
   };
 }
@@ -70,6 +71,7 @@ function publicationsCard(publications: DayPublication[]): NeedCard | null {
     label: publications.length === 1 ? '1 publicação' : `${publications.length} publicações`,
     title: groups.length === 1 ? processTitle({ ...first.publications[0], caseName }) : `${groups.length} processos com publicação hoje`,
     detail: numbers.length ? numbers.slice(0, 2).join(' · ') + (numbers.length > 2 ? ` · +${numbers.length - 2}` : '') : null,
+    late: false,
     target: groups.length === 1 && caseId ? { kind: 'case', caseId } : { kind: 'publications' },
   };
 }

@@ -34,23 +34,25 @@ export function CaseSection({ title, empty, add, children }: { title: string; em
 
 type TaskProps = { task: CaseTask; today: string; busy: boolean; onToggle: (task: CaseTask) => void };
 
-/** A task with the web's checkbox: done ones are struck through, and a deadline says how near it is. */
+/** A task with the web's checkbox: done ones are struck through, and a deadline says how near it is, in red once it went by. */
 export function TaskRow({ task, today, busy, onToggle }: TaskProps) {
   const colors = useColors();
   const done = task.status === 'completed';
   const urgent = task.dueOn ? isUrgent(task.dueOn, today) : false;
+  const late = !done && Boolean(task.dueOn) && task.dueOn! < today;
+  const phrase = task.dueOn ? deadlinePhrase(task.dueOn, today) : null;
   return (
     <Pressable
       accessibilityRole="checkbox"
       accessibilityState={{ checked: done, disabled: busy }}
-      accessibilityLabel={[task.title, task.dueOn ? deadlinePhrase(task.dueOn, today) : null].filter(Boolean).join(', ')}
+      accessibilityLabel={[task.title, phrase].filter(Boolean).join(', ')}
       disabled={busy}
       onPress={() => onToggle(task)}
       style={({ pressed }) => ({ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, opacity: busy ? 0.5 : 1, backgroundColor: pressed ? colors.accent : 'transparent' })}
     >
       <Text style={{ color: done ? colors.brandInk : colors.mutedForeground, fontSize: 20 }}>{done ? '☑' : '☐'}</Text>
       <Text numberOfLines={2} style={{ flex: 1, color: done ? colors.mutedForeground : colors.foreground, fontSize: 16, textDecorationLine: done ? 'line-through' : 'none' }}>{task.title}</Text>
-      {task.dueOn ? <Text style={{ color: urgent ? colors.brandInk : colors.mutedForeground, fontSize: 13 }}>{deadlinePhrase(task.dueOn, today)}</Text> : null}
+      {phrase ? <Text style={{ color: late ? colors.destructive : urgent ? colors.brandInk : colors.mutedForeground, fontSize: 13 }}>{phrase.charAt(0).toUpperCase() + phrase.slice(1)}</Text> : null}
     </Pressable>
   );
 }

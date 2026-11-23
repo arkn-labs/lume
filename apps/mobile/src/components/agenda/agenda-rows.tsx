@@ -17,9 +17,12 @@ export function contextOf(activity: AgendaActivity, names: AgendaChoices) {
 const openTask = (activity: AgendaActivity) => router.push({ pathname: '/tarefa/[id]', params: { id: activity.id } });
 const openMeeting = (activity: AgendaActivity) => router.push({ pathname: '/agenda-form', params: { id: activity.id } });
 
-/** A row of the office's lists, as the web's CanvasRow: title over its detail, the meta and the situation on the right, the urgent dot before the meta. */
-export function Row({ lead, title, detail, meta, status, urgent, struck, label, onPress }: {
-  lead: ReactNode; title: string; detail?: string; meta: string; status?: string; urgent?: boolean; struck?: boolean; label: string; onPress: () => void;
+/**
+ * A row of the office's lists, as the web's CanvasRow: title over its detail, the meta and the situation on the right, the urgent dot
+ * before the meta. A `late` meta is a deadline gone by, in red as the web's, without the dot.
+ */
+export function Row({ lead, title, detail, meta, status, urgent, late, struck, label, onPress }: {
+  lead: ReactNode; title: string; detail?: string; meta: string; status?: string; urgent?: boolean; late?: boolean; struck?: boolean; label: string; onPress: () => void;
 }) {
   const colors = useColors();
   return (
@@ -33,8 +36,8 @@ export function Row({ lead, title, detail, meta, status, urgent, struck, label, 
         </View>
         <View style={{ alignItems: 'flex-end', gap: 2 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            {urgent ? <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: colors.brand }} /> : null}
-            <Text style={{ color: colors.foreground, fontSize: 13, fontVariant: ['tabular-nums'] }}>{meta}</Text>
+            {urgent && !late ? <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: colors.brand }} /> : null}
+            <Text style={{ color: late ? colors.destructive : colors.foreground, fontSize: 13, fontVariant: ['tabular-nums'] }}>{meta}</Text>
           </View>
           {status ? <Text style={{ color: colors.mutedForeground, fontSize: 12 }}>{status}</Text> : null}
         </View>
@@ -71,7 +74,7 @@ export function TaskRow({ activity, today, names, busy, onToggle }: TaskProps) {
     </Pressable>
   );
   return (
-    <Row lead={lead} title={activity.title} detail={contextOf(activity, names)} meta={meta} status={status} urgent={isUrgent(activity, today)} struck={done}
+    <Row lead={lead} title={activity.title} detail={contextOf(activity, names)} meta={meta} status={status} urgent={isUrgent(activity, today)} late={overdue} struck={done}
       label={`${activity.title}, ${status}, ${meta}`} onPress={() => openTask(activity)} />
   );
 }
@@ -86,8 +89,9 @@ export function AgendaRow({ activity, today, names }: { activity: AgendaActivity
     : [isOpenActivity(activity) ? 'Prazo' : statusWords[activity.status], about].filter(Boolean).join(' · ');
   const meta = meeting ? clockTime(activity.startsAt!) : date ? dayMonth(date) : '';
   const status = date ? dayWord(date, today, { withDate: meeting }) : undefined;
+  const late = !meeting && isOpenActivity(activity) && Boolean(date) && date! < today;
   return (
-    <Row lead={<Glyph name={meeting ? 'meeting' : 'deadline'} />} title={activity.title} detail={detail} meta={meta} status={status} urgent={!meeting && isUrgent(activity, today)}
+    <Row lead={<Glyph name={meeting ? 'meeting' : 'deadline'} />} title={activity.title} detail={detail} meta={meta} status={status} urgent={!meeting && isUrgent(activity, today)} late={late}
       label={[activity.title, detail, status].filter(Boolean).join(', ')} onPress={() => (meeting ? openMeeting(activity) : openTask(activity))} />
   );
 }

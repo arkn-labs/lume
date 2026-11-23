@@ -96,7 +96,7 @@ function TodayRow({ item, busy, onComplete }: { item: TodayItem; busy: boolean; 
     </Pressable>
   ) : <Lead name={target.kind} />;
   return (
-    <Row lead={lead} title={item.title} detail={item.detail ?? undefined} meta={item.when} urgent={Boolean(item.urgent)}
+    <Row lead={lead} title={item.title} detail={item.detail ?? undefined} meta={item.urgent ? `Venceu em ${item.when}` : item.when} late={Boolean(item.urgent)}
       label={[item.title, item.detail, item.urgent, item.when].filter(Boolean).join(', ')} onPress={() => open(target)} />
   );
 }
