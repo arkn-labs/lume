@@ -135,9 +135,9 @@ type List = { entries: ActivityEntry[]; next: string | null; summary: ActivityPa
 /**
  * Atividade, as the web's: the 7-day figures, the category chips, the person and the period, the events grouped by day
  * in Brasília's time, each one opening its detail, "Mais antigos" for the next page and "Exportar CSV" with the filters.
- * `tabs` are the Escritório views, drawn under the title as on the web.
+ * `header` is the Escritório page header with its tabs, as on the web.
  */
-export function ActivityView({ tabs }: { tabs: ReactNode }) {
+export function ActivityView({ header: pageHeader }: { header: ReactNode }) {
   const colors = useColors();
   const [filters, setFilters] = useState<ActivityFilters>({ category: '', actor: ANYONE, days: '30' });
   const [list, setList] = useState<List | null>(null);
@@ -215,14 +215,12 @@ export function ActivityView({ tabs }: { tabs: ReactNode }) {
   ];
 
   const header = (
-    <View style={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: 8, gap: 12 }}>
-      <View style={{ gap: 2 }}>
-        <Text style={{ color: colors.mutedForeground, fontSize: 13 }}>Acessos, documentos, compartilhamentos e ações do Lume no seu escritório</Text>
-        <Text accessibilityRole="header" style={{ color: colors.foreground, fontSize: 22, fontWeight: '600' }}>Atividade</Text>
-      </View>
+    <View>
+    {pageHeader}
+    <View style={{ paddingHorizontal: 16, paddingBottom: 8, gap: 12 }}>
+      <Text style={{ color: colors.mutedForeground, fontSize: 13 }}>Acessos, documentos, compartilhamentos e ações do Lume no seu escritório</Text>
       <QuietButton label={exporting ? 'Exportando…' : 'Exportar CSV'} disabled={exporting} onPress={() => void exportCsv()} />
       {exportFailure ? <AlertText style={{ color: colors.destructive, fontSize: 14 }}>{exportFailure}</AlertText> : null}
-      {tabs}
       <View accessibilityLabel="Últimos 7 dias" style={{ gap: 8 }}>
         <Text style={{ color: colors.mutedForeground, fontSize: 12, fontWeight: '500' }}>Últimos 7 dias</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
@@ -242,6 +240,7 @@ export function ActivityView({ tabs }: { tabs: ReactNode }) {
         <View style={{ flex: 1 }}><SelectBox label="Período" value={filters.days} options={periods} onChange={days => set({ days: days as ActivityFilters['days'] })} /></View>
       </View>
       {failure && list ? <AlertText style={{ color: colors.destructive, fontSize: 14 }}>{failure}</AlertText> : null}
+    </View>
     </View>
   );
 

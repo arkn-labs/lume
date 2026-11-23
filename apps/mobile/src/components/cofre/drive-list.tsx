@@ -11,6 +11,7 @@ import { QuietButton } from '@/components/portal/portal-kit';
 import { PrimaryButton } from '@/components/primary-button';
 import { ApiRequestError } from '@/lib/api';
 import { listDrive } from '@/lib/drive';
+import { filterListing } from '@/lib/drive-search';
 import { useColors } from '@/lib/theme';
 
 /** The tabs this list draws; Casos keeps its own list with a search. */
@@ -62,9 +63,10 @@ const textIcon: IconName = { ios: 'doc.text', android: 'description' };
 
 /**
  * One tab of the Cofre as `GET /api/drive` lists it: the cases and folders, then the files, the Lume documents and
- * the notes, newest first. Only the Cofre tab opens folders; the trail above the list leads back.
+ * the notes, newest first. Only the Cofre tab opens folders; the trail above the list leads back. `query` is the page's
+ * "Procurar aqui", which narrows what is loaded by name, as on the web.
  */
-export function DriveList({ tab }: { tab: DriveListTab }) {
+export function DriveList({ tab, query }: { tab: DriveListTab; query: string }) {
   const colors = useColors();
   const [folderId, setFolderId] = useState<string | null>(null);
   const [listing, setListing] = useState<DriveListing | null>(null);
@@ -139,13 +141,14 @@ export function DriveList({ tab }: { tab: DriveListTab }) {
   };
   const trail = [{ id: null as string | null, name: 'Cofre' }, ...listing.path];
   const nothing = !listing.folders.length && !listing.items.length;
+  const shown = filterListing(listing, query);
+  const unmatched = !nothing && !shown.folders.length && !shown.items.length;
 
   return (
     <ScrollView contentContainerStyle={{ paddingBottom: 32 }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} />}>
       {tab === 'meu-drive' ? (
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 12 }}>
+        <View style={{ flexDirection: 'row', paddingHorizontal: 12 }}>
           <QuietButton bare label="Documentos do Lume" onPress={() => router.push('/documentos')} />
-          <QuietButton bare label="Novo caso" onPress={() => router.push('/caso-form')} />
         </View>
       ) : null}
       {listing.path.length ? (
@@ -165,8 +168,9 @@ export function DriveList({ tab }: { tab: DriveListTab }) {
       ) : null}
       {error ? <AlertText style={{ color: colors.destructive, fontSize: 14, paddingHorizontal: 16, paddingTop: 8 }}>{error}</AlertText> : null}
       {nothing ? <Text style={{ color: colors.mutedForeground, fontSize: 16, padding: 24, textAlign: 'center' }}>{listing.path.length ? 'Esta pasta está vazia.' : emptyLines[tab]}</Text> : null}
-      {listing.folders.length ? <>{heading('Pastas')}{listing.folders.map(folderRow)}</> : null}
-      {listing.items.length ? <>{heading('Arquivos')}{listing.items.map(itemRow)}</> : null}
+      {unmatched ? <Text style={{ color: colors.mutedForeground, fontSize: 16, padding: 24, textAlign: 'center' }}>{listing.nextCursor ? 'Nada com esse nome entre os arquivos carregados.' : 'Nada com esse nome aqui.'}</Text> : null}
+      {shown.folders.length ? <>{heading('Pastas')}{shown.folders.map(folderRow)}</> : null}
+      {shown.items.length ? <>{heading('Arquivos')}{shown.items.map(itemRow)}</> : null}
       {listing.nextCursor ? (
         <View style={{ paddingHorizontal: 16, paddingTop: 12 }}>
           <QuietButton label={loadingMore ? 'Carregando…' : 'Carregar mais'} disabled={loadingMore} onPress={() => void more()} />

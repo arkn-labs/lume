@@ -1,8 +1,7 @@
-import { router, useFocusEffect } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, View } from 'react-native';
+import { ActivityIndicator, FlatList, RefreshControl, View } from 'react-native';
 import { Text } from '@/components/text';
-import { tokens } from '@k5/design-tokens';
 import { rankItems } from '@k5/contracts/composer-trigger';
 import type { VaultCase } from '@k5/contracts/vault-case';
 import { CaseRow } from '@/components/cases/case-row';
@@ -10,16 +9,17 @@ import { PrimaryButton } from '@/components/primary-button';
 import { ApiRequestError } from '@/lib/api';
 import { listCases } from '@/lib/cases';
 import { useColors } from '@/lib/theme';
-import { NamedInput } from '@/components/named-input';
 import { AlertText } from '@/components/alert-text';
 
-/** The Cofre's Casos tab: the office's cases, with a search that ignores accents and case, by name, client or description. */
-export function CasesList() {
+/**
+ * The Cofre's Casos tab: the office's cases. `query` is the page's "Procurar aqui", which ignores accents and case and
+ * looks at the name, the client and the description.
+ */
+export function CasesList({ query }: { query: string }) {
   const colors = useColors();
   const [cases, setCases] = useState<VaultCase[] | null>(null);
   const [error, setError] = useState('');
   const [refreshing, setRefreshing] = useState(false);
-  const [query, setQuery] = useState('');
 
   const load = useCallback(async () => {
     setError('');
@@ -61,29 +61,6 @@ export function CasesList() {
   const empty = cases.length === 0 ? 'Nenhum caso no Cofre ainda.' : 'Nenhum caso com esse nome.';
   return (
     <View style={{ flex: 1 }}>
-      <View style={{ paddingHorizontal: 16, paddingBottom: 8, gap: 12 }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <Pressable accessibilityRole="button" onPress={() => router.push('/documentos')} hitSlop={8}
-            style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', paddingHorizontal: 8, opacity: pressed ? 0.6 : 1 })}>
-            <Text style={{ color: colors.brandInk, fontSize: 15, fontWeight: '500' }}>Documentos do Lume</Text>
-          </Pressable>
-          <Pressable accessibilityRole="button" onPress={() => router.push('/caso-form')} hitSlop={8}
-            style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', paddingHorizontal: 8, opacity: pressed ? 0.6 : 1 })}>
-            <Text style={{ color: colors.brandInk, fontSize: 15, fontWeight: '500' }}>Novo caso</Text>
-          </Pressable>
-        </View>
-        <NamedInput
-          name="Buscar casos"
-          placeholder="Buscar por caso ou cliente"
-          placeholderTextColor={colors.subtleForeground}
-          value={query}
-          onChangeText={setQuery}
-          returnKeyType="search"
-          clearButtonMode="while-editing"
-          autoCorrect={false}
-          style={{ minHeight: 44, borderWidth: 1, borderColor: colors.input, borderRadius: tokens.radii.lg, paddingHorizontal: 14, fontSize: 16, color: colors.foreground, backgroundColor: colors.card }}
-        />
-      </View>
       <FlatList
         data={shown}
         keyExtractor={item => item.id}

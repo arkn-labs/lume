@@ -2,8 +2,7 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, KeyboardAvoidingView, RefreshControl, ScrollView, SectionList, View } from 'react-native';
 import { Text } from '@/components/text';
-import { tokens } from '@k5/design-tokens';
-import { activityDate, addDays, calendarDays, localDate, longDate, timeZoneLabel, type AgendaActivity, type AgendaProposal } from '@k5/contracts/agenda';
+import { activityDate, addDays, calendarDays, localDate, longDate, type AgendaActivity, type AgendaProposal } from '@k5/contracts/agenda';
 import { AgendaRow, TaskRow } from '@/components/agenda/agenda-rows';
 import { DayOverview } from '@/components/agenda/day-overview';
 import { DescribeLink, SuggestionRows } from '@/components/agenda/agenda-suggestions';
@@ -11,13 +10,13 @@ import { MonthCard } from '@/components/agenda/month-card';
 import { PersonalCalendar } from '@/components/agenda/personal-calendar';
 import { TaskBoard, taskColumns, type TaskStatus } from '@/components/agenda/task-board';
 import { Choices, FilterChip } from '@/components/choice-field';
-import { OutlineAction } from '@/components/outline-action';
+import { NewMenu } from '@/components/new-menu';
+import { PageHeader } from '@/components/page-header';
 import { PrimaryButton } from '@/components/primary-button';
 import { usePhoneBarHeight } from '@/components/shell/phone-bar';
 import { ApiRequestError } from '@/lib/api';
 import { getActivity, listActivities, listProposals, loadChoices, updateActivity, type ActivityQuery, type AgendaChoices } from '@/lib/agenda';
 import { useColors } from '@/lib/theme';
-import { NamedInput } from '@/components/named-input';
 import { AlertText } from '@/components/alert-text';
 
 type ScreenView = 'agenda' | 'tasks';
@@ -34,12 +33,13 @@ const situations: { value: Situation; label: string }[] = [{ value: 'open', labe
 type TaskLayout = 'list' | 'board';
 /** The web's "Origem da agenda": the office's agenda, or the person's own Google events. */
 const sources: { value: Source; label: string }[] = [{ value: 'office', label: 'Escritório' }, { value: 'personal', label: 'Google pessoal' }];
+/** The web's tabs of the Agenda module (calendarSections): Compromissos and Tarefas. */
+const viewTabs: { value: ScreenView; label: string }[] = [{ value: 'agenda', label: 'Compromissos' }, { value: 'tasks', label: 'Tarefas' }];
 const layouts: { value: TaskLayout; label: string }[] = [{ value: 'list', label: 'Lista' }, { value: 'board', label: 'Quadro' }];
 const emptyTasks: Record<Situation, string> = { open: 'Nenhuma tarefa aberta.', completed: 'Nenhuma tarefa concluída.', cancelled: 'Nenhuma tarefa cancelada.' };
 
 const failureOf = (cause: unknown, fallback: string) => (cause instanceof ApiRequestError ? cause.message : fallback);
 const monthEnd = (day: string) => { const [year, month] = day.split('-').map(Number); return localDate(new Date(year, month, 0)); };
-const count = (value: number, one: string, many: string) => `${value} ${value === 1 ? one : many}`;
 
 /** The dates of a range, inclusive, as the server's dueFrom/dueTo, and its instants, local midnight to midnight, as from/to. */
 function rangeQuery(first: string, last: string): ActivityQuery {
@@ -98,7 +98,6 @@ function Calendar() {
   const [clientId, setClientId] = useState('');
   const [markers, setMarkers] = useState<Record<string, number>>({});
   const [markerFailure, setMarkerFailure] = useState('');
-  const [taskSummary, setTaskSummary] = useState('');
   // A client's "Ver na agenda" sends its id and name; the name labels the chip when the client is beyond the first hundred.
   const { cliente, nome } = useLocalSearchParams<{ cliente?: string; nome?: string }>();
   const [clientName, setClientName] = useState('');
@@ -157,10 +156,6 @@ function Calendar() {
         const rows = await readRange({ ...rangeQuery(first, last), ...links });
         if (current()) setRange(rows);
       } else {
-        // The eyebrow counts the office's open and late tasks, whatever the filters show.
-        Promise.all([listActivities({ kind: 'task', openOnly: true, limit: 1 }), listActivities({ kind: 'task', openOnly: true, dueTo: addDays(today, -1), limit: 1 })])
-          .then(([open, late]) => { if (current()) setTaskSummary(open.total ? `${count(open.total, 'aberta', 'abertas')}${late.total ? `, ${count(late.total, 'atrasada', 'atrasadas')}` : ''}` : 'Nenhuma tarefa aberta'); })
-          .catch(() => { if (current()) setTaskSummary(''); });
         // The board has a column for each situation, so it reads them all, every page.
         const board = layout === 'board';
         const scope = board ? {} : situation === 'open' ? { openOnly: true } : { status: situation };
@@ -260,7 +255,7 @@ function Calendar() {
   }
 
   const sections = useMemo(() => (range ? byDay(range, first) : []), [range, first]);
-  const create = () => router.push({ pathname: '/agenda-form', params: { tipo: view === 'agenda' ? 'meeting' : 'task' } });
+  const create = (tipo: 'meeting' | 'task') => router.push({ pathname: '/agenda-form', params: { tipo } });
   const loading = view === 'agenda' ? !range : !tasks;
   const refreshControl = <RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} />;
   const separator = () => <View style={{ height: 1, backgroundColor: colors.border, marginLeft: 52 }} />;
@@ -274,39 +269,34 @@ function Calendar() {
   const clientOptions = [{ value: '', label: 'Todos os clientes' },
     ...(clientId && !names.clients.some(item => item.id === clientId) ? [{ value: clientId, label: clientName || 'Cliente escolhido' }] : []),
     ...names.clients.map(item => ({ value: item.id, label: item.name }))];
-  const eyebrow = view === 'agenda' ? [longDate(today), timeZoneLabel(Intl.DateTimeFormat().resolvedOptions().timeZone)].filter(Boolean).join(' · ') : taskSummary;
-  const searchLabel = view === 'agenda' ? 'Buscar na agenda' : 'Buscar tarefas';
+  const searchLabel = view === 'agenda' ? 'Procurar nos compromissos' : 'Procurar nas tarefas';
 
   const header = (
-    <View style={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: 8, gap: 12 }}>
-      <View style={{ gap: 2 }}>
-        <Text style={{ color: colors.mutedForeground, fontSize: 13 }}>{eyebrow || ' '}</Text>
-        <Text accessibilityRole="header" style={{ color: colors.foreground, fontSize: 22, fontWeight: '600' }}>{view === 'agenda' ? 'Agenda' : 'Tarefas'}</Text>
-      </View>
-      {personal ? null : <OutlineAction label={view === 'agenda' ? 'Nova reunião' : 'Nova tarefa'} onPress={create} />}
-      <Choices label="Visão do calendário" value={view} options={[{ value: 'agenda', label: 'Agenda' }, { value: 'tasks', label: 'Tarefas' }]} onChange={switchView} />
+    <PageHeader<ScreenView> title="Agenda"
+      create={personal ? undefined : <NewMenu items={[{ label: 'Nova reunião', run: () => create('meeting') }, { label: 'Nova tarefa', run: () => create('task') }]} />}
+      tools={view === 'agenda' ? <FilterChip showChoice label="Origem da agenda" value={source} options={sources} unfiltered="office" onChange={next => setSource(next as Source)} /> : null}
+      search={personal ? undefined : { name: searchLabel, value: query, onChange: setQuery }}
+      tabs={{ label: 'Visões da Agenda', value: view, options: viewTabs, onChange: switchView }}>
+      {personal ? null : <View style={{ gap: 12 }}>
+        {/* The web's filters under the tabs, above the day: Tarefas adds Situação first; the case and the client narrow both views. */}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8 }}>
+          {view === 'tasks' && layout === 'list' ? <FilterChip label="Situação" value={situation} options={situations} unfiltered="open"
+            onChange={next => { setSituation(next as Situation); setTasks(null); setNotice(''); }} /> : null}
+          <FilterChip label="Caso" value={caseId} options={caseOptions} onChange={filterBy(setCaseId)} />
+          <FilterChip label="Cliente" value={clientId} options={clientOptions} onChange={filterBy(setClientId)} />
+        </ScrollView>
+        {view === 'tasks' ? <Choices label="Visualização das tarefas" value={layout} options={layouts}
+          onChange={next => { setLayout(next); setTasks(null); setError(''); setNotice(''); }} /> : null}
+      </View>}
       {view === 'agenda' && !personal ? <DayOverview revision={revision} caseNames={caseNames} onTasks={openTasks} /> : null}
-      {view === 'agenda' ? <Choices label="Origem da agenda" value={source} options={sources} onChange={setSource} /> : null}
-      {personal ? null : <>
-      <NamedInput name={searchLabel} placeholder={searchLabel} placeholderTextColor={colors.subtleForeground} value={query} onChangeText={setQuery}
-        returnKeyType="search" clearButtonMode="while-editing" autoCorrect={false}
-        style={{ minHeight: 44, borderWidth: 1, borderColor: colors.input, borderRadius: tokens.radii.lg, paddingHorizontal: 14, fontSize: 16, color: colors.foreground, backgroundColor: colors.card }} />
-      {/* The web's filters under the search: Tarefas adds Situação first; the case and the client narrow both views. */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8 }}>
-        {view === 'tasks' && layout === 'list' ? <FilterChip label="Situação" value={situation} options={situations} unfiltered="open"
-          onChange={next => { setSituation(next as Situation); setTasks(null); setNotice(''); }} /> : null}
-        <FilterChip label="Caso" value={caseId} options={caseOptions} onChange={filterBy(setCaseId)} />
-        <FilterChip label="Cliente" value={clientId} options={clientOptions} onChange={filterBy(setClientId)} />
-      </ScrollView>
-      {view === 'tasks' ? <Choices label="Visualização das tarefas" value={layout} options={layouts}
-        onChange={next => { setLayout(next); setTasks(null); setError(''); setNotice(''); }} /> : null}
-      <SuggestionRows proposals={proposals} />
-      {proposalFailure ? <AlertText style={{ color: colors.destructive, fontSize: 13 }}>{proposalFailure}</AlertText> : null}
-      <DescribeLink />
-      {notice ? <AlertText style={{ color: colors.mutedForeground, fontSize: 13 }}>{notice}</AlertText> : null}
-      {error && !loading ? <AlertText style={{ color: colors.destructive, fontSize: 14 }}>{error}</AlertText> : null}
-      </>}
-    </View>
+      {personal ? null : <View style={{ gap: 12 }}>
+        <SuggestionRows proposals={proposals} />
+        {proposalFailure ? <AlertText style={{ color: colors.destructive, fontSize: 13 }}>{proposalFailure}</AlertText> : null}
+        <DescribeLink />
+        {notice ? <AlertText style={{ color: colors.mutedForeground, fontSize: 13 }}>{notice}</AlertText> : null}
+        {error && !loading ? <AlertText style={{ color: colors.destructive, fontSize: 14 }}>{error}</AlertText> : null}
+      </View>}
+    </PageHeader>
   );
   const monthCard = (
     <View style={{ padding: 16 }}>

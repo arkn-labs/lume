@@ -4,16 +4,23 @@ import { MenuSheet } from '@/components/choice-field';
 import { Icon } from '@/components/icon';
 import { useColors } from '@/lib/theme';
 
-/** The web's round "+" of a page header on a phone, its "Novo" menu in the options sheet: Honorários, Processos. */
-export function NewMenu({ items, disabled = false }: { items: { label: string; run: () => void }[]; disabled?: boolean }) {
+/** The web's round ink "+" of a page header on a phone; `label` is what a screen reader calls it. */
+export function NewButton({ label, onPress, disabled = false }: { label: string; onPress: () => void; disabled?: boolean }) {
   const colors = useColors();
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
+      style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary, opacity: disabled ? 0.45 : pressed ? 0.8 : 1 })}>
+      <Icon name={{ ios: 'plus', android: 'add' }} color={colors.primaryForeground} size={18} />
+    </Pressable>
+  );
+}
+
+/** The round "+" with the web's "Novo" menu in the options sheet: Honorários, Processos, Agenda, Escritório. */
+export function NewMenu({ items, disabled = false }: { items: { label: string; run: () => void }[]; disabled?: boolean }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Pressable accessibilityRole="button" accessibilityLabel="Novo" accessibilityState={{ disabled }} disabled={disabled} onPress={() => setOpen(true)}
-        style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary, opacity: disabled ? 0.45 : pressed ? 0.8 : 1 })}>
-        <Icon name={{ ios: 'plus', android: 'add' }} color={colors.primaryForeground} size={18} />
-      </Pressable>
+      <NewButton label="Novo" disabled={disabled} onPress={() => setOpen(true)} />
       <MenuSheet label="Novo" open={open} onClose={() => setOpen(false)} items={items} />
     </>
   );

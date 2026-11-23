@@ -136,8 +136,9 @@ export function MultiChoiceField({ label, values, options, empty, onChange }: { 
 /**
  * A filter of a list as the web's chips: "Área" while unfiltered, "Área: Trabalhista" outlined in the text's colour once it filters.
  * `unfiltered` is the value that leaves the list whole: none by default, "Abertas" for Tarefas' Situação.
+ * `showChoice` names only the current choice, as the web's Agenda shows "Escritório" for its origin.
  */
-export function FilterChip({ label, value, options, onChange, unfiltered = '' }: { label: string; value: string; options: Option[]; onChange: (value: string) => void; unfiltered?: string }) {
+export function FilterChip({ label, value, options, onChange, unfiltered = '', showChoice = false }: { label: string; value: string; options: Option[]; onChange: (value: string) => void; unfiltered?: string; showChoice?: boolean }) {
   const colors = useColors();
   const [open, setOpen] = useState(false);
   const current = options.find(option => option.value === value)?.label ?? '';
@@ -146,9 +147,9 @@ export function FilterChip({ label, value, options, onChange, unfiltered = '' }:
     <>
       <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${current}`} accessibilityHint="Abre as opções" onPress={() => setOpen(true)} hitSlop={{ top: 4, bottom: 4 }}
         style={({ pressed }) => ({ minHeight: 36, maxWidth: 240, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, borderRadius: 18, borderWidth: 1,
-          borderColor: active ? colors.foreground : colors.border, backgroundColor: pressed ? colors.accent : 'transparent' })}>
+          borderColor: active && !showChoice ? colors.foreground : colors.border, backgroundColor: pressed ? colors.accent : 'transparent' })}>
         <Text numberOfLines={1} style={{ flexShrink: 1, color: colors.foreground, fontSize: 14 }}>
-          {active ? <><Text style={{ color: colors.mutedForeground }}>{label}: </Text>{current}</> : label}
+          {showChoice ? current : active ? <><Text style={{ color: colors.mutedForeground }}>{label}: </Text>{current}</> : label}
         </Text>
         <Text style={{ color: colors.mutedForeground, fontSize: 12 }}>▾</Text>
       </Pressable>

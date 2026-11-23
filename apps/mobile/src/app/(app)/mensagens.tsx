@@ -5,9 +5,9 @@ import { Text } from '@/components/text';
 import type { PersonalThread } from '@k5/contracts/messages/personal-chat';
 import { messageWhen } from '@k5/contracts/messages/display';
 import { Row } from '@/components/agenda/agenda-rows';
-import { Choices } from '@/components/choice-field';
 import { Icon } from '@/components/icon';
-import { OutlineAction } from '@/components/outline-action';
+import { NewButton } from '@/components/new-menu';
+import { PageHeader } from '@/components/page-header';
 import { PrimaryButton } from '@/components/primary-button';
 import { listThreads, mergeThreads, messageError, peerName, type ThreadPage } from '@/lib/messages';
 import { useMessagePoll } from '@/lib/use-message-poll';
@@ -44,8 +44,8 @@ function ThreadRow({ thread }: { thread: PersonalThread }) {
 }
 
 /**
- * Mensagens, as the web's page on a phone: the conversations with the office's people and with e-mail addresses,
- * the most recent first, read again every 8 s while on view; "Nova mensagem" opens a conversation.
+ * Mensagens, as the web's page on a phone: the office header with the channels as tabs, then the conversations with the office's people and with e-mail addresses,
+ * the most recent first, read again every 8 s while on view; the "+" (Nova mensagem) opens a conversation.
  */
 export default function MensagensScreen() {
   const colors = useColors();
@@ -98,18 +98,13 @@ export default function MensagensScreen() {
     }
   }
 
+  // The web's channels under the title: Mensagens, E-mails (the person's Gmail), and WhatsApp where the office has it.
   const header = (
-    <View style={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: 8, gap: 12 }}>
-      <View style={{ gap: 2 }}>
-        <Text style={{ color: colors.mutedForeground, fontSize: 13 }}>Equipe, associados e clientes</Text>
-        <Text accessibilityRole="header" style={{ color: colors.foreground, fontSize: 22, fontWeight: '600' }}>Mensagens</Text>
-      </View>
-      <OutlineAction label="Nova mensagem" onPress={() => router.push('/mensagem-nova')} />
-      {/* The web's channels under the header: Mensagens, E-mails (the person's Gmail), and WhatsApp where the office has it. */}
-      <Choices<Channel> label="Canais de mensagens" value="messages" options={whatsapp ? [...channels, whatsappChannel] : channels}
-        onChange={value => { if (value !== 'messages') router.navigate(channelScreens[value]); }} />
+    <PageHeader<Channel> title="Mensagens" create={<NewButton label="Nova mensagem" onPress={() => router.push('/mensagem-nova')} />}
+      tabs={{ label: 'Canais de mensagens', value: 'messages', options: whatsapp ? [...channels, whatsappChannel] : channels,
+        onChange: value => { if (value !== 'messages') router.navigate(channelScreens[value]); } }}>
       {error && threads ? <AlertText style={{ color: colors.destructive, fontSize: 14 }}>{error}</AlertText> : null}
-    </View>
+    </PageHeader>
   );
 
   if (!threads) {

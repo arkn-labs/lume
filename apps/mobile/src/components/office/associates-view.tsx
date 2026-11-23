@@ -80,9 +80,10 @@ function confirm(title: string, message: string, action: string, run: () => void
 /**
  * Associados, as the web's: the lawyers who work with the person, the invitations received (Aceitar, Recusar),
  * the ones sent and still pending (Cancelar), "Convidar associado" with the link to hand over, and the access history.
- * `tabs` are the Escritório views, drawn under the text as on the web.
+ * `header` is the Escritório page header with its tabs, as on the web; each new `inviting` opens the invitation form,
+ * as the "+" menu's "Convidar associado".
  */
-export function AssociatesView({ tabs }: { tabs: ReactNode }) {
+export function AssociatesView({ header, inviting }: { header: ReactNode; inviting: number }) {
   const colors = useColors();
   const [data, setData] = useState<CollaborationOverview | null>(null);
   const [failure, setFailure] = useState('');
@@ -94,6 +95,7 @@ export function AssociatesView({ tabs }: { tabs: ReactNode }) {
   const [email, setEmail] = useState('');
   const [link, setLink] = useState('');
   const [historyOpen, setHistoryOpen] = useState(false);
+  useEffect(() => { if (inviting) { setFormOpen(true); setError(''); } }, [inviting]);
 
   const load = useCallback(async () => {
     try {
@@ -141,7 +143,8 @@ export function AssociatesView({ tabs }: { tabs: ReactNode }) {
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.background }} contentContainerStyle={{ padding: 16, gap: 12 }} keyboardShouldPersistTaps="handled"
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} />}>
-      {tabs}
+      {/* The page header has its own side margins, so it steps out of the list's padding. */}
+      <View style={{ marginHorizontal: -16, marginTop: -16 }}>{header}</View>
       <Text style={{ color: colors.mutedForeground, fontSize: 15, lineHeight: 21 }}>Advogados que trabalham com você. Cada um pode incluir o outro como participante nos próprios casos.</Text>
       <PrimaryButton label={formOpen ? 'Fechar convite' : 'Convidar associado'} busyLabel="Aguarde…" disabled={busy} onPress={() => { setFormOpen(value => !value); setError(''); }} />
       {error ? <AlertText style={{ color: colors.destructive, fontSize: 14 }}>{error}</AlertText> : null}

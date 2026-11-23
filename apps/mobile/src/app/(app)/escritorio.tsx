@@ -1,24 +1,25 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { ActivityIndicator, FlatList, RefreshControl, ScrollView, View } from 'react-native';
 import { Text } from '@/components/text';
-import { tokens } from '@k5/design-tokens';
 import { legalAreaLabels, legalAreas, stageLabels, type ClientStage, type CrmClient, type LegalArea } from '@k5/contracts/crm-client';
 import { officeSections, type OfficeView } from '@k5/contracts/office-routes';
 import type { VaultCase } from '@k5/contracts/vault-case';
-import { Choices, FilterChip, type Option } from '@/components/choice-field';
+import { FilterChip, type Option } from '@/components/choice-field';
 import { ClientRow } from '@/components/clients/client-row';
 import { ActivityView } from '@/components/office/activity-view';
 import { AssociatesView } from '@/components/office/associates-view';
+import { NewMenu } from '@/components/new-menu';
+import { PageHeader, type PageSearch } from '@/components/page-header';
 import { PrimaryButton } from '@/components/primary-button';
 import { ApiRequestError } from '@/lib/api';
 import { listCases } from '@/lib/cases';
 import { listClients, type ClientQuery } from '@/lib/clients';
 import { useColors } from '@/lib/theme';
-import { NamedInput } from '@/components/named-input';
 import { AlertText } from '@/components/alert-text';
 
 const PAGE = 50;
+const tabOptions = officeSections.map(({ slug, label }) => ({ value: slug, label }));
 const SEARCH_DELAY_MS = 300;
 const stageOptions: Option[] = [{ value: '', label: 'Todos' }, ...(Object.keys(stageLabels) as ClientStage[]).map(value => ({ value, label: stageLabels[value] }))];
 const areaOptions: Option[] = [{ value: '', label: 'Todas' }, ...legalAreas.map(area => ({ value: area, label: legalAreaLabels[area] }))];
@@ -34,7 +35,8 @@ async function officeSummary() {
 }
 
 /**
- * Escritório, as the web on a phone: the views Clientes, Associados and Atividade under one row of tabs.
+ * Escritório, as the web on a phone: the page header (title, the "+" menu, the underlined tabs) over the views
+ * Clientes, Associados and Atividade; Clientes adds "Procurar aqui" to it.
  */
 export default function OfficeScreen() {
   // The file reader's "Ver toda a atividade" arrives with the view to open.
@@ -44,14 +46,21 @@ export default function OfficeScreen() {
     const asked = officeSections.find(section => section.slug === visao);
     if (asked) setView(asked.slug);
   }, [visao]);
-  const tabs = <Choices label="Visões do escritório" value={view} options={officeSections.map(({ slug, label }) => ({ value: slug, label }))} onChange={setView} />;
-  if (view === 'associates') return <AssociatesView tabs={tabs} />;
-  if (view === 'activity') return <ActivityView tabs={tabs} />;
-  return <ClientsView tabs={tabs} />;
+  // The "+" menu's "Convidar associado" opens Associados with the invitation form; each tap counts once more, and a tab
+  // change clears it, so coming back to Associados later does not open the form again.
+  const [inviting, setInviting] = useState(0);
+  const header = (search?: PageSearch) => (
+    <PageHeader<OfficeView> title="Escritório" search={search}
+      create={<NewMenu items={[{ label: 'Novo cliente', run: () => router.push('/cliente-form') }, { label: 'Convidar associado', run: () => { setView('associates'); setInviting(value => value + 1); } }]} />}
+      tabs={{ label: 'Visões do escritório', value: view, options: tabOptions, onChange: next => { setView(next); setInviting(0); } }} />
+  );
+  if (view === 'associates') return <AssociatesView header={header()} inviting={inviting} />;
+  if (view === 'activity') return <ActivityView header={header()} />;
+  return <ClientsView header={header} />;
 }
 
-/** Clientes, with the search, the relationship, the area and the case to filter, fifty at a time. A row opens the client; "Novo cliente" opens the form. */
-function ClientsView({ tabs }: { tabs: ReactNode }) {
+/** Clientes, with the search, the relationship, the area and the case to filter, fifty at a time. A row opens the client; the "+" opens the form. */
+function ClientsView({ header: pageHeader }: { header: (search: PageSearch) => ReactNode }) {
   const colors = useColors();
   const [query, setQuery] = useState('');
   const [search, setSearch] = useState('');
@@ -122,27 +131,17 @@ function ClientsView({ tabs }: { tabs: ReactNode }) {
   const filtered = Boolean(search || stage || legalArea || caseId);
 
   const header = (
-    <View style={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: 8, gap: 12 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 8 }}>
-        <View style={{ flex: 1, gap: 2 }}>
-          <Text style={{ color: colors.mutedForeground, fontSize: 13 }}>{summary || ' '}</Text>
-          <Text accessibilityRole="header" style={{ color: colors.foreground, fontSize: 22, fontWeight: '600' }}>Clientes</Text>
-        </View>
-        <Pressable accessibilityRole="button" onPress={() => router.push('/cliente-form')} hitSlop={8}
-          style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', paddingHorizontal: 8, opacity: pressed ? 0.6 : 1 })}>
-          <Text style={{ color: colors.brandInk, fontSize: 15, fontWeight: '500' }}>Novo cliente</Text>
-        </Pressable>
-      </View>
-      {tabs}
-      <NamedInput name="Buscar clientes" placeholder="Buscar clientes" placeholderTextColor={colors.subtleForeground} value={query} onChangeText={setQuery}
-        returnKeyType="search" clearButtonMode="while-editing" autoCorrect={false}
-        style={{ minHeight: 44, borderWidth: 1, borderColor: colors.input, borderRadius: tokens.radii.lg, paddingHorizontal: 14, fontSize: 16, color: colors.foreground, backgroundColor: colors.card }} />
+    <View>
+    {pageHeader({ name: 'Procurar em Clientes', value: query, onChange: setQuery })}
+    <View style={{ paddingHorizontal: 16, paddingBottom: 8, gap: 12 }}>
+      {summary ? <Text style={{ color: colors.mutedForeground, fontSize: 13 }}>{summary}</Text> : null}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
         <FilterChip label="Relacionamento" value={stage} options={stageOptions} onChange={filter(setStage)} />
         <FilterChip label="Área" value={legalArea} options={areaOptions} onChange={filter(setLegalArea)} />
         <FilterChip label="Caso" value={caseId} options={caseOptions} onChange={filter(setCaseId)} />
       </ScrollView>
       {error && clients ? <AlertText style={{ color: colors.destructive, fontSize: 14 }}>{error}</AlertText> : null}
+    </View>
     </View>
   );
 
