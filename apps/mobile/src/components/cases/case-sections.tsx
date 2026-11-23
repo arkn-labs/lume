@@ -39,7 +39,17 @@ export function CaseSection({ title, empty, add, tools, children }: { title: str
   );
 }
 
-type TaskProps = { task: CaseTask; today: string; busy: boolean; onToggle: (task: CaseTask) => void };
+/** The body of one of the case's tabs: its rows, or the line shown when it has nothing. */
+export function TabBody({ empty, children }: { empty: string; children: ReactNode[] }) {
+  const colors = useColors();
+  return (
+    <View style={{ paddingTop: 8 }}>
+      {children.length ? children : <Text style={{ color: colors.mutedForeground, fontSize: 15, paddingHorizontal: 16, paddingVertical: 8 }}>{empty}</Text>}
+    </View>
+  );
+}
+
+type TaskProps ={ task: CaseTask; today: string; busy: boolean; onToggle: (task: CaseTask) => void };
 
 /** A task with the web's checkbox: done ones are struck through, and a deadline says how near it is, in red once it went by. */
 export function TaskRow({ task, today, busy, onToggle }: TaskProps) {

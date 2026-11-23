@@ -7,7 +7,9 @@ import { caseEntries } from '@k5/contracts/case-entries';
 import { asideTasks, officeToday, type CaseTask } from '@k5/contracts/case-task';
 import type { CaseArtifact } from '@k5/contracts/documents/artifacts';
 import type { VaultCase, VaultFile } from '@k5/contracts/vault-case';
-import { CaseSection, ConversationRow, EntryCard, EntryRow, NoteRow, PersonRow, TaskRow } from '@/components/cases/case-sections';
+import { CaseDeadlines } from '@/components/cases/case-deadlines';
+import { CaseSection, ConversationRow, EntryCard, EntryRow, NoteRow, PersonRow, TabBody, TaskRow } from '@/components/cases/case-sections';
+import { UnderlineTabs } from '@/components/page-header';
 import { CardGrid, ViewToggle } from '@/components/cofre/drive-cards';
 import { CaseHonorariosSection } from '@/components/honorarios/case-honorarios';
 import { CaseReferencesSection } from '@/components/research/case-references';
@@ -25,6 +27,10 @@ import { AlertText } from '@/components/alert-text';
 
 type Loaded = { vaultCase: VaultCase; tasks: CaseTask[]; files: VaultFile[]; total: number; documents: CaseArtifact[] | null; conversations: CaseConversationRow[] | null; notes: CaseNote[] | null; people: CasePersonRow[] | null };
 
+type CaseTab = 'arquivos' | 'conversas' | 'notas';
+/** The web's tabs of a case, in its order. */
+const CASE_TABS: readonly { value: CaseTab; label: string }[] = [{ value: 'arquivos', label: 'Arquivos' }, { value: 'conversas', label: 'Conversas' }, { value: 'notas', label: 'Notas' }];
+
 const failure = (cause: unknown, fallback: string) => (cause instanceof ApiRequestError ? cause.message : fallback);
 
 /** A case as the web's page shows it: who and what it is, its deadlines and tasks, its files, its honorários and its references. */
@@ -37,6 +43,7 @@ export default function CaseScreen() {
   const [saving, setSaving] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [revision, setRevision] = useState(0);
+  const [tab, setTab] = useState<CaseTab>('arquivos');
   // The web's grid or list of Arquivos, kept on the phone under the web's name for it.
   const [fileView, setFileView] = useViewPreference('case-files', 'grid');
 
@@ -135,28 +142,44 @@ export default function CaseScreen() {
         </View>
       </View>
       {error ? <AlertText style={{ color: colors.destructive, fontSize: 14, paddingHorizontal: 16, paddingTop: 12 }}>{error}</AlertText> : null}
-      <CaseSection title="Prazos" empty="Nenhum prazo aberto." add={{ label: 'Novo prazo', onPress: () => newTask(true) }}>{deadlines.map(taskRow)}</CaseSection>
-      <CaseSection title="Tarefas" empty={deadlines.length ? 'As tarefas com data estão em Prazos.' : 'Nenhuma tarefa neste caso ainda.'} add={{ label: 'Nova tarefa', onPress: () => newTask(false) }}>{todo.map(taskRow)}</CaseSection>
-      {/* The web's Arquivos: the case's files and its Lume documents in one list, newest first. When the Lume's documents
-          cannot be read, the files still show, with a line that says so. */}
-      <CaseSection title="Arquivos" empty="Nenhum arquivo neste caso ainda." tools={<ViewToggle view={fileView} onChange={setFileView} />}>
-        {fileView === 'list' || !entries.length
-          ? entries.map(entry => <EntryRow key={entry.key} entry={entry} caseId={id} />)
-          : [<View key="grid" style={{ paddingHorizontal: 16, paddingTop: 4, paddingBottom: 8 }}><CardGrid rowGap={16}>{entries.map(entry => <EntryCard key={entry.key} entry={entry} caseId={id} />)}</CardGrid></View>]}
-      </CaseSection>
-      {documents ? null : <AlertText style={{ color: colors.destructive, fontSize: 14, paddingHorizontal: 16, paddingTop: 4 }}>Não foi possível carregar os documentos do Lume.</AlertText>}
-      {total > files.length ? <Text style={{ color: colors.mutedForeground, fontSize: 13, paddingHorizontal: 16, paddingTop: 8 }}>Mostrando os {files.length} arquivos mais recentes.</Text> : null}
-      <View style={{ paddingHorizontal: 16, paddingTop: 8 }}>
-        <PrimaryButton label="Enviar arquivo" busyLabel="Enviando…" busy={sending} onPress={() => void sendFiles()} />
+      <CaseDeadlines deadlines={deadlines} today={today} saving={saving} onToggle={item => void toggle(item)} onAdd={() => newTask(true)} />
+      {/* The web's bar over the tabs; here it holds the grid and list switch of Arquivos. */}
+      <View style={{ flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: 16, paddingTop: 16 }}>
+        <ViewToggle view={fileView} onChange={setFileView} />
       </View>
+      <View style={{ paddingHorizontal: 16 }}>
+        <UnderlineTabs label="Seções do caso" value={tab} options={CASE_TABS} onChange={setTab} />
+      </View>
+      {tab === 'arquivos' ? (
+        <>
+          {/* The web's Arquivos: the case's files and its Lume documents in one list, newest first. When the Lume's documents
+              cannot be read, the files still show, with a line that says so. */}
+          <TabBody empty="Nenhum arquivo neste caso ainda.">
+            {fileView === 'list' || !entries.length
+              ? entries.map(entry => <EntryRow key={entry.key} entry={entry} caseId={id} />)
+              : [<View key="grid" style={{ paddingHorizontal: 16, paddingTop: 4, paddingBottom: 8 }}><CardGrid rowGap={16}>{entries.map(entry => <EntryCard key={entry.key} entry={entry} caseId={id} />)}</CardGrid></View>]}
+          </TabBody>
+          {documents ? null : <AlertText style={{ color: colors.destructive, fontSize: 14, paddingHorizontal: 16, paddingTop: 4 }}>Não foi possível carregar os documentos do Lume.</AlertText>}
+          {total > files.length ? <Text style={{ color: colors.mutedForeground, fontSize: 13, paddingHorizontal: 16, paddingTop: 8 }}>Mostrando os {files.length} arquivos mais recentes.</Text> : null}
+          <View style={{ paddingHorizontal: 16, paddingTop: 8 }}>
+            <PrimaryButton label="Enviar arquivo" busyLabel="Enviando…" busy={sending} onPress={() => void sendFiles()} />
+          </View>
+        </>
+      ) : null}
       {/* The web's Conversas tab: only the person's own conversations, even on a shared case. */}
-      <CaseSection title="Conversas" empty={conversations ? 'As conversas que citarem este caso aparecem aqui.' : 'Não foi possível carregar as conversas.'}>
-        {(conversations ?? []).map(item => <ConversationRow key={item.id} conversation={item} />)}
-      </CaseSection>
+      {tab === 'conversas' ? (
+        <TabBody empty={conversations ? 'As conversas que citarem este caso aparecem aqui.' : 'Não foi possível carregar as conversas.'}>
+          {(conversations ?? []).map(item => <ConversationRow key={item.id} conversation={item} />)}
+        </TabBody>
+      ) : null}
       {/* The web's Notas tab; a note is written on the web and read here. */}
-      <CaseSection title="Notas" empty={notes ? 'Nenhuma nota neste caso ainda.' : 'Não foi possível carregar as notas.'}>
-        {(notes ?? []).map(item => <NoteRow key={item.id} note={item} caseId={id} />)}
-      </CaseSection>
+      {tab === 'notas' ? (
+        <TabBody empty={notes ? 'Nenhuma nota neste caso ainda.' : 'Não foi possível carregar as notas.'}>
+          {(notes ?? []).map(item => <NoteRow key={item.id} note={item} caseId={id} />)}
+        </TabBody>
+      ) : null}
+      {/* The web's aside follows the tabs on a phone: Tarefas, then who works on the case and its honorários. */}
+      <CaseSection title="Tarefas" empty={deadlines.length ? 'As tarefas com data estão em Prazos.' : 'Nenhuma tarefa neste caso ainda.'} add={{ label: 'Nova tarefa', onPress: () => newTask(false) }}>{todo.map(taskRow)}</CaseSection>
       <CaseSection title="Pessoas" empty={people ? 'Ninguém neste caso ainda.' : 'Não foi possível carregar as pessoas.'}
         add={{ label: 'Adicionar pessoa ao caso', onPress: () => router.push({ pathname: '/caso-pessoas', params: { caso: id, nome: vaultCase.name } }) }}>
         {(people ?? []).map(item => <PersonRow key={item.id} person={item} />)}
