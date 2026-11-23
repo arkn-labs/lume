@@ -40,7 +40,7 @@ function ItemLine({ read, detail }: { read: boolean; detail: ReactNode }) {
 export function DriveRow({ icon: Icon, title, href, detail, at, alert = false, menu }: ItemProps) {
   const read = useReadByLume(href);
   return (
-    <div role="listitem" className={cn("relative -mx-3 flex min-h-14 min-w-0 items-center gap-3 rounded-md px-3 py-1.5 transition-colors duration-150 ease-(--ease) hover:bg-accent", focusRing)}>
+    <div role="listitem" className={cn("relative -mx-3 flex min-h-14 min-w-0 items-center gap-3 rounded-xl border border-transparent px-3 py-1.5 transition-colors duration-150 ease-(--ease) hover:border-border hover:bg-pane", focusRing)}>
       <Icon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
       <span className="flex min-w-0 flex-1 flex-col gap-px">
         <Link href={href} data-item-link className={cn(stretched, "text-sm font-medium max-md:text-[14.5px]")}>{title}</Link>
@@ -58,8 +58,8 @@ export function DriveRow({ icon: Icon, title, href, detail, at, alert = false, m
 export function DriveCard({ kind, title, href, detail, alert = false, menu }: Omit<ItemProps, "icon" | "at"> & { kind: "lume" | FileKind }) {
   const read = useReadByLume(href);
   return (
-    <div role="listitem" className={cn("group/card relative flex min-w-0 flex-col gap-2 rounded-lg", focusRing)}>
-      <span className={cn("rounded-lg transition-opacity duration-150 ease-(--ease) group-hover/card:opacity-85", read && "ring-1 ring-brand")}><FileThumbnail kind={kind} title={title} /></span>
+    <div role="listitem" className={cn("group/card relative flex min-w-0 flex-col gap-2 rounded-xl", focusRing)}>
+      <span className={cn("overflow-hidden rounded-xl border border-border bg-pane transition-colors duration-150 ease-(--ease) group-hover/card:border-border-strong", read && "border-brand ring-1 ring-brand")}><FileThumbnail kind={kind} title={title} /></span>
       <span className="flex min-w-0 flex-col gap-0.5 px-0.5">
         <Link href={href} data-item-link className={cn(stretched, "text-[13px] font-medium")}>{title}</Link>
         <span className={cn("flex min-w-0 text-[12.5px]", alert ? "font-medium text-destructive" : "text-muted-foreground")}><ItemLine read={read} detail={detail} /></span>

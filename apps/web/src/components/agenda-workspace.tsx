@@ -32,6 +32,8 @@ import { Hint } from '@/components/ui/tooltip';
 import { TaskBoard } from './task-board';
 import { useTaskMoves } from './task-moves';
 import { DayOverview } from './inicio/day-overview';
+import { AgendaTimeGrid } from './agenda-time-grid';
+import { shiftIsoDate, type CalendarSpan } from './agenda-time-grid-model';
 
 const AgendaEditor = dynamic(() => import('./agenda-forms').then(module => module.AgendaEditor));
 const CalendarPanel = dynamic(() => import('./google/calendar-panel').then(module => module.CalendarPanel));
@@ -76,6 +78,8 @@ export function AgendaWorkspace({ initialCaseId, initialClientId, initialActivit
   const [taskLayout, setTaskLayout] = useState(initialTaskLayout);
   const board = view === 'tasks' && taskLayout === 'kanban';
   const [calendarMode, setCalendarMode] = useState<'office' | 'personal'>(initialPersonalEventId ? 'personal' : 'office');
+  const [calendarLayout, setCalendarLayout] = useState<'grade' | 'lista'>('grade');
+  const [calendarSpan, setCalendarSpan] = useState<CalendarSpan>('3d');
   const personal = view === 'calendar' && calendarMode === 'personal';
   const [day, setDay] = useState('');
   const [timeZone, setTimeZone] = useState('');
@@ -154,7 +158,7 @@ export function AgendaWorkspace({ initialCaseId, initialClientId, initialActivit
   const markerFailure = markersQuery.error ? 'Não foi possível carregar os marcadores do mês.' : '';
 
   const listQuery = useQuery({
-    queryKey: [...WORKSPACE_KEY, 'agenda-list', { view, board, day, caseId, clientId, searchQuery, situation, stage, legalArea, offset }],
+    queryKey: [...WORKSPACE_KEY, 'agenda-list', { view, board, day, caseId, clientId, searchQuery, situation, stage, legalArea, offset, calendarLayout, calendarSpan }],
     enabled: Boolean(day) && !personal,
     placeholderData: keepPreviousData,
     queryFn: async ({ signal }) => {
@@ -163,10 +167,11 @@ export function AgendaWorkspace({ initialCaseId, initialClientId, initialActivit
         return { clients: result.clients, activities: [] as AgendaActivity[], total: result.total };
       }
       const links = { ...(caseId ? { caseId } : {}), ...(clientId ? { clientId } : {}) };
-      const start = new Date(`${day}T00:00:00`); const end = new Date(start); end.setDate(end.getDate() + WEEK);
+      const fetchDays = view === 'calendar' && calendarLayout === 'grade' ? Math.max(WEEK, calendarSpan === '5d' ? 5 : 3) : WEEK;
+      const start = new Date(`${day}T00:00:00`); const end = new Date(start); end.setDate(end.getDate() + fetchDays);
       const scope = view === 'tasks'
         ? { kind: 'task' as const, ...(board ? {} : situation === 'open' ? { openOnly: true } : { status: situation }) }
-        : { dueFrom: day, dueTo: addDays(day, WEEK - 1), from: start.toISOString(), to: end.toISOString() };
+        : { dueFrom: day, dueTo: addDays(day, fetchDays - 1), from: start.toISOString(), to: end.toISOString() };
       const result = await readCapability('k5_agenda_list_activities', { query: searchQuery, ...scope, ...links, limit: PAGE, offset }, signal);
       const all = [...result.activities];
       // The board shows every task at once, so it reads the remaining pages too.
@@ -313,13 +318,30 @@ export function AgendaWorkspace({ initialCaseId, initialClientId, initialActivit
       {view !== 'clients' && <ClientPicker variant="quiet" label="Cliente" emptyLabel="Todos os clientes" value={clientId} choices={clients} onChange={(id, client) => { filter(setClientId)(id); if (client) setExtraClients(current => current.some(item => item.id === client.id) ? current : [...current, client]); }} />}
       <Hint label="Atualizar"><Button variant="ghost" size="icon-sm" aria-label="Atualizar" className="ml-auto text-muted-foreground" onClick={refresh} disabled={listQuery.isFetching || markersLoading}><ArrowsClockwiseIcon aria-hidden="true" className="size-3.5" /></Button></Hint>
     </div>}
+    {view === 'calendar' && calendarMode === 'office' && day && (
+      <ChoiceGroup label="Visualização do calendário" value={calendarLayout} options={[{ value: 'grade', label: 'Grade' }, { value: 'lista', label: 'Lista' }]} onChange={setCalendarLayout} />
+    )}
     {view === 'calendar'
-      ? <div className="flex flex-col gap-8 md:flex-row md:items-start">
-        {personal && day ? <section aria-label="Agenda Google pessoal" className="min-w-0 flex-1"><CalendarPanel day={day} initialEventId={initialPersonalEventId} /></section>
-          : <div className="flex min-w-0 flex-1 flex-col gap-8"><DayOverview />{list}</div>}
-        {day && <div className="md:w-[264px] md:shrink-0"><MonthCard day={day} markers={calendarMode === 'office' ? markers : {}} marks={dayMarks} showMarkers={calendarMode === 'office'} onChange={value => { setDay(value); setOffset(0); }}
-          status={calendarMode === 'office' && (markersLoading ? <p role="status" className="mt-2 text-xs text-muted-foreground">Carregando marcadores…</p> : markerFailure && <div className="mt-2 flex items-center justify-between gap-2"><p role="alert" className="text-xs text-destructive">{markerFailure}</p><Button variant="ghost" size="sm" onClick={refresh}>Tentar novamente</Button></div>)} /></div>}
-      </div>
+      ? personal && day
+        ? <div className="flex flex-col gap-8 md:flex-row md:items-start">
+          <section aria-label="Agenda Google pessoal" className="min-w-0 flex-1"><CalendarPanel day={day} initialEventId={initialPersonalEventId} /></section>
+          <div className="md:w-[264px] md:shrink-0"><MonthCard day={day} markers={{}} marks={dayMarks} showMarkers={false} onChange={value => { setDay(value); setOffset(0); }} /></div>
+        </div>
+        : calendarLayout === 'grade'
+          ? day
+            ? <AgendaTimeGrid startIso={day} span={calendarSpan} todayIso={today || localDate(new Date())} activities={activities} loading={loading}
+              onSpanChange={setCalendarSpan}
+              onShift={delta => { setDay(shiftIsoDate(day, delta)); setOffset(0); }}
+              onToday={() => { setDay(localDate(new Date())); setOffset(0); }}
+              onOpen={activity => setEditor({ mode: 'activity', activity })}
+              onToggle={activity => void toggle(activity)}
+              onCreate={() => create('meeting')} />
+            : <RowsLoading label={head.loading} />
+          : <div className="flex flex-col gap-8 md:flex-row md:items-start">
+            <div className="flex min-w-0 flex-1 flex-col gap-8"><DayOverview />{list}</div>
+            {day && <div className="md:w-[264px] md:shrink-0"><MonthCard day={day} markers={markers} marks={dayMarks} showMarkers onChange={value => { setDay(value); setOffset(0); }}
+              status={markersLoading ? <p role="status" className="mt-2 text-xs text-muted-foreground">Carregando marcadores…</p> : markerFailure && <div className="mt-2 flex items-center justify-between gap-2"><p role="alert" className="text-xs text-destructive">{markerFailure}</p><Button variant="ghost" size="sm" onClick={refresh}>Tentar novamente</Button></div>} /></div>}
+          </div>
       : list}
     {editor && optionsReady && day && <AgendaEditor {...editor} initialKind={newKind} cases={cases} clients={clients} members={members} day={day} caseId={caseId} clientId={clientId} timeZone={timeZone}
       close={() => setEditor(null)} saved={() => { setNotice(savedNotice(editor, newKind)); setEditor(null); }} />}

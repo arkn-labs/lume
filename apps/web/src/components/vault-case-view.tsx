@@ -10,7 +10,7 @@ import { CaseHonorarios, CaseLumePolicy, useCaseData } from "./case-collaboratio
 import { useRouter } from "@/components/lume/canvas-navigation";
 import { useCanvasActive } from "@/components/lume/canvas-host";
 import { clearReads } from "@/components/lume/lume-reads";
-import { useConversationBridge, useConversationList } from "@/components/lume/conversation-bridge";
+import { useAskSig, useConversationBridge, useConversationList } from "@/components/lume/conversation-bridge";
 import { useShell } from "@/components/shell/shell-context";
 import { ArrowSquareInIcon, CaretRightIcon, ChatCircleIcon, CircleNotchIcon, DotsThreeIcon, FileIcon, FileTextIcon, FolderLockIcon, FolderPlusIcon, FolderSimpleIcon, GavelIcon, ImageIcon, MagnifyingGlassIcon, PencilLineIcon, PencilSimpleIcon, ShareNetworkIcon, SparkleIcon, TrashIcon, UsersThreeIcon, WalletIcon, WarningCircleIcon, XIcon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
@@ -91,6 +91,7 @@ export function VaultCaseView({ vaultCase, folders, path, initialDocuments, init
   const [sharing, setSharing] = useState(firstPlace.sharing);
   // "Pedir assinatura" in the header: the new envelope with this case chosen, asking which client when there are several.
   const askSignature = useAskSignature();
+  const askSig = useAskSig();
   const [sectionSource, setSectionSource] = useState({ section: initialSection, task: initialTask });
   if (sectionSource.section !== initialSection || sectionSource.task !== initialTask) {
     // A new link to this same case (search, a notification) moves the page to what it names.
@@ -294,6 +295,7 @@ export function VaultCaseView({ vaultCase, folders, path, initialDocuments, init
                 {!external && <><DropdownMenuSeparator /><DropdownMenuItem variant="destructive" onSelect={() => setDeleting(true)}><TrashIcon aria-hidden="true" />Excluir caso</DropdownMenuItem></>}
               </DropdownMenuContent>
             </DropdownMenu>
+            <Button type="button" className="mt-0.5 ml-auto shrink-0 md:mt-1" onClick={() => void askSig('Resuma este caso')}>Pedir ao Sig</Button>
           </div>
           <CaseLine caseId={vaultCase.id} client={vaultCase.client.name} processes={processesOpen} />
         </header>

@@ -66,7 +66,7 @@ function CaseScope() {
 }
 
 // A flat tile on the canvas tone; the label says what kind of thing waits, in the color of its state.
-const cardClass = 'flex min-h-[96px] min-w-0 flex-col rounded-lg bg-canvas p-4 text-left outline-none transition-colors duration-150 ease-(--ease) hover:bg-selected focus-visible:ring-2 focus-visible:ring-ring';
+const cardClass = 'flex min-h-[96px] min-w-0 flex-col rounded-2xl border border-border bg-pane p-4 text-left outline-none transition-colors duration-150 ease-(--ease) hover:border-border-strong hover:bg-selected focus-visible:ring-2 focus-visible:ring-ring';
 const needLook: Record<NeedCard['kind'], { icon: AppIcon; tone: StatusTone }> = {
   late: { icon: HourglassIcon, tone: 'danger' },
   deadline: { icon: HourglassIcon, tone: 'warning' },
@@ -161,7 +161,7 @@ function WeekSummary({ day }: { day: Day | null }) {
           {days.map((item) => (
             <li key={item.date} className="min-w-0">
               <Link href={calendarHref('calendar')} aria-label={`${longWeekday[item.weekday]}, dia ${item.day}: ${item.marks.length === 1 ? '1 prazo' : `${item.marks.length} prazos`}`}
-                className={cn('flex min-h-[72px] flex-col items-center gap-0.5 rounded-md px-0.5 py-2 outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring', item.today && 'bg-selected hover:bg-selected')}>
+                className={cn('flex min-h-[72px] flex-col items-center gap-0.5 rounded-md border border-transparent px-0.5 py-2 outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring', item.today && 'border-brand/30 bg-brand-soft text-brand-ink hover:bg-brand-soft')}>
                 <span className={cn('text-[12.5px]', item.today ? 'font-medium text-brand-ink' : 'text-muted-foreground')}>{item.today ? 'Hoje' : item.weekday}</span>
                 <span className="text-[20px] leading-tight tabular-nums">{item.day}</span>
                 <span aria-hidden="true" className="flex flex-wrap justify-center gap-1 pt-1">

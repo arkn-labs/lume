@@ -2,7 +2,7 @@
 
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useLumeState, useLumeWorkspace } from './workspace-context';
-import { openPanelMode, resourceKey, type CanvasResource } from '@/lib/lume-workspace';
+import { openPanelMode, resourceKey, type CanvasResource, type PanelMode } from '@/lib/lume-workspace';
 import type { CanvasSubject, LumeActivity, Shell } from '@/components/shell/shell-context';
 import { followModules, initialFollow } from '@/components/shell/module-tabs';
 
@@ -48,6 +48,14 @@ export function useRedesignShellState(): { shell: Shell } {
       target?.focus();
     });
   }, [controller]);
+  const setPanelMode = useCallback<Shell['setPanelMode']>((mode: PanelMode) => {
+    controller.dispatch({ type: 'mode', mode });
+    controller.dispatch({ type: 'mobile', mobile: mode === 'collapsed' ? 'canvas' : 'chat' });
+    requestAnimationFrame(() => {
+      const target = mode !== 'collapsed' ? document.querySelector<HTMLElement>('#lume-panel textarea') ?? document.getElementById('lume-panel') : document.getElementById('main-content');
+      target?.focus();
+    });
+  }, [controller]);
   const open = useCallback<Shell['open']>((href, _title, by = 'person') => {
     if (by === 'person' && !controller.getSnapshot().tabs.some(tab => tab.href === href)) { void navigate(href); return; }
     void openResource(href);
@@ -65,7 +73,7 @@ export function useRedesignShellState(): { shell: Shell } {
   const shell = useMemo<Shell>(() => ({
     subject, places, open, describe,
     panel: isMobile ? (state.mobile === 'chat' ? 'open' : 'collapsed') : state.mode === 'collapsed' ? 'collapsed' : 'open',
-    setPanel, activity, setActivity,
-  }), [subject, places, open, describe, state.mode, state.mobile, isMobile, setPanel, activity]);
+    setPanel, panelMode: state.mode, setPanelMode, activity, setActivity,
+  }), [subject, places, open, describe, state.mode, state.mobile, isMobile, setPanel, setPanelMode, activity]);
   return { shell };
 }

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useAui } from "@assistant-ui/react";
-import { CalendarDotIcon, CalendarDotsIcon, FileMagnifyingGlassIcon, FileTextIcon, GavelIcon, ListChecksIcon, PencilLineIcon, QuotesIcon, WalletIcon, type AppIcon } from "@/components/ui/icons";
+import { CalendarDotIcon, CalendarDotsIcon, CaretRightIcon, FileMagnifyingGlassIcon, FileTextIcon, GavelIcon, ListChecksIcon, PencilLineIcon, QuotesIcon, WalletIcon, type AppIcon } from "@/components/ui/icons";
 import { LumeLogo } from "@/components/lume-logo";
 import type { CanvasSubject } from "@/components/shell/shell-context";
 import { agendaCall } from "@/lib/agenda-client";
@@ -106,18 +106,18 @@ export function EmptyState({ userName, subject }: { userName: string; subject: C
   return (
     <div className="flex flex-1 flex-col justify-end gap-[22px] pb-1">
       <div className="flex flex-col gap-3">
-        <span aria-hidden="true" className="flex"><LumeLogo className="h-7" /></span>
-        <h2 suppressHydrationWarning className="font-heading text-[22px] leading-[1.25] font-normal tracking-[-0.015em]">
+        <span aria-hidden="true" className="flex"><LumeLogo className="h-7 text-foreground" /></span>
+        <h2 suppressHydrationWarning className="font-serif text-[22px] leading-[1.25] font-normal tracking-[-0.015em]">
           {greeting(new Date().getHours())}{firstName ? `, ${firstName}` : ""}.
         </h2>
         <p className="min-h-[1.6em] text-[14.5px] leading-[1.6] text-pretty text-muted-foreground">{sentence}</p>
       </div>
-      <ul aria-label="Sugestões" className="flex flex-col gap-0.5">
+      <ul aria-label="Sugestões" className="flex flex-col">
         {suggestions.map(({ icon: Icon, text }) => (
           <li key={text}>
             <button type="button" onClick={() => { const composer = aui.composer(); const draft = composer.getState().text; composer.setText(draft.trim() ? `${draft}\n${text}` : text); document.querySelector<HTMLTextAreaElement>('textarea[aria-label="Peça algo ao Sig"]')?.focus(); }}
-              className="-mx-2.5 flex min-h-9 w-[calc(100%+20px)] items-center gap-2.5 rounded-full px-2.5 py-1.5 text-left text-[13.5px] outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring max-md:min-h-11 max-md:text-[15px]">
-              <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />{text}
+              className="flex min-h-9 w-full items-center gap-2.5 border-t border-border px-1 py-1.5 text-left text-[13.5px] outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring max-md:min-h-11 max-md:text-[15px]">
+              <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" /><span className="min-w-0 flex-1">{text}</span><CaretRightIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             </button>
           </li>
         ))}
