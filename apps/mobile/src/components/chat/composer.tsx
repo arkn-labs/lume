@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, View, type TextInput } from 'react-native';
 import { Text } from '@/components/text';
 import { tokens } from '@k5/design-tokens';
@@ -32,6 +32,11 @@ type Props = {
   context?: string;
   /** Whether the field holds text: the Início keeps only the greeting while the person writes. */
   onComposingChange?: (composing: boolean) => void;
+  /**
+   * Início's field, as the web's: it stands at the top of the page in a raised card, and under it `scope` ("Caso ou
+   * pasta") at the left and the mode at the right, instead of the mode in the row.
+   */
+  top?: { scope: ReactNode };
 };
 
 /**
@@ -40,7 +45,7 @@ type Props = {
  * of sending. While the person records, the case gives way to the time, the microphone to a discard button and the
  * send button to one that finishes the recording; its transcript joins the text in the field.
  */
-export function Composer({ running, disabled = false, onSend, onStop, upload, conversationId, context, onComposingChange }: Props) {
+export function Composer({ running, disabled = false, onSend, onStop, upload, conversationId, context, onComposingChange, top }: Props) {
   const colors = useColors();
   const [text, setText] = useState('');
   const composing = text.length > 0;
@@ -136,7 +141,7 @@ ${spoken}` : spoken)),
   const micDisabled = disabled || voiceState !== 'idle';
   const iconButton = { minWidth: 44, minHeight: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' } as const;
   return (
-    <View style={{ gap: 8, padding: 12, borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.background }}>
+    <View style={top ? { gap: 8 } : { gap: 8, padding: 12, borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.background }}>
       {mentioning && <MentionSuggestions items={search.items} loading={search.loading} error={search.error} onChoose={mention} />}
       {error ? <AlertText style={{ color: colors.destructive, fontSize: 13 }}>{error}</AlertText> : null}
       {voiceState === 'transcribing' && (
@@ -163,7 +168,7 @@ ${spoken}` : spoken)),
           )}
         </ScrollView>
       )}
-      <View style={{ gap: 4, paddingTop: 4, paddingBottom: 4, paddingHorizontal: 4, borderWidth: 1, borderColor: colors.input, borderRadius: tokens.radii.lg, backgroundColor: colors.card }}>
+      <View style={top ? RAISED(colors) : { gap: 4, paddingTop: 4, paddingBottom: 4, paddingHorizontal: 4, borderWidth: 1, borderColor: colors.input, borderRadius: tokens.radii.lg, backgroundColor: colors.card }}>
         <NamedInput
           name="Mensagem para o Lume"
           inputRef={input}
@@ -178,7 +183,7 @@ ${spoken}` : spoken)),
             if (placeCaret !== null) setPlaceCaret(null);
           }}
           multiline
-          style={{ minHeight: 40, maxHeight: 160, paddingHorizontal: 10, paddingTop: 8, paddingBottom: 4, fontSize: 16, color: colors.foreground }}
+          style={{ minHeight: top ? 64 : 40, maxHeight: 160, paddingHorizontal: 10, paddingTop: 8, paddingBottom: 4, fontSize: 16, color: colors.foreground }}
         />
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
           <Pressable
@@ -206,7 +211,7 @@ ${spoken}` : spoken)),
               {context ? <Text accessibilityLabel={context} numberOfLines={1} style={{ maxWidth: '100%', color: colors.mutedForeground, fontSize: 13, paddingHorizontal: 9, paddingVertical: 5, borderRadius: tokens.radii.md, backgroundColor: colors.muted }}>{context}</Text> : null}
             </View>
           )}
-          <PermissionModeControl disabled={running || voiceState !== 'idle'} />
+          {top ? null : <PermissionModeControl disabled={running || voiceState !== 'idle'} />}
           {voice && (recording ? (
             <Pressable accessibilityRole="button" accessibilityLabel="Descartar gravação" onPress={voice.cancel} style={iconButton}>
               <Icon name={{ ios: 'trash', android: 'delete' }} color={colors.mutedForeground} size={18} />
@@ -246,6 +251,18 @@ ${spoken}` : spoken)),
           </Pressable>}
         </View>
       </View>
+      {top ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+          {top.scope}
+          <PermissionModeControl disabled={running || voiceState !== 'idle'} />
+        </View>
+      ) : null}
     </View>
   );
 }
+
+/** The web's Início field: a white card raised by a soft shadow, rounder than the conversation's. */
+const RAISED = (colors: ReturnType<typeof useColors>) => ({
+  gap: 4, padding: 8, borderWidth: 1, borderColor: colors.border, borderRadius: 24, backgroundColor: colors.card,
+  shadowColor: '#121A26', shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 3,
+}) as const;

@@ -9,6 +9,7 @@ import { sendAway, type ChatCase, type Outgoing } from '@/lib/chat-transport';
 import { AiNotice } from '@/components/chat/ai-notice';
 import { ChatView } from '@/components/chat/chat-view';
 import { Composer } from '@/components/chat/composer';
+import { CaseScope } from '@/components/inicio/case-scope';
 import { Inicio } from '@/components/inicio/inicio';
 import { useAiNotice } from '@/lib/ai-notice';
 import { ApiRequestError } from '@/lib/api';
@@ -27,7 +28,8 @@ const CONVERSATION_TITLE_LENGTH = 80;
  * while the server creates it.
  */
 type Current =
-  | { state: 'new'; chatCase?: ChatCase; sending?: DraftConversation }
+  // `picked`: the case was chosen in Início's "Caso ou pasta", so Início stays; one from a case's "Perguntar ao Lume" does not.
+  | { state: 'new'; chatCase?: ChatCase; picked?: boolean; sending?: DraftConversation }
   | { state: 'loading'; conversationId: string }
   | { state: 'open'; conversationId: string; messages?: UIMessage[]; firstMessage?: Outgoing; chatCase?: ChatCase; title?: string };
 
@@ -135,8 +137,13 @@ function LumeConversation() {
       if (dropFailed(pending)) setError(errorText(cause, 'Não foi possível abrir a conversa. Tente novamente.'));
       else setError(errorText(cause, 'A mensagem anterior não foi enviada. Tente novamente.'));
     } finally {
-      setCurrent(value => (value.state === 'new' && value.sending === pending ? { state: 'new', chatCase: value.chatCase } : value));
+      setCurrent(value => (value.state === 'new' && value.sending === pending ? { state: 'new', chatCase: value.chatCase, picked: value.picked } : value));
     }
+  }
+
+  // "Caso ou pasta" on Início: the case the first message goes with, as the conversation's case.
+  function pickCase(chatCase: ChatCase | undefined) {
+    setCurrent(value => (value.state === 'new' ? { ...value, chatCase, picked: true } : value));
   }
 
   function startOver() {
@@ -168,7 +175,8 @@ function LumeConversation() {
 
   // The bar names the conversation on screen, as the web's: its title, "Nova conversa" until it has one; the new
   // request is the web's Início, or "Lume" when it is about a case.
-  const title = current.state === 'new' ? (current.chatCase ? 'Lume' : 'Início') :(current.state === 'open' && current.title) || titulo || 'Nova conversa';
+  const onInicio = current.state === 'new' && (!current.chatCase || Boolean(current.picked));
+  const title = current.state === 'new' ? (onInicio ? 'Início' : 'Lume') :(current.state === 'open' && current.title) || titulo || 'Nova conversa';
   useEffect(() => { navigation.setOptions({ title }); }, [navigation, title]);
 
   const firstMessageSent = useCallback(() => setCurrent(value => (value.state === 'open' ? { ...value, firstMessage: undefined } : value)), []);
@@ -179,14 +187,29 @@ function LumeConversation() {
       {current.state === 'open' && (
         <ChatView key={current.conversationId} conversationId={current.conversationId} initialMessages={current.messages} firstMessage={current.firstMessage} onFirstMessageSent={firstMessageSent} chatCase={current.chatCase} />
       )}
-      {current.state === 'new' && (
+      {current.state === 'new' && (onInicio ? (
+        // Início's field, at the top as on the web: the same Composer and the same `start` as the field at the foot.
+        <Inicio composing={composing} composer={(
+          <View style={{ gap: 8 }}>
+            <Composer
+              running={false}
+              disabled={Boolean(current.sending)}
+              onSend={message => void start(message)}
+              onStop={() => undefined}
+              upload={uploadDrafted}
+              conversationId={draftedId}
+              onComposingChange={setComposing}
+              top={{ scope: <CaseScope value={current.chatCase} onChange={pickCase} /> }}
+            />
+            {error ? <AlertText style={{ color: colors.destructive, fontSize: 13, paddingHorizontal: 4 }}>{error}</AlertText> : null}
+          </View>
+        )} />
+      ) : (
         <>
-          {current.chatCase ? (
-            <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 8 }}>
-              <Text style={{ color: colors.foreground, fontSize: 20, fontWeight: '600' }}>Como posso ajudar?</Text>
-              <Text style={{ color: colors.mutedForeground, fontSize: 16 }}>Pergunte sobre um caso, peça uma peça ou uma pesquisa.</Text>
-            </View>
-          ) : <Inicio composing={composing} />}
+          <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 8 }}>
+            <Text style={{ color: colors.foreground, fontSize: 20, fontWeight: '600' }}>Como posso ajudar?</Text>
+            <Text style={{ color: colors.mutedForeground, fontSize: 16 }}>Pergunte sobre um caso, peça uma peça ou uma pesquisa.</Text>
+          </View>
           {error ? <AlertText style={{ color: colors.destructive, fontSize: 14, paddingHorizontal: 16, paddingBottom: 8 }}>{error}</AlertText> : null}
           <Composer
             running={false}
@@ -199,7 +222,7 @@ function LumeConversation() {
             onComposingChange={setComposing}
           />
         </>
-      )}
+      ))}
     </KeyboardAvoidingView>
   );
 }

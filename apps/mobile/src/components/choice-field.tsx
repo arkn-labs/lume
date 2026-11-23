@@ -17,7 +17,7 @@ const SEARCH_FROM = 8;
  * The options in a sheet from the foot of the screen, with a search when the list is long. A single choice closes the
  * sheet on a tap; a multiple one ticks and unticks, and closes with "Concluído".
  */
-function OptionsSheet({ label, options, selected, multiple, open, onPick, onClose }: {
+export function OptionsSheet({ label, options, selected, multiple, open, onPick, onClose }: {
   label: string; options: Option[]; selected: (value: string) => boolean; multiple?: boolean; open: boolean; onPick: (value: string) => void; onClose: () => void;
 }) {
   const colors = useColors();

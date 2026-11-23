@@ -1,16 +1,11 @@
-import { localDate, type AgendaActivity } from '@k5/contracts/agenda';
-import { MODULE_LABELS } from '@k5/contracts/chat-plan';
-import { toolModule } from '@k5/contracts/chat-status';
-import type { ArtifactList } from '@k5/contracts/documents/artifacts';
+import type { AgendaActivity } from '@k5/contracts/agenda';
 import { formatCnj, groupByProcess, processTitle } from '@k5/contracts/judicial/publication-display';
-import type { VaultFile } from '@k5/contracts/vault-case';
 import { listActivities } from './agenda';
 import { ApiRequestError, apiJson } from './api';
-import { dayOf, type CaseTask, type Day, type DayPublication } from './day-overview';
+import type { CaseTask, Day, DayPublication } from './day-overview';
 
-/** The web's Início: three cards under "Precisa de você", six files under "Recentes no Cofre". */
+/** The web's Início: three cards under "Precisa de você". */
 export const NEED_CARDS = 3;
-export const DRIVE_CARDS = 6;
 const LIST_LIMIT = 50;
 
 /** A pending confirmation, as `/api/approvals` lists it. */
@@ -23,8 +18,11 @@ export type NeedTarget =
   | { kind: 'publications' }
   | { kind: 'conversation'; conversationId: string | null };
 
-/** One card of "Precisa de você", as the web's NeedCard: a short label, a title and one muted line; `late` is a deadline gone by. */
-export type NeedCard = { key: string; label: string; title: string; detail: string | null; late: boolean; target: NeedTarget };
+/** What a card is about, as the web's NeedCard kind: it picks the card's glyph and the color of its label. */
+export type NeedKind = 'late' | 'deadline' | 'send' | 'action' | 'publications';
+
+/** One card of "Precisa de você", as the web's NeedCard: a short label, a title and one muted line. */
+export type NeedCard = { key: string; kind: NeedKind; label: string; title: string; detail: string | null; target: NeedTarget };
 
 /** What "Precisa de você" reads; `publications` is null when Processos is not open to the office. */
 export type NeedSources = {
@@ -44,17 +42,17 @@ function deadlineCard(item: Deadline, day: Day): NeedCard {
   const late = item.dueOn < day.today;
   const label = late ? 'Prazo vencido' : item.dueOn === day.today ? 'Prazo hoje' : 'Prazo amanhã';
   const detail = late ? [`Venceu em ${shortDate(item.dueOn)}`, item.caseName].filter(Boolean).join(', ') : item.caseName;
-  return { key: item.key, label, title: item.title, detail, late, target: item.target };
+  return { key: item.key, kind: late ? 'late' : 'deadline', label, title: item.title, detail, target: item.target };
 }
 
 function approvalCard(approval: PendingApproval, conversations: Record<string, string>): NeedCard {
-  const owner = toolModule(approval.capabilityName);
+  const sends = SENDS.test(approval.capabilityName);
   return {
     key: `approval:${approval.id}`,
-    label: SENDS.test(approval.capabilityName) ? 'Confirmar envio' : 'Confirmar ação',
+    kind: sends ? 'send' : 'action',
+    label: sends ? 'Confirmar envio' : 'Confirmar ação',
     title: (approval.conversationId && conversations[approval.conversationId]) || 'Pedido do Lume aguardando você',
-    detail: [owner ? MODULE_LABELS[owner] : null, `expira às ${clock(approval.expiresAt)}`].filter(Boolean).join(' · '),
-    late: false,
+    detail: `Expira às ${clock(approval.expiresAt)}`,
     target: { kind: 'conversation', conversationId: approval.conversationId },
   };
 }
@@ -68,10 +66,10 @@ function publicationsCard(publications: DayPublication[]): NeedCard | null {
   const numbers = groups.flatMap(group => { const number = formatCnj(group.cnjNumber); return number ? [number] : []; });
   return {
     key: 'publications',
+    kind: 'publications',
     label: publications.length === 1 ? '1 publicação' : `${publications.length} publicações`,
     title: groups.length === 1 ? processTitle({ ...first.publications[0], caseName }) : `${groups.length} processos com publicação hoje`,
     detail: numbers.length ? numbers.slice(0, 2).join(' · ') + (numbers.length > 2 ? ` · +${numbers.length - 2}` : '') : null,
-    late: false,
     target: groups.length === 1 && caseId ? { kind: 'case', caseId } : { kind: 'publications' },
   };
 }
@@ -111,45 +109,6 @@ export async function loadNeeds(day: Day): Promise<Omit<NeedSources, 'conversati
       .then(found => found.publications, () => null),
   ]);
   return { tasks, caseTasks: home.tasks, approvals: approvals.approvals, publications };
-}
-
-/** A Cofre file the person can see, as `/api/vault/documents` lists it. */
-type RecentFile = VaultFile & { caseName?: string | null };
-
-/** One item of "Recentes no Cofre": a Lume document of the person's, or a Cofre file. */
-export type DriveItem =
-  | { key: string; kind: 'document'; id: string; title: string; at: string }
-  | { key: string; kind: 'file'; id: string; title: string; mimeType: string; at: string };
-
-/** The web's `driveRecents`: the person's newest Lume documents and Cofre files together, newest first. */
-export function driveRecents(artifacts: ArtifactList['artifacts'], files: readonly RecentFile[], max = DRIVE_CARDS): DriveItem[] {
-  const items: DriveItem[] = [
-    ...artifacts.map(item => ({ key: `artifact:${item.id}`, kind: 'document' as const, id: item.id, title: item.title || 'Documento sem título', at: item.updatedAt })),
-    ...files.map(item => ({ key: `file:${item.id}`, kind: 'file' as const, id: item.id, title: item.name, mimeType: item.mimeType, at: item.createdAt })),
-  ];
-  return items.sort((a, b) => Date.parse(b.at) - Date.parse(a.at) || a.key.localeCompare(b.key)).slice(0, max);
-}
-
-/** Both lists fail only together, as on the web: one of them still fills the shelf. */
-export async function loadRecents(): Promise<DriveItem[]> {
-  const [artifacts, files] = await Promise.allSettled([
-    apiJson<ArtifactList>(`/api/artifacts?limit=${DRIVE_CARDS}&everywhere=true`),
-    apiJson<{ documents: RecentFile[] }>(`/api/vault/documents?limit=${DRIVE_CARDS}`),
-  ]);
-  if (artifacts.status === 'rejected' && files.status === 'rejected') throw artifacts.reason;
-  return driveRecents(artifacts.status === 'fulfilled' ? artifacts.value.artifacts : [], files.status === 'fulfilled' ? files.value.documents : []);
-}
-
-/** When it changed, short: "agora", "há 5 min", "há 2 h", "ontem", "07/10". */
-export function relativeWhen(at: string, now: Date): string {
-  const instant = new Date(at);
-  const minutes = Math.floor((now.getTime() - instant.getTime()) / 60_000);
-  const day = dayOf(now);
-  if (minutes < 1) return 'agora';
-  if (minutes < 60) return `há ${minutes} min`;
-  if (instant >= day.start) return `há ${Math.floor(minutes / 60)} h`;
-  if (instant >= new Date(day.start.getFullYear(), day.start.getMonth(), day.start.getDate() - 1)) return 'ontem';
-  return shortDate(localDate(instant));
 }
 
 /** "Bom dia" until noon, "Boa tarde" until six, "Boa noite" after (and before five in the morning). */
