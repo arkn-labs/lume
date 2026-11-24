@@ -17,9 +17,7 @@ import { lumeProfilePages } from '@/lib/navigation';
 import { ShellContext } from './shell-context';
 import { useLogout, useQueryOpener, useUnreadNotifications } from './use-office-chrome';
 import { useRedesignShellState } from '@/components/lume/redesign-shell-state';
-import { OfficeTopbar, type RightSurface } from './office-topbar';
-import { InboxPanel } from './inbox-panel';
-import { cn } from '@/lib/utils';
+import { OfficeTopbar } from './office-topbar';
 import { canonicalCanvasHref } from '@/lib/lume-workspace';
 import { useLumeWorkspace } from '@/components/lume/workspace-context';
 import { useLumeState } from '@/components/lume/workspace-context';
@@ -63,14 +61,7 @@ export function OfficeShell({ person, platformAdmin, whatsappEnabled, adsEnabled
   const canvas = useRef<HTMLElement>(null);
   const motion = useMemo<PanelMotionRefs>(() => ({ row, slot, panel: aside, toggle, canvas }), []);
   usePanelMotion(state.mode, mobile, motion);
-  const [rightSurface, setRightSurface] = useState<RightSurface>('sig');
-  const previousMode = useRef(state.mode);
-  useEffect(() => {
-    const from = previousMode.current;
-    previousMode.current = state.mode;
-    if (from === 'collapsed' && state.mode !== 'collapsed') setRightSurface('sig');
-  }, [state.mode]);
-  // The right sheet's width on a computer, once the person drags the line between it and the workspace.
+  // The Sig sheet's width on a computer, once the person drags the line between it and the workspace.
   const [panelWidth, setPanelWidth] = useStoredWidth('lume-panel');
   const [rowWidth, setRowWidth] = useState(1280);
   useEffect(() => {
@@ -119,8 +110,7 @@ export function OfficeShell({ person, platformAdmin, whatsappEnabled, adsEnabled
     if (from?.isConnected && from.offsetParent !== null) from.focus();
     else document.getElementById('main-content')?.focus();
   };
-  const showSurface = (surface: RightSurface) => { setRightSurface(surface); if (state.mode === 'collapsed') shell.setPanelMode('floating'); };
-  const hidePanel = () => shell.setPanelMode('collapsed');
+  const toggleSig = () => setPanel(state.mode === 'collapsed' ? 'open' : 'collapsed');
   function openNotifications(from: HTMLElement) { opener.current = from; setNotifications(true); }
   function openFeedback(from: HTMLElement) { opener.current = from; setFeedback({ open: true, view: 'form' }); }
 
@@ -141,9 +131,9 @@ export function OfficeShell({ person, platformAdmin, whatsappEnabled, adsEnabled
         <OfficeTopbar sidebarCollapsed={sidebarCollapsed} collapseRef={collapse} expandRef={reopen}
           onCollapse={() => { setSidebarCollapsed(true); requestAnimationFrame(() => reopen.current?.focus()); }}
           onExpand={() => { setSidebarCollapsed(false); requestAnimationFrame(() => collapse.current?.focus()); }}
-          rightSurface={rightSurface} panelMode={state.mode} activity={shell.activity} unread={unread}
+          panelMode={state.mode} activity={shell.activity} unread={unread}
           onSearch={() => setSearch(true)} onNotifications={openNotifications}
-          onShowSurface={showSurface} onHidePanel={hidePanel} sigRef={toggle} />
+          onToggleSig={toggleSig} sigRef={toggle} />
         <div className="flex min-h-0 flex-1">
         <OfficeSidebar access={access} person={person} unread={unread} pending={pending} collapsed={sidebarCollapsed}
           panel={state.mode === 'collapsed' ? 'collapsed' : 'open'} activity={shell.activity} onPanel={setPanel}
@@ -152,6 +142,17 @@ export function OfficeShell({ person, platformAdmin, whatsappEnabled, adsEnabled
           toggleRef={toggle} collapseRef={collapse} expandRef={reopen}
           onExpand={() => { setSidebarCollapsed(false); requestAnimationFrame(() => collapse.current?.focus()); }} />
         <div ref={row} className="relative flex min-h-0 min-w-0 flex-1">
+          <div ref={slot} className="lume-panel-slot relative z-[2] flex h-full w-full flex-none">
+            <aside ref={aside} id="lume-panel" aria-label="Sig" tabIndex={-1} inert={shell.panel === 'collapsed'}
+              className="lume-panel relative flex h-full w-full flex-none flex-col overflow-hidden bg-background outline-none">
+              {lume}
+            </aside>
+          </div>
+          <ResizeHandle label="Largura do painel do Sig" className="lume-panel-resize hidden w-2.5 md:flex" resizes="before"
+            min={360} max={Math.max(360, Math.round(rowWidth * 0.55))} value={panelWidth}
+            measure={() => aside.current?.getBoundingClientRect().width ?? slot.current?.getBoundingClientRect().width ?? 0}
+            onResize={(width) => { setPanelWidth(width); if (state.mode === 'split') shell.setPanelMode('floating'); }}
+            onReset={() => setPanelWidth(null)} />
           <section ref={canvas} tabIndex={-1} aria-label="Canvas do escritório"
             className="lume-canvas relative flex h-full min-w-0 flex-1 flex-col overflow-hidden bg-background outline-none">
             {canvasBar}
@@ -160,20 +161,6 @@ export function OfficeShell({ person, platformAdmin, whatsappEnabled, adsEnabled
               {children}
             </main>
           </section>
-          <ResizeHandle label="Largura do painel do Sig" className="lume-panel-resize hidden w-2.5 md:flex" resizes="before"
-            min={360} max={Math.max(360, Math.round(rowWidth * 0.55))} value={panelWidth}
-            measure={() => aside.current?.getBoundingClientRect().width ?? slot.current?.getBoundingClientRect().width ?? 0} onResize={setPanelWidth} onReset={() => setPanelWidth(null)} />
-          <div ref={slot} className="lume-panel-slot relative z-[2] flex h-full w-full flex-none">
-            <aside ref={aside} id="lume-panel" aria-label={rightSurface === 'inbox' ? 'Entrada' : 'Sig'} tabIndex={-1} inert={shell.panel === 'collapsed'}
-              className="lume-panel relative flex h-full w-full flex-none flex-col overflow-hidden bg-background outline-none">
-              <div className={cn('flex min-h-0 flex-1 flex-col', rightSurface !== 'sig' && 'hidden')}>
-                {lume}
-              </div>
-              {rightSurface === 'inbox' && (
-                <InboxPanel active={rightSurface === 'inbox' && state.mode !== 'collapsed'} onSwitchToSig={() => setRightSurface('sig')} />
-              )}
-            </aside>
-          </div>
         </div>
         </div>
       </div>

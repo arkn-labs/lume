@@ -59,7 +59,7 @@ export function usePanelMotion(mode: PanelMode, mobile: boolean, refs: PanelMoti
     bar?.style.removeProperty('width');
     const rowBox = row.getBoundingClientRect();
     const target = toggle.getBoundingClientRect();
-    const origin = target.width ? `${target.left + target.width / 2 - rowBox.left}px ${target.top + target.height / 2 - rowBox.top}px` : `${rowBox.width}px 0px`;
+    const origin = target.width ? `${target.left + target.width / 2 - rowBox.left}px ${target.top + target.height / 2 - rowBox.top}px` : `0px 0px`;
     const open = { slot: { width, marginLeft: 0, flex: '0 0 auto' }, panel: { scale: 1, autoAlpha: 1, borderRadius: 20 }, bar: { width } };
     const folded = { slot: { width: 0, marginLeft: 0, flex: '0 0 auto' }, panel: { scale: 0.04, autoAlpha: 0, borderRadius: 48 }, bar: { width: narrow } };
     const [start, end] = opening ? [folded, open] : [open, folded];

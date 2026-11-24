@@ -91,7 +91,8 @@ export function useAskSig(): (prompt: string, options?: AskSigOptions) => Promis
   return useCallback(async (prompt: string, options?: AskSigOptions): Promise<boolean> => {
     const text = prompt.trim();
     if (!bridge || !text) return false;
-    shell?.setPanelMode(options?.mode ?? (shell.panelMode === 'collapsed' ? 'floating' : shell.panelMode));
+    if (options?.mode) shell?.setPanelMode(options.mode);
+    else shell?.setPanel('open');
     if (!bridge.ready()) return false;
     return bridge.start({ text, mentions: [] });
   }, [bridge, shell]);

@@ -8,7 +8,7 @@ import { DefaultChatTransport } from "ai";
 import { useChat } from "@ai-sdk/react";
 import { useLumeState, useLumeWorkspace } from '@/components/lume/workspace-context';
 import { accessLost, ConversationReadError, storedMessageScope } from '@/lib/chat-scope';
-import { canonicalCanvasHref, type MessageScope } from '@/lib/lume-workspace';
+import { canonicalCanvasHref, isHomeHref, type MessageScope } from '@/lib/lume-workspace';
 import { AssistantRuntimeProvider, ThreadPrimitive } from "@assistant-ui/react";
 import { useAISDKRuntime } from "@assistant-ui/ai-sdk";
 import { ArrowDownIcon, ArrowsInIcon, ArrowsOutIcon, CircleNotchIcon, ColumnsIcon, SidebarSimpleIcon, WarningCircleIcon, XIcon } from "@/components/ui/icons";
@@ -882,6 +882,8 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
  */
 function ConversationTitle({ title, children }: { title: string; children?: ReactNode }) {
   const shell = useShell();
+  const { href } = useLumeState();
+  const onHome = isHomeHref(href);
   const buttonClass = "grid size-[30px] shrink-0 place-items-center rounded-full text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring";
   return (
     <div className="lume-chat-title hidden h-12 shrink-0 items-center gap-0.5 pr-2.5 pl-5 md:flex">
@@ -894,22 +896,26 @@ function ConversationTitle({ title, children }: { title: string; children?: Reac
       {children}
       {shell && (
         <>
-          <Hint label="Dividir tela igualmente com o Sig" side="bottom" align="end">
-            <button type="button" onClick={() => shell.setPanelMode(shell.panelMode === 'split' ? 'floating' : 'split')} aria-label="Dividir tela igualmente com o Sig" aria-pressed={shell.panelMode === 'split'}
-              className={shell.panelMode === 'split' ? `${buttonClass} bg-selected text-foreground` : buttonClass}>
-              <ColumnsIcon className="size-4" aria-hidden="true" />
-            </button>
-          </Hint>
-          <Hint label={shell.panelMode === 'focused' ? 'Restaurar painel do Sig' : 'Expandir o Sig'} side="bottom" align="end">
-            <button type="button" onClick={() => shell.setPanelMode(shell.panelMode === 'focused' ? 'floating' : 'focused')} aria-label={shell.panelMode === 'focused' ? 'Restaurar painel do Sig' : 'Expandir o Sig'}
-              className={buttonClass}>
-              {shell.panelMode === 'focused' ? <ArrowsInIcon className="size-4" aria-hidden="true" /> : <ArrowsOutIcon className="size-4" aria-hidden="true" />}
-            </button>
-          </Hint>
+          {!onHome && (
+            <>
+              <Hint label="Dividir tela igualmente com o Sig" side="bottom" align="end">
+                <button type="button" onClick={() => shell.setPanelMode(shell.panelMode === 'split' ? 'floating' : 'split')} aria-label="Dividir tela igualmente com o Sig" aria-pressed={shell.panelMode === 'split'}
+                  className={shell.panelMode === 'split' ? `${buttonClass} bg-selected text-foreground` : buttonClass}>
+                  <ColumnsIcon className="size-4" aria-hidden="true" />
+                </button>
+              </Hint>
+              <Hint label={shell.panelMode === 'focused' ? 'Restaurar painel do Sig' : 'Expandir o Sig'} side="bottom" align="end">
+                <button type="button" onClick={() => shell.setPanelMode(shell.panelMode === 'focused' ? 'floating' : 'focused')} aria-label={shell.panelMode === 'focused' ? 'Restaurar painel do Sig' : 'Expandir o Sig'}
+                  className={buttonClass}>
+                  {shell.panelMode === 'focused' ? <ArrowsInIcon className="size-4" aria-hidden="true" /> : <ArrowsOutIcon className="size-4" aria-hidden="true" />}
+                </button>
+              </Hint>
+            </>
+          )}
           <Hint label="Recolher a conversa" side="bottom" align="end">
             <button type="button" onClick={() => shell.setPanel('collapsed')} aria-label="Recolher a conversa"
               className={buttonClass}>
-              <SidebarSimpleIcon className="size-4 -scale-x-100" aria-hidden="true" />
+              <SidebarSimpleIcon className="size-4" aria-hidden="true" />
             </button>
           </Hint>
         </>
