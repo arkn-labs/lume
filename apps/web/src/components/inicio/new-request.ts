@@ -10,7 +10,7 @@ const listeners = new Set<() => void>();
 /** `text` starts the composer written: a playbook's `$id`, or an example the person will complete. */
 export function requestNewRequest(text = '') {
   requested += 1;
-  draft = text;
+  draft = typeof text === 'string' ? text : '';
   for (const listener of listeners) listener();
 }
 

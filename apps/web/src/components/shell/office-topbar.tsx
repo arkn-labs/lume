@@ -61,7 +61,7 @@ export function OfficeTopbar({ sidebarCollapsed, collapseRef, expandRef, onColla
 
   return (
     <header className="hidden h-12 flex-none items-center gap-2 px-3 md:flex" aria-label="Barra utilitária">
-      <div className="flex shrink-0 items-center gap-0.5">
+      <div className="flex shrink-0 items-center gap-1">
         <Hint label={sidebarCollapsed ? 'Mostra a barra lateral.' : 'Esconde a barra lateral.'} side="bottom">
           <button ref={sidebarCollapsed ? expandRef : collapseRef} type="button"
             aria-label={sidebarCollapsed ? 'Mostrar a barra lateral' : 'Recolher barra lateral'}
@@ -70,8 +70,24 @@ export function OfficeTopbar({ sidebarCollapsed, collapseRef, expandRef, onColla
             <SidebarSimpleIcon className="size-4" aria-hidden="true" />
           </button>
         </Hint>
-        <Hint label="Nova tarefa ou pedido" side="bottom">
-          <button type="button" aria-label="Nova tarefa ou pedido" onClick={() => newRequest()} className={iconButton}>
+        <Hint label={open ? `Ocultar o Sig (${sigKey})` : `Abrir o Sig (${sigKey})`} side="bottom" align="start">
+          <button ref={sigRef} type="button" aria-pressed={open} aria-expanded={open} aria-controls="lume-panel"
+            aria-keyshortcuts="Control+J Meta+J"
+            aria-label={open ? 'Ocultar o Sig' : `Abrir o Sig${working}`}
+            onClick={onToggleSig}
+            className={cn(
+              'relative flex h-8 items-center gap-1.5 rounded-full border px-3 text-[13px] outline-none transition-colors duration-150 ease-(--ease) focus-visible:ring-2 focus-visible:ring-ring',
+              open
+                ? 'border-primary bg-primary font-medium text-primary-foreground'
+                : 'border-border bg-[var(--chrome-bg)] text-muted-foreground hover:bg-[var(--chrome-hover)] hover:text-foreground',
+            )}>
+            <LumeLogo className="h-3.5 shrink-0" />
+            <span>Sig</span>
+            {activity.state !== 'idle' && <span aria-hidden="true" className="size-1.5 rounded-full bg-brand" />}
+          </button>
+        </Hint>
+        <Hint label="Novo pedido" side="bottom">
+          <button type="button" aria-label="Novo pedido" onClick={() => newRequest()} className={iconButton}>
             <PlusIcon className="size-4" aria-hidden="true" />
           </button>
         </Hint>
@@ -98,22 +114,6 @@ export function OfficeTopbar({ sidebarCollapsed, collapseRef, expandRef, onColla
       </div>
 
       <div className="flex shrink-0 items-center gap-1.5">
-        <Hint label={open ? `Ocultar o Sig (${sigKey})` : `Abrir o Sig (${sigKey})`} side="bottom" align="end">
-          <button ref={sigRef} type="button" aria-pressed={open} aria-expanded={open} aria-controls="lume-panel"
-            aria-keyshortcuts="Control+J Meta+J"
-            aria-label={open ? 'Ocultar o Sig' : `Abrir o Sig${working}`}
-            onClick={onToggleSig}
-            className={cn(
-              'relative flex h-8 items-center gap-1.5 rounded-full border px-3 text-[13px] outline-none transition-colors duration-150 ease-(--ease) focus-visible:ring-2 focus-visible:ring-ring',
-              open
-                ? 'border-primary bg-primary font-medium text-primary-foreground'
-                : 'border-border bg-[var(--chrome-bg)] text-muted-foreground hover:bg-[var(--chrome-hover)] hover:text-foreground',
-            )}>
-            <LumeLogo className="h-3.5 shrink-0" />
-            <span>Sig</span>
-            {activity.state !== 'idle' && <span aria-hidden="true" className="size-1.5 rounded-full bg-brand" />}
-          </button>
-        </Hint>
         <Hint label="Notificações: atribuições, lembretes e alertas do escritório." side="bottom" align="end">
           <button type="button" aria-label={bellLabel} onClick={(event) => onNotifications(event.currentTarget)} className={iconButton}>
             <BellIcon className="size-4" aria-hidden="true" />

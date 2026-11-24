@@ -2,7 +2,7 @@
 
 import { useId, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode, type Ref } from 'react';
 import {
-  BellIcon, BugIcon, CaretDownIcon, ChatCircleIcon, CaretRightIcon, CaretUpDownIcon, CreditCardIcon, DownloadSimpleIcon,
+  BugIcon, CaretDownIcon, CaretRightIcon, CaretUpDownIcon, CreditCardIcon, DownloadSimpleIcon,
   FilesIcon, FileTextIcon, FlaskIcon, LightbulbIcon, LockIcon, MagnifyingGlassIcon, MoonIcon, NotePencilIcon, PencilSimpleIcon, PlugIcon,
   QuestionIcon, ShieldIcon, SidebarSimpleIcon, SignOutIcon, SlidersHorizontalIcon, SunIcon, TrashIcon, UserCircleIcon,
 } from '@/components/ui/icons';
@@ -302,18 +302,26 @@ type SheetProps = SidebarCommon & {
 export type OfficeSidebarProps = RailProps | SheetProps;
 
 /**
- * "Novo pedido": Início with a clean, focused composer; the conversation starts only when the person
- * sends. Already on Início behind the conversation, the conversation folds away first.
+ * "Novo pedido": with no draft, starts a fresh conversation inside Sig's own panel (keeping the
+ * active module open beside it). With a prefilled draft (e.g., from Playbooks), opens Início with
+ * that text ready to edit in its composer.
  */
 export function useNewRequest() {
   const shell = useShell();
+  const bridge = useConversationBridge();
   const { href } = useLumeState();
-  return (draft = '') => {
-    if (sectionOf(href) !== 'command-center') { requestNewRequest(draft); shell?.open(HOME, 'Início'); return; }
-    if (!shell || shell.panel === 'collapsed') { requestNewRequest(draft); return; }
+  return (draft?: unknown) => {
+    const text = typeof draft === 'string' ? draft : '';
+    if (!text) {
+      bridge?.create();
+      shell?.setPanel('open');
+      return;
+    }
+    if (sectionOf(href) !== 'command-center') { requestNewRequest(text); shell?.open(HOME, 'Início'); return; }
+    if (!shell || shell.panel === 'collapsed') { requestNewRequest(text); return; }
     shell.setPanel('collapsed');
     // After the fold has focused the canvas, so the composer takes the focus last.
-    requestAnimationFrame(() => requestNewRequest(draft));
+    requestAnimationFrame(() => requestNewRequest(text));
   };
 }
 
@@ -380,15 +388,13 @@ export function OfficeSidebar(props: OfficeSidebarProps) {
 }
 
 /**
- * The sidebar hidden by the person: a 60px rail that keeps the logo (Início) and every place as an icon
- * with its name on hover, the way to bring the full sidebar back, and at the foot the conversation, the
- * bell and the person's menu. Recentes and back and forward wait for the full sidebar.
+ * The sidebar hidden by the person: a 58px rail that keeps the logo (Início) and every place as an
+ * icon with its name on hover, the way to bring the full sidebar back, and the person's menu at the
+ * foot. Sig, notifications and back/forward live in the desktop topbar.
  */
 function CollapsedRail(props: RailProps & { open: boolean; here: string; active: string | null; go(href: string, label: string): void; newRequest(): void }) {
-  const { access, person, pending, unread, activity, open, here, active, go, newRequest, onPanel, onSearch, onFeedback, onLogout, onNotifications, onExpand, toggleRef, expandRef } = props;
+  const { access, person, pending, here, active, go, newRequest, onSearch, onFeedback, onLogout, onExpand, expandRef } = props;
   const searchKey = useShortcut('K');
-  const bellLabel = unread > 0 ? `Notificações, ${unread} não ${unread === 1 ? 'lida' : 'lidas'}` : 'Notificações';
-  const working = activity.state === 'working' ? ', o Sig está trabalhando' : activity.state === 'attention' ? ', precisa de você' : '';
   return (
     <aside id={SIDEBAR_ID} aria-label="Barra lateral" className="lume-sidebar hidden h-full w-[58px] flex-none flex-col items-center md:flex">
       <div className="flex flex-none flex-col items-center gap-1 pt-2.5">
@@ -407,7 +413,7 @@ function CollapsedRail(props: RailProps & { open: boolean; here: string; active:
       </div>
       <nav aria-label="Navegação" data-tutorial="navigation" className="flex min-h-0 flex-1 flex-col items-center gap-1 overflow-y-auto pt-3 pb-2 [scrollbar-width:none]">
         <Hint label="Novo pedido" side="right">
-          <button type="button" aria-label="Novo pedido" onClick={newRequest} className={railButton()}><NotePencilIcon className="size-[18px]" aria-hidden="true" /></button>
+          <button type="button" aria-label="Novo pedido" onClick={() => newRequest()} className={railButton()}><NotePencilIcon className="size-[18px]" aria-hidden="true" /></button>
         </Hint>
         <Hint label={`Procurar (${searchKey})`} side="right">
           <button type="button" aria-label="Procurar" aria-keyshortcuts="Control+K Meta+K" onClick={onSearch} className={railButton()}><MagnifyingGlassIcon className="size-[18px]" aria-hidden="true" /></button>
@@ -423,19 +429,6 @@ function CollapsedRail(props: RailProps & { open: boolean; here: string; active:
         <ExperimentalMenu access={access} here={here} sheet={false} compact onOpen={go} />
       </nav>
       <div className="flex flex-none flex-col items-center gap-1 pb-2.5">
-        <Hint label={open ? 'Recolhe a conversa. Atalho: Ctrl J.' : 'Mostra a conversa com o Sig. Atalho: Ctrl J.'} side="right">
-          <button ref={toggleRef} type="button" aria-label={open ? 'Recolher a conversa' : `Abrir a conversa${working}`} aria-keyshortcuts="Control+J" aria-expanded={open} aria-controls="lume-panel"
-            onClick={() => onPanel(open ? 'collapsed' : 'open')} className={railButton()}>
-            <ChatCircleIcon className="size-[18px]" aria-hidden="true" />
-            {!open && activity.state !== 'idle' && <span aria-hidden="true" className="absolute top-2 right-2 size-1.5 rounded-full bg-brand" />}
-          </button>
-        </Hint>
-        <Hint label="Notificações" side="right">
-          <button type="button" aria-label={bellLabel} onClick={(event) => onNotifications(event.currentTarget)} className={railButton()}>
-            <BellIcon className="size-[18px]" aria-hidden="true" />
-            {unread > 0 && <span aria-hidden="true" className="absolute top-2 right-2 size-1.5 rounded-full bg-brand" />}
-          </button>
-        </Hint>
         <UserMenu person={person} platformAdmin={access.platformAdmin} pending={pending} compact onFeedback={onFeedback} onLogout={onLogout} onOpen={go} onDone={() => {}} />
       </div>
     </aside>
