@@ -8,7 +8,11 @@ let pdfjsLoader: Promise<typeof import('pdfjs-dist/legacy/build/pdf.mjs')> | nul
 
 export function loadPdfjs() {
   pdfjsLoader ??= import('pdfjs-dist/legacy/build/pdf.mjs').then(pdfjs => {
-    if (!pdfjs.GlobalWorkerOptions.workerSrc) pdfjs.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/legacy/build/pdf.worker.min.mjs', import.meta.url).toString();
+    if (!pdfjs.GlobalWorkerOptions.workerSrc) {
+      pdfjs.GlobalWorkerOptions.workerSrc = process.env.K5_RUNTIME === 'cloudflare'
+        ? '/pdf.worker.min.mjs'
+        : new URL('pdfjs-dist/legacy/build/pdf.worker.min.mjs', import.meta.url).toString();
+    }
     return pdfjs;
   });
   pdfjsLoader.catch(() => { pdfjsLoader = null; });
