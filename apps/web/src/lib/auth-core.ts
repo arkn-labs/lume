@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto";
 import { betterAuth } from "better-auth";
 import { APIError, createAuthEndpoint, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
 import { setSessionCookie } from "better-auth/cookies";
@@ -68,6 +69,14 @@ const realms = {
   portal: { basePath: "/api/portal-auth", cookiePrefix: "lume-portal" },
 } satisfies Record<AuthRealm, { basePath: string; cookiePrefix: string }>;
 
+/**
+ * Derives a distinct domain-separated signing secret for each auth realm so session cookies
+ * issued by one realm always fail signature verification on the other, even if renamed.
+ */
+export function deriveRealmSecret(secret: string, realm: AuthRealm) {
+  return createHmac("sha256", secret).update(`signum:auth-realm:${realm}`).digest("base64url");
+}
+
 /** Whether a client account has no office of its own: such an account only ever enters the portal. */
 async function portalOnly(db: Database, user: { id: string; accountKind?: unknown }) {
   return user.accountKind === "client" && !await db.prepare("SELECT 1 FROM office_member WHERE user_id=?").get(user.id);
@@ -100,6 +109,16 @@ export function createAuth(store: AuthStore, db: Database, settings: { secret: s
   // Tracks brand-new portal accounts created via 6-digit OTP so their pending invite is activated
   // only inside session.create.after (once a live portal session exists).
   const pendingOtpActivations = new Set<string>();
+
+  async function getRealmSession(ctx: Parameters<typeof getSessionFromCtx>[0]) {
+    const session = await getSessionFromCtx(ctx, { disableCookieCache: true });
+    if (!session) return null;
+    if ((session as { session?: { realm?: unknown } }).session?.realm !== realm) {
+      ctx.context.session = null;
+      return "WRONG_REALM" as const;
+    }
+    return session;
+  }
 
   /** One-step passwordless invite acceptance for the client portal (requires withClientRegistration). */
   const portalAcceptInvite = {
@@ -164,7 +183,7 @@ export function createAuth(store: AuthStore, db: Database, settings: { secret: s
     // The landing's e-mail lookup belongs to the office's access; OTP + passwordless invite belong to the portal.
     plugins: realm === "office" ? [accessLookup] : [portalOtpPlugin, portalAcceptInvite],
     database: store,
-    secret: settings.secret,
+    secret: deriveRealmSecret(settings.secret, realm),
     baseURL: settings.baseURL,
     basePath: realms[realm].basePath,
     trustedOrigins: [settings.baseURL, ...(settings.extraOrigins ?? [])],
@@ -188,7 +207,10 @@ export function createAuth(store: AuthStore, db: Database, settings: { secret: s
       // With e-mail delivery, a confirmed account keeps its address until the new one opens the
       // link sent to it. Without delivery (local, tests) the address changes at once. Either way the
       // hook below asks for the current password, so a borrowed session cannot move the account.
-      changeEmail: { enabled: true, updateEmailWithoutVerification: true },
+      // Portal accounts never change e-mail through Better Auth.
+      changeEmail: realm === "office"
+        ? { enabled: true, updateEmailWithoutVerification: !verifyEmail }
+        : { enabled: false },
       additionalFields: {
         officeName: { type: "string", required: true, validator: { input: z.string().trim().min(2).max(160) } },
         accountKind: { type: 'string', required: false, defaultValue: 'office', input: false },
@@ -230,8 +252,13 @@ export function createAuth(store: AuthStore, db: Database, settings: { secret: s
     },
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
-        if (realm === "portal" && BLOCKED_PORTAL_OTP_PATHS.has(ctx.path)) {
+        if (realm === "portal" && (BLOCKED_PORTAL_OTP_PATHS.has(ctx.path) || ctx.path === "/change-email")) {
           throw new APIError("NOT_FOUND", { code: "NOT_FOUND", message: "Rota indisponível." });
+        }
+        const activeSession = await getRealmSession(ctx);
+        if (activeSession === "WRONG_REALM") {
+          if (ctx.path === "/get-session") return ctx.json(null);
+          throw new APIError("UNAUTHORIZED", { code: "INVALID_SESSION_REALM", message: "Sessão inválida para este ambiente." });
         }
         if (realm === "portal" && ctx.path === "/email-otp/send-verification-otp") {
           if (!settings.portalOtp?.enabled()) {
@@ -304,9 +331,9 @@ export function createAuth(store: AuthStore, db: Database, settings: { secret: s
           return { context: { body: { ...ctx.body, ...result.data } } };
         }
         if (ctx.path === "/change-email") {
+          if (!activeSession) return;
           const currentPassword = typeof ctx.body?.currentPassword === "string" ? ctx.body.currentPassword : "";
-          const session = await getSessionFromCtx(ctx, { disableCookieCache: true });
-          const account = session && await ctx.context.internalAdapter.findCredentialAccount(session.user.id);
+          const account = await ctx.context.internalAdapter.findCredentialAccount(activeSession.user.id);
           if (!currentPassword || !account?.password || !await ctx.context.password.verify({ hash: account.password, password: currentPassword }))
             throw new APIError("BAD_REQUEST", { code: "INVALID_PASSWORD", message: "Senha atual incorreta." });
         }
@@ -315,19 +342,17 @@ export function createAuth(store: AuthStore, db: Database, settings: { secret: s
           if (owner?.value) resetting.set(ctx.body.token, owner.value);
         }
         if (ctx.path === "/revoke-sessions") {
-          const session = await getSessionFromCtx(ctx, { disableCookieCache: true });
-          if (session) await audit.record(session.user.id, 'auth.sign_out_all', { request: audit.request(ctx.headers), sessionId: session.session.id });
+          if (activeSession) await audit.record(activeSession.user.id, 'auth.sign_out_all', { request: audit.request(ctx.headers), sessionId: activeSession.session.id });
         }
         if (ctx.path === "/sign-out") {
-          const session = await getSessionFromCtx(ctx, { disableCookieCache: true });
           // Recorded before the sessions go: the audit row is the only trace of the address left.
-          if (session) await audit.record(session.user.id, 'auth.sign_out', { request: audit.request(ctx.headers), sessionId: session.session.id });
+          if (activeSession) await audit.record(activeSession.user.id, 'auth.sign_out', { request: audit.request(ctx.headers), sessionId: activeSession.session.id });
           // Leaving ends every device of this realm at once, and leaves the other realm's alone.
-          if (session) {
+          if (activeSession) {
             try {
-              if (realm === "office") await revokePushSubscriptionsForUser(db, session.user.id);
+              if (realm === "office") await revokePushSubscriptionsForUser(db, activeSession.user.id);
             } finally {
-              await db.prepare('DELETE FROM session WHERE "userId"=? AND realm=?').run(session.user.id, realm);
+              await db.prepare('DELETE FROM session WHERE "userId"=? AND realm=?').run(activeSession.user.id, realm);
             }
           }
         }

@@ -9,6 +9,7 @@ import {
   PORTAL_SESSION_SECONDS,
 } from '../src/lib/auth-core';
 import { withClientRegistration } from '../src/lib/client-portal/registration';
+import { acceptPortalInvitation } from '../src/lib/client-portal/invitations';
 import { portalHasPassword } from '../src/lib/client-portal/password';
 import * as portal from '../src/lib/client-portal/service';
 import * as agenda from '../src/lib/application/agenda-service';
@@ -443,4 +444,67 @@ test('createTask enforces active portal access and noticeClient sends deep links
     createTask(f.officeContext, { clientId: c.clientId, title: 'Após revogação', wantsFile: false, idempotencyKey: randomUUID() }),
     { code: 'CONFLICT' },
   );
+});
+
+test('portal blocks /change-email and acceptPortalInvitation does not verify an unverified office account', async () => {
+  const f = await createPortalFixture({ emailVerificationEnabled: true });
+
+  // 1) /api/portal-auth/change-email is disabled on the portal realm
+  const c = await f.createInvitedClient('Cliente Sem Troca');
+  const accepted = await withClientRegistration(c.token, () =>
+    f.portalCall('/sign-up/email', {
+      name: 'Cliente Sem Troca',
+      email: c.email,
+      password,
+      officeName: 'Portal do cliente',
+      acceptedLegalVersion: LEGAL_VERSION,
+    }),
+  );
+  assert.equal(accepted.response.status, 200, JSON.stringify(accepted.data));
+  const changeRes = await f.portalCall('/change-email', { newEmail: `${randomUUID()}@hijack.test`, currentPassword: password }, accepted.cookie);
+  assert.equal(changeRes.response.status, 404);
+  assert.equal(changeRes.data?.code, 'NOT_FOUND');
+  assert.equal(
+    (await testDb.prepare('SELECT email FROM "user" WHERE id=?').get<{ email: string }>(accepted.data.user.id))?.email,
+    c.email,
+  );
+
+  // 2) Accepting a self-minted portal invite link does not flip emailVerified for an unverified office user
+  const unverifiedEmail = `${randomUUID()}@unverified-office.test`;
+  const officeSignUp = await f.officeCall('/sign-up/email', {
+    name: 'Dr. Nao Verificado',
+    email: unverifiedEmail,
+    password,
+    officeName: 'Escritório Não Verificado',
+    acceptedLegalVersion: LEGAL_VERSION,
+  });
+  assert.equal(officeSignUp.response.status, 200, JSON.stringify(officeSignUp.data));
+  const unverifiedUserId: string = officeSignUp.data.user.id;
+  assert.equal(
+    (await testDb.prepare('SELECT "emailVerified" FROM "user" WHERE id=?').get<{ emailVerified: boolean }>(unverifiedUserId))?.emailVerified,
+    false,
+  );
+
+  const { client: { id: clientId } } = await agenda.createClient(f.officeContext, { name: 'Auto Convite', email: unverifiedEmail, stage: 'active' });
+  const invited = await portal.invitePortal(f.officeContext, { clientId, email: unverifiedEmail, version: 0 });
+  const token = invited.invitationPath.split('/').at(-1)!;
+
+  const portalSignIn = await f.portalCall('/sign-in/email', { email: unverifiedEmail, password });
+  assert.equal(portalSignIn.response.status, 200, JSON.stringify(portalSignIn.data));
+  const portalSession = (await f.portalCall('/get-session', undefined, portalSignIn.cookie)).data;
+  assert.ok(portalSession?.session?.id);
+
+  await acceptPortalInvitation(testDb, token, { id: unverifiedUserId, email: unverifiedEmail }, { id: portalSession.session.id });
+
+  const accessRow = await testDb.prepare('SELECT user_id, accepted_at FROM client_portal_access WHERE id=?').get<{ user_id: string | null; accepted_at: string | null }>(invited.access!.id);
+  assert.equal(accessRow?.user_id, unverifiedUserId);
+  assert.ok(accessRow?.accepted_at);
+  assert.equal(
+    (await testDb.prepare('SELECT "emailVerified" FROM "user" WHERE id=?').get<{ emailVerified: boolean }>(unverifiedUserId))?.emailVerified,
+    false,
+    'acceptPortalInvitation must not verify e-mail ownership for an existing office account',
+  );
+  const officeSignIn = await f.officeCall('/sign-in/email', { email: unverifiedEmail, password });
+  assert.equal(officeSignIn.response.status, 403);
+  assert.equal(officeSignIn.data?.code, 'EMAIL_NOT_VERIFIED');
 });

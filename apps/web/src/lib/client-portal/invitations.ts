@@ -55,7 +55,8 @@ export async function acceptPortalInvitation(db: Pick<Database, 'prepare'>, toke
       WHERE id=? AND token_hash=? AND lower(email)=lower(?) AND expires_at>clock_timestamp() AND revoked_at IS NULL AND accepted_at IS NULL`)
       .run(user.id, invitation.id, invitationHash(token), user.email);
     if (!result.changes) throw new CapabilityError('NOT_FOUND', 'Convite inválido, expirado ou destinado a outro e-mail.');
-    await tx.prepare('UPDATE "user" SET "emailVerified"=true WHERE id=? AND "emailVerified"=false').run(user.id);
+    // Invite links can be copied or self-minted by an office without proving e-mail ownership, so
+    // accepting one never flips emailVerified for an existing account (e-mail OTP proves ownership).
     await assertPortalSession(tx, user.id, session);
     // Only reached after a live portal session exists for this client.
     await notifyOffice(tx, { officeId: access.office_id, clientId: access.client_id, clientName: invitation.clientName, event: 'portal.access.activated', dedupeKey: `portal:activated:${invitation.id}:${randomUUID()}` });

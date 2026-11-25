@@ -3,7 +3,7 @@ import { postgresFixture } from './postgres-fixture';
 import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
 import { test } from "node:test";
-import { createAuth } from "../src/lib/auth-core";
+import { createAuth, deriveRealmSecret } from "../src/lib/auth-core";
 import { ensureOfficeForUser, findOfficeForUser } from "../src/lib/offices";
 import { withClientRegistration } from '../src/lib/client-portal/registration';
 import { invitationHash } from '../src/lib/client-portal/invitations';
@@ -475,4 +475,76 @@ test("a trilha do escritório registra entradas, falhas, novo dispositivo, troca
   assert.equal((await db.prepare("SELECT count(*)::int AS total FROM office_audit_event WHERE action='security.alert_sent'").get<{ total: number }>())?.total, 1);
   // Signing out still revokes every session at once.
   assert.equal((await db.prepare('SELECT count(*)::int AS total FROM session').get<{ total: number }>())?.total, 0);
+});
+
+test('renamed cross-realm cookies fail signature verification and hooks.before rejects cross-realm DB sessions', async (t) => {
+  const rawSecret = randomBytes(48).toString('base64url');
+  const officeSecret = deriveRealmSecret(rawSecret, 'office');
+  const portalSecret = deriveRealmSecret(rawSecret, 'portal');
+  assert.notEqual(officeSecret, portalSecret);
+  assert.notEqual(officeSecret, rawSecret);
+  assert.notEqual(portalSecret, rawSecret);
+
+  const { db, request, portalRequest, signup } = await fixture();
+  t.after(async () => (await db.close()));
+  const office = await signup('cross-realm@example.test');
+  const client = await portalRequest('/sign-in/email', { email: 'cross-realm@example.test', password });
+  assert.equal(client.response.status, 200, JSON.stringify(client.data));
+
+  const officeValue = office.cookie.split('; ').find(c => c.startsWith('better-auth.session_token='))!.split('=').slice(1).join('=');
+  const portalValue = client.cookie.split('; ').find(c => c.startsWith('lume-portal.session_token='))!.split('=').slice(1).join('=');
+  const renamedPortalCookie = `better-auth.session_token=${portalValue}`;
+  const renamedOfficeCookie = `lume-portal.session_token=${officeValue}`;
+
+  // Renamed cookies fail signature verification across all handler endpoints on the opposite realm.
+  assert.equal((await request('/get-session', undefined, renamedPortalCookie)).data, null);
+  assert.equal((await request('/change-password', { currentPassword: password, newPassword: 'Outra-senha-2026!' }, renamedPortalCookie)).response.status, 401);
+  assert.equal((await request('/change-email', { newEmail: 'hijack@example.test', currentPassword: password }, renamedPortalCookie)).response.status, 401);
+  await request('/sign-out', {}, renamedPortalCookie);
+  assert.ok((await request('/get-session', undefined, office.cookie)).data?.user, 'renamed portal cookie cannot sign out office');
+  assert.ok((await portalRequest('/get-session', undefined, client.cookie)).data?.user, 'renamed portal cookie cannot sign out portal');
+
+  assert.equal((await portalRequest('/get-session', undefined, renamedOfficeCookie)).data, null);
+  assert.equal((await portalRequest('/change-password', { currentPassword: password, newPassword: 'Outra-senha-2026!' }, renamedOfficeCookie)).response.status, 401);
+  await portalRequest('/sign-out', {}, renamedOfficeCookie);
+  assert.ok((await request('/get-session', undefined, office.cookie)).data?.user, 'renamed office cookie cannot sign out office');
+
+  // Defense in depth: even if a session cookie carries a valid signature for this realm, a DB
+  // session belonging to the other realm is rejected by hooks.before.
+  const officeSessionId = (await request('/get-session', undefined, office.cookie)).data.session.id as string;
+  await db.prepare("UPDATE session SET realm='portal' WHERE id=?").run(officeSessionId);
+  assert.equal((await request('/get-session', undefined, office.cookie)).data, null);
+  for (const [path, body] of [
+    ['/change-password', { currentPassword: password, newPassword: 'Outra-senha-2026!' }],
+    ['/change-email', { newEmail: 'hijack@example.test', currentPassword: password }],
+    ['/revoke-sessions', {}],
+    ['/sign-out', {}],
+  ] as const) {
+    const res = await request(path, body, office.cookie);
+    assert.equal(res.response.status, 401, `Expected 401 for ${path}`);
+    assert.equal(res.data?.code, 'INVALID_SESSION_REALM');
+  }
+  assert.equal((await db.prepare('SELECT email FROM "user" WHERE id=?').get<{ email: string }>(office.data.user.id))?.email, 'cross-realm@example.test');
+});
+
+test('where e-mail delivery is configured, change-email never updates without verification', async (t) => {
+  const sent: Array<{ to: string; url: string }> = [];
+  const { auth, db, request } = await fixture(undefined, undefined, {
+    enabled: () => true,
+    send: async input => { sent.push({ to: input.user.email, url: input.url }); },
+  });
+  t.after(async () => (await db.close()));
+
+  const created = await request('/sign-up/email', { name: 'Ana Silva', officeName: 'Silva Advocacia', email: 'unverified-change@example.test', password, acceptedLegalVersion: LEGAL_VERSION });
+  assert.equal(created.response.status, 200);
+  const confirmed = await auth.handler(new Request(sent[0].url, { headers: { origin } }));
+  const cookie = confirmed.headers.getSetCookie().map(value => value.split(';')[0]).join('; ');
+
+  // Even if emailVerified is false on the user row, updateEmailWithoutVerification is disabled.
+  await db.prepare('UPDATE "user" SET "emailVerified"=false WHERE id=?').run(created.data.user.id);
+  await request('/change-email', { newEmail: 'bypass@example.test', currentPassword: password }, cookie);
+  assert.equal(
+    (await db.prepare('SELECT email FROM "user" WHERE id=?').get<{ email: string }>(created.data.user.id))?.email,
+    'unverified-change@example.test',
+  );
 });
