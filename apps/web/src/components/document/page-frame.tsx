@@ -14,7 +14,7 @@ export function PageFrame({ title, html, version }: { title: string; html: strin
   const source = useMemo(() => isolatedPage(html), [html]);
 
   const download = () => {
-    const url = URL.createObjectURL(new Blob([html], { type: "text/html" }));
+    const url = URL.createObjectURL(new Blob([source], { type: "text/html" }));
     const link = Object.assign(document.createElement("a"), { href: url, download: `${title.replace(/[\\/:*?"<>|]+/g, " ").trim() || "pagina"}.html` });
     link.click();
     URL.revokeObjectURL(url);
