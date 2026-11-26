@@ -3,10 +3,9 @@
 import { useId, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from 'react';
 import {
   BugIcon, CaretDownIcon, CaretRightIcon, CaretUpDownIcon, CreditCardIcon, DownloadSimpleIcon,
-  FilesIcon, FileTextIcon, FlaskIcon, LightbulbIcon, LockIcon, MagnifyingGlassIcon, MoonIcon, PencilSimpleIcon, PlugIcon,
+  FilesIcon, FileTextIcon, FlaskIcon, HouseIcon, LightbulbIcon, LockIcon, MagnifyingGlassIcon, MoonIcon, PencilSimpleIcon, PlugIcon,
   QuestionIcon, ShieldIcon, SignOutIcon, SlidersHorizontalIcon, SunIcon, TrashIcon, UserCircleIcon,
 } from '@/components/ui/icons';
-import { LumeLogo } from '@/components/lume-logo';
 import { Avatar } from '@/components/profile/avatar';
 import { BetaLabel } from '@/components/ads/beta-label';
 import { useLockedModules } from '@/components/module-access';
@@ -337,14 +336,8 @@ export function OfficeSidebar(props: OfficeSidebarProps) {
   return (
     <aside id={sheet ? undefined : SIDEBAR_ID} aria-label="Barra lateral"
       className={cn('lume-sidebar h-full flex-col', sheet ? 'flex w-full min-w-0 bg-canvas' : 'hidden w-[232px] flex-none md:flex')}>
-      <div className={cn('flex flex-none items-center gap-1 pr-1.5 pl-2', sheet ? 'h-14' : 'h-[52px]')}>
-        <a href={HOME} aria-label="Signum, Início" aria-current={here === 'command-center' ? 'page' : undefined}
-          onClick={(event: MouseEvent) => { if (!opensInCanvas(event)) return; event.preventDefault(); go(HOME, 'Início'); }}
-          className={cn('flex shrink-0 items-center gap-1.5 rounded-full pr-1.5 pl-1 text-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring', sheet ? 'h-11' : 'h-8')}>
-          <LumeLogo className="h-6" />
-          <span className="text-[15px] font-medium tracking-[-0.02em]">Signum</span>
-        </a>
-        <span className="flex-1" />
+      <div className={cn('flex flex-none items-center px-2', sheet ? 'h-14' : 'pt-2.5 pb-1')}>
+        <SidebarLinkRow href={HOME} icon={HouseIcon} label="Início" active={here === 'command-center'} onOpen={go} />
       </div>
       <nav aria-label="Navegação" data-tutorial="navigation" className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-2 pt-1 pb-2 [scrollbar-width:thin]">
         <ul className="flex flex-col gap-px">
@@ -371,7 +364,7 @@ export function OfficeSidebar(props: OfficeSidebarProps) {
 }
 
 /**
- * The sidebar hidden by the person: a 58px rail that keeps the logo (Início) and every place as an
+ * The sidebar hidden by the person: a 58px rail that keeps Início and every place as an
  * icon with its name on hover, the way to bring the full sidebar back, and the person's menu at the
  * foot. Sig, notifications and back/forward live in the desktop topbar.
  */
@@ -381,10 +374,10 @@ function CollapsedRail(props: RailProps & { here: string; active: string | null;
     <aside id={SIDEBAR_ID} aria-label="Barra lateral" className="lume-sidebar hidden h-full w-[58px] flex-none flex-col items-center md:flex">
       <div className="flex flex-none flex-col items-center gap-1 pt-2.5">
         <Hint label="Início" side="right">
-          <a href={HOME} aria-label="Signum, Início" aria-current={here === 'command-center' ? 'page' : undefined}
+          <a href={HOME} aria-label="Início" aria-current={here === 'command-center' ? 'page' : undefined}
             onClick={(event: MouseEvent) => { if (!opensInCanvas(event)) return; event.preventDefault(); go(HOME, 'Início'); }}
-            className="grid size-10 place-items-center rounded-lg text-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring">
-            <LumeLogo className="h-[22px]" />
+            className={railButton(here === 'command-center')}>
+            <HouseIcon className="size-[18px]" aria-hidden="true" />
           </a>
         </Hint>
       </div>

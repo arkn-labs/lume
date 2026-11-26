@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore, type Ref } from 'react';
 import { BellIcon, CaretLeftIcon, CaretRightIcon, MagnifyingGlassIcon, MoonIcon, PlusIcon, SidebarSimpleIcon, SunIcon } from '@/components/ui/icons';
+import { LumeLogo } from '@/components/lume-logo';
 import { Hint } from '@/components/ui/tooltip';
 import { useThemeToggle } from '@/components/theme-provider';
 import { cn } from '@/lib/utils';
@@ -75,13 +76,11 @@ export function OfficeTopbar({ sidebarCollapsed, collapseRef, expandRef, onColla
             aria-label={open ? 'Ocultar o Sig' : `Abrir o Sig${working}`}
             onClick={onToggleSig}
             className={cn(
-              'relative flex h-8 items-center gap-1.5 rounded-full border px-3 text-[13px] outline-none transition-colors duration-150 ease-(--ease) focus-visible:ring-2 focus-visible:ring-ring',
-              open
-                ? 'border-primary bg-primary font-medium text-primary-foreground'
-                : 'border-border bg-[var(--chrome-bg)] text-muted-foreground hover:bg-[var(--chrome-hover)] hover:text-foreground',
+              'relative grid h-8 shrink-0 place-items-center rounded-lg px-1.5 outline-none transition-colors duration-150 ease-(--ease) hover:bg-[var(--chrome-hover)] focus-visible:ring-2 focus-visible:ring-ring',
+              open ? 'text-foreground' : 'text-foreground/75 hover:text-foreground',
             )}>
-            <span>Sig</span>
-            {activity.state !== 'idle' && <span aria-hidden="true" className="size-1.5 rounded-full bg-brand" />}
+            <LumeLogo className="h-[22px]" />
+            {activity.state !== 'idle' && <span aria-hidden="true" className="absolute top-1 right-0.5 size-1.5 rounded-full bg-brand" />}
           </button>
         </Hint>
         <Hint label="Novo pedido" side="bottom">
