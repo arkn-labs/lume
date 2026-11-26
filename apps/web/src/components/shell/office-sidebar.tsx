@@ -1,10 +1,10 @@
 'use client';
 
-import { useId, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode, type Ref } from 'react';
+import { useId, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from 'react';
 import {
   BugIcon, CaretDownIcon, CaretRightIcon, CaretUpDownIcon, CreditCardIcon, DownloadSimpleIcon,
-  FilesIcon, FileTextIcon, FlaskIcon, LightbulbIcon, LockIcon, MagnifyingGlassIcon, MoonIcon, NotePencilIcon, PencilSimpleIcon, PlugIcon,
-  QuestionIcon, ShieldIcon, SidebarSimpleIcon, SignOutIcon, SlidersHorizontalIcon, SunIcon, TrashIcon, UserCircleIcon,
+  FilesIcon, FileTextIcon, FlaskIcon, LightbulbIcon, LockIcon, MagnifyingGlassIcon, MoonIcon, PencilSimpleIcon, PlugIcon,
+  QuestionIcon, ShieldIcon, SignOutIcon, SlidersHorizontalIcon, SunIcon, TrashIcon, UserCircleIcon,
 } from '@/components/ui/icons';
 import { LumeLogo } from '@/components/lume-logo';
 import { Avatar } from '@/components/profile/avatar';
@@ -26,7 +26,7 @@ import type { Person } from './account-menu';
 import { opensInCanvas, type ShellAccess } from './modules';
 import { activeSidebarLink, experimentalModules, HOME_HREF as HOME, recentConversations, sectionOf, sidebarLinks } from './sidebar-items';
 import { requestNewRequest } from '@/components/inicio/new-request';
-import { useShell, type LumeActivity, type PanelState } from './shell-context';
+import { useShell, type PanelState } from './shell-context';
 
 export const SIDEBAR_ID = 'office-sidebar';
 
@@ -270,31 +270,20 @@ type SidebarCommon = {
   pending: boolean;
   panel: PanelState;
   onPanel(next: PanelState): void;
-  onSearch(): void;
   onFeedback(opener: HTMLElement): void;
   onLogout(): void;
 };
 
 type RailProps = SidebarCommon & {
   variant?: 'rail';
-  unread: number;
-  activity: LumeActivity;
-  onCollapse(): void;
-  onNotifications(opener: HTMLElement): void;
-  /** Hidden by the person; the shell then shows a button to bring it back. */
+  /** Hidden by the person; the shell then shows a slim icon rail. */
   collapsed: boolean;
-  /** The Lume's button, which the panel folds into. */
-  toggleRef: Ref<HTMLButtonElement>;
-  /** The collapse button, which takes the focus back when the sidebar returns. */
-  collapseRef: Ref<HTMLButtonElement>;
-  /** Collapsed, the button that brings the full sidebar back; it takes the focus on collapsing. */
-  expandRef: Ref<HTMLButtonElement>;
-  onExpand(): void;
 };
 
 type SheetProps = SidebarCommon & {
   /** The phone's menu: the same sidebar in a sheet, without the panel, history and bell buttons (the top bar has the bell). */
   variant: 'sheet';
+  onSearch(): void;
   /** Closes the sheet once the person picks something. */
   onDone(): void;
 };
@@ -332,20 +321,18 @@ export function useNewRequest() {
  * the same list fills the menu's sheet (`variant="sheet"`), with the logo alone in its header.
  */
 export function OfficeSidebar(props: OfficeSidebarProps) {
-  const { access, person, pending, panel, onPanel, onSearch, onFeedback, onLogout } = props;
+  const { access, person, pending, panel, onPanel, onFeedback, onLogout } = props;
   const sheet = props.variant === 'sheet';
   const shell = useShell();
   const { href } = useLumeState();
   const active = activeSidebarLink(href);
   const here = sectionOf(href);
-  const newRequest = useNewRequest();
-  const searchKey = useShortcut('K');
   const open = panel !== 'collapsed';
   const done = () => { if (props.variant === 'sheet') props.onDone(); };
   const go = (target: string, label: string) => { done(); shell?.open(target, label); };
   const showPanel = () => { done(); if (!open) onPanel('open'); };
 
-  if (props.variant !== 'sheet' && props.collapsed) return <CollapsedRail {...props} open={open} here={here} active={active} go={go} newRequest={newRequest} />;
+  if (props.variant !== 'sheet' && props.collapsed) return <CollapsedRail {...props} here={here} active={active} go={go} />;
 
   return (
     <aside id={sheet ? undefined : SIDEBAR_ID} aria-label="Barra lateral"
@@ -361,18 +348,14 @@ export function OfficeSidebar(props: OfficeSidebarProps) {
       </div>
       <nav aria-label="Navegação" data-tutorial="navigation" className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-2 pt-1 pb-2 [scrollbar-width:thin]">
         <ul className="flex flex-col gap-px">
-          <li>
-            <button type="button" className={rowClass()} onClick={() => { done(); newRequest(); }}>
-              <NotePencilIcon className={rowIcon} aria-hidden="true" />Novo pedido
-            </button>
-          </li>
-          <li>
-            <button type="button" aria-keyshortcuts={sheet ? undefined : 'Control+K Meta+K'} className={rowClass()} onClick={() => { done(); onSearch(); }}>
-              <MagnifyingGlassIcon className={rowIcon} aria-hidden="true" />
-              <span className="flex-1">Procurar</span>
-              {!sheet && <kbd aria-hidden="true" className="rounded-sm bg-muted px-1.5 font-sans text-[11px] leading-[18px] text-muted-foreground opacity-0 transition-opacity duration-150 group-hover/row:opacity-100 group-focus-visible/row:opacity-100">{searchKey}</kbd>}
-            </button>
-          </li>
+          {props.variant === 'sheet' && (
+            <li>
+              <button type="button" className={rowClass()} onClick={() => { done(); props.onSearch(); }}>
+                <MagnifyingGlassIcon className={rowIcon} aria-hidden="true" />
+                <span className="flex-1">Procurar</span>
+              </button>
+            </li>
+          )}
           {sidebarLinks.map((link) => (
             <li key={link.id}><SidebarLinkRow href={link.href} icon={link.icon} label={link.label} active={active === link.id} onOpen={go} /></li>
           ))}
@@ -392,9 +375,8 @@ export function OfficeSidebar(props: OfficeSidebarProps) {
  * icon with its name on hover, the way to bring the full sidebar back, and the person's menu at the
  * foot. Sig, notifications and back/forward live in the desktop topbar.
  */
-function CollapsedRail(props: RailProps & { open: boolean; here: string; active: string | null; go(href: string, label: string): void; newRequest(): void }) {
-  const { access, person, pending, here, active, go, newRequest, onSearch, onFeedback, onLogout, onExpand, expandRef } = props;
-  const searchKey = useShortcut('K');
+function CollapsedRail(props: RailProps & { here: string; active: string | null; go(href: string, label: string): void }) {
+  const { access, person, pending, here, active, go, onFeedback, onLogout } = props;
   return (
     <aside id={SIDEBAR_ID} aria-label="Barra lateral" className="lume-sidebar hidden h-full w-[58px] flex-none flex-col items-center md:flex">
       <div className="flex flex-none flex-col items-center gap-1 pt-2.5">
@@ -405,19 +387,8 @@ function CollapsedRail(props: RailProps & { open: boolean; here: string; active:
             <LumeLogo className="h-[22px]" />
           </a>
         </Hint>
-        <Hint label="Mostra a barra lateral, com as conversas recentes." side="right">
-          <button ref={expandRef} type="button" aria-label="Mostrar a barra lateral" aria-expanded="false" aria-controls={SIDEBAR_ID} onClick={onExpand} className={railButton()}>
-            <SidebarSimpleIcon className="size-[18px]" aria-hidden="true" />
-          </button>
-        </Hint>
       </div>
       <nav aria-label="Navegação" data-tutorial="navigation" className="flex min-h-0 flex-1 flex-col items-center gap-1 overflow-y-auto pt-3 pb-2 [scrollbar-width:none]">
-        <Hint label="Novo pedido" side="right">
-          <button type="button" aria-label="Novo pedido" onClick={() => newRequest()} className={railButton()}><NotePencilIcon className="size-[18px]" aria-hidden="true" /></button>
-        </Hint>
-        <Hint label={`Procurar (${searchKey})`} side="right">
-          <button type="button" aria-label="Procurar" aria-keyshortcuts="Control+K Meta+K" onClick={onSearch} className={railButton()}><MagnifyingGlassIcon className="size-[18px]" aria-hidden="true" /></button>
-        </Hint>
         {sidebarLinks.map(({ id, href, label, icon: Icon }) => (
           <Hint key={id} label={label} side="right">
             <a href={href} aria-label={label} aria-current={active === id ? 'page' : undefined} className={railButton(active === id)}

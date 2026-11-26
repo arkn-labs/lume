@@ -9,8 +9,9 @@ export type LegalSection = {
   paragraphs: ReactNode[];
 };
 
-export const legalCompany = "WEB STAR STUDIO DESENVOLVIMENTO DE SOFTWARE LTDA";
-export const legalAddress = "Avenida Ipiranga, nº 6681, TECNOPUC, Prédio 96E, Sala 103, Porto Alegre/RS, CEP 90619-900, Brasil";
+export const legalCompany = "LUME LABS INOVA SIMPLES (I.S.)";
+export const legalCnpj = "69.455.979/0001-99";
+export const legalAddress = "Rua Padre Inglês, nº 367, Apto 502 A, Boa Vista, Recife/PE, CEP 50.050-230, Brasil";
 export const legalContact = <a href="mailto:info@lume.software">info@lume.software</a>;
 
 export function LegalDocument({ title, introduction, sections }: {
@@ -45,7 +46,7 @@ export function LegalDocument({ title, introduction, sections }: {
           </article>
         </div>
         <div className="mt-16 flex flex-col justify-between gap-6 border-t border-line pt-8 text-sm md:flex-row [&_a]:underline [&_a]:underline-offset-4">
-          <div className="max-w-xl space-y-2"><p>{legalCompany}</p><p>CNPJ 57.717.768/0001-06</p><p className="text-muted-foreground">{legalAddress}</p><p>{legalContact}</p></div>
+          <div className="max-w-xl space-y-2"><p>{legalCompany}</p><p>CNPJ {legalCnpj}</p><p className="text-muted-foreground">{legalAddress}</p><p>{legalContact}</p></div>
           <nav aria-label="Documentos legais" className="flex flex-col items-start gap-4 print:hidden"><Link href="/termos-de-uso">Termos e condições de uso</Link><Link href="/politica-privacidade">Política de privacidade</Link><a href="#inicio">Voltar ao início</a></nav>
         </div>
       </main>

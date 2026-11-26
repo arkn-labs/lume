@@ -2,7 +2,6 @@
 
 import { useSyncExternalStore, type Ref } from 'react';
 import { BellIcon, CaretLeftIcon, CaretRightIcon, MagnifyingGlassIcon, MoonIcon, PlusIcon, SidebarSimpleIcon, SunIcon } from '@/components/ui/icons';
-import { LumeLogo } from '@/components/lume-logo';
 import { Hint } from '@/components/ui/tooltip';
 import { useThemeToggle } from '@/components/theme-provider';
 import { cn } from '@/lib/utils';
@@ -81,7 +80,6 @@ export function OfficeTopbar({ sidebarCollapsed, collapseRef, expandRef, onColla
                 ? 'border-primary bg-primary font-medium text-primary-foreground'
                 : 'border-border bg-[var(--chrome-bg)] text-muted-foreground hover:bg-[var(--chrome-hover)] hover:text-foreground',
             )}>
-            <LumeLogo className="h-3.5 shrink-0" />
             <span>Sig</span>
             {activity.state !== 'idle' && <span aria-hidden="true" className="size-1.5 rounded-full bg-brand" />}
           </button>

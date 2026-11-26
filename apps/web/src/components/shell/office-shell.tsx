@@ -135,12 +135,9 @@ export function OfficeShell({ person, platformAdmin, whatsappEnabled, adsEnabled
           onSearch={() => setSearch(true)} onNotifications={openNotifications}
           onToggleSig={toggleSig} sigRef={toggle} />
         <div className="flex min-h-0 flex-1">
-        <OfficeSidebar access={access} person={person} unread={unread} pending={pending} collapsed={sidebarCollapsed}
-          panel={state.mode === 'collapsed' ? 'collapsed' : 'open'} activity={shell.activity} onPanel={setPanel}
-          onCollapse={() => { setSidebarCollapsed(true); requestAnimationFrame(() => reopen.current?.focus()); }}
-          onSearch={() => setSearch(true)} onNotifications={openNotifications} onFeedback={openFeedback} onLogout={() => void logout()}
-          toggleRef={toggle} collapseRef={collapse} expandRef={reopen}
-          onExpand={() => { setSidebarCollapsed(false); requestAnimationFrame(() => collapse.current?.focus()); }} />
+        <OfficeSidebar access={access} person={person} pending={pending} collapsed={sidebarCollapsed}
+          panel={state.mode === 'collapsed' ? 'collapsed' : 'open'} onPanel={setPanel}
+          onFeedback={openFeedback} onLogout={() => void logout()} />
         <div ref={row} className="relative flex min-h-0 min-w-0 flex-1">
           <div ref={slot} className="lume-panel-slot relative z-[2] flex h-full w-full flex-none">
             <aside ref={aside} id="lume-panel" aria-label="Sig" tabIndex={-1} inert={shell.panel === 'collapsed'}
