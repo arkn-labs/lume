@@ -93,7 +93,11 @@ export async function requireVaultWorkspace(): Promise<{ user: { id: string }; o
   const session = await getSession();
   if (!session) throw new VaultHttpError(401, "Sua sessão expirou.");
   await assertTermsAccepted(database, session.user.id);
-  return requireWorkspace();
+  const workspace = await requireWorkspace();
+  const { planAccess, planOpen, PlanRequiredError } = await import("@/lib/billing/plan-access");
+  const access = await planAccess(workspace.office.officeId, workspace.user.id);
+  if (!planOpen(access)) throw new VaultHttpError(402, new PlanRequiredError(access).message);
+  return workspace;
 }
 
 export function assertSameOrigin(request: Request) {

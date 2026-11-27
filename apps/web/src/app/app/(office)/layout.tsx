@@ -22,8 +22,29 @@ import { voiceNoteAvailable } from '@/lib/audio-transcription';
 import { WorkspaceQueryProvider } from '@/lib/query/workspace-query-provider';
 import { lockedModules } from '@/lib/billing/modules';
 import { ModuleAccessProvider } from '@/components/module-access';
+import { PlanGate } from '@/components/plan-gate';
+import { planAccess, planOpen } from '@/lib/billing/plan-access';
+import { billingOverview, billingSettings, syncPendingCheckouts } from '@/lib/billing/office-billing';
 
 const platformAdminFor = cache((userId: string) => isPlatformAdmin(database, userId));
+
+/**
+ * With the plan closed, the app gives way to the plan screen. Payments still open are read back from
+ * Asaas first, so coming back from a paid checkout opens the app without waiting for the webhook.
+ */
+async function planGate(officeId: string, userId: string) {
+  let access = await planAccess(officeId, userId);
+  if (planOpen(access)) return { access, gate: null };
+  const settings = billingSettings();
+  if (settings.configured) {
+    await syncPendingCheckouts(officeId).catch(() => undefined);
+    access = await planAccess(officeId, userId);
+    if (planOpen(access)) return { access, gate: null };
+  }
+  const overview = await billingOverview(officeId);
+  const open = overview.checkouts.find(row => row.status === 'PENDING' && (row.kind === 'ONE_TIME' || row.kind === 'SUBSCRIPTION'));
+  return { access, gate: <PlanGate plan={access} price={overview.price} configured={settings.configured} subscriptions={Boolean(settings.webhookToken)} pendingUrl={open?.url ?? null} /> };
+}
 
 export default async function OfficeLayout({ children }: { children: React.ReactNode }) {
   const session = await getSession();
@@ -37,6 +58,8 @@ export default async function OfficeLayout({ children }: { children: React.React
   if (!accepted)
     return <TermsGate version={LEGAL_VERSION} updatedLabel={LEGAL_UPDATED_LABEL} firstTime={!anyAccepted} />;
   const { office, user } = workspace;
+  const { access: plan, gate } = await planGate(office.officeId, user.id);
+  if (gate) return gate;
   const [whatsappEnabled, adsEnabled, invitationRow, photo, platformAdmin, aiNoticeAccepted, chatPlan, transcriptionPlan, locked, savedTourStep] = await Promise.all([
     isWhatsAppEnabled(office.officeId),
     isAdsEnabled({ officeId: office.officeId, userId: user.id }),
@@ -55,7 +78,7 @@ export default async function OfficeLayout({ children }: { children: React.React
   return (
     <WorkspaceQueryProvider key={`${user.id}:${office.officeId}`}>
     <ModuleAccessProvider locked={locked}>
-    <OnboardingTour key={`${user.id}:${office.officeId}`} userId={user.id} officeId={office.officeId} savedStep={savedTourStep} platformAdmin={platformAdmin} whatsappEnabled={whatsappEnabled} adsEnabled={adsEnabled}>
+    <OnboardingTour key={`${user.id}:${office.officeId}`} userId={user.id} officeId={office.officeId} savedStep={savedTourStep} trialEndsAt={plan.state === 'trial' && !plan.exempt ? plan.trialEndsAt : null} platformAdmin={platformAdmin} whatsappEnabled={whatsappEnabled} adsEnabled={adsEnabled}>
     <DocumentDraftsProvider key={`${user.id}:${office.officeId}`}>
     <LumeWorkspace key={`${user.id}:${office.officeId}`} identity={{ userId: user.id, officeId: office.officeId }}
       aiNoticeAccepted={aiNoticeAccepted} modalities={{ image: chatPlan ? planReadsImages(chatPlan) : false, audio: voiceNote }}

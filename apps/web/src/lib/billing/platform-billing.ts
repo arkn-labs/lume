@@ -60,6 +60,34 @@ export async function createClientCheckout(actorId: string, officeId: string, me
 
 export async function clientBillingAction(actorId: string, officeId: string, targetId: string, action: 'refund' | 'cancel') {
   await assertPlatformAdmin(database,actorId);
+  await requestBillingAction(actorId,officeId,targetId,action);
+}
+
+type OfficePayer = { officeId: string; userId: string; email: string; name: string };
+
+/** The office's own lawyer, checked again here: the session picked the office, the membership authorizes acting on its plan. */
+async function assertOfficeMember(officeId: string, userId: string) {
+  if (!await database.prepare('SELECT 1 FROM office_member WHERE office_id=? AND user_id=?').get(officeId,userId))
+    throw new BillingError(403, 'Só o advogado responsável pelo escritório pode alterar o plano.');
+}
+
+/** The office subscribes itself: a monthly card subscription opened on the Asaas Checkout, as the platform would open it. */
+export async function startOfficeSubscription(payer: OfficePayer) {
+  await assertOfficeMember(payer.officeId,payer.userId);
+  if (!billingSettings().webhookToken) throw new BillingError(503, 'As assinaturas ainda não foram configuradas neste ambiente.');
+  return startPlanCheckout(payer,{ recurring:true, actorUserId:payer.userId });
+}
+
+/** The office cancels its own active subscription. Months already paid stay until they end. */
+export async function cancelOfficeSubscription(officeId: string, userId: string) {
+  await assertOfficeMember(officeId,userId);
+  const subscription = await database.prepare(`SELECT provider_id AS "providerId" FROM billing_subscription
+    WHERE office_id=? AND provider='asaas' AND status='ACTIVE' AND provider_id IS NOT NULL ORDER BY created_at DESC LIMIT 1`).get<{ providerId: string }>(officeId);
+  if (!subscription) throw new BillingError(409, 'Não há assinatura ativa para cancelar.');
+  await requestBillingAction(userId,officeId,subscription.providerId,'cancel');
+}
+
+async function requestBillingAction(actorId: string, officeId: string, targetId: string, action: 'refund' | 'cancel') {
   const operation = await withTransaction(async tx => {
     await tx.prepare('SELECT pg_advisory_xact_lock(hashtextextended(?,0))').get(`billing-action:${action}:${targetId}`);
     const previous = await tx.prepare(`SELECT id,status,dispatched_at AS "dispatchedAt" FROM billing_action WHERE target_id=? AND action=? AND status<>'FAILED'`)
