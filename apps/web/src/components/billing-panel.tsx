@@ -1,6 +1,5 @@
 'use client';
 
-import { useState } from 'react';
 import { ArrowUpRightIcon, CircleNotchIcon, WarningCircleIcon } from '@/components/ui/icons';
 import { StatusText, type StatusTone } from '@/components/canvas/canvas-controls';
 import { CanvasPage, CanvasSection, viewTitle } from '@/components/canvas/canvas-page';
@@ -12,11 +11,14 @@ import type { BillingCheckoutRow } from '@/lib/billing/office-billing';
 import type { UsageMeter } from '@/lib/billing/usage';
 import { UsageSection, type ExtraUsageOption } from '@/components/usage-section';
 import { ModulesSection, type ModuleOffer } from '@/components/modules-section';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import { useRouter } from '@/components/lume/canvas-navigation';
+import { planDay, planStatus, usePlanAction, type PlanView } from '@/components/plan-actions';
 
 type Overview = { configured: boolean; price: number; paidUntil: string | null; active: boolean; checkouts: BillingCheckoutRow[] };
 
 const money = (cents: number) => (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-const shortDay = (value: string) => new Date(value).toLocaleDateString('pt-BR', { dateStyle: 'short', timeZone: 'America/Sao_Paulo' });
+const shortDay = planDay;
 const moduleNames = Object.fromEntries(appNavigation.map(item => [item.slug, item.label])) as Record<string, string>;
 const statuses: Record<BillingCheckoutRow['status'], { label: string; tone: StatusTone }> = {
   PENDING: { label: 'Aguardando pagamento', tone: 'warning' }, PAID: { label: 'Pago', tone: 'success' }, EXPIRED: { label: 'Expirado', tone: 'muted' },
@@ -50,25 +52,16 @@ function PaymentRow({ checkout }: { checkout: BillingCheckoutRow }) {
  * Plano: until when it is paid, in color, the price on the view's one panel, then the usage, the
  * extra modules and the payments, each with its situation in color.
  */
-export function BillingPanel({ overview, meter, extraUsage, returned, hasSubscription = false, modules }: { overview: Overview; meter: UsageMeter; extraUsage: ExtraUsageOption[]; returned: boolean; hasSubscription?: boolean; modules: ModuleOffer[] }) {
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState('');
-  const { configured, price, paidUntil, active, checkouts } = overview;
+export function BillingPanel({ overview, meter, extraUsage, returned, modules, plan, subscriptions, subscription }: {
+  overview: Overview; meter: UsageMeter; extraUsage: ExtraUsageOption[]; returned: boolean; modules: ModuleOffer[];
+  plan: PlanView; subscriptions: boolean; subscription: { paymentFailed: boolean } | null;
+}) {
+  const router = useRouter();
+  const { pending, error, run } = usePlanAction(() => router.refresh());
+  const { configured, price, active, checkouts } = overview;
   const latestStatus = checkouts[0]?.status;
-
-  async function pay() {
-    setPending(true);
-    setError('');
-    try {
-      const response = await fetch('/api/billing/checkout', { method: 'POST' });
-      const body = await response.json().catch(() => ({}));
-      if (!response.ok || typeof body.url !== 'string') throw new Error(body.error ?? 'Não foi possível abrir o pagamento.');
-      window.location.assign(body.url);
-    } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'Não foi possível abrir o pagamento.');
-      setPending(false);
-    }
-  }
+  const status = planStatus(plan);
+  const busy = pending !== null;
 
   return (
     <CanvasPage>
@@ -76,9 +69,7 @@ export function BillingPanel({ overview, meter, extraUsage, returned, hasSubscri
       <div className="flex flex-col gap-[22px]">
         <header className="flex flex-col gap-2">
           <h1 className={viewTitle}>Plano</h1>
-          <StatusText tone={active && paidUntil ? 'success' : paidUntil ? 'danger' : 'muted'} className="text-sm tabular-nums">
-            {active && paidUntil ? `Ativo até ${shortDay(paidUntil)}` : paidUntil ? `Venceu em ${shortDay(paidUntil)}` : 'Ainda não contratado'}
-          </StatusText>
+          <StatusText tone={status.tone} className="text-sm tabular-nums">{status.text}</StatusText>
           {returned && (
             <p role="status" className="text-[13.5px]">
               {latestStatus === 'PAID' ? 'Pagamento confirmado.' : latestStatus === 'PENDING'
@@ -95,16 +86,44 @@ export function BillingPanel({ overview, meter, extraUsage, returned, hasSubscri
               <span className="text-[13.5px] text-muted-foreground">por mês, por escritório</span>
             </div>
             {configured && (
-              <Button disabled={pending} onClick={() => void pay()}>
-                {pending && <CircleNotchIcon className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}
-                {pending ? 'Abrindo pagamento…' : active ? 'Adicionar um mês' : 'Pagar um mês'}
-              </Button>
+              <div className="flex flex-wrap gap-2">
+                {subscriptions && !subscription && (
+                  <Button disabled={busy} onClick={() => void run('subscribe')}>
+                    {pending === 'subscribe' && <CircleNotchIcon className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}
+                    {pending === 'subscribe' ? 'Abrindo assinatura…' : 'Assinar no cartão'}
+                  </Button>
+                )}
+                <Button variant={subscriptions && !subscription ? 'outline' : 'default'} disabled={busy} onClick={() => void run('month')}>
+                  {pending === 'month' && <CircleNotchIcon className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}
+                  {pending === 'month' ? 'Abrindo pagamento…' : active ? 'Adicionar um mês' : 'Pagar um mês'}
+                </Button>
+              </div>
             )}
           </div>
+          {plan.state === 'trial' && <p className="text-[13.5px]">Você está no teste grátis até {planDay(plan.trialEndsAt)}, sem cartão. Depois dessa data, a Signum continua com o plano em dia.</p>}
           {configured
-            ? <p className="text-[13px] text-muted-foreground">Cada pagamento soma um mês ao prazo e renova o limite de uso. PIX ou cartão, na página segura do Asaas.</p>
+            ? <p className="text-[13px] text-muted-foreground">A assinatura renova todo mês no cartão. Um mês avulso aceita PIX ou cartão. Cada pagamento soma um mês ao prazo e renova o limite de uso, na página segura do Asaas.</p>
             : <p className="text-[13.5px] text-muted-foreground">Os pagamentos ainda não foram configurados neste ambiente.</p>}
-          {hasSubscription && <p className="text-[13px] text-muted-foreground">Assinatura mensal ativa no cartão, com renovação automática. Para gerenciar ou cancelar, fale com a administração da Signum.</p>}
+          {subscription && (
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
+              <p className="text-[13.5px]">
+                Assinatura mensal ativa no cartão, com renovação automática.
+                {subscription.paymentFailed && <span className="text-destructive"> A última cobrança não foi paga; confira o cartão no Asaas.</span>}
+              </p>
+              <AlertDialog>
+                <AlertDialogTrigger asChild><Button variant="outline" disabled={busy}>{pending === 'cancel' ? 'Cancelando…' : 'Cancelar assinatura'}</Button></AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Cancelar a assinatura?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      Nenhuma nova cobrança será feita no cartão. {overview.paidUntil && active ? `A Signum continua liberada até ${planDay(overview.paidUntil)}, o fim do período já pago.` : 'O período já pago continua valendo até o fim.'} Depois disso, é preciso assinar de novo ou pagar um mês.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter><AlertDialogCancel>Manter assinatura</AlertDialogCancel><AlertDialogAction onClick={() => void run('cancel')}>Cancelar assinatura</AlertDialogAction></AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            </div>
+          )}
           {error && <p role="alert" className="flex items-center gap-2 text-[13.5px] text-destructive"><WarningCircleIcon className="size-3.5 shrink-0" aria-hidden="true" />{error}</p>}
         </section>
       </div>
