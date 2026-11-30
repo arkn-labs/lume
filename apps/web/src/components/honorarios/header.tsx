@@ -9,6 +9,7 @@ import { sectionTab, sectionTabRow } from '@/components/section-tabs';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { oabCatalog } from '@/lib/honorarios/catalog';
+import { FINANCE_PATH, financeHref } from '@/lib/office-routes';
 import { cn } from '@/lib/utils';
 
 export type HonorariosView = 'pending' | 'received' | 'cancelled';
@@ -24,13 +25,12 @@ export function honorariosView(tab: string | null): HonorariosView {
 
 /** Where a tab lives; the client and case filters ride along between the installment tabs. */
 export function honorariosHref(tab: HonorariosTab, keep: { clientId?: string; caseId?: string } = {}) {
-  if (tab === 'propostas') return '/app/honorarios/propostas';
-  const params = new URLSearchParams();
-  if (tab !== 'pending') params.set('tab', tabParam[tab]);
-  if (keep.clientId) params.set('clientId', keep.clientId);
-  if (keep.caseId) params.set('caseId', keep.caseId);
-  const query = params.toString();
-  return query ? `/app/honorarios?${query}` : '/app/honorarios';
+  if (tab === 'propostas') return `${FINANCE_PATH}/propostas`;
+  return financeHref('honorarios', {
+    ...(tab !== 'pending' ? { tab: tabParam[tab] } : {}),
+    clientId: keep.clientId,
+    caseId: keep.caseId,
+  });
 }
 
 // The full 2026 tables, the same files the proposal editor cites page by page.
@@ -70,10 +70,10 @@ export function HonorariosHeader({ tab, titleRef, keep, onNewHonorario, onNewPro
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           {onNewHonorario ? <DropdownMenuItem onSelect={onNewHonorario}><WalletIcon aria-hidden="true" />Novo honorário</DropdownMenuItem>
-            : <DropdownMenuItem asChild><Link href="/app/honorarios?novo=1"><WalletIcon aria-hidden="true" />Novo honorário</Link></DropdownMenuItem>}
+            : <DropdownMenuItem asChild><Link href={financeHref('honorarios', { novo: '1' })}><WalletIcon aria-hidden="true" />Novo honorário</Link></DropdownMenuItem>}
           <DropdownMenuSeparator />
           {onNewProposta ? <DropdownMenuItem onSelect={onNewProposta}><FileTextIcon aria-hidden="true" />Nova proposta</DropdownMenuItem>
-            : <DropdownMenuItem asChild><Link href="/app/honorarios/propostas?nova=1"><FileTextIcon aria-hidden="true" />Nova proposta</Link></DropdownMenuItem>}
+            : <DropdownMenuItem asChild><Link href={`${FINANCE_PATH}/propostas?nova=1`}><FileTextIcon aria-hidden="true" />Nova proposta</Link></DropdownMenuItem>}
         </DropdownMenuContent>
       </DropdownMenu>
     </header>

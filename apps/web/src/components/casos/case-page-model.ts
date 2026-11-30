@@ -24,14 +24,14 @@ const tabs: Record<string, CaseTab> = { files: 'files', artifacts: 'files', all:
  * aside's tasks, Participantes opens the share dialog, and Processos and Honorários open from the menu
  * when they are allowed. Anything else is Arquivos.
  */
-export function casePlace(section: string | null | undefined, allowed: { processes: boolean; honorarios: boolean }): CasePlace {
+export function casePlace(section: string | null | undefined, allowed: { processes: boolean }): CasePlace {
   const place: CasePlace = { tab: 'files', panel: null, tasks: false, sharing: false };
   if (!section) return place;
   if (Object.hasOwn(tabs, section)) return { ...place, tab: tabs[section] };
   if (section === 'tasks') return { ...place, tasks: true };
   if (section === 'participants') return { ...place, sharing: true };
   if (section === 'processes' && allowed.processes) return { ...place, panel: 'processes' };
-  if (section === 'honorarios' && allowed.honorarios) return { ...place, panel: 'honorarios' };
+  if (section === 'honorarios') return { ...place, panel: 'honorarios' };
   return place;
 }
 

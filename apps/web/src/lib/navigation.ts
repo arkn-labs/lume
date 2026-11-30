@@ -11,8 +11,8 @@ export const appNavigation = [
   { slug: "dataset-review", label: "Revisão de exemplos", short: "Revisão", beta: true, extra: true },
   { slug: "calendar", label: "Agenda", short: "Agenda" },
   { slug: "office", label: "Escritório", short: "Escritório" },
+  { slug: "finance", label: "Financeiro", short: "Financeiro" },
   { slug: "playbooks", label: "Playbooks", short: "Playbooks" },
-  { slug: "honorarios", label: "Honorários", short: "Honorários", beta: true, extra: true },
   { slug: "calc", label: "Cálculos jurídicos", short: "Calc", beta: true, extra: true },
   { slug: "email", label: "E-mails", short: "E-mails" },
   { slug: "messages", label: "Mensagens", short: "Mensagens" },
@@ -45,6 +45,12 @@ export function isExtraModule(slug: string): slug is ExtraModule {
   return (extraModuleSlugs as readonly string[]).includes(slug);
 }
 
+/**
+ * Modules that were once sold apart and no longer exist as such. Their old checkouts and access
+ * periods keep their name in Plano and in the administration.
+ */
+export const historicalModuleLabels: Record<string, string> = { honorarios: 'Honorários' };
+
 /** Modules still being developed: their code stays, but the interface does not offer or open them. */
 export const unreleasedModules: ReadonlySet<NavSlug> = new Set<NavSlug>(["research"]);
 
@@ -57,6 +63,9 @@ export const calendarSections = [{ slug: 'calendar', label: 'Compromissos' }, { 
 
 /** Tabs inside the Escritório module; the invitations received sit inside Associados. */
 export const officeSections = [{ slug: 'clients', label: 'Clientes' }, { slug: 'associates', label: 'Associados' }, { slug: 'activity', label: 'Atividade' }] as const;
+
+/** Tabs inside the Financeiro module. */
+export const financeSections = [{ slug: 'overview', label: 'Visão geral' }, { slug: 'entries', label: 'Lançamentos' }, { slug: 'honorarios', label: 'Honorários' }, { slug: 'reports', label: 'Relatórios' }] as const;
 
 /** Shown only to platform administrators in the person's menu. */
 export const adminNavigation = { href: "/app/admin", label: "Administração", short: "Admin" } as const;

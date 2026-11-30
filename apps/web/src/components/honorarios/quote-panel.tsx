@@ -4,9 +4,12 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from '@/components/lume/canvas-navigation';
 import { z } from 'zod';
-import { ArrowLeftIcon, DownloadSimpleIcon, FileTextIcon } from '@/components/ui/icons';
+import { ArrowLeftIcon, DownloadSimpleIcon, FileTextIcon, PlusIcon, WalletIcon } from '@/components/ui/icons';
 import { CanvasHeader, CanvasPage, CanvasRow, CanvasSection } from '@/components/canvas/canvas-page';
+import { CanvasTrail } from '@/components/canvas/canvas-controls';
+import { SearchField } from '@/components/agenda-filters';
 import { EmptyRows, RowsLoading } from '@/components/agenda-rows';
+import { financeHref } from '@/lib/office-routes';
 import { VersionTabs } from '@/components/version-tabs';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -20,7 +23,6 @@ import { useQuery } from '@tanstack/react-query';
 import { queryErrorMessage, WORKSPACE_KEY } from '@/lib/query/workspace-query';
 import { Facts, Field, Failure, ReferenceSelect, controlClass } from './fields';
 import { amountInput, money, parseAmount } from './editor';
-import { HonorariosHeader } from './header';
 
 type Draft = { kind: 'fixed' | 'hours' | 'percentage' | 'monthly'; label: string; due: 'contract' | 'success'; condition: string; amount: string; base: string; quantity: string; percent: string };
 const emptyComponent = (): Draft => ({ kind: 'fixed', label: 'Contratação', due: 'contract', condition: '', amount: '', base: '', quantity: '1', percent: '20' });
@@ -83,7 +85,7 @@ export function FeeQuotePanel() {
         const billed = active.billed.find(item => item.component === index);
         return <section key={index} aria-label={component.label} className="flex flex-col gap-2">
           <div className="flex flex-wrap items-baseline justify-between gap-3"><h3 className="text-sm font-medium">{component.label}</h3><span className="font-mono text-[12.5px]">{money(component.totalCents)}{component.due === 'success' ? <span className="ml-1 font-sans text-xs text-muted-foreground">estimados</span> : ''}</span></div>
-          {billed ? <p className="text-[13.5px] text-muted-foreground">Parcelas geradas: <span className="font-mono text-[12.5px] text-foreground">{money(billed.amountCents)}</span>. <Link className="text-foreground underline underline-offset-4" href={`/app/honorarios?agreementId=${billed.agreementId}`}>Abrir recebimentos</Link></p>
+          {billed ? <p className="text-[13.5px] text-muted-foreground">Parcelas geradas: <span className="font-mono text-[12.5px] text-foreground">{money(billed.amountCents)}</span>. <Link className="text-foreground underline underline-offset-4" href={financeHref('honorarios', { agreementId: billed.agreementId })}>Abrir recebimentos</Link></p>
             : active.version === active.latestVersion && <BillComponent quote={active} index={index} saved={save} />}
         </section>;
       })}</div>
@@ -91,18 +93,22 @@ export function FeeQuotePanel() {
   </CanvasPage>;
   const needle = fold(query.trim());
   const shown = quotes && needle ? quotes.filter(quote => fold(quote.title).includes(needle)) : quotes;
-  return <CanvasPage width="wide" className="md:gap-5 md:pt-9">
-    <HonorariosHeader tab="propostas" query={query} onQuery={setQuery} onNewProposta={() => { setActive(null); setCalculation(null); setEditing(true); }} />
-    {(error || listError) && <div className="flex flex-wrap items-center gap-3"><Failure message={error || listError} /><Button variant="outline" onClick={() => { setError(''); void quotesQuery.refetch(); }}>Tentar novamente</Button></div>}
-    {shown === null ? !error && !listError && <RowsLoading label="Carregando propostas" rows={3} />
-      : quotes?.length === 0 ? <EmptyRows>Nenhuma proposta cadastrada. Consulte as referências de PE e RS e defina a contratação.</EmptyRows>
-      : shown.length === 0 ? <EmptyRows>Nenhuma proposta com esse título.</EmptyRows>
-      : <div className="flex flex-col gap-0.5">{shown.map(quote => <CanvasRow key={quote.id} stacked icon={<FileTextIcon />} title={quote.title}
-        detail={`${quote.pricing.terms.uf} · versão ${quote.version} · ${quote.billed.length} ${quote.billed.length === 1 ? 'componente com parcelas' : 'componentes com parcelas'}`}
-        meta={money(quote.pricing.totalCents)} status="estimados" onClick={() => setActive(quote)} label={quote.title} />)}</div>}
-    {/* Who can see the amounts is not a footnote to drop: say it once, quietly. */}
-    <p className="text-[12.5px] text-muted-foreground">Propostas são só suas. Gerar parcelas num caso deixa os valores visíveis para quem participa dele.</p>
-  </CanvasPage>;
+  return <>
+    <CanvasTrail back={{ label: 'Financeiro', href: financeHref('honorarios') }} icon={<WalletIcon aria-hidden="true" />} current="Propostas" />
+    <CanvasPage width="wide" className="md:gap-5 md:pt-8">
+      <CanvasHeader title="Propostas" actions={<div className="flex items-center gap-2"><SearchField label="Procurar propostas" value={query} onChange={setQuery} className="max-sm:hidden md:w-52" /><Button onClick={() => { setActive(null); setCalculation(null); setEditing(true); }}><PlusIcon aria-hidden="true" className="size-3.5" />Nova proposta</Button></div>} />
+      <div className="sm:hidden"><SearchField label="Procurar propostas" value={query} onChange={setQuery} className="w-full" /></div>
+      {(error || listError) && <div className="flex flex-wrap items-center gap-3"><Failure message={error || listError} /><Button variant="outline" onClick={() => { setError(''); void quotesQuery.refetch(); }}>Tentar novamente</Button></div>}
+      {shown === null ? !error && !listError && <RowsLoading label="Carregando propostas" rows={3} />
+        : quotes?.length === 0 ? <EmptyRows>Nenhuma proposta cadastrada. Consulte as referências de PE e RS e defina a contratação.</EmptyRows>
+        : shown.length === 0 ? <EmptyRows>Nenhuma proposta com esse título.</EmptyRows>
+        : <div className="flex flex-col gap-0.5">{shown.map(quote => <CanvasRow key={quote.id} stacked icon={<FileTextIcon />} title={quote.title}
+          detail={`${quote.pricing.terms.uf} · versão ${quote.version} · ${quote.billed.length} ${quote.billed.length === 1 ? 'componente com parcelas' : 'componentes com parcelas'}`}
+          meta={money(quote.pricing.totalCents)} status="estimados" onClick={() => setActive(quote)} label={quote.title} />)}</div>}
+      {/* Who can see the amounts is not a footnote to drop: say it once, quietly. */}
+      <p className="text-[12.5px] text-muted-foreground">Propostas são só suas. Gerar parcelas num caso deixa os valores visíveis para quem participa dele.</p>
+    </CanvasPage>
+  </>;
 }
 
 /** Case- and accent-insensitive text for the title search. */

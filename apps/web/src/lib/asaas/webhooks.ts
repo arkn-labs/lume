@@ -4,6 +4,8 @@ import { z } from 'zod';
 import { database, withTransaction, type Transaction } from '@/lib/database';
 import { asaasReference } from './charges';
 import { asaasWebhookTokenHash } from './service';
+import { ensureAsaasFinanceAccount } from '@/lib/finance/defaults';
+import { syncReimbursementForAgreement } from '@/lib/finance/reimbursements';
 
 const todayInSaoPaulo = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullish();
@@ -12,7 +14,7 @@ const envelope = z.object({
   payment: z.object({
     id: z.string().min(1).max(100), status: z.string().max(60), value: z.number().nonnegative(), billingType: z.string().max(40).nullish(),
     externalReference: z.string().max(200).nullish(), invoiceUrl: z.string().max(500).nullish(), dueDate: date,
-    clientPaymentDate: date, paymentDate: date, confirmedDate: date,
+    clientPaymentDate: date, paymentDate: date, confirmedDate: date, netValue: z.number().nonnegative().nullish(),
   }).nullish(),
 });
 type Payment = NonNullable<z.infer<typeof envelope>['payment']>;
@@ -30,37 +32,58 @@ const currency = (cents: number) => (cents / 100).toLocaleString('pt-BR', { styl
 async function paid(tx: Transaction, officeId: string, row: Row, payment: Payment) {
   // A refund or chargeback already arrived: a confirmation delivered later must not record the payment again.
   if (row.receipt_id || row.state === 'refunded') return;
-  const agreement = await tx.prepare(`SELECT a.id,a.created_by,a.title,(a.cancelled_at IS NOT NULL) AS cancelled,
+  const agreement = await tx.prepare(`SELECT a.id,a.created_by,a.title,a.origin,(a.cancelled_at IS NOT NULL) AS cancelled,
     (i.amount_cents-COALESCE((SELECT SUM(r.amount_cents) FROM honorario_receipt r WHERE r.office_id=i.office_id AND r.installment_id=i.id
       AND NOT EXISTS (SELECT 1 FROM honorario_receipt_reversal v WHERE v.office_id=r.office_id AND v.receipt_id=r.id)),0))::bigint AS pending
     FROM honorario_installment i JOIN honorario_agreement a ON a.office_id=i.office_id AND a.id=i.agreement_id
-    WHERE i.office_id=? AND i.id=? FOR UPDATE OF a`).get<{ id: string; created_by: string; title: string; cancelled: boolean; pending: number | string }>(officeId, row.installment_id);
+    WHERE i.office_id=? AND i.id=? FOR UPDATE OF a`).get<{ id: string; created_by: string; title: string; origin: 'fee' | 'reimbursement'; cancelled: boolean; pending: number | string }>(officeId, row.installment_id);
   if (!agreement) return;
   const paidCents = Math.round(payment.value * 100);
   const pending = Number(agreement.pending);
   const amount = agreement.cancelled ? 0 : Math.min(paidCents, pending);
-  const review = agreement.cancelled ? 'O honorário estava cancelado; o pagamento não foi lançado como recebimento.'
+  const review = agreement.cancelled ? (agreement.origin === 'reimbursement' ? 'O reembolso de custas estava cancelado; o pagamento não foi lançado como recebimento.' : 'O honorário estava cancelado; o pagamento não foi lançado como recebimento.')
     : amount < paidCents ? `O Asaas confirmou ${currency(paidCents)}, acima do saldo de ${currency(pending)}; só o saldo foi lançado. Confira no Asaas.` : null;
   let receiptId: string | null = null;
   if (amount > 0) {
     receiptId = randomUUID();
     const today = todayInSaoPaulo();
     const day = payment.clientPaymentDate ?? payment.paymentDate ?? payment.confirmedDate ?? today;
-    await tx.prepare('INSERT INTO honorario_receipt(id,office_id,installment_id,amount_cents,received_on,method,notes,created_by) VALUES(?,?,?,?,?,?,?,?)')
-      .run(receiptId, officeId, row.installment_id, amount, day > today ? today : day, methods[payment.billingType ?? ''] ?? 'other',
-        `Pagamento confirmado pelo Asaas (${payment.id}).`, agreement.created_by);
+    const receiptDay = day > today ? today : day;
+    const { accountId, bankFeeCategoryId } = await ensureAsaasFinanceAccount(tx, officeId, agreement.created_by, receiptDay);
+    await tx.prepare('INSERT INTO honorario_receipt(id,office_id,installment_id,amount_cents,received_on,method,notes,created_by,account_id) VALUES(?,?,?,?,?,?,?,?,?)')
+      .run(receiptId, officeId, row.installment_id, amount, receiptDay, methods[payment.billingType ?? ''] ?? 'other',
+        `Pagamento confirmado pelo Asaas (${payment.id}).`, agreement.created_by, accountId);
+    // Asaas keeps its fee: record it as an already settled bank-fee expense so the Asaas account matches the statement.
+    if (payment.netValue != null && amount === paidCents) {
+      const feeCents = paidCents - Math.round(payment.netValue * 100);
+      if (feeCents > 0) {
+        const entryId = randomUUID();
+        const created = await tx.prepare(`INSERT INTO finance_entry(id,office_id,kind,description,counterparty,category_id,account_id,due_on,competence_on,amount_cents,asaas_payment_id,notes,created_by)
+          VALUES(?,?,'expense',?,'Asaas',?,?,?::date,?::date,?,?,?,?)
+          ON CONFLICT (office_id,asaas_payment_id) WHERE asaas_payment_id IS NOT NULL DO NOTHING RETURNING id`)
+          .get(entryId, officeId, `Tarifa Asaas — ${agreement.title}`.slice(0, 180), bankFeeCategoryId, accountId, receiptDay, receiptDay, feeCents, row.id,
+            `Tarifa retida pelo Asaas no pagamento ${payment.id}.`, agreement.created_by);
+        if (created) await tx.prepare(`INSERT INTO finance_settlement(id,office_id,entry_id,account_id,amount_cents,settled_on,method,notes,created_by)
+          VALUES(?,?,?,?,?,?::date,'other',?,?)`)
+          .run(randomUUID(), officeId, entryId, accountId, feeCents, receiptDay, 'Baixa automática da tarifa do Asaas.', agreement.created_by);
+      }
+    }
     await tx.prepare(`INSERT INTO notification_event(id,office_id,event_type,payload_version,source_kind,source_id,intended_recipients_json,data_json,dedupe_key,created_at,expires_at)
       VALUES(?,?,'honorarios.charge.paid',1,'honorario',?,?,?,?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP+INTERVAL '7 days') ON CONFLICT(office_id,dedupe_key) DO NOTHING`)
-      .run(randomUUID(), officeId, row.installment_id, JSON.stringify([agreement.created_by]), JSON.stringify({ title: agreement.title, amountCents: amount }), `asaas-paid:${row.id}`);
+      .run(randomUUID(), officeId, row.installment_id, JSON.stringify([agreement.created_by]), JSON.stringify({ title: agreement.origin === 'reimbursement' ? `Reembolso de custas: ${agreement.title}` : agreement.title, amountCents: amount, origin: agreement.origin }), `asaas-paid:${row.id}`);
   }
   await tx.prepare(`UPDATE asaas_payment SET state='paid',receipt_id=?,review=? WHERE office_id=? AND id=?`).run(receiptId, review, officeId, row.id);
+  await syncReimbursementForAgreement(tx, officeId, agreement.id);
 }
 
 async function reversed(tx: Transaction, officeId: string, row: Row, reason: string) {
   if (row.receipt_id && !await tx.prepare('SELECT 1 FROM honorario_receipt_reversal WHERE office_id=? AND receipt_id=?').get(officeId, row.receipt_id)) {
-    const owner = await tx.prepare(`SELECT a.created_by FROM honorario_installment i JOIN honorario_agreement a ON a.office_id=i.office_id AND a.id=i.agreement_id
-      WHERE i.office_id=? AND i.id=? FOR UPDATE OF a`).get<{ created_by: string }>(officeId, row.installment_id);
-    if (owner) await tx.prepare('INSERT INTO honorario_receipt_reversal(office_id,receipt_id,reason,created_by) VALUES(?,?,?,?)').run(officeId, row.receipt_id, reason, owner.created_by);
+    const owner = await tx.prepare(`SELECT a.id,a.created_by FROM honorario_installment i JOIN honorario_agreement a ON a.office_id=i.office_id AND a.id=i.agreement_id
+      WHERE i.office_id=? AND i.id=? FOR UPDATE OF a`).get<{ id: string; created_by: string }>(officeId, row.installment_id);
+    if (owner) {
+      await tx.prepare('INSERT INTO honorario_receipt_reversal(office_id,receipt_id,reason,created_by) VALUES(?,?,?,?)').run(officeId, row.receipt_id, reason, owner.created_by);
+      await syncReimbursementForAgreement(tx, officeId, owner.id);
+    }
   }
   await tx.prepare(`UPDATE asaas_payment SET state='refunded' WHERE office_id=? AND id=?`).run(officeId, row.id);
 }

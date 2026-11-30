@@ -104,7 +104,6 @@ const money = (cents: number) => (cents / 100).toLocaleString("pt-BR", { style: 
 const extraModuleDescriptions: Record<string, string> = {
   publications: "Publicações do DJEN por OAB, consultas avulsas e vínculo ao caso.",
   "petition-models": "Biblioteca de modelos-base e modelos próprios do escritório.",
-  honorarios: "Tabelas OAB, propostas versionadas, parcelas e recebimentos.",
   calc: "16 calculadoras com índices oficiais e memória detalhada.",
 };
 

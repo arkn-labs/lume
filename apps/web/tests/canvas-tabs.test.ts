@@ -39,7 +39,7 @@ test('a description lasts only while its tab shows the same page', () => {
 });
 
 test('closing keeps Início and the saved tabs come back behind it', () => {
-  const state = run([{ type: 'arrive', href: caseHref }, { type: 'arrive', href: '/app/honorarios' }, { type: 'close', tab: 'inicio' }, { type: 'close', tab: 'honorarios' }]);
+  const state = run([{ type: 'arrive', href: caseHref }, { type: 'arrive', href: '/app/honorarios' }, { type: 'close', tab: 'inicio' }, { type: 'close', tab: 'finance' }]);
   assert.deepEqual(state.tabs.map(tabOf), ['inicio', 'case:c1']);
   const restored = run([{ type: 'arrive', href: '/app/research' }, { type: 'restore', tabs: parseStoredTabs(JSON.stringify(state.tabs)) }]);
   assert.deepEqual(restored.tabs.map(tabOf), ['inicio', 'case:c1', 'research']);

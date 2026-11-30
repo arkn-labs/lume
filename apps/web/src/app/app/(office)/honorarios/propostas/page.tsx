@@ -1,8 +1,7 @@
-import { officePage } from '@/components/lume/canvas-leaf';
-import { requireWorkspace } from '@/lib/session';
-import { FeeQuotePanel } from '@/components/honorarios/quote-panel';
+import { redirect } from 'next/navigation';
+import { legacyHonorariosHref, queryOf } from '@/lib/office-routes';
 
-export const metadata = { title: 'Propostas e contratos' };
-async function FeeQuotesPage() { await requireWorkspace(); return <FeeQuotePanel />; }
-
-export default officePage('/app/honorarios/propostas', FeeQuotesPage);
+/** Propostas moved with Honorários into Financeiro; old addresses keep their query. */
+export default async function LegacyFeeQuotesPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  redirect(legacyHonorariosHref(`/app/honorarios/propostas${queryOf(await searchParams)}`)!);
+}

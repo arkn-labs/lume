@@ -9,7 +9,7 @@ import type { QueryKey } from '@tanstack/react-query';
  * a new screen or route is never left stale: it only refreshes more than it needs to.
  */
 export type Area =
-  | 'agenda' | 'cases' | 'clients' | 'honorarios' | 'judicial' | 'notifications' | 'documents'
+  | 'agenda' | 'cases' | 'clients' | 'honorarios' | 'finance' | 'judicial' | 'notifications' | 'documents'
   | 'calc' | 'research' | 'collaboration' | 'google' | 'messages' | 'conversations' | 'sessions' | 'settings';
 export type Areas = readonly Area[] | 'all';
 
@@ -36,7 +36,9 @@ const moduleWrites: Record<string, Areas> = {
   crm: 'all',
   artifacts: ['documents'], docs: ['documents'], documents: ['documents'], docx: ['documents'], drive: ['documents', 'google'], knowledge: ['documents'], vault: ['documents'],
   runs: ['documents', 'research'], research: ['research'],
-  honorarios: ['honorarios'], calc: ['calc'], judicial: ['judicial'], notifications: ['notifications'],
+  // Honorários feed Financeiro's balances and reports, and a finance write can settle or bill a fee.
+  honorarios: ['honorarios', 'finance'], finance: ['finance', 'honorarios'], asaas: ['honorarios', 'finance'],
+  calc: ['calc'], judicial: ['judicial'], notifications: ['notifications'],
   collaboration: ['collaboration', 'documents'], portal: ['collaboration', 'documents'],
   gmail: ['google'], google: ['google'],
   messages: ['messages'], whatsapp: ['messages'], conversations: ['conversations'],
@@ -57,7 +59,9 @@ const routeWrites: Array<[RegExp, Areas]> = [
   [/^\/api\/cases\/[^/]+\/pages(\/|$)/, ['documents']],
   [/^\/api\/(vault|artifacts|drive|citations|knowledge|petition-models|signatures|canvas)(\/|$)/, ['documents']],
   [/^\/api\/agenda(\/|$)/, ['agenda']],
-  [/^\/api\/honorarios(\/|$)/, ['honorarios']],
+  [/^\/api\/honorarios(\/|$)/, ['honorarios', 'finance']],
+  [/^\/api\/finance(\/|$)/, ['finance', 'honorarios']],
+  [/^\/api\/asaas(\/|$)/, ['honorarios', 'finance']],
   [/^\/api\/calc(\/|$)/, ['calc']],
   [/^\/api\/judicial(\/|$)/, ['judicial']],
   [/^\/api\/notifications(\/|$)/, ['notifications']],
@@ -82,7 +86,7 @@ const capabilityReads: Record<string, Areas> = {
   k5_vault_list_cases: ['cases'],
 };
 const moduleReads: Record<string, Areas> = {
-  agenda: ['agenda'], crm: ['clients'], honorarios: ['honorarios'], judicial: ['judicial'],
+  agenda: ['agenda'], crm: ['clients'], honorarios: ['honorarios'], finance: ['finance'], judicial: ['judicial'],
   notifications: ['notifications'], research: ['research'],
 };
 
@@ -110,5 +114,7 @@ export function readAreas(key: QueryKey): Areas {
     return prefix && prefix in moduleReads ? moduleReads[prefix] : 'all';
   }
   const named = kind === 'route' ? name : kind;
-  return typeof named === 'string' && named in namedReads ? namedReads[named] : 'all';
+  if (typeof named === 'string' && named in namedReads) return namedReads[named];
+  // Every Financeiro read (`finance-overview`, `finance-entries`, …) shows finance data only.
+  return typeof named === 'string' && named.startsWith('finance-') ? ['finance'] : 'all';
 }

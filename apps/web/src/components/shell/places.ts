@@ -1,6 +1,6 @@
 import { BookOpenTextIcon, BooksIcon, BriefcaseIcon, CalculatorIcon, CalendarBlankIcon, CalendarDotsIcon, ChatCircleIcon, ChatIcon, CheckSquareIcon, ClipboardTextIcon, CreditCardIcon, EnvelopeIcon, EnvelopeOpenIcon, FileIcon, FileTextIcon, FolderIcon, FoldersIcon, HouseIcon, MegaphoneIcon, PlugIcon, PulseIcon, QuestionIcon, ScalesIcon, ShieldIcon, StackIcon, UserCircleIcon, UserPlusIcon, UsersIcon, WalletIcon, type AppIcon } from '@/components/ui/icons';
-import { adminNavigation, appNavigation, calendarSections, officeSections, profileNavigation, tutorialNavigation } from '@/lib/navigation';
-import { calendarViewOf, currentHref, officeViewOf } from '@/lib/office-routes';
+import { adminNavigation, appNavigation, calendarSections, financeSections, officeSections, profileNavigation, tutorialNavigation } from '@/lib/navigation';
+import { calendarViewOf, currentHref, financeViewOf, officeViewOf } from '@/lib/office-routes';
 import type { CanvasSubject } from './shell-context';
 
 export type PlaceIcon = AppIcon;
@@ -19,7 +19,6 @@ const sections: Record<string, { title: string; icon: PlaceIcon }> = {
   publications: { title: label('publications'), icon: EnvelopeOpenIcon },
   'petition-models': { title: label('petition-models'), icon: FileTextIcon },
   'dataset-review': { title: label('dataset-review'), icon: ClipboardTextIcon },
-  honorarios: { title: label('honorarios'), icon: WalletIcon },
   calc: { title: 'Cálculos', icon: CalculatorIcon },
   email: { title: label('email'), icon: EnvelopeIcon },
   messages: { title: label('messages'), icon: ChatIcon },
@@ -37,6 +36,7 @@ const sections: Record<string, { title: string; icon: PlaceIcon }> = {
 const modules = {
   calendar: { title: label('calendar'), icon: CalendarDotsIcon },
   office: { title: label('office'), icon: BriefcaseIcon },
+  finance: { title: label('finance'), icon: WalletIcon },
 };
 
 const viewIcons: Record<(typeof calendarSections)[number]['slug'] | (typeof officeSections)[number]['slug'], PlaceIcon> = {
@@ -51,6 +51,16 @@ function officePlace(section: 'calendar' | 'office', rest: string[], search: URL
   if (!view) return modules[section];
   const chosen = section === 'calendar' ? calendarSections.find((item) => item.slug === calendarViewOf(view)) : officeSections.find((item) => item.slug === officeViewOf(view));
   return chosen ? { title: chosen.label, icon: viewIcons[chosen.slug] } : modules[section];
+}
+
+/** Financeiro holds its four views, Propostas and Contas e categorias, all in the one `finance` tab. */
+function financePlace(rest: string[], search: URLSearchParams): Omit<CanvasPlace, 'tab' | 'subject'> {
+  if (rest[0] === 'propostas') return { title: 'Propostas', icon: FileTextIcon };
+  if (rest[0] === 'contas') return { title: 'Contas e categorias', icon: WalletIcon };
+  const view = search.get('view');
+  if (!view) return modules.finance;
+  const chosen = financeSections.find((item) => item.slug === financeViewOf(view));
+  return chosen && chosen.slug !== 'overview' ? { title: chosen.label, icon: WalletIcon } : modules.finance;
 }
 
 const modulePlace = (tab: string, title: string, icon: PlaceIcon): CanvasPlace => ({ tab, title, icon, subject: { kind: 'module', slug: tab, title } });
@@ -75,6 +85,10 @@ export function placeOf(href: string): CanvasPlace {
   if (section === 'calendar' || section === 'office') {
     const place = officePlace(section, rest, url.searchParams);
     return modulePlace(section, place.title, place.icon);
+  }
+  if (section === 'finance') {
+    const place = financePlace(rest, url.searchParams);
+    return modulePlace('finance', place.title, place.icon);
   }
   const known = sections[section];
   return known ? modulePlace(section, known.title, known.icon) : modulePlace(section, 'Página', FileIcon);

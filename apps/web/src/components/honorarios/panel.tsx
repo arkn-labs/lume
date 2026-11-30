@@ -1,11 +1,13 @@
 'use client';
 
+import Link from 'next/link';
 import { useId, useRef, useState } from 'react';
 import { useSearchParams } from '@/components/lume/canvas-navigation';
-import { CalendarBlankIcon, FolderSimpleIcon, UserIcon } from '@/components/ui/icons';
+import { CalendarBlankIcon, FileTextIcon, FolderSimpleIcon, UserIcon } from '@/components/ui/icons';
 import { honorariosListDto, type HonorarioInstallment, type HonorariosList } from '@/lib/honorarios/contracts';
+import { FINANCE_PATH } from '@/lib/office-routes';
 import { CanvasPage, CanvasRow } from '@/components/canvas/canvas-page';
-import { SegmentedBar, StatusText } from '@/components/canvas/canvas-controls';
+import { ChoiceGroup, SegmentedBar, StatusText } from '@/components/canvas/canvas-controls';
 import { EmptyRows, RowsLoading } from '@/components/agenda-rows';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -38,9 +40,10 @@ const saoPauloToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Americ
 function InstallmentRow({ row, view, today, onOpen }: { row: HonorarioInstallment; view: View; today: string; onOpen: () => void }) {
   const which = row.installmentCount === 1 ? 'Parcela única' : `Parcela ${row.number} de ${row.installmentCount}`;
   const partial = view === 'pending' && row.receivedCents > 0 ? `recebido ${money(row.receivedCents)}` : '';
+  const origin = row.origin === 'reimbursement' ? 'Reembolso de custas' : '';
   const status = installmentStatus(row, view, today);
-  return <CanvasRow stacked title={`${which}, ${row.title}`} detail={[row.clientName, row.caseName, partial].filter(Boolean).join(', ')}
-    meta={<span className="text-sm font-medium text-foreground">{money(view === 'cancelled' ? row.amountCents : view === 'received' ? row.receivedCents : row.pendingCents)}</span>}
+  return <CanvasRow stacked title={`${which}, ${row.title}`} detail={[origin, row.clientName, row.caseName, partial].filter(Boolean).join(', ')}
+    meta={<span className="text-sm font-medium text-foreground tabular-nums">{money(view === 'cancelled' ? row.amountCents : view === 'received' ? row.receivedCents : row.pendingCents)}</span>}
     status={<StatusText tone={status.tone} className="text-[13px]">{status.text}</StatusText>}
     onClick={onOpen} label={`Abrir ${row.title}, parcela ${row.number} de ${row.installmentCount}`} />;
 }
@@ -91,15 +94,17 @@ function DueFilter({ value, onChange }: { value: Due; onChange: (value: Due) => 
   </Popover>;
 }
 
-/** Honorários as a canvas module: one row per installment, the situation in the tabs (`?tab=`). */
-export function HonorariosPanel() {
+/** Honorários as a canvas module (or embedded inside Financeiro's Honorários tab). */
+export function HonorariosPanel({ embedded = false, externalQuery }: { embedded?: boolean; externalQuery?: string } = {}) {
   const params = useSearchParams();
   const [query, setQuery] = useState('');
-  const search = useDebouncedValue(query);
+  const effectiveQuery = externalQuery !== undefined ? externalQuery : query;
+  const search = useDebouncedValue(effectiveQuery);
   const [clientId, setClientId] = useState(params.get('clientId') ?? '');
   const [caseId, setCaseId] = useState(params.get('caseId') ?? '');
   const [due, setDue] = useState<Due>({ from: '', to: '' });
-  const view = honorariosView(params.get('tab'));
+  const [localView, setLocalView] = useState<View>(() => honorariosView(params.get('tab')));
+  const view = embedded ? localView : honorariosView(params.get('tab'));
   // A page belongs to its tab: another tab starts at its first page.
   const [page, setPage] = useState<{ view: View; offset: number }>({ view, offset: 0 });
   const offset = page.view === view ? page.offset : 0;
@@ -116,11 +121,11 @@ export function HonorariosPanel() {
   const [notice, setNotice] = useState('');
   const [dialog, setDialog] = useState<DialogState>(() => {
     const agreementId = params.get('agreementId');
-    return agreementId ? { kind: 'detail', agreementId, today: saoPauloToday() } : params.get('novo') === '1' ? { kind: 'create' } : { kind: 'closed' };
+    return agreementId ? { kind: 'detail', agreementId, today: saoPauloToday() } : (!embedded && params.get('novo') === '1') ? { kind: 'create' } : { kind: 'closed' };
   });
   const opener = useRef<HTMLElement | null>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
-  function refresh() { invalidateWorkspaceAreas(['honorarios']); }
+  function refresh() { invalidateWorkspaceAreas(['honorarios', 'finance']); }
   function filter<T>(set: (value: T) => void) { return (value: T) => { set(value); setOffset(0); }; }
   function close() {
     setDialog({ kind: 'closed' });
@@ -129,16 +134,35 @@ export function HonorariosPanel() {
   const filtered = Boolean(clientId || caseId || due.from || due.to);
   const summary = load.kind === 'ready' ? load.data.summary : null;
 
-  return <CanvasPage width="wide" className="md:gap-5 md:pt-9">
-    <HonorariosHeader tab={view} titleRef={titleRef} keep={{ clientId, caseId }} query={query} onQuery={filter(setQuery)}
+  const filterBar = <div className="flex flex-wrap items-center gap-x-1 gap-y-2">
+    <ReferenceSelect variant="quiet" icon={<UserIcon aria-hidden="true" />} purpose="filter" kind="clients" value={clientId} onChange={filter(setClientId)} optional />
+    <ReferenceSelect variant="quiet" icon={<FolderSimpleIcon aria-hidden="true" />} purpose="filter" kind="cases" value={caseId} onChange={filter(setCaseId)} optional />
+    <DueFilter value={due} onChange={filter(setDue)} />
+    {filtered && <button type="button" className="inline-flex h-[30px] items-center rounded-full px-2.5 text-[12.5px] text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-md:h-11"
+      onClick={() => { setClientId(''); setCaseId(''); setDue({ from: '', to: '' }); setOffset(0); }}>Limpar filtros</button>}
+  </div>;
+
+  const content = <>
+    {embedded ? <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <ChoiceGroup
+          label="Situação das parcelas"
+          value={view}
+          onChange={next => { setLocalView(next); setOffset(0); }}
+          options={[
+            { value: 'pending', label: 'A receber' },
+            { value: 'received', label: 'Recebidos' },
+            { value: 'cancelled', label: 'Cancelados' },
+          ]}
+        />
+        <Button variant="ghost" asChild className="h-9 text-[13px] text-muted-foreground max-md:h-11">
+          <Link href={`${FINANCE_PATH}/propostas`}><FileTextIcon aria-hidden="true" className="size-3.5" />Propostas</Link>
+        </Button>
+      </div>
+      {filterBar}
+    </div> : <HonorariosHeader tab={view} titleRef={titleRef} keep={{ clientId, caseId }} query={query} onQuery={filter(setQuery)}
       onNewHonorario={() => { opener.current = null; setDialog({ kind: 'create' }); }}
-      filters={<div className="flex flex-wrap items-center gap-x-1 gap-y-2">
-        <ReferenceSelect variant="quiet" icon={<UserIcon aria-hidden="true" />} purpose="filter" kind="clients" value={clientId} onChange={filter(setClientId)} optional />
-        <ReferenceSelect variant="quiet" icon={<FolderSimpleIcon aria-hidden="true" />} purpose="filter" kind="cases" value={caseId} onChange={filter(setCaseId)} optional />
-        <DueFilter value={due} onChange={filter(setDue)} />
-        {filtered && <button type="button" className="inline-flex h-[30px] items-center rounded-full px-2.5 text-[12.5px] text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-md:h-11"
-          onClick={() => { setClientId(''); setCaseId(''); setDue({ from: '', to: '' }); setOffset(0); }}>Limpar filtros</button>}
-      </div>} />
+      filters={filterBar} />}
     {summary && <SummaryPanel overdue={summary.overdueCents} upcoming={Math.max(0, summary.pendingCents - summary.overdueCents)} received={summary.receivedCents} />}
     {notice && <p role="status" className="text-[13px] text-muted-foreground">{notice}</p>}
     <section aria-label={honorariosTabLabels[view]} aria-busy={load.kind === 'loading'} className="flex flex-col gap-3">
@@ -156,5 +180,7 @@ export function HonorariosPanel() {
     </section>
     {dialog.kind === 'create' && <CreateHonorarioDialog clientId={clientId} caseId={caseId} close={close} saved={() => { close(); setNotice('Honorário cadastrado.'); setOffset(0); refresh(); }} />}
     {dialog.kind === 'detail' && <DetailHonorarioDialog agreementId={dialog.agreementId} today={dialog.today} close={close} changed={() => { setNotice('Honorário atualizado.'); setOffset(0); refresh(); }} />}
-  </CanvasPage>;
+  </>;
+
+  return embedded ? <div className="flex flex-col gap-5">{content}</div> : <CanvasPage width="wide" className="md:gap-5 md:pt-9">{content}</CanvasPage>;
 }

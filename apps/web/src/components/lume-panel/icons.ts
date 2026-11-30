@@ -8,7 +8,7 @@ export const MODULE_ICONS: Record<ToolModule, AppIcon> = {
   case_pages: FileTextIcon, case_tasks: CalendarBlankIcon,
   vault: FolderIcon, knowledge: FolderIcon, runs: FileTextIcon, artifacts: FileTextIcon, conversations: ChatsIcon, memory: NotebookIcon,
   citations: QuotesIcon, ui: SparkleIcon, session: UserIcon, platform: ShieldIcon, judicial: GavelIcon, agenda: CalendarBlankIcon, research: ScalesIcon,
-  google: EnvelopeIcon, whatsapp: ChatCircleIcon, honorarios: WalletIcon, calc: CalculatorIcon, collaboration: UsersIcon, messages: ChatIcon,
+  google: EnvelopeIcon, whatsapp: ChatCircleIcon, honorarios: WalletIcon, finance: WalletIcon, calc: CalculatorIcon, collaboration: UsersIcon, messages: ChatIcon,
   notifications: BellIcon, agent_settings: SlidersHorizontalIcon, help: QuestionIcon, web: GlobeIcon,
   portal: UserIcon,
 };

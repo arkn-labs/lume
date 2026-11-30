@@ -36,6 +36,11 @@ import * as honorarios from '@/lib/honorarios/service';
 import * as feeQuotes from '@/lib/honorarios/quotes';
 import * as calc from '@/lib/calc/service';
 import * as honorarioCharges from '@/lib/honorarios/charges';
+import * as financeAccounts from '@/lib/finance/accounts';
+import * as financeCategories from '@/lib/finance/categories';
+import * as financeEntries from '@/lib/finance/entries';
+import * as financeReimbursements from '@/lib/finance/reimbursements';
+import { getCashflowReport, getDreReport, getFinanceOverview } from '@/lib/finance/reports';
 import * as research from '@/lib/application/research-capability-service';
 import * as trademarks from '@/lib/research/trademarks/service';
 import { analyzeTrademarkLogo } from '@/lib/research/trademarks/logo-analysis';
@@ -132,6 +137,20 @@ const executors: { [N in CapabilityName]: Executor } = {
   k5_honorarios_receive: honorarios.receiveHonorario,
   k5_honorarios_reverse: honorarios.reverseHonorario,
   k5_honorarios_cancel: honorarios.cancelHonorario,
+  k5_finance_overview: getFinanceOverview,
+  k5_finance_list_entries: financeEntries.listEntries,
+  k5_finance_get_entry: financeEntries.getEntry,
+  k5_finance_list_accounts: financeAccounts.listAccounts,
+  k5_finance_list_categories: financeCategories.listCategories,
+  k5_finance_cashflow: getCashflowReport,
+  k5_finance_dre: getDreReport,
+  k5_finance_create_entry: financeEntries.createEntry,
+  k5_finance_settle_entry: financeEntries.settleEntry,
+  k5_finance_reverse_settlement: financeEntries.reverseSettlement,
+  k5_finance_cancel_entry: financeEntries.cancelEntry,
+  k5_finance_bill_reimbursement: financeReimbursements.billReimbursement,
+  k5_finance_write_off_reimbursement: financeReimbursements.writeOffReimbursement,
+  k5_finance_transfer: financeAccounts.createTransfer,
   k5_whatsapp_list_threads: listWhatsAppThreads,
   k5_whatsapp_read_thread: readWhatsAppThread,
   k5_whatsapp_send: sendWhatsAppText,
@@ -528,6 +547,20 @@ export function toolSummary(name: string, result: unknown, failed: boolean): str
     k5_honorarios_receive: 'Registrou o recebimento da parcela',
     k5_honorarios_reverse: 'Estornou um recebimento',
     k5_honorarios_cancel: 'Cancelou um honorário',
+    k5_finance_overview: 'Consultou o resumo financeiro',
+    k5_finance_list_entries: 'Consultou os lançamentos financeiros',
+    k5_finance_get_entry: 'Consultou um lançamento financeiro',
+    k5_finance_list_accounts: 'Consultou as contas do escritório',
+    k5_finance_list_categories: 'Consultou as categorias financeiras',
+    k5_finance_cashflow: 'Consultou o fluxo de caixa',
+    k5_finance_dre: 'Consultou a DRE gerencial',
+    k5_finance_create_entry: 'Cadastrou lançamento financeiro',
+    k5_finance_settle_entry: 'Registrou a baixa do lançamento',
+    k5_finance_reverse_settlement: 'Estornou uma baixa',
+    k5_finance_cancel_entry: 'Cancelou um lançamento financeiro',
+    k5_finance_bill_reimbursement: 'Cobrou custas reembolsáveis do cliente',
+    k5_finance_write_off_reimbursement: 'Registrou custa absorvida pelo escritório',
+    k5_finance_transfer: 'Registrou transferência entre contas',
     k5_agenda_interpret: 'Preparou uma sugestão para revisar na Agenda',
     k5_research_score_jurisprudence: 'Avaliou a jurisprudência encontrada',
     web_search: 'Pesquisou na web',

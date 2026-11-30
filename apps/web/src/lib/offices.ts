@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { Database } from "./database";
 import { CapabilityError } from './capabilities/errors';
+import { seedFinanceDefaults } from './finance/defaults';
 
 /** Every lawyer owns exactly one office: the workspace their own data is scoped to. */
 export type OfficeMembership = { officeId: string; officeName: string };
@@ -37,5 +38,6 @@ export async function ensureOfficeForUser(db: Database, user: { id: string; offi
 
   const provisioned = await findOfficeForUser(db, user.id);
   if (!provisioned) throw new Error("Não foi possível provisionar o escritório deste usuário.");
+  await seedFinanceDefaults(db, provisioned.officeId, user.id);
   return provisioned;
 }

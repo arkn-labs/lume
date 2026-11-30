@@ -52,26 +52,26 @@ test('an office without the module gets a locked route, a refused capability and
   const list = () => withPostgres(pool, () => requestHeaders.run(new Headers({ cookie }), () => petitionModels.GET(new Request(`${origin}/api/petition-models`, { headers: { cookie } }))));
 
   // An office created after the change has no courtesy: every extra module starts closed.
-  assert.deepEqual((await lockedModules(context.officeId)).sort(), ['ads', 'calc', 'dataset-review', 'honorarios', 'petition-models', 'publications', 'research']);
+  assert.deepEqual((await lockedModules(context.officeId)).sort(), ['ads', 'calc', 'dataset-review', 'petition-models', 'publications', 'research']);
   const locked = await list();
   assert.equal(locked.status, 403);
   assert.match((await locked.json() as { error: string }).error, /Modelos de petição é um módulo extra/);
   await assert.rejects(runCapability(context, 'k5_calc_list', {}), { code: 'FORBIDDEN', message: /Cálculos jurídicos é um módulo extra/ });
   const closedTools = Object.keys(agentTools(context, undefined, { lockedModules: await lockedModules(context.officeId) }));
-  assert.ok(!closedTools.some(name => /^k5_(calc|honorarios|judicial)_/.test(name)), 'no tool of a locked module reaches the agent');
-  assert.ok(closedTools.includes('k5_vault_list_cases'), 'base modules keep their tools');
+  assert.ok(!closedTools.some(name => /^k5_(calc|judicial)_/.test(name)), 'no tool of a locked module reaches the agent');
+  assert.ok(closedTools.includes('k5_vault_list_cases') && closedTools.includes('k5_honorarios_list') && closedTools.includes('k5_finance_overview'), 'base modules keep their tools');
 
   const actor = await platformActor();
   for (const slug of ['petition-models', 'calc']) await grantModule(actor, context.officeId, { module: slug, until: inAWeek(), reason: 'Teste', requestId: randomUUID() });
   assert.equal((await list()).status, 200);
   assert.ok(await runCapability(context, 'k5_calc_list', {}));
   const openTools = Object.keys(agentTools(context, undefined, { lockedModules: await lockedModules(context.officeId) }));
-  assert.ok(openTools.includes('k5_calc_list') && !openTools.includes('k5_honorarios_list'));
+  assert.ok(openTools.includes('k5_calc_list') && !openTools.some(name => /^k5_judicial_/.test(name)));
 });
 
 test('grants are for platform administrators, applied once per request, audited, and end early on revocation without needing the plan', async () => {
   const actor = await platformActor(), client = await office(), stranger = await office();
-  const input = { module: 'honorarios', until: inAWeek(), reason: 'Negociação', requestId: randomUUID() };
+  const input = { module: 'publications', until: inAWeek(), reason: 'Negociação', requestId: randomUUID() };
   await assert.rejects(grantModule(stranger.userId, client.officeId, input), /Acesso restrito/);
   await assert.rejects(grantModule(actor, client.officeId, { ...input, module: 'vault' }), /Módulo desconhecido/);
   await assert.rejects(grantModule(actor, client.officeId, { ...input, until: new Date(Date.now() - 1000).toISOString() }), /entre amanhã e um ano/);
@@ -79,16 +79,16 @@ test('grants are for platform administrators, applied once per request, audited,
   assert.deepEqual(await grantModule(actor, client.officeId, input), { applied: true });
   assert.deepEqual(await grantModule(actor, client.officeId, input), { applied: false }, 'a retried request grants once');
 
-  const honorarios = async () => (await moduleAccess(client.officeId)).find(item => item.module === 'honorarios')!;
-  const granted = await honorarios();
+  const publications = async () => (await moduleAccess(client.officeId)).find(item => item.module === 'publications')!;
+  const granted = await publications();
   assert.deepEqual([granted.open, granted.source], [true, 'grant'], 'a grant opens the module with no plan paid');
   const [row] = await moduleHistory(client.officeId);
-  assert.deepEqual([row.module, row.source, row.reason, row.actorName], ['honorarios', 'grant', 'Negociação', 'Pessoa']);
+  assert.deepEqual([row.module, row.source, row.reason, row.actorName], ['publications', 'grant', 'Negociação', 'Pessoa']);
 
   await assert.rejects(revokeModuleGrant(actor, stranger.officeId, row.id), /não encontrada/, 'a grant is ended only in its own office');
   assert.deepEqual(await revokeModuleGrant(actor, client.officeId, row.id), { revoked: true });
   await assert.rejects(revokeModuleGrant(actor, client.officeId, row.id), /já encerrada/);
-  assert.equal((await honorarios()).open, false);
+  assert.equal((await publications()).open, false);
 
   const audit = await testDb.prepare('SELECT action FROM platform_audit_log WHERE office_id=? ORDER BY created_at').all<{ action: string }>(client.officeId);
   assert.deepEqual(audit.map(entry => entry.action), ['module.granted', 'module.revoked']);

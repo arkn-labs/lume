@@ -15,7 +15,7 @@ import { recordAuditLater } from './record';
 
 type Input = Record<string, unknown>;
 type Resource = { kind: ResourceKind; id: string };
-type ResourceKind = 'document' | 'folder' | 'case' | 'artifact' | 'conversation' | 'client' | 'honorario' | 'drive_file';
+type ResourceKind = 'document' | 'folder' | 'case' | 'artifact' | 'conversation' | 'client' | 'honorario' | 'drive_file' | 'finance_entry' | 'finance_settlement';
 type Spec = { action: AuditAction; resource?: (input: Input, result: unknown) => Resource | null; details?: (input: Input, result: unknown) => Record<string, unknown>; oncePerSession?: boolean };
 
 const text = (value: unknown) => typeof value === 'string' && value ? value : null;
@@ -32,6 +32,15 @@ const specs: Partial<Record<CapabilityName, Spec>> = {
   k5_artifacts_delete: { action: 'artifact.deleted', resource: by('artifact', 'artifactId') },
   k5_conversations_delete: { action: 'conversation.deleted', resource: by('conversation', 'conversationId') },
   k5_honorarios_cancel: { action: 'honorario.cancelled', resource: by('honorario', 'agreementId') },
+  k5_finance_create_entry: { action: 'finance.entry_created',
+    details: input => ({ kind: input.kind, reimbursable: Boolean(input.reimbursable), recurring: Boolean(input.recurrence) }) },
+  k5_finance_settle_entry: { action: 'finance.entry_settled', resource: by('finance_entry', 'entryId') },
+  k5_finance_reverse_settlement: { action: 'finance.settlement_reversed', resource: by('finance_settlement', 'settlementId') },
+  k5_finance_cancel_entry: { action: 'finance.entry_cancelled', resource: by('finance_entry', 'entryId') },
+  k5_finance_bill_reimbursement: { action: 'finance.reimbursement_billed', resource: by('client', 'clientId'),
+    details: input => ({ entries: Array.isArray(input.entryIds) ? input.entryIds.length : undefined }) },
+  k5_finance_write_off_reimbursement: { action: 'finance.reimbursement_written_off', resource: by('finance_entry', 'entryId') },
+  k5_finance_transfer: { action: 'finance.transfer_created' },
   k5_memory_clear: { action: 'memory.cleared' },
   k5_portal_invite: { action: 'portal.invited', resource: by('client', 'clientId') },
   k5_portal_revoke: { action: 'portal.revoked', resource: by('client', 'clientId') },
@@ -59,6 +68,9 @@ const labels: Record<ResourceKind, string | null> = {
   client: 'SELECT name AS label, NULL AS "caseId" FROM crm_client WHERE office_id=? AND id=?',
   honorario: 'SELECT title AS label, case_id AS "caseId" FROM honorario_agreement WHERE office_id=? AND id=?',
   drive_file: null,
+  finance_entry: 'SELECT description AS label, case_id AS "caseId" FROM finance_entry WHERE office_id=? AND id=?',
+  finance_settlement: `SELECT e.description AS label, e.case_id AS "caseId" FROM finance_settlement s
+    JOIN finance_entry e ON e.office_id=s.office_id AND e.id=s.entry_id WHERE s.office_id=? AND s.id=?`,
 };
 
 export function auditActorKind(context: WorkspaceContext): AuditActorKind {

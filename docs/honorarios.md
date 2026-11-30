@@ -1,6 +1,6 @@
 # Honorários
 
-O módulo `/app/honorarios` registra os honorários de cada pessoa, suas parcelas e os recebimentos informados por ela. O caso do Cofre é opcional. A lista mostra parcelas a receber, recebidas e canceladas.
+Honorários agora integra o módulo **Financeiro** (`/app/finance?view=honorarios`; veja [docs/financeiro.md](financeiro.md)). Endereços antigos em `/app/honorarios` e `/app/honorarios/propostas` redirecionam automaticamente preservando seus parâmetros. O módulo registra os honorários (e reembolsos de custas) de cada pessoa, suas parcelas e os recebimentos informados por ela, vinculados às contas do escritório. O caso do Cofre é opcional. A lista mostra parcelas a receber, recebidas e canceladas.
 
 ## Cadastro e recebimentos
 
@@ -14,7 +14,7 @@ Um honorário pode ser cancelado quando não possui recebimentos válidos. O can
 
 ## Propostas, tabelas e formação do preço
 
-Em `/app/honorarios/propostas`, a pessoa consulta uma seleção de 30 atividades das tabelas OAB-PE e OAB-RS, edição 2026, e os links para os documentos integrais. O item, a página e a fonte ficam preservados na proposta. A data do serviço não determina automaticamente a vigência da tabela: o enquadramento precisa ser conferido.
+Em `/app/finance/propostas`, a pessoa consulta uma seleção de 30 atividades das tabelas OAB-PE e OAB-RS, edição 2026, e os links para os documentos integrais. O item, a página e a fonte ficam preservados na proposta. A data do serviço não determina automaticamente a vigência da tabela: o enquadramento precisa ser conferido.
 
 A composição admite valor fixo por fase ou ato, horas, mensalidades e percentual. Cada componente pode ser exigível conforme a contratação ou condicionado ao êxito. O total contratado fica separado do êxito estimado. A referência da OAB não é somada automaticamente ao percentual. A tela mostra o valor publicado, a regra e um aviso quando o total estimado é inferior à referência monetária.
 

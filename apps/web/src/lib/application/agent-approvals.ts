@@ -32,6 +32,9 @@ type Confirmed = (typeof agentConfirmedCapabilities)[number];
 const isConfirmed = (name: string): name is Confirmed => (agentConfirmedCapabilities as readonly string[]).includes(name);
 const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 const folderVisibility: Record<string, string> = { public: 'todos os participantes', private: 'somente você', restricted: 'participantes escolhidos' };
+const financeFrequency: Record<string, string> = { weekly: 'semanal', biweekly: 'quinzenal', monthly: 'mensal', quarterly: 'trimestral', yearly: 'anual' };
+const financeMethod: Record<string, string> = { pix: 'PIX', transfer: 'transferência', boleto: 'boleto', card: 'cartão', cash: 'dinheiro', debit: 'débito automático', other: 'outro meio' };
+const financeSummaries: ReadonlySet<string> = new Set(['k5_finance_overview', 'k5_finance_list_accounts', 'k5_finance_list_categories']);
 
 /** What the person is about to confirm, in their words: the name of the thing, not an id. */
 export async function describeAgentApproval(context: WorkspaceContext, capability: string, input: Record<string, unknown>, approvalId?: string): Promise<string> {
@@ -204,6 +207,74 @@ export async function describeAgentApproval(context: WorkspaceContext, capabilit
       if (!row) throw new CapabilityError('NOT_FOUND', 'Parcela indisponível.');
       return `Registrar ${brl.format(Number(input.amountCents) / 100)} na parcela ${row.number} de ${row.name}${quoted(row.title)} em ${text(input.receivedOn)} (${text(input.method)}).`;
     }
+    case 'k5_finance_create_entry': {
+      const kind = input.kind === 'income' ? 'Receita' : 'Despesa';
+      const amount = Number(input.amountCents);
+      const recurrence = input.recurrence as { frequency?: string; totalOccurrences?: number | null; endsOn?: string | null } | undefined;
+      const lines = [`${kind}${quoted(text(input.description))}: ${brl.format(amount / 100)} com vencimento em ${text(input.dueOn)}`];
+      if (text(input.counterparty)) lines.push(`${input.kind === 'income' ? 'Pagador' : 'Favorecido'}: ${text(input.counterparty)}`);
+      if (input.reimbursable) lines.push('Custa reembolsável, a cobrar do cliente');
+      if (recurrence?.frequency) {
+        const frequency = financeFrequency[recurrence.frequency] ?? recurrence.frequency;
+        const count = recurrence.totalOccurrences;
+        lines.push(`Recorrência ${frequency}: ${count ? `${count} ocorrências, total de ${brl.format((amount * count) / 100)}` : recurrence.endsOn ? `até ${recurrence.endsOn}` : 'contínua'}`);
+      }
+      if (input.settledNow) lines.push(`Já ${input.kind === 'income' ? 'recebida' : 'paga'} em ${text(input.settledOn) || text(input.dueOn)}`);
+      return `Cadastrar lançamento financeiro\n${lines.join('\n')}`;
+    }
+    case 'k5_finance_settle_entry': {
+      const entry = await database.prepare('SELECT kind,description FROM finance_entry WHERE office_id=? AND id=?')
+        .get<{ kind: string; description: string }>(context.officeId, text(input.entryId));
+      if (!entry) throw new CapabilityError('NOT_FOUND', 'Lançamento indisponível.');
+      const account = await database.prepare('SELECT name FROM finance_account WHERE office_id=? AND id=?')
+        .get<{ name: string }>(context.officeId, text(input.accountId));
+      if (!account) throw new CapabilityError('NOT_FOUND', 'Conta indisponível.');
+      const verb = entry.kind === 'income' ? 'recebimento' : 'pagamento';
+      return `Registrar ${verb} de ${brl.format(Number(input.amountCents) / 100)} em${quoted(entry.description)} na conta${quoted(account.name)} em ${text(input.settledOn)} (${financeMethod[text(input.method)] ?? text(input.method)}).`;
+    }
+    case 'k5_finance_reverse_settlement': {
+      const row = await database.prepare(`SELECT s.amount_cents AS amount,e.description,a.name AS account FROM finance_settlement s
+        JOIN finance_entry e ON e.office_id=s.office_id AND e.id=s.entry_id
+        JOIN finance_account a ON a.office_id=s.office_id AND a.id=s.account_id
+        WHERE s.office_id=? AND s.id=?`).get<{ amount: number; description: string; account: string }>(context.officeId, text(input.settlementId));
+      if (!row) throw new CapabilityError('NOT_FOUND', 'Baixa indisponível.');
+      return `Estornar a baixa de ${brl.format(Number(row.amount) / 100)} em${quoted(row.description)} (conta${quoted(row.account)}). Motivo: ${text(input.reason)}`;
+    }
+    case 'k5_finance_cancel_entry': {
+      const entry = await database.prepare('SELECT kind,description,amount_cents AS amount FROM finance_entry WHERE office_id=? AND id=?')
+        .get<{ kind: string; description: string; amount: number }>(context.officeId, text(input.entryId));
+      if (!entry) throw new CapabilityError('NOT_FOUND', 'Lançamento indisponível.');
+      return `Cancelar a ${entry.kind === 'income' ? 'receita' : 'despesa'}${quoted(entry.description)} de ${brl.format(Number(entry.amount) / 100)}. Motivo: ${text(input.reason)}`;
+    }
+    case 'k5_finance_bill_reimbursement': {
+      const client = await database.prepare('SELECT name FROM crm_client WHERE office_id=? AND id=?')
+        .get<{ name: string }>(context.officeId, text(input.clientId));
+      if (!client) throw new CapabilityError('NOT_FOUND', 'Cliente indisponível.');
+      const ids = Array.isArray(input.entryIds) ? input.entryIds.filter((id): id is string => typeof id === 'string') : [];
+      const entries = ids.length ? await database.prepare('SELECT description,amount_cents AS amount FROM finance_entry WHERE office_id=? AND id=ANY(?::text[]) ORDER BY due_on,id')
+        .all<{ description: string; amount: number }>(context.officeId, ids) : [];
+      if (!entries.length || entries.length !== new Set(ids).size) throw new CapabilityError('NOT_FOUND', 'Custa indisponível.');
+      const total = entries.reduce((sum, entry) => sum + Number(entry.amount), 0);
+      const installments = Number(input.installmentCount ?? 1);
+      return `Cobrar de ${client.name} ${entries.length === 1 ? 'a custa reembolsável' : `${entries.length} custas reembolsáveis`}, total de ${brl.format(total / 100)}`
+        + `${installments > 1 ? ` em ${installments} parcelas` : ''}, com vencimento em ${text(input.dueOn)}:\n`
+        + entries.map(entry => `${entry.description}: ${brl.format(Number(entry.amount) / 100)}`).join('\n');
+    }
+    case 'k5_finance_write_off_reimbursement': {
+      const entry = await database.prepare('SELECT description,amount_cents AS amount FROM finance_entry WHERE office_id=? AND id=?')
+        .get<{ description: string; amount: number }>(context.officeId, text(input.entryId));
+      if (!entry) throw new CapabilityError('NOT_FOUND', 'Custa indisponível.');
+      return `Absorver pelo escritório a custa${quoted(entry.description)} de ${brl.format(Number(entry.amount) / 100)}, sem cobrar do cliente. Motivo: ${text(input.reason)}`;
+    }
+    case 'k5_finance_transfer': {
+      const accounts = await database.prepare('SELECT id,name FROM finance_account WHERE office_id=? AND id=ANY(?::text[])')
+        .all<{ id: string; name: string }>(context.officeId, [text(input.fromAccountId), text(input.toAccountId)]);
+      const name = (id: string) => accounts.find(account => account.id === id)?.name;
+      const from = name(text(input.fromAccountId));
+      const to = name(text(input.toAccountId));
+      if (!from || !to) throw new CapabilityError('NOT_FOUND', 'Conta indisponível.');
+      return `Transferir ${brl.format(Number(input.amountCents) / 100)} entre contas do escritório: ${from} → ${to}, em ${text(input.transferredOn)}.`;
+    }
     case 'k5_vault_update_folder_access':
     case 'k5_vault_create_folder': {
       const folder = input.folderId ? await findVaultFolder(context.officeId, text(input.folderId), context.userId) : null;
@@ -252,7 +323,10 @@ export function resourceHref(name: string, result: unknown): string | undefined 
   if (name === 'k5_agenda_delegate_task' && result && typeof result === 'object' && 'url' in result && typeof result.url === 'string') return result.url;
   if (!result || typeof result !== 'object') return undefined;
   if (name === 'k5_ui_open_resource' && 'path' in result && typeof result.path === 'string') return canonicalCanvasHref(result.path) ?? undefined;
-  if (name.startsWith('k5_honorarios_')) return '/app/honorarios';
+  if (name.startsWith('k5_honorarios_')) return '/app/finance?view=honorarios';
+  if (name === 'k5_finance_dre' || name === 'k5_finance_cashflow') return '/app/finance?view=reports';
+  if (financeSummaries.has(name)) return '/app/finance';
+  if (name.startsWith('k5_finance_')) return '/app/finance?view=entries';
   if (name.startsWith('k5_messages_')) return '/app/messages';
   if (name.startsWith('k5_collaboration_')) return officeHref('associates');
   const value = result as Record<string, { id?: string; caseId?: string | null } | string | undefined>;

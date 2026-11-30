@@ -207,6 +207,7 @@ export const agentConfirmedCapabilities = [
   'k5_case_pages_create', 'k5_case_pages_update', 'k5_case_pages_publish', 'k5_case_pages_restore',
   ...centralApprovalCapabilities, 'k5_calendar_share_event', 'k5_agent_settings_change', 'k5_messages_send',
   'k5_honorarios_reverse', 'k5_honorarios_cancel',
+  'k5_finance_reverse_settlement', 'k5_finance_cancel_entry',
   'k5_whatsapp_send',
   'k5_vault_delete_case', 'k5_vault_delete_document', 'k5_vault_delete_folder', 'k5_conversations_delete',
   'k5_judicial_confirm_link', 'k5_judicial_unlink_case', 'k5_judicial_request_refresh', 'k5_artifacts_update',

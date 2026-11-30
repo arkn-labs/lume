@@ -13,7 +13,7 @@ import { ownedArtifact } from '@/lib/ai-store';
 import { readVaultDocumentFile } from '@/lib/vault';
 import { exportDocument } from '@/lib/document-export';
 import { exportPdf } from '@/lib/document-pdf';
-import { getCharge } from '@/lib/honorarios/charges';
+import { chargeDocumentTitle, getCharge } from '@/lib/honorarios/charges';
 import type { AuditRequest } from '@/lib/office-audit/request';
 import { listPortalSignEnvelopes } from '@/lib/sign/portal-read';
 import { requirePortalCase } from './cases';
@@ -386,7 +386,7 @@ export async function downloadClientCharge(context: ClientContext, accessId: str
     return { bytes: file.buffer, name: file.name, mimeType: file.mimeType };
   }
   if (!charge.pdfUrl || version !== String(charge.version)) throw conflict();
-  const bytes = await exportPdf(await exportDocument(`# Cobrança de honorários\n\n${charge.message.split('\n').join('\n\n')}`));
+  const bytes = await exportPdf(await exportDocument(`# ${chargeDocumentTitle(charge)}\n\n${charge.message.split('\n').join('\n\n')}`));
   const current = await chargeForClient(access, installmentId, true);
   await clientAccess(context, accessId);
   if (!current.pdfUrl || current.version !== charge.version || current.installment.pendingCents !== charge.installment.pendingCents) throw conflict();

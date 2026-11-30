@@ -20,12 +20,12 @@ const paymentColumns = `p.id,p.state,p.provider_status AS "providerStatus",p.amo
   p.invoice_url AS "invoiceUrl",p.failure,p.environment,p.created_at AS "createdAt",
   (p.state='creating' AND (p.lease_until IS NULL OR p.lease_until<CURRENT_TIMESTAMP)) AS unconfirmed`;
 
-type Installment = { clientId: string; clientName: string; clientEmail: string | null; title: string; number: number; installmentCount: number;
+type Installment = { clientId: string; clientName: string; clientEmail: string | null; title: string; origin: 'fee' | 'reimbursement'; number: number; installmentCount: number;
   dueOn: string; pendingCents: number; cancelled: boolean };
 
 /** The installment's own agreement, owned by this person in the active office; optionally locked for a write. */
 async function installment(tx: Pick<Transaction, 'prepare'>, context: WorkspaceContext, installmentId: string, lock = false): Promise<Installment> {
-  const row = await tx.prepare(`SELECT a.client_id AS "clientId",c.name AS "clientName",c.email AS "clientEmail",a.title,i.number,
+  const row = await tx.prepare(`SELECT a.client_id AS "clientId",c.name AS "clientName",c.email AS "clientEmail",a.title,a.origin,i.number,
     (SELECT COUNT(*)::int FROM honorario_installment n WHERE n.office_id=i.office_id AND n.agreement_id=i.agreement_id) AS "installmentCount",
     i.due_on AS "dueOn",(a.cancelled_at IS NOT NULL) AS cancelled,
     (i.amount_cents-COALESCE((SELECT SUM(r.amount_cents) FROM honorario_receipt r WHERE r.office_id=i.office_id AND r.installment_id=i.id
@@ -119,9 +119,10 @@ async function attempt(context: WorkspaceContext, claimed: NonNullable<Awaited<R
   try {
     const reference = asaasReference(claimed.id);
     const existing = lookFirst ? (await asaasRequest(credential.environment, credential.apiKey, 'GET', `/payments?externalReference=${encodeURIComponent(reference)}&limit=1`, paymentList)).data[0] : undefined;
+    const prefix = details.origin === 'reimbursement' && !/^reembolso\b/i.test(details.title) ? 'Reembolso de custas — ' : '';
     const remote = existing ?? await asaasRequest(credential.environment, credential.apiKey, 'POST', '/payments', remotePayment, {
       customer: claimed.customerId, billingType: 'UNDEFINED', value: Number((claimed.amountCents / 100).toFixed(2)), dueDate: claimed.dueOn,
-      description: `${details.title} — parcela ${details.number} de ${details.installmentCount}`.slice(0, 500), externalReference: reference,
+      description: `${prefix}${details.title} — parcela ${details.number} de ${details.installmentCount}`.slice(0, 500), externalReference: reference,
     });
     await settle(context.officeId, claimed.id, remote);
   } catch (error) {

@@ -76,9 +76,8 @@ export function VaultCaseView({ vaultCase, folders, path, initialDocuments, init
   const caseActive = useCanvasActive();
   useEffect(() => { if (!caseActive) clearReads(); }, [caseActive]);
   useEffect(() => () => clearReads(), []);
-  const honorariosOpen = useModuleOpen('honorarios');
   const processesOpen = useModuleOpen('publications') && !external;
-  const allowed = { processes: processesOpen, honorarios: honorariosOpen };
+  const allowed = { processes: processesOpen };
 
   const query = `caseId=${encodeURIComponent(vaultCase.id)}&folderId=${folderId ? encodeURIComponent(folderId) : "root"}`;
   const { documents, setDocuments, refresh, firstPage, pagination } = usePolledDocuments(query, initialDocuments, initialTotal);
@@ -289,7 +288,7 @@ export function VaultCaseView({ vaultCase, folders, path, initialDocuments, init
                 {!external && <DropdownMenuItem onSelect={() => void askSignature.start({ caseId: vaultCase.id, subject: vaultCase.name })}><PencilLineIcon aria-hidden="true" />Pedir assinatura</DropdownMenuItem>}
                 <DropdownMenuItem onSelect={() => setEditing(value => !value)}><PencilSimpleIcon aria-hidden="true" />{editing ? 'Fechar edição' : 'Editar caso'}</DropdownMenuItem>
                 {processesOpen && <DropdownMenuItem onSelect={() => show(tab, 'processes')}><GavelIcon aria-hidden="true" />Processos vinculados</DropdownMenuItem>}
-                {honorariosOpen && <DropdownMenuItem onSelect={() => show(tab, 'honorarios')}><WalletIcon aria-hidden="true" />Honorários</DropdownMenuItem>}
+                <DropdownMenuItem onSelect={() => show(tab, 'honorarios')}><WalletIcon aria-hidden="true" />Honorários</DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => setPolicyOpen(true)}><SparkleIcon aria-hidden="true" />Permissão do Sig</DropdownMenuItem>
                 {!external && <DropdownMenuItem onSelect={toggleDrive}><ArrowSquareInIcon aria-hidden="true" />{driveOpen ? "Fechar Google Drive" : "Importar do Google Drive"}</DropdownMenuItem>}
                 {!external && <><DropdownMenuSeparator /><DropdownMenuItem variant="destructive" onSelect={() => setDeleting(true)}><TrashIcon aria-hidden="true" />Excluir caso</DropdownMenuItem></>}

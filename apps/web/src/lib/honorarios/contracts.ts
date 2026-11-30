@@ -14,15 +14,18 @@ export const honorarioAgreementDto = z.object({
   pricing: feePricing.nullable().default(null),
   id, ...reference, notes: z.string(), status: z.enum(['active', 'cancelled']), ...balances, canManage: z.boolean(),
   createdAt: instant, cancelledAt: instant.nullable(), cancelReason: z.string().nullable(),
+  origin: z.enum(['fee', 'reimbursement']).default('fee'), categoryId: id.nullable().default(null),
 });
 export const honorarioInstallmentDto = z.object({
   id, agreementId: id, number: z.number().int().positive(), installmentCount: z.number().int().positive(),
   ...reference, dueOn: civilDate, amountCents: cents, receivedCents: cents, pendingCents: cents,
   status: z.enum(['pending', 'partial', 'received', 'cancelled']), overdue: z.boolean(), canManage: z.boolean(),
+  origin: z.enum(['fee', 'reimbursement']).default('fee'),
 });
 export const honorarioReceiptDto = z.object({
   id, installmentId: id, amountCents: amount, receivedOn: civilDate, method: paymentMethod,
   notes: z.string(), createdAt: instant, createdByName: z.string(),
+  accountId: id.nullable().default(null), accountName: z.string().nullable().default(null),
   reversal: z.object({ reason: z.string(), createdAt: instant, createdByName: z.string() }).nullable(),
 });
 export const honorarioDetailDto = z.object({ agreement: honorarioAgreementDto, installments: z.array(honorarioInstallmentDto), receipts: z.array(honorarioReceiptDto) });
@@ -38,9 +41,10 @@ export const getHonorarioInput = z.object({ agreementId: id });
 export const honorariosOptionsInput = z.object({ purpose: z.enum(['create', 'filter']).default('create'), query: z.string().trim().max(180).optional(), clientId: id.optional(), caseId: id.optional(), limit: z.number().int().min(1).max(100).default(50) });
 export const createHonorarioInput = z.object({
   clientId: id, caseId: id.nullable().default(null), title: z.string().trim().min(2).max(180), notes: z.string().trim().max(4000).default(''),
+  categoryId: id.nullable().optional(),
   installments: z.array(z.object({ amountCents: amount, dueOn: civilDate })).min(1).max(120), idempotencyKey: key,
 }).refine(v => v.installments.reduce((sum, row) => sum + row.amountCents, 0) <= 99_999_999_999, 'O total excede o valor permitido.');
-export const receiveHonorarioInput = z.object({ installmentId: id, amountCents: amount, receivedOn: civilDate, method: paymentMethod, notes: z.string().trim().max(2000).default(''), idempotencyKey: key });
+export const receiveHonorarioInput = z.object({ installmentId: id, amountCents: amount, receivedOn: civilDate, method: paymentMethod, notes: z.string().trim().max(2000).default(''), accountId: id.nullable().optional(), idempotencyKey: key });
 export const reverseHonorarioInput = z.object({ receiptId: id, reason: z.string().trim().min(3).max(1000), idempotencyKey: key, approvalId: z.string().uuid().optional() });
 export const cancelHonorarioInput = z.object({ agreementId: id, reason: z.string().trim().min(3).max(1000), idempotencyKey: key, approvalId: z.string().uuid().optional() });
 export type HonorarioAgreement = z.output<typeof honorarioAgreementDto>;

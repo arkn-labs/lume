@@ -386,7 +386,7 @@ test('a month of an extra module needs a paid plan, opens the module once, stack
     const stored = await testDb.prepare('SELECT product_id AS "productId" FROM billing_checkout WHERE id=?').get<{ productId: string }>(first);
     assert.equal(stored?.productId, 'lume-modulo-calc-3900');
     assert.equal((await startModuleCheckout(payer, 'calc')).url, url, 'the pending month is reused');
-    assert.notEqual((await startModuleCheckout(payer, 'honorarios')).url, url, 'another module is another payment, even at the same price');
+    assert.notEqual((await startModuleCheckout(payer, 'publications')).url, url, 'another module is another payment, even at the same price');
 
     const before = new Date();
     const payment = remote.pay(first);

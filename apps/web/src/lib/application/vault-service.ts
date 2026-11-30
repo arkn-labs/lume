@@ -119,13 +119,26 @@ export async function deleteCase(context: WorkspaceContext, input: CapabilityInp
       if (await tx.prepare("SELECT 1 FROM vault_folder WHERE case_id=? AND office_id=? AND deleted_at IS NULL AND visibility<>'public'").get(input.caseId, context.officeId))
         throw new CapabilityError('CONFLICT', 'Este caso contém pastas com acesso reservado. Preserve essas pastas antes de mover o conteúdo.');
     }
+    // Preserve financial receipts attached to active entries by moving them to the office Library
+    // before deleting the case's remaining documents; repoint finance case links on merge.
+    if (input.targetCaseId) {
+      await tx.prepare("UPDATE vault_document SET case_id=?,folder_id=NULL,scope='case',updated_at=CURRENT_TIMESTAMP WHERE case_id=? AND office_id=? AND deleted_at IS NULL")
+        .run(input.targetCaseId, input.caseId, context.officeId);
+      await tx.prepare('UPDATE finance_entry SET case_id=?,updated_at=CURRENT_TIMESTAMP WHERE case_id=? AND office_id=?')
+        .run(input.targetCaseId, input.caseId, context.officeId);
+      await tx.prepare('UPDATE finance_recurrence SET case_id=?,updated_at=CURRENT_TIMESTAMP WHERE case_id=? AND office_id=?')
+        .run(input.targetCaseId, input.caseId, context.officeId);
+    } else {
+      await tx.prepare(`UPDATE vault_document SET case_id=NULL,folder_id=NULL,scope='library',updated_at=CURRENT_TIMESTAMP
+        WHERE case_id=? AND office_id=? AND deleted_at IS NULL
+          AND id IN (SELECT receipt_document_id FROM finance_entry WHERE office_id=? AND receipt_document_id IS NOT NULL AND cancelled_at IS NULL)`)
+        .run(input.caseId, context.officeId, context.officeId);
+    }
     const doomed = input.targetCaseId ? [] : await tx.prepare('SELECT id FROM vault_document WHERE case_id=? AND office_id=? AND deleted_at IS NULL')
       .all<{ id: string }>(input.caseId, context.officeId);
     const keys = doomed.length ? await storedNamesForCase(context.officeId, input.caseId, tx) : [];
     await assertCapabilityAllowed(context, 'k5_vault_delete_case', tx);
-    if (input.targetCaseId) await tx.prepare("UPDATE vault_document SET case_id=?,folder_id=NULL,scope='case',updated_at=CURRENT_TIMESTAMP WHERE case_id=? AND office_id=? AND deleted_at IS NULL")
-      .run(input.targetCaseId, input.caseId, context.officeId);
-    else {
+    if (!input.targetCaseId) {
       await tx.prepare("UPDATE vault_document SET deleted_at=CURRENT_TIMESTAMP,status='failed',error_message='Caso excluído.',updated_at=CURRENT_TIMESTAMP WHERE case_id=? AND office_id=? AND deleted_at IS NULL").run(input.caseId, context.officeId);
       await tx.prepare("UPDATE knowledge_index_job SET status='cancelled',updated_at=CURRENT_TIMESTAMP WHERE office_id=? AND status IN ('queued','running') AND document_id IN (SELECT id FROM vault_document WHERE case_id=? AND office_id=?)").run(context.officeId, input.caseId, context.officeId);
       await tx.prepare('DELETE FROM vault_document_chunk WHERE office_id=? AND document_id IN (SELECT id FROM vault_document WHERE case_id=? AND office_id=?)').run(context.officeId, input.caseId, context.officeId);
@@ -215,6 +228,11 @@ export async function deleteDocument(context: WorkspaceContext, input: Capabilit
   const keys = await aclTransaction(async tx => {
     await assertCapabilityAllowed(context, 'k5_vault_delete_document', tx);
     const current = await requireDocument(context, input.documentId, tx);
+    const attachedReceipt = await tx.prepare('SELECT 1 FROM finance_entry WHERE office_id=? AND receipt_document_id=? AND cancelled_at IS NULL LIMIT 1')
+      .get(context.officeId, input.documentId);
+    if (attachedReceipt) {
+      throw new CapabilityError('CONFLICT', 'Este arquivo está anexado como comprovante no Financeiro. Desvincule o comprovante antes de excluí-lo.');
+    }
     const versions = await tx.prepare('SELECT stored_name AS "storedName" FROM vault_document_version WHERE document_id=? AND office_id=?')
       .all<{ storedName: string }>(input.documentId, context.officeId);
     await assertCapabilityAllowed(context, 'k5_vault_delete_document', tx);

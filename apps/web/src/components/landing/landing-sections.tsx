@@ -127,7 +127,7 @@ const moduleDetails: Record<string, { title: string; description: string }> = {
   },
   "Propostas OAB": {
     title: "Propostas e tabelas de honorários OAB",
-    description: "Consulte tabelas da OAB e monte propostas versionadas com contratação, êxito estimado e total antes de fechar com o cliente. Módulo extra Honorários.",
+    description: "Consulte tabelas da OAB e monte propostas versionadas com contratação, êxito estimado e total antes de fechar com o cliente. Incluído no Financeiro do plano.",
   },
   "Playbooks": {
     title: "Roteiros jurídicos prontos para o Sig",

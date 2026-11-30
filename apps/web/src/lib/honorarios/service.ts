@@ -7,6 +7,7 @@ import { CapabilityError } from '@/lib/capabilities/errors';
 import { caseAccess } from '@/lib/collaboration/access';
 import { requireAgentApproval } from '@/lib/application/approvals-service';
 import * as contract from './contracts';
+import { syncReimbursementForAgreement } from '@/lib/finance/reimbursements';
 
 const missing = () => new CapabilityError('NOT_FOUND', 'Registro não encontrado neste escritório.');
 const conflict = (message: string) => new CapabilityError('CONFLICT', message);
@@ -40,7 +41,8 @@ const installmentRows = `${accessibleAgreements}, received AS (
     (i.amount_cents-COALESCE(r.cents,0))::bigint AS pendingCents,
     CASE WHEN a.cancelled_at IS NOT NULL THEN 'cancelled' WHEN COALESCE(r.cents,0)=i.amount_cents THEN 'received'
       WHEN COALESCE(r.cents,0)>0 THEN 'partial' ELSE 'pending' END AS status,
-    (a.cancelled_at IS NULL AND i.due_on<?::date AND COALESCE(r.cents,0)<i.amount_cents) AS overdue
+    (a.cancelled_at IS NULL AND i.due_on<?::date AND COALESCE(r.cents,0)<i.amount_cents) AS overdue,
+    a.origin
   FROM honorario_installment i JOIN visible_agreements a ON a.office_id=i.office_id AND a.id=i.agreement_id
   JOIN crm_client c ON c.office_id=a.office_id AND c.id=a.client_id
   LEFT JOIN vault_case k ON k.office_id=a.case_office_id AND k.id=a.case_id
@@ -50,6 +52,7 @@ const installmentRows = `${accessibleAgreements}, received AS (
 async function detail(tx: Transaction, context: WorkspaceContext, agreementId: string) {
   const agreement = await tx.prepare(`${accessibleAgreements} SELECT a.id,a.office_id,a.canManage,a.title,a.notes,CASE WHEN a.canManage THEN a.pricing ELSE NULL END AS pricing,a.client_id AS clientId,c.name AS clientName,
     a.case_id AS caseId,k.name AS caseName,a.created_at AS createdAt,a.cancelled_at AS cancelledAt,a.cancel_reason AS cancelReason,
+    a.origin,a.category_id AS categoryId,
     CASE WHEN a.cancelled_at IS NULL THEN 'active' ELSE 'cancelled' END AS status
     FROM visible_agreements a JOIN crm_client c ON c.office_id=a.office_id AND c.id=a.client_id
     LEFT JOIN vault_case k ON k.office_id=a.case_office_id AND k.id=a.case_id WHERE a.id=?`).get(...accessParams(context), agreementId);
@@ -58,10 +61,12 @@ async function detail(tx: Transaction, context: WorkspaceContext, agreementId: s
     .all(...accessParams(context), todayInSaoPaulo(), agreementId));
   const receipts = await tx.prepare(`SELECT r.id,r.installment_id AS installmentId,r.amount_cents AS amountCents,
     r.received_on AS receivedOn,r.method,r.notes,r.created_at AS createdAt,u.name AS createdByName,
+    r.account_id AS accountId,fa.name AS accountName,
     CASE WHEN v.receipt_id IS NULL THEN NULL ELSE json_build_object('reason',v.reason,'createdAt',
       to_char(v.created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),'createdByName',vu.name) END AS reversal
     FROM honorario_receipt r JOIN honorario_installment i ON i.office_id=r.office_id AND i.id=r.installment_id
-    JOIN user u ON u.id=r.created_by LEFT JOIN honorario_receipt_reversal v ON v.office_id=r.office_id AND v.receipt_id=r.id
+    JOIN user u ON u.id=r.created_by LEFT JOIN finance_account fa ON fa.office_id=r.office_id AND fa.id=r.account_id
+    LEFT JOIN honorario_receipt_reversal v ON v.office_id=r.office_id AND v.receipt_id=r.id
     LEFT JOIN user vu ON vu.id=v.created_by WHERE r.office_id=? AND i.agreement_id=? ORDER BY r.created_at,r.id`).all(agreement.office_id, agreementId);
   const totalCents = installments.reduce((sum, i) => sum + i.amountCents, 0);
   const receivedCents = installments.reduce((sum, i) => sum + i.receivedCents, 0);
@@ -158,9 +163,11 @@ export async function createHonorario(context: WorkspaceContext, raw: z.input<ty
     if (!await tx.prepare('SELECT id FROM crm_client WHERE office_id=? AND id=? FOR KEY SHARE').get(context.officeId, input.clientId)) throw missing();
     const caseOfficeId = input.caseId ? (await caseAccess(context.userId, input.caseId, tx)).officeId : null;
     if (input.caseId && !await tx.prepare('SELECT id FROM vault_case WHERE office_id=? AND id=? AND deleted_at IS NULL FOR SHARE').get(caseOfficeId, input.caseId)) throw missing();
+    if (input.categoryId && !await tx.prepare(`SELECT id FROM finance_category WHERE office_id=? AND id=? AND kind='income' AND archived_at IS NULL FOR KEY SHARE`)
+      .get(context.officeId, input.categoryId)) throw new CapabilityError('INVALID', 'Escolha uma categoria de receita ativa deste escritório.');
     const agreementId = randomUUID();
-    await tx.prepare('INSERT INTO honorario_agreement(id,office_id,client_id,case_id,case_office_id,title,notes,created_by) VALUES(?,?,?,?,?,?,?,?)')
-      .run(agreementId, context.officeId, input.clientId, input.caseId, caseOfficeId, input.title, input.notes, context.userId);
+    await tx.prepare('INSERT INTO honorario_agreement(id,office_id,client_id,case_id,case_office_id,title,notes,created_by,category_id) VALUES(?,?,?,?,?,?,?,?,?)')
+      .run(agreementId, context.officeId, input.clientId, input.caseId, caseOfficeId, input.title, input.notes, context.userId, input.categoryId ?? null);
     for (const [index, row] of input.installments.entries()) await tx.prepare('INSERT INTO honorario_installment(id,office_id,agreement_id,number,due_on,amount_cents) VALUES(?,?,?,?,?,?)')
       .run(randomUUID(), context.officeId, agreementId, index + 1, row.dueOn, row.amountCents);
     return agreementId;
@@ -180,8 +187,15 @@ export async function receiveHonorario(context: WorkspaceContext, raw: z.input<t
     const installment = current.installments.find(i => i.id === input.installmentId);
     if (!installment) throw missing();
     if (input.amountCents > installment.pendingCents) throw conflict('O recebimento excede o saldo desta parcela.');
-    await tx.prepare('INSERT INTO honorario_receipt(id,office_id,installment_id,amount_cents,received_on,method,notes,created_by) VALUES(?,?,?,?,?,?,?,?)')
-      .run(randomUUID(), context.officeId, input.installmentId, input.amountCents, input.receivedOn, input.method, input.notes, context.userId);
+    if (input.accountId) {
+      const account = await tx.prepare('SELECT initial_balance_on FROM finance_account WHERE office_id=? AND id=? AND archived_at IS NULL FOR SHARE')
+        .get<{ initial_balance_on: string }>(context.officeId, input.accountId);
+      if (!account) throw new CapabilityError('INVALID', 'Escolha uma conta financeira ativa deste escritório.');
+      if (input.receivedOn < account.initial_balance_on) throw new CapabilityError('INVALID', 'O recebimento não pode ser anterior à data de abertura da conta escolhida.');
+    }
+    await tx.prepare('INSERT INTO honorario_receipt(id,office_id,installment_id,amount_cents,received_on,method,notes,created_by,account_id) VALUES(?,?,?,?,?,?,?,?,?)')
+      .run(randomUUID(), context.officeId, input.installmentId, input.amountCents, input.receivedOn, input.method, input.notes, context.userId, input.accountId ?? null);
+    await syncReimbursementForAgreement(tx, context.officeId, agreementId);
     return agreementId;
   });
 }
@@ -197,6 +211,7 @@ export async function reverseHonorario(context: WorkspaceContext, raw: z.input<t
     await lockAgreement(tx, context, agreementId);
     if (await tx.prepare('SELECT 1 FROM honorario_receipt_reversal WHERE office_id=? AND receipt_id=?').get(context.officeId, input.receiptId)) throw conflict('Este recebimento já foi estornado.');
     await tx.prepare('INSERT INTO honorario_receipt_reversal(office_id,receipt_id,reason,created_by) VALUES(?,?,?,?)').run(context.officeId, input.receiptId, input.reason, context.userId);
+    await syncReimbursementForAgreement(tx, context.officeId, agreementId);
     return agreementId;
   });
 }
@@ -211,6 +226,7 @@ export async function cancelHonorario(context: WorkspaceContext, raw: z.input<ty
     if (current.agreement.receivedCents !== 0) throw conflict('Estorne os recebimentos antes de cancelar este honorário.');
     await tx.prepare('UPDATE honorario_agreement SET cancelled_at=CURRENT_TIMESTAMP,cancelled_by=?,cancel_reason=? WHERE office_id=? AND id=?')
       .run(context.userId, input.reason, context.officeId, input.agreementId);
+    await syncReimbursementForAgreement(tx, context.officeId, input.agreementId);
     return input.agreementId;
   });
 }

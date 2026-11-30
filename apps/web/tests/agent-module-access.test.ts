@@ -24,7 +24,7 @@ async function fixture(): Promise<WorkspaceContext & { invocation: 'webmcp' }> {
   await testDb.prepare('INSERT INTO user(id,email,name) VALUES(?,?,?)').run(userId, `${userId}@example.test`, 'Pessoa');
   await testDb.prepare('INSERT INTO office(id,name) VALUES(?,?)').run(officeId, 'Escritório');
   await testDb.prepare('INSERT INTO office_member(id,office_id,user_id) VALUES(?,?,?)').run(randomUUID(), officeId, userId);
-  await openModules(officeId, ['honorarios', 'calc']);
+  await openModules(officeId, ['calc']);
   return { officeId, userId,sessionId:await fixtureSession(userId), invocation: 'webmcp' as const };
 }
 async function proposal(call: Promise<unknown>) {

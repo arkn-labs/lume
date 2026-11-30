@@ -11,6 +11,12 @@ const missing = () => new CapabilityError('NOT_FOUND', 'Cobrança não encontrad
 const conflict = (message: string) => new CapabilityError('CONFLICT', message);
 const currency = (cents: number) => (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const ASAAS_LINE = 'Pague pelo link (PIX, boleto ou cartão): ';
+const REIMBURSEMENT_LABEL = 'Reembolso de custas';
+
+/** Title of the charge document: reimbursement agreements never read as fees to the client. */
+export function chargeDocumentTitle(charge: Pick<contract.HonorarioCharge, 'installment'>) {
+  return charge.installment.origin === 'reimbursement' ? `Cobrança de ${REIMBURSEMENT_LABEL.toLowerCase()}` : 'Cobrança de honorários';
+}
 
 /** Puts the installment's open Asaas link in the message, replacing any earlier one, so a replay never shows a stale link. */
 async function withAsaasLink(tx: Transaction, context: WorkspaceContext, installmentId: string, message: string) {
@@ -44,7 +50,7 @@ async function view(tx: Transaction, context: WorkspaceContext, installmentId: s
     CASE WHEN a.cancelled_at IS NOT NULL THEN 'cancelled' WHEN COALESCE(r.cents,0)=i.amount_cents THEN 'received'
       WHEN COALESCE(r.cents,0)>0 THEN 'partial' ELSE 'pending' END AS status,
     (a.cancelled_at IS NULL AND i.due_on<(CURRENT_TIMESTAMP AT TIME ZONE 'America/Sao_Paulo')::date AND COALESCE(r.cents,0)<i.amount_cents) AS overdue,
-    TRUE AS canManage
+    TRUE AS canManage,a.origin
     FROM honorario_installment i JOIN honorario_agreement a ON a.office_id=i.office_id AND a.id=i.agreement_id
     JOIN crm_client c ON c.office_id=a.office_id AND c.id=a.client_id
     LEFT JOIN vault_case k ON k.office_id=a.case_office_id AND k.id=a.case_id
@@ -62,7 +68,8 @@ async function view(tx: Transaction, context: WorkspaceContext, installmentId: s
   const result = contract.chargeDto.parse({ installment, officeName: row.office_name, beneficiaryName: row.beneficiary_name,
     version: 0, pixKey: '', instructions: '', boleto: null, remindersEnabled: true, ...settings, history, portalPublished: Boolean(publication), message: '', pdfUrl: null });
   const i = result.installment;
-  result.message = [result.officeName, `Olá, ${i.clientName}.`, `${i.title} — parcela ${i.number} de ${i.installmentCount}`,
+  result.message = [result.officeName, `Olá, ${i.clientName}.`, i.origin === 'reimbursement' ? `${REIMBURSEMENT_LABEL} adiantadas pelo escritório.` : '',
+    `${i.title} — parcela ${i.number} de ${i.installmentCount}`,
     `Saldo a pagar: ${currency(i.pendingCents)}`, `Vencimento: ${i.dueOn.split('-').reverse().join('/')}`,
     `Beneficiário informado: ${result.beneficiaryName}`, result.pixKey ? `Chave PIX: ${result.pixKey}` : '', result.instructions,
     result.boleto ? 'Boleto anexado separadamente.' : '', 'Após pagar, envie o comprovante para conferência.'].filter(Boolean).join('\n');

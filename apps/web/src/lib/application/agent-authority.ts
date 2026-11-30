@@ -49,6 +49,13 @@ const criticalEffects = {
   k5_honorarios_cancel: 'financial',
   k5_honorarios_quote_bill: 'financial',
   k5_honorarios_charge_sent: 'financial',
+  k5_finance_create_entry: 'financial',
+  k5_finance_settle_entry: 'financial',
+  k5_finance_reverse_settlement: 'financial',
+  k5_finance_cancel_entry: 'financial',
+  k5_finance_bill_reimbursement: 'financial',
+  k5_finance_write_off_reimbursement: 'financial',
+  k5_finance_transfer: 'financial',
 } as const satisfies Partial<Record<CapabilityName, string>>;
 
 type Effect = (typeof criticalEffects)[keyof typeof criticalEffects];
@@ -100,4 +107,6 @@ export const executorApprovedEffects: ReadonlySet<string> = new Set<CapabilityNa
   'k5_docx_save', 'k5_docx_transform', 'k5_docx_ensure_part', 'k5_drive_import_file', 'k5_gmail_import_attachment',
   'k5_memory_clear', 'k5_honorarios_create', 'k5_honorarios_receive', 'k5_honorarios_quote_bill',
   'k5_honorarios_charge_prepare', 'k5_honorarios_charge_sent',
+  'k5_finance_create_entry', 'k5_finance_settle_entry', 'k5_finance_bill_reimbursement',
+  'k5_finance_write_off_reimbursement', 'k5_finance_transfer',
 ]);

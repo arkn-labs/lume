@@ -15,7 +15,7 @@ export const navIcons: Record<NavSlug, ComponentType<{ className?: string }>> = 
   calendar: CalendarDotsIcon,
   office: BriefcaseIcon,
   playbooks: BookOpenTextIcon,
-  honorarios: WalletIcon,
+  finance: WalletIcon,
   calc: CalculatorIcon,
   email: EnvelopeIcon,
   messages: ChatsIcon,

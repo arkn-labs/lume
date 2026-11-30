@@ -12,14 +12,12 @@ import * as service from '../src/lib/honorarios/service';
 import { CapabilityError } from '../src/lib/capabilities/errors';
 import { approvalIdFromMessage } from '../src/lib/application/approvals-service';
 import { decideAgentApproval, describeAgentApproval } from '../src/lib/application/agent-approvals';
-import { openModules } from './support/open-module';
 
 async function fixture() {
   const officeId = randomUUID(); const userId = randomUUID(); const caseId = randomUUID(); const clientId = randomUUID();
   await testDb.prepare('INSERT INTO user(id,email,name) VALUES(?,?,?)').run(userId, `${userId}@test.local`, 'Administradora');
   await testDb.prepare('INSERT INTO office(id,name) VALUES(?,?)').run(officeId, 'Escritório');
   await testDb.prepare('INSERT INTO office_member(id,office_id,user_id) VALUES(?,?,?)').run(randomUUID(), officeId, userId);
-  await openModules(officeId, ['honorarios']);
   await testDb.prepare('INSERT INTO vault_case(id,office_id,name,created_by) VALUES(?,?,?,?)').run(caseId, officeId, 'Caso próprio', userId);
   await testDb.prepare("INSERT INTO crm_client(id,office_id,name,stage,created_at,updated_at) VALUES(?,?,?,'active',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)").run(clientId, officeId, 'Maria Silva');
   return { context: { officeId, userId } as WorkspaceContext, caseId, clientId };

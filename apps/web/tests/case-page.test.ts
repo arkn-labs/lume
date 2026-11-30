@@ -3,7 +3,7 @@ import test from 'node:test';
 import type { CaseTask } from '../src/lib/case-tasks/contracts';
 import { asideTasks, caseConversationRows, casePlace, deadlinePhrase, deadlineTimeline, deadlineTone, sectionParam } from '../src/components/casos/case-page-model';
 
-const all = { processes: true, honorarios: true };
+const all = { processes: true };
 
 test('old section links land on the new tabs, menu panels and aside', () => {
   assert.deepEqual(casePlace(undefined, all), { tab: 'files', panel: null, tasks: false, sharing: false });
@@ -17,10 +17,10 @@ test('old section links land on the new tabs, menu panels and aside', () => {
   assert.equal(casePlace('nonsense', all).tab, 'files');
 });
 
-test('a panel the person may not open falls back to Arquivos', () => {
-  const none = { processes: false, honorarios: false };
+test('a panel the person may not open falls back to Arquivos, while Honorários stays available', () => {
+  const none = { processes: false };
   assert.deepEqual(casePlace('processes', none), { tab: 'files', panel: null, tasks: false, sharing: false });
-  assert.equal(casePlace('honorarios', none).panel, null);
+  assert.equal(casePlace('honorarios', none).panel, 'honorarios');
 });
 
 test('the address names the tab or panel on screen, and Arquivos is the bare case', () => {
@@ -33,7 +33,7 @@ test('the address names the tab or panel on screen, and Arquivos is the bare cas
 test('a triage link opens its own tab in the case, even when it must explain that access is unavailable', () => {
   assert.equal(sectionParam('triage', null), 'triage');
   assert.equal(casePlace('triage', all).tab, 'triage');
-  assert.equal(casePlace('triage', { processes: false, honorarios: false }).tab, 'triage');
+  assert.equal(casePlace('triage', { processes: false }).tab, 'triage');
 });
 
 test('deadlines read in words and are urgent within three days or late', () => {

@@ -5,6 +5,7 @@ import { casePageCapabilities } from '@/lib/case-pages/contracts';
 import { caseTaskCapabilities } from '@/lib/case-tasks/contracts';
 import { agendaCapabilities } from './agenda';
 import { honorariosCapabilities } from './honorarios';
+import { financeCapabilities } from './finance';
 import { calcCapabilities } from './calc';
 import { annexCapabilities } from './annexes';
 import { docxRevisionCapabilities } from './docx-revision';
@@ -22,7 +23,7 @@ import { AI_PROVIDERS } from '@/lib/ai-provider-names';
 export type CapabilitySurface = 'agent' | 'webmcp';
 
 export type Capability = {
-  module: 'case_pages' | 'case_tasks' | 'vault' | 'knowledge' | 'runs' | 'artifacts' | 'conversations' | 'memory' | 'citations' | 'ui' | 'session' | 'platform' | 'judicial' | 'agenda' | 'research' | 'google' | 'whatsapp' | 'honorarios' | 'calc' | 'collaboration' | 'messages' | 'notifications' | 'agent_settings' | 'help' | 'portal';
+  module: 'case_pages' | 'case_tasks' | 'vault' | 'knowledge' | 'runs' | 'artifacts' | 'conversations' | 'memory' | 'citations' | 'ui' | 'session' | 'platform' | 'judicial' | 'agenda' | 'research' | 'google' | 'whatsapp' | 'honorarios' | 'finance' | 'calc' | 'collaboration' | 'messages' | 'notifications' | 'agent_settings' | 'help' | 'portal';
   description: string;
   effect: 'read' | 'write';
   idempotency?:'cache'|'domain';
@@ -39,7 +40,7 @@ export type Capability = {
 };
 
 export const capabilityIdempotency: Record<Capability['module'], 'cache' | 'domain'> = {
-  google: 'domain', whatsapp: 'domain', honorarios: 'domain', calc: 'domain',
+  google: 'domain', whatsapp: 'domain', honorarios: 'domain', finance: 'domain', calc: 'domain',
   case_tasks: 'domain', case_pages: 'cache', vault: 'cache', knowledge: 'cache', runs: 'cache', artifacts: 'cache', conversations: 'cache',
   memory: 'cache', citations: 'cache', ui: 'cache', session: 'cache', platform: 'cache', judicial: 'cache', agenda: 'cache',
   research: 'cache', collaboration: 'cache', messages: 'cache', notifications: 'cache', agent_settings: 'cache', help: 'cache', portal: 'cache',
@@ -189,7 +190,7 @@ export const judicialJobDto = z.object({
 
 /** A step the Lume declares before doing it (k5_ui_plan): a short title and the module where it happens. */
 export const planStepModules = ['vault', 'knowledge', 'case_pages', 'case_tasks', 'artifacts', 'research', 'agenda', 'google', 'whatsapp', 'messages',
-  'honorarios', 'calc', 'judicial', 'portal', 'citations', 'collaboration', 'notifications', 'conversations', 'web'] as const;
+  'honorarios', 'finance', 'calc', 'judicial', 'portal', 'citations', 'collaboration', 'notifications', 'conversations', 'web'] as const;
 export const planStep = z.object({
   title: z.string().trim().min(2).max(90).describe('O passo como a pessoa o leria: "Ler a contestação e os laudos".'),
   module: z.enum(planStepModules).optional().describe('O módulo do passo, para marcar o passo quando a ferramenta dele rodar.'),
@@ -216,6 +217,7 @@ export const capabilities = {
   ...portalCapabilities,
   ...agendaCapabilities,
   ...honorariosCapabilities,
+  ...financeCapabilities,
   ...calcCapabilities,
   ...annexCapabilities,
   ...docxRevisionCapabilities,

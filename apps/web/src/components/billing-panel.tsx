@@ -5,7 +5,7 @@ import { StatusText, type StatusTone } from '@/components/canvas/canvas-controls
 import { CanvasPage, CanvasSection, viewTitle } from '@/components/canvas/canvas-page';
 import { CanvasMeta } from '@/components/shell/shell-context';
 import { Button } from '@/components/ui/button';
-import { appNavigation } from '@/lib/navigation';
+import { appNavigation, historicalModuleLabels } from '@/lib/navigation';
 import { PLAN_NAME } from '@/lib/billing/plan-copy';
 import type { BillingCheckoutRow } from '@/lib/billing/office-billing';
 import type { UsageMeter } from '@/lib/billing/usage';
@@ -19,7 +19,8 @@ type Overview = { configured: boolean; price: number; paidUntil: string | null; 
 
 const money = (cents: number) => (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const shortDay = planDay;
-const moduleNames = Object.fromEntries(appNavigation.map(item => [item.slug, item.label])) as Record<string, string>;
+/** Old checkouts may name a module no longer sold apart, such as Honorários. */
+const moduleNames: Record<string, string> = { ...historicalModuleLabels, ...Object.fromEntries(appNavigation.map(item => [item.slug, item.label])) };
 const statuses: Record<BillingCheckoutRow['status'], { label: string; tone: StatusTone }> = {
   PENDING: { label: 'Aguardando pagamento', tone: 'warning' }, PAID: { label: 'Pago', tone: 'success' }, EXPIRED: { label: 'Expirado', tone: 'muted' },
   CANCELLED: { label: 'Cancelado', tone: 'muted' }, REFUNDED: { label: 'Reembolsado', tone: 'muted' },

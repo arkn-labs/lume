@@ -4,9 +4,9 @@ import { activeSidebarLink, experimentalModules, HOME_HREF, recentConversations,
 
 const none: ExperimentalAccess = { whatsappEnabled: false, adsEnabled: false, locked: [] };
 
-test('the sidebar links Drive, Agenda, Mensagens, Escritório and Playbooks in that order', () => {
+test('the sidebar links Cofre, Agenda, Mensagens, Escritório, Financeiro and Playbooks in that order', () => {
   assert.deepEqual(sidebarLinks.map(link => [link.label, link.href]), [
-    ['Cofre', '/app/vault'], ['Agenda', '/app/calendar'], ['Mensagens', '/app/messages'], ['Escritório', '/app/office'], ['Playbooks', '/app/playbooks'],
+    ['Cofre', '/app/vault'], ['Agenda', '/app/calendar'], ['Mensagens', '/app/messages'], ['Escritório', '/app/office'], ['Financeiro', '/app/finance'], ['Playbooks', '/app/playbooks'],
   ]);
 });
 
@@ -28,13 +28,15 @@ test('the link for the place on screen is the active one', () => {
   assert.equal(activeSidebarLink('/app/office/clients/c1'), 'office');
   assert.equal(activeSidebarLink('/app/playbooks/revisao-nda'), 'playbooks');
   assert.equal(activeSidebarLink('/app/command-center'), null);
-  assert.equal(activeSidebarLink('/app/honorarios'), null);
+  assert.equal(activeSidebarLink('/app/finance'), 'finance');
+  assert.equal(activeSidebarLink('/app/finance/contas'), 'finance');
+  assert.equal(activeSidebarLink('/app/honorarios'), 'finance');
 });
 
 test('Experimental lists the released modules in test, in the navigation order', () => {
-  assert.deepEqual(experimentalModules(none).map(item => item.slug), ['publications', 'petition-models', 'dataset-review', 'honorarios', 'calc']);
+  assert.deepEqual(experimentalModules(none).map(item => item.slug), ['publications', 'petition-models', 'dataset-review', 'calc']);
   // Pesquisa is not released; the modules that come with the plan never show here.
-  for (const slug of ['research', 'drive', 'vault', 'email', 'whatsapp', 'messages']) assert.equal(experimentalModules({ ...none, whatsappEnabled: true }).some(item => item.slug === slug), false, slug);
+  for (const slug of ['research', 'drive', 'vault', 'email', 'whatsapp', 'messages', 'finance']) assert.equal(experimentalModules({ ...none, whatsappEnabled: true }).some(item => item.slug === slug), false, slug);
 });
 
 test('Anúncios shows only where the office has it', () => {
@@ -45,7 +47,7 @@ test('Anúncios shows only where the office has it', () => {
 test('a module the office has not opened stays listed, marked locked', () => {
   const modules = experimentalModules({ ...none, locked: ['calc'] });
   assert.equal(modules.find(item => item.slug === 'calc')?.locked, true);
-  assert.equal(modules.find(item => item.slug === 'honorarios')?.locked, false);
+  assert.equal(modules.find(item => item.slug === 'publications')?.locked, false);
   assert.equal(modules.find(item => item.slug === 'calc')?.href, '/app/calc');
 });
 

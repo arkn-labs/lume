@@ -12,7 +12,7 @@ function activity(overrides: Partial<AgendaActivity>): AgendaActivity {
 }
 
 function fee(overrides: Partial<HonorarioInstallment>): HonorarioInstallment {
-  return { id: 'f', agreementId: 'g', number: 3, installmentCount: 10, clientId: 'c', clientName: 'Felipe Antunes da Silva', caseId: null, caseName: null, title: 'Honorários', dueOn: '2026-10-07', amountCents: 150000, receivedCents: 0, pendingCents: 150000, status: 'pending', overdue: false, canManage: true, ...overrides };
+  return { id: 'f', agreementId: 'g', number: 3, installmentCount: 10, clientId: 'c', clientName: 'Felipe Antunes da Silva', caseId: null, caseName: null, title: 'Honorários', dueOn: '2026-10-07', amountCents: 150000, receivedCents: 0, pendingCents: 150000, status: 'pending', overdue: false, canManage: true, origin: 'fee', ...overrides };
 }
 
 const publication = (overrides: Partial<JudicialPublication>): JudicialPublication => ({

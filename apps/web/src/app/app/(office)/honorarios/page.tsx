@@ -1,12 +1,10 @@
-import { officePage } from '@/components/lume/canvas-leaf';
-import { requireWorkspace } from '@/lib/session';
-import { HonorariosPanel } from '@/components/honorarios/panel';
+import { redirect } from 'next/navigation';
+import { legacyHonorariosHref, queryOf } from '@/lib/office-routes';
 
-export const metadata = { title: 'Honorários' };
-
-async function HonorariosPage() {
-  await requireWorkspace();
-  return <HonorariosPanel />;
+/**
+ * Honorários is now a view of Financeiro. Notifications, messages and emails still carry
+ * `/app/honorarios…` addresses, so each one sends the person to the view it now lives in.
+ */
+export default async function LegacyHonorariosPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  redirect(legacyHonorariosHref(`/app/honorarios${queryOf(await searchParams)}`)!);
 }
-
-export default officePage('/app/honorarios', HonorariosPage);

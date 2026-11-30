@@ -15,6 +15,7 @@ import { PricingSummary } from './quote-panel';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { WORKSPACE_KEY } from '@/lib/query/workspace-query';
 import { clientHref } from '@/lib/office-routes';
+import { useFinanceOptions } from '@/components/finance/entry-dialogs';
 
 const methods: Record<HonorarioReceipt['method'], string> = { pix: 'Pix', transfer: 'Transferência', cash: 'Dinheiro', card: 'Cartão', boleto: 'Boleto', other: 'Outro' };
 export const installmentStatus: Record<HonorarioInstallment['status'], string> = { pending: 'A receber', partial: 'Recebida em parte', received: 'Recebida', cancelled: 'Cancelada' };
@@ -33,7 +34,7 @@ export function DetailHonorarioDialog({ agreementId, today, close, changed }: { 
   const agreement = detail?.agreement;
   return <Dialog open onOpenChange={open => { if (!open && !busy) close(); }}>
     <DialogContent className={dialogClass} showCloseButton={!busy}>
-      <DialogHeader><DialogTitle className="break-words">{agreement?.title ?? 'Honorário'}</DialogTitle><DialogDescription>{agreement ? agreement.status === 'cancelled' ? 'Honorário cancelado. O histórico permanece disponível.' : 'Parcelas e registros manuais de recebimento.' : 'Carregando detalhes…'}</DialogDescription></DialogHeader>
+      <DialogHeader><DialogTitle className="break-words">{agreement?.title ?? 'Honorário'}</DialogTitle><DialogDescription>{agreement ? agreement.status === 'cancelled' ? `${agreement.origin === 'reimbursement' ? 'Reembolso de custas' : 'Honorário'} cancelado. O histórico permanece disponível.` : agreement.origin === 'reimbursement' ? 'Reembolso de custas · Parcelas e registros de recebimento.' : 'Parcelas e registros manuais de recebimento.' : 'Carregando detalhes…'}</DialogDescription></DialogHeader>
       {error ? <div className="flex flex-wrap items-center gap-3"><Failure message={error} /><Button variant="outline" onClick={() => void query.refetch()}>Tentar novamente</Button></div>
         : !detail || !agreement ? <p role="status" className="text-[13.5px] text-muted-foreground">Carregando honorário…</p>
         : action?.kind === 'charge' ? <ChargeForm installmentId={action.installment.id} back={() => setAction(null)} busy={setBusy} />
@@ -65,7 +66,7 @@ export function DetailHonorarioDialog({ agreementId, today, close, changed }: { 
           <h3 id={`${agreementId}-recebimentos`} className="text-[17px] tracking-[-0.01em]">Histórico de recebimentos</h3>
           {detail.receipts.length ? <div className="flex flex-col">{detail.receipts.map(receipt => <div key={receipt.id} className="py-2.5">
             <div className="flex flex-wrap items-start justify-between gap-3">
-              <div><p className="text-sm"><span className="font-mono text-[12.5px]">{money(receipt.amountCents)}</span> · {methods[receipt.method]}</p><p className="text-[12.5px] text-muted-foreground">{dateLabel(receipt.receivedOn)} · Parcela {detail.installments.find(row => row.id === receipt.installmentId)?.number} · {receipt.createdByName}</p></div>
+              <div><p className="text-sm"><span className="font-mono text-[12.5px]">{money(receipt.amountCents)}</span> · {methods[receipt.method]}{receipt.accountName ? ` · ${receipt.accountName}` : ''}</p><p className="text-[12.5px] text-muted-foreground">{dateLabel(receipt.receivedOn)} · Parcela {detail.installments.find(row => row.id === receipt.installmentId)?.number} · {receipt.createdByName}</p></div>
               {agreement.canManage && !receipt.reversal && agreement.status === 'active' && <Button variant="ghost" className={rowAction} aria-label={`Desfazer recebimento de ${money(receipt.amountCents)}`} onClick={() => setAction({ kind: 'reverse', receipt })}>Desfazer registro</Button>}
             </div>
             {receipt.notes && <p className="mt-1 whitespace-pre-wrap break-words text-[13.5px] text-muted-foreground">{receipt.notes}</p>}
@@ -85,6 +86,10 @@ const rowAction = 'h-11 text-[13px] md:h-[30px]';
 
 function MutationForm({ action, agreementId, today, back, busy, saved }: { action: FinancialAction; agreementId: string; today: string; back: () => void; busy: (value: boolean) => void; saved: (detail: HonorarioDetail) => void }) {
   const form = useRef<HTMLFormElement>(null);
+  const options = useFinanceOptions(action.kind === 'receive');
+  const accounts = options.data?.accounts ?? [];
+  const defaultAccount = accounts.find(a => a.isDefault)?.id ?? accounts[0]?.id ?? '';
+  const [accountId, setAccountId] = useState('');
   const [amount, setAmount] = useState(action.kind === 'receive' ? amountInput(action.installment.pendingCents) : '');
   const [receivedOn, setReceivedOn] = useState(today);
   const [method, setMethod] = useState<HonorarioReceipt['method']>('pix');
@@ -94,10 +99,11 @@ function MutationForm({ action, agreementId, today, back, busy, saved }: { actio
   useEffect(() => { form.current?.querySelector<HTMLInputElement | HTMLTextAreaElement>('input, textarea')?.focus(); }, []);
   useEffect(() => { busy(mutation.pending); return () => busy(false); }, [busy, mutation.pending]);
   const heading = action.kind === 'receive' ? `Recebimento da parcela ${action.installment.number}` : action.kind === 'reverse' ? 'Desfazer recebimento' : 'Cancelar honorário';
+  const effectiveAccountId = accountId || defaultAccount;
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     if (action.kind === 'receive') {
-      const input = { installmentId: action.installment.id, amountCents: parseAmount(amount), receivedOn, method, notes };
+      const input = { installmentId: action.installment.id, amountCents: parseAmount(amount), receivedOn, method, notes, ...(effectiveAccountId ? { accountId: effectiveAccountId } : {}) };
       if (!receiveHonorarioInput.safeParse({ ...input, idempotencyKey: 'validation-only' }).success || !input.amountCents || input.amountCents > action.installment.pendingCents || receivedOn > today) { mutation.setError('Informe um valor dentro do saldo e uma data válida até hoje.'); return; }
       await mutation.submit('receive', input);
     } else {
@@ -110,6 +116,7 @@ function MutationForm({ action, agreementId, today, back, busy, saved }: { actio
     <p className="text-[13.5px] text-muted-foreground">{action.kind === 'receive' ? `Saldo da parcela: ${money(action.installment.pendingCents)}. Este registro é interno e não realiza uma cobrança.` : action.kind === 'reverse' ? `Corrija o registro de ${money(action.receipt.amountCents)}. O histórico será mantido. Esta ação não devolve dinheiro ao cliente.` : 'Todas as parcelas deste honorário serão canceladas. O histórico será mantido.'}</p></div>
     <fieldset disabled={mutation.pending} className="grid min-w-0 gap-4">
       {action.kind === 'receive' ? <>
+        {accounts.length > 0 && <Field label="Conta de destino">{id => <select id={id} className={controlClass} value={effectiveAccountId} onChange={event => setAccountId(event.target.value)}>{accounts.map(acc => <option key={acc.id} value={acc.id}>{acc.name}</option>)}</select>}</Field>}
         <Field label="Valor recebido (R$)">{id => <Input id={id} className="max-md:h-11" required inputMode="decimal" value={amount} onChange={event => setAmount(event.target.value)} />}</Field>
         <Field label="Data do recebimento">{id => <Input id={id} className="max-md:h-11" required type="date" max={today} value={receivedOn} onChange={event => setReceivedOn(event.target.value)} />}</Field>
         <Field label="Meio de recebimento">{id => <select id={id} className={controlClass} value={method} onChange={event => { const parsed = paymentMethod.safeParse(event.target.value); if (parsed.success) setMethod(parsed.data); }}>{paymentMethod.options.map(value => <option key={value} value={value}>{methods[value]}</option>)}</select>}</Field>

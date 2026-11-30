@@ -1,6 +1,6 @@
 import { apiWorkspace, apiError, ApiError } from '@/lib/workspace-api';
 import { workspaceContext } from '@/lib/application/context';
-import { getCharge } from '@/lib/honorarios/charges';
+import { chargeDocumentTitle, getCharge } from '@/lib/honorarios/charges';
 import { exportDocument } from '@/lib/document-export';
 import { exportPdf } from '@/lib/document-pdf';
 import { DocumentPdfError } from '@/lib/document-pdf-contract';
@@ -13,7 +13,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     const charge = await getCharge(context, { installmentId: id });
     if (!charge.pdfUrl || new URL(request.url).searchParams.get('version') !== String(charge.version))
       throw new ApiError(409, 'Reabra a cobrança atual antes de baixar o PDF.');
-    const bytes = await exportPdf(await exportDocument(`# Cobrança de honorários\n\n${charge.message.split('\n').join('\n\n')}`));
+    const bytes = await exportPdf(await exportDocument(`# ${chargeDocumentTitle(charge)}\n\n${charge.message.split('\n').join('\n\n')}`));
     const session = await auth.api.getSession({ headers: request.headers, query: { disableCookieCache: true, disableRefresh: true } });
     if (!session || session.user.id !== context.userId) throw new ApiError(401, 'Entre novamente para continuar.');
     const current = await getCharge(context, { installmentId: id });

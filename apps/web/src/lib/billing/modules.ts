@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { ApiError } from '../api-error';
 import { database, withTransaction, type Transaction } from '../database';
 import { assertPlatformAdmin } from '../platform-core';
-import { appNavigation, extraModuleSlugs, isExtraModule, type ExtraModule } from '../navigation';
+import { appNavigation, extraModuleSlugs, historicalModuleLabels, isExtraModule, type ExtraModule } from '../navigation';
 import type { Capability } from '../capabilities/contracts';
 
 /*
@@ -25,7 +25,8 @@ export type ModuleAccess = {
 };
 
 const labels = Object.fromEntries(appNavigation.map(item => [item.slug, item.label])) as Record<ExtraModule, string>;
-export const moduleLabel = (module: ExtraModule) => labels[module];
+/** A module's name, also for one no longer sold whose old records remain (`historicalModuleLabels`). */
+export const moduleLabel = (module: string) => (labels as Record<string, string>)[module] ?? historicalModuleLabels[module] ?? module;
 
 /** Each extra module's access, in the navigation's order. */
 export async function moduleAccess(officeId: string, db: Transaction = database): Promise<ModuleAccess[]> {
@@ -70,12 +71,12 @@ export async function assertModuleOpen(officeId: string, module: ExtraModule, db
 
 /** The extra module each capability group belongs to. Research is not released, so it is not sold yet. */
 export const capabilityModules: Partial<Record<Capability['module'], ExtraModule>> = {
-  judicial: 'publications', honorarios: 'honorarios', calc: 'calc',
+  judicial: 'publications', calc: 'calc',
 };
 
 /** The office API routes that belong to an extra module. */
 const apiPrefixes: [string, ExtraModule][] = [
-  ['/api/judicial', 'publications'], ['/api/honorarios', 'honorarios'], ['/api/calc', 'calc'],
+  ['/api/judicial', 'publications'], ['/api/calc', 'calc'],
   ['/api/petition-models', 'petition-models'], ['/api/dataset-review', 'dataset-review'], ['/api/ads', 'ads'],
 ];
 export function moduleOfApiPath(pathname: string): ExtraModule | null {
@@ -108,7 +109,8 @@ export async function setModulePrice(actorId: string, module: string, priceCents
 }
 
 export type ModuleGrantRow = {
-  id: string; module: ExtraModule; source: 'purchase' | 'grant'; startsAt: string; endsAt: string;
+  /** A module no longer sold (see `historicalModuleLabels`) may still appear in old periods. */
+  id: string; module: ExtraModule | (string & {}); source: 'purchase' | 'grant'; startsAt: string; endsAt: string;
   revokedAt: string | null; reason: string | null; actorName: string | null;
 };
 

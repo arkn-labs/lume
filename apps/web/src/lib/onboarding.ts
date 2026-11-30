@@ -1,5 +1,5 @@
 import { unreleasedModules, type NavSlug } from '@/lib/navigation';
-import { calendarHref, officeHref } from '@/lib/office-routes';
+import { calendarHref, financeHref, officeHref } from '@/lib/office-routes';
 
 export type TutorialAccess = { whatsappEnabled: boolean; adsEnabled: boolean; platformAdmin: boolean };
 export type TutorialStep = { id: string; title: string; description: string; href: string; target: string; module?: NavSlug | 'admin' };
@@ -13,7 +13,7 @@ const steps = [
   { id: 'calendar', title: 'Planeje os compromissos', description: 'Escolha um dia para ver sua agenda. Reuniões têm início e fim. A agenda do escritório é separada do Google pessoal, que depende de conexão em Integrações.', href: calendarHref('calendar'), target: '[aria-label="Origem da agenda"]', module: 'calendar' },
   { id: 'agent', title: 'Peça ajuda ao Sig', description: 'Escreva seu pedido ou anexe documentos. O contexto da próxima mensagem aparece no campo. Pedidos em andamento mantêm o contexto original mesmo quando você muda de aba. Confira fontes e confirmações na conversa.', href: '/app/command-center', target: '[aria-label="Peça algo ao Sig"]', module: 'agents' },
   { id: 'research', title: 'Pesquise e confira as fontes', description: 'Escolha Marcas ou Jurisprudência e preencha os critérios da pesquisa. Abra os resultados para conferir o conteúdo antes de citar. O Histórico permite retomar suas pesquisas.', href: '/app/research', target: '[aria-label="Modalidades de pesquisa"]', module: 'research' },
-  { id: 'fees', title: 'Controle os honorários', description: 'Registre o valor por cliente, organize as parcelas e lance os recebimentos. O saldo acompanha as baixas manuais. Este módulo não emite cobranças bancárias.', href: '/app/honorarios', target: '#main-content h1', module: 'honorarios' },
+  { id: 'fees', title: 'Controle os honorários', description: 'Registre o valor por cliente, organize as parcelas e lance os recebimentos. O saldo acompanha as baixas manuais. Este módulo não emite cobranças bancárias.', href: financeHref('honorarios'), target: '#main-content h1', module: 'finance' },
   { id: 'messages', title: 'Converse e compartilhe', description: 'Mensagens reúne conversas com pessoas e compartilhamentos do Cofre. Confira o destinatário e as permissões antes de enviar. Respostas por e-mail não são importadas para a conversa.', href: '/app/messages', target: '#main-content h1', module: 'messages' },
   { id: 'email', title: 'Acesse seus e-mails', description: 'Após conectar o Google, consulte sua caixa e abra as conversas. As opções inteligentes ajudam a resumir mensagens e preparar respostas. Revise o texto antes do envio.', href: '/app/email', target: '#main-content h1', module: 'email' },
   { id: 'whatsapp', title: 'Atenda pelo WhatsApp', description: 'O piloto usa uma conta WhatsApp Business conectada. A caixa é compartilhada pelo escritório; confira a conversa e o destinatário antes de enviar.', href: '/app/whatsapp', target: '#main-content h1', module: 'whatsapp' },
