@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, View } from 'react-native';
 import { Text } from '@/components/text';
 import type { ArtifactVersion, LumeDocument } from '@k5/contracts/documents/artifacts';
@@ -17,11 +17,19 @@ export function DocumentVersions({ document, restored }: { document: Pick<LumeDo
   const [versions, setVersions] = useState<ArtifactVersion[] | null>(null);
   const [error, setError] = useState('');
   const action = useAction();
+  // A reply for a document that is no longer shown is dropped, so it never lists another document's versions.
+  const shownId = useRef(document.id);
+  shownId.current = document.id;
 
   const load = useCallback(async () => {
+    const id = document.id;
     setError('');
-    try { setVersions(await listVersions(document.id)); }
-    catch (cause) { setError(cause instanceof ApiRequestError ? cause.message : 'Não foi possível listar as versões.'); }
+    try {
+      const next = await listVersions(id);
+      if (shownId.current === id) setVersions(next);
+    } catch (cause) {
+      if (shownId.current === id) setError(cause instanceof ApiRequestError ? cause.message : 'Não foi possível listar as versões.');
+    }
   }, [document.id]);
   // The current version changes after a restore, so the list is read again with it.
   useEffect(() => { void load(); }, [load, document.version]);
