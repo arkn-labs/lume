@@ -46,19 +46,26 @@ export function destinationOf(path: string | null): NotificationDestination {
   return conversation ? { pathname: '/', params: { conversa: conversation } } : null;
 }
 
+/** The page the open route led to (none when it answered itself); a lost session lands on the sign-in, whose `returnTo` names the page. */
+function landedPath(url: string): string | null {
+  if (!url || url.includes('/api/notifications/')) return null;
+  const landed = new URL(url, SERVER_URL);
+  return landed.pathname === '/' && landed.searchParams.get('acesso') === 'entrar' ? landed.searchParams.get('returnTo') : url;
+}
+
 /**
- * Opens a notification as the web's link does: the server marks it read and answers with where it leads.
- * The redirect is not followed, since its target is a web page; only its address is read.
+ * Opens a notification as the web's link does: the server marks it read and redirects to where it leads.
+ * React Native's fetch always follows redirects, so the destination is read from the final address.
  */
 export async function openNotification(id: string): Promise<NotificationDestination> {
   let response: Response;
   try {
-    response = await fetch(`${SERVER_URL}${itemPath(id)}/open`, { redirect: 'manual', credentials: 'omit', headers: await sessionHeaders() });
+    response = await fetch(`${SERVER_URL}${itemPath(id)}/open`, { credentials: 'omit', headers: await sessionHeaders() });
   } catch {
     throw new ApiRequestError(0, 'Não foi possível abrir a notificação. Confira a internet e tente novamente.');
   }
   if (response.status === 401) await sessionEnded();
-  const location = response.headers.get('location') ?? (response.redirected ? response.url : null);
+  const location = landedPath(response.url);
   if (!location && !response.ok) throw new ApiRequestError(response.status, 'Não foi possível abrir a notificação.');
   return destinationOf(location);
 }
