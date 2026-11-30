@@ -1,5 +1,5 @@
 import type { ClientStage, CrmClient, LegalArea } from '@k5/contracts/crm-client';
-import { agendaCall, newIdempotencyKey } from './agenda';
+import { agendaCall } from './agenda';
 
 /** What a new client, or an edited one, sends: the web form's fields. */
 export type ClientInput = Omit<CrmClient, 'id' | 'version' | 'createdAt' | 'updatedAt'>;
@@ -20,6 +20,6 @@ export async function createClient(fields: ClientInput, idempotencyKey: string) 
 }
 
 /** Saves against the version read, as the web does; a stale version answers with a conflict. `caseIds` replaces the links. */
-export async function updateClient(client: Pick<CrmClient, 'id' | 'version'>, changes: Partial<ClientInput>, idempotencyKey = newIdempotencyKey()) {
+export async function updateClient(client: Pick<CrmClient, 'id' | 'version'>, changes: Partial<ClientInput>, idempotencyKey: string) {
   return (await agendaCall<{ client: CrmClient }>('clients/update', { ...changes, clientId: client.id, version: client.version, idempotencyKey })).client;
 }
