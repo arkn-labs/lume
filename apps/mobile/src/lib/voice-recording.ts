@@ -120,14 +120,19 @@ function useAudioRecorder({ conversationId, onText, onError }: Options): VoiceRe
   const finish = useCallback(() => {
     setState('transcribing');
     void (async () => {
+      let uri: string | null = null;
+      let sent = false;
       try {
-        const uri = await stopRecorder();
+        uri = await stopRecorder();
         if (!uri || !new File(uri).exists || new File(uri).size === 0) throw new ApiRequestError(0, 'A gravação ficou vazia. Tente de novo.');
         const id = await callbacks.current.conversationId();
+        sent = true;
         callbacks.current.onText(await transcribeRecording(id, uri));
       } catch (cause) {
         callbacks.current.onError(cause instanceof ApiRequestError ? cause.message : TRANSCRIPTION_FAILED);
       } finally {
+        // transcribeRecording deletes the file itself; a failure before it leaves the file here.
+        if (uri && !sent) try { new File(uri).delete(); } catch { /* Left to the cache. */ }
         setState('idle');
       }
     })();

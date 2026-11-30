@@ -17,7 +17,8 @@ export function useMessagePoll(load: (signal: AbortSignal) => Promise<void>, rel
       if (active) return;
       const controller = new AbortController();
       active = controller;
-      void load(controller.signal).finally(() => { if (active === controller) active = null; });
+      // Each screen's load shows its own errors; an abort or anything that slips past is dropped, not left unhandled.
+      void load(controller.signal).catch(() => undefined).finally(() => { if (active === controller) active = null; });
     };
     run();
     const timer = setInterval(run, POLL_MS);

@@ -10,7 +10,8 @@ type Search = { key: string; items: ChatMention[]; error: string };
 
 /** What "@" can name: the office's clients, cases, files and the rest, searched on the server as on the web. */
 export function useMentionSearch(open: boolean, query: string) {
-  const [result, setResult] = useState<Search>({ key: '', items: [], error: '' });
+  // Null until the first search settles, so the first empty query reads as loading.
+  const [result, setResult] = useState<Search | null>(null);
   const key = open ? query.trim().toLocaleLowerCase('pt-BR') : '';
 
   useEffect(() => {
@@ -31,6 +32,6 @@ export function useMentionSearch(open: boolean, query: string) {
     };
   }, [open, query, key]);
 
-  const current = open && result.key === key;
-  return { items: current ? result.items : [], error: current ? result.error : '', loading: open && !current };
+  const current = open && result?.key === key ? result : null;
+  return { items: current?.items ?? [], error: current?.error ?? '', loading: open && !current };
 }

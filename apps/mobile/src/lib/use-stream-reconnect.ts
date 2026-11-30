@@ -43,6 +43,8 @@ export function useStreamReconnect({ conversationId, link, status, resumeStream,
   const reconnects = useRef(0);
   const [lost, setLost] = useState(false);
   const cleanup = useRef<() => void>(() => undefined);
+  // Bumped by each drop and on unmount, so a reachability check still pending from an older one does nothing.
+  const generation = useRef(0);
 
   const reconnect = useCallback(async () => {
     link.reset();
@@ -59,13 +61,16 @@ export function useStreamReconnect({ conversationId, link, status, resumeStream,
     }
     reconnects.current += 1;
     cleanup.current();
-    if (await reachable()) {
+    const run = ++generation.current;
+    const online = await reachable();
+    if (run !== generation.current) return;
+    if (online) {
       const timer = setTimeout(() => void reconnect(), RECONNECT_STEP_MS * reconnects.current);
       cleanup.current = () => clearTimeout(timer);
       return;
     }
     const retry = async () => {
-      if (!(await reachable())) return;
+      if (!(await reachable()) || run !== generation.current) return;
       cleanup.current();
       void reconnect();
     };
@@ -78,7 +83,10 @@ export function useStreamReconnect({ conversationId, link, status, resumeStream,
     };
   }, [reconnect]);
 
-  useEffect(() => () => cleanup.current(), []);
+  useEffect(() => () => {
+    generation.current += 1;
+    cleanup.current();
+  }, []);
   useEffect(() => {
     if (status !== 'streaming' && status !== 'ready') return;
     reconnects.current = 0;
