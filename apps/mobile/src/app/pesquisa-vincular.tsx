@@ -65,6 +65,7 @@ function LinkJudgment() {
   // Answers that arrive after the person chose another case or material are dropped.
   const selection = useRef(0);
   const linkKey = useRef<string | null>(null);
+  const openCase = useRef('');
 
   useEffect(() => {
     Promise.all([getJudgment(julgado, busca), listCases()]).then(([found, list]) => {
@@ -82,7 +83,7 @@ function LinkJudgment() {
   async function chooseCase(id: string) {
     if (id === caseId) return;
     reset();
-    setCaseId(id);
+    setCaseId(id); openCase.current = id;
     setData(null);
     const mine = selection.current;
     try {
@@ -152,12 +153,15 @@ function LinkJudgment() {
     if (!assessment || busy) return;
     setBusy(true); setError(''); setNotice('');
     linkKey.current ??= newResearchKey();
+    // Keyed on the case, not on `selection`: editing the draft meanwhile does not undo a link the server made.
+    const target = caseId;
     try {
-      const reference = await addCaseReference(caseId, { materialVersionId: versionId, purpose, notes: notes.trim(), assessmentId: assessment.id, bypassEvaluation }, linkKey.current);
+      const reference = await addCaseReference(target, { materialVersionId: versionId, purpose, notes: notes.trim(), assessmentId: assessment.id, bypassEvaluation }, linkKey.current);
+      if (target !== openCase.current) return;
       setData(current => (current ? { ...current, references: [reference, ...current.references.filter(item => item.id !== reference.id)] } : current));
       setNotice('Referência adicionada ao caso.');
     } catch (cause) {
-      setError(requestError(cause));
+      if (target === openCase.current) setError(requestError(cause));
     } finally {
       setBusy(false);
     }
