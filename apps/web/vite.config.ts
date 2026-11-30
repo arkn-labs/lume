@@ -1,12 +1,28 @@
-import { defineConfig, loadEnv } from "vite";
+import { defineConfig, loadEnv, type Plugin } from "vite";
 import { sentryVitePlugin } from '@sentry/vite-plugin';
 import { sentryBuildOptions } from './scripts/sentry-build';
 import { phosphorWeights } from './scripts/phosphor-weights';
 import vinext from "vinext";
 import { cloudflare } from "@cloudflare/vite-plugin";
+import { fileURLToPath } from 'node:url';
 // import.meta.dirname rather than __dirname: this package is ESM ("type": "module").
 const localDatabase = loadEnv('development',process.cwd(),'DATABASE_URL').DATABASE_URL;
 if (localDatabase) process.env.CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE ??= localDatabase;
+const emptyStub = fileURLToPath(new URL('./empty-stub.js', import.meta.url));
+
+// pdfjs-dist cannot run in workerd (rsc/ssr), but the browser (client) uses it to render PDFs
+// for signature envelopes and client-portal acceptance. Stub it only outside the client bundle.
+function workerdOnlyPdfjsStub(): Plugin {
+  return {
+    name: 'workerd-only-pdfjs-stub',
+    enforce: 'pre',
+    resolveId(source) {
+      if (this.environment?.name === 'client') return null;
+      if (/^pdfjs-dist(\/.*)?$/.test(source)) return emptyStub;
+      return null;
+    },
+  };
+}
 
 export default defineConfig(({ mode }) => ({
   define: {
@@ -15,6 +31,7 @@ export default defineConfig(({ mode }) => ({
   },
   build: { sourcemap: sentryBuildOptions.authToken ? 'hidden' : false },
   plugins: [
+    workerdOnlyPdfjsStub(),
     // The icon weights the office draws; AppIcon (src/components/ui/icons.ts) allows the same two.
     phosphorWeights(['regular', 'fill']),
     vinext(),
@@ -44,13 +61,14 @@ export default defineConfig(({ mode }) => ({
     // worker. Stubbing beats externalising because an external import would resolve at build time
     // and then fail at runtime, in production, on a document a person just uploaded.
     alias: [
-      { find: /^@napi-rs\/canvas(\/.*)?$/, replacement: new URL("./empty-stub.js", import.meta.url).pathname },
-      { find: /^pdfjs-dist(\/.*)?$/, replacement: new URL("./empty-stub.js", import.meta.url).pathname },
-      { find: /^tesseract\.js(\/.*)?$/, replacement: new URL("./empty-stub.js", import.meta.url).pathname },
+      // Signing parses and renders PDFs in Node. Exclude the local adapter even if its branch is retained.
+      { find: /^\.\/processor-node$/, replacement: emptyStub },
+      { find: /^@napi-rs\/canvas(\/.*)?$/, replacement: emptyStub },
+      { find: /^tesseract\.js(\/.*)?$/, replacement: emptyStub },
       // pkce-challenge declares no "workerd" export condition, so resolution fails outright. It
       // arrives only transitively, through @ai-sdk/mcp and shadcn's MCP SDK; nothing in src/ builds
       // an MCP client, and Lume's WebMCP runs in the browser. The stub throws if that ever changes.
-      { find: /^pkce-challenge(\/.*)?$/, replacement: new URL("./empty-stub.js", import.meta.url).pathname },
+      { find: /^pkce-challenge(\/.*)?$/, replacement: emptyStub },
     ],
   },
 }));

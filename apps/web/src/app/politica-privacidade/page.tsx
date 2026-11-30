@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { LegalDocument, legalAddress, legalCompany, legalContact, type LegalSection } from "@/components/legal-document";
+import { LegalDocument, legalAddress, legalCnpj, legalCompany, legalContact, type LegalSection } from "@/components/legal-document";
 
 export const metadata: Metadata = {
   title: "Política de privacidade",
@@ -11,12 +11,12 @@ export const metadata: Metadata = {
 
 const sections: LegalSection[] = [
   { id: "responsavel", title: "Quem responde pela Signum", paragraphs: [
-    <>A Signum é um serviço de {legalCompany}, CNPJ 57.717.768/0001-06, com endereço em {legalAddress}. Para exercer direitos ou tratar de privacidade e segurança, entre em contato por {legalContact}.</>,
+    <>A Signum é um serviço de {legalCompany}, CNPJ {legalCnpj}, com endereço em {legalAddress}. Para exercer direitos ou tratar de privacidade e segurança, entre em contato por {legalContact}.</>,
     <>Esta política abrange o site lume.software, seus subdomínios operacionais e os recursos da Signum. Ela complementa os <Link href="/termos-de-uso">Termos e condições de uso</Link> e descreve as finalidades, os destinatários e os limites do tratamento. Não é uma autorização irrestrita para uso de dados nem substitui avisos específicos apresentados em uma integração.</>,
   ] },
   { id: "papeis", title: "Controladora e operadora", paragraphs: [
-    "A Web Star Studio atua como controladora quando define as finalidades do tratamento necessário à gestão de contas, contratação, cobrança, segurança da plataforma, suporte e cumprimento de suas obrigações legais. Para esses tratamentos, responde diretamente pelas decisões que adota.",
-    "Em relação aos documentos, casos, contatos e outros dados tratados por instrução de um escritório, a Web Star Studio atua, em regra, como operadora. O escritório ou profissional responsável define a finalidade do trabalho e a base legal pertinente. Os papéis dependem da operação concreta e não apenas do nome atribuído às partes em um contrato.",
+    "A Lume Labs atua como controladora quando define as finalidades do tratamento necessário à gestão de contas, contratação, cobrança, segurança da plataforma, suporte e cumprimento de suas obrigações legais. Para esses tratamentos, responde diretamente pelas decisões que adota.",
+    "Em relação aos documentos, casos, contatos e outros dados tratados por instrução de um escritório, a Lume Labs atua, em regra, como operadora. O escritório ou profissional responsável define a finalidade do trabalho e a base legal pertinente. Os papéis dependem da operação concreta e não apenas do nome atribuído às partes em um contrato.",
     "Se o pedido disser respeito a dados sob controle de um escritório, poderemos encaminhá-lo ao responsável ou solicitar sua instrução, sem abandonar nossas obrigações legais. O uso de infraestrutura ou de serviços de IA não altera a titularidade dos documentos nem concede a outro escritório acesso ao seu acervo.",
   ] },
   { id: "dados", title: "Quais dados são tratados", paragraphs: [
@@ -56,7 +56,7 @@ const sections: LegalSection[] = [
   { id: "compartilhamento", title: "Destinatários e prestadores de serviço", paragraphs: [
     "O conteúdo pode ser acessado por integrantes e participantes a quem o escritório tenha concedido permissão. O envio de mensagem, convite, documento ou evento a um destinatário externo é um compartilhamento decorrente da operação autorizada. Confira os destinatários antes de concluir a ação.",
     "A infraestrutura utiliza serviços como Cloudflare para hospedagem, armazenamento, processamento e entrega, PlanetScale para banco de dados e Sentry para diagnóstico de erros. Provedores de IA recebem os dados necessários às tarefas descritas nesta política, e a Honcho recebe as linhas da memória do agente. Google atende às integrações conectadas; Zernio e os serviços de mensagens envolvidos atendem aos recursos de WhatsApp quando habilitados; o Asaas processa cobranças quando utilizado.",
-    "Os prestadores somente devem receber os dados necessários à atividade executada. Um fornecedor pode atuar como operador ou como controlador independente em finalidades próprias, como cumprimento de suas obrigações legais, conforme a operação. A Web Star Studio permanece responsável pelas obrigações que a legislação lhe atribui na escolha e utilização desses serviços.",
+    "Os prestadores somente devem receber os dados necessários à atividade executada. Um fornecedor pode atuar como operador ou como controlador independente em finalidades próprias, como cumprimento de suas obrigações legais, conforme a operação. A Lume Labs permanece responsável pelas obrigações que a legislação lhe atribui na escolha e utilização desses serviços.",
     "Dados também podem ser fornecidos a autoridades mediante fundamento legal válido ou conservados para exercício de direitos. Em reorganização societária, o tratamento deve manter as finalidades e salvaguardas aplicáveis e assegurar a transparência devida. Esta política não autoriza venda do acervo dos escritórios ou seu uso para publicidade comportamental.",
   ] },
   { id: "transferencias", title: "Processamento internacional", paragraphs: [
@@ -66,7 +66,7 @@ const sections: LegalSection[] = [
   { id: "seguranca", title: "Segurança e incidentes", paragraphs: [
     "A Signum utiliza HTTPS, proteção das senhas por hash, controles de sessão, verificação de permissões e separação lógica dos dados por escritório. Credenciais de integrações são protegidas no servidor. O acesso aos dados de negócio é condicionado à conta, ao vínculo com o escritório e às permissões pertinentes. Esses controles reduzem riscos, mas não tornam qualquer sistema imune a falhas.",
     "A segurança também depende da proteção dos dispositivos e credenciais e da revisão dos compartilhamentos pelo escritório. O serviço não se apresenta como sistema de criptografia de ponta a ponta nem como repositório com recuperação garantida de qualquer exclusão ou versão. Mantenha cópias independentes dos documentos essenciais.",
-    "Ao identificar um incidente, a Web Star Studio deve avaliar o alcance, adotar medidas de contenção e cumprir as obrigações de comunicação. Quando atuar como operadora, deve informar o controlador e cooperar para as providências cabíveis. Quando lhe couber a comunicação à ANPD e aos titulares, observará os critérios e prazos legais e regulatórios aplicáveis. Suspeitas podem ser informadas pelo canal de privacidade, sem incluir senhas ou tokens na mensagem.",
+    "Ao identificar um incidente, a Lume Labs deve avaliar o alcance, adotar medidas de contenção e cumprir as obrigações de comunicação. Quando atuar como operadora, deve informar o controlador e cooperar para as providências cabíveis. Quando lhe couber a comunicação à ANPD e aos titulares, observará os critérios e prazos legais e regulatórios aplicáveis. Suspeitas podem ser informadas pelo canal de privacidade, sem incluir senhas ou tokens na mensagem.",
   ] },
   { id: "retencao", title: "Conservação e eliminação", paragraphs: [
     "Dados de conta e conteúdo do escritório são conservados enquanto necessários à prestação do serviço e às instruções lícitas do controlador. Cancelar uma assinatura ou desconectar uma integração não elimina automaticamente todo o acervo. Pedidos de encerramento, exportação e exclusão precisam considerar a autoridade de quem solicita e os direitos de outros titulares e do escritório.",
@@ -91,7 +91,7 @@ const sections: LegalSection[] = [
   ] },
   { id: "atualizacoes", title: "Atualizações e contato", paragraphs: [
     "Mudanças de recursos, fornecedores ou exigências legais podem exigir atualização desta política. A data e a versão constam no início do documento. Alterações materiais serão comunicadas por meio adequado ao seu impacto. Novas finalidades incompatíveis não serão legitimadas por uma alteração silenciosa do texto.",
-    <>Para dúvidas, pedidos de titulares e informações sobre o tratamento no seu ambiente, escreva para {legalContact}, o canal de privacidade da Signum. Você também pode solicitar esclarecimentos sobre a atuação da Web Star Studio e do escritório responsável pelos seus dados.</>,
+    <>Para dúvidas, pedidos de titulares e informações sobre o tratamento no seu ambiente, escreva para {legalContact}, o canal de privacidade da Signum. Você também pode solicitar esclarecimentos sobre a atuação da Lume Labs e do escritório responsável pelos seus dados.</>,
   ] },
 ];
 

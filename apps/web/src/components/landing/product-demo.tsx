@@ -313,7 +313,7 @@ function DraftView({ t, compact = false }: { t: number; compact?: boolean }) {
   );
 }
 
-function Tab({ Icon, title, active, live }: { Icon: AppIcon; title: string; active?: boolean; live?: boolean }) {
+export function Tab({ Icon, title, active, live }: { Icon: AppIcon; title: string; active?: boolean; live?: boolean }) {
   return (
     <span className={cn("flex h-8 shrink-0 items-center gap-[7px] rounded-full px-3 text-[13.5px]", active ? "glass text-foreground" : "text-muted-foreground")}>
       {live ? <span className="size-2 rounded-full bg-brand" /> : <Icon className="size-3.5 shrink-0 text-muted-foreground" />}
@@ -374,7 +374,7 @@ export function DemoPhone({ t }: { t: number }) {
 /* ------------------------------------------------------------------------------------------------ */
 
 /** Draws its child at a fixed size and scales it to fit the box, like a screenshot that stays live. */
-function FitScale({ width, height, className, children }: { width: number; height: number; className?: string; children: ReactNode }) {
+export function FitScale({ width, height, className, children }: { width: number; height: number; className?: string; children: ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0);
   useLayoutEffect(() => {

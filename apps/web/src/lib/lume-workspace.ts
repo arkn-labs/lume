@@ -6,10 +6,11 @@ import { adminNavigation, appNavigation, profileNavigation, tutorialNavigation, 
 
 /**
  * How the conversation and the canvas share a computer's window. `focused`: the conversation alone in
- * the centre. `floating`: the conversation with a document (or a place the Lume opened) in a panel on
- * its right. `collapsed`: the canvas alone, a module page or a document at full width.
+ * the centre. `floating`: the conversation beside the canvas at a dragged width. `split`: the canvas
+ * and the conversation share the row evenly, for reviewing a document beside the thread. `collapsed`:
+ * the canvas alone, a module page or a document at full width.
  */
-export type PanelMode = 'floating' | 'focused' | 'collapsed';
+export type PanelMode = 'floating' | 'split' | 'focused' | 'collapsed';
 /** On a phone one surface fills the screen: the conversation or the canvas. */
 export type MobileSurface = 'chat' | 'canvas';
 export type CanvasResource = { href: string; title: string } & (
@@ -112,6 +113,10 @@ export function openPanelMode(href: string): PanelMode {
  */
 export function destinationMode(current: PanelMode, href: string, options: { conversation?: boolean; beside?: boolean } = {}): PanelMode {
   if (options.conversation) return openPanelMode(href);
+  if (current === 'split') {
+    if (isHomeHref(href)) return 'collapsed';
+    return isDocumentHref(href) ? 'split' : 'floating';
+  }
   if (current !== 'collapsed' && !isHomeHref(href)) return 'floating';
   return 'collapsed';
 }

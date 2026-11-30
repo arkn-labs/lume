@@ -1,7 +1,9 @@
 'use client';
 
-import { createContext, useContext, useSyncExternalStore } from 'react';
+import { createContext, useCallback, useContext, useSyncExternalStore } from 'react';
 import type { ChatMention } from '@k5/contracts/chat-mention-contract';
+import type { PanelMode } from '@/lib/lume-workspace';
+import { useShell } from '@/components/shell/shell-context';
 
 /** A conversation as the panel lists it; `hasDocument` says it produced a document. */
 export type ConversationSummary = { id: string; title: string; updatedAt: string; hasDocument?: boolean };
@@ -73,6 +75,27 @@ export const ConversationBridgeContext = createContext<ConversationBridge | null
 /** Null outside the office workspace. */
 export function useConversationBridge(): ConversationBridge | null {
   return useContext(ConversationBridgeContext);
+}
+
+export type AskSigOptions = { mode?: Extract<PanelMode, 'floating' | 'split' | 'focused'> };
+
+/**
+ * The single contextual entry point into Sig: opens the right sheet and sends `prompt` as a new
+ * conversation through the one mounted `AgentChat`. Returns false when no conversation can take
+ * the request yet (for example, the AI data notice is still open); the panel still opens so the
+ * person can continue from there. Never creates a second chat runtime.
+ */
+export function useAskSig(): (prompt: string, options?: AskSigOptions) => Promise<boolean> {
+  const bridge = useConversationBridge();
+  const shell = useShell();
+  return useCallback(async (prompt: string, options?: AskSigOptions): Promise<boolean> => {
+    const text = prompt.trim();
+    if (!bridge || !text) return false;
+    if (options?.mode) shell?.setPanelMode(options.mode);
+    else shell?.setPanel('open');
+    if (!bridge.ready()) return false;
+    return bridge.start({ text, mentions: [] });
+  }, [bridge, shell]);
 }
 
 const noSubscription = () => () => {};

@@ -1,15 +1,16 @@
 import type { VectorizeBinding } from '../lib/knowledge/vector-index';
+import { OBJECT_STORAGE_KEY } from '../lib/storage/key-contract';
 
 export interface ProcessorBindings {
   VAULT: {
     get(key: string): Promise<{ body: ReadableStream } | null>;
-    put(key: string, value: ReadableStream): Promise<unknown>;
+    put(key: string, value: ReadableStream, options?: { onlyIf: Headers }): Promise<unknown>;
     delete(key: string): Promise<unknown>;
   };
   KNOWLEDGE: VectorizeBinding;
 }
 
-const OBJECT_KEY = /^(?:[0-9a-f-]{36}\/[0-9a-f-]{36}\/[0-9a-f-]{36}(?:\.[a-z0-9]{1,8})?|research\/sha256\/[0-9a-f]{2}\/[0-9a-f]{64}\.(?:pdf|html|txt|json|zip))$/;
+const RESEARCH_OBJECT_KEY = /^research\/sha256\/[0-9a-f]{2}\/[0-9a-f]{64}\.(?:pdf|html|txt|json|zip)$/;
 
 /** Called only by the Container outbound proxy, which supplies the Worker's capability bindings. */
 export async function processorBindingRequest(request: Request, env: ProcessorBindings): Promise<Response> {
@@ -19,15 +20,17 @@ export async function processorBindingRequest(request: Request, env: ProcessorBi
     let key: string;
     try { key = decodeURIComponent(url.pathname.slice('/objects/'.length)); }
     catch { return new Response(null, { status: 400 }); }
-    if (!OBJECT_KEY.test(key)) return new Response(null, { status: 400 });
+    if (!OBJECT_STORAGE_KEY.test(key) && !RESEARCH_OBJECT_KEY.test(key)) return new Response(null, { status: 400 });
     if (request.method === 'GET') {
       const object = await env.VAULT.get(key);
       return new Response(object?.body ?? null, { status: object ? 200 : 404 });
     }
     if (request.method === 'PUT' && request.body) {
       // Stream the object to R2; neither the Worker heap nor the container disk holds a second copy.
-      await env.VAULT.put(key, request.body);
-      return new Response(null, { status: 204 });
+      const put = request.headers.get('If-None-Match') === '*'
+        ? await env.VAULT.put(key, request.body, { onlyIf: new Headers({ 'If-None-Match': '*' }) })
+        : await env.VAULT.put(key, request.body);
+      return new Response(null, { status: put === null ? 412 : 204 });
     }
     if (request.method === 'DELETE') {
       await env.VAULT.delete(key);

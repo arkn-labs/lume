@@ -7,13 +7,14 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Facts } from '@/components/agenda-detail';
 import { Failure, Field } from '@/components/honorarios/fields';
 import { dateTime, portalMutation, useAction } from './client';
+import { WhatsAppButton, whatsappText, type PortalContact } from './whatsapp';
 
 /**
  * Where the lawyer turns the client's portal access on and off: the e-mail, the invitation (sent by
  * e-mail, resent, or copied), the state and the last access. Turning it off ends the client's
  * portal sessions at once.
  */
-export function AccessPanel({ clientId, initialEmail, data, onData }: { clientId: string; initialEmail: string; data: PortalManage; onData: (data: PortalManage) => void }) {
+export function AccessPanel({ clientId, initialEmail, contact, data, onData }: { clientId: string; initialEmail: string; contact: PortalContact; data: PortalManage; onData: (data: PortalManage) => void }) {
   const [email, setEmail] = useState(data.access?.email ?? initialEmail);
   const [link, setLink] = useState('');
   const action = useAction();
@@ -39,7 +40,7 @@ export function AccessPanel({ clientId, initialEmail, data, onData }: { clientId
     : access?.inviteDelivery === 'failed' ? 'o envio por e-mail falhou; use o link' : access?.inviteDelivery === 'not_configured' ? 'não enviado por e-mail; use o link' : null;
   return <div className="flex min-w-0 flex-col gap-5">
     <p className="max-w-[68ch] text-[14.5px] leading-relaxed text-muted-foreground md:text-sm">
-      O cliente entra em <span className="font-mono text-[13px]">/client</span> com o próprio e-mail e a própria senha. No primeiro acesso ele recebe um link e escolhe a senha; a Signum nunca envia uma senha.
+      O cliente abre o convite e já entra no portal. Nas outras vezes, entra em <span className="font-mono text-[13px]">/client</span> com um código de 6 números enviado ao e-mail dele, ou com uma senha, se criar uma.
       O que você publica, pede ou escreve aqui é tudo o que ele vê. Observações internas e casos do Cofre permanecem no escritório.
     </p>
     <Facts items={[
@@ -62,6 +63,7 @@ export function AccessPanel({ clientId, initialEmail, data, onData }: { clientId
     </form>}
     {pendingInvite && <div className="flex flex-wrap gap-2">
       <Button disabled={action.pending} onClick={() => void issue('resend')}>Reenviar convite</Button>
+      {link && <WhatsAppButton contact={contact} text={whatsappText.invite(contact, link)} />}
       {link && <Button variant="outline" disabled={action.pending} onClick={() => void copy()}>Copiar link do convite</Button>}
     </div>}
     {link && <Field label="Link do convite (de uso único)">{id => <Input id={id} readOnly className="max-md:h-11" value={link} onFocus={event => event.target.select()} />}</Field>}

@@ -32,6 +32,7 @@ import { newRequestSerial, serverNewRequestSerial, subscribeNewRequest } from '.
 import { dayOf, type Day } from './today';
 import { useNow } from './use-minute';
 import { weekEnd, weekStrip, type WeekMark } from './week';
+import { WithClients } from './with-clients';
 
 const LIST_LIMIT = 50;
 const NO_CASE = '__none';
@@ -65,7 +66,7 @@ function CaseScope() {
 }
 
 // A flat tile on the canvas tone; the label says what kind of thing waits, in the color of its state.
-const cardClass = 'flex min-h-[96px] min-w-0 flex-col rounded-lg bg-canvas p-4 text-left outline-none transition-colors duration-150 ease-(--ease) hover:bg-selected focus-visible:ring-2 focus-visible:ring-ring';
+const cardClass = 'flex min-h-[96px] min-w-0 flex-col rounded-2xl border border-border bg-pane p-4 text-left outline-none transition-colors duration-150 ease-(--ease) hover:border-border-strong hover:bg-selected focus-visible:ring-2 focus-visible:ring-ring';
 const needLook: Record<NeedCard['kind'], { icon: AppIcon; tone: StatusTone }> = {
   late: { icon: HourglassIcon, tone: 'danger' },
   deadline: { icon: HourglassIcon, tone: 'warning' },
@@ -160,7 +161,7 @@ function WeekSummary({ day }: { day: Day | null }) {
           {days.map((item) => (
             <li key={item.date} className="min-w-0">
               <Link href={calendarHref('calendar')} aria-label={`${longWeekday[item.weekday]}, dia ${item.day}: ${item.marks.length === 1 ? '1 prazo' : `${item.marks.length} prazos`}`}
-                className={cn('flex min-h-[72px] flex-col items-center gap-0.5 rounded-md px-0.5 py-2 outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring', item.today && 'bg-selected hover:bg-selected')}>
+                className={cn('flex min-h-[72px] flex-col items-center gap-0.5 rounded-md border border-transparent px-0.5 py-2 outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring', item.today && 'border-brand/30 bg-brand-soft text-brand-ink hover:bg-brand-soft')}>
                 <span className={cn('text-[12.5px]', item.today ? 'font-medium text-brand-ink' : 'text-muted-foreground')}>{item.today ? 'Hoje' : item.weekday}</span>
                 <span className="text-[20px] leading-tight tabular-nums">{item.day}</span>
                 <span aria-hidden="true" className="flex flex-wrap justify-center gap-1 pt-1">
@@ -177,7 +178,7 @@ function WeekSummary({ day }: { day: Day | null }) {
 
 /**
  * Início: a greeting, the composer that starts a new conversation in the panel, what needs the person
- * today and the week's deadlines. The day's figures, lists and calendar live in Agenda. Writing
+ * today, what waits with clients in the portal and the week's deadlines. The day's figures, lists and calendar live in Agenda. Writing
  * clears the page down to the greeting and the composer.
  */
 export function Inicio({ name, serverGreeting, modalities }: { name: string; serverGreeting: string; modalities: Modalities }) {
@@ -262,6 +263,8 @@ export function Inicio({ name, serverGreeting, modalities }: { name: string; ser
         </div>
         <div data-inicio-below hidden={composing}><NeedsYou day={day} caseNames={caseNames} /></div>
       </div>
+      {/* Com clientes renders its own wrapper, and none at all when the portal has nothing. */}
+      <WithClients hidden={composing} />
       <div data-inicio-below hidden={composing} className="mx-auto w-full max-w-[720px]"><WeekSummary day={day} /></div>
       {/* Primeiros passos stays on Início until the person finishes or dismisses it. */}
       <div data-inicio-below hidden={composing} className="mx-auto w-full max-w-[720px]"><FirstSteps /></div>

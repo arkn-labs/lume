@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { portalEnvelopeDto } from '../sign/portal-contract';
+import { clientId, optionalPortalCaseId, portalCaseId } from './contracts';
 
 /*
  * What the portal carries beyond files and charges: documents to sign, the conversation with the
@@ -8,13 +10,12 @@ import { z } from 'zod';
  */
 const id = z.string().uuid();
 const instant = z.iso.datetime({ offset: true });
-const clientId = z.string().min(1).max(64);
 
 /** The sentence the client agrees to. It is stored with the signature, word for word. */
 export const SIGNATURE_ACCEPTANCE_TEXT = 'Li o documento e concordo com o seu conteúdo. Declaro que este nome digitado me identifica e que este aceite eletrônico tem o mesmo efeito de uma assinatura minha neste documento.';
 
 export const signatureDto = z.object({
-  id, fileId: id, fileName: z.string(), title: z.string(), message: z.string().nullable(),
+  id, fileId: id, fileName: z.string(), title: z.string(), message: z.string().nullable(), caseId: portalCaseId.nullable(),
   state: z.enum(['pending', 'signed', 'cancelled']), documentSha256: z.string(),
   requestedAt: instant, firstViewedAt: instant.nullable(), signedAt: instant.nullable(),
   signerName: z.string().nullable(), cancelledAt: instant.nullable(), documentUrl: z.string(),
@@ -25,17 +26,23 @@ export const officeSignatureDto = signatureDto.extend({
   signerEmail: z.string().nullable(), signerIp: z.string().nullable(), signerUserAgent: z.string().nullable(), acceptanceText: z.string().nullable(),
 });
 
-export const taskFileDto = z.object({ id, name: z.string(), url: z.string() });
+export const taskFileDto = z.object({ id, name: z.string(), url: z.string(), itemId: id.nullable(), caseId: portalCaseId.nullable(), currentSubmission: z.boolean() });
+export const taskReviewState = z.enum(['pending', 'submitted', 'accepted', 'returned']);
+export const portalTaskItemDto = z.object({
+  id, title: z.string(), position: z.number().int().nonnegative(), state: taskReviewState,
+  returnReason: z.string().nullable(), files: z.array(taskFileDto),
+});
 export const portalTaskDto = z.object({
   id, title: z.string(), description: z.string().nullable(), dueOn: z.iso.date().nullable(), wantsFile: z.boolean(),
   state: z.enum(['open', 'done', 'cancelled']), version: z.number().int(), createdAt: instant, doneAt: instant.nullable(),
-  overdue: z.boolean(), files: z.array(taskFileDto),
+  overdue: z.boolean(), files: z.array(taskFileDto), caseId: portalCaseId.nullable(),
+  reviewState: taskReviewState, returnReason: z.string().nullable(), items: z.array(portalTaskItemDto),
 });
 
 export const portalMessageDto = z.object({ id, from: z.enum(['client', 'office']), senderName: z.string(), body: z.string(), createdAt: instant, readAt: instant.nullable() });
 export const portalThreadDto = z.object({ messages: z.array(portalMessageDto), unread: z.number().int().nonnegative() });
 
-export const clientWorkDto = z.object({ signatures: z.array(clientSignatureDto), tasks: z.array(portalTaskDto), unreadMessages: z.number().int().nonnegative() });
+export const clientWorkDto = z.object({ signatures: z.array(clientSignatureDto), envelopes: z.array(portalEnvelopeDto).optional(), tasks: z.array(portalTaskDto), unreadMessages: z.number().int().nonnegative() });
 export const portalWorkDto = z.object({
   signatures: z.array(officeSignatureDto), tasks: z.array(portalTaskDto),
   vaultDocuments: z.array(z.object({ id: z.string(), name: z.string() })),
@@ -46,10 +53,10 @@ const fullName = z.string().trim().min(5, 'Digite o nome completo.').max(160)
   .refine(value => value.split(/\s+/).filter(Boolean).length >= 2, 'Digite o nome completo.');
 export const signDocumentInput = z.object({ fullName, accept: z.literal(true, { error: 'Marque que leu e concorda para assinar.' }) });
 export const requestSignatureInput = z.object({
-  clientId, fileId: id, title: z.string().trim().min(1).max(200), message: z.string().trim().max(1000).optional(), idempotencyKey: id,
+  clientId, fileId: id, title: z.string().trim().min(1).max(200), message: z.string().trim().max(1000).optional(), idempotencyKey: id, caseId: optionalPortalCaseId,
 });
 export const sendForSignatureInput = z.object({
-  clientId, title: z.string().trim().min(1).max(200), message: z.string().trim().max(1000).optional(), idempotencyKey: id,
+  clientId, title: z.string().trim().min(1).max(200), message: z.string().trim().max(1000).optional(), idempotencyKey: id, caseId: optionalPortalCaseId,
   source: z.discriminatedUnion('kind', [
     z.object({ kind: z.literal('file'), fileId: id }),
     z.object({ kind: z.literal('vault'), documentId: z.string().min(1).max(64) }),
@@ -60,9 +67,15 @@ export const cancelSignatureInput = z.object({ clientId, requestId: id });
 
 export const createTaskInput = z.object({
   clientId, title: z.string().trim().min(1).max(160), description: z.string().trim().max(2000).optional(),
-  dueOn: z.iso.date().optional(), wantsFile: z.boolean().default(false), idempotencyKey: id,
+  dueOn: z.iso.date().optional(), wantsFile: z.boolean().default(false), idempotencyKey: id, caseId: optionalPortalCaseId,
+  items: z.array(z.object({ title: z.string().trim().min(1).max(160) })).max(20).default([]),
 });
 export const taskActionInput = z.object({ clientId, taskId: id, version: z.number().int().positive() });
+const reviewTarget = taskActionInput.extend({ itemId: id.optional() });
+export const reviewTaskInput = z.discriminatedUnion('decision', [
+  reviewTarget.extend({ decision: z.literal('accept') }),
+  reviewTarget.extend({ decision: z.literal('return'), reason: z.string().trim().min(1).max(300) }),
+]);
 export const completeTaskInput = z.object({ taskId: id });
 
 export const messageBody = z.string().trim().min(1, 'Escreva a mensagem.').max(4000, 'A mensagem pode ter até 4.000 caracteres.');

@@ -10,6 +10,8 @@ import { activityDate, addDays, clockTime, dayMonth, dayWord, isOpenActivity as 
 import type { AgendaActivity, CrmClient } from '@/lib/capabilities/agenda';
 import { clientHref, taskHref } from '@k5/contracts/office-routes';
 import { stageLabels } from '@k5/contracts/crm-client';
+import type { PortalClientStatus } from '@/lib/client-portal/overview-contracts';
+import { portalCountLines, portalStateLine } from '@/components/client-portal/office-status';
 
 export { activityDate, addDays, clockTime, dayMonth, dayWord, isUrgent, longDate, statusWords } from '@k5/contracts/agenda';
 export { stageLabels } from '@k5/contracts/crm-client';
@@ -93,14 +95,22 @@ export function AgendaRow({ activity, today, names, onOpen }: { activity: Agenda
 
 const stageTone = { active: 'success', prospect: 'warning', archived: 'muted' } as const;
 
-/** A row of Clientes: the initials, the relationship under the name in its color, the cases on the right. */
-export function ClientRow({ client }: { client: CrmClient }) {
+/**
+ * A row of Clientes: the initials, the relationship under the name in its color, the cases on the
+ * right and, under them, the portal's most urgent state in its color (nothing without a portal).
+ */
+export function ClientRow({ client, portal }: { client: CrmClient; portal?: PortalClientStatus }) {
   const cases = client.caseIds.length;
+  const lines = portal ? portalCountLines(portal) : [];
+  const state = portal && !lines.length ? portalStateLine(portal.portalState, portal.lastAccessAt) : null;
+  const first = lines[0] ?? state;
+  const spoken = [...lines, ...(state ? [state] : [])].map(line => line.text).join(', ');
   return (
     <CanvasRow stacked icon={<InitialsAvatar name={client.name} />} title={client.name}
       detail={<StatusText tone={stageTone[client.stage]}>{stageLabels[client.stage]}</StatusText>}
       meta={cases ? `${cases} ${cases === 1 ? 'caso' : 'casos'}` : 'Sem caso'}
-      href={clientHref(client.id)} label={client.name} />
+      status={first ? <StatusText tone={first.tone} className="text-[12.5px]">{first.text}</StatusText> : undefined}
+      href={clientHref(client.id)} label={spoken ? `${client.name}, ${spoken}` : client.name} />
   );
 }
 

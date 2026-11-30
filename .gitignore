@@ -21,6 +21,7 @@ playwright-report/
 .e2e/
 /.audit/
 apps/web/public/sw.js
+apps/web/public/pdf.worker.min.mjs
 .agents/*
 !.agents/skills/
 /tmp/

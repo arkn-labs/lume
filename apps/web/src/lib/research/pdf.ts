@@ -7,11 +7,10 @@ import { ResearchError } from './contracts';
 import { canUseResearchSource } from './policy';
 import { findInstallation } from '@/lib/judicial/repositories/installations';
 import { getResearchOriginal, putResearchOriginal } from './storage';
+import { MAX_PDF_BYTES, MAX_PDF_PAGES } from '../pdf-limits';
 import { assertResearchLease, claimResearchJob, completeResearchJob, deferResearchJob, failResearchJob, renewResearchLease, type ResearchJobRow } from './jobs';
 
 const sha = (bytes: Uint8Array | string) => createHash('sha256').update(bytes).digest('hex');
-const MAX_PDF_BYTES = 50 * 1024 * 1024;
-const MAX_PDF_PAGES = 300;
 const MAX_PAGE_TEXT_CHARS = 200_000;
 const MAX_PAGES_PER_PASS = 8;
 const MAX_PASS_MS = 60_000;

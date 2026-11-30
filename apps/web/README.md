@@ -469,9 +469,32 @@ Um checkout pendente é reaproveitado por 30 minutos — o checkout expira em 60
 quando chegam pedidos simultâneos do mesmo escritório (lock transacional no PostgreSQL).
 Cada pagamento confirmado soma um mês a `office_billing.paid_until`, a partir do fim do
 prazo atual quando o plano ainda está ativo; um reembolso remove exatamente o mês daquele
-pagamento. Por enquanto nada é bloqueado sem pagamento. Depois do primeiro pagamento, o
-`customer` da cobrança fica em `office_billing.asaas_customer_id` e os checkouts seguintes
-do escritório o reaproveitam.
+pagamento. Depois do primeiro pagamento, o `customer` da cobrança fica em
+`office_billing.asaas_customer_id` e os checkouts seguintes do escritório o reaproveitam.
+
+### Teste grátis e acesso
+
+O escritório funciona enquanto tem um mês pago (`paid_until`) ou está no teste grátis
+(`src/lib/billing/plan-access.ts`). O teste é de 14 dias, sem cartão, e começa com o
+escritório: vale `office.created_at` + 14 dias, uma vez por escritório. Os escritórios que
+já existiam quando a regra chegou têm `office_billing.trial_ends_at`, gravado pela migração
+`0137` com 14 dias a partir dela. Um mês pago durante o teste começa no pagamento, como
+antes, porque traz junto o limite de uso do plano. Administradores da plataforma não são
+bloqueados, como no limite de uso.
+
+Sem mês pago e sem teste, o servidor recusa com 402 as rotas do escritório
+(`apiWorkspace`, `apiPersonalWorkspace` e o Cofre). Continuam abertos `/api/billing/*`, o
+perfil, as sessões, os termos, o onboarding e a exportação e a exclusão dos dados do
+escritório. Na interface, o layout do escritório mostra a tela de plano no lugar do app:
+assinar, pagar um mês, continuar um pagamento aberto, exportar os dados ou sair. Antes
+disso, o layout relê no Asaas os pagamentos pendentes, então voltar de um checkout pago já
+abre o app. Os dados do escritório ficam guardados; os workers de fundo (publicações,
+notificações) não olham o plano.
+
+O primeiro acesso mostra o teste e o plano na boas-vindas do tutorial. Em Plano, o próprio
+advogado do escritório assina (`POST /api/billing/subscription`, checkout recorrente no
+cartão) e cancela (`DELETE /api/billing/subscription`), com o mesmo registro auditado
+das ações da plataforma. Cancelar preserva o prazo já pago.
 
 A confirmação chega por dois caminhos, e o mês é creditado uma única vez. O webhook
 `POST /api/billing/webhook` só aponta o que mudou: a Signum relê a cobrança
@@ -514,7 +537,7 @@ situação e ambiente (Teste ou Produção). Os totais são brutos, antes das ta
 e o valor após reembolsos não representa saldo disponível no Asaas. A lista de Clientes abre
 `/app/admin/clients/[officeId]`, com histórico paginado, comprovantes, assinaturas e ações auditadas.
 
-Administradores **da plataforma** podem gerar/copiar um link avulso ou de assinatura mensal,
+Além do próprio escritório, administradores **da plataforma** podem gerar/copiar um link avulso ou de assinatura mensal,
 reembolsar integralmente qualquer pagamento pago do Asaas — inclusive cobranças de
 assinatura, que o Asaas permite [estornar](https://docs.asaas.com/reference/estornar-cobranca) —,
 atualizar as cobranças e cancelar uma assinatura ativa. As mutações verificam sessão, papel de plataforma, origem e vínculo do recurso

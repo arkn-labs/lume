@@ -35,7 +35,7 @@ function address(client: CrmClient) {
   return <>{client.addressLine && <span className="block">{client.addressLine}</span>}{place && <span className="block">{place}</span>}</>;
 }
 
-/** A client as a page of the canvas: contact, cases, tasks and meetings, notes and the client portal. */
+/** A client as a page of the canvas: contact, the client portal, cases, tasks and meetings, and notes. */
 export function ClientDetail({ clientId }: { clientId: string }) {
   const router = useRouter();
   const [offset, setOffset] = useState(0);
@@ -98,6 +98,9 @@ export function ClientDetail({ clientId }: { clientId: string }) {
         Adicionar {!client.email ? 'e-mail' : !client.phone ? 'telefone' : 'endereço'}
       </button>}
     </p>
+    {/* The portal comes first: what waits with the client is what the lawyer opens the page for. */}
+    <PortalManager clientId={clientId} clientName={client.name} clientPhone={client.phone ?? ''} initialEmail={client.email ?? ''}
+      cases={client.caseIds.map(id => ({ id, name: driveCases.data?.folders.find(item => item.id === id)?.name ?? cases.find(item => item.id === id)?.name ?? 'Caso sem nome' }))} />
     <CanvasSection title="Casos">
       {client.caseIds.length ? <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">{client.caseIds.map(id => {
         const folder = driveCases.data?.folders.find(item => item.id === id);
@@ -126,7 +129,6 @@ export function ClientDetail({ clientId }: { clientId: string }) {
       {client.notes ? <p className="max-w-[68ch] text-[14.5px] leading-relaxed break-words whitespace-pre-wrap text-muted-foreground">{client.notes}</p>
         : <Button variant="ghost" className="-ml-3 self-start text-muted-foreground" onClick={() => setEditing(true)}>Adicionar observação</Button>}
     </CanvasSection>
-    <PortalManager clientId={clientId} clientName={client.name} initialEmail={client.email ?? ''} />
     {editing && <AgendaEditor mode="client" client={client} cases={cases} clients={[client]} members={[]} day={today} clientId={clientId} caseId="" timeZone={Intl.DateTimeFormat().resolvedOptions().timeZone}
       close={() => setEditing(false)} saved={() => setEditing(false)} />}
   </CanvasPage>;

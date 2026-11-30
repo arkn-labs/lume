@@ -1,6 +1,7 @@
 import 'server-only';
 import { database } from '@/lib/database';
 import { CapabilityError } from '@/lib/capabilities/errors';
+import { listPortalSignEnvelopes } from '@/lib/sign/portal-read';
 import { assertExternalDelivery, vaultPolicy } from '@/lib/content-policy';
 import type { WorkspaceContext } from '@/lib/application/context';
 import { requireClientPortalAccess, requirePortalStaff, type ClientContext } from './service';
@@ -28,6 +29,6 @@ export async function portalWork(context: WorkspaceContext, clientId: string) {
 export async function clientWork(context: ClientContext, accessId: string) {
   const access = await requireClientPortalAccess(context, accessId);
   const [signatures, tasks, unreadMessages] = await Promise.all([clientSignatures(context, accessId), clientTasks(context, accessId), clientUnreadMessages(access.office_id, access.client_id)]);
-  await requireClientPortalAccess(context, accessId);
-  return work.clientWorkDto.parse({ signatures, tasks, unreadMessages });
+  const envelopes = await listPortalSignEnvelopes(await requireClientPortalAccess(context, accessId));
+  return work.clientWorkDto.parse({ signatures, envelopes, tasks, unreadMessages });
 }

@@ -8,10 +8,11 @@ import { DefaultChatTransport } from "ai";
 import { useChat } from "@ai-sdk/react";
 import { useLumeState, useLumeWorkspace } from '@/components/lume/workspace-context';
 import { accessLost, ConversationReadError, storedMessageScope, type MessageScope } from '@k5/contracts/chat-scope';
-import { canonicalCanvasHref } from '@/lib/lume-workspace';
+import { canonicalCanvasHref, isHomeHref } from '@/lib/lume-workspace';
 import { AssistantRuntimeProvider, ThreadPrimitive } from "@assistant-ui/react";
 import { useAISDKRuntime } from "@assistant-ui/ai-sdk";
-import { ArrowDownIcon, CircleNotchIcon, SidebarSimpleIcon, WarningCircleIcon, XIcon } from "@/components/ui/icons";
+import { ArrowDownIcon, ArrowsInIcon, ArrowsOutIcon, CircleNotchIcon, ColumnsIcon, SidebarSimpleIcon, WarningCircleIcon, XIcon } from "@/components/ui/icons";
+import { LumeLogo } from "@/components/lume-logo";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import type { AgentContext } from "@/components/agent-sources-panel";
 import { readListOpen, subscribeListOpen, writeListOpen, serverListOpen } from "@/lib/agent-history";
@@ -785,10 +786,10 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
     <UserNameContext value={displayName}><TooltipProvider>
       <DocumentLinksContext.Provider value={documentLinks}>
       <div className="agent-chat flex min-h-0 flex-1 flex-col overflow-hidden">
-        {(selectedId || starting !== null) && <ConversationTitle title={starting === null && conversations.find(item => item.id === selectedId)?.title || 'Nova conversa'}>
+        <ConversationTitle title={(selectedId || starting !== null) ? (starting === null && conversations.find(item => item.id === selectedId)?.title || 'Nova conversa') : 'Sig'}>
           {selectedId && starting === null && <ConversationFiles conversationId={selectedId} revision={filesRevision} references={references}
             open={filesOpen} onOpenChange={setFilesOpen} onOpen={href => void openResource(href, undefined, true)} />}
-        </ConversationTitle>}
+        </ConversationTitle>
         <AlertDialog open={deleting !== null} onOpenChange={open => { if (!open) setDeleting(null); }}>
           <AlertDialogContent>
             <AlertDialogHeader>
@@ -881,17 +882,43 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
  */
 function ConversationTitle({ title, children }: { title: string; children?: ReactNode }) {
   const shell = useShell();
+  const { href } = useLumeState();
+  const onHome = isHomeHref(href);
+  const buttonClass = "grid size-[30px] shrink-0 place-items-center rounded-full text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring";
   return (
     <div className="lume-chat-title hidden h-12 shrink-0 items-center gap-0.5 pr-2.5 pl-5 md:flex">
-      <h2 className="min-w-0 flex-1 truncate text-[13.5px] font-normal text-muted-foreground">{title}</h2>
+      <LumeLogo className="h-[18px] shrink-0 text-foreground" />
+      <div className="flex min-w-0 flex-1 items-baseline gap-2 pl-1.5">
+        <h2 className="min-w-0 truncate text-[13.5px] font-normal text-muted-foreground">{title}</h2>
+        {shell?.activity.state === 'attention' && <span className="shrink-0 text-[12.5px] text-brand-ink">espera você</span>}
+        {shell?.activity.state === 'working' && <span className="shrink-0 text-[12.5px] text-muted-foreground">trabalhando</span>}
+      </div>
       {children}
       {shell && (
-        <Hint label="A conversa se recolhe no botão da barra lateral. Ctrl J traz de volta." side="bottom" align="end">
-          <button type="button" onClick={() => shell.setPanel('collapsed')} aria-label="Recolher a conversa"
-            className="grid size-[30px] shrink-0 place-items-center rounded-full text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
-            <SidebarSimpleIcon className="size-4 -scale-x-100" aria-hidden="true" />
-          </button>
-        </Hint>
+        <>
+          {!onHome && (
+            <>
+              <Hint label="Dividir tela igualmente com o Sig" side="bottom" align="end">
+                <button type="button" onClick={() => shell.setPanelMode(shell.panelMode === 'split' ? 'floating' : 'split')} aria-label="Dividir tela igualmente com o Sig" aria-pressed={shell.panelMode === 'split'}
+                  className={shell.panelMode === 'split' ? `${buttonClass} bg-selected text-foreground` : buttonClass}>
+                  <ColumnsIcon className="size-4" aria-hidden="true" />
+                </button>
+              </Hint>
+              <Hint label={shell.panelMode === 'focused' ? 'Restaurar painel do Sig' : 'Expandir o Sig'} side="bottom" align="end">
+                <button type="button" onClick={() => shell.setPanelMode(shell.panelMode === 'focused' ? 'floating' : 'focused')} aria-label={shell.panelMode === 'focused' ? 'Restaurar painel do Sig' : 'Expandir o Sig'}
+                  className={buttonClass}>
+                  {shell.panelMode === 'focused' ? <ArrowsInIcon className="size-4" aria-hidden="true" /> : <ArrowsOutIcon className="size-4" aria-hidden="true" />}
+                </button>
+              </Hint>
+            </>
+          )}
+          <Hint label="Recolher a conversa" side="bottom" align="end">
+            <button type="button" onClick={() => shell.setPanel('collapsed')} aria-label="Recolher a conversa"
+              className={buttonClass}>
+              <SidebarSimpleIcon className="size-4" aria-hidden="true" />
+            </button>
+          </Hint>
+        </>
       )}
     </div>
   );

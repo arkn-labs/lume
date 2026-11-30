@@ -1,16 +1,31 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowSquareOutIcon, CircleNotchIcon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 type PreviewFormat = "pdf" | "docx";
 
+const DOCX_PREVIEW_POLICY = "default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:";
+
+export function buildDocxPreviewDocument(bodyHtml: string, styleHtml = ""): string {
+  return `<!doctype html><html><head><meta charset="utf-8">`
+    + `<meta http-equiv="Content-Security-Policy" content="${DOCX_PREVIEW_POLICY}">`
+    + `<meta name="viewport" content="width=device-width, initial-scale=1">`
+    + `${styleHtml}`
+    + `<style>`
+    + `html,body{margin:0;padding:0;background:transparent}`
+    + `body{padding:24px 16px;box-sizing:border-box;font-family:Georgia,serif}`
+    + `.docx-wrapper{background:transparent!important;padding:0!important;display:flex;flex-direction:column;align-items:center;gap:16px}`
+    + `.docx-wrapper>section.docx{box-shadow:0 2px 12px rgba(0,0,0,.12);margin:0!important;max-width:100%;box-sizing:border-box}`
+    + `</style></head><body>${bodyHtml}</body></html>`;
+}
+
 /**
  * Renders the document exactly as it will be exported: real PDFcn/PDF pages in an iframe when
- * exporting PDF, or docx-preview pages when inspecting the Word output (including any .docx
- * letterhead). Read-only by design; editing happens in Editar.
+ * exporting PDF, or docx-preview pages in a sandboxed iframe when inspecting the Word output
+ * (including any .docx letterhead). Read-only by design; editing happens in Editar.
  */
 export function PagePreview({
   api,
@@ -29,14 +44,13 @@ export function PagePreview({
   previewRevision?: number;
   request?: (url: string, init?: RequestInit) => Promise<Response>;
 }) {
-  const frameRef = useRef<HTMLDivElement>(null);
-  const pagesRef = useRef<HTMLDivElement>(null);
   const [preferredMode, setPreferredMode] = useState<PreviewFormat | null>(null);
   const [forcePdfcn, setForcePdfcn] = useState(false);
   const mode: PreviewFormat = preferredMode ?? (hasWordTemplate ? "docx" : "pdf");
   const isArtifact = api.startsWith("/api/artifacts/");
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
   const [pdfUrl, setPdfUrl] = useState<string | null>(null);
+  const [docxHtml, setDocxHtml] = useState<string | null>(null);
   const [errorDetail, setErrorDetail] = useState("");
 
   useEffect(() => {
@@ -46,6 +60,7 @@ export function PagePreview({
       setState("loading");
       setErrorDetail("");
       setPdfUrl(null);
+      setDocxHtml(null);
       try {
         if (mode === "pdf") {
           const params = new URLSearchParams({
@@ -75,16 +90,18 @@ export function PagePreview({
         if (!response.ok) throw new Error("Não foi possível montar a pré-visualização em DOCX.");
         const blob = await response.blob();
         const { renderAsync } = await import("docx-preview");
-        const target = pagesRef.current;
-        if (!target || controller.signal.aborted) return;
-        target.replaceChildren();
-        await renderAsync(blob, target, target, {
+        if (controller.signal.aborted) return;
+        const inertDoc = document.implementation.createHTMLDocument("");
+        const bodyContainer = inertDoc.createElement("div");
+        const styleContainer = inertDoc.createElement("div");
+        await renderAsync(blob, bodyContainer, styleContainer, {
           inWrapper: true, breakPages: true, renderHeaders: true, renderFooters: true,
-          renderFootnotes: false, renderEndnotes: false, renderComments: false, useBase64URL: true,
-          className: "docx",
+          renderAltChunks: false, renderFootnotes: false, renderEndnotes: false, renderComments: false,
+          useBase64URL: true, className: "docx",
         });
-        fit();
-        if (!controller.signal.aborted) setState("ready");
+        if (controller.signal.aborted) return;
+        setDocxHtml(buildDocxPreviewDocument(bodyContainer.innerHTML, styleContainer.innerHTML));
+        setState("ready");
       } catch (cause) {
         if (controller.signal.aborted) return;
         setErrorDetail(cause instanceof Error ? cause.message : "");
@@ -97,24 +114,6 @@ export function PagePreview({
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
   }, [api, version, mode, hasWordTemplate, includeOfficeHeader, includeOfficeTemplate, previewRevision, forcePdfcn, isArtifact, request]);
-
-  // Pages keep their real size and are scaled down to the panel, so line breaks match Word.
-  function fit() {
-    const frame = frameRef.current, pages = pagesRef.current;
-    const page = pages?.querySelector<HTMLElement>("section.docx");
-    if (!frame || !pages || !page) return;
-    pages.style.zoom = "1"; // measure the page at its real size
-    const available = frame.clientWidth - 32;
-    const scale = Math.min(1, available / page.offsetWidth);
-    pages.style.zoom = String(scale);
-  }
-  useEffect(() => {
-    const frame = frameRef.current;
-    if (!frame || mode !== "docx") return;
-    const observer = new ResizeObserver(() => fit());
-    observer.observe(frame);
-    return () => observer.disconnect();
-  }, [mode]);
 
   const brandingSummary = hasWordTemplate && (!forcePdfcn || mode === "docx")
     ? "Com timbrado"
@@ -179,10 +178,18 @@ export function PagePreview({
           )}
         </div>
       ) : (
-        <div ref={frameRef} className="document-pages relative min-h-0 font-serif flex-1 overflow-auto bg-muted px-4 py-6">
+        <div className="relative flex min-h-0 flex-1 flex-col bg-muted">
           {state === "loading" && <p role="status" className="absolute inset-x-0 top-6 flex items-center justify-center gap-2 text-sm text-muted-foreground"><CircleNotchIcon className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />Montando as páginas…</p>}
           {state === "error" && <p role="alert" className="py-10 text-center text-sm text-destructive">Não foi possível montar a pré-visualização. Exporte o DOCX para conferir.</p>}
-          <div ref={pagesRef} aria-label="Pré-visualização das páginas" className={state === "ready" ? "" : "invisible"} />
+          {state === "ready" && docxHtml && (
+            <iframe
+              sandbox=""
+              srcDoc={docxHtml}
+              title="Pré-visualização das páginas"
+              referrerPolicy="no-referrer"
+              className="min-h-0 w-full flex-1 border-0 bg-muted"
+            />
+          )}
         </div>
       )}
     </div>

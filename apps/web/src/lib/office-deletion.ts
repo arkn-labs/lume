@@ -5,6 +5,8 @@ import { aclTransaction } from './acl-transaction';
 import type { Transaction } from './db/postgres';
 import { memoryResource } from './agent-memory';
 import { queueHonchoWorkspaceDeletion } from './honcho-memory';
+import { lockSignFinalizationForPurge } from './sign/finalization';
+import { signOutputReceiptKey } from './sign/processor-contract';
 
 /**
  * Deleting an office and its account. The person asks from Perfil, confirming the password; the
@@ -46,7 +48,13 @@ export async function cancelOfficeDeletion(officeId: string) {
 const KEPT = new Set(['office', 'office_deletion_request', 'vault_deletion_queue', 'honcho_deletion', 'platform_audit_log', 'office_billing', 'office_audit_event']);
 const kept = (table: string) => KEPT.has(table) || table.startsWith('billing_');
 /** Columns that hold a key of the object storage; shared research material (`research/…`) is not the office's. */
-const STORAGE_COLUMNS = ['stored_name', 'storage_key', 'signed_storage_key'];
+const SIGN_RECEIPT_COLUMNS = ['thumbnail_key', 'signed_pdf_key', 'certificate_key', 'recipient_certificate_key'];
+const SIGN_STORAGE_COLUMNS: Record<string, string[]> = {
+  sign_envelope: ['source_pdf_key', 'thumbnail_key'],
+  sign_field: ['image_key'],
+  sign_finalization_job: ['signed_pdf_key', 'certificate_key', 'recipient_certificate_key'],
+};
+const STORAGE_COLUMNS = ['stored_name', 'storage_key', 'signed_storage_key', ...Object.values(SIGN_STORAGE_COLUMNS).flat()];
 
 export type PurgeReport = { officeId: string; deleted: Record<string, number>; objects: number; vectors: number; users: number; kept: string[] };
 
@@ -99,10 +107,17 @@ export async function purgeOffice(requestId: string, options: { dryRun: boolean 
 
   try {
     return await aclTransaction(async tx => {
+      await lockSignFinalizationForPurge(tx, officeId);
       const objects = new Set<string>();
       for (const { table, column } of storage) {
         const rows = await tx.prepare(`SELECT "${column}" AS key FROM "${table}" WHERE office_id = ? AND "${column}" IS NOT NULL`).all<{ key: string }>(officeId);
-        for (const row of rows) if (row.key && !row.key.startsWith('research/')) objects.add(row.key);
+        for (const row of rows) {
+          if (!row.key || row.key.startsWith('research/')) continue;
+          objects.add(row.key);
+          if (SIGN_STORAGE_COLUMNS[table]?.includes(column) && SIGN_RECEIPT_COLUMNS.includes(column)) {
+            objects.add(signOutputReceiptKey(row.key));
+          }
+        }
       }
       const vectors = (await tx.prepare('SELECT id FROM vault_document WHERE office_id=?').all<{ id: string }>(officeId)).map(row => row.id);
 
@@ -115,13 +130,18 @@ export async function purgeOffice(requestId: string, options: { dryRun: boolean 
         await tx.prepare('DELETE FROM mastra_threads WHERE "resourceId"=?').run(memoryResource(owner));
         await queueHonchoWorkspaceDeletion(tx, owner);
       }
+      await tx.prepare("SELECT set_config('k5.sign_purge_office', ?, true)").get(officeId);
       const deleted = await purgeRows(tx, officeId, tables.filter(table => !kept(table)));
+      await tx.prepare("SELECT set_config('k5.sign_purge_office', '', true)").get();
       // The trail is append-only; this transaction is one of the two allowed to remove from it.
       await tx.prepare("SELECT set_config('k5.audit_retention', 'on', true)").get();
       const trail = await tx.prepare("DELETE FROM office_audit_event WHERE office_id=? AND retention <> 'acesso'").run(officeId);
       await tx.prepare("SELECT set_config('k5.audit_retention', 'off', true)").get();
       if (trail.changes) deleted.office_audit_event = trail.changes;
-      for (const key of objects) await tx.prepare("INSERT INTO vault_deletion_queue(id,office_id,target_kind,target_ref) VALUES(?,?,'object',?)").run(randomUUID(), officeId, key);
+      for (const key of objects) await tx.prepare(`INSERT INTO vault_deletion_queue(id,office_id,target_kind,target_ref)
+        SELECT ?,?,'object',? WHERE NOT EXISTS (SELECT 1 FROM vault_deletion_queue
+          WHERE office_id=? AND target_kind='object' AND target_ref=? AND completed_at IS NULL)`)
+        .run(randomUUID(), officeId, key, officeId, key);
       for (const id of vectors) await tx.prepare("INSERT INTO vault_deletion_queue(id,office_id,target_kind,target_ref) VALUES(?,?,'vector_document',?)").run(randomUUID(), officeId, id);
       await tx.prepare("UPDATE office SET name='Escritório excluído' WHERE id=?").run(officeId);
       for (const userId of members) {

@@ -11,18 +11,24 @@
 .lume-composer-wrap { background: transparent; }
 .lume-panel [data-chat-viewport] { scrollbar-width: thin; }
 @media (min-width: 768px) {
-  /* The conversation takes what the canvas leaves: the whole row alone (focused), or about 430px
-     beside a module, a page or a document (floating), whose width the person drags
-     (--lume-document-width); the place keeps 400px and the conversation 360px. */
-  .lume-panel-slot { flex: 1 1 0%; width: auto; min-width: 0; }
-  .lume-workspace[data-mode="floating"] .lume-canvas { flex: 0 0 auto; width: min(var(--lume-document-width, max(400px, calc(100% - 430px))), calc(100% - 360px)); }
-  .lume-workspace:is([data-mode="focused"], [data-mode="collapsed"]) .lume-panel-resize { display: none; }
-  /* The conversation and the document sit flush on the page, a hairline between them. */
-  .lume-workspace[data-mode="floating"] .lume-canvas { border-left: 1px solid var(--border); }
-  .lume-workspace[data-mode="focused"] .lume-canvas { display: none; }
-  .lume-workspace[data-mode="focused"] .lume-composer-wrap { padding-bottom: 24px; }
+  .lume-workspace { background: var(--office-sky); }
+  /* The row beside the sidebar: Sig on the left, the active module/document on the right, separated by the 10px resize handle. */
+  .lume-workspace div:has(> .lume-panel-slot) { padding: 0 10px 10px 0; gap: 0; }
+  .lume-canvas, .lume-panel { border-radius: 20px; border: 1px solid var(--border); box-shadow: var(--shadow-sheet); background: var(--card); overflow: hidden; }
+  .lume-panel-slot { min-width: 0; }
+  .lume-workspace[data-mode="collapsed"] .lume-canvas { flex: 1 1 0%; }
   .lume-workspace[data-mode="collapsed"] .lume-panel-slot { flex: 0 0 auto; width: 0; margin-left: 0; }
-  .lume-workspace[data-mode="collapsed"] .lume-panel { visibility: hidden; }
+  .lume-workspace[data-mode="collapsed"] .lume-panel { visibility: hidden; border: 0; box-shadow: none; }
+  .lume-workspace[data-mode="collapsed"] .lume-panel-resize { display: none; }
+  .lume-workspace[data-mode="floating"] .lume-canvas { flex: 1 1 0%; min-width: 400px; }
+  .lume-workspace[data-mode="floating"] .lume-panel-slot { flex: 0 0 auto; width: clamp(360px, var(--lume-panel-width, 400px), calc(100% - 400px)); }
+  .lume-workspace[data-mode="split"] .lume-canvas { flex: 1 1 0%; min-width: 360px; }
+  .lume-workspace[data-mode="split"] .lume-panel-slot { flex: 1 1 0%; min-width: 360px; }
+  .lume-workspace[data-mode="split"] .lume-panel-resize { display: flex; }
+  .lume-workspace[data-mode="focused"] .lume-canvas { display: none; }
+  .lume-workspace[data-mode="focused"] .lume-panel-slot { flex: 1 1 0%; min-width: 0; }
+  .lume-workspace[data-mode="focused"] .lume-panel-resize { display: none; }
+  .lume-workspace[data-mode="focused"] .lume-composer-wrap { padding-bottom: 24px; }
   /* The conversation reads in one centred column, its title above and the composer below. */
   .lume-panel :is(.lume-chat-title, .lume-thread-messages, .lume-composer-wrap, .agent-chat-history > *) { width: 100%; max-width: 760px; margin-inline: auto; }
 }

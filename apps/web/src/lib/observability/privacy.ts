@@ -18,7 +18,7 @@ export function telemetryUrl(value: string): string {
   try {
     const relative = value.startsWith('/');
     const url = new URL(value, 'https://lume.invalid');
-    // Resource identifiers add cardinality and can identify client records.
+    // Signing links can carry credentials in the query or fragment. Keep only the path and origin.
     const path = url.pathname.replace(/\b[0-9a-f]{8}-[0-9a-f-]{27,}\b/gi, '[id]');
     return relative ? path : `${url.protocol}//${url.host}${path}`;
   } catch {

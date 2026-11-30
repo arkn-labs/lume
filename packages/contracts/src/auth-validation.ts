@@ -27,7 +27,13 @@ export function authErrorMessage(code?: string) {
     CAPTCHA_FAILED: "Não foi possível confirmar a verificação. Tente novamente.",
     LEGAL_ACCEPTANCE_REQUIRED: "Para criar a conta, aceite a versão atual dos Termos de uso e da Política de privacidade.",
     PORTAL_ACCOUNT: "Este e-mail é de um acesso ao Portal do cliente. Entre pelo portal, em /client.",
-    PORTAL_INVITATION_REQUIRED: "O acesso ao portal é criado pelo convite do escritório.",
+    PORTAL_INVITATION_REQUIRED: "O acesso ao portal do cliente é liberado pelo convite do escritório.",
+    INVALID_OTP: "Código inválido. Confira os 6 dígitos e tente novamente.",
+    OTP_EXPIRED: "Este código expirou. Peça um novo código para entrar.",
+    TOO_MANY_ATTEMPTS: "Muitas tentativas com código incorreto. Peça um novo código.",
+    EMAIL_DELIVERY_UNAVAILABLE: "O envio de código por e-mail não está configurado neste ambiente. Entre com senha ou fale com o escritório.",
+    EMAIL_DELIVERY_FAILED: "Não foi possível enviar o código por e-mail agora. Tente novamente em instantes ou entre com senha.",
+    PASSWORD_ALREADY_SET: "Esta conta já possui uma senha. Use a opção de alterar senha.",
   };
   return messages[code ?? ""] ?? "Não foi possível continuar. Tente novamente em instantes.";
 }

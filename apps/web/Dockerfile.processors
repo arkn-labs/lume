@@ -17,6 +17,7 @@ ENV TESSERACT_CACHE_PATH=/opt/tessdata
 WORKDIR /repo
 COPY --chown=node:node apps/web/tsconfig.json apps/web/tsconfig.json
 COPY --chown=node:node apps/web/src apps/web/src
+COPY --chown=node:node apps/web/assets/sign-fonts apps/web/assets/sign-fonts
 COPY --chown=node:node apps/web/scripts apps/web/scripts
 COPY --chown=node:node apps/web/db apps/web/db
 COPY --chown=node:node packages/contracts/src packages/contracts/src

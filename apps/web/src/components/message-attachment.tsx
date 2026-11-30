@@ -67,7 +67,7 @@ function AttachmentPreview({ filename, type, url }: { filename: string; type: st
           if (!controller.signal.aborted) setPreview({ kind: 'text', text });
         } else if (type === wordMime) {
           const { renderAsync } = await import('docx-preview');
-          const container = document.createElement('div');
+          const container = document.implementation.createHTMLDocument('').createElement('div');
           await renderAsync(blob, container, container, { useBase64URL: true, renderAltChunks: false, renderComments: false, renderFootnotes: false, renderEndnotes: false });
           if (!controller.signal.aborted) setPreview({ kind: 'word', html: `<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body>${container.innerHTML}</body></html>` });
         } else {

@@ -10,6 +10,7 @@ import { CaseTaskDialog, caseTasksUrl, setCaseTaskDone, useCaseData, type CaseTa
 import { avatarUrl } from "@/lib/profile-contract";
 import type { CaseTask } from "@/lib/case-tasks/contracts";
 import { cn } from "@/lib/utils";
+import { CasePortal } from "@/components/client-portal/case-portal";
 import { asideTasks } from "./case-page-model";
 
 type Person = { id: string; name: string; avatarVersion?: string | null };
@@ -17,11 +18,12 @@ type People = { owner: Person | null; participants: Person[] };
 
 const SHOWN = 6;
 
-function AsideSection({ title, add, addLabel, id, children }: { title: string; add?: () => void; addLabel?: string; id?: string; children: ReactNode }) {
+function AsideSection({ title, add, addLabel, action, id, children }: { title: string; add?: () => void; addLabel?: string; action?: ReactNode; id?: string; children: ReactNode }) {
   return (
     <section aria-label={title} id={id} className="flex scroll-mt-4 flex-col gap-2 py-5 first:pt-0 last:pb-0">
       <div className="flex min-h-7 items-center justify-between gap-2">
         <h2 className="font-heading text-[17px] tracking-[-0.01em]">{title}</h2>
+        {action}
         {add && addLabel && <Hint label={addLabel}><Button variant="ghost" size="icon-sm" aria-label={addLabel} onClick={add}><PlusIcon aria-hidden="true" className="size-4" /></Button></Hint>}
       </div>
       {children}
@@ -44,7 +46,8 @@ function More({ total, open, onToggle }: { total: number; open: boolean; onToggl
 
 /**
  * The case's quiet column: Tarefas (progress over all the case's tasks, then the open ones without a
- * date and the latest done, a checkbox completes or reopens) and Pessoas (who works on the case).
+ * date and the latest done, a checkbox completes or reopens), Pessoas (who works on the case) and,
+ * when the case has a client, Com o cliente (what goes through the client's portal for this case).
  * Each "+" opens the existing flow: a task, or the share dialog. Prazos has its own line above the tabs.
  */
 export function CaseAside({ caseId, focusTask, focusTasks, sharing, onShare }: {
@@ -144,6 +147,8 @@ export function CaseAside({ caseId, focusTask, focusTasks, sharing, onShare }: {
             </span>
           </li>)}</ul>}
       </AsideSection>
+
+      <CasePortal caseId={caseId} section={props => <AsideSection {...props} />} />
 
       <CaseTaskDialog caseId={caseId} task={editing === "new" ? null : editing} dated={false} members={members}
         open={editing !== null} onOpenChange={open => { if (!open) setEditing(null); }} onSaved={() => tasks.load()} />

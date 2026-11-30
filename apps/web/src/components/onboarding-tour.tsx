@@ -9,6 +9,7 @@ import Link from 'next/link';
 import { tutorialNavigation } from '@/lib/navigation';
 import { tutorialSteps, tutorialStorageKey, type TutorialAccess } from '@/lib/onboarding';
 import { canonicalCanvasHref } from '@/lib/lume-workspace';
+import { TRIAL_DAYS } from '@/lib/billing/plan-copy';
 
 const TutorialContext = createContext<() => void>(() => {});
 export function useTutorial() { return useContext(TutorialContext); }
@@ -31,8 +32,13 @@ export function TutorialTrigger({ onOpen, className = '' }: { onOpen?: () => voi
   </button>;
 }
 
-/** `savedStep`: the tour's place saved on the account, so leaving it in one browser holds in all of them. */
-export function OnboardingTour({ children, userId, officeId, savedStep, whatsappEnabled, adsEnabled, platformAdmin }: TutorialAccess & { children: ReactNode; userId: string; officeId: string; savedStep: string | null }) {
+const trialDay = (value: string) => new Date(value).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', timeZone: 'America/Sao_Paulo' });
+
+/**
+ * `savedStep`: the tour's place saved on the account, so leaving it in one browser holds in all of them.
+ * `trialEndsAt`: set during the free trial, so the first access also presents the plan.
+ */
+export function OnboardingTour({ children, userId, officeId, savedStep, trialEndsAt, whatsappEnabled, adsEnabled, platformAdmin }: TutorialAccess & { children: ReactNode; userId: string; officeId: string; savedStep: string | null; trialEndsAt: string | null }) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -141,6 +147,12 @@ export function OnboardingTour({ children, userId, officeId, savedStep, whatsapp
           <DialogPrimitive.Description id="tutorial-description" className="text-sm leading-relaxed text-muted-foreground">
             {view === 'welcome' ? 'Um passeio pelas telas para você encontrar o que precisa. Avance no seu ritmo ou saia a qualquer momento. O tutorial não altera seus dados.' : step?.description}
           </DialogPrimitive.Description>
+          {view === 'welcome' && trialEndsAt && (
+            <div data-tutorial="plan" className="grid gap-1 rounded-lg bg-muted/60 px-3 py-2.5 text-sm">
+              <p><span className="font-medium">Teste grátis de {TRIAL_DAYS} dias</span>, sem cartão, até {trialDay(trialEndsAt)}.</p>
+              <p className="text-muted-foreground">Para continuar depois, assine o plano. <Link href="/app/billing" className="text-foreground underline underline-offset-4" onClick={() => close()}>Ver o plano</Link></p>
+            </div>
+          )}
           {view === 'tour' && !ready && <p role="status" className="text-sm">Abrindo a tela… <button type="button" className="underline" onClick={() => go(index)}>Tentar novamente</button></p>}
           {view === 'welcome' ? <div className="grid gap-2">
             <Button onClick={() => go(index)}>{index > 0 ? 'Continuar tutorial' : 'Começar tutorial'}</Button>

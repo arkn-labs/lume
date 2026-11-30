@@ -6,6 +6,7 @@ import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { visibilityNote } from "@/components/vault-folder-access";
 import type { VaultDocument, VaultFolder } from "@/lib/vault";
+import { portalReady, usePortalSend } from "@/components/client-portal/case-portal";
 import { ItemCard, ItemMenu } from "./item-card";
 import { ago, documentMeta, fileCount, isImage } from "@k5/contracts/case-labels";
 
@@ -71,6 +72,7 @@ export function FolderItem({ folder, href, canRemove, onAccess, onRemove }: {
 
 export function FileItem({ document, onRetry, onDelete }: { document: VaultDocument; onRetry: () => void; onDelete: () => void }) {
   const [confirming, setConfirming] = useState(false);
+  const portal = usePortalSend();
   const image = isImage(document);
   const retryable = document.status === "failed" || document.status === "queued";
   const download = `/api/vault/documents/${document.id}/download`;
@@ -81,10 +83,15 @@ export function FileItem({ document, onRetry, onDelete }: { document: VaultDocum
         menu={(
           <ItemMenu label={`Mais opções de ${document.name}`}>
             <DropdownMenuItem asChild><a href={download}>Baixar</a></DropdownMenuItem>
+            {portalReady(document) && <>
+              <DropdownMenuItem onSelect={() => void portal.start(document, false)}>Enviar ao portal</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => void portal.start(document, true)}>Pedir assinatura</DropdownMenuItem>
+            </>}
             {retryable && <DropdownMenuItem onSelect={onRetry}>Reenviar</DropdownMenuItem>}
             <DropdownMenuItem variant="destructive" onSelect={() => setConfirming(true)}>Excluir</DropdownMenuItem>
           </ItemMenu>
         )} />
+      {portal.dialog}
       <AlertDialog open={confirming} onOpenChange={setConfirming}>
         <AlertDialogContent>
           <AlertDialogHeader>

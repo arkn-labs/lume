@@ -59,6 +59,13 @@
   --brand-soft: rgb(23 100 210 / .09);
   /* Chart marks: the brand hue stepped into the chart lightness band, validated against the surface. */
   --chart-mark: #245E96;
+  /* Who a field of a signature envelope belongs to: one hue per signer, never a state (3:1 on the paper). */
+  --signer-1: #245E96;
+  --signer-2: #7A44B0;
+  --signer-3: #0E7A7E;
+  --signer-4: #B03A78;
+  --signer-5: #8A5A12;
+  --signer-6: #556274;
   --primary: #000000;
   --primary-foreground: #F9FBFD;
   --secondary: #EDF1F6;
@@ -103,14 +110,14 @@
   --shell-header: calc(3.75rem + 1px);
   --ease: cubic-bezier(.16, 1, .3, 1);   /* expo out: fast start, long settle */
   --shadow-float: 0 1px 2px rgb(18 26 38 / .05), 0 12px 32px rgb(18 26 38 / .09);
+  --shadow-sheet: 0 1px 2px rgb(18 26 38 / .04), 0 10px 28px rgb(18 26 38 / .05);
+  --chrome-bg: rgb(255 255 255 / .58);
+  --chrome-hover: rgb(255 255 255 / .86);
   /* The landing's hero sky, the blue of its film (public/media/themis-nuvens.mp4): the Lume's avatar,
      the access screens and the portal's band. */
   --day-sky: #0063B8;
   /* The office's ground on a computer: the landing's pale morning sky, faint enough to work under. */
-  --office-sky:
-    radial-gradient(40% 30% at 12% 8%, rgb(255 255 255 / .5), transparent 70%),
-    radial-gradient(36% 26% at 86% 4%, rgb(255 255 255 / .35), transparent 70%),
-    linear-gradient(180deg, #CADFF5 0%, #DDEAF8 38%, #EBF2FA 72%, #F3F7FC 100%);
+  --office-sky: radial-gradient(44% 32% at 10% 0%, rgb(255 255 255 / .75), transparent 70%), radial-gradient(36% 26% at 88% 0%, rgb(255 255 255 / .45), transparent 70%), linear-gradient(180deg, #DAEAF9 0%, #E7F0F9 30%, #F1F4F8 72%, #F4F7FB 100%);
   --glass-edge: rgb(255 255 255 / .7);
 }
 
@@ -132,6 +139,12 @@
   --brand-ink: #8EBDF4;
   --brand-soft: rgb(106 168 240 / .16);
   --chart-mark: #4F8FDB;
+  --signer-1: #6FA6E6;
+  --signer-2: #B48BE8;
+  --signer-3: #4CC0C4;
+  --signer-4: #EC86BD;
+  --signer-5: #D7A659;
+  --signer-6: #9CA9BB;
   --primary: #F2F2F2;
   --primary-foreground: #161616;
   --secondary: #262626;
@@ -154,8 +167,11 @@
   --input: rgb(255 255 255 / .14);
   --ring: #6AA8F0;
   --overlay: #000000;
+  --shadow-sheet: 0 1px 2px rgb(0 0 0 / .35), 0 12px 32px rgb(0 0 0 / .35);
+  --chrome-bg: rgb(255 255 255 / .06);
+  --chrome-hover: rgb(255 255 255 / .11);
   /* A plain night, no blue. */
-  --office-sky: linear-gradient(180deg, #141414 0%, #0F0F0F 100%);
+  --office-sky: linear-gradient(180deg, #121212 0%, #0E0E0E 100%);
   --glass-edge: rgb(255 255 255 / .08);
   --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23A1A1A1' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   --sidebar: #0F0F0F;
@@ -233,6 +249,12 @@ html[data-agent-list-open="1"] .agent-chat-content { display: none; }
   --color-brand-ink: var(--brand-ink);
   --color-brand-soft: var(--brand-soft);
   --color-chart-mark: var(--chart-mark);
+  --color-signer-1: var(--signer-1);
+  --color-signer-2: var(--signer-2);
+  --color-signer-3: var(--signer-3);
+  --color-signer-4: var(--signer-4);
+  --color-signer-5: var(--signer-5);
+  --color-signer-6: var(--signer-6);
   --color-overlay: var(--overlay);
   --color-canvas: var(--canvas);
   --color-pane: var(--pane);

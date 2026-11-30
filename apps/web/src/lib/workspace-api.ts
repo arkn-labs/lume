@@ -15,6 +15,7 @@ import { isTrustedOrigin } from './trusted-origins';
 import { ApiError } from './api-error';
 import { assertTermsAccepted } from './legal-acceptance';
 import { assertModuleOpen, moduleOfApiPath } from './billing/modules';
+import { assertPlanAccess } from './billing/plan-access';
 
 export { ApiError } from './api-error';
 
@@ -25,13 +26,15 @@ export async function apiWorkspace(request: Request, write = false) {
   if (session.user.accountKind === 'client' && !await findOfficeForUser(database, session.user.id)) throw new ApiError(403, 'Esta conta tem acesso ao portal do cliente.');
   const workspace = await requireWorkspace();
   if (write && !isTrustedOrigin(request.headers.get('origin'))) throw new ApiError(403, 'Origem não autorizada.');
-  await assertApiModule(request, workspace.office.officeId);
+  await assertApiModule(request, workspace.office.officeId, workspace.user.id);
   return workspace;
 }
 
-/** A route of an extra module answers only while the office has it open. */
-async function assertApiModule(request: Request, officeId: string) {
-  const extraModule = moduleOfApiPath(new URL(request.url).pathname);
+/** An office route answers only while the plan is open, and a route of an extra module only while the office has it open. */
+async function assertApiModule(request: Request, officeId: string, userId: string) {
+  const { pathname } = new URL(request.url);
+  await assertPlanAccess(officeId, userId, pathname);
+  const extraModule = moduleOfApiPath(pathname);
   if (extraModule) await assertModuleOpen(officeId, extraModule);
 }
 
@@ -77,7 +80,7 @@ export async function apiPersonalWorkspace(request: Request, write = false) {
   await assertTermsAccepted(database, session.user.id);
   if (write && !isTrustedOrigin(request.headers.get('origin'))) throw new ApiError(403, 'Origem não autorizada.');
   const office = await ensureOfficeForUser(database, session.user);
-  await assertApiModule(request, office.officeId);
+  await assertApiModule(request, office.officeId, session.user.id);
   return { user: session.user, office, session: { id: session.session?.id } };
 }
 

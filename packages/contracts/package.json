@@ -47,6 +47,7 @@
     "./judicial/publication-display": "./src/judicial/publication-display.ts",
     "./client-portal/contracts": "./src/client-portal/contracts.ts",
     "./client-portal/work-contracts": "./src/client-portal/work-contracts.ts",
+    "./sign/portal-contract": "./src/sign/portal-contract.ts",
     "./canvas-protocol": "./src/canvas-protocol.ts",
     "./office-routes": "./src/office-routes.ts",
     "./chat-attachment-contract": "./src/chat-attachment-contract.ts",
