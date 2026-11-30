@@ -78,6 +78,15 @@ function ReferenceRow({ reference, onChange, onRemove }: { reference: Reference;
     }
   }
 
+  // The draft starts from the reference as it is now, so a reload in between never sends older text back.
+  function toggleEditing() {
+    if (!editing) {
+      setPurpose(reference.purpose);
+      setNotes(reference.notes);
+    }
+    setEditing(!editing);
+  }
+
   async function remove() {
     setBusy(true); setError('');
     try {
@@ -111,7 +120,7 @@ function ReferenceRow({ reference, onChange, onRemove }: { reference: Reference;
         {reference.notesState === 'withheld' ? <Text style={small}>Anotação restrita. Você pode alterar a finalidade sem substituir o texto.</Text> : null}
         {error ? <AlertText style={{ color: colors.destructive, fontSize: 14 }}>{error}</AlertText> : null}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>
-          <QuietButton bare label={editing ? 'Fechar edição' : 'Editar anotação e finalidade'} onPress={() => setEditing(value => !value)} />
+          <QuietButton bare label={editing ? 'Fechar edição' : 'Editar anotação e finalidade'} onPress={toggleEditing} />
           <QuietButton bare label="Remover vínculo" disabled={busy} onPress={confirmRemove} />
         </View>
         {editing ? (
