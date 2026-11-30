@@ -139,13 +139,19 @@ export function fieldsOf(draft: EventDraft): EventFields | string {
   return { ...base, startsAt, endsAt, startDate: null, endDate: null };
 }
 
-/** Only what changed, as the web: the same instant written another way and the default zone on a zoneless event are not changes. */
+/**
+ * Only what changed, as the web: the same instant written another way, the default zone on a zoneless event, the same
+ * minute the draft showed (its seconds dropped) and the guests already invited, with their own optional flag, are not changes.
+ */
 export function changesOf(event: PersonalEvent, fields: EventFields, calendars: Calendar[]) {
   const changes: Partial<EventFields> = {};
+  const guests = guestsOf(event).map(item => ({ email: item.email, optional: item.optional }));
+  const invited = (email: string) => guests.find(item => item.email.toLowerCase() === email.toLowerCase());
   for (const key of CHANGED_KEYS) {
-    const before = key === 'attendees' ? guestsOf(event).map(item => ({ email: item.email, optional: item.optional })) : event[key];
-    const after = fields[key];
-    const sameInstant = (key === 'startsAt' || key === 'endsAt') && typeof before === 'string' && typeof after === 'string' && Date.parse(before) === Date.parse(after);
+    const before = key === 'attendees' ? guests : event[key];
+    const after = key === 'attendees' ? fields.attendees.map(item => ({ ...item, optional: invited(item.email)?.optional ?? item.optional })) : fields[key];
+    const sameInstant = (key === 'startsAt' || key === 'endsAt') && typeof before === 'string' && typeof after === 'string'
+      && [Date.parse(before), Math.floor(Date.parse(before) / 60_000) * 60_000].includes(Date.parse(after));
     const sameZone = key === 'timeZone' && !event.timeZone && after === eventZone(calendars, event.calendarId);
     if (!sameInstant && !sameZone && JSON.stringify(after) !== JSON.stringify(before)) Object.assign(changes, { [key]: after });
   }
