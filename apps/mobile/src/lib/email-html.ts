@@ -76,10 +76,13 @@ function rebuiltTag(name: string, rawAttributes: string, showImages: boolean, fo
 
 /** Where the element opened before `from` closes: the start and end of its closing tag, or the end of the text. */
 function closingOf(html: string, name: string, from: number): { start: number; end: number } {
-  const closing = new RegExp(`</${name}\\s*>`, 'gi');
+  // As the HTML tokenizer: `</name` then whitespace, `/` or `>` ends the element, whatever follows up to `>`.
+  const closing = new RegExp(`</${name}[\\s/>]`, 'gi');
   closing.lastIndex = from;
   const match = closing.exec(html);
-  return match ? { start: match.index, end: match.index + match[0].length } : { start: html.length, end: html.length };
+  if (!match) return { start: html.length, end: html.length };
+  const end = html.indexOf('>', match.index);
+  return { start: match.index, end: end < 0 ? html.length : end + 1 };
 }
 
 /** The message's markup filtered tag by tag; `<style>` contents go to `found.styles` for the page's head. */

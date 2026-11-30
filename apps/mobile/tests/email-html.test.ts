@@ -21,6 +21,14 @@ test('an unclosed script and a script split by another one are removed', () => {
   assert.equal(bodyOf(emailDocument('<p>a</p><!-- <script>alert(1)</script> --><p>b</p>', false).document), '<p>a</p><p>b</p>');
 });
 
+test('a style ends where the browser ends it, so the markup after it is still filtered', () => {
+  for (const end of ['</style x>', '</STYLE/>', '</style\n>']) {
+    const { document } = emailDocument(`<style>p{}${end}<meta http-equiv="refresh" content="0;url=https://a.test"><p>b</p>`, false);
+    assert.equal(bodyOf(document), '<p>b</p>');
+    assert.match(document, /<style>p\{\}<\/style>/);
+  }
+});
+
 test('event handlers, srcdoc and script links are dropped; safe links stay and gain rel', () => {
   const { document } = emailDocument('<a href="javascript:alert(1)" onclick="x()">j</a><a href="jav&#x61;script:alert(1)">e</a>'
     + '<a href=" java\tscript:alert(1)">t</a><a href="data:text/html,<script>">d</a><a href="https://exemplo.com/?a=1&amp;b=2" target="_top">ok</a>'
