@@ -41,6 +41,7 @@ export default function CaseFormScreen() {
   const [advanced, setAdvanced] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState('');
+  const [attempt, setAttempt] = useState(0);
 
   // Editing reads the case from the list, as the case screen does: there is no route for one case.
   useEffect(() => {
@@ -60,9 +61,10 @@ export default function CaseFormScreen() {
       .catch(cause => { if (live) setFailure(cause instanceof ApiRequestError ? cause.message : 'Não foi possível abrir o caso.'); })
       .finally(() => { if (live) setLoading(false); });
     return () => { live = false; };
-  }, [id]);
+  }, [id, attempt]);
 
   async function submit() {
+    if (id && !record) return;
     const clean = name.trim();
     if (clean.length < CASE_NAME_MIN) return setFailure(`Informe um nome de caso com pelo menos ${CASE_NAME_MIN} caracteres.`);
     setBusy(true);
@@ -82,6 +84,16 @@ export default function CaseFormScreen() {
 
   const title = <Stack.Screen options={{ title: id ? 'Editar caso' : 'Novo caso' }} />;
   if (loading) return <>{title}<ActivityIndicator accessibilityLabel="Abrindo o caso…" color={colors.brand} style={{ flex: 1, backgroundColor: colors.background }} /></>;
+  // Without the case, saving would create a new one instead of editing it.
+  if (id && !record) {
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 16, backgroundColor: colors.background }}>
+        {title}
+        <AlertText style={{ color: colors.foreground, fontSize: 16 }}>{failure || 'Não foi possível abrir o caso.'}</AlertText>
+        <PrimaryButton label="Tentar novamente" busyLabel="Carregando…" onPress={() => { setFailure(''); setLoading(true); setAttempt(value => value + 1); }} />
+      </View>
+    );
+  }
   const field = (key: keyof Client, label: string, max: number, extra: object = {}) => (
     <TextField label={label} value={client[key]} maxLength={max} onChangeText={value => setClient(current => ({ ...current, [key]: value }))} {...extra} />
   );
