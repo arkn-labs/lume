@@ -103,14 +103,20 @@ function JurisprudenceSearch() {
   }, [busca]);
 
   const pending = isPending(search);
-  const reload = useCallback(async (id: string) => {
-    try { setSearch(await getResearchSearch(id)); } catch (cause) { setError(requestError(cause)); }
+  // A read that comes back after the search was replaced or cleared belongs to the old one and is dropped.
+  const reload = useCallback(async (id: string, live: () => boolean = () => true) => {
+    try {
+      const found = await getResearchSearch(id);
+      if (live()) setSearch(current => (current?.id === id ? found : current));
+    } catch (cause) { if (live()) setError(requestError(cause)); }
   }, []);
+  const searchId = search?.id;
   useEffect(() => {
-    if (!pending || !search || !onView) return;
-    const timer = setInterval(() => void reload(search.id), POLL_MS);
-    return () => clearInterval(timer);
-  }, [pending, search, onView, reload]);
+    if (!pending || !searchId || !onView) return;
+    let live = true;
+    const timer = setInterval(() => void reload(searchId, () => live), POLL_MS);
+    return () => { live = false; clearInterval(timer); };
+  }, [pending, searchId, onView, reload]);
 
   async function submit() {
     if (busy || kind === 'document') return;

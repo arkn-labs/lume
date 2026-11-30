@@ -90,10 +90,12 @@ function TrademarkSearchScreen() {
   const searchId = search?.id;
   useEffect(() => {
     if (!searchId || !running || !onView) return;
+    // A read still on its way when the search is cancelled or replaced must not bring the old one back.
+    let live = true;
     const timer = setInterval(() => {
-      getTrademarkSearch(searchId).then(found => { setSearch(found); setError(''); }, cause => setError(requestError(cause)));
+      getTrademarkSearch(searchId).then(found => { if (live) { setSearch(found); setError(''); } }, cause => { if (live) setError(requestError(cause)); });
     }, POLL_MS);
-    return () => clearInterval(timer);
+    return () => { live = false; clearInterval(timer); };
   }, [searchId, running, onView]);
 
   async function chooseLogo() {
