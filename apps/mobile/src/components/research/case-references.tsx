@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, View } from 'react-native';
 import { Text } from '@/components/text';
 import { referenceAssessmentLine, researchReferencePurposeLabels, type ResearchReferencePurpose } from '@k5/contracts/research/case-references';
@@ -29,10 +29,14 @@ function CaseReferences({ caseId, revision }: { caseId: string; revision: number
   const colors = useColors();
   const [references, setReferences] = useState<Reference[] | null>(null);
   const [error, setError] = useState('');
-  const load = useCallback(async () => {
-    try { setReferences(await listCaseReferences(caseId)); setError(''); } catch (cause) { setError(requestError(cause)); }
-  }, [caseId]);
-  useEffect(() => { void load(); }, [load, revision]);
+  useEffect(() => {
+    // A request superseded by another case or revision must not overwrite the newer answer.
+    let current = true;
+    listCaseReferences(caseId)
+      .then(found => { if (current) { setReferences(found); setError(''); } })
+      .catch(cause => { if (current) setError(requestError(cause)); });
+    return () => { current = false; };
+  }, [caseId, revision]);
 
   const replace = (next: Reference) => setReferences(current => current?.map(item => (item.id === next.id ? next : item)) ?? null);
   const drop = (id: string) => setReferences(current => current?.filter(item => item.id !== id) ?? null);
