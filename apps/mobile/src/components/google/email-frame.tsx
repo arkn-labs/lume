@@ -35,7 +35,9 @@ function onRequest({ url }: { url: string }) {
 export function EmailFrame({ html, title }: { html: string; title: string }) {
   const colors = useColors();
   const { height } = useWindowDimensions();
-  const [showImages, setShowImages] = useState(false);
+  // Images are allowed for the message the person allowed them on; another message starts blocked again.
+  const [imagesAllowedFor, setImagesAllowedFor] = useState<string | null>(null);
+  const showImages = imagesAllowedFor === html;
   // The page's height as the measuring script reports it; until then (or if it never does) the page scrolls inside.
   const [measured, setMeasured] = useState<number | null>(null);
   const scrollsInside = measured === null || measured >= FRAME_MAX;
@@ -47,7 +49,7 @@ export function EmailFrame({ html, title }: { html: string; title: string }) {
       {remote && !showImages ? (
         <View style={{ gap: 2 }}>
           <Text style={{ color: colors.mutedForeground, fontSize: 13 }}>Imagens externas bloqueadas para proteger sua privacidade.</Text>
-          <QuietButton bare label="Mostrar imagens" onPress={() => setShowImages(true)} />
+          <QuietButton bare label="Mostrar imagens" onPress={() => setImagesAllowedFor(html)} />
         </View>
       ) : null}
       <WebView accessibilityLabel={title} source={{ html: document }} originWhitelist={['*']} onShouldStartLoadWithRequest={onRequest}
