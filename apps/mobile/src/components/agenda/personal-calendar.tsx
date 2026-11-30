@@ -107,6 +107,7 @@ export function PersonalCalendar({ day }: { day: string }) {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState('');
+  const [loadFailures, setLoadFailures] = useState<Record<Section, string>>({ mine: '', shared: '' });
   const [notice, setNotice] = useState('');
   const [revision, setRevision] = useState(0);
   const enabled = moduleReady(status, 'calendar');
@@ -130,11 +131,18 @@ export function PersonalCalendar({ day }: { day: string }) {
   useEffect(() => {
     if (!status) return;
     let active = true;
-    setLoading(true); setFailure(''); setEvents([]); setShared([]);
-    Promise.all([enabled ? listEvents(day) : Promise.resolve([]), listSharedEvents(day)])
-      .then(([mine, office]) => { if (active) { setEvents(mine); setShared(office); } })
-      .catch(cause => { if (active) setFailure(googleError(cause, 'Não foi possível carregar os eventos.')); })
-      .finally(() => { if (active) setLoading(false); });
+    setLoading(true); setFailure(''); setLoadFailures({ mine: '', shared: '' }); setEvents([]); setShared([]);
+    // Each section loads on its own, so one that fails does not blank the other.
+    Promise.allSettled([enabled ? listEvents(day) : Promise.resolve([]), listSharedEvents(day)]).then(([mine, office]) => {
+      if (!active) return;
+      if (mine.status === 'fulfilled') setEvents(mine.value);
+      if (office.status === 'fulfilled') setShared(office.value);
+      setLoadFailures({
+        mine: mine.status === 'rejected' ? googleError(mine.reason, 'Não foi possível carregar seus eventos.') : '',
+        shared: office.status === 'rejected' ? googleError(office.reason, 'Não foi possível carregar os eventos do escritório.') : '',
+      });
+      setLoading(false);
+    });
     return () => { active = false; };
   }, [status, enabled, day]);
 
@@ -170,6 +178,7 @@ export function PersonalCalendar({ day }: { day: string }) {
   let body;
   if (section === 'mine' && !enabled) body = <ConnectionNotice status={status} module="calendar" />;
   else if (loading) body = <ActivityIndicator accessibilityLabel="Carregando eventos…" color={colors.brand} />;
+  else if (loadFailures[section]) body = <AlertText style={{ color: colors.destructive, fontSize: 14, paddingVertical: 12 }}>{loadFailures[section]}</AlertText>;
   else if (section === 'shared') body = shared.length ? shared.map(item => <SharedRow key={item.id} event={item} />) : empty('Nenhum evento foi compartilhado com o escritório neste dia.');
   else body = events.length ? events.map(item => <EventRow key={`${item.id}:${item.occurrenceStart ?? ''}`} event={item} onOpen={() => open(item)} />) : empty('Nenhum evento pessoal para este dia.');
 
