@@ -31,21 +31,20 @@ export function usePushTaps(signedIn: boolean) {
     let subscription: { remove(): void } | null = null;
     // The tap that launched the app can arrive both as the last response and through the listener.
     const opened = new Set<string>();
-    const open = (response: NotificationResponse) => {
-      const key = `${response.notification.request.identifier}:${response.actionIdentifier}`;
-      const id = notificationIdOf(response);
-      if (!active || !id || opened.has(key)) return;
-      opened.add(key);
-      router.push({ pathname: '/notificacao/[id]', params: { id } });
-    };
     void import('expo-notifications').then(async (Notifications) => {
       if (!active) return;
+      const open = (response: NotificationResponse) => {
+        const key = `${response.notification.request.identifier}:${response.actionIdentifier}`;
+        const id = notificationIdOf(response);
+        if (!active || !id || opened.has(key)) return;
+        opened.add(key);
+        router.push({ pathname: '/notificacao/[id]', params: { id } });
+        // Expo keeps the last tap until cleared; a later sign-in on this phone must not open it again.
+        Notifications.clearLastNotificationResponse();
+      };
       subscription = Notifications.addNotificationResponseReceivedListener(open);
       const launched = await Notifications.getLastNotificationResponseAsync();
-      if (!launched) return;
-      open(launched);
-      // Cleared so a later sign-in on this phone does not open the same notification again.
-      await Notifications.clearLastNotificationResponseAsync();
+      if (launched) open(launched);
     }).catch(() => { /* A push that cannot be read opens the app on its first screen, as without this hook. */ });
     return () => {
       active = false;
