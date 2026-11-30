@@ -77,6 +77,9 @@ export default function ProcessosScreen() {
   const following = chosen === FOLLOWING && watches.length > 0;
   const current = choices.find(choice => keyOf(choice) === chosen) ?? choices[0] ?? null;
   const selectionKey = current ? keyOf(current) : null;
+  // The results belong to one source: when it changes, by a tap or by falling back after a watch ends, they start over.
+  const [shownKey, setShownKey] = useState(selectionKey);
+  if (shownKey !== selectionKey) { setShownKey(selectionKey); setExpanded(false); setResults(null); setResultError(''); }
   // Rebuilt from its key, so the 30 s refresh of the watches does not restart the list's loading.
   const selection = useMemo<PublicationSource | null>(() => {
     if (!selectionKey) return null;
@@ -89,24 +92,27 @@ export default function ProcessosScreen() {
 
   // An answer that arrives after the person chose another OAB belongs to the old one and is dropped.
   const request = useRef(0);
+  useEffect(() => () => { request.current += 1; }, [selectionKey]);
   useEffect(() => {
     if (!onView || !selection || expanded) return;
     let live = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    request.current += 1;
+    const delay = selection.kind === 'watch' || pending ? (pending ? PENDING_POLL_MS : STATE_POLL_MS) : 0;
+    // The next read waits for the last one, so a slow answer is not dropped by the read that follows it.
     const load = () => {
-      const mine = ++request.current;
       listPublications(selection)
-        .then(page => { if (live && mine === request.current) { setResults(page); setResultError(''); } })
-        .catch(cause => { if (live && mine === request.current) setResultError(failureOf(cause, 'Não foi possível consultar as publicações. Tente novamente.')); });
+        .then(page => { if (live) { setResults(page); setResultError(''); } })
+        .catch(cause => { if (live) setResultError(failureOf(cause, 'Não foi possível consultar as publicações. Tente novamente.')); })
+        .finally(() => { if (live && delay) timer = setTimeout(load, delay); });
     };
     load();
-    const timer = selection.kind === 'watch' || pending ? setInterval(load, pending ? PENDING_POLL_MS : STATE_POLL_MS) : undefined;
-    return () => { live = false; clearInterval(timer); };
+    return () => { live = false; clearTimeout(timer); };
   }, [onView, selection, pending, expanded, revision]);
 
   function choose(key: string) {
     setError('');
-    if (key === FOLLOWING || key === selectionKey) { setChosen(key); return; }
-    setChosen(key); setExpanded(false); setResults(null); setResultError('');
+    setChosen(key);
   }
   async function change(watch: OabWatch, status: 'active' | 'paused' | 'cancelled') {
     setBusy(true); setError('');
@@ -151,7 +157,7 @@ export default function ProcessosScreen() {
           <OabForm mode={form} available={available} defaultUf={watches[0]?.uf ?? 'SP'} back={() => setForm(null)}
             searched={(job, label) => {
               const next: Selection = { kind: 'search', id: job.id, label };
-              setSearch(next); setChosen(keyOf(next)); setExpanded(false); setResultError('');
+              setSearch(next); setChosen(keyOf(next)); setShownKey(keyOf(next)); setExpanded(false); setResultError('');
               setResults({ publications: [], nextCursor: null, job });
               setForm(null);
             }}
