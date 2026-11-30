@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { tokens } from '@k5/design-tokens';
+import { Glass, LIQUID_GLASS } from '@/components/glass';
 import { Icon } from '@/components/icon';
 import { NamedInput } from '@/components/named-input';
 import { Text } from '@/components/text';
@@ -29,13 +30,13 @@ const SEARCH_HEIGHT = 44;
 export function PageSearchField({ name, value, onChange }: PageSearch) {
   const colors = useColors();
   return (
-    <View style={{ flex: 1, minHeight: SEARCH_HEIGHT, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10,
-      borderWidth: 1, borderColor: colors.input, borderRadius: tokens.radii.md }}>
+    <Glass flat={{ borderWidth: 1, borderColor: colors.input, borderRadius: tokens.radii.md, paddingHorizontal: 10 }}
+      style={[{ flex: 1, minHeight: SEARCH_HEIGHT, flexDirection: 'row', alignItems: 'center', gap: 8 }, LIQUID_GLASS && { borderRadius: SEARCH_HEIGHT / 2, paddingHorizontal: 14 }]}>
       <Icon name={{ ios: 'magnifyingglass', android: 'search' }} color={colors.mutedForeground} size={14} />
       <NamedInput name={name} placeholder="Procurar aqui" placeholderTextColor={colors.subtleForeground} value={value} onChangeText={onChange}
         returnKeyType="search" clearButtonMode="while-editing" autoCorrect={false}
         style={{ flex: 1, minHeight: SEARCH_HEIGHT - 2, paddingVertical: 0, fontSize: 16, color: colors.foreground }} />
-    </View>
+    </Glass>
   );
 }
 

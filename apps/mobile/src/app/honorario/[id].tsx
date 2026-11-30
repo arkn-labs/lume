@@ -97,7 +97,7 @@ export default function HonorarioScreen() {
   return (
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: colors.background }}>
       {screen}
-      <ScrollView ref={scroller} contentContainerStyle={{ padding: 16, paddingBottom: 24 + bottom }} keyboardShouldPersistTaps="handled"
+      <ScrollView contentInsetAdjustmentBehavior="automatic" ref={scroller} contentContainerStyle={{ padding: 16, paddingBottom: 24 + bottom }} keyboardShouldPersistTaps="handled"
         refreshControl={action ? undefined : <RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} />}>
         <Text accessibilityRole="header" style={{ color: colors.foreground, fontSize: 22, fontWeight: '600' }}>{agreement.title}</Text>
         {muted(cancelled ? 'Honorário cancelado. O histórico permanece disponível.' : 'Parcelas e registros manuais de recebimento.')}

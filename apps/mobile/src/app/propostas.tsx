@@ -77,7 +77,7 @@ export default function PropostasScreen() {
     return (
       <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: colors.background }}>
         {screen}
-        <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 24 + bottom }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+        <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: 16, paddingBottom: 24 + bottom }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
           <QuoteEditor seed={null} back={() => setEditing(false)}
             saved={quote => { setEditing(false); void load(); router.push({ pathname: '/proposta/[id]', params: { id: quote.id } }); }} />
         </ScrollView>
@@ -123,7 +123,7 @@ export default function PropostasScreen() {
   return (
     <>
       {screen}
-      <FlatList
+      <FlatList contentInsetAdjustmentBehavior="automatic"
         style={{ flex: 1, backgroundColor: colors.background }}
         contentContainerStyle={{ paddingBottom: bottom }}
         data={shown}

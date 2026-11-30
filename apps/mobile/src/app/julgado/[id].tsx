@@ -110,7 +110,7 @@ function JudgmentReader() {
   const linkable = Boolean(judgment.ementaVersionId || judgment.fullTextVersionId);
   const small = { color: colors.mutedForeground, fontSize: 12, lineHeight: 17 } as const;
   return (
-    <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={{ padding: 16, paddingBottom: bottom + 32, gap: 20 }}
+    <ScrollView contentInsetAdjustmentBehavior="automatic" style={{ backgroundColor: colors.background }} contentContainerStyle={{ padding: 16, paddingBottom: bottom + 32, gap: 20 }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} />}>
       {title}
       <View style={{ gap: 6 }}>

@@ -1,8 +1,10 @@
 import { Drawer } from 'expo-router/drawer';
 import { useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { LIQUID_GLASS } from '@/components/glass';
 import { AccessGate } from '@/components/access-gate';
 import { OfficeMenu } from '@/components/shell/office-menu';
+import { GlassTabsScene } from '@/components/shell/glass-tabs';
 import { PhoneBar } from '@/components/shell/phone-bar';
 import { useWorkspaceAccess } from '@/lib/workspace-access';
 import { useColors } from '@/lib/theme';
@@ -24,13 +26,17 @@ export default function OfficeLayout() {
   return (
     <Drawer
       drawerContent={props => <OfficeMenu {...props} />}
+      // On glass each screen carries the floating tab bar; only the Lume ends in a field that must stay above it.
+      screenLayout={LIQUID_GLASS ? ({ route, children }) => <GlassTabsScene clear={route.name === 'index'}>{children}</GlassTabsScene> : undefined}
       screenOptions={{
+        // An iPhone's menu pushes the screen aside by default and bares the window behind it; the glass panel floats over the screen instead.
+        ...(LIQUID_GLASS ? { drawerType: 'front' as const } : null),
         header: ({ navigation, options }) => <PhoneBar title={typeof options.title === 'string' ? options.title : ''} onMenu={() => navigation.openDrawer()} />,
-        drawerStyle: { width: Math.min(MENU_MAX_WIDTH, width * MENU_SCREEN_SHARE), backgroundColor: colors.canvas },
+        drawerStyle: { width: Math.min(MENU_MAX_WIDTH, width * MENU_SCREEN_SHARE), backgroundColor: LIQUID_GLASS ? 'transparent' : colors.canvas },
         // The shaded side of the open menu, read aloud by a screen reader; the library says "Close drawer".
         overlayAccessibilityLabel: 'Fechar o menu',
         // The tabs used to keep the screens above the phone's navigation bar; without them the scene does.
-        sceneStyle: { backgroundColor: colors.background, paddingBottom: bottom },
+        sceneStyle: { backgroundColor: colors.background, paddingBottom: LIQUID_GLASS ? 0 : bottom },
       }}
     >
       <Drawer.Screen name="index" options={{ title: 'Lume' }} />

@@ -55,7 +55,7 @@ export default function CaseTaskScreen() {
   return (
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: colors.background }}>
       <Stack.Screen options={{ title: dated ? 'Novo prazo' : 'Nova tarefa' }} />
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 16 + bottom, gap: 18 }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: 16, paddingBottom: 16 + bottom, gap: 18 }} keyboardShouldPersistTaps="handled">
         <Text style={{ color: colors.mutedForeground, fontSize: 15 }}>Todos do caso podem colaborar. Conversas com o Lume ficam particulares.</Text>
         <TextField label="Título da tarefa" value={title} onChangeText={setTitle} maxLength={TITLE_MAX} autoFocus />
         <TextField label="Descrição da tarefa" value={notes} onChangeText={setNotes} maxLength={NOTES_MAX}

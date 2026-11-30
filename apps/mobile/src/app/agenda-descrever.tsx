@@ -53,7 +53,7 @@ function DescribeForm() {
 
   return (
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: colors.background }}>
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 16 + bottom, gap: 18 }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: 16, paddingBottom: 16 + bottom, gap: 18 }} keyboardShouldPersistTaps="handled">
         <Text style={{ color: colors.mutedForeground, fontSize: 15 }}>O Lume prepara a tarefa ou a reunião, e nada é salvo antes da sua revisão.</Text>
         <TextField label="O que você deseja organizar?" value={message} onChangeText={value => { setMessage(value); setKey(newIdempotencyKey()); }}
           maxLength={MESSAGE_MAX} autoFocus multiline placeholder="Ex.: reunião amanhã das 9h às 10h para revisar o contrato."

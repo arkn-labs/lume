@@ -102,7 +102,7 @@ export default function PropostaScreen() {
   return (
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: colors.background }}>
       {screen}
-      <ScrollView ref={scroller} contentContainerStyle={{ padding: 16, paddingBottom: 24 + bottom, gap: 12 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
+      <ScrollView contentInsetAdjustmentBehavior="automatic" ref={scroller} contentContainerStyle={{ padding: 16, paddingBottom: 24 + bottom, gap: 12 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
         refreshControl={action ? undefined : <RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} />}>
         {action?.kind === 'edit' ? (
           <QuoteEditor seed={quote} back={() => open(null)} saved={next => saved(next, `Proposta salva na versão ${next.version}.`)} />

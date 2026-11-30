@@ -108,7 +108,7 @@ export default function HonorarioFormScreen() {
   return (
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: colors.background }}>
       {screen}
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 16 + bottom, gap: 18 }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: 16, paddingBottom: 16 + bottom, gap: 18 }} keyboardShouldPersistTaps="handled">
         {hint('Cadastre o valor combinado e confira cada parcela antes de salvar.')}
         <ChoiceField label="Cliente" value={clientId} options={clientOptions} onChange={value => { setClientId(value); changed(); }} />
         <View style={{ gap: 6 }}>

@@ -114,7 +114,7 @@ export default function TaskScreen() {
   const nameIn = (list: keyof AgendaChoices, key: string | null) => (key ? names?.[list].find(item => item.id === key)?.name : undefined);
   const caseName = nameIn('cases', activity.caseId);
   return (
-    <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={{ paddingBottom: 24 + bottom }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} />}>
+    <ScrollView contentInsetAdjustmentBehavior="automatic" style={{ backgroundColor: colors.background }} contentContainerStyle={{ paddingBottom: 24 + bottom }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} />}>
       {title}
       <View style={{ paddingHorizontal: 16, paddingTop: 16, gap: 6 }}>
         <Text style={{ color: colors.mutedForeground, fontSize: 14 }}>{when(activity, today)}</Text>

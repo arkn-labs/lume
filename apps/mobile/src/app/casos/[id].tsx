@@ -131,7 +131,7 @@ export default function CaseScreen() {
   const { deadlines, todo } = asideTasks(tasks);
   const taskRow = (task: CaseTask) => <TaskRow key={task.id} task={task} today={today} busy={saving === task.id} onToggle={item => void toggle(item)} />;
   return (
-    <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={{ paddingBottom: 32 }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} />}>
+    <ScrollView contentInsetAdjustmentBehavior="automatic" style={{ backgroundColor: colors.background }} contentContainerStyle={{ paddingBottom: 32 }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} />}>
       {title}
       <View style={{ paddingHorizontal: 16, paddingTop: 16, gap: 4 }}>
         {vaultCase.client.name ? <Text style={{ color: colors.foreground, fontSize: 16, fontWeight: '500' }}>{vaultCase.client.name}</Text> : null}

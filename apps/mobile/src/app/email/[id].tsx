@@ -139,7 +139,7 @@ export default function EmailThreadScreen() {
   }
   const importer: Importer = { cases, caseId, onCase: setCaseId, busy: importing, onImport: (messageId, partId) => void importPart(messageId, partId) };
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.background }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 40 }}>
+    <ScrollView contentInsetAdjustmentBehavior="automatic" style={{ flex: 1, backgroundColor: colors.background }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 40 }}>
       {screen}
       {sheet}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: 16 }}>

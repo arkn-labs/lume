@@ -112,7 +112,7 @@ export default function DocumentosScreen() {
   return (
     <>
       {screen}
-      <FlatList
+      <FlatList contentInsetAdjustmentBehavior="automatic"
         style={{ flex: 1, backgroundColor: colors.background }}
         contentContainerStyle={{ paddingBottom: bottom }}
         data={loaded.items}

@@ -107,6 +107,8 @@ export default function NovaMensagemScreen() {
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: colors.background }}>
       <FlatList
         style={{ flex: 1 }}
+        // On iOS 26 the native header is glass over the screen; the list starts under it unless the system insets it.
+        contentInsetAdjustmentBehavior="automatic"
         data={loading ? [] : contacts?.contacts ?? []}
         keyExtractor={contact => contact.userId}
         ListHeaderComponent={header}

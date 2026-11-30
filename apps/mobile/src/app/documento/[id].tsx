@@ -145,7 +145,7 @@ export default function DocumentoScreen() {
   return (
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: colors.background }}>
       {screen}
-      <ScrollView ref={scroller} contentContainerStyle={{ padding: 16, paddingBottom: 24 + bottom, gap: 12 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
+      <ScrollView contentInsetAdjustmentBehavior="automatic" ref={scroller} contentContainerStyle={{ padding: 16, paddingBottom: 24 + bottom, gap: 12 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
         refreshControl={publishing || editing ? undefined : <RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} />}>
         {editing ? <DocumentEditor document={document} done={edited} />
           : publishing ? <PublishDocument document={document} back={() => showPublish(false)} published={message => showPublish(false, message)} /> : <>

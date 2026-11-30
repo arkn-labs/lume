@@ -1,11 +1,13 @@
-import { Stack } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
+import { useColorScheme } from 'react-native';
 import { UpdateRequired } from '@/components/update-required';
 import { authClient } from '@/lib/auth';
 import { startErrorReporting } from '@/lib/error-reporting';
 import { useAppFonts } from '@/lib/fonts';
+import { useColors } from '@/lib/theme';
 import { SANS } from '@/lib/typography';
 import { usePushDeviceSync } from '@/lib/push-device';
 import { usePushTaps } from '@/lib/push-taps';
@@ -21,6 +23,7 @@ export default function RootLayout() {
   usePushTaps(signedIn);
   usePushDeviceSync(signedIn);
   const fontsReady = useAppFonts();
+  const navigationTheme = useNavigationTheme();
   const ready = !isPending && versionGate.state !== 'checking' && fontsReady;
   useEffect(() => {
     if (ready) SplashScreen.hideAsync();
@@ -37,7 +40,7 @@ export default function RootLayout() {
     );
   }
   return (
-    <>
+    <ThemeProvider value={navigationTheme}>
       <Stack screenOptions={{ headerShown: false, headerTitleStyle: { fontFamily: SANS['600'] }, headerBackTitleStyle: { fontFamily: SANS['400'] } }}>
         <Stack.Protected guard={Boolean(session)}>
           <Stack.Screen name="(app)" />
@@ -83,6 +86,19 @@ export default function RootLayout() {
         </Stack.Protected>
       </Stack>
       <StatusBar style="auto" />
-    </>
+    </ThemeProvider>
   );
+}
+
+/**
+ * The navigators' own surfaces (a native header and its title, the window behind a screen) in the app's colors.
+ * Without it they stay light while the phone and the screens are dark.
+ */
+function useNavigationTheme() {
+  const colors = useColors();
+  const dark = useColorScheme() === 'dark';
+  return useMemo(() => {
+    const base = dark ? DarkTheme : DefaultTheme;
+    return { ...base, colors: { ...base.colors, primary: colors.foreground, background: colors.background, card: colors.background, text: colors.foreground, border: colors.border } };
+  }, [colors, dark]);
 }

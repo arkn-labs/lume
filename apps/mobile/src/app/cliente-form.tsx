@@ -125,7 +125,7 @@ export default function ClientFormScreen() {
   return (
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: colors.background }}>
       {title}
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 16 + bottom, gap: 18 }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: 16, paddingBottom: 16 + bottom, gap: 18 }} keyboardShouldPersistTaps="handled">
         <TextField label="Nome" value={form.name} onChangeText={value => set('name', value)} maxLength={NAME_MAX} autoFocus={!id} />
         <TextField label="E-mail" value={form.email} onChangeText={value => set('email', value)} maxLength={200} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} autoComplete="email" />
         <TextField label="Telefone" value={form.phone} onChangeText={value => set('phone', value)} maxLength={40} keyboardType="phone-pad" autoComplete="tel" />

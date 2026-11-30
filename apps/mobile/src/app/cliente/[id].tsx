@@ -105,7 +105,7 @@ export default function ClientScreen() {
   const separator = <View style={{ height: 1, backgroundColor: colors.border, marginLeft: 52 }} />;
   const quiet = (text: string) => <Text style={{ color: colors.mutedForeground, fontSize: 15, paddingHorizontal: 16, paddingVertical: 6 }}>{text}</Text>;
   return (
-    <ScrollView ref={scroller} onScroll={onScroll} scrollEventThrottle={64} style={{ backgroundColor: colors.background }} contentContainerStyle={{ paddingBottom: 24 + bottom + inset }} keyboardShouldPersistTaps="handled"
+    <ScrollView contentInsetAdjustmentBehavior="automatic" ref={scroller} onScroll={onScroll} scrollEventThrottle={64} style={{ backgroundColor: colors.background }} contentContainerStyle={{ paddingBottom: 24 + bottom + inset }} keyboardShouldPersistTaps="handled"
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} />}>
       {title}
       <View style={{ paddingHorizontal: 16, paddingTop: 16, gap: 6 }}>

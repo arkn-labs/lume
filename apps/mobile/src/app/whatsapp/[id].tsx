@@ -1,4 +1,5 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
+import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, FlatList, Keyboard, KeyboardAvoidingView, Pressable, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { Text } from '@/components/text';
@@ -55,6 +56,8 @@ export default function WhatsAppConversationScreen() {
   // Where the screen starts in the window, below the stack's header: the keyboard's padding has to count it.
   const frame = useRef<ComponentRef<typeof View>>(null);
   const [top, setTop] = useState(0);
+  // Where the native header is glass over the screen (iOS 26) the frame starts under it; the oldest messages keep clear of it.
+  const underHeader = Math.max(0, useHeaderHeight() - top);
   // With the keyboard open the box sits on it, so the room for the phone's navigation bar goes.
   const [typing, setTyping] = useState(false);
   useEffect(() => {
@@ -201,7 +204,7 @@ export default function WhatsAppConversationScreen() {
         onScroll={onScroll}
         scrollEventThrottle={100}
         ListFooterComponent={(
-          <View style={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: 8, gap: 8 }}>
+          <View style={{ paddingHorizontal: 16, paddingTop: 16 + underHeader, paddingBottom: 8, gap: 8 }}>
             {/* The conversation's own header at the top of its history, as the web's: the contact over the answer window. */}
             <View style={{ gap: 4 }}>
               <Text accessibilityRole="header" numberOfLines={1} style={{ color: colors.foreground, fontSize: 22, fontWeight: '600' }}>{title}</Text>

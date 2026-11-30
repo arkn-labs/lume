@@ -105,7 +105,7 @@ export default function EmailComposeScreen() {
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: colors.background }}>
       {screen}
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
         <TextField label="Para" value={value.to} onChangeText={change('to')} placeholder={ADDRESS_PLACEHOLDER} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" editable={!working} />
         <TextField label="Cc" value={value.cc} onChangeText={change('cc')} placeholder={ADDRESS_PLACEHOLDER} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" editable={!working} />
         <TextField label="Cco" value={value.bcc} onChangeText={change('bcc')} placeholder={ADDRESS_PLACEHOLDER} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" editable={!working} />

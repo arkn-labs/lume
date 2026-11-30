@@ -165,7 +165,7 @@ function JurisprudenceSearch() {
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: colors.background }}>
       {title}
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: bottom + 24 }}>
+      <ScrollView contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: bottom + 24 }}>
         <View style={{ paddingHorizontal: 16, paddingTop: 16, gap: 16 }}>
           <View style={{ gap: 2 }}>
             <Text style={{ color: colors.mutedForeground, fontSize: 13 }}>Jurisprudência</Text>

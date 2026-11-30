@@ -16,6 +16,7 @@ import { MentionSuggestions } from './mention-suggestions';
 import { PermissionModeControl } from './permission-mode-control';
 import { VoiceMeter } from './voice-meter';
 import { NamedInput } from '@/components/named-input';
+import { Glass, LIQUID_GLASS } from '@/components/glass';
 import { Icon } from '@/components/icon';
 import { AlertText } from '@/components/alert-text';
 
@@ -141,7 +142,7 @@ ${spoken}` : spoken)),
   const micDisabled = disabled || voiceState !== 'idle';
   const iconButton = { minWidth: 44, minHeight: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' } as const;
   return (
-    <View style={top ? { gap: 8 } : { gap: 8, padding: 12, borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.background }}>
+    <View style={top ? { gap: 8 } : { gap: 8, padding: 12, borderTopWidth: LIQUID_GLASS ? 0 : 1, borderTopColor: colors.border, backgroundColor: colors.background }}>
       {mentioning && <MentionSuggestions items={search.items} loading={search.loading} error={search.error} onChoose={mention} />}
       {error ? <AlertText style={{ color: colors.destructive, fontSize: 13 }}>{error}</AlertText> : null}
       {voiceState === 'transcribing' && (
@@ -168,7 +169,7 @@ ${spoken}` : spoken)),
           )}
         </ScrollView>
       )}
-      <View style={top ? RAISED(colors) : { gap: 4, paddingTop: 4, paddingBottom: 4, paddingHorizontal: 4, borderWidth: 1, borderColor: colors.input, borderRadius: tokens.radii.lg, backgroundColor: colors.card }}>
+      <Glass style={[{ gap: 4, padding: top ? 8 : 4 }, LIQUID_GLASS && { borderRadius: GLASS_FIELD_RADIUS }]} flat={top ? RAISED(colors) : { borderWidth: 1, borderColor: colors.input, borderRadius: tokens.radii.lg, backgroundColor: colors.card }}>
         <NamedInput
           name="Mensagem para o Lume"
           inputRef={input}
@@ -250,7 +251,7 @@ ${spoken}` : spoken)),
               : <Icon name={{ ios: 'arrow.up', android: 'arrow_upward' }} color={canSend ? colors.primaryForeground : colors.subtleForeground} size={18} />}
           </Pressable>}
         </View>
-      </View>
+      </Glass>
       {top ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
           {top.scope}
@@ -261,8 +262,11 @@ ${spoken}` : spoken)),
   );
 }
 
+/** On glass the field is a rounder slab, close to the corner of the system's own message fields. */
+const GLASS_FIELD_RADIUS = 26;
+
 /** The web's Início field: a white card raised by a soft shadow, rounder than the conversation's. */
 const RAISED = (colors: ReturnType<typeof useColors>) => ({
-  gap: 4, padding: 8, borderWidth: 1, borderColor: colors.border, borderRadius: 24, backgroundColor: colors.card,
+  borderWidth: 1, borderColor: colors.border, borderRadius: 24, backgroundColor: colors.card,
   shadowColor: '#121A26', shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 3,
 }) as const;

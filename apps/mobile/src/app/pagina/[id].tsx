@@ -56,7 +56,7 @@ export default function CasePageScreen() {
 
   const muted = (text: string) => <Text style={{ color: colors.mutedForeground, fontSize: 14, lineHeight: 20 }}>{text}</Text>;
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.background }} contentContainerStyle={{ padding: 16, paddingBottom: 24 + bottom, gap: 12 }}
+    <ScrollView contentInsetAdjustmentBehavior="automatic" style={{ flex: 1, backgroundColor: colors.background }} contentContainerStyle={{ padding: 16, paddingBottom: 24 + bottom, gap: 12 }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} />}>
       {screen}
       <View style={{ gap: 4 }}>

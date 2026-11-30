@@ -193,7 +193,7 @@ function LinkJudgment() {
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: colors.background }}>
       {title}
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingBottom: bottom + 32, gap: 16 }}>
+      <ScrollView contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingBottom: bottom + 32, gap: 16 }}>
         <Text style={{ color: colors.foreground, fontSize: 16, fontWeight: '500' }}>{judgment.title}</Text>
         {data ? null : messages}
         {heading('Caso')}

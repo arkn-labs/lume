@@ -49,7 +49,7 @@ export default function ConversationsScreen() {
   }
   return (
     <>
-    <FlatList
+    <FlatList contentInsetAdjustmentBehavior="automatic"
       style={{ flex: 1, backgroundColor: colors.background }}
       data={conversations}
       keyExtractor={conversation => conversation.id}

@@ -86,7 +86,7 @@ export default function MemoryScreen() {
   const card = { borderRadius: tokens.radii.lg, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, padding: 4 };
   return (
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: colors.background }}>
-    <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 32 }} keyboardShouldPersistTaps="handled"
+    <ScrollView contentInsetAdjustmentBehavior="automatic" style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 32 }} keyboardShouldPersistTaps="handled"
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} />}>
       <Text style={muted}>O que o Lume guardou sobre você e o seu jeito de trabalhar, para não perguntar de novo a cada conversa. Só você vê esta memória, e ela vale para este escritório.</Text>
 

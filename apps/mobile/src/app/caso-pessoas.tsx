@@ -95,7 +95,7 @@ export default function CasePeopleScreen() {
   const noCandidates = data?.associates.length ? 'Todos os seus associados já participam.' : 'Você ainda não tem associados. Convide em Escritório → Associados.';
 
   return (
-    <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={{ padding: 16, paddingBottom: 16 + bottom, gap: 16 }}>
+    <ScrollView contentInsetAdjustmentBehavior="automatic" style={{ backgroundColor: colors.background }} contentContainerStyle={{ padding: 16, paddingBottom: 16 + bottom, gap: 16 }}>
       <Stack.Screen options={{ title: 'Compartilhar caso' }} />
       {nome ? <Text style={{ color: colors.mutedForeground, fontSize: 15 }}>{nome}</Text> : null}
       {!data && !error ? <ActivityIndicator accessibilityLabel="Carregando quem participa do caso…" color={colors.brand} style={{ alignSelf: 'flex-start' }} /> : null}

@@ -66,7 +66,7 @@ export default function PersonalizeLumeScreen() {
     // The screen sits under the stack's header, so the keyboard's overlap is measured from below it: without the
     // header's height as the offset, the keyboard covered Título and Regra of Nova regra and Editar on Android.
     <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={headerHeight} style={{ flex: 1, backgroundColor: colors.background }}>
-    <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: 32 + bottom, gap: 32 }} keyboardShouldPersistTaps="handled"
+    <ScrollView contentInsetAdjustmentBehavior="automatic" style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: 32 + bottom, gap: 32 }} keyboardShouldPersistTaps="handled"
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} />}>
       <Text style={{ color: colors.mutedForeground, fontSize: 14, lineHeight: 20 }}>
         Ensine o Lume a escrever e a trabalhar como o seu escritório: as regras de redação, os documentos que ele deve conhecer e o Word com o seu timbrado. O que você define aqui vale para as suas conversas e para os documentos que o Lume produz.

@@ -103,7 +103,7 @@ export default function FileScreen() {
     return (
       <View style={{ flex: 1, backgroundColor: colors.background }}>
         {title}
-        <ScrollView contentContainerStyle={{ padding: 16 }}>
+        <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: 16 }}>
           <Text selectable style={{ color: colors.foreground, fontSize: 15, lineHeight: 22 }}>{shown.text}</Text>
           <FileHistory documentId={id} />
         </ScrollView>
@@ -122,7 +122,7 @@ export default function FileScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       {title}
-      <FlatList
+      <FlatList contentInsetAdjustmentBehavior="automatic"
         data={extracted && extracted !== 'unavailable' && extracted.status === 'ready' ? extracted.passages : []}
         keyExtractor={passage => passage.id}
         contentContainerStyle={{ padding: 16, gap: 20 }}

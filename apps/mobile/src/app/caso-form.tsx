@@ -100,7 +100,7 @@ export default function CaseFormScreen() {
   return (
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: colors.background }}>
       {title}
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 16 + bottom, gap: 18 }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: 16, paddingBottom: 16 + bottom, gap: 18 }} keyboardShouldPersistTaps="handled">
         {!id ? <Text style={{ color: colors.mutedForeground, fontSize: 15 }}>Um espaço para os arquivos, as páginas e o trabalho de um processo.</Text> : null}
         <TextField label="Título" value={name} onChangeText={setName} placeholder="Silva vs. Construtora Horizonte" maxLength={CASE_NAME_MAX} autoFocus={!id} />
         <TextField label="Descrição" value={description} onChangeText={setDescription} placeholder="Do que trata este caso." maxLength={4000}

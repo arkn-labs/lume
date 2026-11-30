@@ -38,7 +38,7 @@ export default function EmailDigestScreen() {
   const state = period ? digests[period] : undefined;
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.background }} contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
+    <ScrollView contentInsetAdjustmentBehavior="automatic" style={{ flex: 1, backgroundColor: colors.background }} contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
       <Stack.Screen options={{ title: 'Resumo dos e-mails' }} />
       <Choices<DigestPeriod | ''> label="Período do resumo" value={period ?? ''} options={periodOptions} onChange={choose} />
       {!period ? <Text style={{ color: colors.mutedForeground, fontSize: 15, paddingVertical: 24 }}>Escolha o período do resumo.</Text> : null}

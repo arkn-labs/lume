@@ -98,7 +98,7 @@ export default function CompartilharScreen() {
   return (
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: colors.background }}>
       <Stack.Screen options={{ title: nome ? `Compartilhar com ${nome}` : 'Compartilhar' }} />
-      <FlatList
+      <FlatList contentInsetAdjustmentBehavior="automatic"
         style={{ flex: 1 }}
         data={loading ? [] : page?.documents ?? []}
         keyExtractor={document => document.id}
