@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { apiJson, ApiRequestError } from './api';
 
 /** Whether the person has read the current AI notice, which the web shows in place of the chat until then. */
@@ -17,16 +17,20 @@ export async function aiNoticeAccepted() {
 
 export function useAiNotice() {
   const [notice, setNotice] = useState<AiNoticeState>({ state: 'checking' });
+  // Each check and acceptance takes a number; a check answers only while its number is the latest.
+  const sequence = useRef(0);
   const check = useCallback(async () => {
+    const mine = ++sequence.current;
     setNotice({ state: 'checking' });
     try {
-      setNotice({ state: await aiNoticeAccepted() ? 'accepted' : 'pending' });
+      const state = await aiNoticeAccepted() ? 'accepted' : 'pending';
+      if (mine === sequence.current) setNotice({ state });
     } catch (error) {
-      setNotice({ state: 'error', message: error instanceof ApiRequestError ? error.message : 'Não foi possível abrir o Lume. Tente novamente.' });
+      if (mine === sequence.current) setNotice({ state: 'error', message: error instanceof ApiRequestError ? error.message : 'Não foi possível abrir o Lume. Tente novamente.' });
     }
   }, []);
   useEffect(() => { check(); }, [check]);
-  const accepted = useCallback(() => setNotice({ state: 'accepted' }), []);
+  const accepted = useCallback(() => { sequence.current++; setNotice({ state: 'accepted' }); }, []);
   return { notice, check, accepted };
 }
 

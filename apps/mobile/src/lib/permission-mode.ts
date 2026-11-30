@@ -5,6 +5,8 @@ import { DEFAULT_PERMISSION_MODE, permissionModes, type PermissionMode } from '@
 const KEY = 'lume-permission-mode';
 const listeners = new Set<() => void>();
 let current: PermissionMode = DEFAULT_PERMISSION_MODE;
+// Set once the person chooses, so a late read of the stored mode does not undo that choice.
+let written = false;
 
 /** The same choice as on the web: Manual asks before each action that changes something, Completo acts alone. */
 export const PERMISSION_MODE_OPTIONS: Record<PermissionMode, { label: string; detail: string }> = {
@@ -15,7 +17,7 @@ export const PERMISSION_MODE_OPTIONS: Record<PermissionMode, { label: string; de
 // The phone keeps the choice between launches; until it is read, messages use the default, as on the web.
 void SecureStore.getItemAsync(KEY).then(stored => {
   const mode = permissionModes.find(value => value === stored);
-  if (mode && mode !== current) {
+  if (mode && !written && mode !== current) {
     current = mode;
     listeners.forEach(listener => listener());
   }
@@ -27,6 +29,7 @@ export function readPermissionMode(): PermissionMode {
 }
 
 export function writePermissionMode(mode: PermissionMode) {
+  written = true;
   current = mode;
   listeners.forEach(listener => listener());
   void SecureStore.setItemAsync(KEY, mode).catch(() => undefined);
