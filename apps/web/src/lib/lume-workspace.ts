@@ -67,8 +67,25 @@ export function canonicalCanvasHref(value: string): string | null {
   }
   // Administration pages that only redirect: the canvas waits for the destination's own leaf, and a
   // server redirect drops the navigation nonce, so the alias resolves here as /app/agents does above.
-  if (url.pathname === '/app/admin' || url.pathname === '/app/admin/') { url.pathname = '/app/admin/feedback'; url.search = ''; }
-  else if (url.pathname === '/app/admin/typesafe' || /^\/app\/admin\/clients\/[^/]+\/ai\/?$/.test(url.pathname)) { url.pathname = '/app/admin/ai'; url.search = ''; }
+  if (url.pathname === '/app/admin/') { url.pathname = '/app/admin'; }
+  else if (url.pathname === '/app/admin/ai' || url.pathname === '/app/admin/ai/' || /^\/app\/admin\/clients\/[^/]+\/ai\/?$/.test(url.pathname)) {
+    url.pathname = '/app/admin/settings'; url.search = '';
+  }
+  else if (url.pathname === '/app/admin/typesafe' || url.pathname === '/app/admin/typesafe/') {
+    url.pathname = '/app/admin/settings'; url.search = ''; url.searchParams.set('secao', 'typesafe');
+  }
+  else if (url.pathname === '/app/admin/credentials' || url.pathname === '/app/admin/credentials/') {
+    url.pathname = '/app/admin/settings'; url.search = ''; url.searchParams.set('secao', 'credenciais');
+  }
+  else if (url.pathname === '/app/admin/audit' || url.pathname === '/app/admin/audit/') {
+    const kept = (['group', 'office', 'before'] as const).flatMap(key => url.searchParams.has(key) ? [[key, url.searchParams.get(key)!] as const] : []);
+    url.pathname = '/app/admin/settings'; url.search = '';
+    url.searchParams.set('secao', 'auditoria');
+    for (const [key, value] of kept) if (value) url.searchParams.set(key, value);
+  }
+  else if (url.pathname === '/app/admin/feedback/historico' || url.pathname === '/app/admin/feedback/historico/') {
+    url.pathname = '/app/admin/settings'; url.search = ''; url.searchParams.set('secao', 'avaliacoes');
+  }
   else if (url.pathname === '/app/admin/traces' || url.pathname === '/app/admin/traces/') {
     const status = url.searchParams.get('status');
     url.pathname = '/app/admin/usage'; url.search = '';

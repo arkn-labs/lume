@@ -81,7 +81,7 @@ export async function listAuthorTickets(author: FeedbackAuthor, db: Database = d
     resolutionNote: row.status === 'resolved' ? row.resolution_note : '', createdAt: row.created_at, resolvedAt: row.resolved_at }));
 }
 
-export type TicketFilters = { status?: string; kind?: string; module?: string; priority?: string; officeId?: string; review?: string; page?: number };
+export type TicketFilters = { status?: string; kind?: string; module?: string; priority?: string; officeId?: string; review?: string; query?: string; page?: number };
 
 function pick<T extends string>(values: readonly T[], value: string | undefined): T | undefined {
   return values.find(item => item === value);
@@ -98,23 +98,32 @@ export async function platformTickets(actor: string, filters: TicketFilters, db:
   }
   if (filters.officeId) { where.push('t.office_id=?'); params.push(filters.officeId); }
   if (filters.review === '1') where.push('t.needs_review');
+  const trimmed = filters.query?.trim().slice(0, 120);
+  if (trimmed) {
+    const number = /^#?(\d+)$/.exec(trimmed)?.[1];
+    if (number) { where.push('(t.number=? OR t.message ILIKE ? OR o.name ILIKE ?)'); params.push(Number(number), `%${trimmed}%`, `%${trimmed}%`); }
+    else { where.push('(t.message ILIKE ? OR o.name ILIKE ? OR COALESCE(u.name,\'\') ILIKE ?)'); params.push(`%${trimmed}%`, `%${trimmed}%`, `%${trimmed}%`); }
+  }
   const filter = where.length ? `WHERE ${where.join(' AND ')}` : '';
   const page = Math.max(0, Math.min(1000, filters.page ?? 0));
-  const [rows, total, counts, offices] = await Promise.all([
-    db.prepare(`SELECT t.id,t.number,t.message,t.status,t.kind,t.module,t.priority,t.security_flag,t.personal_data_flag,t.needs_review,
+  const [rows, total, counts, urgent, offices] = await Promise.all([
+    db.prepare(`SELECT t.id,t.number,t.office_id,t.message,t.status,t.kind,t.module,t.priority,t.security_flag,t.personal_data_flag,t.needs_review,
         t.classification_status,t.created_at,o.name AS office_name,u.name AS user_name
       FROM feedback_ticket t JOIN office o ON o.id=t.office_id LEFT JOIN "user" u ON u.id=t.user_id
       ${filter} ORDER BY t.priority, COALESCE(t.severity,t.value_score,0) DESC, t.created_at DESC LIMIT 50 OFFSET ?`).all<TicketRow & { office_name: string; user_name: string | null }>(...params, page * 50),
-    db.prepare(`SELECT count(*) AS total FROM feedback_ticket t ${filter}`).get<{ total: number }>(...params),
+    db.prepare(`SELECT count(*) AS total FROM feedback_ticket t JOIN office o ON o.id=t.office_id LEFT JOIN "user" u ON u.id=t.user_id ${filter}`).get<{ total: number }>(...params),
     db.prepare('SELECT status,count(*) AS total FROM feedback_ticket GROUP BY status').all<{ status: TicketStatus; total: number }>(),
+    db.prepare("SELECT count(*) FILTER (WHERE priority='p0')::int AS p0, count(*) FILTER (WHERE security_flag)::int AS security FROM feedback_ticket WHERE status IN ('new','in_progress')").get<{ p0: number; security: number }>(),
     db.prepare('SELECT DISTINCT o.id,o.name FROM feedback_ticket t JOIN office o ON o.id=t.office_id ORDER BY o.name').all<{ id: string; name: string }>(),
   ]);
   return {
-    tickets: rows.map(row => ({ id: row.id, number: row.number, excerpt: row.message.slice(0, 180), status: row.status, kind: row.kind, module: row.module,
+    tickets: rows.map(row => ({ id: row.id, number: row.number, officeId: row.office_id, excerpt: row.message.slice(0, 180), status: row.status, kind: row.kind, module: row.module,
       priority: row.priority, securityFlag: row.security_flag, personalDataFlag: row.personal_data_flag, needsReview: row.needs_review,
       classificationStatus: row.classification_status, createdAt: row.created_at, officeName: row.office_name, userName: row.user_name })),
     total: total?.total ?? 0, page,
     counts: Object.fromEntries(ticketStatuses.map(key => [key, counts.find(item => item.status === key)?.total ?? 0])) as Record<TicketStatus, number>,
+    p0Open: urgent?.p0 ?? 0,
+    securityOpen: urgent?.security ?? 0,
     offices,
   };
 }

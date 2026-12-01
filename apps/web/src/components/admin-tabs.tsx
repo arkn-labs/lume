@@ -5,20 +5,22 @@ import { usePathname } from "@/components/lume/canvas-navigation";
 import { adminSections } from "@/lib/navigation";
 import { sectionTab, sectionTabRow } from "@/components/section-tabs";
 
-/** The administration's sections. `newTickets` puts the count of new feedback beside Feedback. */
+/** The administration's sections. `newTickets` puts the count of new support tickets beside Suporte. */
 export function AdminTabs({ newTickets = 0 }: { newTickets?: number }) {
   const pathname = usePathname();
   return (
     <nav aria-label="Seções da administração" className={sectionTabRow}>
       {adminSections.map((section) => {
-        const href = `/app/admin/${section.slug}`;
-        // A Lume execution opens from Uso, so its page keeps Uso selected.
-        const active = pathname === href || pathname.startsWith(`${href}/`) || section.slug === "usage" && pathname.startsWith("/app/admin/traces");
+        const href = section.slug ? `/app/admin/${section.slug}` : "/app/admin";
+        // A Lume execution opens from Uso e Sig, so its page keeps Uso e Sig selected.
+        const active = section.slug === ""
+          ? pathname === "/app/admin"
+          : pathname === href || pathname.startsWith(`${href}/`) || (section.slug === "usage" && pathname.startsWith("/app/admin/traces"));
         return (
-          <Link key={section.slug} href={href} aria-current={active ? "page" : undefined} className={sectionTab(active)}>
+          <Link key={section.slug || "home"} href={href} aria-current={active ? "page" : undefined} className={sectionTab(active)}>
             {section.label}
             {section.slug === "feedback" && newTickets > 0 && (
-              <span className="ml-1.5 text-[12.5px] tabular-nums text-muted-foreground">
+              <span className="ml-1.5 text-[12.5px] tabular-nums text-warning-ink">
                 {newTickets}<span className="sr-only"> {newTickets === 1 ? "novo" : "novos"}</span>
               </span>
             )}

@@ -154,23 +154,26 @@ export function PlatformConnections({ initialConnections, usage }: {
   }
   return <AdminBlock labelledBy="connections-title">
     <AdminBlockHead id="connections-title" title="Conexões" actions={<Button variant="outline" className={adminButton} onClick={() => show("new")}>Nova conexão</Button>} />
-    <DataTable label="Conexões" rows={initialConnections} rowKey={connection => `${connection.id}:${connection.updatedAt}`}
+    <DataTable label="Conexões" tall rows={initialConnections} rowKey={connection => `${connection.id}:${connection.updatedAt}`}
       empty="Nenhuma conexão configurada. Cadastre a primeira para liberar o Sig em todos os escritórios." columns={[
-        { header: "Nome", width: "minmax(0, 1fr)", strong: true, cell: connection => connection.name },
-        { header: "Provider", width: "150px", cell: connection => providerLabels[connection.provider] },
-        { header: "Situação", width: "96px", cell: connection => <StatusText tone={connection.enabled ? "success" : "muted"}>{connection.enabled ? "Ativa" : "Inativa"}</StatusText> },
-        { header: "", width: "150px", align: "end", cell: connection => (
+        { header: "Nome", width: "minmax(0, 1fr)", strong: true, cell: connection => connection.name, sub: connection => connection.keyHint },
+        { header: "Provider", width: "132px", cell: connection => providerLabels[connection.provider] },
+        { header: "Atende", width: "220px", phone: false, cell: connection => {
+          const list = usage[connection.id] ?? [];
+          return list.length ? list.join(", ") : <span className="text-muted-foreground">Nenhuma tarefa direta</span>;
+        } },
+        { header: "Situação", width: "84px", cell: connection => <StatusText tone={connection.enabled ? "success" : "muted"}>{connection.enabled ? "Ativa" : "Inativa"}</StatusText> },
+        { header: "", width: "136px", align: "end", interactive: true, cell: connection => (
           <span className="inline-flex items-center gap-3 text-muted-foreground">
             <button type="button" className={adminQuietAction} aria-label={`Testar ${connection.name}`} disabled={Boolean(testing) || !connection.enabled}
               title={connection.enabled ? undefined : "Ative e salve a conexão antes de testar."} onClick={() => void test(connection)}>
-              {testing === connection.id ? "Testando…" : "Testar conexão"}
+              {testing === connection.id ? "Testando…" : "Testar"}
             </button>
             <button type="button" className={adminQuietAction} aria-label={`Editar ${connection.name}`} onClick={() => show(connection.id)}>Editar</button>
           </span>
         ) },
       ]} />
     <NoticeLine notice={notice} />
-    <p className="text-[12.5px] text-muted-foreground">O teste envia uma requisição mínima ao provider, sem documentos do cliente, e pode gerar uma pequena cobrança.</p>
     <Dialog open={open !== null} onOpenChange={next => { if (!next) setOpen(null); }}>
       {open !== null && <DialogContent>
         {editing

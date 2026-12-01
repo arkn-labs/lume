@@ -1,11 +1,12 @@
 'use client';
 
+import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
 import { WarningCircleIcon } from '@/components/ui/icons';
 import { Button } from './ui/button';
 import { Textarea } from './ui/textarea';
 import { Field } from './canvas/canvas-controls';
-import { AdminBlock, AdminBlockHead, AdminDetailHead, AdminFact, AdminFacts, AdminGrid, adminButton, adminSelect } from './admin/admin-blocks';
+import { AdminBlock, AdminBlockHead, AdminDetailHead, AdminFact, AdminFacts, AdminGrid, adminButton, adminFooterLink, adminSelect } from './admin/admin-blocks';
 import type { PlatformTicket } from '@/lib/feedback-tickets';
 import {
   kindLabels, moduleLabels, priorityLabels, reportKindLabels, statusLabels, ticketKinds, ticketModules, ticketPriorities, ticketStatuses,
@@ -78,8 +79,12 @@ export function FeedbackTicketAdmin({ initial }: { initial: PlatformTicket }) {
   const answers = ticket.classification?.answers ?? {};
 
   return <>
-    <AdminDetailHead back={{ href: '/app/admin/feedback', label: 'Voltar para feedback' }} title={`Ticket #${ticket.number}`}
-      sub={[ticket.officeName, ticket.userName ?? 'Usuário removido', ticket.userEmail, dateFormat.format(new Date(ticket.createdAt))].filter(Boolean).join(', ')} />
+    <AdminDetailHead back={{ href: '/app/admin/feedback', label: 'Voltar para suporte' }} title={`Ticket #${ticket.number}`}
+      sub={<>
+        <Link href={`/app/admin/clients/${ticket.officeId}`} className={adminFooterLink}>{ticket.officeName}</Link>
+        {' · '}
+        {[ticket.userName ?? 'Usuário removido', ticket.userEmail, dateFormat.format(new Date(ticket.createdAt))].filter(Boolean).join(' · ')}
+      </>} />
     <AdminGrid>
       <AdminBlock half labelledBy="ticket-message">
         <AdminBlockHead id="ticket-message" level={3} title="Relato" />

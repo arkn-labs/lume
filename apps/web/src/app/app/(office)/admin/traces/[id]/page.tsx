@@ -1,6 +1,7 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
 import { AdminCanvas } from '@/components/admin/admin-canvas';
 import { officePage } from '@/components/lume/canvas-leaf';
-import { notFound } from "next/navigation";
 import { ArrowSquareOutIcon, WarningCircleIcon } from "@/components/ui/icons";
 import { requirePlatformPage } from "@/lib/platform";
 import { agentTraceDetail, sentryTraceUrl } from "@/lib/agent-traces";
@@ -8,7 +9,7 @@ import { formatMs, prettyEventData, traceEventLabels, traceStatusLabels } from "
 import { elapsed, traceTone } from "@/components/admin/admin-format";
 import { StatusText } from "@/components/canvas/canvas-controls";
 import { Button } from "@/components/ui/button";
-import { AdminBlock, AdminBlockHead, AdminDetailHead, AdminFact, AdminFacts, AdminGrid, AdminNote, adminButton } from "@/components/admin/admin-blocks";
+import { AdminBlock, AdminBlockHead, AdminDetailHead, AdminFact, AdminFacts, AdminGrid, AdminNote, adminButton, adminFooterLink } from "@/components/admin/admin-blocks";
 import { AdminMeta } from "@/components/admin/admin-meta";
 import { cn } from "@/lib/utils";
 
@@ -27,7 +28,7 @@ async function PlatformTracePage({ params }: PageProps<"/app/admin/traces/[id]">
   return <>
     <AdminMeta title={title} />
     <AdminDetailHead back={{ href: "/app/admin/usage?secao=execucoes", label: "Voltar para execuções" }} title={title}
-      sub={`${trace.officeName}, ${trace.userEmail}`}
+      sub={<><Link href={`/app/admin/clients/${trace.officeId}`} className={adminFooterLink}>{trace.officeName}</Link>, {trace.userEmail}</>}
       actions={trace.sentryTraceId && (
         <Button asChild variant="outline" className={adminButton}>
           <a href={sentryTraceUrl(trace.sentryTraceId)} target="_blank" rel="noreferrer">Abrir no Sentry<ArrowSquareOutIcon aria-hidden="true" /></a>

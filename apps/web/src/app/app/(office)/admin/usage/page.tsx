@@ -1,7 +1,7 @@
-import { AdminCanvas } from '@/components/admin/admin-canvas';
-import { officePage } from '@/components/lume/canvas-leaf';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { AdminCanvas } from '@/components/admin/admin-canvas';
+import { officePage } from '@/components/lume/canvas-leaf';
 import { requirePlatformPage } from '@/lib/platform';
 import { listOfficesForPlatform } from '@/lib/ai-connections-core';
 import { AI_TASK_DEFINITIONS, isAiTaskKey } from '@/lib/ai-tasks';
@@ -9,16 +9,23 @@ import { traceStatusLabels } from '@/lib/agent-trace-format';
 import { listAgentTraces } from '@/lib/agent-traces';
 import { formatUsd, MICRO } from '@/lib/billing/usage-pricing';
 import { usageSettings, usageStatus, type UsageStatus } from '@/lib/billing/usage';
-import { platformUsage, USAGE_PERIODS, type UsageError, type UsageErrorSource, type UsageFeature, type UsageFilters, type UsagePeriod } from '@/lib/platform-usage';
+import {
+  recentUsageErrors, USAGE_PERIODS, usageByDay, usageByFeature, usageByOffice, usageByTask, usageByTool, usageErrorGroups, usageSummary, usageSummaryPrevious,
+  type UsageError, type UsageErrorSource, type UsageFeature, type UsageFilters, type UsagePeriod,
+} from '@/lib/platform-usage';
 import { DataTable, StatusText } from '@/components/canvas/canvas-controls';
-import { AdminBar, AdminBlock, AdminBlockHead, AdminFact, AdminFacts, AdminFooter, AdminGrid, AdminNote, AdminStat, AdminStats, adminFooterLink, adminLink } from '@/components/admin/admin-blocks';
+import { InfoHint } from '@/components/ui/info-hint';
+import {
+  AdminBar, AdminBlock, AdminBlockHead, AdminFact, AdminFacts, AdminFooter, AdminGrid, AdminNote, AdminPanel, AdminStat, AdminStats, AdminSubTabs,
+  adminFooterLink, adminLink,
+} from '@/components/admin/admin-blocks';
 import { AdminFilterChip, AdminFilterMenu } from '@/components/admin/admin-filters';
 import { adminHref } from '@/components/admin/admin-href';
 import { AdminMeta } from '@/components/admin/admin-meta';
-import { elapsed, traceTone } from '@/components/admin/admin-format';
+import { elapsed, periodDelta, traceTone } from '@/components/admin/admin-format';
 import { BarList, DailyColumns, LimitMeter } from '@/components/admin/usage-charts';
 
-export const metadata = { title: 'Uso · Administração' };
+export const metadata = { title: 'Uso e Sig · Administração' };
 
 const zone = 'America/Sao_Paulo';
 const whenFormat = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: zone });
@@ -32,8 +39,8 @@ const percentFormat = new Intl.NumberFormat('pt-BR', { style: 'percent', maximum
 const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value) ?? '';
 const plural = (count: number, singular: string, many: string) => `${countFormat.format(count)} ${count === 1 ? singular : many}`;
 
-/** The sections of Uso. Traces (Execuções) live here, scoped by the same client and period. */
-const sections = [['', 'Visão geral'], ['pessoas', 'Pessoas'], ['execucoes', 'Execuções'], ['falhas', 'Falhas']] as const;
+/** Sub-tabs of Uso e Sig: real section navigation, visually distinct from filters. */
+const sections = [['', 'Custos e adoção'], ['execucoes', 'Execuções'], ['falhas', 'Falhas']] as const;
 type Section = (typeof sections)[number][0];
 const traceFilters = [['', 'Todas'], ['failed', 'Com falha'], ['halted', 'Interrompidas'], ['running', 'Em andamento']] as const;
 
@@ -50,9 +57,8 @@ const researchKinds: Record<string, string> = { topic: 'Busca por tema', identif
 const taskLabel = (task: string) => isAiTaskKey(task) ? AI_TASK_DEFINITIONS[task].label : task;
 const tokens = (value: number) => <span title={`${countFormat.format(value)} tokens`}>{compactFormat.format(value)}</span>;
 const when = (value: string) => <time dateTime={new Date(value).toISOString()} title={fullFormat.format(new Date(value))}>{whenFormat.format(new Date(value)).replace(',', '')}</time>;
-const limitShare = (status: UsageStatus) => status.limitMicro > 0 ? status.usedMicro / status.limitMicro : 1;
+const limitShare = (status: UsageStatus) => status.limitMicro > 0 ? status.usedMicro / status.limitMicro : status.usedMicro > 0 ? 1 : 0;
 
-/** What failed, in the words the module recorded: a task and error class, a trace status, a run kind. */
 function errorSubject(source: UsageErrorSource, subject: string | null) {
   if (!subject) return sourceLabels[source];
   if (source === 'ai') return taskLabel(subject);
@@ -62,7 +68,7 @@ function errorSubject(source: UsageErrorSource, subject: string | null) {
   return subject;
 }
 
-/** Clients' AI cost over time, by client and task, the people behind it, the Lume's executions and the failures met. */
+/** Platform observability: AI cost and adoption, Sig executions, and failures. Only runs queries for the active sub-tab. */
 async function PlatformUsagePage({ searchParams }: PageProps<'/app/admin/usage'>) {
   const context = await requirePlatformPage();
   if (!context) notFound();
@@ -75,184 +81,223 @@ async function PlatformUsagePage({ searchParams }: PageProps<'/app/admin/usage'>
   };
   const section: Section = sections.find(([slug]) => slug === one(search.secao))?.[0] ?? '';
   const traceStatus = traceFilters.find(([slug]) => slug === one(search.status))?.[0] ?? '';
-  const current = { office: filters.officeId ?? undefined, days: filters.days === 30 ? undefined : filters.days, secao: section || undefined,
-    status: section === 'execucoes' && traceStatus ? traceStatus : undefined };
+  const current = {
+    office: filters.officeId ?? undefined,
+    days: filters.days === 30 ? undefined : filters.days,
+    secao: section || undefined,
+    status: section === 'execucoes' && traceStatus ? traceStatus : undefined,
+  };
   const href = (patch: Partial<Record<keyof typeof current, string | number | undefined>>) => adminHref('/app/admin/usage', { ...current, ...patch });
   const officeName = offices.find(office => office.id === filters.officeId)?.name;
 
-  const [data, settings, traces] = await Promise.all([
-    platformUsage(context.db, filters), usageSettings(),
-    section === 'execucoes' ? listAgentTraces(context.db, { status: traceStatus, officeId: filters.officeId, days: filters.days, limit: 100 }) : null,
+  // Fetch only what the active sub-tab actually renders.
+  const [overviewData, traces, failureData] = await Promise.all([
+    section === ''
+      ? Promise.all([
+          usageSummary(context.db, filters),
+          usageSummaryPrevious(context.db, filters),
+          usageByDay(context.db, filters),
+          filters.officeId ? Promise.resolve([]) : usageByOffice(context.db, filters),
+          usageByTask(context.db, filters),
+          usageByFeature(context.db, filters),
+          usageByTool(context.db, filters),
+          usageSettings(),
+        ]).then(async ([summary, previous, daily, officeRows, tasks, features, tools, settings]) => {
+          const limitIds = filters.officeId ? [filters.officeId] : officeRows.map(row => row.officeId);
+          const limits = new Map(await Promise.all(limitIds.map(async id => [id, await usageStatus(id)] as const)));
+          return { summary, previous, daily, officeRows, tasks, features, tools, settings, limits };
+        })
+      : null,
+    section === 'execucoes'
+      ? listAgentTraces(context.db, { status: traceStatus, officeId: filters.officeId, days: filters.days, limit: 100 })
+      : null,
+    section === 'falhas'
+      ? Promise.all([usageSummary(context.db, filters), usageErrorGroups(context.db, filters), recentUsageErrors(context.db, filters)])
+          .then(([summary, errorGroups, errors]) => ({ summary, errorGroups, errors }))
+      : null,
   ]);
-  // The limit each client is at now, beside what it cost in the period.
-  const limits = new Map(await Promise.all((filters.officeId ? [filters.officeId] : data.offices.map(row => row.officeId))
-    .map(async id => [id, await usageStatus(id)] as const)));
-  const { summary } = data;
-  const failureRate = summary.calls ? summary.failed / summary.calls : 0;
-  const planUsd = settings.planUsageMicro / MICRO;
-  const activeDays = data.daily.filter(day => day.calls > 0).length;
-  const officeLimit = filters.officeId ? limits.get(filters.officeId) : undefined;
+
+  const filterBar = (
+    <AdminBar label="Filtrar uso" actions={filters.officeId && (
+      <Link href={`/app/admin/clients/${filters.officeId}?aba=uso`} className={adminFooterLink}>Abrir cliente</Link>
+    )}>
+      <AdminFilterMenu label={`Cliente: ${officeName ?? 'Todos'}`} active={Boolean(filters.officeId)} options={[
+        { label: 'Todos', href: href({ office: undefined }), selected: !filters.officeId },
+        ...offices.map(office => ({ label: office.name, href: href({ office: office.id }), selected: filters.officeId === office.id })),
+      ]} />
+      <AdminFilterMenu label={`Período: últimos ${filters.days} dias`} active={filters.days !== 30} options={USAGE_PERIODS.map(days => (
+        { label: `Últimos ${days} dias`, href: href({ days: days === 30 ? undefined : days }), selected: filters.days === days }
+      ))} />
+    </AdminBar>
+  );
 
   return <>
-    <AdminMeta title="Uso" />
+    <AdminMeta title="Uso e Sig" />
+    <div className="mb-6">
+      <AdminSubTabs label="Seções de Uso e Sig" tabs={sections.map(([slug, label]) => ({
+        key: slug || 'custos', label, href: href({ secao: slug || undefined, status: undefined }), active: section === slug,
+      }))} />
+    </div>
+
     <AdminGrid>
-      <AdminBlock label="Seções, filtros e resumo do período">
-        <AdminBar label="Seções de uso" actions={<>
-          <AdminFilterMenu label={`Cliente: ${officeName ?? 'Todos'}`} active={Boolean(filters.officeId)} options={[
-            { label: 'Todos', href: href({ office: undefined }), selected: !filters.officeId },
-            ...offices.map(office => ({ label: office.name, href: href({ office: office.id }), selected: filters.officeId === office.id })),
-          ]} />
-          <AdminFilterMenu label={`Período: últimos ${filters.days} dias`} active options={USAGE_PERIODS.map(days => (
-            { label: `Últimos ${days} dias`, href: href({ days: days === 30 ? undefined : days }), selected: filters.days === days }
-          ))} />
-        </>}>
-          {sections.map(([slug, label]) => (
-            <AdminFilterChip key={slug} pressed={section === slug} href={href({ secao: slug || undefined, status: undefined })}>{label}</AdminFilterChip>
-          ))}
-        </AdminBar>
-        {section === '' && <>
-          <AdminStats>
-            <AdminStat label="Custo estimado" value={usdFormat.format(summary.costUsd)} />
-            <AdminStat label="Cobrado dos limites" value={usdFormat.format(summary.chargedMicro / MICRO)} />
-            <AdminStat label="Chamadas de IA" value={countFormat.format(summary.calls)} />
-            <AdminStat label="Taxa de falha" value={percentFormat.format(failureRate)} />
-            <AdminStat label={filters.officeId ? 'Pessoas ativas' : 'Clientes ativos'} value={countFormat.format(filters.officeId ? summary.people : summary.offices)} />
-          </AdminStats>
-          <AdminFooter>
-            <span>{tokens(summary.inputTokens)} tokens de entrada ({compactFormat.format(summary.cachedTokens)} do cache) e {tokens(summary.outputTokens)} de saída, com {plural(summary.people, 'pessoa', 'pessoas')} em {plural(summary.offices, 'escritório', 'escritórios')}.</span>
-          </AdminFooter>
-        </>}
-      </AdminBlock>
+      {section === '' && overviewData && (() => {
+        const { summary, previous, daily, officeRows, tasks, features, tools, settings, limits } = overviewData;
+        const failureRate = summary.calls ? summary.failed / summary.calls : 0;
+        const prevFailureRate = previous.calls ? previous.failed / previous.calls : 0;
+        const planUsd = settings.planUsageMicro / MICRO;
+        const activeDays = daily.filter(day => day.calls > 0).length;
+        const officeLimit = filters.officeId ? limits.get(filters.officeId) : undefined;
+        const failTone = failureRate >= 0.05 ? 'danger' as const : failureRate >= 0.02 ? 'warning' as const : undefined;
 
-      {section === '' && <>
-        <AdminBlock labelledBy="usage-daily">
-          <AdminBlockHead id="usage-daily" title="Custo de IA por dia"
-            sub={summary.calls
-              ? `${usdFormat.format(summary.costUsd)} em ${plural(activeDays, 'dia com uso', 'dias com uso')}, média de ${usdFormat.format(summary.costUsd / filters.days)} por dia.`
-              : 'Nenhuma chamada de IA no período.'} />
-          <DailyColumns label="Custo de IA por dia" formatTick="usd" points={data.daily.map(day => ({
-            day: day.day, value: day.costUsd, display: usdFormat.format(day.costUsd),
-            detail: `${plural(day.calls, 'chamada', 'chamadas')}${day.failed ? `, ${plural(day.failed, 'falha', 'falhas')}` : ''}`,
-          }))} />
-        </AdminBlock>
+        return <>
+          <AdminPanel label="Resumo de custos e filtros">
+            {filterBar}
+            <AdminStats>
+              <AdminStat label="Custo estimado" value={usdFormat.format(summary.costUsd)}
+                delta={periodDelta(summary.costUsd, previous.costUsd, { invert: true })}
+                detail={brlFormat.format(summary.costUsd * settings.usdBrl)} />
+              <AdminStat label={<span className="inline-flex items-center gap-1">Cobrado dos limites <InfoHint about="o valor cobrado dos limites">Parcela descontada da cota mensal dos clientes. Administradores da plataforma são isentos, mas o custo deles continua em Custo estimado.</InfoHint></span>}
+                value={usdFormat.format(summary.chargedMicro / MICRO)}
+                delta={periodDelta(summary.chargedMicro, previous.chargedMicro, { invert: true })} />
+              <AdminStat label="Chamadas de IA" value={countFormat.format(summary.calls)}
+                delta={periodDelta(summary.calls, previous.calls)} />
+              <AdminStat label="Taxa de falha" value={percentFormat.format(failureRate)} tone={failTone}
+                delta={periodDelta(failureRate, prevFailureRate, { invert: true })}
+                detail={summary.failed > 0 ? plural(summary.failed, 'falha', 'falhas') : undefined} />
+              {!filters.officeId && (
+                <AdminStat label="Clientes ativos" value={countFormat.format(summary.offices)}
+                  delta={periodDelta(summary.offices, previous.offices)} />
+              )}
+            </AdminStats>
+            <AdminFooter>
+              <span>{tokens(summary.inputTokens)} tokens de entrada ({compactFormat.format(summary.cachedTokens)} do cache) e {tokens(summary.outputTokens)} de saída.</span>
+            </AdminFooter>
+          </AdminPanel>
 
-        {officeLimit ? (
-          <AdminBlock half labelledBy="usage-limit">
-            <AdminBlockHead id="usage-limit" title="Limite do cliente"
-              sub={officeLimit.window.kind === 'plan' ? `Mês do plano, renova em ${dayFormat.format(new Date(officeLimit.window.end))}.` : 'Uso inicial, antes de assinar o plano.'} />
-            <LimitMeter used={limitShare(officeLimit)} label="Limite de uso do cliente" />
-            <AdminFacts>
-              <AdminFact label="Usado">{percentFormat.format(limitShare(officeLimit))}</AdminFact>
-              <AdminFact label="Custo no limite">{formatUsd(officeLimit.usedMicro)} de {formatUsd(officeLimit.limitMicro)}</AdminFact>
-              {officeLimit.extraMicro > 0 && <AdminFact label="Uso extra">{formatUsd(officeLimit.extraMicro)}</AdminFact>}
-            </AdminFacts>
+          <AdminBlock labelledBy="usage-daily">
+            <AdminBlockHead id="usage-daily" title="Custo de IA por dia"
+              sub={summary.calls
+                ? `${usdFormat.format(summary.costUsd)} em ${plural(activeDays, 'dia com uso', 'dias com uso')}, média de ${usdFormat.format(summary.costUsd / filters.days)} por dia.`
+                : 'Nenhuma chamada de IA no período.'} />
+            <DailyColumns label="Custo de IA por dia" formatTick="usd" points={daily.map(day => ({
+              day: day.day, value: day.costUsd, display: usdFormat.format(day.costUsd),
+              detail: `${plural(day.calls, 'chamada', 'chamadas')}${day.failed ? `, ${plural(day.failed, 'falha', 'falhas')}` : ''}`,
+            }))} />
           </AdminBlock>
-        ) : (
-          <AdminBlock half labelledBy="usage-offices">
-            <AdminBlockHead id="usage-offices" title="Custo por cliente"
-              sub={`Custo no período e quanto do limite atual cada cliente já usou. O plano dá ${usdFormat.format(planUsd)} (${brlFormat.format(planUsd * settings.usdBrl)}) de custo por mês.`} />
-            <BarList label="Custo de IA por cliente" empty="Nenhuma chamada de IA no período." rows={data.offices.map(row => {
-              const status = limits.get(row.officeId);
-              return { key: row.officeId, label: row.officeName ?? 'Escritório removido', value: row.costUsd, display: usdFormat.format(row.costUsd),
-                href: href({ office: row.officeId }),
-                sub: [plural(row.calls, 'chamada', 'chamadas'), status && `${percentFormat.format(limitShare(status))} do limite ${status.window.kind === 'plan' ? 'do mês' : 'inicial'}`]
-                  .filter(Boolean).join(', ') };
-            })} />
+
+          {officeLimit ? (
+            <AdminBlock half labelledBy="usage-limit">
+              <AdminBlockHead id="usage-limit" title="Limite do cliente"
+                sub={officeLimit.window.kind === 'plan' ? `Mês do plano, renova em ${dayFormat.format(new Date(officeLimit.window.end))}.` : 'Uso inicial, antes de assinar o plano.'}
+                actions={<Link href={`/app/admin/clients/${filters.officeId}?aba=uso`} className={adminFooterLink}>Gerenciar limite</Link>} />
+              <LimitMeter used={limitShare(officeLimit)} label="Limite usado na janela atual" />
+              <AdminFacts>
+                <AdminFact label="Janela">{officeLimit.window.kind === 'plan' ? `Mês do plano até ${dayFormat.format(new Date(officeLimit.window.end))}` : 'Uso inicial (antes do plano)'}</AdminFact>
+                <AdminFact label="Limite usado">
+                  <StatusText tone={limitShare(officeLimit) >= 1 ? 'danger' : limitShare(officeLimit) >= 0.8 ? 'warning' : 'muted'}>
+                    {percentFormat.format(limitShare(officeLimit))}
+                  </StatusText>
+                </AdminFact>
+                <AdminFact label="Custo na janela">{formatUsd(officeLimit.usedMicro)} de {formatUsd(officeLimit.limitMicro)}</AdminFact>
+                <AdminFact label="Uso extra">{formatUsd(officeLimit.extraMicro)}</AdminFact>
+              </AdminFacts>
+            </AdminBlock>
+          ) : (
+            <AdminBlock half labelledBy="usage-offices">
+              <AdminBlockHead id="usage-offices" title="Custo por cliente"
+                sub={`Custo no período e limite usado na janela atual. O plano inclui ${usdFormat.format(planUsd)} (${brlFormat.format(planUsd * settings.usdBrl)}) por mês.`} />
+              <BarList label="Custo de IA por cliente" empty="Nenhuma chamada de IA no período." rows={officeRows.map(row => {
+                const status = limits.get(row.officeId);
+                return {
+                  key: row.officeId, label: row.officeName ?? 'Escritório removido', value: row.costUsd, display: usdFormat.format(row.costUsd),
+                  href: href({ office: row.officeId }),
+                  sub: [plural(row.calls, 'chamada', 'chamadas'), status && `${percentFormat.format(limitShare(status))} do limite usado`].filter(Boolean).join(', '),
+                };
+              })} />
+            </AdminBlock>
+          )}
+
+          <AdminBlock half labelledBy="usage-tasks">
+            <AdminBlockHead id="usage-tasks" title="Custo por tarefa" sub="Tarefas configuradas em Configurações → IA e conexões." />
+            <BarList label="Custo de IA por tarefa" empty="Nenhuma chamada de IA no período." rows={[...tasks].sort((a, b) => b.costUsd - a.costUsd).map(row => ({
+              key: row.task, label: taskLabel(row.task), value: row.costUsd, display: usdFormat.format(row.costUsd),
+              sub: [plural(row.calls, 'chamada', 'chamadas'), `${compactFormat.format(row.inputTokens + row.outputTokens)} tokens`, row.failed && plural(row.failed, 'falha', 'falhas')].filter(Boolean).join(', '),
+            }))} />
           </AdminBlock>
-        )}
 
-        <AdminBlock half labelledBy="usage-tasks">
-          <AdminBlockHead id="usage-tasks" title="Custo por tarefa" sub="Tarefas configuradas em IA, pelo custo no período." />
-          <BarList label="Custo de IA por tarefa" empty="Nenhuma chamada de IA no período." rows={[...data.tasks].sort((a, b) => b.costUsd - a.costUsd).map(row => ({
-            key: row.task, label: taskLabel(row.task), value: row.costUsd, display: usdFormat.format(row.costUsd),
-            sub: [plural(row.calls, 'chamada', 'chamadas'), `${compactFormat.format(row.inputTokens + row.outputTokens)} tokens`, row.failed && plural(row.failed, 'falha', 'falhas')].filter(Boolean).join(', '),
-          }))} />
-        </AdminBlock>
+          <AdminBlock half labelledBy="usage-features">
+            <AdminBlockHead id="usage-features" title="Adoção de recursos" sub="Registros criados no período em cada módulo do produto." />
+            <BarList label="Uso por recurso" empty="Nenhum recurso usado no período." rows={features.filter(row => row.uses > 0).map(row => ({
+              key: row.feature, label: featureLabels[row.feature], value: row.uses, display: countFormat.format(row.uses), sub: plural(row.people, 'escritório', 'escritórios'),
+            }))} />
+          </AdminBlock>
 
-        <AdminBlock half labelledBy="usage-features">
-          <AdminBlockHead id="usage-features" title="Recursos mais usados" sub="Registros criados no período em cada módulo." />
-          <BarList label="Uso por recurso" empty="Nenhum recurso usado no período." rows={data.features.filter(row => row.uses > 0).map(row => ({
-            key: row.feature, label: featureLabels[row.feature], value: row.uses, display: countFormat.format(row.uses), sub: plural(row.people, 'pessoa', 'pessoas'),
-          }))} />
-        </AdminBlock>
-
-        <AdminBlock half labelledBy="usage-tools">
-          <AdminBlockHead id="usage-tools" title="Ferramentas do Sig" sub="Quantas vezes o Sig chamou cada ferramenta." />
-          <BarList label="Ferramentas do Sig mais chamadas" empty="Nenhuma ferramenta chamada no período." rows={data.tools.slice(0, 10).map(row => ({
-            key: row.tool, label: row.tool, value: row.calls, display: countFormat.format(row.calls), sub: plural(row.people, 'pessoa', 'pessoas'),
-          }))} />
-          {filters.days > 30 && <AdminFooter>As execuções do Sig são apagadas após 30 dias; períodos maiores mostram só os últimos 30.</AdminFooter>}
-        </AdminBlock>
-      </>}
-
-      {section === 'pessoas' && (
-        <AdminBlock labelledBy="usage-people">
-          <AdminBlockHead id="usage-people" title="Consumo por pessoa" sub="As 50 pessoas que mais usaram tokens no período." />
-          <DataTable label="Consumo de IA por pessoa" rows={data.people} rowKey={row => `${row.officeId}:${row.userId ?? 'system'}`}
-            empty="Nenhuma chamada de IA no período." columns={[
-              { header: 'Pessoa', width: 'minmax(0, 1fr)', strong: true, cell: row => row.name ?? (row.userId ? 'Pessoa removida' : 'Processos automáticos'), sub: row => row.email ?? undefined },
-              { header: 'Escritório', width: '180px', cell: row => filters.officeId
-                ? row.officeName ?? 'Escritório removido'
-                : <Link href={href({ office: row.officeId })} className={adminFooterLink} title="Ver só este escritório">{row.officeName ?? 'Escritório removido'}</Link> },
-              { header: 'Chamadas', width: '76px', align: 'end', phone: false, cell: row => countFormat.format(row.calls),
-                sub: row => row.failed ? `${countFormat.format(row.failed)} com falha` : undefined },
-              { header: 'Tokens', width: '76px', align: 'end', phone: false, cell: row => tokens(row.inputTokens + row.outputTokens) },
-              { header: 'Custo', width: '84px', align: 'end', cell: row => usdFormat.format(row.costUsd) },
-              { header: 'Cobrado', width: '88px', align: 'end', phone: false, cell: row => formatUsd(row.chargedMicro) },
-              { header: 'Último uso', width: '96px', align: 'end', phone: false, cell: row => when(row.lastUsedAt) },
-            ]} />
-        </AdminBlock>
-      )}
+          <AdminBlock half labelledBy="usage-tools">
+            <AdminBlockHead id="usage-tools" title="Ferramentas do Sig" sub="Quantas vezes o Sig chamou cada ferramenta." />
+            <BarList label="Ferramentas do Sig mais chamadas" empty="Nenhuma ferramenta chamada no período." rows={tools.slice(0, 10).map(row => ({
+              key: row.tool, label: row.tool, value: row.calls, display: countFormat.format(row.calls), sub: plural(row.people, 'escritório', 'escritórios'),
+            }))} />
+            {filters.days > 30 && <AdminFooter>Execuções do Sig são retidas por 30 dias; períodos maiores exibem os últimos 30.</AdminFooter>}
+          </AdminBlock>
+        </>;
+      })()}
 
       {section === 'execucoes' && traces && (
         <AdminBlock labelledBy="usage-traces">
-          <AdminBlockHead id="usage-traces" title="Execuções do Sig" sub="As 100 conversas mais recentes do período. Abra uma para seguir o que o agente fez." />
-          <AdminNote>Estes registros guardam conteúdo de clientes. Abra só o necessário para investigar.</AdminNote>
-          <AdminBar label="Filtrar execuções">
+          {filterBar}
+          <AdminBlockHead id="usage-traces" title="Execuções do Sig" sub="As 100 conversas mais recentes do período. Abra uma para inspecionar etapas e ferramentas." />
+          <AdminNote>Estes registros podem conter dados de clientes. Abra apenas o necessário para depurar.</AdminNote>
+          <AdminBar label="Filtrar resultado das execuções">
             {traceFilters.map(([value, label]) => (
-              <AdminFilterChip key={value} pressed={traceStatus === value} href={href({ status: value || undefined })}>{label}</AdminFilterChip>
+              <AdminFilterChip key={value || 'all'} pressed={traceStatus === value} href={href({ status: value || undefined })}>{label}</AdminFilterChip>
             ))}
           </AdminBar>
           <DataTable label="Execuções do Sig" tall rows={traces} rowKey={trace => trace.id} rowHref={trace => `/app/admin/traces/${trace.id}`}
             empty={`Nenhuma execução no período${traceStatus ? ' com este filtro' : ''}.`} columns={[
               { header: 'Início', width: '96px', cell: trace => when(trace.startedAt) },
               { header: 'Escritório', width: 'minmax(0, 1fr)', strong: true, cell: trace => trace.officeName, sub: trace => trace.userEmail },
-              { header: 'Modelo', width: '108px', mono: true, phone: false, cell: trace => trace.modelId },
-              { header: 'Resultado', width: '196px', cell: trace => <StatusText tone={traceTone(trace.status)}>{traceStatusLabels[trace.status] ?? trace.status}</StatusText>,
+              { header: 'Modelo', width: '116px', mono: true, phone: false, cell: trace => trace.modelId },
+              { header: 'Resultado', width: '188px', cell: trace => <StatusText tone={traceTone(trace.status)}>{traceStatusLabels[trace.status] ?? trace.status}</StatusText>,
                 sub: trace => trace.error ?? undefined },
               { header: 'Etapas', width: '52px', align: 'end', phone: false, cell: trace => trace.steps },
               { header: 'Ferramentas', width: '84px', align: 'end', phone: false, cell: trace => trace.toolCalls },
               { header: 'Duração', width: '64px', align: 'end', cell: trace => elapsed(trace.startedAt, trace.finishedAt) },
             ]} />
-          {filters.days > 30 && <AdminFooter>As execuções do Sig são apagadas após 30 dias.</AdminFooter>}
+          {filters.days > 30 && <AdminFooter>Execuções do Sig são retidas por 30 dias.</AdminFooter>}
         </AdminBlock>
       )}
 
-      {section === 'falhas' && <>
-        <AdminBlock labelledBy="usage-error-groups">
-          <AdminBlockHead id="usage-error-groups" title="Falhas por origem" sub={`${plural(summary.failed, 'chamada de IA falhou', 'chamadas de IA falharam')} no período (${percentFormat.format(failureRate)}).`} />
-          <BarList label="Falhas agrupadas por origem" empty="Nenhuma falha registrada no período." rows={data.errorGroups.map(row => ({
-            key: `${row.source}:${row.subject ?? ''}:${row.detail ?? ''}`, label: `${sourceLabels[row.source]}: ${errorSubject(row.source, row.subject)}`,
-            value: row.count, display: countFormat.format(row.count),
-            sub: [row.detail, plural(row.people, 'pessoa', 'pessoas'), `última em ${whenFormat.format(new Date(row.lastAt)).replace(',', '')}`].filter(Boolean).join(', '),
-          }))} />
-        </AdminBlock>
+      {section === 'falhas' && failureData && (() => {
+        const { summary, errorGroups, errors } = failureData;
+        const failureRate = summary.calls ? summary.failed / summary.calls : 0;
+        return <>
+          <AdminBlock labelledBy="usage-error-groups">
+            {filterBar}
+            <AdminBlockHead id="usage-error-groups" title="Falhas por origem"
+              sub={`${plural(summary.failed, 'chamada de IA falhou', 'chamadas de IA falharam')} no período (${percentFormat.format(failureRate)}).`} />
+            <BarList label="Falhas agrupadas por origem" empty="Nenhuma falha registrada no período." rows={errorGroups.map(row => ({
+              key: `${row.source}:${row.subject ?? ''}:${row.detail ?? ''}`, label: `${sourceLabels[row.source]}: ${errorSubject(row.source, row.subject)}`,
+              value: row.count, display: countFormat.format(row.count),
+              sub: [row.detail, plural(row.people, 'escritório', 'escritórios'), `última em ${whenFormat.format(new Date(row.lastAt)).replace(',', '')}`].filter(Boolean).join(', '),
+            }))} />
+          </AdminBlock>
 
-        <AdminBlock labelledBy="usage-errors">
-          <AdminBlockHead id="usage-errors" title="Falhas recentes" sub="As 50 mais recentes. Falhas do Sig abrem a execução." />
-          <AdminNote>Mensagens de erro podem citar conteúdo de clientes. Abra só o necessário para investigar.</AdminNote>
-          <DataTable<UsageError> label="Falhas recentes" tall rows={data.errors} rowKey={row => `${row.source}:${row.id}`}
-            empty="Nenhuma falha registrada no período." columns={[
-              { header: 'Quando', width: '96px', cell: row => when(row.at) },
-              { header: 'Falha', width: 'minmax(0, 1fr)', strong: true, sub: row => row.detail ?? undefined, cell: row => row.traceId
-                ? <Link href={`/app/admin/traces/${row.traceId}`} className={adminLink}>{errorSubject(row.source, row.subject)}</Link>
-                : errorSubject(row.source, row.subject) },
-              { header: 'Origem', width: '150px', cell: row => <StatusText tone={row.source === 'lume' ? 'lume' : 'muted'}>{sourceLabels[row.source]}</StatusText> },
-              { header: 'Quem', width: '220px', cell: row => row.userName ?? row.userEmail ?? (row.userId ? 'Pessoa removida' : 'Processos automáticos'),
-                sub: row => row.officeName ?? 'Escritório removido' },
-            ]} />
-        </AdminBlock>
-      </>}
+          <AdminBlock labelledBy="usage-errors">
+            <AdminBlockHead id="usage-errors" title="Falhas recentes" sub="As 50 ocorrências mais recentes. Falhas do Sig abrem a execução." />
+            <DataTable<UsageError> label="Falhas recentes" tall rows={errors} rowKey={row => `${row.source}:${row.id}`}
+              empty="Nenhuma falha registrada no período." columns={[
+                { header: 'Quando', width: '96px', cell: row => when(row.at) },
+                { header: 'Falha', width: 'minmax(0, 1fr)', strong: true, sub: row => row.detail ?? undefined, cell: row => row.traceId
+                  ? <Link href={`/app/admin/traces/${row.traceId}`} className={adminLink}>{errorSubject(row.source, row.subject)}</Link>
+                  : errorSubject(row.source, row.subject) },
+                { header: 'Origem', width: '150px', cell: row => <StatusText tone={row.source === 'lume' ? 'lume' : 'muted'}>{sourceLabels[row.source]}</StatusText> },
+                { header: 'Cliente', width: '220px', cell: row => (
+                  <Link href={`/app/admin/clients/${row.officeId}`} className={adminFooterLink}>{row.officeName ?? 'Escritório removido'}</Link>
+                ), sub: row => row.userName ?? row.userEmail ?? (row.userId ? 'Pessoa removida' : 'Processos automáticos') },
+              ]} />
+          </AdminBlock>
+        </>;
+      })()}
     </AdminGrid>
   </>;
 }

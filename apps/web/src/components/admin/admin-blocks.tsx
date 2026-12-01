@@ -1,6 +1,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArrowLeftIcon, LockIcon, type AppIcon } from "@/components/ui/icons";
+import { StatusText, type StatusTone } from "@/components/canvas/canvas-controls";
+import { sectionTab, sectionTabRow } from "@/components/section-tabs";
 import { cn } from "@/lib/utils";
 
 /**
@@ -30,6 +32,40 @@ export function AdminBlock({ half = false, label, labelledBy, className, childre
   );
 }
 
+/** The single focal surface per admin view, matching DESIGN.md's rounded-4xl canvas panel. */
+export function AdminPanel({ label, labelledBy, className, children }: {
+  label?: string;
+  labelledBy?: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <section aria-label={label} aria-labelledby={labelledBy}
+      className={cn("flex min-w-0 flex-col gap-5 rounded-4xl bg-canvas p-5 md:col-span-2 md:p-7", className)}>
+      {children}
+    </section>
+  );
+}
+
+/** Sub-navigation inside an admin section (e.g. client sub-tabs, Uso e Sig, Configurações). Never drawn as filter chips. */
+export function AdminSubTabs({ label, tabs }: {
+  label: string;
+  tabs: readonly { key: string; label: string; href: string; active: boolean; count?: number }[];
+}) {
+  return (
+    <nav aria-label={label} className={sectionTabRow}>
+      {tabs.map((tab) => (
+        <Link key={tab.key} href={tab.href} aria-current={tab.active ? "page" : undefined} className={sectionTab(tab.active)}>
+          {tab.label}
+          {tab.count !== undefined && tab.count > 0 && (
+            <span className="ml-1.5 text-[12.5px] tabular-nums text-muted-foreground">{tab.count}</span>
+          )}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
 /** A block's title in Lora, an optional line under it, and its actions on the right. */
 export function AdminBlockHead({ id, title, sub, actions, level = 2 }: { id?: string; title: ReactNode; sub?: ReactNode; actions?: ReactNode; level?: 2 | 3 }) {
   const Heading = level === 2 ? "h2" : "h3";
@@ -46,14 +82,34 @@ export function AdminBlockHead({ id, title, sub, actions, level = 2 }: { id?: st
 
 /** Figures with no card: each a big number with its label under it. Two per line on a phone, one line from `md`. */
 export function AdminStats({ children }: { children: ReactNode }) {
-  return <dl className="grid grid-cols-2 gap-x-4 gap-y-5 md:auto-cols-fr md:grid-flow-col md:grid-cols-none">{children}</dl>;
+  return <dl className="grid grid-cols-2 gap-x-6 gap-y-5 md:auto-cols-fr md:grid-flow-col md:grid-cols-none">{children}</dl>;
 }
 
-export function AdminStat({ label, value }: { label: ReactNode; value: ReactNode }) {
+const statToneClass: Record<StatusTone, string> = {
+  success: "text-success-ink",
+  warning: "text-warning-ink",
+  danger: "text-destructive",
+  lume: "text-brand-ink",
+  muted: "text-muted-foreground",
+};
+
+export function AdminStat({ label, value, tone, delta, detail }: {
+  label: ReactNode;
+  value: ReactNode;
+  tone?: StatusTone;
+  delta?: { text: string; tone?: StatusTone } | null;
+  detail?: ReactNode;
+}) {
   return (
-    <div className="flex min-w-0 flex-col-reverse">
-      <dt className="text-[13.5px] text-muted-foreground">{label}</dt>
-      <dd className="truncate text-[22px] leading-[1.25] tracking-[-0.015em]">{value}</dd>
+    <div className="flex min-w-0 flex-col gap-0.5">
+      <dt className="text-[13px] text-muted-foreground">{label}</dt>
+      <dd className={cn("truncate text-[24px] leading-[1.2] tracking-[-0.02em] tabular-nums", tone && statToneClass[tone])}>{value}</dd>
+      {(delta || detail) && (
+        <dd className="flex flex-wrap items-baseline gap-x-2 text-[12.5px] leading-snug text-muted-foreground">
+          {delta && <StatusText tone={delta.tone ?? "muted"} className="text-[12.5px]">{delta.text}</StatusText>}
+          {detail && <span>{detail}</span>}
+        </dd>
+      )}
     </div>
   );
 }

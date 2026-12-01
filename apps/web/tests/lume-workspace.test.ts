@@ -7,9 +7,14 @@ test('legacy task and document destinations resolve to their canonical authoriza
   assert.equal(canonicalCanvasHref('/app/agents?conversationId=owned&caseId=shared'), '/app/vault/cases/shared');
   assert.equal(canonicalCanvasHref('/app/agents?doc=private&conversationId=owned'), '/app/documents/private');
   assert.equal(canonicalCanvasHref('/app/agents?conversationId=owned'), '/app/command-center');
-  assert.equal(canonicalCanvasHref('/app/admin'), '/app/admin/feedback');
-  assert.equal(canonicalCanvasHref('/app/admin/typesafe'), '/app/admin/ai');
-  assert.equal(canonicalCanvasHref('/app/admin/clients/office-1/ai'), '/app/admin/ai');
+  assert.equal(canonicalCanvasHref('/app/admin'), '/app/admin');
+  assert.equal(canonicalCanvasHref('/app/admin/'), '/app/admin');
+  assert.equal(canonicalCanvasHref('/app/admin/ai'), '/app/admin/settings');
+  assert.equal(canonicalCanvasHref('/app/admin/typesafe'), '/app/admin/settings?secao=typesafe');
+  assert.equal(canonicalCanvasHref('/app/admin/credentials'), '/app/admin/settings?secao=credenciais');
+  assert.equal(canonicalCanvasHref('/app/admin/audit?group=ai'), '/app/admin/settings?group=ai&secao=auditoria');
+  assert.equal(canonicalCanvasHref('/app/admin/feedback/historico'), '/app/admin/settings?secao=avaliacoes');
+  assert.equal(canonicalCanvasHref('/app/admin/clients/office-1/ai'), '/app/admin/settings');
   assert.equal(canonicalCanvasHref('/app/admin/clients/office-1'), '/app/admin/clients/office-1');
   assert.equal(canonicalCanvasHref('/app/admin/traces'), '/app/admin/usage?secao=execucoes');
   assert.equal(canonicalCanvasHref('/app/admin/traces?status=failed'), '/app/admin/usage?secao=execucoes&status=failed');

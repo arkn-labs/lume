@@ -81,11 +81,10 @@ export const tutorialNavigation = { href: '/app/tutorial', label: 'Tutorial' } a
 
 /** Tabs inside the Administração module. */
 export const adminSections = [
-  { slug: "feedback", label: "Feedback" },
+  { slug: "", label: "Início" },
   { slug: "clients", label: "Clientes" },
-  { slug: "finance", label: "Financeiro" },
-  { slug: "usage", label: "Uso" },
-  { slug: "ai", label: "IA" },
-  { slug: "credentials", label: "Credenciais" },
-  { slug: "audit", label: "Auditoria" },
+  { slug: "finance", label: "Receita" },
+  { slug: "usage", label: "Uso e Sig" },
+  { slug: "feedback", label: "Suporte" },
+  { slug: "settings", label: "Configurações" },
 ] as const;

@@ -57,6 +57,19 @@ export async function usageSummary(db: Database, filters: UsageFilters): Promise
   return row!;
 }
 
+/** Previous period of the same length (e.g. days 30..60 ago), for period-over-period comparisons. */
+export async function usageSummaryPrevious(db: Database, { days, officeId }: UsageFilters): Promise<UsageSummary> {
+  const row = await db.prepare(`SELECT count(*)::int AS calls, count(*) FILTER (WHERE u.status='failed')::int AS failed,
+      count(DISTINCT u.user_id)::int AS people, count(DISTINCT u.office_id)::int AS offices, ${totals},
+      COALESCE(sum(u.cached_input_tokens),0)::float8 AS "cachedTokens", COALESCE(sum(u.charged_usd_micro),0)::float8 AS "chargedMicro"
+    FROM ai_usage u
+    WHERE u.created_at >= CURRENT_TIMESTAMP - make_interval(days => ?)
+      AND u.created_at < CURRENT_TIMESTAMP - make_interval(days => ?)
+      AND (CAST(? AS TEXT) IS NULL OR u.office_id = ?)`)
+    .get<UsageSummary>(days * 2, days, officeId, officeId);
+  return row!;
+}
+
 /** Who used the most tokens, one row per person and office. Work no person started has no user. */
 export async function usageByPerson(db: Database, filters: UsageFilters, limit = 50): Promise<PersonUsage[]> {
   const s = scope(filters);

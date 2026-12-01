@@ -5,47 +5,61 @@ import { assertPlatformAdmin } from '../platform-core';
 import { AsaasProviderError } from '../asaas/provider';
 import { BillingAsaasError } from './asaas-billing';
 import { BillingError, applyPayment, billingOverview, billingSettings, startPlanCheckout, syncPendingCheckouts, type BillingCheckoutRow } from './office-billing';
+import { planAccess } from './plan-access';
 import { bindAsaasSubscription, markSubscriptionCancelled, subscriptionsForOffice } from './subscriptions';
 import { deleteSubscription, getPayment, getSubscription, refundPayment } from './asaas-billing';
 
 export type FinancePayment = BillingCheckoutRow & { officeId: string; officeName: string; actionStatus: string | null; refundable: boolean };
-export type FinanceFilters = { sandbox: boolean; days: 30 | 90 | 0; status: string; query: string; page: number };
+export type FinanceFilters = { sandbox: boolean; days: 30 | 90 | 0; status: string; query: string; officeId?: string; page: number };
 const paymentFields = `c.id,c.amount,c.status,c.kind,c.url,c.receipt_url AS "receiptUrl",c.dev_mode AS "devMode",c.created_at AS "createdAt",c.paid_at AS "paidAt",c.period_end AS "periodEnd",c.extra_usage_micro::float8 AS "extraUsageMicro",c.module,c.office_id AS "officeId",o.name AS "officeName",
   (SELECT a.status FROM billing_action a WHERE a.target_id=c.id AND a.action='refund' AND a.status<>'FAILED' LIMIT 1) AS "actionStatus",(c.provider='asaas' AND c.payment_id IS NOT NULL) AS "refundable"`;
 
 export async function platformFinance(filters: FinanceFilters) {
-  const { sandbox, days, status, query, page } = filters;
+  const { sandbox, days, status, query, officeId = '', page } = filters;
   const period = `(?=0 OR COALESCE(c.paid_at,c.created_at)>=CURRENT_TIMESTAMP-make_interval(days => ?))`;
-  const params = [sandbox,days,days,`%${query}%`];
-  const where = `c.dev_mode=? AND ${period} AND o.name ILIKE ?`;
-  const [summary, payments, count, recurring] = await Promise.all([
+  const officeFilter = `(?='' OR c.office_id=?) AND (?='' OR o.name ILIKE ?)`;
+  const params = [sandbox, days, days, officeId, officeId, query, `%${query}%`];
+  const where = `c.dev_mode=? AND ${period} AND ${officeFilter}`;
+  const prevSummaryQuery = days > 0
+    ? database.prepare(`SELECT COALESCE(sum(c.amount) FILTER(WHERE c.status IN ('PAID','REFUNDED')),0)::float8 AS received,
+        COALESCE(sum(c.amount) FILTER(WHERE c.status='REFUNDED'),0)::float8 AS refunded
+        FROM billing_checkout c JOIN office o ON o.id=c.office_id
+        WHERE c.dev_mode=? AND COALESCE(c.paid_at,c.created_at)>=CURRENT_TIMESTAMP-make_interval(days => ?)
+          AND COALESCE(c.paid_at,c.created_at)<CURRENT_TIMESTAMP-make_interval(days => ?) AND ${officeFilter}`)
+        .get<{ received: number; refunded: number }>(sandbox, days * 2, days, officeId, officeId, query, `%${query}%`)
+    : Promise.resolve(null);
+  const [summary, previousSummary, payments, count, recurring] = await Promise.all([
     database.prepare(`SELECT COALESCE(sum(c.amount) FILTER(WHERE c.status IN ('PAID','REFUNDED')),0)::float8 AS received,
       COALESCE(sum(c.amount) FILTER(WHERE c.status='REFUNDED'),0)::float8 AS refunded,
       COALESCE(sum(c.amount) FILTER(WHERE c.status='PENDING'),0)::float8 AS pending
       FROM billing_checkout c JOIN office o ON o.id=c.office_id WHERE ${where}`).get<{ received: number; refunded: number; pending: number }>(...params),
+    prevSummaryQuery,
     database.prepare(`SELECT ${paymentFields} FROM billing_checkout c JOIN office o ON o.id=c.office_id WHERE ${where} AND (?='' OR c.status=?)
-      ORDER BY c.created_at DESC,c.id LIMIT 25 OFFSET ?`).all<FinancePayment>(...params,status,status,(page-1)*25),
+      ORDER BY c.created_at DESC,c.id LIMIT 25 OFFSET ?`).all<FinancePayment>(...params, status, status, (page - 1) * 25),
     database.prepare(`SELECT count(*)::int AS total FROM billing_checkout c JOIN office o ON o.id=c.office_id WHERE ${where} AND (?='' OR c.status=?)`)
-      .get<{ total: number }>(...params,status,status),
-    database.prepare(`SELECT count(*)::int AS count,COALESCE(sum(s.amount),0)::float8 AS amount FROM billing_subscription s JOIN office o ON o.id=s.office_id
-      WHERE s.dev_mode=? AND s.status='ACTIVE' AND o.name ILIKE ?`).get<{ count: number; amount: number }>(sandbox,`%${query}%`),
+      .get<{ total: number }>(...params, status, status),
+    database.prepare(`SELECT count(*)::int AS count,COALESCE(sum(s.amount),0)::float8 AS amount,
+      count(*) FILTER(WHERE s.payment_failed)::int AS failing
+      FROM billing_subscription s JOIN office o ON o.id=s.office_id
+      WHERE s.dev_mode=? AND s.status='ACTIVE' AND (?='' OR s.office_id=?) AND (?='' OR o.name ILIKE ?)`)
+      .get<{ count: number; amount: number; failing: number }>(sandbox, officeId, officeId, query, `%${query}%`),
   ]);
-  return { summary:summary!, payments, total:count!.total, recurring:recurring!, filters };
+  return { summary: summary!, previousSummary, payments, total: count!.total, recurring: recurring!, filters };
 }
 
 export async function platformClientBilling(officeId: string, page = 1) {
   const office = await database.prepare('SELECT id,name,created_at AS "createdAt" FROM office WHERE id=?').get<{ id: string; name: string; createdAt: string }>(officeId);
   if (!office) throw new BillingError(404, 'Cliente não encontrado.');
-  const [members, overview, subscriptions, payments, count, actions] = await Promise.all([
+  const [members, overview, access, subscriptions, payments, count, actions] = await Promise.all([
     database.prepare(`SELECT u.id,u.name,u.email FROM office_member m JOIN "user" u ON u.id=m.user_id WHERE m.office_id=? ORDER BY u.name`)
       .all<{ id: string; name: string; email: string }>(officeId),
-    billingOverview(officeId),subscriptionsForOffice(officeId),
-    database.prepare(`SELECT ${paymentFields} FROM billing_checkout c JOIN office o ON o.id=c.office_id WHERE c.office_id=? ORDER BY c.created_at DESC,c.id LIMIT 25 OFFSET ?`).all<FinancePayment>(officeId,(page-1)*25),
+    billingOverview(officeId), planAccess(officeId, null), subscriptionsForOffice(officeId),
+    database.prepare(`SELECT ${paymentFields} FROM billing_checkout c JOIN office o ON o.id=c.office_id WHERE c.office_id=? ORDER BY c.created_at DESC,c.id LIMIT 25 OFFSET ?`).all<FinancePayment>(officeId, (page - 1) * 25),
     database.prepare('SELECT count(*)::int AS total FROM billing_checkout WHERE office_id=?').get<{ total: number }>(officeId),
     database.prepare(`SELECT a.id,a.target_id AS "targetId",a.action,a.status,a.created_at AS "createdAt",u.name AS "actorName" FROM billing_action a LEFT JOIN "user" u ON u.id=a.actor_user_id
       WHERE a.office_id=? ORDER BY a.created_at DESC LIMIT 10`).all<{ id: string; targetId: string; action: string; status: string; createdAt: string; actorName: string | null }>(officeId),
   ]);
-  return { office, members, overview, subscriptions, payments, total:count!.total, page, actions };
+  return { office, members, overview, access, subscriptions, payments, total: count!.total, page, actions };
 }
 export type ClientBilling = Awaited<ReturnType<typeof platformClientBilling>>;
 
