@@ -35,7 +35,7 @@ Quando falta um dado necessário ou há registros parecidos, o Sig pergunta. Nã
 O Sig decide como responder e quais ações executar para atender ao pedido. Ao lado do microfone,
 no campo de mensagem, o **Modo de permissão** define se ele pede confirmação antes de agir:
 
-- **Por alçada**, o padrão: o Sig consulta fontes autorizadas, prepara rascunhos privados e registra
+- **Automático**, o padrão: o Sig consulta fontes autorizadas, prepara rascunhos privados e registra
   tarefas internas sem interromper você. Enviar mensagens ou convites, compartilhar conteúdo,
   alterar acessos, excluir sem volta ou efetivar valores e recebimentos exige confirmação.
   Salvar um rascunho não autoriza enviá-lo.

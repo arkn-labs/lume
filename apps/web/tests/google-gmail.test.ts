@@ -230,7 +230,7 @@ test('confirmação de envio inclui corpo e anexos exatos; rascunho é persistid
   assert.equal(saved.operation.status, 'succeeded');
 });
 
-test('Por alçada saves a draft but waits for Confirmar before sending even under automatic Gmail rules', async () => {
+test('Automático saves a draft but waits for Confirmar before sending even under automatic Gmail rules', async () => {
   const owner = await googleFixture();
   const context = { ...owner.context, invocation: 'agent' as const };
   await setRule(owner.officeId, 'gmail.draft', { mode: 'automatic' });

@@ -291,7 +291,7 @@ When the turn ends, each document it wrote is a sheet on `canvas` (18px corners)
 
 ### Approval card
 
-The composer's "Modo de permissão" decides when Sig asks. In Por alçada (the default), it performs internal routine work directly and asks for Confirmar before critical effects. Manual also asks about routine changes; reads still run. WebMCP keeps its own confirmations. `ApprovalCard` (`approval-card.tsx`) is the only shape that question takes. It is never a modal and never a chip.
+The composer's "Modo de permissão" decides when Sig asks. In Automático (the default), it performs internal routine work directly and asks for Confirmar before critical effects. Manual also asks about routine changes; reads still run. WebMCP keeps its own confirmations. `ApprovalCard` (`approval-card.tsx`) is the only shape that question takes. It is never a modal and never a chip.
 
 - A `rounded-lg` `card` with 16px padding, outlined in `brand` while it waits and in `border` after.
 - A 13px context line in `muted-foreground` with the module icon, naming who it goes to in `foreground` ("Mensagem para Felipe Antunes da Silva"), then the content itself at 14px.
@@ -311,7 +311,7 @@ The sidebar's "Ver todas" (in the phone's menu too) swaps the thread for the his
 
 - attach (`Plus`, 30px), a menu with "Tirar foto", "Documento ou planilha" and "Escolher imagem"
 - the context, the canvas subject: the subject's 14px icon and its name in 12.5px `muted-foreground`, with no container, at most 250px; on a phone only the icon ("Silva vs. Construtora Horizonte")
-- the permission mode, "Modo de permissão": a 30px quiet pill with the mode's icon, its name ("Manual" or "Por alçada", icon only on a small phone) and a chevron. It opens a menu of the two modes, each with one sentence. The choice is kept per browser and rides with every message
+- the permission mode, "Modo de permissão": a 30px quiet pill with the mode's icon, its name ("Manual" or "Automático", icon only on a small phone) and a chevron. It opens a menu of the two modes, each with one sentence. The choice is kept per browser and rides with every message
 - the microphone, "Gravar áudio"
 - send, a 32px ink circle that becomes a stop square ("Parar resposta") while a turn runs. With words typed while a turn runs, the stop shrinks to a quiet button beside a send ("Enviar instrução agora"): the words enter the thread at once and Sig reads them at its next step, under one `brand-ink` line ("O Sig vai ler sua instrução no próximo passo.", then "O Sig já leu sua instrução."). Steering a turn ends without reading goes out as the next message on its own
 

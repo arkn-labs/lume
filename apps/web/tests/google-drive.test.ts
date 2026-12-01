@@ -42,7 +42,7 @@ function fakeDrive(mimeType = 'application/pdf', content = new TextEncoder().enc
   return { fake, version: (value: string) => { version = value; } };
 }
 
-test('Por alçada waits for a grant of Drive access even with notification turned off', async () => {
+test('Automático waits for a grant of Drive access even with notification turned off', async () => {
   const owner = await googleFixture();
   await setRule(owner.officeId, 'drive.share', { mode: 'automatic' });
   const { fake } = fakeDrive();

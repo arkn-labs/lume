@@ -136,7 +136,7 @@ async function reserveOperation(context: WorkspaceContext, spec: OperationSpec<u
       const manual = context.invocation === 'agent' && context.permissionMode === 'manual';
       if (!confirmed && manual) return { kind: 'needs_approval', reason: 'O modo Manual pede sua confirmação antes de o Sig agir no Google.' };
       if (!confirmed && agentNeedsApproval(context, spec.capabilityName, spec.input))
-        return { kind: 'needs_approval', reason: 'Esta operação está fora da alçada automática do Sig.' };
+        return { kind: 'needs_approval', reason: 'Esta operação pede sua confirmação antes de o Sig agir, mesmo no modo Automático.' };
       // Built-in Google confirmation defaults belong to UI/WebMCP. A saved office
       // policy can additionally restrict the Sig, but never expand its authority.
       if (decision.kind === 'needs_confirmation' && !confirmed && (context.invocation !== 'agent' || policy.version > 0))

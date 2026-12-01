@@ -11,8 +11,7 @@ import { accessLost, ConversationReadError, storedMessageScope } from '@/lib/cha
 import { canonicalCanvasHref, isHomeHref, type MessageScope } from '@/lib/lume-workspace';
 import { AssistantRuntimeProvider, ThreadPrimitive } from "@assistant-ui/react";
 import { useAISDKRuntime } from "@assistant-ui/ai-sdk";
-import { ArrowDownIcon, ArrowsInIcon, ArrowsOutIcon, CircleNotchIcon, ColumnsIcon, SidebarSimpleIcon, WarningCircleIcon, XIcon } from "@/components/ui/icons";
-import { LumeLogo } from "@/components/lume-logo";
+import { ArrowDownIcon, ArrowsInIcon, ArrowsOutIcon, CircleNotchIcon, ColumnsIcon, WarningCircleIcon, XIcon } from "@/components/ui/icons";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import type { AgentContext } from "@/components/agent-sources-panel";
 import { readListOpen, subscribeListOpen, writeListOpen, serverListOpen } from "@/lib/agent-history";
@@ -877,7 +876,7 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
 
 /**
  * A computer's quiet line above the conversation: its title, read from the list so a rename shows at
- * once, then "Arquivos desta conversa" and "Recolher a conversa" at its right end. Novo pedido sits in
+ * once, then "Arquivos desta conversa" at its right end; the Signum logo in the sidebar collapses the panel. Novo pedido sits in
  * the sidebar, and a conversation is renamed or deleted from its row in Recentes or in the full list.
  */
 function ConversationTitle({ title, children }: { title: string; children?: ReactNode }) {
@@ -887,8 +886,7 @@ function ConversationTitle({ title, children }: { title: string; children?: Reac
   const buttonClass = "grid size-[30px] shrink-0 place-items-center rounded-full text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring";
   return (
     <div className="lume-chat-title hidden h-12 shrink-0 items-center gap-0.5 pr-2.5 pl-5 md:flex">
-      <LumeLogo className="h-[18px] shrink-0 text-foreground" />
-      <div className="flex min-w-0 flex-1 items-baseline gap-2 pl-1.5">
+      <div className="flex min-w-0 flex-1 items-baseline gap-2">
         <h2 className="min-w-0 truncate text-[13.5px] font-normal text-muted-foreground">{title}</h2>
         {shell?.activity.state === 'attention' && <span className="shrink-0 text-[12.5px] text-brand-ink">espera você</span>}
         {shell?.activity.state === 'working' && <span className="shrink-0 text-[12.5px] text-muted-foreground">trabalhando</span>}
@@ -912,12 +910,6 @@ function ConversationTitle({ title, children }: { title: string; children?: Reac
               </Hint>
             </>
           )}
-          <Hint label="Recolher a conversa" side="bottom" align="end">
-            <button type="button" onClick={() => shell.setPanel('collapsed')} aria-label="Recolher a conversa"
-              className={buttonClass}>
-              <SidebarSimpleIcon className="size-4" aria-hidden="true" />
-            </button>
-          </Hint>
         </>
       )}
     </div>

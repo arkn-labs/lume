@@ -32,7 +32,7 @@ function subscribe(listener: () => void) {
 
 const options: Record<PermissionMode, { label: string; detail: string; icon: typeof LightningIcon }> = {
   manual: { label: "Manual", detail: "Pede confirmação também para alterações rotineiras.", icon: ShieldCheckIcon },
-  complete: { label: "Por alçada", detail: "Resolve rotinas e pede confirmação para ações críticas.", icon: LightningIcon },
+  complete: { label: "Automático", detail: "Faz as rotinas sozinho e pede confirmação para ações críticas.", icon: LightningIcon },
 };
 
 /** "Modo de permissão", beside the microphone. */

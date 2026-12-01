@@ -19,7 +19,7 @@ async function owner() {
   return { officeId, userId, sessionId: await fixtureSession(userId), invocation: 'agent' as const };
 }
 
-test('Por alçada edita a minuta privada diretamente, mas só exclui a versão aprovada pela pessoa', async () => {
+test('Automático edita a minuta privada diretamente, mas só exclui a versão aprovada pela pessoa', async () => {
   const context = await owner();
   const document = await createPrivateDocument(context, { title: 'Contrato', content: 'Texto original.' });
   assert.deepEqual((await humanChecklist(context, document)).items, []);

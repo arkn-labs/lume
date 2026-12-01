@@ -6,7 +6,6 @@ import { useCallback, useLayoutEffect, useMemo, useRef, useState, useSyncExterna
 import { FolderSimpleIcon, HourglassIcon, LightningIcon, NewspaperIcon, PaperPlaneTiltIcon, type AppIcon } from '@/components/ui/icons';
 import { StatusText, type StatusTone } from '@/components/canvas/canvas-controls';
 import { CanvasSection, CanvasSectionLink } from '@/components/canvas/canvas-page';
-import { LumeLogo } from '@/components/lume-logo';
 import { Button } from '@/components/ui/button';
 import { useModuleOpen } from '@/components/module-access';
 import { PermissionModeControl } from '@/components/lume-panel/permission-mode';
@@ -248,9 +247,8 @@ export function Inicio({ name, serverGreeting, modalities }: { name: string; ser
       <CanvasMeta title="Início" subject={{ kind: 'office' }} />
       <div className="mx-auto flex w-full max-w-[720px] flex-col gap-7 md:gap-8">
         <div ref={hero} className="flex flex-col gap-7 md:gap-8">
-          <h1 className="flex items-center justify-center gap-3 text-center font-heading text-[30px] leading-[1.1] font-normal tracking-[-0.03em] text-balance md:gap-4 md:text-[46px]">
-            <LumeLogo className="h-9 md:h-12" />
-            <span>{hello}</span>
+          <h1 className="text-center font-heading text-[30px] leading-[1.1] font-normal tracking-[-0.03em] text-balance md:text-[46px]">
+            {hello}
           </h1>
           <div className="flex flex-col gap-2">
             <InicioComposer caseId={sources.caseId} busy={busy} onSend={send} fresh={requested} active={active} onComposingChange={compose} modalities={modalities} />
