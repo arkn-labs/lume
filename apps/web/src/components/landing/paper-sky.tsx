@@ -1,12 +1,8 @@
 "use client";
 
-import { useRef } from "react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { useGSAP } from "@gsap/react";
+import { useEffect, useMemo, useRef } from "react";
+import { loadGsap, useNearViewport } from "@/components/landing/use-gsap-when-near";
 import { cn } from "@/lib/utils";
-
-if (typeof window !== "undefined") gsap.registerPlugin(useGSAP, ScrollTrigger);
 
 /*
  * The papers cut out of the landing's photograph (public/media/papeis/papel-N.webp) and their size in
@@ -50,43 +46,56 @@ const spread = (index: number, salt: number) => ((Math.sin(index * 12.9898 + sal
  */
 export function PaperSky({ className, layer = "back", track }: { className?: string; layer?: "back" | "front"; track?: string }) {
   const scope = useRef<HTMLDivElement>(null);
-  const flights = FLIGHTS.map((flight, index) => ({ ...flight, index })).filter((flight) => Boolean(flight.front) === (layer === "front"));
+  const near = useNearViewport(scope);
+  const flights = useMemo(
+    () => FLIGHTS.map((flight, index) => ({ ...flight, index })).filter((flight) => Boolean(flight.front) === (layer === "front")),
+    [layer],
+  );
 
-  useGSAP(() => {
+  useEffect(() => {
     const root = scope.current;
-    if (!root) return;
-    const mm = gsap.matchMedia();
-    const sheets = gsap.utils.toArray<HTMLElement>("[data-paper]", root);
-    mm.add("(prefers-reduced-motion: no-preference)", () => {
-      const trigger = (track && root.closest<HTMLElement>(track)) || root;
-      const flight = gsap.timeline({ defaults: { ease: "none" }, scrollTrigger: { trigger, start: "top bottom", end: "bottom top", scrub: 0.8, invalidateOnRefresh: true } });
-      sheets.forEach((sheet, i) => {
-        const { from, via, to, at, span, spin, index } = flights[i];
-        const px = (f: number) => () => root.clientWidth * f;
-        const py = (f: number) => () => root.clientHeight * f;
-        flight
-          .fromTo(sheet, { x: px(from[0]), y: py(from[1]), rotation: -spin * 0.4, autoAlpha: 1 }, { x: px(via[0]), y: py(via[1]), rotation: 0, duration: span / 2, immediateRender: true }, at)
-          .to(sheet, { x: px(to[0]), y: py(to[1]), rotation: spin, duration: span / 2 }, at + span / 2);
-        // The flutter: the sheet tips and turns over in the air, out of step with the others.
-        gsap.to(sheet.firstElementChild, {
-          rotationX: spread(index, 1) > 0.5 ? 28 : -24, rotationY: spread(index, 2) > 0.5 ? -32 : 26, rotation: spread(index, 3) > 0.5 ? 7 : -6,
-          duration: 2.4 + spread(index, 4) * 1.6, ease: "sine.inOut", repeat: -1, yoyo: true, delay: -spread(index, 5) * 3, transformPerspective: 700,
+    if (!near || !root) return;
+    let cancelled = false;
+    let ctx: { revert(): void } | undefined;
+    let mm: { revert(): void } | undefined;
+    void loadGsap().then(({ gsap }) => {
+      if (cancelled) return;
+      ctx = gsap.context(() => {
+        const media = gsap.matchMedia();
+        mm = media;
+        const sheets = gsap.utils.toArray<HTMLElement>("[data-paper]", root);
+        media.add("(prefers-reduced-motion: no-preference)", () => {
+          const trigger = (track && root.closest<HTMLElement>(track)) || root;
+          const flight = gsap.timeline({ defaults: { ease: "none" }, scrollTrigger: { trigger, start: "top bottom", end: "bottom top", scrub: 0.8, invalidateOnRefresh: true } });
+          sheets.forEach((sheet, i) => {
+            const { from, via, to, at, span, spin, index } = flights[i];
+            const px = (f: number) => () => root.clientWidth * f;
+            const py = (f: number) => () => root.clientHeight * f;
+            flight
+              .fromTo(sheet, { x: px(from[0]), y: py(from[1]), rotation: -spin * 0.4, autoAlpha: 1 }, { x: px(via[0]), y: py(via[1]), rotation: 0, duration: span / 2, immediateRender: true }, at)
+              .to(sheet, { x: px(to[0]), y: py(to[1]), rotation: spin, duration: span / 2 }, at + span / 2);
+            // The flutter: the sheet tips and turns over in the air, out of step with the others.
+            gsap.to(sheet.firstElementChild, {
+              rotationX: spread(index, 1) > 0.5 ? 28 : -24, rotationY: spread(index, 2) > 0.5 ? -32 : 26, rotation: spread(index, 3) > 0.5 ? 7 : -6,
+              duration: 2.4 + spread(index, 4) * 1.6, ease: "sine.inOut", repeat: -1, yoyo: true, delay: -spread(index, 5) * 3, transformPerspective: 700,
+            });
+          });
+          if (layer === "back") {
+            gsap.fromTo("[data-clouds]", { xPercent: -4 }, { xPercent: -46, ease: "none", scrollTrigger: { trigger, start: "top bottom", end: "bottom top", scrub: 1.2 } });
+          }
         });
-      });
-      if (layer === "back") {
-        gsap.fromTo("[data-clouds]", { xPercent: -4 }, { xPercent: -46, ease: "none", scrollTrigger: { trigger, start: "top bottom", end: "bottom top", scrub: 1.2 } });
-      }
+        media.add("(prefers-reduced-motion: reduce)", () => {
+          if (layer === "front") return;
+          sheets.forEach((sheet, i) => gsap.set(sheet, {
+            x: () => root.clientWidth * (0.62 + spread(flights[i].index, 6) * 0.3),
+            y: () => root.clientHeight * (0.06 + (i / sheets.length) * 0.7),
+            rotation: (spread(flights[i].index, 7) - 0.5) * 50, autoAlpha: 1,
+          }));
+        });
+      }, root);
     });
-    mm.add("(prefers-reduced-motion: reduce)", () => {
-      if (layer === "front") return;
-      sheets.forEach((sheet, i) => gsap.set(sheet, {
-        x: () => root.clientWidth * (0.62 + spread(flights[i].index, 6) * 0.3),
-        y: () => root.clientHeight * (0.06 + (i / sheets.length) * 0.7),
-        rotation: (spread(flights[i].index, 7) - 0.5) * 50, autoAlpha: 1,
-      }));
-    });
-    return () => mm.revert();
-  }, { scope, dependencies: [layer] });
+    return () => { cancelled = true; mm?.revert(); ctx?.revert(); };
+  }, [near, layer, track, flights]);
 
   return (
     <div ref={scope} aria-hidden="true" className={cn("pointer-events-none absolute inset-0 overflow-hidden", className)}>

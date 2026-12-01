@@ -1,18 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { useGSAP } from "@gsap/react";
 import { ArrowLeftIcon, BellIcon, CheckCircleIcon, CheckSquareIcon, FilePdfIcon, FolderIcon, HouseIcon, ShieldCheckIcon, SquareIcon, SquaresFourIcon } from "@/components/ui/icons";
 import { CLIENT_COPY } from "@/components/landing/client-copy";
 import { appMono } from "@/components/landing/fonts";
 import { script } from "@/components/sign/fonts";
 import { FitScale, Tab } from "@/components/landing/product-demo";
+import { loadGsap, useNearViewport } from "@/components/landing/use-gsap-when-near";
 import { LumeLogo } from "@/components/lume-logo";
 import { cn } from "@/lib/utils";
-
-if (typeof window !== "undefined") gsap.registerPlugin(useGSAP, ScrollTrigger);
 
 /*
  * "O cliente assina pelo celular": the round trip of a document between the office and its client, in
@@ -178,6 +174,7 @@ export function LandingClient() {
   const [mode, setMode] = useState<"still" | "scrolly" | "reveal">("still");
   const [t, setT] = useState(1);
   const scene = useRef<HTMLDivElement>(null);
+  const near = useNearViewport(scene);
 
   useEffect(() => {
     const motion = window.matchMedia("(prefers-reduced-motion: no-preference)");
@@ -189,29 +186,35 @@ export function LandingClient() {
     return () => { motion.removeEventListener("change", sync); wide.removeEventListener("change", sync); };
   }, []);
 
-  useGSAP(() => {
-    if (!scene.current || mode === "still") {
-      setT(1);
-      return;
-    }
-    if (mode === "reveal") {
-      setT(1);
-      gsap.utils.toArray<HTMLElement>("[data-client-frame]", scene.current).forEach((frame) => {
-        gsap.from(frame, { autoAlpha: 0, y: 8, duration: 0.5, ease: "expo.out", scrollTrigger: { trigger: frame, start: "top 85%", once: true } });
-      });
-      return;
-    }
-    const clock = { t: 0 };
-    setT(0);
-    // The round trip takes most of the scroll; the last stretch holds the contract signed.
-    const timeline = gsap.timeline({ defaults: { ease: "none" } }).to(clock, { t: 1, duration: 0.88, onUpdate: () => setT(clock.t) }).to({}, { duration: 0.12 });
-    ScrollTrigger.create({ trigger: scene.current, start: "top top", end: "bottom bottom", scrub: 0.6, animation: timeline });
-    // The section has just grown into its scroll; every trigger on the page measures again.
-    ScrollTrigger.refresh();
-  }, { dependencies: [mode], scope: scene, revertOnUpdate: true });
+  useEffect(() => {
+    const root = scene.current;
+    if (!near || !root || mode === "still") return;
+    let cancelled = false;
+    let ctx: { revert(): void } | undefined;
+    void loadGsap().then(({ gsap, ScrollTrigger }) => {
+      if (cancelled) return;
+      ctx = gsap.context(() => {
+        if (mode === "reveal") {
+          setT(1);
+          gsap.utils.toArray<HTMLElement>("[data-client-frame]", root).forEach((frame) => {
+            gsap.from(frame, { autoAlpha: 0, y: 8, duration: 0.5, ease: "expo.out", scrollTrigger: { trigger: frame, start: "top 85%", once: true } });
+          });
+          return;
+        }
+        const clock = { t: 0 };
+        setT(0);
+        // The round trip takes most of the scroll; the last stretch holds the contract signed.
+        const timeline = gsap.timeline({ defaults: { ease: "none" } }).to(clock, { t: 1, duration: 0.88, onUpdate: () => setT(clock.t) }).to({}, { duration: 0.12 });
+        ScrollTrigger.create({ trigger: root, start: "top top", end: "bottom bottom", scrub: 0.6, animation: timeline });
+        ScrollTrigger.refresh();
+      }, root);
+    });
+    return () => { cancelled = true; ctx?.revert(); };
+  }, [near, mode]);
 
   const scrolly = mode === "scrolly";
-  const step = stepAt(t);
+  const frameT = scrolly ? t : 1;
+  const step = stepAt(frameT);
 
   return (
     <section id="cliente" aria-labelledby="cliente-title" className="scroll-mt-24 px-5 sm:px-8">
@@ -233,7 +236,7 @@ export function LandingClient() {
                     <div aria-hidden="true" className="transition-opacity duration-300 ease-(--ease)" style={{ opacity: strong ? 1 : 0.4 }}>
                       <div data-client-frame>
                         {index === 1 ? (
-                          <FitScale width={320} height={640} className="h-[560px] w-full lg:h-[min(44dvh,440px)]"><PhoneFrame t={t} /></FitScale>
+                          <FitScale width={320} height={640} className="h-[560px] w-full lg:h-[min(44dvh,440px)]"><PhoneFrame t={frameT} /></FitScale>
                         ) : (
                           <FitScale width={560} height={440} className="aspect-[560/440] w-full lg:aspect-auto lg:h-[min(44dvh,440px)]"><OfficeFrame signed={index === 2} /></FitScale>
                         )}

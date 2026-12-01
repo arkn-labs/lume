@@ -1,12 +1,8 @@
 "use client";
 
 import { Fragment, useEffect, useRef, useState } from "react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { useGSAP } from "@gsap/react";
+import { loadGsap, useNearViewport } from "@/components/landing/use-gsap-when-near";
 import { cn } from "@/lib/utils";
-
-if (typeof window !== "undefined") gsap.registerPlugin(useGSAP, ScrollTrigger);
 
 /*
  * The two drawings (public/media/mao-*.webp), 1600 by 1195, both drawn at the width --w. Where their
@@ -37,6 +33,7 @@ const SENTENCE = "Na Signum, construímos o software jurídico que trabalha ao l
 export function LandingManifesto() {
   const [scrolly, setScrolly] = useState(false);
   const section = useRef<HTMLElement>(null);
+  const near = useNearViewport(section);
 
   useEffect(() => {
     const query = window.matchMedia("(prefers-reduced-motion: no-preference)");
@@ -46,28 +43,36 @@ export function LandingManifesto() {
     return () => query.removeEventListener("change", sync);
   }, []);
 
-  useGSAP(() => {
+  useEffect(() => {
     const root = section.current;
-    if (!scrolly || !root) return;
-    const stage = root.querySelector<HTMLElement>("[data-stage]")!;
-    const width = () => stage.querySelector<HTMLElement>("[data-hand]")!.offsetWidth;
-    // How far each hand starts from where they meet: a good part of its own width, or of the screen.
-    const apart = () => Math.max(width() * 0.42, window.innerWidth * 0.22);
-    // The words start dim, all of them, and light up one after another as the hands come.
-    gsap.set("[data-word]", { opacity: 0.18 });
-    const timeline = gsap.timeline({ defaults: { ease: "power2.out" } });
-    timeline
-      .fromTo("[data-hand='person']", { x: () => -apart(), y: () => width() * 0.04, rotation: -6 }, { x: 0, y: 0, rotation: 0, duration: 0.9 }, 0)
-      .fromTo("[data-hand='lume']", { x: () => apart(), y: () => -width() * 0.05, rotation: 6 }, { x: 0, y: 0, rotation: 0, duration: 0.9 }, 0)
-      .to("[data-word]", { opacity: 1, ease: "none", duration: 0.08, stagger: { amount: 0.66 } }, 0.04)
-      // The star brightens a little as the fingertip arrives.
-      .fromTo("[data-star]", { scale: 0.92 }, { scale: 1.1, ease: "power1.inOut", duration: 0.3 }, 0.66)
-      .set({}, {}, 1);
-    ScrollTrigger.create({ trigger: root, start: "top top", end: "bottom bottom", scrub: 0.6, animation: timeline, invalidateOnRefresh: true });
-    // The star floats in the open palm all the while, out of step with the scroll.
-    gsap.to("[data-star-float]", { y: -8, rotation: 4, duration: 2.8, ease: "sine.inOut", yoyo: true, repeat: -1 });
-    ScrollTrigger.refresh();
-  }, { dependencies: [scrolly], scope: section, revertOnUpdate: true });
+    if (!near || !scrolly || !root) return;
+    let cancelled = false;
+    let ctx: { revert(): void } | undefined;
+    void loadGsap().then(({ gsap, ScrollTrigger }) => {
+      if (cancelled) return;
+      ctx = gsap.context(() => {
+        const stage = root.querySelector<HTMLElement>("[data-stage]")!;
+        const width = () => stage.querySelector<HTMLElement>("[data-hand]")!.offsetWidth;
+        // How far each hand starts from where they meet: a good part of its own width, or of the screen.
+        const apart = () => Math.max(width() * 0.42, window.innerWidth * 0.22);
+        // The words start dim, all of them, and light up one after another as the hands come.
+        gsap.set("[data-word]", { opacity: 0.18 });
+        const timeline = gsap.timeline({ defaults: { ease: "power2.out" } });
+        timeline
+          .fromTo("[data-hand='person']", { x: () => -apart(), y: () => width() * 0.04, rotation: -6 }, { x: 0, y: 0, rotation: 0, duration: 0.9 }, 0)
+          .fromTo("[data-hand='lume']", { x: () => apart(), y: () => -width() * 0.05, rotation: 6 }, { x: 0, y: 0, rotation: 0, duration: 0.9 }, 0)
+          .to("[data-word]", { opacity: 1, ease: "none", duration: 0.08, stagger: { amount: 0.66 } }, 0.04)
+          // The star brightens a little as the fingertip arrives.
+          .fromTo("[data-star]", { scale: 0.92 }, { scale: 1.1, ease: "power1.inOut", duration: 0.3 }, 0.66)
+          .set({}, {}, 1);
+        ScrollTrigger.create({ trigger: root, start: "top top", end: "bottom bottom", scrub: 0.6, animation: timeline, invalidateOnRefresh: true });
+        // The star floats in the open palm all the while, out of step with the scroll.
+        gsap.to("[data-star-float]", { y: -8, rotation: 4, duration: 2.8, ease: "sine.inOut", yoyo: true, repeat: -1 });
+        ScrollTrigger.refresh();
+      }, root);
+    });
+    return () => { cancelled = true; ctx?.revert(); };
+  }, [near, scrolly]);
 
   return (
     <section ref={section} id="manifesto" aria-labelledby="manifesto-title" className={cn(scrolly ? "h-[260dvh]" : "py-24 lg:py-32")}>

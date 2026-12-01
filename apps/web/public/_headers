@@ -9,6 +9,10 @@
   Permissions-Policy: camera=(self), microphone=(self), geolocation=(), payment=()
   Content-Security-Policy: frame-ancestors 'self'
 
+# Content-hashed JS, CSS and font bundles emitted by Next/Vinext are immutable.
+/_next/static/*
+  Cache-Control: public, max-age=31536000, immutable
+
 # The landing's photographs and films. Their names carry no hash, so a day of cache, then a week
 # served while it refreshes; a file replaced in place reaches everyone within that.
 /media/*
