@@ -16,7 +16,7 @@
   "vars": { "SENTRY_ENVIRONMENT": "production", "SENTRY_TRACES_SAMPLE_RATE": "0.1", "VAULT_STORAGE_BACKEND": "r2" },
   "r2_buckets": [{ "binding": "VAULT", "bucket_name": "k5-vault-staging" }],
   // Same PostgreSQL as the web, with query caching disabled.
-  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "cb3229db2c05407aa00420f68bcb6f8f" }],
+  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "293aa594a4c94c238a400e408310c8e3" }],
   "triggers": { "crons": ["* * * * *"] },
   "queues": {
     "producers": [{ "binding": "INTEGRATIONS_QUEUE", "queue": "k5-integrations-staging" }],
