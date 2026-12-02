@@ -6,6 +6,7 @@ import { exportDocument } from '@/lib/document-export';
 import { pinnedArtifactTemplate } from '@/lib/artifact-file';
 import { exportPdf } from '@/lib/document-pdf';
 import { exportPdfcn } from '@/lib/document-pdfcn';
+import { officeDocxBranding, officePdfBranding } from '@/lib/office-profile';
 import { DocumentPdfError } from '@/lib/document-pdf-contract';
 import { searchParamsInput } from '@/lib/capability-route';
 import { strictBooleanQueryParam } from '@/lib/query-params';
@@ -31,8 +32,23 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
     const includeOfficeTemplate = officeTemplateParam ?? (artifact.include_office_template ?? true);
     const template = (format === 'pdf' && engine === 'pdfcn') || !includeOfficeTemplate ? null : await pinnedArtifactTemplate({ officeId: office.officeId, userId: user.id }, artifact);
     const usePdfcn = format === 'pdf' && (engine === 'pdfcn' || !template);
-    const bytes = usePdfcn ? await exportPdfcn({ title: artifact.title, content: artifact.content, officeName: includeOfficeHeader ? office.officeName : null })
-      : format === 'pdf' ? await exportPdf(await exportDocument(artifact.content, template?.bytes)) : new Uint8Array(await exportDocument(artifact.content, template?.bytes));
+    const pdfBranding = usePdfcn && (includeOfficeHeader || includeOfficeTemplate)
+      ? await officePdfBranding(office.officeId)
+      : null;
+    const applyPdfBranding = Boolean(pdfBranding && (includeOfficeHeader || pdfBranding.logoDataUri || pdfBranding.address || pdfBranding.phone || pdfBranding.email || pdfBranding.subtitle || pdfBranding.footerText));
+    const docxBranding = format === 'docx' && !template && (includeOfficeTemplate || includeOfficeHeader)
+      ? await officeDocxBranding(office.officeId)
+      : null;
+    const bytes = usePdfcn
+      ? await exportPdfcn({
+          title: artifact.title,
+          content: artifact.content,
+          officeName: includeOfficeHeader ? office.officeName : null,
+          branding: applyPdfBranding ? pdfBranding : null,
+        })
+      : format === 'pdf'
+        ? await exportPdf(await exportDocument(artifact.content, template?.bytes))
+        : new Uint8Array(await exportDocument(artifact.content, template?.bytes, docxBranding));
     const session = await auth.api.getSession({ headers: request.headers, query: { disableCookieCache: true, disableRefresh: true } });
     if (!session || session.user.id !== user.id || !await database.prepare('SELECT id FROM office_member WHERE office_id=? AND user_id=?').get(office.officeId, user.id)) throw new ApiError(401, 'Entre novamente para continuar.');
     await assertPolicyAccess(user.id, await artifactPolicy({ officeId: office.officeId, userId: user.id }, artifact.id, database, artifact.version));

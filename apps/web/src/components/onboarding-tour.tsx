@@ -68,7 +68,8 @@ export function OnboardingTour({ children, userId, officeId, savedStep, trialEnd
         persistTour(storageKey, saved.current);
       }
       setIndex(Math.max(0, steps.findIndex(item => item.id === saved.current)));
-      setView(saved.current === null ? 'welcome' : 'closed');
+      // The full-page /app/onboarding wizard handles first-time entry; the spotlight tour opens manually via Tutorial.
+      setView('closed');
     }, 0);
     return () => window.clearTimeout(timer);
   }, [storageKey, steps]);

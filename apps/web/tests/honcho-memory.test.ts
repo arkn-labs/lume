@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { testDatabase as db } from './test-setup';
 import { describeMemory, clearMemory, forgetThread } from '../src/lib/agent-memory';
-import { drainHonchoOutbox, honchoContext, honchoSession, honchoWorkspace, honchoConfig, queueMemoryChange } from '../src/lib/honcho-memory';
+import { drainHonchoDeletions, drainHonchoOutbox, honchoContext, honchoSession, honchoWorkspace, honchoConfig, queueMemoryChange } from '../src/lib/honcho-memory';
 
 /** A stand-in for Honcho's v3 REST API: just the calls the Lume makes, recorded for the asserts. */
 type Call = { method: string; path: string; body: unknown };
@@ -105,10 +105,12 @@ test('a send whose answer was lost is reconciled by its event id instead of bein
   assert.equal((await outbox(context))[1].state, 'delivered');
 });
 
-test('the learned context reaches the agent, is bounded in time and absent without a key', async () => {
+test('describeMemory stays local without calling Honcho, while legacy Honcho deletions still drain', async () => {
   const context = await owner();
+  const beforeCalls = calls.length;
+  assert.deepEqual((await describeMemory(context)).inferred, []);
+  assert.equal(calls.length, beforeCalls, 'describeMemory must not issue external Honcho HTTP calls');
   assert.match(await honchoContext(context), /Aprendizados sobre esta pessoa[\s\S]*- Prefere respostas curtas[\s\S]*direito societário/);
-  assert.deepEqual((await describeMemory(context)).inferred, ['Prefere respostas curtas']);
   contextDelay = 2_500;
   const started = Date.now();
   assert.equal(await honchoContext(context), '');
@@ -120,6 +122,12 @@ test('the learned context reaches the agent, is bounded in time and absent witho
     assert.equal(await honchoContext(context), '');
     assert.equal(await queueMemoryChange(context, randomUUID(), memory('- Algo novo.')), false);
   } finally { process.env.HONCHO_API_KEY = key; }
+
+  // Pending deletions drain without dispatching new outbox messages.
+  await queueMemoryChange(context, randomUUID(), memory('- Linha pendente.'));
+  await clearMemory(context);
+  const drained = await drainHonchoDeletions({ owner: context });
+  assert.equal(drained.deletions, 1);
 });
 
 test('forgetting starts a new generation, drops what was queued and deletes the old workspace and deleted conversations', async () => {

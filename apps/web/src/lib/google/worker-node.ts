@@ -2,13 +2,15 @@ import { database as defaultDatabase, type Database } from '@/lib/database';
 import { processDriveImport } from './drive/import';
 import { driveReconcilers } from './drive/service';
 import { gmailReconcilers, sweepExpiredMailUploads } from './gmail/service';
+import { processGmailSentStyleJob } from '@/lib/style-extraction';
 import { drainGoogleJobs, reconcileHandler, type JobHandlers } from './worker';
 import { edgeHandlers, runEdgeMaintenance } from './worker-edge';
 
-/** Heavy work for the Node processors: Drive imports into the Cofre and Gmail/Drive/Docs reconciliation. */
+/** Heavy work for the Node processors: Drive imports into the Cofre, Gmail style extraction and reconciliation. */
 export const nodeHandlers: JobHandlers = {
   drive_import: processDriveImport,
   operation_reconcile: reconcileHandler({ ...gmailReconcilers, ...driveReconcilers }),
+  gmail_sent_style: processGmailSentStyleJob,
 };
 
 let maintenanceAt = 0;

@@ -259,13 +259,12 @@ export function Inicio({ name, serverGreeting, modalities }: { name: string; ser
             {failure && <p role="alert" className="px-1 text-[13px] text-destructive">{failure}</p>}
           </div>
         </div>
+        <div data-inicio-below hidden={composing}><FirstSteps /></div>
         <div data-inicio-below hidden={composing}><NeedsYou day={day} caseNames={caseNames} /></div>
       </div>
       {/* Com clientes renders its own wrapper, and none at all when the portal has nothing. */}
       <WithClients hidden={composing} />
       <div data-inicio-below hidden={composing} className="mx-auto w-full max-w-[720px]"><WeekSummary day={day} /></div>
-      {/* Primeiros passos stays on Início until the person finishes or dismisses it. */}
-      <div data-inicio-below hidden={composing} className="mx-auto w-full max-w-[720px]"><FirstSteps /></div>
     </div>
   );
 }

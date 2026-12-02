@@ -177,6 +177,12 @@ async function draft(run: RunRow, input: RunInput, template: SourceChunk[], sour
   const sections: DraftSection[] = [];
   const verificationUnits: VerificationUnit[] = [];
   const paragraphSchema = z.object({ paragraphs: z.array(z.object({ text: z.string(), evidence: z.array(z.object({ sourceId: z.string(), quote: z.string() })).max(8) })).max(30), gaps: z.array(z.string()).max(20) });
+  const sectionStyle = template.map(t => t.text).join('\n').slice(0, 12000);
+  const sharedSectionInstructions = [
+    rulesBlock(input).trim(),
+    sectionStyle ? `Estilo de referência (use apenas como padrão de escrita, nunca como fatos do caso):\n${sectionStyle}` : '',
+    `Pedido geral da minuta: ${input.instructions}`,
+  ].filter(Boolean).join('\n\n');
   for (let i = 0; i < outline.sections.length; i++) {
     await stillAuthorized(run);
     const section = outline.sections[i];
@@ -188,7 +194,7 @@ async function draft(run: RunRow, input: RunInput, template: SourceChunk[], sour
       const legalSources = input.researchReferenceIds.length ? input.pinnedResearchReferences
         ? await selectedPinnedResearchSources(owner, input.caseId!, input.pinnedResearchReferences, section.search)
         : await selectedResearchSources(owner, input.caseId!, input.researchReferenceIds, section.search) : [];
-      result = await generateStructured(run.office_id, run.user_id, await runModel(run, 'drafting.section'), `${rulesBlock(input)}Redija a seção '${section.heading}': ${section.purpose}. Pedido: ${input.instructions}\nRedija o conteúdo que considerar adequado ao pedido, incluindo fundamentação jurídica. Associe as fontes disponíveis em evidence e registre em gaps os pontos que considerar úteis para revisão.\nEstilo (não fatos): ${template.map(t => t.text).join('\n').slice(0, 12000)}\nFONTES FACTUAIS DO CASO:\n${retrieved.map(s => `[${s.id}] ${s.sourceLabel}\n${s.text}`).join('\n\n').slice(0, 65000)}\nREFERÊNCIAS JURÍDICAS:\n${legalSources.slice(0, 20).map(s => `[${s.id}] ${s.sourceLabel}\n${s.text}`).join('\n\n').slice(0, 18000)}`, paragraphSchema, { billingOrigin: runExecution(run).context.billingOrigin, admission: runAdmission(run) });
+      result = await generateStructured(run.office_id, run.user_id, await runModel(run, 'drafting.section'), `Redija a seção '${section.heading}': ${section.purpose}.\nRedija o conteúdo que considerar adequado ao pedido, incluindo fundamentação jurídica. Associe as fontes disponíveis em evidence e registre em gaps os pontos que considerar úteis para revisão.\nFONTES FACTUAIS DO CASO:\n${retrieved.map(s => `[${s.id}] ${s.sourceLabel}\n${s.text}`).join('\n\n').slice(0, 65000)}\nREFERÊNCIAS JURÍDICAS:\n${legalSources.slice(0, 20).map(s => `[${s.id}] ${s.sourceLabel}\n${s.text}`).join('\n\n').slice(0, 18000)}`, paragraphSchema, { billingOrigin: runExecution(run).context.billingOrigin, admission: runAdmission(run), instructions: sharedSectionInstructions, promptCache: outline.sections.length > 1 });
       await saveCheckpoint(run, `draft:${i}`, result);
     }
     const assembled = assembleDraftSection(section.heading, i, result, sources);

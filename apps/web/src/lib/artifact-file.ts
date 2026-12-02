@@ -4,6 +4,7 @@ import type { ArtifactRow, Owner } from './ai-store';
 import { resolveDocumentTemplateId } from './agent-profile';
 import { exportDocument } from './document-export';
 import { exportPdfcn } from './document-pdfcn';
+import { officeDocxBranding, officePdfBranding } from './office-profile';
 import { database } from './database';
 import { artifactPolicy, assertPolicyAccess, bytesDigest, combinePolicy, policyUnavailable, type ContentPolicy } from './content-policy';
 
@@ -48,9 +49,21 @@ export async function artifactVaultFile(
   const includeOfficeHeader = options.includeOfficeHeader ?? Boolean(artifact.include_office_header);
   const includeOfficeTemplate = options.includeOfficeTemplate ?? (artifact.include_office_template ?? true);
   const template = format === 'docx' ? await pinnedArtifactTemplate(owner, artifact, false, includeOfficeTemplate) : null;
+  const pdfBranding = format === 'pdf' && (includeOfficeHeader || includeOfficeTemplate)
+    ? await officePdfBranding(owner.officeId)
+    : null;
+  const usePdfBranding = Boolean(pdfBranding && (includeOfficeHeader || pdfBranding.logoDataUri || pdfBranding.address || pdfBranding.phone || pdfBranding.email || pdfBranding.subtitle || pdfBranding.footerText));
+  const docxBranding = format === 'docx' && !template && (includeOfficeTemplate || includeOfficeHeader)
+    ? await officeDocxBranding(owner.officeId)
+    : null;
   const bytes = format === 'pdf'
-    ? await exportPdfcn({ title: artifact.title, content: artifact.content, officeName: includeOfficeHeader ? await officeName(owner.officeId) : null })
-    : new Uint8Array(await exportDocument(artifact.content, template?.bytes));
+    ? await exportPdfcn({
+        title: artifact.title,
+        content: artifact.content,
+        officeName: includeOfficeHeader ? await officeName(owner.officeId) : null,
+        branding: usePdfBranding ? pdfBranding : null,
+      })
+    : new Uint8Array(await exportDocument(artifact.content, template?.bytes, docxBranding));
   const retained: ContentPolicy = { ...combinePolicy('', '', [policy, ...(template ? [template.policy] : [])], policy.origin), digest: bytesDigest(bytes) };
   await assertPolicyAccess(owner.userId, retained);
   return { bytes, policy: retained, template: template?.identity ?? null, includeOfficeHeader, mimeType: format === 'pdf' ? PDF_MIME : DOCX_FILE_MIME, extension: `.${format}` };

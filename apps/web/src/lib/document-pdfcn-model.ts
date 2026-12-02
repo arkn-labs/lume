@@ -143,10 +143,52 @@ export function planBlocks(tokens: Token[]): PdfBlock[] {
   return plan;
 }
 
-export type PdfChrome = { header: string | null; footerTitle: string; pageFormat: string };
+export type OfficePdfBranding = {
+  officeName: string;
+  subtitle?: string;
+  address?: string;
+  phone?: string;
+  email?: string;
+  footerText?: string;
+  variant?: 'logo-left' | 'two-column' | 'simple' | 'minimal';
+  brandColor?: string;
+  logoDataUri?: string;
+};
 
-/** The running header and footer: the office name on top, the document name and page count below. */
-export function pdfChrome(input: { title: string; officeName?: string | null }): PdfChrome {
-  const office = truncate(input.officeName ?? '', MAX_HEADER_OFFICE);
-  return { header: office || null, footerTitle: truncate(input.title, MAX_FOOTER_TITLE), pageFormat: 'Página {page} de {total}' };
+export type PdfChrome = {
+  header: string | null;
+  subtitle?: string;
+  address?: string;
+  phone?: string;
+  email?: string;
+  variant: 'logo-left' | 'two-column' | 'simple' | 'minimal';
+  brandColor?: string;
+  logoDataUri?: string;
+  footerTitle: string;
+  pageFormat: string;
+};
+
+/** The running header and footer: the office identity on top, the document name/footer and page count below. */
+export function pdfChrome(input: { title: string; officeName?: string | null; branding?: OfficePdfBranding | null }): PdfChrome {
+  const b = input.branding;
+  const office = truncate(b?.officeName ?? input.officeName ?? '', MAX_HEADER_OFFICE);
+  const footerSource = b?.footerText?.trim() || input.title;
+  const hasContact = Boolean(b?.address || b?.phone || b?.email);
+  const variant = b?.logoDataUri
+    ? 'logo-left'
+    : b?.variant === 'logo-left'
+      ? (hasContact ? 'two-column' : 'simple')
+      : (b?.variant ?? (hasContact ? 'two-column' : 'simple'));
+  return {
+    header: office || null,
+    subtitle: b?.subtitle ? truncate(b.subtitle, 120) : undefined,
+    address: b?.address ? truncate(b.address, 140) : undefined,
+    phone: b?.phone ? truncate(b.phone, 40) : undefined,
+    email: b?.email ? truncate(b.email, 100) : undefined,
+    variant,
+    brandColor: b?.brandColor && /^#[0-9A-Fa-f]{6}$/.test(b.brandColor) ? b.brandColor : undefined,
+    logoDataUri: b?.logoDataUri && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(b.logoDataUri) ? b.logoDataUri : undefined,
+    footerTitle: truncate(footerSource, MAX_FOOTER_TITLE),
+    pageFormat: 'Página {page} de {total}',
+  };
 }

@@ -11,7 +11,7 @@ import { isWhatsAppEnabled } from '@/lib/whatsapp/rollout';
 import { isAdsEnabled } from '@/lib/ads/rollout';
 import { avatarUrl } from '@/lib/profile-contract';
 import { OnboardingTour } from '@/components/onboarding-tour';
-import { tourStep } from '@/lib/onboarding-state';
+import { needsOnboardingWizard, tourStep } from '@/lib/onboarding-state';
 import { DocumentDraftsProvider } from '@/components/document/document-drafts-provider';
 import { TermsGate } from '@/components/legal-gate';
 import { hasAcceptedAny, hasAcceptedCurrent } from '@/lib/legal-acceptance';
@@ -60,6 +60,9 @@ export default async function OfficeLayout({ children }: { children: React.React
   const { office, user } = workspace;
   const { access: plan, gate } = await planGate(office.officeId, user.id);
   if (gate) return gate;
+  if (await needsOnboardingWizard({ userId: user.id, officeId: office.officeId })) {
+    redirect('/app/onboarding');
+  }
   const [whatsappEnabled, adsEnabled, invitationRow, photo, platformAdmin, aiNoticeAccepted, chatPlan, transcriptionPlan, locked, savedTourStep] = await Promise.all([
     isWhatsAppEnabled(office.officeId),
     isAdsEnabled({ officeId: office.officeId, userId: user.id }),

@@ -4,6 +4,8 @@ import { database } from './database';
 import { observeVaultFile } from './content-policy';
 import { contentResult, mapContentResult } from './content-result';
 import { CapabilityError } from './capabilities/errors';
+import { inspectDocxTemplate, type Typography } from './document-export';
+import { readVaultDocumentFile } from './vault';
 import type { WorkspaceContext } from './application/context';
 
 /**
@@ -13,7 +15,13 @@ import type { WorkspaceContext } from './application/context';
  */
 
 export type TemplateScope = 'office' | 'personal';
-export type TemplateView = { documentId: string; name: string; status: string; updatedAt: string };
+export type TemplateView = {
+  documentId: string;
+  name: string;
+  status: string;
+  updatedAt: string;
+  warnings?: string[];
+};
 type Owner = Pick<WorkspaceContext, 'officeId' | 'userId' | 'contentTransaction'>;
 
 const OFFICE = '';
@@ -22,17 +30,39 @@ const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingm
 export const isDocx = (name: string, mimeType: string) => mimeType === DOCX_MIME || name.toLowerCase().endsWith('.docx');
 
 const select = `SELECT t.user_id AS "scopeUser", t.document_id AS "documentId", d.original_name AS name, d.status,
-  d.mime_type AS "mimeType", t.updated_at AS "updatedAt"
+  d.mime_type AS "mimeType", t.updated_at AS "updatedAt", t.validation_warnings_json AS warnings
   FROM agent_document_template t JOIN vault_document d ON d.id = t.document_id AND d.office_id = t.office_id
   WHERE t.office_id = ? AND t.user_id IN (?, ?) AND d.deleted_at IS NULL AND lume_vault_visible(d.id, ?)`;
-type Row = { scopeUser: string; documentId: string; name: string; status: string; mimeType: string; updatedAt: string };
+type Row = {
+  scopeUser: string;
+  documentId: string;
+  name: string;
+  status: string;
+  mimeType: string;
+  updatedAt: string;
+  warnings?: unknown;
+};
+
+function parseWarnings(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.filter((item): item is string => typeof item === 'string' && item.trim().length > 0);
+}
 
 async function rows(owner: Owner) {
   return (await ((owner as WorkspaceContext).contentTransaction ?? database).prepare(select).all(owner.officeId, OFFICE, owner.userId, owner.userId) as Row[])
     .filter(row => isDocx(row.name, row.mimeType));
 }
-const view = (row: Row | undefined): TemplateView | null =>
-  row ? { documentId: row.documentId, name: row.name, status: row.status, updatedAt: row.updatedAt } : null;
+const view = (row: Row | undefined): TemplateView | null => {
+  if (!row) return null;
+  const warnings = parseWarnings(row.warnings);
+  return {
+    documentId: row.documentId,
+    name: row.name,
+    status: row.status,
+    updatedAt: row.updatedAt,
+    ...(warnings.length ? { warnings } : {}),
+  };
+};
 
 export async function documentTemplates(owner: Owner) {
   const found = await rows(owner);
@@ -52,7 +82,37 @@ export async function resolveDocumentTemplateId(owner: Owner): Promise<string | 
   return row?.document_id;
 }
 
+/** Reads cached template typography and name without downloading/unzipping the `.docx` on every open. */
+export async function resolveDocumentTemplateMeta(owner: Owner): Promise<{ documentId: string; name: string; typography: Typography | null; warnings: string[] } | null> {
+  const row = await database.prepare(`
+    SELECT t.document_id AS "documentId", d.original_name AS name, d.mime_type AS "mimeType",
+      t.typography_json AS typography, t.validation_warnings_json AS warnings
+    FROM agent_document_template t
+    JOIN vault_document d ON d.id = t.document_id AND d.office_id = t.office_id
+    WHERE t.office_id = ? AND t.user_id IN (?, ?) AND d.deleted_at IS NULL AND lume_vault_visible(d.id, ?)
+    ORDER BY (t.user_id = ?) DESC
+    LIMIT 1
+  `).get<{ documentId: string; name: string; mimeType: string; typography: Typography | null; warnings: unknown }>(
+    owner.officeId, owner.userId, OFFICE, owner.userId, owner.userId,
+  );
+  if (!row || !isDocx(row.name, row.mimeType)) return null;
+  return {
+    documentId: row.documentId,
+    name: row.name,
+    typography: row.typography && typeof row.typography === 'object' ? row.typography : null,
+    warnings: parseWarnings(row.warnings),
+  };
+}
+
 export async function setDocumentTemplate(context: WorkspaceContext, scope: TemplateScope, documentId: string | null) {
+  let inspected: { typography: Typography | null; warnings: string[] } | null = null;
+  if (documentId) {
+    const file = await readVaultDocumentFile(context.officeId, documentId, context.userId).catch(() => undefined);
+    if (file && isDocx(file.name, file.mimeType)) {
+      try { inspected = inspectDocxTemplate(file.buffer); }
+      catch { throw new CapabilityError('INVALID', 'O arquivo .docx enviado está corrompido ou não é um Word válido.'); }
+    }
+  }
   return documentTransaction(context, async tx => {
   const userId = scope === 'office' ? OFFICE : context.userId;
   if (!documentId) {
@@ -65,7 +125,16 @@ export async function setDocumentTemplate(context: WorkspaceContext, scope: Temp
   if (!document) throw new CapabilityError('NOT_FOUND', 'Documento não encontrado no Cofre.');
   if (!isDocx(document.name, document.mimeType)) throw new CapabilityError('INVALID', 'Envie o modelo em Word (.docx).');
   await tx.prepare('DELETE FROM agent_document_template WHERE office_id=? AND user_id IN (?,?)').run(context.officeId, OFFICE, context.userId);
-  await tx.prepare('INSERT INTO agent_document_template(office_id,user_id,document_id,updated_by) VALUES(?,?,?,?)').run(context.officeId, userId, documentId, context.userId);
+  await tx.prepare(`INSERT INTO agent_document_template(office_id,user_id,document_id,updated_by,typography_json,validation_warnings_json)
+    VALUES(?,?,?,?,?::jsonb,?::jsonb)`)
+    .run(
+      context.officeId,
+      userId,
+      documentId,
+      context.userId,
+      inspected?.typography ? JSON.stringify(inspected.typography) : null,
+      JSON.stringify(inspected?.warnings ?? []),
+    );
   return documentTemplates({ ...context, contentTransaction: tx });
   });
 }

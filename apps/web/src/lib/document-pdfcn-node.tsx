@@ -1,8 +1,8 @@
 import { renderSerializedDoc } from '@formepdf/core';
-import { Document, Page, View, serialize, Strong, Em, Link } from '@formepdf/react';
+import { Document, Page, View, Image, serialize, Strong, Em, Link } from '@formepdf/react';
 import { marked, type Token, type Tokens } from 'marked';
 import { Fragment, type ReactNode } from 'react';
-import { planBlocks, pdfChrome, type PdfBlock, type PdfSigner } from '@/lib/document-pdfcn-model';
+import { planBlocks, pdfChrome, type OfficePdfBranding, type PdfBlock, type PdfSigner } from '@/lib/document-pdfcn-model';
 import { Divider } from '@/components/pdf/divider/divider';
 import { KeepTogether } from '@/components/pdf/keep-together/keep-together';
 import { KeyValue } from '@/components/pdf/key-value/key-value';
@@ -66,12 +66,33 @@ function planned(plan: PdfBlock[]): ReactNode[] {
   });
 }
 
-/** `officeName` comes from the authenticated session's office, never from the document text. */
-export async function renderPdfcnDocument(input: { title: string; content: string; officeName?: string | null }): Promise<Uint8Array> {
+/** `officeName` and `branding` come from the authenticated session's office, never from the document text. */
+export async function renderPdfcnDocument(input: { title: string; content: string; officeName?: string | null; branding?: OfficePdfBranding | null }): Promise<Uint8Array> {
   // Only fixed project components consume parsed Markdown. No scripts, remote assets or model JSX.
   const chrome = pdfChrome(input);
+  const rightLine1 = [chrome.phone, chrome.email].filter(Boolean).join(' · ') || undefined;
+  const rightLine2 = chrome.address || undefined;
+  const logoNode = chrome.logoDataUri
+    // eslint-disable-next-line jsx-a11y/alt-text
+    ? <Image src={chrome.logoDataUri} style={{ width: 44, height: 44 }} />
+    : undefined;
   return renderSerializedDoc({ ...serialize(<Document title={input.title} author="Justisia"><Page size="A4" margin={54}>
-    {chrome.header ? <PageHeader fixed title={chrome.header} marginBottom={0} /> : null}
+    {chrome.header ? (
+      <PageHeader
+        fixed
+        variant={chrome.variant}
+        title={chrome.header}
+        subtitle={chrome.subtitle}
+        titleColor={chrome.brandColor}
+        logo={logoNode}
+        address={chrome.address}
+        phone={chrome.phone}
+        email={chrome.email}
+        rightText={chrome.variant === 'logo-left' ? rightLine1 : undefined}
+        rightSubText={chrome.variant === 'logo-left' ? rightLine2 : undefined}
+        marginBottom={12}
+      />
+    ) : null}
     <PageFooter fixed variant="minimal" marginTop={0} leftText={chrome.footerTitle}
       rightText={<View style={{ width: 110 }}><PageNumber align="right" format={chrome.pageFormat} /></View>} />
     {planned(planBlocks(marked.lexer(input.content)))}

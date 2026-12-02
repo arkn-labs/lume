@@ -20,6 +20,8 @@ export const CHECKING_CITATIONS = 'Conferindo as citações…';
 const actions: Record<string, string> = {
   web_search: 'Pesquisando na web…',
   updateWorkingMemory: 'Anotando na memória…',
+  k5_memory_upsert: 'Anotando na memória…',
+  k5_memory_delete: 'Atualizando a memória…',
   k5_research_score_jurisprudence: 'Avaliando a jurisprudência…',
   k5_artifacts_draft: 'Redigindo o documento…',
   k5_artifacts_revise: 'Redigindo o documento…',
@@ -53,7 +55,7 @@ const places: ReadonlyArray<readonly [prefix: string, place: string, module: Too
   ['k5_portal_', 'o Portal do cliente', 'portal'],
   ['k5_help_', 'a documentação da Justisia', 'help'],
   ['k5_vault_', 'o Cofre', 'vault'], ['k5_knowledge_', 'os documentos do Cofre', 'knowledge'], ['k5_context_', 'as fontes da conversa', 'knowledge'],
-  ['k5_agenda_', 'a Agenda', 'agenda'], ['k5_crm_', 'os clientes', 'agenda'], ['k5_artifacts_', 'os documentos', 'artifacts'],
+  ['k5_agenda_', 'a Agenda', 'agenda'], ['k5_crm_', 'os clientes', 'agenda'], ['k5_artifacts_', 'os documentos', 'artifacts'], ['k5_petition_models_', 'os modelos de documentos', 'artifacts'],
   ['k5_runs_', 'as tarefas de documentos', 'runs'], ['k5_documents_', 'as tarefas de documentos', 'runs'],
   ['k5_citations_', 'as citações', 'citations'], ['k5_research_', 'a Pesquisa', 'research'], ['k5_judicial_', 'os processos', 'judicial'],
   ['k5_conversations_', 'as conversas', 'conversations'], ['k5_memory_', 'a memória', 'memory'], ['k5_ui_', 'a interface', 'ui'],

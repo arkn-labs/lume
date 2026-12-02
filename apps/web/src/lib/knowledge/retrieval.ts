@@ -213,9 +213,13 @@ export async function searchKnowledgeEngine(
   const currentCandidates = async () => documentTransaction(context, async tx => {
     if (!candidates.length) return new Map<string, string>();
     const ids = candidates.map(source => source.sourceId);
-    for (const id of [...new Set(candidates.map(source => source.documentId))].sort()) {
+    const uniqueDocIds = [...new Set(candidates.map(source => source.documentId))].sort();
+    const observed = await Promise.all(uniqueDocIds.map(async id => {
       const policy = (await observeDocument(context.userId, id, tx)).policy;
-      if(context.invocation)await assertSourcesAdmitted(policy,tx);
+      if (context.invocation) await assertSourcesAdmitted(policy, tx);
+      return [id, policy] as const;
+    }));
+    for (const [id, policy] of observed) {
       if (!candidatePolicies.has(id)) candidatePolicies.set(id, policy);
     }
     const fresh = await tx.prepare(`SELECT c.id,c.content FROM vault_document_chunk c JOIN vault_document d ON d.id=c.document_id AND d.office_id=c.office_id
@@ -227,7 +231,7 @@ export async function searchKnowledgeEngine(
   await assertCapabilityAllowed(context, 'k5_knowledge_search');
   const ranked = await rerank(context, query, candidates.filter(source => current.get(source.sourceId) === source.text), { signal: context.signal, lease: options.lease, policies: source => [candidatePolicies.get(source.documentId)!] });
   await assertCapabilityAllowed(context, 'k5_knowledge_search');
-  const after = await currentCandidates();
+  const after = ranked.applied ? await currentCandidates() : current;
   const vaultSources = ranked.sources.filter(source => after.get(source.sourceId) === source.text);
   const selectedResearch = researchDto.slice(0, Math.min(limit, researchReferenceIds.length ? Math.max(1, Math.ceil(limit / 2)) : 0));
   const sources = [...vaultSources.slice(0, limit - selectedResearch.length).map(source => ({ ...source, sourceType: 'vault' as const })), ...selectedResearch];

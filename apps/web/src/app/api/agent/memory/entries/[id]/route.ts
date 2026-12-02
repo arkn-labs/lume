@@ -7,7 +7,7 @@ import { MEMORY_ENTRY_MAX } from '@/lib/agent-memory-entries';
 export const runtime = 'nodejs';
 
 const version = z.string().regex(/^[0-9a-f]{16}$/);
-const noteId = z.coerce.number().int().min(0).max(100_000);
+const noteId = z.string().trim().min(1).max(128);
 const headers = { 'Cache-Control': 'private, no-store' };
 
 /** One note of the person's own working memory, by hand. User and office come from the session. */

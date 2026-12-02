@@ -20,14 +20,14 @@ const when = (iso: string) => new Date(iso).toLocaleString("pt-BR", {
   day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo",
 });
 
-const emptyView = (view: WorkingMemoryView): WorkingMemoryView => ({ ...view, createdAt: null, updatedAt: null, lastChangeBy: null, sections: [], entryCount: 0 });
+const emptyView = (view: WorkingMemoryView): WorkingMemoryView => ({ ...view, createdAt: null, updatedAt: null, lastChangeBy: null, sections: [], entryCount: 0, totalChars: 0 });
 
-/** Perfil → Memória do Lume: everything the Lume kept about the person, to read, correct or erase. */
-export function MemoryPage({ initial, inferred: initialInferred }: { initial: WorkingMemoryView; inferred: string[] }) {
+/** Perfil → Memória da Justisia: everything Justisia kept about the person, to read, correct or erase. */
+export function MemoryPage({ initial, inferred: initialInferred = [] }: { initial: WorkingMemoryView; inferred?: string[] }) {
   const [view, setView] = useState(initial);
   const [inferred, setInferred] = useState(initialInferred);
   const [notice, setNotice] = useState("");
-  const [editing, setEditing] = useState<number | null>(null);
+  const [editing, setEditing] = useState<string | null>(null);
   const empty = view.entryCount === 0;
 
   const changed = (next: WorkingMemoryView, message: string) => { setView(next); setEditing(null); setNotice(message); };
@@ -49,7 +49,7 @@ export function MemoryPage({ initial, inferred: initialInferred }: { initial: Wo
           description="Preferências, atuação e pedidos para lembrar. A Justisia lê estas anotações antes de responder. Corrija o que estiver errado ou apague o que não deve mais valer."
           meter={!empty && view.updatedAt ? (
             <p className="text-[12.5px] text-muted-foreground sm:text-right">
-              {view.entryCount.toLocaleString("pt-BR")} {view.entryCount === 1 ? "anotação" : "anotações"}<br />
+              {view.entryCount.toLocaleString("pt-BR")} de {view.maxEntries.toLocaleString("pt-BR")} {view.entryCount === 1 ? "anotação" : "anotações"} · {view.totalChars.toLocaleString("pt-BR")} de {view.maxChars.toLocaleString("pt-BR")} caracteres<br />
               Atualizada em {when(view.updatedAt)}{view.lastChangeBy ? ` ${view.lastChangeBy === "person" ? "por você" : "pela Justisia"}` : ""}
             </p>
           ) : undefined}>
@@ -117,8 +117,8 @@ function NoteRow({ entry, version, editing, onEdit, onCancel, onChanged }: {
   }
 
   const save = () => send({ method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ version, text }) },
-    `/api/agent/memory/entries/${entry.id}`, "Não foi possível salvar a anotação.", "Anotação salva.", "save");
-  const remove = () => send({ method: "DELETE" }, `/api/agent/memory/entries/${entry.id}?version=${version}`,
+    `/api/agent/memory/entries/${encodeURIComponent(entry.id)}`, "Não foi possível salvar a anotação.", "Anotação salva.", "save");
+  const remove = () => send({ method: "DELETE" }, `/api/agent/memory/entries/${encodeURIComponent(entry.id)}?version=${version}`,
     "Não foi possível apagar a anotação.", "Anotação apagada.", "delete");
 
   if (editing) {
@@ -156,7 +156,7 @@ function NoteRow({ entry, version, editing, onEdit, onCancel, onChanged }: {
           <AlertDialogContent>
             <AlertDialogHeader>
               <AlertDialogTitle>Apagar esta anotação?</AlertDialogTitle>
-              <AlertDialogDescription>“{entry.text}” deixa de valer nas próximas conversas. O que a Justisia já concluiu sobre você não muda; para isso, apague toda a memória.</AlertDialogDescription>
+              <AlertDialogDescription>“{entry.text}” deixa de valer imediatamente nas próximas conversas e documentos.</AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel>Cancelar</AlertDialogCancel>

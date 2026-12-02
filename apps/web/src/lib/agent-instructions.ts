@@ -12,7 +12,19 @@ import { assertCapabilityAllowed, type WorkspaceContext } from './application/co
 export type InstructionScope = 'office' | 'personal';
 export type InstructionTarget = 'chat' | 'documents';
 export type AppliesTo = 'all' | InstructionTarget;
-export type Instruction = { id: string; title: string; content: string; appliesTo: AppliesTo; enabled: boolean; version: number; updatedAt: string };
+export type InstructionOrigin = 'manual' | 'onboarding' | 'extracted_docs' | 'extracted_gmail';
+export type InstructionReviewStatus = 'active' | 'pending_review';
+export type Instruction = {
+  id: string;
+  title: string;
+  content: string;
+  appliesTo: AppliesTo;
+  enabled: boolean;
+  version: number;
+  updatedAt: string;
+  origin?: InstructionOrigin;
+  reviewStatus?: InstructionReviewStatus;
+};
 export type InstructionInput = { title: string; content: string; appliesTo: AppliesTo; enabled: boolean };
 type Owner = Pick<WorkspaceContext, 'officeId' | 'userId'>;
 
@@ -27,7 +39,7 @@ export const instructionBody = z.object({
 export const INSTRUCTION_BUDGET = 8000;
 export const MAX_INSTRUCTIONS = 20;
 
-const columns = `id, title, content, applies_to AS "appliesTo", enabled, version, updated_at AS "updatedAt", content_policy`;
+const columns = `id, title, content, applies_to AS "appliesTo", enabled, version, updated_at AS "updatedAt", origin, review_status AS "reviewStatus", content_policy`;
 
 async function scopeRows(owner: Owner, scope: InstructionScope, db: Transaction = (owner as WorkspaceContext).contentTransaction ?? database) {
   const rows = scope === 'office'
@@ -52,7 +64,8 @@ export async function listInstructions(owner: Owner) {
   return mapContentResult({ office, personal }, ...office, ...personal);
 }
 
-const used = (rules: Array<Pick<Instruction, 'content' | 'enabled'>>) => rules.reduce((sum, rule) => sum + (rule.enabled ? rule.content.trim().length : 0), 0);
+const used = (rules: Array<Pick<Instruction, 'title' | 'content' | 'enabled'>>) =>
+  rules.reduce((sum, rule) => sum + (rule.enabled ? rule.title.trim().length + rule.content.trim().length : 0), 0);
 
 function clean(input: InstructionInput): InstructionInput {
   const title = input.title.trim(), content = input.content.trim();
@@ -66,10 +79,13 @@ export async function saveInstruction(context: WorkspaceContext, scope: Instruct
   return documentTransaction(context, async tx => {
   await assertCapabilityAllowed(context, 'k5_agent_settings_change', tx);
   const input = clean(raw);
-  const rules = await scopeRows(context, scope, tx);
+  const [rules, siblingRules] = await Promise.all([
+    scopeRows(context, scope, tx),
+    scopeRows(context, scope === 'office' ? 'personal' : 'office', tx),
+  ]);
   const others = rules.filter(rule => rule.id !== existing?.id);
   if (!existing && rules.length >= MAX_INSTRUCTIONS) throw new CapabilityError('INVALID', `Use no máximo ${MAX_INSTRUCTIONS} regras. Junte ou exclua regras antigas.`);
-  if (used([...others, input]) > INSTRUCTION_BUDGET) {
+  if (used([...siblingRules, ...others, input]) > INSTRUCTION_BUDGET) {
     throw new CapabilityError('INVALID', `As regras ativas passam de ${INSTRUCTION_BUDGET.toLocaleString('pt-BR')} caracteres. Encurte ou desative alguma.`);
   }
   const base = existing ? await tx.prepare('SELECT title,content,content_policy FROM agent_instruction WHERE id=? AND office_id=? AND user_id IS NOT DISTINCT FROM ?')
@@ -85,11 +101,55 @@ export async function saveInstruction(context: WorkspaceContext, scope: Instruct
   if (!rules.some(rule => rule.id === existing.id)) throw new CapabilityError('NOT_FOUND', 'Regra não encontrada.');
 
   const result = await tx.prepare(`UPDATE agent_instruction SET title = ?, content = ?, applies_to = ?, enabled = ?,
-      content_policy=?::jsonb, version = version + 1, updated_by = ?, updated_at = CURRENT_TIMESTAMP
+      review_status = 'active', content_policy=?::jsonb, version = version + 1, updated_by = ?, updated_at = CURRENT_TIMESTAMP
     WHERE id = ? AND office_id = ? AND user_id IS NOT DISTINCT FROM ? AND version = ?`)
     .run(input.title, input.content, input.appliesTo, input.enabled, JSON.stringify(policy), context.userId, existing.id, context.officeId, owner, existing.version);
   if (!result.changes) throw new CapabilityError('CONFLICT', 'Esta regra foi alterada em outra sessão. Recarregue a página.');
   return (await scopeRows(context, scope, tx)).find(rule => rule.id === existing.id)!;
+  });
+}
+
+/**
+ * Inserts or replaces the single extracted style guide for `origin` ('extracted_docs' | 'extracted_gmail').
+ * Marks it `pending_review` so the lawyer can review or edit it under Perfil -> Personalizar Justisia.
+ */
+export async function upsertExtractedStyleInstruction(
+  context: WorkspaceContext,
+  input: { origin: 'extracted_docs' | 'extracted_gmail'; title: string; content: string; appliesTo: AppliesTo },
+): Promise<Instruction> {
+  return documentTransaction(context, async tx => {
+    const title = input.title.trim().slice(0, 120);
+    const content = input.content.trim().slice(0, 2000);
+    if (!title || !content) throw new CapabilityError('INVALID', 'Guia de estilo vazio.');
+    const existing = await tx.prepare(
+      `SELECT id, title, content, content_policy
+       FROM agent_instruction
+       WHERE office_id = ? AND user_id = ? AND origin = ?
+       ORDER BY created_at ASC LIMIT 1`,
+    ).get<{ id: string; title: string; content: string; content_policy: unknown }>(context.officeId, context.userId, input.origin);
+
+    const [personal, office] = await Promise.all([scopeRows(context, 'personal', tx), scopeRows(context, 'office', tx)]);
+    const others = [...office, ...personal].filter(rule => rule.id !== existing?.id);
+    const remainingBudget = Math.max(200, INSTRUCTION_BUDGET - used(others) - title.length);
+    const fitted = content.slice(0, Math.min(2000, remainingBudget)).trim();
+    const policy = await settingWritePolicy(context, title, fitted, existing, tx);
+
+    if (existing) {
+      await tx.prepare(
+        `UPDATE agent_instruction
+         SET title = ?, content = ?, applies_to = ?, enabled = TRUE, review_status = 'pending_review',
+             content_policy = ?::jsonb, version = version + 1, updated_by = ?, updated_at = CURRENT_TIMESTAMP
+         WHERE id = ? AND office_id = ? AND user_id = ?`,
+      ).run(title, fitted, input.appliesTo, JSON.stringify(policy), context.userId, existing.id, context.officeId, context.userId);
+      return (await scopeRows(context, 'personal', tx)).find(rule => rule.id === existing.id)!;
+    }
+
+    const id = randomUUID();
+    await tx.prepare(
+      `INSERT INTO agent_instruction (id, office_id, user_id, title, content, applies_to, enabled, origin, review_status, updated_by, content_policy)
+       VALUES (?, ?, ?, ?, ?, ?, TRUE, ?, 'pending_review', ?, ?::jsonb)`,
+    ).run(id, context.officeId, context.userId, title, fitted, input.appliesTo, input.origin, context.userId, JSON.stringify(policy));
+    return (await scopeRows(context, 'personal', tx)).find(rule => rule.id === id)!;
   });
 }
 

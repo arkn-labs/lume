@@ -21,7 +21,7 @@ const entrypoints = [
 export type ModuleToolSelection = ReturnType<typeof moduleToolSelection>;
 
 /** Keep every authorized module reachable without sending 150 schemas to each model step. */
-export function moduleToolSelection(available: ReadonlySet<string>, alwaysActive: readonly string[] = ['updateWorkingMemory']) {
+export function moduleToolSelection(available: ReadonlySet<string>, alwaysActive: readonly string[] = ['k5_memory_upsert', 'k5_memory_delete']) {
   let selected: string[] = [];
   const published = capabilityNames.filter(name => available.has(name));
   const availableModules = [...new Set(published.map(name => capabilities[name].module))];

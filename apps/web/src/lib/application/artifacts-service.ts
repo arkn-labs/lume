@@ -104,7 +104,13 @@ async function fillDraft(context: WorkspaceContext, created: ArtifactRow, input:
   const settle = (state: 'failed' | null, error: string | null = null) => database.prepare('UPDATE ai_artifact SET drafting=?, drafting_error=? WHERE id=? AND office_id=? AND user_id=?')
     .run(state, error, created.id, created.office_id, context.userId);
   try {
-    const draft = await draftDocument(context, { title: input.title, instructions: input.instructions, material: input.material });
+    const draft = await draftDocument(context, {
+      title: input.title,
+      instructions: input.instructions,
+      material: input.material,
+      referenceDocumentIds: input.referenceDocumentIds,
+      modelRef: input.modelRef,
+    });
     const updated = await updatePrivateDocument(context, { id: created.id, title: input.title, content: draft.content, version: created.version,
       issues: [...input.validationIssues ?? [], ...draft.issues] });
     // Someone changed or deleted the empty document meanwhile; their version stays.
@@ -124,7 +130,14 @@ async function fillDraft(context: WorkspaceContext, created: ArtifactRow, input:
 export async function reviseArtifact(context: WorkspaceContext, input: CapabilityInput<'k5_artifacts_revise'>): Promise<CapabilityOutput<'k5_artifacts_revise'>> {
   const current = requireText(await requireArtifact(context, input.artifactId), 'pedir ao redator');
   if (current.version !== input.version) throw new CapabilityError('CONFLICT', 'O documento mudou desde a leitura. Leia a versão atual antes de alterar.');
-  const revision = await reviseDocument(context, { title: current.title, instructions: input.instructions, material: input.material, content: current.content });
+  const revision = await reviseDocument(context, {
+    title: current.title,
+    instructions: input.instructions,
+    material: input.material,
+    content: current.content,
+    referenceDocumentIds: input.referenceDocumentIds,
+    modelRef: input.modelRef,
+  });
   const issues = [...input.validationIssues ?? [], ...revision.issues];
   return editArtifact(context, { artifactId: input.artifactId, version: input.version, edits: revision.edits, title: revision.title,
     validationIssues: issues.length ? issues : undefined, idempotencyKey: input.idempotencyKey });

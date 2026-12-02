@@ -7,6 +7,7 @@ import { googleOAuthConfig, identityScopes, moduleScopes, modulesForScopes, hasM
 import { apiErrorFrom, decodeJson, GoogleApiError, googleHosts, googleTransport, type GoogleService, type TransportResponse } from './transport';
 import { checkGoogleWrite } from './write-context';
 import { readPolicy } from './policy';
+import { enqueueGoogleJob } from './jobs';
 import { googleEnvironment } from './environment';
 import { captureOperationalError } from '@/lib/observability/report';
 import { recordAuditLater } from '@/lib/office-audit/record';
@@ -171,6 +172,7 @@ export async function completeGoogleConnect(
   }
   const ring = keyring();
   const expiresAt = new Date(Date.now() + Math.max(60, token.expires_in - 60) * 1000).toISOString();
+  let activeConnectionId = existing?.id ?? null;
   try {
     if (existing) {
 
@@ -184,11 +186,12 @@ export async function completeGoogleConnect(
           state.id, owner.officeId, owner.userId, owner.sessionId, owner.userId);
       if (!changed.changes) return { outcome: 'invalid' };
     } else {
+      activeConnectionId = randomUUID();
       const changed = await db.prepare(`INSERT INTO google_connection(id,office_id,user_id,google_subject,email,display_name,status,granted_scopes,
         encrypted_refresh_token,encrypted_access_token,access_expires_at) SELECT ?,?,?,?,?,?,'active',?,?,?,?
         WHERE EXISTS(SELECT 1 FROM google_oauth_state WHERE id=?) AND EXISTS(SELECT 1 FROM office_member WHERE office_id=? AND user_id=?)
         AND EXISTS(SELECT 1 FROM session WHERE id=? AND userId=? AND expiresAt>CURRENT_TIMESTAMP)`)
-        .run(randomUUID(), owner.officeId, owner.userId, identity.subject, identity.email, identity.name, granted,
+        .run(activeConnectionId, owner.officeId, owner.userId, identity.subject, identity.email, identity.name, granted,
           encryptCredential(refresh, ring), encryptCredential(token.access_token, ring), expiresAt, state.id, owner.officeId, owner.userId, owner.sessionId, owner.userId);
       if (!changed.changes) return { outcome: 'invalid' };
     }
@@ -200,6 +203,16 @@ export async function completeGoogleConnect(
   }
   const available = modulesForScopes(granted);
   const missing = state.modules.filter(module => !available.includes(module));
+  if (activeConnectionId && available.includes('gmail')) {
+    await enqueueGoogleJob({
+      officeId: owner.officeId,
+      userId: owner.userId,
+      connectionId: activeConnectionId,
+      kind: 'gmail_sent_style',
+      runtime: 'node',
+      dedupeKey: `gmail-style:${owner.officeId}:${owner.userId}`,
+    }, db).catch(() => undefined);
+  }
   await recordAuditLater(db, { officeId: owner.officeId, action: 'integration.connected', actorKind: 'owner', actorUserId: owner.userId,
     sessionId: owner.sessionId, details: { provider: 'google' } });
   return missing.length ? { outcome: 'partial', missing } : { outcome: 'connected' };

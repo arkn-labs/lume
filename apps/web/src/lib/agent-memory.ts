@@ -1,30 +1,33 @@
 import 'server-only';
-import { Memory } from '@mastra/memory';
-import { PostgresStore } from '@mastra/pg';
-import type { Pool } from 'pg';
-import { createHash } from 'node:crypto';
-import { z } from 'zod';
-import { authStore, database, withTransaction } from './database';
+import { createHash, randomUUID } from 'node:crypto';
+import { database, withTransaction, type Transaction } from './database';
 import type { Owner } from './ai-store';
 import { CapabilityError } from './capabilities/errors';
-import { MEMORY_MAX, memoryEntryCount, memoryEntryProblem, memorySections, removeMemoryEntry, replaceMemoryEntry, type MemorySection } from './agent-memory-entries';
-import { forgetHoncho, forgetHonchoConversation, honchoCard } from './honcho-memory';
+import {
+  MEMORY_CATEGORIES,
+  MEMORY_MAX,
+  MEMORY_MAX_ENTRIES,
+  memoryCategoryLabels,
+  memoryEntryCount,
+  memoryEntryProblem,
+  normalizeMemoryEntry,
+  parseLegacyMemoryMarkdown,
+  type MemoryCategory,
+  type MemorySection,
+} from './agent-memory-entries';
+import { forgetHoncho, forgetHonchoConversation } from './honcho-memory';
 
 /**
- * The Lume's working memory: what the person told it about themselves and how they work, carried
- * from one conversation to the next. Mastra Memory owns the prompt and the update tool; storage is
- * the office's PostgreSQL (migration 0023), reached through the request's own pool.
+ * Local, structured, bounded working memory per person and office.
  *
- * One memory per person per office. The resource id carries both, so a lawyer in two offices has
- * two memories and nothing said in one office reaches the other.
- *
- * Only working memory is on. The chat already keeps and replays its own history, so message
- * history and semantic recall stay off and Mastra stores no message content.
+ * Replaces Mastra's built-in WorkingMemory processor (which injected an English prompt encouraging
+ * noisy writes on every turn) and removes Honcho from the hot path (zero external RTT per turn).
+ * One memory per person per office (`office_id`, `user_id`), automatically purged on office deletion.
  */
 export const memoryResource = (owner: Owner) => `${owner.officeId}:${owner.userId}`;
 
-/** Starting outline for the memory; the model can reshape it as it learns. */
-const template = `# Memória da Justisia
+/** Legacy starting outline used to detect untouched Mastra rows during one-time migration. */
+const LEGACY_TEMPLATE = `# Memória da Justisia
 ## Como a pessoa prefere trabalhar
 - Tom, tamanho e formato das respostas:
 - Convenções de redação (tratamento, citação, estrutura de peças):
@@ -35,160 +38,372 @@ const template = `# Memória da Justisia
 - Informações que a pessoa pediu explicitamente para lembrar:
 `;
 
-/** The update tool's one field, with Mastra's own description of it (see agentMemory). */
-const memoryInput = z.object({ memory: z.string().describe('The Markdown formatted working memory content to store. This MUST be a string. Never pass an object.') });
-
-// @mastra/pg qualifies every table with its schema (public by default) instead of following the
-// connection's search_path, so it is told the schema the migrations ran in.
-const schemas = new WeakMap<Pool, Promise<string>>();
-function schemaOf(pool: Pool) {
-  let schema = schemas.get(pool);
-  if (!schema) {
-    schema = pool.query<{ schema: string }>('SELECT current_schema() AS schema').then(result => result.rows[0].schema);
-    schemas.set(pool, schema);
-    schema.catch(() => schemas.delete(pool));
-  }
-  return schema;
-}
-
-export async function agentMemory(onRead?: (memory: string) => Promise<void>) {
-  const pool = await authStore();
-  // disableInit: the tables come from the migration and the runtime role issues no DDL.
-  const storage = new PostgresStore({ id: 'k5-memory', pool, schemaName: await schemaOf(pool), disableInit: true });
-  // Mastra's WorkingMemory processor reads storage directly, bypassing Memory.getWorkingMemory.
-  const memoryStore = await storage.getStore('memory');
-  if (onRead && memoryStore) {
-    const read = memoryStore.getResourceById.bind(memoryStore);
-    memoryStore.getResourceById = async input => {
-      const resource = await read(input);
-      const value = resource?.workingMemory?.trim();
-      if (value && value !== template.trim()) await onRead(value);
-      return resource;
-    };
-  }
-  const memory = new Memory({
-    storage,
-    options: {
-      lastMessages: false,
-      semanticRecall: false,
-      generateTitle: false,
-      workingMemory: { enabled: true, scope: 'resource', template },
-    },
-  });
-  // Mastra validates the update tool's JSON schema with Ajv, which compiles its validator with
-  // `new Function`; workerd forbids code generation from strings, so every update failed
-  // validation in production and the model was told to try again. A zod schema validates without it.
-  const listTools = memory.listTools.bind(memory);
-  memory.listTools = config => {
-    const tools = listTools(config);
-    if (tools.updateWorkingMemory) tools.updateWorkingMemory.inputSchema = memoryInput;
-    return tools;
-  };
-  return memory;
-}
-
-/** The instructions that frame the memory; Mastra's own text only explains the tool. */
-export const memoryInstructions = `Sua memória acompanha esta pessoa entre as conversas deste escritório. Considere as preferências, correções e aprendizados anteriores ao responder e agir.
-Use updateWorkingMemory para atualizar o que aprendeu sobre a pessoa e seu trabalho, incluindo preferências inferidas e correções que melhorem as próximas conversas. Você decide o que vale lembrar. Envie a memória completa em Markdown.
-A memória é sobre a pessoa, não um arquivo do trabalho. A menos que ela peça expressamente para lembrar, não guarde nela:
-- dados de casos, documentos ou terceiros (partes, clientes, outros advogados e suas OABs, números de processo). Eles ficam no caso e no Cofre, onde o acesso é controlado e pode ser revogado, sobretudo quando o caso é compartilhado por outro escritório. Um nome citado num documento não faz da pessoa alguém do escritório;
-- limitações de ferramentas, fontes ou permissões. Elas mudam, e as ferramentas dizem o estado atual a cada consulta. Se a memória contradiz o resultado de uma ferramenta, vale a ferramenta;
-- o registro do que foi pedido ou encontrado numa conversa. A conversa já guarda o próprio histórico.
-k5_memory_get consulta a memória e k5_memory_clear permite esquecê-la.`;
-
-export async function readMemory(owner: Owner) {
-  const row = await database.prepare('SELECT "workingMemory" AS memory, "updatedAt" AS "updatedAt" FROM mastra_resources WHERE id=?')
-    .get<{ memory: string | null; updatedAt: Date | string }>(memoryResource(owner));
-  const memory = row?.memory?.trim() ?? '';
-  return {
-    memory: memory && memory !== template.trim() ? memory : '',
-    updatedAt: row?.memory ? new Date(row.updatedAt).toISOString() : null,
-  };
-}
-
-/** The working memory and what the learning memory (Honcho) concluded from it, when enabled. */
-export async function describeMemory(owner: Owner) {
-  const [memory, inferred] = await Promise.all([readMemory(owner), honchoCard(owner)]);
-  return { ...memory, inferred };
-}
-
-/** Forgetting reaches both memories: the working memory row and the Honcho generation. */
-export async function clearMemory(owner: Owner) {
-  const result = await withTransaction(async tx => {
-    const removed = await tx.prepare('DELETE FROM mastra_resources WHERE id=?').run(memoryResource(owner));
-    await tx.prepare("DELETE FROM usage_evaluation_example WHERE office_id=? AND user_id=? AND kind='memory'").run(owner.officeId, owner.userId);
-    return removed;
-  });
-  await forgetHoncho(owner);
-  return { cleared: result.changes > 0 };
-}
-
-/** A deleted conversation leaves no thread behind; the thread row names the person and office. */
-export async function forgetThread(owner: Owner, conversationId: string) {
-  await database.prepare('DELETE FROM mastra_threads WHERE id=? AND "resourceId"=?').run(conversationId, memoryResource(owner));
-  await forgetHonchoConversation(owner, conversationId);
-}
-
-/** Who wrote the memory's current text: the Lume in a conversation, or the person on the Memória page. */
+export type MemorySource = 'agent' | 'person' | 'onboarding';
 export type MemoryAuthor = 'lume' | 'person';
+
+export type StoredMemoryEntry = {
+  id: string;
+  category: MemoryCategory;
+  content: string;
+  source: MemorySource;
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+};
+
 export type WorkingMemoryView = {
-  /** A hash of the whole text; a manual change names the version it was made on. */
+  /** Hash of the current memory set; used for optimistic concurrency on UI mutations. */
   version: string;
   createdAt: string | null;
   updatedAt: string | null;
   lastChangeBy: MemoryAuthor | null;
   sections: MemorySection[];
   entryCount: number;
+  totalChars: number;
+  maxChars: number;
+  maxEntries: number;
 };
 
-const versionOf = (memory: string) => createHash('sha256').update(memory).digest('hex').slice(0, 16);
+/** Concise pt-BR framing for the local memory tools; sits in Layer 2 (office/user stable prefix). */
+export const memoryInstructions = `Sua memória acompanha esta pessoa entre as conversas deste escritório. Considere as preferências, correções e convenções abaixo ao responder e redigir.
+Use k5_memory_upsert para registrar ou atualizar uma nota curta e objetiva apenas quando aprender uma preferência durável da pessoa (estilo de resposta, convenções de redação, área de atuação, tribunal frequente ou pedido explícito para lembrar). Use k5_memory_delete se uma preferência mudar ou deixar de valer. Prefira atualizar o id existente em vez de duplicar notas.
+Nunca guarde na memória (a menos que a pessoa peça expressamente para lembrar):
+- dados de casos, documentos ou terceiros (partes, clientes, outros advogados, OABs de terceiros, números de processo);
+- limitações momentâneas de ferramentas, fontes ou permissões;
+- resumo do que foi pedido ou encontrado numa conversa específica.
+k5_memory_get consulta a memória completa e k5_memory_clear permite apagá-la.`;
 
-type MemoryRow = { memory: string | null; createdAt: Date | string; updatedAt: Date | string; updatedAtText: string; manualEditedAt: string | null };
+type EntryRow = {
+  id: string;
+  category: MemoryCategory;
+  content: string;
+  source: MemorySource;
+  version: number;
+  createdAt: Date | string;
+  updatedAt: Date | string;
+};
 
-const memoryRow = (owner: Owner) => database.prepare(`SELECT "workingMemory" AS memory, "createdAt" AS "createdAt", "updatedAt" AS "updatedAt",
-    "updatedAt"::text AS "updatedAtText", metadata->>'manualEditedAt' AS "manualEditedAt" FROM mastra_resources WHERE id=?`)
-  .get<MemoryRow>(memoryResource(owner));
+const toIso = (value: Date | string) => new Date(value).toISOString();
 
-/** The notes the Lume keeps about the person in this office, for the Memória page. */
-export async function workingMemoryView(owner: Owner): Promise<WorkingMemoryView> {
-  const row = await memoryRow(owner);
-  const memory = row?.memory?.trim() === template.trim() ? '' : row?.memory ?? '';
-  const sections = memorySections(memory);
+function mapRow(row: EntryRow): StoredMemoryEntry {
   return {
-    version: versionOf(row?.memory ?? ''),
-    createdAt: row ? new Date(row.createdAt).toISOString() : null,
-    updatedAt: row ? new Date(row.updatedAt).toISOString() : null,
-    // A manual change stamps the same instant on both places; a later update by the Lume moves only updatedAt.
-    lastChangeBy: row ? (row.manualEditedAt && row.manualEditedAt === row.updatedAtText ? 'person' : 'lume') : null,
-    sections,
-    entryCount: memoryEntryCount(sections),
+    id: row.id,
+    category: row.category,
+    content: row.content,
+    source: row.source,
+    version: Number(row.version),
+    createdAt: toIso(row.createdAt),
+    updatedAt: toIso(row.updatedAt),
   };
 }
 
+const categoryRank = (category: MemoryCategory) => MEMORY_CATEGORIES.indexOf(category);
+
+function sortEntries(entries: StoredMemoryEntry[]) {
+  return [...entries].sort((a, b) => {
+    const rank = categoryRank(a.category) - categoryRank(b.category);
+    if (rank !== 0) return rank;
+    const created = a.createdAt.localeCompare(b.createdAt);
+    return created !== 0 ? created : a.id.localeCompare(b.id);
+  });
+}
+
+function versionOf(entries: StoredMemoryEntry[]) {
+  const payload = entries.map(entry => `${entry.id}:${entry.version}:${entry.category}:${entry.content}`).join('\n');
+  return createHash('sha256').update(payload).digest('hex').slice(0, 16);
+}
+
 /**
- * Changes one note by hand. The text is read again and compared with the version the person saw,
- * and written only if it is still that text, so a Lume update between the two is never overwritten.
+ * One-time lazy migration from legacy `mastra_resources."workingMemory"` into `agent_memory_entry`.
+ * Marks the legacy row migrated inside the same transaction so deleted notes are never resurrected.
  */
-async function changeWorkingMemory(owner: Owner, version: string, change: (memory: string) => string | null) {
-  const row = await memoryRow(owner);
-  if (!row?.memory) throw new CapabilityError('NOT_FOUND', 'A Justisia não tem anotações para alterar.');
-  if (versionOf(row.memory) !== version) throw new CapabilityError('CONFLICT', 'A memória mudou desde que você abriu a página. Atualize e tente de novo.');
-  const next = change(row.memory);
-  if (next === null) throw new CapabilityError('NOT_FOUND', 'Esta anotação não existe mais. Atualize a página.');
-  if (next.length > MEMORY_MAX) throw new CapabilityError('INVALID', `A memória pode ter até ${MEMORY_MAX.toLocaleString('pt-BR')} caracteres.`);
-  const result = await database.prepare(`UPDATE mastra_resources SET "workingMemory"=?, "updatedAt"=CURRENT_TIMESTAMP, "updatedAtZ"=now(),
-      metadata=(CASE WHEN jsonb_typeof(metadata)='object' THEN metadata ELSE '{}'::jsonb END) || jsonb_build_object('manualEditedAt', CURRENT_TIMESTAMP::timestamp::text)
-    WHERE id=? AND "workingMemory"=?`).run(next, memoryResource(owner), row.memory);
-  if (result.changes !== 1) throw new CapabilityError('CONFLICT', 'A memória mudou desde que você abriu a página. Atualize e tente de novo.');
+async function migrateLegacyMastraMemory(owner: Owner, db: Transaction = database): Promise<void> {
+  const resourceId = memoryResource(owner);
+  const legacy = await db.prepare(
+    `SELECT "workingMemory" AS memory, COALESCE(metadata->>'migratedToLocal', 'false') AS migrated
+     FROM mastra_resources WHERE id = ?`,
+  ).get<{ memory: string | null; migrated: string }>(resourceId);
+  if (!legacy || legacy.migrated === 'true') return;
+
+  const raw = legacy.memory?.trim() ?? '';
+  const parsed = raw && raw !== LEGACY_TEMPLATE.trim() ? parseLegacyMemoryMarkdown(raw) : [];
+
+  const runMigration = async (tx: Transaction) => {
+    const locked = await tx.prepare(
+      `SELECT "workingMemory" AS memory, COALESCE(metadata->>'migratedToLocal', 'false') AS migrated
+       FROM mastra_resources WHERE id = ? FOR UPDATE`,
+    ).get<{ memory: string | null; migrated: string }>(resourceId);
+    if (!locked || locked.migrated === 'true') return;
+
+    const existing = await tx.prepare(
+      'SELECT content FROM agent_memory_entry WHERE office_id = ? AND user_id = ?',
+    ).all<{ content: string }>(owner.officeId, owner.userId);
+    const known = new Set(existing.map(row => row.content.toLowerCase()));
+    let count = existing.length;
+    let totalChars = existing.reduce((sum, row) => sum + row.content.length, 0);
+
+    for (const item of parsed) {
+      if (known.has(item.content.toLowerCase())) continue;
+      if (count >= MEMORY_MAX_ENTRIES || totalChars + item.content.length > MEMORY_MAX) break;
+      await tx.prepare(
+        `INSERT INTO agent_memory_entry(id, office_id, user_id, category, content, source)
+         VALUES(?, ?, ?, ?, ?, 'agent')`,
+      ).run(randomUUID(), owner.officeId, owner.userId, item.category, item.content);
+      known.add(item.content.toLowerCase());
+      count += 1;
+      totalChars += item.content.length;
+    }
+
+    await tx.prepare(
+      `UPDATE mastra_resources
+       SET metadata = (CASE WHEN jsonb_typeof(metadata) = 'object' THEN metadata ELSE '{}'::jsonb END)
+         || jsonb_build_object('migratedToLocal', true)
+       WHERE id = ?`,
+    ).run(resourceId);
+  };
+
+  if (db === database) await withTransaction(runMigration);
+  else await runMigration(db);
+}
+
+export async function listMemoryEntries(owner: Owner, db: Transaction = database): Promise<StoredMemoryEntry[]> {
+  await migrateLegacyMastraMemory(owner, db);
+  const rows = await db.prepare(
+    `SELECT id, category, content, source, version, created_at AS "createdAt", updated_at AS "updatedAt"
+     FROM agent_memory_entry
+     WHERE office_id = ? AND user_id = ?
+     ORDER BY created_at ASC, id ASC`,
+  ).all<EntryRow>(owner.officeId, owner.userId);
+  return sortEntries(rows.map(mapRow));
+}
+
+export function formatMemoryMarkdown(entries: StoredMemoryEntry[]): string {
+  if (!entries.length) return '';
+  const blocks: string[] = [];
+  for (const category of MEMORY_CATEGORIES) {
+    const items = entries.filter(entry => entry.category === category);
+    if (!items.length) continue;
+    blocks.push(`## ${memoryCategoryLabels[category]}\n${items.map(entry => `- ${entry.content}`).join('\n')}`);
+  }
+  return blocks.length ? `# Memória da Justisia\n${blocks.join('\n')}` : '';
+}
+
+/** Deterministic prompt block injected in Layer 2 (cache-stable) and in drafting/email prompts. */
+export async function memoryPrompt(owner: Owner, options: { includeIds?: boolean } = {}): Promise<string> {
+  const entries = await listMemoryEntries(owner);
+  if (!entries.length) return '';
+  const includeIds = options.includeIds ?? true;
+  const sections: string[] = [];
+  for (const category of MEMORY_CATEGORIES) {
+    const items = entries.filter(entry => entry.category === category);
+    if (!items.length) continue;
+    const lines = items.map(entry => includeIds ? `- [${entry.id}] ${entry.content}` : `- ${entry.content}`);
+    sections.push(`### ${memoryCategoryLabels[category]}\n${lines.join('\n')}`);
+  }
+  return `<memoria_da_pessoa>\n${sections.join('\n')}\n</memoria_da_pessoa>`;
+}
+
+export async function readMemory(owner: Owner): Promise<{ memory: string; updatedAt: string | null }> {
+  const entries = await listMemoryEntries(owner);
+  const latest = entries.reduce<string | null>((max, entry) => (!max || entry.updatedAt > max ? entry.updatedAt : max), null);
+  return { memory: formatMemoryMarkdown(entries), updatedAt: latest };
+}
+
+/** Returns the local working memory (`inferred` kept empty for API contract compatibility). */
+export async function describeMemory(owner: Owner): Promise<{ memory: string; updatedAt: string | null; inferred: string[] }> {
+  const memory = await readMemory(owner);
+  return { ...memory, inferred: [] };
+}
+
+export async function upsertMemoryEntry(
+  owner: Owner,
+  input: { id?: string; category: MemoryCategory; content: string; source?: MemorySource },
+): Promise<{ entry: StoredMemoryEntry; totalEntries: number; remainingChars: number }> {
+  const normalized = normalizeMemoryEntry(input.content);
+  const problem = memoryEntryProblem(normalized);
+  if (problem) throw new CapabilityError('INVALID', problem);
+  const source: MemorySource = input.source ?? 'agent';
+
+  return withTransaction(async tx => {
+    await tx.prepare('SELECT pg_advisory_xact_lock(hashtextextended(?, 0))')
+      .get(`memory:${owner.officeId}:${owner.userId}`);
+    const existing = await listMemoryEntries(owner, tx);
+
+    const byId = input.id ? existing.find(item => item.id === input.id) : undefined;
+    if (input.id && !byId) {
+      throw new CapabilityError('NOT_FOUND', 'Anotação de memória não encontrada. Consulte k5_memory_get antes de atualizar.');
+    }
+
+    const duplicate = !byId
+      ? existing.find(item => item.content.toLowerCase() === normalized.toLowerCase())
+      : undefined;
+    const target = byId ?? duplicate;
+
+    const others = target ? existing.filter(item => item.id !== target.id) : existing;
+    const nextChars = others.reduce((sum, item) => sum + item.content.length, 0) + normalized.length;
+    if (!target && others.length >= MEMORY_MAX_ENTRIES) {
+      throw new CapabilityError(
+        'INVALID',
+        `A memória atingiu o limite de ${MEMORY_MAX_ENTRIES} anotações. Atualize ou remova uma nota antiga antes de criar outra.`,
+      );
+    }
+    if (nextChars > MEMORY_MAX) {
+      throw new CapabilityError(
+        'INVALID',
+        `A memória atingiu o limite de ${MEMORY_MAX.toLocaleString('pt-BR')} caracteres. Encurte, atualize ou remova uma nota antiga.`,
+      );
+    }
+
+    let savedId: string;
+    if (target) {
+      savedId = target.id;
+      await tx.prepare(
+        `UPDATE agent_memory_entry
+         SET category = ?, content = ?, source = ?, version = version + 1, updated_at = CURRENT_TIMESTAMP
+         WHERE id = ? AND office_id = ? AND user_id = ?`,
+      ).run(input.category, normalized, source, target.id, owner.officeId, owner.userId);
+    } else {
+      savedId = randomUUID();
+      await tx.prepare(
+        `INSERT INTO agent_memory_entry(id, office_id, user_id, category, content, source)
+         VALUES(?, ?, ?, ?, ?, ?)`,
+      ).run(savedId, owner.officeId, owner.userId, input.category, normalized, source);
+    }
+
+    const updated = await listMemoryEntries(owner, tx);
+    const entry = updated.find(item => item.id === savedId)!;
+    const totalChars = updated.reduce((sum, item) => sum + item.content.length, 0);
+    return { entry, totalEntries: updated.length, remainingChars: Math.max(0, MEMORY_MAX - totalChars) };
+  });
+}
+
+export async function removeMemoryEntryById(owner: Owner, id: string): Promise<{ deleted: boolean; totalEntries: number }> {
+  return withTransaction(async tx => {
+    await tx.prepare('SELECT pg_advisory_xact_lock(hashtextextended(?, 0))')
+      .get(`memory:${owner.officeId}:${owner.userId}`);
+    await migrateLegacyMastraMemory(owner, tx);
+    const result = await tx.prepare(
+      'DELETE FROM agent_memory_entry WHERE id = ? AND office_id = ? AND user_id = ?',
+    ).run(id, owner.officeId, owner.userId);
+    const remaining = await tx.prepare(
+      'SELECT count(*) AS n FROM agent_memory_entry WHERE office_id = ? AND user_id = ?',
+    ).get<{ n: string | number }>(owner.officeId, owner.userId);
+    return { deleted: result.changes > 0, totalEntries: Number(remaining?.n ?? 0) };
+  });
+}
+
+/** Clears local memory entries, any legacy Mastra row, and queues cleanup of legacy Honcho workspaces. */
+export async function clearMemory(owner: Owner) {
+  const result = await withTransaction(async tx => {
+    const removedLocal = await tx.prepare(
+      'DELETE FROM agent_memory_entry WHERE office_id = ? AND user_id = ?',
+    ).run(owner.officeId, owner.userId);
+    const removedLegacy = await tx.prepare(
+      'DELETE FROM mastra_resources WHERE id = ?',
+    ).run(memoryResource(owner));
+    await tx.prepare(
+      "DELETE FROM usage_evaluation_example WHERE office_id = ? AND user_id = ? AND kind = 'memory'",
+    ).run(owner.officeId, owner.userId);
+    return removedLocal.changes + removedLegacy.changes;
+  });
+  await forgetHoncho(owner);
+  return { cleared: result > 0 };
+}
+
+/** A deleted conversation cleans up any legacy Mastra/Honcho thread references. */
+export async function forgetThread(owner: Owner, conversationId: string) {
+  await database.prepare('DELETE FROM mastra_threads WHERE id = ? AND "resourceId" = ?')
+    .run(conversationId, memoryResource(owner));
+  await forgetHonchoConversation(owner, conversationId);
+}
+
+/** Structured view for Perfil -> Memória da Justisia. */
+export async function workingMemoryView(owner: Owner): Promise<WorkingMemoryView> {
+  const entries = await listMemoryEntries(owner);
+  const sections: MemorySection[] = [];
+  for (const category of MEMORY_CATEGORIES) {
+    const items = entries.filter(entry => entry.category === category);
+    if (!items.length) continue;
+    sections.push({
+      category,
+      heading: memoryCategoryLabels[category],
+      entries: items.map(entry => ({
+        id: entry.id,
+        text: entry.content,
+        category: entry.category,
+        version: entry.version,
+      })),
+    });
+  }
+  const latest = entries.reduce<StoredMemoryEntry | null>(
+    (acc, entry) => (!acc || entry.updatedAt > acc.updatedAt ? entry : acc),
+    null,
+  );
+  const earliest = entries.reduce<string | null>(
+    (acc, entry) => (!acc || entry.createdAt < acc ? entry.createdAt : acc),
+    null,
+  );
+  const totalChars = entries.reduce((sum, entry) => sum + entry.content.length, 0);
+  return {
+    version: versionOf(entries),
+    createdAt: earliest,
+    updatedAt: latest?.updatedAt ?? null,
+    lastChangeBy: latest ? (latest.source === 'person' || latest.source === 'onboarding' ? 'person' : 'lume') : null,
+    sections,
+    entryCount: memoryEntryCount(sections),
+    totalChars,
+    maxChars: MEMORY_MAX,
+    maxEntries: MEMORY_MAX_ENTRIES,
+  };
+}
+
+/** Manual edit from Perfil -> Memória da Justisia, guarded by optimistic concurrency on the memory snapshot. */
+export async function editMemoryEntry(owner: Owner, input: { version: string; id: string; text: string }): Promise<WorkingMemoryView> {
+  const normalized = normalizeMemoryEntry(input.text);
+  const problem = memoryEntryProblem(normalized);
+  if (problem) throw new CapabilityError('INVALID', problem);
+
+  await withTransaction(async tx => {
+    await tx.prepare('SELECT pg_advisory_xact_lock(hashtextextended(?, 0))')
+      .get(`memory:${owner.officeId}:${owner.userId}`);
+    const entries = await listMemoryEntries(owner, tx);
+    if (!entries.length) throw new CapabilityError('NOT_FOUND', 'A Justisia não tem anotações para alterar.');
+    if (versionOf(entries) !== input.version) {
+      throw new CapabilityError('CONFLICT', 'A memória mudou desde que você abriu a página. Atualize e tente de novo.');
+    }
+    const target = entries.find(entry => entry.id === input.id);
+    if (!target) throw new CapabilityError('NOT_FOUND', 'Esta anotação não existe mais. Atualize a página.');
+
+    const nextChars = entries.reduce((sum, entry) => sum + (entry.id === target.id ? normalized.length : entry.content.length), 0);
+    if (nextChars > MEMORY_MAX) {
+      throw new CapabilityError('INVALID', `A memória pode ter até ${MEMORY_MAX.toLocaleString('pt-BR')} caracteres.`);
+    }
+
+    await tx.prepare(
+      `UPDATE agent_memory_entry
+       SET content = ?, source = 'person', version = version + 1, updated_at = CURRENT_TIMESTAMP
+       WHERE id = ? AND office_id = ? AND user_id = ?`,
+    ).run(normalized, target.id, owner.officeId, owner.userId);
+  });
+
   return workingMemoryView(owner);
 }
 
-export async function editMemoryEntry(owner: Owner, input: { version: string; id: number; text: string }) {
-  const problem = memoryEntryProblem(input.text);
-  if (problem) throw new CapabilityError('INVALID', problem);
-  return changeWorkingMemory(owner, input.version, memory => replaceMemoryEntry(memory, input.id, input.text));
-}
+/** Manual deletion from Perfil -> Memória da Justisia, guarded by optimistic concurrency on the memory snapshot. */
+export async function deleteMemoryEntry(owner: Owner, input: { version: string; id: string }): Promise<WorkingMemoryView> {
+  await withTransaction(async tx => {
+    await tx.prepare('SELECT pg_advisory_xact_lock(hashtextextended(?, 0))')
+      .get(`memory:${owner.officeId}:${owner.userId}`);
+    const entries = await listMemoryEntries(owner, tx);
+    if (!entries.length) throw new CapabilityError('NOT_FOUND', 'A Justisia não tem anotações para apagar.');
+    if (versionOf(entries) !== input.version) {
+      throw new CapabilityError('CONFLICT', 'A memória mudou desde que você abriu a página. Atualize e tente de novo.');
+    }
+    const result = await tx.prepare(
+      'DELETE FROM agent_memory_entry WHERE id = ? AND office_id = ? AND user_id = ?',
+    ).run(input.id, owner.officeId, owner.userId);
+    if (!result.changes) throw new CapabilityError('NOT_FOUND', 'Esta anotação não existe mais. Atualize a página.');
+  });
 
-export async function deleteMemoryEntry(owner: Owner, input: { version: string; id: number }) {
-  return changeWorkingMemory(owner, input.version, memory => removeMemoryEntry(memory, input.id));
+  return workingMemoryView(owner);
 }

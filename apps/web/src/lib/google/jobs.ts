@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { database, type Database } from '@/lib/database';
 import { CapabilityError } from '@/lib/capabilities/errors';
 
-export type GoogleJobKind = 'calendar_list' | 'calendar_sync' | 'calendar_watch' | 'calendar_push' | 'drive_import' | 'operation_reconcile';
+export type GoogleJobKind = 'calendar_list' | 'calendar_sync' | 'calendar_watch' | 'calendar_push' | 'drive_import' | 'operation_reconcile' | 'gmail_sent_style';
 export type GoogleJob = {
   id: string; office_id: string; user_id: string; connection_id: string; kind: GoogleJobKind; runtime: 'edge' | 'node';
   subject_id: string | null; dedupe_key: string | null; status: string; attempts: number; lease_token: string;

@@ -41,10 +41,10 @@ const select = `SELECT k.id, k.document_id AS "documentId", d.original_name AS n
 
 async function scopeRows(owner: Owner, scope: KnowledgeScope, db: Transaction = (owner as WorkspaceContext).contentTransaction ?? database) {
   const rows = scope === 'office'
-    ? await db.prepare(`${select} AND k.user_id IS NULL ORDER BY k.created_at, k.id`).all(owner.officeId, owner.userId) as Knowledge[]
-    : await db.prepare(`${select} AND k.user_id = ? ORDER BY k.created_at, k.id`).all(owner.officeId, owner.userId, owner.userId) as Knowledge[];
-  const visible: Knowledge[] = [];
-  for (const stored of rows as (Knowledge & { note_policy: unknown })[]) {
+    ? await db.prepare(`${select} AND k.user_id IS NULL ORDER BY k.created_at, k.id`).all(owner.officeId, owner.userId) as (Knowledge & { note_policy: unknown })[]
+    : await db.prepare(`${select} AND k.user_id = ? ORDER BY k.created_at, k.id`).all(owner.officeId, owner.userId, owner.userId) as (Knowledge & { note_policy: unknown })[];
+  if (!rows.length) return [];
+  const resolved = await Promise.all(rows.map(async stored => {
     const { note_policy, ...row } = stored;
     try {
       const file = await observeVaultFile(owner.userId, row.documentId, db);
@@ -54,16 +54,18 @@ async function scopeRows(owner: Owner, scope: KnowledgeScope, db: Transaction = 
         try { await assertPolicyAccess(owner.userId, policy, db); policies.push(policy); }
         catch (error) { if (!(error instanceof CapabilityError)) throw error; row.note = ''; }
       }
-      visible.push(contentResult(row, policies, [{ kind: 'knowledge-note', id: row.id, version: row.version, digest: contentDigest('', row.note) },
-        { kind: 'document', id: row.documentId, version: file.version, digest: file.sha256 }]));
-    } catch (error) { if (!(error instanceof CapabilityError)) throw error; }
-  }
-  return visible;
+      return contentResult(row, policies, [{ kind: 'knowledge-note', id: row.id, version: row.version, digest: contentDigest('', row.note) },
+        { kind: 'document', id: row.documentId, version: file.version, digest: file.sha256 }]);
+    } catch (error) {
+      if (!(error instanceof CapabilityError)) throw error;
+      return null;
+    }
+  }));
+  return resolved.filter((item): item is Knowledge => item !== null);
 }
 
 export async function listKnowledge(owner: Owner) {
-  const office = await scopeRows(owner, 'office');
-  const personal = await scopeRows(owner, 'personal');
+  const [office, personal] = await Promise.all([scopeRows(owner, 'office'), scopeRows(owner, 'personal')]);
   return mapContentResult({ office, personal }, ...office, ...personal);
 }
 
@@ -119,20 +121,26 @@ export async function knowledgePrompt(owner: Owner, options: { budget?: number; 
   const budget = options.budget ?? ALWAYS_BUDGET;
   const searchable = options.searchable ?? true;
   const { office, personal } = await listKnowledge(owner);
+  const all = [...office, ...personal];
+  if (!all.length) return '';
 
   const seen = new Set<string>();
   const admitted = new Set((await ((owner as WorkspaceContext).contentTransaction ?? database).prepare(`SELECT d.id FROM vault_document d LEFT JOIN vault_case c ON c.id=d.case_id
     WHERE d.id IN (SELECT jsonb_array_elements_text(?::jsonb)) AND (d.case_id IS NULL OR c.deleted_at IS NULL AND c.lume_enabled)`)
-    .all<{id:string}>(JSON.stringify([...office,...personal].map(item=>item.documentId)))).map(row=>row.id));
-  const ready = [...office, ...personal].filter(item => admitted.has(item.documentId) && item.status === 'ready' && !seen.has(item.documentId) && seen.add(item.documentId));
-  const fixed: string[] = [];
+    .all<{id:string}>(JSON.stringify(all.map(item=>item.documentId)))).map(row=>row.id));
+  const ready = all.filter(item => admitted.has(item.documentId) && item.status === 'ready' && !seen.has(item.documentId) && seen.add(item.documentId));
+  const fixedCandidates: Knowledge[] = [];
   const search: Knowledge[] = [];
-  let used = 0;
+  let projected = 0;
   for (const item of ready) {
-    if (item.mode === 'search') { search.push(item); continue; }
-
-    if (item.characters > budget - used) { search.push(item); continue; }
-    const source = await observeDocument(owner.userId, item.documentId);
+    if (item.mode === 'search' || item.characters > budget - projected) { search.push(item); continue; }
+    projected += item.characters;
+    fixedCandidates.push(item);
+  }
+  const observed = await Promise.all(fixedCandidates.map(async item => ({ item, source: await observeDocument(owner.userId, item.documentId) })));
+  const fixed: string[] = [];
+  let used = 0;
+  for (const { item, source } of observed) {
     const text = source.content.trim();
     if (!text) continue;
     if (used + text.length > budget) { search.push(item); continue; }

@@ -255,6 +255,26 @@ export async function drainHonchoOutbox(options: { owner?: Owner; limit?: number
 }
 
 /**
+ * Drains only pending Honcho workspace/session deletions without dispatching new outbox writes.
+ * Used after migrating to local bounded memory (`0142_agent_memory_local.sql`) so legacy remote
+ * workspaces still get cleanly purged on `clearMemory`, conversation delete, or `purgeOffice`.
+ */
+export async function drainHonchoDeletions(options: { owner?: Owner; limit?: number } = {}) {
+  const config = honchoConfig();
+  if (!config) return { deletions: 0 };
+  const limit = options.limit ?? 50;
+  const scope = options.owner ? 'AND office_id=? AND user_id=?' : '';
+  const scopeValues = options.owner ? [options.owner.officeId, options.owner.userId] : [];
+  const deletions = await database.prepare(`SELECT id, workspace_id, session_id, attempts FROM honcho_deletion d WHERE state='pending' AND attempts<? ${scope}
+      AND NOT EXISTS (SELECT 1 FROM honcho_outbox o WHERE o.office_id=d.office_id AND o.user_id=d.user_id AND o.lease_until>=CURRENT_TIMESTAMP)
+    ORDER BY created_at LIMIT ?`)
+    .all<{ id: string; workspace_id: string; session_id: string | null; attempts: number }>(MAX_ATTEMPTS * 3, ...scopeValues, limit);
+  let accepted = 0;
+  for (const row of deletions) if (await requestDeletion(config, row)) accepted++;
+  return { deletions: accepted };
+}
+
+/**
  * "Esquecer": the next read and write use a new generation at once; what was queued for the old
  * one is dropped, and the old workspace is deleted remotely in the background.
  */

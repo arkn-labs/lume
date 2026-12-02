@@ -2,6 +2,7 @@ import 'server-only';
 import { billingOwner } from './billing/origin';
 import { randomUUID } from 'node:crypto';
 import { Agent } from '@mastra/core/agent';
+import type { SystemMessage } from '@mastra/core/llm';
 import { Mastra } from '@mastra/core';
 import { noopLogger } from '@mastra/core/logger';
 import { RequestContext } from '@mastra/core/request-context';
@@ -34,7 +35,7 @@ export type { ResolvedTaskModel };
 export type AgentFeatures = { memory?: MastraMemory; inputProcessors?: InputProcessor[]; outputProcessors?: OutputProcessor[] };
 type EffortCredential = ModelCredential & { effort?: ReasoningEffort | null };
 
-function agentFor(config: EffortCredential, instructions: string, tools?: Record<string, unknown>, features: AgentFeatures = {}, protectedFetch?: typeof fetch, dispatchOnce=false) {
+function agentFor(config: EffortCredential, instructions: SystemMessage, tools?: Record<string, unknown>, features: AgentFeatures = {}, protectedFetch?: typeof fetch, dispatchOnce=false) {
   const agent = new Agent({
     id: 'k5',
     name: 'Justisia',
@@ -80,7 +81,7 @@ export function requestContextFor(config: EffortCredential, options: { promptCac
  */
 export async function createAgent(
   task: AiTaskKey | ResolvedTaskModel,
-  instructions = groundedInstructions,
+  instructions: SystemMessage = groundedInstructions,
   tools?: Record<string, unknown>,
   features?: AgentFeatures,
 ) {
@@ -233,7 +234,8 @@ export type StructuredCompletion<T> = {
 export type StructuredOptions<T = unknown> = {
   billingOrigin?: import('./billing/origin').BillingOrigin | null;
   admission: ContentAdmission;
-  instructions?: string; timeoutMs?: number; maxOutputTokens?: number; signal?: AbortSignal;
+  instructions?: SystemMessage; timeoutMs?: number; maxOutputTokens?: number; signal?: AbortSignal;
+  promptCache?: boolean;
   image?: { bytes: Uint8Array; mimeType: string };
   images?: { bytes: Uint8Array; mimeType: string }[];
   /** Cheap quality signals computed from the answer, stored with the usage (for example, rejected citations). */
@@ -293,7 +295,7 @@ export async function generateStructured<T extends z.ZodType>(officeId: string, 
         if(injectedDispatched)throw new Error('Attempt already dispatched.');
         injectedDispatched=true;await options.completion?.onDispatch(digest);
       }}) : await agent.generate(message, {
-        requestContext: requestContextFor(config),
+        requestContext: requestContextFor(config, { promptCache: options.promptCache }),
         // Mastra would throw on an invalid answer and drop its usage; the schema check below decides instead.
         structuredOutput: { schema, errorStrategy: 'warn' },
         maxSteps: 1,

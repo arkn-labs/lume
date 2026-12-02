@@ -25,6 +25,7 @@ import * as vault from '@/lib/application/vault-service';
 import * as docxRevision from '@/lib/application/docx-revision-service';
 import * as runs from '@/lib/application/runs-service';
 import * as artifacts from '@/lib/application/artifacts-service';
+import * as petitionModels from '@/lib/petition-models/service';
 import * as conversations from '@/lib/application/conversations-service';
 import * as citations from '@/lib/application/citations-service';
 import * as knowledge from '@/lib/application/knowledge-service';
@@ -247,12 +248,16 @@ const executors: { [N in CapabilityName]: Executor } = {
   k5_artifacts_set_export_options: artifacts.setArtifactExportOptions,
   k5_artifacts_export_docx: artifacts.exportArtifactDocx,
   k5_artifacts_export_pdf: artifacts.exportArtifactPdf,
+  k5_petition_models_list: petitionModels.listPetitionModels,
+  k5_petition_models_get: petitionModels.getPetitionModel,
   k5_conversations_list: conversations.listConversations,
   k5_conversations_get: conversations.getConversation,
   k5_conversations_create: conversations.createNewConversation,
   k5_conversations_rename: conversations.renameConversation,
   k5_conversations_delete: conversations.deleteConversation,
   k5_memory_get: conversations.getMemory,
+  k5_memory_upsert: conversations.upsertAgentMemory,
+  k5_memory_delete: conversations.deleteAgentMemoryEntry,
   k5_memory_clear: conversations.clearAgentMemory,
   k5_context_set_sources: knowledge.setScopeSources,
   k5_judicial_list_sources: judicial.listJudicialSources,
@@ -638,12 +643,16 @@ export function toolSummary(name: string, result: unknown, failed: boolean): str
     k5_artifacts_set_export_options: 'Atualizou as preferências de exportação do documento',
     k5_artifacts_export_docx: 'Exportou documento DOCX',
     k5_artifacts_export_pdf: 'Preparou a exportação PDF',
+    k5_petition_models_list: 'Consultou modelos de documentos',
+    k5_petition_models_get: 'Leu o modelo de documento',
     k5_conversations_list: 'Consultou histórico de conversas',
     k5_conversations_get: 'Consultou uma conversa',
     k5_conversations_create: 'Criou uma nova conversa',
     k5_conversations_rename: 'Renomeou uma conversa',
     k5_conversations_delete: 'Excluiu uma conversa',
     k5_memory_get: 'Consultou a memória',
+    k5_memory_upsert: 'Anotou na memória',
+    k5_memory_delete: 'Removeu uma anotação da memória',
     k5_memory_clear: 'Apagou a memória',
     updateWorkingMemory: 'Atualizou a memória',
     k5_context_set_sources: 'Definiu o escopo de documentos',

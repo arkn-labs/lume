@@ -91,10 +91,21 @@ const server = createServer(async (request, response) => {
       let size = 0;
       for await (const chunk of request) {
         size += chunk.length;
-        if (size > 2_100_000) { response.writeHead(413).end(); return; }
+        if (size > 3_100_000) { response.writeHead(413).end(); return; }
         chunks.push(chunk);
       }
-      const input = z.object({ title: z.string().max(500), content: z.string().max(500_000), officeName: z.string().max(200).nullish() }).parse(JSON.parse(Buffer.concat(chunks).toString('utf8')));
+      const brandingSchema = z.object({
+        officeName: z.string().max(200),
+        subtitle: z.string().max(200).optional(),
+        address: z.string().max(240).optional(),
+        phone: z.string().max(60).optional(),
+        email: z.string().max(160).optional(),
+        footerText: z.string().max(240).optional(),
+        variant: z.enum(['logo-left', 'two-column', 'simple', 'minimal']).optional(),
+        brandColor: z.string().max(16).optional(),
+        logoDataUri: z.string().max(750_000).optional(),
+      }).nullish();
+      const input = z.object({ title: z.string().max(500), content: z.string().max(500_000), officeName: z.string().max(200).nullish(), branding: brandingSchema }).parse(JSON.parse(Buffer.concat(chunks).toString('utf8')));
       const { renderPdfcnDocument } = await import('../src/lib/document-pdfcn-node');
       const pdf = await renderPdfcnDocument(input);
       response.writeHead(200, { 'Content-Type': 'application/pdf', 'Cache-Control': 'no-store' }).end(pdf);

@@ -3,7 +3,7 @@ import { database } from '@/lib/database';
 import { createConversation, conversation, renameConversation as storeRenameConversation } from '@/lib/ai-store';
 import { requireAgentApproval } from './approvals-service';
 import { caseAccess } from '@/lib/collaboration/access';
-import { forgetThread, describeMemory, clearMemory } from '@/lib/agent-memory';
+import { forgetThread, describeMemory, clearMemory, upsertMemoryEntry, removeMemoryEntryById } from '@/lib/agent-memory';
 import { CapabilityError } from '@/lib/capabilities/errors';
 import type { CapabilityInput, CapabilityOutput } from '@/lib/capabilities/contracts';
 import type { WorkspaceContext } from './context';
@@ -71,6 +71,25 @@ export async function deleteConversation(context: WorkspaceContext, input: Capab
 
 export async function getMemory(context: WorkspaceContext): Promise<CapabilityOutput<'k5_memory_get'>> {
   return describeMemory(context);
+}
+
+export async function upsertAgentMemory(
+  context: WorkspaceContext,
+  input: CapabilityInput<'k5_memory_upsert'>,
+): Promise<CapabilityOutput<'k5_memory_upsert'>> {
+  const result = await upsertMemoryEntry(context, { ...input, source: 'agent' });
+  return {
+    entry: { id: result.entry.id, category: result.entry.category, content: result.entry.content },
+    totalEntries: result.totalEntries,
+    remainingChars: result.remainingChars,
+  };
+}
+
+export async function deleteAgentMemoryEntry(
+  context: WorkspaceContext,
+  input: CapabilityInput<'k5_memory_delete'>,
+): Promise<CapabilityOutput<'k5_memory_delete'>> {
+  return removeMemoryEntryById(context, input.id);
 }
 
 export async function clearAgentMemory(context: WorkspaceContext): Promise<CapabilityOutput<'k5_memory_clear'>> {

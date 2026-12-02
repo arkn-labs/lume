@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { CanvasResource } from '@/components/lume/workspace-context';
 import { canonicalCanvasHref } from '@/lib/lume-workspace';
 import { VaultCaseView } from "@/components/vault-case-view";
+import { CaseOnboardingStrip } from "@/components/onboarding/case-onboarding-strip";
 import { requireWorkspace } from "@/lib/session";
 import { countVaultDocuments, findVaultCase, findVaultFolder, listVaultDocuments, listVaultFolders, vaultFolderPath } from "@/lib/vault";
 import { caseAccess } from '@/lib/collaboration/access';
@@ -50,6 +51,7 @@ async function VaultCasePage({ params, searchParams }: Props) {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <CanvasResource resource={{ kind: 'case', caseId: id, folderId, href, title: folder ? `${vaultCase.name} · ${folder.name}` : vaultCase.name }} />
+      <CaseOnboardingStrip context="case" caseId={vaultCase.id} />
       <VaultCaseView
         key={`${vaultCase.id}:${folderId ?? 'root'}`}
         vaultCase={vaultCase}

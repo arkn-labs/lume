@@ -85,6 +85,8 @@ export const writeCapabilities: ReadonlySet<CapabilityName> = new Set<Capability
   'k5_judicial_unlink_case',
   'k5_knowledge_reindex',
   'k5_memory_clear',
+  'k5_memory_delete',
+  'k5_memory_upsert',
   'k5_messages_mark_read',
   'k5_messages_revoke_share',
   'k5_messages_send',

@@ -8,6 +8,9 @@ import { personPolicy } from '@/lib/content-policy';
 import type { Questions } from '@typesafe-ai/sdk';
 import { z } from 'zod';
 import { assertCapabilityAllowed, type WorkspaceContext } from '@/lib/application/context';
+import { instructionsPrompt } from '@/lib/agent-instructions';
+import { memoryPrompt } from '@/lib/agent-memory';
+import { officeIdentityPrompt } from '@/lib/office-profile';
 import { generateStructured, type StructuredOptions } from '@/lib/ai-runtime';
 import { CapabilityError } from '@/lib/capabilities/errors';
 import { evaluate, type DecisionTransport } from '@/lib/typesafe/client';
@@ -57,7 +60,13 @@ const nameOf = (value: string) => value.replace(/<[^<>]*>/g, '').replace(/"/g, '
 const clip = (value: string, max: number) => value.length > max ? `${value.slice(0, max - 1)}…` : value;
 
 async function write<T extends z.ZodType>(context: WorkspaceContext, task: 'summary.email_digest' | 'summary.email_thread', prompt: string, schema: T, options: Omit<StructuredOptions<z.output<T>>, 'admission'>, generate: Generate) {
-  return generate(context.officeId, context.userId, task, prompt, schema, { instructions: writerInstructions, ...options, admission: contentAdmission(context, prompt, [await privateGenerationPolicy(context)], { capability: 'k5_gmail_get_thread' }) });
+  const [identity, rules, memory] = await Promise.all([
+    officeIdentityPrompt(context).catch(() => ''),
+    instructionsPrompt(context, 'chat').catch(() => ''),
+    memoryPrompt(context, { includeIds: false }).catch(() => ''),
+  ]);
+  const instructions = [writerInstructions, identity, rules, memory].filter(Boolean).join('\n\n');
+  return generate(context.officeId, context.userId, task, prompt, schema, { instructions, ...options, admission: contentAdmission(context, prompt, [await privateGenerationPolicy(context)], { capability: 'k5_gmail_get_thread' }) });
 }
 
 async function jevReady() {

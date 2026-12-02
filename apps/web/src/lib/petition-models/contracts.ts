@@ -7,10 +7,12 @@ export const petitionAreas = {
 export const petitionCategories = {
   initial: 'Petição inicial', defense: 'Defesa', appeal: 'Recurso',
   statement: 'Manifestação', request: 'Requerimento',
+  contract: 'Contrato', opinion: 'Parecer', notice: 'Notificação',
+  email: 'E-mail', other: 'Outro',
 } as const;
 
 export const areaSchema = z.enum(['general', 'civil', 'consumer', 'family', 'labor', 'social_security']);
-export const categorySchema = z.enum(['initial', 'defense', 'appeal', 'statement', 'request']);
+export const categorySchema = z.enum(['initial', 'defense', 'appeal', 'statement', 'request', 'contract', 'opinion', 'notice', 'email', 'other']);
 const id = z.string().min(1).max(128);
 export const modelRefSchema = z.object({ kind: z.enum(['base', 'own']), id, version: z.number().int().positive() });
 export const readModelSchema = modelRefSchema.extend({ version: z.coerce.number().int().positive().optional() });

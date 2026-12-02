@@ -43,8 +43,9 @@ import { instructionsPrompt } from '@/lib/agent-instructions';
 import { knowledgePrompt } from '@/lib/agent-knowledge';
 import { artifactProvenance, documentDependencies, mergeDependencies, readProvenance, recordProvenance, sourceAccess } from '@/lib/case-pages/provenance';
 import { getPage } from '@/lib/case-pages/service';
-import { agentMemory, memoryInstructions, memoryResource, readMemory } from '@/lib/agent-memory';
-import { drainHonchoOutbox, honchoContext, queueMemoryChange } from '@/lib/honcho-memory';
+import { memoryInstructions, memoryPrompt, readMemory } from '@/lib/agent-memory';
+import { officeIdentityPrompt } from '@/lib/office-profile';
+import { buildChatSystemPrompt } from '@/lib/chat-prompt-layers';
 import { recordMemoryExample } from '@/lib/usage-evaluation/record';
 import { webSearchFor, type WebPage } from '@/lib/agent-web-search';
 import { resolveTaskModel } from '@/lib/ai-connections';
@@ -225,7 +226,12 @@ async function runChatAttempt(turn: ChatTurn, writer: UIMessageStreamWriter, sto
     });
     const chatModel = await resolveTaskModel('agent.chat');
     const provider = chatModel.provider;
-    const [writingRules, knowledge, learned] = await Promise.all([instructionsPrompt(owner, 'chat', context.contentSources), knowledgePrompt(owner, { policies: context.contentSources }), honchoContext(owner)]);
+    const [writingRules, knowledge, memoryBlock, officeIdentity] = await Promise.all([
+      instructionsPrompt(owner, 'chat', context.contentSources),
+      knowledgePrompt(owner, { policies: context.contentSources }),
+      delegation ? Promise.resolve('') : memoryPrompt(owner),
+      officeIdentityPrompt(owner).catch(() => ''),
+    ]);
     const focusedId = body.document?.kind === 'artifact' ? body.document.id : undefined;
     const focused = focusedId ? await ownedArtifact(database, owner, focusedId) : undefined;
     const focusedPage = body.document?.kind === 'case-page' ? (await getPage(context, { caseId: body.document.caseId, pageId: body.document.id })).page : null;
@@ -248,7 +254,7 @@ async function runChatAttempt(turn: ChatTurn, writer: UIMessageStreamWriter, sto
     memoryBefore = memory.memory;
     await recordProvenance(context, 'conversation', id, {
       complete: (previousProvenance?.complete ?? (messages.length === 1 && messages[0].role === 'user'))
-        && focusProvenance.complete && !knowledge && !learned && !memory.memory && !writingRules
+        && focusProvenance.complete && !knowledge && !memoryBlock && !memory.memory && !writingRules
         && !body.attachments.length && !messages.some(message => message.parts.some(part => part.type === 'data-attachment')),
       dependencies: mergeDependencies(await documentDependencies(scopeDocuments.map(doc => doc.id)), focusProvenance.dependencies,
         focusedPage ? [{ kind: 'page', id: focusedPage.id, caseId: focusedPage.caseId }] : [], body.caseId ? [{ kind: 'case', id: body.caseId }] : []),
@@ -283,7 +289,7 @@ async function runChatAttempt(turn: ChatTurn, writer: UIMessageStreamWriter, sto
       for (const [docId, file] of mentionedContext.observedFiles) observedFiles.set(docId, file);
       await recordProvenance(context, 'conversation', id, {
         complete: (previousProvenance?.complete ?? (messages.length === 1 && messages[0].role === 'user'))
-          && focusProvenance.complete && mentionedContext.complete && !knowledge && !learned && !memory.memory && !writingRules
+          && focusProvenance.complete && mentionedContext.complete && !knowledge && !memoryBlock && !memory.memory && !writingRules
           && !body.attachments.length && !messages.some(message => message.parts.some(part => part.type === 'data-attachment')),
         dependencies: mergeDependencies(
           await documentDependencies(scopeDocuments.map(doc => doc.id)),
@@ -305,21 +311,33 @@ async function runChatAttempt(turn: ChatTurn, writer: UIMessageStreamWriter, sto
       tabs: body.canvas.tabs,
     }) : '';
     for (const policy of context.contentSources ?? []) await assertSourcesAdmitted(policy);
-    const { agent, config } = await createAgent(
-      chatModel,
-      [
-        toolInstructions, permissionInstructions(body.permissionMode), skillsPrompt(), playbooksPrompt(), ...[writingRules, knowledge].filter(Boolean), memoryInstructions, ...(learned ? [learned] : []), clockContext(new Date(), body.timeZone ?? 'America/Sao_Paulo'),
-        ...(delegation ? ['Na tarefa delegada, depois de entregar a parte independente, use k5_delegation_wait_for_person só para uma decisão material que realmente dependa da pessoa. Nunca repita uma ação com efeito incerto: indique como conferir no destino.'] : []),
-        ...(checkpoint ? ['Esta é a única retomada automática, somente de consulta. O último trecho e os resultados no histórico são o checkpoint, não uma nova tarefa. Continue dali: não repita atos ou propostas, confira os resultados autorizados que precisar e diga o que ficou pendente. Não declare como salvo ou enviado o que não puder comprovar.'] : []),
-        selectedFileManifest, ...(canvasDescription ? [canvasDescription] : []),
+    const systemInstructions = buildChatSystemPrompt({
+      staticGlobal: [toolInstructions, skillsPrompt(), playbooksPrompt()],
+      officeStable: [
+        permissionInstructions(body.permissionMode),
+        officeIdentity,
+        writingRules,
+        knowledge,
+        ...(delegation ? [] : [memoryInstructions, memoryBlock]),
+      ],
+      turnDynamic: [
+        clockContext(new Date(), body.timeZone ?? 'America/Sao_Paulo'),
+        delegation ? 'Na tarefa delegada, depois de entregar a parte independente, use k5_delegation_wait_for_person só para uma decisão material que realmente dependa da pessoa. Nunca repita uma ação com efeito incerto: indique como conferir no destino.' : '',
+        checkpoint ? 'Esta é a única retomada automática, somente de consulta. O último trecho e os resultados no histórico são o checkpoint, não uma nova tarefa. Continue dali: não repita atos ou propostas, confira os resultados autorizados que precisar e diga o que ficou pendente. Não declare como salvo ou enviado o que não puder comprovar.' : '',
+        selectedFileManifest,
+        canvasDescription,
         `Contexto visível quando a pessoa enviou este pedido: ${JSON.stringify(visibleContext)}.`,
         researchScope,
-        ...(mentionedScope ? [mentionedScope] : []),
-        ...(documentFocus ? [documentFocus] : []),
-      ].join('\n\n'),
+        mentionedScope,
+        documentFocus,
+      ],
+      anthropicCache: provider === 'anthropic',
+    });
+    const { agent, config } = await createAgent(
+      chatModel,
+      systemInstructions,
       tools,
-      { memory: delegation ? undefined : await agentMemory(async () => { await recordProvenance(context, 'conversation', id, { complete: false, dependencies: [] }); }),
-        inputProcessors: [...(toolChanges ? [toolChangesProcessor(selection)] : []), steeringProcessor] },
+      { inputProcessors: [...(toolChanges ? [toolChangesProcessor(selection)] : []), steeringProcessor] },
     );
 
     const next = await traceAgentTurn({ task: 'chat', provider: config.provider, modelId: config.modelId }, async span => {
@@ -425,7 +443,6 @@ async function runChatAttempt(turn: ChatTurn, writer: UIMessageStreamWriter, sto
           ...(toolChanges ? {} : { prepareStep: () => ({ activeTools: selection.activeTools() }) }),
           modelSettings: { maxOutputTokens: MAX_STEP_OUTPUT_TOKENS },
           abortSignal: signal,
-          ...(delegation ? {} : { memory: { thread: id, resource: memoryResource(owner) } }),
 
           onStepFinish: async step => {
             for (const link of webSearchLinks(step)) consultedLinks.add(link);
@@ -635,10 +652,6 @@ async function runChatAttempt(turn: ChatTurn, writer: UIMessageStreamWriter, sto
       return resume && saved ? finalMessage : undefined;
     }, { root: true });
     if (next || delegation) return next;
-    try {
-      await queueMemoryChange(owner, id, (await readMemory(owner)).memory);
-      await drainHonchoOutbox({ owner, limit: 5 });
-    } catch (error) { captureOperationalError(error, 'honcho.queue'); }
   } finally {
     attemptDone.abort();
   }

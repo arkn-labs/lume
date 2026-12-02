@@ -13,7 +13,7 @@ import { captureOperationalError, observeSchedule } from '../lib/observability/r
 import { tutorialVideoResponse } from '../lib/tutorial-video-response';
 import { withTrademarkEnvironment } from '../lib/research/trademarks/environment';
 import { pendingTrademarkTasks } from '../lib/research/trademarks/worker';
-import { drainHonchoOutbox } from '../lib/honcho-memory';
+import { drainHonchoDeletions } from '../lib/honcho-memory';
 import { withSignBackgroundRunner } from '../lib/sign/background';
 import { deliverSignNotices } from '../lib/sign/delivery';
 import { drainSignFinalizations, expireSignEnvelopes } from '../lib/sign/finalization';
@@ -36,8 +36,8 @@ export default withSentry<WebEnv>(env => serverOptions('web', env), {
     return observeSchedule('lume-processors-dispatch', async () => {
     const pool = createPostgresPool(env.HYPERDRIVE.connectionString, { max: 2, idleTimeoutMillis: 0 });
     try {
-      // The learning memory's sends and deletions left over by chat turns (honcho-memory.ts).
-      await withPostgres(pool, () => drainHonchoOutbox({ limit: 50 })).catch(error => captureOperationalError(error, 'honcho.drain'));
+      // Drain any legacy Honcho workspace/session deletions queued by clearMemory or office purge.
+      await withPostgres(pool, () => drainHonchoDeletions({ limit: 50 })).catch(error => captureOperationalError(error, 'honcho.drain'));
       const searches = await withPostgres(pool, () => pendingTrademarkTasks());
       await Promise.allSettled(searches.map(id => env.TRADEMARK_RUNS.getByName(id).start(id)));
       await withPostgres(pool, () => expireSignEnvelopes()).catch(error => captureOperationalError(error, 'sign.expire'));

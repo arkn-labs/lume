@@ -19,6 +19,8 @@ import { agentSettingsCapabilities } from './agent-settings';
 import { portalCapabilities } from './portal';
 import { helpSearchInput, helpSearchOutput } from '@/lib/platform-help/contracts';
 import { AI_PROVIDERS } from '@/lib/ai-provider-names';
+import { MEMORY_CATEGORIES, MEMORY_ENTRY_MAX } from '@/lib/agent-memory-entries';
+import { listModelsSchema, modelsListSchema, modelResultSchema, readModelSchema } from '@/lib/petition-models/contracts';
 
 export type CapabilitySurface = 'agent' | 'webmcp';
 
@@ -462,6 +464,8 @@ export const capabilities = {
       title: z.string().trim().min(1).max(200).describe('Nome do documento, como a pessoa o reconheceria.'),
       instructions: z.string().trim().min(1).max(20_000).describe('O que redigir: tipo de documento, partes, pedidos, estrutura e tom.'),
       material: z.string().max(150_000).optional().describe('Fatos, trechos e referências que o documento deve usar, cada um com sua fonte. Inclua tudo de que o redator precisa: ele não vê a conversa nem os anexos.'),
+      referenceDocumentIds: z.array(identifier).max(3).optional().describe('IDs de até 3 documentos do Cofre/conhecimento do escritório para o servidor injetar como referência de estilo e estrutura (não copie o texto inteiro em material).'),
+      modelRef: z.object({ kind: z.enum(['base', 'own']), id: identifier }).optional().describe('Modelo da biblioteca do escritório (obtido por k5_petition_models_list) para o redator seguir como estrutura.'),
       validationIssues: z.array(reviewIssue).max(100).optional().describe('Pontos para revisão que você já identificou. Cada um vira um comentário no documento: informe title, reason com o motivo concreto da conferência e quote com o trecho exato a que se refere.'),
       includeOfficeHeader: z.boolean().optional().describe('Se true, inclui o nome do escritório no cabeçalho do PDF. Padrão: false.'),
       includeOfficeTemplate: z.boolean().optional().describe('Se false, omite também qualquer modelo Word timbrado (.docx) na prévia e exportação deste documento.'),
@@ -478,10 +482,26 @@ export const capabilities = {
       version: z.number().int().positive().describe('Versão lida em k5_artifacts_get ou devolvida pela última alteração.'),
       instructions: z.string().trim().min(1).max(20_000).describe('O que mudar no documento.'),
       material: z.string().max(150_000).optional().describe('Fatos, trechos e referências novos que a alteração deve usar, cada um com sua fonte.'),
+      referenceDocumentIds: z.array(identifier).max(3).optional().describe('IDs de até 3 documentos de referência estilística do escritório para o servidor injetar na revisão.'),
+      modelRef: z.object({ kind: z.enum(['base', 'own']), id: identifier }).optional().describe('Modelo de referência do escritório para orientar a revisão.'),
       validationIssues: z.array(reviewIssue).max(100).optional(),
       idempotencyKey,
     }),
     output: z.object({ artifact: artifactDto, citations: citationSummaryDto.optional() }),
+  },
+  k5_petition_models_list: {
+    module: 'artifacts', effect: 'read',
+    publish: ['agent'],
+    description: 'Lista os modelos de peças, contratos, pareceres, notificações e e-mails do escritório e do catálogo base. Use antes de k5_artifacts_draft para verificar se o escritório já tem um modelo próprio e passe modelRef ao redator.',
+    input: listModelsSchema,
+    output: modelsListSchema,
+  },
+  k5_petition_models_get: {
+    module: 'artifacts', effect: 'read',
+    publish: ['agent'],
+    description: 'Lê o conteúdo completo de um modelo específico (base ou próprio do escritório) identificado em k5_petition_models_list.',
+    input: readModelSchema,
+    output: modelResultSchema,
   },
   k5_artifacts_page: { exposure: 'artifact',
     module: 'artifacts', effect: 'write',
@@ -638,14 +658,36 @@ export const capabilities = {
   },
   k5_memory_get: {
     module: 'memory', effect: 'read',
-    description: 'Mostra o que a Justisia guardou na memória de trabalho sobre a pessoa neste escritório (preferências e pedidos para lembrar) e, em inferred, o que aprendeu sobre ela ao longo das conversas. inferred são inferências e podem estar erradas.',
+    description: 'Mostra o que a Justisia guardou na memória local sobre a pessoa neste escritório (preferências, convenções de redação, atuação e pedidos para lembrar).',
     input: z.object({}),
     output: z.object({ memory: z.string(), updatedAt: z.string().nullable(), inferred: z.array(z.string()) }),
     publish: ['agent'],
   },
+  k5_memory_upsert: {
+    module: 'memory', effect: 'write',
+    description: 'Adiciona ou atualiza uma anotação curta e durável na memória local da pessoa (estilo de trabalho, convenções de redação, área de atuação ou pedido explícito para lembrar). Informe id para atualizar uma nota existente. Nunca grave dados de casos, partes, clientes ou terceiros.',
+    input: z.object({
+      id: identifier.optional(),
+      category: z.enum(MEMORY_CATEGORIES),
+      content: z.string().trim().min(1).max(MEMORY_ENTRY_MAX),
+    }),
+    output: z.object({
+      entry: z.object({ id: identifier, category: z.enum(MEMORY_CATEGORIES), content: z.string() }),
+      totalEntries: z.number(),
+      remainingChars: z.number(),
+    }),
+    publish: ['agent'],
+  },
+  k5_memory_delete: {
+    module: 'memory', effect: 'write',
+    description: 'Remove uma anotação específica da memória local da pessoa pelo id quando ela mudar ou deixar de valer.',
+    input: z.object({ id: identifier }),
+    output: z.object({ deleted: z.boolean(), totalEntries: z.number() }),
+    publish: ['agent'],
+  },
   k5_memory_clear: {
     module: 'memory', effect: 'write',
-    description: 'Apaga a memória de trabalho da Justisia sobre a pessoa neste escritório e o que a Justisia aprendeu sobre ela ao longo das conversas. Use quando ela pedir para a Justisia esquecer.',
+    description: 'Apaga toda a memória da Justisia sobre a pessoa neste escritório. Use quando ela pedir para a Justisia esquecer tudo.',
     input: z.object({}),
     output: z.object({ cleared: z.boolean() }),
     publish: ['agent'],
