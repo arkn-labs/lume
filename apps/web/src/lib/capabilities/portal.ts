@@ -17,7 +17,7 @@ export const portalCapabilities = {
     description: 'Revoga o acesso do cliente ao portal. Exige a versão consultada.',
     input: revokePortalInput.extend(confirmation), output: portalManageDto },
   k5_portal_publish_artifact: { module: 'portal', effect: 'write',
-    description: 'Publica uma versão autorizada de um documento pessoal do Sig como PDF no Portal do cliente. Informe a versão atual, o cliente e o documento. Preserva o original.',
+    description: 'Publica uma versão autorizada de um documento pessoal da Justisia como PDF no Portal do cliente. Informe a versão atual, o cliente e o documento. Preserva o original.',
     input: publishArtifactInput.extend(confirmation), output: z.object({ id: z.string() }) },
   k5_portal_publish_attachment: { module: 'portal', effect: 'write', publish: ['agent'],
     description: 'Publica uma cópia de um PDF anexado nesta conversa no Portal do cliente. Use attachmentId do manifesto de anexos, nunca caminho local ou URL. O original do chat é preservado.',

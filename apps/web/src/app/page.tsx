@@ -21,7 +21,7 @@ import { turnstileSiteKey } from "@/lib/turnstile";
 import { cn } from "@/lib/utils";
 import { BRAND_CANONICAL, BRAND_SITE_URL } from "@/lib/brand";
 
-const title = "Signum | Software jurídico para advogados e escritórios";
+const title = "Justisia | Software jurídico para advogados e escritórios";
 const description = BRAND_CANONICAL;
 const siteUrl = BRAND_SITE_URL;
 
@@ -39,10 +39,10 @@ const metadata: Metadata = {
     type: "website",
     locale: "pt_BR",
     url: siteUrl,
-    siteName: "Signum",
+    siteName: "Justisia",
     title,
     description,
-    images: [{ url: `${siteUrl}icons/icon-512.png`, width: 512, height: 512, alt: "Signum" }],
+    images: [{ url: `${siteUrl}icons/icon-512.png`, width: 512, height: 512, alt: "Justisia" }],
   },
   twitter: { card: "summary", title, description, images: [`${siteUrl}icons/icon-512.png`] },
 };
@@ -64,30 +64,30 @@ async function access(searchParams: SearchParams) {
 /** What the product already does, set under the access like figures on a statement. */
 const facts = [
   { label: "Cada citação", value: "conferida na fonte" },
-  { label: "Permissões do Sig", value: "você escolhe quando confirmar" },
+  { label: "Permissões da Justisia", value: "você escolhe quando confirmar" },
   { label: "Cada escritório", value: "vê só os próprios casos" },
   CLIENT_COPY.hero,
 ];
 
 const questions = [
-  { q: "Para quem é a Signum?", a: "Para advogados autônomos e pequenos escritórios que querem reunir casos, documentos, prazos, clientes e playbooks num só lugar e trabalhar ao lado de um agente jurídico com conferência de fontes." },
-  { q: "O Sig age sozinho ou pede confirmação antes de alterar algo?", a: "Você escolhe no Modo de permissão, direto na conversa. No modo Manual, toda ação que cria, altera, apaga ou envia algo mostra antes o que vai fazer e só segue depois da sua confirmação. No modo Completo, o Sig executa diretamente usando apenas os seus acessos." },
-  { q: "Como o Sig trata as citações das minutas?", a: "O Sig compara cada citação com a fonte original e marca o resultado direto no texto — se confere, sustenta em parte, não tem fonte ou contradiz — junto aos comentários de revisão antes de você usar a peça." },
+  { q: "Para quem é a Justisia?", a: "Para advogados autônomos e pequenos escritórios que querem reunir casos, documentos, prazos, clientes e playbooks num só lugar e trabalhar ao lado de uma agente jurídica com conferência de fontes." },
+  { q: "A Justisia age sozinha ou pede confirmação antes de alterar algo?", a: "Você escolhe no Modo de permissão, direto na conversa. No modo Manual, toda ação que cria, altera, apaga ou envia algo mostra antes o que vai fazer e só segue depois da sua confirmação. No modo Completo, a Justisia executa diretamente usando apenas os seus acessos." },
+  { q: "Como a Justisia trata as citações das minutas?", a: "A Justisia compara cada citação com a fonte original e marca o resultado direto no texto — se confere, sustenta em parte, não tem fonte ou contradiz — junto aos comentários de revisão antes de você usar a peça." },
   { q: "Outros escritórios veem os meus casos?", a: "Não. Cada escritório acessa apenas os próprios casos e documentos, e você só compartilha um caso ou arquivo quando decide liberar." },
-  { q: "A minuta sai no formato do meu escritório?", a: "Sim. Envie o modelo do Word do escritório nas configurações do Sig e a peça sai em DOCX ou PDF com a fonte, as margens e o espaçamento dele." },
+  { q: "A minuta sai no formato do meu escritório?", a: "Sim. Envie o modelo do Word do escritório nas configurações da Justisia e a peça sai em DOCX ou PDF com a fonte, as margens e o espaçamento dele." },
   CLIENT_COPY.faq,
-  { q: "Funciona no celular?", a: "Sim. A Signum funciona no navegador do celular, pode ser instalada na tela inicial e avisa sobre prazos e tarefas." },
+  { q: "Funciona no celular?", a: "Sim. A Justisia funciona no navegador do celular, pode ser instalada na tela inicial e avisa sobre prazos e tarefas." },
 ];
 
-const website = { "@context": "https://schema.org", "@type": "WebSite", name: "Signum", url: siteUrl, inLanguage: "pt-BR" };
+const website = { "@context": "https://schema.org", "@type": "WebSite", name: "Justisia", url: siteUrl, inLanguage: "pt-BR" };
 const organization = {
   "@context": "https://schema.org",
   "@type": "Organization",
   "@id": `${siteUrl}#org`,
-  name: "Signum",
+  name: "Justisia",
   url: siteUrl,
   logo: `${siteUrl}icons/icon-512.png`,
-  email: "contato@lume.software",
+  email: "contato@justisia.com.br",
   description: BRAND_CANONICAL,
 };
 const faq = {
@@ -125,7 +125,7 @@ export default async function Landing({ searchParams }: { searchParams: SearchPa
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
     "@id": `${siteUrl}#app`,
-    name: "Signum",
+    name: "Justisia",
     applicationCategory: "BusinessApplication",
     applicationSubCategory: "Software jurídico",
     operatingSystem: "Web",
@@ -155,17 +155,17 @@ export default async function Landing({ searchParams }: { searchParams: SearchPa
           <div aria-hidden="true" className="sky-lines pointer-events-none absolute top-0 left-0 -z-10 h-[70%] w-[min(100%,720px)]" />
 
           <div className="relative z-10 mx-auto flex w-full max-w-[1320px] flex-1 flex-col px-6 pt-[calc(1.75rem+env(safe-area-inset-top))] sm:px-10 lg:pt-10">
-            <Link prefetch={false} href="/" aria-label="Signum, início" className="-ml-2 inline-flex min-h-11 items-center gap-2.5 self-start rounded-full px-2 text-[22px] font-medium tracking-[-0.02em] outline-none focus-visible:ring-2 focus-visible:ring-white">
-              <LumeLogo className="h-11" />Signum
+            <Link prefetch={false} href="/" aria-label="Justisia, início" className="-ml-2 inline-flex min-h-11 items-center gap-2.5 self-start rounded-full px-2 text-[22px] font-medium tracking-[-0.02em] outline-none focus-visible:ring-2 focus-visible:ring-white">
+              <LumeLogo className="h-11" />Justisia
             </Link>
             {/* The heading, the access and the facts sit close together, just under the mark. */}
             <div className="flex max-w-[480px] flex-col gap-6 pt-8 lg:pt-12 xl:max-w-[540px]">
               <div className="grid gap-4">
                 <h1 id="hero-title" className="text-[28px] leading-[1.18] font-normal tracking-[-0.025em] text-balance sm:text-[36px] xl:text-[40px]">
-                  <strong className="font-semibold text-white">A Signum</strong> confere cada citação na fonte.
+                  <strong className="font-semibold text-white">Peticione sem medo</strong> de citação inventada nem horas conferindo julgado na mão.
                 </h1>
                 <p className="max-w-[480px] text-[16px] leading-relaxed text-white/85 sm:text-[17px]">
-                  O escritório completo com o Sig, o agente jurídico que lê autos, segue playbooks, redige no seu modelo Word e trabalha ao lado de cada tela.
+                  Na Justisia, a agente jurídica lê os autos, redige no modelo Word do seu escritório e confere cada jurisprudência direto na fonte antes da peça sair.
                 </p>
               </div>
               <AccessCard anchor="acesso" {...card} />
@@ -183,7 +183,7 @@ export default async function Landing({ searchParams }: { searchParams: SearchPa
           {/* On a computer the hero fills the screen, so a glass pill at its foot says the page goes on. */}
           <div className="absolute bottom-16 left-1/2 z-10 hidden -translate-x-1/2 lg:block">
             <a href="#jornada" className={cn("glass inline-flex min-h-9 items-center gap-1.5 rounded-full px-4 text-[13.5px] text-foreground/75 hover:text-foreground", colorShift, focusRing)}>
-              Conheça a Signum<ArrowDownIcon className="size-4" aria-hidden="true" />
+              Conheça a Justisia<ArrowDownIcon className="size-4" aria-hidden="true" />
             </a>
           </div>
 
@@ -207,8 +207,8 @@ export default async function Landing({ searchParams }: { searchParams: SearchPa
         {/* The presentation: the fifteen-second film, played at half speed in a wide frame under its heading. */}
         <section id="apresentacao" aria-labelledby="apresentacao-title" className="scroll-mt-24 px-3 sm:px-6">
           <div className="mx-auto max-w-[1240px] px-2">
-            <h2 id="apresentacao-title" className="text-[40px] leading-[1.05] tracking-[-0.03em] text-balance sm:text-[52px] lg:text-[64px]">A Signum em 30 segundos</h2>
-            <p className="mt-5 max-w-[46ch] text-[17px] leading-relaxed text-pretty text-muted-foreground lg:text-[18px]">Do pedido ao Sig até a peça revisada: prazos, minutas, citações e clientes no mesmo lugar.</p>
+            <h2 id="apresentacao-title" className="text-[40px] leading-[1.05] tracking-[-0.03em] text-balance sm:text-[52px] lg:text-[64px]">A Justisia em 30 segundos</h2>
+            <p className="mt-5 max-w-[46ch] text-[17px] leading-relaxed text-pretty text-muted-foreground lg:text-[18px]">Do pedido à Justisia até a peça revisada: prazos, minutas, citações e clientes no mesmo lugar.</p>
           </div>
           <div className="mx-auto mt-12 max-w-[1320px] overflow-hidden rounded-4xl bg-day-sky lg:mt-16">
             <Suspense fallback={null}><ShowreelVideo className="block aspect-video w-full" /></Suspense>
@@ -233,13 +233,13 @@ export default async function Landing({ searchParams }: { searchParams: SearchPa
           </div>
         </section>
 
-        {/* Plans: the Plano Signum on the muted card and the extra modules beside it on paper. The prices are
+        {/* Plans: the Plano Justisia on the muted card and the extra modules beside it on paper. The prices are
             the ones offices pay today: the plan's from the billing settings, the modules' from Administração. */}
         <section id="planos" aria-labelledby="planos-title" className="scroll-mt-24 px-5 sm:px-8">
           <div className="mx-auto grid max-w-[1240px] gap-8 rounded-4xl bg-muted p-6 sm:p-12 lg:grid-cols-2 lg:gap-12">
             <div className="flex flex-col">
               <h2 id="planos-title" className="text-[36px] leading-[1.05] tracking-[-0.03em] text-balance sm:text-[44px] lg:text-[52px]">Um plano para o escritório, módulos quando precisar</h2>
-              <p className="mt-3 max-w-[50ch] text-[16px] leading-relaxed text-pretty text-muted-foreground">O Plano Signum cobre o dia a dia do escritório. Os módulos extras entram por um mês, sem fidelidade.</p>
+              <p className="mt-3 max-w-[50ch] text-[16px] leading-relaxed text-pretty text-muted-foreground">O Plano Justisia cobre o dia a dia do escritório. Os módulos extras entram por um mês, sem fidelidade.</p>
               <div className="mt-8 border-t border-line pt-6">
                 <h3 className="text-[17px] tracking-[-0.01em]">{PLAN_NAME}</h3>
                 <p className="mt-3 flex items-baseline gap-2">

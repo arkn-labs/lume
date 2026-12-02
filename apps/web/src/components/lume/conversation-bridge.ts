@@ -80,7 +80,7 @@ export function useConversationBridge(): ConversationBridge | null {
 export type AskSigOptions = { mode?: Extract<PanelMode, 'floating' | 'split' | 'focused'> };
 
 /**
- * The single contextual entry point into Sig: opens the right sheet and sends `prompt` as a new
+ * The single contextual entry point into Justisia: opens the right sheet and sends `prompt` as a new
  * conversation through the one mounted `AgentChat`. Returns false when no conversation can take
  * the request yet (for example, the AI data notice is still open); the panel still opens so the
  * person can continue from there. Never creates a second chat runtime.

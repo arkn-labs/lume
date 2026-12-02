@@ -12,7 +12,7 @@ const focusRing = "outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 const stages = [
   { title: "Triagem e atendimento", text: "Receba o cliente, organize o caso no Cofre e conduza a análise inicial com playbooks e propostas.", tags: ["Clientes", "Portal do cliente", "Cofre", "Propostas OAB", "Playbooks"] },
-  { title: "Pesquisa e estratégia", text: "Leia autos longos por texto ou voz, pesquise julgados com o Sig e monte cálculos com memória detalhada.", tags: ["Sig", "Autos OCR", "Jurisprudência", "Marcas WIPO", "Cálculos jurídicos"] },
+  { title: "Pesquisa e estratégia", text: "Leia autos longos por texto ou voz, pesquise julgados com a Justisia e monte cálculos com memória detalhada.", tags: ["Justisia", "Autos OCR", "Jurisprudência", "Marcas WIPO", "Cálculos jurídicos"] },
   { title: "Redação e protocolo", text: "Redija no modelo Word do escritório, revise citações e comentários no texto e separe os anexos para o PJe.", tags: ["Minutas DOCX", "Modelos de petição", "Citações", "Revisão", "Anexos PJe"] },
   { title: "Acompanhamento e gestão", text: "Controle prazos, publicações do DJEN, honorários, e-mails e toda a auditoria do escritório.", tags: ["Agenda e prazos", "Processos", "Honorários", "E-mails e mensagens", "Auditoria", "Integrações"] },
 ];
@@ -33,24 +33,24 @@ const moduleDetails: Record<string, { title: string; description: string }> = {
     description: "Consulte tabelas da OAB e monte propostas versionadas com contratação, êxito estimado e total antes de fechar com o cliente. Incluído no Financeiro do plano.",
   },
   "Playbooks": {
-    title: "Roteiros jurídicos prontos para o Sig",
+    title: "Roteiros jurídicos prontos para a Justisia",
     description: "Acione 13 playbooks de LGPD, Trabalhista, Contratos, Contencioso e Consumidor com critérios objetivos, semáforo de risco e prazos conferidos.",
   },
-  "Sig": {
-    title: "O agente jurídico ao lado de todas as telas",
-    description: "Peça por texto, áudio ou anexo sem repetir contexto: o Sig vê o caso ou documento aberto, lê referências com @ e segue as regras e a memória do escritório.",
+  "Justisia": {
+    title: "A agente jurídica ao lado de todas as telas",
+    description: "Peça por texto, áudio ou anexo sem repetir contexto: a Justisia vê o caso ou documento aberto, lê referências com @ e segue as regras e a memória do escritório.",
   },
   "Autos OCR": {
     title: "Leitura integral de autos e PDFs digitalizados",
-    description: "O Sig extrai texto de PDFs escaneados, arquivos Word com imagens e documentos longos para analisar o caso com base nos autos reais.",
+    description: "A Justisia extrai texto de PDFs escaneados, arquivos Word com imagens e documentos longos para analisar o caso com base nos autos reais.",
   },
   "Jurisprudência": {
-    title: "Busca de julgados na conversa com o Sig",
+    title: "Busca de julgados na conversa com a Justisia",
     description: "Pesquise precedentes com ementa, inteiro teor, pertinência ao caso e link para a fonte oficial antes de levar à minuta.",
   },
   "Marcas WIPO": {
     title: "Consulta de marcas na base WIPO",
-    description: "Peça ao Sig buscas de marcas nominativas ou figurativas no Global Brand Database para apoiar a análise inicial do caso.",
+    description: "Peça à Justisia buscas de marcas nominativas ou figurativas no Global Brand Database para apoiar a análise inicial do caso.",
   },
   "Cálculos jurídicos": {
     title: "16 calculadoras com memória de cálculo",
@@ -58,7 +58,7 @@ const moduleDetails: Record<string, { title: string; description: string }> = {
   },
   "Minutas DOCX": {
     title: "Minutas no modelo Word do escritório",
-    description: "O Sig redige e edita peças no editor integrado e exporta em DOCX ou PDF preservando a fonte, as margens e o espaçamento do seu modelo.",
+    description: "A Justisia redige e edita peças no editor integrado e exporta em DOCX ou PDF preservando a fonte, as margens e o espaçamento do seu modelo.",
   },
   "Modelos de petição": {
     title: "Biblioteca de modelos-base e próprios",
@@ -70,7 +70,7 @@ const moduleDetails: Record<string, { title: string; description: string }> = {
   },
   "Revisão": {
     title: "Revisão por comentários ao lado do texto",
-    description: "Revise pontos apontados pelo Sig, adicione seus comentários em qualquer trecho e envie os ajustes direto para a próxima versão da peça.",
+    description: "Revise pontos apontados pela Justisia, adicione seus comentários em qualquer trecho e envie os ajustes direto para a próxima versão da peça.",
   },
   "Anexos PJe": {
     title: "Separação automática de anexos para o PJe",
@@ -90,15 +90,15 @@ const moduleDetails: Record<string, { title: string; description: string }> = {
   },
   "E-mails e mensagens": {
     title: "Gmail integrado e mensagens entre escritórios",
-    description: "Leia o Gmail dentro da Signum, gere resumos por período, identifique prioridades, prepare rascunhos de resposta e troque mensagens e documentos com outros escritórios.",
+    description: "Leia o Gmail dentro da Justisia, gere resumos por período, identifique prioridades, prepare rascunhos de resposta e troque mensagens e documentos com outros escritórios.",
   },
   "Auditoria": {
     title: "Trilha de atividade e segurança do escritório",
-    description: "Consulte entradas, dispositivos, downloads, compartilhamentos e ações do Sig por pessoa e período, com exportação em CSV.",
+    description: "Consulte entradas, dispositivos, downloads, compartilhamentos e ações da Justisia por pessoa e período, com exportação em CSV.",
   },
   "Integrações": {
-    title: "Personalização do Sig e conta Google",
-    description: "Defina regras, base de conhecimento e modelo Word para o Sig, gerencie permissões e conecte Gmail, Google Agenda e Google Drive.",
+    title: "Personalização da Justisia e conta Google",
+    description: "Defina regras, base de conhecimento e modelo Word para a Justisia, gerencie permissões e conecte Gmail, Google Agenda e Google Drive.",
   },
 };
 

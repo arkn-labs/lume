@@ -11,7 +11,7 @@ export function PaperFrame({ officeName, narrow = false, children }: { officeNam
       <div aria-hidden="true" className="sky-lines pointer-events-none absolute top-0 left-0 -z-10 h-full w-[min(100%,720px)]" />
       <div className={cn('mx-auto flex w-full items-center justify-between gap-3 px-5 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-14 md:px-10 md:pb-16', narrow ? 'max-w-3xl' : 'max-w-6xl')}>
         <Link href="/" className="-ml-2 inline-flex min-h-11 items-center gap-2 rounded-full px-2 text-[15px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-white">
-          <LumeLogo className="h-5" />Signum
+          <LumeLogo className="h-5" />Justisia
         </Link>
         {officeName && <p className="min-w-0 truncate text-[15px] text-white/85">{officeName}</p>}
       </div>

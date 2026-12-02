@@ -17,8 +17,8 @@ export const tutorialModules: TutorialModule[] = [
   { id: 'honorarios', title: 'Honorários', audience: 'everyone', videos: [
     { id: 'parcelas-e-recebimentos', title: 'Registrar parcelas e recebimentos', description: 'Cadastre honorários e acompanhe os valores recebidos.', chapters: ['05-honorarios'] },
   ] },
-  { id: 'lume', title: 'Sig', audience: 'everyone', videos: [
-    { id: 'assistente', title: 'Conversar com o assistente', description: 'Inicie uma conversa e acompanhe a preparação de um documento.', chapters: ['06-lume'] },
+  { id: 'lume', title: 'Justisia', audience: 'everyone', videos: [
+    { id: 'assistente', title: 'Conversar com a Justisia', description: 'Inicie uma conversa e acompanhe a preparação de um documento.', chapters: ['06-lume'] },
   ] },
   { id: 'documentos', title: 'Documentos', audience: 'everyone', videos: [
     { id: 'revisao-e-exportacao', title: 'Revisar e exportar documentos', description: 'Confira o texto no editor e exporte em DOCX.', chapters: ['06b-documento'] },

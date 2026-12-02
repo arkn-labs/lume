@@ -44,7 +44,7 @@ function PlanSummary({ plan, level, root }: { plan: TaskModelPlan; level: Level;
   if (plan.status === "unconfigured") return <p className="text-sm text-subtle-foreground">{plan.message}</p>;
   if (plan.status === "disabled") return <p className="text-sm text-muted-foreground">{plan.reason === "unsupported" ? "Whisper do Cloudflare: o modelo do Agente não ouve áudio e não há conexão OpenAI ou Google ativa, então a gravação é transcrita pelo Workers AI. Escolha um modelo de transcrição para usar outro." : "Desativada."}</p>;
   const from = (origin: Origin) => sameLevel(origin, level) ? "definido aqui"
-    : origin.scope === "default" ? (root === "transcription" ? "padrão da Signum: o provider do Agente ou, se ele não ouve áudio, uma conexão OpenAI ou Google" : "padrão da Signum: primeira conexão ativa")
+    : origin.scope === "default" ? (root === "transcription" ? "padrão da Justisia: o provider do Agente ou, se ele não ouve áudio, uma conexão OpenAI ou Google" : "padrão da Justisia: primeira conexão ativa")
     : `herdado de ${labelOf(origin)}`;
   const effort = plan.effort ? `esforço ${reasoningEffortLabels[plan.effort].toLowerCase()}` : "esforço padrão do provider";
   const effortWhy = plan.effortNote === "unsupported" ? "o modelo não recebe esforço"
@@ -130,7 +130,7 @@ function Editor({ level, item, overview, catalogs, assignments, onSaved, onCance
   const provider = draft.model === "explicit" ? connection?.provider : parentPlan?.status === "ready" ? parentPlan.provider : undefined;
   const effectiveModelId = draft.model === "explicit" ? (draft.modelId.trim() || suggestions[0]) : parentPlan?.status === "ready" ? parentPlan.modelId : undefined;
   const effortAccepted = provider === undefined || supportsReasoningEffort(provider, effectiveModelId);
-  const inheritLabel = parent ? `Herdar de ${labelOf(parent)}` : group.key === "transcription" ? "Seguir o Agente (ou conexão OpenAI/Google)" : "Padrão da Signum (primeira conexão ativa)";
+  const inheritLabel = parent ? `Herdar de ${labelOf(parent)}` : group.key === "transcription" ? "Seguir o Agente (ou conexão OpenAI/Google)" : "Padrão da Justisia (primeira conexão ativa)";
 
   async function save(event: React.FormEvent) {
     event.preventDefault(); setBusy(true); setError("");

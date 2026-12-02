@@ -55,7 +55,7 @@ async function makePdf(): Promise<PDFDocument> {
 async function sealedWith(pki: TestPki, { timestamp = true } = {}) {
   return saveSealedPdf(await makePdf(), pki.seal, {
     name: 'Harbour & Finch',
-    reason: 'Selo de integridade do documento na Signum',
+    reason: 'Selo de integridade do documento na Justisia',
     timestampFetch: localFetch,
     timestampUrl: timestamp ? pki.timestampUrl : null,
   });
@@ -338,7 +338,7 @@ test('a self-made seal without a timestamp is left as it is', async () => {
     publicKeyEncoding: { format: 'pem', type: 'spki' },
   });
   const identity = createSelfSignedSealIdentity({ commonName: 'Selo de teste', privateKeyPem: privateKey, publicKeyPem: publicKey });
-  const sealed = await sealForTheLongTerm(await makePdf(), identity, { name: 'Signum', reason: 'Signed' });
+  const sealed = await sealForTheLongTerm(await makePdf(), identity, { name: 'Justisia', reason: 'Signed' });
 
   assert.equal(await describePadesLevel(sealed), 'B-B');
   assert.equal(await hasDocumentSecurityStore(sealed), false);

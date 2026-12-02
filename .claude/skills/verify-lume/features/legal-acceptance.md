@@ -1,13 +1,13 @@
 # Legal acceptance
 
-Anyone without the current Termos de uso and Política de privacidade version is stopped by "Antes de continuar" before the office opens, must tick the checkbox, and the acceptance is stored with its version. On the first visit to the Jud chat, "Antes de usar a Signum" explains once that what is sent reaches the AI providers without anonymization, and the user's "Entendi" is stored too.
+Anyone without the current Termos de uso and Política de privacidade version is stopped by "Antes de continuar" before the office opens, must tick the checkbox, and the acceptance is stored with its version. On the first visit to the Justisia chat, "Antes de usar a Justisia" explains once that what is sent reaches the AI providers without anonymization, and the user's "Entendi" is stored too.
 
 ## Sub-features
 
 - `legal-signup-checkbox`: "Li e aceito os Termos de uso…" on `/sign-up` (requires a real form scenario; auth.setup provisions and accepts via API).
 - `legal-gate`: "Antes de continuar" (or "Atualizamos os termos" after a version bump) in front of `/app` and `/client`.
 - `legal-gate-validation`: "Aceitar e continuar" without the checkbox shows "Marque a opção para continuar."
-- `legal-ai-notice`: "Antes de usar a Signum" on the first `/app/agents` visit, mentioning "sem anonimização", dismissed with "Entendi".
+- `legal-ai-notice`: "Antes de usar a Justisia" on the first `/app/agents` visit, mentioning "sem anonimização", dismissed with "Entendi".
 - `legal-stored`: rows `terms` and `ai_notice` in `legal_acceptance` for the user.
 - `legal-portal-invite`: the checkbox on `/client/invite/<token>` (driven by `client-portal`, which also publishes the PDF).
 
@@ -16,7 +16,7 @@ Anyone without the current Termos de uso and Política de privacidade version is
 ## How to get to it (user POV)
 
 - A new account that skipped the sign-up checkbox, or any account after the terms version changes, opens `/app/command-center` and lands on "Antes de continuar".
-- After accepting, the sidebar "Jud" (`/app/agents`) shows the AI notice once.
+- After accepting, the sidebar "Justisia" (`/app/agents`) shows the AI notice once.
 
 ## Driving it with e2e
 
@@ -30,7 +30,7 @@ Preconditions:
 - **Gate.** At 390×844, open `/app/command-center`; `heading "Antes de continuar"` is visible with no horizontal scroll.
 - **Validation.** Tap `button "Aceitar e continuar"`; "Marque a opção para continuar." appears.
 - **Accept.** Check `checkbox /Li e aceito os Termos de uso/`, tap "Aceitar e continuar"; the heading hides.
-- **AI notice.** Dismiss the optional "Agora não" prompt, open `/app/agents`; `heading "Antes de usar a Signum"` and text `/sem anonimização/` are visible; tap "Entendi"; `heading "Jud"` level 1 is attached.
+- **AI notice.** Dismiss the optional "Agora não" prompt, open `/app/agents`; `heading "Antes de usar a Justisia"` and text `/sem anonimização/` are visible; tap "Entendi"; `heading "Justisia"` level 1 is attached.
 - **Stored.** `sql("SELECT a.document FROM legal_acceptance a JOIN \"user\" u ON u.id=a.user_id WHERE u.email=$1 ORDER BY a.document")` returns `ai_notice`, `terms`.
 - **Proof.** `drive legal-acceptance` lists both tests passed; `app-shell` proves an accepted account goes straight to the shell.
 

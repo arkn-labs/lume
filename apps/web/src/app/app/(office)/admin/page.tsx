@@ -190,7 +190,7 @@ async function AdminHomePage() {
           ]} />
         <AdminFooter>
           <span>Últimas 24h: {countFormat.format(ai.calls24h)} chamadas de IA, {countFormat.format(ai.failed24h)} {ai.failed24h === 1 ? 'falha' : 'falhas'}.</span>
-          <Link href="/app/admin/usage" className={adminFooterLink}>Abrir Uso e Sig</Link>
+          <Link href="/app/admin/usage" className={adminFooterLink}>Abrir Uso e Justisia</Link>
         </AdminFooter>
       </AdminBlock>
     </AdminGrid>

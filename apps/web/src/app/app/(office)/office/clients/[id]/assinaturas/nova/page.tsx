@@ -9,7 +9,7 @@ const one = (value: string | string[] | undefined) => typeof value === 'string' 
 
 /**
  * A new signature envelope for a client; `documento`, `nome` and `caso` start it on a Cofre PDF and its case,
- * `sig` and `versao` on a saved version of a Sig document.
+ * `sig` and `versao` on a saved version of a Justisia document.
  */
 async function NewEnvelopePage({ params, searchParams }: Props) {
   await requireWorkspace();

@@ -81,10 +81,10 @@ function hrefFor(kind: string | null, id: string | null, caseId: string | null) 
 
 /** Who acted, as the line starts: the person, the person through the Lume, or the platform. */
 function actorName(kind: string, name: string | null) {
-  if (kind === 'system') return 'Signum';
+  if (kind === 'system') return 'Justisia';
   if (kind === 'user' || kind === 'worker') return auditActor(kind, name);
   const person = name ?? (kind === 'client' ? 'Cliente' : 'Pessoa removida');
-  return kind === 'agent' ? `${person}, pelo Sig,` : person;
+  return kind === 'agent' ? `${person}, pela Justisia,` : person;
 }
 
 function period(filters: ActivityFilters, column: string, params: unknown[]) {

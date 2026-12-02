@@ -57,7 +57,7 @@ export function ShowreelVideo({ className }: { className?: string }) {
   }, []);
   return (
     <video ref={film} src="/media/lume-showreel.mp4" poster="/media/lume-showreel.jpg" muted loop playsInline controls preload="none"
-      aria-label="Apresentação da Signum, 30 segundos, sem som" className={className} />
+      aria-label="Apresentação da Justisia, 30 segundos, sem som" className={className} />
   );
 }
 
@@ -67,7 +67,7 @@ export function LandingAnnouncement() {
   if (dismissed) return null;
   return (
     <div role="region" aria-label="Novidade" className="relative flex min-h-10 items-center justify-center bg-primary px-11 py-2 text-center text-[13.5px] text-primary-foreground">
-      <p className="text-balance"><span className="text-primary-foreground/75">Beta aberto — </span><span className="font-medium">Signum v0.1.0 disponível para escritórios</span></p>
+      <p className="text-balance"><span className="text-primary-foreground/75">Beta aberto — </span><span className="font-medium">Justisia v0.1.0 disponível para escritórios</span></p>
       <button type="button" onClick={() => setDismissed(true)} aria-label="Fechar aviso"
         className="absolute right-1 inline-flex size-11 items-center justify-center rounded-full text-primary-foreground/70 transition-colors duration-150 ease-(--ease) outline-none hover:text-primary-foreground focus-visible:ring-2 focus-visible:ring-white md:right-2 md:size-8">
         <XIcon className="size-4" aria-hidden="true" />

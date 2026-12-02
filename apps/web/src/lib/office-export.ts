@@ -44,9 +44,9 @@ const EXPORTS: Export[] = [
   { file: 'financeiro-baixas', table: 'finance_settlement', columns: ['id', 'entry_id', 'account_id', 'amount_cents', 'settled_on', 'method', 'notes', 'created_at'] },
   { file: 'financeiro-estornos', table: 'finance_settlement_reversal', columns: ['settlement_id', 'reason', 'created_at'], byId: false },
   { file: 'financeiro-transferencias', table: 'finance_transfer', columns: ['id', 'from_account_id', 'to_account_id', 'amount_cents', 'transferred_on', 'notes', 'created_at', 'cancelled_at', 'cancel_reason'] },
-  { file: 'conversas-sig', table: 'ai_conversation', columns: ['id', 'title', 'messages', 'created_at', 'updated_at'] },
-  { file: 'documentos-sig', table: 'ai_artifact', columns: ['id', 'title', 'content', 'status', 'version', 'created_at', 'updated_at'] },
-  { file: 'instrucoes-sig', table: 'agent_instruction', columns: ['id', 'title', 'content', 'applies_to', 'enabled', 'created_at', 'updated_at'] },
+  { file: 'conversas-justisia', table: 'ai_conversation', columns: ['id', 'title', 'messages', 'created_at', 'updated_at'] },
+  { file: 'documentos-justisia', table: 'ai_artifact', columns: ['id', 'title', 'content', 'status', 'version', 'created_at', 'updated_at'] },
+  { file: 'instrucoes-justisia', table: 'agent_instruction', columns: ['id', 'title', 'content', 'applies_to', 'enabled', 'created_at', 'updated_at'] },
   { file: 'pesquisas', table: 'research_search', columns: ['id', 'theme', 'filters_json', 'created_at'] },
   { file: 'pesquisas-web', table: 'research_web_search', columns: ['id', 'query', 'mode', 'results_json', 'created_at'] },
   { file: 'pesquisa-perfis-de-caso', table: 'research_case_profile', columns: ['case_id', 'version', 'legal_question', 'objective', 'thesis', 'documented_facts_json', 'alleged_facts_json', 'gaps_json', 'updated_at'], byId: false },
@@ -111,7 +111,7 @@ export function safeSegment(name: string, fallback: string) {
   return clean || fallback;
 }
 
-const README = (officeName: string, exportedAt: string) => `Exportação da Signum — ${officeName}
+const README = (officeName: string, exportedAt: string) => `Exportação da Justisia — ${officeName}
 Gerada em ${exportedAt}.
 
 dados/   Um arquivo JSON Lines por tipo de registro (um registro por linha), com os
@@ -120,13 +120,13 @@ dados/   Um arquivo JSON Lines por tipo de registro (um registro por linha), com
 cofre/   O arquivo original atual de cada documento do Cofre, por caso. A Biblioteca
          fica em cofre/Biblioteca. Versões anteriores estão listadas em
          dados/documentos-versoes.jsonl. A trilha de auditoria do escritório (acessos,
-         downloads, compartilhamentos, exclusões e ações do Sig) está em
+         downloads, compartilhamentos, exclusões e ações da Justisia) está em
          dados/auditoria.jsonl, com os endereços IP completos.
 portal/  Os arquivos ativos do Portal do cliente (publicados pelo escritório e enviados
          pelo cliente), por cliente. Arquivos retirados constam com revoked_at em
          dados/portal-cliente-arquivos.jsonl e não têm cópia em portal/.
 assinaturas/  O PDF assinado e os certificados de cada envelope concluído.
-memoria-sig.md   A memória de trabalho do Sig sobre você, quando existir.
+memoria-justisia.md   A memória de trabalho da Justisia sobre você, quando existir.
 
 Não fazem parte da exportação: senhas, tokens e credenciais de integrações, índices de
 busca e textos extraídos (podem ser gerados de novo a partir dos originais), registros
@@ -140,7 +140,7 @@ export async function* officeExportEntries(owner: { officeId: string; userId: st
   yield { name: 'LEIA-ME.txt', input: README(office?.name ?? 'Escritório', new Date().toISOString()) };
   for (const spec of EXPORTS) yield { name: `dados/${spec.file}.jsonl`, input: jsonLines(owner, spec) };
   const memory = await readMemory(owner).catch(() => ({ memory: '' }));
-  if (memory.memory.trim()) yield { name: 'memoria-sig.md', input: memory.memory };
+  if (memory.memory.trim()) yield { name: 'memoria-justisia.md', input: memory.memory };
 
   const cases = new Map((await database.prepare('SELECT id, name FROM vault_case WHERE office_id=? AND deleted_at IS NULL')
     .all<{ id: string; name: string }>(owner.officeId)).map(row => [row.id, safeSegment(row.name, row.id)]));

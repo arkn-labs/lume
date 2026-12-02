@@ -1,6 +1,6 @@
 import type { InputProcessor, ProcessLLMRequestArgs } from '@mastra/core/processors';
 
-/** One instruction the person sent while Sig was already working on this conversation. */
+/** One instruction the person sent while Justisia was already working on this conversation. */
 export type SteeringNote = { id: string; text: string };
 
 /**

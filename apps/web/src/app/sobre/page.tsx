@@ -4,7 +4,7 @@ import { PublicPage } from "@/components/landing/public-frame";
 import { BRAND_CANONICAL, BRAND_CONTACT_EMAIL, BRAND_SITE_URL, BRAND_TAGLINE } from "@/lib/brand";
 
 export const metadata: Metadata = {
-  title: "Sobre a Signum",
+  title: "Sobre a Justisia",
   description: BRAND_CANONICAL,
   alternates: { canonical: `${BRAND_SITE_URL}sobre` },
   robots: { index: true, follow: true },
@@ -12,8 +12,8 @@ export const metadata: Metadata = {
     type: "website",
     locale: "pt_BR",
     url: `${BRAND_SITE_URL}sobre`,
-    siteName: "Signum",
-    title: "Sobre a Signum",
+    siteName: "Justisia",
+    title: "Sobre a Justisia",
     description: BRAND_CANONICAL,
   },
 };
@@ -25,7 +25,7 @@ const points = [
   },
   {
     title: "O escritório num só lugar",
-    text: "Casos, documentos, prazos, tarefas, clientes e honorários ficam reunidos por caso, com o Sig ao lado de todas as telas para ler, redigir e pesquisar.",
+    text: "Casos, documentos, prazos, tarefas, clientes e honorários ficam reunidos por caso, com a Justisia ao lado de todas as telas para ler, redigir e pesquisar.",
   },
   {
     title: "Confirmação antes de agir",
@@ -38,10 +38,10 @@ export default function Sobre() {
     <PublicPage>
       <main className="mx-auto w-full max-w-[820px] px-5 pt-14 sm:px-8 lg:pt-20">
         <p className="text-[14px] text-muted-foreground">{BRAND_TAGLINE}</p>
-        <h1 className="mt-3 text-[40px] leading-[1.05] tracking-[-0.03em] text-balance sm:text-[52px]">Sobre a Signum</h1>
+        <h1 className="mt-3 text-[40px] leading-[1.05] tracking-[-0.03em] text-balance sm:text-[52px]">Sobre a Justisia</h1>
         <p className="mt-6 text-[18px] leading-relaxed text-pretty">{BRAND_CANONICAL}</p>
         <p className="mt-4 text-[16px] leading-relaxed text-pretty text-muted-foreground">
-          O nome vem do latim <em>signum</em>: sinal, marca. É a marca que fica quando o trabalho está conferido — a peça sai pronta, e provada.
+          O nome nasce do rigor no trabalho jurídico: cada peça sai revisada, fundamentada e conferida na fonte.
         </p>
 
         <div className="mt-14 grid gap-10 border-t border-line pt-10">
@@ -54,7 +54,7 @@ export default function Sobre() {
         </div>
 
         <p className="mt-14 border-t border-line pt-10 text-[16px] leading-relaxed">
-          Fale com a Signum em{" "}
+          Fale com a Justisia em{" "}
           <a href={`mailto:${BRAND_CONTACT_EMAIL}`} className="underline underline-offset-4">
             {BRAND_CONTACT_EMAIL}
           </a>{" "}

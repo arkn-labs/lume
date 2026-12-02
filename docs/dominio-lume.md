@@ -1,25 +1,32 @@
-# Domínio lume.software
+# Domínio justisia.com.br (migração de lume.software)
 
-Configuração conferida em 29/09/2026.
+Em 02/12/2026 o domínio público migrou de `lume.software` para **`justisia.com.br`**, acompanhando o rebranding para **Justisia** (empresa, produto e agente). Os nomes internos dos Workers na Cloudflare (`lume`, `lume-integrations`, `lume-notifications`), bem como banco, filas, buckets, índices, Containers e chaves criptográficas existentes, foram preservados.
 
-| Domínio | Worker existente |
-| --- | --- |
-| `lume.software` | `lume` |
-| `integrations.lume.software` | `lume-integrations` |
-| `notifications.lume.software` | `lume-notifications` |
+| Domínio atual | Domínio anterior (histórico) | Worker existente |
+| --- | --- | --- |
+| `justisia.com.br` | `lume.software` | `lume` |
+| `integrations.justisia.com.br` | `integrations.lume.software` | `lume-integrations` |
+| `notifications.justisia.com.br` | `notifications.lume.software` | `lume-notifications` |
 
-Os arquivos Wrangler usam esses nomes e domínios. Banco, filas, buckets, índices,
-Containers e chaves criptográficas existentes foram preservados. A alteração remota
-usou atualizações de secrets, sem republicar o código da aplicação.
+O antigo proxy de IA foi descontinuado e removido; não há subdomínio dedicado de proxy de IA em `justisia.com.br`.
 
-## Configuração aplicada
+## Configuração atual (`justisia.com.br`)
 
-- `BETTER_AUTH_URL=https://lume.software` no web e em integrações.
-- `GOOGLE_OAUTH_REDIRECT_URI=https://lume.software/api/integrations/google/callback` no web.
-- `GOOGLE_CALENDAR_WEBHOOK_URL=https://lume.software/api/integrations/google/notify` no web e em integrações.
-- Cliente Google OAuth existente: origem e callback publicados substituídos pelo novo domínio; localhost preservado.
-- Google Auth: domínio autorizado e homepage `https://lume.software` confirmados. O aplicativo permanece em Testing. A chave Picker existente não tinha restrições por hostname, portanto não precisava de substituição de referrer.
-- Webhook Zernio existente: `https://lume.software/api/whatsapp/webhook`, preservando segredo, eventos e escopo.
+- `BETTER_AUTH_URL=https://justisia.com.br` no web e em integrações.
+- `GOOGLE_OAUTH_REDIRECT_URI=https://justisia.com.br/api/integrations/google/callback` no web.
+- `GOOGLE_CALENDAR_WEBHOOK_URL=https://justisia.com.br/api/integrations/google/notify` no web e em integrações.
+- Cliente Google OAuth existente: origem e callback publicados atualizados para `https://justisia.com.br`; localhost preservado.
+- Google Auth: domínio autorizado e homepage `https://justisia.com.br`. A chave Picker existente não tem restrição por hostname.
+- Webhook Zernio: `https://justisia.com.br/api/whatsapp/webhook`, preservando segredo, eventos e escopo.
+- Webhook Asaas: `https://justisia.com.br/api/billing/webhook`, cadastrado por `pnpm --filter @k5/web billing:webhook`.
+- E-mail de contato e remetente: `contato@justisia.com.br` (substituindo `contato@lume.software` e `info@lume.software`).
+
+Cookies, instalação PWA e permissão de notificações do domínio anterior (`lume.software`) não migram automaticamente para `justisia.com.br`.
+
+## Histórico — Migração inicial para lume.software (29/09/2026)
+
+Em 29/09/2026 os Workers passaram a responder em `lume.software`, `integrations.lume.software` e `notifications.lume.software`, preservando banco, filas, buckets, índices, Containers e chaves criptográficas por atualização de secrets.
+
 - Histórico — AbacatePay: webhook v2 **Lume sandbox**, `webh_dev_Drz5LPqkPBmZUCwKjmG5W2p4`, em `https://lume.software/api/billing/webhook`, usando o segredo existente. Eventos: `checkout.completed`, `checkout.refunded`, `subscription.completed`, `subscription.renewed`, `subscription.cancelled` e `subscription.payment_failed`. Os pagamentos migraram para o Asaas; estes webhooks devem ser excluídos no painel da AbacatePay.
 
 Os dois webhooks antigos da AbacatePay continuam cadastrados no hostname antigo.
@@ -33,13 +40,13 @@ documental da empresa, com análise de até sete dias úteis. O fluxo foi aberto
 o titular concluir. Nenhuma cobrança foi criada e a chave publicada continua em sandbox.
 Esta pendência ficou sem efeito: os pagamentos migraram para o Asaas antes da ativação.
 
-## Asaas em produção: pendente
+## Asaas em produção
 
-A conta Asaas da Lume Labs precisa estar aprovada para produção e ter uma chave Pix.
-Depois disso: configurar no Worker `lume` os secrets `BILLING_ASAAS_API_KEY`
-(`$aact_prod_`) e `BILLING_ASAAS_WEBHOOK_TOKEN`, rodar
-`pnpm --filter @k5/web billing:webhook` e remover `ABACATEPAY_API_KEY` e
-`ABACATEPAY_WEBHOOK_SECRET`. As permissões usadas pelo módulo financeiro estão em
+Ativo desde 05/11/2026. A conta Asaas da Lume Labs foi aprovada e tem chave Pix. O
+Worker `lume` tem os secrets `BILLING_ASAAS_API_KEY` (`$aact_prod_`) e
+`BILLING_ASAAS_WEBHOOK_TOKEN`, o webhook foi cadastrado com
+`pnpm --filter @k5/web billing:webhook` e os secrets `ABACATEPAY_*` foram removidos.
+As permissões usadas pelo módulo financeiro estão em
 [Administração financeira](administracao-financeira.md). Não substituir a chave local
 de desenvolvimento por uma chave de produção.
 

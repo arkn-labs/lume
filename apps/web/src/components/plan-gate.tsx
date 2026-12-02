@@ -31,7 +31,7 @@ export function PlanGate({ plan, price, configured, subscriptions, pendingUrl }:
         </h1>
         <p className="mb-6 text-sm text-destructive tabular-nums">{status.text}</p>
         <div className="grid gap-4 text-[16px] leading-relaxed text-pretty">
-          <p>Para continuar usando a Signum, assine o {PLAN_NAME}. Seus casos, clientes e documentos continuam guardados e voltam assim que o pagamento for confirmado.</p>
+          <p>Para continuar usando a Justisia, assine o {PLAN_NAME}. Seus casos, clientes e documentos continuam guardados e voltam assim que o pagamento for confirmado.</p>
           <div className="flex flex-col rounded-[24px] bg-canvas px-5 py-5">
             <span className="text-[13.5px] text-muted-foreground">{PLAN_NAME}</span>
             <span className="text-[34px] leading-[1.1] tracking-[-0.03em] tabular-nums">{planMoney(price)}</span>

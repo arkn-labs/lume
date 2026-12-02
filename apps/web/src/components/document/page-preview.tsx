@@ -167,7 +167,7 @@ export function PagePreview({
               <p className="text-destructive">{errorDetail || "Não foi possível montar a pré-visualização em PDF."}</p>
               {hasWordTemplate && !forcePdfcn && (
                 <div className="flex flex-wrap justify-center gap-2">
-                  <Button type="button" size="sm" variant="outline" onClick={() => setForcePdfcn(true)}>Ver com layout PDF (Signum)</Button>
+                  <Button type="button" size="sm" variant="outline" onClick={() => setForcePdfcn(true)}>Ver com layout PDF (Justisia)</Button>
                   <Button type="button" size="sm" variant="ghost" onClick={() => setPreferredMode("docx")}>Voltar para DOCX</Button>
                 </div>
               )}

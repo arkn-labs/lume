@@ -34,7 +34,7 @@ export const chatMentionScopeSchema = z.object({
 export type ChatMentionScopeItem = z.infer<typeof chatMentionScopeSchema>;
 
 export const CHAT_MENTION_KIND_LABELS: Record<ChatMentionKind, string> = {
-  artifact: 'Documento do Sig',
+  artifact: 'Documento da Justisia',
   client: 'Cliente',
   case: 'Caso',
   associate: 'Associado',

@@ -79,7 +79,7 @@ export function useFinanceMutation<T>(schema: z.ZodType<T>, onSaved: (data: T) =
       const data = await financeCall(operation, { ...input, idempotencyKey: attempt.current.key }, schema);
       onSaved(data);
     } catch (cause) {
-      setError(cause instanceof Error && !(cause instanceof TypeError) ? cause.message : 'Não foi possível falar com a Signum. Tente novamente.');
+      setError(cause instanceof Error && !(cause instanceof TypeError) ? cause.message : 'Não foi possível falar com a Justisia. Tente novamente.');
     } finally {
       running.current = false;
       setPending(false);

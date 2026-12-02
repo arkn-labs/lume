@@ -1,4 +1,3 @@
-import { createHash, randomUUID } from 'node:crypto';
 import { createOpenAI } from '@ai-sdk/openai';
 import { createAnthropic } from '@ai-sdk/anthropic';
 import { createGoogle } from '@ai-sdk/google';
@@ -11,11 +10,15 @@ import { AI_PROVIDERS, providerLabels, type AiProvider } from './ai-provider-nam
 import { anthropicEffort, supportsReasoningEffort, type ReasoningEffort } from './ai-tasks';
 
 export { providerLabels };
-/** `session` names the conversation for CLIProxyAPI; other providers never receive it. */
-export type ModelCredential = { provider: AiProvider; modelId: string; apiKey: string; session?: string };
+export type ModelCredential = { provider: AiProvider; modelId: string; apiKey: string };
 type RouterModel = { providerId: string; modelId: string; apiKey: string };
 
-export const CLIPROXYAPI_BASE_URL = 'https://api.lume.software/v1';
+/**
+ * Bedrock's OpenAI-compatible Chat Completions endpoint, called with a Bedrock API key. São Paulo
+ * is the source Region; Ergo only runs on cross-Region profiles, so `global.amazon.ergo-1.0` may
+ * be served from any Region.
+ */
+export const BEDROCK_BASE_URL = 'https://bedrock-runtime.sa-east-1.amazonaws.com/openai/v1';
 
 /** Options keyed by provider, as the AI SDK takes them: JSON values only. */
 type ProviderOptions = Record<string, Record<string, string | boolean | Record<string, string>>>;
@@ -29,7 +32,8 @@ export function modelProviderOptions(provider: AiProvider, effort: ReasoningEffo
   options: { modelId?: string; promptCache?: boolean } = {}): ProviderOptions | undefined {
   const reasoning = effort && supportsReasoningEffort(provider, options.modelId) ? { reasoningEffort: effort } : undefined;
 
-  if (provider === 'cliproxyapi') return { openai: { ...reasoning, store: false } };
+  // Ergo takes low to max and rejects anything below; the AI SDK reads these under the provider's name.
+  if (provider === 'bedrock') return effort ? { bedrock: { reasoningEffort: effort === 'minimal' ? 'low' : effort } } : undefined;
   if (provider === 'anthropic') {
     const level = effort && options.modelId ? anthropicEffort(options.modelId, effort) : null;
     const anthropic = { ...(level ? { effort: level } : {}), ...(options.promptCache ? { cacheControl: { type: 'ephemeral' as const } } : {}) };
@@ -41,26 +45,18 @@ export function modelProviderOptions(provider: AiProvider, effort: ReasoningEffo
 /** Model ids the router knows for each provider; the admin may still type one that is not listed. */
 export function providerCatalog(): Record<AiProvider, string[]> {
 
-  const additions: Partial<Record<AiProvider, string[]>> = { openai: ['gpt-6-sol', 'gpt-6-luna'], cliproxyapi: ['gpt-6-luna', 'gpt-6.1-sol'] };
+  const additions: Partial<Record<AiProvider, string[]>> = { openai: ['gpt-6-sol', 'gpt-6-luna'],
+    bedrock: ['global.amazon.ergo-1.0', 'us.amazon.ergo-1.0'] };
   return Object.fromEntries(AI_PROVIDERS.map((provider) => [
     provider,
-    [...new Set([...(additions[provider] ?? []), ...(provider === 'cliproxyapi' ? [] : PROVIDER_REGISTRY[provider]?.models ?? [])])],
+    [...new Set([...(additions[provider] ?? []), ...(provider === 'bedrock' ? [] : PROVIDER_REGISTRY[provider]?.models ?? [])])],
   ])) as Record<AiProvider, string[]>;
 }
-
-/** The proxy's session for one conversation: the same on every turn, opaque, derived only on the server. */
-export function conversationSession(owner: { officeId: string; userId: string }, conversationId: string) {
-  return `lume-${createHash('sha256').update(JSON.stringify(['cliproxyapi-session', owner.officeId, owner.userId, conversationId])).digest('hex').slice(0, 32)}`;
-}
-
-export const taskSession = () => `lume-task-${randomUUID()}`;
 
 /** Public V4 adapters preserve each native wire protocol and guard every concrete request. */
 export function protectedModelFor(config: ModelCredential, fetch: typeof globalThis.fetch): ReturnType<ReturnType<typeof createOpenAI>['responses']> {
   switch (config.provider) {
     case 'openai': return createOpenAI({ apiKey: config.apiKey, fetch }).responses(config.modelId);
-    case 'cliproxyapi': return createOpenAI({ apiKey: config.apiKey, baseURL: CLIPROXYAPI_BASE_URL,
-      headers: { 'Session-Id': config.session ?? taskSession() }, fetch }).responses(config.modelId);
     case 'anthropic': return createAnthropic({ apiKey: config.apiKey, fetch })(config.modelId);
     case 'google': return createGoogle({ apiKey: config.apiKey, fetch }).generativeAI(config.modelId);
     case 'deepseek': return createDeepSeek({ apiKey: config.apiKey, fetch })(config.modelId);
@@ -68,6 +64,8 @@ export function protectedModelFor(config: ModelCredential, fetch: typeof globalT
       baseURL: 'https://api.inceptionlabs.ai/v1/', supportsStructuredOutputs: true, fetch }).chatModel(config.modelId);
     case 'openrouter': return createOpenRouter({ apiKey: config.apiKey, fetch })(config.modelId);
     case 'vercel': return createGateway({ apiKey: config.apiKey, fetch })(config.modelId);
+    case 'bedrock': return createOpenAICompatible({ name: 'bedrock', apiKey: config.apiKey,
+      baseURL: BEDROCK_BASE_URL, supportsStructuredOutputs: true, includeUsage: true, fetch }).chatModel(config.modelId);
   }
 }
 
@@ -75,18 +73,19 @@ const fetchProxyWithoutRedirects: typeof fetch = async (input, init) => {
   const response = await globalThis.fetch(input, { ...init, redirect: 'manual' });
   if (response.type === 'opaqueredirect' || (response.status >= 300 && response.status < 400)) {
     await response.body?.cancel().catch(() => undefined);
-    throw new Error('CLIProxyAPI redirect refused.');
+    throw new Error('Provider redirect refused.');
   }
   return response;
 };
 
-export function modelFor(config: ModelCredential & { provider: Exclude<AiProvider, 'cliproxyapi'> }): RouterModel;
-export function modelFor(config: ModelCredential & { provider: 'cliproxyapi' }): ReturnType<ReturnType<typeof createOpenAI>['responses']>;
+export function modelFor(config: ModelCredential & { provider: Exclude<AiProvider, 'bedrock'> }): RouterModel;
+export function modelFor(config: ModelCredential & { provider: 'bedrock' }): ReturnType<ReturnType<typeof createOpenAI>['responses']>;
 export function modelFor(config: ModelCredential): MastraModelConfig;
 export function modelFor(config: ModelCredential): MastraModelConfig {
   if (!AI_PROVIDERS.includes(config.provider)) throw new Error('Provider não suportado.');
 
-  if (config.provider === 'cliproxyapi') {
+  // The router does not know this endpoint; a redirect would carry the key to another host.
+  if (config.provider === 'bedrock') {
     return protectedModelFor(config, fetchProxyWithoutRedirects);
   }
   return { providerId: config.provider, modelId: config.modelId, apiKey: config.apiKey };

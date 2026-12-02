@@ -78,10 +78,10 @@ async function chapter(id: string, title: string, route: string, run: (page: Pag
 
 try {
   await chapter('01-inicio', 'Início e navegação', '/app/command-center', async (page, cue) => {
-    await cue('Bem-vindo à Signum. Este tutorial usa um escritório demonstrativo e dados fictícios.');
+    await cue('Bem-vindo à Justisia. Este tutorial usa um escritório demonstrativo e dados fictícios.');
     await cue('No Início, acompanhe tarefas, reuniões, casos e clientes. O menu abre cada módulo.', async () => { await page.mouse.move(140, 150, { steps: 20 }); });
     await cue('O Tutorial acompanha você pelas telas. Use Próximo, Voltar ou saia para continuar depois.', async () => {
-      await click(page.getByRole('button', { name: 'Tutorial da Signum' }));
+      await click(page.getByRole('button', { name: 'Tutorial da Justisia' }));
       await click(page.getByRole('button', { name: /Começar tutorial|Continuar tutorial/ }));
       await click(page.getByRole('button', { name: 'Próximo', exact: true }));
     }, 8);
@@ -172,13 +172,13 @@ try {
     }, 8);
     await cue('Os totais mostram o valor recebido e o saldo. O histórico preserva os registros e as correções.');
   });
-  await chapter('06-lume', 'Sig · Agente e documentos', '/app/agents', async (page, cue) => {
+  await chapter('06-lume', 'Justisia · Agente e documentos', '/app/agents', async (page, cue) => {
     await click(page.getByRole('button', { name: 'Nova conversa', exact: true }));
     // Keep existing conversation titles out of this public tutorial.
     const historyToggle = page.getByRole('button', { name: 'Ocultar conversas', exact: true });
     if (await historyToggle.isVisible()) await click(historyToggle);
-    await cue('No Sig, descreva o que precisa. Você pode anexar arquivos ou selecionar fontes do Cofre.', async () => {
-      await fill(page.getByRole('textbox', { name: 'Peça algo ao Sig' }), 'Demonstração do tutorial: crie um documento com o título Roteiro de atendimento demonstrativo. Escreva dois parágrafos curtos sobre uma reunião fictícia de revisão contratual com Ana Costa. Não consulte dados do escritório nem a web. Use apenas dados fictícios e identifique o documento como demonstração.');
+    await cue('Na Justisia, descreva o que precisa. Você pode anexar arquivos ou selecionar fontes do Cofre.', async () => {
+      await fill(page.getByRole('textbox', { name: 'Peça algo à Justisia' }), 'Demonstração do tutorial: crie um documento com o título Roteiro de atendimento demonstrativo. Escreva dois parágrafos curtos sobre uma reunião fictícia de revisão contratual com Ana Costa. Não consulte dados do escritório nem a web. Use apenas dados fictícios e identifique o documento como demonstração.');
       await click(page.getByRole('button', { name: 'Enviar mensagem', exact: true }));
     }, 8);
     await visible(page.getByRole('button', { name: 'Copiar resposta' }).last(), 240_000);
@@ -227,14 +227,14 @@ try {
     await visible(page.getByRole('button', { name: 'Escrever', exact: true }).filter({ visible: true }), 90_000);
     await page.addStyleTag({ content: '[aria-label="Lista de e-mails"] { filter: blur(7px); }' });
     await cue('Com o Google conectado, use as pastas e a busca do Gmail. Mensagens pessoais estão desfocadas nesta gravação.', async () => {
-      await fill(page.getByRole('textbox', { name: 'Buscar e-mails' }), 'subject:"Tutorial demonstrativo Signum"');
+      await fill(page.getByRole('textbox', { name: 'Buscar e-mails' }), 'subject:"Tutorial demonstrativo Justisia"');
       await click(page.getByRole('button', { name: 'Buscar', exact: true }));
     }, 7);
     await cue('Clique em Escrever. Preencha destinatário, assunto e mensagem; revise tudo antes de enviar.', async () => {
       await click(page.getByRole('button', { name: 'Escrever', exact: true }).filter({ visible: true }));
       await fill(page.getByLabel('Para', { exact: true }), 'ana.costa@example.test');
-      await fill(page.getByLabel('Assunto', { exact: true }), 'Tutorial demonstrativo Signum');
-      await fill(page.getByLabel('Mensagem', { exact: true }), 'Olá, Ana. Este é um exemplo fictício para demonstrar a preparação de uma mensagem na Signum.');
+      await fill(page.getByLabel('Assunto', { exact: true }), 'Tutorial demonstrativo Justisia');
+      await fill(page.getByLabel('Mensagem', { exact: true }), 'Olá, Ana. Este é um exemplo fictício para demonstrar a preparação de uma mensagem na Justisia.');
     }, 9);
     await cue('Você pode anexar arquivos ou salvar um rascunho. Este exemplo será fechado sem enviar.', async () => {
       await page.getByRole('button', { name: 'Salvar rascunho', exact: true }).scrollIntoViewIfNeeded();
@@ -251,9 +251,9 @@ try {
       await click(page.getByRole('button', { name: /Pedro Lima · Demo/ }));
     });
     await cue('Escreva e envie a mensagem. Compartilhar do Cofre permite enviar documentos com controle de acesso.', async () => {
-      await fill(page.getByPlaceholder('Escreva uma mensagem'), 'Olá, Pedro. Esta é uma conversa fictícia para o tutorial da Signum.');
+      await fill(page.getByPlaceholder('Escreva uma mensagem'), 'Olá, Pedro. Esta é uma conversa fictícia para o tutorial da Justisia.');
       await click(page.getByRole('button', { name: 'Enviar', exact: true }));
-      await visible(page.getByText('Olá, Pedro. Esta é uma conversa fictícia para o tutorial da Signum.', { exact: true }).last());
+      await visible(page.getByText('Olá, Pedro. Esta é uma conversa fictícia para o tutorial da Justisia.', { exact: true }).last());
     }, 7);
     await page.keyboard.press('Escape');
   });
@@ -285,7 +285,7 @@ try {
   await chapter('14-final', 'Continue no seu ritmo', '/app/command-center', async (page, cue) => {
     await cue('Comece por um cliente, organize os documentos no Cofre e acompanhe o trabalho na Agenda.', undefined, 6);
     await cue('Quando precisar, abra Tutorial para rever os passos. Você pode pausar e retomar pelo menu.', async () => {
-      await click(page.getByRole('button', { name: 'Tutorial da Signum' }));
+      await click(page.getByRole('button', { name: 'Tutorial da Justisia' }));
     }, 6);
   });
 } finally { await browser.close(); }

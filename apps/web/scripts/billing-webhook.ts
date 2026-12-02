@@ -18,7 +18,7 @@ export async function syncBillingWebhook() {
     if (base.protocol !== 'https:' || ['localhost', '127.0.0.1', '::1', '[::1]'].includes(base.hostname)) throw new Error();
   } catch { throw new Error('Configure BETTER_AUTH_URL com uma URL HTTPS pública para cadastrar o webhook.'); }
   const input = {
-    name: 'Signum — Plano', url, email: process.env.BILLING_ASAAS_WEBHOOK_EMAIL?.trim() || undefined,
+    name: 'Justisia — Plano', url, email: process.env.BILLING_ASAAS_WEBHOOK_EMAIL?.trim() || undefined,
     enabled: true, interrupted: false, apiVersion: 3 as const, authToken: settings.webhookToken,
     sendType: 'SEQUENTIALLY' as const, events: [...BILLING_ASAAS_WEBHOOK_EVENTS],
   };

@@ -79,7 +79,7 @@ export function PlatformClientBilling({ data }: { data: ClientBilling }) {
   return <>
     <AdminGrid>
       <AdminBlock half labelledBy="client-plan">
-        <AdminBlockHead id="client-plan" level={3} title="Plano Signum" actions={
+        <AdminBlockHead id="client-plan" level={3} title="Plano Justisia" actions={
           <Button variant="outline" disabled={busy || !data.overview.configured} className={adminButton} onClick={() => void command({ action: 'refresh' }, 'plan')}>{busy ? 'Aguarde…' : 'Atualizar pagamentos'}</Button>
         } />
         <AdminFacts>

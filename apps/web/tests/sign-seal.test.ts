@@ -128,8 +128,8 @@ function verifyByteRange(sealed: Uint8Array) {
 test('a sealed PDF verifies, and any change to it is detected', async (t) => {
   const identity = makeIdentity();
   const sealed = await saveSealedPdf(await makePdf(), identity, {
-    name: 'Signum',
-    reason: 'Selo de integridade do documento na Signum',
+    name: 'Justisia',
+    reason: 'Selo de integridade do documento na Justisia',
   });
 
   verifyByteRange(sealed);
@@ -178,7 +178,7 @@ test('a sealed PDF verifies, and any change to it is detected', async (t) => {
 test('the seal names its field and keeps accented metadata', async () => {
   const sealed = await saveSealedPdf(await makePdf(), makeIdentity(), {
     location: 'São Paulo',
-    name: 'Signum',
+    name: 'Justisia',
     reason: 'Certificado de auditoria — conclusão',
   });
   const document = await PDFDocument.load(sealed, { updateMetadata: false });
@@ -188,7 +188,7 @@ test('the seal names its field and keeps accented metadata', async () => {
   const value = field!.dict.lookup(PDFName.of('V'), PDFDict);
   const text = (key: string) => value.lookup(PDFName.of(key), PDFString, PDFHexString).decodeText();
 
-  assert.equal(field!.getPartialName(), 'Selo da Signum');
+  assert.equal(field!.getPartialName(), 'Selo da Justisia');
   assert.equal(text('Reason'), 'Certificado de auditoria — conclusão');
   assert.equal(text('Location'), 'São Paulo');
 });

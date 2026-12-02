@@ -160,7 +160,7 @@ export async function syncAsaasWebhook(context: WorkspaceContext) {
       const user = await tx.prepare('SELECT email FROM "user" WHERE id=?').get<{ email: string }>(context.userId);
       const token = randomBytes(32).toString('base64url');
       const created = await call('POST', '/webhooks', remoteWebhook, {
-        name: 'Signum - honorários', url, email: user?.email, enabled: true, interrupted: false, apiVersion: 3, authToken: token,
+        name: 'Justisia - honorários', url, email: user?.email, enabled: true, interrupted: false, apiVersion: 3, authToken: token,
         sendType: 'SEQUENTIALLY', events: WEBHOOK_EVENTS,
       });
       await record('active', null, { id: created.id, tokenHash: asaasWebhookTokenHash(token) });

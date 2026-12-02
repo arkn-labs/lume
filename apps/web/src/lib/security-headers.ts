@@ -1,7 +1,7 @@
 /**
  * Headers every response from the web Worker carries. `next.config.ts` `headers()` does not reach
  * production: vinext serves pages through `src/workers/web.ts` and static files through the
- * assets binding (`public/_headers` covers those). Before this, lume.software sent none of them,
+ * assets binding (`public/_headers` covers those). Before this, justisia.com.br sent none of them,
  * so another site could frame the approval screens that send e-mail or delete documents.
  *
  * Framing stays allowed for the same origin because the app previews its own PDFs in an iframe.

@@ -46,8 +46,8 @@ export function openWhenExpired(pathname: string) {
 export class PlanRequiredError extends ApiError {
   constructor(access: PlanAccess) {
     super(402, access.paidUntil
-      ? `O ${PLAN_NAME} venceu. Assine ou pague um mês em Plano para voltar a usar a Signum.`
-      : `O teste grátis terminou. Assine o ${PLAN_NAME} em Plano para continuar usando a Signum.`);
+      ? `O ${PLAN_NAME} venceu. Assine ou pague um mês em Plano para voltar a usar a Justisia.`
+      : `O teste grátis terminou. Assine o ${PLAN_NAME} em Plano para continuar usando a Justisia.`);
     this.name = 'PlanRequiredError';
   }
 }

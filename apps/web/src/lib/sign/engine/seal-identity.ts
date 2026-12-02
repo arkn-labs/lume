@@ -34,8 +34,8 @@ export function createSealIdentity(key: SealKey): EncryptedSealIdentity {
     publicKeyEncoding: { format: "pem", type: "spki" },
   });
   const { certificatePem } = createSelfSignedSealIdentity({
-    commonName: "Selo de documentos da Signum",
-    organization: "Signum",
+    commonName: "Selo de documentos da Justisia",
+    organization: "Justisia",
     privateKeyPem: privateKey,
     publicKeyPem: publicKey,
   });
@@ -83,7 +83,7 @@ export function loadSealConfiguration(
     return { identity: sealIdentityFromPkcs12(bytes, password), timestampUrl };
   }
   if (!fallback) {
-    throw new PdfSealError("A identidade do selo da Signum ainda não foi criada.");
+    throw new PdfSealError("A identidade do selo da Justisia ainda não foi criada.");
   }
   return { identity: decryptSealIdentity(fallback.stored, fallback.key), timestampUrl };
 }
@@ -94,10 +94,10 @@ export function saveInstallSealedPdf(
   { identity, signingTime, timestampUrl }: SealConfiguration,
 ): Promise<Uint8Array> {
   return sealForTheLongTerm(pdfDocument, identity, {
-    name: "Signum",
+    name: "Justisia",
     reason: purpose === "certificate"
-      ? "Certificado de auditoria da Signum"
-      : "Selo de integridade do documento na Signum",
+      ? "Certificado de auditoria da Justisia"
+      : "Selo de integridade do documento na Justisia",
     signingTime,
     timestampUrl,
   });

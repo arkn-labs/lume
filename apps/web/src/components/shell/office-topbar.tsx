@@ -57,7 +57,7 @@ export function OfficeTopbar({ sidebarCollapsed, collapseRef, expandRef, onColla
   const sigKey = useShortcut('J');
   const open = panelMode !== 'collapsed';
   const bellLabel = unread > 0 ? `Notificações, ${unread} não ${unread === 1 ? 'lida' : 'lidas'}` : 'Notificações';
-  const working = activity.state === 'working' ? ', o Sig está trabalhando' : activity.state === 'attention' ? ', precisa de você' : '';
+  const working = activity.state === 'working' ? ', a Justisia está trabalhando' : activity.state === 'attention' ? ', precisa de você' : '';
 
   return (
     <header className="hidden h-12 flex-none items-center gap-2 px-3 md:flex" aria-label="Barra utilitária">
@@ -70,10 +70,10 @@ export function OfficeTopbar({ sidebarCollapsed, collapseRef, expandRef, onColla
             <SidebarSimpleIcon className="size-4" aria-hidden="true" />
           </button>
         </Hint>
-        <Hint label={open ? `Ocultar o Sig (${sigKey})` : `Abrir o Sig (${sigKey})`} side="bottom" align="start">
+        <Hint label={open ? `Ocultar a Justisia (${sigKey})` : `Abrir a Justisia (${sigKey})`} side="bottom" align="start">
           <button ref={sigRef} type="button" aria-pressed={open} aria-expanded={open} aria-controls="lume-panel"
             aria-keyshortcuts="Control+J Meta+J"
-            aria-label={open ? 'Ocultar o Sig' : `Abrir o Sig${working}`}
+            aria-label={open ? 'Ocultar a Justisia' : `Abrir a Justisia${working}`}
             onClick={onToggleSig}
             className={cn(
               'relative grid h-8 shrink-0 place-items-center rounded-lg px-1.5 outline-none transition-colors duration-150 ease-(--ease) hover:bg-[var(--chrome-hover)] focus-visible:ring-2 focus-visible:ring-ring',
@@ -102,10 +102,10 @@ export function OfficeTopbar({ sidebarCollapsed, collapseRef, expandRef, onColla
 
       <div className="flex min-w-0 flex-1 justify-center px-2">
         <button type="button" onClick={onSearch} aria-keyshortcuts="Control+K Meta+K"
-          aria-label="Buscar casos, prazos ou perguntar ao Sig"
+          aria-label="Buscar casos, prazos ou perguntar à Justisia"
           className="flex h-9 w-full max-w-xl items-center gap-2.5 rounded-full border border-border bg-[var(--chrome-bg)] px-4 text-left text-[13.5px] text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-[var(--chrome-hover)] hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
           <MagnifyingGlassIcon className="size-4 shrink-0" aria-hidden="true" />
-          <span className="min-w-0 flex-1 truncate">Buscar casos, prazos ou perguntar ao Sig...</span>
+          <span className="min-w-0 flex-1 truncate">Buscar casos, prazos ou perguntar à Justisia...</span>
           <kbd aria-hidden="true" className="shrink-0 rounded-sm bg-muted px-1.5 font-sans text-[11px] leading-[18px] text-muted-foreground">{searchKey}</kbd>
         </button>
       </div>

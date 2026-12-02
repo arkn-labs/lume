@@ -48,8 +48,8 @@ export type { CaseSection } from "@/components/casos/case-page-model";
 
 const tabLabels: [CaseTab, string][] = [['files', 'Arquivos'], ['conversations', 'Conversas'], ['notes', 'Notas'], ['triage', 'Triagem']];
 const tabHints: Record<CaseTab, string> = {
-  files: 'As pastas e os arquivos do caso, com os documentos do Sig ligados a ele.',
-  conversations: 'Suas conversas com o Sig que citaram este caso ou produziram documentos para ele.',
+  files: 'As pastas e os arquivos do caso, com os documentos da Justisia ligados a ele.',
+  conversations: 'Suas conversas com a Justisia que citaram este caso ou produziram documentos para ele.',
   notes: 'Minutas, pareceres e outros textos do caso.',
   triage: 'Suas análises privadas das publicações do caso.',
 };
@@ -289,12 +289,12 @@ export function VaultCaseView({ vaultCase, folders, path, initialDocuments, init
                 <DropdownMenuItem onSelect={() => setEditing(value => !value)}><PencilSimpleIcon aria-hidden="true" />{editing ? 'Fechar edição' : 'Editar caso'}</DropdownMenuItem>
                 {processesOpen && <DropdownMenuItem onSelect={() => show(tab, 'processes')}><GavelIcon aria-hidden="true" />Processos vinculados</DropdownMenuItem>}
                 <DropdownMenuItem onSelect={() => show(tab, 'honorarios')}><WalletIcon aria-hidden="true" />Honorários</DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => setPolicyOpen(true)}><SparkleIcon aria-hidden="true" />Permissão do Sig</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setPolicyOpen(true)}><SparkleIcon aria-hidden="true" />Permissão da Justisia</DropdownMenuItem>
                 {!external && <DropdownMenuItem onSelect={toggleDrive}><ArrowSquareInIcon aria-hidden="true" />{driveOpen ? "Fechar Google Drive" : "Importar do Google Drive"}</DropdownMenuItem>}
                 {!external && <><DropdownMenuSeparator /><DropdownMenuItem variant="destructive" onSelect={() => setDeleting(true)}><TrashIcon aria-hidden="true" />Excluir caso</DropdownMenuItem></>}
               </DropdownMenuContent>
             </DropdownMenu>
-            <Button type="button" className="mt-0.5 ml-auto shrink-0 md:mt-1" onClick={() => void askSig('Resuma este caso')}>Pedir ao Sig</Button>
+            <Button type="button" className="mt-0.5 ml-auto shrink-0 md:mt-1" onClick={() => void askSig('Resuma este caso')}>Pedir à Justisia</Button>
           </div>
           <CaseLine caseId={vaultCase.id} client={vaultCase.client.name} processes={processesOpen} />
         </header>
@@ -354,7 +354,7 @@ export function VaultCaseView({ vaultCase, folders, path, initialDocuments, init
     {askSignature.dialog}
     <Dialog open={policyOpen} onOpenChange={setPolicyOpen}>
       <DialogContent>
-        <DialogHeader><DialogTitle>Permissão do Sig</DialogTitle><DialogDescription>{vaultCase.name}</DialogDescription></DialogHeader>
+        <DialogHeader><DialogTitle>Permissão da Justisia</DialogTitle><DialogDescription>{vaultCase.name}</DialogDescription></DialogHeader>
         <CaseLumePolicy caseId={vaultCase.id} />
       </DialogContent>
     </Dialog>

@@ -72,7 +72,7 @@ const errorMessages: Record<string, string> = {
   not_found: 'O item não existe mais no Google.',
   conflict: 'O item mudou no Google. Atualize e tente novamente.',
   rate_limited: 'O Google limitou as solicitações. Tente novamente em instantes.',
-  unknown: 'Não foi possível confirmar se o Google concluiu a operação. O Sig vai verificar antes de permitir nova tentativa.',
+  unknown: 'Não foi possível confirmar se o Google concluiu a operação. A Justisia vai verificar antes de permitir nova tentativa.',
 };
 
 function failureFrom(error: unknown): { status: 'failed' | 'unknown'; code: string; message: string; capability?: CapabilityError } {
@@ -134,11 +134,11 @@ async function reserveOperation(context: WorkspaceContext, spec: OperationSpec<u
       if (decision.kind === 'blocked') throw new CapabilityError('FORBIDDEN', decision.reason);
       if (decision.kind === 'invalid') throw new CapabilityError('INVALID', decision.reason);
       const manual = context.invocation === 'agent' && context.permissionMode === 'manual';
-      if (!confirmed && manual) return { kind: 'needs_approval', reason: 'O modo Manual pede sua confirmação antes de o Sig agir no Google.' };
+      if (!confirmed && manual) return { kind: 'needs_approval', reason: 'O modo Manual pede sua confirmação antes de a Justisia agir no Google.' };
       if (!confirmed && agentNeedsApproval(context, spec.capabilityName, spec.input))
-        return { kind: 'needs_approval', reason: 'Esta operação pede sua confirmação antes de o Sig agir, mesmo no modo Automático.' };
+        return { kind: 'needs_approval', reason: 'Esta operação pede sua confirmação antes de a Justisia agir, mesmo no modo Automático.' };
       // Built-in Google confirmation defaults belong to UI/WebMCP. A saved office
-      // policy can additionally restrict the Sig, but never expand its authority.
+      // policy can additionally restrict Justisia, but never expand its authority.
       if (decision.kind === 'needs_confirmation' && !confirmed && (context.invocation !== 'agent' || policy.version > 0))
         return { kind: 'needs_approval', reason: decision.reason };
       if (decision.kind === 'automatic' && !confirmed && context.invocation !== 'agent' && context.untrustedContent?.seen)

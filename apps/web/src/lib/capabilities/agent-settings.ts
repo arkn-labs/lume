@@ -15,7 +15,7 @@ const view = z.object({
 });
 export const agentSettingsCapabilities = {
   k5_agent_settings_get: { module: 'agent_settings', effect: 'read',
-    description: 'Consulta as regras de escrita, documentos de conhecimento e modelo Word do Sig da pessoa. Registros antigos podem aparecer no campo office; o modelo efetivo é personal ou, na ausência dele, office.', input: z.object({}), output: view },
+    description: 'Consulta as regras de escrita, documentos de conhecimento e modelo Word da Justisia da pessoa. Registros antigos podem aparecer no campo office; o modelo efetivo é personal ou, na ausência dele, office.', input: z.object({}), output: view },
   k5_agent_settings_change: { module: 'agent_settings', effect: 'write',
     description: 'Cria, atualiza ou remove regra/conhecimento e define/remove o único modelo Word. Use personal para novos itens e o escopo de origem para editar/remover registros antigos. Remover o modelo limpa também o legado. Conhecimento e modelo referenciam documentos autorizados no Cofre; nunca alteram políticas de segurança.',
     input: z.object({ scope: scope.default('personal'), approvalId: z.uuid().optional(), idempotencyKey: z.string().min(8).max(128), change: z.discriminatedUnion('action', [

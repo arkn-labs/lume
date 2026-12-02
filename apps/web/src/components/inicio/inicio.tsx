@@ -228,7 +228,7 @@ export function Inicio({ name, serverGreeting, modalities }: { name: string; ser
     shell?.setPanel('open');
     try {
       if (!await bridge?.start({ text, mentions, files })) {
-        setFailure('Leia e aceite o aviso sobre os dados no painel do Sig para começar.');
+        setFailure('Leia e aceite o aviso sobre os dados no painel da Justisia para começar.');
         return false;
       }
       return true;

@@ -58,13 +58,13 @@ test('authenticated HTTP: voice and memory reach the model and its chosen conten
   await saveInstruction(owner, 'personal', { title: 'Tom', content: 'ELIGIBLE_STYLE_SENTINEL', appliesTo: 'all', enabled: true });
   await saveInstruction({ ...owner, invocation: 'agent' }, 'personal', { title: 'Regra privada', content: 'PRIVATE_SETTING_SENTINEL', appliesTo: 'all', enabled: true });
   const connection = await createAiConnection(db, Buffer.from(process.env.K5_CREDENTIALS_KEY!, 'base64'), user.id,
-    { name: 'Provider HTTP', provider: 'cliproxyapi', apiKey: 'synthetic-http-key' });
+    { name: 'Provider HTTP', provider: 'openai', apiKey: 'synthetic-http-key' });
   for (const target of ['agent.chat', 'drafting.section']) await updateModelAssignment(db, user.id,
     { scope: 'task', target, model: { mode: 'explicit', connectionId: connection.id, modelId: 'gpt-6-luna' }, effort: { mode: 'provider_default' } });
   const voiceConnection = await createAiConnection(db, Buffer.from(process.env.K5_CREDENTIALS_KEY!, 'base64'), user.id,
     { name: 'Voice repro', provider: 'openai', apiKey: 'synthetic-voice-key' });
   await updateModelAssignment(db, user.id, { scope: 'task', target: 'transcription.voice_note', model: { mode: 'explicit', connectionId: voiceConnection.id, modelId: 'whisper-1' }, effort: { mode: 'provider_default' } });
-  const wire: { body: Record<string, unknown>; session: string | null }[] = [];
+  const wire: { body: Record<string, unknown> }[] = [];
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aF8cAAAAASUVORK5CYII=', 'base64');
   const originalFetch = globalThis.fetch;
   let step = 0;
@@ -72,8 +72,8 @@ test('authenticated HTTP: voice and memory reach the model and its chosen conten
     const request = new Request(input, init);
     if (request.url.startsWith('data:')) return originalFetch(input, init);
     if (request.url === 'https://api.openai.com/v1/audio/transcriptions') return Response.json({ text: 'PERSON_AUDIO_SENTINEL: inclua o prazo de quinze dias no resumo.' });
-    assert.equal(request.url, 'https://api.lume.software/v1/responses');
-    const body = await request.json(); wire.push({ body, session: request.headers.get('session-id') });
+    assert.equal(request.url, 'https://api.openai.com/v1/responses');
+    const body = await request.json(); wire.push({ body });
     if (!body.stream) return Response.json({ id: 'resp_writer', object: 'response', created_at: 1, model: 'gpt-6-luna', status: 'completed',
       output: [{ type: 'message', id: 'msg_writer', role: 'assistant', status: 'completed', content: [{ type: 'output_text', text: JSON.stringify({ title: 'Proposta HTTP', content: 'EXACT_HTTP_PROPOSAL' }), annotations: [] }] }],
       usage: { input_tokens: 40, output_tokens: 10, total_tokens: 50 } });

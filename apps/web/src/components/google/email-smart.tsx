@@ -72,7 +72,7 @@ export function DigestView({ period, state, onPeriod, onOpenThread, onRetry, onC
       </div>)}
       <p className="mt-8 text-xs leading-5 text-subtle-foreground">
         {digest.count === 1 ? '1 conversa' : `${digest.count} conversas`} {periodSpan[period]} na caixa de entrada{digest.truncated ? ', as mais recentes' : ''}, sem promoções e redes sociais.
-        {' '}Resumo do Sig. Confira antes de responder.
+        {' '}Resumo da Justisia. Confira antes de responder.
       </p>
     </div>}
   </section>;
@@ -85,10 +85,10 @@ export function ThreadInsightView({ state, onUseReply, onRetry, onClose }: {
   if (state.status === 'failed') return <div className="border-b py-5"><p role="alert" className="text-sm text-destructive">{state.error}</p>
     <Button type="button" variant="outline" className="mt-3" onClick={onRetry}><ArrowCounterClockwiseIcon aria-hidden="true" />Tentar novamente</Button></div>;
   const insight = state.value;
-  return <section aria-label="Resumo do Sig" className="border-b py-5">
+  return <section aria-label="Resumo da Justisia" className="border-b py-5">
     <div className="flex items-start justify-between gap-3">
       <div className="min-w-0 flex-1 border-l-2 border-brand pl-4">
-        <p className="text-[13px] text-muted-foreground">Resumo do Sig</p>
+        <p className="text-[13px] text-muted-foreground">Resumo da Justisia</p>
         <p className="mt-2 text-sm leading-6">{insight.overview}</p>
         {insight.points.length > 0 && <div className="mt-3 divide-y divide-line border-y border-line">{insight.points.map(point => <p key={point} className="py-2 text-sm text-muted-foreground">{point}</p>)}</div>}
         {insight.needsReply === true && <p className="mt-3 text-sm font-medium">Aguarda sua resposta.</p>}

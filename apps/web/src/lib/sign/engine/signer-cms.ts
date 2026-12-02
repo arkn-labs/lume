@@ -29,7 +29,7 @@ import { parseCertificate, type Certificate } from "./pdf-ltv";
 // hash and leaves the CMS to us (the Cloud Signature Consortium API). Either
 // way, before a signature goes into a document it is checked here: that it
 // signs this revision's bytes, that the signature verifies with the
-// certificate it names. Signum also requires an explicitly trusted CA
+// certificate it names. Justisia also requires an explicitly trusted CA
 // chain before accepting the certificate's qualified policy claim.
 
 export const CMS_OIDS = {

@@ -1,6 +1,6 @@
 # WhatsApp Business
 
-A Signum compartilha uma caixa de conversas individuais por escritório. A conexão usa o fluxo de coexistência da Zernio com o WhatsApp Business App. A elegibilidade do número e o histórico autorizado precisam ser conferidos no fluxo real do titular.
+A Justisia compartilha uma caixa de conversas individuais por escritório. A conexão usa o fluxo de coexistência da Zernio com o WhatsApp Business App. A elegibilidade do número e o histórico autorizado precisam ser conferidos no fluxo real do titular.
 
 Administradores conectam e desconectam o número em Integrações. Administradores e advogados respondem a conversas existentes. Revisores consultam o histórico. O envio aceita texto ou um arquivo por mensagem, dentro das 24 horas posteriores à última mensagem recebida do cliente. Templates, grupos, campanhas, novos destinatários e respostas automáticas não fazem parte desta versão.
 
@@ -8,7 +8,7 @@ A caixa atualiza automaticamente enquanto está visível. Um botão de recupera�
 
 ## Mídias e documentos
 
-Arquivos são enviados como multipart autenticado à Zernio. O recebimento usa o identificador de mídia do webhook e a rota autenticada do provedor. Os bytes ficam no armazenamento privado da Signum; a interface recebe uma rota autorizada por sessão e escritório. Nenhuma chave de API ou URL pública de armazenamento vai ao navegador.
+Arquivos são enviados como multipart autenticado à Zernio. O recebimento usa o identificador de mídia do webhook e a rota autenticada do provedor. Os bytes ficam no armazenamento privado da Justisia; a interface recebe uma rota autorizada por sessão e escritório. Nenhuma chave de API ou URL pública de armazenamento vai ao navegador.
 
 | Arquivo | Limite por envio |
 | --- | --- |
@@ -39,7 +39,7 @@ A flag `whatsapp-integration` tem as variações `disabled: false` e `enabled: t
 
 Administradores da plataforma também podem ativar ou desativar o WhatsApp em **Administração → Clientes → escritório → WhatsApp Business**. O controle consulta o estado no Flagship e salva uma regra explícita para aquele `office_id`, preservando as demais regras e o padrão global. Desativar mantém uma regra `false`, mesmo quando o padrão libera outros escritórios. A pausa geral continua sendo controlada no Flagship.
 
-Essa gestão exige `CLOUDFLARE_ACCOUNT_ID`, `FLAGSHIP_APP_ID` e o segredo `FLAGSHIP_MANAGE_TOKEN` no web Worker. Use um token restrito ao app com permissões **Flagship App Read**, **Flagship App Write** e **Flagship App Evaluate**. O token fica somente no servidor. As alterações são auditadas; edições simultâneas pelo Lume são serializadas e telas desatualizadas precisam consultar o estado novamente. Evite editar a mesma flag simultaneamente pelo painel da Cloudflare, pois a API substitui a definição inteira sem atualização condicional. Uma confirmação incerta exige consultar o estado antes de repetir.
+Essa gestão exige `CLOUDFLARE_ACCOUNT_ID`, `FLAGSHIP_APP_ID` e o segredo `FLAGSHIP_MANAGE_TOKEN` no web Worker. Use um token restrito ao app com permissões **Flagship App Read**, **Flagship App Write** e **Flagship App Evaluate**. O token fica somente no servidor. As alterações são auditadas; edições simultâneas pela Justisia são serializadas e telas desatualizadas precisam consultar o estado novamente. Evite editar a mesma flag simultaneamente pelo painel da Cloudflare, pois a API substitui a definição inteira sem atualização condicional. Uma confirmação incerta exige consultar o estado antes de repetir.
 
 O web Worker produz notificações na fila `k5-integrations-staging`, por `INTEGRATIONS_QUEUE`. Provisione essa fila antes de publicar a configuração. O Worker de integrações a consome e também varre os jobs a cada minuto, recuperando notificações perdidas. As notificações só ocorrem depois do commit; o PostgreSQL continua sendo a fonte dos jobs, leases e resultados.
 
@@ -55,9 +55,9 @@ Webhooks têm assinatura HMAC sobre os bytes originais, limite de tamanho e dedu
 
 O histórico é incremental e pode estar parcial. Paginação local usa cursores por conta e conversa. Consultas periódicas da interface leem o cache; importações são reservadas em jobs. A origem WhatsApp Business App é mostrada quando o provedor a informa.
 
-Mastra e WebMCP expõem `k5_whatsapp_list_threads`, `k5_whatsapp_read_thread` e `k5_whatsapp_send` somente para escritórios liberados. As leituras passam pelo detector de instruções em conteúdo de terceiros. O envio pelo agente exige confirmação do destinatário e texto exatos. Ele usa o mesmo serviço da caixa, com papel, escritório, sessão, janela e conexão revalidados.
+Mastra e WebMCP expõem `k5_whatsapp_list_threads`, `k5_whatsapp_read_thread` e `k5_whatsapp_send` somente para escritórios liberados. As leituras passam pelo detector de instruções em conteúdo de terceiros. O envio pela agente exige confirmação do destinatário e texto exatos. Ela usa o mesmo serviço da caixa, com papel, escritório, sessão, janela e conexão revalidados.
 
-O MCP remoto da Zernio não recebe a chave principal nem é exposto integralmente ao agente. A implementação atual usa REST no adaptador. A substituição das leituras por MCP depende de validar seu catálogo autenticado; não muda a ingestão por webhook nem as regras de envio.
+O MCP remoto da Zernio não recebe a chave principal nem é exposto integralmente à agente. A implementação atual usa REST no adaptador. A substituição das leituras por MCP depende de validar seu catálogo autenticado; não muda a ingestão por webhook nem as regras de envio.
 
 Cada intenção de envio tem uma UUID persistida. Repetir a intenção consulta seu resultado e não dispara outra mensagem. Timeout, queda de rede ou erro ambíguo após o despacho tornam o resultado **não confirmado**. Histórico vazio e coincidência de texto não provam falha. A operação só é reconciliada automaticamente por identificador exato retornado pelo provedor.
 
@@ -71,7 +71,7 @@ Chaves substituídas ou conhecidas após uma tentativa cancelada são revogadas 
 
 ## Homologação
 
-Os testes usam PostgreSQL real e respostas controladas nas fronteiras Zernio/Flagship. Eles não comprovam coexistência, elegibilidade ou entrega ao aparelho. Antes de liberar um número, confira a conexão no aplicativo e no Lume, o recebimento nas duas superfícies, o reflexo de uma resposta pelo aplicativo, os IDs de conversa entre REST e webhook e a desconexão.
+Os testes usam PostgreSQL real e respostas controladas nas fronteiras Zernio/Flagship. Eles não comprovam coexistência, elegibilidade ou entrega ao aparelho. Antes de liberar um número, confira a conexão no aplicativo e na Justisia, o recebimento nas duas superfícies, o reflexo de uma resposta pelo aplicativo, os IDs de conversa entre REST e webhook e a desconexão.
 
 A documentação da Zernio contém descrições conflitantes sobre o identificador da conversa WhatsApp. O adaptador segue `InboxWebhookConversation.platformConversationId` como o ID usado pela listagem e pelas operações REST. A homologação precisa confirmar isso com eventos reais, sem correlacionar conversas apenas por texto.
 

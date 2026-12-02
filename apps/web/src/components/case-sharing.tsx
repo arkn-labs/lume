@@ -26,9 +26,9 @@ export function CaseShareDialog({ caseId, name, open, onOpenChange }: { caseId: 
     <DialogContent className="lume-menu max-h-[85dvh] overflow-y-auto sm:max-w-xl">
       <DialogHeader><DialogTitle>Compartilhar caso</DialogTitle><DialogDescription>{name}</DialogDescription></DialogHeader>
       <CollaborationPanel caseId={caseId} />
-      <p className="border-b py-4 text-sm text-muted-foreground">Conversas com o Sig e a memória de cada pessoa continuam pessoais.</p>
+      <p className="border-b py-4 text-sm text-muted-foreground">Conversas com a Justisia e a memória de cada pessoa continuam pessoais.</p>
       <CaseLumePolicy caseId={caseId} />
-      <section aria-label="Portal do cliente" className="py-3"><h3 className="font-medium">Portal do cliente</h3><p className="mt-2 text-sm text-muted-foreground">O cliente vê só o que você publicar. O portal é gerenciado separadamente da permissão do Sig.</p>
+      <section aria-label="Portal do cliente" className="py-3"><h3 className="font-medium">Portal do cliente</h3><p className="mt-2 text-sm text-muted-foreground">O cliente vê só o que você publicar. O portal é gerenciado separadamente da permissão da Justisia.</p>
         {error ? <p role="alert" className="mt-2 text-sm text-destructive">Não foi possível consultar os seus clientes vinculados. <Link className="underline" href={officeHref('clients')}>Abrir clientes</Link></p> : clients === null ? <p role="status" className="mt-2 text-sm text-muted-foreground">Carregando seus clientes vinculados…</p> : clients.length ? clients.map(client => <Link key={client.id} className="mt-2 flex min-h-11 items-center text-sm underline underline-offset-4" href={clientHref(client.id)}>Gerenciar portal de {client.name}</Link>) : <Link className="mt-2 flex min-h-11 items-center text-sm underline underline-offset-4" href={officeHref('clients')}>Vincular um cliente no seu escritório</Link>}
       </section>
       <Button onClick={() => onOpenChange(false)}>Concluir</Button>

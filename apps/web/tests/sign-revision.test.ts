@@ -166,7 +166,7 @@ test("each signer's revision keeps the signatures before it valid", async (t) =>
         signature: {
           fieldName: 'Alice Example (signatário 1)',
           name: 'Alice Example',
-          reason: 'Assinado na Signum',
+          reason: 'Assinado na Justisia',
           signingTime: new Date(),
         },
       }),

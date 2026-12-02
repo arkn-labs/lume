@@ -25,7 +25,7 @@ type PushConfig = { available: boolean; publicKey: string | null; keyId: string 
 
 const categoryLabels: Record<Exclude<NotificationCategory, "system">, string> = {
   honorarios: "Honorários",
-  agenda: "Escritório", vault: "Cofre", documents: "Sig e documentos", judicial: "Judicial",
+  agenda: "Escritório", vault: "Cofre", documents: "Justisia e documentos", judicial: "Judicial",
 };
 
 function readError(response: Response, fallback: string) {
@@ -209,7 +209,7 @@ export function NotificationSettings() {
           {pushStatus === "active" && <p className="text-sm font-medium">Ativadas neste dispositivo</p>}
           {pushStatus === "active" && currentDevice && <Button variant="outline" disabled={busy === `test-${currentDevice.id}`} onClick={() => void sendTest(currentDevice)}>{busy === `test-${currentDevice.id}` ? "Enfileirando…" : "Enviar teste"}</Button>}
         </div>
-        {(support === "unsupported" || support === "blocked") && /iPhone|iPad/.test(navigator.userAgent) && <p className="mt-3 text-sm text-muted-foreground">No iPhone ou iPad, instale a Signum na Tela de Início pelo Safari e ative os avisos dentro do aplicativo instalado.</p>}
+        {(support === "unsupported" || support === "blocked") && /iPhone|iPad/.test(navigator.userAgent) && <p className="mt-3 text-sm text-muted-foreground">No iPhone ou iPad, instale a Justisia na Tela de Início pelo Safari e ative os avisos dentro do aplicativo instalado.</p>}
       </div>
 
       {devices.length > 0 && <div className="border-t pt-5"><h3 className="font-medium">Dispositivos</h3><div className="mt-2">{devices.map((device) => <div key={device.id} className="flex flex-wrap items-center gap-3 border-b py-3 text-sm"><span className="min-w-0 flex-1 truncate">{device.deviceId === (typeof window === "undefined" ? "" : deviceId()) ? "Este dispositivo" : device.deviceLabel || "Dispositivo"}</span><span className="text-muted-foreground">{device.state === "active" ? "Ativo" : "Revogado"}</span>{device.state === "active" && <Button variant="ghost" disabled={busy === device.id} onClick={() => void revokeDevice(device)}>{busy === device.id ? "Revogando…" : "Revogar"}</Button>}</div>)}</div></div>}

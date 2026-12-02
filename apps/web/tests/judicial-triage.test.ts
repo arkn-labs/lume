@@ -94,7 +94,7 @@ async function fixture({ module = true, ai = true, notice = true, account }: {
 
 async function provider(t: TestContext, actor: string, answer: (call: number) => object | Promise<object> = () => response) {
   const connection = await createAiConnection(db, parseCredentialKeyring(), actor, {
-    name: `Triagem ${actor}`, provider: 'cliproxyapi', apiKey: 'synthetic-triage-key',
+    name: `Triagem ${actor}`, provider: 'openai', apiKey: 'synthetic-triage-key',
   });
   await updateModelAssignment(db, actor, {
     scope: 'task', target: 'summary.publication_triage',
@@ -103,7 +103,7 @@ async function provider(t: TestContext, actor: string, answer: (call: number) =>
   const wire: string[] = [];
   t.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
     const req = new Request(input, init);
-    assert.equal(req.url, 'https://api.lume.software/v1/responses');
+    assert.equal(req.url, 'https://api.openai.com/v1/responses');
     wire.push(await req.text());
     const output = await answer(wire.length);
     return Response.json({

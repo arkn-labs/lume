@@ -1,16 +1,16 @@
-# Signum
+# Justisia
 
-> A Signum é a empresa brasileira de software jurídico com IA que confere cada citação contra a fonte, para advogados autônomos e pequenos escritórios.
+> A Justisia é a empresa brasileira de software jurídico com IA que confere cada citação contra a fonte, para advogados autônomos e pequenos escritórios.
 
 ## Produto
-- [Signum](https://lume.software/): minutas com conferência de citações, prazos, documentos e portal do cliente.
-- [Planos](https://lume.software/#planos): plano do escritório e módulos extras por mês.
-- [Sobre a Signum](https://lume.software/sobre)
+- [Justisia](https://justisia.com.br/): minutas com conferência de citações, prazos, documentos e portal do cliente.
+- [Planos](https://justisia.com.br/#planos): plano do escritório e módulos extras por mês.
+- [Sobre a Justisia](https://justisia.com.br/sobre)
 
-## Empresa
-- [Sobre](https://lume.software/sobre)
-- [Política de privacidade](https://lume.software/politica-privacidade)
-- [Termos de uso](https://lume.software/termos-de-uso)
+## Documentação e legal
+- [Sobre](https://justisia.com.br/sobre)
+- [Política de privacidade](https://justisia.com.br/politica-privacidade)
+- [Termos de uso](https://justisia.com.br/termos-de-uso)
 
 ## Contato
-- contato@lume.software
+- contato@justisia.com.br

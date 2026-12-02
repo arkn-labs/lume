@@ -118,7 +118,7 @@ export function DocumentsPanel({ clientId, contact, data, work, cases, preset, e
       <h3 className="text-[15px] font-medium">Publicar documento no portal</h3>
       <div className="grid gap-4 md:grid-cols-2">
         <Field label="De onde vem o documento">{id => <select id={id} className={controlClass} value={mode} disabled={send.pending} onChange={event => changeMode(event.target.value as Mode)}>
-          <option value="vault">Cofre (PDF)</option><option value="artifact">Documento do Sig</option></select>}</Field>
+          <option value="vault">Cofre (PDF)</option><option value="artifact">Documento da Justisia</option></select>}</Field>
         <Field label="Documento">{id => <select id={id} className={controlClass} value={itemId} disabled={send.pending || !items.length} onChange={event => choose(event.target.value)}>
           <option value="">{items.length ? 'Escolha um documento' : empty}</option>{items.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select>}</Field>
       </div>

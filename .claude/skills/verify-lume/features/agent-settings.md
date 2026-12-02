@@ -1,4 +1,4 @@
-# Personalizar Jud
+# Personalizar Justisia
 
 Receita derivada do código para validação futura. Nenhum cenário desta revisão foi executado. ID estável: `agent-settings`.
 
@@ -11,7 +11,7 @@ Receita derivada do código para validação futura. Nenhum cenário desta revis
 
 ## How to get to it (user POV)
 
-- Meu perfil -> Personalizar Jud (`/app/profile/lume`). `/app/agents/settings` redirects here.
+- Meu perfil -> Personalizar Justisia (`/app/profile/lume`). `/app/agents/settings` redirects here.
 
 ## Driving it with e2e
 
@@ -19,7 +19,7 @@ Test: `apps/web/e2e/agent-settings.e2e.ts`
 
 Preconditions: instância isolada saudável segundo `doctor`, contas descartáveis e dados do cenário. Preparar os resultados de [authentication](./authentication.md), [vault-library](./vault-library.md). Dependências adicionais de cenários: nenhuma. Consultar [o catálogo e o escopo das dependências](../coverage/README.md); elas não bloqueiam automaticamente os cenários locais.
 
-1. Abra Personalizar Jud e use Nova regra; salve e reabra a página.
+1. Abra Personalizar Justisia e use Nova regra; salve e reabra a página.
 2. Adicione referência e modelo do Cofre, altere o modo de leitura e remova ambos.
 3. Recarregue e confirme o estado com leitura das APIs da própria sessão.
 4. Para cada subitem, registrar ação, estado anterior/posterior, evidência, desktop e 390px quando houver interface, acesso por teclado e persistência por recarga/leitura autenticada. Aplicar cenários negativos de autorização com outra conta.

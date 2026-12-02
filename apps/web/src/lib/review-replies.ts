@@ -21,8 +21,8 @@ export function sendState(items: readonly Decided[] | null): { count: number; re
   if (count > 0) return { count, reason: null };
   const open = items.filter(isOpen);
   if (open.length === 0) return { count, reason: 'Não há comentário aberto para enviar.' };
-  if (open.every(item => item.decision === 'needs_adjustment')) return { count, reason: 'Os comentários abertos já foram enviados. O Sig os resolve na nova versão.' };
-  return { count, reason: 'Responda um ponto do Sig ou comente um trecho do texto para enviar.' };
+  if (open.every(item => item.decision === 'needs_adjustment')) return { count, reason: 'Os comentários abertos já foram enviados. A Justisia os resolve na nova versão.' };
+  return { count, reason: 'Responda um ponto da Justisia ou comente um trecho do texto para enviar.' };
 }
 
 /**

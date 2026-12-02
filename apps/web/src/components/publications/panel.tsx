@@ -367,7 +367,7 @@ function SearchDialog({ mode, available, defaultUf, onClose, onSearched, onWatch
 
   return <Dialog open onOpenChange={open => { if (!open && !busy) onClose(); }}><DialogContent showCloseButton={!busy} className="flex flex-col overflow-hidden">
     <DialogHeader>{mode === 'watch'
-      ? <><DialogTitle>Acompanhar OAB</DialogTitle><DialogDescription>A Signum consulta o DJEN algumas vezes ao dia, mesmo fechado, e traz as publicações novas desta inscrição.</DialogDescription></>
+      ? <><DialogTitle>Acompanhar OAB</DialogTitle><DialogDescription>A Justisia consulta o DJEN algumas vezes ao dia, mesmo fechada, e traz as publicações novas desta inscrição.</DialogDescription></>
       : <><DialogTitle>Consultar OAB</DialogTitle><DialogDescription>Busque as publicações de uma inscrição no DJEN em um período.</DialogDescription></>}</DialogHeader>
     <form onSubmit={search} noValidate className="-mx-6 -mb-5 flex min-h-0 flex-col">
       <fieldset disabled={busy} className="grid min-h-0 min-w-0 gap-4 overflow-y-auto px-6 pt-1 pb-5">

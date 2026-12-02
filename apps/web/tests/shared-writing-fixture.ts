@@ -11,15 +11,15 @@ import { updateModelAssignment } from '../src/lib/ai-assignments-core';
 
 export async function recordingWriter(t: TestContext, actor: string, outputs: object[]) {
   const connection = await testDb.prepare('SELECT id FROM ai_connection WHERE name=?').get<{ id: string }>(`Writer fixture ${actor}`) ?? await createAiConnection(testDb, Buffer.from(process.env.K5_CREDENTIALS_KEY!, 'base64'), actor,
-    { name: `Writer fixture ${actor}`, provider: 'cliproxyapi', apiKey: 'synthetic-writer-key' });
+    { name: `Writer fixture ${actor}`, provider: 'openai', apiKey: 'synthetic-writer-key' });
   await updateModelAssignment(testDb, actor, { scope: 'task', target: 'drafting.section', model: { mode: 'explicit', connectionId: connection.id, modelId: 'gpt-6-luna' }, effort: { mode: 'provider_default' } });
-  const requests: { url: string; session: string | null; body: Record<string, unknown> }[] = [];
+  const requests: { url: string; body: Record<string, unknown> }[] = [];
   const localFetch = globalThis.fetch;
   t.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
     const request = new Request(input, init);
     if (request.url.startsWith('data:')) return localFetch(request);
-    if (request.url !== 'https://api.lume.software/v1/responses') throw new Error(`Unexpected network request: ${request.url}`);
-    requests.push({ url: request.url, session: request.headers.get('session-id'), body: await request.json() });
+    if (request.url !== 'https://api.openai.com/v1/responses') throw new Error(`Unexpected network request: ${request.url}`);
+    requests.push({ url: request.url, body: await request.json() });
     const output = outputs.shift();
     if (!output) throw new Error('No more provider fixture outputs.');
     return Response.json({ id: `resp_${requests.length}`, object: 'response', created_at: 1, model: 'gpt-6-luna', status: 'completed',

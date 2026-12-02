@@ -1,4 +1,4 @@
-# Confirmações de ações do agente
+# Confirmações de ações da agente
 
 Receita derivada do código para validação futura. Nenhum cenário desta revisão foi executado. ID estável: `agent-approvals`.
 

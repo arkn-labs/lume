@@ -74,13 +74,13 @@ test('manual citation route carries artifact source policy even when the retaine
 
 test('real authenticated chat emits evaluated citations with TypeSafe enabled',async t=>{
   const f=await fixture();
-  const connection=await createAiConnection(db,Buffer.from(process.env.K5_CREDENTIALS_KEY!,'base64'),f.context.userId,{name:'Citations chat',provider:'cliproxyapi',apiKey:'synthetic-chat-key'});
+  const connection=await createAiConnection(db,Buffer.from(process.env.K5_CREDENTIALS_KEY!,'base64'),f.context.userId,{name:'Citations chat',provider:'openai',apiKey:'synthetic-chat-key'});
   await updateModelAssignment(db,f.context.userId,{scope:'task',target:'agent.chat',model:{mode:'explicit',connectionId:connection.id,modelId:'gpt-6-luna'},effort:{mode:'provider_default'}});
   let calls=0;
   t.mock.method(globalThis,'fetch',async(input:RequestInfo|URL,init?:RequestInit)=>{
     const request=new Request(input,init);
     if(request.url.startsWith('https://api.typesafe.ai/')){calls++;return Response.json(evaluated(await request.json() as DecisionRequest));}
-    assert.equal(request.url,'https://api.lume.software/v1/responses');
+    assert.equal(request.url,'https://api.openai.com/v1/responses');
     const text='Aplica-se o art. 113 do Código Civil.',item={type:'message',id:'msg_citations',role:'assistant',status:'completed',content:[{type:'output_text',text,annotations:[]}]};
     const events=[{type:'response.created',response:{id:'resp_citations',created_at:1,model:'gpt-6-luna'}},{type:'response.output_item.added',output_index:0,item},{type:'response.output_text.delta',item_id:item.id,output_index:0,delta:text},{type:'response.output_item.done',output_index:0,item},{type:'response.completed',response:{usage:{input_tokens:40,output_tokens:10,total_tokens:50}}}];
     return new Response(events.map(event=>'data: '+JSON.stringify(event)+'\n\n').join('')+'data: [DONE]\n\n',{headers:{'content-type':'text/event-stream'}});

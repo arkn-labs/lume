@@ -1,13 +1,13 @@
 # Brand shell
 
-The signed-in shell carries the Signum identity on desktop and mobile: the ink mark tile ("Signum, Início"), the main navigation (Jud, Cofre, Mensagens, Plano), the chat page titled "Jud", the Plano page labelled "Plano Signum", and on mobile the header mark plus a tab bar with "Mais". The old brand name "Tises" appears nowhere in the rendered HTML.
+The signed-in shell carries the Justisia identity on desktop and mobile: the ink mark tile ("Justisia, Início"), the main navigation (Justisia, Cofre, Mensagens, Plano), the chat page titled "Justisia", the Plano page labelled "Plano Justisia", and on mobile the header mark plus a tab bar with "Mais". The old brand name "Tises" appears nowhere in the rendered HTML.
 
 ## Sub-features
 
-- `shell-mark`: the "Signum, Início" link in the sidebar (desktop) and header (mobile).
-- `shell-nav`: links Jud, Cofre, Mensagens and Plano in the main navigation.
-- `shell-chat-title`: `/app/agents` has `h1 "Jud"`.
-- `shell-billing-label`: `/app/billing` shows "Plano Signum".
+- `shell-mark`: the "Justisia, Início" link in the sidebar (desktop) and header (mobile).
+- `shell-nav`: links Justisia, Cofre, Mensagens and Plano in the main navigation.
+- `shell-chat-title`: `/app/agents` has `h1 "Justisia"`.
+- `shell-billing-label`: `/app/billing` shows "Plano Justisia".
 - `shell-mobile`: at 390px, `navigation "Navegação principal"` has `button "Mais"` and there is no horizontal scroll.
 - `shell-no-old-brand`: no "Tises" in the HTML of `/app/command-center` and `/app/billing`.
 - `shell-whatsapp`: the WhatsApp nav row (not driven: hidden while `isWhatsAppEnabled` is off, which the instance leaves off).
@@ -18,7 +18,7 @@ The signed-in shell carries the Signum identity on desktop and mobile: the ink m
 ## How to get to it (user POV)
 
 - Sign in; `/app` redirects to Início (`/app/command-center`), which shows the sidebar.
-- Sidebar "Jud" (`/app/agents`), "Plano" (`/app/billing`), "Mensagens" (`/app/messages`).
+- Sidebar "Justisia" (`/app/agents`), "Plano" (`/app/billing`), "Mensagens" (`/app/messages`).
 - On mobile: the header mark and the bottom tab bar; extra sections sit behind "Mais".
 
 ## Driving it with e2e
@@ -29,9 +29,9 @@ Preconditions:
 
 - `doctor` all OK; `{ session: 'admin' }` signs in as the verification account.
 
-- **Desktop shell.** `app.open('/app')`, wait for URL `/app/command-center`, then `link "Signum, Início"` and links `Jud`, `Cofre`, `Mensagens`, `Plano` are visible (`.first()`: the mark and the nav both exist).
-- **Chat title.** `app.open('/app/agents')`; `heading "Jud"` level 1 is attached.
-- **Plano.** `app.open('/app/billing')`; text "Plano Signum" is visible.
+- **Desktop shell.** `app.open('/app')`, wait for URL `/app/command-center`, then `link "Justisia, Início"` and links `Justisia`, `Cofre`, `Mensagens`, `Plano` are visible (`.first()`: the mark and the nav both exist).
+- **Chat title.** `app.open('/app/agents')`; `heading "Justisia"` level 1 is attached.
+- **Plano.** `app.open('/app/billing')`; text "Plano Justisia" is visible.
 - **Mobile.** `browser.setViewport({ width: 390, height: 844 })`, open `/app`; the mark is visible, `button "Mais"` sits in `navigation "Navegação principal"`, and `overflowsHorizontally` is false.
 - **Proof.** `drive brand-shell` returns the test title as passed with its trace.
 

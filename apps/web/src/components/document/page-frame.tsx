@@ -30,7 +30,7 @@ export function PageFrame({ title, html, version }: { title: string; html: strin
       <header className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
         <div className="min-w-0 flex-1">
           <h1 className="truncate text-sm font-medium">{title}</h1>
-          <p className="text-xs text-subtle-foreground">Página do Sig · versão {version} · roda isolada, sem internet</p>
+          <p className="text-xs text-subtle-foreground">Página da Justisia · versão {version} · roda isolada, sem internet</p>
         </div>
         <div role="tablist" aria-label="Modo de exibição" className="flex rounded-md border border-border p-0.5 text-[13px]">
           {(["page", "code"] as const).map((mode) => (

@@ -19,7 +19,7 @@ export const playbookInput = z.object({ id: z.enum(ids) });
 export function playbookTool() {
   return createTool({
     id: PLAYBOOK_TOOL,
-    description: 'Carrega o roteiro completo de um playbook jurídico do Sig. Use antes de começar um trabalho que corresponda a um playbook do catálogo e siga o roteiro. Não executa ações nem consulta dados do escritório.',
+    description: 'Carrega o roteiro completo de um playbook jurídico da Justisia. Use antes de começar um trabalho que corresponda a um playbook do catálogo e siga o roteiro. Não executa ações nem consulta dados do escritório.',
     inputSchema: playbookInput,
     outputSchema: z.object({ id: z.string(), label: z.string(), area: z.string(), content: z.string() }),
     execute: async ({ id }) => {
@@ -36,7 +36,7 @@ export function playbooksPrompt() {
     return items.length ? `${PLAYBOOK_AREAS[area]}:\n${items.map(item => `- ${item.id}: ${item.label} — ${item.description}`).join('\n')}` : '';
   }).filter(Boolean).join('\n');
   return `<playbooks_juridicos>
-Playbooks são roteiros de trabalho jurídico do Sig para o direito brasileiro. Quando o pedido corresponder a um deles, ou a pessoa escrever $id, chame ${PLAYBOOK_TOOL} com o id antes de começar e siga o roteiro carregado. Para os demais pedidos, trabalhe normalmente.
+Playbooks são roteiros de trabalho jurídico da Justisia para o direito brasileiro. Quando o pedido corresponder a um deles, ou a pessoa escrever $id, chame ${PLAYBOOK_TOOL} com o id antes de começar e siga o roteiro carregado. Para os demais pedidos, trabalhe normalmente.
 ${catalog}
 
 Ao seguir um playbook:

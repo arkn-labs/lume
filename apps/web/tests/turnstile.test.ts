@@ -21,11 +21,11 @@ function siteverify(answer: object | Error, sent: URLSearchParams[] = []) {
 }
 
 test('without a secret or a hostname allowlist the token is never sent', async () => {
-  const sent = siteverify({ success: true, action: 'sign-up', hostname: 'lume.software' });
+  const sent = siteverify({ success: true, action: 'sign-up', hostname: 'justisia.com.br' });
   process.env.TURNSTILE_SECRET_KEY = 'segredo-de-teste';
   delete process.env.TURNSTILE_HOSTNAMES;
   assert.equal(await verifyTurnstile('token', null), false);
-  process.env.TURNSTILE_HOSTNAMES = 'lume.software';
+  process.env.TURNSTILE_HOSTNAMES = 'justisia.com.br';
   delete process.env.TURNSTILE_SECRET_KEY;
   assert.equal(await verifyTurnstile('token', null), false);
   assert.equal(sent.length, 0);

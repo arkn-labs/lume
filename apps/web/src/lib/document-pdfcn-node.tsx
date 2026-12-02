@@ -70,7 +70,7 @@ function planned(plan: PdfBlock[]): ReactNode[] {
 export async function renderPdfcnDocument(input: { title: string; content: string; officeName?: string | null }): Promise<Uint8Array> {
   // Only fixed project components consume parsed Markdown. No scripts, remote assets or model JSX.
   const chrome = pdfChrome(input);
-  return renderSerializedDoc({ ...serialize(<Document title={input.title} author="Signum"><Page size="A4" margin={54}>
+  return renderSerializedDoc({ ...serialize(<Document title={input.title} author="Justisia"><Page size="A4" margin={54}>
     {chrome.header ? <PageHeader fixed title={chrome.header} marginBottom={0} /> : null}
     <PageFooter fixed variant="minimal" marginTop={0} leftText={chrome.footerTitle}
       rightText={<View style={{ width: 110 }}><PageNumber align="right" format={chrome.pageFormat} /></View>} />

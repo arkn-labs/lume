@@ -73,7 +73,7 @@ export function CasePublicationTriage({ caseId }: { caseId: string }) {
         if (controller.signal.aborted) return;
         const message = response.status === 401 ? 'Entre novamente para consultar a triagem.'
           : body?.code === 'MODULE_LOCKED' ? blockedModule
-          : 'A triagem não está disponível neste caso. Confira seu acesso e a permissão do Sig no menu do caso.';
+          : 'A triagem não está disponível neste caso. Confira seu acesso e a permissão da Justisia no menu do caso.';
         setState({ kind: 'denied', message });
         return;
       }
@@ -127,7 +127,7 @@ export function CasePublicationTriage({ caseId }: { caseId: string }) {
         {state.kind === 'ready' && (
           <>
             <div className="max-w-[56ch] space-y-2 text-[15px] leading-relaxed text-muted-foreground">
-              <p>Ative para o Sig analisar novas publicações acompanhadas neste caso, quando a fonte permitir. Só você vê as entregas.</p>
+              <p>Ative para a Justisia analisar novas publicações acompanhadas neste caso, quando a fonte permitir. Só você vê as entregas.</p>
               <p>A triagem não altera a coleta, não autoriza o envio de minutas a terceiros, não protocola e não registra prazos. A publicação não confirma a intimação nem o vencimento.</p>
             </div>
             <div className="flex flex-wrap items-center gap-3">
@@ -206,7 +206,7 @@ function TriageItem({ item }: { item: Item }) {
           <dd><blockquote className="max-w-[68ch] font-serif whitespace-pre-wrap text-muted-foreground">{item.sourceExcerpt}</blockquote></dd>
         </div>
         <div>
-          <dt className="mb-1 font-medium">Recomendação do Sig</dt>
+          <dt className="mb-1 font-medium">Recomendação da Justisia</dt>
           <dd className="max-w-[68ch] whitespace-pre-wrap">{item.recommendation}</dd>
         </div>
         {item.preparedText && (

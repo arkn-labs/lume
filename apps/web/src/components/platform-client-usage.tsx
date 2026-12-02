@@ -69,7 +69,7 @@ export function PlatformClientUsage({ officeId, usage }: { officeId: string; usa
   return (
     <AdminBlock labelledBy={`${id}-title`}>
       <AdminBlockHead id={`${id}-title`} level={3} title="Limite e movimentações"
-        actions={<Link href={`/app/admin/usage?office=${officeId}`} className={adminFooterLink}>Abrir gráficos em Uso e Sig</Link>} />
+        actions={<Link href={`/app/admin/usage?office=${officeId}`} className={adminFooterLink}>Abrir gráficos em Uso e Justisia</Link>} />
       <LimitMeter used={share} label="Limite usado na janela atual" />
       <AdminFacts>
         <AdminFact label="Janela">{windowLabel}</AdminFact>

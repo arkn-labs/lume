@@ -258,7 +258,7 @@ export function AgendaTimeGrid({
                   variant="outline"
                   onClick={() => { void askSig(`Ajude a organizar minha agenda nos próximos ${spanDays} dias.`); }}
                 >
-                  Pedir ao Sig
+                  Pedir à Justisia
                 </Button>
               </div>
             </div>

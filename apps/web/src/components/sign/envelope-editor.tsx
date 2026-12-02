@@ -234,7 +234,7 @@ export function EnvelopeEditor({ envelope, client, portal, caseName, onLeft }: {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Excluir este rascunho?</AlertDialogTitle>
-            <AlertDialogDescription>O rascunho e a cópia do PDF saem da Signum. O documento original continua onde estava.</AlertDialogDescription>
+            <AlertDialogDescription>O rascunho e a cópia do PDF saem da Justisia. O documento original continua onde estava.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Manter rascunho</AlertDialogCancel>
@@ -514,7 +514,7 @@ function ReviewStep({ envelope, caseName, title, expiresAt, layout, problems, se
         </div>
         {sendError && <p role="alert" className="flex items-start gap-2 text-[13.5px] text-destructive"><WarningCircleIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />{sendError}</p>}
       </section>
-      <p className="text-[12.5px] leading-relaxed text-muted-foreground">O PDF sai com o selo eletrônico da Signum, que mostra qualquer alteração. <Link className="underline underline-offset-4" href="/verify" target="_blank" rel="noopener">Como conferir um PDF assinado</Link>.</p>
+      <p className="text-[12.5px] leading-relaxed text-muted-foreground">O PDF sai com o selo eletrônico da Justisia, que mostra qualquer alteração. <Link className="underline underline-offset-4" href="/verify" target="_blank" rel="noopener">Como conferir um PDF assinado</Link>.</p>
     </div>
   </div>;
 }

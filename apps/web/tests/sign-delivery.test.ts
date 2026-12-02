@@ -44,7 +44,7 @@ test.after(() => logged.restore());
 
 const slow = { timeout: 180_000 };
 const subjects = {
-  initial: 'Documento para assinar na Signum', reminder: 'Lembrete de assinatura na Signum',
+  initial: 'Documento para assinar na Justisia', reminder: 'Lembrete de assinatura na Justisia',
   deadline: 'Seu prazo de assinatura termina em breve', portalReminder: 'Lembrete de assinatura no portal do cliente',
 };
 const mailsOf = (email: string, subject: string) => mailTo(email).filter(mail => mail.subject === subject);

@@ -113,11 +113,11 @@ export function IntegrationsPanel({ children }: { children?: ReactNode }) {
               </li>;
             })}
           </ul>
-          <p className="max-w-[56ch] text-[13px] leading-[1.45] text-muted-foreground">E-mails, arquivos e agenda pessoal não são compartilhados com os demais integrantes do escritório. Drive e Docs usam a mesma permissão do Google. Sair da Signum encerra sua sessão, mas a sincronização continua.</p>
+          <p className="max-w-[56ch] text-[13px] leading-[1.45] text-muted-foreground">E-mails, arquivos e agenda pessoal não são compartilhados com os demais integrantes do escritório. Drive e Docs usam a mesma permissão do Google. Sair da Justisia encerra sua sessão, mas a sincronização continua.</p>
         </>}
       </section>
     </div>
     {children}
-    <Dialog open={disconnect} onOpenChange={setDisconnect}><DialogContent><DialogHeader><DialogTitle>Desconectar a conta Google?</DialogTitle><DialogDescription>A Signum interromperá a sincronização e revogará o acesso a todas as integrações. Os arquivos já importados permanecem no Cofre.</DialogDescription></DialogHeader><DialogFooter><Button variant="outline" disabled={Boolean(busy)} onClick={() => setDisconnect(false)}>Cancelar</Button><Button disabled={Boolean(busy)} onClick={() => void perform('disconnect', async () => { const response = await fetch('/api/integrations/google/disconnect', { method: 'POST' }); if (!response.ok) throw new Error((await response.json()).error); setDisconnect(false); await refresh(); setNotice('Conta desconectada.'); })}>{busy === 'disconnect' ? 'Desconectando…' : 'Desconectar'}</Button></DialogFooter></DialogContent></Dialog>
+    <Dialog open={disconnect} onOpenChange={setDisconnect}><DialogContent><DialogHeader><DialogTitle>Desconectar a conta Google?</DialogTitle><DialogDescription>A Justisia interromperá a sincronização e revogará o acesso a todas as integrações. Os arquivos já importados permanecem no Cofre.</DialogDescription></DialogHeader><DialogFooter><Button variant="outline" disabled={Boolean(busy)} onClick={() => setDisconnect(false)}>Cancelar</Button><Button disabled={Boolean(busy)} onClick={() => void perform('disconnect', async () => { const response = await fetch('/api/integrations/google/disconnect', { method: 'POST' }); if (!response.ok) throw new Error((await response.json()).error); setDisconnect(false); await refresh(); setNotice('Conta desconectada.'); })}>{busy === 'disconnect' ? 'Desconectando…' : 'Desconectar'}</Button></DialogFooter></DialogContent></Dialog>
   </CanvasPage>;
 }

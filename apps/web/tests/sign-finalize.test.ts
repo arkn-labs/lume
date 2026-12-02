@@ -139,7 +139,7 @@ test('the certificate prints names, titles and browser strings as they are', asy
   const reloaded = await PDFDocument.load(pdfBytes);
 
   assert.ok(reloaded.getTitle()?.includes('Σύμβαση έργου'));
-  assert.ok(reloaded.getTitle()?.startsWith('Certificado de conclusão da Signum'));
+  assert.ok(reloaded.getTitle()?.startsWith('Certificado de conclusão da Justisia'));
 });
 
 test('the certificate gives each time in UTC and in Brasília, and the versioned legal text', async () => {

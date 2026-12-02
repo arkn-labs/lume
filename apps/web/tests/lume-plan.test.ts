@@ -101,11 +101,11 @@ test('lume plan: unforeseen steps read top to bottom, and modules shown under on
     { title: 'Ler os documentos do caso', module: 'knowledge' },
     { title: 'Redigir a petição', module: 'artifacts' },
   ] } };
-  const parts = [plan, tool('s', 'k5_agent_settings_get', 'Consultou as preferências do Sig'), tool('v', 'k5_vault_list_documents', 'Listou documentos do Cofre: 13 documento(s)')];
+  const parts = [plan, tool('s', 'k5_agent_settings_get', 'Consultou as preferências da Justisia'), tool('v', 'k5_vault_list_documents', 'Listou documentos do Cofre: 13 documento(s)')];
   // The status line stays out of a declared plan: the card lists only steps.
   const live = buildPlan(parts, { running: 'Pensando…' });
   assert.deepEqual(live.steps.map(step => [step.title, step.state]), [
-    ['Consultou as preferências do Sig', 'done'], ['Ler os documentos do caso', 'done'], ['Redigir a petição', 'pending'],
+    ['Consultou as preferências da Justisia', 'done'], ['Ler os documentos do caso', 'done'], ['Redigir a petição', 'pending'],
   ]);
   // A call the stream left running reads as interrupted once the turn is over.
   const ended = buildPlan([...parts, tool('d', 'k5_artifacts_draft', 'Redigindo o documento…', { state: 'running' })]);

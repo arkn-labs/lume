@@ -35,7 +35,7 @@ export function emailFrame(input: EmailContent) {
   const url = input.action ? escapeHtml(input.action.url) : '';
   const paragraph = (text: string) => `<p style="margin:0 0 16px;font-size:16px;line-height:1.6;color:${INK}">${escapeHtml(text)}</p>`;
   const text = [
-    'Signum',
+    'Justisia',
     ...input.paragraphs,
     ...(input.code ? [input.code] : []),
     ...(input.action ? [`${input.action.label}:\n${input.action.url}`] : []),
@@ -52,7 +52,7 @@ export function emailFrame(input: EmailContent) {
 <table role="presentation" style="width:100%;max-width:520px;margin:0 auto;border-collapse:separate;background:#FFFFFF;border-radius:24px;overflow:hidden">
 <tr><td style="height:6px;background:${SKY};font-size:0;line-height:0">&nbsp;</td></tr>
 <tr><td style="padding:32px">
-<p style="margin:0 0 28px"><img src="${origin}/brand/lume-logo-escuro.png" width="40" height="30" alt="" style="vertical-align:middle;border:0"><span style="vertical-align:middle;margin-left:10px;font-size:20px;font-weight:500;letter-spacing:-0.01em;color:${INK}">Signum</span></p>
+<p style="margin:0 0 28px"><img src="${origin}/brand/lume-logo-escuro.png" width="40" height="30" alt="" style="vertical-align:middle;border:0"><span style="vertical-align:middle;margin-left:10px;font-size:20px;font-weight:500;letter-spacing:-0.01em;color:${INK}">Justisia</span></p>
 <h1 style="margin:0 0 20px;font-size:24px;line-height:1.25;font-weight:400;letter-spacing:-0.02em;color:${INK}">${escapeHtml(input.subject)}</h1>
 ${input.paragraphs.map(paragraph).join('\n')}
 ${input.code ? `<p style="margin:24px 0;padding:18px 20px;background:${PAPER};border:1px solid ${LINE};border-radius:16px;font-size:28px;line-height:1.2;font-weight:600;letter-spacing:0.2em;text-align:center;color:${INK};font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace">${escapeHtml(input.code)}</p>` : ''}

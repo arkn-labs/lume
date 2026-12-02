@@ -22,7 +22,7 @@ const UNSUPPORTED: Partial<Record<AiProvider, string>> = {
   deepseek: 'A DeepSeek não oferece endpoint de embeddings. Cadastre uma conexão OpenAI, Google ou AI Gateway para a busca semântica.',
   inception: 'A Inception não oferece endpoint de embeddings. Cadastre uma conexão OpenAI, Google ou AI Gateway para a busca semântica.',
   openrouter: 'O OpenRouter não expõe modelos de embedding. Cadastre uma conexão OpenAI, Google ou AI Gateway para a busca semântica.',
-  cliproxyapi: 'O CLIProxyAPI não oferece embeddings. Cadastre uma conexão OpenAI, Google ou AI Gateway para a busca semântica.',
+  bedrock: 'A conexão Amazon Bedrock não oferece embeddings. Cadastre uma conexão OpenAI, Google ou AI Gateway para a busca semântica.',
 };
 
 export class EmbeddingUnavailableError extends Error {

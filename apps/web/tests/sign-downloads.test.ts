@@ -80,7 +80,7 @@ function download(kind: string, token: string | null, { ip = randomIp(), header 
   return downloadRoute(new Request(`${origin}/api/sign/download/${kind}${query}`, { headers }), { params: Promise.resolve({ kind }) });
 }
 
-const subjects = { download: 'Documento assinado disponível na Signum', portal: 'Documento assinado disponível no portal do cliente' };
+const subjects = { download: 'Documento assinado disponível na Justisia', portal: 'Documento assinado disponível no portal do cliente' };
 const mailsOf = (email: string, subject: string) => mailTo(email).filter(mail => mail.subject === subject);
 
 test('completion creates one 30-day download link per external signer and copy recipient, once', slow, async () => {

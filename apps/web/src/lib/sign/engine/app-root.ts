@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 
-// Signum: the engine finds its fonts and packages from apps/web, the working
+// Justisia: the engine finds its fonts and packages from apps/web, the working
 // directory of `next dev`, the tests and the LumeProcessor container, or from
 // the repository root. Not from import.meta.url: Next.js rewrites it to the
 // chunk, and Turbopack fails the build on `new URL("<folder>/", import.meta.url)`,

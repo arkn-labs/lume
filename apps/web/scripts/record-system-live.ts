@@ -52,7 +52,7 @@ async function sleep(ms: number) {
 
 async function main() {
   console.log('===============================================================');
-  console.log('Signum LIVE PROOF RECORDING & FUNCTIONAL VALIDATION');
+  console.log('Justisia LIVE PROOF RECORDING & FUNCTIONAL VALIDATION');
   console.log('Target Base URL:', BASE_URL);
   console.log('Account:', USER_EMAIL);
   console.log('===============================================================');
@@ -192,7 +192,7 @@ async function main() {
     await saveScreenshot('step6_agent_without_model_picker.png');
 
     // Type prompt into chat composer
-    const composerInput = page.locator('textarea[placeholder="Peça algo ao Sig"], textarea[aria-label="Peça algo ao Sig"]');
+    const composerInput = page.locator('textarea[placeholder="Peça algo à Justisia"], textarea[aria-label="Peça algo à Justisia"]');
     await composerInput.waitFor({ state: 'visible', timeout: 10000 });
     await composerInput.fill('Qual é a multa rescisória estipulada no contrato?');
     await sleep(1500);

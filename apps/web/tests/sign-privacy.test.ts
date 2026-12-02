@@ -22,10 +22,10 @@ test('telemetry URLs keep the path of the signing and download links, never the 
   const sign = token();
   const download = token();
   const cases: [string, string][] = [
-    [`https://lume.software/sign#${sign}`, 'https://lume.software/sign'],
+    [`https://justisia.com.br/sign#${sign}`, 'https://justisia.com.br/sign'],
     [`/sign#${sign}`, '/sign'],
     [`/sign/?ref=email#${sign}`, '/sign/'],
-    [`https://lume.software/api/sign/download/signed?token=${download}`, 'https://lume.software/api/sign/download/signed'],
+    [`https://justisia.com.br/api/sign/download/signed?token=${download}`, 'https://justisia.com.br/api/sign/download/signed'],
     [`/api/sign/download/recipient-certificate?token=${download}&x=1`, '/api/sign/download/recipient-certificate'],
     [`/api/sign/public/code/verify?code=${code}`, '/api/sign/public/code/verify'],
   ];
@@ -38,20 +38,20 @@ test('events, breadcrumbs and spans sent through the production options carry no
   try {
     const sign = token();
     const download = token();
-    addBreadcrumb({ category: 'fetch', type: 'http', data: { url: `https://lume.software/api/sign/download/signed?token=${download}`, method: 'GET', status_code: 200 } });
+    addBreadcrumb({ category: 'fetch', type: 'http', data: { url: `https://justisia.com.br/api/sign/download/signed?token=${download}`, method: 'GET', status_code: 200 } });
     addBreadcrumb({ category: 'navigation', data: { from: `/sign#${sign}`, to: `/verify?token=${download}` } });
     addBreadcrumb({ category: 'console', message: `código ${code} para ${sign}` });
     captureEvent({
       message: 'Falha de teste',
       transaction: `GET /api/sign/download/signed?token=${download}`,
-      request: { method: 'GET', url: `https://lume.software/api/sign/download/signed?token=${download}`,
+      request: { method: 'GET', url: `https://justisia.com.br/api/sign/download/signed?token=${download}`,
         headers: { 'x-signum-sign-token': sign, cookie: `__Secure-lume-sign=${sign}` }, query_string: `token=${download}`, data: { code } },
       extra: { token: sign, code }, user: { email: 'signatario@example.com' },
       breadcrumbs: [{ category: 'fetch', data: { url: `/api/sign/public?token=${sign}` } }],
     });
     captureException(new Error('Lume: sign.notice failed'));
     startSpan({ name: `GET /api/sign/download/recipient-certificate?token=${download}`, op: 'http.server',
-      attributes: { 'url.full': `https://lume.software/sign#${sign}`, 'http.request.method': 'GET' } }, () => undefined);
+      attributes: { 'url.full': `https://justisia.com.br/sign#${sign}`, 'http.request.method': 'GET' } }, () => undefined);
     await telemetry.flush();
     assert.ok(telemetry.sent.length >= 2, 'the events were sent');
     const sent = telemetry.sent.join('\n');

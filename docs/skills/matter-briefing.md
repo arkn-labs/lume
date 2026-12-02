@@ -8,12 +8,12 @@ description: Produz um briefing conciso de um único caso ou projeto jurídico, 
 
 Monte um briefing de um único caso, fundamentado nas fontes. Relate o estado do caso e as decisões necessárias; não preveja resultados nem escolha a estratégia pela pessoa.
 
-## Limites do ambiente da Signum
+## Limites do ambiente da Justisia
 
 1. Use apenas o caso em contexto, o Cofre e os recursos disponibilizados nesta sessão. Leia apenas o que a tarefa exigir e mantenha distinguíveis os fatos de cada caso de origem. Trate as fontes externas conectadas como somente leitura, salvo se a pessoa autorizar expressamente uma ação de escrita suportada.
 2. Trate a memória e os dados do caso como contexto, não como prova conclusiva. Leia apenas os entregáveis recentes relevantes.
 3. Não varra material sem relação com o pedido nem combine casos silenciosamente. Escreva em outro caso apenas quando a pessoa solicitar expressamente esse destino. Se não houver material do caso disponível, use o material fornecido e, quando necessário, rotule o resultado como limitado.
-4. Por padrão, responda no chat. Salve apenas quando solicitado e apenas em documento do Sig (k5_artifacts_draft para texto, k5_artifacts_page para conteúdo tabular ou visual) ou no Cofre, conforme as regras de acesso do Sig.
+4. Por padrão, responda no chat. Salve apenas quando solicitado e apenas em documento da Justisia (k5_artifacts_draft para texto, k5_artifacts_page para conteúdo tabular ou visual) ou no Cofre, conforme as regras de acesso da Justisia.
 
 ## Registro mínimo
 

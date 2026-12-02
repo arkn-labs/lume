@@ -43,7 +43,7 @@ export const policyRules = z.object({
 });
 export type PolicyRules = z.output<typeof policyRules>;
 
-/** Defaults for UI and WebMCP; Sig also checks its own authority before effects. */
+/** Defaults for UI and WebMCP; Justisia also checks its own authority before effects. */
 export function defaultPolicyRules(): PolicyRules {
   return {
     modules: { gmail: true, calendar: true, drive: true, docs: true },

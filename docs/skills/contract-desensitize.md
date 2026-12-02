@@ -8,10 +8,10 @@ description: Anonimize um contrato ou documento jurídico para compartilhamento 
 
 Crie uma cópia externa utilizável e impeça que o texto restante revele as partes reais por identificadores diretos ou fragmentos de contexto.
 
-## Limites do ambiente da Signum
+## Limites do ambiente da Justisia
 
 1. Use apenas o caso em contexto, o Cofre e os recursos expostos a esta sessão. Leia apenas o que a tarefa exigir, preserve a procedência e escreva em outro caso somente quando a pessoa pedir expressamente esse destino. Trate fontes externas conectadas como somente leitura, salvo se a pessoa autorizar expressamente uma ação de escrita compatível.
-2. Grave os dois artefatos em documento do Sig (`k5_artifacts_draft` para texto, `k5_artifacts_page` para conteúdo tabular ou visual) ou no Cofre. Nunca sobrescreva a fonte.
+2. Grave os dois artefatos em documento da Justisia (`k5_artifacts_draft` para texto, `k5_artifacts_page` para conteúdo tabular ou visual) ou no Cofre. Nunca sobrescreva a fonte.
 3. Sempre crie um mapeamento JSON interno separado, inclusive quando a pessoa pedir apenas a cópia anonimizada. O mapeamento é exigido para auditoria e restauração controlada.
 4. Trate o mapeamento como material interno sensível. Nunca o anexe, incorpore ou divulgue junto com a cópia anonimizada externa.
 
@@ -19,7 +19,7 @@ Crie uma cópia externa utilizável e impeça que o texto restante revele as par
 
 Para DOCX, o único caminho de escrita permitido é o comando local `sanitize` em `legal-docx-revisor`. Apesar do nome do arquivo do cliente, esse comando faz substituições simples localmente nas partes XML visíveis do Word e não envia o documento ao DXE.
 
-> Ainda não disponível na Signum: o comando `sanitize` roda fora do servidor da Signum. Não prometa a cópia DOCX anonimizada; entregue o mapeamento e o texto anonimizado em documento do Sig e diga que falta gerar o DOCX.
+> Ainda não disponível na Justisia: o comando `sanitize` roda fora do servidor da Justisia. Não prometa a cópia DOCX anonimizada; entregue o mapeamento e o texto anonimizado em documento da Justisia e diga que falta gerar o DOCX.
 
 O mapeamento é um objeto JSON cujas chaves são os marcadores e cujos valores são as strings originais exatas, por exemplo `{ "[PARTE_A]": "Example Holdings Ltd." }`. Monte-o somente depois de revisar o texto extraído de todas as partes. O sanitizador preserva o pacote e substitui texto no documento principal, em cabeçalhos, rodapés, comentários, notas de rodapé, notas de fim, exclusões textuais do controle de alterações, texto das propriedades do documento, nós de texto de XML personalizado e destinos de relacionamentos externos, inclusive valores divididos entre runs do Word. Ele faz uma verificação de resíduo zero sobre o mesmo escopo de texto. Ele não anonimiza nomes de arquivo, imagens incorporadas, arquivos binários incorporados nem a maioria dos atributos XML, como os autores do controle de alterações; trate esses itens separadamente quando o limite de divulgação exigir.
 
@@ -54,18 +54,18 @@ Entregue o arquivo anonimizado e um breve relatório de cobertura. Mantenha o JS
 
 ## Arquivos Markdown e de texto simples
 
-O DXE e o comando local `sanitize` processam apenas DOCX. Para `.md` e `.txt`, leia a fonte completa, monte o mesmo JSON de mapeamento de marcador para valor original, aplique substituições literais do valor original mais longo para o mais curto e grave uma cópia anonimizada separada em documento do Sig ou no Cofre. Releia o resultado e verifique que nenhum valor do mapeamento permanece. Nunca sobrescreva a fonte nem omita o mapeamento.
+O DXE e o comando local `sanitize` processam apenas DOCX. Para `.md` e `.txt`, leia a fonte completa, monte o mesmo JSON de mapeamento de marcador para valor original, aplique substituições literais do valor original mais longo para o mais curto e grave uma cópia anonimizada separada em documento da Justisia ou no Cofre. Releia o resultado e verifique que nenhum valor do mapeamento permanece. Nunca sobrescreva a fonte nem omita o mapeamento.
 
 ## Saída
 
 ```markdown
 # Relatório de anonimização
 - Fonte: [arquivo e versão]
-- Cópia anonimizada: [documento do Sig ou local no Cofre]
+- Cópia anonimizada: [documento da Justisia ou local no Cofre]
 - Público / finalidade: [valor ou suposição]
 - Categorias substituídas: [lista]
 - Varredura de resíduos: [concluída / limitações]
-- Mapeamento interno: [documento do Sig ou local no Cofre separado, dentro do caso; não destinado a entrega externa]
+- Mapeamento interno: [documento da Justisia ou local no Cofre separado, dentro do caso; não destinado a entrega externa]
 - Itens não resolvidos: [imagens, metadados ou outros itens que exigem tratamento manual]
 ```
 

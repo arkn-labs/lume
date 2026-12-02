@@ -290,7 +290,7 @@ type SheetProps = SidebarCommon & {
 export type OfficeSidebarProps = RailProps | SheetProps;
 
 /**
- * "Novo pedido": with no draft, starts a fresh conversation inside Sig's own panel (keeping the
+ * "Novo pedido": with no draft, starts a fresh conversation inside Justisia's own panel (keeping the
  * active module open beside it). With a prefilled draft (e.g., from Playbooks), opens Início with
  * that text ready to edit in its composer.
  */
@@ -366,7 +366,7 @@ export function OfficeSidebar(props: OfficeSidebarProps) {
 /**
  * The sidebar hidden by the person: a 58px rail that keeps Início and every place as an
  * icon with its name on hover, the way to bring the full sidebar back, and the person's menu at the
- * foot. Sig, notifications and back/forward live in the desktop topbar.
+ * foot. Justisia, notifications and back/forward live in the desktop topbar.
  */
 function CollapsedRail(props: RailProps & { here: string; active: string | null; go(href: string, label: string): void }) {
   const { access, person, pending, here, active, go, onFeedback, onLogout } = props;

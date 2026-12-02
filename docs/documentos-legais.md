@@ -1,16 +1,16 @@
-# Documentos legais do Lume
+# Documentos legais da Justisia
 
-Versão inicial: 29/09/2026. Versão 1.1: 03/10/2026, com a Honcho (memória do assistente) na política de privacidade e nos termos. A versão e a data vêm de `apps/web/src/lib/legal-version.ts`. Rotas públicas, independentes de autenticação:
+Versão inicial: 29/09/2026. Versão 1.1: 03/10/2026, com a Honcho (memória da agente) na política de privacidade e nos termos. A versão e a data vêm de `apps/web/src/lib/legal-version.ts`. Rotas públicas, independentes de autenticação:
 
 - `/termos-de-uso`
 - `/politica-privacidade`
 
-Os textos são originais e adaptados ao Lume. Razão social, CNPJ e endereço foram
+Os textos são originais e adaptados à Justisia. Razão social, CNPJ e endereço foram
 obtidos das páginas e do rodapé do Check Time indicados pelo responsável:
 [privacidade](https://checktime.com.br/politica-privacidade) e
 [termos](https://checktime.com.br/termos-de-uso).
 O endereço é o publicado no site, não uma certidão da sede cadastral.
-Contato adotado por instrução do responsável: `info@lume.software`.
+Contato adotado por instrução do responsável: `contato@justisia.com.br`.
 
 ## Correspondência com o produto
 
@@ -62,8 +62,8 @@ o responsável deve validar:
 
 O operador de pagamentos passou a ser o Asaas (antes era a AbacatePay); nos Termos
 de uso e na Política de privacidade só o nome do fornecedor mudou, e as datas de
-versão foram mantidas. A produção continua pendente até a conta Asaas da Lume Labs
-ser aprovada para produção e ter uma chave Pix, então a redação de cobrança é
+versão foram mantidas. A conta Asaas da Lume Labs cobra em produção desde 05/11/2026;
+a revisão jurídica dessa troca continua pendente. A redação de cobrança é
 condicionada à oferta e ao fluxo disponíveis; não afirma que a conta já está
 habilitada para receber pagamentos reais.
 

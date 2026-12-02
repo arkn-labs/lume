@@ -128,7 +128,7 @@ test('send mints one link per external signer; notices follow the signing order,
     const mails = mailTo(signer.email);
     assert.equal(mails.length, 1, `${signer.name} is notified once`);
     const [mail] = mails;
-    assert.equal(mail.subject, 'Documento para assinar na Signum');
+    assert.equal(mail.subject, 'Documento para assinar na Justisia');
     assert.deepEqual(mail.keys, ['from', 'html', 'subject', 'text', 'to'], 'no attachment goes out');
     assert.ok(mail.text.includes(officeName) && mail.text.includes('Contrato de honorários'), 'office and title');
     assert.match(mail.text, /Prazo para assinar: .+ \(horário de Brasília\)\./);
@@ -248,7 +248,7 @@ test('codes are limited to one a minute and five an hour per signer, and per IP'
   }
   await testDb.prepare(`DELETE FROM "rateLimit" WHERE "key" LIKE 'sign:code-send-signer:%'`).run();
   assert.deepEqual(await summary(api.code(token)), code(429, 'SIGN_RATE_LIMITED'), 'the sixth in an hour');
-  assert.equal(mailTo(sent.plan.signers[0].email).filter(mail => mail.subject === 'Seu código para assinar na Signum').length, 5);
+  assert.equal(mailTo(sent.plan.signers[0].email).filter(mail => mail.subject === 'Seu código para assinar na Justisia').length, 5);
 
   // Per IP: ten code requests in ten minutes, whatever the link.
   await resetSignLimits();
@@ -474,7 +474,7 @@ test('after voiding, declining, expiring or completing, the link shows only the 
   assert.deepEqual(signed.body, { id: completing.key.envelopeId, status: 'finalizing', signerStatus: 'signed' });
   const status = async () => (await testDb.prepare('SELECT status FROM sign_envelope WHERE id=?').get<{ status: string }>(completing.key.envelopeId))!.status;
   await until(async () => await status() === 'completed', 'the background finalization completes the envelope', 90_000);
-  await until(async () => mailTo(ana.email).some(mail => mail.subject === 'Documento assinado disponível na Signum'),
+  await until(async () => mailTo(ana.email).some(mail => mail.subject === 'Documento assinado disponível na Justisia'),
     'the background task e-mails the download link', 15_000);
   await closedCheck(completingToken, completingCookie, 'completed', 'completed');
 });

@@ -249,8 +249,8 @@ function getEnvelopeStatusLabel(status: EnvelopeRecord["status"]): string {
 
 function getCertificateTitle(envelope: EnvelopeRecord): string {
   return envelope.status === "completed"
-    ? "Certificado de conclusão da Signum"
-    : "Certificado de auditoria da Signum";
+    ? "Certificado de conclusão da Justisia"
+    : "Certificado de auditoria da Justisia";
 }
 
 function getTerminalTimestampLabel(envelope: EnvelopeRecord): string {
@@ -682,7 +682,7 @@ function buildAuditLines(input: {
     gapBefore: 10,
   });
   const verifyPrefix = input.verifyUrl
-    ? `Envie o PDF assinado ou cole o SHA-256 em ${input.verifyUrl} para conferir a integridade e o registro na Signum. `
+    ? `Envie o PDF assinado ou cole o SHA-256 em ${input.verifyUrl} para conferir a integridade e o registro na Justisia. `
     : "";
   pushParagraph(
     `${verifyPrefix}Compare os valores SHA-256 deste registro com os arquivos recebidos. Um leitor de PDF pode verificar a integridade dos bytes cobertos pela assinatura e informar se confia no certificado.`,
@@ -1124,8 +1124,8 @@ export async function renderEnvelopeCertificatePdf(
     verifyUrl: input.verifyUrl,
   });
   pdfDocument.setTitle(`${getCertificateTitle(input.envelope)}: ${input.envelope.title}`);
-  pdfDocument.setProducer("Signum");
-  pdfDocument.setCreator("Signum");
+  pdfDocument.setProducer("Justisia");
+  pdfDocument.setCreator("Justisia");
   pdfDocument.setLanguage("pt-BR");
 
   return seal(pdfDocument, "certificate");

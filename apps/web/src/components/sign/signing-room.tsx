@@ -373,7 +373,7 @@ export function SigningRoom({ title, signerName, fields, consent, expiresAt, loa
       </Button>
       {hint && <p id="sign-hint" className={cn('text-[13px]', noSignature ? 'text-destructive' : 'text-muted-foreground')} aria-live="polite">{hint}</p>}
       {error && <p role="alert" className="flex items-start gap-2 text-[13.5px] text-destructive"><WarningCircleIcon className="mt-0.5 size-4 shrink-0" />{error}</p>}
-      <p className="text-[12.5px] leading-relaxed text-muted-foreground">Fica registrado: data e hora, IP, navegador e o SHA-256 do documento. Ao fim, a Signum sela o PDF.</p>
+      <p className="text-[12.5px] leading-relaxed text-muted-foreground">Fica registrado: data e hora, IP, navegador e o SHA-256 do documento. Ao fim, a Justisia sela o PDF.</p>
       <Button type="button" variant="ghost" className="-ml-3 min-h-11 w-fit rounded-full text-muted-foreground hover:text-destructive" disabled={Boolean(pending)} onClick={() => setDeclining(true)}>Recusar assinatura</Button>
     </form>
 

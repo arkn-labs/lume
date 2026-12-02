@@ -1,6 +1,6 @@
-# Signum
+# Justisia
 
-A Signum organiza o trabalho de escritórios jurídicos e suas fontes de conhecimento. Este glossário distingue o material dos casos do escritório das decisões consultadas para pesquisa jurídica.
+A Justisia organiza o trabalho de escritórios jurídicos e suas fontes de conhecimento. Este glossário distingue o material dos casos do escritório das decisões consultadas para pesquisa jurídica.
 
 ## Language
 

@@ -8,7 +8,7 @@ description: Faça a triagem de uma pergunta jurídica rápida de produto ou de 
 
 Dê a resposta responsável mais curta para uma pergunta de decisão. Esta é uma triagem inicial, não aconselhamento jurídico final nem substituto de revisão especializada.
 
-## Limites do ambiente da Signum
+## Limites do ambiente da Justisia
 
 1. Use apenas o caso em contexto, o Cofre e os recursos expostos a esta sessão. Leia apenas o que a tarefa exigir e mantenha a procedência distinta. Não varra material sem relação com a tarefa; trate fontes externas conectadas como somente leitura, salvo se a pessoa autorizar expressamente uma ação de escrita suportada.
 2. Sem caso em contexto, responda com base neste turno. Não exija a criação de um caso.
@@ -39,7 +39,7 @@ Se uma resposta for insuficiente, escolha `precisa de revisão` e liste o conjun
 
 ### 3. Faça apenas a verificação mínima
 
-Se uma regra jurídica, data de vigência ou fonte de autoridade resolver a questão e uma skill autorizada de consulta correspondente constar do catálogo de skills do Sig, carregadas com `k5_skills_load`, use-a. Encaminhe questões com múltiplos temas, múltiplas jurisdições ou inéditas para uma skill especializada. Se as ferramentas ativas não conseguirem verificar o direito necessário, não o substitua por uma resposta confiante de memória.
+Se uma regra jurídica, data de vigência ou fonte de autoridade resolver a questão e uma skill autorizada de consulta correspondente constar do catálogo de skills da Justisia, carregadas com `k5_skills_load`, use-a. Encaminhe questões com múltiplos temas, múltiplas jurisdições ou inéditas para uma skill especializada. Se as ferramentas ativas não conseguirem verificar o direito necessário, não o substitua por uma resposta confiante de memória.
 
 ### 4. Escolha um status
 
@@ -67,7 +67,7 @@ Mantenha a resposta em três a seis linhas:
 **Limite:** [premissa, jurisdição, calibragem ou item não verificado]
 ```
 
-Se a pergunta for complexa demais, diga isso e encaminhe apenas para uma skill que conste no momento do catálogo de skills do Sig.
+Se a pergunta for complexa demais, diga isso e encaminhe apenas para uma skill que conste no momento do catálogo de skills da Justisia.
 
 ## Salvaguardas
 

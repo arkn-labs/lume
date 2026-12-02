@@ -5,7 +5,7 @@ import { turnstileSiteKey } from '@/lib/turnstile';
 
 export const metadata: Metadata = {
   title: 'Conferir documento assinado',
-  description: 'Confira se um PDF assinado pela Signum está íntegro e registrado.',
+  description: 'Confira se um PDF assinado pela Justisia está íntegro e registrado.',
   referrer: 'no-referrer',
   robots: { index: false, follow: false },
 };

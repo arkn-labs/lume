@@ -23,7 +23,7 @@ function supported(text: string, font: PDFFont) {
 export async function renderLegalPdf(title: string, markdown: string) {
   if (markdown.length > 500_000) throw new DocumentPdfError(413, 'A memória é extensa demais para PDF. Exporte a planilha CSV ou divida o período.');
   const document = await PDFDocument.create();
-  document.setTitle(title); document.setAuthor('Signum');
+  document.setTitle(title); document.setAuthor('Justisia');
   const normal = await document.embedFont(StandardFonts.Helvetica);
   const bold = await document.embedFont(StandardFonts.HelveticaBold);
   const width = 595.28, height = 841.89, margin = 48, lineWidth = width - 2 * margin;
@@ -56,7 +56,7 @@ export async function renderLegalPdf(title: string, markdown: string) {
   const pages = document.getPages();
   for (const [index, sheet] of pages.entries()) {
     sheet.drawLine({ start: { x: margin, y: 42 }, end: { x: width - margin, y: 42 }, thickness: 0.5, color: rgb(0.8, 0.8, 0.8) });
-    sheet.drawText(`Signum  |  ${index + 1} / ${pages.length}`, { x: margin, y: 27, font: normal, size: 8, color: rgb(0.4, 0.4, 0.4) });
+    sheet.drawText(`Justisia  |  ${index + 1} / ${pages.length}`, { x: margin, y: 27, font: normal, size: 8, color: rgb(0.4, 0.4, 0.4) });
   }
   return document.save();
 }

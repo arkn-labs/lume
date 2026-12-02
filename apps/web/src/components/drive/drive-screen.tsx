@@ -236,7 +236,7 @@ export function DriveScreen({ tab: routeTab, folderId: routeFolderId, initialImp
         <section aria-label="Começar no Cofre" className="rounded-2xl border border-dashed border-border-strong bg-pane/70 px-6 py-8 text-center">
           <UploadSimpleIcon aria-hidden="true" className="mx-auto size-6 text-muted-foreground" />
           <p className="mt-3 text-[15px] font-medium text-foreground">Comece trazendo um processo ou arquivo</p>
-          <p className="mx-auto mt-1 max-w-[46ch] text-[13.5px] text-muted-foreground">Crie um caso ou envie arquivos para o Cofre. O Sig lê o que estiver aqui quando você pedir.</p>
+          <p className="mx-auto mt-1 max-w-[46ch] text-[13.5px] text-muted-foreground">Crie um caso ou envie arquivos para o Cofre. A Justisia lê o que estiver aqui quando você pedir.</p>
           <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
             <Button type="button" onClick={() => { setFailure(""); setCreatingCase(true); }}>Novo caso</Button>
             <Button type="button" variant="outline" disabled={upload.busy} onClick={() => upload.open()}>Enviar arquivos</Button>
@@ -246,7 +246,7 @@ export function DriveScreen({ tab: routeTab, folderId: routeFolderId, initialImp
           {[
             { label: "Importar do Google Drive", icon: ArrowSquareInIcon, onClick: () => setImporting(true) },
             { label: "Criar pasta", icon: FolderPlusIcon, onClick: () => { setFailure(""); setCreatingFolder(true); } },
-            { label: "Pedir ao Sig para ler um PDF", icon: FileTextIcon, onClick: () => { void askSig("Leia um PDF do Cofre e me conte o que importa."); } },
+            { label: "Pedir à Justisia para ler um PDF", icon: FileTextIcon, onClick: () => { void askSig("Leia um PDF do Cofre e me conte o que importa."); } },
           ].map((row) => (
             <button key={row.label} type="button" onClick={row.onClick}
               className="flex min-h-11 w-full items-center gap-3 border-b border-border px-2 py-2 text-left text-[13.5px] transition-colors duration-150 ease-(--ease) hover:bg-pane focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring">

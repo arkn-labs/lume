@@ -254,3 +254,13 @@ Itens que dependem de painéis externos ou de gravação. Ficam listados para n�
 - Nome da empresa e descrição das cobranças na conta Asaas.
 - Vídeos de tutorial e showreel (`apps/web/public/tutorial/videos`, `apps/web/public/media/lume-showreel.mp4`), que mostram a interface com o nome antigo. Regravar com `apps/web/scripts/record-tutorial.ts` depois do deploy.
 - Perfis e materiais de marketing.
+
+## Frente 10. Justisia (decisão de 02/12/2026)
+
+Esta frente **supera** as frentes 1 a 9: marca, produto, empresa e agente passam a se chamar **Justisia**, sob o domínio **`justisia.com.br`**.
+
+- **Um nome só em toda a superfície:** empresa = produto = serviço = agente = **Justisia**, sempre no feminino ("a Justisia", "da Justisia", "na Justisia", "à Justisia", "pela Justisia", "a agente"). Não há nome separado para o agente nem sufixos como "Justisia Labs".
+- **Domínio e contato:** `justisia.com.br` (com `integrations.justisia.com.br`, `notifications.justisia.com.br` e `notify.justisia.com.br`) e `contato@justisia.com.br`.
+- **Preservação de identificadores internos:** continuam inalterados `lume_*`, `Lume*`, `lume-*`, `k5_*`, os nomes dos Workers (`lume`, `lume-integrations`, `lume-notifications`, `lume-monitoring`), o caminho `/manual-lume.md` (`docs/manual-lume.md`) e o nome da skill `verify-lume`.
+- **Histórico preservado:** as frentes 1 a 9 e os registros datados permanecem como histórico das decisões anteriores (Lume, Tensor Jud/Jud e Signum/Sig).
+- **Pós-deploy:** publicar a ajuda atualizada com `pnpm --filter @k5/web help:publish`, atualizar webhooks e OAuth para `justisia.com.br` e regravar os vídeos de tutorial com a nova identidade.

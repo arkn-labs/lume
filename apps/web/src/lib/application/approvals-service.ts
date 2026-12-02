@@ -187,7 +187,7 @@ export async function requireAndConsumeApproval(
 
 /**
  * Operations that retain the explicit approval protocol for WebMCP and existing proposals.
- * The Sig applies its own authority policy in addition to this protocol.
+ * Justisia applies its own authority policy in addition to this protocol.
  */
 export const centralApprovalCapabilities = [
   'k5_calendar_discard_pending', 'k5_calendar_unshare_event',

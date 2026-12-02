@@ -44,13 +44,13 @@ export function PhoneBar({ access, person, unread, pending, onSearch, onNotifica
   const showsDocument = !chat && isDocumentHref(state.href);
   const beside = !chat && !showsDocument && state.mode === 'floating';
   const title = chat
-    ? (selectedId ? conversations.find((item) => item.id === selectedId)?.title || 'Nova conversa' : 'Sig')
+    ? (selectedId ? conversations.find((item) => item.id === selectedId)?.title || 'Nova conversa' : 'Justisia')
     : state.resource?.title ?? '';
   const bellLabel = unread > 0 ? `Notificações, ${unread} não ${unread === 1 ? 'lida' : 'lidas'}` : 'Notificações';
 
   return (
     <>
-      <header aria-label="Barra da Signum" className={cn('lume-phone-bar grid h-14 flex-none grid-cols-[88px_minmax(0,1fr)_88px] items-center border-b border-border bg-background px-1.5 md:hidden', showsDocument && 'hidden')}>
+      <header aria-label="Barra da Justisia" className={cn('lume-phone-bar grid h-14 flex-none grid-cols-[88px_minmax(0,1fr)_88px] items-center border-b border-border bg-background px-1.5 md:hidden', showsDocument && 'hidden')}>
         {beside ? (
           <button type="button" aria-label="Voltar à conversa" onClick={() => void closeCanvas()} className={barButton}>
             <ArrowLeftIcon className="size-[18px]" aria-hidden="true" />

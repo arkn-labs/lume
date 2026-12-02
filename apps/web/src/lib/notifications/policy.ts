@@ -128,7 +128,7 @@ export function eventCopy(type: NotificationEventType, data: Record<string, unkn
         ? { title: 'Comprovante enviado pelo cliente', summary: `${typeof data.clientName === 'string' ? data.clientName : 'Um cliente'} enviou um comprovante no portal do cliente.` }
         : { title: 'Documento enviado pelo cliente', summary: `${typeof data.clientName === 'string' ? data.clientName : 'Um cliente'} enviou um arquivo no portal do cliente.` };
     case 'system.push.test':
-      return { title: 'Notificação de teste', summary: 'Este dispositivo está pronto para receber avisos da Signum.' };
+      return { title: 'Notificação de teste', summary: 'Este dispositivo está pronto para receber avisos da Justisia.' };
     case 'system.security.new_device':
       return { title: 'Entrada de um novo dispositivo', summary: 'Sua conta foi acessada de um dispositivo novo. Se não foi você, troque a senha e encerre a sessão em Perfil.' };
     case 'system.security.sign_in_failures':

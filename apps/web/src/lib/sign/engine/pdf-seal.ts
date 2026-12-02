@@ -387,7 +387,7 @@ export async function saveSealedPdf(
   const form = pdfDocument.catalog.getOrCreateAcroForm();
 
   pdflibAddPlaceholder({
-    appName: "Signum",
+    appName: "Justisia",
     contactInfo: pdfLiteralText(options.contactInfo ?? ""),
     location: pdfLiteralText(options.location ?? ""),
     name: pdfLiteralText(options.name),
@@ -397,7 +397,7 @@ export async function saveSealedPdf(
     signingTime,
     subFilter: SUBFILTER_ETSI_CADES_DETACHED,
   });
-  form.getFields().at(-1)?.[0].dict.set(PDFName.of("T"), PDFHexString.fromText("Selo da Signum"));
+  form.getFields().at(-1)?.[0].dict.set(PDFName.of("T"), PDFHexString.fromText("Selo da Justisia"));
 
   const unsigned = await pdfDocument.save({ useObjectStreams: false });
   const signed = await new SignPdf().sign(

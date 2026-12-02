@@ -17,7 +17,7 @@ import { resolveTaskModel } from './ai-connections';
 import { AiConnectionError, type AiProvider } from './ai-connections-core';
 import type { ResolvedTaskModel } from './ai-assignments-core';
 import { groundedInstructions } from './ai-policy';
-import { modelFor, protectedModelFor, modelProviderOptions, taskSession, type ModelCredential } from './ai-providers';
+import { modelFor, protectedModelFor, modelProviderOptions, type ModelCredential } from './ai-providers';
 import { admissionTransport, type ContentAdmission } from './content-admission';
 import type { AiTaskKey, ExecutionKind, ReasoningEffort } from './ai-tasks';
 import { isTranscriptionModel } from './ai-tasks';
@@ -37,7 +37,7 @@ type EffortCredential = ModelCredential & { effort?: ReasoningEffort | null };
 function agentFor(config: EffortCredential, instructions: string, tools?: Record<string, unknown>, features: AgentFeatures = {}, protectedFetch?: typeof fetch, dispatchOnce=false) {
   const agent = new Agent({
     id: 'k5',
-    name: 'Sig',
+    name: 'Justisia',
     ...(protectedFetch ? { maxRetries: dispatchOnce ? 0 : 2 } : {}),
     instructions,
     defaultOptions: ({ requestContext }) => {
@@ -51,8 +51,7 @@ function agentFor(config: EffortCredential, instructions: string, tools?: Record
       const provider = (requestContext?.get('provider') as AiProvider | undefined) ?? config.provider;
       const modelId = (requestContext?.get('modelId') as string | undefined) ?? config.modelId;
       const apiKey = (requestContext?.get('apiKey') as string | undefined) ?? config.apiKey;
-      const session = (requestContext?.get('session') as string | undefined) ?? config.session;
-      return protectedFetch ? protectedModelFor({ provider, modelId, apiKey, session }, protectedFetch) : modelFor({ provider, modelId, apiKey, session });
+      return protectedFetch ? protectedModelFor({ provider, modelId, apiKey }, protectedFetch) : modelFor({ provider, modelId, apiKey });
     },
     ...(tools ? { tools: tools as never } : {}),
     ...(features.memory ? { memory: features.memory } : {}),
@@ -71,7 +70,6 @@ export function requestContextFor(config: EffortCredential, options: { promptCac
   ctx.set('modelId', config.modelId);
   ctx.set('apiKey', config.apiKey);
   ctx.set('reasoningEffort', config.effort ?? null);
-  ctx.set('session', config.session ?? taskSession());
   ctx.set('promptCache', options.promptCache === true);
   return ctx;
 }

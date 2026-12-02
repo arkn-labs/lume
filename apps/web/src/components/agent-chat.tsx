@@ -150,7 +150,7 @@ function StartingThread({ text }: { text: string }) {
       </div>
       <div className="lume-composer-wrap sticky bottom-0 z-10 mt-auto shrink-0 px-5 pt-3 pb-3 max-md:px-4" aria-hidden="true">
         <div className="flex min-w-0 flex-col gap-1.5 rounded-xl border border-border-strong bg-card pt-3 pr-2.5 pb-2 pl-4 shadow-(--shadow-float) max-md:px-3">
-          <p className="min-h-[calc(2lh+4px)] py-0.5 text-[14.5px] leading-normal text-subtle-foreground max-md:min-h-[calc(1lh+4px)] max-md:text-base">Peça algo ao Sig</p>
+          <p className="min-h-[calc(2lh+4px)] py-0.5 text-[14.5px] leading-normal text-subtle-foreground max-md:min-h-[calc(1lh+4px)] max-md:text-base">Peça algo à Justisia</p>
           <div className="flex h-8 items-center justify-end max-md:h-11"><span className="size-8 rounded-full bg-primary/60 max-md:size-11" /></div>
         </div>
       </div>
@@ -309,7 +309,7 @@ function RuntimeThread({ conversationId, identityKey, messages, onFilesSent, onM
       setChatMessages(stored);
     };
     dropped.current = () => {
-      if (reconnects.current >= MAX_RECONNECTS) { onError('A conexão com o Sig caiu. Verifique a internet e abra a conversa de novo para ver a resposta.'); return; }
+      if (reconnects.current >= MAX_RECONNECTS) { onError('A conexão com a Justisia caiu. Verifique a internet e abra a conversa de novo para ver a resposta.'); return; }
       reconnects.current += 1;
       const offline = document.visibilityState === 'hidden' || !navigator.onLine;
       if (!offline) { timer = setTimeout(() => void reconnect(), 500 * reconnects.current); return; }
@@ -414,7 +414,7 @@ function RuntimeThread({ conversationId, identityKey, messages, onFilesSent, onM
   const sendCurrent = useRef(sendMessage);
   useLayoutEffect(() => { sendCurrent.current = sendMessage; });
   useEffect(() => registerSender(text => {
-    if (reconnecting || chat.status === 'submitted' || chat.status === 'streaming') throw new Error('Aguarde a resposta atual do Sig.');
+    if (reconnecting || chat.status === 'submitted' || chat.status === 'streaming') throw new Error('Aguarde a resposta atual da Justisia.');
     void sendCurrent.current({ text });
   }), [registerSender, chat.status, reconnecting]);
   // Início's request goes out as this conversation's first message, through the same send path,
@@ -448,7 +448,7 @@ function RuntimeThread({ conversationId, identityKey, messages, onFilesSent, onM
     setActivity?.({ state: activityState, caseId: storedMessageScope(chat.messages.findLast(message => message.role === 'user'))?.caseId, place: touched ? resourceKey(touched) : undefined });
   }, [activityState, activityHref, runHref, controller, setActivity, chat.messages]);
   useEffect(() => () => setActivity?.({ state: 'idle' }), [setActivity]);
-  const steeringStatus = !running ? null : steerNotes.some(note => !note.read) ? 'O Sig vai ler sua instrução no próximo passo.' : steerNotes.length ? 'O Sig já leu sua instrução.' : null;
+  const steeringStatus = !running ? null : steerNotes.some(note => !note.read) ? 'A Justisia vai ler sua instrução no próximo passo.' : steerNotes.length ? 'A Justisia já leu sua instrução.' : null;
   const currentTools = { ...tools, contextReady: tools.contextReady && !reconnecting, onSteer: steer, steeringStatus, runningTarget: running && (runHref !== controller.getSnapshot().resource?.href || runTarget !== tools.contextLabel) ? runTarget : null };
   return <ConversationIdContext.Provider value={conversationId}><WorkingContext.Provider value={chat.status === 'submitted' ? '' : working}>
     <SharedProposalContext.Provider value={{ selected: selectedProposal, select: selectProposal }}>
@@ -785,7 +785,7 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
     <UserNameContext value={displayName}><TooltipProvider>
       <DocumentLinksContext.Provider value={documentLinks}>
       <div className="agent-chat flex min-h-0 flex-1 flex-col overflow-hidden">
-        <ConversationTitle title={(selectedId || starting !== null) ? (starting === null && conversations.find(item => item.id === selectedId)?.title || 'Nova conversa') : 'Sig'}>
+        <ConversationTitle title={(selectedId || starting !== null) ? (starting === null && conversations.find(item => item.id === selectedId)?.title || 'Nova conversa') : 'Justisia'}>
           {selectedId && starting === null && <ConversationFiles conversationId={selectedId} revision={filesRevision} references={references}
             open={filesOpen} onOpenChange={setFilesOpen} onOpen={href => void openResource(href, undefined, true)} />}
         </ConversationTitle>
@@ -876,7 +876,7 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
 
 /**
  * A computer's quiet line above the conversation: its title, read from the list so a rename shows at
- * once, then "Arquivos desta conversa" at its right end; the Signum logo in the sidebar collapses the panel. Novo pedido sits in
+ * once, then "Arquivos desta conversa" at its right end; the Justisia logo in the sidebar collapses the panel. Novo pedido sits in
  * the sidebar, and a conversation is renamed or deleted from its row in Recentes or in the full list.
  */
 function ConversationTitle({ title, children }: { title: string; children?: ReactNode }) {
@@ -896,14 +896,14 @@ function ConversationTitle({ title, children }: { title: string; children?: Reac
         <>
           {!onHome && (
             <>
-              <Hint label="Dividir tela igualmente com o Sig" side="bottom" align="end">
-                <button type="button" onClick={() => shell.setPanelMode(shell.panelMode === 'split' ? 'floating' : 'split')} aria-label="Dividir tela igualmente com o Sig" aria-pressed={shell.panelMode === 'split'}
+              <Hint label="Dividir tela igualmente com a Justisia" side="bottom" align="end">
+                <button type="button" onClick={() => shell.setPanelMode(shell.panelMode === 'split' ? 'floating' : 'split')} aria-label="Dividir tela igualmente com a Justisia" aria-pressed={shell.panelMode === 'split'}
                   className={shell.panelMode === 'split' ? `${buttonClass} bg-selected text-foreground` : buttonClass}>
                   <ColumnsIcon className="size-4" aria-hidden="true" />
                 </button>
               </Hint>
-              <Hint label={shell.panelMode === 'focused' ? 'Restaurar painel do Sig' : 'Expandir o Sig'} side="bottom" align="end">
-                <button type="button" onClick={() => shell.setPanelMode(shell.panelMode === 'focused' ? 'floating' : 'focused')} aria-label={shell.panelMode === 'focused' ? 'Restaurar painel do Sig' : 'Expandir o Sig'}
+              <Hint label={shell.panelMode === 'focused' ? 'Restaurar painel da Justisia' : 'Expandir a Justisia'} side="bottom" align="end">
+                <button type="button" onClick={() => shell.setPanelMode(shell.panelMode === 'focused' ? 'floating' : 'focused')} aria-label={shell.panelMode === 'focused' ? 'Restaurar painel da Justisia' : 'Expandir a Justisia'}
                   className={buttonClass}>
                   {shell.panelMode === 'focused' ? <ArrowsInIcon className="size-4" aria-hidden="true" /> : <ArrowsOutIcon className="size-4" aria-hidden="true" />}
                 </button>

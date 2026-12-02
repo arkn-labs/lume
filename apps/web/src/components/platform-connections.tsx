@@ -12,7 +12,7 @@ import { DataTable, StatusText } from "@/components/canvas/canvas-controls";
 import { AdminBlock, AdminBlockHead, adminButton, adminQuietAction } from "@/components/admin/admin-blocks";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { AiConnectionView } from "@/lib/ai-connections-core";
-import { providerLabels, type AiProvider } from "@/lib/ai-provider-names";
+import { ASSIGNED_ONLY_PROVIDERS, providerLabels, type AiProvider } from "@/lib/ai-provider-names";
 // 44px controls on touch, the canvas input height from md up.
 const touch = "h-11 md:h-9";
 const fieldLabel = "text-xs font-normal text-muted-foreground";
@@ -37,9 +37,9 @@ function Fields({ draft, setDraft, requireKey, keyHint, serves = [] }: { draft: 
   return <div className="grid gap-3.5">
     <div className="grid gap-3.5 sm:grid-cols-2">
       <div className="grid gap-1.5"><Label className={fieldLabel} htmlFor={`${id}-name`}>Nome</Label><Input id={`${id}-name`} className={touch} value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} placeholder="Produção principal" required minLength={2} maxLength={80} /></div>
-      <div className="grid gap-1.5"><Label className={fieldLabel} htmlFor={`${id}-provider`}>Provider</Label><Select value={draft.provider} onValueChange={(value) => setDraft({ ...draft, provider: value as AiProvider })}><SelectTrigger id={`${id}-provider`} className="w-full" aria-describedby={draft.provider === "cliproxyapi" ? `${id}-proxy` : undefined}><SelectValue /></SelectTrigger><SelectContent position="popper">{Object.entries(providerLabels).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}</SelectContent></Select></div>
+      <div className="grid gap-1.5"><Label className={fieldLabel} htmlFor={`${id}-provider`}>Provider</Label><Select value={draft.provider} onValueChange={(value) => setDraft({ ...draft, provider: value as AiProvider })}><SelectTrigger id={`${id}-provider`} className="w-full" aria-describedby={draft.provider === "bedrock" ? `${id}-bedrock` : undefined}><SelectValue /></SelectTrigger><SelectContent position="popper">{Object.entries(providerLabels).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}</SelectContent></Select></div>
     </div>
-    {draft.provider === "cliproxyapi" && <p id={`${id}-proxy`} className="text-[12.5px] text-muted-foreground">O CLIProxyAPI responde pelo endereço fixo da Signum, api.lume.software. A conexão só atende as tarefas em que você escolhê-la em Modelos por tarefa. Ele não oferece transcrição nem embeddings.</p>}
+    {draft.provider === "bedrock" && <p id={`${id}-bedrock`} className="text-[12.5px] text-muted-foreground">Use uma chave de API do Amazon Bedrock. A conexão parte de São Paulo, mas o Amazon Ergo roda por inferência global: as requisições podem ser atendidas em outras regiões. Ela só atende as tarefas em que você escolhê-la em Modelos por tarefa e não oferece transcrição, embeddings nem leitura de imagens.</p>}
     <div className="grid gap-1.5"><Label className={fieldLabel} htmlFor={`${id}-key`}>{requireKey ? "Chave da API" : "Nova chave da API"}</Label><Input id={`${id}-key`} className={touch} type="password" value={draft.apiKey} onChange={(event) => setDraft({ ...draft, apiKey: event.target.value })} placeholder={requireKey ? "Cole a chave" : keyHint ? `Atual: ${keyHint}. Deixe em branco para manter.` : "Deixe em branco para manter"} required={requireKey} autoComplete="new-password" /></div>
     <label className="flex min-h-11 items-center gap-2 text-sm md:min-h-0"><input type="checkbox" checked={draft.enabled} onChange={(event) => setDraft({ ...draft, enabled: event.target.checked })} className="size-4 accent-foreground" />Conexão ativa</label>
     {!draft.enabled && serves.length > 0 && <p className="flex items-start gap-2 text-destructive text-sm"><WarningCircleIcon className="mt-0.5 size-4 shrink-0" />Ao salvar desativada, param de responder: {serves.join(", ")}. Elas não passam para outra conexão sozinhas.</p>}
@@ -80,7 +80,7 @@ function EditConnection({ connection, serves, onDone }: { connection: AiConnecti
     </DialogHeader>
     <fieldset disabled={Boolean(busy)} className="contents">
       <Fields draft={draft} setDraft={setDraft} keyHint={connection.keyHint} serves={serves}
-        requireKey={draft.provider !== connection.provider && (draft.provider === "cliproxyapi" || connection.provider === "cliproxyapi")} />
+        requireKey={draft.provider !== connection.provider && (ASSIGNED_ONLY_PROVIDERS.has(draft.provider) || ASSIGNED_ONLY_PROVIDERS.has(connection.provider))} />
     </fieldset>
     {error && <ErrorText message={error} />}
     <div className="flex flex-wrap items-center gap-2">
@@ -155,7 +155,7 @@ export function PlatformConnections({ initialConnections, usage }: {
   return <AdminBlock labelledBy="connections-title">
     <AdminBlockHead id="connections-title" title="Conexões" actions={<Button variant="outline" className={adminButton} onClick={() => show("new")}>Nova conexão</Button>} />
     <DataTable label="Conexões" tall rows={initialConnections} rowKey={connection => `${connection.id}:${connection.updatedAt}`}
-      empty="Nenhuma conexão configurada. Cadastre a primeira para liberar o Sig em todos os escritórios." columns={[
+      empty="Nenhuma conexão configurada. Cadastre a primeira para liberar a Justisia em todos os escritórios." columns={[
         { header: "Nome", width: "minmax(0, 1fr)", strong: true, cell: connection => connection.name, sub: connection => connection.keyHint },
         { header: "Provider", width: "132px", cell: connection => providerLabels[connection.provider] },
         { header: "Atende", width: "220px", phone: false, cell: connection => {

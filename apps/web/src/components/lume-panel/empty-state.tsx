@@ -115,7 +115,7 @@ export function EmptyState({ userName, subject }: { userName: string; subject: C
       <ul aria-label="Sugestões" className="flex flex-col">
         {suggestions.map(({ icon: Icon, text }) => (
           <li key={text}>
-            <button type="button" onClick={() => { const composer = aui.composer(); const draft = composer.getState().text; composer.setText(draft.trim() ? `${draft}\n${text}` : text); document.querySelector<HTMLTextAreaElement>('textarea[aria-label="Peça algo ao Sig"]')?.focus(); }}
+            <button type="button" onClick={() => { const composer = aui.composer(); const draft = composer.getState().text; composer.setText(draft.trim() ? `${draft}\n${text}` : text); document.querySelector<HTMLTextAreaElement>('textarea[aria-label="Peça algo à Justisia"]')?.focus(); }}
               className="flex min-h-9 w-full items-center gap-2.5 border-t border-border px-1 py-1.5 text-left text-[13.5px] outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring max-md:min-h-11 max-md:text-[15px]">
               <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" /><span className="min-w-0 flex-1">{text}</span><CaretRightIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             </button>

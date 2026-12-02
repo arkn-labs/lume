@@ -19,7 +19,7 @@ export async function restoreApprovalDecisions(db: Database, owner: Owner, messa
     else if (!pending.has(row.id)) continue;
     else if (row.status === 'rejected') decisions.set(row.id, { state: 'cancelled', result: 'Cancelado. Nada foi alterado.' });
     else if (row.status !== 'pending') decisions.set(row.id, { state: 'failed', result: 'Esta autorização já foi utilizada. Confira o resultado da ação antes de solicitar outra.' });
-    else if (row.expires_at < Date.now()) decisions.set(row.id, { state: 'failed', result: 'Esta autorização expirou. Solicite uma nova ao Sig.' });
+    else if (row.expires_at < Date.now()) decisions.set(row.id, { state: 'failed', result: 'Esta autorização expirou. Solicite uma nova à Justisia.' });
   }
   return applyApprovalDecisions(messages, decisions);
 }

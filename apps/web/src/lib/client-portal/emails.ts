@@ -48,7 +48,7 @@ export function portalInviteEmail(raw: { officeName: string; clientName: string;
     subject: `${input.officeName} convidou você para o portal do cliente`,
     paragraphs: [
       `Olá, ${input.clientName}.`,
-      `${input.officeName} liberou o seu acesso ao portal do cliente da Signum, onde você acompanha documentos, assina o que o escritório enviar, conversa com o advogado e vê as pendências.`,
+      `${input.officeName} liberou o seu acesso ao portal do cliente da Justisia, onde você acompanha documentos, assina o que o escritório enviar, conversa com o advogado e vê as pendências.`,
       'Abra o link para ativar o seu acesso e entrar. Nas próximas vezes, você pode entrar com um código enviado para este e-mail ou definir uma senha se preferir.',
     ],
     action: 'Acessar o portal',

@@ -130,7 +130,7 @@ export function TrademarkWorkspace({ initialSearchId }: { initialSearchId: strin
           </fieldset>
           {kind === 'name' ? (
             <Field label="Nome da marca" htmlFor={`${id}-name`}>
-              <Input id={`${id}-name`} value={name} onChange={event => setName(event.target.value)} minLength={2} maxLength={200} required placeholder="Ex.: Signum" className="h-11 md:h-9" />
+              <Input id={`${id}-name`} value={name} onChange={event => setName(event.target.value)} minLength={2} maxLength={200} required placeholder="Ex.: Justisia" className="h-11 md:h-9" />
             </Field>
           ) : (
             <Field label="Imagem da marca" htmlFor={`${id}-logo`}>

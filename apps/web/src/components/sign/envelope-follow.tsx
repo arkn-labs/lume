@@ -290,7 +290,7 @@ function VaultPanel({ envelopeId, archive, clientId, cases, stalled, onArchive }
         <span className="text-muted-foreground"> O PDF assinado e o certificado vão para o caso.</span></p>}
       {archive.status === 'pending' && <p className="text-[13.5px]"><StatusText tone="warning">Ainda não está no Cofre</StatusText>
         <span className="text-muted-foreground"> O envelope não tem um caso do cliente. Escolha onde guardar as duas cópias.</span></p>}
-      {stalled && <p className="text-[13px] text-muted-foreground">Está demorando. A Signum tenta de novo a cada minuto.</p>}
+      {stalled && <p className="text-[13px] text-muted-foreground">Está demorando. A Justisia tenta de novo a cada minuto.</p>}
     </div>
 
     {archive.status === 'archived' && (archive.signedDocumentId || archive.certificateDocumentId) && <div role="group" aria-label="Abrir no Cofre" className={cn(below, 'flex flex-wrap items-center gap-2')}>

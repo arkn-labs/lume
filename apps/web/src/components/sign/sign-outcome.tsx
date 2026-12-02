@@ -41,7 +41,7 @@ export function signedState(status: string): SignedState {
 }
 
 const signedCopy: Record<SignedState, { line: string; tone: string; icon: AppIcon }> = {
-  'waiting-others': { line: 'Falta a assinatura de outras pessoas. Depois, a Signum sela o PDF.', tone: 'text-warning-ink', icon: HourglassIcon },
+  'waiting-others': { line: 'Falta a assinatura de outras pessoas. Depois, a Justisia sela o PDF.', tone: 'text-warning-ink', icon: HourglassIcon },
   sealing: { line: 'Estamos selando o documento. Leva alguns minutos.', tone: 'text-warning-ink', icon: CircleNotchIcon },
   sealed: { line: 'O PDF está selado. Qualquer alteração no arquivo aparece na conferência.', tone: 'text-success-ink', icon: ShieldCheckIcon },
 };
@@ -92,7 +92,7 @@ const closedCopy: Record<ClosedKind, { title: string; line: string; icon: AppIco
   closed: { title: 'Link encerrado', line: 'Este link de assinatura não está mais aberto.', icon: MinusCircleIcon, tone: 'text-muted-foreground' },
   'not-found': { title: 'Link inválido', line: 'Este link não abre um documento. Confira se abriu o link inteiro do e-mail.', icon: WarningCircleIcon, tone: 'text-destructive' },
   'waiting-turn': { title: 'Ainda não é a sua vez', line: 'Outra pessoa assina antes. Você recebe um e-mail quando chegar a sua vez.', icon: HourglassIcon, tone: 'text-warning-ink' },
-  'missing-link': { title: 'Abra o link do e-mail', line: 'Esta página abre pelo link que a Signum enviou por e-mail.', icon: WarningCircleIcon, tone: 'text-warning-ink' },
+  'missing-link': { title: 'Abra o link do e-mail', line: 'Esta página abre pelo link que a Justisia enviou por e-mail.', icon: WarningCircleIcon, tone: 'text-warning-ink' },
 };
 
 export function ClosedScreen({ kind, title, headingRef, children }: { kind: ClosedKind; title?: string; headingRef?: React.Ref<HTMLHeadingElement>; children?: React.ReactNode }) {

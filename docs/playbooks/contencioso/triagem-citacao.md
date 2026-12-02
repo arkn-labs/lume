@@ -21,7 +21,7 @@ Se houver tutela deferida contra a empresa ou audiência em menos de 15 dias, co
 
 ## Passo 3 — Prazo de defesa
 
-Consulte nos autos e nas fontes autorizadas a certidão ou o comprovante de ciência, o rito e o calendário oficial do tribunal. Receber uma publicação não comprova citação, ciência ou vencimento. O Sig ainda não tem calculadora de prazos processuais: mostre a contagem dia a dia quando houver base e encaminhe-a para conferência do advogado.
+Consulte nos autos e nas fontes autorizadas a certidão ou o comprovante de ciência, o rito e o calendário oficial do tribunal. Receber uma publicação não comprova citação, ciência ou vencimento. A Justisia ainda não tem calculadora de prazos processuais: mostre a contagem dia a dia quando houver base e encaminhe-a para conferência do advogado.
 
 Regras do CPC `[conferido out/2026]`: prazos em dias úteis (art. 219); suspensão de 20/12 a 20/01 (art. 220); exclui-se o dia do começo e inclui-se o do vencimento (art. 224); o dia do começo segue o art. 231 (juntada do AR ou do mandado; dia útil seguinte à consulta da intimação eletrônica; quinto dia útil após a confirmação da citação eletrônica); contestação em 15 dias úteis (art. 335); prazo em dobro para Fazenda, MP e Defensoria (arts. 180, 183 e 186) e para litisconsortes com advogados de escritórios distintos só em autos físicos (art. 229). Lembre: no rito comum com audiência do art. 334, o prazo de contestação segue a audiência ou o protocolo do pedido de cancelamento pelo réu (art. 335, I e II `[conferido out/2026]`).
 

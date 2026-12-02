@@ -1,4 +1,4 @@
-# Ambientes do Lume
+# Ambientes da Justisia
 
 O banco transacional é PostgreSQL. O código usa `pg` diretamente nos processos Node e pelo binding `HYPERDRIVE` no Worker web e no Worker de notificações. Conexões de Workers pertencem à requisição e ficam abertas até terminar o streaming. As migrações ficam em `apps/web/db/postgres/`.
 
@@ -41,11 +41,11 @@ docker compose up
 
 ## Cloudflare
 
-Veja a [configuração do domínio e a pendência de produção do Asaas](dominio-lume.md).
+Veja a [configuração do domínio e do Asaas em produção](dominio-lume.md).
 
-Web: <https://lume.software>, Worker `lume`. Os Workers `lume-integrations` e `lume-notifications` usam, respectivamente, `integrations.lume.software` e `notifications.lume.software`. Os três domínios estão declarados nos arquivos `wrangler*.jsonc`. Os Workers de fundo trabalham por cron e filas; suas rotas HTTP retornam 404. Callbacks e webhooks públicos chegam ao Worker web.
+Web: <https://justisia.com.br>, Worker `lume`. Os Workers `lume-integrations` e `lume-notifications` usam, respectivamente, `integrations.justisia.com.br` e `notifications.justisia.com.br`. Os três domínios estão declarados nos arquivos `wrangler*.jsonc`. Os Workers de fundo trabalham por cron e filas; suas rotas HTTP retornam 404. Callbacks e webhooks públicos chegam ao Worker web.
 
-Configure `BETTER_AUTH_URL=https://lume.software` como secret nos Workers `lume` e `lume-integrations`. Para Google, use `GOOGLE_OAUTH_REDIRECT_URI=https://lume.software/api/integrations/google/callback` no web e `GOOGLE_CALENDAR_WEBHOOK_URL=https://lume.software/api/integrations/google/notify` nos dois Workers. Cadastre a mesma origem e callback no cliente OAuth e atualize os referrers da chave Picker no Google Cloud. Zernio recebe eventos em `https://lume.software/api/whatsapp/webhook`; o Asaas (pagamentos do Plano) em `https://lume.software/api/billing/webhook`, cadastrado por `pnpm --filter @k5/web billing:webhook` com os secrets `BILLING_ASAAS_API_KEY` e `BILLING_ASAAS_WEBHOOK_TOKEN` no Worker `lume`. Essas configurações externas não são alteradas pelo deploy. O desenvolvimento local continua com `BETTER_AUTH_URL=http://localhost:3000`.
+Configure `BETTER_AUTH_URL=https://justisia.com.br` como secret nos Workers `lume` e `lume-integrations`. Para Google, use `GOOGLE_OAUTH_REDIRECT_URI=https://justisia.com.br/api/integrations/google/callback` no web e `GOOGLE_CALENDAR_WEBHOOK_URL=https://justisia.com.br/api/integrations/google/notify` nos dois Workers. Cadastre a mesma origem e callback no cliente OAuth e atualize os referrers da chave Picker no Google Cloud. Zernio recebe eventos em `https://justisia.com.br/api/whatsapp/webhook`; o Asaas (pagamentos do Plano) em `https://justisia.com.br/api/billing/webhook`, cadastrado por `pnpm --filter @k5/web billing:webhook` com os secrets `BILLING_ASAAS_API_KEY` e `BILLING_ASAAS_WEBHOOK_TOKEN` no Worker `lume`. Essas configurações externas não são alteradas pelo deploy. O desenvolvimento local continua com `BETTER_AUTH_URL=http://localhost:3000`.
 
 Os recursos de arquivo/vetores existentes continuam sendo `k5-vault-staging` e `k5-knowledge-staging` (1536 dimensões, cosseno), e as filas mantêm seus nomes `k5-*-staging`. O PostgreSQL é o PlanetScale acessado pelo Hyperdrive; o ID configurado precisa ser o mesmo em todos os `wrangler*.jsonc`. Os scripts de deploy recusam um ID nulo. Veja [PostgreSQL e Hyperdrive](migracao-postgres.md).
 

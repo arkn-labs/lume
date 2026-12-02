@@ -140,7 +140,7 @@ export async function describeAgentApproval(context: WorkspaceContext, capabilit
     case 'k5_agenda_delegate_task': {
       const row = await database.prepare("SELECT title FROM agenda_activity WHERE id=? AND ((office_id=? AND visibility<>'case') OR lume_activity_visible(id,?))")
         .get<{ title: string }>(input.activityId, context.caseScope?.homeOfficeId ?? context.officeId, context.userId);
-      return `Iniciar uma conversa do Sig para executar a tarefa${quoted(row?.title)}`;
+      return `Iniciar uma conversa da Justisia para executar a tarefa${quoted(row?.title)}`;
     }
     case 'k5_portal_invite':
     case 'k5_portal_revoke':

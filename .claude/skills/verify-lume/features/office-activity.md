@@ -1,6 +1,6 @@
 # Office activity
 
-The office owner opens Escritório → Atividade and reads who did what in the office, newest first: case access and invitations, court lookups, Google actions, ads connections and Jud's searches in the Cofre. Each row is a sentence after the actor's name, with the source and the outcome in words under it. Filters narrow the list to one source, and "Mais antigos →" loads the next page. Rows from other offices never appear.
+The office owner opens Escritório → Atividade and reads who did what in the office, newest first: case access and invitations, court lookups, Google actions, ads connections and Justisia's searches in the Cofre. Each row is a sentence after the actor's name, with the source and the outcome in words under it. Filters narrow the list to one source, and "Mais antigos →" loads the next page. Rows from other offices never appear.
 
 ## Sub-features
 

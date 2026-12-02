@@ -30,7 +30,7 @@ const criticalEffects = {
   k5_calendar_cancel_event: 'deletion',
   k5_drive_share_file: 'access',
   k5_drive_revoke_permission: 'access',
-  // Drive and Docs files may already have readers the Sig cannot enumerate.
+  // Drive and Docs files may already have readers Justisia cannot enumerate.
   k5_drive_rename_file: 'disclosure',
   k5_drive_upload_version: 'disclosure',
   k5_docs_edit: 'disclosure',

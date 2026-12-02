@@ -21,14 +21,14 @@ import { envelopeCall, envelopeSummaryDto, fromLocalInput, json, toLocalInput } 
 
 /*
  * "Pedir assinatura": the first step of an envelope, before there is one. The office picks the PDF
- * (a Cofre PDF of the client's cases, a saved Sig document or a PDF already in the portal), the
+ * (a Cofre PDF of the client's cases, a saved Justisia document or a PDF already in the portal), the
  * title the signers see, the case and an optional deadline. Creating it makes a draft, and the page
  * moves to the draft's editor, where the signers and the fields are set.
  */
 
 type Kind = 'vault' | 'artifact' | 'portal';
-const kinds: [Kind, string][] = [['vault', 'Cofre'], ['artifact', 'Documento do Sig'], ['portal', 'PDF do portal']];
-/** Where the page starts: a Cofre PDF (`documentId`, `name`) or a saved Sig version (`artifact`), and a case. */
+const kinds: [Kind, string][] = [['vault', 'Cofre'], ['artifact', 'Documento da Justisia'], ['portal', 'PDF do portal']];
+/** Where the page starts: a Cofre PDF (`documentId`, `name`) or a saved Justisia version (`artifact`), and a case. */
 export type NewEnvelopePreset = { documentId?: string; name?: string; caseId?: string; artifact?: { id: string; version: number } };
 
 const stripPdf = (name: string) => name.replace(/\.pdf$/i, '');
@@ -76,10 +76,10 @@ function NewEnvelopeForm({ clientId, clientName, clientEmail, portal, cases, pre
   // A Cofre PDF chosen elsewhere may be older than the 50 the list holds: it shows by the name it came with.
   const vaultItems = preset.documentId && !work.vaultDocuments.some(item => item.id === preset.documentId)
     ? [{ id: preset.documentId, name: preset.name ?? 'PDF escolhido no Cofre' }, ...work.vaultDocuments] : work.vaultDocuments;
-  // A Sig version chosen in the editor: the version asked for, which may be older than the document's last one.
+  // A Justisia version chosen in the editor: the version asked for, which may be older than the document's last one.
   const chosenArtifact = preset.artifact ? {
     id: preset.artifact.id, version: preset.artifact.version,
-    title: manage.artifacts.find(item => item.id === preset.artifact!.id)?.title ?? preset.name ?? 'Documento do Sig',
+    title: manage.artifacts.find(item => item.id === preset.artifact!.id)?.title ?? preset.name ?? 'Documento da Justisia',
   } : null;
   const artifacts = chosenArtifact ? [chosenArtifact, ...manage.artifacts.filter(item => item.id !== chosenArtifact.id)] : manage.artifacts;
   const published = manage.files.filter(file => file.kind === 'published' && file.mimeType === 'application/pdf');
@@ -105,7 +105,7 @@ function NewEnvelopeForm({ clientId, clientName, clientEmail, portal, cases, pre
   const chosen = items.find(item => item.id === itemId) ?? null;
   const access = manage.access?.state === 'active' ? manage.access : null;
   const pastDeadline = deadline !== null && Date.parse(deadline) <= openedAt;
-  const empty = kind === 'vault' ? 'Nenhum PDF nos casos do cliente' : kind === 'artifact' ? 'Nenhum documento salvo do Sig' : 'Nenhum PDF publicado no portal';
+  const empty = kind === 'vault' ? 'Nenhum PDF nos casos do cliente' : kind === 'artifact' ? 'Nenhum documento salvo da Justisia' : 'Nenhum PDF publicado no portal';
 
   function changeKind(next: Kind) { setKind(next); setItemId(''); setError(''); }
   function choose(next: string) {
@@ -147,7 +147,7 @@ function NewEnvelopeForm({ clientId, clientName, clientEmail, portal, cases, pre
             {items.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
           </select>
         </Labeled>
-        {kind === 'artifact' && <p className="text-[13px] text-muted-foreground">A Signum gera o PDF da versão salva. O que mudar depois no documento não entra no envelope.</p>}
+        {kind === 'artifact' && <p className="text-[13px] text-muted-foreground">A Justisia gera o PDF da versão salva. O que mudar depois no documento não entra no envelope.</p>}
       </section>
 
       <section aria-label="Detalhes" className="grid gap-4 sm:grid-cols-2">
@@ -191,7 +191,7 @@ function NewEnvelopeForm({ clientId, clientName, clientEmail, portal, cases, pre
           { icon: FilePdfIcon, title: 'Escolha o PDF', text: 'Uma cópia fica no envelope. O original não muda.', tone: 'text-signer-1 bg-signer-1/10' },
           { icon: UsersThreeIcon, title: 'Quem assina', text: 'O cliente e quem mais precisar, na ordem que você definir.', tone: 'text-signer-2 bg-signer-2/10' },
           { icon: PencilLineIcon, title: 'Onde assina', text: 'Marque no PDF os campos de cada pessoa.', tone: 'text-signer-3 bg-signer-3/10' },
-          { icon: PaperPlaneTiltIcon, title: 'Envie e acompanhe', text: 'O PDF final sai com o selo da Signum e um certificado.', tone: 'text-signer-4 bg-signer-4/10' },
+          { icon: PaperPlaneTiltIcon, title: 'Envie e acompanhe', text: 'O PDF final sai com o selo da Justisia e um certificado.', tone: 'text-signer-4 bg-signer-4/10' },
         ].map((step, index) => <li key={step.title} className="grid grid-cols-[36px_minmax(0,1fr)] gap-3">
           <span aria-hidden="true" className={cn('grid size-9 place-items-center rounded-full', step.tone)}><step.icon className="size-[18px]" /></span>
           <span className="flex min-w-0 flex-col gap-0.5"><span className="text-[14px] font-medium"><span className="sr-only">{index + 1}. </span>{step.title}</span>

@@ -18,7 +18,7 @@ try {
   const browser = await puppeteer.connect({ browserWSEndpoint: endpoint.webSocketDebuggerUrl });
   try {
     const { failureScreenshot, ...outcome } = await runBrowserJourneys(browser, {
-      baseUrl: 'https://lume.software', email: secrets.MONITOR_EMAIL,
+      baseUrl: 'https://justisia.com.br', email: secrets.MONITOR_EMAIL,
       password: secrets.MONITOR_PASSWORD, officeId: secrets.MONITOR_OFFICE_ID,
     });
     writeFileSync('.data/monitoring/browser-result.json', JSON.stringify(outcome, null, 2));

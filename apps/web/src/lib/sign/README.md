@@ -1,4 +1,4 @@
-# Motor de assinatura da Signum
+# Motor de assinatura da Justisia
 
 O motor preenche campos em PDF, emite certificados de conclusão e auditoria,
 aplica o selo CAdES/PAdES e verifica assinaturas CMS. Também prepara revisões
@@ -120,7 +120,7 @@ ordem menor tiverem assinado. Signatários com a mesma ordem podem agir em
 paralelo. Os clientes vinculados ao portal usam a sessão do portal. Os
 demais recebem `/sign#<token>` no envio inicial, na liberação da vez, nos
 lembretes e no aviso de vencimento. Os e-mails incluem o escritório, o título
-e o prazo. O documento fica no armazenamento da Signum.
+e o prazo. O documento fica no armazenamento da Justisia.
 
 A página `/sign` lê `location.hash` no navegador e envia o token apenas no
 cabeçalho `X-Signum-Sign-Token` das chamadas a `/api/sign/public` e suas
@@ -307,5 +307,5 @@ consentimento fica em [legal-br.ts](engine/legal-br.ts).
 
 O selo de lançamento permite conferir a integridade do arquivo. Leitores que
 confiem apenas nas suas autoridades conhecidas apresentarão o certificado
-autoassinado da Signum como identidade sem confiança estabelecida. A aplicação
+autoassinado da Justisia como identidade sem confiança estabelecida. A aplicação
 pode confirmar a origem do artefato comparando seu SHA-256 com o registro.

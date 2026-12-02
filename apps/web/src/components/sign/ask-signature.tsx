@@ -11,7 +11,7 @@ import { capabilityQuery, queryErrorMessage, useCapabilityQuery } from '@/lib/qu
 import { cn } from '@/lib/utils';
 
 /*
- * "Pedir assinatura" from a place that is not a client: the case header and the Sig editor. A case with
+ * "Pedir assinatura" from a place that is not a client: the case header and the Justisia editor. A case with
  * one client goes straight to the new envelope with the case (and the source) chosen; with several the
  * office picks which. A document with no case, or a case with no client, lets the office search any
  * client (`anyClient`), or says how to link one.

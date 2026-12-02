@@ -12,7 +12,7 @@ export function signEmailOrigin() {
 export function signCodeEmail(code: string) {
   return emailFrame({
     origin: signEmailOrigin(),
-    subject: 'Seu código para assinar na Signum',
+    subject: 'Seu código para assinar na Justisia',
     paragraphs: ['Digite este código na página de assinatura.'],
     code: `${code.slice(0, 3)} ${code.slice(3)}`,
     after: [`O código vale por ${SIGN_CODE_MINUTES} minutos e pode ser usado uma vez.`],
@@ -33,8 +33,8 @@ export function signerNoticeEmail(kind: 'initial' | 'reminder' | 'deadline', inp
 }) {
   const origin = signEmailOrigin();
   const messages = {
-    initial: { subject: 'Documento para assinar na Signum', line: 'enviou um documento para você assinar' },
-    reminder: { subject: 'Lembrete de assinatura na Signum', line: 'aguarda sua assinatura' },
+    initial: { subject: 'Documento para assinar na Justisia', line: 'enviou um documento para você assinar' },
+    reminder: { subject: 'Lembrete de assinatura na Justisia', line: 'aguarda sua assinatura' },
     deadline: { subject: 'Seu prazo de assinatura termina em breve', line: 'aguarda sua assinatura antes do fim do prazo' },
   };
   const message = messages[kind];
@@ -42,7 +42,7 @@ export function signerNoticeEmail(kind: 'initial' | 'reminder' | 'deadline', inp
     origin, subject: message.subject,
     paragraphs: [`${input.officeName} ${message.line} em “${input.title}”.`, signDeadline(input.expiresAt)],
     action: { label: 'Abrir página de assinatura', url: new URL(`/sign#${input.token}`, origin).href },
-    footer: 'A Signum vai pedir um código enviado a este e-mail para abrir o documento.',
+    footer: 'A Justisia vai pedir um código enviado a este e-mail para abrir o documento.',
   });
 }
 
@@ -51,7 +51,7 @@ export function signDownloadEmail(token: string, officeName: string, title: stri
   const query = new URLSearchParams({ token });
   const base = `${origin}/api/sign/download`;
   return emailFrame({
-    origin, subject: 'Documento assinado disponível na Signum',
+    origin, subject: 'Documento assinado disponível na Justisia',
     paragraphs: [`O documento “${title}”, de ${officeName}, está assinado.`],
     action: { label: 'Baixar PDF assinado', url: `${base}/signed?${query}` },
     secondaryAction: { label: 'Baixar certificado de conclusão', url: `${base}/recipient-certificate?${query}` },

@@ -62,15 +62,15 @@ test('authenticated HTTP chat considers personalization and executes the content
   await saveInstruction(owner, 'personal', { title: 'Tom', content: 'ELIGIBLE_STYLE_SENTINEL', appliesTo: 'all', enabled: true });
   await saveInstruction({ ...owner, invocation: 'agent' }, 'personal', { title: 'Regra privada', content: 'PRIVATE_SETTING_SENTINEL', appliesTo: 'all', enabled: true });
   const connection = await createAiConnection(db, Buffer.from(process.env.K5_CREDENTIALS_KEY!, 'base64'), user.id,
-    { name: 'Provider HTTP', provider: 'cliproxyapi', apiKey: 'synthetic-http-key' });
+    { name: 'Provider HTTP', provider: 'openai', apiKey: 'synthetic-http-key' });
   for (const target of ['agent.chat', 'drafting.section']) await updateModelAssignment(db, user.id,
     { scope: 'task', target, model: { mode: 'explicit', connectionId: connection.id, modelId: 'gpt-6-luna' }, effort: { mode: 'provider_default' } });
-  const wire: { body: Record<string, unknown>; session: string | null }[] = [];
+  const wire: { body: Record<string, unknown> }[] = [];
   let step = 0;
   t.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
     const request = new Request(input, init);
-    assert.equal(request.url, 'https://api.lume.software/v1/responses');
-    const body = await request.json(); wire.push({ body, session: request.headers.get('session-id') });
+    assert.equal(request.url, 'https://api.openai.com/v1/responses');
+    const body = await request.json(); wire.push({ body });
     if (!body.stream) return Response.json({ id: 'resp_writer', object: 'response', created_at: 1, model: 'gpt-6-luna', status: 'completed',
       output: [{ type: 'message', id: 'msg_writer', role: 'assistant', status: 'completed', content: [{ type: 'output_text', text: JSON.stringify({ title: 'Proposta HTTP', content: 'EXACT_HTTP_PROPOSAL' }), annotations: [] }] }],
       usage: { input_tokens: 40, output_tokens: 10, total_tokens: 50 } });

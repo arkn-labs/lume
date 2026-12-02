@@ -11,7 +11,7 @@ import { sha256Hex, signJsonCall, SignRequestError } from './sign-api';
 
 /*
  * `/verify`: anyone checks a PDF (up to 10 MiB, checked by the processor) or only its SHA-256
- * against the documents the Signum completed (`POST /api/sign/verify`). The answer comes first,
+ * against the documents Justisia completed (`POST /api/sign/verify`). The answer comes first,
  * as a mark and a word: intact, altered or not registered; the details follow.
  */
 
@@ -31,7 +31,7 @@ type Verification = z.infer<typeof verificationDto>;
 const verdicts: Record<'intact' | 'altered' | 'unknown', { title: string; line: string; icon: AppIcon; tone: string; mark: string }> = {
   intact: { title: 'Íntegro', line: 'O arquivo não mudou depois do selo.', icon: ShieldCheckIcon, tone: 'text-success-ink', mark: 'text-success' },
   altered: { title: 'Alterado', line: 'O arquivo mudou depois de selado, ou o selo não confere.', icon: WarningCircleIcon, tone: 'text-destructive', mark: 'text-destructive' },
-  unknown: { title: 'Sem registro', line: 'Este SHA-256 não corresponde a um documento concluído na Signum.', icon: QuestionIcon, tone: 'text-foreground', mark: 'text-muted-foreground' },
+  unknown: { title: 'Sem registro', line: 'Este SHA-256 não corresponde a um documento concluído na Justisia.', icon: QuestionIcon, tone: 'text-foreground', mark: 'text-muted-foreground' },
 };
 
 const when = (instant: string) => new Date(instant).toLocaleString('pt-BR', { dateStyle: 'long', timeStyle: 'short' });
@@ -56,8 +56,8 @@ function Result({ result, fileName, onReset }: { result: Verification; fileName:
     <section aria-labelledby="verify-verdict" className="grid gap-4 rounded-4xl bg-canvas px-6 py-8 md:px-10 md:py-10">
       <Icon aria-hidden="true" className={cn('size-12', verdict.mark)} weight={result.intact === true ? 'fill' : 'regular'} />
       <h2 id="verify-verdict" tabIndex={-1} className={cn('text-[34px] leading-tight font-normal tracking-[-0.025em] outline-none md:text-[44px]', verdict.tone)}>{verdict.title}</h2>
-      <p className="max-w-[52ch] text-[16px] leading-relaxed text-muted-foreground">{!fileName && result.intact ? 'Este SHA-256 é de um PDF que a Signum selou.' : verdict.line}</p>
-      {result.registered && <p className="flex items-center gap-2 text-[15px] font-medium text-success-ink"><CheckCircleIcon className="size-5 text-success" weight="fill" />Registrado na Signum</p>}
+      <p className="max-w-[52ch] text-[16px] leading-relaxed text-muted-foreground">{!fileName && result.intact ? 'Este SHA-256 é de um PDF que a Justisia selou.' : verdict.line}</p>
+      {result.registered && <p className="flex items-center gap-2 text-[15px] font-medium text-success-ink"><CheckCircleIcon className="size-5 text-success" weight="fill" />Registrado na Justisia</p>}
     </section>
 
     <dl className="grid border-t border-line">
@@ -74,7 +74,7 @@ function Result({ result, fileName, onReset }: { result: Verification; fileName:
         {stamped ? <span className="flex items-center gap-2 font-medium text-success-ink"><ClockIcon className="size-4" />Presente</span> : <span className="text-muted-foreground">Sem carimbo (PAdES-B-B)</span>}
       </Fact>}
       {(result.registered || seals.length > 0) && <Fact term="Identidade do selo">
-        {selfSigned ? <span className="grid gap-1"><span className="font-medium text-warning-ink">Selo autoassinado da Signum</span><span className="text-[13.5px] text-muted-foreground">Não é certificado ICP-Brasil.</span></span>
+        {selfSigned ? <span className="grid gap-1"><span className="font-medium text-warning-ink">Selo autoassinado da Justisia</span><span className="text-[13.5px] text-muted-foreground">Não é certificado ICP-Brasil.</span></span>
           : <span className="font-medium text-success-ink">Certificado reconhecido</span>}
       </Fact>}
       {result.unsignedTailBytes !== null && result.unsignedTailBytes > 0 && <Fact term="Depois do selo">
@@ -84,7 +84,7 @@ function Result({ result, fileName, onReset }: { result: Verification; fileName:
     </dl>
 
     {selfSigned && <p className="max-w-[60ch] text-[14px] leading-relaxed text-muted-foreground">
-      Autoassinado quer dizer que o PDF está selado pela Signum e qualquer alteração aparece aqui. O Adobe Acrobat e o ITI Validar mostram essa identidade como não confiável, porque o certificado não é da ICP-Brasil.
+      Autoassinado quer dizer que o PDF está selado pela Justisia e qualquer alteração aparece aqui. O Adobe Acrobat e o ITI Validar mostram essa identidade como não confiável, porque o certificado não é da ICP-Brasil.
     </p>}
     <Button variant="outline" className="min-h-11 w-fit rounded-full" onClick={onReset}><ArrowCounterClockwiseIcon className="size-4" />Conferir outro</Button>
   </div>;
@@ -150,7 +150,7 @@ export function VerifyPage({ siteKey }: { siteKey?: string }) {
     <div ref={verdict} className="grid min-w-0 gap-10">
       <header className="grid gap-3">
         <h1 className="text-[30px] leading-tight font-normal tracking-[-0.025em] text-balance md:text-[40px]">Conferir documento assinado</h1>
-        <p className="max-w-[52ch] text-[16px] leading-relaxed text-muted-foreground">Envie o PDF ou cole o SHA-256 para saber se o arquivo está íntegro e registrado na Signum.</p>
+        <p className="max-w-[52ch] text-[16px] leading-relaxed text-muted-foreground">Envie o PDF ou cole o SHA-256 para saber se o arquivo está íntegro e registrado na Justisia.</p>
       </header>
 
       {result ? <Result result={result.verification} fileName={result.fileName} onReset={reset} />
@@ -185,7 +185,7 @@ export function VerifyPage({ siteKey }: { siteKey?: string }) {
           {siteKey && <TurnstileWidget siteKey={siteKey} action="sign-verify" resetKey={resetKey} onToken={setChallenge} onError={setError} />}
           <Button type="submit" size="lg" className="min-h-11 w-full rounded-full sm:w-fit sm:px-8" disabled={!canSubmit}>{pending ? 'Conferindo…' : 'Conferir'}</Button>
           {error && <p role="alert" className="flex items-start gap-2 text-[13.5px] text-destructive"><XIcon className="mt-0.5 size-4 shrink-0" />{error}</p>}
-          <p className="max-w-[60ch] text-[13px] leading-relaxed text-muted-foreground">O PDF é conferido e descartado. A Signum não guarda o arquivo enviado aqui.</p>
+          <p className="max-w-[60ch] text-[13px] leading-relaxed text-muted-foreground">O PDF é conferido e descartado. A Justisia não guarda o arquivo enviado aqui.</p>
         </form>}
     </div>
   </PaperFrame>;

@@ -48,7 +48,7 @@ export async function setPublicationTriage(context: WorkspaceContext, caseId: st
     const access = await authorize(context, caseId, db);
     const available = access.lume_enabled && await publicationsModuleOpen(context.officeId, db);
     if (enabled && !available) {
-      throw new CapabilityError('FORBIDDEN', 'Ative o Sig no caso e o módulo Publicações para habilitar a triagem.');
+      throw new CapabilityError('FORBIDDEN', 'Ative a Justisia no caso e o módulo Publicações para habilitar a triagem.');
     }
     if (enabled) {
       await assertTermsAccepted(db, context.userId);

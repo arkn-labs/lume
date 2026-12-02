@@ -143,9 +143,9 @@ export function useInstallApp() {
 export function InstallHelp({ open, onOpenChange, onCloseFocus }: { open: boolean; onOpenChange: (open: boolean) => void; onCloseFocus: () => void }) {
   return <Dialog open={open} onOpenChange={onOpenChange}>
     <DialogContent onCloseAutoFocus={(event) => { event.preventDefault(); onCloseFocus(); }}>
-      <DialogTitle>Instalar a Signum</DialogTitle>
-      <DialogDescription>No iPhone ou iPad, abra a Signum no Safari, toque em Compartilhar e escolha “Adicionar à Tela de Início”.</DialogDescription>
-      <p className="text-sm text-muted-foreground">No Android ou computador, procure “Instalar aplicativo” ou “Adicionar à tela inicial” no menu do navegador. Se a opção não aparecer, continue usando a Signum pelo navegador.</p>
+      <DialogTitle>Instalar a Justisia</DialogTitle>
+      <DialogDescription>No iPhone ou iPad, abra a Justisia no Safari, toque em Compartilhar e escolha “Adicionar à Tela de Início”.</DialogDescription>
+      <p className="text-sm text-muted-foreground">No Android ou computador, procure “Instalar aplicativo” ou “Adicionar à tela inicial” no menu do navegador. Se a opção não aparecer, continue usando a Justisia pelo navegador.</p>
       <p className="text-sm text-muted-foreground">O acesso aos dados do escritório precisa de internet.</p>
     </DialogContent>
   </Dialog>;
@@ -160,7 +160,7 @@ export function InstallApp({ className, label }: { className?: string; label?: s
   return <>
     {label
       ? <Button ref={button} variant="secondary" onClick={() => { void install().then(setHelp); }} className={cn("h-11 gap-2 px-4 text-[14px] md:h-10", className)}><DownloadSimpleIcon aria-hidden="true" />{label}</Button>
-      : <Button ref={button} variant="ghost" size="icon" onClick={() => { void install().then(setHelp); }} aria-label="Instalar Signum" title="Instalar Signum" className={cn("size-11 text-muted-foreground hover:text-foreground md:size-9", className)}><DownloadSimpleIcon aria-hidden="true" /></Button>}
+      : <Button ref={button} variant="ghost" size="icon" onClick={() => { void install().then(setHelp); }} aria-label="Instalar Justisia" title="Instalar Justisia" className={cn("size-11 text-muted-foreground hover:text-foreground md:size-9", className)}><DownloadSimpleIcon aria-hidden="true" /></Button>}
     <InstallHelp open={help} onOpenChange={setHelp} onCloseFocus={() => button.current?.focus()} />
   </>;
 }

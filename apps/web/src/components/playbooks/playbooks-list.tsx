@@ -30,7 +30,7 @@ export function PlaybooksList({ area }: { area: PlaybookArea | null }) {
     <CanvasMeta title="Playbooks" subject={{ kind: 'module', slug: 'playbooks', title: 'Playbooks' }} />
     <div className="flex flex-col">
       <h1 className={viewTitle}>Playbooks</h1>
-      <p className="mt-3 max-w-[46ch] text-[16px] leading-[1.55] text-pretty text-muted-foreground max-md:hidden">Escolha um roteiro e peça ao Sig para segui-lo.</p>
+      <p className="mt-3 max-w-[46ch] text-[16px] leading-[1.55] text-pretty text-muted-foreground max-md:hidden">Escolha um roteiro e peça à Justisia para segui-lo.</p>
       <nav aria-label="Áreas dos playbooks" className={`${sectionTabRow} mt-[22px]`}>
         {[null, ...Object.keys(PLAYBOOK_AREAS) as PlaybookArea[]].map((item) => <Link key={item ?? 'todos'} href={playbookAreaHref(item)} aria-current={item === area ? 'page' : undefined} className={sectionTab(item === area)}>
           {item ? playbookAreaName(item) : 'Todos'}

@@ -5,7 +5,7 @@ export async function register() {
   if (process.env.K5_RUNTIME === 'cloudflare') return;
   if (process.env.NEXT_RUNTIME === 'nodejs') {
     if (process.env.NODE_ENV === 'production' && !process.env.K5_CLIENT_IP_HEADER?.trim()) {
-      throw new Error('Configure K5_CLIENT_IP_HEADER com o cabeçalho de IP que seu proxy sobrescreve antes de iniciar a Signum em produção.');
+      throw new Error('Configure K5_CLIENT_IP_HEADER com o cabeçalho de IP que seu proxy sobrescreve antes de iniciar a Justisia em produção.');
     }
     await import('./sentry.server.config');
   }

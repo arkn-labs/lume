@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { Database } from "./database";
 import { AiConnectionError, auditStatement, readSecret, type AiProvider, type MasterKey, type ResolvedModelConfig } from "./ai-connections-core";
 import { defaultChatModel, isChatModel } from "./ai-defaults";
+import { ASSIGNED_ONLY_PROVIDERS } from "./ai-provider-names";
 import { chatHearsAudio, modelModalities } from "./ai-modalities";
 import {
   AI_TASK_DEFINITIONS, AI_TASK_GROUP_DEFINITIONS, AI_TASK_GROUPS, AI_TASK_KEYS, REASONING_EFFORTS, groupChain, isAiTaskGroup, isAiTaskKey,
@@ -58,7 +59,7 @@ export type ResolvedTaskModel = ResolvedModelConfig & {
 /** The transcription endpoint model used when transcription is unassigned and an OpenAI connection serves it. */
 export const DEFAULT_TRANSCRIPTION_MODEL = "gpt-4o-mini-transcribe";
 const UNCONFIGURED = "Nenhuma conexão de IA ativa na plataforma.";
-const ONLY_ASSIGNED = "O CLIProxyAPI atende só as tarefas em que for escolhido. Escolha uma conexão e um modelo para esta tarefa.";
+const ONLY_ASSIGNED = "O Amazon Bedrock atende só as tarefas em que for escolhido. Escolha uma conexão e um modelo para esta tarefa.";
 
 export async function loadAssignmentSnapshot(db: Database): Promise<AssignmentSnapshot> {
   const [rows, connections] = await Promise.all([
@@ -82,7 +83,7 @@ export function groupLevels(group: AiTaskGroup): Level[] {
 function levelLabel(level: Level | Origin): string {
   if (level.scope === "task" && isAiTaskKey(level.target)) return AI_TASK_DEFINITIONS[level.target].label;
   if (level.scope === "group" && isAiTaskGroup(level.target)) return AI_TASK_GROUP_DEFINITIONS[level.target].label;
-  return "Signum";
+  return "Justisia";
 }
 
 const usable = (connection: ConnectionSummary | undefined): boolean =>
@@ -112,10 +113,10 @@ function modelPart(levels: Level[], snapshot: AssignmentSnapshot): ModelPart {
 /**
  * Who transcribes when the agent's own provider cannot hear audio (Claude takes none): another
  * connection of the platform, an OpenAI one on its transcription endpoint first, then a Gemini that
- * hears the recording. CLIProxyAPI is left out, as it is for every default.
+ * hears the recording. Bedrock is left out, as it is for every default.
  */
 function transcriptionFallback(snapshot: AssignmentSnapshot, index: number, origin: Origin): ModelPart | undefined {
-  const connections = snapshot.connections.filter(connection => connection.provider !== "cliproxyapi" && usable(connection));
+  const connections = snapshot.connections.filter(connection => !ASSIGNED_ONLY_PROVIDERS.has(connection.provider) && usable(connection));
   const openai = connections.find(connection => connection.provider === "openai");
   if (openai) return { status: "ready", index, origin, connection: openai, modelId: DEFAULT_TRANSCRIPTION_MODEL };
   for (const connection of connections) {
@@ -133,7 +134,7 @@ function rootDefault(root: AiTaskGroup, snapshot: AssignmentSnapshot, index: num
     if (chatHearsAudio(agent.connection.provider, agent.modelId)) return { status: "ready", index, origin, connection: agent.connection, modelId: agent.modelId };
     return transcriptionFallback(snapshot, index, origin) ?? { status: "disabled", modelOrigin: origin, reason: "unsupported" };
   }
-  const defaultConnections = snapshot.connections.filter(connection => connection.provider !== "cliproxyapi");
+  const defaultConnections = snapshot.connections.filter(connection => !ASSIGNED_ONLY_PROVIDERS.has(connection.provider));
   const connection = defaultConnections.find(usable);
   if (!connection) return { status: "unconfigured", message: snapshot.connections.some(usable) ? ONLY_ASSIGNED : UNCONFIGURED };
   return { status: "ready", index, origin, connection, modelId: defaultChatModel(connection.provider) };
@@ -220,7 +221,7 @@ const RUN_UNAVAILABLE = "A conexão de IA fixada para esta tarefa foi desativada
 export async function resolvePinnedTaskModel(db: Database, key: MasterKey, rawPlan: unknown, task: AiTaskKey): Promise<ResolvedTaskModel> {
   const parsed = runModelPlanSchema.safeParse(typeof rawPlan === "string" ? JSON.parse(rawPlan) : rawPlan);
   const entry = parsed.success ? parsed.data.tasks[task] : undefined;
-  if (!entry) throw new AiConnectionError("unavailable", "Esta tarefa foi criada por outra versão da Signum. Inicie a tarefa de novo.");
+  if (!entry) throw new AiConnectionError("unavailable", "Esta tarefa foi criada por outra versão da Justisia. Inicie a tarefa de novo.");
   const row = await db.prepare("SELECT provider, enabled, deleted_at, encrypted_api_key FROM ai_connection WHERE id = ? AND office_id IS NULL")
     .get(entry.connectionId) as { provider: string; enabled: number; deleted_at: string | null; encrypted_api_key: string | null } | undefined;
   if (!row || row.deleted_at || !row.enabled || !row.encrypted_api_key || row.provider !== entry.provider) throw new AiConnectionError("unavailable", RUN_UNAVAILABLE);
@@ -294,8 +295,8 @@ export async function updateModelAssignment(db: Database, actorUserId: string, i
     if (!connection.hasKey) throw new AiConnectionError("credential", "Esta conexão está sem credencial. Cadastre a chave antes de escolhê-la.");
     modelId = chosen.modelId.trim();
     if (!modelId || modelId.length > 160) throw new AiConnectionError("invalid", "Informe o ID do modelo.");
-    if (connection.provider === "cliproxyapi" && definition.execution === "transcription") {
-      throw new AiConnectionError("invalid", "O CLIProxyAPI não oferece transcrição. Escolha uma conexão OpenAI ou Google para a Transcrição.");
+    if (ASSIGNED_ONLY_PROVIDERS.has(connection.provider) && definition.execution === "transcription") {
+      throw new AiConnectionError("invalid", "O Amazon Bedrock não oferece transcrição. Escolha uma conexão OpenAI ou Google para a Transcrição.");
     }
     if (!modelFitsExecution(definition.execution, connection.provider, modelId)) {
       throw new AiConnectionError("invalid", definition.execution === "transcription"

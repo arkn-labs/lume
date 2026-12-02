@@ -47,7 +47,7 @@ export function AdminPanel({ label, labelledBy, className, children }: {
   );
 }
 
-/** Sub-navigation inside an admin section (e.g. client sub-tabs, Uso e Sig, Configurações). Never drawn as filter chips. */
+/** Sub-navigation inside an admin section (e.g. client sub-tabs, Uso e Justisia, Configurações). Never drawn as filter chips. */
 export function AdminSubTabs({ label, tabs }: {
   label: string;
   tabs: readonly { key: string; label: string; href: string; active: boolean; count?: number }[];

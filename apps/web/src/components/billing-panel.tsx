@@ -101,7 +101,7 @@ export function BillingPanel({ overview, meter, extraUsage, returned, modules, p
               </div>
             )}
           </div>
-          {plan.state === 'trial' && <p className="text-[13.5px]">Você está no teste grátis até {planDay(plan.trialEndsAt)}, sem cartão. Depois dessa data, a Signum continua com o plano em dia.</p>}
+          {plan.state === 'trial' && <p className="text-[13.5px]">Você está no teste grátis até {planDay(plan.trialEndsAt)}, sem cartão. Depois dessa data, a Justisia continua com o plano em dia.</p>}
           {configured
             ? <p className="text-[13px] text-muted-foreground">A assinatura renova todo mês no cartão. Um mês avulso aceita PIX ou cartão. Cada pagamento soma um mês ao prazo e renova o limite de uso, na página segura do Asaas.</p>
             : <p className="text-[13.5px] text-muted-foreground">Os pagamentos ainda não foram configurados neste ambiente.</p>}
@@ -117,7 +117,7 @@ export function BillingPanel({ overview, meter, extraUsage, returned, modules, p
                   <AlertDialogHeader>
                     <AlertDialogTitle>Cancelar a assinatura?</AlertDialogTitle>
                     <AlertDialogDescription>
-                      Nenhuma nova cobrança será feita no cartão. {overview.paidUntil && active ? `A Signum continua liberada até ${planDay(overview.paidUntil)}, o fim do período já pago.` : 'O período já pago continua valendo até o fim.'} Depois disso, é preciso assinar de novo ou pagar um mês.
+                      Nenhuma nova cobrança será feita no cartão. {overview.paidUntil && active ? `A Justisia continua liberada até ${planDay(overview.paidUntil)}, o fim do período já pago.` : 'O período já pago continua valendo até o fim.'} Depois disso, é preciso assinar de novo ou pagar um mês.
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter><AlertDialogCancel>Manter assinatura</AlertDialogCancel><AlertDialogAction onClick={() => void run('cancel')}>Cancelar assinatura</AlertDialogAction></AlertDialogFooter>

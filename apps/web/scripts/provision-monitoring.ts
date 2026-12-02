@@ -11,7 +11,7 @@ const schema = z.object({
 });
 mkdirSync('.data/monitoring', { recursive: true });
 if (!existsSync(path)) writeFileSync(path, JSON.stringify({
-  MONITOR_EMAIL: `synthetic-observability-${randomBytes(6).toString('hex')}@lume.software`,
+  MONITOR_EMAIL: `synthetic-observability-${randomBytes(6).toString('hex')}@justisia.com.br`,
   MONITOR_PASSWORD: randomBytes(36).toString('base64url'),
   MONITOR_RUN_TOKEN: randomBytes(36).toString('base64url'),
 }), { flag: 'wx', mode: 0o600 });
@@ -24,8 +24,8 @@ const officeName = 'Lume • Monitoramento sintético';
 try {
   const existing = await pool.query('SELECT id FROM "user" WHERE email=$1', [secrets.MONITOR_EMAIL]);
   if (!existing.rowCount) {
-    const response = await fetch('https://lume.software/api/auth/sign-up/email', {
-      method: 'POST', headers: { 'content-type': 'application/json', origin: 'https://lume.software' },
+    const response = await fetch('https://justisia.com.br/api/auth/sign-up/email', {
+      method: 'POST', headers: { 'content-type': 'application/json', origin: 'https://justisia.com.br' },
       body: JSON.stringify({ name: 'Monitor automático do Lume', officeName, email: secrets.MONITOR_EMAIL, password: secrets.MONITOR_PASSWORD, acceptedLegalVersion: LEGAL_VERSION }),
       signal: AbortSignal.timeout(30_000),
     });

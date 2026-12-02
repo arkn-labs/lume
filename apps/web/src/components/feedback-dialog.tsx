@@ -109,7 +109,7 @@ export function FeedbackDialog({ open, onOpenChange, initialView = 'form', pathn
       {view === 'form' ? <>
         <div className="grid gap-1 pr-8">
           <DialogTitle>Enviar feedback</DialogTitle>
-          <DialogDescription className="sr-only">Envie um relato à equipe da Signum.</DialogDescription>
+          <DialogDescription className="sr-only">Envie um relato à equipe da Justisia.</DialogDescription>
         </div>
         {sent !== null ? <div className="grid gap-5">
           <p role="status" className="text-sm leading-6">Recebemos o relato #{sent}. Você será avisado quando ele for resolvido.</p>
@@ -177,12 +177,12 @@ export function FeedbackDialog({ open, onOpenChange, initialView = 'form', pathn
               {busy ? <><CircleNotchIcon className="animate-spin motion-reduce:animate-none" aria-hidden="true" />Enviando…</> : kindChoices[kind].action}
             </Button>
             <Button type="button" variant="ghost" className="mx-auto" onClick={showHistory}>Ver seus relatos</Button>
-            <Button type="button" variant="ghost" className="mx-auto" onClick={() => setView('evaluation')}>Avaliar a Signum</Button>
+            <Button type="button" variant="ghost" className="mx-auto" onClick={() => setView('evaluation')}>Avaliar a Justisia</Button>
           </div>
         </form>}
       </> : view === 'evaluation' ? <>
         <div className="flex items-center gap-2 pr-8"><Button type="button" variant="ghost" size="icon" aria-label="Voltar ao novo relato" onClick={() => setView('form')} className="-ml-2"><ArrowLeftIcon className="size-4" /></Button>
-          <DialogTitle>Avaliar a Signum</DialogTitle>
+          <DialogTitle>Avaliar a Justisia</DialogTitle>
           <DialogDescription className="sr-only">Conferências privadas de exemplos do seu uso no escritório.</DialogDescription></div>
         <UsageEvaluationPanel />
       </> : <>

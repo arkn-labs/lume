@@ -7,7 +7,7 @@
  *
  * It describes what Phase B of `docs/plano-portal-cliente-e-assinatura.md` ships: fields placed on the
  * PDF, the client signing in the portal (a code by e-mail) and other signers by an e-mail link confirmed
- * with a code, the PDF sealed in PAdES by the Signum's self-signed seal with a completion certificate,
+ * with a code, the PDF sealed in PAdES by Justisia's self-signed seal with a completion certificate,
  * `/verify`, and both copies filed in the case's Cofre. It claims no ICP-Brasil or qualified signature:
  * that waits for Phase C.
  */
@@ -40,7 +40,7 @@ export const CLIENT_COPY: ClientCopy = {
   facts: [
     { label: "Entrada", value: "O cliente entra no portal com um código no e-mail. Outras pessoas recebem um link e confirmam com um código." },
     { label: "Assinatura", value: "Digitada ou desenhada nos campos que você marcou, na ordem que você definir." },
-    { label: "Selo", value: "O PDF sai com o selo PAdES da Signum e um certificado com data, hora, IP e SHA-256." },
+    { label: "Selo", value: "O PDF sai com o selo PAdES da Justisia e um certificado com data, hora, IP e SHA-256." },
     { label: "Cofre", value: "O PDF assinado e o certificado vão sozinhos para o caso. Qualquer alteração aparece em /verify." },
   ],
   link: { label: "Conferir um PDF assinado", href: "/verify" },
@@ -50,7 +50,7 @@ export const CLIENT_COPY: ClientCopy = {
   },
   faq: {
     q: "Como o meu cliente assina um documento?",
-    a: "Você escolhe o PDF no caso, marca onde cada pessoa assina e envia. O cliente entra no portal com um código de 6 dígitos enviado ao e-mail; quem não é cliente recebe um link e confirma com um código. Cada pessoa assina na tela, digitando ou desenhando. No fim, a Signum sela o PDF no padrão PAdES, gera um certificado com data, hora, IP e SHA-256 de cada assinatura e salva os dois no caso. Qualquer pessoa confere o arquivo na página /verify. É uma assinatura eletrônica com o selo da Signum, sem certificado ICP-Brasil. Pelo mesmo portal o cliente envia os documentos que você pedir e os comprovantes das cobranças.",
+    a: "Você escolhe o PDF no caso, marca onde cada pessoa assina e envia. O cliente entra no portal com um código de 6 dígitos enviado ao e-mail; quem não é cliente recebe um link e confirma com um código. Cada pessoa assina na tela, digitando ou desenhando. No fim, a Justisia sela o PDF no padrão PAdES, gera um certificado com data, hora, IP e SHA-256 de cada assinatura e salva os dois no caso. Qualquer pessoa confere o arquivo na página /verify. É uma assinatura eletrônica com o selo da Justisia, sem certificado ICP-Brasil. Pelo mesmo portal o cliente envia os documentos que você pedir e os comprovantes das cobranças.",
   },
   hero: { label: "Seu cliente", value: "assina pelo celular" },
   jsonLd: "Software jurídico com IA que confere cada citação contra a fonte, organiza prazos e documentos e tem portal do cliente com assinatura eletrônica e PDF selado.",

@@ -12,7 +12,7 @@ export function AdminTabs({ newTickets = 0 }: { newTickets?: number }) {
     <nav aria-label="Seções da administração" className={sectionTabRow}>
       {adminSections.map((section) => {
         const href = section.slug ? `/app/admin/${section.slug}` : "/app/admin";
-        // A Lume execution opens from Uso e Sig, so its page keeps Uso e Sig selected.
+        // A Lume execution opens from Uso e Justisia, so its page keeps Uso e Justisia selected.
         const active = section.slug === ""
           ? pathname === "/app/admin"
           : pathname === href || pathname.startsWith(`${href}/`) || (section.slug === "usage" && pathname.startsWith("/app/admin/traces"));

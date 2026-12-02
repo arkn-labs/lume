@@ -25,7 +25,7 @@ import { AdminMeta } from '@/components/admin/admin-meta';
 import { elapsed, periodDelta, traceTone } from '@/components/admin/admin-format';
 import { BarList, DailyColumns, LimitMeter } from '@/components/admin/usage-charts';
 
-export const metadata = { title: 'Uso e Sig · Administração' };
+export const metadata = { title: 'Uso e Justisia · Administração' };
 
 const zone = 'America/Sao_Paulo';
 const whenFormat = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: zone });
@@ -39,18 +39,18 @@ const percentFormat = new Intl.NumberFormat('pt-BR', { style: 'percent', maximum
 const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value) ?? '';
 const plural = (count: number, singular: string, many: string) => `${countFormat.format(count)} ${count === 1 ? singular : many}`;
 
-/** Sub-tabs of Uso e Sig: real section navigation, visually distinct from filters. */
+/** Sub-tabs of Uso e Justisia: real section navigation, visually distinct from filters. */
 const sections = [['', 'Custos e adoção'], ['execucoes', 'Execuções'], ['falhas', 'Falhas']] as const;
 type Section = (typeof sections)[number][0];
 const traceFilters = [['', 'Todas'], ['failed', 'Com falha'], ['halted', 'Interrompidas'], ['running', 'Em andamento']] as const;
 
 const featureLabels: Record<UsageFeature, string> = {
-  lume: 'Conversas com o Sig', vault: 'Documentos enviados ao Cofre', research: 'Pesquisas de jurisprudência',
-  agenda: 'Tarefas e compromissos', artifacts: 'Peças e documentos do Sig', runs: 'Cronologias e minutas',
+  lume: 'Conversas com a Justisia', vault: 'Documentos enviados ao Cofre', research: 'Pesquisas de jurisprudência',
+  agenda: 'Tarefas e compromissos', artifacts: 'Peças e documentos da Justisia', runs: 'Cronologias e minutas',
   casePages: 'Notas de caso', calc: 'Cálculos jurídicos', feeQuotes: 'Propostas de honorários',
   signatures: 'Pedidos de assinatura', portal: 'Portal do cliente',
 };
-const sourceLabels: Record<UsageErrorSource, string> = { ai: 'IA', lume: 'Sig', vault: 'Cofre', research: 'Pesquisa', run: 'Cronologia ou minuta' };
+const sourceLabels: Record<UsageErrorSource, string> = { ai: 'IA', lume: 'Justisia', vault: 'Cofre', research: 'Pesquisa', run: 'Cronologia ou minuta' };
 const runKinds: Record<string, string> = { chronology: 'Cronologia', draft: 'Minuta' };
 const researchKinds: Record<string, string> = { topic: 'Busca por tema', identifier: 'Busca por número', document: 'Busca a partir de peça' };
 
@@ -68,7 +68,7 @@ function errorSubject(source: UsageErrorSource, subject: string | null) {
   return subject;
 }
 
-/** Platform observability: AI cost and adoption, Sig executions, and failures. Only runs queries for the active sub-tab. */
+/** Platform observability: AI cost and adoption, Justisia executions, and failures. Only runs queries for the active sub-tab. */
 async function PlatformUsagePage({ searchParams }: PageProps<'/app/admin/usage'>) {
   const context = await requirePlatformPage();
   if (!context) notFound();
@@ -132,9 +132,9 @@ async function PlatformUsagePage({ searchParams }: PageProps<'/app/admin/usage'>
   );
 
   return <>
-    <AdminMeta title="Uso e Sig" />
+    <AdminMeta title="Uso e Justisia" />
     <div className="mb-6">
-      <AdminSubTabs label="Seções de Uso e Sig" tabs={sections.map(([slug, label]) => ({
+      <AdminSubTabs label="Seções de Uso e Justisia" tabs={sections.map(([slug, label]) => ({
         key: slug || 'custos', label, href: href({ secao: slug || undefined, status: undefined }), active: section === slug,
       }))} />
     </div>
@@ -233,11 +233,11 @@ async function PlatformUsagePage({ searchParams }: PageProps<'/app/admin/usage'>
           </AdminBlock>
 
           <AdminBlock half labelledBy="usage-tools">
-            <AdminBlockHead id="usage-tools" title="Ferramentas do Sig" sub="Quantas vezes o Sig chamou cada ferramenta." />
-            <BarList label="Ferramentas do Sig mais chamadas" empty="Nenhuma ferramenta chamada no período." rows={tools.slice(0, 10).map(row => ({
+            <AdminBlockHead id="usage-tools" title="Ferramentas da Justisia" sub="Quantas vezes a Justisia chamou cada ferramenta." />
+            <BarList label="Ferramentas da Justisia mais chamadas" empty="Nenhuma ferramenta chamada no período." rows={tools.slice(0, 10).map(row => ({
               key: row.tool, label: row.tool, value: row.calls, display: countFormat.format(row.calls), sub: plural(row.people, 'escritório', 'escritórios'),
             }))} />
-            {filters.days > 30 && <AdminFooter>Execuções do Sig são retidas por 30 dias; períodos maiores exibem os últimos 30.</AdminFooter>}
+            {filters.days > 30 && <AdminFooter>Execuções da Justisia são retidas por 30 dias; períodos maiores exibem os últimos 30.</AdminFooter>}
           </AdminBlock>
         </>;
       })()}
@@ -245,14 +245,14 @@ async function PlatformUsagePage({ searchParams }: PageProps<'/app/admin/usage'>
       {section === 'execucoes' && traces && (
         <AdminBlock labelledBy="usage-traces">
           {filterBar}
-          <AdminBlockHead id="usage-traces" title="Execuções do Sig" sub="As 100 conversas mais recentes do período. Abra uma para inspecionar etapas e ferramentas." />
+          <AdminBlockHead id="usage-traces" title="Execuções da Justisia" sub="As 100 conversas mais recentes do período. Abra uma para inspecionar etapas e ferramentas." />
           <AdminNote>Estes registros podem conter dados de clientes. Abra apenas o necessário para depurar.</AdminNote>
           <AdminBar label="Filtrar resultado das execuções">
             {traceFilters.map(([value, label]) => (
               <AdminFilterChip key={value || 'all'} pressed={traceStatus === value} href={href({ status: value || undefined })}>{label}</AdminFilterChip>
             ))}
           </AdminBar>
-          <DataTable label="Execuções do Sig" tall rows={traces} rowKey={trace => trace.id} rowHref={trace => `/app/admin/traces/${trace.id}`}
+          <DataTable label="Execuções da Justisia" tall rows={traces} rowKey={trace => trace.id} rowHref={trace => `/app/admin/traces/${trace.id}`}
             empty={`Nenhuma execução no período${traceStatus ? ' com este filtro' : ''}.`} columns={[
               { header: 'Início', width: '96px', cell: trace => when(trace.startedAt) },
               { header: 'Escritório', width: 'minmax(0, 1fr)', strong: true, cell: trace => trace.officeName, sub: trace => trace.userEmail },
@@ -263,7 +263,7 @@ async function PlatformUsagePage({ searchParams }: PageProps<'/app/admin/usage'>
               { header: 'Ferramentas', width: '84px', align: 'end', phone: false, cell: trace => trace.toolCalls },
               { header: 'Duração', width: '64px', align: 'end', cell: trace => elapsed(trace.startedAt, trace.finishedAt) },
             ]} />
-          {filters.days > 30 && <AdminFooter>Execuções do Sig são retidas por 30 dias.</AdminFooter>}
+          {filters.days > 30 && <AdminFooter>Execuções da Justisia são retidas por 30 dias.</AdminFooter>}
         </AdminBlock>
       )}
 
@@ -283,7 +283,7 @@ async function PlatformUsagePage({ searchParams }: PageProps<'/app/admin/usage'>
           </AdminBlock>
 
           <AdminBlock labelledBy="usage-errors">
-            <AdminBlockHead id="usage-errors" title="Falhas recentes" sub="As 50 ocorrências mais recentes. Falhas do Sig abrem a execução." />
+            <AdminBlockHead id="usage-errors" title="Falhas recentes" sub="As 50 ocorrências mais recentes. Falhas da Justisia abrem a execução." />
             <DataTable<UsageError> label="Falhas recentes" tall rows={errors} rowKey={row => `${row.source}:${row.id}`}
               empty="Nenhuma falha registrada no período." columns={[
                 { header: 'Quando', width: '96px', cell: row => when(row.at) },

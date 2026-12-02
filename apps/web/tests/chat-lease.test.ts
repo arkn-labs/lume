@@ -189,7 +189,7 @@ test('an executor failure before model setup releases its own capacity', async (
 test('stopping a running Node turn interrupts the provider, saves the interruption and frees capacity', { timeout: 30_000 }, async t => {
   const { owner, conversations, admit } = await fixture(4);
   const connection = await createAiConnection(testDb, Buffer.from(process.env.K5_CREDENTIALS_KEY!, 'base64'), owner.userId,
-    { name: 'Proxy para cancelamento', provider: 'cliproxyapi', apiKey: 'synthetic-stop-key' });
+    { name: 'Provider para cancelamento', provider: 'openai', apiKey: 'synthetic-stop-key' });
   await updateModelAssignment(testDb, owner.userId, { scope: 'group', target: 'agent',
     model: { mode: 'explicit', connectionId: connection.id, modelId: 'gpt-6-luna' }, effort: { mode: 'provider_default' } });
   const leases = await Promise.all(conversations.slice(0, 3).map(c => admit(c.id)));
@@ -223,7 +223,7 @@ test('stopping a running Node turn interrupts the provider, saves the interrupti
 test('a lease timeout saves a timeout trace and message, with an IDs-only error log', { timeout: 30_000 }, async t => {
   const { owner, conversations, admit } = await fixture(1);
   const connection = await createAiConnection(testDb, Buffer.from(process.env.K5_CREDENTIALS_KEY!, 'base64'), owner.userId,
-    { name: 'Proxy para timeout', provider: 'cliproxyapi', apiKey: 'synthetic-timeout-key' });
+    { name: 'Provider para timeout', provider: 'openai', apiKey: 'synthetic-timeout-key' });
   await updateModelAssignment(testDb, owner.userId, { scope: 'group', target: 'agent',
     model: { mode: 'explicit', connectionId: connection.id, modelId: 'gpt-6-luna' }, effort: { mode: 'provider_default' } });
   const id = conversations[0].id, lease = await admit(id);

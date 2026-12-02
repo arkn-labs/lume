@@ -15,7 +15,7 @@ const refusal = z.object({ code: z.string().optional(), error: z.string().option
 const messages: Record<string, string> = {
   SIGN_ENVELOPE_NOT_FOUND: 'Este link não abre um documento. Confira se copiou o link inteiro do e-mail.',
   SIGN_SESSION_REQUIRED: 'Sua sessão de 30 minutos terminou. Peça um novo código para continuar.',
-  SIGN_CODE_INVALID: 'Código errado ou vencido. Confira o último e-mail da Signum.',
+  SIGN_CODE_INVALID: 'Código errado ou vencido. Confira o último e-mail da Justisia.',
   SIGN_LINK_CLOSED: 'Este link de assinatura foi encerrado.',
   SIGN_RATE_LIMITED: 'Muitas tentativas seguidas. Aguarde um minuto e tente de novo.',
   SIGN_ENVELOPE_EXPIRED: 'O prazo para assinar terminou.',

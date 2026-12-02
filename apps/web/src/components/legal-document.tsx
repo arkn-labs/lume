@@ -12,7 +12,7 @@ export type LegalSection = {
 export const legalCompany = "LUME LABS INOVA SIMPLES (I.S.)";
 export const legalCnpj = "69.455.979/0001-99";
 export const legalAddress = "Rua Padre Inglês, nº 367, Apto 502 A, Boa Vista, Recife/PE, CEP 50.050-230, Brasil";
-export const legalContact = <a href="mailto:info@lume.software">info@lume.software</a>;
+export const legalContact = <a href="mailto:contato@justisia.com.br">contato@justisia.com.br</a>;
 
 export function LegalDocument({ title, introduction, sections }: {
   title: string;

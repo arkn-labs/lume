@@ -55,7 +55,7 @@ Use o método de verificação das regras do escritório; sem método definido, 
 
 ## Passo 5 — Percorrer os sistemas
 
-Para cada sistema onde a empresa guarda dados pessoais (pergunte quais são, se não estiverem no conhecimento do Sig), monte a tabela:
+Para cada sistema onde a empresa guarda dados pessoais (pergunte quais são, se não estiverem no conhecimento da Justisia), monte a tabela:
 
 | Sistema | Tem dados do titular? | Categorias | Base legal | Compartilhado com | Ação |
 |---|---|---|---|---|---|

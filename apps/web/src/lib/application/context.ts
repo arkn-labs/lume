@@ -92,7 +92,7 @@ export async function assertCapabilityAllowed(context: WorkspaceContext, name: C
 
 export async function assertLumeAdmission(caseId: string, db: Transaction = database) {
   const row = await db.prepare("SELECT c.lume_enabled AS enabled FROM vault_case c WHERE id=? AND deleted_at IS NULL").get<{ enabled: boolean }>(caseId);
-  if (!row?.enabled) throw new CapabilityError('FORBIDDEN', 'O Sig não está disponível neste caso.');
+  if (!row?.enabled) throw new CapabilityError('FORBIDDEN', 'A Justisia não está disponível neste caso.');
 }
 
 export async function assertSourcesAdmitted(policy: import('@/lib/content-policy').ContentPolicy, db: Transaction = database) {

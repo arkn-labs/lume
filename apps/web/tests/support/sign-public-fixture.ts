@@ -78,7 +78,7 @@ export function signLinkOf(email: string) {
 
 /** The six digits of the last code e-mailed to this address. */
 export function codeOf(email: string) {
-  const mail = mailTo(email).filter(item => item.subject === 'Seu código para assinar na Signum').at(-1);
+  const mail = mailTo(email).filter(item => item.subject === 'Seu código para assinar na Justisia').at(-1);
   const match = mail?.text.match(/\b(\d{3}) (\d{3})\b/);
   if (!match) throw new Error(`Nenhum código para ${email}`);
   return `${match[1]}${match[2]}`;
@@ -86,7 +86,7 @@ export function codeOf(email: string) {
 
 /** The download token of the last completion e-mail to this address. */
 export function downloadLinkOf(email: string) {
-  const mail = mailTo(email).filter(item => item.subject === 'Documento assinado disponível na Signum').at(-1);
+  const mail = mailTo(email).filter(item => item.subject === 'Documento assinado disponível na Justisia').at(-1);
   const token = mail?.text.match(/\/api\/sign\/download\/signed\?token=([A-Za-z0-9_-]{43})(?![A-Za-z0-9_-])/)?.[1];
   if (!token) throw new Error(`Nenhum link de download para ${email}`);
   return token;

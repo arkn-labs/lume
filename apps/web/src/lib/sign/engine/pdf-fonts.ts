@@ -13,7 +13,7 @@ import { resolveSignPackage, signAppRoot } from "./app-root";
 // anything else, so a name such as "Łukasz" or "山田" used to fail the whole
 // signing. Text is now drawn with Noto Sans (Latin, Greek, Cyrillic). A
 // character the font lacks is drawn as "\uFFFD". Drawing never throws.
-// Signum ships without the upstream Noto Sans CJK fallback (13 MB in the
+// Justisia ships without the upstream Noto Sans CJK fallback (13 MB in the
 // repository and the processor image), so Chinese, Japanese and Korean
 // characters also draw as "\uFFFD".
 //

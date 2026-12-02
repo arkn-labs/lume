@@ -65,7 +65,7 @@ function only(verification: PdfVerification) {
 
 test('an intact sealed PDF is valid', async () => {
   await withPki(async (pki) => {
-    const sealed = await saveSealedPdf(await makePdf(), pki.seal, { name: 'Signum', reason: 'Selo' });
+    const sealed = await saveSealedPdf(await makePdf(), pki.seal, { name: 'Justisia', reason: 'Selo' });
     const verification = await verifyPdfSignatures(sealed);
     const signature = only(verification);
 
@@ -93,7 +93,7 @@ test('an intact sealed PDF is valid', async () => {
 });
 
 test('a single changed signed byte makes it invalid', async () => {
-  const sealed = await saveSealedPdf(await makePdf(), selfSigned(), { name: 'Signum', reason: 'Selo' });
+  const sealed = await saveSealedPdf(await makePdf(), selfSigned(), { name: 'Justisia', reason: 'Selo' });
   const [signature] = findSignatures(sealed);
   // A byte before the signature slot, and one after it: both are covered.
   const positions = [20, signature!.byteRange[2] + 10];
@@ -119,7 +119,7 @@ test('a single changed signed byte makes it invalid', async () => {
 });
 
 test('unsigned trailing bytes are reported', async () => {
-  const sealed = await saveSealedPdf(await makePdf(), selfSigned(), { name: 'Signum', reason: 'Selo' });
+  const sealed = await saveSealedPdf(await makePdf(), selfSigned(), { name: 'Justisia', reason: 'Selo' });
   const suffix = Buffer.from('\n% acrescentado depois do selo\n', 'latin1');
   const extended = Buffer.concat([Buffer.from(sealed), suffix]);
   const verification = await verifyPdfSignatures(extended);
@@ -132,7 +132,7 @@ test('unsigned trailing bytes are reported', async () => {
 
 test('a self-signed signature is reported as untrusted', async () => {
   const identity = selfSigned();
-  const sealed = await saveSealedPdf(await makePdf(), identity, { name: 'Signum', reason: 'Selo' });
+  const sealed = await saveSealedPdf(await makePdf(), identity, { name: 'Justisia', reason: 'Selo' });
 
   for (const trustStore of [[], [identity.certificateChainPem[0]!]]) {
     const verification = await verifyPdfSignatures(sealed, { trustStore });
@@ -163,7 +163,7 @@ test('a PDF without signatures, or bytes that are not a PDF, is not intact', asy
 test('a signature timestamp and a document timestamp are reported, each against its own trust store', async () => {
   await withPki(async (pki) => {
     const sealed = await saveSealedPdf(await makePdf(), pki.seal, {
-      name: 'Signum',
+      name: 'Justisia',
       reason: 'Selo',
       timestampFetch: localFetch,
       timestampUrl: pki.timestampUrl,

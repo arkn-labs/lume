@@ -294,8 +294,8 @@ feito à mão na página do Asaas, porque o reCAPTCHA recusa navegador automatiz
 
 ### Pendente
 
-- **Webhook real.** Falta a entrega real do Asaas, que precisa de URL pública: validar no
-  ambiente publicado depois de `billing:webhook`.
+- **Webhook real.** O webhook de produção foi cadastrado em 05/11/2026 (veja "Produção"), mas
+  falta ver uma entrega real do Asaas, que só acontece com um pagamento real.
 - **Reembolso de PIX.** Falta repetir com saldo disponível.
 - **Revisão jurídica** dos Termos de uso e da Política de privacidade (frente 3).
 - **Suíte completa e build.** `pnpm test` completo e `pnpm build` ficam para a CI do PR, por
@@ -309,15 +309,34 @@ feito à mão na página do Asaas, porque o reCAPTCHA recusa navegador automatiz
   cliente novo no Asaas, porque quem paga preenche os dados na página. O cliente só é
   reaproveitado depois que `asaas_customer_id` é gravado.
 
-## Pendências fora do código
+## Produção
 
-- **Conta Asaas de produção.** A Lume Labs precisa estar aprovada para produção e ter uma chave
-  PIX. Depois:
-  - configurar no Worker `lume` os secrets `BILLING_ASAAS_API_KEY` (`$aact_prod_`) e
-    `BILLING_ASAAS_WEBHOOK_TOKEN`;
-  - rodar `billing:webhook`;
-  - remover `ABACATEPAY_API_KEY` e `ABACATEPAY_WEBHOOK_SECRET`.
+### Antes
+
+A conta Asaas da Lume Labs aguardava aprovação, e o Worker `lume` não tinha chave do Asaas. A
+página Plano mostrava os pagamentos como não configurados, em vez de cobrar em modo de teste.
+
+### Feito (05/11/2026)
+
+- **Conta.** `GET /myAccount/status` devolveu `APPROVED` nos quatro itens, e a chave Pix (CNPJ)
+  está `ACTIVE`.
+- **Secrets no Worker `lume`.** `BILLING_ASAAS_API_KEY` (`$aact_prod_`) e
+  `BILLING_ASAAS_WEBHOOK_TOKEN` (64 caracteres aleatórios). `BILLING_ALLOW_SANDBOX` não foi
+  definido.
+- **Webhook.** `billing:webhook` cadastrou "Tensor Jud — Plano" em
+  `https://lume.software/api/billing/webhook`, ativo, `SEQUENTIALLY`, com token e os 17 eventos.
+  O Asaas exige e-mail de aviso: `BILLING_ASAAS_WEBHOOK_EMAIL=info@lume.software`, o e-mail da
+  conta.
+- **Conferência.** O webhook de produção respondeu 401 sem token e 200 com token.
+- **Limpeza.** `ABACATEPAY_API_KEY` e `ABACATEPAY_WEBHOOK_SECRET` saíram do Worker.
+
+### Pendente
+
+- **Pagamento real.** Pagar um mês em produção e conferir o crédito e a entrega do webhook.
+- **Reembolso de PIX** com saldo disponível, que pode ser o reembolso desse pagamento.
 - **Painel da AbacatePay.** Excluir os webhooks antigos no painel.
-- **Comportamento em produção até lá.** Depois do deploy e enquanto a chave de produção não for
-  configurada, a página Plano mostra os pagamentos como não configurados. É o comportamento
-  desejado no lugar da produção em modo de teste.
+
+### Decisões
+
+- **Token do webhook.** Ele existe só no secret do Worker e no Asaas. Para rodar
+  `billing:webhook` de novo, gere outro token e grave nos dois lugares.

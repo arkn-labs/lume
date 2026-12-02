@@ -472,9 +472,9 @@ export function LumeWorkspace({ identity, aiNoticeAccepted, modalities, children
       return () => { if (sender.current === send) sender.current = null; };
     },
     async ask(request) {
-      if (!sender.current) throw new Error('Abra uma conversa para pedir ao Sig.');
+      if (!sender.current) throw new Error('Abra uma conversa para pedir à Justisia.');
       const resource = controller.getSnapshot().resource;
-      if (resource?.kind !== 'document' || documentKey(resource.document) !== documentKey(request.document)) throw new Error('Aguarde o documento carregar antes de pedir ao Sig.');
+      if (resource?.kind !== 'document' || documentKey(resource.document) !== documentKey(request.document)) throw new Error('Aguarde o documento carregar antes de pedir à Justisia.');
       // Replies to the comments speak for the whole document, so they carry no excerpt.
       controller.selectExcerpt(request.excerpt ? { document: request.document, excerpt: request.excerpt } : undefined);
       try {

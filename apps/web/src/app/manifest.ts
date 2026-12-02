@@ -4,8 +4,8 @@ import { APP_HOME_PATH } from "@/lib/access-paths";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: "Signum — Seu escritório",
-    short_name: "Signum",
+    name: "Justisia — Seu escritório",
+    short_name: "Justisia",
     description: "O espaço de trabalho do seu escritório.",
     lang: "pt-BR",
     start_url: APP_HOME_PATH,
@@ -20,7 +20,7 @@ export default function manifest(): MetadataRoute.Manifest {
       { src: "/icons/maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
     shortcuts: [
-      { name: "Sig", url: "/app/agents" },
+      { name: "Justisia", url: "/app/agents" },
       { name: "Cofre", url: "/app/vault" },
       { name: "Calendário", url: "/app/calendar" },
       { name: "Escritório", url: "/app/office" },

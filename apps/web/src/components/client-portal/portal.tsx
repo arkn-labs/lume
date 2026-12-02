@@ -226,7 +226,7 @@ export function ClientPortal({ accesses, link = '' }: { accesses: Access[]; link
       <div className={cn('mx-auto w-full px-5 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-14 md:px-10 md:pb-16', wide ? 'max-w-6xl' : 'max-w-3xl')}>
         <div className="flex items-center justify-between gap-3">
           <Link href="/client" className="-ml-2 inline-flex min-h-11 items-center gap-2 rounded-full px-2 text-[15px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-white">
-            <LumeLogo className="h-5" />Signum
+            <LumeLogo className="h-5" />Justisia
           </Link>
           <div className="flex items-center gap-1">
             <Link href="/client/conta" className="inline-flex min-h-11 items-center rounded-full px-3 text-sm outline-none hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white">Sua conta</Link>

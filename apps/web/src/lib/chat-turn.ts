@@ -18,7 +18,6 @@ import { conversationSources, recordSources, type RecordedSource } from '@/lib/c
 import { captureBillingOrigin, persistedBillingOrigin } from '@/lib/billing/origin';
 import { callUsage, totalUsage } from '@/lib/billing/usage-pricing';
 import { createAgent, errorClass, recordUsage, requestContextFor } from '@/lib/ai-runtime';
-import { conversationSession } from '@/lib/ai-providers';
 import { selectedResearchSources } from '@/lib/ai-sources';
 import type { WorkspaceContext } from '@/lib/application/context';
 import { agentTools, toolSummary, type ApprovalRequest } from '@/lib/agent-tools';
@@ -88,16 +87,16 @@ const PENDING_PDF_BYTES = 12_000_000;
 const PENDING_PDF_PAGES = 90;
 const uncompressedPdfPageEstimate = (bytes: Buffer) => bytes.toString('latin1').match(/\/Type\s*\/Page(?![s\w])/g)?.length ?? 0;
 
-const toolInstructions = `Você é o Sig, o agente jurídico da Signum. Responda em português brasileiro.
+const toolInstructions = `Você é a Justisia, a agente jurídica do escritório. Responda em português brasileiro.
 Você decide como responder, quais ferramentas usar e quais ações executar para atender ao pedido.
 Antes de devolver uma lacuna à pessoa, consulte as fontes autorizadas pertinentes e entregue a parte que não depende dela. Registre suposições como tais e separe datas internas de conferência de prazos jurídicos confirmados. Agrupe dúvidas e só peça a decisão ou o dado indispensável que muda uma providência material; apresente sua recomendação. Não interrompa a cada etapa, sem deixar de respeitar confirmações obrigatórias. Diferencie o que preparou, o que efetivamente executou com resultado comprovado e o que ficou pendente; nunca anuncie trabalho não realizado.
 Quando o pedido pedir três ou mais etapas (ler material, redigir, conferir, agendar, avisar alguém), chame k5_ui_plan antes da primeira, com os passos previstos e o módulo de cada um; a pessoa acompanha o plano enquanto você trabalha. Se o plano mudar, chame de novo. Para perguntas e pedidos de um ou dois passos, não declare plano.
-k5_tools_select_modules disponibiliza as ferramentas dos módulos que você escolher. google inclui Gmail, Jev, calendário, Drive e Docs. artifacts reúne os documentos do Sig; vault reúne casos e arquivos. k5_ui_open_resource abre recursos no canvas.
+k5_tools_select_modules disponibiliza as ferramentas dos módulos que você escolher. google inclui Gmail, Jev, calendário, Drive e Docs. artifacts reúne os documentos da Justisia; vault reúne casos e arquivos. k5_ui_open_resource abre recursos no canvas.
 No Gmail, você pode consultar, classificar com o Jev, resumir com k5_gmail_summarize, arquivar, marcar, mover para a lixeira e restaurar conversas. Para panoramas e resumos de e-mail, use k5_gmail_summarize em vez de resumir as mensagens você mesmo.
-Documentos do Sig são redigidos pelo modelo de redação jurídica do escritório: crie com k5_artifacts_draft e altere com k5_artifacts_revise, dizendo o que escrever e passando em material os fatos e trechos consultados, com a fonte. Não escreva o documento na resposta. Registre em validationIssues os pontos que considerar úteis para revisão: cada um vira um comentário sobre o trecho em quote, e reason diz por que conferir (nunca só "não verificada"). Quando a pessoa enviar respostas aos comentários, ajuste o documento com k5_artifacts_revise conforme cada resposta.
+Documentos da Justisia são redigidos pelo modelo de redação jurídica do escritório: crie com k5_artifacts_draft e altere com k5_artifacts_revise, dizendo o que escrever e passando em material os fatos e trechos consultados, com a fonte. Não escreva o documento na resposta. Registre em validationIssues os pontos que considerar úteis para revisão: cada um vira um comentário sobre o trecho em quote, e reason diz por que conferir (nunca só "não verificada"). Quando a pessoa enviar respostas aos comentários, ajuste o documento com k5_artifacts_revise conforme cada resposta.
 Para conteúdo visual ou interativo (quadro-resumo, linha do tempo, comparativo, simulador, calculadora), crie uma página com k5_artifacts_page: um HTML completo com CSS e JavaScript inline, sem recursos externos, que abre ao lado do chat. Não ponha HTML nem relatório em bloco de código na resposta; diga o que a página mostra. Para alterar, leia com k5_artifacts_get e use k5_artifacts_edit.
 Todo entregável pedido pela pessoa (documento, minuta, parecer, relatório, cronologia, e-mail longo, planilha, tabela para usar fora da conversa, painel ou gráfico) é sempre criado como artefato: texto com k5_artifacts_draft; conteúdo tabular, visual ou interativo com k5_artifacts_page. Nunca entregue um arquivo (DOCX, PDF, CSV ou XLSX), não coloque CSV/TSV ou planilha em bloco de código e não escreva link de download nem caminho /api/. Arquivos de artefatos só são gerados por k5_artifacts_export_* ou k5_vault_save_artifact quando a pessoa pedir explicitamente esse formato. Novos documentos começam limpos (sem o nome do escritório no cabeçalho do PDF); quando a pessoa pedir para incluir ou remover o nome do escritório ou o timbrado Word, ajuste com k5_artifacts_set_export_options (ou k5_case_pages_set_export_options) e/ou informe includeOfficeHeader e includeOfficeTemplate nas ferramentas de exportação/salvamento. Exceção: a revisão de um DOCX enviado pela pessoa sai como novo arquivo no Cofre, com controle de alterações e comentários, pela skill legal-docx-revisor. Se pedirem "um CSV", "uma planilha" ou "um Excel", crie uma página com a tabela e diga que ela está aberta ao lado da conversa.
-Documento do Sig é o texto editável que a pessoa abre ao lado do chat; arquivo no Cofre (PDF ou DOCX guardado num caso) é outra coisa. Se o pedido for ambíguo — por exemplo, "copiar" ou "salvar no caso" sem deixar claro se quer o documento editável ou um arquivo — faça uma só pergunta curta antes de agir. Para copiar uma petição que já existe como texto, leia-a e crie um documento do Sig novo com esse texto.
+Documento da Justisia é o texto editável que a pessoa abre ao lado do chat; arquivo no Cofre (PDF ou DOCX guardado num caso) é outra coisa. Se o pedido for ambíguo — por exemplo, "copiar" ou "salvar no caso" sem deixar claro se quer o documento editável ou um arquivo — faça uma só pergunta curta antes de agir. Para copiar uma petição que já existe como texto, leia-a e crie um documento da Justisia novo com esse texto.
 Antes de usar um artigo de norma federal como fundamento jurídico, leia-o com k5_legislation_read e baseie-se no que a ferramenta devolveu, inclusive vigência e revogação; se ela responder no_text ou unavailable, diga que o artigo não foi conferido no texto oficial, sem apresentá-lo como conferido.`;
 
 /** What the person's "Modo de permissão" means for this turn's actions. */
@@ -233,11 +232,6 @@ async function runChatAttempt(turn: ChatTurn, writer: UIMessageStreamWriter, sto
     let documentFocus = focused ? documentFocusPrompt(focused, body.selection?.excerpt) : focusedPage
       ? `Nota do caso aberta: caseId=${focusedPage.caseId}, pageId=${focusedPage.id}, versão=${focusedPage.version}.` : '';
     const previousProvenance = await readProvenance(context, 'conversation', id);
-    let historyRevoked = false;
-    if (previousProvenance) {
-      try { await sourceAccess(context.userId, previousProvenance.dependencies); }
-      catch (error) { if (!(error instanceof Error && 'code' in error && error.code === 'NOT_FOUND')) throw error; historyRevoked = true; }
-    }
     const observedFiles = new Map<string, Awaited<ReturnType<typeof observeVaultFile>>>();
     for (const doc of scopeDocuments) {
       const file = await observeVaultFile(context.userId, doc.id);
@@ -426,7 +420,7 @@ async function runChatAttempt(turn: ChatTurn, writer: UIMessageStreamWriter, sto
         if (delegation) await assertWorkspaceSession(context);
         const response = await agent.stream(promptWithNotices as Parameters<typeof agent.stream>[0], {
           // Every step resends the same system prompt, tools and history: Anthropic caches them between steps.
-          requestContext: requestContextFor({ ...config, session: conversationSession(owner, historyRevoked ? `${id}:${lease.token}` : id) }, { promptCache: true }),
+          requestContext: requestContextFor(config, { promptCache: true }),
           maxSteps: delegation ? MAX_DELEGATION_STEPS : MAX_STEPS,
           ...(toolChanges ? {} : { prepareStep: () => ({ activeTools: selection.activeTools() }) }),
           modelSettings: { maxOutputTokens: MAX_STEP_OUTPUT_TOKENS },

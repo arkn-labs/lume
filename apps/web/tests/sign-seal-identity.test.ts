@@ -22,7 +22,7 @@ const stored = createSealIdentity(key);
 async function sealedBy(identity: ReturnType<typeof decryptSealIdentity>) {
   const document = await PDFDocument.create();
   document.addPage([200, 200]);
-  return saveSealedPdf(document, identity, { name: 'Signum', reason: 'Teste' });
+  return saveSealedPdf(document, identity, { name: 'Justisia', reason: 'Teste' });
 }
 
 function p12Base64(password: string): { base64: string; certificatePem: string } {
@@ -48,8 +48,8 @@ function p12Base64(password: string): { base64: string; certificatePem: string }
 test('a new seal identity is a self-signed Signum certificate with an encrypted key', () => {
   const certificate = new X509Certificate(stored.certificatePem);
 
-  assert.match(certificate.subject, /CN=Selo de documentos da Signum/);
-  assert.match(certificate.subject, /O=Signum/);
+  assert.match(certificate.subject, /CN=Selo de documentos da Justisia/);
+  assert.match(certificate.subject, /O=Justisia/);
   assert.equal(certificate.subject, certificate.issuer);
   assert.equal(certificate.ca, false);
   assert.equal(certificate.publicKey.asymmetricKeyDetails?.modulusLength, 3072);

@@ -215,14 +215,14 @@ export function ProfilePage({ initial, deletion, meter, emailConfirmation = fals
           <MoreRow title="Acesso" detail="Troque o e-mail e a senha que você usa para entrar.">
             <Access email={profile.email} emailConfirmation={emailConfirmation} onEmailChanged={email => { setProfile(current => ({ ...current, email })); router.refresh(); }} />
           </MoreRow>
-          <MoreRow title="Uso" detail="Veja quanto do seu limite de uso da IA da Signum já foi usado.">
+          <MoreRow title="Uso" detail="Veja quanto do seu limite de uso da IA da Justisia já foi usado.">
             <div className="grid max-w-xl content-start gap-4">
               <UsageMeter meter={meter} />
               <Button asChild variant="outline" className="justify-self-start"><Link href="/app/billing">Ver plano</Link></Button>
             </div>
           </MoreRow>
-          <CanvasRow href={lumeProfilePages.settings.href} title={lumeProfilePages.settings.label} detail="Defina regras, conhecimentos e o modelo de Word do agente." />
-          <CanvasRow href={lumeProfilePages.memory.href} title={lumeProfilePages.memory.label} detail="Veja o que o Sig guardou na memória sobre você." />
+          <CanvasRow href={lumeProfilePages.settings.href} title={lumeProfilePages.settings.label} detail="Defina regras, conhecimentos e o modelo de Word da agente." />
+          <CanvasRow href={lumeProfilePages.memory.href} title={lumeProfilePages.memory.label} detail="Veja o que a Justisia guardou na memória sobre você." />
         </div>
       </section>
     </CanvasPage>

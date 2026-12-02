@@ -12,7 +12,7 @@
 .lume-panel [data-chat-viewport] { scrollbar-width: thin; }
 @media (min-width: 768px) {
   .lume-workspace { background: var(--office-sky); }
-  /* The row beside the sidebar: Sig on the left, the active module/document on the right, separated by the 10px resize handle. */
+  /* The row beside the sidebar: Justisia on the left, the active module/document on the right, separated by the 10px resize handle. */
   .lume-workspace div:has(> .lume-panel-slot) { padding: 0 10px 10px 0; gap: 0; }
   .lume-canvas, .lume-panel { border-radius: 20px; border: 1px solid var(--border); box-shadow: var(--shadow-sheet); background: var(--card); overflow: hidden; }
   .lume-panel-slot { min-width: 0; }

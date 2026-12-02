@@ -94,9 +94,9 @@ export function PlanDisclosure({ summary, expanded, onToggle, children }: { summ
 export function PlanCard({ plan, running = false }: { plan: Plan; running?: boolean }) {
   const progress = planProgress(plan);
   return (
-    <section aria-label="Plano do Sig" className={planSurface}>
+    <section aria-label="Plano da Justisia" className={planSurface}>
       <header className="flex flex-wrap items-baseline justify-between gap-x-3">
-        <h3 className="font-heading text-[17px] leading-[1.3] font-normal tracking-[-0.01em]">Plano do Sig</h3>
+        <h3 className="font-heading text-[17px] leading-[1.3] font-normal tracking-[-0.01em]">Plano da Justisia</h3>
         <p className="flex flex-wrap gap-x-3 text-[13px]">
           {plan.needs > 0 && <StatusText tone="warning">{plan.needs === 1 ? "1 precisa de você" : `${plan.needs} precisam de você`}</StatusText>}
           {plan.failed > 0 && <StatusText tone="danger">{plan.failed === 1 ? "1 com falha" : `${plan.failed} com falha`}</StatusText>}

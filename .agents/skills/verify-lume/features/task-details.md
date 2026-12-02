@@ -11,7 +11,7 @@ Each Kanban card opens a task page with its status, date, notes, responsible per
 - Show an unavailable task for a missing ID or a meeting.
 
 - `task-details-links`: Editar prazo, responsável, cliente e caso preserva vínculos e situação; erro parcial das opções é informado.
-- `task-details-session`: Abrir sessão do Jud navega para a conversa vinculada sem conceder acesso a outra pessoa.
+- `task-details-session`: Abrir sessão da Justisia navega para a conversa vinculada sem conceder acesso a outra pessoa.
 
 ## How to get to it (user POV)
 

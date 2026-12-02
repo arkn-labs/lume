@@ -179,7 +179,7 @@ export function createAuth(store: AuthStore, db: Database, settings: { secret: s
   });
 
   const instance = betterAuth({
-    appName: "Signum",
+    appName: "Justisia",
     // The landing's e-mail lookup belongs to the office's access; OTP + passwordless invite belong to the portal.
     plugins: realm === "office" ? [accessLookup] : [portalOtpPlugin, portalAcceptInvite],
     database: store,

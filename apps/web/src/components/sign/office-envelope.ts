@@ -237,7 +237,7 @@ export const failureWords: Record<string, string> = {
   SIGN_OBJECT_NOT_FOUND: 'Um arquivo do envelope não foi encontrado no armazenamento.',
   SIGN_OUTPUT_CONFLICT: 'O PDF assinado não pôde ser gravado sem sobrescrever outro arquivo.',
   SIGN_BUSY: 'O serviço que sela os PDFs estava ocupado.',
-  SIGN_SEAL_UNAVAILABLE: 'O certificado do selo da Signum estava indisponível.',
+  SIGN_SEAL_UNAVAILABLE: 'O certificado do selo da Justisia estava indisponível.',
   SIGN_STORAGE_UNAVAILABLE: 'O armazenamento de arquivos não respondeu.',
   SIGN_PROCESSOR_UNAVAILABLE: 'O serviço que sela os PDFs estava fora do ar.',
   SIGN_TIMEOUT: 'O selo demorou mais que o tempo limite.',

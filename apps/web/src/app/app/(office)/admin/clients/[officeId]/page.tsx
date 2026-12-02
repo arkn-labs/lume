@@ -115,7 +115,7 @@ async function ClientPage({ params, searchParams }: PageProps<'/app/admin/client
               <Link href={tabHref('uso')} className={adminFooterLink}>Adicionar uso extra</Link>
             </>} />
           <AdminStats>
-            <AdminStat label="Plano Signum" value={planBadge.label} tone={planBadge.tone} detail={planBadge.detail} />
+            <AdminStat label="Plano Justisia" value={planBadge.label} tone={planBadge.tone} detail={planBadge.detail} />
             <AdminStat label="Limite usado" value={percentFormat.format(share)}
               tone={share >= 1 ? 'danger' : share >= 0.8 ? 'warning' : undefined}
               detail={`${formatUsd(usage.usedMicro)} de ${formatUsd(usage.limitMicro)}`} />
@@ -187,9 +187,9 @@ async function ClientPage({ params, searchParams }: PageProps<'/app/admin/client
         </AdminBlock>
 
         <AdminBlock labelledBy="client-traces">
-          <AdminBlockHead id="client-traces" level={3} title="Execuções recentes do Sig"
-            actions={<Link href={`/app/admin/usage?office=${officeId}&secao=execucoes`} className={adminFooterLink}>Ver todas em Uso e Sig</Link>} />
-          <DataTable label="Execuções do Sig deste cliente" tall rows={traces} rowKey={trace => trace.id}
+          <AdminBlockHead id="client-traces" level={3} title="Execuções recentes da Justisia"
+            actions={<Link href={`/app/admin/usage?office=${officeId}&secao=execucoes`} className={adminFooterLink}>Ver todas em Uso e Justisia</Link>} />
+          <DataTable label="Execuções da Justisia deste cliente" tall rows={traces} rowKey={trace => trace.id}
             rowHref={trace => `/app/admin/traces/${trace.id}`} empty="Nenhuma execução recente registrada."
             columns={[
               { header: 'Início', width: '96px', cell: trace => whenFormat.format(new Date(trace.startedAt)).replace(',', '') },

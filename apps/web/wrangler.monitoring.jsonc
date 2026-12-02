@@ -20,7 +20,7 @@
   "vars": {
     "SENTRY_ENVIRONMENT": "production",
     "SENTRY_TRACES_SAMPLE_RATE": "1",
-    "MONITOR_BASE_URL": "https://lume.software"
+    "MONITOR_BASE_URL": "https://justisia.com.br"
   },
   "secrets": { "required": ["MONITOR_EMAIL", "MONITOR_PASSWORD", "MONITOR_OFFICE_ID", "MONITOR_RUN_TOKEN"] }
 }

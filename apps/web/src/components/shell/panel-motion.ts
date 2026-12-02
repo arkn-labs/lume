@@ -16,7 +16,7 @@ export type PanelMotionRefs = {
 };
 
 /**
- * Collapsing folds the right-hand sheet into the Sig toggle on the top utility bar while the
+ * Collapsing folds the right-hand sheet into the Justisia toggle on the top utility bar while the
  * workspace sheet widens into its place; opening unfolds it from that toggle. Moving between
  * `floating`, `split` and `focused` tweens the sheet's width in place. CSS already holds the
  * state being entered, so the tween runs from the state being left and then hands back to CSS.

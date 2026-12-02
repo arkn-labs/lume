@@ -111,7 +111,7 @@ export function WhatsAppConnectionPanel({ initialStatus }: { initialStatus?: Con
     {!status.canManage && <p className={quiet}>Um administrador do escritório pode conectar ou desconectar a conta.</p>}
     <Dialog open={confirmDisconnect} onOpenChange={setConfirmDisconnect}>
       <DialogContent>
-        <DialogHeader><DialogTitle>Desconectar o WhatsApp?</DialogTitle><DialogDescription>A Signum deixará de receber e enviar mensagens desta conta. Você poderá conectar a conta novamente em Integrações.</DialogDescription></DialogHeader>
+        <DialogHeader><DialogTitle>Desconectar o WhatsApp?</DialogTitle><DialogDescription>A Justisia deixará de receber e enviar mensagens desta conta. Você poderá conectar a conta novamente em Integrações.</DialogDescription></DialogHeader>
         <DialogFooter><Button variant="outline" disabled={busy} onClick={() => setConfirmDisconnect(false)}>Cancelar</Button><Button disabled={busy} onClick={() => void disconnect()}>{action === 'disconnecting' ? 'Desconectando…' : 'Desconectar'}</Button></DialogFooter>
       </DialogContent>
     </Dialog>

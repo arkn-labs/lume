@@ -41,8 +41,8 @@ const T = {
 
 /** The steps beside the demonstration, each over its stretch of the scroll. */
 export const DEMO_PHASES = [
-  { at: 0, title: "Você pede em uma frase.", text: "Com o caso aberto, o Sig já sabe de onde partir." },
-  { at: T.plan, title: "O Sig lê os autos e monta um plano.", text: "Você acompanha cada passo: o que ele leu, o que reservou na agenda, o que falta." },
+  { at: 0, title: "Você pede em uma frase.", text: "Com o caso aberto, a Justisia já sabe de onde partir." },
+  { at: T.plan, title: "A Justisia lê os autos e monta um plano.", text: "Você acompanha cada passo: o que ela leu, o que reservou na agenda, o que falta." },
   { at: T.tab, title: "Escreve no modelo do escritório e confere as citações.", text: "A minuta sai com a fonte, as margens e o espaçamento do Word do escritório, cada citação comparada à fonte." },
   { at: T.message[0], title: "E só envia com a sua confirmação.", text: "Mensagens, envios e protocolos esperam por você." },
 ] as const;
@@ -109,7 +109,7 @@ function PlanCard({ t, section }: { t: number; section: number }) {
   return (
     <section className="overflow-hidden rounded-lg border border-border bg-card">
       <header className="flex flex-wrap items-center gap-x-2 border-b border-border px-3.5 py-2.5 text-[13px]">
-        <h3 className="text-[15px]">Plano do Sig</h3>
+        <h3 className="text-[15px]">Plano da Justisia</h3>
         <span className="text-muted-foreground">{done} de 4 concluídas{needs && " · 1 precisa de você"}</span>
       </header>
       <ol className="flex flex-col p-1.5">
@@ -138,7 +138,7 @@ function Approval({ t }: { t: number }) {
       </p>
       <p className="text-sm leading-[1.55] text-foreground">Olá, Felipe! A Construtora Horizonte apresentou a contestação e já estamos preparando a réplica. O prazo vence na sexta, 09/10. Assim que protocolarmos, aviso você por aqui.</p>
       <div className="flex flex-wrap items-center gap-2">
-        <span className="basis-full text-[12.5px] text-muted-foreground">O Sig só faz isso com a sua confirmação.</span>
+        <span className="basis-full text-[12.5px] text-muted-foreground">A Justisia só faz isso com a sua confirmação.</span>
         <span className="ml-auto inline-flex h-8 items-center rounded-full border border-input px-4 text-[13.5px]">Cancelar</span>
         <span className="inline-flex h-8 items-center rounded-full bg-primary px-4 text-[13.5px] text-primary-foreground">Confirmar</span>
       </div>
@@ -158,7 +158,7 @@ function Panel({ t, phone = false }: { t: number; phone?: boolean }) {
     <div className="glass relative flex h-full flex-col overflow-hidden rounded-4xl">
       <header className="flex h-[52px] shrink-0 items-center gap-2 pr-2.5 pl-4">
         <LumeLogo className="h-[18px] text-foreground" />
-        <span className="shrink-0 text-[15px] font-medium">Sig</span>
+        <span className="shrink-0 text-[15px] font-medium">Justisia</span>
         {working && <span className="lume-working-label truncate text-[13px] text-muted-foreground">trabalhando · {list.filter((step) => step.state === "done").length} de 4 tarefas</span>}
         {waiting && <span className="text-[13px] text-brand-ink">espera você</span>}
         <span className="flex-1" />
@@ -195,7 +195,7 @@ function Panel({ t, phone = false }: { t: number; phone?: boolean }) {
       <div className="shrink-0 px-3 pb-3">
         <div className="flex flex-col gap-1.5 rounded-xl border border-border-strong bg-card pt-3 pr-2.5 pb-2 pl-4 shadow-(--shadow-float)">
           <p className="min-h-[21px] truncate text-[14.5px] leading-normal">
-            {!sent && typed ? <>{typed}<span className="ml-px inline-block h-[1.05em] w-[2px] translate-y-[3px] bg-brand" /></> : <span className="text-subtle-foreground">Peça algo ao Sig</span>}
+            {!sent && typed ? <>{typed}<span className="ml-px inline-block h-[1.05em] w-[2px] translate-y-[3px] bg-brand" /></> : <span className="text-subtle-foreground">Peça algo à Justisia</span>}
           </p>
           <div className="flex items-center gap-1">
             <PlusIcon className="mx-1.5 size-4 text-muted-foreground" />
@@ -233,7 +233,7 @@ function CaseView({ t }: { t: number }) {
         </div>
       </div>
       <div className="grid grid-cols-3 gap-3">
-        {[["Réplica à contestação", t >= T.tab ? "Nota · rascunho do Sig" : null], ["Sobre o caso", "Nota · atualizada pelo Sig há 1 h"], ["Cronologia dos fatos", "Nota · 12 eventos"]].filter(([, meta]) => meta).map(([title, meta]) => (
+        {[["Réplica à contestação", t >= T.tab ? "Nota · rascunho da Justisia" : null], ["Sobre o caso", "Nota · atualizada pela Justisia há 1 h"], ["Cronologia dos fatos", "Nota · 12 eventos"]].filter(([, meta]) => meta).map(([title, meta]) => (
           <div key={title} className="flex flex-col gap-0.5 rounded-lg border border-border bg-card px-3.5 py-3">
             <span className="flex items-center gap-1.5 text-[13.5px]"><FileTextIcon className="size-3.5 shrink-0 text-muted-foreground" />{title}</span>
             <span className="text-[12px] text-muted-foreground">{meta}</span>
@@ -256,7 +256,7 @@ function CaseView({ t }: { t: number }) {
                 <span className="flex min-w-0 items-center gap-1.5 text-[12.5px]">{file.photos ? <ImageIcon className="size-3.5 shrink-0 text-muted-foreground" /> : <FileTextIcon className="size-3.5 shrink-0 text-muted-foreground" />}<span className="truncate">{file.name}</span></span>
                 <span className="truncate text-[11.5px] text-muted-foreground">{file.meta}</span>
               </div>
-              {lit && <span className="absolute top-2 right-2 inline-flex h-6 items-center gap-1 rounded-full bg-card px-2 text-[11.5px] text-brand-ink shadow-(--shadow-float)"><CheckIcon className="size-3" />Lido pelo Sig</span>}
+              {lit && <span className="absolute top-2 right-2 inline-flex h-6 items-center gap-1 rounded-full bg-card px-2 text-[11.5px] text-brand-ink shadow-(--shadow-float)"><CheckIcon className="size-3" />Lido pela Justisia</span>}
             </div>
           );
         })}
@@ -275,7 +275,7 @@ function DraftView({ t, compact = false }: { t: number; compact?: boolean }) {
       {!compact && <p className="flex items-center gap-1.5 text-[13px] text-muted-foreground"><FolderIcon className="size-3.5" />{CASE}<span className="text-subtle-foreground">/</span><span className="text-foreground">Réplica à contestação</span></p>}
       <p className={cn("flex items-center gap-2 text-[13px]", !compact && "mt-5", ready ? "text-brand-ink" : "text-muted-foreground")}>
         {ready ? <CheckCircleIcon className="size-4" /> : <span className="size-2 rounded-full bg-brand" />}
-        {ready ? "Minuta pronta para revisão · 3 citações conferidas" : t < T.cites[0] ? `O Sig está escrevendo · seção ${section} de 3` : "O Sig está conferindo as citações"}
+        {ready ? "Minuta pronta para revisão · 3 citações conferidas" : t < T.cites[0] ? `A Justisia está escrevendo · seção ${section} de 3` : "A Justisia está conferindo as citações"}
       </p>
       <h4 className="mt-3 text-[26px] leading-tight tracking-[-0.02em]">Réplica à contestação</h4>
       <p className="mt-3 text-[11px] leading-relaxed tracking-[0.06em] text-muted-foreground uppercase">Excelentíssimo(a) Senhor(a) Doutor(a) Juiz(a) de Direito da 3ª Vara Cível do Foro Central da Comarca de São Paulo, SP</p>
@@ -431,7 +431,7 @@ export function LandingDemo() {
       <div className={cn("mx-auto grid w-full max-w-[1320px] gap-8 px-2 lg:grid-cols-[minmax(0,4fr)_minmax(0,9fr)] lg:items-center lg:gap-14",
         scrolly && "sticky top-0 h-dvh grid-rows-[auto_minmax(0,1fr)] pt-24 pb-6 lg:grid-rows-1 lg:py-10")}>
         <div className="flex flex-col gap-6 lg:gap-8">
-          <h2 id="dia-a-dia-title" className="max-w-[18ch] text-[30px] leading-[1.08] tracking-[-0.03em] text-balance sm:text-[40px] xl:text-[48px]">Pergunte ao Sig sem sair da tela em que está</h2>
+          <h2 id="dia-a-dia-title" className="max-w-[18ch] text-[30px] leading-[1.08] tracking-[-0.03em] text-balance sm:text-[40px] xl:text-[48px]">Pergunte à Justisia sem sair da tela em que está</h2>
           <ol className="flex flex-col gap-5">
             {DEMO_PHASES.map(({ title, text }, index) => (
               <li key={title} className={cn("flex flex-col gap-1 transition-colors duration-150 ease-(--ease)", scrolly && index !== active && "max-lg:hidden")}>

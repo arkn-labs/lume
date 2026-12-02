@@ -108,7 +108,7 @@ async function fillDraft(context: WorkspaceContext, created: ArtifactRow, input:
     const updated = await updatePrivateDocument(context, { id: created.id, title: input.title, content: draft.content, version: created.version,
       issues: [...input.validationIssues ?? [], ...draft.issues] });
     // Someone changed or deleted the empty document meanwhile; their version stays.
-    if (!updated) { await settle('failed', 'O documento mudou enquanto era redigido. Peça ao Sig para redigir de novo.'); return; }
+    if (!updated) { await settle('failed', 'O documento mudou enquanto era redigido. Peça à Justisia para redigir de novo.'); return; }
     await settle(null);
     await checkAgentWrite(context, updated).catch(error => captureOperationalError(error, 'artifacts.draft.citations'));
   } catch (error) {

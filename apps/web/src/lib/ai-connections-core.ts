@@ -5,7 +5,7 @@ import {
   credentialHint, credentialNeedsReencryption, CredentialDecryptError, decryptCredential, encryptCredential, type CredentialKeyring,
 } from "./platform-crypto";
 import { defaultChatModel, defaultEmbeddingModel } from "./ai-defaults";
-import { AI_PROVIDERS, type AiProvider } from "./ai-provider-names";
+import { AI_PROVIDERS, ASSIGNED_ONLY_PROVIDERS, type AiProvider } from "./ai-provider-names";
 
 export { AI_PROVIDERS, type AiProvider };
 export type MasterKey = Uint8Array | CredentialKeyring;
@@ -76,7 +76,7 @@ function validateProvider(value: unknown): AiProvider {
 }
 
 function validateEmbedding(provider: AiProvider, embeddingModel: string | null) {
-  if (provider === "cliproxyapi" && embeddingModel) throw new AiConnectionError("invalid", "O CLIProxyAPI não oferece embeddings. Mantenha a busca semântica em outra conexão.");
+  if (provider === "bedrock" && embeddingModel) throw new AiConnectionError("invalid", "A conexão Amazon Bedrock não oferece embeddings. Mantenha a busca semântica em outra conexão.");
 }
 
 function toView(row: Row) {
@@ -176,7 +176,7 @@ export async function updateAiConnection(db: Database, key: MasterKey, actorUser
   validateEmbedding(provider, embeddingModel);
   const apiKey = patch.apiKey?.trim();
   if (patch.apiKey !== undefined && !apiKey) throw new AiConnectionError("invalid", "A nova chave não pode estar vazia.");
-  if (provider !== current.provider && (provider === "cliproxyapi" || current.provider === "cliproxyapi") && !apiKey) {
+  if (provider !== current.provider && (ASSIGNED_ONLY_PROVIDERS.has(provider) || ASSIGNED_ONLY_PROVIDERS.has(current.provider)) && !apiKey) {
     throw new AiConnectionError("invalid", "Informe a chave do novo provider. A chave atual não é enviada a outro endereço.");
   }
   const encrypted = apiKey ? encryptCredential(apiKey, key) : current.encrypted_api_key;

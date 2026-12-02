@@ -1,6 +1,6 @@
 # Credits
 
-Each office has a balance of credits that pays for Jud's AI and for pages read by OCR. A newly provisioned office opens with 500 credits under the current migrated settings (existing balances are preserved), every paid month of the plan adds 850 more, and unused credits carry over. The Plano page shows the balance, what was used this month, the packages to buy (500, 1.000 and 2.500 credits at R$ 0,10 each) and the latest entries. A platform administrator adds credits by hand on a client's page and uses the AI without spending credits.
+Each office has a balance of credits that pays for Justisia's AI and for pages read by OCR. A newly provisioned office opens with 500 credits under the current migrated settings (existing balances are preserved), every paid month of the plan adds 850 more, and unused credits carry over. The Plano page shows the balance, what was used this month, the packages to buy (500, 1.000 and 2.500 credits at R$ 0,10 each) and the latest entries. A platform administrator adds credits by hand on a client's page and uses the AI without spending credits.
 
 ## Sub-features
 

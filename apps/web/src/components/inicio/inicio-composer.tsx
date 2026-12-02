@@ -234,8 +234,8 @@ export function InicioComposer({ caseId, busy, onSend, fresh = 0, active = true,
   }
 
   const empty = !text.trim();
-  const imageHint = modalities.image ? undefined : 'O Sig não lê imagens nesta configuração.';
-  const audioHint = modalities.audio ? undefined : 'O Sig não aceita áudio nesta configuração.';
+  const imageHint = modalities.image ? undefined : 'A Justisia não lê imagens nesta configuração.';
+  const audioHint = modalities.audio ? undefined : 'A Justisia não aceita áudio nesta configuração.';
   return (
     <div className="relative flex min-w-0 flex-col gap-1.5 rounded-2xl border border-border-strong bg-card pt-3.5 pr-3 pb-2.5 pl-4 shadow-(--shadow-float) transition-colors duration-150 ease-(--ease) focus-within:border-ring max-md:px-3">
       {trigger && (
@@ -264,7 +264,7 @@ export function InicioComposer({ caseId, busy, onSend, fresh = 0, active = true,
         </div>
       )}
       {voice.state === 'transcribing' && <p role="status" className="flex items-center gap-2 text-xs text-muted-foreground"><CircleNotchIcon className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" />Transcrevendo áudio…</p>}
-      <textarea ref={inputRef} rows={2} value={text} placeholder="Peça algo ao Sig" aria-label="Peça algo ao Sig"
+      <textarea ref={inputRef} rows={2} value={text} placeholder="Peça algo à Justisia" aria-label="Peça algo à Justisia"
         aria-controls={trigger ? menuId : undefined} aria-autocomplete="list" aria-haspopup="listbox"
         aria-activedescendant={trigger && activeId ? composerOptionId(menuId, activeId) : undefined}
         onChange={(event) => { setText(event.currentTarget.value); updateCaret(event); }}
@@ -274,7 +274,7 @@ export function InicioComposer({ caseId, busy, onSend, fresh = 0, active = true,
           const images = pastedImages(event.clipboardData);
           if (!images.length) return;
           event.preventDefault();
-          if (!modalities.image) { setNotice('O Sig não lê imagens nesta configuração.'); return; }
+          if (!modalities.image) { setNotice('A Justisia não lê imagens nesta configuração.'); return; }
           if (voice.state === 'idle') stageFiles(images);
         }}
         onKeyDown={(event) => {

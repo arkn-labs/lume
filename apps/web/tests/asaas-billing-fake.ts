@@ -51,7 +51,7 @@ export function fakeBillingAsaas(apiKey: string) {
     const body = init?.body ? JSON.parse(String(init.body)) as Record<string, unknown> : undefined;
     state.calls.push({ method, url, key, body });
     assert.equal(init?.redirect, 'manual');
-    assert.match(new Headers(init?.headers).get('user-agent') ?? '', /^Signum\//);
+    assert.match(new Headers(init?.headers).get('user-agent') ?? '', /^Justisia\//);
     if (key !== apiKey || url.host !== host) return error(401, 'Chave inválida');
     const path = url.pathname;
     if (path === '/v3/checkouts' && method === 'POST') {

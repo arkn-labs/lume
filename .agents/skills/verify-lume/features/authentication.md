@@ -6,7 +6,7 @@ A new user creates an account and an office in one step, signs in with e-mail an
 
 - `auth-sign-up`: "Crie sua conta" registers name, office, e-mail and password, then requires e-mail confirmation if configured, otherwise lands in `/app` or the pending invitation/message destination.
 - `auth-sign-up-validation`: field errors ("Informe seu nome completo.", "As senhas precisam ser iguais.") and the duplicate e-mail message.
-- `auth-sign-in`: "Entre na Signum" with valid credentials lands in `/app/…`. Wrong credentials show "E-mail ou senha incorretos." as `role=alert`.
+- `auth-sign-in`: "Entre na Justisia" with valid credentials lands in `/app/…`. Wrong credentials show "E-mail ou senha incorretos." as `role=alert`.
 - `auth-guard`: visiting `/app/command-center` without a session redirects to `/sign-in`.
 - `auth-sign-out`: the sidebar "Sair" (title "Encerrar sessão em todos os dispositivos") returns to `/sign-in` and revokes every session of the user.
 
@@ -17,7 +17,7 @@ A new user creates an account and an office in one step, signs in with e-mail an
 
 - `/sign-up`, or the "Criar conta" link on `/sign-in`.
 - `/sign-in`, or the "Entrar" link on `/sign-up`.
-- "Sair" at the bottom of the desktop sidebar. On mobile it is `button "Sair"` in the bottom bar (`group "Barra da Signum"`).
+- "Sair" at the bottom of the desktop sidebar. On mobile it is `button "Sair"` in the bottom bar (`group "Barra da Justisia"`).
 
 ## Driving it with e2e
 

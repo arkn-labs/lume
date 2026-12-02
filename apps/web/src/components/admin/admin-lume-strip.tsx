@@ -11,7 +11,7 @@ export function AdminLumeStrip() {
   return (
     <div role="status" className="flex min-h-[42px] items-center gap-2.5 rounded-[10px] bg-brand-soft px-3 py-2">
       <LumeLogo className="h-[18px]" />
-      <span className="flex-1 text-[13.5px]">{working ? "O Sig está trabalhando." : "O Sig precisa da sua confirmação no painel."}</span>
+      <span className="flex-1 text-[13.5px]">{working ? "A Justisia está trabalhando." : "A Justisia precisa da sua confirmação no painel."}</span>
     </div>
   );
 }
