@@ -120,17 +120,6 @@ export function LumeWorkspace({ identity, aiNoticeAccepted, modalities, children
   }, [drafts,finishNavigation,identity.userId,identity.officeId,router]);
   useEffect(() => () => clearIdentityChatCache(identity.userId + ':' + identity.officeId), [identity.userId,identity.officeId]);
 
-  useEffect(() => {
-    const showTutorial = (event: Event) => {
-      const surface = (event as CustomEvent<unknown>).detail;
-      if (surface !== 'chat' && surface !== 'canvas') return;
-      controller.dispatch({ type: 'mode', mode: surface === 'chat' ? openPanelMode(controller.getSnapshot().href) : 'collapsed' });
-      controller.dispatch({ type: 'mobile', mobile: surface });
-    };
-    window.addEventListener('lume:tutorial-surface', showTutorial);
-    return () => window.removeEventListener('lume:tutorial-surface', showTutorial);
-  }, [controller]);
-
   const clearRevokedDrafts = useCallback((previousTabs: CanvasResource[], resource: CanvasResource | null) => {
     const retained = controller.getSnapshot().tabs;
     for (const tab of previousTabs) if (tab.kind === 'document' && !retained.some(current => resourceKey(current) === resourceKey(tab))) invalidateDraft(documentKey(tab.document));

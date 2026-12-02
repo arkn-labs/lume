@@ -9,7 +9,6 @@ import {
 import { Avatar } from '@/components/profile/avatar';
 import { BetaLabel } from '@/components/ads/beta-label';
 import { useLockedModules } from '@/components/module-access';
-import { useTutorial } from '@/components/onboarding-tour';
 import { InstallHelp, useInstallApp } from '@/components/pwa-provider';
 import { useThemeToggle } from '@/components/theme-provider';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -19,7 +18,7 @@ import { useConversationBridge, useConversationList } from '@/components/lume/co
 import { RenameField, useInlineRename } from '@/components/lume-panel/rename-field';
 import { useLumeState } from '@/components/lume/workspace-context';
 import { PLAN_NAME } from '@/lib/billing/plan-copy';
-import { adminNavigation, lumeProfilePages, profileNavigation } from '@/lib/navigation';
+import { adminNavigation, lumeProfilePages, profileNavigation, tutorialNavigation } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
 import type { Person } from './account-menu';
 import { opensInCanvas, type ShellAccess } from './modules';
@@ -209,7 +208,6 @@ function UserMenu({ person, platformAdmin, pending, compact = false, onFeedback,
   onDone(): void;
 }) {
   const theme = useThemeToggle();
-  const openTutorial = useTutorial();
   const { installed, install } = useInstallApp();
   const [help, setHelp] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -249,7 +247,7 @@ function UserMenu({ person, platformAdmin, pending, compact = false, onFeedback,
             {theme.dark ? <SunIcon aria-hidden="true" /> : <MoonIcon aria-hidden="true" />}{theme.label}
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => onFeedback(trigger.current!)}><BugIcon aria-hidden="true" />Enviar feedback</DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => { onDone(); openTutorial(); }}><QuestionIcon aria-hidden="true" />Tutorial</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => { onDone(); onOpen(tutorialNavigation.href, tutorialNavigation.label); }}><QuestionIcon aria-hidden="true" />{tutorialNavigation.label}</DropdownMenuItem>
           {!installed && <DropdownMenuItem onSelect={() => { void install().then(setHelp); }}><DownloadSimpleIcon aria-hidden="true" />Instalar o app</DropdownMenuItem>}
           {platformAdmin && <DropdownMenuItem onSelect={() => onOpen(adminNavigation.href, adminNavigation.label)}><ShieldIcon aria-hidden="true" />{adminNavigation.label}</DropdownMenuItem>}
           <DropdownMenuSeparator />

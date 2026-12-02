@@ -16,6 +16,7 @@ type Row = {
   wizardStep: string | null;
   wizardCompleted: boolean;
   wizardSkipped: boolean;
+  wizardPromptIgnored: boolean;
   skipped: string;
   dismissed: boolean;
 };
@@ -26,6 +27,7 @@ async function stateRow({ userId, officeId }: Owner) {
       wizard_step AS "wizardStep",
       wizard_completed_at IS NOT NULL AS "wizardCompleted",
       wizard_skipped_at IS NOT NULL AS "wizardSkipped",
+      wizard_prompt_ignored_at IS NOT NULL AS "wizardPromptIgnored",
       checklist_skipped AS skipped,
       checklist_dismissed_at IS NOT NULL AS dismissed
     FROM onboarding_state
@@ -66,6 +68,16 @@ export async function needsOnboardingWizard(owner: Owner): Promise<boolean> {
 export async function savedWizardStep(owner: Owner): Promise<WizardStep> {
   const row = await stateRow(owner);
   return parseWizardStep(row?.wizardStep) ?? 'welcome';
+}
+
+/**
+ * True for already-registered accounts (or users who clicked "Pular por enquanto") that have not
+ * completed the full-page onboarding wizard and have not explicitly clicked "Ignorar" on the login pop-up.
+ */
+export async function shouldShowOnboardingPrompt(owner: Owner): Promise<boolean> {
+  const row = await stateRow(owner);
+  if (!row) return false;
+  return !row.wizardCompleted && !row.wizardPromptIgnored;
 }
 
 /**
@@ -177,6 +189,15 @@ export async function updateOnboarding(owner: Owner, update: OnboardingUpdate) {
     const now = new Date().toISOString();
     await database.prepare(`${baseInsert} wizard_skipped_at = COALESCE(onboarding_state.wizard_skipped_at, excluded.wizard_skipped_at), checklist_version = 2, updated_at = CURRENT_TIMESTAMP`)
       .run(owner.userId, owner.officeId, null, '[]', null, null, null, now);
+  } else if ('wizardPromptIgnore' in update) {
+    const now = new Date().toISOString();
+    await database.prepare(`INSERT INTO onboarding_state(user_id, office_id, tour_step, checklist_skipped, checklist_dismissed_at, wizard_step, wizard_completed_at, wizard_skipped_at, wizard_prompt_ignored_at, checklist_version)
+      VALUES(?, ?, NULL, '[]', NULL, NULL, NULL, ?, ?, 2)
+      ON CONFLICT(user_id, office_id) DO UPDATE SET
+        wizard_skipped_at = COALESCE(onboarding_state.wizard_skipped_at, excluded.wizard_skipped_at),
+        wizard_prompt_ignored_at = COALESCE(onboarding_state.wizard_prompt_ignored_at, excluded.wizard_prompt_ignored_at),
+        updated_at = CURRENT_TIMESTAMP`)
+      .run(owner.userId, owner.officeId, now, now);
   } else if ('skip' in update) {
     await database.prepare(`${baseInsert} checklist_skipped = (SELECT COALESCE(jsonb_agg(DISTINCT step), '[]'::jsonb)::text
       FROM jsonb_array_elements_text(onboarding_state.checklist_skipped::jsonb || excluded.checklist_skipped::jsonb) AS step), updated_at = CURRENT_TIMESTAMP`)

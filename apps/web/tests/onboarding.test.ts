@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import test from 'node:test';
 import { tutorialSteps, type TutorialAccess } from '../src/lib/onboarding';
 import { checklistStepIds, onboardingUpdate } from '../src/lib/onboarding-checklist';
-import { needsOnboardingWizard, onboardingState, savedWizardStep, tourStep, updateOnboarding } from '../src/lib/onboarding-state';
+import { needsOnboardingWizard, onboardingState, savedWizardStep, shouldShowOnboardingPrompt, tourStep, updateOnboarding } from '../src/lib/onboarding-state';
 import { ensureOfficeForUser } from '../src/lib/offices';
 
 const everyone: TutorialAccess = { whatsappEnabled: false, adsEnabled: false, platformAdmin: false };
@@ -40,9 +40,14 @@ test('o wizard multi-step redireciona contas novas até concluir ou pular, e per
 
   await updateOnboarding(ana, { wizardComplete: true });
   assert.equal(await needsOnboardingWizard(ana), false);
+  assert.equal(await shouldShowOnboardingPrompt(ana), false);
 
   await updateOnboarding(bia, { wizardSkip: true });
   assert.equal(await needsOnboardingWizard(bia), false);
+  assert.equal(await shouldShowOnboardingPrompt(bia), true);
+
+  await updateOnboarding(bia, { wizardPromptIgnore: true });
+  assert.equal(await shouldShowOnboardingPrompt(bia), false);
 });
 
 test('o tour guarda na conta a escolha de sair, sem reabrir em outro navegador', async () => {

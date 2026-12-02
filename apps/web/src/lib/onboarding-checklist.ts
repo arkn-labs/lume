@@ -93,11 +93,17 @@ export function checklistHref(
 /** The tour's saved place: a step id, or that the person left the welcome or finished. */
 export const tourStepValue = z.enum([...tutorialStepIds, 'dismissed', 'completed']);
 
+/** Storage key used to snooze the onboarding reminder pop-up for the current login session only. */
+export function onboardingPromptSnoozeKey(userId: string, officeId: string) {
+  return `lume:onboarding-prompt-snooze:${userId}:${officeId}`;
+}
+
 export const onboardingUpdate = z.union([
   z.object({ tour: tourStepValue }).strict(),
   z.object({ wizardStep: z.enum(wizardSteps) }).strict(),
   z.object({ wizardComplete: z.literal(true) }).strict(),
   z.object({ wizardSkip: z.literal(true) }).strict(),
+  z.object({ wizardPromptIgnore: z.literal(true) }).strict(),
   z.object({ skip: z.enum(checklistStepIds) }).strict(),
   z.object({ dismiss: z.literal(true) }).strict(),
 ]);

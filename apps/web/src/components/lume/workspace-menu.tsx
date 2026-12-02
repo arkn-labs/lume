@@ -3,16 +3,15 @@
 import { SIGN_IN_PATH } from "@/lib/access-paths";
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { usePathname, useRouter, useSearchParams } from '@/components/lume/canvas-navigation';
-import { GridFourIcon, ShieldCheckIcon, SignOutIcon } from '@/components/ui/icons';
+import { GridFourIcon, QuestionIcon, ShieldCheckIcon, SignOutIcon } from '@/components/ui/icons';
 import { authClient } from '@/lib/auth-client';
-import { appNavigation, adminNavigation, profileNavigation, moduleHref, navIsBeta, navIsReleased } from '@/lib/navigation';
+import { appNavigation, adminNavigation, profileNavigation, tutorialNavigation, moduleHref, navIsBeta, navIsReleased } from '@/lib/navigation';
 import { navIcons } from '@/components/nav-icons';
 import { ThemeSwitch } from '@/components/theme-provider';
 import { InstallApp } from '@/components/pwa-provider';
 import { Avatar } from '@/components/profile/avatar';
 import { FeedbackDialog, FeedbackTrigger } from '@/components/feedback-dialog';
 import { NotificationPanel, NotificationTrigger } from '@/components/notification-panel';
-import { TutorialTrigger } from '@/components/onboarding-tour';
 import { BetaLabel } from '@/components/ads/beta-label';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -122,7 +121,12 @@ export function WorkspaceMenu({ officeName, person, platformAdmin, whatsappEnabl
             })}
             {platformAdmin && <button type="button" className="lume-menu-row" onClick={() => go(adminNavigation.href)}><ShieldCheckIcon className="size-4" />{adminNavigation.label}</button>}
           </nav>
-          <div className="mt-2 border-t pt-1"><TutorialTrigger onOpen={() => setOpen(false)} /></div>
+          <div className="mt-2 border-t pt-1">
+            <button type="button" className="lume-menu-row w-full" onClick={() => go(tutorialNavigation.href)}>
+              <QuestionIcon className="size-4" aria-hidden="true" />
+              <span>{tutorialNavigation.label}</span>
+            </button>
+          </div>
         </PopoverContent>
       </Popover>
       {children}
@@ -132,7 +136,10 @@ export function WorkspaceMenu({ officeName, person, platformAdmin, whatsappEnabl
           <PopoverTrigger asChild><button type="button" className="lume-icon" aria-label={`Conta de ${person.name}`}><Avatar name={person.name} src={person.avatarUrl} className="size-7" /></button></PopoverTrigger>
           <PopoverContent align="end" className="lume-menu w-72 p-2">
             <button type="button" className="lume-menu-row w-full" onClick={() => go(profileNavigation.href)}><span className="min-w-0 text-left"><span className="block truncate text-foreground">{person.name}</span><span className="text-xs text-muted-foreground">Meu perfil</span></span></button>
-            <TutorialTrigger onOpen={() => setAccountOpen(false)} />
+            <button type="button" className="lume-menu-row w-full" onClick={() => go(tutorialNavigation.href)}>
+              <QuestionIcon className="size-4" aria-hidden="true" />
+              <span>{tutorialNavigation.label}</span>
+            </button>
             <div className="flex items-center gap-1 border-y py-2">
               <FeedbackTrigger onOpen={element => { opener.current = element; setAccountOpen(false); setFeedback({ open: true, view: 'form' }); }} />
               <InstallApp /><ThemeSwitch />

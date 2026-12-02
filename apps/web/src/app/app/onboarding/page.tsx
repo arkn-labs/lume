@@ -67,6 +67,9 @@ export default async function OnboardingPage() {
 
   return (
     <OnboardingWizard
+      userId={user.id}
+      officeId={office.officeId}
+      sessionId={workspace.session.id ?? null}
       initialStep={initialStep}
       userName={user.name}
       initialProfile={userProfile}

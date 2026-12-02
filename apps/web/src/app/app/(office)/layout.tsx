@@ -10,8 +10,8 @@ import { InvitationNotice } from '@/components/invitation-notice';
 import { isWhatsAppEnabled } from '@/lib/whatsapp/rollout';
 import { isAdsEnabled } from '@/lib/ads/rollout';
 import { avatarUrl } from '@/lib/profile-contract';
-import { OnboardingTour } from '@/components/onboarding-tour';
-import { needsOnboardingWizard, tourStep } from '@/lib/onboarding-state';
+import { OnboardingPromptPopup } from '@/components/onboarding/onboarding-prompt-popup';
+import { needsOnboardingWizard, shouldShowOnboardingPrompt } from '@/lib/onboarding-state';
 import { DocumentDraftsProvider } from '@/components/document/document-drafts-provider';
 import { TermsGate } from '@/components/legal-gate';
 import { hasAcceptedAny, hasAcceptedCurrent } from '@/lib/legal-acceptance';
@@ -58,12 +58,12 @@ export default async function OfficeLayout({ children }: { children: React.React
   if (!accepted)
     return <TermsGate version={LEGAL_VERSION} updatedLabel={LEGAL_UPDATED_LABEL} firstTime={!anyAccepted} />;
   const { office, user } = workspace;
-  const { access: plan, gate } = await planGate(office.officeId, user.id);
+  const { gate } = await planGate(office.officeId, user.id);
   if (gate) return gate;
   if (await needsOnboardingWizard({ userId: user.id, officeId: office.officeId })) {
     redirect('/app/onboarding');
   }
-  const [whatsappEnabled, adsEnabled, invitationRow, photo, platformAdmin, aiNoticeAccepted, chatPlan, transcriptionPlan, locked, savedTourStep] = await Promise.all([
+  const [whatsappEnabled, adsEnabled, invitationRow, photo, platformAdmin, aiNoticeAccepted, chatPlan, transcriptionPlan, locked, showOnboardingPrompt] = await Promise.all([
     isWhatsAppEnabled(office.officeId),
     isAdsEnabled({ officeId: office.officeId, userId: user.id }),
     database.prepare(`SELECT count(*) AS n FROM collaboration_invitation
@@ -74,26 +74,32 @@ export default async function OfficeLayout({ children }: { children: React.React
     planTaskModel('agent.chat').catch(() => null),
     planTaskModel('transcription.voice_note').catch(() => null),
     lockedModules(office.officeId),
-    tourStep({ userId: user.id, officeId: office.officeId }),
+    shouldShowOnboardingPrompt({ userId: user.id, officeId: office.officeId }),
   ]);
   const voiceNote = await voiceNoteAvailable(transcriptionPlan);
   const invitationCount = Number(invitationRow?.n ?? 0);
   return (
     <WorkspaceQueryProvider key={`${user.id}:${office.officeId}`}>
     <ModuleAccessProvider locked={locked}>
-    <OnboardingTour key={`${user.id}:${office.officeId}`} userId={user.id} officeId={office.officeId} savedStep={savedTourStep} trialEndsAt={plan.state === 'trial' && !plan.exempt ? plan.trialEndsAt : null} platformAdmin={platformAdmin} whatsappEnabled={whatsappEnabled} adsEnabled={adsEnabled}>
     <DocumentDraftsProvider key={`${user.id}:${office.officeId}`}>
     <LumeWorkspace key={`${user.id}:${office.officeId}`} identity={{ userId: user.id, officeId: office.officeId }}
       aiNoticeAccepted={aiNoticeAccepted} modalities={{ image: chatPlan ? planReadsImages(chatPlan) : false, audio: voiceNote }}
       officeName={office.officeName} platformAdmin={platformAdmin} whatsappEnabled={whatsappEnabled} adsEnabled={adsEnabled}
       person={{ name: user.name, email: user.email, avatarUrl: avatarUrl(user.id, photo?.avatarVersion ?? null) }}>
         <InvitationNotice count={invitationCount} />
+        <OnboardingPromptPopup
+          key={`${user.id}:${office.officeId}:${workspace.session.id ?? ''}`}
+          userId={user.id}
+          officeId={office.officeId}
+          sessionId={workspace.session.id ?? null}
+          officeName={office.officeName}
+          shouldShow={showOnboardingPrompt}
+        />
         <WebMCPProvider whatsappEnabled={whatsappEnabled}>
           {children}
         </WebMCPProvider>
     </LumeWorkspace>
     </DocumentDraftsProvider>
-    </OnboardingTour>
     </ModuleAccessProvider>
     </WorkspaceQueryProvider>
   );
