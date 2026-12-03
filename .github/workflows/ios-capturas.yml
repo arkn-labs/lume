@@ -26,6 +26,9 @@ jobs:
       MAESTRO_CLI_NO_ANALYTICS: '1'
       # The first start of Maestro's driver on a cold simulator outlasts its default wait.
       MAESTRO_DRIVER_STARTUP_TIMEOUT: '300000'
+      # Fixed, so a compiled app from the cache still points at this run's instance (see .maestro/ponte.mjs).
+      APP_PORT: '61268'
+      EXPO_PUBLIC_LUME_URL: http://localhost:61268
       LUME_VERIFY: npx -y pnpm@12.4.2 --silent --dir apps/web exec tsx ../../.agents/skills/verify-lume/scripts/lume-verify.mts
     steps:
       - uses: actions/checkout@v5
@@ -60,20 +63,34 @@ jobs:
       - name: Install dependencies
         run: npx -y pnpm@12.4.2 install --frozen-lockfile
 
-      # Before the build too: the app's server address is fixed into the bundle, and the instance picks a free port.
       - name: Start the isolated instance
         run: |
           $LUME_VERIFY up > "$RUNNER_TEMP/instancia.json" || { cat "$RUNNER_TEMP/instancia.json"; exit 1; }
-          echo "EXPO_PUBLIC_LUME_URL=$(jq -r .instance.baseURL "$RUNNER_TEMP/instancia.json")" >> "$GITHUB_ENV"
           echo "INSTANCE_LOG=$(jq -r .instance.log "$RUNNER_TEMP/instancia.json")" >> "$GITHUB_ENV"
-          jq -r .instance.baseURL "$RUNNER_TEMP/instancia.json"
+          nohup node apps/mobile/.maestro/ponte.mjs "$APP_PORT" "$(jq -r .instance.port "$RUNNER_TEMP/instancia.json")" > "$RUNNER_TEMP/ponte.log" 2>&1 &
+          echo "instance through the fixed port: $(curl -s -o /dev/null -w '%{http_code}' --retry 10 --retry-connrefused --retry-delay 1 "http://localhost:$APP_PORT/sign-in")"
+
+      # The compiled app only changes with the app's own sources, not with the capture scripts or this file,
+      # so a run that changes only those skips the compile, the longest part of the job.
+      - name: Key of the compiled app
+        run: |
+          KEY=$(git ls-files -s -- apps/mobile packages pnpm-lock.yaml ':!apps/mobile/.maestro' | shasum -a 256 | cut -c1-32)
+          echo "APP_KEY=ios-sim-app-$(xcodebuild -version | tr -cd '[:alnum:].')-$APP_PORT-$KEY" >> "$GITHUB_ENV"
+
+      - uses: actions/cache/restore@v4
+        id: app
+        with:
+          path: ${{ runner.temp }}/app
+          key: ${{ env.APP_KEY }}
 
       - name: Generate the iOS project
+        if: ${{ steps.app.outputs.cache-hit != 'true' }}
         working-directory: apps/mobile
         run: npx expo prebuild --platform ios --clean
 
       # Release, so the bundle is inside the app and no Metro has to run beside it.
       - name: Build for the simulator
+        if: ${{ steps.app.outputs.cache-hit != 'true' }}
         working-directory: apps/mobile
         run: |
           set -o pipefail
@@ -84,11 +101,21 @@ jobs:
             -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath "$RUNNER_TEMP/dd" build \
             ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO
+          APP=$(find "$RUNNER_TEMP/dd/Build/Products/Release-iphonesimulator" -maxdepth 1 -name '*.app' | head -1)
+          test -n "$APP"
+          mkdir -p "$RUNNER_TEMP/app" && cp -R "$APP" "$RUNNER_TEMP/app/"
+
+      # Saved here, not at the end of the job, so a run whose captures fail still leaves the app for the next one.
+      - uses: actions/cache/save@v4
+        if: ${{ steps.app.outputs.cache-hit != 'true' }}
+        with:
+          path: ${{ runner.temp }}/app
+          key: ${{ env.APP_KEY }}
 
       - name: Boot the simulator and install the app
         id: instalar
         run: |
-          APP=$(find "$RUNNER_TEMP/dd/Build/Products/Release-iphonesimulator" -maxdepth 1 -name '*.app' | head -1)
+          APP=$(find "$RUNNER_TEMP/app" -maxdepth 1 -name '*.app' | head -1)
           test -n "$APP"
           # With a hardware keyboard attached the on-screen one stays down, and it is part of what is captured.
           defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
