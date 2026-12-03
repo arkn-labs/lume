@@ -15,24 +15,33 @@ appId: software.lume.app
 - tapOn:
     text: "Allow"
     optional: true
-# The first request of each kind waits for the instance to compile its route.
+# Signed in is the sign-in screen gone; the screens after it are captured whatever their labels turn out to be,
+# so one run shows all of them even where a tap below finds nothing.
 - extendedWaitUntil:
-    visible: "Abrir o menu"
-    timeout: 180000
+    notVisible: "Entrar no Lume"
+    timeout: 90000
 - waitForAnimationToEnd:
     timeout: 10000
 - takeScreenshot: ${PREFIXO}-01-inicio
 
-- tapOn: "Abrir o menu"
+- tapOn:
+    text: "Abrir o menu"
+    optional: true
 - waitForAnimationToEnd:
     timeout: 5000
 - takeScreenshot: ${PREFIXO}-02-menu
-- tapOn: "Escritório"
+- tapOn:
+    text: "Escritório"
+    optional: true
 - waitForAnimationToEnd:
     timeout: 10000
 - takeScreenshot: ${PREFIXO}-03-escritorio
 
 - openLink: lume://casos
+# The system may ask before the first link opens the app.
+- tapOn:
+    text: "Open"
+    optional: true
 - waitForAnimationToEnd:
     timeout: 10000
 - takeScreenshot: ${PREFIXO}-04-cofre
@@ -85,11 +94,17 @@ appId: software.lume.app
 - openLink: lume://agenda
 - waitForAnimationToEnd:
     timeout: 5000
-- tapOn: "Abrir o menu"
-- tapOn: "Lume, Início"
+- tapOn:
+    text: "Abrir o menu"
+    optional: true
+- tapOn:
+    text: "Lume, Início"
+    optional: true
 - waitForAnimationToEnd:
     timeout: 5000
-- tapOn: "Peça algo ao Lume"
+- tapOn:
+    text: "Peça algo ao Lume"
+    optional: true
 - waitForAnimationToEnd:
     timeout: 5000
 - takeScreenshot: ${PREFIXO}-15-teclado
