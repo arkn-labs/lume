@@ -22,6 +22,15 @@ appId: software.lume.app
     timeout: 90000
 - waitForAnimationToEnd:
     timeout: 10000
+# The notice about what goes to the AI providers covers the Lume until it is accepted, once per account.
+- runFlow:
+    when:
+      visible: "Entendi"
+    commands:
+      - takeScreenshot: ${PREFIXO}-00-aviso
+      - tapOn: "Entendi"
+      - waitForAnimationToEnd:
+          timeout: 10000
 - takeScreenshot: ${PREFIXO}-01-inicio
 
 - tapOn:
@@ -30,67 +39,80 @@ appId: software.lume.app
 - waitForAnimationToEnd:
     timeout: 5000
 - takeScreenshot: ${PREFIXO}-02-menu
-- tapOn:
-    text: "Escritório"
-    optional: true
-- waitForAnimationToEnd:
-    timeout: 10000
-- takeScreenshot: ${PREFIXO}-03-escritorio
 
-- openLink: lume://casos
-# The system may ask before the first link opens the app.
-- tapOn:
-    text: "Open"
-    optional: true
-- waitForAnimationToEnd:
-    timeout: 10000
-- takeScreenshot: ${PREFIXO}-04-cofre
-
-- openLink: lume://agenda
-- waitForAnimationToEnd:
-    timeout: 10000
-- takeScreenshot: ${PREFIXO}-05-agenda
-
-- openLink: lume://mensagens
-- waitForAnimationToEnd:
-    timeout: 10000
-- takeScreenshot: ${PREFIXO}-06-mensagens
-
-- openLink: lume://mensagem-nova
-- waitForAnimationToEnd:
-    timeout: 10000
-- takeScreenshot: ${PREFIXO}-07-nova-mensagem
-
-- openLink: lume://caso-form
-- waitForAnimationToEnd:
-    timeout: 10000
-- takeScreenshot: ${PREFIXO}-08-caso-form
+- runFlow:
+    file: abrir.yaml
+    env:
+      LINK: lume://escritorio
+      ALVO: "Procurar aqui"
+      NOME: 03-escritorio
+- runFlow:
+    file: abrir.yaml
+    env:
+      LINK: lume://casos
+      ALVO: "Novo caso"
+      NOME: 04-cofre
+- runFlow:
+    file: abrir.yaml
+    env:
+      LINK: lume://agenda
+      ALVO: "Compromissos"
+      NOME: 05-agenda
+# The end of a long screen has to come up clear of the tab bar.
 - scroll
-- takeScreenshot: ${PREFIXO}-09-caso-form-rolado
-
-- openLink: lume://cliente-form
-- waitForAnimationToEnd:
-    timeout: 10000
-- takeScreenshot: ${PREFIXO}-10-cliente-form
-
-- openLink: lume://perfil
-- waitForAnimationToEnd:
-    timeout: 10000
-- takeScreenshot: ${PREFIXO}-11-perfil
 - scroll
-- takeScreenshot: ${PREFIXO}-12-perfil-rolado
+- scroll
+- takeScreenshot: ${PREFIXO}-05b-agenda-fim
+- runFlow:
+    file: abrir.yaml
+    env:
+      LINK: lume://mensagens
+      ALVO: "Nova mensagem"
+      NOME: 06-mensagens
+- runFlow:
+    file: abrir.yaml
+    env:
+      LINK: lume://mensagem-nova
+      ALVO: "Nome ou e-mail"
+      NOME: 07-nova-mensagem
+- runFlow:
+    file: abrir.yaml
+    env:
+      LINK: lume://caso-form
+      ALVO: "Criar caso"
+      NOME: 08-caso-form
+- runFlow:
+    file: abrir.yaml
+    env:
+      LINK: lume://cliente-form
+      ALVO: ".*"
+      NOME: 10-cliente-form
+- runFlow:
+    file: abrir.yaml
+    env:
+      LINK: lume://perfil
+      ALVO: "Sessões e dispositivos"
+      NOME: 11-perfil
+- scroll
+- scroll
+- scroll
+- scroll
+- takeScreenshot: ${PREFIXO}-12-perfil-fim
+- runFlow:
+    file: abrir.yaml
+    env:
+      LINK: lume://pesquisas
+      ALVO: ".*"
+      NOME: 13-pesquisas
+- runFlow:
+    file: abrir.yaml
+    env:
+      LINK: lume://conversas
+      ALVO: "Nenhuma conversa ainda."
+      NOME: 14-conversas
 
-- openLink: lume://pesquisas
-- waitForAnimationToEnd:
-    timeout: 10000
-- takeScreenshot: ${PREFIXO}-13-pesquisas
-
-- openLink: lume://conversas
-- waitForAnimationToEnd:
-    timeout: 10000
-- takeScreenshot: ${PREFIXO}-14-conversas
-
-# Last, since nothing after it depends on the keyboard going down again.
+# Last, since nothing after it depends on the keyboard going down again: the Lume, with its field above the tab
+# bar, then with the keyboard up.
 - openLink: lume://agenda
 - waitForAnimationToEnd:
     timeout: 5000
@@ -102,9 +124,10 @@ appId: software.lume.app
     optional: true
 - waitForAnimationToEnd:
     timeout: 5000
+- takeScreenshot: ${PREFIXO}-15-campo
 - tapOn:
-    text: "Peça algo ao Lume"
+    text: "Mensagem para o Lume"
     optional: true
 - waitForAnimationToEnd:
     timeout: 5000
-- takeScreenshot: ${PREFIXO}-15-teclado
+- takeScreenshot: ${PREFIXO}-16-teclado

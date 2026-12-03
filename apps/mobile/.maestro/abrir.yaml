@@ -1,0 +1,15 @@
+# Opens a screen by its link and captures it. LINK is the address, ALVO a text only that screen shows and NOME the
+# capture's name. A link can be lost while the app is busy, so one that did not bring ALVO up is opened once more.
+appId: software.lume.app
+---
+- openLink: ${LINK}
+- waitForAnimationToEnd:
+    timeout: 8000
+- runFlow:
+    when:
+      notVisible: ${ALVO}
+    commands:
+      - openLink: ${LINK}
+      - waitForAnimationToEnd:
+          timeout: 8000
+- takeScreenshot: ${PREFIXO}-${NOME}
