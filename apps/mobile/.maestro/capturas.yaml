@@ -111,6 +111,26 @@ appId: software.lume.app
       ALVO: "Nenhuma conversa ainda."
       NOME: 14-conversas
 
+# The rest of the office, then the screens pushed over it with the system's header, then the sheets.
+- runFlow: { file: abrir.yaml, env: { LINK: "lume://processos", ALVO: ".*", NOME: 17-processos } }
+- runFlow: { file: abrir.yaml, env: { LINK: "lume://honorarios", ALVO: ".*", NOME: 18-honorarios } }
+- runFlow: { file: abrir.yaml, env: { LINK: "lume://notificacoes", ALVO: ".*", NOME: 19-notificacoes } }
+- runFlow: { file: abrir.yaml, env: { LINK: "lume://mensagens-email", ALVO: ".*", NOME: 20-emails } }
+- runFlow: { file: abrir.yaml, env: { LINK: "lume://mensagens-whatsapp", ALVO: ".*", NOME: 21-whatsapp } }
+- runFlow: { file: abrir.yaml, env: { LINK: "lume://documentos", ALVO: ".*", NOME: 22-documentos } }
+- runFlow: { file: abrir.yaml, env: { LINK: "lume://propostas", ALVO: ".*", NOME: 23-propostas } }
+- runFlow: { file: abrir.yaml, env: { LINK: "lume://memoria", ALVO: ".*", NOME: 24-memoria } }
+- runFlow: { file: abrir.yaml, env: { LINK: "lume://perfil-uso", ALVO: ".*", NOME: 25-perfil-uso } }
+- runFlow: { file: abrir.yaml, env: { LINK: "lume://perfil-acesso", ALVO: ".*", NOME: 26-perfil-acesso } }
+- runFlow: { file: abrir.yaml, env: { LINK: "lume://perfil-sobre", ALVO: ".*", NOME: 27-perfil-sobre } }
+- runFlow: { file: abrir.yaml, env: { LINK: "lume://personalizar-lume", ALVO: ".*", NOME: 28-personalizar-lume } }
+- runFlow: { file: abrir.yaml, env: { LINK: "lume://pesquisa-jurisprudencia", ALVO: ".*", NOME: 29-pesquisa-jurisprudencia } }
+- runFlow: { file: abrir.yaml, env: { LINK: "lume://pesquisa-marcas", ALVO: ".*", NOME: 30-pesquisa-marcas } }
+- runFlow: { file: abrir.yaml, env: { LINK: "lume://agenda-form", ALVO: ".*", NOME: 31-agenda-form } }
+- runFlow: { file: abrir.yaml, env: { LINK: "lume://agenda-descrever", ALVO: ".*", NOME: 32-agenda-descrever } }
+- runFlow: { file: abrir.yaml, env: { LINK: "lume://email-escrever", ALVO: ".*", NOME: 33-email-escrever } }
+- runFlow: { file: abrir.yaml, env: { LINK: "lume://honorario-form", ALVO: ".*", NOME: 34-honorario-form } }
+
 # Last, since nothing after it depends on the keyboard going down again: the Lume, with its field above the tab
 # bar, then with the keyboard up.
 - openLink: lume://agenda
@@ -131,3 +151,19 @@ appId: software.lume.app
 - waitForAnimationToEnd:
     timeout: 5000
 - takeScreenshot: ${PREFIXO}-16-teclado
+
+# A case, so the Cofre has something under the glass on the next pass, and its own screen. At the very end: a
+# step here that fails costs no capture.
+- openLink: lume://caso-form
+- waitForAnimationToEnd:
+    timeout: 8000
+- tapOn:
+    text: "Título"
+    optional: true
+- inputText: "Silva vs. Construtora Horizonte"
+- tapOn:
+    text: "Criar caso"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 15000
+- takeScreenshot: ${PREFIXO}-35-caso-criado

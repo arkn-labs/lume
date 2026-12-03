@@ -19,7 +19,7 @@ concurrency:
 jobs:
   capturas:
     runs-on: macos-26
-    timeout-minutes: 60
+    timeout-minutes: 80
     env:
       CI: '1'
       SENTRY_DISABLE_AUTO_UPLOAD: 'true'
@@ -140,9 +140,8 @@ jobs:
             -e SENHA="$(jq -r .instance.account.password "$RUNNER_TEMP/instancia.json")" \
             capturas.yaml
 
-      # Only after a light pass that went through: a script that stops there would stop here too.
       - name: Capture in dark mode
-        if: ${{ !cancelled() && steps.claro.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.instalar.outcome == 'success' }}
         working-directory: apps/mobile/.maestro
         run: |
           xcrun simctl ui "$UDID" appearance dark
