@@ -101,6 +101,7 @@ jobs:
 
       # Light first: it also warms the instance's routes, so the dark pass, the one that matters most, waits less.
       - name: Capture in light mode
+        id: claro
         if: ${{ !cancelled() && steps.instalar.outcome == 'success' }}
         working-directory: apps/mobile/.maestro
         run: |
@@ -111,8 +112,9 @@ jobs:
             -e SENHA="$(jq -r .instance.account.password "$RUNNER_TEMP/instancia.json")" \
             capturas.yaml
 
+      # Only after a light pass that went through: a script that stops there would stop here too.
       - name: Capture in dark mode
-        if: ${{ !cancelled() && steps.instalar.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.claro.outcome == 'success' }}
         working-directory: apps/mobile/.maestro
         run: |
           xcrun simctl ui "$UDID" appearance dark
@@ -133,7 +135,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() && steps.instalar.outcome == 'success' }}
         with:
-          name: capturas-ios-${{ github.ref_name }}
+          name: capturas-ios-${{ github.run_number }}
           path: ${{ runner.temp }}/capturas
           retention-days: 7
           if-no-files-found: error
