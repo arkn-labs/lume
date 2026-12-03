@@ -61,24 +61,43 @@ export function messageError(error: unknown) {
 export function useMessagePoll(load: (signal: AbortSignal) => Promise<void>, reloadKey: string | number = 0) {
   useEffect(() => {
     let active: AbortController | null = null;
+    let timer: number | undefined;
+    let disposed = false;
+    let failures = 0;
+    const clearTimer = () => { if (timer !== undefined) { window.clearTimeout(timer); timer = undefined; } };
+    const schedule = () => {
+      if (disposed || document.visibilityState !== 'visible') return;
+      clearTimer();
+      const delay = Math.min(32_000, 8_000 * 2 ** Math.min(failures, 2));
+      timer = window.setTimeout(run, delay);
+    };
     const run = () => {
-      if (document.visibilityState !== 'visible' || active) return;
+      if (disposed || document.visibilityState !== 'visible' || !navigator.onLine || active) return;
+      clearTimer();
       const controller = new AbortController();
       active = controller;
-      void load(controller.signal).finally(() => { if (active === controller) active = null; });
+      void load(controller.signal)
+        .then(() => { failures = 0; })
+        .catch(() => { if (!controller.signal.aborted) failures += 1; })
+        .finally(() => {
+          if (active === controller) active = null;
+          schedule();
+        });
     };
     const visibility = () => {
-      if (document.visibilityState === 'hidden') { active?.abort(); active = null; }
-      else run();
+      if (document.visibilityState === 'hidden') { clearTimer(); active?.abort(); active = null; }
+      else { failures = 0; run(); }
     };
+    const onOnline = () => { failures = 0; run(); };
     run();
-    const timer = window.setInterval(run, 8_000);
     document.addEventListener('visibilitychange', visibility);
-    window.addEventListener('online', run);
+    window.addEventListener('online', onOnline);
     return () => {
-      active?.abort(); window.clearInterval(timer);
+      disposed = true;
+      clearTimer();
+      active?.abort();
       document.removeEventListener('visibilitychange', visibility);
-      window.removeEventListener('online', run);
+      window.removeEventListener('online', onOnline);
     };
   }, [load, reloadKey]);
 }

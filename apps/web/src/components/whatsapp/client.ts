@@ -55,29 +55,46 @@ export function requestMessage(error: unknown, fallback: string) {
 export function useVisiblePoll(load: (signal: AbortSignal) => Promise<void>) {
   useEffect(() => {
     let controller: AbortController | null = null;
+    let timer: number | undefined;
+    let disposed = false;
+    let failures = 0;
+    const clearTimer = () => { if (timer !== undefined) { window.clearTimeout(timer); timer = undefined; } };
+    const schedule = () => {
+      if (disposed || document.visibilityState !== 'visible') return;
+      clearTimer();
+      const delay = Math.min(32_000, 8_000 * 2 ** Math.min(failures, 2));
+      timer = window.setTimeout(run, delay);
+    };
     const run = () => {
-      if (document.visibilityState !== 'visible' || controller) return;
+      if (disposed || document.visibilityState !== 'visible' || !navigator.onLine || controller) return;
+      clearTimer();
       const current = new AbortController();
       controller = current;
-      void load(current.signal).finally(() => {
-        if (controller === current) controller = null;
-      });
+      void load(current.signal)
+        .then(() => { failures = 0; })
+        .catch(() => { if (!current.signal.aborted) failures += 1; })
+        .finally(() => {
+          if (controller === current) controller = null;
+          schedule();
+        });
     };
     const visibility = () => {
       if (document.visibilityState === 'hidden') {
+        clearTimer();
         controller?.abort();
         controller = null;
-      } else run();
+      } else { failures = 0; run(); }
     };
+    const onOnline = () => { failures = 0; run(); };
     run();
-    const timer = window.setInterval(run, 8_000);
     document.addEventListener('visibilitychange', visibility);
-    window.addEventListener('online', run);
+    window.addEventListener('online', onOnline);
     return () => {
+      disposed = true;
+      clearTimer();
       controller?.abort();
-      window.clearInterval(timer);
       document.removeEventListener('visibilitychange', visibility);
-      window.removeEventListener('online', run);
+      window.removeEventListener('online', onOnline);
     };
   }, [load]);
 }

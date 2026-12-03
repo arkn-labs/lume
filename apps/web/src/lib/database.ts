@@ -1,7 +1,8 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
-import type { Pool } from 'pg';
+import type { Pool, PoolClient } from 'pg';
 import { createPostgresPool, postgresDatabase, postgresTransaction, type Transaction } from './db/postgres';
 import type { BoundStatement, Database, PreparedStatement } from './db/types';
+import { recordDbQuery } from './observability/perf';
 
 interface Backend { database: Database; store: Pool }
 const requestDatabase = new AsyncLocalStorage<Backend>();
@@ -28,7 +29,52 @@ export async function withTransaction<T>(action: (tx: Transaction) => Promise<T>
   return postgresTransaction(await authStore(), action);
 }
 
+function instrumentPoolClient(client: PoolClient): PoolClient {
+  const originalQuery = client.query.bind(client);
+  return new Proxy(client, {
+    get(target, prop, receiver) {
+      if (prop === 'query') {
+        return (...args: unknown[]) => {
+          const started = performance.now();
+          const result = (originalQuery as (...params: unknown[]) => unknown)(...args);
+          if (result && typeof (result as PromiseLike<unknown>).then === 'function') {
+            return (result as Promise<unknown>).finally(() => recordDbQuery(performance.now() - started));
+          }
+          recordDbQuery(performance.now() - started);
+          return result;
+        };
+      }
+      const value = Reflect.get(target, prop, receiver);
+      return typeof value === 'function' ? value.bind(target) : value;
+    },
+  });
+}
+
+/**
+ * Pool proxy that resolves the current request's PostgreSQL pool on every operation.
+ * Lets Better Auth stay cached per Worker isolate without holding sockets across requests.
+ */
+export const requestPoolProxy = {
+  async connect() {
+    return instrumentPoolClient(await databaseBackend().store.connect());
+  },
+  query(...args: unknown[]) {
+    const started = performance.now();
+    const store = databaseBackend().store;
+    const result = (store.query as (...params: unknown[]) => unknown)(...args);
+    if (result && typeof (result as PromiseLike<unknown>).then === 'function') {
+      return (result as Promise<unknown>).finally(() => recordDbQuery(performance.now() - started));
+    }
+    recordDbQuery(performance.now() - started);
+    return result;
+  },
+  end() {
+    return Promise.resolve();
+  },
+} as unknown as Pool;
+
 export function withPostgres<T>(pool: Pool, action: () => T): T {
+  if (pool === requestPoolProxy) return action();
   return requestDatabase.run({ database: postgresDatabase(pool), store: pool }, action);
 }
 

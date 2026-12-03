@@ -44,8 +44,10 @@ export function TrademarkReader({ resultId }: { resultId: string }) {
   useEffect(() => {
     if (!pending) return;
     const controller = new AbortController();
-    const timer = setInterval(() => void load(controller.signal), 3000);
-    return () => { clearInterval(timer); controller.abort(); };
+    const poll = () => { if (document.visibilityState === 'visible' && navigator.onLine) void load(controller.signal); };
+    const timer = setInterval(poll, 3000);
+    document.addEventListener('visibilitychange', poll);
+    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', poll); controller.abort(); };
   }, [pending, load]);
   const back = detail ? `/app/research?mode=trademarks&search=${detail.searchId}` : '/app/research';
   const link = 'relative inline-flex min-h-11 items-center gap-1 rounded-sm text-[13px] text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring md:min-h-6';

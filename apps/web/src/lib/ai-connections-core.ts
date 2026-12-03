@@ -10,6 +10,11 @@ import { AI_PROVIDERS, ASSIGNED_ONLY_PROVIDERS, type AiProvider } from "./ai-pro
 export { AI_PROVIDERS, type AiProvider };
 export type MasterKey = Uint8Array | CredentialKeyring;
 
+let configCacheVersion = 0;
+/** Incremented whenever platform-global AI connections or assignments change. */
+export function aiConfigVersion(): number { return configCacheVersion; }
+export function bumpAiConfigVersion(): void { configCacheVersion += 1; }
+
 /**
  * A connection is a provider and its credential. Which connection and model serve each task lives
  * in ai_model_assignment (src/lib/ai-assignments-core.ts). The embedding model stays on the
@@ -161,6 +166,7 @@ export async function createAiConnection(db: Database, key: MasterKey, actorUser
     if ((error as { code?: string })?.code === '23505') throw new AiConnectionError("conflict", "Já existe uma conexão com esse nome.");
     throw error;
   }
+  bumpAiConfigVersion();
   return (await listAiConnections(db)).find((item) => item.id === id)!;
 }
 
@@ -193,6 +199,7 @@ export async function updateAiConnection(db: Database, key: MasterKey, actorUser
     if ((error as { code?: string })?.code === '23505') throw new AiConnectionError("conflict", "Já existe uma conexão com esse nome.");
     throw error;
   }
+  bumpAiConfigVersion();
   return (await listAiConnections(db)).find((item) => item.id === connectionId)!;
 }
 
@@ -208,6 +215,7 @@ export async function deleteAiConnection(db: Database, actorUserId: string, conn
       .bind(connectionId),
     auditStatement(db, actorUserId, null, connectionId, "ai_connection.deleted", { name: current.name, provider: current.provider }),
   ]);
+  bumpAiConfigVersion();
 }
 
 export function readSecret(payload: string, key: MasterKey) {

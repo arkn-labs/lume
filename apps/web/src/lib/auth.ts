@@ -1,10 +1,10 @@
 import 'server-only';
-import type { Pool } from 'pg';
 import { createAuth, type AuthRealm } from './auth-core';
-import { databaseBackend, database } from './database';
+import { database, requestPoolProxy } from './database';
 import { after } from 'next/server';
 import { personalEmailSettings, sendPersonalEmail } from './personal-chat/email-transport';
 import { captureOperationalError } from './observability/report';
+import { recordAuthBuild } from './observability/perf';
 import { turnstileEnabled, verifyTurnstile } from './turnstile';
 import { emailChangeNotice, passwordResetEmail, verificationEmail } from './auth-email';
 import { portalOtpEmail } from './client-portal/emails';
@@ -53,14 +53,22 @@ const settings = {
   ipHeaders: process.env.K5_RUNTIME === 'cloudflare' ? ['cf-connecting-ip']
     : process.env.K5_CLIENT_IP_HEADER?.trim() ? [process.env.K5_CLIENT_IP_HEADER.trim().toLowerCase()] : [],
 };
-const instances = { office: new WeakMap<Pool, ReturnType<typeof createAuth>>(), portal: new WeakMap<Pool, ReturnType<typeof createAuth>>() };
+const instances = new Map<string, ReturnType<typeof createAuth>>();
 function currentAuth(realm: AuthRealm = 'office') {
-  const pool = databaseBackend().store;
-  let instance = instances[realm].get(pool);
-  if (!instance) { instance=createAuth(pool,database,{ ...settings, realm }); instances[realm].set(pool,instance); }
+  // Key by realm and email verification mode so Worker isolates reuse one Better Auth instance
+  // across requests while tests toggling email transport still get matching behavior.
+  const verifyMode = realm === 'office' && Boolean(personalEmailSettings()) ? '1' : '0';
+  const key = `${realm}:${verifyMode}`;
+  let instance = instances.get(key);
+  if (!instance) {
+    recordAuthBuild();
+    instance = createAuth(requestPoolProxy, database, { ...settings, realm });
+    instances.set(key, instance);
+  }
   return instance;
 }
-// No sockets, promises or auth adapter state cross Cloudflare request boundaries.
+// No sockets, promises or auth adapter state cross Cloudflare request boundaries: `requestPoolProxy`
+// routes every query to the current request's AsyncLocalStorage PostgreSQL pool.
 /** The office's sessions: the landing's access and everything under /app. */
 export const auth = {
   get api() { return currentAuth().api; },

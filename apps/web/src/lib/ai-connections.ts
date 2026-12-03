@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { database } from "./database";
 import { resolveEmbeddingConfigFromDatabase } from "./ai-connections-core";
 import {
@@ -7,6 +8,8 @@ import {
 import type { AiTaskKey } from "./ai-tasks";
 import { parseCredentialKeyring } from "./platform-crypto";
 
+const requestAssignmentSnapshot = cache(() => loadAssignmentSnapshot(database, { allowIsolateCache: true }));
+
 /** The connection, model and effort that serve a task. The configuration is the platform's, the same for every office. */
 export function resolveTaskModel(task: AiTaskKey) {
   return resolveTaskModelFromDatabase(database, parseCredentialKeyring(), task);
@@ -14,7 +17,7 @@ export function resolveTaskModel(task: AiTaskKey) {
 
 /** What a task resolves to, without reading any credential: for pages that only need to know. */
 export async function planTaskModel(task: AiTaskKey) {
-  return planTask(task, await loadAssignmentSnapshot(database));
+  return planTask(task, await requestAssignmentSnapshot());
 }
 
 /** The model a queued run pinned for one of its tasks (see pinRunModelPlan). */

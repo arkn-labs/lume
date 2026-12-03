@@ -10,7 +10,6 @@ const UNREAD_POLL_MS = 60_000;
 
 /** The unread count the bell shows; other tabs and the service worker ask it to refresh. */
 export function useUnreadNotifications() {
-  const pathname = usePathname();
   const [unread, setUnread] = useState(0);
   useEffect(() => {
     let mounted = true;
@@ -43,7 +42,7 @@ export function useUnreadNotifications() {
       navigator.serviceWorker?.removeEventListener('message', onMessage);
       channel?.close();
     };
-  }, [pathname]);
+  }, []);
   return unread;
 }
 

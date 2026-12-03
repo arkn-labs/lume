@@ -96,9 +96,21 @@ export class AgentTrace {
   /** Writes one batch at a time, in order, so a step's events never land after the turn closes. */
   flush() {
     const events = this.pending.splice(0);
-    if (events.length) this.writing = this.writing.then(() => this.safely(database.batch(events.map(event => database.prepare(`INSERT INTO agent_trace_event(trace_id,seq,kind,name,at_ms,duration_ms,data)
-      SELECT ?,?,?,?,?,?,? WHERE EXISTS (SELECT 1 FROM agent_trace WHERE id=?)`)
-      .bind(this.id, event.seq, event.kind, event.name, event.atMs, event.durationMs, event.data, this.id)))));
+    if (events.length) {
+      const seqs = events.map(event => event.seq);
+      const kinds = events.map(event => event.kind);
+      const names = events.map(event => event.name);
+      const atMs = events.map(event => event.atMs);
+      const durations = events.map(event => event.durationMs);
+      const data = events.map(event => event.data);
+      this.writing = this.writing.then(() => this.safely(database.prepare(`
+        INSERT INTO agent_trace_event(trace_id,seq,kind,name,at_ms,duration_ms,data)
+        SELECT ?, u.seq, u.kind, u.name, u.at_ms, u.duration_ms, u.data
+        FROM unnest(?::int[], ?::text[], ?::text[], ?::int[], ?::int[], ?::text[])
+          AS u(seq, kind, name, at_ms, duration_ms, data)
+        WHERE EXISTS (SELECT 1 FROM agent_trace WHERE id=?)
+      `).run(this.id, seqs, kinds, names, atMs, durations, data, this.id)));
+    }
     return this.writing;
   }
 

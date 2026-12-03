@@ -139,6 +139,14 @@ export async function runChatTurn(turn: ChatTurn, writer: UIMessageStreamWriter,
   }
 }
 
+const settle = <T>(promise: Promise<T>): Promise<{ ok: true; value: T } | { ok: false; error: unknown }> =>
+  promise.then(value => ({ ok: true as const, value }), error => ({ ok: false as const, error }));
+
+function unwrapSettled<T>(result: { ok: true; value: T } | { ok: false; error: unknown }): T {
+  if (!result.ok) throw result.error;
+  return result.value;
+}
+
 async function runChatAttempt(turn: ChatTurn, writer: UIMessageStreamWriter, stop: AbortSignal, takeSteering: () => SteeringNote[], attempt: {
   messageId: string; deadline: number; delegation?: Delegation; recover?: boolean; checkpoint?: UIMessage;
 }) {
@@ -158,10 +166,48 @@ async function runChatAttempt(turn: ChatTurn, writer: UIMessageStreamWriter, sto
     const consultedLinks = new Set<string>();
     const context: WorkspaceContext = { ...workspace, invocation: 'agent', contentSources: [], signal, conversationId: id, consultedLinks,
       allowedResearchCaseId: body.caseId, allowedResearchReferenceIds: body.researchReferenceIds, permissionMode: body.permissionMode };
-    const stored = await conversation(database, owner, id);
+    const focusedId = body.document?.kind === 'artifact' ? body.document.id : undefined;
+
+    // Wave 1: load all independent conversation, scope, prompt, model, and feature-flag state in parallel.
+    const [
+      stored,
+      billingOriginResult,
+      turnScopeResult,
+      researchSourcesResult,
+      knowledgeContextResult,
+      whatsappEnabled,
+      officeLockedModules,
+      chatModelResult,
+      writingRulesResult,
+      knowledgeResult,
+      memoryBlockResult,
+      officeIdentity,
+      focused,
+      focusedPageResult,
+      previousProvenanceResult,
+      memoryResult,
+    ] = await Promise.all([
+      conversation(database, owner, id),
+      settle(turn.billingOriginId ? persistedBillingOrigin(database, owner, turn.billingOriginId) : captureBillingOrigin(owner, id)),
+      settle(authorizeMessageScope(context, body)),
+      settle(body.researchReferenceIds.length && body.caseId ? selectedResearchSources(context, body.caseId, body.researchReferenceIds) : Promise.resolve([])),
+      settle(scopeCapability(context, 'k5_knowledge_search', { caseId: body.caseId, documentIds: body.documentIds })
+        .then(scoped => assertCapabilityAllowed(scoped, 'k5_knowledge_search'))),
+      isWhatsAppEnabled(context.officeId),
+      lockedModules(context.officeId),
+      settle(resolveTaskModel('agent.chat')),
+      settle(instructionsPrompt(owner, 'chat', context.contentSources)),
+      settle(knowledgePrompt(owner, { policies: context.contentSources })),
+      settle(delegation ? Promise.resolve('') : memoryPrompt(owner)),
+      officeIdentityPrompt(owner).catch(() => ''),
+      focusedId ? ownedArtifact(database, owner, focusedId) : Promise.resolve(undefined),
+      settle(body.document?.kind === 'case-page' ? getPage(context, { caseId: body.document.caseId, pageId: body.document.id }).then(result => result.page) : Promise.resolve(null)),
+      settle(readProvenance(context, 'conversation', id)),
+      settle(readMemory(owner)),
+    ]);
     if (!stored) return;
-    context.billingOrigin = turn.billingOriginId ? await persistedBillingOrigin(database, owner, turn.billingOriginId) : await captureBillingOrigin(owner, id);
-    const turnScope = await authorizeMessageScope(context, body);
+    context.billingOrigin = unwrapSettled(billingOriginResult);
+    const turnScope = unwrapSettled(turnScopeResult);
     context.listingScope = { caseId: turnScope.caseId, documentIds: turnScope.documentIds,
       artifactId: turnScope.document?.kind === 'artifact' ? turnScope.document.id : undefined };
     const messages: UIMessage[] = stored.messages;
@@ -170,11 +216,8 @@ async function runChatAttempt(turn: ChatTurn, writer: UIMessageStreamWriter, sto
       if ('submissionId' in requestMetadata && typeof requestMetadata.submissionId === 'string') context.submissionId = requestMetadata.submissionId;
       if ('generationId' in requestMetadata && typeof requestMetadata.generationId === 'string') context.generationId = requestMetadata.generationId;
     }
-    const researchSources = body.researchReferenceIds.length && body.caseId
-      ? await selectedResearchSources(context, body.caseId, body.researchReferenceIds) : [];
-
-    const knowledgeContext = await assertCapabilityAllowed(await scopeCapability(context, 'k5_knowledge_search',
-      { caseId: body.caseId, documentIds: body.documentIds }), 'k5_knowledge_search');
+    const researchSources = unwrapSettled(researchSourcesResult);
+    const knowledgeContext = unwrapSettled(knowledgeContextResult);
     const scopeDocuments = body.documentIds.length
       ? (await Promise.all(body.documentIds.map(async documentId => {
           const access = await assertCapabilityAllowed(await documentAccess(knowledgeContext, documentId), 'k5_vault_get_document');
@@ -205,7 +248,7 @@ async function runChatAttempt(turn: ChatTurn, writer: UIMessageStreamWriter, sto
       waitingForApproval = true;
       approvals.push(request);
     }, {
-      whatsappEnabled: await isWhatsAppEnabled(context.officeId), lockedModules: await lockedModules(context.officeId),
+      whatsappEnabled, lockedModules: officeLockedModules,
       readOnly: Boolean(checkpoint),
       beforeWrite: delegation ? async callId => {
         if (waitingForApproval || question || untrackedWrite || writes.size) {
@@ -224,39 +267,39 @@ async function runChatAttempt(turn: ChatTurn, writer: UIMessageStreamWriter, sto
         }
       } : undefined,
     });
-    const chatModel = await resolveTaskModel('agent.chat');
+    const chatModel = unwrapSettled(chatModelResult);
     const provider = chatModel.provider;
-    const [writingRules, knowledge, memoryBlock, officeIdentity] = await Promise.all([
-      instructionsPrompt(owner, 'chat', context.contentSources),
-      knowledgePrompt(owner, { policies: context.contentSources }),
-      delegation ? Promise.resolve('') : memoryPrompt(owner),
-      officeIdentityPrompt(owner).catch(() => ''),
-    ]);
-    const focusedId = body.document?.kind === 'artifact' ? body.document.id : undefined;
-    const focused = focusedId ? await ownedArtifact(database, owner, focusedId) : undefined;
-    const focusedPage = body.document?.kind === 'case-page' ? (await getPage(context, { caseId: body.document.caseId, pageId: body.document.id })).page : null;
+    const writingRules = unwrapSettled(writingRulesResult);
+    const knowledge = unwrapSettled(knowledgeResult);
+    const memoryBlock = unwrapSettled(memoryBlockResult);
+    const focusedPage = unwrapSettled(focusedPageResult);
     let documentFocus = focused ? documentFocusPrompt(focused, body.selection?.excerpt) : focusedPage
       ? `Nota do caso aberta: caseId=${focusedPage.caseId}, pageId=${focusedPage.id}, versão=${focusedPage.version}.` : '';
-    const previousProvenance = await readProvenance(context, 'conversation', id);
-    const observedFiles = new Map<string, Awaited<ReturnType<typeof observeVaultFile>>>();
-    for (const doc of scopeDocuments) {
-      const file = await observeVaultFile(context.userId, doc.id);
-      observedFiles.set(doc.id, file);
-      context.contentSources!.push(file.policy);
-    }
-    for (const ref of body.researchReferenceIds) context.contentSources!.push((await observeResearch(context.userId, ref, body.caseId!)).policy);
-    if (focusedPage) context.contentSources!.push((await observePage(context.userId, focusedPage.id, focusedPage.caseId)).policy);
-    if (focusedId) context.contentSources!.push(await artifactPolicy(context, focusedId));
+    const previousProvenance = unwrapSettled(previousProvenanceResult);
+    const memory = unwrapSettled(memoryResult);
+
+    // Wave 2: observe all selected files, research references, focused targets, and dependencies in parallel.
+    const [observedList, observedResearchList, observedPage, focusedArtifactPol, focusProvenance, docDeps] = await Promise.all([
+      Promise.all(scopeDocuments.map(async doc => [doc.id, await observeVaultFile(context.userId, doc.id)] as const)),
+      Promise.all(body.researchReferenceIds.map(ref => observeResearch(context.userId, ref, body.caseId!))),
+      focusedPage ? observePage(context.userId, focusedPage.id, focusedPage.caseId) : Promise.resolve(null),
+      focusedId ? artifactPolicy(context, focusedId) : Promise.resolve(null),
+      focusedId ? artifactProvenance(context, focusedId) : Promise.resolve({ complete: true, dependencies: [] }),
+      documentDependencies(scopeDocuments.map(doc => doc.id)),
+    ]);
+    const observedFiles = new Map<string, Awaited<ReturnType<typeof observeVaultFile>>>(observedList);
+    for (const [, file] of observedList) context.contentSources!.push(file.policy);
+    for (const item of observedResearchList) context.contentSources!.push(item.policy);
+    if (observedPage) context.contentSources!.push(observedPage.policy);
+    if (focusedArtifactPol) context.contentSources!.push(focusedArtifactPol);
     context.contentSources!.push(uncertainPolicy(context.userId));
-    const focusProvenance = focusedId ? await artifactProvenance(context, focusedId) : { complete: true, dependencies: [] };
     await sourceAccess(context.userId, focusProvenance.dependencies);
-    const memory = await readMemory(owner);
     memoryBefore = memory.memory;
     await recordProvenance(context, 'conversation', id, {
       complete: (previousProvenance?.complete ?? (messages.length === 1 && messages[0].role === 'user'))
         && focusProvenance.complete && !knowledge && !memoryBlock && !memory.memory && !writingRules
         && !body.attachments.length && !messages.some(message => message.parts.some(part => part.type === 'data-attachment')),
-      dependencies: mergeDependencies(await documentDependencies(scopeDocuments.map(doc => doc.id)), focusProvenance.dependencies,
+      dependencies: mergeDependencies(docDeps, focusProvenance.dependencies,
         focusedPage ? [{ kind: 'page', id: focusedPage.id, caseId: focusedPage.caseId }] : [], body.caseId ? [{ kind: 'case', id: body.caseId }] : []),
     });
     // Steering the person sends mid-turn: read into the prompt at the next model call, announced to

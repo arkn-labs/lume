@@ -17,6 +17,7 @@ import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { useSaveDocumentsBeforeExit } from '@/components/document/document-drafts-provider';
+import { useWorkspacePrefetch } from '@/lib/query/prefetch';
 import { useLumeWorkspace } from './workspace-context';
 
 export type WorkspaceMenuProps = {
@@ -32,6 +33,7 @@ export function WorkspaceMenu({ officeName, person, platformAdmin, whatsappEnabl
   const pathname = usePathname();
   const params = useSearchParams();
   const router = useRouter();
+  const prefetch = useWorkspacePrefetch();
   const saveBeforeExit = useSaveDocumentsBeforeExit();
   const [open, setOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
@@ -70,7 +72,7 @@ export function WorkspaceMenu({ officeName, person, platformAdmin, whatsappEnabl
       navigator.serviceWorker?.removeEventListener('message', onMessage);
       channel?.close();
     };
-  }, [pathname]);
+  }, []);
 
   const reportsRequested = params.get('feedback') === 'relatos';
   const notificationsRequested = params.get('notificacoes') === '1';
@@ -114,10 +116,14 @@ export function WorkspaceMenu({ officeName, person, platformAdmin, whatsappEnabl
           <nav aria-label="Módulos" className="grid max-h-[60dvh] overflow-y-auto">
             {appNavigation.filter(item => item.slug !== 'vault' && navIsReleased(item) && (item.slug !== 'whatsapp' || whatsappEnabled) && (item.slug !== 'ads' || adsEnabled)).map(item => {
               const Icon = navIcons[item.slug];
-              return <button key={item.slug} type="button" className="lume-menu-row" onClick={() => {
-                if (item.slug === 'agents') { setOpen(false); controller.dispatch({ type: 'mode', mode: 'focused' }); }
-                else go(moduleHref(item.slug));
-              }}><Icon className="size-4" aria-hidden="true" /><span>{item.label}</span>{navIsBeta(item) && <BetaLabel className="ml-auto" />}</button>;
+              const targetHref = item.slug === 'agents' ? null : moduleHref(item.slug);
+              return <button key={item.slug} type="button" className="lume-menu-row"
+                onMouseEnter={() => { if (targetHref) prefetch(targetHref); }}
+                onFocus={() => { if (targetHref) prefetch(targetHref); }}
+                onClick={() => {
+                  if (item.slug === 'agents') { setOpen(false); controller.dispatch({ type: 'mode', mode: 'focused' }); }
+                  else go(targetHref!);
+                }}><Icon className="size-4" aria-hidden="true" /><span>{item.label}</span>{navIsBeta(item) && <BetaLabel className="ml-auto" />}</button>;
             })}
             {platformAdmin && <button type="button" className="lume-menu-row" onClick={() => go(adminNavigation.href)}><ShieldCheckIcon className="size-4" />{adminNavigation.label}</button>}
           </nav>

@@ -13,7 +13,9 @@ import { CanvasLoading } from './canvas-loading';
 import { useDocumentDrafts } from '@/components/document/document-drafts-provider';
 import { authClient } from '@/lib/auth-client';
 import type { Modalities } from '@/lib/ai-modalities';
-import { CanvasResourceReadError, canonicalCanvasHref, destinationMode, isDocumentHref, LumeWorkspaceController, MAX_PLACES, openPanelMode, resourceKey, restoreTabHrefs, tabStorageKey, withConversation, type CanvasResource, type PanelMode, type ResourceAccess } from '@/lib/lume-workspace';
+import { CanvasResourceReadError, canonicalCanvasHref, destinationMode, isDocumentHref, localModuleResource, LumeWorkspaceController, MAX_PLACES, openPanelMode, resourceKey, restoreTabHrefs, tabStorageKey, withConversation, type CanvasResource, type PanelMode, type ResourceAccess } from '@/lib/lume-workspace';
+import { isExtraModule } from '@/lib/navigation';
+import { recordSessionVerified, resetSessionVerification, shouldVerifySession } from '@/lib/query/session-activity';
 import { WorkspaceContext, type CanvasLayout, type WorkspaceActions } from './workspace-context';
 import type { WorkspaceMenuProps } from './workspace-menu';
 import { OfficeShell } from '@/components/shell/office-shell';
@@ -29,14 +31,27 @@ const subscribeMobile = (listener: () => void) => {
 };
 const isMobile = () => window.matchMedia('(max-width: 767px)').matches;
 
+const PRUNE_COOLDOWN_MS = 15_000;
+
 function useNavigationSession(href: string) {
   const router = useRouter();
   useEffect(() => {
     let live = true;
-    void authClient.getSession().then(({ data, error }) => {
-      if (live && !error && !data) { window.dispatchEvent(new Event('lume:session-ended')); router.replace(SIGN_IN_PATH); router.refresh(); }
-    }).catch(() => {});
-    return () => { live = false; };
+    const verify = () => {
+      if (!shouldVerifySession()) return;
+      void authClient.getSession().then(({ data, error }) => {
+        if (!live || error) return;
+        if (data) { recordSessionVerified(); return; }
+        resetSessionVerification();
+        window.dispatchEvent(new Event('lume:session-ended'));
+        router.replace(SIGN_IN_PATH);
+        router.refresh();
+      }).catch(() => {});
+    };
+    verify();
+    const onVisible = () => { if (document.visibilityState === 'visible') verify(); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => { live = false; document.removeEventListener('visibilitychange', onVisible); };
   }, [href, router]);
 }
 
@@ -131,16 +146,20 @@ export function LumeWorkspace({ identity, aiNoticeAccepted, modalities, children
     if (controller.invalidateResource(access)) clearRevokedDrafts(previousTabs, access.resource);
   }, [controller, clearRevokedDrafts]);
 
+  const lastPrunedAt = useRef(0);
+
   const resolveResource = useCallback(async (requested: string, remember = true) => {
     const target = canonicalCanvasHref(requested);
     if (!target) throw new Error('Destino inválido para o canvas.');
     const previousTabs = controller.getSnapshot().tabs;
+    const local = localModuleResource(target);
     const result = await controller.resolveResource(target, async () => {
+      if (local) return local;
       const response = await fetch(`/api/canvas/resource?href=${encodeURIComponent(target)}`, { cache: 'no-store' });
       if (!response.ok) throw new CanvasResourceReadError(response.status);
       return ((await response.json()) as { resource: CanvasResource }).resource;
     }, remember).catch(cause => {
-      if (cause instanceof CanvasResourceReadError && cause.status === 401) { window.dispatchEvent(new Event('lume:session-ended')); router.replace(SIGN_IN_PATH); router.refresh(); }
+      if (cause instanceof CanvasResourceReadError && cause.status === 401) { resetSessionVerification(); window.dispatchEvent(new Event('lume:session-ended')); router.replace(SIGN_IN_PATH); router.refresh(); }
       throw cause;
     });
     if (result.status === 'revoked') {
@@ -150,15 +169,20 @@ export function LumeWorkspace({ identity, aiNoticeAccepted, modalities, children
     return result.status === 'authorized' ? result.resource : null;
   }, [controller, clearRevokedDrafts, router]);
 
-  /** Asks the server again about open tabs and selected sources, and drops what it now denies. */
+  /** Asks the server again about open dynamic tabs and selected sources, and drops what it now denies. */
   const pruneRevoked = useCallback(async (tabs: readonly { href: string }[]) => {
+    const dynamicTabs = tabs.filter(tab => !localModuleResource(tab.href));
+    const selected = controller.getSnapshot().sources;
+    if (!dynamicTabs.length && !selected.documentIds.length && !(selected.caseId && selected.researchReferenceIds.length)) return;
+    const now = Date.now();
+    if (now - lastPrunedAt.current < PRUNE_COOLDOWN_MS) return;
+    lastPrunedAt.current = now;
     const denied = (cause: unknown) => cause instanceof CanvasResourceReadError && (cause.status === 403 || cause.status === 404);
     try {
-      await Promise.all(tabs.map(async tab => {
+      await Promise.all(dynamicTabs.map(async tab => {
         try { await resolveResource(tab.href, false); }
         catch (cause) { if (!denied(cause)) throw cause; }
       }));
-      const selected = controller.getSnapshot().sources;
       const documents = await Promise.all(selected.documentIds.map(async id => {
         try { return await resolveResource(`/app/vault/files/${encodeURIComponent(id)}`, false) ? id : null; }
         catch (cause) { if (denied(cause)) return null; throw cause; }
@@ -211,15 +235,20 @@ export function LumeWorkspace({ identity, aiNoticeAccepted, modalities, children
       ? leavesRef.current.find(leaf => leaf.href === canonical) : undefined;
     if (retained) {
       intent.current = null; setLoading(false);
-      // The server confirms access before the mounted canvas shows again: a place revoked since it was
-      // last on screen closes instead. Nothing after the check may count as a newer authorization.
-      let checked: CanvasResource | null;
-      try { checked = await resolveResource(retained.href, false); }
-      catch (cause) {
-        if (requestSerial === serial.current) setError(cause instanceof Error ? cause.message : 'Não foi possível abrir o recurso.');
-        return false;
+      const localRetained = localModuleResource(retained.href);
+      const instantModule = Boolean(localRetained && localRetained.kind === 'module' && !isExtraModule(localRetained.slug));
+      // Dynamic resources (cases, documents, files) and gated/extra modules confirm access with the
+      // server before showing again. Standard mounted modules switch immediately (< 16 ms) and rely
+      // on TanStack Query for background data freshness without forcing an RSC layout roundtrip.
+      if (!instantModule) {
+        let checked: CanvasResource | null;
+        try { checked = await resolveResource(retained.href, false); }
+        catch (cause) {
+          if (requestSerial === serial.current) setError(cause instanceof Error ? cause.message : 'Não foi possível abrir o recurso.');
+          return false;
+        }
+        if (!checked || requestSerial !== serial.current || resourceKey(checked) !== resourceKey(retained.resource)) return false;
       }
-      if (!checked || requestSerial !== serial.current || resourceKey(checked) !== resourceKey(retained.resource)) return false;
       const access = controller.captureResourceAccess(retained.resource);
       if (!await saveOpen()) {
         if (requestSerial === serial.current) setError('Salve ou resolva o conflito do documento antes de abrir outro recurso.');
@@ -240,12 +269,14 @@ export function LumeWorkspace({ identity, aiNoticeAccepted, modalities, children
         if (replace) window.history.replaceState(null, '', address);
         else window.history.pushState(null, '', address);
       }
-      const nonce = crypto.randomUUID();
-      intent.current = { href: retained.href, nonce, serial: requestSerial, access: controller.captureResourceAccess(resource), quiet: true };
-      const refresh = new URL(retained.href, window.location.origin);
-      if (named) refresh.searchParams.set('conversationId', named);
-      refresh.searchParams.set('__canvas', nonce);
-      router.replace(refresh.pathname + refresh.search, { scroll: false });
+      if (!instantModule) {
+        const nonce = crypto.randomUUID();
+        intent.current = { href: retained.href, nonce, serial: requestSerial, access: controller.captureResourceAccess(resource), quiet: true };
+        const refresh = new URL(retained.href, window.location.origin);
+        if (named) refresh.searchParams.set('conversationId', named);
+        refresh.searchParams.set('__canvas', nonce);
+        router.replace(refresh.pathname + refresh.search, { scroll: false });
+      }
       return true;
     }
     const nonce = crypto.randomUUID();

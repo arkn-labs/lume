@@ -70,20 +70,24 @@ export async function createChatAttachment(owner: Owner, conversationId: string,
 /** References are scoped to both the conversation and its owner; the browser supplies no paths or text. */
 export async function resolveChatAttachments(owner: Owner, conversationId:string, messageId:string, ids:string[]) {
   if (ids.length>MAX_CHAT_ATTACHMENTS || new Set(ids).size!==ids.length) throw new CapabilityError('INVALID','Anexe até seis arquivos diferentes por mensagem.');
+  if (!ids.length) return [];
+  const found = await database.prepare('SELECT * FROM ai_chat_attachment WHERE id = ANY(?::text[]) AND office_id=? AND user_id=?')
+    .all<ChatAttachmentRow>(ids, owner.officeId, owner.userId);
+  const byId = new Map(found.map(row => [row.id, row]));
   const rows:ChatAttachmentRow[]=[];
   for (const id of ids) {
-    const row=await ownedChatAttachment(owner,id);
+    const row = byId.get(id);
     if (!row || row.conversation_id!==conversationId || (row.message_id && row.message_id!==messageId)) throw new CapabilityError('NOT_FOUND','Anexo indisponível nesta mensagem.');
     rows.push(row);
   }
   return rows;
 }
 export async function claimChatAttachments(owner: Owner, conversationId:string, messageId:string, rows:ChatAttachmentRow[]) {
-  for (const row of rows) {
-    const result=await database.prepare(`UPDATE ai_chat_attachment SET message_id=? WHERE id=? AND conversation_id=? AND office_id=? AND user_id=? AND (message_id IS NULL OR message_id=?)`)
-      .run(messageId,row.id,conversationId,owner.officeId,owner.userId,messageId);
-    if (!result.changes) throw new CapabilityError('CONFLICT','O anexo mudou durante o envio. Tente novamente.');
-  }
+  if (!rows.length) return;
+  const ids = [...new Set(rows.map(row => row.id))];
+  const result = await database.prepare(`UPDATE ai_chat_attachment SET message_id=? WHERE id = ANY(?::text[]) AND conversation_id=? AND office_id=? AND user_id=? AND (message_id IS NULL OR message_id=?)`)
+    .run(messageId, ids, conversationId, owner.officeId, owner.userId, messageId);
+  if (result.changes !== ids.length) throw new CapabilityError('CONFLICT','O anexo mudou durante o envio. Tente novamente.');
 }
 export async function removeChatAttachment(owner:Owner,id:string) {
   const row=await database.prepare('DELETE FROM ai_chat_attachment WHERE id=? AND office_id=? AND user_id=? AND message_id IS NULL RETURNING *').get<ChatAttachmentRow>(id,owner.officeId,owner.userId);

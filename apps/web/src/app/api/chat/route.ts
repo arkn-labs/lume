@@ -1,6 +1,7 @@
 import type { UIMessage } from 'ai';
 import { chatRequestSchema } from '@/lib/chat-contract';
 import { captureOperationalError } from '@/lib/observability/report';
+import { measurePerfPhase } from '@/lib/observability/perf';
 import { database, withTransaction } from '@/lib/database';
 import { apiWorkspace, apiError, ApiError, limitedJson } from '@/lib/workspace-api';
 import { conversation, mergeHistory } from '@/lib/ai-store';
@@ -38,12 +39,15 @@ export async function POST(request: Request) {
     const body = parsed.data;
     const id = body.conversationId ?? body.id;
     if (!id) throw new ApiError(400, 'Selecione uma conversa.');
-    const owner = { officeId: (office).officeId, userId: user.id, billingOrigin: await captureBillingOrigin({ officeId: office.officeId, userId: user.id }, id) };
-    const stored = await conversation(database, owner, id);
+    const baseOwner = { officeId: office.officeId, userId: user.id };
+    const [billingOrigin, stored] = await measurePerfPhase('chat_admit', () => Promise.all([
+      captureBillingOrigin(baseOwner, id),
+      conversation(database, baseOwner, id),
+    ]));
     if (!stored) throw new ApiError(404, 'Conversa não encontrada.');
+    const owner = { ...baseOwner, billingOrigin };
     const original = stored.messages.find(message => message.id === body.message.id && message.role === 'user');
     const attachmentIds = original ? original.parts.flatMap(part => part.type === 'data-attachment' && part.data && typeof part.data === 'object' && 'id' in part.data ? [String(part.data.id)] : []) : body.attachmentIds;
-    const chatAttachments = await resolveChatAttachments(owner,id,body.message.id,attachmentIds);
     if (body.message.role !== 'user') throw new ApiError(400, 'Envie uma mensagem.');
     const text = (original ?? body.message).parts.flatMap(part => part.type === 'text' && 'text' in part && typeof part.text === 'string' ? [part.text] : []).join('\n').trim();
     if (!text || text.length > 20000) throw new ApiError(400, 'Escreva uma mensagem de até 20 mil caracteres.');
@@ -51,11 +55,14 @@ export async function POST(request: Request) {
     let requestedScope;
     try { requestedScope = requestedMessageScope(stored.messages, body.message.id, body.trigger, body); }
     catch (error) { throw new ApiError(400, error instanceof Error ? error.message : 'Confira o contexto do pedido.'); }
-    const scope = await authorizeMessageScope(context, requestedScope);
-    const config = await planTaskModel('agent.chat');
+    const [chatAttachments, scope, config] = await measurePerfPhase('chat_admit', () => Promise.all([
+      resolveChatAttachments(owner, id, body.message.id, attachmentIds),
+      authorizeMessageScope(context, requestedScope),
+      planTaskModel('agent.chat'),
+      // Checked before the message is stored, so a refused turn leaves no unanswered message behind.
+      assertUsage(owner.officeId, owner.userId),
+    ]));
     if (config.status !== 'ready') throw new ApiError(503, 'A Justisia está indisponível no momento. Peça ao administrador para conferir a configuração de IA.');
-    // Checked before the message is stored, so a refused turn leaves no unanswered message behind.
-    await assertUsage(owner.officeId, owner.userId);
 
     const lease = await withTransaction(tx => admitTurn(tx, owner, id));
     try {
@@ -73,20 +80,26 @@ export async function POST(request: Request) {
             captureOperationalError(error, 'chat.audio.transcription');
             throw new ApiError(502, 'Não foi possível transcrever o áudio. Tente de novo ou escreva a mensagem.');
           })))).filter(Boolean);
+      const addedAttachments: typeof chatAttachments = [];
       if (!original) for (const item of body.attachments.filter(item => item.mediaType.startsWith('image/'))) {
         const extension = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif' }[item.mediaType];
         if (!extension) throw new ApiError(400, 'Formato de imagem não suportado.');
         const attachment = await createChatAttachment(owner, id, new File([Buffer.from(item.data, 'base64')], `Imagem.${extension}`, { type: item.mediaType }));
-        chatAttachments.push(...await resolveChatAttachments(owner, id, body.message.id, [attachment.id]));
+        addedAttachments.push(...await resolveChatAttachments(owner, id, body.message.id, [attachment.id]));
       }
-      await claimChatAttachments(owner, id, body.message.id, chatAttachments);
+      if (addedAttachments.length) {
+        chatAttachments.push(...addedAttachments);
+        await claimChatAttachments(owner, id, body.message.id, addedAttachments);
+      }
       const normalizedText = [text, ...spoken.map(item => `[Áudio] ${item}`)].join('\n\n');
       const priorSubmission = original?.metadata && typeof original.metadata === 'object' && 'submissionId' in original.metadata ? String(original.metadata.submissionId) : undefined;
-      const submissionId = original && !priorSubmission ? undefined : await recordPersonRequest(context, id, body.message.id, normalizedText, scope, chatAttachments, { continuationId: body.sharedProposalId });
+      const [submissionId, current] = await Promise.all([
+        original && !priorSubmission ? Promise.resolve(undefined) : recordPersonRequest(context, id, body.message.id, normalizedText, scope, chatAttachments, { continuationId: body.sharedProposalId }),
+        conversation(database, owner, id),
+      ]);
       const priorGeneration = original?.metadata && typeof original.metadata === 'object' && 'generationId' in original.metadata ? String(original.metadata.generationId) : undefined;
       const generationId = body.trigger === 'regenerate-message' ? lease.token : priorGeneration ?? body.message.id;
       const input: UIMessage = { id: body.message.id, role: 'user', metadata: { lumeScope: scope, submissionId, generationId }, parts: [{ type: 'text', text: [text, ...spoken.map(item => `[Áudio] ${item}`)].join('\n\n') }, ...chatAttachments.map(item => attachmentPart(publicChatAttachment(item))), ...((scope.mentions ?? []).map(mentionPart))] };
-      const current = await conversation(database, owner, id);
       if (!current || !await writeTurnHistory(owner, id, lease, mergeHistory(current.messages, input))) throw new TurnFenced();
       await startChatRun({
         workspace: { userId: context.userId, officeId: context.officeId, sessionId: context.sessionId },

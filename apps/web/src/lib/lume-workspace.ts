@@ -169,6 +169,19 @@ export function moduleResource(href: string): CanvasResource | null {
   return utility ? { kind: 'module', slug: slug as 'admin' | 'profile' | 'tutorial', href: canonical, title: utility.label } : null;
 }
 
+const SERVER_GATED_MODULES = new Set<string>(['admin', 'whatsapp', 'ads']);
+
+/**
+ * Deterministic canvas metadata for standard office modules whose visibility does not depend on
+ * dynamic entity ACLs or feature-flag rollouts. Server RSC routes and API endpoints still enforce
+ * session, terms, plan, and extra-module access on every request.
+ */
+export function localModuleResource(href: string): CanvasResource | null {
+  const resource = moduleResource(href);
+  if (!resource || resource.kind !== 'module') return null;
+  return SERVER_GATED_MODULES.has(resource.slug) ? null : resource;
+}
+
 /** A canvas view: the pathname and the query parameters that change what the screen shows. */
 export function canvasViewKey(href: string) {
   const url = new URL(href, 'https://lume.invalid');

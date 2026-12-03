@@ -24,7 +24,7 @@ class ChatRunObject extends DurableObject<ChatRunEnv> {
   private run: ChatRun | undefined;
 
   async start(turn: ChatTurn) {
-    const pool = createPostgresPool(this.env.HYPERDRIVE.connectionString, { max: 3, idleTimeoutMillis: 0 });
+    const pool = createPostgresPool(this.env.HYPERDRIVE.connectionString, { max: 6, idleTimeoutMillis: 0 });
     const run = await withPostgres(pool, () => nextRun(() => this.run, run => { this.run = run; }, turn)).catch(async error => {
       await pool.end().catch(() => undefined);
       throw error;

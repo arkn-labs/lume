@@ -9,6 +9,7 @@ import { createPostgresPool } from '../lib/db/postgres';
 import { closePoolWithResponse } from '../lib/db/request';
 import { withSecurityHeaders, withSignPagePrivacy } from '../lib/security-headers';
 import { dueProcessors } from '../lib/processor-schedule';
+import { attachServerTiming, withRequestPerf } from '../lib/observability/perf';
 import { captureOperationalError, observeSchedule } from '../lib/observability/report';
 import { tutorialVideoResponse } from '../lib/tutorial-video-response';
 import { withTrademarkEnvironment } from '../lib/research/trademarks/environment';
@@ -65,11 +66,12 @@ export default withSentry<WebEnv>(env => serverOptions('web', env), {
     } finally { await pool.end(); }
     });
   },
-  async fetch(request: Request, env: CloudflareEnv & WhatsAppEnvironment & PersonalChatEnvironment & { HYPERDRIVE: { connectionString:string } }, ctx: { waitUntil(promise:Promise<unknown>):void }) {
+  async fetch(request: Request, env: CloudflareEnv & WhatsAppEnvironment & PersonalChatEnvironment & { HYPERDRIVE: { connectionString:string }; K5_SERVER_TIMING?: string; NODE_ENV?: string }, ctx: { waitUntil(promise:Promise<unknown>):void }) {
     const { pathname } = new URL(request.url);
     if (/^\/(?:tutorial\/videos\/[a-z0-9-]+\/video|media\/[a-z0-9-]+)\.mp4$/.test(pathname)) return withSecurityHeaders(await tutorialVideoResponse(request, env.ASSETS));
     const pool = createPostgresPool(env.HYPERDRIVE.connectionString, { max:5, idleTimeoutMillis:0 });
-    return withPostgres(pool, () => withTrademarkEnvironment(env, () => withAdsEnvironment(env, () => withWhatsAppEnvironment(env, () => withPersonalChatEnvironment(env, async () => {
+    const emitTiming = env.K5_SERVER_TIMING === '1' || env.NODE_ENV !== 'production';
+    return withRequestPerf(() => withPostgres(pool, () => withTrademarkEnvironment(env, () => withAdsEnvironment(env, () => withWhatsAppEnvironment(env, () => withPersonalChatEnvironment(env, async () => {
       try {
         const response = await withSignBackgroundRunner(async task => {
           // A resposta pode fechar o pool HTTP antes de a assinatura ou o e-mail terminar.
@@ -77,8 +79,8 @@ export default withSentry<WebEnv>(env => serverOptions('web', env), {
           try { await withPostgres(backgroundPool, task); }
           finally { await backgroundPool.end(); }
         }, () => handler.fetch(request,env,ctx));
-        return withSecurityHeaders(closePoolWithResponse(withSignPagePrivacy(pathname, response),pool,promise=>ctx.waitUntil(promise)));
+        return withSecurityHeaders(attachServerTiming(closePoolWithResponse(withSignPagePrivacy(pathname, response),pool,promise=>ctx.waitUntil(promise)), emitTiming));
       } catch (error) { await pool.end(); throw error; }
-    })))));
+    }))))));
   },
 });

@@ -255,9 +255,11 @@ export function createAuth(store: AuthStore, db: Database, settings: { secret: s
         if (realm === "portal" && (BLOCKED_PORTAL_OTP_PATHS.has(ctx.path) || ctx.path === "/change-email")) {
           throw new APIError("NOT_FOUND", { code: "NOT_FOUND", message: "Rota indisponível." });
         }
+        // `/get-session` reads the session in its own handler; checking it here too doubles DB queries
+        // on every authenticated request. Realm enforcement runs in `hooks.after` and the `api.getSession` wrapper.
+        if (ctx.path === "/get-session") return;
         const activeSession = await getRealmSession(ctx);
         if (activeSession === "WRONG_REALM") {
-          if (ctx.path === "/get-session") return ctx.json(null);
           throw new APIError("UNAUTHORIZED", { code: "INVALID_SESSION_REALM", message: "Sessão inválida para este ambiente." });
         }
         if (realm === "portal" && ctx.path === "/email-otp/send-verification-otp") {
@@ -360,6 +362,11 @@ export function createAuth(store: AuthStore, db: Database, settings: { secret: s
       // The account's own trail (docs/plano-auditoria-escritorio.md, frente 2): entries, failures,
       // password and e-mail changes. Recording never fails the request.
       after: createAuthMiddleware(async (ctx) => {
+        if (ctx.path === '/get-session') {
+          const returned = ctx.context.returned as { session?: { realm?: unknown } } | null | undefined;
+          if (returned && returned.session?.realm !== realm) return ctx.json(null);
+          return;
+        }
         const failed = ctx.context.returned instanceof APIError;
         const created = ctx.context.newSession;
         if ((ctx.path === '/sign-in/email' || ctx.path === '/sign-up/email' || ctx.path === '/portal/accept-invite') && !failed && created) {

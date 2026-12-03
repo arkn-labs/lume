@@ -1,5 +1,6 @@
 import 'server-only';
 import { captureOperationalError } from './observability/report';
+import { measurePerfPhase } from './observability/perf';
 import { getSession, requireWorkspace } from './session';
 import { auth } from './auth';
 import { ensureOfficeForUser, findOfficeForUser } from './offices';
@@ -14,20 +15,52 @@ import { CapabilityError, statusForCapabilityError } from './capabilities/errors
 import { isTrustedOrigin } from './trusted-origins';
 import { ApiError } from './api-error';
 import { assertTermsAccepted } from './legal-acceptance';
-import { assertModuleOpen, moduleOfApiPath } from './billing/modules';
-import { assertPlanAccess } from './billing/plan-access';
+import { assertModuleOpen, ModuleLockedError, moduleOfApiPath } from './billing/modules';
+import { assertPlanAccess, openWhenExpired, planOpen, PlanRequiredError } from './billing/plan-access';
+import { loadWorkspaceGuard } from './workspace-guard';
 
 export { ApiError } from './api-error';
 
-export async function apiWorkspace(request: Request, write = false) {
-  const session = await getSession();
-  if (!session) throw new ApiError(401, 'Entre novamente para continuar.');
+const TERMS_REQUIRED_MESSAGE = 'Para continuar, aceite os Termos de uso e a Política de privacidade.';
+
+async function resolveGuardedWorkspace(
+  request: Request,
+  session: NonNullable<Awaited<ReturnType<typeof getSession>>>,
+  write: boolean,
+  mode: 'standard' | 'personal',
+) {
+  const { pathname } = new URL(request.url);
+  const extraModule = moduleOfApiPath(pathname);
+  const guard = await loadWorkspaceGuard(database, session.user.id, extraModule);
+  if (guard) {
+    if (!guard.termsAccepted) throw new ApiError(403, TERMS_REQUIRED_MESSAGE);
+    if (write && !isTrustedOrigin(request.headers.get('origin'))) throw new ApiError(403, 'Origem não autorizada.');
+    if (!openWhenExpired(pathname) && !planOpen(guard.plan)) throw new PlanRequiredError(guard.plan);
+    if (extraModule && !guard.moduleOpen) throw new ModuleLockedError(extraModule);
+    return { user: session.user, office: guard.office, session: { id: session.session?.id } };
+  }
   await assertTermsAccepted(database, session.user.id);
-  if (session.user.accountKind === 'client' && !await findOfficeForUser(database, session.user.id)) throw new ApiError(403, 'Esta conta tem acesso ao portal do cliente.');
-  const workspace = await requireWorkspace();
+  if (mode === 'standard') {
+    if (session.user.accountKind === 'client' && !await findOfficeForUser(database, session.user.id)) {
+      throw new ApiError(403, 'Esta conta tem acesso ao portal do cliente.');
+    }
+    const workspace = await requireWorkspace();
+    if (write && !isTrustedOrigin(request.headers.get('origin'))) throw new ApiError(403, 'Origem não autorizada.');
+    await assertApiModule(request, workspace.office.officeId, workspace.user.id);
+    return workspace;
+  }
   if (write && !isTrustedOrigin(request.headers.get('origin'))) throw new ApiError(403, 'Origem não autorizada.');
-  await assertApiModule(request, workspace.office.officeId, workspace.user.id);
-  return workspace;
+  const office = await ensureOfficeForUser(database, session.user);
+  await assertApiModule(request, office.officeId, session.user.id);
+  return { user: session.user, office, session: { id: session.session?.id } };
+}
+
+export function apiWorkspace(request: Request, write = false) {
+  return measurePerfPhase('guard', async () => {
+    const session = await getSession();
+    if (!session) throw new ApiError(401, 'Entre novamente para continuar.');
+    return resolveGuardedWorkspace(request, session, write, 'standard');
+  });
 }
 
 /** An office route answers only while the plan is open, and a route of an extra module only while the office has it open. */
@@ -71,17 +104,15 @@ export function apiError(error: unknown) {
  * Automatic reads explicitly disable Better Auth's sliding refresh so polling never keeps an idle
  * session alive.
  */
-export async function apiPersonalWorkspace(request: Request, write = false) {
-  const session = await auth.api.getSession({
-    headers: request.headers,
-    query: { disableCookieCache: true, disableRefresh: true },
+export function apiPersonalWorkspace(request: Request, write = false) {
+  return measurePerfPhase('guard', async () => {
+    const session = await auth.api.getSession({
+      headers: request.headers,
+      query: { disableCookieCache: true, disableRefresh: true },
+    });
+    if (!session) throw new ApiError(401, 'Entre novamente para continuar.');
+    return resolveGuardedWorkspace(request, session, write, 'personal');
   });
-  if (!session) throw new ApiError(401, 'Entre novamente para continuar.');
-  await assertTermsAccepted(database, session.user.id);
-  if (write && !isTrustedOrigin(request.headers.get('origin'))) throw new ApiError(403, 'Origem não autorizada.');
-  const office = await ensureOfficeForUser(database, session.user);
-  await assertApiModule(request, office.officeId, session.user.id);
-  return { user: session.user, office, session: { id: session.session?.id } };
 }
 
 export async function limitedJson(request: Request, max = 256_000): Promise<unknown> {

@@ -63,7 +63,8 @@ export function TrademarkWorkspace({ initialSearchId }: { initialSearchId: strin
   useEffect(() => {
     if (!searchId || !running) return;
     const controller = new AbortController();
-    const timer = setInterval(() => {
+    const poll = () => {
+      if (document.visibilityState !== 'visible' || !navigator.onLine) return;
       void requestCapability('k5_research_get_trademark_search', { searchId }, controller.signal).then(response => {
         if (controller.signal.aborted) return;
         if (response.ok) {
@@ -72,8 +73,10 @@ export function TrademarkWorkspace({ initialSearchId }: { initialSearchId: strin
           if (!activeTrademarkRun(parsed.state)) heading.current?.focus();
         } else setError(response.error);
       });
-    }, 3000);
-    return () => { clearInterval(timer); controller.abort(); };
+    };
+    const timer = setInterval(poll, 3000);
+    document.addEventListener('visibilitychange', poll);
+    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', poll); controller.abort(); };
   }, [searchId, running]);
 
   async function submit(event: FormEvent) {

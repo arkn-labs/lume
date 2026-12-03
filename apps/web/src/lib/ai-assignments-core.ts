@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { Database } from "./database";
-import { AiConnectionError, auditStatement, readSecret, type AiProvider, type MasterKey, type ResolvedModelConfig } from "./ai-connections-core";
+import { AiConnectionError, aiConfigVersion, auditStatement, bumpAiConfigVersion, readSecret, type AiProvider, type MasterKey, type ResolvedModelConfig } from "./ai-connections-core";
 import { defaultChatModel, isChatModel } from "./ai-defaults";
 import { ASSIGNED_ONLY_PROVIDERS } from "./ai-provider-names";
 import { chatHearsAudio, modelModalities } from "./ai-modalities";
@@ -61,13 +61,32 @@ export const DEFAULT_TRANSCRIPTION_MODEL = "gpt-4o-mini-transcribe";
 const UNCONFIGURED = "Nenhuma conexão de IA ativa na plataforma.";
 const ONLY_ASSIGNED = "O Amazon Bedrock atende só as tarefas em que for escolhido. Escolha uma conexão e um modelo para esta tarefa.";
 
-export async function loadAssignmentSnapshot(db: Database): Promise<AssignmentSnapshot> {
+const ISOLATE_SNAPSHOT_TTL_MS = 15_000;
+let cachedSnapshot: { version: number; expiresAt: number; value: AssignmentSnapshot } | null = null;
+
+export function clearAssignmentSnapshotCache(): void {
+  cachedSnapshot = null;
+  bumpAiConfigVersion();
+}
+
+export async function loadAssignmentSnapshot(db: Database, options: { allowIsolateCache?: boolean } = {}): Promise<AssignmentSnapshot> {
+  // Only cache platform-global AI config (no secrets, no office data) in Cloudflare Worker isolates.
+  const useCache = Boolean(options.allowIsolateCache && process.env.K5_RUNTIME === 'cloudflare');
+  const version = aiConfigVersion();
+  if (useCache && cachedSnapshot && cachedSnapshot.version === version && cachedSnapshot.expiresAt > Date.now()) {
+    return cachedSnapshot.value;
+  }
   const [rows, connections] = await Promise.all([
     db.prepare("SELECT scope, target, model_mode, connection_id, model_id, effort_mode, reasoning_effort, updated_at, updated_by FROM ai_model_assignment").all() as Promise<AssignmentRow[]>,
     db.prepare(`SELECT id, name, provider, enabled, deleted_at IS NOT NULL AS deleted, encrypted_api_key IS NOT NULL AS has_key
       FROM ai_connection WHERE office_id IS NULL ORDER BY updated_at DESC, id`).all() as Promise<Array<{ id: string; name: string; provider: AiProvider; enabled: number; deleted: boolean; has_key: boolean }>>,
   ]);
-  return { rows, connections: connections.map(row => ({ id: row.id, name: row.name, provider: row.provider, enabled: Boolean(row.enabled), deleted: row.deleted, hasKey: row.has_key })) };
+  const snapshot: AssignmentSnapshot = {
+    rows,
+    connections: connections.map(row => ({ id: row.id, name: row.name, provider: row.provider, enabled: Boolean(row.enabled), deleted: row.deleted, hasKey: row.has_key })),
+  };
+  if (useCache) cachedSnapshot = { version, expiresAt: Date.now() + ISOLATE_SNAPSHOT_TTL_MS, value: snapshot };
+  return snapshot;
 }
 
 const rowOf = (snapshot: AssignmentSnapshot, level: Level) => snapshot.rows.find(row => row.scope === level.scope && row.target === level.target);
@@ -331,6 +350,7 @@ export async function updateModelAssignment(db: Database, actorUserId: string, i
         .bind(next.scope, next.target, next.model_mode, next.connection_id, next.model_id, next.effort_mode, next.reasoning_effort, actorUserId),
     auditStatement(db, actorUserId, null, connectionId ?? before?.connection_id ?? null, "ai_assignment.updated", details),
   ]);
+  clearAssignmentSnapshotCache();
 }
 
 /** Probes the model a level resolves to, the way its tasks call it. Provider errors are never echoed. */

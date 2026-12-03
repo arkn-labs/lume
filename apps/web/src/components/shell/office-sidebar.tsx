@@ -24,6 +24,7 @@ import type { Person } from './account-menu';
 import { opensInCanvas, type ShellAccess } from './modules';
 import { activeSidebarLink, experimentalModules, HOME_HREF as HOME, recentConversations, sectionOf, sidebarLinks } from './sidebar-items';
 import { requestNewRequest } from '@/components/inicio/new-request';
+import { useWorkspacePrefetch } from '@/lib/query/prefetch';
 import { useShell, type PanelState } from './shell-context';
 
 export const SIDEBAR_ID = 'office-sidebar';
@@ -54,9 +55,10 @@ const railButton = (active = false) => cn(
   active ? 'bg-selected text-foreground' : 'text-muted-foreground hover:bg-accent hover:text-foreground',
 );
 
-function SidebarLinkRow({ href, icon: Icon, label, active, onOpen, children }: { href: string; icon: typeof FileTextIcon; label: string; active: boolean; onOpen(href: string, label: string): void; children?: ReactNode }) {
+function SidebarLinkRow({ href, icon: Icon, label, active, onOpen, onPrefetch, children }: { href: string; icon: typeof FileTextIcon; label: string; active: boolean; onOpen(href: string, label: string): void; onPrefetch?(href: string): void; children?: ReactNode }) {
   return (
     <a href={href} aria-current={active ? 'page' : undefined} className={rowClass(active)}
+      onMouseEnter={() => onPrefetch?.(href)} onFocus={() => onPrefetch?.(href)}
       onClick={(event: MouseEvent) => { if (!opensInCanvas(event)) return; event.preventDefault(); onOpen(href, label); }}>
       <Icon className={rowIcon} aria-hidden="true" />
       <span className="min-w-0 truncate">{label}</span>
@@ -65,7 +67,7 @@ function SidebarLinkRow({ href, icon: Icon, label, active, onOpen, children }: {
   );
 }
 
-function ExperimentalMenu({ access, here, sheet, compact = false, onOpen }: { access: ShellAccess; here: string; sheet: boolean; compact?: boolean; onOpen(href: string, label: string): void }) {
+function ExperimentalMenu({ access, here, sheet, compact = false, onOpen, onPrefetch }: { access: ShellAccess; here: string; sheet: boolean; compact?: boolean; onOpen(href: string, label: string): void; onPrefetch?(href: string): void }) {
   const locked = useLockedModules();
   const modules = experimentalModules({ ...access, locked });
   const active = modules.some((item) => item.slug === here);
@@ -85,7 +87,7 @@ function ExperimentalMenu({ access, here, sheet, compact = false, onOpen }: { ac
         <ul className="flex flex-col gap-px">
           {modules.map(({ slug, href, label, icon, locked: closed }) => (
             <li key={slug}>
-              <SidebarLinkRow href={href} icon={icon} label={label} active={slug === here} onOpen={onOpen}>
+              <SidebarLinkRow href={href} icon={icon} label={label} active={slug === here} onOpen={onOpen} onPrefetch={onPrefetch}>
                 <span className="ml-auto flex shrink-0 items-center">
                   {closed ? <><LockIcon className="size-3.5 text-muted-foreground" aria-hidden="true" /><span className="sr-only">, não contratado</span></> : <BetaLabel />}
                 </span>
@@ -120,6 +122,7 @@ function ExperimentalMenu({ access, here, sheet, compact = false, onOpen }: { ac
         {modules.map(({ slug, href, label, icon: Icon, locked: closed }) => (
           <DropdownMenuItem key={slug} asChild>
             <a href={href} aria-current={slug === here ? 'page' : undefined} className={cn(slug === here && 'bg-selected font-medium')}
+              onMouseEnter={() => onPrefetch?.(href)} onFocus={() => onPrefetch?.(href)}
               onClick={(event) => { if (!opensInCanvas(event)) return; event.preventDefault(); onOpen(href, label); }}>
               <Icon aria-hidden="true" />
               <span className="min-w-0 flex-1 truncate">{label}</span>
@@ -327,15 +330,16 @@ export function OfficeSidebar(props: OfficeSidebarProps) {
   const open = panel !== 'collapsed';
   const done = () => { if (props.variant === 'sheet') props.onDone(); };
   const go = (target: string, label: string) => { done(); shell?.open(target, label); };
+  const prefetch = useWorkspacePrefetch();
   const showPanel = () => { done(); if (!open) onPanel('open'); };
 
-  if (props.variant !== 'sheet' && props.collapsed) return <CollapsedRail {...props} here={here} active={active} go={go} />;
+  if (props.variant !== 'sheet' && props.collapsed) return <CollapsedRail {...props} here={here} active={active} go={go} prefetch={prefetch} />;
 
   return (
     <aside id={sheet ? undefined : SIDEBAR_ID} aria-label="Barra lateral"
       className={cn('lume-sidebar h-full flex-col', sheet ? 'flex w-full min-w-0 bg-canvas' : 'hidden w-[232px] flex-none md:flex')}>
       <div className={cn('flex flex-none items-center px-2', sheet ? 'h-14' : 'pt-2.5 pb-1')}>
-        <SidebarLinkRow href={HOME} icon={HouseIcon} label="Início" active={here === 'command-center'} onOpen={go} />
+        <SidebarLinkRow href={HOME} icon={HouseIcon} label="Início" active={here === 'command-center'} onOpen={go} onPrefetch={prefetch} />
       </div>
       <nav aria-label="Navegação" data-tutorial="navigation" className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-2 pt-1 pb-2 [scrollbar-width:thin]">
         <ul className="flex flex-col gap-px">
@@ -348,9 +352,9 @@ export function OfficeSidebar(props: OfficeSidebarProps) {
             </li>
           )}
           {sidebarLinks.map((link) => (
-            <li key={link.id}><SidebarLinkRow href={link.href} icon={link.icon} label={link.label} active={active === link.id} onOpen={go} /></li>
+            <li key={link.id}><SidebarLinkRow href={link.href} icon={link.icon} label={link.label} active={active === link.id} onOpen={go} onPrefetch={prefetch} /></li>
           ))}
-          <li><ExperimentalMenu access={access} here={here} sheet={sheet} onOpen={go} /></li>
+          <li><ExperimentalMenu access={access} here={here} sheet={sheet} onOpen={go} onPrefetch={prefetch} /></li>
         </ul>
         <Recents chatOpen={open} onSelected={showPanel} />
       </nav>
@@ -366,13 +370,14 @@ export function OfficeSidebar(props: OfficeSidebarProps) {
  * icon with its name on hover, the way to bring the full sidebar back, and the person's menu at the
  * foot. Justisia, notifications and back/forward live in the desktop topbar.
  */
-function CollapsedRail(props: RailProps & { here: string; active: string | null; go(href: string, label: string): void }) {
-  const { access, person, pending, here, active, go, onFeedback, onLogout } = props;
+function CollapsedRail(props: RailProps & { here: string; active: string | null; go(href: string, label: string): void; prefetch(href: string): void }) {
+  const { access, person, pending, here, active, go, prefetch, onFeedback, onLogout } = props;
   return (
     <aside id={SIDEBAR_ID} aria-label="Barra lateral" className="lume-sidebar hidden h-full w-[58px] flex-none flex-col items-center md:flex">
       <div className="flex flex-none flex-col items-center gap-1 pt-2.5">
         <Hint label="Início" side="right">
           <a href={HOME} aria-label="Início" aria-current={here === 'command-center' ? 'page' : undefined}
+            onMouseEnter={() => prefetch(HOME)} onFocus={() => prefetch(HOME)}
             onClick={(event: MouseEvent) => { if (!opensInCanvas(event)) return; event.preventDefault(); go(HOME, 'Início'); }}
             className={railButton(here === 'command-center')}>
             <HouseIcon className="size-[18px]" aria-hidden="true" />
@@ -383,12 +388,13 @@ function CollapsedRail(props: RailProps & { here: string; active: string | null;
         {sidebarLinks.map(({ id, href, label, icon: Icon }) => (
           <Hint key={id} label={label} side="right">
             <a href={href} aria-label={label} aria-current={active === id ? 'page' : undefined} className={railButton(active === id)}
+              onMouseEnter={() => prefetch(href)} onFocus={() => prefetch(href)}
               onClick={(event: MouseEvent) => { if (!opensInCanvas(event)) return; event.preventDefault(); go(href, label); }}>
               <Icon className="size-[18px]" aria-hidden="true" />
             </a>
           </Hint>
         ))}
-        <ExperimentalMenu access={access} here={here} sheet={false} compact onOpen={go} />
+        <ExperimentalMenu access={access} here={here} sheet={false} compact onOpen={go} onPrefetch={prefetch} />
       </nav>
       <div className="flex flex-none flex-col items-center gap-1 pb-2.5">
         <UserMenu person={person} platformAdmin={access.platformAdmin} pending={pending} compact onFeedback={onFeedback} onLogout={onLogout} onOpen={go} onDone={() => {}} />
