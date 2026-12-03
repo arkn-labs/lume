@@ -1,0 +1,29 @@
+# The screens capturas.yaml leaves out: the rest of the office, the screens pushed over it and the sheets.
+# Run after it, signed in already, and in one appearance only: each screen costs Mac minutes.
+appId: software.lume.app
+---
+- launchApp:
+    permissions:
+      all: allow
+- extendedWaitUntil:
+    visible: "Abrir o menu"
+    timeout: 60000
+# The rest of the office, then the screens pushed over it with the system's header, then the sheets.
+- runFlow: { file: abrir.yaml, env: { LINK: "lume://processos", ALVO: ".*", NOME: 17-processos } }
+- runFlow: { file: abrir.yaml, env: { LINK: "lume://honorarios", ALVO: ".*", NOME: 18-honorarios } }
+- runFlow: { file: abrir.yaml, env: { LINK: "lume://notificacoes", ALVO: ".*", NOME: 19-notificacoes } }
+- runFlow: { file: abrir.yaml, env: { LINK: "lume://mensagens-email", ALVO: ".*", NOME: 20-emails } }
+- runFlow: { file: abrir.yaml, env: { LINK: "lume://mensagens-whatsapp", ALVO: ".*", NOME: 21-whatsapp } }
+- runFlow: { file: abrir.yaml, env: { LINK: "lume://documentos", ALVO: ".*", NOME: 22-documentos } }
+- runFlow: { file: abrir.yaml, env: { LINK: "lume://propostas", ALVO: ".*", NOME: 23-propostas } }
+- runFlow: { file: abrir.yaml, env: { LINK: "lume://memoria", ALVO: ".*", NOME: 24-memoria } }
+- runFlow: { file: abrir.yaml, env: { LINK: "lume://perfil-uso", ALVO: ".*", NOME: 25-perfil-uso } }
+- runFlow: { file: abrir.yaml, env: { LINK: "lume://perfil-acesso", ALVO: ".*", NOME: 26-perfil-acesso } }
+- runFlow: { file: abrir.yaml, env: { LINK: "lume://perfil-sobre", ALVO: ".*", NOME: 27-perfil-sobre } }
+- runFlow: { file: abrir.yaml, env: { LINK: "lume://personalizar-lume", ALVO: ".*", NOME: 28-personalizar-lume } }
+- runFlow: { file: abrir.yaml, env: { LINK: "lume://pesquisa-jurisprudencia", ALVO: ".*", NOME: 29-pesquisa-jurisprudencia } }
+- runFlow: { file: abrir.yaml, env: { LINK: "lume://pesquisa-marcas", ALVO: ".*", NOME: 30-pesquisa-marcas } }
+- runFlow: { file: abrir.yaml, env: { LINK: "lume://agenda-form", ALVO: ".*", NOME: 31-agenda-form } }
+- runFlow: { file: abrir.yaml, env: { LINK: "lume://agenda-descrever", ALVO: ".*", NOME: 32-agenda-descrever } }
+- runFlow: { file: abrir.yaml, env: { LINK: "lume://email-escrever", ALVO: ".*", NOME: 33-email-escrever } }
+- runFlow: { file: abrir.yaml, env: { LINK: "lume://honorario-form", ALVO: ".*", NOME: 34-honorario-form } }

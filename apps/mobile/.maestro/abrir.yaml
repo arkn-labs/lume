@@ -3,13 +3,25 @@
 appId: software.lume.app
 ---
 - openLink: ${LINK}
+# The system asks before a link opens the app, at least the first time; unanswered, the question stays over
+# every screen after it.
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
 - waitForAnimationToEnd:
-    timeout: 8000
+    timeout: 5000
 - runFlow:
     when:
       notVisible: ${ALVO}
     commands:
       - openLink: ${LINK}
+      - runFlow:
+          when:
+            visible: "Open"
+          commands:
+            - tapOn: "Open"
       - waitForAnimationToEnd:
-          timeout: 8000
+          timeout: 5000
 - takeScreenshot: ${PREFIXO}-${NOME}

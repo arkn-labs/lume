@@ -151,6 +151,12 @@ jobs:
             -e SENHA="$(jq -r .instance.account.password "$RUNNER_TEMP/instancia.json")" \
             capturas.yaml
 
+      # Its own step, so a capture script that stops above does not take these with it.
+      - name: Capture the rest of the screens
+        if: ${{ !cancelled() && steps.instalar.outcome == 'success' }}
+        working-directory: apps/mobile/.maestro
+        run: maestro --device "$UDID" test -e PREFIXO=escuro restante.yaml
+
       - name: Gather the screenshots
         if: ${{ !cancelled() && steps.instalar.outcome == 'success' }}
         run: |

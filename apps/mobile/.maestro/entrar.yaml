@@ -1,19 +1,22 @@
+# Signs in. Safe to run again over a failed attempt: each field is emptied before it is typed into.
 appId: software.lume.app
 ---
 - tapOn: "E-mail"
+# Typing that starts while the keyboard is still coming up loses letters.
+- waitForAnimationToEnd:
+    timeout: 3000
+- eraseText: 60
 - inputText: ${EMAIL}
 - tapOn: "Senha"
+- waitForAnimationToEnd:
+    timeout: 3000
+- eraseText: 60
 - inputText: ${SENHA}
 - takeScreenshot: ${PREFIXO}-00-entrar
 # The keyboard's own key sends the form; with the keyboard up, the button can sit under it and a tap would miss.
 - pressKey: Enter
 - waitForAnimationToEnd:
     timeout: 5000
-- runFlow:
-    when:
-      visible: "Entrar"
-    commands:
-      - tapOn: "Entrar"
 # The simulator may offer to keep the password.
 - tapOn:
     text: "Not Now"
