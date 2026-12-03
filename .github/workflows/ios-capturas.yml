@@ -54,6 +54,8 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
+          # Its automatic cache looks for a pnpm on PATH; pnpm runs through npx here.
+          package-manager-cache: false
 
       - name: Install dependencies
         run: npx -y pnpm@12.4.2 install --frozen-lockfile
