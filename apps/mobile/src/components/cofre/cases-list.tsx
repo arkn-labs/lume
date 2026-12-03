@@ -11,6 +11,7 @@ import { listCases } from '@/lib/cases';
 import { useColors } from '@/lib/theme';
 import { AlertText } from '@/components/alert-text';
 import type { ItemView } from '@/lib/view-preference';
+import { TAB_BAR_SCROLL } from '@/components/shell/glass-tabs';
 
 /**
  * The Cofre's Casos tab: the office's cases. `query` is the page's "Procurar aqui", which ignores accents and case and
@@ -62,7 +63,7 @@ export function CasesList({ query, view }: { query: string; view: ItemView }) {
   const empty = cases.length === 0 ? 'Nenhum caso no Cofre ainda.' : 'Nenhum caso com esse nome.';
   return (
     <View style={{ flex: 1 }}>
-      <FlatList
+      <FlatList {...TAB_BAR_SCROLL}
         data={shown}
         keyExtractor={item => item.id}
         keyboardShouldPersistTaps="handled"

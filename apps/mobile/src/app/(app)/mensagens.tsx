@@ -14,6 +14,7 @@ import { useMessagePoll } from '@/lib/use-message-poll';
 import { useColors } from '@/lib/theme';
 import { getStatus } from '@/lib/whatsapp';
 import { AlertText } from '@/components/alert-text';
+import { TAB_BAR_SCROLL } from '@/components/shell/glass-tabs';
 
 const glyphs = {
   in_app: { ios: 'bubble.left.and.bubble.right', android: 'forum' },
@@ -122,7 +123,7 @@ export default function MensagensScreen() {
   }
 
   return (
-    <FlatList
+    <FlatList {...TAB_BAR_SCROLL}
       style={{ flex: 1, backgroundColor: colors.background }}
       data={threads.threads}
       keyExtractor={thread => thread.id}

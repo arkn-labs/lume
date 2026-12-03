@@ -5,6 +5,7 @@ import { MoreSettings } from '@/components/profile/more-settings';
 import { ProfileHeader } from '@/components/profile/profile-header';
 import { SessionsSection } from '@/components/profile/sessions-section';
 import { useColors } from '@/lib/theme';
+import { TAB_BAR_SCROLL } from '@/components/shell/glass-tabs';
 
 /**
  * Perfil in the web's order on a phone: the person, "Sessões e dispositivos", "Seus dados", then "Mais ajustes", whose
@@ -14,7 +15,7 @@ import { useColors } from '@/lib/theme';
 export default function PerfilTab() {
   const colors = useColors();
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.background }} contentContainerStyle={{ paddingBottom: 32 }}>
+    <ScrollView {...TAB_BAR_SCROLL} style={{ flex: 1, backgroundColor: colors.background }} contentContainerStyle={{ paddingBottom: 32 }}>
       <ProfileHeader />
       <View style={{ paddingHorizontal: 16, paddingTop: 24, gap: 40 }}>
         <SessionsSection />

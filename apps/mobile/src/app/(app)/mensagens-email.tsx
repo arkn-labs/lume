@@ -17,6 +17,7 @@ import type { EmailTriageItem } from '@/lib/mail-smart';
 import { useColors } from '@/lib/theme';
 import { NamedInput } from '@/components/named-input';
 import { AlertText } from '@/components/alert-text';
+import { TAB_BAR_SCROLL } from '@/components/shell/glass-tabs';
 
 type Page = { threads: ThreadSummary[]; drafts: DraftSummary[]; nextToken: string | null };
 /** The search box takes what Gmail's takes. */
@@ -180,7 +181,7 @@ export default function EmailScreen() {
   ) : undefined;
 
   return (
-    <FlatList
+    <FlatList {...TAB_BAR_SCROLL}
       ref={list}
       style={{ flex: 1, backgroundColor: colors.background }}
       data={rows}

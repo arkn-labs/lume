@@ -1,8 +1,8 @@
 import { router, usePathname } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Keyboard, Pressable, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Glass } from '@/components/glass';
+import { Keyboard, Pressable, View, type ScrollViewProps } from 'react-native';
+import { initialWindowMetrics, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Glass, LIQUID_GLASS } from '@/components/glass';
 import { Icon } from '@/components/icon';
 import { Text } from '@/components/text';
 import { useColors } from '@/lib/theme';
@@ -25,6 +25,19 @@ const EDGE_GAP = 20;
 const MIN_BOTTOM_GAP = 12;
 const HOME_INDICATOR_OVERLAP = 10;
 
+const barBottomFor = (bottom: number) => Math.max(bottom - HOME_INDICATOR_OVERLAP, MIN_BOTTOM_GAP);
+/** From the screen's foot to a little above the bar: what a screen's last line has to clear. */
+const clearanceFor = (bottom: number) => barBottomFor(bottom) + BAR_HEIGHT + 8;
+
+/**
+ * For the lists of the office screens: they run under the bar down to the screen's foot, and this lets their end
+ * scroll up clear of it. The app stays upright, so the inset the window started with is the one it keeps.
+ */
+const SCROLL_CLEARANCE = clearanceFor(initialWindowMetrics?.insets.bottom ?? 0);
+export const TAB_BAR_SCROLL: Pick<ScrollViewProps, 'contentInset' | 'scrollIndicatorInsets'> = LIQUID_GLASS
+  ? { contentInset: { bottom: SCROLL_CLEARANCE }, scrollIndicatorInsets: { bottom: SCROLL_CLEARANCE } }
+  : {};
+
 const isSelected = (tab: Tab, pathname: string) => (tab.href === '/' ? pathname === '/' : pathname.startsWith(tab.href));
 
 function useKeyboardOpen() {
@@ -40,15 +53,16 @@ function useKeyboardOpen() {
 /**
  * An office screen on an iPhone with glass: the screen, and floating over its foot a capsule with the main places
  * and, apart, the round "Novo pedido". `clear` keeps the screen's own foot above the bar, for a screen that ends in
- * a field; the others run under it. The bar leaves while the keyboard is up.
+ * a field; the others run under it, down to the screen's foot. The bar leaves while the keyboard is up.
  */
 export function GlassTabsScene({ clear, children }: { clear: boolean; children: ReactNode }) {
   const colors = useColors();
   const { bottom } = useSafeAreaInsets();
   const pathname = usePathname();
   const keyboardOpen = useKeyboardOpen();
-  const barBottom = Math.max(bottom - HOME_INDICATOR_OVERLAP, MIN_BOTTOM_GAP);
-  const cleared = clear && !keyboardOpen ? barBottom + BAR_HEIGHT + 8 : bottom;
+  const barBottom = barBottomFor(bottom);
+  // A screen that is not kept clear reaches the screen's foot, under the bar; its lists carry TAB_BAR_SCROLL.
+  const cleared = !clear ? 0 : keyboardOpen ? bottom : clearanceFor(bottom);
   return (
     <View style={{ flex: 1 }}>
       <View style={{ flex: 1, paddingBottom: cleared }}>{children}</View>

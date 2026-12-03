@@ -17,6 +17,7 @@ import { filterListing } from '@/lib/drive-search';
 import { fileKind } from '@/lib/file-kind';
 import { useColors } from '@/lib/theme';
 import type { ItemView } from '@/lib/view-preference';
+import { TAB_BAR_SCROLL } from '@/components/shell/glass-tabs';
 
 /** The tabs this list draws; Casos keeps its own list with a search. */
 export type DriveListTab = Exclude<DriveTab, 'casos'>;
@@ -175,7 +176,7 @@ export function DriveList({ tab, query, view }: { tab: DriveListTab; query: stri
   );
 
   return (
-    <ScrollView contentContainerStyle={{ paddingBottom: 32 }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} />}>
+    <ScrollView {...TAB_BAR_SCROLL} contentContainerStyle={{ paddingBottom: 32 }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} />}>
       {tab === 'meu-drive' ? (
         <View style={{ flexDirection: 'row', paddingHorizontal: 12 }}>
           <QuietButton bare label="Documentos do Lume" onPress={() => router.push('/documentos')} />

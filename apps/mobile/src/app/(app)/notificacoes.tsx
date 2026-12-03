@@ -12,6 +12,7 @@ import {
 } from '@/lib/notifications';
 import { useColors } from '@/lib/theme';
 import { AlertText } from '@/components/alert-text';
+import { TAB_BAR_SCROLL } from '@/components/shell/glass-tabs';
 
 const TABS: { tab: NotificationTab; label: string; empty: string }[] = [
   { tab: 'new', label: 'Novas', empty: 'Nada novo por aqui.' },
@@ -157,7 +158,7 @@ export default function NotificacoesTab() {
       {!items && !error ? <ActivityIndicator accessibilityLabel="Carregando notificações…" color={colors.brand} style={{ flex: 1 }} /> : null}
       {!items && error ? <View style={{ padding: 16 }}><PrimaryButton label="Tentar novamente" busyLabel="Carregando…" onPress={() => void load(tab)} /></View> : null}
       {items ? (
-        <FlatList
+        <FlatList {...TAB_BAR_SCROLL}
           data={items}
           keyExtractor={item => item.id}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} />}

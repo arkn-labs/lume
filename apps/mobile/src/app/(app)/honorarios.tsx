@@ -15,6 +15,7 @@ import { honorariosOptions, listHonorarios, type HonorariosQuery } from '@/lib/h
 import { useColors } from '@/lib/theme';
 import { NamedInput } from '@/components/named-input';
 import { AlertText } from '@/components/alert-text';
+import { TAB_BAR_SCROLL } from '@/components/shell/glass-tabs';
 
 /** The web's page size. */
 const PAGE = 30;
@@ -193,7 +194,7 @@ export default function HonorariosScreen() {
   }
 
   return (
-    <FlatList
+    <FlatList {...TAB_BAR_SCROLL}
       style={{ flex: 1, backgroundColor: colors.background }}
       data={list.installments}
       keyExtractor={item => item.id}

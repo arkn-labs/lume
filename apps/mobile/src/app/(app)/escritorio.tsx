@@ -17,6 +17,7 @@ import { listCases } from '@/lib/cases';
 import { listClients, type ClientQuery } from '@/lib/clients';
 import { useColors } from '@/lib/theme';
 import { AlertText } from '@/components/alert-text';
+import { TAB_BAR_SCROLL } from '@/components/shell/glass-tabs';
 
 const PAGE = 50;
 const tabOptions = officeSections.map(({ slug, label }) => ({ value: slug, label }));
@@ -160,7 +161,7 @@ function ClientsView({ header: pageHeader }: { header: (search: PageSearch) => R
   }
 
   return (
-    <FlatList
+    <FlatList {...TAB_BAR_SCROLL}
       style={{ flex: 1, backgroundColor: colors.background }}
       data={clients.items}
       keyExtractor={item => item.id}

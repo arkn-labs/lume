@@ -18,6 +18,7 @@ import { ApiRequestError } from '@/lib/api';
 import { getActivity, listActivities, listProposals, loadChoices, updateActivity, type ActivityQuery, type AgendaChoices } from '@/lib/agenda';
 import { useColors } from '@/lib/theme';
 import { AlertText } from '@/components/alert-text';
+import { TAB_BAR_SCROLL } from '@/components/shell/glass-tabs';
 
 type ScreenView = 'agenda' | 'tasks';
 type Source = 'office' | 'personal';
@@ -307,7 +308,7 @@ function Calendar() {
   // Google pessoal lists the chosen day's own events above the month card, as the web's panel beside it.
   if (personal) {
     return (
-      <ScrollView style={{ flex: 1, backgroundColor: colors.background }} keyboardShouldPersistTaps="handled">
+      <ScrollView {...TAB_BAR_SCROLL} style={{ flex: 1, backgroundColor: colors.background }} keyboardShouldPersistTaps="handled">
         {header}
         <View style={{ paddingHorizontal: 16 }}><PersonalCalendar day={day} /></View>
         {monthCard}
@@ -331,7 +332,7 @@ function Calendar() {
 
   if (view === 'agenda') {
     return (
-      <SectionList
+      <SectionList {...TAB_BAR_SCROLL}
         style={{ flex: 1, backgroundColor: colors.background }}
         sections={sections}
         keyExtractor={item => item.id}
@@ -353,7 +354,7 @@ function Calendar() {
 
   if (layout === 'board') {
     return (
-      <ScrollView style={{ flex: 1, backgroundColor: colors.background }} refreshControl={refreshControl} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+      <ScrollView {...TAB_BAR_SCROLL} style={{ flex: 1, backgroundColor: colors.background }} refreshControl={refreshControl} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
         {header}
         <TaskBoard activities={tasks!.items} today={today} names={names} saving={moving} move={(activity, status) => void moveTask(activity, status)} />
       </ScrollView>
@@ -361,7 +362,7 @@ function Calendar() {
   }
 
   return (
-    <FlatList
+    <FlatList {...TAB_BAR_SCROLL}
       style={{ flex: 1, backgroundColor: colors.background }}
       data={tasks!.items}
       keyExtractor={item => item.id}

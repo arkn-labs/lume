@@ -13,6 +13,7 @@ import { ResearchUnreleased } from '@/components/research/research-unreleased';
 import { requestError } from '@/lib/checked-request';
 import { researchHistory, useResearchRelease } from '@/lib/research';
 import { useColors } from '@/lib/theme';
+import { TAB_BAR_SCROLL } from '@/components/shell/glass-tabs';
 
 const icons = { jurisprudence: { ios: 'scalemass', android: 'balance' }, trademarks: { ios: 'magnifyingglass', android: 'search' } } as const;
 
@@ -80,7 +81,7 @@ function ResearchHistory() {
   }
 
   return (
-    <FlatList
+    <FlatList {...TAB_BAR_SCROLL}
       style={{ flex: 1, backgroundColor: colors.background }}
       contentContainerStyle={{ paddingBottom: bottom + 16 }}
       data={rows}

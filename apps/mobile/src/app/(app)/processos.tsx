@@ -15,6 +15,7 @@ import { changeWatch, listPublications, oabState, type PublicationResults, type 
 import { usePhoneBarHeight } from '@/components/shell/phone-bar';
 import { useColors } from '@/lib/theme';
 import { useOnView } from '@/lib/use-on-view';
+import { TAB_BAR_SCROLL } from '@/components/shell/glass-tabs';
 
 const STATE_POLL_MS = 30_000;
 const PENDING_POLL_MS = 5_000;
@@ -153,7 +154,7 @@ export default function ProcessosScreen() {
   if (form) {
     return (
       <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={barHeight} style={{ flex: 1, backgroundColor: colors.background }}>
-        <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 24 + bottom }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+        <ScrollView {...TAB_BAR_SCROLL} contentContainerStyle={{ padding: 16, paddingBottom: 24 + bottom }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
           <OabForm mode={form} available={available} defaultUf={watches[0]?.uf ?? 'SP'} back={() => setForm(null)}
             searched={(job, label) => {
               const next: Selection = { kind: 'search', id: job.id, label };
@@ -211,7 +212,7 @@ export default function ProcessosScreen() {
   const refreshControl = <RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} />;
   if (following) {
     return (
-      <FlatList style={{ flex: 1, backgroundColor: colors.background }} contentContainerStyle={{ paddingBottom: bottom }}
+      <FlatList {...TAB_BAR_SCROLL} style={{ flex: 1, backgroundColor: colors.background }} contentContainerStyle={{ paddingBottom: bottom }}
         data={watches} keyExtractor={watch => watch.id} ListHeaderComponent={header} refreshControl={refreshControl}
         ItemSeparatorComponent={() => <View style={{ height: 1, backgroundColor: colors.border, marginLeft: 16 }} />}
         renderItem={({ item }) => <WatchRow watch={item} available={available} busy={busy} onChange={(watch, status) => void change(watch, status)} />} />
@@ -227,7 +228,7 @@ export default function ProcessosScreen() {
   ) : undefined;
 
   return (
-    <SectionList
+    <SectionList {...TAB_BAR_SCROLL}
       style={{ flex: 1, backgroundColor: colors.background }}
       contentContainerStyle={{ paddingBottom: bottom }}
       sections={selection && results ? days : []}

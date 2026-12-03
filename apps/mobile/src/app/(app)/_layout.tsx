@@ -1,5 +1,5 @@
 import { Drawer } from 'expo-router/drawer';
-import { useWindowDimensions } from 'react-native';
+import { useColorScheme, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LIQUID_GLASS } from '@/components/glass';
 import { AccessGate } from '@/components/access-gate';
@@ -12,6 +12,11 @@ import { useColors } from '@/lib/theme';
 /** The menu sheet's width on the web's phone layout: up to 320px, never more than 86% of the screen. */
 const MENU_MAX_WIDTH = 320;
 const MENU_SCREEN_SHARE = 0.86;
+/**
+ * The screens that open with their own title. On glass the bar leaves its title out over them, as the system's
+ * bar does over a large title; elsewhere both stay, as on the web's phone layout.
+ */
+const OWN_TITLE = new Set(['casos', 'pesquisas', 'processos', 'agenda', 'escritorio', 'honorarios', 'mensagens', 'mensagens-whatsapp', 'perfil']);
 
 /**
  * The office's screens, laid out as the web on a phone: a top bar with the menu, the screen's title,
@@ -19,6 +24,7 @@ const MENU_SCREEN_SHARE = 0.86;
  */
 export default function OfficeLayout() {
   const colors = useColors();
+  const dark = useColorScheme() === 'dark';
   const { width } = useWindowDimensions();
   const { bottom } = useSafeAreaInsets();
   const { access, check } = useWorkspaceAccess();
@@ -30,8 +36,11 @@ export default function OfficeLayout() {
       screenLayout={LIQUID_GLASS ? ({ route, children }) => <GlassTabsScene clear={route.name === 'index'}>{children}</GlassTabsScene> : undefined}
       screenOptions={{
         // An iPhone's menu pushes the screen aside by default and bares the window behind it; the glass panel floats over the screen instead.
-        ...(LIQUID_GLASS ? { drawerType: 'front' as const } : null),
-        header: ({ navigation, options }) => <PhoneBar title={typeof options.title === 'string' ? options.title : ''} onMenu={() => navigation.openDrawer()} />,
+        // The shade behind it is the system's for a sheet: light over a light screen, where the default reads as grey.
+        ...(LIQUID_GLASS ? { drawerType: 'front' as const, overlayColor: dark ? 'rgba(0,0,0,0.5)' : 'rgba(0,0,0,0.2)' } : null),
+        header: ({ navigation, options, route }) => (
+          <PhoneBar title={typeof options.title !== 'string' || (LIQUID_GLASS && OWN_TITLE.has(route.name)) ? '' : options.title} onMenu={() => navigation.openDrawer()} />
+        ),
         drawerStyle: { width: Math.min(MENU_MAX_WIDTH, width * MENU_SCREEN_SHARE), backgroundColor: LIQUID_GLASS ? 'transparent' : colors.canvas },
         // The shaded side of the open menu, read aloud by a screen reader; the library says "Close drawer".
         overlayAccessibilityLabel: 'Fechar o menu',

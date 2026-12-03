@@ -43,7 +43,8 @@ export function usePhoneBarHeight() {
 
 /**
  * The phone's top bar, as on the web's phone layout: the menu, which opens the side menu; the title of
- * the screen; then "Novo pedido" and the bell, with a dot while something is unread.
+ * the screen; then "Novo pedido" and the bell, with a dot while something is unread. Without a title the bar is
+ * its buttons alone, for a screen that opens with its own.
  */
 export function PhoneBar({ title, onMenu }: { title: string; onMenu: () => void }) {
   const colors = useColors();
@@ -60,7 +61,9 @@ export function PhoneBar({ title, onMenu }: { title: string; onMenu: () => void 
             </BarButton>
           </BarGroup>
         </View>
-        <Text accessibilityRole="header" numberOfLines={1} style={{ flex: 1, textAlign: 'center', color: colors.foreground, fontSize: LIQUID_GLASS ? 17 : 15, fontWeight: LIQUID_GLASS ? '600' : '500' }}>{title}</Text>
+        {title
+          ? <Text accessibilityRole="header" numberOfLines={1} style={{ flex: 1, textAlign: 'center', color: colors.foreground, fontSize: LIQUID_GLASS ? 17 : 15, fontWeight: LIQUID_GLASS ? '600' : '500' }}>{title}</Text>
+          : <View style={{ flex: 1 }} />}
         <View style={{ width: 88, flexDirection: 'row', justifyContent: 'flex-end' }}>
           <BarGroup>
             {/* On glass "Novo pedido" is the round button beside the tab bar. */}
