@@ -3,6 +3,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo } from 'react';
 import { useColorScheme } from 'react-native';
+import { LIQUID_GLASS } from '@/components/glass';
 import { UpdateRequired } from '@/components/update-required';
 import { authClient } from '@/lib/auth';
 import { startErrorReporting } from '@/lib/error-reporting';
@@ -41,7 +42,13 @@ export default function RootLayout() {
   }
   return (
     <ThemeProvider value={navigationTheme}>
-      <Stack screenOptions={{ headerShown: false, headerTitleStyle: { fontFamily: SANS['600'] }, headerBackTitleStyle: { fontFamily: SANS['400'] } }}>
+      <Stack screenOptions={{
+        headerShown: false, headerTitleStyle: { fontFamily: SANS['600'] }, headerBackTitleStyle: { fontFamily: SANS['400'] },
+        // On glass the header would otherwise lie over the screen, and only a list moves out from under it: a
+        // screen's loading and error states, which are plain views, start behind the header. The header keeps its
+        // own strip, in the page's colour and with no rule, so its glass buttons still read as floating.
+        ...(LIQUID_GLASS ? { headerTransparent: false, headerShadowVisible: false } : null),
+      }}>
         <Stack.Protected guard={Boolean(session)}>
           <Stack.Screen name="(app)" />
           <Stack.Screen name="conversas" options={{ presentation: 'modal', headerShown: true, title: 'Conversas' }} />
