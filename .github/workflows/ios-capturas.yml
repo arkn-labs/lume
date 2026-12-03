@@ -75,7 +75,7 @@ jobs:
       - name: Key of the compiled app
         run: |
           KEY=$(git ls-files -s -- apps/mobile packages pnpm-lock.yaml ':!apps/mobile/.maestro' | shasum -a 256 | cut -c1-32)
-          echo "APP_KEY=ios-sim-app-$(xcodebuild -version | tr -cd '[:alnum:].')-$APP_PORT-$KEY" >> "$GITHUB_ENV"
+          echo "APP_KEY=ios-sim-app-v2-$(xcodebuild -version | tr -cd '[:alnum:].')-$APP_PORT-$KEY" >> "$GITHUB_ENV"
 
       - uses: actions/cache/restore@v4
         id: app
@@ -88,7 +88,8 @@ jobs:
         working-directory: apps/mobile
         run: npx expo prebuild --platform ios --clean
 
-      # Release, so the bundle is inside the app and no Metro has to run beside it.
+      # Release, so the bundle is inside the app and no Metro has to run beside it. Signed to run locally (no
+      # Apple account): without a signature the app has no keychain, and the session is kept there.
       - name: Build for the simulator
         if: ${{ steps.app.outputs.cache-hit != 'true' }}
         working-directory: apps/mobile
@@ -100,7 +101,7 @@ jobs:
             -workspace "$WORKSPACE" -scheme "$SCHEME" \
             -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath "$RUNNER_TEMP/dd" build \
-            ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO
+            ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGN_IDENTITY=-
           APP=$(find "$RUNNER_TEMP/dd/Build/Products/Release-iphonesimulator" -maxdepth 1 -name '*.app' | head -1)
           test -n "$APP"
           mkdir -p "$RUNNER_TEMP/app" && cp -R "$APP" "$RUNNER_TEMP/app/"
@@ -167,8 +168,9 @@ jobs:
           retention-days: 7
           if-no-files-found: error
 
-      - name: Instance log
+      - name: Instance and app logs
         if: ${{ failure() }}
         run: |
+          xcrun simctl spawn "$UDID" log show --last 15m --style compact --predicate 'process == "Lume"' 2>/dev/null | grep -iE 'error|fail|keychain|secure|denied|exception' | tail -n 60 || true
           cat "$RUNNER_TEMP/instancia.json" 2>/dev/null || true
           tail -n 80 "${INSTANCE_LOG:-/dev/null}" 2>/dev/null || true
