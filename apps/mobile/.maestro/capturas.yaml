@@ -1,0 +1,95 @@
+# The screens that show the app's chrome: top bar, menu, tab bar, native headers and the message field.
+# Run by .github/workflows/ios-capturas.yml, once per appearance; PREFIXO names the pass.
+appId: software.lume.app
+---
+- launchApp:
+    permissions:
+      all: allow
+- extendedWaitUntil:
+    visible: "Entrar|Abrir o menu"
+    timeout: 120000
+- runFlow:
+    when:
+      visible: "Entrar"
+    file: entrar.yaml
+- tapOn:
+    text: "Allow"
+    optional: true
+# The first request of each kind waits for the instance to compile its route.
+- extendedWaitUntil:
+    visible: "Abrir o menu"
+    timeout: 180000
+- waitForAnimationToEnd:
+    timeout: 10000
+- takeScreenshot: ${PREFIXO}-01-inicio
+
+- tapOn: "Abrir o menu"
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: ${PREFIXO}-02-menu
+- tapOn: "Escritório"
+- waitForAnimationToEnd:
+    timeout: 10000
+- takeScreenshot: ${PREFIXO}-03-escritorio
+
+- openLink: lume://casos
+- waitForAnimationToEnd:
+    timeout: 10000
+- takeScreenshot: ${PREFIXO}-04-cofre
+
+- openLink: lume://agenda
+- waitForAnimationToEnd:
+    timeout: 10000
+- takeScreenshot: ${PREFIXO}-05-agenda
+
+- openLink: lume://mensagens
+- waitForAnimationToEnd:
+    timeout: 10000
+- takeScreenshot: ${PREFIXO}-06-mensagens
+
+- openLink: lume://mensagem-nova
+- waitForAnimationToEnd:
+    timeout: 10000
+- takeScreenshot: ${PREFIXO}-07-nova-mensagem
+
+- openLink: lume://caso-form
+- waitForAnimationToEnd:
+    timeout: 10000
+- takeScreenshot: ${PREFIXO}-08-caso-form
+- scroll
+- takeScreenshot: ${PREFIXO}-09-caso-form-rolado
+
+- openLink: lume://cliente-form
+- waitForAnimationToEnd:
+    timeout: 10000
+- takeScreenshot: ${PREFIXO}-10-cliente-form
+
+- openLink: lume://perfil
+- waitForAnimationToEnd:
+    timeout: 10000
+- takeScreenshot: ${PREFIXO}-11-perfil
+- scroll
+- takeScreenshot: ${PREFIXO}-12-perfil-rolado
+
+- openLink: lume://pesquisas
+- waitForAnimationToEnd:
+    timeout: 10000
+- takeScreenshot: ${PREFIXO}-13-pesquisas
+
+- openLink: lume://conversas
+- waitForAnimationToEnd:
+    timeout: 10000
+- takeScreenshot: ${PREFIXO}-14-conversas
+
+# Last, since nothing after it depends on the keyboard going down again.
+- openLink: lume://agenda
+- waitForAnimationToEnd:
+    timeout: 5000
+- tapOn: "Abrir o menu"
+- tapOn: "Lume, Início"
+- waitForAnimationToEnd:
+    timeout: 5000
+- tapOn: "Peça algo ao Lume"
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: ${PREFIXO}-15-teclado

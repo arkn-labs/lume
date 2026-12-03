@@ -1,0 +1,143 @@
+# Screenshots of the native app on an iPhone simulator with iOS 26, where Liquid Glass draws. The app runs against
+# an isolated instance started in the same job (verify-lume), signed in as its verification account.
+# Run it by pushing a tag: git tag ios-capturas-<n> && git push <remote> ios-capturas-<n>
+# A Mac minute counts ten times against a private repository's quota, so run it on a batch of changes.
+name: iOS capturas de tela
+
+on:
+  push:
+    tags: ['ios-capturas-*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-capturas-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  capturas:
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      CI: '1'
+      SENTRY_DISABLE_AUTO_UPLOAD: 'true'
+      MAESTRO_CLI_NO_ANALYTICS: '1'
+      # The first start of Maestro's driver on a cold simulator outlasts its default wait.
+      MAESTRO_DRIVER_STARTUP_TIMEOUT: '300000'
+      LUME_VERIFY: npx -y pnpm@12.4.2 --silent --dir apps/web exec tsx ../../.agents/skills/verify-lume/scripts/lume-verify.mts
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Newest stable Xcode
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_*.app | grep -viE 'beta|rc' | sort -V | tail -1)
+          sudo xcode-select -s "$XCODE/Contents/Developer"
+          xcodebuild -version
+
+      # Before the build, so a runner without the runtime fails in a minute instead of after the compile.
+      - name: Pick an iPhone simulator with iOS 26
+        run: |
+          xcrun simctl list runtimes
+          UDID=$(xcrun simctl list devices available -j | jq -r '
+            [.devices | to_entries[] | select(.key | test("SimRuntime\\.iOS-26")) | .value[] | select(.name | test("^iPhone"))]
+            | (map(select(.name | test("^iPhone 1[67]$"))) + .) | first | .udid // empty')
+          if [ -z "$UDID" ]; then
+            echo "::error::No iPhone simulator with iOS 26 on this runner"
+            xcrun simctl list devices available
+            exit 1
+          fi
+          xcrun simctl list devices available | grep "$UDID"
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+
+      - name: Install dependencies
+        run: npx -y pnpm@12.4.2 install --frozen-lockfile
+
+      # Before the build too: the app's server address is fixed into the bundle, and the instance picks a free port.
+      - name: Start the isolated instance
+        run: |
+          $LUME_VERIFY up > "$RUNNER_TEMP/instancia.json" || { cat "$RUNNER_TEMP/instancia.json"; exit 1; }
+          echo "EXPO_PUBLIC_LUME_URL=$(jq -r .instance.baseURL "$RUNNER_TEMP/instancia.json")" >> "$GITHUB_ENV"
+          echo "INSTANCE_LOG=$(jq -r .instance.log "$RUNNER_TEMP/instancia.json")" >> "$GITHUB_ENV"
+          jq -r .instance.baseURL "$RUNNER_TEMP/instancia.json"
+
+      - name: Generate the iOS project
+        working-directory: apps/mobile
+        run: npx expo prebuild --platform ios --clean
+
+      # Release, so the bundle is inside the app and no Metro has to run beside it.
+      - name: Build for the simulator
+        working-directory: apps/mobile
+        run: |
+          set -o pipefail
+          WORKSPACE=$(ls -d ios/*.xcworkspace | head -1)
+          SCHEME=$(basename "$WORKSPACE" .xcworkspace)
+          xcodebuild -quiet \
+            -workspace "$WORKSPACE" -scheme "$SCHEME" \
+            -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/dd" build \
+            ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO
+
+      - name: Boot the simulator and install the app
+        id: instalar
+        run: |
+          APP=$(find "$RUNNER_TEMP/dd/Build/Products/Release-iphonesimulator" -maxdepth 1 -name '*.app' | head -1)
+          test -n "$APP"
+          # With a hardware keyboard attached the on-screen one stays down, and it is part of what is captured.
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" "$APP"
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+          mkdir -p "$RUNNER_TEMP/capturas"
+
+      # Light first: it also warms the instance's routes, so the dark pass, the one that matters most, waits less.
+      - name: Capture in light mode
+        if: ${{ !cancelled() && steps.instalar.outcome == 'success' }}
+        working-directory: apps/mobile/.maestro
+        run: |
+          xcrun simctl ui "$UDID" appearance light
+          maestro --device "$UDID" test \
+            -e PREFIXO=claro \
+            -e EMAIL="$(jq -r .instance.account.email "$RUNNER_TEMP/instancia.json")" \
+            -e SENHA="$(jq -r .instance.account.password "$RUNNER_TEMP/instancia.json")" \
+            capturas.yaml
+
+      - name: Capture in dark mode
+        if: ${{ !cancelled() && steps.instalar.outcome == 'success' }}
+        working-directory: apps/mobile/.maestro
+        run: |
+          xcrun simctl ui "$UDID" appearance dark
+          maestro --device "$UDID" test \
+            -e PREFIXO=escuro \
+            -e EMAIL="$(jq -r .instance.account.email "$RUNNER_TEMP/instancia.json")" \
+            -e SENHA="$(jq -r .instance.account.password "$RUNNER_TEMP/instancia.json")" \
+            capturas.yaml
+
+      - name: Gather the screenshots
+        if: ${{ !cancelled() && steps.instalar.outcome == 'success' }}
+        run: |
+          # The screen as the run left it, which shows where a script stopped.
+          xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/capturas/zz-fim.png" || true
+          find apps/mobile/.maestro "$HOME/.maestro/tests" -name '*.png' -exec cp {} "$RUNNER_TEMP/capturas/" \; 2>/dev/null || true
+          ls -l "$RUNNER_TEMP/capturas"
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && steps.instalar.outcome == 'success' }}
+        with:
+          name: capturas-ios-${{ github.ref_name }}
+          path: ${{ runner.temp }}/capturas
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Instance log
+        if: ${{ failure() }}
+        run: |
+          cat "$RUNNER_TEMP/instancia.json" 2>/dev/null || true
+          tail -n 80 "${INSTANCE_LOG:-/dev/null}" 2>/dev/null || true

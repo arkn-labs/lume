@@ -1,0 +1,11 @@
+appId: software.lume.app
+---
+- tapOn: "E-mail"
+- inputText: ${EMAIL}
+- tapOn: "Senha"
+- inputText: ${SENHA}
+- tapOn: "Entrar"
+# The simulator may offer to keep the password.
+- tapOn:
+    text: "Not Now"
+    optional: true
