@@ -108,8 +108,8 @@ test('os 5 passos do checklist guiado se marcam pelos registros reais do própri
     VALUES(?,1,'cit-1','confirmed','Conferida',?)`).run(artifactId, ana.userId);
   assert.equal((await states(ana)).verify_sources, 'done');
 
-  await db.prepare(`INSERT INTO office_audit_event(id,office_id,action,actor_kind,actor_user_id,retention,details)
-    VALUES(?,?,'artifact.exported','owner',?,'operacao','{}'::jsonb)`).run(randomUUID(), ana.officeId, ana.userId);
+  await db.prepare(`INSERT INTO office_audit_event(id,office_id,action,category,sensitivity,actor_kind,actor_user_id,retention,details)
+    VALUES(?,?,'artifact.exported','conteudo','sensivel','owner',?,'conteudo','{}'::jsonb)`).run(randomUUID(), ana.officeId, ana.userId);
   assert.equal((await onboardingState(ana)).checklist, null);
 });
 
