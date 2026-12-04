@@ -37,7 +37,7 @@ export function AdminFilterMenu({ label, active, options, quiet = true }: {
       <DropdownMenuContent className="max-h-80 overflow-y-auto">
         {options.map(option => (
           <DropdownMenuItem key={option.href} asChild>
-            <Link href={option.href} aria-current={option.selected ? "true" : undefined}>
+            <Link href={option.href} prefetch={false} aria-current={option.selected ? "true" : undefined}>
               <span className="min-w-0 flex-1 truncate">{option.label}</span>
               {option.selected && <CheckIcon aria-hidden />}
             </Link>

@@ -2,8 +2,7 @@ import { MagnifyingGlassIcon, ScalesIcon } from '@/components/ui/icons';
 import { CanvasHeader, CanvasPage, CanvasRow } from '@/components/canvas/canvas-page';
 import { BetaLabel } from '@/components/ads/beta-label';
 import { CanvasMeta } from '@/components/shell/shell-context';
-import type { SearchHistoryItem } from '@/lib/research/contracts';
-import { trademarkCountries, type TrademarkHistoryItem } from '@/lib/research/trademarks/contracts';
+import { trademarkCountries } from '@/lib/research/trademarks/contracts';
 import { NewResearchMenu } from './research-new-search';
 
 const zone = 'America/Sao_Paulo';
@@ -28,15 +27,34 @@ const states: Record<string, string> = {
   preparing:'preparando peça',planning:'preparando questões',review:'aguarda revisão',retrieving:'recuperando julgados',assessing:'comparando candidatos',interrupted:'interrompida',restricted:'acesso indisponível',
 };
 
+export type ResearchHistoryJudgment = {
+  id: string;
+  kind?: 'topic' | 'identifier' | 'document';
+  theme: string;
+  createdAt: string;
+  status: string;
+  courts?: readonly string[];
+  court?: string;
+};
+
+export type ResearchHistoryTrademark = {
+  id: string;
+  title: string;
+  createdAt: string;
+  state: string;
+  resultCount: number;
+  country: string;
+};
+
 type Entry = { id: string; kind: 'jurisprudence' | 'trademarks'; title: string; detail: string; date: Date };
 
-function entries(judgments: readonly SearchHistoryItem[], trademarks: readonly TrademarkHistoryItem[]): Entry[] {
+function entries(judgments: readonly ResearchHistoryJudgment[], trademarks: readonly ResearchHistoryTrademark[]): Entry[] {
   const fromJudgments = judgments.map((item): Entry => ({
     id: item.id, kind: 'jurisprudence', title: item.theme, date: new Date(item.createdAt),
-    detail: [item.kind==='document'?'Por documento':item.kind==='identifier'?'Por número':'Por tema',item.filters.courts?.join(', ')||item.filters.court || 'Tribunais disponíveis', states[item.status]].filter(Boolean).join(' · '),
+    detail: [item.kind==='document'?'Por documento':item.kind==='identifier'?'Por número':'Por tema',item.courts?.join(', ')||item.court || 'Tribunais disponíveis', states[item.status]].filter(Boolean).join(' · '),
   }));
   const fromTrademarks = trademarks.map((item): Entry => {
-    const country = trademarkCountries.find(entry => entry.code === item.input.country)?.name ?? item.input.country;
+    const country = trademarkCountries.find(entry => entry.code === item.country)?.name ?? item.country;
     const found = item.resultCount === 1 ? '1 registro' : `${item.resultCount} registros`;
     return { id: item.id, kind: 'trademarks', title: item.title, date: new Date(item.createdAt),
       detail: [country, item.resultCount || !states[item.state] ? found : null, states[item.state]].filter(Boolean).join(' · ') };
@@ -45,7 +63,7 @@ function entries(judgments: readonly SearchHistoryItem[], trademarks: readonly T
 }
 
 /** Pesquisa (`Main.dc.html`, `v.modulo` with `pesquisa`): the person's jurisprudence and trademark searches, newest first. */
-export function ResearchHistory({ judgments, trademarks }: { judgments: readonly SearchHistoryItem[]; trademarks: readonly TrademarkHistoryItem[] }) {
+export function ResearchHistory({ judgments, trademarks }: { judgments: readonly ResearchHistoryJudgment[]; trademarks: readonly ResearchHistoryTrademark[] }) {
   const rows = entries(judgments, trademarks);
   return (
     <CanvasPage className="md:gap-6">

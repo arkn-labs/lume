@@ -586,7 +586,13 @@ export async function retryVaultDocument(officeId: string, documentId: string) {
   if (!result.changes) throw new VaultHttpError(409, "Somente documentos com falha ou na fila podem ser reenviados.");
 }
 
-export async function getDocumentChunks(officeId: string, viewer: Viewer, documentIds: string[], query?: string): Promise<DocumentChunk[]> {
+export async function getDocumentChunks(
+  officeId: string,
+  viewer: Viewer,
+  documentIds: string[],
+  query?: string,
+  options?: { limit?: number; offset?: number },
+): Promise<DocumentChunk[]> {
   return aclReadTransaction(async tx => {
   const ids = [...new Set(documentIds.filter((id) => /^[0-9a-f-]{36}$/i.test(id)))];
   if (!ids.length) return [];
@@ -596,19 +602,30 @@ export async function getDocumentChunks(officeId: string, viewer: Viewer, docume
   if (allowed.length !== ids.length) throw new VaultHttpError(404, "Um dos documentos selecionados não está disponível neste escritório.");
   const unavailable = allowed.find((document) => document.status !== "ready" || document.extracted_version !== document.version || document.extracted_sha256 !== document.active_sha256);
   if (unavailable) throw new VaultHttpError(409, `O documento “${unavailable.name}” ainda não está pronto para uso.`, 'NOT_READY');
-  if (!query?.trim()) return await tx.prepare(`SELECT c.id, c.document_id AS documentId, c.stable_reference AS stableReference,
+  const limit = options?.limit !== undefined ? Math.max(0, Math.floor(options.limit)) : undefined;
+  const offset = options?.offset !== undefined ? Math.max(0, Math.floor(options.offset)) : undefined;
+  if (!query?.trim()) {
+    const clauses: string[] = [];
+    const values: number[] = [];
+    if (limit !== undefined) { clauses.push('LIMIT ?'); values.push(limit); }
+    if (offset !== undefined) { clauses.push('OFFSET ?'); values.push(offset); }
+    const pagination = clauses.length ? ` ${clauses.join(' ')}` : '';
+    return await tx.prepare(`SELECT c.id, c.document_id AS documentId, c.stable_reference AS stableReference,
     d.original_name || ' — ' || c.stable_reference AS sourceLabel, c.content, c.ordinal
     FROM vault_document_chunk c JOIN vault_document d ON d.id = c.document_id AND d.office_id = c.office_id
-    WHERE c.office_id = ? AND c.document_id IN (${marks}) ORDER BY c.document_id, c.ordinal`).all(officeId, ...ids) as DocumentChunk[];
+    WHERE c.office_id = ? AND c.document_id IN (${marks}) ORDER BY c.document_id, c.ordinal${pagination}`).all(officeId, ...ids, ...values) as DocumentChunk[];
+  }
   const terms = query.match(/[\p{L}\p{N}_-]+/gu)?.slice(0, 12) ?? [];
   if (!terms.length) return [];
   const ftsQuery = terms.map((term) => `'${term.replaceAll("'", "''")}'`).join(' | ');
+  const ftsLimit = limit ?? 100;
+  const ftsOffset = offset ?? 0;
   return await tx.prepare(`SELECT c.id, c.document_id AS documentId, c.stable_reference AS stableReference,
     d.original_name || ' — ' || c.stable_reference AS sourceLabel, c.content, c.ordinal
     FROM vault_document_chunk c CROSS JOIN to_tsquery('portuguese', ?) q
     JOIN vault_document d ON d.id = c.document_id AND d.office_id = c.office_id
     WHERE c.search_vector @@ q AND c.office_id = ? AND c.document_id IN (${marks})
-    ORDER BY ts_rank_cd(c.search_vector,q) DESC,c.id LIMIT 100`).all(ftsQuery, officeId, ...ids) as DocumentChunk[];
+    ORDER BY ts_rank_cd(c.search_vector,q) DESC,c.id LIMIT ? OFFSET ?`).all(ftsQuery, officeId, ...ids, ftsLimit, ftsOffset) as DocumentChunk[];
   });
 }
 

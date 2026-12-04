@@ -192,7 +192,7 @@ export function DriveScreen({ tab: routeTab, folderId: routeFolderId, initialImp
 
   const folderMenu = (folder: DriveFolderEntry) => folder.kind !== "drive-folder" ? undefined : (
     <ItemMenu label={`Mais opções da pasta ${folder.name}`}>
-      <DropdownMenuItem asChild><Link href={folder.href}>Abrir</Link></DropdownMenuItem>
+      <DropdownMenuItem asChild><Link href={folder.href} prefetch={false}>Abrir</Link></DropdownMenuItem>
       <DropdownMenuItem onSelect={() => setRenaming(folder)}>Renomear</DropdownMenuItem>
       <DropdownMenuSeparator />
       <DropdownMenuItem variant="destructive" onSelect={() => setRemoving(folder)}>Excluir pasta</DropdownMenuItem>
@@ -200,7 +200,7 @@ export function DriveScreen({ tab: routeTab, folderId: routeFolderId, initialImp
   );
   const itemMenu = (item: DriveItem) => (
     <ItemMenu label={`Mais opções de ${item.title}`}>
-      <DropdownMenuItem asChild><Link href={item.href}>Abrir</Link></DropdownMenuItem>
+      <DropdownMenuItem asChild><Link href={item.href} prefetch={false}>Abrir</Link></DropdownMenuItem>
       {canMoveItem(item, tab) && <DropdownMenuItem onSelect={() => setMoving(item)}>Mover para…</DropdownMenuItem>}
     </ItemMenu>
   );
@@ -405,7 +405,7 @@ function FolderTile({ folder, today, menu }: { folder: DriveFolderEntry; icon: t
     <div role="listitem" className="group/tile relative flex min-h-[68px] min-w-0 items-center gap-3 rounded-2xl bg-pane border border-border hover:border-border-strong transition-colors duration-150 ease-(--ease) px-4 py-3 has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-ring">
       <span aria-hidden="true" className="size-7 rounded-lg bg-muted text-foreground text-xs font-medium flex shrink-0 items-center justify-center">{caseMonogram(folder.name)}</span>
       <span className="flex min-w-0 flex-1 flex-col gap-px">
-        <Link href={folder.href} className="min-w-0 truncate text-[15px] font-medium outline-none after:absolute after:inset-0">{folder.name}</Link>
+        <Link href={folder.href} prefetch={false} className="min-w-0 truncate text-[15px] font-medium outline-none after:absolute after:inset-0">{folder.name}</Link>
         <StatusText tone={status.tone} className="truncate text-[13px]">{status.text}</StatusText>
       </span>
       {menu && <span className="relative z-10 -mr-1.5 shrink-0 md:opacity-0 md:group-focus-within/tile:opacity-100 md:group-hover/tile:opacity-100 md:has-[[data-state=open]]:opacity-100 [@media(hover:none)]:opacity-100">{menu}</span>}
@@ -419,7 +419,7 @@ function FolderRow({ folder, today, menu }: { folder: DriveFolderEntry; today: s
   return (
     <div role="listitem" className="group/folder relative flex min-h-12 min-w-0 items-center gap-3 border-b border-border hover:bg-pane px-2 py-2 transition-colors duration-150 ease-(--ease) has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-[-2px] has-[a:focus-visible]:outline-ring">
       <FolderSimpleIcon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
-      <Link href={folder.href} className="min-w-0 flex-1 truncate text-sm font-medium outline-none after:absolute after:inset-0">{folder.name}</Link>
+      <Link href={folder.href} prefetch={false} className="min-w-0 flex-1 truncate text-sm font-medium outline-none after:absolute after:inset-0">{folder.name}</Link>
       <StatusText tone={status.tone} className="shrink-0 truncate text-[13px] max-sm:hidden">{status.text}</StatusText>
       {menu && <span className="relative z-10 shrink-0 md:opacity-0 md:group-focus-within/folder:opacity-100 md:group-hover/folder:opacity-100 md:has-[[data-state=open]]:opacity-100 [@media(hover:none)]:opacity-100">{menu}</span>}
       <CaretRightIcon aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />

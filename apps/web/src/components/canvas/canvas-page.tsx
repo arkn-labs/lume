@@ -86,7 +86,7 @@ export function CanvasRow({ icon, control, title, detail, meta, status, urgent =
   const titleClass = "truncate text-[14.5px] font-medium";
   const actionClass = cn(titleClass, "text-left outline-none after:absolute after:inset-0");
   const titleNode = !stretched ? <span className={titleClass}>{title}</span>
-    : href ? <Link href={href} aria-label={label} data-row-action className={actionClass}>{title}</Link>
+    : href ? <Link href={href} prefetch={false} aria-label={label} data-row-action className={actionClass}>{title}</Link>
     : <button type="button" aria-label={label} data-row-action onClick={onClick} className={actionClass}>{title}</button>;
   const body = (
     <>
@@ -111,7 +111,7 @@ export function CanvasRow({ icon, control, title, detail, meta, status, urgent =
     interactive && (stretched ? "relative has-[[data-row-action]:focus-visible]:outline-2" : "focus-visible:outline-2"),
     className);
   if (stretched || !interactive) return <div className={rowClass}>{body}</div>;
-  if (href) return <Link href={href} aria-label={label} className={rowClass}>{body}</Link>;
+  if (href) return <Link href={href} prefetch={false} aria-label={label} className={rowClass}>{body}</Link>;
   return <button type="button" aria-label={label} onClick={onClick} className={cn(rowClass, "w-[calc(100%+1rem)] md:w-[calc(100%+1.5rem)]")}>{body}</button>;
 }
 
@@ -119,7 +119,7 @@ export function CanvasRow({ icon, control, title, detail, meta, status, urgent =
 export function CanvasCard({ href, onClick, className, children }: { href?: string; onClick?: () => void; className?: string; children: ReactNode }) {
   const cardClass = cn("flex flex-col overflow-hidden rounded-lg border border-border bg-card text-left transition-colors duration-150 ease-(--ease)",
     (href || onClick) && "hover:border-border-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring", className);
-  if (href) return <Link href={href} className={cardClass}>{children}</Link>;
+  if (href) return <Link href={href} prefetch={false} className={cardClass}>{children}</Link>;
   if (onClick) return <button type="button" onClick={onClick} className={cardClass}>{children}</button>;
   return <div className={cardClass}>{children}</div>;
 }
