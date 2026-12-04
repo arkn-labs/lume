@@ -1,8 +1,9 @@
 import { apiError, limitedJson } from '@/lib/workspace-api';
+import { jsonWithEtag } from '@/lib/http-etag';
 import { apiClientPortal } from '@/lib/client-portal/http';
 import { clientThread, markClientRead, sendClientMessage } from '@/lib/client-portal/messages';
 export async function GET(request: Request, { params }: { params: Promise<{ accessId: string }> }) {
-  try { return Response.json(await clientThread(await apiClientPortal(request), (await params).accessId), { headers: { 'Cache-Control': 'private, no-store' } }); }
+  try { return jsonWithEtag(request, await clientThread(await apiClientPortal(request), (await params).accessId)); }
   catch (error) { return apiError(error); }
 }
 export async function POST(request: Request, { params }: { params: Promise<{ accessId: string }> }) {

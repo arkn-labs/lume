@@ -1,22 +1,25 @@
 'use client';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
-import { type PortalThread } from '@/lib/client-portal/work-contracts';
+import { z } from 'zod';
+import { portalThreadDto, type PortalThread } from '@/lib/client-portal/work-contracts';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Failure } from '@/components/honorarios/fields';
 import { cn } from '@/lib/utils';
-import { dateTime, useAction } from './client';
+import { dateTime, toSignIn, useAction } from './client';
 
 const POLL_MS = 20_000;
+const errorSchema = z.object({ error: z.string() });
 
 /**
  * The conversation between a client and the office, the same on both sides. The person's own
  * messages are the `muted` bubbles; the other side's have none (DESIGN.md, Mensagens). It reads
  * again every 20 seconds while the page is visible, and marks the other side's messages as read.
  */
-export function Thread({ mine, load, send, markRead, onUnread, otherName }: {
+export function Thread({ mine, load, url, send, markRead, onUnread, otherName }: {
   mine: 'client' | 'office';
-  load: (signal: AbortSignal) => Promise<PortalThread>;
+  load: (signal: AbortSignal, etag?: string) => Promise<PortalThread | null>;
+  url?: string;
   send: (body: string, idempotencyKey: string) => Promise<unknown>;
   markRead: () => Promise<unknown>;
   onUnread?: (count: number) => void;
@@ -29,6 +32,7 @@ export function Thread({ mine, load, send, markRead, onUnread, otherName }: {
   const bottom = useRef<HTMLDivElement>(null);
   const action = useAction();
   const marked = useRef(0);
+  const etags = useRef<Map<string, string>>(new Map());
   const id = useId();
 
   const [tick, setTick] = useState(0);
@@ -40,12 +44,63 @@ export function Thread({ mine, load, send, markRead, onUnread, otherName }: {
 
   useEffect(() => {
     const controller = new AbortController();
-    void load(controller.signal).then(apply).catch(cause => { if (!controller.signal.aborted) setLoadError(cause instanceof Error ? cause.message : 'Não foi possível carregar a conversa.'); });
+    const fetchThread = async (): Promise<PortalThread | null> => {
+      if (!url) return load(controller.signal, etags.current.get('load'));
+      const cachedEtag = etags.current.get(url);
+      const response = await fetch(url, {
+        cache: 'no-store',
+        signal: controller.signal,
+        headers: cachedEtag ? { 'If-None-Match': cachedEtag } : undefined,
+      });
+      if (response.status === 304) return null;
+      const payload: unknown = await response.json().catch(() => null);
+      if (!response.ok) {
+        if (response.status === 401 && mine === 'client') toSignIn();
+        const parsed = errorSchema.safeParse(payload);
+        throw new Error(parsed.success ? parsed.data.error : 'Não foi possível carregar a conversa.');
+      }
+      const nextEtag = response.headers.get('etag');
+      if (nextEtag) etags.current.set(url, nextEtag);
+      else etags.current.delete(url);
+      return portalThreadDto.parse(payload);
+    };
+
+    void fetchThread().then(next => {
+      if (!controller.signal.aborted && next !== null) apply(next);
+    }).catch(cause => {
+      if (!controller.signal.aborted) setLoadError(cause instanceof Error ? cause.message : 'Não foi possível carregar a conversa.');
+    });
     return () => controller.abort();
-  }, [load, apply, tick]);
+  }, [load, url, mine, apply, tick]);
+
   useEffect(() => {
-    const timer = window.setInterval(() => { if (document.visibilityState === 'visible') setTick(value => value + 1); }, POLL_MS);
-    return () => window.clearInterval(timer);
+    let timer: number | undefined;
+    const start = () => {
+      if (timer !== undefined || document.visibilityState === 'hidden') return;
+      timer = window.setInterval(() => {
+        if (document.visibilityState === 'hidden') return;
+        setTick(value => value + 1);
+      }, POLL_MS);
+    };
+    const stop = () => {
+      if (timer === undefined) return;
+      window.clearInterval(timer);
+      timer = undefined;
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') {
+        stop();
+      } else {
+        setTick(value => value + 1);
+        start();
+      }
+    };
+    start();
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      stop();
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
   }, []);
 
   const count = thread?.messages.length ?? 0;
@@ -56,7 +111,7 @@ export function Thread({ mine, load, send, markRead, onUnread, otherName }: {
     const text = body.trim();
     if (!text) return;
     const ok = await action.run(async () => { await send(text, attempt.current); });
-    if (ok) { setBody(''); attempt.current = crypto.randomUUID(); setTick(value => value + 1); }
+    if (ok) { setBody(''); attempt.current = crypto.randomUUID(); etags.current.clear(); setTick(value => value + 1); }
   }
 
   return <div className="flex min-w-0 flex-col gap-4">

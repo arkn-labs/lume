@@ -270,19 +270,61 @@ function useJobPolling(
   useEffect(() => {
     if (!pendingIds) return;
     const entries = pendingIds.split(",");
-    const timer = setInterval(async () => {
-      for (const jobId of entries) {
-        const response = await fetch(`/api/judicial/jobs/${jobId}`);
-        if (!response.ok) continue;
-        const { job } = (await response.json()) as { job: JudicialJob };
-        setJobs((current) => {
-          const linkId = Object.keys(current).find((key) => current[key].id === job.id);
-          return linkId ? { ...current, [linkId]: job } : current;
-        });
-        if (job.status !== "queued" && job.status !== "running") await onSettled();
+    let cancelled = false;
+    let running = false;
+    let timer: number | undefined;
+
+    const poll = async () => {
+      if (running || cancelled || document.visibilityState === "hidden") return;
+      running = true;
+      try {
+        for (const jobId of entries) {
+          if (cancelled) return;
+          const response = await fetch(`/api/judicial/jobs/${jobId}`);
+          if (!response.ok || cancelled) continue;
+          const { job } = (await response.json()) as { job: JudicialJob };
+          if (cancelled) return;
+          setJobs((current) => {
+            const linkId = Object.keys(current).find((key) => current[key].id === job.id);
+            return linkId ? { ...current, [linkId]: job } : current;
+          });
+          if (job.status !== "queued" && job.status !== "running") await onSettled();
+        }
+      } finally {
+        running = false;
       }
-    }, 4000);
-    return () => clearInterval(timer);
+    };
+
+    const startPolling = () => {
+      if (cancelled || timer !== undefined) return;
+      timer = window.setInterval(() => { void poll(); }, 4000);
+    };
+
+    const stopPolling = () => {
+      if (timer !== undefined) {
+        window.clearInterval(timer);
+        timer = undefined;
+      }
+    };
+
+    const onVisibilityChange = () => {
+      if (cancelled) return;
+      if (document.visibilityState === "hidden") {
+        stopPolling();
+      } else {
+        void poll();
+        startPolling();
+      }
+    };
+
+    if (document.visibilityState !== "hidden") startPolling();
+    document.addEventListener("visibilitychange", onVisibilityChange);
+
+    return () => {
+      cancelled = true;
+      stopPolling();
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
   }, [pendingIds, setJobs, onSettled]);
 }
 

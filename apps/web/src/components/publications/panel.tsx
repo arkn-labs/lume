@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useId, useMemo, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import { BellIcon, DotsThreeIcon, MagnifyingGlassIcon, PlusIcon } from '@/components/ui/icons';
 import { z } from 'zod';
 import { CanvasPage, viewTitle } from '@/components/canvas/canvas-page';
@@ -28,8 +28,35 @@ import { cn } from '@/lib/utils';
 import { jsonRequest, publicationCall } from './client';
 
 const PAGE_SIZE = 50;
+const failureSchema = z.object({ error: z.string() });
 const searchResult = oabPublicationPageSchema.extend({ job: oabJobSchema, coverage: oabCoverageSchema });
 const resultPage = oabPublicationPageSchema.extend({ job: oabJobSchema.optional(), coverage: oabCoverageSchema.optional() });
+
+async function conditionalPublicationGet<T>(
+  url: string,
+  schema: z.ZodType<T>,
+  etags: Map<string, string>,
+  options: { signal?: AbortSignal; sendEtag: boolean },
+): Promise<{ unchanged: true } | { unchanged: false; data: T }> {
+  const cachedEtag = options.sendEtag ? etags.get(url) : undefined;
+  const response = await fetch(url, {
+    signal: options.signal,
+    headers: cachedEtag ? { 'If-None-Match': cachedEtag } : undefined,
+    cache: 'no-store',
+  });
+  if (response.status === 304) return { unchanged: true };
+  const value: unknown = await response.json().catch(() => null);
+  if (!response.ok) {
+    const parsed = failureSchema.safeParse(value);
+    throw new Error(parsed.success ? parsed.data.error : 'Não foi possível consultar as publicações. Tente novamente.');
+  }
+  const parsed = schema.safeParse(value);
+  if (!parsed.success) throw new Error('Não foi possível interpretar os resultados. Atualize a página ou tente novamente.');
+  const etag = response.headers.get('etag');
+  if (etag) etags.set(url, etag);
+  else etags.delete(url);
+  return { unchanged: false, data: parsed.data };
+}
 type ResultPage = z.infer<typeof resultPage>;
 type Selection = { kind: 'search' | 'watch'; id: string; label: string };
 /** "Consultar OAB" searches a period once; "Acompanhar OAB" only asks for the inscription. */
@@ -106,13 +133,33 @@ export function PublicationsPanel() {
   const [revision, setRevision] = useState(0);
   const [dialog, setDialog] = useState<DialogMode | null>(null);
   const [following, setFollowing] = useState(false);
+  const etagsRef = useRef<Map<string, string>>(new Map());
+  const lastStateRef = useRef<OabState | null>(null);
+  const loadedUrlRef = useRef<string | null>(null);
   const today = localDate(new Date());
 
   // The searches and watches, cached and polled every 30s while the screen is on view.
   const stateQuery = useQuery({
     queryKey: [...WORKSPACE_KEY, 'oab-state'],
-    queryFn: ({ signal }) => publicationCall('oab/state', oabStateSchema, { signal }),
-    enabled: active, refetchInterval: 30_000, refetchIntervalInBackground: false,
+    queryFn: async ({ signal }) => {
+      const url = '/api/judicial/oab/state';
+      const res = await conditionalPublicationGet(url, oabStateSchema, etagsRef.current, {
+        signal,
+        sendEtag: lastStateRef.current !== null,
+      });
+      if (res.unchanged) {
+        if (lastStateRef.current !== null) return lastStateRef.current;
+        etagsRef.current.delete(url);
+        const fresh = await publicationCall('oab/state', oabStateSchema, { signal });
+        lastStateRef.current = fresh;
+        return fresh;
+      }
+      lastStateRef.current = res.data;
+      return res.data;
+    },
+    enabled: active,
+    refetchInterval: () => (typeof document !== 'undefined' && document.visibilityState === 'hidden' ? false : 30_000),
+    refetchIntervalInBackground: false,
   });
   const state: OabState | null = stateQuery.data ?? null;
   const loadState = useCallback(async () => { await stateQuery.refetch(); }, [stateQuery]);
@@ -140,20 +187,61 @@ export function PublicationsPanel() {
   useEffect(() => {
     if (!active || !selection || expanded) return;
     const controller = new AbortController();
+    const url = `/api/judicial/${pagePath(selection)}?limit=${PAGE_SIZE}`;
+    const schema = selection.kind === 'search' ? searchResult : resultPage;
+    const pollMs = selection.kind === 'watch' || pending ? (pending ? 5_000 : 30_000) : null;
+
     const load = () => {
-      if (document.visibilityState !== 'visible') return;
-      void publicationCall(`${pagePath(selection)}?limit=${PAGE_SIZE}`, selection.kind === 'search' ? searchResult : resultPage, { signal: controller.signal }).then(value => {
-        if (!controller.signal.aborted) { setResults(value); setResultError(''); }
+      if (document.visibilityState === 'hidden') return;
+      void conditionalPublicationGet(url, schema, etagsRef.current, {
+        signal: controller.signal,
+        sendEtag: loadedUrlRef.current === url,
+      }).then(res => {
+        if (controller.signal.aborted || res.unchanged) return;
+        loadedUrlRef.current = url;
+        setResults(res.data);
+        setResultError('');
       }).catch(cause => { if (!controller.signal.aborted) setResultError(message(cause)); });
     };
-    const start = window.setTimeout(load, 0);
-    const interval = selection.kind === 'watch' || pending ? window.setInterval(load, pending ? 5_000 : 30_000) : undefined;
-    return () => { controller.abort(); window.clearTimeout(start); window.clearInterval(interval); };
+
+    let interval: number | undefined;
+    const startInterval = () => {
+      if (pollMs === null || interval !== undefined || document.visibilityState === 'hidden') return;
+      interval = window.setInterval(load, pollMs);
+    };
+    const stopInterval = () => {
+      if (interval === undefined) return;
+      window.clearInterval(interval);
+      interval = undefined;
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') {
+        stopInterval();
+      } else {
+        load();
+        startInterval();
+      }
+    };
+
+    const start = window.setTimeout(() => {
+      if (document.visibilityState !== 'hidden') {
+        load();
+        startInterval();
+      }
+    }, 0);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      controller.abort();
+      window.clearTimeout(start);
+      stopInterval();
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
   }, [active, selection, pending, expanded, revision]);
 
   function choose(next: Selection) {
     setFollowing(false);
     if (next.kind === selection?.kind && next.id === selection.id) return;
+    loadedUrlRef.current = null;
     setChosen(next); setExpanded(false); setResults(null); setResultError('');
   }
   async function change(watch: OabWatch, status: 'active' | 'paused' | 'cancelled') {

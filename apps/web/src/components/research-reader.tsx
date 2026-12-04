@@ -66,22 +66,64 @@ function ResearchReaderContent({ judgmentId, searchId }: { judgmentId: string; s
     });
     return () => controller.abort();
   }, [judgmentId,searchId]);
+  const shouldPoll = Boolean(
+    judgment &&
+    !pollBlocked &&
+    judgment.materials.some(
+      item => ['fetching', 'processing'].includes(item.status) || (item.kind === requestedKind && item.status === 'pending'),
+    ),
+  );
   useEffect(() => {
-    if (!judgment || pollBlocked || !judgment.materials.some(item => ['fetching', 'processing'].includes(item.status) || (item.kind === requestedKind && item.status === 'pending'))) return;
+    if (!shouldPoll) return;
     let cancelled = false;
     let running = false;
+    let timer: number | undefined;
     const id = judgmentId;
-    const timer = window.setInterval(async () => {
-      if (running || document.visibilityState !== 'visible') return;
+
+    const poll = async () => {
+      if (running || cancelled || document.visibilityState === 'hidden') return;
       running = true;
-      const response = await requestCapability('k5_research_get_judgment', { judgmentId: id,...searchId?{searchId}:{} });
-      running = false;
-      if (cancelled || !mounted.current) return;
-      if (response.ok) setJudgment((response.data as { judgment: JudgmentDetail }).judgment);
-      else { setError(response.error); setPollBlocked(true); }
-    }, 3500);
-    return () => { cancelled = true; window.clearInterval(timer); };
-  }, [judgmentId, searchId, judgment, requestedKind, pollBlocked]);
+      try {
+        const response = await requestCapability('k5_research_get_judgment', { judgmentId: id, ...(searchId ? { searchId } : {}) });
+        if (cancelled || !mounted.current) return;
+        if (response.ok) setJudgment((response.data as { judgment: JudgmentDetail }).judgment);
+        else { setError(response.error); setPollBlocked(true); }
+      } finally {
+        running = false;
+      }
+    };
+
+    const startPolling = () => {
+      if (cancelled || timer !== undefined) return;
+      timer = window.setInterval(() => { void poll(); }, 3500);
+    };
+
+    const stopPolling = () => {
+      if (timer !== undefined) {
+        window.clearInterval(timer);
+        timer = undefined;
+      }
+    };
+
+    const onVisibilityChange = () => {
+      if (cancelled) return;
+      if (document.visibilityState === 'hidden') {
+        stopPolling();
+      } else {
+        void poll();
+        startPolling();
+      }
+    };
+
+    if (document.visibilityState !== 'hidden') startPolling();
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
+    return () => {
+      cancelled = true;
+      stopPolling();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, [judgmentId, searchId, shouldPoll]);
 
   async function requestMaterial(kind: 'ementa' | 'full_text') {
     setBusy(true); setError('');

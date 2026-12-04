@@ -72,7 +72,7 @@ export function useWorkspaceQuery<T>(key: QueryKey, url: string | null, options:
   return useQuery({
     queryKey: [...WORKSPACE_KEY, 'route', ...key],
     queryFn: async ({ signal }) => {
-      const response = await fetch(url!, { cache: 'no-store', signal });
+      const response = await fetch(url!, { cache: 'no-cache', signal });
       const body = await response.json().catch(() => null) as (T & { error?: string; code?: string }) | null;
       if (!response.ok) throw new CapabilityRequestError(body?.error ?? 'Não foi possível carregar.', body?.code ?? String(response.status));
       return body as T;

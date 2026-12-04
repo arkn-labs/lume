@@ -1,5 +1,6 @@
 import { database } from '@/lib/database';
 import { apiWorkspace, apiError, ApiError } from '@/lib/workspace-api';
+import { jsonWithEtag } from '@/lib/http-etag';
 import { conversation } from '@/lib/ai-store';
 import { objectStorage } from '@/lib/storage';
 import { captureOperationalError } from '@/lib/observability/report';
@@ -11,7 +12,7 @@ export async function GET(request: Request, context: Context) {
     const { user, office } = await apiWorkspace(request);
     const result = await conversation(database, { officeId: office.officeId, userId: user.id }, (await context.params).id);
     if (!result) throw new ApiError(404, 'Conversa não encontrada.');
-    return Response.json(result);
+    return jsonWithEtag(request, result);
   } catch (e) { return apiError(e); }
 }
 export async function PATCH(request: Request, context: Context) {

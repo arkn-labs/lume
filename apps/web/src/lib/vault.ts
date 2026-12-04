@@ -44,6 +44,9 @@ export type VaultCase = {
   client: { name: string | null; document: string | null; email: string | null; phone: string | null; notes: string | null };
   documentCount: number;
 };
+export type VaultCaseSummary = {
+  id: string; name: string; updatedAt: string; clientName: string | null; documentCount: number;
+};
 export type FolderVisibility = "public" | "private" | "restricted";
 /**
  * `owned` is whether the viewer created the folder, which is what lets them change its access.
@@ -133,7 +136,45 @@ function mapCase(row: Record<string, unknown>): VaultCase {
   };
 }
 
-export async function listVaultCases(officeId: string, viewer: Viewer): Promise<VaultCase[]> {
+function caseSummarySelect(viewer: Viewer) {
+  const visible = viewer === null ? { sql: "TRUE", values: [] } : { sql: "lume_vault_visible(d.id, ?)", values: [viewer] };
+  return { values: visible.values, sql: `
+  SELECT k.id, k.name, k.created_at AS createdAt, k.updated_at AS updatedAt,
+    k.client_name AS clientName,
+    (SELECT count(*) FROM vault_document d WHERE d.case_id = k.id AND d.office_id = k.office_id AND d.deleted_at IS NULL AND ${visible.sql}) AS documentCount
+  FROM vault_case k` };
+}
+
+function mapCaseSummary(row: Record<string, unknown>): VaultCaseSummary {
+  const text = (value: unknown) => (value === null || value === undefined ? null : String(value));
+  return {
+    id: String(row.id), name: String(row.name),
+    updatedAt: String(row.updatedAt ?? row.createdAt),
+    clientName: text(row.clientName),
+    documentCount: Number(row.documentCount ?? 0),
+  };
+}
+
+export async function listVaultCases(officeId: string, viewer: Viewer): Promise<VaultCase[]>;
+export async function listVaultCases(officeId: string, viewer: Viewer, options: { summary: true; includeShared?: boolean }): Promise<VaultCaseSummary[]>;
+export async function listVaultCases(officeId: string, viewer: Viewer, options?: { summary?: false }): Promise<VaultCase[]>;
+export async function listVaultCases(
+  officeId: string,
+  viewer: Viewer,
+  options?: { summary?: boolean; includeShared?: boolean },
+): Promise<VaultCase[] | VaultCaseSummary[]> {
+  if (options?.summary) {
+    const select = caseSummarySelect(viewer);
+    const own = (await database.prepare(`${select.sql} WHERE k.office_id = ? AND k.deleted_at IS NULL ORDER BY k.updated_at DESC, k.created_at DESC`)
+      .all(...select.values, officeId)).map((row) => mapCaseSummary(row as Record<string, unknown>));
+    if (!options.includeShared || viewer === null) return own;
+    const shared = (await database.prepare(`${select.sql}
+      JOIN case_participant p ON p.case_id = k.id AND p.office_id = k.office_id
+      WHERE p.user_id = ? AND p.revoked_at IS NULL AND k.deleted_at IS NULL AND k.office_id <> ?
+      ORDER BY k.updated_at DESC, k.created_at DESC`)
+      .all(...select.values, viewer, officeId)).map((row) => mapCaseSummary(row as Record<string, unknown>));
+    return [...own, ...shared];
+  }
   const select = caseSelect(viewer);
   return (await database.prepare(`${select.sql} WHERE k.office_id = ? AND k.deleted_at IS NULL ORDER BY k.updated_at DESC, k.created_at DESC`)
     .all(...select.values, officeId)).map((row) => mapCase(row as Record<string, unknown>));

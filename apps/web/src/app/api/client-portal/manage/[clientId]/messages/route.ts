@@ -1,4 +1,5 @@
 import { apiWorkspace, apiError } from '@/lib/workspace-api';
+import { jsonWithEtag } from '@/lib/http-etag';
 import { workspaceContext } from '@/lib/application/context';
 import * as contract from '@/lib/client-portal/contracts';
 import { requirePortalStaff } from '@/lib/client-portal/service';
@@ -9,6 +10,6 @@ export async function GET(request: Request, { params }: { params: Promise<{ clie
     const context = workspaceContext(await apiWorkspace(request));
     const clientId = contract.clientId.parse((await params).clientId);
     await requirePortalStaff(context, clientId);
-    return Response.json(await officeThread(context, clientId), { headers: { 'Cache-Control': 'private, no-store' } });
+    return jsonWithEtag(request, await officeThread(context, clientId));
   } catch (error) { return apiError(error); }
 }

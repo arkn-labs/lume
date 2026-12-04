@@ -10,7 +10,7 @@ export async function GET(request:Request,context:Context) {
     if(!row) throw new ApiError(404,'Anexo não encontrado.');
     const bytes=await (await objectStorage()).get(row.storage_key);
     const disposition=row.media_type.startsWith('image/')?'inline':'attachment';
-    return new Response(new Uint8Array(bytes),{headers:{'content-type':row.media_type,'cache-control':'private, no-store','x-content-type-options':'nosniff',
+    return new Response(new Uint8Array(bytes),{headers:{'content-type':row.media_type,'cache-control':'private, max-age=31536000, immutable','x-content-type-options':'nosniff',
       'content-disposition':`${disposition}; filename*=UTF-8''${encodeURIComponent(row.name).replace(/['()*]/g,c=>`%${c.charCodeAt(0).toString(16)}`)}`}});
   } catch(error) {return apiError(error);}
 }

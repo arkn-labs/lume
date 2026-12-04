@@ -55,7 +55,7 @@ type FormatInfo = {
   includeOfficeTemplate?: boolean;
 };
 
-const AUTOSAVE_MS = 1500;
+const AUTOSAVE_MS = 3000;
 /** How often a document the Lume is still drafting is read again. */
 const DRAFTING_POLL_MS = 4000;
 /** From `lg` the comments sit beside the text; below it they open in a sheet. */
@@ -67,12 +67,12 @@ const subscribeDesktop = (listener: () => void) => {
 };
 const emptyDraft = () => null;
 
-function unwrap(value: unknown): Artifact | null {
+function unwrap(value: unknown, fallbackContent?: string): Artifact | null {
   const body = value as { artifact?: Partial<Artifact>; page?: Partial<Artifact> } | null;
   const record = body?.artifact ?? body?.page;
   if (!record || typeof record.id !== "string") return null;
   return {
-    id: record.id, title: record.title || "Documento sem título", content: record.content ?? "", version: record.version ?? 1,
+    id: record.id, title: record.title || "Documento sem título", content: record.content ?? fallbackContent ?? "", version: record.version ?? 1,
     status: record.status ?? "draft", references: record.references ?? [], validationIssues: record.validationIssues ?? [],
     conversationId: record.conversationId ?? null,
     drafting: record.drafting === "running" || record.drafting === "failed" ? record.drafting : null, draftingError: record.draftingError ?? null,
@@ -160,6 +160,7 @@ function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; art
 
   const editorRef = useRef<RichEditorHandle>(null);
   const titleRef = useRef<HTMLInputElement>(null);
+  const artifactEtagRef = useRef<string | null>(null);
   // A note "Adicionar" just made opens with its title selected, so the person names it first.
   const namedNew = useRef(false);
   useEffect(() => {
@@ -220,6 +221,22 @@ function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; art
     const read = draft.captureRevision();
     const response = await request(`${api}`, { signal, cache: "no-store" });
     if (!response.ok) throw new Error(await errorMessage(response, "Não foi possível abrir o documento."));
+    const etag = response.headers.get("etag");
+    if (etag) artifactEtagRef.current = etag;
+    const next = unwrap(await response.json());
+    if (!draft.isValid(read)) throw new DOMException('Recurso invalidado.', 'AbortError');
+    if (!next) throw new Error("O documento retornou dados incompletos.");
+    return next;
+  }, [api, draft, request]);
+
+  const pollDraftingArtifact = useCallback(async (signal?: AbortSignal) => {
+    const read = draft.captureRevision();
+    const headers: HeadersInit | undefined = artifactEtagRef.current ? { "If-None-Match": artifactEtagRef.current } : undefined;
+    const response = await request(`${api}`, { signal, cache: "no-store", headers });
+    if (response.status === 304) return null;
+    if (!response.ok) throw new Error(await errorMessage(response, "Não foi possível abrir o documento."));
+    const etag = response.headers.get("etag");
+    if (etag) artifactEtagRef.current = etag;
     const next = unwrap(await response.json());
     if (!draft.isValid(read)) throw new DOMException('Recurso invalidado.', 'AbortError');
     if (!next) throw new Error("O documento retornou dados incompletos.");
@@ -262,28 +279,57 @@ function DocumentEditor({ resource, artifactCase }: { resource: DocumentRef; art
   useEffect(() => {
     if (!active || !drafting) return;
     const controller = new AbortController();
-    const timer = setInterval(() => {
+    const poll = () => {
+      if (document.visibilityState === "hidden") return;
       const read = draft.captureRevision();
-      fetchArtifact(controller.signal).then((next) => {
-        if (!controller.signal.aborted && next.drafting !== "running") apply(next, read);
+      pollDraftingArtifact(controller.signal).then((next) => {
+        if (next && !controller.signal.aborted && next.drafting !== "running") apply(next, read);
       }, () => undefined);
-    }, DRAFTING_POLL_MS);
-    return () => { clearInterval(timer); controller.abort(); };
-  }, [active, drafting, draft, fetchArtifact, apply]);
+    };
+    let timer: ReturnType<typeof setInterval> | null = null;
+    const start = () => {
+      if (timer !== null || document.visibilityState === "hidden") return;
+      timer = setInterval(poll, DRAFTING_POLL_MS);
+    };
+    const stop = () => {
+      if (timer === null) return;
+      clearInterval(timer);
+      timer = null;
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") {
+        stop();
+      } else {
+        poll();
+        start();
+      }
+    };
+    start();
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      stop();
+      document.removeEventListener("visibilitychange", onVisibility);
+      controller.abort();
+    };
+  }, [active, drafting, draft, pollDraftingArtifact, apply]);
 
   /** Saves what is on screen. `snapshot` also records a version in the history. */
   const save = useCallback((snapshot: boolean, leaving = false) => draft.save(async sent => {
     const read = draft.captureRevision();
     const body = JSON.stringify(sent);
-    const response = await request(`${api}`, {
+    const response = await request(`${api}?fields=meta`, {
       method: 'PUT', headers: { 'content-type': 'application/json' }, cache: 'no-store', body,
       keepalive: leaving && new TextEncoder().encode(body).byteLength <= 64 * 1024,
     });
     if (!response.ok) throw new Error(await errorMessage(response, 'Não foi possível salvar o documento.'));
-    const next = unwrap(await response.json());
+    const next = unwrap(await response.json(), sent.content);
     if (!draft.isValid(read)) throw new DOMException('Recurso invalidado.', 'AbortError');
     if (!next) throw new Error('O documento retornou dados incompletos.');
-    setArtifact(next);
+    artifactEtagRef.current = null;
+    setArtifact((prev) => ({
+      ...next,
+      content: next.content || prev?.content || sent.content,
+    }));
     setError('');
     return { version: next.version };
   }, snapshot), [api, draft, request]);

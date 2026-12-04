@@ -150,7 +150,7 @@ export function PortalManager({ clientId, clientName, clientPhone = '', initialE
         : tab === 'acesso' ? <AccessPanel clientId={clientId} initialEmail={initialEmail} contact={contact} data={data} onData={next => { setData(next); reload(); }} />
         : tab === 'documentos' ? <DocumentsPanel clientId={clientId} contact={contact} data={data} work={work} cases={cases} preset={documentPreset} envelopes={envelopes} reload={reload} />
         : tab === 'pendencias' ? <TasksPanel clientId={clientId} accessId={data.access && data.access.state !== 'revoked' ? data.access.id : null} contact={contact} tasks={work.tasks} cases={cases} hint={taskHint} reload={reload} />
-        : <Thread mine="office" otherName={clientName} load={loadThread} send={send} markRead={markRead} onUnread={clearUnread} />}
+        : <Thread mine="office" otherName={clientName} load={loadThread} url={`${base}/messages`} send={send} markRead={markRead} onUnread={clearUnread} />}
     </div>
   </CanvasSection>;
 }

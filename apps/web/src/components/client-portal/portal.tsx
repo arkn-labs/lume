@@ -273,7 +273,7 @@ export function ClientPortal({ accesses, link = '' }: { accesses: Access[]; link
           {view.kind === 'charge' && <ChargeView key={view.id} base={base} data={data} charge={found as Charge} reload={reload} headingRef={heading} />}
           {view.kind === 'messages' && <section aria-labelledby="portal-messages" className="grid gap-5">
             <h2 id="portal-messages" ref={heading} tabIndex={-1} className="text-[26px] font-normal tracking-[-0.02em] outline-none">Mensagens</h2>
-            <Thread mine="client" otherName={data.officeName} load={loadThread} send={send} markRead={markRead} onUnread={clearUnread} />
+            <Thread mine="client" otherName={data.officeName} load={loadThread} url={`${base}/messages`} send={send} markRead={markRead} onUnread={clearUnread} />
           </section>}
           {view.kind === 'upload' && <section aria-labelledby="portal-upload" className="grid gap-5">
             <h2 id="portal-upload" ref={heading} tabIndex={-1} className="text-[26px] font-normal tracking-[-0.02em] outline-none">Enviar ao escritório</h2>

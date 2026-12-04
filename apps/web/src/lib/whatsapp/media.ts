@@ -149,17 +149,17 @@ export async function readWhatsAppAttachment(context: WorkspaceContext, id: stri
       AND (a.message_id IS NULL OR NOT m.deleted)`).get(id, context.officeId, connection.generation);
   if (!active) throw notFound();
   const inline = ['image/jpeg', 'image/png', 'video/mp4', 'audio/mpeg', 'audio/ogg', 'audio/amr', 'audio/aac', 'application/pdf', 'text/plain'].includes(row.mime_type);
-  const headers = new Headers({ 'Content-Type': row.mime_type, 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff',
+  const headers = new Headers({ 'Content-Type': row.mime_type, 'Cache-Control': 'private, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff',
     'Content-Security-Policy': "default-src 'none'; sandbox", 'Accept-Ranges': 'bytes',
     'Content-Disposition': `${inline && !request.download ? 'inline' : 'attachment'}; filename="arquivo"; filename*=UTF-8''${encodeURIComponent(row.filename)}` });
   let start = 0, end = bytes.length - 1, status = 200;
   if (request.range) {
     const match = /^bytes=(\d*)-(\d*)$/.exec(request.range);
-    if (!match || !match[1] && !match[2]) return new Response(null, { status: 416, headers: { ...Object.fromEntries(headers), 'Content-Range': `bytes */${bytes.length}` } });
+    if (!match || !match[1] && !match[2]) return new Response(null, { status: 416, headers: { ...Object.fromEntries(headers), 'cache-control': 'private, no-store', 'Content-Range': `bytes */${bytes.length}` } });
     start = match[1] ? Number(match[1]) : Math.max(0, bytes.length - Number(match[2]));
     end = match[1] && match[2] ? Math.min(Number(match[2]), bytes.length - 1) : bytes.length - 1;
     if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start > end || start >= bytes.length)
-      return new Response(null, { status: 416, headers: { ...Object.fromEntries(headers), 'Content-Range': `bytes */${bytes.length}` } });
+      return new Response(null, { status: 416, headers: { ...Object.fromEntries(headers), 'cache-control': 'private, no-store', 'Content-Range': `bytes */${bytes.length}` } });
     status = 206; headers.set('Content-Range', `bytes ${start}-${end}/${bytes.length}`);
   }
   headers.set('Content-Length', String(end - start + 1));

@@ -7,6 +7,6 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     const workspace = await apiPersonalWorkspace(request);
     const { id } = await params;
     const image = await readTrademarkImage(workspaceContext(workspace), id);
-    return new Response(new Uint8Array(image.bytes), { headers: { 'Content-Type': image.mimeType, 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' } });
+    return new Response(new Uint8Array(image.bytes), { headers: { 'Content-Type': image.mimeType, 'Cache-Control': 'private, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff' } });
   } catch (error) { return apiError(error); }
 }
