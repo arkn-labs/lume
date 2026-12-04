@@ -1,6 +1,5 @@
 'use client';
 
-import gsap from 'gsap';
 import Link from 'next/link';
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { FolderSimpleIcon, HourglassIcon, LightningIcon, NewspaperIcon, PaperPlaneTiltIcon, type AppIcon } from '@/components/ui/icons';
@@ -201,19 +200,46 @@ export function Inicio({ name, serverGreeting, modalities }: { name: string; ser
     setComposing(next);
   }, []);
   // The greeting and the composer glide to their new place (FLIP) instead of jumping, and the sections
-  // fade back in under them; the tween clears its inline styles when it lands.
+  // fade back in under them; the animations leave no inline styles behind when they land.
   useLayoutEffect(() => {
     const element = hero.current;
     const from = heroTop.current;
     heroTop.current = null;
     if (!element || from === null || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const shift = from - element.getBoundingClientRect().top;
-    const context = gsap.context(() => {
-      if (Math.abs(shift) > 1) gsap.fromTo(element, { y: shift }, { y: 0, duration: 0.5, ease: 'expo.out', clearProps: 'transform' });
-      const below = page.current?.querySelectorAll('[data-inicio-below]');
-      if (!composing && below?.length) gsap.fromTo(below, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.35, delay: 0.08, stagger: 0.04, ease: 'expo.out', clearProps: 'opacity,transform' });
-    });
-    return () => context.revert();
+    const animations: Animation[] = [];
+    const expoOut = 'cubic-bezier(0.16, 1, 0.3, 1)';
+    if (Math.abs(shift) > 1 && typeof element.animate === 'function') {
+      animations.push(
+        element.animate(
+          [{ transform: `translateY(${shift}px)` }, { transform: 'translateY(0)' }],
+          { duration: 500, easing: expoOut },
+        ),
+      );
+    }
+    const below = page.current?.querySelectorAll<HTMLElement>('[data-inicio-below]');
+    if (!composing && below?.length) {
+      below.forEach((node, index) => {
+        if (typeof node.animate !== 'function') return;
+        animations.push(
+          node.animate(
+            [
+              { opacity: 0, transform: 'translateY(8px)' },
+              { opacity: 1, transform: 'translateY(0)' },
+            ],
+            {
+              duration: 350,
+              delay: 80 + index * 40,
+              easing: expoOut,
+              fill: 'backwards',
+            },
+          ),
+        );
+      });
+    }
+    return () => {
+      animations.forEach((animation) => animation.cancel());
+    };
   }, [composing]);
   const cases = useCapabilityQuery('k5_vault_list_cases', {});
   const caseNames = useMemo(() => Object.fromEntries((cases.data?.cases ?? []).map((item) => [item.id, item.name])), [cases.data]);

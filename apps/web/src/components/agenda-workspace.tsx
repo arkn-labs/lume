@@ -29,7 +29,6 @@ import { AgendaSuggestions } from './agenda-suggestions';
 import { ClientPicker } from './client-picker';
 import { NewMenu, OfficeNavigation } from './office-navigation';
 import { Hint } from '@/components/ui/tooltip';
-import { TaskBoard } from './task-board';
 import { useTaskMoves } from './task-moves';
 import { DayOverview } from './inicio/day-overview';
 import { AgendaTimeGrid } from './agenda-time-grid';
@@ -37,6 +36,7 @@ import { shiftIsoDate, type CalendarSpan } from './agenda-time-grid-model';
 
 const AgendaEditor = dynamic(() => import('./agenda-forms').then(module => module.AgendaEditor));
 const CalendarPanel = dynamic(() => import('./google/calendar-panel').then(module => module.CalendarPanel));
+const TaskBoard = dynamic(() => import('./task-board').then(module => module.TaskBoard), { ssr: false });
 
 type View = 'tasks' | 'calendar' | 'clients';
 type Layout = 'list' | 'kanban';

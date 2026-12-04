@@ -2,9 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
-import gsap from "gsap";
-import { useGSAP } from "@gsap/react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { CircleNotchIcon, EyeIcon, EyeSlashIcon, WarningCircleIcon } from "@/components/ui/icons";
 import { TurnstileWidget } from "@/components/turnstile-widget";
 import { Button } from "@/components/ui/button";
@@ -34,9 +32,6 @@ const look = {
 const noop = () => () => {};
 /** In the sign-up, the four fields pair up in two columns; everything else spans both. */
 const wide = "sm:col-span-2";
-
-// Registration wakes GSAP's ticker; Workers forbid timers during SSR imports.
-if (typeof window !== "undefined") gsap.registerPlugin(useGSAP);
 
 /** The e-mail first; then the password when the address has an account, or the sign-up when it does not. */
 type Step = "email" | "password" | "signup";
@@ -93,17 +88,37 @@ export function AccessCard({ anchor, fieldPrefix = "", invite, messageClaim, sig
   }, [step, pending]);
 
   // When the step changes, the fields of the new step come in one after another. Reduced motion shows the change at once; the first render has nothing to animate.
-  useGSAP(() => {
+  useLayoutEffect(() => {
     const before = previousStep.current;
     previousStep.current = step;
     if (before === null || before === step) return;
-    const mm = gsap.matchMedia();
-    mm.add("(prefers-reduced-motion: no-preference)", () => {
-      // Opacity, not visibility: the field that just appeared takes the focus while it comes in.
-      gsap.fromTo("[data-enter]", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: .5, ease: "power3.out", stagger: .06, clearProps: "transform,opacity" });
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const root = frameRef.current;
+    if (!root) return;
+    const items = root.querySelectorAll<HTMLElement>("[data-enter]");
+    const animations: Animation[] = [];
+    // Opacity, not visibility: the field that just appeared takes the focus while it comes in.
+    items.forEach((item, index) => {
+      if (typeof item.animate !== "function") return;
+      animations.push(
+        item.animate(
+          [
+            { opacity: 0, transform: "translateY(10px)" },
+            { opacity: 1, transform: "translateY(0)" },
+          ],
+          {
+            duration: 500,
+            delay: index * 60,
+            easing: "cubic-bezier(0.215, 0.61, 0.355, 1)",
+            fill: "backwards",
+          },
+        ),
+      );
     });
-    return () => mm.revert();
-  }, { dependencies: [step], scope: frameRef });
+    return () => {
+      animations.forEach((animation) => animation.cancel());
+    };
+  }, [step]);
 
   // "Entrar" and "Criar conta" elsewhere on the page point here and bring the person to the e-mail.
   useEffect(() => {

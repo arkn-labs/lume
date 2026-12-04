@@ -5,7 +5,7 @@ import { ArrowLeftIcon, BellIcon, CheckCircleIcon, CheckSquareIcon, FilePdfIcon,
 import { CLIENT_COPY } from "@/components/landing/client-copy";
 import { appMono } from "@/components/landing/fonts";
 import { script } from "@/components/sign/fonts";
-import { FitScale, Tab } from "@/components/landing/product-demo";
+import { FitScale, Tab } from "@/components/landing/demo-frame";
 import { loadGsap, useNearViewport } from "@/components/landing/use-gsap-when-near";
 import { LumeLogo } from "@/components/lume-logo";
 import { cn } from "@/lib/utils";

@@ -10,7 +10,10 @@ const nextConfig: NextConfig = {
   transpilePackages: ['@k5/tutorial-library'],
   // Reopening a page seen in the last 30s comes from the router cache instead of a new render.
   // Mutations call router.refresh(), which clears that cache, so an edit is never hidden.
-  experimental: { staleTimes: { dynamic: 30 } },
+  experimental: {
+    staleTimes: { dynamic: 30 },
+    optimizePackageImports: ['@phosphor-icons/react', 'radix-ui'],
+  },
   // Keep SEO metadata in <head> for all user agents in both runtimes.
   htmlLimitedBots: /.*/,
   // Administration moved into the app shell; keep bookmarks to the old area working.

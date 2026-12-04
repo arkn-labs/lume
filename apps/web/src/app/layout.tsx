@@ -9,9 +9,9 @@ import { agentHistoryScript } from "@/lib/agent-history";
 import { BootScript } from "@/components/boot-script";
 
 // DM Sans is the interface and the chat; Lora sets titles and documents.
-const dmSans = DM_Sans({ subsets: ["latin"], style: ["normal", "italic"], variable: "--font-dm-sans" });
+const dmSans = DM_Sans({ subsets: ["latin"], style: ["normal", "italic"], preload: false, display: "swap", variable: "--font-dm-sans" });
 const mono = Geist_Mono({ subsets: ["latin"], preload: false, display: "swap", variable: "--font-geist-mono" });
-const lora = Lora({ subsets: ["latin"], style: ["normal", "italic"], variable: "--font-lora" });
+const lora = Lora({ subsets: ["latin"], style: ["normal", "italic"], preload: false, display: "swap", variable: "--font-lora" });
 
 const metadata: Metadata = {
   title: { default: "Justisia", template: "%s | Justisia" },

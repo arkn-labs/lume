@@ -1,15 +1,14 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { useGSAP } from "@gsap/react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowUpIcon, ArrowUpRightIcon, BellIcon, CalendarBlankIcon, ChatCircleIcon, CheckCircleIcon, CheckIcon, CircleIcon, CircleNotchIcon, ClockCounterClockwiseIcon, FileTextIcon, FolderIcon, HouseIcon, ImageIcon, MagnifyingGlassIcon, MicrophoneIcon, NotePencilIcon, PlusIcon, SidebarSimpleIcon, SquaresFourIcon, WarningCircleIcon, type AppIcon } from "@/components/ui/icons";
+import { FitScale, Tab } from "@/components/landing/demo-frame";
 import { appMono } from "@/components/landing/fonts";
+import { loadGsap, useNearViewport } from "@/components/landing/use-gsap-when-near";
 import { LumeLogo } from "@/components/lume-logo";
 import { cn } from "@/lib/utils";
 
-if (typeof window !== "undefined") gsap.registerPlugin(useGSAP, ScrollTrigger);
+export { FitScale, Tab } from "@/components/landing/demo-frame";
 
 /*
  * The product on the landing: the office as it is in the app (the sky ground, the Lume's glass panel,
@@ -313,15 +312,6 @@ function DraftView({ t, compact = false }: { t: number; compact?: boolean }) {
   );
 }
 
-export function Tab({ Icon, title, active, live }: { Icon: AppIcon; title: string; active?: boolean; live?: boolean }) {
-  return (
-    <span className={cn("flex h-8 shrink-0 items-center gap-[7px] rounded-full px-3 text-[13.5px]", active ? "glass text-foreground" : "text-muted-foreground")}>
-      {live ? <span className="size-2 rounded-full bg-brand" /> : <Icon className="size-3.5 shrink-0 text-muted-foreground" />}
-      <span className="max-w-[180px] truncate">{title}</span>
-    </span>
-  );
-}
-
 /** The canvas: the case at first, then the draft the Lume opens in a tab of its own. */
 function Canvas({ t, bare = false }: { t: number; bare?: boolean }) {
   const draft = t >= T.tab;
@@ -373,27 +363,6 @@ export function DemoPhone({ t }: { t: number }) {
 
 /* ------------------------------------------------------------------------------------------------ */
 
-/** Draws its child at a fixed size and scales it to fit the box, like a screenshot that stays live. */
-export function FitScale({ width, height, className, children }: { width: number; height: number; className?: string; children: ReactNode }) {
-  const box = useRef<HTMLDivElement>(null);
-  const [scale, setScale] = useState(0);
-  useLayoutEffect(() => {
-    const element = box.current;
-    if (!element) return;
-    const observer = new ResizeObserver(([entry]) => {
-      const { width: w, height: h } = entry.contentRect;
-      setScale(Math.min(w / width, h > 0 ? h / height : Number.POSITIVE_INFINITY, 1.25));
-    });
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [width, height]);
-  return (
-    <div ref={box} className={cn("relative overflow-visible", className)}>
-      <div className="absolute top-1/2 left-1/2" style={{ width, height, transform: `translate(-50%, -50%) scale(${scale})`, visibility: scale ? "visible" : "hidden" }}>{children}</div>
-    </div>
-  );
-}
-
 /**
  * "Pergunte ao Lume": the steps on the left and the office on the right, playing as the page scrolls.
  * With motion allowed the section holds the screen while the scroll runs the demonstration through;
@@ -403,6 +372,7 @@ export function LandingDemo() {
   const [scrolly, setScrolly] = useState(false);
   const [t, setT] = useState(1);
   const section = useRef<HTMLElement>(null);
+  const near = useNearViewport(section);
 
   useEffect(() => {
     const query = window.matchMedia("(prefers-reduced-motion: no-preference)");
@@ -412,20 +382,30 @@ export function LandingDemo() {
     return () => query.removeEventListener("change", sync);
   }, []);
 
-  useGSAP(() => {
-    if (!scrolly || !section.current) {
-      setT(1);
-      return;
-    }
-    const clock = { t: 0 };
-    setT(0);
-    // The demonstration takes most of the scroll; the last stretch holds the message waiting.
-    const timeline = gsap.timeline({ defaults: { ease: "none" } }).to(clock, { t: 1, duration: 0.86, onUpdate: () => setT(clock.t) }).to({}, { duration: 0.14 });
-    ScrollTrigger.create({ trigger: section.current, start: "top top", end: "bottom bottom", scrub: 0.5, animation: timeline });
-    ScrollTrigger.refresh();
-  }, { dependencies: [scrolly], scope: section, revertOnUpdate: true });
+  useEffect(() => {
+    const root = section.current;
+    if (!scrolly || !root || !near) return;
+    let cancelled = false;
+    let ctx: { revert(): void } | undefined;
+    void loadGsap().then(({ gsap, ScrollTrigger }) => {
+      if (cancelled) return;
+      ctx = gsap.context(() => {
+        const clock = { t: 0 };
+        setT(0);
+        // The demonstration takes most of the scroll; the last stretch holds the message waiting.
+        const timeline = gsap.timeline({ defaults: { ease: "none" } }).to(clock, { t: 1, duration: 0.86, onUpdate: () => setT(clock.t) }).to({}, { duration: 0.14 });
+        ScrollTrigger.create({ trigger: root, start: "top top", end: "bottom bottom", scrub: 0.5, animation: timeline });
+        ScrollTrigger.refresh();
+      }, root);
+    });
+    return () => {
+      cancelled = true;
+      ctx?.revert();
+    };
+  }, [near, scrolly]);
 
-  const active = phaseAt(t);
+  const progress = !scrolly ? 1 : !near ? 0 : t;
+  const active = phaseAt(progress);
   return (
     <section ref={section} id="dia-a-dia" aria-labelledby="dia-a-dia-title" className={cn("scroll-mt-24 px-3 sm:px-6", scrolly ? "h-[460dvh]" : "py-24 lg:py-32")}>
       <div className={cn("mx-auto grid w-full max-w-[1320px] gap-8 px-2 lg:grid-cols-[minmax(0,4fr)_minmax(0,9fr)] lg:items-center lg:gap-14",
@@ -444,10 +424,10 @@ export function LandingDemo() {
         </div>
         <div aria-hidden="true" className={cn("relative flex min-h-0 flex-col gap-3 lg:justify-center", scrolly && "h-full")}>
           <FitScale width={1120} height={720} className="aspect-[1120/720] w-full max-lg:hidden">
-            <DemoWindow t={t} />
+            <DemoWindow t={progress} />
           </FitScale>
           <FitScale width={390} height={700} className={cn("lg:hidden", scrolly ? "min-h-0 flex-1" : "h-[640px] w-full")}>
-            <DemoPhone t={t} />
+            <DemoPhone t={progress} />
           </FitScale>
           <span className="self-end rounded-full bg-muted px-3 py-1 text-[12.5px] text-muted-foreground">Demonstração com dados fictícios</span>
         </div>
