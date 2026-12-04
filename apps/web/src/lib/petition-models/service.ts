@@ -47,6 +47,10 @@ export async function getPetitionModel(context: WorkspaceContext, raw: unknown) 
   return inLibrary(context, async tx => ({ model: (await read(context, raw, tx)).model }));
 }
 
+const petitionCatalogSummaryJson = JSON.stringify(
+  petitionCatalog.map(({ id, kind, version, title, description, area, category }) => ({ id, kind, version, title, description, area, category })),
+);
+
 export async function listPetitionModels(context: WorkspaceContext, raw: unknown): Promise<ModelsList> {
   const input = listModelsSchema.parse(raw);
   let cursor: z.infer<typeof cursorSchema> | undefined;
@@ -56,7 +60,7 @@ export async function listPetitionModels(context: WorkspaceContext, raw: unknown
   }
   return inLibrary(context, async tx => {
     const clauses = ["position(lower(?) in lower(title || ' ' || description))>0"];
-    const params: unknown[] = [JSON.stringify(petitionCatalog), context.officeId, context.userId, input.query];
+    const params: unknown[] = [petitionCatalogSummaryJson, context.officeId, context.userId, input.query];
     if (input.source !== 'all') { clauses.push('kind=?'); params.push(input.source); }
     if (input.area) { clauses.push('area=?'); params.push(input.area); }
     if (input.category) { clauses.push('category=?'); params.push(input.category); }

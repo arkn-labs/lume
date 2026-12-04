@@ -2,7 +2,7 @@ import 'server-only';
 import { randomUUID } from 'node:crypto';
 import { createHash } from 'node:crypto';
 import { documentTransaction } from '@/lib/documents/service';
-import { exposeContent, observeDocument, exposedPolicies, privateGenerationPolicy, type ContentPolicy } from '@/lib/content-policy';
+import { exposeContent, observeDocumentPolicy, exposedPolicies, privateGenerationPolicy, type ContentPolicy } from '@/lib/content-policy';
 import { database, type Transaction } from '@/lib/database';
 import { contentAdmission } from '@/lib/content-admission';
 import { getDocumentChunks } from '@/lib/vault';
@@ -215,7 +215,7 @@ export async function searchKnowledgeEngine(
     const ids = candidates.map(source => source.sourceId);
     const uniqueDocIds = [...new Set(candidates.map(source => source.documentId))].sort();
     const observed = await Promise.all(uniqueDocIds.map(async id => {
-      const policy = (await observeDocument(context.userId, id, tx)).policy;
+      const policy = (await observeDocumentPolicy(context.userId, id, tx)).policy;
       if (context.invocation) await assertSourcesAdmitted(policy, tx);
       return [id, policy] as const;
     }));

@@ -22,7 +22,9 @@ const owner = (context: WorkspaceContext) => ({ officeId: context.officeId, user
 async function requireArtifact(context: WorkspaceContext, artifactId: string): Promise<ArtifactRow> {
   const artifact = await ownedArtifact(database, owner(context), artifactId);
   if (!artifact) throw new CapabilityError('NOT_FOUND', 'Documento não encontrado.');
-  await assertPolicyAccess(context.userId, await artifactPolicy(context, artifactId));
+  // ownedArtifact already checked the policy for context.officeId; a case scope reads from its home office.
+  const home = context.caseScope?.homeOfficeId;
+  if (home && home !== context.officeId) await assertPolicyAccess(context.userId, await artifactPolicy(context, artifactId));
   return artifact;
 }
 

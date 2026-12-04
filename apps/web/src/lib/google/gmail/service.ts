@@ -49,7 +49,7 @@ export async function listThreads(context: WorkspaceContext, input: Input<'k5_gm
   const threads = await Promise.all((listed.threads ?? []).map(async t => {
     const thread = await googleJson<{ id: string; messages?: GmailMessage[]; snippet?: string }>(connection, {
       service: 'gmail', path: `${root}/threads/${idPath(t.id)}`,
-      query: { format: 'full', fields: 'id,snippet,messages(id,internalDate,labelIds,snippet,payload(headers,parts(partId,filename,mimeType,body(size,attachmentId),parts)))' },
+      query: { format: 'full', fields: 'id,snippet,messages(id,internalDate,labelIds,snippet,payload(headers(name,value),parts(partId,filename,mimeType,body(size,attachmentId),parts(partId,filename,mimeType,body(size,attachmentId),parts(partId,filename,mimeType,body(size,attachmentId),parts(partId,filename,mimeType,body(size,attachmentId)))))))' },
       maxBytes: 350_000 });
     const messages = thread.messages ?? [];
     const newest = messages.at(-1);

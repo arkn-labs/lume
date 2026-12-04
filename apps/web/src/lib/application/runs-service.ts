@@ -3,7 +3,7 @@ import { observeDocument, observeResearch, parsePolicy, uncertainPolicy, type Co
 import { contentAdmission } from '@/lib/content-admission';
 import { randomUUID } from 'node:crypto';
 import { database } from '@/lib/database';
-import { ownedRun, publicRun, type RunRow } from '@/lib/ai-store';
+import { ownedPublicRun, ownedRun, PUBLIC_RUN_COLUMNS, publicRun, type PublicRunRow, type RunRow } from '@/lib/ai-store';
 import { RUN_TASKS, runInputSchema, validateRunSources } from '@/lib/document-workflows';
 import { AiConnectionError } from '@/lib/ai-connections-core';
 import { loadAssignmentSnapshot, pinRunModelPlan } from '@/lib/ai-assignments-core';
@@ -26,13 +26,15 @@ async function requireRun(context: WorkspaceContext, runId: string): Promise<Run
 
 export async function listRuns(context: WorkspaceContext, input: CapabilityInput<'k5_runs_list'>): Promise<CapabilityOutput<'k5_runs_list'>> {
   const limit = input.limit ?? 5;
-  const rows = await database.prepare('SELECT * FROM ai_run WHERE office_id=? AND user_id=? ORDER BY created_at DESC LIMIT ?')
-    .all(context.officeId, context.userId, limit) as RunRow[];
+  const rows = await database.prepare(`SELECT ${PUBLIC_RUN_COLUMNS} FROM ai_run WHERE office_id=? AND user_id=? ORDER BY created_at DESC LIMIT ?`)
+    .all(context.officeId, context.userId, limit) as PublicRunRow[];
   return { runs: rows.map(publicRun) };
 }
 
 export async function getRun(context: WorkspaceContext, input: CapabilityInput<'k5_runs_get'>): Promise<CapabilityOutput<'k5_runs_get'>> {
-  return { run: publicRun(await requireRun(context, input.runId)) };
+  const run = await ownedPublicRun(database, owner(context), input.runId);
+  if (!run) throw new CapabilityError('NOT_FOUND', 'Tarefa não encontrada.');
+  return { run: publicRun(run) };
 }
 
 export async function cancelRun(context: WorkspaceContext, input: CapabilityInput<'k5_runs_cancel'>): Promise<CapabilityOutput<'k5_runs_cancel'>> {

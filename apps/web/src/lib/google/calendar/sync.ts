@@ -24,7 +24,7 @@ export async function refreshCalendarList(job: GoogleJob, db: Database = databas
   const seen = new Set<string>();
   do {
     const page = await googleJson<CalendarListPage>(connection, { service: 'calendar', path: '/users/me/calendarList',
-      query: { maxResults: 250, pageToken } }, db);
+      query: { maxResults: 250, pageToken, fields: 'nextPageToken,items(id,summary,timeZone,accessRole,primary,deleted)' } }, db);
     if (!await authority(job, db)) return;
     for (const entry of page.items ?? []) {
       if (!entry.id) continue;
