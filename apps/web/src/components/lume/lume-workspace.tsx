@@ -4,9 +4,9 @@ import { SIGN_IN_PATH } from "@/lib/access-paths";
 import { documentKey } from '@/lib/document-ref';
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import dynamic from 'next/dynamic';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { ArrowsOutIcon, XIcon } from '@/components/ui/icons';
-import { AgentChat, clearIdentityChatCache } from '@/components/agent-chat';
 import { AiDataNotice } from '@/components/legal-gate';
 import { LumeLogo } from '@/components/lume-logo';
 import { CanvasLoading } from './canvas-loading';
@@ -32,6 +32,36 @@ const subscribeMobile = (listener: () => void) => {
 const isMobile = () => window.matchMedia('(max-width: 767px)').matches;
 
 const PRUNE_COOLDOWN_MS = 15_000;
+const MESSAGE_CACHE_PREFIX = 'k5.conversation.messages.';
+
+let clearLoadedChatCache: ((identityKey: string) => void) | null = null;
+
+function clearIdentityChatCache(identityKey: string) {
+  if (clearLoadedChatCache) {
+    clearLoadedChatCache(identityKey);
+    return;
+  }
+  try {
+    for (const key of Object.keys(sessionStorage)) {
+      if (key.startsWith(MESSAGE_CACHE_PREFIX + identityKey + ':')) sessionStorage.removeItem(key);
+    }
+  } catch {}
+}
+
+const AgentChat = dynamic(
+  () => import('@/components/agent-chat').then(m => {
+    clearLoadedChatCache = m.clearIdentityChatCache;
+    return m.AgentChat;
+  }),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="grid flex-1 place-items-center text-sm text-muted-foreground" role="status" aria-live="polite" aria-busy="true">
+        Carregando conversa…
+      </div>
+    ),
+  },
+);
 
 function useNavigationSession(href: string) {
   const router = useRouter();
@@ -115,6 +145,7 @@ export function LumeWorkspace({ identity, aiNoticeAccepted, modalities, children
   const [expired, setExpired] = useState(false);
   const expiredRef = useRef(false);
   const sender = useRef<((text: string) => void) | null>(null);
+  const senderWaiters = useRef<Array<() => void>>([]);
   // The route's metadata titles the window only on a server navigation; a client switch restores it.
   const titles = useRef(new Map<string, string>());
 
@@ -489,12 +520,21 @@ export function LumeWorkspace({ identity, aiNoticeAccepted, modalities, children
     controller, navigate, openResource, invalidateResource, conversationIntent, canvasLayout, closeCanvas, maximizeCanvas,
     registerSender(send) {
       sender.current = send;
+      for (const resolve of senderWaiters.current.splice(0)) resolve();
       return () => { if (sender.current === send) sender.current = null; };
     },
     async ask(request) {
-      if (!sender.current) throw new Error('Abra uma conversa para pedir à Justisia.');
       const resource = controller.getSnapshot().resource;
       if (resource?.kind !== 'document' || documentKey(resource.document) !== documentKey(request.document)) throw new Error('Aguarde o documento carregar antes de pedir à Justisia.');
+      if (!sender.current && aiNoticeAccepted) {
+        controller.dispatch({ type: 'mode', mode: 'floating' });
+        controller.dispatch({ type: 'mobile', mobile: 'chat' });
+        await new Promise<void>(resolve => {
+          const timer = window.setTimeout(resolve, 10_000);
+          senderWaiters.current.push(() => { window.clearTimeout(timer); resolve(); });
+        });
+      }
+      if (!sender.current) throw new Error('Abra uma conversa para pedir à Justisia.');
       // Replies to the comments speak for the whole document, so they carry no excerpt.
       controller.selectExcerpt(request.excerpt ? { document: request.document, excerpt: request.excerpt } : undefined);
       try {
@@ -503,9 +543,11 @@ export function LumeWorkspace({ identity, aiNoticeAccepted, modalities, children
         controller.dispatch({ type: 'mobile', mobile: 'chat' });
       } catch (cause) { controller.selectExcerpt(undefined); throw cause; }
     },
-  }), [controller, navigate, openResource, invalidateResource, conversationIntent, canvasLayout, closeCanvas, maximizeCanvas]);
+  }), [aiNoticeAccepted, controller, navigate, openResource, invalidateResource, conversationIntent, canvasLayout, closeCanvas, maximizeCanvas]);
 
   const chatHidden = mobile ? state.mobile === 'canvas' : state.mode === 'collapsed';
+  const [chatOpened, setChatOpened] = useState(() => !chatHidden);
+  if (!chatHidden && !chatOpened) setChatOpened(true);
   const canvasHidden = mobile ? state.mobile === 'chat' : state.mode === 'focused';
 
   // The conversation's address: `?conversationId=` names the conversation on screen and leaves the
@@ -581,7 +623,7 @@ export function LumeWorkspace({ identity, aiNoticeAccepted, modalities, children
     <OfficeShell userId={identity.userId} officeId={identity.officeId} {...menu} canvasBar={canvasBar}
       lume={<>
         {!aiNoticeAccepted && <header className="lume-panel-header"><LumeLogo className="h-[22px]" /></header>}
-        {aiNoticeAccepted ? <AgentChat identityKey={`${identity.userId}:${identity.officeId}`} displayName={menu.person.name} modalities={modalities} /> : <div className="min-h-0 flex-1 overflow-y-auto"><AiDataNotice /></div>}
+        {aiNoticeAccepted ? (chatOpened ? <AgentChat identityKey={`${identity.userId}:${identity.officeId}`} displayName={menu.person.name} modalities={modalities} /> : null) : <div className="min-h-0 flex-1 overflow-y-auto"><AiDataNotice /></div>}
       </>}>
       <div hidden={leaves.length > 0} aria-hidden={leaves.length > 0}>{children}</div>
       <CanvasHost leaves={leaves} active={state.revokedHref === state.href ? null : activeView}

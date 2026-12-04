@@ -1,10 +1,16 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { DownloadSimpleIcon, WifiSlashIcon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import type { InstallHelpProps } from "./pwa-install-help";
+
+const InstallHelpDialog = dynamic(
+  () => import("./pwa-install-help").then((module) => module.InstallHelpDialog),
+  { ssr: false },
+);
 
 interface InstallPrompt extends Event {
   prompt(): Promise<void>;
@@ -140,15 +146,11 @@ export function useInstallApp() {
 }
 
 /** How to add the Lume to the home screen when the browser has no prompt to offer. */
-export function InstallHelp({ open, onOpenChange, onCloseFocus }: { open: boolean; onOpenChange: (open: boolean) => void; onCloseFocus: () => void }) {
-  return <Dialog open={open} onOpenChange={onOpenChange}>
-    <DialogContent onCloseAutoFocus={(event) => { event.preventDefault(); onCloseFocus(); }}>
-      <DialogTitle>Instalar a Justisia</DialogTitle>
-      <DialogDescription>No iPhone ou iPad, abra a Justisia no Safari, toque em Compartilhar e escolha “Adicionar à Tela de Início”.</DialogDescription>
-      <p className="text-sm text-muted-foreground">No Android ou computador, procure “Instalar aplicativo” ou “Adicionar à tela inicial” no menu do navegador. Se a opção não aparecer, continue usando a Justisia pelo navegador.</p>
-      <p className="text-sm text-muted-foreground">O acesso aos dados do escritório precisa de internet.</p>
-    </DialogContent>
-  </Dialog>;
+export function InstallHelp({ open, onOpenChange, onCloseFocus }: InstallHelpProps) {
+  const [loaded, setLoaded] = useState(open);
+  if (open && !loaded) setLoaded(true);
+  if (!loaded) return null;
+  return <InstallHelpDialog open={open} onOpenChange={onOpenChange} onCloseFocus={onCloseFocus} />;
 }
 
 /** An icon button, or with `label` a secondary button that names the action. */

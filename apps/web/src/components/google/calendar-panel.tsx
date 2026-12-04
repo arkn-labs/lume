@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { Temporal } from '@js-temporal/polyfill';
+import { addPlainDays, zonedDateTimeInput, zonedDayBounds, zonedIso } from '@/lib/typesafe/agenda-time';
 import type { CapabilityOutput } from '@/lib/capabilities/contracts';
 import { selectStyle } from '@/lib/agenda-client';
 import { Button } from '@/components/ui/button';
@@ -30,19 +30,10 @@ type Draft = {
 type Edit = { event: Event | null; draft: Draft };
 const errorText=(error:unknown)=>error instanceof Error?error.message:'Não foi possível concluir a ação.';
 const zoneNow=()=>Intl.DateTimeFormat().resolvedOptions().timeZone||'America/Sao_Paulo';
-const nextDay=(day:string)=>Temporal.PlainDate.from(day).add({days:1}).toString();
-function localInput(instant:string|null,zone:string) {
-  if(!instant)return '';
-  try{return Temporal.Instant.from(instant).toZonedDateTimeISO(zone).toPlainDateTime().toString({smallestUnit:'minute'});}
-  catch{return '';}
-}
-function zoned(local:string,zone:string) {
-  return Temporal.PlainDateTime.from(local).toZonedDateTime(zone,{disambiguation:'reject'}).toString({timeZoneName:'never'});
-}
-function bounds(day:string,zone:string) {
-  const from=Temporal.PlainDate.from(day).toZonedDateTime({timeZone:zone,plainTime:Temporal.PlainTime.from('00:00')});
-  return {from:from.toString({timeZoneName:'never'}),to:from.add({days:1}).toString({timeZoneName:'never'})};
-}
+const nextDay=(day:string)=>addPlainDays(day,1);
+const localInput=(instant:string|null,zone:string)=>zonedDateTimeInput(instant,zone);
+const zoned=(local:string,zone:string)=>zonedIso(local,zone);
+const bounds=(day:string,zone:string)=>zonedDayBounds(day,zone);
 function blank(day:string,zone:string,calendarId:string):Draft {
   return {calendarId,title:'',description:'',location:'',allDay:false,startsAt:`${day}T09:00`,endsAt:`${day}T10:00`,
     startDate:day,endDate:nextDay(day),timeZone:zone,recurrence:'',attendees:'',addMeet:false,scope:'series'};
