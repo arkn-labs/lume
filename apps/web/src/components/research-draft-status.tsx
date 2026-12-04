@@ -16,22 +16,71 @@ export function ResearchDraftStatus({ runId, caseId }: { runId: string; caseId: 
   useEffect(() => {
     let cancelled = false;
     let running = false;
-    const load = async () => {
-      if (running) return;
-      running = true;
-      const response = await requestCapability('k5_runs_get', { runId });
-      running = false;
-      if (cancelled) return;
-      if (response.ok) setRun((response.data as { run: Run }).run);
-      else setError(response.error);
-      setLoading(false);
+    let terminal = false;
+    let timer: number | undefined;
+
+    const stopPolling = () => {
+      if (timer !== undefined) {
+        window.clearInterval(timer);
+        timer = undefined;
+      }
     };
-    void load();
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === 'visible' && !error && (!run || ['queued', 'running'].includes(run.status))) void load();
-    }, 3500);
-    return () => { cancelled = true; window.clearInterval(timer); };
-  }, [runId, run, error]);
+
+    const load = async () => {
+      if (running || cancelled || terminal) return;
+      running = true;
+      try {
+        const response = await requestCapability('k5_runs_get', { runId });
+        if (cancelled) return;
+        if (response.ok) {
+          const nextRun = (response.data as { run: Run }).run;
+          setRun(nextRun);
+          setError('');
+          if (!['queued', 'running'].includes(nextRun.status)) {
+            terminal = true;
+            stopPolling();
+          }
+        } else {
+          setError(response.error);
+          terminal = true;
+          stopPolling();
+        }
+        setLoading(false);
+      } finally {
+        running = false;
+      }
+    };
+
+    const startPolling = () => {
+      if (terminal || cancelled || timer !== undefined) return;
+      timer = window.setInterval(() => {
+        if (document.visibilityState === 'visible') void load();
+      }, 3000);
+    };
+
+    const onVisibilityChange = () => {
+      if (cancelled || terminal) return;
+      if (document.visibilityState === 'visible') {
+        void load();
+        startPolling();
+      } else {
+        stopPolling();
+      }
+    };
+
+    void load().then(() => {
+      if (!cancelled && !terminal && document.visibilityState === 'visible') {
+        startPolling();
+      }
+    });
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
+    return () => {
+      cancelled = true;
+      stopPolling();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, [runId]);
   const back = caseId ? `/app/vault/cases/${encodeURIComponent(caseId)}?section=references` : '/app/research';
   const state = !run ? null : run.status === 'queued' ? 'Aguardando preparação.' : run.status === 'running' ? `Preparando minuta · ${run.progress}%`
     : run.status === 'completed' ? 'Minuta pronta para revisão.' : run.status === 'failed' ? run.error || 'Não foi possível preparar a minuta.' : 'Preparação interrompida.';

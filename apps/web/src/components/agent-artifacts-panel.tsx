@@ -74,7 +74,7 @@ export function SaveForm({
   const touchedTemplate = useRef(false);
   const [target, setTarget] = useState(initialCaseId ?? LIBRARY);
   const [folder, setFolder] = useState(CASE_ROOT);
-  const casesQuery = useWorkspaceQuery<{ cases: Array<{ id: string; name: string }> }>(['vault-cases'], '/api/vault/cases');
+  const casesQuery = useWorkspaceQuery<{ cases: Array<{ id: string; name: string }> }>(['vault-cases'], '/api/vault/cases?summary=1');
   const cases = casesQuery.data?.cases ?? (casesQuery.error ? [] : null);
   const loadError = casesQuery.error ? queryErrorMessage(casesQuery.error, "Não foi possível carregar os casos.") : "";
   const foldersQuery = useCapabilityQuery("k5_vault_list_folders", { caseId: target }, { enabled: target !== LIBRARY, keepPrevious: false });

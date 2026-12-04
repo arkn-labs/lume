@@ -108,7 +108,7 @@ export function GmailPanel({ initialThreadId, initialDraftId }: { initialThreadI
   const nextToken = listQuery.data?.nextToken ?? null;
   // A page shows at once from the cache; a page not read yet shows its loading line.
   const listLoading = enabled && (listQuery.isPending || listQuery.isPlaceholderData);
-  const casesQuery = useWorkspaceQuery<{ cases: VaultCase[] }>(['vault-cases'], enabled ? '/api/vault/cases' : null);
+  const casesQuery = useWorkspaceQuery<{ cases: VaultCase[] }>(['vault-cases'], enabled ? '/api/vault/cases?summary=1' : null);
   const cases = casesQuery.data?.cases ?? [];
   const loadFailure = statusQuery.error ? message(statusQuery.error) : listQuery.error && !listQuery.data ? message(listQuery.error) : '';
   const [triage, setTriage] = useState<{ pageKey: string; items: EmailTriageItem[] } | null>(null);

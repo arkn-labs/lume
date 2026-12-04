@@ -51,13 +51,27 @@ export function usePolledDocuments(query: string, initial: VaultDocument[], init
     }
   }, [query]);
   const pending = documents.some((document) => document.status === "queued" || document.status === "processing");
+  const prev = useRef({ query, initial });
   useEffect(() => {
-    const first = window.setTimeout(() => void refresh(), 0);
-    const timer = pending ? window.setInterval(() => {
+    const queryChanged = prev.current.query !== query;
+    const initialChanged = prev.current.initial !== initial;
+    prev.current = { query, initial };
+    if (queryChanged && !initialChanged) {
+      const first = window.setTimeout(() => void refresh(0), 0);
+      return () => { window.clearTimeout(first); request.current?.abort(); };
+    }
+  }, [query, initial, refresh]);
+  useEffect(() => {
+    if (!pending) return;
+    const first = window.setTimeout(() => {
       if (document.visibilityState === 'visible' && !request.current) void refresh();
-    }, 3_000) : undefined;
+    }, 0);
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible' && !request.current) void refresh();
+    }, 3_000);
     return () => { window.clearTimeout(first); window.clearInterval(timer); request.current?.abort(); };
   }, [pending, refresh]);
+  useEffect(() => () => { request.current?.abort(); }, []);
   const firstPage = useCallback(() => refresh(0), [refresh]);
   return { documents, setDocuments, refresh, firstPage,
     pagination: { total, offset, loading, error, previous: () => refresh(Math.max(0, offset - documentPageSize)),

@@ -46,7 +46,7 @@ export function VaultContextSection({ context, onChange, lockedCase = false }: {
   // The Cofre's files, its cases and the case's references, through the workspace cache.
   const documentsQuery = useWorkspaceQuery<{ documents?: VaultDocumentSummary[] } | VaultDocumentSummary[]>(['vault-documents', caseFilter],
     `/api/vault/documents${caseFilter !== ALL_CASES ? `?caseId=${encodeURIComponent(caseFilter)}` : ''}`);
-  const casesQuery = useWorkspaceQuery<{ cases: Array<{ id: string; name: string }> }>(['vault-cases'], '/api/vault/cases');
+  const casesQuery = useWorkspaceQuery<{ cases: Array<{ id: string; name: string }> }>(['vault-cases'], '/api/vault/cases?summary=1');
   const referencesQuery = useCapabilityQuery('k5_research_list_references', { caseId: context.caseId ?? '' }, { enabled: Boolean(context.caseId), keepPrevious: false });
   const body = documentsQuery.data;
   const documents = useMemo(() => !body ? [] : Array.isArray(body) ? body : (body.documents ?? []), [body]);
