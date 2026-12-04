@@ -82,7 +82,7 @@ export function PublicFooter({ access = "route", className }: { access?: Access;
 
       {/* The courthouse under the day sky, across the full width. */}
       <div aria-hidden="true" className="relative aspect-[16/7] w-full overflow-hidden sm:aspect-[16/5.5]">
-        <Image src="/media/footer-tribunal.webp" alt="" fill unoptimized sizes="100vw" className="object-cover object-[50%_28%]" />
+        <Image src="/media/footer-tribunal.webp" alt="" fill unoptimized sizes="100vw" loading="lazy" decoding="async" className="object-cover object-[50%_28%]" />
         <div className="pointer-events-none absolute inset-x-0 top-0 h-16 bg-linear-to-b from-background via-background/70 to-transparent" />
       </div>
     </footer>
