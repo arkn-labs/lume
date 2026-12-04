@@ -3,8 +3,10 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { ArrowDownIcon, CheckIcon } from "@/components/ui/icons";
 import { AccessCard } from "@/components/landing/access-card";
+import { LandingCitationProof } from "@/components/landing/citation-scene";
 import { CLIENT_COPY } from "@/components/landing/client-copy";
 import { LandingClient } from "@/components/landing/client-scene";
+import { LandingComparison } from "@/components/landing/comparison-section";
 import { sans } from "@/components/landing/fonts";
 import { HeroVideo, LandingAnnouncement, LandingHeader, ShowreelVideo } from "@/components/landing/landing-hero";
 import { LandingStages } from "@/components/landing/landing-sections";
@@ -13,13 +15,13 @@ import { colorShift, focusRing, PublicFooter, PublicHeaderLinks } from "@/compon
 import { LandingManifesto } from "@/components/landing/meeting-hands";
 import { parseMessageClaimToken } from "@/components/messaging/claim-token";
 import { billingSettings } from "@/lib/billing/office-billing";
-import { PLAN_INCLUDES, PLAN_NAME } from "@/lib/billing/plan-copy";
+import { PLAN_INCLUDES, PLAN_NAME, TRIAL_DAYS } from "@/lib/billing/plan-copy";
 import { modulePrices } from "@/lib/billing/modules";
 import { appNavigation, navIsReleased } from "@/lib/navigation";
 import { getSession } from "@/lib/session";
 import { turnstileSiteKey } from "@/lib/turnstile";
 import { cn } from "@/lib/utils";
-import { BRAND_CANONICAL, BRAND_SITE_URL } from "@/lib/brand";
+import { BRAND_CANONICAL, BRAND_CONTACT_EMAIL, BRAND_SITE_URL } from "@/lib/brand";
 
 const title = "Justisia | Software jurídico para advogados e escritórios";
 const description = BRAND_CANONICAL;
@@ -61,18 +63,11 @@ async function access(searchParams: SearchParams) {
   return { invite, messageClaim: parseMessageClaimToken(params.messageClaim), signedIn, challengeKey: turnstileSiteKey() };
 }
 
-/** What the product already does, set under the access like figures on a statement. */
-const facts = [
-  { label: "Cada citação", value: "conferida na fonte" },
-  { label: "Permissões da Justisia", value: "você escolhe quando confirmar" },
-  { label: "Cada escritório", value: "vê só os próprios casos" },
-  CLIENT_COPY.hero,
-];
-
 const questions = [
   { q: "Para quem é a Justisia?", a: "Para advogados autônomos e pequenos escritórios que querem reunir casos, documentos, prazos, clientes e playbooks num só lugar e trabalhar ao lado de uma agente jurídica com conferência de fontes." },
+  { q: "Posso testar antes de pagar?", a: `Sim. Todo escritório novo começa com ${TRIAL_DAYS} dias grátis, sem cadastrar cartão. Depois do teste, você pode pagar um mês por vez no PIX ou cartão, ou assinar a renovação mensal sem fidelidade.` },
   { q: "A Justisia age sozinha ou pede confirmação antes de alterar algo?", a: "Você escolhe no Modo de permissão, direto na conversa. No modo Manual, toda ação que cria, altera, apaga ou envia algo mostra antes o que vai fazer e só segue depois da sua confirmação. No modo Completo, a Justisia executa diretamente usando apenas os seus acessos." },
-  { q: "Como a Justisia trata as citações das minutas?", a: "A Justisia compara cada citação com a fonte original e marca o resultado direto no texto — se confere, sustenta em parte, não tem fonte ou contradiz — junto aos comentários de revisão antes de você usar a peça." },
+  { q: "Como a Justisia trata as citações das minutas?", a: "A Justisia compara cada citação com a fonte original e marca o resultado direto no texto (confere, sustenta em parte, não tem fonte ou contradiz) junto aos comentários de revisão antes de você usar a peça." },
   { q: "Outros escritórios veem os meus casos?", a: "Não. Cada escritório acessa apenas os próprios casos e documentos, e você só compartilha um caso ou arquivo quando decide liberar." },
   { q: "A minuta sai no formato do meu escritório?", a: "Sim. Envie o modelo do Word do escritório nas configurações da Justisia e a peça sai em DOCX ou PDF com a fonte, as margens e o espaçamento dele." },
   CLIENT_COPY.faq,
@@ -149,41 +144,33 @@ export default async function Landing({ searchParams }: { searchParams: SearchPa
 
       <main id="conteudo">
         {/* The hero is daylight: the film of Lady Justice with clouds passing on the right, and on the open
-            sky to the left the heading, the access and what the Lume guarantees, in white, with no card under them. */}
+            sky to the left the heading and the access, in white, with no card under them. */}
         <section id="acesso" aria-labelledby="hero-title" className="relative isolate flex flex-col overflow-hidden bg-day-sky text-white lg:min-h-dvh">
           {/* Fine diagonal lines in the top left corner, like light through the air. */}
           <div aria-hidden="true" className="sky-lines pointer-events-none absolute top-0 left-0 -z-10 h-[70%] w-[min(100%,720px)]" />
 
-          <div className="relative z-10 mx-auto flex w-full max-w-[1320px] flex-1 flex-col px-6 pt-[calc(1.75rem+env(safe-area-inset-top))] sm:px-10 lg:pt-10">
+          <div className="relative z-10 mx-auto flex w-full max-w-[1320px] flex-1 flex-col px-6 pt-[calc(1.75rem+env(safe-area-inset-top))] pb-14 sm:px-10 sm:pb-16 lg:pt-10 lg:pb-28">
             <Link prefetch={false} href="/" aria-label="Justisia, início" className="-ml-2 inline-flex min-h-11 items-center gap-2.5 self-start rounded-full px-2 text-[22px] font-medium tracking-[-0.02em] outline-none focus-visible:ring-2 focus-visible:ring-white">
               <LumeLogo className="h-11" />Justisia
             </Link>
-            {/* The heading, the access and the facts sit close together, just under the mark. */}
+            {/* The heading and the access sit close together, just under the mark. */}
             <div className="flex max-w-[480px] flex-col gap-6 pt-8 lg:pt-12 xl:max-w-[540px]">
               <div className="grid gap-4">
                 <h1 id="hero-title" className="text-[28px] leading-[1.18] font-normal tracking-[-0.025em] text-balance sm:text-[36px] xl:text-[40px]">
-                  <strong className="font-semibold text-white">Peticione sem medo</strong> de citação inventada nem horas conferindo julgado na mão.
+                  <strong className="font-semibold text-white">Peticione sem medo</strong> de citação inventada. Cada julgado conferido na fonte antes da peça sair.
                 </h1>
                 <p className="max-w-[480px] text-[16px] leading-relaxed text-white/85 sm:text-[17px]">
-                  Na Justisia, a agente jurídica lê os autos, redige no modelo Word do seu escritório e confere cada jurisprudência direto na fonte antes da peça sair.
+                  Para advogados autônomos e pequenos escritórios: a Justisia lê os autos, redige no modelo Word do escritório e marca o que confere antes do protocolo.
                 </p>
               </div>
               <AccessCard anchor="acesso" {...card} />
             </div>
-            <dl className="mt-12 grid lg:mt-20 gap-x-6 gap-y-4 self-start border-t border-white/25 pt-5 pb-4 sm:max-w-[560px] sm:grid-cols-2 sm:pb-10 lg:max-w-none lg:grid-cols-[repeat(2,max-content)] lg:gap-x-10 lg:pb-12 xl:grid-cols-[repeat(4,max-content)]">
-              {facts.map(({ label, value }) => (
-                <div key={label}>
-                  <dt className="text-[13px] text-white/70">{label}</dt>
-                  <dd className="mt-1 text-[17px] leading-snug tracking-[-0.01em]">{value}</dd>
-                </div>
-              ))}
-            </dl>
           </div>
 
           {/* On a computer the hero fills the screen, so a glass pill at its foot says the page goes on. */}
           <div className="absolute bottom-16 left-1/2 z-10 hidden -translate-x-1/2 lg:block">
-            <a href="#jornada" className={cn("glass inline-flex min-h-9 items-center gap-1.5 rounded-full px-4 text-[13.5px] text-foreground/75 hover:text-foreground", colorShift, focusRing)}>
-              Conheça a Justisia<ArrowDownIcon className="size-4" aria-hidden="true" />
+            <a href="#citacoes" className={cn("glass inline-flex min-h-9 items-center gap-1.5 rounded-full px-4 text-[13.5px] text-foreground/75 hover:text-foreground", colorShift, focusRing)}>
+              Veja a conferência na prática<ArrowDownIcon className="size-4" aria-hidden="true" />
             </a>
           </div>
 
@@ -196,9 +183,10 @@ export default async function Landing({ searchParams }: { searchParams: SearchPa
           </div>
         </section>
 
-        {/* Below the hero, each animated section is its own Suspense boundary: they are all in the HTML,
-            and React hydrates one boundary at a time, yielding between them, instead of the whole page in
-            one long task. None suspends, so the fallback never shows. */}
+        {/* Below the hero, prove the headline's mechanism immediately with an interactive citation check,
+            then hydrate each animated section in its own Suspense boundary. */}
+        <Suspense fallback={null}><LandingCitationProof /></Suspense>
+
         <Suspense fallback={null}><LandingStages /></Suspense>
 
         {/* The client's side: the office sends a document, the client signs it on the phone, the case has it back. */}
@@ -214,6 +202,9 @@ export default async function Landing({ searchParams }: { searchParams: SearchPa
             <Suspense fallback={null}><ShowreelVideo className="block aspect-video w-full" /></Suspense>
           </div>
         </section>
+
+        {/* Sober process comparison: Justisia vs. a generic AI chat. */}
+        <LandingComparison />
 
         {/* The manifesto between the two hands, meeting as the page scrolls. */}
         <Suspense fallback={null}><LandingManifesto /></Suspense>
@@ -239,14 +230,17 @@ export default async function Landing({ searchParams }: { searchParams: SearchPa
           <div className="mx-auto grid max-w-[1240px] gap-8 rounded-4xl bg-muted p-6 sm:p-12 lg:grid-cols-2 lg:gap-12">
             <div className="flex flex-col">
               <h2 id="planos-title" className="text-[36px] leading-[1.05] tracking-[-0.03em] text-balance sm:text-[44px] lg:text-[52px]">Um plano para o escritório, módulos quando precisar</h2>
-              <p className="mt-3 max-w-[50ch] text-[16px] leading-relaxed text-pretty text-muted-foreground">O Plano Justisia cobre o dia a dia do escritório. Os módulos extras entram por um mês, sem fidelidade.</p>
+              <p className="mt-3 max-w-[50ch] text-[16px] leading-relaxed text-pretty text-muted-foreground">Comece com {TRIAL_DAYS} dias grátis, sem cartão. Depois, o Plano Justisia cobre o dia a dia do escritório por um valor fixo, e os módulos extras entram por um mês, sem fidelidade.</p>
               <div className="mt-8 border-t border-line pt-6">
-                <h3 className="text-[17px] tracking-[-0.01em]">{PLAN_NAME}</h3>
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <h3 className="text-[17px] tracking-[-0.01em]">{PLAN_NAME}</h3>
+                  <span className="text-[13.5px] font-medium text-success-ink">{TRIAL_DAYS} dias grátis, sem cartão</span>
+                </div>
                 <p className="mt-3 flex items-baseline gap-2">
                   <span className="text-[40px] leading-none tracking-[-0.03em] tabular-nums">{money(plan.price)}</span>
                   <span className="text-[14px] text-muted-foreground">por mês, por escritório</span>
                 </p>
-                <p className="mt-2 text-[13.5px] text-muted-foreground">Pague um mês por vez no PIX ou cartão, ou assine a renovação mensal.</p>
+                <p className="mt-2 text-[13.5px] text-muted-foreground">Depois do teste, pague um mês por vez no PIX ou cartão, ou assine a renovação mensal.</p>
                 <ul className="mt-6 grid gap-x-6 border-t border-line sm:grid-cols-2">
                   {PLAN_INCLUDES.map(item => (
                     <li key={item} className="flex items-start gap-2.5 border-b border-line py-3 text-[15px] leading-snug">
@@ -255,7 +249,10 @@ export default async function Landing({ searchParams }: { searchParams: SearchPa
                   ))}
                 </ul>
               </div>
-              <a href="#acesso" data-access="criar" className={cn("mt-8 inline-flex h-11 items-center self-start rounded-full bg-primary px-5 text-[15px] font-medium text-primary-foreground hover:bg-primary/85", colorShift, focusRing)}>Criar conta</a>
+              <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
+                <a href="#acesso" data-access="criar" className={cn("inline-flex h-11 items-center rounded-full bg-primary px-5 text-[15px] font-medium text-primary-foreground hover:bg-primary/85", colorShift, focusRing)}>Testar grátis por {TRIAL_DAYS} dias</a>
+                <a href={`mailto:${BRAND_CONTACT_EMAIL}?subject=Demonstra%C3%A7%C3%A3o%20de%2015%20minutos%20da%20Justisia`} className={cn("inline-flex min-h-11 items-center rounded-full px-1 text-[14.5px] text-muted-foreground hover:text-foreground", colorShift, focusRing)}>Prefere agendar uma demonstração de 15 min?</a>
+              </div>
             </div>
             <div className="flex flex-col rounded-xl bg-card p-6 sm:p-8">
               <h3 className="text-[17px] tracking-[-0.01em]">Módulos extras</h3>

@@ -13,6 +13,7 @@ import { Label } from "@/components/ui/label";
 import { APP_HOME_PATH } from "@/lib/access-paths";
 import { authClient } from "@/lib/auth-client";
 import { authErrorMessage, signInSchema, signUpSchema } from "@/lib/auth-validation";
+import { TRIAL_DAYS } from "@/lib/billing/plan-copy";
 import { LEGAL_VERSION } from "@/lib/legal-version";
 import { cn } from "@/lib/utils";
 
@@ -236,6 +237,16 @@ export function AccessCard({ anchor, fieldPrefix = "", invite, messageClaim, sig
   return (
     <div ref={frameRef} className={frame}>
       {context && <p className={cn("mb-4 text-center text-[14.5px]", look.muted)}>{context}</p>}
+      {!context && step === "email" && (
+        <p className="mb-3 px-1 text-[14px] leading-snug text-white/90">
+          Entre com seu e-mail ou comece com {TRIAL_DAYS} dias grátis, sem cartão.
+        </p>
+      )}
+      {!context && step === "signup" && (
+        <p className="mb-3 px-1 text-[14px] leading-snug text-white/90">
+          Seu escritório começa com {TRIAL_DAYS} dias grátis, sem cartão.
+        </p>
+      )}
       {/* The step still speaks to screen readers; the heading beside the card already says what the form is. */}
       <p aria-live="polite" className="sr-only">{title}</p>
       <form ref={form} id={id("access-form")} aria-label="Acesso à Justisia" onSubmit={submit} noValidate aria-busy={pending}>
@@ -300,7 +311,7 @@ export function AccessCard({ anchor, fieldPrefix = "", invite, messageClaim, sig
           {error && <p className={cn("flex items-start gap-2 px-1 text-sm", wide, look.error)} role="alert"><WarningCircleIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{error}</p>}
           <Button type="submit" className={cn("mt-1 h-11 w-full gap-2 rounded-full text-[15px]", wide, look.button)}>
             {pending && <CircleNotchIcon className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
-            {step === "email" ? "Continuar" : step === "signup" ? (pending ? "Criando conta…" : "Criar conta") : (pending ? "Entrando…" : "Entrar")}
+            {step === "email" ? "Continuar" : step === "signup" ? (pending ? "Criando conta…" : `Começar ${TRIAL_DAYS} dias grátis`) : (pending ? "Entrando…" : "Entrar")}
           </Button>
           {step === "password" && <Link prefetch={false} href="/recover-password" className={cn("-my-1 inline-flex min-h-11 items-center justify-center self-center px-4 text-sm underline underline-offset-4 transition-colors duration-150 ease-(--ease)", look.quiet)}>Esqueci minha senha</Link>}
         </fieldset>
