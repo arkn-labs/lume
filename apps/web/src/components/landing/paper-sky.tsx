@@ -105,7 +105,7 @@ export function PaperSky({ className, layer = "back", track }: { className?: str
         <div data-clouds className="absolute bottom-0 left-0 flex h-[min(38vh,34vw)] w-max">
           {[0, 1].map((copy) => (
             // eslint-disable-next-line @next/next/no-img-element -- a decorative band sized by its height
-            <img key={copy} src="/media/nuvens-dia.webp" alt="" width={2220} height={447} className={cn("block h-full w-auto max-w-none", copy && "-ml-px")} />
+            <img key={copy} src="/media/nuvens-dia.webp" alt="" width={2220} height={447} loading="lazy" decoding="async" className={cn("block h-full w-auto max-w-none", copy && "-ml-px")} />
           ))}
         </div>
       )}
@@ -113,7 +113,7 @@ export function PaperSky({ className, layer = "back", track }: { className?: str
         <div key={index} data-paper className="invisible absolute top-0 left-0"
           style={{ width: `max(${size * 100}%, ${Math.round(PAPERS[n] * 0.42)}px)`, filter: `saturate(0.3) brightness(1.05)${front ? " blur(1.5px)" : ""}` }}>
           {/* eslint-disable-next-line @next/next/no-img-element -- a cutout sized by its box */}
-          <img src={`/media/papeis/papel-${n}.webp`} alt="" className="block w-full" />
+          <img src={`/media/papeis/papel-${n}.webp`} alt="" loading="lazy" decoding="async" className="block w-full" />
         </div>
       ))}
     </div>

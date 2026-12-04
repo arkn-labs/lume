@@ -18,6 +18,19 @@
 /media/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 
+# Unhashed static brand, icon, tutorial, and pdf.js worker assets.
+/brand/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/icons/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/tutorial/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/pdf.worker.min.mjs
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
 /sw.js
   Content-Type: application/javascript; charset=utf-8
   Cache-Control: no-cache, no-store, must-revalidate

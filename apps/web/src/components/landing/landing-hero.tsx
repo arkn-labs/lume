@@ -26,7 +26,7 @@ export function HeroVideo({ className }: { className?: string }) {
     return () => query.removeEventListener("change", sync);
   }, []);
   return (
-    <video ref={film} poster="/media/themis-nuvens.jpg" autoPlay muted loop playsInline preload="auto"
+    <video ref={film} poster="/media/themis-nuvens.webp" autoPlay muted loop playsInline preload="metadata"
       disablePictureInPicture aria-hidden="true" tabIndex={-1} className={className}>
       <source src="/media/themis-nuvens.mp4" type="video/mp4" media="(min-width: 1024px)" />
       <source src="/media/themis-nuvens-720.mp4" type="video/mp4" />
@@ -57,7 +57,7 @@ export function ShowreelVideo({ className }: { className?: string }) {
     return () => observer.disconnect();
   }, []);
   return (
-    <video ref={film} src="/media/lume-showreel.mp4" poster="/media/lume-showreel.jpg" muted loop playsInline controls preload="none"
+    <video ref={film} src="/media/lume-showreel.mp4" poster="/media/lume-showreel.webp" muted loop playsInline controls preload="none"
       aria-label="Apresentação da Justisia, 30 segundos, sem som" className={className} />
   );
 }

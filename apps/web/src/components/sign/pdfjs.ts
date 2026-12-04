@@ -9,9 +9,9 @@ let pdfjsLoader: Promise<typeof import('pdfjs-dist/legacy/build/pdf.mjs')> | nul
 export function loadPdfjs() {
   pdfjsLoader ??= import('pdfjs-dist/legacy/build/pdf.mjs').then(pdfjs => {
     if (!pdfjs.GlobalWorkerOptions.workerSrc) {
-      pdfjs.GlobalWorkerOptions.workerSrc = process.env.K5_RUNTIME === 'cloudflare'
-        ? '/pdf.worker.min.mjs'
-        : new URL('pdfjs-dist/legacy/build/pdf.worker.min.mjs', import.meta.url).toString();
+      // scripts/generate-service-worker.ts copies the worker into public/pdf.worker.min.mjs.
+      // Avoiding new URL(..., import.meta.url) prevents Vite from emitting a duplicate 1.32 MB asset.
+      pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
     }
     return pdfjs;
   });
