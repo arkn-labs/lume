@@ -22,7 +22,6 @@ const owner = (context: WorkspaceContext) => ({ officeId: context.officeId, user
 async function requireArtifact(context: WorkspaceContext, artifactId: string): Promise<ArtifactRow> {
   const artifact = await ownedArtifact(database, owner(context), artifactId);
   if (!artifact) throw new CapabilityError('NOT_FOUND', 'Documento não encontrado.');
-  await assertPolicyAccess(context.userId, await artifactPolicy(context, artifactId));
   return artifact;
 }
 

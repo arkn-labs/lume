@@ -44,7 +44,11 @@ export async function requireDocument(context: WorkspaceContext, documentId: str
 
 export async function listCases(context: WorkspaceContext): Promise<CapabilityOutput<'k5_vault_list_cases'>> {
   const cases = await listVaultCases(context.officeId, context.userId);
-  const admitted = new Set(context.invocation ? (await database.prepare('SELECT id FROM vault_case WHERE deleted_at IS NULL AND lume_enabled').all<{id:string}>()).map(row=>row.id) : []);
+  const admitted = new Set(context.invocation
+    ? (await database.prepare(`SELECT id FROM vault_case WHERE deleted_at IS NULL AND lume_enabled
+        AND (office_id=? OR id IN (SELECT case_id FROM case_participant WHERE user_id=? AND revoked_at IS NULL))`)
+        .all<{ id: string }>(context.officeId, context.userId)).map(row => row.id)
+    : []);
   const shared = await database.prepare(`SELECT c.id,c.office_id FROM case_participant p JOIN vault_case c ON c.id=p.case_id AND c.office_id=p.office_id
     WHERE p.user_id=? AND p.revoked_at IS NULL AND c.deleted_at IS NULL AND c.office_id<>? ORDER BY c.updated_at DESC`).all<{ id: string; office_id: string }>(context.userId, context.officeId);
   for (const item of shared) { const record = await findVaultCase(item.office_id, item.id, context.userId); if (record) cases.push(record); }

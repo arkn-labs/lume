@@ -51,23 +51,36 @@ export async function embeddingProfile(): Promise<EmbeddingProfile> {
   return config;
 }
 
+function decodeEmbeddingVector(embedding: string | number[]): Float32Array {
+  if (Array.isArray(embedding)) return Float32Array.from(embedding);
+  const bytes = Buffer.from(embedding, 'base64');
+  if (bytes.byteLength % 4 !== 0) {
+    throw new EmbeddingUnavailableError('O provedor de embedding devolveu um vetor base64 inválido.');
+  }
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const floats = new Float32Array(bytes.byteLength / 4);
+  for (let i = 0; i < floats.length; i++) floats[i] = view.getFloat32(i * 4, true);
+  return floats;
+}
+
 type EmbeddingTransport = { fetch: typeof fetch; signal?: AbortSignal };
 async function embedOpenAiCompatible(profile: EmbeddingProfile, url: string, inputs: string[], transport: EmbeddingTransport): Promise<Float32Array[]> {
+  const useBase64 = profile.provider === 'openai';
   const response = await transport.fetch(url, {
     method: 'POST',
     headers: { Authorization: `Bearer ${profile.apiKey}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ model: profile.modelId, input: inputs }),
+    body: JSON.stringify({ model: profile.modelId, input: inputs, ...(useBase64 ? { encoding_format: 'base64' } : {}) }),
     signal: AbortSignal.any([AbortSignal.timeout(120_000), ...(transport.signal ? [transport.signal] : [])]),
   });
   if (!response.ok) {
     // Provider bodies can echo the request or a masked key; only the status leaves this function.
     throw new EmbeddingUnavailableError(`O provedor de embedding respondeu ${response.status}.`);
   }
-  const body = await response.json() as { data?: Array<{ embedding: number[]; index: number }> };
+  const body = await response.json() as { data?: Array<{ embedding: string | number[]; index: number }> };
   const rows = body.data ?? [];
   if (rows.length !== inputs.length) throw new EmbeddingUnavailableError('O provedor de embedding devolveu menos vetores que o solicitado.');
   const ordered = [...rows].sort((a, b) => (a.index ?? 0) - (b.index ?? 0));
-  return ordered.map((row) => Float32Array.from(row.embedding));
+  return ordered.map((row) => decodeEmbeddingVector(row.embedding));
 }
 
 async function embedGoogle(profile: EmbeddingProfile, inputs: string[], transport: EmbeddingTransport): Promise<Float32Array[]> {

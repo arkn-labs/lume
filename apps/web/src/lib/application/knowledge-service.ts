@@ -1,6 +1,6 @@
 import 'server-only';
 import { randomUUID } from 'node:crypto';
-import { exposeContent, observeDocument } from '@/lib/content-policy';
+import { exposeContent, observeDocumentPolicy } from '@/lib/content-policy';
 import { documentTransaction } from '@/lib/documents/service';
 import { database } from '@/lib/database';
 import { findVaultDocument } from '@/lib/vault';
@@ -30,13 +30,13 @@ export async function getKnowledgeSource(
   input: CapabilityInput<'k5_knowledge_get_source'>
 ): Promise<CapabilityOutput<'k5_knowledge_get_source'>> {
   return documentTransaction(context, async tx => {
-  const observed = await observeDocument(context.userId, input.documentId, tx);
+  const observed = await observeDocumentPolicy(context.userId, input.documentId, tx);
   const doc = await tx.prepare('SELECT id,original_name AS name,case_id FROM vault_document WHERE id=? AND office_id=?')
     .get<{ id: string; name: string; case_id: string | null }>(input.documentId, context.officeId);
   if (!doc || context.caseScope && doc.case_id !== context.caseScope.caseId) throw new CapabilityError('NOT_FOUND', 'Documento não encontrado.');
 
   const targetChunk = await tx.prepare(
-    'SELECT * FROM vault_document_chunk WHERE office_id=? AND document_id=? AND stable_reference=?'
+    'SELECT id, ordinal, stable_reference, content FROM vault_document_chunk WHERE office_id=? AND document_id=? AND stable_reference=?'
   ).get(context.officeId, input.documentId, input.stableReference) as {
     id: string;
     ordinal: number;
@@ -84,10 +84,9 @@ export async function getKnowledgeIndexStatus(
 
   let vectorIndexed = false;
   if (generation) {
-    const count = Number((await database.prepare(
-      'SELECT count(*) AS n FROM vault_document_chunk_vector WHERE office_id=? AND document_id=? AND generation_id=?'
-    ).get(context.officeId, doc.id, generation.id))?.n ?? 0);
-    vectorIndexed = count > 0;
+    vectorIndexed = Boolean(await database.prepare(
+      'SELECT 1 FROM vault_document_chunk_vector WHERE office_id=? AND document_id=? AND generation_id=? LIMIT 1'
+    ).get(context.officeId, doc.id, generation.id));
   }
 
   const job = await database.prepare(

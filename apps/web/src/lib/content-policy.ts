@@ -179,9 +179,16 @@ export async function pagePolicy(row: TextRow & { source_dependencies: unknown }
   return { ...legacyPolicy('page', row.id, row.version, row.title, row.content), origin: 'uncertain' as const, eligible: false, ...await flattenLegacySourceObligations(row.source_dependencies, db) };
 }
 
-export async function artifactPolicy(context: Pick<WorkspaceContext, 'officeId' | 'userId' | 'caseScope'>, id: string, db: Transaction = database, version?: number): Promise<ContentPolicy> {
-  const row = await db.prepare('SELECT * FROM ai_artifact WHERE id=? AND office_id=? AND user_id=?')
-    .get<TextRow & { created_by_agent: boolean; run_id: string | null; conversation_id: string | null; source_refs: string }>(id, context.caseScope?.homeOfficeId ?? context.officeId, context.userId);
+type ArtifactPolicyRow = TextRow & { created_by_agent: boolean; run_id: string | null; conversation_id: string | null; source_refs: string };
+export async function artifactPolicy(
+  context: Pick<WorkspaceContext, 'officeId' | 'userId' | 'caseScope'>,
+  id: string,
+  db: Transaction = database,
+  version?: number,
+  preloaded?: ArtifactPolicyRow,
+): Promise<ContentPolicy> {
+  const row = preloaded ?? await db.prepare('SELECT id,title,content,version,content_policy,created_by_agent,run_id,conversation_id,source_refs FROM ai_artifact WHERE id=? AND office_id=? AND user_id=?')
+    .get<ArtifactPolicyRow>(id, context.caseScope?.homeOfficeId ?? context.officeId, context.userId);
   if (!row) throw policyUnavailable();
   const text = version && version !== row.version ? await db.prepare('SELECT title,content,content_policy FROM ai_artifact_version WHERE artifact_id=? AND version=?')
     .get<{ title: string; content: string; content_policy: unknown }>(id, version) : row;
@@ -199,10 +206,18 @@ export async function artifactPolicy(context: Pick<WorkspaceContext, 'officeId' 
     ...obligations, owners: [...new Set([...obligations.owners, ...(human ? [] : [context.userId])])] };
 }
 
-export async function observePage(userId: string, id: string, caseId: string, db: Transaction = database, version?: number): Promise<ContentSource> {
-  if (db === database) return aclReadTransaction(tx => observePage(userId, id, caseId, tx, version));
-  let row = await db.prepare('SELECT * FROM case_page WHERE id=? AND case_id=?')
-    .get<TextRow & { source_dependencies: unknown; folder_id: string | null }>(id, caseId);
+type PagePolicyRow = TextRow & { source_dependencies: unknown; folder_id: string | null };
+export async function observePage(
+  userId: string,
+  id: string,
+  caseId: string,
+  db: Transaction = database,
+  version?: number,
+  preloaded?: PagePolicyRow,
+): Promise<ContentSource> {
+  if (db === database) return aclReadTransaction(tx => observePage(userId, id, caseId, tx, version, preloaded));
+  let row = preloaded ?? await db.prepare('SELECT id,title,content,version,source_dependencies,content_policy,folder_id FROM case_page WHERE id=? AND case_id=?')
+    .get<PagePolicyRow>(id, caseId);
   if (!row) throw policyUnavailable();
   if (version !== undefined && version !== row.version) {
     const saved = await db.prepare('SELECT title,content,version,source_dependencies,content_policy FROM case_page_version WHERE page_id=? AND version=?')
@@ -233,8 +248,9 @@ export async function vaultPolicy(documentId: string, version?: number, db: Tran
   return { ...legacyPolicy('document', documentId, row.version, '', '', row.sha256), origin: 'legacy-human' };
 }
 
-export async function observeDocument(userId: string, id: string, db: Transaction = database): Promise<ContentSource> {
-  if (db === database) return aclReadTransaction(tx => observeDocument(userId, id, tx));
+/** Policy-only document observation: verifies active version, extraction sync, and ACL without transferring chunks. */
+export async function observeDocumentPolicy(userId: string, id: string, db: Transaction = database): Promise<{ title: string; policy: ContentPolicy }> {
+  if (db === database) return aclReadTransaction(tx => observeDocumentPolicy(userId, id, tx));
   const row = await db.prepare(`SELECT d.original_name,d.case_id,d.folder_id,d.status,d.extracted_version,d.extracted_sha256,v.version,v.sha256 FROM vault_document d
     JOIN vault_document_version v ON v.document_id=d.id AND v.is_active=1 WHERE d.id=? AND d.deleted_at IS NULL FOR SHARE OF d`)
     .get<{ original_name: string; case_id: string | null; folder_id: string | null; status: string; extracted_version: number | null; extracted_sha256: string | null; version: number; sha256: string }>(id);
@@ -246,9 +262,15 @@ export async function observeDocument(userId: string, id: string, db: Transactio
   await assertPolicyAccess(userId, policy, db);
   if (row.status !== 'ready' || row.extracted_version !== row.version || row.extracted_sha256 !== row.sha256)
     throw new CapabilityError('NOT_READY', 'A versão atual desta fonte ainda não foi processada. Aguarde o processamento e envie o pedido novamente.');
+  return { title: row.original_name, policy: { ...policy, digest: row.sha256 } };
+}
+
+export async function observeDocument(userId: string, id: string, db: Transaction = database): Promise<ContentSource> {
+  if (db === database) return aclReadTransaction(tx => observeDocument(userId, id, tx));
+  const { title, policy } = await observeDocumentPolicy(userId, id, db);
   const chunks = await db.prepare('SELECT content FROM vault_document_chunk WHERE document_id=? ORDER BY ordinal').all<{ content: string }>(id);
   const content = chunks.map(chunk => chunk.content).join('\n');
-  return { title: row.original_name, content, policy: { ...policy, digest: contentDigest(row.original_name, content) } };
+  return { title, content, policy: { ...policy, digest: contentDigest(title, content) } };
 }
 
 export async function observeVaultFile(userId: string, id: string, db: Transaction = database, exactVersion?: number): Promise<{

@@ -47,7 +47,7 @@ export async function getPage(context: WorkspaceContext, input: CapabilityInput<
   return documentTransaction(context, async tx => {
     await assertCapabilityAllowed(context, 'k5_case_pages_get', tx);
     const row = await requirePage(context, input.caseId, input.pageId, tx);
-    const policy = (await observePage(context.userId, row.id, row.case_id, tx, row.version)).policy;
+    const policy = (await observePage(context.userId, row.id, row.case_id, tx, row.version, row)).policy;
     return exposeContent({ page: view(row), untrustedContent: true as const }, [policy]);
   });
 }
@@ -56,15 +56,15 @@ export async function listPages(context: WorkspaceContext, input: CapabilityInpu
   return documentTransaction(context, async tx => {
     await assertCapabilityAllowed(context, 'k5_case_pages_list', tx);
     const access = await destination(context, input.caseId, input.folderId ?? null, tx);
-    const rows = await tx.prepare('SELECT id FROM case_page WHERE office_id=? AND case_id=? AND folder_id IS NOT DISTINCT FROM ? ORDER BY updated_at DESC,id')
-      .all<{ id: string }>(access.officeId, input.caseId, input.folderId ?? null);
+    const rows = await tx.prepare('SELECT id,office_id,case_id,folder_id,title,content,version,source_dependencies,content_policy,updated_at,include_office_header FROM case_page WHERE office_id=? AND case_id=? AND folder_id IS NOT DISTINCT FROM ? ORDER BY updated_at DESC,id')
+      .all<PageRow>(access.officeId, input.caseId, input.folderId ?? null);
     const pages: Omit<CasePage, 'content'>[] = [];
     const policies: ContentPolicy[] = [];
-    for (const item of rows) {
+    const loweredQuery = input.query?.toLocaleLowerCase('pt-BR');
+    for (const row of rows) {
       try {
-        const row = await requirePage(context, input.caseId, item.id, tx);
-        if (input.query && !`${row.title}\n${row.content}`.toLocaleLowerCase('pt-BR').includes(input.query.toLocaleLowerCase('pt-BR'))) continue;
-        policies.push((await observePage(context.userId, row.id, row.case_id, tx, row.version)).policy);
+        if (loweredQuery && !`${row.title}\n${row.content}`.toLocaleLowerCase('pt-BR').includes(loweredQuery)) continue;
+        policies.push((await observePage(context.userId, row.id, row.case_id, tx, row.version, row)).policy);
         pages.push({ id: row.id, caseId: row.case_id, folderId: row.folder_id, title: row.title, version: row.version, updatedAt: String(row.updated_at), preview: row.content.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 240) });
       } catch (error) { if (!(error instanceof CapabilityError && error.code === 'NOT_FOUND')) throw error; }
     }
@@ -75,14 +75,14 @@ export async function listPages(context: WorkspaceContext, input: CapabilityInpu
 export async function listVersions(context: WorkspaceContext, input: CapabilityInput<'k5_case_pages_versions'>) {
   return documentTransaction(context, async tx => {
     await assertCapabilityAllowed(context, 'k5_case_pages_versions', tx);
-    await requirePage(context, input.caseId, input.pageId, tx, false, false);
-    const rows = await tx.prepare('SELECT *,page_id AS id FROM case_page_version WHERE page_id=? ORDER BY version DESC')
+    const page = await requirePage(context, input.caseId, input.pageId, tx, false, false);
+    const rows = await tx.prepare('SELECT page_id AS id,title,content,version,source_dependencies,content_policy,created_at FROM case_page_version WHERE page_id=? ORDER BY version DESC')
       .all<PageRow & { created_at: string }>(input.pageId);
     const versions: { version: number; title: string; createdAt: string }[] = [];
     const policies: ContentPolicy[] = [];
     for (const row of rows) {
       try {
-        policies.push((await observePage(context.userId, input.pageId, input.caseId, tx, row.version)).policy);
+        policies.push((await observePage(context.userId, input.pageId, input.caseId, tx, row.version, { ...row, folder_id: page.folder_id })).policy);
         versions.push({ version: row.version, title: row.title, createdAt: String(row.created_at) });
       } catch (error) { if (!(error instanceof CapabilityError && error.code === 'NOT_FOUND')) throw error; }
     }
@@ -110,11 +110,11 @@ async function resolveMutation(context: WorkspaceContext, name: WriteName, input
   const caseId = String(input.caseId);
   let mutation: Mutation;
   if (name === 'k5_case_pages_publish') {
-    const artifact = await db.prepare('SELECT title,content,version,include_office_header FROM ai_artifact WHERE id=? AND office_id=? AND user_id=?')
-      .get<{ title: string; content: string; version: number; include_office_header?: boolean }>(input.artifactId, context.caseScope?.homeOfficeId ?? context.officeId, context.userId);
+    const artifact = await db.prepare('SELECT id,title,content,version,content_policy,created_by_agent,run_id,conversation_id,source_refs,include_office_header FROM ai_artifact WHERE id=? AND office_id=? AND user_id=?')
+      .get<{ id: string; title: string; content: string; version: number; content_policy: unknown; created_by_agent: boolean; run_id: string | null; conversation_id: string | null; source_refs: string; include_office_header?: boolean }>(input.artifactId, context.caseScope?.homeOfficeId ?? context.officeId, context.userId);
     if (!artifact) throw unavailable();
     if (artifact.version !== input.artifactVersion) throw conflict();
-    const policy = await artifactPolicy(context, String(input.artifactId), db);
+    const policy = await artifactPolicy(context, String(input.artifactId), db, undefined, artifact);
     // Only a person in the UI may release their own uncertain artifact, after the preview.
     // Agent and WebMCP invocations keep the share-eligibility requirement exactly as before.
     const releasedUncertain = !policy.eligible && !context.invocation;

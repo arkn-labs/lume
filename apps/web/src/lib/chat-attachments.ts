@@ -10,21 +10,22 @@ import { captureOperationalError } from './observability/report';
 import { imageMatchesType } from './image-signature';
 import { DOCX_MIME, docxImages } from './docx-images';
 import { captureBillingOrigin } from './billing/origin';
-import { type Owner, conversation } from './ai-store';
+import { type Owner } from './ai-store';
 import { MAX_CHAT_ATTACHMENTS, MAX_CHAT_FILE_BYTES, MAX_CHAT_FILE_TEXT, MAX_CHAT_IMAGE_BYTES, type ChatAttachment } from './chat-attachment-contract';
 
 export type ChatAttachmentRow = {
   id:string; conversation_id:string; office_id:string; user_id:string; message_id:string|null;
   storage_key:string; name:string; media_type:string; byte_size:number; extracted_text:string;
 };
-export function publicChatAttachment(row: ChatAttachmentRow): ChatAttachment {
+export function publicChatAttachment(row: Pick<ChatAttachmentRow, 'id' | 'name' | 'media_type' | 'byte_size'>): ChatAttachment {
   return {id:row.id,name:row.name,mediaType:row.media_type,byteSize:row.byte_size,url:`/api/chat/attachments/${row.id}`};
 }
 export async function ownedChatAttachment(owner: Owner, id: string) {
   return database.prepare('SELECT * FROM ai_chat_attachment WHERE id=? AND office_id=? AND user_id=?').get<ChatAttachmentRow>(id,owner.officeId,owner.userId);
 }
 export async function createChatAttachment(owner: Owner, conversationId: string, file: File) {
-  if (!await conversation(database,owner,conversationId)) throw new CapabilityError('NOT_FOUND','Conversa não encontrada.');
+  if (!await database.prepare('SELECT 1 FROM ai_conversation WHERE id=? AND office_id=? AND user_id=?').get(conversationId, owner.officeId, owner.userId))
+    throw new CapabilityError('NOT_FOUND','Conversa não encontrada.');
   const billingOrigin = await captureBillingOrigin(owner, conversationId);
   const {file:name,extension,mimeType}=validatedFileName(file.name);
   const limit=mimeType.startsWith('image/')?MAX_CHAT_IMAGE_BYTES:MAX_CHAT_FILE_BYTES;
@@ -59,7 +60,7 @@ export async function createChatAttachment(owner: Owner, conversationId: string,
   try {
     const row=await withTransaction(async tx=>{
       const row=await tx.prepare(`INSERT INTO ai_chat_attachment(id,conversation_id,office_id,user_id,storage_key,name,media_type,byte_size,extracted_text)
-        VALUES(?,?,?,?,?,?,?,?,?) RETURNING *`).get<ChatAttachmentRow>(id,conversationId,owner.officeId,owner.userId,key,name,mimeType,bytes.length,extracted);
+        VALUES(?,?,?,?,?,?,?,?,?) RETURNING id,name,media_type,byte_size`).get<Pick<ChatAttachmentRow,'id'|'name'|'media_type'|'byte_size'>>(id,conversationId,owner.officeId,owner.userId,key,name,mimeType,bytes.length,extracted);
       await chargeOcrPages(tx,{...owner,billingOrigin},id,ocrPages);
       return row!;
     });
@@ -90,7 +91,7 @@ export async function claimChatAttachments(owner: Owner, conversationId:string, 
   if (result.changes !== ids.length) throw new CapabilityError('CONFLICT','O anexo mudou durante o envio. Tente novamente.');
 }
 export async function removeChatAttachment(owner:Owner,id:string) {
-  const row=await database.prepare('DELETE FROM ai_chat_attachment WHERE id=? AND office_id=? AND user_id=? AND message_id IS NULL RETURNING *').get<ChatAttachmentRow>(id,owner.officeId,owner.userId);
+  const row=await database.prepare('DELETE FROM ai_chat_attachment WHERE id=? AND office_id=? AND user_id=? AND message_id IS NULL RETURNING storage_key').get<{ storage_key: string }>(id,owner.officeId,owner.userId);
   if (!row) throw new CapabilityError('NOT_FOUND','Anexo indisponível para remoção.');
   await (await objectStorage()).delete(row.storage_key).catch(error=>captureOperationalError(error,'chat.attachment.delete'));
 }

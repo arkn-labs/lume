@@ -66,17 +66,22 @@ export async function claimRun(db: Database): Promise<RunRow | undefined> {
     WHERE id=(SELECT id FROM ai_run WHERE (status='queued' OR (status='running' AND lease_until<?)) AND attempts<5 ORDER BY created_at LIMIT 1 FOR UPDATE SKIP LOCKED)
     RETURNING *`).get(now + 300_000, token, now) as RunRow | undefined;
 }
+export const PUBLIC_RUN_COLUMNS = 'id,kind,status,progress,error,artifact_id,created_at';
 export async function ownedRun(db: Database, owner: Owner, id: string) {
   return await db.prepare('SELECT * FROM ai_run WHERE id=? AND office_id=? AND user_id=?').get(id, owner.officeId, owner.userId) as RunRow | undefined;
 }
-export function publicRun(row: RunRow) {
+export async function ownedPublicRun(db: Database, owner: Owner, id: string) {
+  return await db.prepare(`SELECT ${PUBLIC_RUN_COLUMNS} FROM ai_run WHERE id=? AND office_id=? AND user_id=?`).get(id, owner.officeId, owner.userId) as PublicRunRow | undefined;
+}
+export type PublicRunRow = Pick<RunRow, 'id' | 'kind' | 'status' | 'progress' | 'error' | 'artifact_id' | 'created_at'>;
+export function publicRun(row: PublicRunRow) {
   return { id: row.id, kind: row.kind, status: row.status, progress: row.progress, error: row.error, artifactId: row.artifact_id, createdAt: row.created_at };
 }
 export async function ownedArtifact(db: Transaction, owner: Owner, id: string) {
   const row = await db.prepare('SELECT * FROM ai_artifact WHERE id=? AND office_id=? AND user_id=?').get<ArtifactRow>(id, owner.officeId, owner.userId);
   if (row) {
     const { artifactPolicy, assertPolicyAccess } = await import('./content-policy');
-    await assertPolicyAccess(owner.userId, await artifactPolicy(owner, id, db), db);
+    await assertPolicyAccess(owner.userId, await artifactPolicy(owner, id, db, undefined, row), db);
   }
   return row;
 }
