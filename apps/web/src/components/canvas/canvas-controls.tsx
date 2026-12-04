@@ -215,7 +215,7 @@ export function DataTable<Row>({ label, columns, rows, rowKey, rowHref, tall = f
                   index === primary ? "order-first basis-full md:order-none md:basis-auto" : "text-muted-foreground md:text-foreground",
                   rowHref && column.interactive && "relative z-[1]", column.phone === false && "max-md:hidden")}>
                   {rowHref && index === primary
-                    ? <Link href={rowHref(row)} data-row-link className={cn(textClass, "outline-none after:absolute after:inset-0")}>{column.cell(row)}</Link>
+                    ? <Link href={rowHref(row)} prefetch={false} data-row-link className={cn(textClass, "outline-none after:absolute after:inset-0")}>{column.cell(row)}</Link>
                     : <span className={textClass}>{column.cell(row)}</span>}
                   {column.sub && <span className="max-w-full truncate text-xs text-muted-foreground">{column.sub(row)}</span>}
                 </span>

@@ -4,14 +4,14 @@ import { AdminCanvas } from '@/components/admin/admin-canvas';
 import { officePage } from '@/components/lume/canvas-leaf';
 import { ArrowSquareOutIcon, WarningCircleIcon } from "@/components/ui/icons";
 import { requirePlatformPage } from "@/lib/platform";
-import { agentTraceDetail, sentryTraceUrl } from "@/lib/agent-traces";
-import { formatMs, prettyEventData, traceEventLabels, traceStatusLabels } from "@/lib/agent-trace-format";
+import { agentTraceDetailSummary, sentryTraceUrl } from "@/lib/agent-traces";
+import { traceStatusLabels } from "@/lib/agent-trace-format";
 import { elapsed, traceTone } from "@/components/admin/admin-format";
 import { StatusText } from "@/components/canvas/canvas-controls";
 import { Button } from "@/components/ui/button";
 import { AdminBlock, AdminBlockHead, AdminDetailHead, AdminFact, AdminFacts, AdminGrid, AdminNote, adminButton, adminFooterLink } from "@/components/admin/admin-blocks";
 import { AdminMeta } from "@/components/admin/admin-meta";
-import { cn } from "@/lib/utils";
+import { TraceEventDetails } from "@/components/admin/trace-event-details";
 
 export const metadata = { title: "Execução · Administração" };
 
@@ -21,7 +21,7 @@ const dateFormat = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeSt
 async function PlatformTracePage({ params }: PageProps<"/app/admin/traces/[id]">) {
   const context = await requirePlatformPage();
   if (!context) notFound();
-  const detail = await agentTraceDetail(context.db, (await params).id);
+  const detail = await agentTraceDetailSummary(context.db, (await params).id);
   if (!detail) notFound();
   const { trace, events } = detail;
   const title = `Execução de ${dateFormat.format(new Date(trace.startedAt))}`;
@@ -54,15 +54,7 @@ async function PlatformTracePage({ params }: PageProps<"/app/admin/traces/[id]">
           <ol className="flex flex-col gap-0.5 border-t border-border pt-1">
             {events.map(event => (
               <li key={event.seq}>
-                <details className="group rounded-md open:bg-muted/60">
-                  <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-x-4 gap-y-0.5 rounded-md px-3 py-2 outline-offset-[-2px] outline-ring transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:outline-2 md:min-h-[46px] [&::-webkit-details-marker]:hidden">
-                    <span className="w-16 shrink-0 text-[12.5px] text-muted-foreground">+{formatMs(event.atMs)}</span>
-                    <span className={cn("text-[13.5px]", event.kind === "error" && "text-destructive")}>{traceEventLabels[event.kind] ?? event.kind}</span>
-                    {event.name && <span className="min-w-0 truncate font-mono text-[12.5px]">{event.name}</span>}
-                    {event.durationMs !== null && <span className="ml-auto text-[12.5px] text-muted-foreground">{formatMs(event.durationMs)}</span>}
-                  </summary>
-                  <pre className="mx-3 mb-3 max-h-96 overflow-auto rounded-md border border-border bg-card p-3 font-mono text-xs leading-relaxed break-words whitespace-pre-wrap">{prettyEventData(event.data)}</pre>
-                </details>
+                <TraceEventDetails traceId={trace.id} event={event} />
               </li>
             ))}
           </ol>

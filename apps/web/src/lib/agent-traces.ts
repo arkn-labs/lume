@@ -9,6 +9,11 @@ export type AgentTraceRow = {
   error: string | null; startedAt: string; finishedAt: string | null;
 };
 export type AgentTraceEventRow = { seq: number; kind: string; name: string | null; atMs: number; durationMs: number | null; data: string };
+export type AgentTraceEventSummaryRow = {
+  seq: number; kind: string; name: string | null; atMs: number; durationMs: number | null; dataBytes: number; data: string | null;
+};
+
+export const TRACE_EVENT_INLINE_BYTES = 1200;
 
 const columns = `t.id, t.office_id AS "officeId", o.name AS "officeName", u.email AS "userEmail", t.conversation_id AS "conversationId", t.task, t.provider, t.model_id AS "modelId",
   t.sentry_trace_id AS "sentryTraceId", t.status, t.steps, t.tool_calls AS "toolCalls", t.input_tokens AS "inputTokens", t.output_tokens AS "outputTokens",
@@ -31,6 +36,25 @@ export async function agentTraceDetail(db: Database, id: string) {
   const events = await db.prepare('SELECT seq, kind, name, at_ms AS "atMs", duration_ms AS "durationMs", data FROM agent_trace_event WHERE trace_id=? ORDER BY seq')
     .all<AgentTraceEventRow>(id);
   return { trace, events };
+}
+
+/** Trace header plus lightweight timeline rows; payloads above TRACE_EVENT_INLINE_BYTES are fetched on demand. */
+export async function agentTraceDetailSummary(db: Database, id: string) {
+  const trace = await db.prepare(`SELECT ${columns} WHERE t.id=?`).get<AgentTraceRow>(id);
+  if (!trace) return null;
+  const events = await db.prepare(
+    `SELECT seq, kind, name, at_ms AS "atMs", duration_ms AS "durationMs",
+      OCTET_LENGTH(data)::int AS "dataBytes",
+      CASE WHEN OCTET_LENGTH(data) <= ? THEN data ELSE NULL END AS data
+    FROM agent_trace_event WHERE trace_id=? ORDER BY seq`,
+  ).all<AgentTraceEventSummaryRow>(TRACE_EVENT_INLINE_BYTES, id);
+  return { trace, events };
+}
+
+export async function agentTraceEventData(db: Database, traceId: string, seq: number) {
+  const row = await db.prepare('SELECT data FROM agent_trace_event WHERE trace_id=? AND seq=?')
+    .get<{ data: string }>(traceId, seq);
+  return row?.data ?? null;
 }
 
 export const sentryTraceUrl = (traceId: string) => `https://${SENTRY_ORG}.sentry.io/explore/traces/trace/${encodeURIComponent(traceId)}/`;

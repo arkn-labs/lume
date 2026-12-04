@@ -1,14 +1,12 @@
 import { officePage } from '@/components/lume/canvas-leaf';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { CanvasResource } from '@/components/lume/workspace-context';
 import { viewTitle } from '@/components/canvas/canvas-page';
 import { buttonVariants } from '@/components/ui/button';
+import { VaultFileChunks } from '@/components/vault-file-chunks';
 import { requireWorkspace } from '@/lib/session';
 import { workspaceContext } from '@/lib/application/context';
-import { authorizedCanvasResource } from '@/lib/canvas-resources';
 import { documentAccess } from '@/lib/collaboration/access';
-import { CapabilityError } from '@/lib/capabilities/errors';
 import { findVaultDocument, getDocumentChunks } from '@/lib/vault';
 import { database } from '@/lib/database';
 import { auditActorKind } from '@/lib/office-audit/capabilities';
@@ -17,27 +15,27 @@ import { recordAuditLater } from '@/lib/office-audit/record';
 import { officeHref } from '@/lib/office-routes';
 
 export const metadata = { title: 'Arquivo do Cofre' };
+const INITIAL_CHUNK_LIMIT = 30;
 const historyTime = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Sao_Paulo' });
 
 async function VaultFilePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const context = workspaceContext(await requireWorkspace());
-  const resource = await authorizedCanvasResource(context, `/app/vault/files/${encodeURIComponent(id)}`).catch(error => {
-    if (error instanceof CapabilityError && error.code === 'NOT_FOUND') notFound();
-    throw error;
-  });
   const access = await documentAccess(context, id);
   const file = await findVaultDocument(access.officeId, id, context.userId);
   if (!file) notFound();
-  const chunks = file.status === 'ready' ? await getDocumentChunks(access.officeId, context.userId, [id]) : [];
+  const fetchedChunks = file.status === 'ready'
+    ? await getDocumentChunks(access.officeId, context.userId, [id], undefined, { limit: INITIAL_CHUNK_LIMIT + 1, offset: 0 })
+    : [];
+  const hasMoreChunks = fetchedChunks.length > INITIAL_CHUNK_LIMIT;
+  const chunks = hasMoreChunks ? fetchedChunks.slice(0, INITIAL_CHUNK_LIMIT) : fetchedChunks;
   // Opening is recorded once per session and document; the history is the owner's trail, not an associate's.
   await recordAuditLater(database, { officeId: access.officeId, action: 'vault.document_opened', actorKind: auditActorKind(access), actorUserId: context.userId,
     sessionId: context.sessionId ?? null, oncePerSession: true, resource: { kind: 'document', id, label: file.name, caseId: file.caseId ?? null } });
   const history = access.caseScope ? null : await listActivity(access.officeId, { resource: { kind: 'document', id }, limit: 10 });
   const folder = file.folderId ? `?folder=${encodeURIComponent(file.folderId)}` : '';
   const back = file.caseId ? `/app/vault/cases/${encodeURIComponent(file.caseId)}${folder}` : '/app/vault/library';
-  return <>
-    <CanvasResource resource={resource} />
+  return (
     <article className="w-full max-w-4xl px-5 py-6 md:px-10 md:py-10">
       <Link href={back} className="inline-flex min-h-11 items-center text-sm text-muted-foreground underline underline-offset-4">{file.caseName ?? 'Biblioteca'}</Link>
       <h1 className={`${viewTitle} mt-3 break-words`}>{file.name}</h1>
@@ -46,7 +44,10 @@ async function VaultFilePage({ params }: { params: Promise<{ id: string }> }) {
         : file.status !== 'ready' ? <p role="status" className="text-sm text-muted-foreground">Arquivo em processamento. O original está disponível para baixar.</p>
         : <section aria-label="Texto extraído do arquivo" className="grid gap-6 border-t pt-6">
           <h2 className="text-sm font-medium">Texto extraído</h2>
-          {chunks.length ? chunks.map(chunk => <div key={chunk.id}><p className="mb-2 text-xs text-muted-foreground">{chunk.sourceLabel}</p><p className="font-serif whitespace-pre-wrap text-sm leading-7 [overflow-wrap:anywhere]">{chunk.content}</p></div>) : <p className="text-sm text-muted-foreground">Este arquivo não possui texto extraído. Consulte o original.</p>}
+          {chunks.length ? <>
+            {chunks.map(chunk => <div key={chunk.id}><p className="mb-2 text-xs text-muted-foreground">{chunk.sourceLabel}</p><p className="font-serif whitespace-pre-wrap text-sm leading-7 [overflow-wrap:anywhere]">{chunk.content}</p></div>)}
+            {hasMoreChunks && <VaultFileChunks documentId={id} initialOffset={chunks.length} pageSize={INITIAL_CHUNK_LIMIT} />}
+          </> : <p className="text-sm text-muted-foreground">Este arquivo não possui texto extraído. Consulte o original.</p>}
         </section>}
       {history && history.entries.length > 0 && <section aria-labelledby="document-history" className="mt-8 grid gap-2 border-t pt-6">
         <h2 id="document-history" className="text-sm font-medium">Histórico deste documento</h2>
@@ -59,7 +60,7 @@ async function VaultFilePage({ params }: { params: Promise<{ id: string }> }) {
         <Link href={officeHref('activity', { categoria: 'conteudo' })} className="inline-flex min-h-11 items-center justify-self-start text-[13px] text-muted-foreground underline underline-offset-4 md:min-h-8">Ver toda a atividade</Link>
       </section>}
     </article>
-  </>;
+  );
 }
 
 export default officePage('/app/vault/files/[id]', VaultFilePage);
