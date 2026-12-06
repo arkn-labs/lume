@@ -51,14 +51,17 @@ function ConfirmStep({ approvalId, title }: { approvalId: string; title: string 
   return <button type="button" onClick={reveal} aria-label={`Confirmar: ${title}`} className="-mr-2.5 inline-flex h-7 shrink-0 items-center rounded-full px-2.5 text-[13px] font-medium text-warning-ink outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring max-md:h-11">Confirmar</button>;
 }
 
-function StepRow({ step }: { step: PlanStep }) {
+function StepRow({ step, index }: { step: PlanStep; index: number }) {
   return (
-    <li className="flex min-h-9 items-center gap-[11px] py-1">
+    <li className="flex min-h-9 items-center gap-2.5 py-1.5">
       <StepIcon state={step.state} />
+      <span className="w-4 shrink-0 font-mono text-[11.5px] tabular-nums text-subtle-foreground" aria-hidden="true">
+        {index + 1}.
+      </span>
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className={cn("text-[14px] leading-[1.35] break-words", STATE_TITLE[step.state])}>{step.title}</span>
+        <span className={cn("text-[13.5px] leading-[1.35] break-words", STATE_TITLE[step.state])}>{step.title}</span>
         {/* A finished step is its title; only what is under way or went wrong has more to say. */}
-        {step.detail && (step.state === "running" || step.state === "failed") && <span className="line-clamp-1 text-[13px] leading-[1.4] break-words text-muted-foreground">{step.detail}</span>}
+        {step.detail && (step.state === "running" || step.state === "failed") && <span className="line-clamp-1 text-[12.5px] leading-[1.4] break-words text-muted-foreground">{step.detail}</span>}
       </span>
       {step.approvalId && step.state === "needs" ? <ConfirmStep approvalId={step.approvalId} title={step.title} /> : step.href && <OpenStep href={step.href} title={step.title} />}
     </li>
@@ -67,11 +70,11 @@ function StepRow({ step }: { step: PlanStep }) {
 
 /** The declared plan's steps as one list, without the card around them. */
 export function PlanStepList({ plan }: { plan: Plan }) {
-  return <ol className="flex flex-col">{plan.steps.map((step) => <StepRow key={step.id} step={step} />)}</ol>;
+  return <ol className="flex flex-col divide-y divide-border/50">{plan.steps.map((step, index) => <StepRow key={step.id} step={step} index={index} />)}</ol>;
 }
 
 /** The card's ground, shared with the steps a collapsed row shows. */
-export const planSurface = "rounded-[18px] bg-canvas px-[18px] py-4";
+export const planSurface = "horizon-card px-4 py-3.5";
 
 /**
  * One row that hides or shows the turn's steps. The person's choice is kept by the caller, so it
@@ -81,11 +84,11 @@ export function PlanDisclosure({ summary, expanded, onToggle, children }: { summ
   const id = useId();
   return (
     <div>
-      <button type="button" aria-expanded={expanded} aria-controls={id} onClick={onToggle} className="flex min-h-9 w-full items-center gap-2 rounded-md px-2 text-left text-[13px] text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-md:min-h-11">
+      <button type="button" aria-expanded={expanded} aria-controls={id} onClick={onToggle} className="flex min-h-9 w-full items-center gap-2 rounded-md border border-border/70 bg-card/60 px-3 py-1.5 text-left text-[13px] text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:border-border-strong hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-md:min-h-11">
         <CaretDownIcon className={cn("size-4 shrink-0 transition-transform duration-150 ease-(--ease) motion-reduce:transition-none", !expanded && "-rotate-90")} aria-hidden="true" />
         <span className="min-w-0 flex-1 break-words">{summary}</span>
       </button>
-      {expanded && <div id={id} className="mt-1.5">{children}</div>}
+      {expanded && <div id={id} className="mt-2">{children}</div>}
     </div>
   );
 }
@@ -95,9 +98,14 @@ export function PlanCard({ plan, running = false }: { plan: Plan; running?: bool
   const progress = planProgress(plan);
   return (
     <section aria-label="Plano da Justisia" className={planSurface}>
-      <header className="flex flex-wrap items-baseline justify-between gap-x-3">
-        <h3 className="font-heading text-[17px] leading-[1.3] font-normal tracking-[-0.01em]">Plano da Justisia</h3>
-        <p className="flex flex-wrap gap-x-3 text-[13px]">
+      <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <div className="flex items-center gap-2">
+          <h3 className="text-[13px] font-medium tracking-[-0.01em] text-foreground">Plano da Justisia</h3>
+          <span className="font-mono text-[11.5px] tabular-nums text-muted-foreground">
+            {plan.done}/{plan.steps.length}
+          </span>
+        </div>
+        <p className="flex flex-wrap gap-x-3 text-[12.5px]">
           {plan.needs > 0 && <StatusText tone="warning">{plan.needs === 1 ? "1 precisa de você" : `${plan.needs} precisam de você`}</StatusText>}
           {plan.failed > 0 && <StatusText tone="danger">{plan.failed === 1 ? "1 com falha" : `${plan.failed} com falha`}</StatusText>}
         </p>

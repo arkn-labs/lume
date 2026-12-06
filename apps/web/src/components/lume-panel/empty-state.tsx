@@ -97,31 +97,52 @@ function useDaySentence() {
   return day;
 }
 
-/** The empty conversation, on the panel's plain glass: the logo, a greeting by name and hour, the day in one line, and what to ask. */
+/** The empty conversation, aligned with the Horizon command aesthetic: centered emblem, greeting, real day sentence, and bento suggestions. */
 export function EmptyState({ userName, subject }: { userName: string; subject: CanvasSubject | null }) {
   const aui = useAui();
   const sentence = useDaySentence();
   const firstName = userName.trim().split(/\s+/)[0];
   const suggestions = suggestionsFor(subject);
   return (
-    <div className="flex flex-1 flex-col justify-end gap-[22px] pb-1">
-      <div className="flex flex-col gap-3">
-        <span aria-hidden="true" className="flex"><LumeLogo className="h-7 text-foreground" /></span>
-        <h2 suppressHydrationWarning className="font-serif text-[22px] leading-[1.25] font-normal tracking-[-0.015em]">
-          {greeting(new Date().getHours())}{firstName ? `, ${firstName}` : ""}.
+    <div className="flex flex-1 flex-col items-center justify-center gap-6 py-6 text-center">
+      <div className="flex flex-col items-center gap-2.5">
+        <span aria-hidden="true" className="grid size-11 place-items-center rounded-[14px] border border-border bg-card/85 text-foreground shadow-(--shadow-float) backdrop-blur-md">
+          <LumeLogo className="h-5 text-foreground" />
+        </span>
+        <p suppressHydrationWarning className="text-[12.5px] font-medium text-muted-foreground">
+          {greeting(new Date().getHours())}{firstName ? `, ${firstName}` : ""}
+        </p>
+        <h2 className="font-serif text-[24px] leading-[1.2] font-normal tracking-[-0.02em] text-balance text-foreground sm:text-[26px]">
+          Em que a Justisia pode ajudar?
         </h2>
-        <p className="min-h-[1.6em] text-[14.5px] leading-[1.6] text-pretty text-muted-foreground">{sentence}</p>
+        <p className="min-h-[1.6em] max-w-[48ch] text-[14px] leading-[1.6] text-pretty text-muted-foreground">
+          {sentence}
+        </p>
       </div>
-      <ul aria-label="Sugestões" className="flex flex-col">
-        {suggestions.map(({ icon: Icon, text }) => (
-          <li key={text}>
-            <button type="button" onClick={() => { const composer = aui.composer(); const draft = composer.getState().text; composer.setText(draft.trim() ? `${draft}\n${text}` : text); document.querySelector<HTMLTextAreaElement>('textarea[aria-label="Peça algo à Justisia"]')?.focus(); }}
-              className="flex min-h-9 w-full items-center gap-2.5 border-t border-border px-1 py-1.5 text-left text-[13.5px] outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring max-md:min-h-11 max-md:text-[15px]">
-              <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" /><span className="min-w-0 flex-1">{text}</span><CaretRightIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-            </button>
-          </li>
-        ))}
-      </ul>
+      <div className="@container w-full max-w-[620px]">
+        <ul aria-label="Sugestões" className="grid grid-cols-1 gap-2 @[480px]:grid-cols-2">
+          {suggestions.map(({ icon: Icon, text }, index) => (
+            <li key={text} className={suggestions.length % 2 === 1 && index === suggestions.length - 1 ? "@[480px]:col-span-2" : undefined}>
+              <button
+                type="button"
+                onClick={() => {
+                  const composer = aui.composer();
+                  const draft = composer.getState().text;
+                  composer.setText(draft.trim() ? `${draft}\n${text}` : text);
+                  document.querySelector<HTMLTextAreaElement>('textarea[aria-label="Peça algo à Justisia"]')?.focus();
+                }}
+                className="group flex min-h-11 w-full items-center gap-3 rounded-[14px] border border-border bg-card/80 px-3.5 py-2.5 text-left text-[13.5px] leading-snug text-foreground/90 outline-none backdrop-blur-sm transition-all duration-150 ease-(--ease) hover:border-border-strong hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-md:min-h-12 max-md:text-[14.5px]"
+              >
+                <span className="grid size-7 shrink-0 place-items-center rounded-[9px] border border-border/70 bg-muted/60 text-muted-foreground transition-colors duration-150 ease-(--ease) group-hover:border-border-strong group-hover:text-foreground" aria-hidden="true">
+                  <Icon className="size-3.5" aria-hidden="true" />
+                </span>
+                <span className="min-w-0 flex-1">{text}</span>
+                <CaretRightIcon className="size-3.5 shrink-0 text-subtle-foreground transition-transform duration-150 ease-(--ease) group-hover:translate-x-0.5 group-hover:text-foreground" aria-hidden="true" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   );
 }

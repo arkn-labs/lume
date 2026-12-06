@@ -6,7 +6,7 @@ import { FeedbackDialog } from '@/components/feedback-dialog';
 import { NotificationPanel } from '@/components/notification-panel';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import type { Person } from './account-menu';
-import { OfficeSidebar, useSidebarCollapsed } from './office-sidebar';
+import { FloatingStatusPill } from './floating-status-pill';
 import type { ShellAccess } from './modules';
 import { usePanelMotion, type PanelMotionRefs } from './panel-motion';
 import { PhoneBar } from './phone-bar';
@@ -18,9 +18,8 @@ import { ShellContext } from './shell-context';
 import { useLogout, useQueryOpener, useUnreadNotifications } from './use-office-chrome';
 import { useRedesignShellState } from '@/components/lume/redesign-shell-state';
 import { OfficeTopbar } from './office-topbar';
-import { canonicalCanvasHref } from '@/lib/lume-workspace';
-import { useLumeWorkspace } from '@/components/lume/workspace-context';
-import { useLumeState } from '@/components/lume/workspace-context';
+import { canonicalCanvasHref, isHomeHref } from '@/lib/lume-workspace';
+import { useLumeState, useLumeWorkspace } from '@/components/lume/workspace-context';
 
 type Feedback = { open: boolean; view: 'form' | 'history' };
 
@@ -43,18 +42,17 @@ const subscribeMobile = (listener: () => void) => {
 };
 
 /**
- * On a computer the sidebar runs down the left. Beside it the conversation fills the window
- * (`focused`), shares it with a document in a panel on its right (`floating`), or folds away while a
- * module page or a full-page document takes the window (`collapsed`). On a phone a top bar takes the
- * sidebar's place: its menu opens the same sidebar in a sheet, and the conversation or the canvas
- * fills the screen under it. The chrome shares the workspace controller and keeps the chat mounted.
+ * On a computer a floating top HUD (`OfficeTopbar`) and bottom-right status pill frame a full-bleed
+ * workspace where the conversation with Justisia fills the window (`focused`), shares it with a
+ * document or module in a split/floating panel (`floating` / `split`), or folds away while Início
+ * or a module page takes the window (`collapsed`). On a phone a top bar (`PhoneBar`) takes over:
+ * its menu opens the sidebar sheet, and the conversation or the canvas fills the screen under it.
+ * The chrome shares the workspace controller and keeps the chat mounted.
  */
-export function OfficeShell({ person, platformAdmin, whatsappEnabled, adsEnabled, lume, canvasBar, children }: OfficeShellProps) {
+export function OfficeShell({ officeName, person, platformAdmin, whatsappEnabled, adsEnabled, lume, canvasBar, children }: OfficeShellProps) {
   const pathname = usePathname();
   const access = useMemo<ShellAccess>(() => ({ platformAdmin, whatsappEnabled, adsEnabled }), [platformAdmin, whatsappEnabled, adsEnabled]);
   const { shell } = useRedesignShellState();
-  const [sidebarCollapsed, setSidebarCollapsed] = useSidebarCollapsed();
-  const reopen = useRef<HTMLButtonElement>(null), collapse = useRef<HTMLButtonElement | null>(null);
   const state = useLumeState();
   const mobile = useSyncExternalStore(subscribeMobile, () => window.matchMedia('(max-width: 767px)').matches, () => false);
   const row = useRef<HTMLDivElement>(null), slot = useRef<HTMLDivElement>(null), aside = useRef<HTMLElement>(null), toggle = useRef<HTMLButtonElement>(null);
@@ -114,6 +112,8 @@ export function OfficeShell({ person, platformAdmin, whatsappEnabled, adsEnabled
   function openNotifications(from: HTMLElement) { opener.current = from; setNotifications(true); }
   function openFeedback(from: HTMLElement) { opener.current = from; setFeedback({ open: true, view: 'form' }); }
 
+  const isOverlayHero = state.mode === 'focused' || (state.mode === 'collapsed' && isHomeHref(state.href));
+
   return (
     <ShellContext value={shell}>
       <TooltipProvider>
@@ -128,16 +128,22 @@ export function OfficeShell({ person, platformAdmin, whatsappEnabled, adsEnabled
         }} className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-full focus:border focus:border-border focus:bg-popover focus:px-4 focus:py-2">Ir para o conteúdo</a>
         <PhoneBar access={access} person={person} unread={unread} pending={pending} onSearch={() => setSearch(true)}
           onNotifications={openNotifications} onFeedback={openFeedback} onLogout={() => void logout()} />
-        <OfficeTopbar sidebarCollapsed={sidebarCollapsed} collapseRef={collapse} expandRef={reopen}
-          onCollapse={() => { setSidebarCollapsed(true); requestAnimationFrame(() => reopen.current?.focus()); }}
-          onExpand={() => { setSidebarCollapsed(false); requestAnimationFrame(() => collapse.current?.focus()); }}
-          panelMode={state.mode} activity={shell.activity} unread={unread}
-          onSearch={() => setSearch(true)} onNotifications={openNotifications}
-          onToggleSig={toggleSig} sigRef={toggle} />
-        <div className="flex min-h-0 flex-1">
-        <OfficeSidebar access={access} person={person} pending={pending} collapsed={sidebarCollapsed}
-          panel={state.mode === 'collapsed' ? 'collapsed' : 'open'} onPanel={setPanel}
-          onFeedback={openFeedback} onLogout={() => void logout()} />
+        <OfficeTopbar
+          access={access}
+          person={person}
+          officeName={officeName}
+          pending={pending}
+          panelMode={state.mode}
+          activity={shell.activity}
+          unread={unread}
+          isOverlayHero={isOverlayHero}
+          onSearch={() => setSearch(true)}
+          onNotifications={openNotifications}
+          onToggleSig={toggleSig}
+          onFeedback={openFeedback}
+          onLogout={() => void logout()}
+          sigRef={toggle}
+        />
         <div ref={row} className="relative flex min-h-0 min-w-0 flex-1">
           <div ref={slot} className="lume-panel-slot relative z-[2] flex h-full w-full flex-none">
             <aside ref={aside} id="lume-panel" aria-label="Justisia" tabIndex={-1} inert={shell.panel === 'collapsed'}
@@ -159,7 +165,7 @@ export function OfficeShell({ person, platformAdmin, whatsappEnabled, adsEnabled
             </main>
           </section>
         </div>
-        </div>
+        <FloatingStatusPill panelMode={state.mode} activity={shell.activity} onToggleSig={toggleSig} />
       </div>
       </TooltipProvider>
       <SearchDialog open={search} onOpenChange={setSearch} access={access} />

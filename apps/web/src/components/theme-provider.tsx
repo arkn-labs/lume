@@ -12,14 +12,14 @@ function ThemeColor() {
   useEffect(() => {
     // The landing keeps its own sky in the browser's bar.
     if (document.querySelector(".landing-day")) return;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", resolvedTheme === "dark" ? "#161616" : "#FCFDFE");
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", resolvedTheme === "dark" ? "#131417" : "#F6F7FA");
   }, [resolvedTheme]);
   return null;
 }
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   return (
-    <NextThemeProvider attribute="class" defaultTheme="light" storageKey="k5-theme" enableSystem disableTransitionOnChange>
+    <NextThemeProvider attribute="class" defaultTheme="dark" storageKey="k5-theme" enableSystem disableTransitionOnChange>
       <ThemeColor />
       {children}
     </NextThemeProvider>

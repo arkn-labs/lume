@@ -15,11 +15,11 @@
   max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px);
 }
 @media (min-width: 768px) {
-  /* Under the bell, on the Lume's side of the office bar. */
+  /* Under the bell, on the top-right HUD of the office bar. */
   .notification-panel {
-    top: 56px;
-    left: 12px;
-    right: auto;
+    top: 52px;
+    left: auto;
+    right: 16px;
     bottom: auto;
     width: min(420px, calc(100vw - 24px));
     max-height: min(576px, calc(100dvh - 68px));
@@ -38,13 +38,12 @@
 .landing-day {
   color-scheme: light;
 
-  /* Surfaces: the working surface sits on the ground (canvas); cards and popovers lift to white.
-     The neutrals lean cool, toward the ink of the landing's sky. */
-  --background: #FCFDFE;
+  /* Surfaces: crisp daylight office canvas with lifted white cards and subtle structure. */
+  --background: #F6F7FA;
   --foreground: #121A26;
-  --canvas: #F1F4F8;          /* the ground under the working surface, in the sidebar's tone */
-  --pane: #F9FBFD;            /* the Lume's floating panel */
-  --panel: #E6EBF1;           /* a flat grey block */
+  --canvas: #ECEFF4;          /* the ground under secondary surfaces */
+  --pane: #F0F2F6;            /* the Lume's side panel */
+  --panel: #E6EAF0;           /* a flat grey block */
   --panel-foreground: #121A26;
   --card: #FFFFFF;
   --card-foreground: #121A26;
@@ -68,14 +67,14 @@
   --signer-6: #556274;
   --primary: #000000;
   --primary-foreground: #F9FBFD;
-  --secondary: #EDF1F6;
+  --secondary: #ECEFF4;
   --secondary-foreground: #121A26;
-  --muted: #EDF1F6;
+  --muted: #ECEFF4;
   --muted-foreground: #5D6979; /* the prototype's text-2, ink at 64% on the surface */
   --subtle-foreground: #677283; /* keeps 4.5:1 on background */
-  --accent: rgb(18 26 38 / .045); /* quiet hover fills */
+  --accent: rgb(15 23 42 / .045); /* quiet hover fills */
   --accent-foreground: #121A26;
-  --selected: rgb(18 26 38 / .07); /* the chosen tab, row or option */
+  --selected: rgb(15 23 42 / .07); /* the chosen tab, row or option */
 
   --destructive: #B3261E;
   /* Color with meaning: `success` and `warning` mark shapes (3:1 on the surfaces), the -ink pair sets text (4.5:1). */
@@ -83,22 +82,22 @@
   --success-ink: #17693F;
   --warning: #BF7B0E;
   --warning-ink: #84570A;
-  --border-strong: rgb(18 26 38 / .16); /* a hovered card, a control that needs to stand out */
-  --line: rgb(18 26 38 / .14);   /* structure: shell edges, headers, section splits */
-  --border: rgb(18 26 38 / .09); /* rows and dividers inside content */
-  --input: rgb(18 26 38 / .16);  /* control outlines */
+  --border-strong: rgb(15 23 42 / .15); /* a hovered card, a control that needs to stand out */
+  --line: rgb(15 23 42 / .12);   /* structure: shell edges, headers, section splits */
+  --border: rgb(15 23 42 / .085); /* rows and dividers inside content */
+  --input: rgb(15 23 42 / .15);  /* control outlines */
   --ring: #4A8BE0;
   --overlay: #121A26;
   /* The chevron every select draws, in muted-foreground (a data URI can't read a variable). */
   --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235D6979' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 
-  --sidebar: #F1F4F8;
+  --sidebar: #ECEFF4;
   --sidebar-foreground: #121A26;
   --sidebar-primary: #121A26;
   --sidebar-primary-foreground: #F9FBFD;
-  --sidebar-accent: rgb(18 26 38 / .06);
+  --sidebar-accent: rgb(15 23 42 / .06);
   --sidebar-accent-foreground: #121A26;
-  --sidebar-border: rgb(18 26 38 / .10);
+  --sidebar-border: rgb(15 23 42 / .09);
   --sidebar-ring: #4A8BE0;
   --sidebar-width: 15.5rem;
   --sidebar-width-icon: 3.75rem;
@@ -109,80 +108,103 @@
      same height so its line continues the sidebar's. */
   --shell-header: calc(3.75rem + 1px);
   --ease: cubic-bezier(.16, 1, .3, 1);   /* expo out: fast start, long settle */
+  --shadow-float: 0 1px 2px rgb(15 23 42 / .05), 0 12px 32px rgb(15 23 42 / .09);
+  --shadow-sheet: 0 1px 2px rgb(15 23 42 / .04), 0 10px 28px rgb(15 23 42 / .05);
+  --chrome-bg: rgb(255 255 255 / .72);
+  --chrome-hover: rgb(255 255 255 / .92);
+  /* The landing's hero sky, the blue of its film (public/media/themis-nuvens.mp4): the Lume's avatar,
+     the access screens and the portal's band. */
+  --day-sky: #0063B8;
+  /* The office's ground on a computer: crisp daylight surface under the horizon backdrop. */
+  --office-sky: #F6F7FA;
+  --glass-edge: rgb(255 255 255 / .7);
+}
+
+/* Preserve the public landing page's exact daylight paper tokens regardless of office theme. */
+.landing-day {
+  --background: #FCFDFE;
+  --canvas: #F1F4F8;
+  --pane: #F9FBFD;
+  --panel: #E6EBF1;
+  --card: #FFFFFF;
+  --secondary: #EDF1F6;
+  --muted: #EDF1F6;
+  --accent: rgb(18 26 38 / .045);
+  --selected: rgb(18 26 38 / .07);
+  --border-strong: rgb(18 26 38 / .16);
+  --line: rgb(18 26 38 / .14);
+  --border: rgb(18 26 38 / .09);
+  --input: rgb(18 26 38 / .16);
+  --sidebar: #F1F4F8;
+  --sidebar-accent: rgb(18 26 38 / .06);
+  --sidebar-border: rgb(18 26 38 / .10);
   --shadow-float: 0 1px 2px rgb(18 26 38 / .05), 0 12px 32px rgb(18 26 38 / .09);
   --shadow-sheet: 0 1px 2px rgb(18 26 38 / .04), 0 10px 28px rgb(18 26 38 / .05);
   --chrome-bg: rgb(255 255 255 / .58);
   --chrome-hover: rgb(255 255 255 / .86);
-  /* The landing's hero sky, the blue of its film (public/media/themis-nuvens.mp4): the Lume's avatar,
-     the access screens and the portal's band. */
-  --day-sky: #0063B8;
-  /* The office's ground on a computer: the landing's pale morning sky, faint enough to work under. */
   --office-sky: radial-gradient(44% 32% at 10% 0%, rgb(255 255 255 / .75), transparent 70%), radial-gradient(36% 26% at 88% 0%, rgb(255 255 255 / .45), transparent 70%), linear-gradient(180deg, #DAEAF9 0%, #E7F0F9 30%, #F1F4F8 72%, #F4F7FB 100%);
-  --glass-edge: rgb(255 255 255 / .7);
 }
 
 .dark {
   color-scheme: dark;
-  /* True neutrals: black and greys with no blue cast. Only the brand keeps its sky blue. */
-  --background: #161616;
-  --foreground: #ECECEC;
-  --canvas: #0F0F0F;
-  --pane: #191919;
-  --panel: #262626;
-  --panel-foreground: #ECECEC;
-  --card: #1C1C1C;
-  --card-foreground: #ECECEC;
-  --popover: #1C1C1C;
-  --popover-foreground: #ECECEC;
-  --brand: #6AA8F0;
-  --brand-foreground: #0A0A0A;
-  --brand-ink: #8EBDF4;
-  --brand-soft: rgb(106 168 240 / .16);
-  --chart-mark: #4F8FDB;
+  /* Obsidian command-center palette: deep graphite surfaces with crisp hairline edges and sky brand accents. */
+  --background: #131417;
+  --foreground: #F2F3F5;
+  --canvas: #0E0F12;
+  --pane: #17181C;
+  --panel: #22242B;
+  --panel-foreground: #F2F3F5;
+  --card: #1A1C21;
+  --card-foreground: #F2F3F5;
+  --popover: #1D1F25;
+  --popover-foreground: #F2F3F5;
+  --brand: #4F8FF7;
+  --brand-foreground: #0B0D11;
+  --brand-ink: #7EB2FF;
+  --brand-soft: rgb(79 143 247 / .15);
+  --chart-mark: #3B82F6;
   --signer-1: #6FA6E6;
   --signer-2: #B48BE8;
   --signer-3: #4CC0C4;
   --signer-4: #EC86BD;
   --signer-5: #D7A659;
   --signer-6: #9CA9BB;
-  --primary: #F2F2F2;
-  --primary-foreground: #161616;
-  --secondary: #262626;
-  --secondary-foreground: #ECECEC;
-  --muted: #262626;
-  /* 7.5:1 and 6:1 on the background, 6.3:1 and 5:1 on muted. */
-  --muted-foreground: #A1A1A1;
-  --subtle-foreground: #8C8C8C;
-  --accent: rgb(255 255 255 / .05);
-  --accent-foreground: #ECECEC;
-  --selected: rgb(255 255 255 / .085);
-  --destructive: #FF9C94;
-  --success: #4CC48C;
-  --success-ink: #6FD6A3;
+  --primary: #F2F3F5;
+  --primary-foreground: #131417;
+  --secondary: #22242B;
+  --secondary-foreground: #F2F3F5;
+  --muted: #21232A;
+  --muted-foreground: #8F94A0;
+  --subtle-foreground: #6E7380;
+  --accent: rgb(255 255 255 / .055);
+  --accent-foreground: #F2F3F5;
+  --selected: rgb(255 255 255 / .09);
+  --destructive: #F87171;
+  --success: #34C785;
+  --success-ink: #5EDBA1;
   --warning: #E8AE45;
-  --warning-ink: #EDBB63;
+  --warning-ink: #F2C166;
   --border-strong: rgb(255 255 255 / .14);
-  --line: rgb(255 255 255 / .12);
-  --border: rgb(255 255 255 / .08);
+  --line: rgb(255 255 255 / .09);
+  --border: rgb(255 255 255 / .075);
   --input: rgb(255 255 255 / .14);
-  --ring: #6AA8F0;
+  --ring: #4F8FF7;
   --overlay: #000000;
-  --shadow-sheet: 0 1px 2px rgb(0 0 0 / .35), 0 12px 32px rgb(0 0 0 / .35);
-  --chrome-bg: rgb(255 255 255 / .06);
-  --chrome-hover: rgb(255 255 255 / .11);
-  /* A plain night, no blue. */
-  --office-sky: linear-gradient(180deg, #121212 0%, #0E0E0E 100%);
-  --glass-edge: rgb(255 255 255 / .08);
-  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23A1A1A1' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-  --sidebar: #0F0F0F;
-  --sidebar-foreground: #ECECEC;
-  --sidebar-primary: #F2F2F2;
-  --sidebar-primary-foreground: #161616;
+  --shadow-sheet: 0 1px 2px rgb(0 0 0 / .4), 0 12px 32px rgb(0 0 0 / .42);
+  --chrome-bg: rgb(22 24 29 / .72);
+  --chrome-hover: rgb(35 38 46 / .86);
+  --office-sky: #131417;
+  --glass-edge: rgb(255 255 255 / .09);
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238F94A0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  --sidebar: #0E0F12;
+  --sidebar-foreground: #F2F3F5;
+  --sidebar-primary: #F2F3F5;
+  --sidebar-primary-foreground: #131417;
   --sidebar-accent: rgb(255 255 255 / .07);
-  --sidebar-accent-foreground: #ECECEC;
-  --sidebar-border: rgb(255 255 255 / .08);
-  --sidebar-ring: #6AA8F0;
-  --shadow-float: 0 1px 2px rgb(0 0 0 / .4), 0 16px 40px rgb(0 0 0 / .45);
+  --sidebar-accent-foreground: #F2F3F5;
+  --sidebar-border: rgb(255 255 255 / .075);
+  --sidebar-ring: #4F8FF7;
+  --shadow-float: 0 1px 2px rgb(0 0 0 / .45), 0 16px 40px rgb(0 0 0 / .5);
 }
 
 /* Desktop menu: the preference restored in the head sets the width before the first paint. */
@@ -365,6 +387,47 @@ html:has(.landing-day) { background: #FFFFFF; color-scheme: light; }
   box-shadow: var(--shadow-float);
   backdrop-filter: blur(20px) saturate(1.15);
   -webkit-backdrop-filter: blur(20px) saturate(1.15);
+}
+
+/* Horizon Command UI primitives: translucent HUD controls, subtle bento cards, elevated composer, and halftone sky texture. */
+@layer components {
+  .horizon-hud-pill {
+    background: var(--chrome-bg);
+    border: 1px solid var(--border);
+    backdrop-filter: blur(12px) saturate(1.15);
+    -webkit-backdrop-filter: blur(12px) saturate(1.15);
+    transition: background-color 150ms var(--ease), border-color 150ms var(--ease), color 150ms var(--ease);
+  }
+  .horizon-hud-pill:hover {
+    background: var(--chrome-hover);
+    border-color: var(--border-strong);
+  }
+  .horizon-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    transition: border-color 160ms var(--ease), background-color 160ms var(--ease);
+  }
+  .horizon-card:hover {
+    border-color: var(--border-strong);
+  }
+  .horizon-composer-card {
+    background: var(--card);
+    border: 1px solid var(--border-strong);
+    border-radius: 16px;
+    box-shadow: var(--shadow-float);
+    transition: border-color 160ms var(--ease), box-shadow 160ms var(--ease);
+  }
+  .dark .horizon-composer-card {
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / .05), var(--shadow-float);
+  }
+  .horizon-composer-card:focus-within {
+    border-color: color-mix(in oklab, var(--ring) 70%, var(--border-strong));
+  }
+  .horizon-dither {
+    background-image: radial-gradient(circle, currentColor 0.75px, transparent 0.75px);
+    background-size: 4px 4px;
+  }
 }
 
 /* A definite shell height keeps the chat viewport, composer and mobile dock together. */

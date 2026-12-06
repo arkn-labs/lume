@@ -52,7 +52,7 @@ function UserMention({ data }: { data: ChatMention }) {
   return mentionsOutsideText(text, [data]).length ? <ChatMentionView data={data} /> : null;
 }
 /** The person's bubble; a request starting its conversation borrows it before the thread exists. */
-export const userBubble = "max-w-[86%] rounded-[20px] bg-muted px-4 py-2.5 text-[15px] leading-[1.55] break-words whitespace-pre-wrap max-md:max-w-[88%] max-md:text-[15.5px]";
+export const userBubble = "max-w-[86%] rounded-[20px] border border-border/70 bg-muted/90 px-4 py-2.5 text-[15px] leading-[1.55] text-foreground break-words whitespace-pre-wrap max-md:max-w-[88%] max-md:text-[15.5px]";
 
 export function UserMessage() {
   return (
@@ -150,15 +150,15 @@ function CitationsList({ data }: { data: { items?: CitationItem[] } }) {
 /** A document the turn wrote, as a sheet on the canvas: the way into what the answer talks about. */
 function TurnDocument({ href, title }: { href: string; title: string }) {
   return (
-    <div className="flex items-center gap-3 rounded-[18px] bg-canvas px-3.5 py-3">
-      <span aria-hidden="true" className="flex h-11 w-9 shrink-0 flex-col gap-1 rounded-md bg-card px-[5px] py-1.5">
-        {[0, 1, 2].map((line) => <span key={line} className="h-[3px] rounded-full bg-muted" />)}
+    <div className="horizon-card flex items-center gap-3 px-3.5 py-3">
+      <span aria-hidden="true" className="flex h-11 w-9 shrink-0 flex-col gap-1 rounded-md border border-border/80 bg-pane px-[5px] py-1.5">
+        {[0, 1, 2].map((line) => <span key={line} className="h-[3px] rounded-full bg-muted-foreground/30" />)}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[14.5px] leading-[1.3] font-medium">{title}</span>
-        <span className="block text-[13px] leading-[1.3] text-muted-foreground">Só você vê</span>
+        <span className="block truncate text-[14px] leading-[1.35] font-medium text-foreground">{title}</span>
+        <span className="block text-[12.5px] leading-[1.35] text-muted-foreground">Só você vê</span>
       </span>
-      <OpenStep href={href} title={title} className="mr-0 text-[13.5px] font-medium text-foreground" />
+      <OpenStep href={href} title={title} className="mr-0 border border-border/70 bg-muted/50 text-[13px] font-medium text-foreground hover:border-border-strong hover:bg-accent" />
     </div>
   );
 }

@@ -37,6 +37,7 @@ import { ApprovalDecisionsContext, ConversationIdContext, DocumentLinksContext, 
 import { subjectChip } from '@/components/lume-panel/icons';
 import { resourceSubject } from '@/components/lume/redesign-shell-state';
 import { useShell } from '@/components/shell/shell-context';
+import { HorizonBackdrop } from '@/components/shell/horizon-backdrop';
 import { clearReads, markRead } from '@/components/lume/lume-reads';
 import { canvasCommandSchema, isCanvasHref } from '@/lib/canvas-protocol';
 import { resourceKey } from '@/lib/lume-workspace';
@@ -149,9 +150,9 @@ function StartingThread({ text }: { text: string }) {
         <SmartWorking className="text-sm">{THINKING}</SmartWorking>
       </div>
       <div className="lume-composer-wrap sticky bottom-0 z-10 mt-auto shrink-0 px-5 pt-3 pb-3 max-md:px-4" aria-hidden="true">
-        <div className="flex min-w-0 flex-col gap-1.5 rounded-xl border border-border-strong bg-card pt-3 pr-2.5 pb-2 pl-4 shadow-(--shadow-float) max-md:px-3">
+        <div className="horizon-composer-card flex min-w-0 flex-col gap-2 pt-3.5 pr-3 pb-2.5 pl-4 max-md:px-3 max-md:pt-3">
           <p className="min-h-[calc(2lh+4px)] py-0.5 text-[14.5px] leading-normal text-subtle-foreground max-md:min-h-[calc(1lh+4px)] max-md:text-base">Peça algo à Justisia</p>
-          <div className="flex h-8 items-center justify-end max-md:h-11"><span className="size-8 rounded-full bg-primary/60 max-md:size-11" /></div>
+          <div className="flex h-8 items-center justify-end max-md:h-11"><span className="size-8 rounded-full bg-primary/45 max-md:size-11" /></div>
         </div>
       </div>
     </div>
@@ -171,7 +172,7 @@ function LumeThread({ tools, quiet = false }: { tools: ComposerToolsProps; quiet
         <ThreadPrimitive.Messages components={{ UserMessage, AssistantMessage }} />
       </div>
       <ThreadPrimitive.ViewportFooter className="lume-composer-wrap sticky bottom-0 z-10 mt-auto shrink-0 px-5 pt-3 pb-3 max-md:px-4">
-        {away && <ThreadPrimitive.ScrollToBottom aria-label="Voltar ao mais recente" behavior="auto" className="lume-scroll-latest absolute -top-12 left-1/2 grid size-9 -translate-x-1/2 place-items-center rounded-full border border-border bg-card shadow-[var(--shadow-float)] outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent focus-visible:ring-2 max-md:size-11 focus-visible:ring-ring disabled:hidden"><ArrowDownIcon className="size-4" /></ThreadPrimitive.ScrollToBottom>}
+        {away && <ThreadPrimitive.ScrollToBottom aria-label="Voltar ao mais recente" behavior="auto" className="lume-scroll-latest absolute -top-12 left-1/2 grid size-9 -translate-x-1/2 place-items-center rounded-full border border-border-strong bg-card/95 text-muted-foreground shadow-(--shadow-float) backdrop-blur-md outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:hidden max-md:size-11"><ArrowDownIcon className="size-4" /></ThreadPrimitive.ScrollToBottom>}
         <Composer tools={tools} chip={subjectChip(resourceSubject(resource))} />
       </ThreadPrimitive.ViewportFooter>
     </ThreadPrimitive.Viewport>
@@ -453,7 +454,14 @@ function RuntimeThread({ conversationId, identityKey, messages, onFilesSent, onM
   return <ConversationIdContext.Provider value={conversationId}><WorkingContext.Provider value={chat.status === 'submitted' ? '' : working}>
     <SharedProposalContext.Provider value={{ selected: selectedProposal, select: selectProposal }}>
     <ApprovalDecisionsContext.Provider value={approvalDecisions}>
-      {selectedProposal && <div className="flex items-center justify-between px-4 text-xs"><span>Continuando a proposta selecionada</span><Button variant="ghost" size="sm" onClick={() => selectProposal(null)}>Novo pedido independente</Button></div>}
+      {selectedProposal && (
+        <div className="mx-auto w-full max-w-[760px] px-5 pt-2 max-md:px-4">
+          <div className="flex items-center justify-between gap-2 rounded-[14px] border border-border bg-card/90 px-3.5 py-1.5 text-xs text-muted-foreground">
+            <span>Continuando a proposta selecionada</span>
+            <Button variant="ghost" size="sm" onClick={() => selectProposal(null)}>Novo pedido independente</Button>
+          </div>
+        </div>
+      )}
       <AssistantRuntimeProvider runtime={runtime}><LumeThread tools={currentTools} quiet={fresh} /></AssistantRuntimeProvider>
     </ApprovalDecisionsContext.Provider>
     </SharedProposalContext.Provider>
@@ -463,6 +471,8 @@ function RuntimeThread({ conversationId, identityKey, messages, onFilesSent, onM
 export function AgentChat({ identityKey, displayName = '', modalities = { image: false, audio: false } }: { identityKey: string; displayName?: string; modalities?: Modalities }) {
   const { controller, openResource, conversationIntent } = useLumeWorkspace();
   const workspace = useLumeState();
+  const shell = useShell();
+  const isFocused = shell?.panelMode === 'focused';
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const activeConversation = useRef<string | null>(null);
@@ -784,7 +794,8 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
   return (
     <UserNameContext value={displayName}><TooltipProvider>
       <DocumentLinksContext.Provider value={documentLinks}>
-      <div className="agent-chat flex min-h-0 flex-1 flex-col overflow-hidden">
+      <div className="agent-chat relative flex min-h-0 flex-1 flex-col overflow-hidden">
+        {isFocused && <HorizonBackdrop compact className="hidden md:block" />}
         <ConversationTitle title={(selectedId || starting !== null) ? (starting === null && conversations.find(item => item.id === selectedId)?.title || 'Nova conversa') : 'Justisia'}>
           {selectedId && starting === null && <ConversationFiles conversationId={selectedId} revision={filesRevision} references={references}
             open={filesOpen} onOpenChange={setFilesOpen} onOpen={href => void openResource(href, undefined, true)} />}
@@ -801,10 +812,17 @@ export function AgentChat({ identityKey, displayName = '', modalities = { image:
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
-     {error && <p className="flex items-start gap-2 border-b px-4 py-2 text-sm text-destructive md:px-8" role="alert"><WarningCircleIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{error}</p>}
+        {error && (
+          <div className="relative z-[1] mx-auto w-full max-w-[760px] px-5 pt-2 max-md:px-4">
+            <p className="flex items-start gap-2 rounded-[14px] border border-destructive/30 bg-card/95 px-3.5 py-2.5 text-[13.5px] leading-snug text-destructive shadow-(--shadow-float)" role="alert">
+              <WarningCircleIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+              <span className="min-w-0 flex-1">{error}</span>
+            </p>
+          </div>
+        )}
 
-        <div data-chat-frame className="relative flex min-h-0 flex-1">
-          <aside id="agent-conversations" aria-label="Conversas" inert={!listOpen} aria-hidden={!listOpen} className="agent-chat-history absolute inset-0 z-20 min-h-0 w-full flex-col overflow-y-auto border-t bg-pane md:border-t-0 md:bg-background">
+        <div data-chat-frame className="relative z-[1] flex min-h-0 flex-1">
+          <aside id="agent-conversations" aria-label="Conversas" inert={!listOpen} aria-hidden={!listOpen} className="agent-chat-history absolute inset-0 z-20 min-h-0 w-full flex-col overflow-y-auto border-t border-border bg-pane md:border-t-0 md:bg-background/95 md:backdrop-blur-md">
               {/* The sidebar's "Ver todas" (in the phone's menu too) shows the whole list in the conversation's column. */}
               <div className="flex items-center gap-2 px-4 pt-5 pb-1">
                 <h2 className="flex-1 font-serif text-[22px] leading-tight tracking-[-0.015em]">Conversas</h2>
@@ -883,13 +901,28 @@ function ConversationTitle({ title, children }: { title: string; children?: Reac
   const shell = useShell();
   const { href } = useLumeState();
   const onHome = isHomeHref(href);
+  const focused = shell?.panelMode === 'focused';
   const buttonClass = "grid size-[30px] shrink-0 place-items-center rounded-full text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring";
   return (
-    <div className="lume-chat-title hidden h-12 shrink-0 items-center gap-0.5 pr-2.5 pl-5 md:flex">
-      <div className="flex min-w-0 flex-1 items-baseline gap-2">
-        <h2 className="min-w-0 truncate text-[13.5px] font-normal text-muted-foreground">{title}</h2>
-        {shell?.activity.state === 'attention' && <span className="shrink-0 text-[12.5px] text-brand-ink">espera você</span>}
-        {shell?.activity.state === 'working' && <span className="shrink-0 text-[12.5px] text-muted-foreground">trabalhando</span>}
+    <div className={focused
+      ? "lume-chat-title relative z-[1] hidden shrink-0 items-center gap-1 px-5 pt-14 pb-2 md:flex"
+      : "lume-chat-title relative z-[1] hidden h-12 shrink-0 items-center gap-0.5 border-b border-border/60 pr-2.5 pl-5 md:flex"}>
+      <div className="flex min-w-0 flex-1 items-center gap-2">
+        <h2 className={focused
+          ? "min-w-0 truncate text-[13.5px] font-medium text-foreground/85"
+          : "min-w-0 truncate text-[13.5px] font-normal text-muted-foreground"}>{title}</h2>
+        {shell?.activity.state === 'attention' && (
+          <span className="inline-flex shrink-0 items-center gap-1.5 text-[12px] font-medium text-brand-ink">
+            <span className="size-1.5 rounded-full bg-brand" aria-hidden="true" />
+            espera você
+          </span>
+        )}
+        {shell?.activity.state === 'working' && (
+          <span className="inline-flex shrink-0 items-center gap-1.5 text-[12px] text-muted-foreground">
+            <span className="size-1.5 animate-pulse rounded-full bg-brand motion-reduce:animate-none" aria-hidden="true" />
+            trabalhando
+          </span>
+        )}
       </div>
       {children}
       {shell && (

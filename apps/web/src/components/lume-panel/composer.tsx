@@ -54,7 +54,7 @@ const subscribePhone = (onChange: () => void) => {
 };
 
 const control = "grid size-[30px] shrink-0 place-items-center rounded-full text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-auto disabled:cursor-not-allowed disabled:text-subtle-foreground disabled:hover:bg-transparent max-md:size-11";
-const round = "grid size-8 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground outline-none transition-colors duration-150 ease-(--ease) hover:bg-primary/85 focus-visible:ring-3 focus-visible:ring-ring/50 max-md:size-11";
+const round = "grid size-8 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground shadow-xs outline-none transition-all duration-150 ease-(--ease) hover:bg-primary/85 active:scale-[0.97] focus-visible:ring-3 focus-visible:ring-ring/50 max-md:size-11";
 const menuItem = "flex min-h-11 w-full items-center gap-2 rounded-md px-2 text-left text-sm outline-none hover:bg-accent focus-visible:bg-accent disabled:cursor-not-allowed disabled:text-subtle-foreground disabled:hover:bg-transparent md:min-h-9";
 
 function HintedControl({ hint, bare, children }: { hint?: string; bare?: boolean; children: React.ReactElement }) {
@@ -149,7 +149,7 @@ function ContextChip({ chip, hint }: { chip: ComposerChip; hint: React.ReactNode
   const Icon = chip.icon;
   return (
     <Hint label={hint}>
-      <span tabIndex={0} className="inline-flex h-[26px] max-w-full min-w-0 items-center gap-[5px] rounded-sm text-[12.5px] text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring max-md:h-7">
+      <span tabIndex={0} className="inline-flex h-[26px] max-w-full min-w-0 items-center gap-1.5 rounded-full border border-border/70 bg-muted/50 px-2.5 text-[12px] text-muted-foreground outline-none transition-colors duration-150 ease-(--ease) hover:border-border-strong hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-md:h-7 max-md:px-2">
         <Icon className="size-3.5 shrink-0" aria-hidden="true" />
         <span className="truncate max-md:sr-only">{chip.label}</span>
       </span>
@@ -333,7 +333,7 @@ export function Composer({ tools, chip }: { tools: ComposerToolsProps; chip?: Co
   const audioHint = tools.modalities.audio ? undefined : "A Justisia não aceita áudio nesta configuração.";
   const phone = useSyncExternalStore(subscribePhone, () => window.matchMedia(PHONE).matches, () => false);
   return (
-    <ComposerPrimitive.Root className="relative flex min-w-0 flex-col gap-1.5 rounded-xl border border-border-strong bg-card pt-3 pr-2.5 pb-2 pl-4 shadow-(--shadow-float) transition-colors duration-150 ease-(--ease) focus-within:border-ring max-md:px-3">
+    <ComposerPrimitive.Root className="horizon-composer-card relative flex min-w-0 flex-col gap-2 pt-3.5 pr-3 pb-2.5 pl-4 focus-within:ring-1 focus-within:ring-ring/25 max-md:px-3 max-md:pt-3">
       {activeTrigger && (
         <ComposerMenu
           id={menuId}
@@ -419,7 +419,7 @@ export function Composer({ tools, chip }: { tools: ComposerToolsProps; chip?: Co
         }}
         className="max-h-[25dvh] w-full resize-none bg-transparent py-0.5 text-[14.5px] leading-normal text-foreground outline-none placeholder:text-subtle-foreground max-md:text-base"
       />
-      <div className="grid min-w-0 grid-cols-[auto_auto_minmax(0,1fr)_auto_auto_auto] items-center gap-1">
+      <div className="grid min-w-0 grid-cols-[auto_auto_minmax(0,1fr)_auto_auto_auto] items-center gap-1 pt-0.5">
         <AttachMenu {...tools} voice={voice} attachPickRef={attachPickRef} />
         {voice.state !== "recording" && (
           <HintedControl hint={MENTION_HINT} bare={voice.state === "idle"}>
@@ -456,7 +456,7 @@ export function Composer({ tools, chip }: { tools: ComposerToolsProps; chip?: Co
             <Hint label="Interrompe a resposta da Justisia."><ComposerPrimitive.Cancel className={round} aria-label="Parar resposta"><SquareIcon weight="fill" className="size-3.5" /></ComposerPrimitive.Cancel></Hint>
           </AuiIf>
           <AuiIf condition={(state) => !state.thread.isRunning}>
-            <Hint label="Enter envia a mensagem; Shift + Enter quebra a linha."><ComposerPrimitive.Send disabled={tools.uploading > 0 || !tools.contextReady} className={cn(round, "disabled:cursor-default disabled:bg-primary/85", (tools.uploading > 0 || !tools.contextReady) && "bg-primary/85")} aria-label="Enviar mensagem"><ArrowUpIcon className="size-4" /></ComposerPrimitive.Send></Hint>
+            <Hint label="Enter envia a mensagem; Shift + Enter quebra a linha."><ComposerPrimitive.Send disabled={tools.uploading > 0 || !tools.contextReady} className={cn(round, "disabled:cursor-default disabled:opacity-45 disabled:hover:bg-primary", (tools.uploading > 0 || !tools.contextReady) && "opacity-45")} aria-label="Enviar mensagem"><ArrowUpIcon className="size-4" /></ComposerPrimitive.Send></Hint>
           </AuiIf>
           </>}
         </>}

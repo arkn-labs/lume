@@ -73,19 +73,36 @@ export function ApprovalCard({ data }: { data: ApprovalData }) {
   }
 
   return (
-    <div id={`approval-${data.approvalId}`} tabIndex={-1} role="group" aria-label="Confirmação" className={cn("flex flex-col gap-2 rounded-[18px] px-[18px] py-4 outline-none focus-visible:ring-2 focus-visible:ring-ring", pending ? "border-[1.5px] border-brand bg-card" : "bg-canvas")}>
-      <p className="text-sm leading-[1.4] font-medium break-words">{context}</p>
-      <p className="text-[14.5px] leading-normal break-words whitespace-pre-wrap text-foreground">{body}</p>
+    <div
+      id={`approval-${data.approvalId}`}
+      tabIndex={-1}
+      role="group"
+      aria-label="Confirmação"
+      className={cn(
+        "flex flex-col gap-2.5 rounded-[14px] border px-4 py-3.5 outline-none transition-colors duration-150 ease-(--ease) focus-visible:ring-2 focus-visible:ring-ring",
+        pending
+          ? "border-brand/60 bg-card shadow-(--shadow-float) ring-1 ring-brand/15"
+          : "border-border bg-pane"
+      )}
+    >
+      <div className="flex items-center gap-2">
+        {pending && <span className="size-2 shrink-0 rounded-full bg-brand" aria-hidden="true" />}
+        <p className="min-w-0 flex-1 text-[13.5px] leading-[1.4] font-medium break-words text-foreground">{context}</p>
+      </div>
+      <p className="text-[14px] leading-relaxed break-words whitespace-pre-wrap text-foreground/90">{body}</p>
       {pageApproval && pending && <PageApprovalReview key={data.approvalId} approvalId={data.approvalId} onReady={setReviewReady} />}
       {googleApproval && pending && <GoogleApprovalReview approvalId={data.approvalId} onReady={setReviewReady} />}
       {current.state === "pending" ? (
-        <div className="mt-1 flex flex-wrap items-center justify-end gap-2">
-          <Button type="button" variant="outline" className="max-md:flex-1" disabled={Boolean(busy)} onClick={() => void decide("cancel")}>
-            {busy === "cancel" && <CircleNotchIcon className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}Cancelar
-          </Button>
-          <Button type="button" className="max-md:flex-1" disabled={Boolean(busy) || !reviewed} onClick={() => void decide("confirm")}>
-            {busy === "confirm" && <CircleNotchIcon className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}{confirmLabel(capability)}
-          </Button>
+        <div className="mt-1 flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-3">
+          <span className="text-[12px] text-muted-foreground">A Justisia só faz isso com a sua confirmação.</span>
+          <div className="flex flex-wrap items-center justify-end gap-2 max-md:w-full">
+            <Button type="button" variant="outline" className="max-md:flex-1" disabled={Boolean(busy)} onClick={() => void decide("cancel")}>
+              {busy === "cancel" && <CircleNotchIcon className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}Cancelar
+            </Button>
+            <Button type="button" className="max-md:flex-1" disabled={Boolean(busy) || !reviewed} onClick={() => void decide("confirm")}>
+              {busy === "confirm" && <CircleNotchIcon className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}{confirmLabel(capability)}
+            </Button>
+          </div>
         </div>
       ) : (
         <p role="status" className={cn("flex flex-wrap items-center gap-x-1.5 text-[13px]", current.state === "failed" ? "text-destructive" : current.state === "confirmed" ? "font-medium text-success-ink" : "text-muted-foreground")}>

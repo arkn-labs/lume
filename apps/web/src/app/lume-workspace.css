@@ -11,10 +11,10 @@
 .lume-composer-wrap { background: transparent; }
 .lume-panel [data-chat-viewport] { scrollbar-width: thin; }
 @media (min-width: 768px) {
-  .lume-workspace { background: var(--office-sky); }
-  /* The row beside the sidebar: Justisia on the left, the active module/document on the right, separated by the 10px resize handle. */
-  .lume-workspace div:has(> .lume-panel-slot) { padding: 0 10px 10px 0; gap: 0; }
-  .lume-canvas, .lume-panel { border-radius: 20px; border: 1px solid var(--border); box-shadow: var(--shadow-sheet); background: var(--card); overflow: hidden; }
+  .lume-workspace { background: var(--background); }
+  /* Full-bleed edge-to-edge horizon row: Justisia on the left, the active module/document on the right. */
+  .lume-workspace div:has(> .lume-panel-slot) { padding: 0; gap: 0; }
+  .lume-canvas, .lume-panel { border-radius: 0; border: 0; box-shadow: none; background: var(--background); overflow: hidden; }
   .lume-panel-slot { min-width: 0; }
   .lume-workspace[data-mode="collapsed"] .lume-canvas { flex: 1 1 0%; }
   .lume-workspace[data-mode="collapsed"] .lume-panel-slot { flex: 0 0 auto; width: 0; margin-left: 0; }
@@ -22,11 +22,15 @@
   .lume-workspace[data-mode="collapsed"] .lume-panel-resize { display: none; }
   .lume-workspace[data-mode="floating"] .lume-canvas { flex: 1 1 0%; min-width: 400px; }
   .lume-workspace[data-mode="floating"] .lume-panel-slot { flex: 0 0 auto; width: clamp(360px, var(--lume-panel-width, 400px), calc(100% - 400px)); }
+  .lume-workspace[data-mode="floating"] .lume-panel { background: var(--pane); border-right: 1px solid var(--border); }
+  .lume-workspace[data-mode="floating"] .lume-panel-resize { display: flex; width: 10px; margin-inline: -5px; }
   .lume-workspace[data-mode="split"] .lume-canvas { flex: 1 1 0%; min-width: 360px; }
   .lume-workspace[data-mode="split"] .lume-panel-slot { flex: 1 1 0%; min-width: 360px; }
-  .lume-workspace[data-mode="split"] .lume-panel-resize { display: flex; }
+  .lume-workspace[data-mode="split"] .lume-panel { background: var(--pane); border-right: 1px solid var(--border); }
+  .lume-workspace[data-mode="split"] .lume-panel-resize { display: flex; width: 10px; margin-inline: -5px; }
   .lume-workspace[data-mode="focused"] .lume-canvas { display: none; }
   .lume-workspace[data-mode="focused"] .lume-panel-slot { flex: 1 1 0%; min-width: 0; }
+  .lume-workspace[data-mode="focused"] .lume-panel { background: var(--background); border-right: 0; }
   .lume-workspace[data-mode="focused"] .lume-panel-resize { display: none; }
   .lume-workspace[data-mode="focused"] .lume-composer-wrap { padding-bottom: 24px; }
   /* The conversation reads in one centred column, its title above and the composer below. */
